@@ -75,7 +75,7 @@ describe("UX10-B menu model", () => {
       expect(r!.disabled, `${label} disabled`).toBe(true);
       expect(r!.title, `${label} reason`).toBeTruthy();
     };
-    expectOff("Duplicate active dataset");
+    expectOff("Duplicate");
     expectOff("Re-import active dataset");
     expectOff("Toggle grid lines");
     expectOff("Toggle legend");

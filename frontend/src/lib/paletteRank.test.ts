@@ -80,7 +80,7 @@ const BENCHMARK: Row[] = [
   { q: "import", first: "import" },
   { q: "theme", first: "theme" },
   { q: "sample", first: "sample-gallery" }, // item 45: the gallery (graph + data) leads a bare "sample"
-  { q: "sample data", first: "load-sample" },
+  { q: "sample data", first: "sample-gallery" },
   { q: "demo", first: "demo" },
   // Review M2: "setup" must not stem to "set", and "the" in a description must not match "theme".
   { q: "setup", first: "page-setup", notFirst: ["graph-template-default"] },
@@ -120,7 +120,7 @@ const BENCHMARK: Row[] = [
   { q: "nonlinear curve fit", first: "curvefit" },
   { q: "recalculate", first: "recalc-now" },
   // Menu / context commands that ride the palette.
-  { q: "rename", first: /^ctx\.dataset\..*rename$/ },
+  { q: "rename", first: /^(rename-dataset|ctx\.dataset\..*rename)$/ },
   { q: "delete", first: /^(ctx\.dataset\..*deletePermanently|edit-delete)$/, top3: ["edit-delete"] },
   { q: "duplicate", first: /^(ctx\.dataset\.dataset\.duplicate|duplicate)$/ },
 ];

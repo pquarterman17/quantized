@@ -196,7 +196,7 @@ export type MenuEntry =
   | { header: string }
   | { flyout: string; items: readonly MenuEntry[] }
   /** Rows the app generates: see menuTreeBuild.ts. */
-  | { rows: "openRecent" };
+  | { rows: "openRecent" | "history" };
 
 export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
   File: [
@@ -276,12 +276,41 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
         "trash",
         "take-over-editing",
         "open-as-copy",
-        "paste-workbook",
       ],
     },
     "preferences",
     "-",
     "remove-all",
+  ],
+  Edit: [
+    "history-undo",
+    "history-redo",
+    { rows: "history" },
+    "-",
+    "edit-cut",
+    "edit-copy",
+    {
+      flyout: "Copy as",
+      items: [{ id: "copy-figure", as: "Figure" }, { id: "copy-format", as: "Format" }],
+    },
+    "paste-data",
+    {
+      flyout: "Paste special",
+      items: [
+        { id: "paste-format", as: "Format" },
+        { id: "paste-format-parts", as: "Format, choose parts…" },
+        { id: "paste-format-many", as: "Format to other graphs…" },
+        { id: "paste-workbook", as: "Workbook" },
+      ],
+    },
+    "duplicate",
+    "edit-delete",
+    "-",
+    "select-all-datasets",
+    "rename-dataset",
+    "find-in-project",
+    "-",
+    "repeat-last-action",
   ],
 };
 

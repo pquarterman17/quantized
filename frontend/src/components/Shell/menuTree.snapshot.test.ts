@@ -15,6 +15,35 @@ beforeAll(() => {
 const tree = (menu: string) => outline(menuOf(menu, all));
 
 describe("menu trees", () => {
+  it("Edit", () => {
+    expect(tree("Edit")).toMatchInlineSnapshot(`
+      "Undo
+      Redo
+      ---
+      History
+      ---
+      Cut
+      Copy
+      Copy as >
+        Figure
+        Format
+      Paste
+      Paste special >
+        Format
+        Format, choose parts…
+        Format to other graphs…
+        Workbook
+      Duplicate
+      Delete
+      ---
+      Select all
+      Rename…
+      Find in project…
+      ---
+      Repeat last action"
+    `);
+  });
+
   it("File", () => {
     expect(tree("File")).toMatchInlineSnapshot(`
       "New >
@@ -74,7 +103,6 @@ describe("menu trees", () => {
         Trash…
         Take over editing
         Open as copy
-        Paste workbook
       Preferences…
       ---
       Remove all…"

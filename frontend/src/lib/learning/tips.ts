@@ -13,14 +13,15 @@ export interface Tip {
   body: string;
   /** The command a tip describes: its id in the command registry. */
   command: string;
-  /** The exact menu path, segments joined by TIP_PATH_SEP. */
+  /** The exact menu path, segments joined by TIP_PATH_SEP (for a command no
+   *  menu lists, where else it is: tips.test.ts names those). */
   path: string;
 }
 
 export const TIP_PATH_SEP = " ▸ ";
 
 export const TIPS: readonly Tip[] = [
-  { id: "palette", command: "palette", path: "Edit ▸ Command palette…", title: "Find any command by typing", body: "Open the command palette with ⌘K (Ctrl+K on Windows) and type what you want to do. It searches command names and what they do, so you rarely need to remember where a menu item lives." },
+  { id: "palette", command: "palette", path: "Search box at the right of the menu bar", title: "Find any command by typing", body: "Open the command palette with ⌘K (Ctrl+K on Windows) and type what you want to do. It searches command names and what they do, so you rarely need to remember where a menu item lives." },
   { id: "preferences", command: "preferences", path: "File ▸ Preferences…", title: "Make the app fit your habits", body: "Preferences holds appearance, number format, plot and export defaults, autosave and the keyboard shortcuts. A change applies at once, and each tab has its own Reset." },
   { id: "find", command: "find-in-project", path: "Edit ▸ Find in project…", title: "Search the whole project", body: "Find in project searches dataset names, columns, notes and metadata, so a sample you measured last month is one search away." },
   { id: "repeat", command: "repeat-last-action", path: "Edit ▸ Repeat last action", title: "Repeat a step on other data", body: "Run the last signal-processing or resample step again, with the same settings, on the datasets you have selected. A step that cannot be repeated says so." },
@@ -30,7 +31,7 @@ export const TIPS: readonly Tip[] = [
   { id: "facet", command: "facet-by-column", path: "Plot ▸ Layout ▸ Facet by column…", title: "Small multiples from one column", body: "Facet by column splits a graph into one panel for each distinct value of a column you choose, so the panels compare side by side." },
   { id: "inset", command: "inset-mode", path: "Plot ▸ Curves & legend ▸ Magnifier inset", title: "Zoom a region inside the graph", body: "Magnifier inset shows a zoomed copy of a region over the graph, so a small feature stays visible next to the full range." },
   { id: "template", command: "graph-template-save", path: "Plot ▸ Templates & format ▸ Save graph template…", title: "Reuse a graph's style", body: "Save graph template stores a graph's style, not its data. Apply it to the next graph and keep every figure in a paper looking the same." },
-  { id: "copy-format", command: "copy-format", path: "Plot ▸ Templates & format ▸ Copy format", title: "Copy a graph's format to another", body: "Copy format takes the style of the current graph. Paste format, in the same menu, puts it on another graph, and Paste format, choose parts lets you pick what carries over." },
+  { id: "copy-format", command: "copy-format", path: "Edit ▸ Copy as ▸ Format", title: "Copy a graph's format to another", body: "Copy as ▸ Format takes the style of the current graph. Paste special ▸ Format puts it on another graph, and Format, choose parts lets you pick what carries over." },
   { id: "export-figure", command: "export-figure", path: "File ▸ Export figure…", title: "Export at publication size", body: "Export figure opens a true-size preview with named journal presets, then saves PDF, SVG, PNG, TIFF or EPS." },
   { id: "curvefit", command: "curvefit", path: "Analyze ▸ Curve fit…", title: "Fit a model and read the residuals", body: "Curve fit runs a chosen model on the active dataset and shows the fit, its parameters and its residuals, so you can judge a fit by more than the curve alone." },
   { id: "peaks", command: "peak-wizard", path: "Analyze ▸ Peak analyzer…", title: "Find and fit peaks step by step", body: "Peak analyzer walks through baseline, peak finding and fitting, and the peak markers stay editable on the graph." },

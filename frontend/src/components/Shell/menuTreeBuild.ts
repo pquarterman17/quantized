@@ -72,7 +72,7 @@ export function buildTreeMenu(
   entries: readonly MenuEntry[],
   actions: readonly Action[],
   formatShortcut: (shortcut: string) => string,
-  generated: Readonly<Record<"openRecent", (actions: readonly Action[]) => ContextMenuItem[]>>,
+  generated: Readonly<Record<"openRecent" | "history", (actions: readonly Action[]) => ContextMenuItem[]>>,
 ): { items: ContextMenuItem[]; listed: Map<string, Action> } {
   const byId = new Map(actions.map((a) => [a.id, a]));
   const listed = new Map<string, Action>(); // what this menu lists (its recent commands draw from it)

@@ -119,12 +119,12 @@ function openRecentRows(actions: readonly Action[]): ContextMenuItem[] {
 export function undoHistoryMenuItems(): ContextMenuItem[] {
   const rows = undoHistoryRows(useApp.getState().history, undefined, useApp.getState().datasets);
   if (!rows.length) {
-    return [{ separator: true }, { label: "Undo history", submenu: [], disabled: true, title: "Nothing to undo yet" }];
+    return [{ separator: true }, { label: "History", submenu: [], disabled: true, title: "Nothing to undo yet" }];
   }
   return [
     { separator: true },
     {
-      label: "Undo history",
+      label: "History",
       submenu: rows.map((r) => ({
         label: r.label,
         checked: r.current,
@@ -315,7 +315,7 @@ export function buildAppMenuItems(
 ): ContextMenuItem[] {
   const tree = MENU_TREE[group];
   if (tree) {
-    const { items, listed } = buildTreeMenu(group, tree, withHookDocs(actions), formatShortcut, { openRecent: openRecentRows });
+    const { items, listed } = buildTreeMenu(group, tree, withHookDocs(actions), formatShortcut, { openRecent: openRecentRows, history: undoHistoryMenuItems });
     return [...items, ...recentCommandItems(group, listed, formatShortcut)];
   }
   const common = COMMON_IDS[group] ?? new Set<string>();

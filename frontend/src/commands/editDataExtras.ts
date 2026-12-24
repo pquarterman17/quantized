@@ -154,7 +154,7 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
     {
       id: "rename-dataset",
       group: "Edit",
-      label: "Rename dataset…",
+      label: "Rename…",
       description: "Rename the selected (else active) dataset in the Library.",
       keywords: "rename dataset name f2 relabel",
       shortcut: "F2",
@@ -189,6 +189,7 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
     },
     {
       id: "repeat-last-reversed",
+      paletteOnly: true,
       group: "Edit",
       label: "Repeat last action, inputs reversed",
       description: "Repeat a multi-input step (dataset math, join, append) taking the selected datasets in the opposite order, so A-B becomes B-A.",
@@ -199,6 +200,7 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
     },
     {
       id: "reopen-last-dialog",
+      paletteOnly: true,
       group: "Edit",
       label: "Reopen last dialog…",
       shortcut: "⌘⇧Backspace",
@@ -209,7 +211,7 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
     {
       id: "select-all-datasets",
       group: "Edit",
-      label: "Select all datasets",
+      label: "Select all",
       description: "Select every dataset in the Library.",
       keywords: "every all library selection ctrl a",
       disabled: () => s().datasets.length === 0,

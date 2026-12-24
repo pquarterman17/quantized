@@ -151,6 +151,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
     // ── Edit ──
     {
       id: "palette",
+      paletteOnly: true,
       group: "Edit",
       label: PALETTE_LABEL,
       shortcut: PALETTE_SHORTCUT,
@@ -159,7 +160,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
     {
       id: "paste-data",
       group: "Edit",
-      label: "Paste data",
+      label: "Paste",
       shortcut: "⌘V",
       run: () => void s().pasteDataFromClipboard(),
     },
