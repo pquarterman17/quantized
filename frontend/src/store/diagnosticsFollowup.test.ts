@@ -1,7 +1,8 @@
 // Follow-up round on #267. Four defects, each asserted on the observable
 // behaviour rather than on the shape of the fix.
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { setShell } from "../test/fakeShell";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { DataStruct, Dataset } from "../lib/types";
 import { collectDiagnostics } from "./diagnostics";
@@ -57,12 +58,11 @@ describe("storage sizes are actually bytes", () => {
 });
 
 describe("desktop detection uses the shared bridge helper", () => {
-  it("reports browser when window.pywebview exists but its api is not injected yet", () => {
-    // pywebview creates `window.pywebview` and injects `.api` afterwards, so
-    // `"pywebview" in window` is true during a window in which no native call
-    // can actually be made. lib/desktopBridge.hasDesktopShell() checks
-    // `window.pywebview?.api`, which is the condition that matters — and is
-    // also what a future Tauri shell would satisfy.
+  afterEach(() => setShell(null));
+
+  it("reports browser when pywebview's object is there but no bridge is served", () => {
+    // A `qz --desktop` window on another process's server: pywebview still
+    // injects `window.pywebview`, and no native call can be made.
     (globalThis as { pywebview?: unknown }).pywebview = {};
     try {
       expect(collectDiagnostics().platform.desktop).toBe(false);
@@ -71,12 +71,8 @@ describe("desktop detection uses the shared bridge helper", () => {
     }
   });
 
-  it("reports desktop once the api is present", () => {
-    (globalThis as { pywebview?: unknown }).pywebview = { api: {} };
-    try {
-      expect(collectDiagnostics().platform.desktop).toBe(true);
-    } finally {
-      delete (globalThis as { pywebview?: unknown }).pywebview;
-    }
+  it.each(["pywebview", "tauri"] as const)("reports desktop in the %s shell", (kind) => {
+    setShell({}, kind);
+    expect(collectDiagnostics().platform.desktop).toBe(true);
   });
 });

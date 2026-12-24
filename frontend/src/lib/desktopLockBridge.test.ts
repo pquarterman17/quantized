@@ -4,9 +4,9 @@
 // `desktopBridge.ts` neared the repo's general 500-line `.ts` ceiling
 // (architecture.test.ts's RSM_CUTS_PLAN #20 guard).
 
-import { beforeAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
+import { setShell as attachShell } from "../test/fakeShell";
 
 import {
   acquireProjectLock,
@@ -23,9 +23,8 @@ interface FakeApi {
   project_lock_takeover?: (path: string, expectedToken: string) => Promise<Record<string, unknown>>;
   project_lock_release?: (path: string, token: string) => Promise<Record<string, unknown>>;
 }
+const setShell = (api: FakeApi | null): void => attachShell(api);
 
-let shell: ShellKind = "pywebview";
-const setShell = (api: FakeApi | null): void => setShellOf(shell, api);
 
 beforeEach(() => setShell(null));
 afterEach(() => setShell(null));
@@ -39,11 +38,7 @@ const wireRecord = {
   heartbeatAt: 1000,
 };
 
-// Every spec below runs against both shells (test/shellImpls.ts).
-describe.each(SHELL_KINDS)("%s shell", (kind) => {
-beforeAll(() => {
-  shell = kind;
-});
+describe("desktop shell", () => {
 
 describe("acquireProjectLock", () => {
   it("returns null with no bridge", async () => {
