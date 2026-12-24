@@ -207,3 +207,22 @@ def test_a_right_axis_keeps_its_numbers_beside_a_panel_on_the_same_rectangle(
     ticks = [t for t in right.yaxis.get_major_ticks() if lo <= t.get_loc() <= hi]
     assert len(ticks) > 2
     assert all(t.label2.get_visible() for t in ticks)
+
+
+@pytest.mark.parametrize("sliver", [True, False])
+def test_a_note_whose_edge_runs_into_its_neighbour_steps_clear(
+    monkeypatch: pytest.MonkeyPatch, sliver: bool
+) -> None:
+    """Two columns Origin set side by side ("Py", "Ru") whose text is wider here. A real overlap
+    Origin itself made is left as it is."""
+    def place(x2: float) -> list[tuple[float, float, float, float]]:
+        spots = ((3.0, "Py"), (x2, "Ru"))
+        notes = [{"x": x, "y": 0.0, "text": t, "corner": True} for x, t in spots]
+        fig, _ = _page(monkeypatch, [_figure([np.full(_X.shape, 1.2)], notes)])
+        return [_points(fig, t) for t in fig.axes[0].texts if t.get_text() in ("Py", "Ru")]
+
+    far = place(8.0)
+    unit = (far[1][0] - far[0][0]) / 5.0  # points per data unit
+    width = far[0][2] - far[0][0]
+    one, two = place(3.0 + (width - (2.0 if sliver else 9.0)) / unit)
+    assert (two[0] >= one[2]) == sliver

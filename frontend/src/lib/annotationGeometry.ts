@@ -14,7 +14,7 @@ import { richLines } from "./richSpansEdit";
 import { richLabelAst, type RichNode } from "./richtext";
 import { measureRich } from "./richtextCanvas";
 import { cornerRows, type CornerRow } from "./annotationCorner";
-import { distinctNotes, partNote, sameNote } from "./noteApart";
+import { crowds, distinctNotes, partNote, sameNote } from "./noteApart";
 import { readNoteLook } from "./objectLookRead";
 import { noteRatio } from "./originTextSize";
 import { cornerFrac, notePivot, noteRotation } from "./noteRotate";
@@ -215,20 +215,22 @@ export function annotationLayout(u: NotePlot, a: Annotation, baseFont: string, p
   const raw = peers && a.id.startsWith("figann-") ? rawLayout(u, a, baseFont) : null;
   if (!peers || !alone || !raw) return alone;
   const fits = (l: AnnotationLayout, r: AnnotationLayout): boolean => r.px === l.px && r.py === l.py && r.size === l.size;
-  if (fits(alone, raw) && !readNoteLook(a.look)?.pulled) return alone; // it fits its frame
+  if (fits(alone, raw) && !readNoteLook(a.look)?.pulled && !boxCrowds(u, a, alone, peers, baseFont)) return alone; // it fits its frame
   const notes = distinctNotes(peers);
   const at = notes.findIndex((p) => sameNote(p, a));
   const legends = legendBoxes(u);
   const free = notes.map((p) => settledLayout(u, p, baseFont));
   const boxes = free.map(boxOf);
-  // the notes that stand where Origin put them; a pulled one among them makes room for the rest
+  // the notes that stand where Origin put them; a pulled or crowding one among them makes room for the rest
   const rest = notes.map((p, i) => { const r = rawLayout(u, p, baseFont); return !!free[i] && !!r && fits(free[i], r); });
   const others = (n: number, of: (i: number) => boolean): Box[] => boxes.filter((b, i): b is Box => !!b && i !== n && of(i));
   const place = (n: number): AnnotationLayout | null => {
     const obstacles = [...others(n, () => true), ...legends];
     const l = settledLayout(u, notes[n], baseFont, obstacles);
-    if (!l?.rows || !rest[n] || l.rot || !readNoteLook(notes[n].look)?.pulled) return l;
-    const move = partNote(annotationBox(l), u.bbox, others(n, (i) => rest[i]), obstacles);
+    if (!l?.rows || !rest[n] || l.rot) return l;
+    const box = annotationBox(l), met = others(n, (i) => rest[i]);
+    if (!readNoteLook(notes[n].look)?.pulled && !met.some((o) => crowds(box, o, l.size ?? fontPx(baseFont)))) return l;
+    const move = partNote(box, u.bbox, met, obstacles);
     return move ? { ...l, px: l.px + move.dx, py: l.py + move.dy, tx: l.tx + move.dx, ty: l.ty + move.dy } : l;
   };
   for (let i = 0; i < at; i++) boxes[i] = boxOf(place(i));
@@ -236,6 +238,14 @@ export function annotationLayout(u: NotePlot, a: Annotation, baseFont: string, p
 }
 
 const boxOf = (l: AnnotationLayout | null): Box | null => (l?.rows ? annotationBox(l) : null);
+
+/** `a`, laid out as `l`, runs a sliver into another imported note of the plot. */
+const boxCrowds = (u: NotePlot, a: Annotation, l: AnnotationLayout, peers: readonly Annotation[], baseFont: string): boolean =>
+  !!l.rows && distinctNotes(peers).some((p) => {
+    if (sameNote(p, a)) return false;
+    const o = boxOf(settledLayout(u, p, baseFont));
+    return !!o && crowds(annotationBox(l), o, l.size ?? fontPx(baseFont));
+  });
 
 /** `annotationLayout` of one note among `obstacles` (none: only its frame counts). */
 function settledLayout(u: NotePlot, a: Annotation, baseFont: string, obstacles?: readonly Box[]): AnnotationLayout | null {

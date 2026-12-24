@@ -80,6 +80,15 @@ def _hits(a: Box, b: Box) -> bool:
     return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
 
 
+def _crowds(a: Box, b: Box, size_px: float) -> bool:
+    """``a`` stands left of ``b`` and only its end runs into it (at most half a letter size): two
+    columns Origin set side by side, whose text is wider here than in Origin. ``a`` is the one that
+    moves: the columns keep their order, and the right one is often against the frame."""
+    over_x = a[0] + a[2] - b[0]
+    over_y = min(a[1] + a[3], b[1] + b[3]) - max(a[1], b[1])
+    return a[0] < b[0] and 0 < over_x <= 0.5 * size_px and over_y > 0.5 * min(a[3], b[3])
+
+
 def settle_box(
     box: Box,
     edge: Box,
@@ -203,7 +212,8 @@ def _part_pulled(
 ) -> int:
     """A note the import had to pull inside its frame (``pulled``) has no place of Origin's to
     keep: where it lies on another note that fits, it stands beside it; when no place is free it
-    stays. Two notes Origin itself put on one another are left so. Returns how many moved."""
+    stays. So does a note whose end only just runs into the next one (:func:`_crowds`). Two
+    notes Origin itself put on one another are otherwise left so. Returns how many moved."""
     edge: Box = (float(frame.x0), 0.0, float(frame.width), float(frame.height))
     scale = 72.0 / ax.figure.dpi
     legend = ax.get_legend()
@@ -213,7 +223,9 @@ def _part_pulled(
     moved = 0
     for i, note in enumerate(notes):
         others = still[:i] + still[i + 1 :]
-        if not getattr(note, "_qz_pulled", False) or not any(_hits(still[i], o) for o in others):
+        size_px = float(note.get_fontsize()) * ax.figure.dpi / 72.0
+        pulled = getattr(note, "_qz_pulled", False) and any(_hits(still[i], o) for o in others)
+        if not pulled and not any(_crowds(still[i], o, size_px) for o in others):
             continue
         at = settle_box(still[i], edge, others + [d[3] for d in done] + placed, pad)
         if at is None:
