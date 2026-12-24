@@ -160,12 +160,15 @@ test("the status bar shows the cursor over a graph and undoes the last edit; not
   await page.setViewportSize({ width: 1100, height: 700 });
   await start(page);
   await actionBar(page).getByRole("button", { name: "Log Y" }).click();
-  const over = (await page.locator(".qzk-stage .u-over").boundingBox())!;
+  await expect(actionBar(page).getByRole("button", { name: "Log Y" })).toHaveAttribute("aria-pressed", "true");
+  const plot = page.locator(".qzk-stage .u-over");
+  await expect.poll(() => plot.boundingBox()).not.toBeNull(); // the plot is rebuilt for the new scale
+  const over = (await plot.boundingBox())!;
   await page.mouse.move(over.x + over.width * 0.4, over.y + over.height * 0.5);
   await expect(page.getByTestId("status-cursor")).toHaveText(/^x \S+ s, y \S+ · (Alpha|Beta|Gamma)$/);
   const bell = (await page.getByRole("button", { name: /^Notifications/ }).boundingBox())!;
   expect(bell.x + bell.width).toBeLessThanOrEqual(1100);
-  await page.locator(".qzk-statusbar").getByRole("button", { name: "Undo change Y scale" }).click();
+  await page.locator(".qzk-statusbar").getByRole("button", { name: "Undo last edit" }).click();
   await expect(actionBar(page).getByRole("button", { name: "Log Y" })).toHaveAttribute("aria-pressed", "false");
   await expect(page.getByTestId("status-cursor")).toHaveCount(0);
 });

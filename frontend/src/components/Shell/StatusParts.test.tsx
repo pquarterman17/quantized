@@ -24,7 +24,7 @@ describe("the last edit", () => {
     render(<StatusBar />);
     expect(screen.queryByRole("button", { name: /^Undo/ })).toBeNull();
     act(() => useApp.getState().setYScale("log"));
-    const undo = screen.getByRole("button", { name: "Undo change Y scale" });
+    const undo = screen.getByRole("button", { name: "Undo last edit" });
     fireEvent.click(undo);
     await waitFor(() => expect(useApp.getState().yScale).toBe("linear"));
     expect(screen.queryByRole("button", { name: /^Undo/ })).toBeNull();

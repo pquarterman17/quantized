@@ -18,7 +18,7 @@ export function StatusLastAction() {
   return (
     <span className="qzk-status-last" title={`Last edit: ${label}`}>
       <span>{label}</span>
-      <button type="button" className="qzk-status-link" aria-label={`Undo ${label}`} onClick={() => void import("../../store/commandsRun").then((m) => m.runAction(undo))}>
+      <button type="button" className="qzk-status-link" aria-label="Undo last edit" title={`Undo ${label}`} onClick={() => void import("../../store/commandsRun").then((m) => m.runAction(undo))}>
         Undo
       </button>
     </span>
