@@ -5,6 +5,7 @@ import { JSDOM } from "jsdom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { frameOf, placeFor, placeRecorder, popoutPrefsSlot, type Place } from "../../lib/popoutPlace";
+import { flushPrefsNow, startPrefsServerSync, stopPrefsServerSync } from "../../lib/prefsServerSync";
 import { popOutOf, togglePopOut } from "../../store/popouts";
 import ToolWindow from "./ToolWindow";
 
@@ -168,6 +169,30 @@ describe("a window of its own opens where it was left", () => {
       win.__qzFrame = bad;
       expect(frameOf(win)).toBeNull();
     }
+  });
+
+  // The desktop app's port, and so its localStorage, can differ from one start to the next.
+  it("keeps the places and the setting in the server preferences file", async () => {
+    const puts: string[] = [];
+    const server = { "qz.windowPlaces.v1": { t1: at(-2000, 80) }, "qz.popoutPrefs": { restorePlaces: true } };
+    vi.stubGlobal("fetch", async (_url: string, init?: RequestInit) => {
+      if (init?.method === "PUT") puts.push(String(init.body));
+      return new Response(JSON.stringify({ slots: server }), { status: 200 });
+    });
+    await startPrefsServerSync();
+    expect(placeFor("t1", [])).toEqual(at(-2000, 80)); // a new origin: taken from the file
+    const win = blank();
+    const record = placeRecorder("t1", win);
+    win.__qzFrame = at(0, 0);
+    record();
+    win.__qzFrame = at(5, 5);
+    record();
+    popoutPrefsSlot.save({ restorePlaces: false });
+    await flushPrefsNow();
+    const sent = (JSON.parse(puts[puts.length - 1]) as { slots: Record<string, unknown> }).slots;
+    expect(sent["qz.windowPlaces.v1"]).toMatchObject({ t1: at(5, 5) });
+    expect(sent["qz.popoutPrefs"]).toEqual({ restorePlaces: false });
+    stopPrefsServerSync();
   });
 
   // last: it reloads the modules

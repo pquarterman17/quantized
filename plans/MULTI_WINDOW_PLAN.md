@@ -358,7 +358,8 @@ by itself at start, the layout, named layouts and project files are not part of 
   only, places the window, shows it and sets `__qzPlaced`. A hidden window is shown after 2 s in any case.
 - **Clamp** (`popout_place::clamp`, unit-tested): at least 120 px of title bar in some monitor's work area,
   else centred on the main window's monitor; a size over the work area shrinks to it.
-- **Store:** `localStorage` `qz.windowPlaces.v1`, this computer only, at most 40 entries. Tools, Style, Data
+- **Store:** `qz.windowPlaces.v1`, at most 40 entries, in `localStorage` and in this computer's preferences
+  file (so a launch on another port still has it); never in a project file. Tools, Style, Data
   and Analysis by their id; plots and notes by their id and, for a new one, the last place any plot (note)
   was moved to. Written only when the place changes, so a window that was never moved, or was pulled off a
   missing monitor, does not replace it. A second window at the same spot steps 32 px down and right.

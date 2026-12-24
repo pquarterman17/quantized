@@ -4,7 +4,8 @@
 // Only the desktop shell knows a window's place: it writes `__qzFrame` into the pop-out's own page
 // (src-tauri/src/popout_place.rs), x and y in PHYSICAL pixels, w and h in logical ones. A plain browser writes
 // none, so nothing is stored there and its windows open as before. Places belong to this computer's screens:
-// kept in localStorage, never in a project file or the server preferences.
+// kept like the other preferences (localStorage, and this computer's preferences file, which outlives a change of
+// port: lib/prefsServerSync.ts lists both slots), never in a project file.
 
 import { definePrefSlot, readPrefSlot, writePrefSlot } from "./prefSlots";
 
