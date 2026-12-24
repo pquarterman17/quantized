@@ -1,0 +1,116 @@
+// F-1545 through the REAL apply (`applyOriginFigure`): on an Origin page of three or more layers, a double-Y pair whose
+// curves come from different books is ONE panel with a right axis. It used to be two panels on one rectangle, the opaque
+// upper one hiding the lower one's curves, region bands and axis. Synthetic data; `tests/test_io_origin_page_pairs_realdata.py`
+// pins the shape on the corpus.
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { SpatialComposition } from "../lib/composition";
+import type { Dataset, OriginCurve, OriginFigure } from "../lib/types";
+import { loadOriginApplyLibs } from "./originApplyLibs";
+import { rebuildPage } from "./originPageRebuild";
+import { useToasts } from "./toasts";
+import { useApp } from "./useApp";
+
+vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
+
+beforeAll(async () => { await loadOriginApplyLibs(); });
+
+const book = (id: string, name: string, k: number): Dataset => ({
+  id, name: `P:${name}`,
+  data: {
+    time: [1, 2, 3], values: [[k, k + 0.5], [2 * k, k + 0.6], [3 * k, k + 0.7]], labels: ["B", "C"], units: ["", ""],
+    metadata: { origin_book: name, x_column_name: "A", origin_column_names: ["B", "C"] },
+  },
+});
+const books = [book("d1", "Low", 1), book("d2", "UpA", 10), book("d3", "UpB", 100), book("d4", "Other", 1000)];
+const TOP = { left: 1000, top: 500, right: 6000, bottom: 3000 };
+const BOTTOM = { left: 1000, top: 3400, right: 6000, bottom: 5900 };
+const curve = (b: string, y = "B"): OriginCurve => ({ book: b, x: "A", y, style: "line" });
+const layer = (n: number, over: Partial<OriginFigure>) => ({
+  id: `L${n}`, stem: "P", datasetId: n === 1 ? "d1" : n === 2 ? "d2" : "d4", siblingIds: books.map((d) => d.id),
+  figure: {
+    name: "Graph1", layer: n, frame: n === 3 ? BOTTOM : TOP, page: { width: 7000, height: 6400 },
+    x_from: 0, x_to: 4, x_log: false, y_from: 0, y_to: 4, y_log: false, n_curves: 1, annotations: [] as string[], ...over,
+  } as OriginFigure,
+});
+const low = (over: Partial<OriginFigure> = {}) => layer(1, {
+  curves: [curve("Low")], x_title: "Depth (nm)", y_title: "Nuclear",
+  region_shades: [{ x1: 1, x2: 2, y1: 0, y2: 4, fill: "#ff8800" }], ...over,
+});
+const up = (curves: OriginCurve[], over: Partial<OriginFigure> = {}) => layer(2, { curves, n_curves: curves.length, y_from: 0, y_to: 400, y_title: "Magnetic", ...over });
+const third = layer(3, { curves: [curve("Other")], y_to: 4000 });
+
+const panels = () => (useApp.getState().composition as SpatialComposition | null)?.panels ?? [];
+const toasts = () => useToasts.getState().toasts.map((t) => t.msg);
+type P = { datasetId: string; yKeys: number[]; y2Keys?: number[] | null };
+/** The first finite value of each column: which curve it is. `yKeys` lists the right-axis columns too, as the app does. */
+const curves = (p: P, keys: number[]) => keys.map((k) => useApp.getState().datasets.find((d) => d.id === p.datasetId)!.data.values.map((r) => r[k]).find(Number.isFinite));
+const left = (p: P) => curves(p, p.yKeys.filter((k) => !p.y2Keys?.includes(k)));
+const right = (p: P) => curves(p, p.y2Keys ?? []);
+const apply = (figs: ReturnType<typeof layer>[], id = "L1") => {
+  useApp.setState({ originFigures: figs });
+  useApp.getState().applyOriginFigure(id);
+  return panels();
+};
+
+beforeEach(() => {
+  useToasts.setState({ toasts: [] });
+  useApp.setState({
+    datasets: books, activeId: null, history: [], future: [], macroSteps: [], originFigures: [],
+    xKey: null, yKeys: null, y2Keys: null, hiddenChannels: [], composition: null, stackMode: false,
+  });
+});
+
+describe("a double-Y pair from different books on a page of three layers", () => {
+  it.each([["L1"], ["L2"], ["L3"]])("upper layer in SEVERAL books: one panel, both axes, the lower layer's bands and titles (opened from %s)", (id) => {
+    const got = apply([low(), up([curve("UpA"), curve("UpB")]), third], id);
+    expect(got).toHaveLength(2);
+    const [pair] = got;
+    expect(pair.sourceFigureIds).toEqual(["L1", "L2"]);
+    expect(left(pair)).toEqual([1]); // the lower layer's curve, on the left axis
+    expect(right(pair)).toEqual([10, 100]); // the upper layer's, on the right
+    expect(pair).toMatchObject({ yLim: [0, 4], y2Lim: [0, 400], xAxisLabel: "Depth (nm)", yAxisLabel: "Nuclear", y2AxisLabel: "Magnetic" });
+    expect(pair.regionShades).toHaveLength(1);
+    expect(toasts()).toEqual([]);
+  });
+
+  it("upper layer in ONE other book: the same one panel", () => {
+    const got = apply([low(), up([curve("UpA")]), third]);
+    expect(got).toHaveLength(2);
+    expect(left(got[0])).toEqual([1]);
+    expect(right(got[0])).toEqual([10]);
+  });
+
+  it("applying the page again refreshes the one overlay instead of adding another", () => {
+    const figs = [low(), up([curve("UpA"), curve("UpB")]), third];
+    apply(figs);
+    const n = useApp.getState().datasets.length;
+    apply(figs, "L2");
+    expect(useApp.getState().datasets).toHaveLength(n);
+  });
+
+  it("a reopened project builds the same page from its saved overlay; one saved before pairs were merged keeps two panels", async () => {
+    const figs = [low(), up([curve("UpA"), curve("UpB")]), third];
+    const applied = apply(figs);
+    const libs = await loadOriginApplyLibs();
+    const page = rebuildPage(useApp.getState(), "L1", libs);
+    expect("composition" in page && page.composition.panels.map((p) => [p.yKeys, p.y2Keys])).toEqual(applied.map((p) => [p.yKeys, p.y2Keys]));
+    // what the old build saved: an overlay for the upper layer only
+    const s = useApp.getState();
+    const old = s.datasets.map((d) => d.data.metadata?.origin_overlay_right
+      ? { ...d, data: { ...d.data, metadata: { ...d.data.metadata, origin_overlay_right: undefined, origin_overlay_y2: undefined, origin_overlay_source: "L2", origin_overlay_entry: "L2" } } } : d);
+    const before = rebuildPage({ originFigures: figs, datasets: old }, "L1", libs);
+    expect("composition" in before && before.composition.panels).toHaveLength(3);
+  });
+
+  it("different X ranges stay two panels, and one notice says which layer is covered", () => {
+    const got = apply([low(), up([curve("UpA"), curve("UpB")], { x_to: 9 }), third]);
+    expect(got).toHaveLength(3);
+    expect(toasts()).toEqual(["Graph1: layer 2 covers layer 1. They have no shared axes to draw on."]);
+  });
+
+  it("a third layer on the same frame is no pair", () => {
+    apply([low(), up([curve("UpA")]), layer(3, { frame: TOP, curves: [curve("Other")], y_to: 4000 })]);
+    expect(useApp.getState().datasets.some((d) => d.data.metadata?.origin_overlay_right)).toBe(false);
+  });
+});

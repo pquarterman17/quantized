@@ -10,14 +10,15 @@
 import { spatialComposition } from "../lib/composition";
 import { coveredLegendPanels } from "../lib/originLegendCovered";
 import { figureLabel, type OriginFigureEntry } from "../lib/originFigures";
-import { buildOverlayDataset, originOverlayDataset, topAxisPatch } from "../lib/originOverlayFigure";
+import { buildOverlayDataset, originOverlayDataset, overlayY2Columns, topAxisPatch } from "../lib/originOverlayFigure";
 import { originDividePatch } from "../lib/originTickDivide";
+import { coveredLayerNotice, crossBookPairs } from "../lib/originPanelPairs";
 import { pageSetupFromDecoded } from "../lib/pageGeometry";
-import type { Dataset } from "../lib/types";
+import type { Dataset, DataStruct } from "../lib/types";
 import { lit } from "../lib/macro";
 import { duplicatedArrangements, focusOpenPage, handoffArrangements, windowShowingPage } from "../lib/windowArrangement";
 import { nextDatasetId } from "./idSeq";
-import { figureWindow } from "./originApplyWindow";
+import { figureWindow, pairWindow } from "./originApplyWindow";
 import type { OriginApplyLibs } from "./originApplyLibs";
 import { forwardDirection } from "../lib/originAxisDirection";
 import { ORIGIN_FIGURE_AXIS, ORIGIN_FIGURE_MODE_RESET, ORIGIN_FIGURE_Y2_RESET } from "./originApplyState";
@@ -31,7 +32,37 @@ registerArrangements({ duplicatedArrangements, focusOpenPage, handoffArrangement
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
 
-/** One overlay dataset per family member whose curves span >= 2 books (or
+/** The one overlay dataset of each cross-book double-Y pair of the page (`crossBookPairs`), keyed by both layers' ids; its
+ *  source and entry are the LOWER layer. A pair whose rows differ, or one layer of which has no column to draw, gets none.
+ *  `saved`: a reopened project, whose pages are rebuilt from the overlays it holds. One saved before pairs were merged
+ *  holds none for the pair and keeps its two panels. */
+function pairOverlays(family: OriginFigureEntry[], siblings: Dataset[], datasets: Dataset[], saved: boolean): Map<string, Dataset> {
+  const out = new Map<string, Dataset>();
+  for (const [low, up] of crossBookPairs(family)) {
+    const existing = ownOverlay(low, datasets);
+    if (saved && existing?.data.metadata?.origin_overlay_right !== up.id) continue;
+    const win = pairWindow([low.figure, up.figure], datasets.find((d) => d.id === low.datasetId));
+    const data = win.refusal ? null : buildOverlayDataset(low.figure, siblings, up.figure, false, undefined, win.rowRange);
+    if (!data || !(overlayY2Columns(data)[0] > 0)) continue;
+    const ds = panelOverlay(low, data, existing, { origin_overlay_right: up.id });
+    out.set(low.id, ds).set(up.id, ds);
+  }
+  return out;
+}
+
+const ownOverlay = (member: OriginFigureEntry, datasets: Dataset[]): Dataset | undefined => datasets.find((d) => {
+  const meta = d.data.metadata ?? {};
+  return meta.origin_overlay_source === member.id && meta.origin_overlay_entry === member.id;
+});
+
+/** `data` as `member`'s own overlay. `origin_overlay_panel` marks it as rebuilt by EVERY apply of its window (the re-apply
+ *  discard check, `confirmOriginReapplyDiscard`, asks for it). */
+function panelOverlay(member: OriginFigureEntry, data: DataStruct, existing: Dataset | undefined, extra: Record<string, unknown> = {}): Dataset {
+  const marked = { ...data, metadata: { ...data.metadata, origin_overlay_panel: true, ...extra } };
+  return originOverlayDataset(existing?.id ?? nextDatasetId(), `${member.stem}:${figureLabel(member)} (overlay)`, marked, member.id, member.id, existing);
+}
+
+/** One overlay dataset per cross-book double-Y pair (`pairOverlays`) and per other family member whose curves span >= 2 books (or
  *  >= 2 X blocks), and the family re-pointed at them; null when no member
  *  needs one (the plain per-book panels already cover it). Built only: the
  *  caller commits `datasets` once the layout is known to be trustworthy.
@@ -42,24 +73,20 @@ export function layerOverlays(
   family: OriginFigureEntry[],
   siblings: Dataset[],
   datasets: Dataset[],
+  saved = false,
 ): { family: OriginFigureEntry[]; datasets: Dataset[] } | null {
-  const staged: Dataset[] = [];
+  const pairs = pairOverlays(family, siblings, datasets, saved);
+  const staged = [...new Set(pairs.values())];
   let refused = false;
   const mapped = family.map((member) => {
+    const pair = pairs.get(member.id);
+    if (pair) return { ...member, datasetId: pair.id };
     // F-480: each layer's own plot range, blanked on its own overlay; a range the sheet cannot hold refuses the page
     const win = figureWindow(member.figure, datasets.find((d) => d.id === member.datasetId), false);
     if (win.refusal) refused = true;
     const data = win.refusal ? null : buildOverlayDataset(member.figure, siblings, undefined, !!win.rowRange, undefined, win.rowRange);
     if (!data) return member;
-    const existing = datasets.find((d) => {
-      const meta = d.data.metadata ?? {};
-      return meta.origin_overlay_source === member.id && meta.origin_overlay_entry === member.id;
-    });
-    const name = `${member.stem}:${figureLabel(member)} (overlay)`;
-    // `origin_overlay_panel` marks it as rebuilt by EVERY apply of its window
-    // (the re-apply discard check, `confirmOriginReapplyDiscard`, asks for it).
-    const marked = { ...data, metadata: { ...data.metadata, origin_overlay_panel: true } };
-    const ds = originOverlayDataset(existing?.id ?? nextDatasetId(), name, marked, member.id, member.id, existing);
+    const ds = panelOverlay(member, data, ownOverlay(member, datasets));
     staged.push(ds);
     return { ...member, datasetId: ds.id };
   });
@@ -138,5 +165,7 @@ export function applySpatialPanels(
   recordPageShown(get().focusedWindowId, family[0].id, get().activeId);
   get().recordMacro(`Apply figure ${lit(figName)}`, `qz.applyFigure(${lit(id)})`);
   for (const msg of libs.spatialApplyNotices(layout, placed.length, droppedOverlays)) toast(msg, "info");
+  const under = layout === "page" ? coveredLayerNotice(placed, family) : null;
+  if (under) toast(under, "info");
   return true;
 }
