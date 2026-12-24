@@ -9,14 +9,36 @@
 //    raw under the corrections the dataset records.
 //  - Hand edits to the data are replaced by the file's data, as a re-import
 //    over earlier edits does. The status line says so, and the one undo step
-//    (recorded at commit, so it holds those edits) brings them back.
+//    (recorded at commit, so it holds those edits) brings them back. They are
+//    told from a corrections change by the source rows (`raw`, else the base
+//    columns of `data`), which only an edit alters.
 //  - Removal, a different source path or another project opened: nothing is
 //    written and the re-import reports why.
 
+import { baseColumns } from "../lib/formula";
 import { resolveFreshData } from "../lib/reimport";
 import type { DataStruct, Dataset } from "../lib/types";
 import { computeReimportMerge, type ReimportMerge } from "./reimport";
 import type { AppState } from "./useApp";
+
+const sourceRows = (ds: Dataset): DataStruct => ds.raw ?? baseColumns(ds.data, ds.formulas?.length ?? 0);
+
+const sameNumbers = (a: readonly number[], b: readonly number[]): boolean =>
+  a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
+
+function cellsEdited(before: Dataset, live: Dataset): boolean {
+  if (before.pending || live.data === before.data) return false;
+  const a = sourceRows(before);
+  const b = sourceRows(live);
+  return !sameNumbers(a.time, b.time) || a.values.length !== b.values.length || !a.values.every((row, i) => sameNumbers(row, b.values[i]));
+}
+
+/** What the status line adds about work done on the dataset during the read. */
+function meanwhileNote(before: Dataset, live: Dataset): string {
+  const edited = cellsEdited(before, live) ? "; data edits made while the file was read were replaced (Undo restores them)" : "";
+  const corrected = live.corrections !== before.corrections ? "; the corrections change made while the file was read is kept" : "";
+  return edited + corrected;
+}
 
 /** Staging awaits too (corrections run on the backend); give up if it keeps moving. */
 const MAX_ROUNDS = 3;
@@ -35,8 +57,7 @@ export async function stageAgainstLive(
     if (ds.source?.path !== before.source?.path) throw new Error("the dataset's source changed while its file was being read");
     const merge = await computeReimportMerge(get, ds, await resolveFreshData(ds, fresh));
     if (live() !== ds) continue;
-    const edited = !before.pending && ds.data !== before.data;
-    return { ds, merge, note: edited ? "; data changes made while the file was read were replaced (Undo restores them)" : "" };
+    return { ds, merge, note: meanwhileNote(before, ds) };
   }
   throw new Error("the dataset kept changing while its file was being read; try again");
 }
