@@ -13,6 +13,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The axis popup and other object popups opened from a separate window were placed by the main window's height, so OK and Apply could lie below the edge (#2025).
 - Double-clicking a title or label of a plot in a separate window opened the text box in the main window; it now opens over the text (#2025).
 - Text files that hold prose (a readme, a lab note) or only the settings of a PiFM scan opened as a table of word codes; they are now refused with the reason. A HyperSpy file with only 4-D data opened as a table of its clock time; it now says what it holds (#NNNN).
+- An import message with a long file name ran out of its box (#NNNN).
 - Files that Quantized does not read say what they are and where they belong: microscope and EDS files, ZIP archives, NT-MDT files, and `.raw` and `.spc` files of other programs. A JPK scan image is no longer called a force map (#NNNN).
 
 ### Added

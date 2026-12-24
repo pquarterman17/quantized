@@ -94,12 +94,12 @@ export function datasetViewDefaults(
   // the x axis, not joined lines, per channel -- under any style memory remembers for
   // that channel. A map carries the same hint for its scattered points: no sticks.
   const seriesStyles: PlotView["seriesStyles"] = {};
-  // "Dots" (io/_curve_grid.py): many curves in one table, points only and no sticks.
+  // "Dots" (io/_curve_grid.py): many curves in one table, points only and no sticks. Those two are the only values.
   const meta = dataset?.data.metadata;
   const trace = meta?.default_trace;
-  if (trace === "Dots" || trace === "Scatter") {
-    const stick = trace === "Dots" || meta?.is2D ? {} : { dropLines: "x" as const, dropDash: "solid" as const };
-    dataset?.data.labels.forEach((_, i) => (seriesStyles[i] = { marker: true, width: 0, ...stick }));
+  if (trace) {
+    const stick = trace !== "Dots" && !meta?.is2D && { dropLines: "x" as const, dropDash: "solid" as const };
+    dataset!.data.labels.forEach((_, i) => (seriesStyles[i] = { marker: true, width: 0, ...stick }));
   }
   // A curve with few measured points (a SIMS element with its own depths) shows them: a line alone hides where they are.
   for (const c of sparseChannels(dataset?.data)) seriesStyles[c] = { ...seriesStyles[c], marker: true };
@@ -142,17 +142,17 @@ export function datasetViewDefaults(
     yLim: null,
     xStep: null,
     yStep: null,
-    ...(options.outgoing ? { rowRange: undefined, ...switchDecorationReset(options.outgoing, seed) } : {}), // positions of the outgoing sheet: never carried to another
+    ...(options.outgoing && { rowRange: undefined, ...switchDecorationReset(options.outgoing, seed) }), // positions of the outgoing sheet: never carried to another
     // The error layer, below memory (memory > defaults): Origin designations,
     // parser hints and error ROLES, all bound as whiskers and hidden as curves
     // (errorRoleViewDefaults widens defaultErrKeys / originHiddenChannels). An
     // error-role column (a CSV's "err" beside "signal") is hidden on EVERY
     // rebind — import included, like Origin. It used to apply to Quick Plot
     // only, so an import drew the error column as its own Y trace.
-    ...(dataset ? bookErrorLayer(dataset) : {}),
+    ...(dataset && bookErrorLayer(dataset)),
     ...(remembered
       ? { ...remembered, seriesStyles: { ...seriesStyles, ...remembered.seriesStyles } }
-      : isTechniqueChange(dataset, previous) ? techniqueViewDefaults(dataset) : {}),
+      : isTechniqueChange(dataset, previous) && techniqueViewDefaults(dataset)),
   };
   // The first plot (lib/firstPlot.ts, stored at import as `metadata.first_plot`
   // by store/firstPlotNotice.ts): Y1/Y2 by unit, monitors off, log Y. Below
@@ -161,20 +161,19 @@ export function datasetViewDefaults(
   // so its indices never go stale. Log Y follows the pick both ways: data
   // without one, reached from data with one, goes back to linear (a manual
   // log on unpicked data still survives a same-technique switch).
-  const pick = firstPlotPick;
-  const fp = pick(dataset);
+  const fp = firstPlotPick(dataset);
   // Re-validated NOW, not trusted from import: a copy with the same labels
   // whose values went <= 0 (a baseline subtraction) must not open on log.
-  const y1Positive = (d: Dataset, y: number[] | null | undefined, y2: number[] | null | undefined, hidden: number[] | undefined) => {
-    const cols = (y ?? d.data.labels.map((_, c) => c)).filter((c) => !y2?.includes(c) && !hidden?.includes(c));
-    return d.data.values.every((row) => cols.every((c) => !(row[c] <= 0)));
+  const y1Positive = ({ data }: Dataset) => {
+    const cols = (out.yKeys ?? data.labels.map((_, c) => c)).filter((c) => !out.y2Keys?.includes(c) && !out.hiddenChannels?.includes(c));
+    return !data.values.some((row) => cols.some((c) => row[c] <= 0));
   };
   const keys = (v: unknown) => pickKeys(dataset!, v);
   if (!remembered) {
     out.yKeys = keys(fp?.y) ?? out.yKeys;
     out.y2Keys = keys(fp?.y2) ?? out.y2Keys;
-    if (fp?.log && y1Positive(dataset!, out.yKeys, out.y2Keys, out.hiddenChannels)) out.yScale = "log";
-    else if (pick(previous)?.log && !isTechniqueChange(dataset, previous)) out.yScale = "linear";
+    if (fp?.log && y1Positive(dataset!)) out.yScale = "log";
+    else if (firstPlotPick(previous)?.log && !isTechniqueChange(dataset, previous)) out.yScale = "linear";
   }
   // A seeded window's series sit UNDER the dataset's own (the hint, memory).
   if (seed && dataset) out.seriesStyles = { ...seed.seriesFor(dataset, out), ...out.seriesStyles };
