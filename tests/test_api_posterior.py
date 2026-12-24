@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from quantized.app import create_app
 from quantized.calc.fit_bootstrap import PosteriorCancelled, fit_posterior
 from quantized.calc.fitting import curve_fit
+from quantized.routes import fitting_posterior
 
 client = TestClient(create_app())
 
@@ -83,3 +84,12 @@ def test_refusals() -> None:
     res = client.post("/api/fitting/posterior", json=_body(fixed=[True, True]))
     assert res.status_code == 422 and "nothing to sample" in res.text
     assert client.post("/api/fitting/posterior", json=_body(p0=[1])).status_code == 422
+
+
+def test_the_uncancellable_route_refuses_a_long_run_and_the_job_takes_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(fitting_posterior, "POSTERIOR_SYNC_MAX_WORK", 2000 * _X.size - 1)
+    res = client.post("/api/fitting/posterior", json=_body())
+    assert res.status_code == 422 and "/posterior/job" in res.text
+    assert "job_id" in client.post("/api/fitting/posterior/job", json=_body()).json()

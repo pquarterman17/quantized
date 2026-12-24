@@ -27,6 +27,8 @@ router = APIRouter(prefix="/api/fitting", tags=["fitting"], route_class=OffloopJ
 
 POSTERIOR_MAX_STEPS = 200_000
 POSTERIOR_MAX_POINTS = 1_000_000
+# The synchronous route cannot be cancelled: steps x points above this goes to the job.
+POSTERIOR_SYNC_MAX_WORK = 20_000_000
 
 
 class PosteriorRequest(XYSource):
@@ -52,8 +54,8 @@ class PosteriorRequest(XYSource):
 Run = Callable[[ProgressFn | None, AbortFn | None], dict[str, Any]]
 
 
-def _prepare(req: PosteriorRequest, response: Response) -> Run:
-    """Validate and gather the inputs now; sample when called."""
+def _prepare(req: PosteriorRequest, response: Response) -> tuple[Run, int]:
+    """Validate and gather the inputs now (and count the points); sample when called."""
     if req.model not in FIT_MODELS:
         raise HTTPException(status_code=422, detail=f"unknown model: {req.model}")
     names = list(FIT_MODELS[req.model]["paramNames"])
@@ -90,13 +92,18 @@ def _prepare(req: PosteriorRequest, response: Response) -> Run:
             out["log_posterior"] = out["log_posterior"][::step]
         return to_jsonable({**out, "paramNames": names})  # type: ignore[no-any-return]
 
-    return run
+    return run, len(x)
 
 
 @router.post("/posterior")
 def posterior(req: PosteriorRequest, response: Response) -> dict[str, Any]:
     """MCMC posterior for a registry-model fit (calc.fit_bootstrap.fit_posterior)."""
-    run = _prepare(req, response)
+    run, points = _prepare(req, response)
+    if req.num_steps * points > POSTERIOR_SYNC_MAX_WORK:
+        raise HTTPException(
+            status_code=422,
+            detail=f"{req.num_steps} steps on {points} points is too long to run without "
+            "a cancel: use /api/fitting/posterior/job")
     try:
         return run(None, None)
     except CALC_ERRORS as exc:
@@ -107,7 +114,7 @@ def posterior(req: PosteriorRequest, response: Response) -> dict[str, Any]:
 def posterior_job(req: PosteriorRequest, response: Response) -> dict[str, Any]:
     """The same sampling through the job runner: ``{"job_id"}``; poll
     ``/api/jobs/{id}``, cancel with ``/api/jobs/{id}/cancel``."""
-    run = _prepare(req, response)
+    run, _ = _prepare(req, response)
 
     def job(progress: ProgressFn, abort: AbortFn) -> Any:
         try:
