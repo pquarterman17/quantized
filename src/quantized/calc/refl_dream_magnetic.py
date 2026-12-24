@@ -26,7 +26,7 @@ from quantized.calc.refl_graded import ReflStack
 from quantized.calc.refl_magnetic_profile import profile_curves
 from quantized.calc.refl_model import ReflChannel, ReflParams
 
-__all__ = ["MagneticBands"]
+__all__ = ["MagneticBands", "angle_table_notes"]
 
 _KEYS = ("lo95", "lo68", "median", "hi68", "hi95")
 _PERCENTILES = (2.5, 16.0, 50.0, 84.0, 97.5)
@@ -68,6 +68,24 @@ def _one_turn(angles: NDArray[np.float64]) -> NDArray[np.float64]:
             centre += 360.0
         out[:, j] = col - 360.0 * np.round((col - centre) / 360.0)
     return out
+
+
+def angle_table_notes(names: list[str], draws: NDArray[np.float64]) -> list[str]:
+    """A warning naming the angle parameters (columns of ``draws``) whose draws wrap past the
+    +-180 cut: the table's plain percentiles then mix the two ends of the range."""
+    wrapped = []
+    for name, col in zip(names, draws.T, strict=True):
+        if not name.endswith((".mangle", "mix.moment_angle")):
+            continue
+        plain = np.ptp(np.percentile(col, (2.5, 97.5)))
+        turned = np.ptp(np.percentile(_one_turn(col[:, None]), (2.5, 97.5)))
+        if plain - turned > 1.0:  # degrees; a stray draw moves the width far less
+            wrapped.append(name)
+    if not wrapped:
+        return []
+    return ["the draws wrap past +-180 degrees, so the table's median and intervals mix the two "
+            "ends of the range (set bounds that keep the angle away from their ends, 0 to 360 "
+            "near 180, and sample again) for: " + ", ".join(wrapped)]
 
 
 def _rows(draws: list[NDArray[np.float64]], grid: NDArray[np.float64], z: list[NDArray[np.float64]],

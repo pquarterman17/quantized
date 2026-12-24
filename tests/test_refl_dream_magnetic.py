@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 
 from quantized.calc.refl_dream import sample_reflectivity
-from quantized.calc.refl_dream_magnetic import MagneticBands, _fold, _one_turn
-from test_refl_flip_domains import _START, _data, _domains
+from quantized.calc.refl_dream_magnetic import MagneticBands, _fold, _one_turn, angle_table_notes
+from test_refl_flip_domains import _START, _data, _domains, _first
 
 pytest.importorskip("bumps")
 KEYS = {"lo95", "lo68", "median", "hi68", "hi95"}
@@ -123,3 +123,30 @@ def test_two_modes_either_side_of_the_field(mode: float, one_cluster: bool) -> N
     got = np.percentile(_one_turn(draws), (2.5, 97.5))
     want = (mode - 5.0, 360.0 - mode + 5.0) if one_cluster else (-mode - 5.0, mode + 5.0)
     np.testing.assert_allclose(got, want, atol=1.0)
+
+
+@pytest.mark.parametrize(("bounds", "warned"), [((-180.0, 180.0), True), ((0.0, 360.0), False)])
+def test_the_parameter_table_says_when_an_angle_wraps_its_bounds(
+    bounds: tuple[float, float], warned: bool
+) -> None:
+    """An antiparallel layer with bounds -180..180 has draws at both ends, and the table's
+    plain percentiles then centre near 0. Bounds 0..360 give a readable table."""
+    truth, p = _first(False), _first(False)
+    next(x for x in truth if x["name"] == "L1.mangle")["value"] = 180.0
+    # started along the field, the chains reach the antiparallel solution from both sides
+    next(x for x in p if x["name"] == "L1.mangle").update(
+        value=0.0 if bounds[0] < 0 else 150.0, vary=True, min=bounds[0], max=bounds[1])
+    data = _data(truth, 3)
+    for channel in data:
+        channel["dr"] = [3.0 * x for x in channel["dr"]]
+    out = sample_reflectivity(p, data, samples=1000, burn=60, pop=6, band_draws=10, seed=1)
+    row = next(x for x in out["parameters"] if x["name"] == "L1.mangle")
+    assert any("wrap past +-180" in w and "L1.mangle" in w for w in out["warnings"]) is warned
+    if not warned:
+        assert 160.0 < row["median"] < 200.0
+
+
+def test_a_stray_or_one_sided_angle_is_not_reported_as_wrapping() -> None:
+    stray = np.r_[np.linspace(25.0, 35.0, 101), -151.0]
+    one_sided = np.r_[np.linspace(-179.5, -178.5, 101), 180.0]
+    assert angle_table_notes(["L1.mangle", "L2.mangle"], np.c_[stray, one_sided]) == []
