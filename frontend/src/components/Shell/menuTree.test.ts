@@ -75,6 +75,11 @@ describe("menu tree", () => {
     expect(outline(menuOf("View", registry()))).not.toContain("Reset window positions");
   });
 
+  it("marks every command whose label asks for something, hook commands included", () => {
+    const unmarked = registry().filter((a) => a.label.endsWith("…") && !a.perEntity && !a.danger && !a.opensDialog);
+    expect(unmarked.map((a) => a.id)).toEqual([]);
+  });
+
   it("names only real commands, each in one place", () => {
     const all = menus.flatMap(([, t]) => ids(t));
     expect(unknown(all, registry())).toEqual([]);

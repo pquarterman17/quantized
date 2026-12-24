@@ -395,7 +395,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     },
     {
       flyout: "XRD",
-      items: [{ id: "reductions-reference", as: "Reference pattern…" }, "reductions-wh", "reductions-pawley", "reductions-fft", "rsm"],
+      items: [{ id: "reductions-reference", as: "Reference pattern…" }, "reductions-identify", "reductions-wh", "reductions-pawley", "reductions-fft", "rsm"],
     },
     {
       flyout: "Reflectometry and SANS",

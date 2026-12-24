@@ -13,6 +13,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
 - **Installed app: native file dialogs and real file paths.** The installed Windows, macOS and Linux app now opens and saves through the system dialogs: Save writes in place (Ctrl+S, no download), re-import reads the original file again, relink and Pack Project work, and a project open in two windows is locked. Until now only `qz --desktop` had this. Set `QZ_NATIVE_BRIDGE=0` to switch it off. Copying a figure as a vector graphic is still `qz --desktop` only.
 - **`qz --desktop` asks before closing with unsaved changes**, with the same Save, Don't save or Cancel choices as the installed app. It needs pywebview 5.4 or later.
+- Help has a new "What moved" topic that shows where every renamed or moved menu command is now, and command search shows each command's menu path.
 
 ### Recheck results made with earlier versions
 
@@ -71,6 +72,19 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Analysis tools act on the plotted dataset.** Opening a tool from the menu or toolbar while another Library row is highlighted no longer moves the plot to that row and analyses it.
 - **Desktop window (`qz --desktop`): one native file bridge.** It now uses the same bridge as the installed app. `QZ_NATIVE_BRIDGE=0` switches it off, and it is off when the server is reachable from other machines.
 - **Desktop window (`qz --desktop`): the bridge serves its own window only.** A browser tab opened on the same server behaves as an ordinary browser tab, without native dialogs or the close prompt.
+- The document is now called a "project" everywhere, the right panel is "Format", and "graph" names the graph itself. Old names still work in search.
+- Save messages, file dialogs and desktop refusals say project; a first save suggests project.dwk.
+- Menu, toolbar and button names are now consistent (Autoscale, Export PNG, Add to report, Re-import), without bracketed explanations; "…" now means a command will ask for something first. Old names still work in search.
+- The File menu is reorganised: New and Open recent flyouts, one Export data group, and project actions under Project.
+- The Edit menu has Copy as and Paste special (format painter, workbook) and Duplicate.
+- The Data menu is reorganised into Columns, Rows, Reshape, Combine, Summarize, Worksheet and Recalculate, with Sort and Filter at the top.
+- The Insert menu is now inside Plot, which is regrouped (New plot, Axes, Templates, Plot tools and more); plot tools and basic plot types are searchable commands.
+- The Analyze menu is reorganised: recent and suggested tools first, general maths, then one group per technique; Calculators and the digitizer moved here from Tools.
+- The View menu is reorganised around panels, Layout and Appearance; Recent hints is now View > Notifications.
+- View lists Show worksheet and Show plot again; the classic layout has Show workflow and Reset window positions; Reset layout also resets tool window positions; Plot > Insert lists Distance annotation.
+- The Window menu is shorter: opening, arranging and per-window settings each have their own submenu, and open windows are listed at the bottom.
+- Hints, tips and docs name the current menu places.
+- Export PNG, Copy data and Copy figure stay on the plot toolbar however narrow the graph is; the quick export dialog greys DPI for vector formats.
 
 ### Fixed
 
@@ -151,6 +165,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Documents built from your data and served by the app (HTML reports, previews) now load under a strict, sandboxed content policy.
 - **Desktop window (`qz --desktop`).** Exports and other downloads are no longer silently dropped.
 - **Installed app, Linux.** Closing the app no longer leaves a frozen window while the local server stops.
+- View > Layout > Docked windows no longer switches the layout off when it is already in use.
 
 ## [0.61.0] - 2026-12-24
 

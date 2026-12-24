@@ -12,8 +12,8 @@ import { describe, expect, it } from "vitest";
 const SRC = dirname(fileURLToPath(import.meta.url));
 
 /** Files whose strings are not read by the user, or quote old names on purpose (whatMoved, menuBaseline) (workspaceForwardCompat names
- *  `.dwk` types; paletteSynonyms holds search terms). */
-const SKIP = /\.(test|testkit|d)\.tsx?$|^test\/|^lib\/api\/schema|^commands\/legacyLabels\.ts$|^lib\/paletteSynonyms|^lib\/workspaceForwardCompat|^harness|^lib\/(whatMoved|menuBaseline)/;
+ *  `.dwk` types; paletteSynonyms holds search terms; dialogCommands holds command ids). */
+const SKIP = /\.(test|testkit|d)\.tsx?$|^test\/|^lib\/api\/schema|^commands\/legacyLabels\.ts$|^lib\/paletteSynonyms|^lib\/workspaceForwardCompat|^harness|^lib\/(whatMoved|menuBaseline)|^commands\/dialogCommands\.ts$/;
 
 /** The banned words and phrases, as the user would read them. */
 const BANNED: readonly RegExp[] = [

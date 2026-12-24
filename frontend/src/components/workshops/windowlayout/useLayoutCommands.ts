@@ -78,6 +78,7 @@ export function layoutCommands(): Action[] {
       group: "Window",
       section: "Arrange",
       label: "Reset layout…",
+      opensDialog: true,
       description: "Put every window back in its default place for this screen width and every tool window back in its own (asks first; open windows stay open).",
       keywords: "default restore windows dock arrangement",
       // The status line says "done" (a live region); the layout region stays silent, so it is said once.

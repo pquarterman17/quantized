@@ -226,6 +226,7 @@ export function useWindowCommands(): void {
         id: "figure-save",
         group: "File",
         label: "Save figure…",
+        opensDialog: true,
         ...FIGURE_NEEDS,
         run: saveFocusedFigure,
       },
@@ -233,6 +234,7 @@ export function useWindowCommands(): void {
         id: "figure-save-as",
         group: "File",
         label: "Save figure as…",
+        opensDialog: true,
         ...FIGURE_NEEDS,
         run: saveFocusedFigureAs,
       },
@@ -240,6 +242,7 @@ export function useWindowCommands(): void {
         id: "figure-save-recipe",
         group: "File",
         label: "Save as plot recipe…",
+        opensDialog: true,
         ...FIGURE_NEEDS,
         // Dynamic import (bundle-size budget, MAIN_PLAN #29): this command
         // only ever runs after an explicit user gesture, so its

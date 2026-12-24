@@ -32,6 +32,7 @@ export function useRelinkCommands(): void {
         group: "File",
         section: "Project",
         label: "Relink sources…",
+        opensDialog: true,
         run: openRelinkPanel,
       },
     ];

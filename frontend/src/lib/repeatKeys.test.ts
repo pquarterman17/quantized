@@ -31,14 +31,14 @@ describe("Ctrl+Backspace / Ctrl+Shift+Backspace", () => {
     expect(useApp.getState().status).toBe("repeated Smooth");
   });
   it("fails closed with a plain message when the last command is not repeatable", async () => {
-    noteCommand({ id: "peaks", group: "Analyze", label: "Find peaks…", run: () => {} });
+    noteCommand({ id: "peaks", group: "Analyze", label: "Find peaks…", opensDialog: true, run: () => {} });
     handleRepeatKey(key({ metaKey: true }));
     await flush();
     expect(useApp.getState().status).toContain(`can't repeat "Find peaks"`);
   });
   it("reopens the last dialog command on Ctrl+Shift+Backspace", async () => {
     const run = vi.fn();
-    noteCommand({ id: "x", group: "Analyze", label: "Tool…", run });
+    noteCommand({ id: "x", group: "Analyze", label: "Tool…", opensDialog: true, run });
     expect(handleRepeatKey(key({ ctrlKey: true, shiftKey: true }))).toBe(true);
     await flush();
     expect(run).toHaveBeenCalledOnce();
@@ -47,7 +47,7 @@ describe("Ctrl+Backspace / Ctrl+Shift+Backspace", () => {
     handleRepeatKey(key({ ctrlKey: true, shiftKey: true }));
     await flush();
     expect(useApp.getState().status).toBe("no dialog to reopen yet");
-    noteCommand({ id: "x", group: "Analyze", label: "Tool…", disabled: true, disabledReason: "needs data", run: () => {} });
+    noteCommand({ id: "x", group: "Analyze", label: "Tool…", opensDialog: true, disabled: true, disabledReason: "needs data", run: () => {} });
     handleRepeatKey(key({ ctrlKey: true, shiftKey: true }));
     await flush();
     expect(useApp.getState().status).toBe("can't reopen Tool: needs data");
