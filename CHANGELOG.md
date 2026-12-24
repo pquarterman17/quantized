@@ -18,6 +18,20 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- The integration centroid is unbiased and no longer noisy or blank for weak peaks.
+- RSM peak widths in Qx and Qz are correct for peaks aligned with the Q axes, not only with the scan angles.
+- The MCMC effective sample size was several times too small.
+- Constrained fit parameters could be computed from the wrong free parameter.
+- Fit diagnostics and confidence bands were wrong for small-magnitude data and tiny parameters; R² and the F-test now follow the fit's weights.
+- Curve and global fits now give the same parameters, errors and R² whatever units the data are in; very small or large values could silently return the start values or wrong uncertainties.
+- The coincidence-lattice search no longer misses matches whose mismatch is mostly in the cell angle.
+- Natural-neighbour (and 'cubic') gridding is now accurate for maps with large axis offsets or very small axis spans.
+- RSM relaxation is left blank when the reflection cannot measure in-plane strain.
+- RSM peak positions, widths and the strain derived from them are no longer quantised to pixels or biased in Q space.
+- Line cuts, box integrals and projections of snapshot/coupled RSMs, and Q-space projections of any RSM, now put intensity at the right position.
+- Pawley refinement no longer produces absurd intensities and R_wp for nearly degenerate reflections (e.g. c/a within 1e-4 of 1).
+- Simultaneous peak fit reported Split Pearson VII and TCH-pV areas (and their errors) about 20 % too large.
+- Fixed wrong material-preset SLDs (Al2O3, Si3N4, TiN, HfO2, Pt, Ta and others) and X-ray absorption values.
 - Unit converter: prefixed angular rates (krad/s, Mrad/s, urad/s, mdeg/s) and prefixed rpm were off by 2π against Hz, rpm and energy units.
 - **Instrument files that could be read wrong.** XRDML scans could get the wrong axis; NetCDF files ignored CF packing (scale, offset, fill values); JCAMP-DX files with scale factors could be mis-scaled; OPUS spectra could lose their y scaling factor; ORSO files mixing Q units were not converted; a SIMS depth header in ångström was read as nm; NCNR cross-section columns could be misnamed. Re-import files of these kinds if the numbers matter.
 - The Hall sweep card now states field in T and R_xy in ohm. Recheck any result made from Oe data: R_H and mobility were 1e4 too small and n (and the sheet density) 1e4 too large.
@@ -51,6 +65,18 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
+- The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.
+- Batch integration leaves a spectrum unshifted, and says it is not aligned, when no feature matching the reference can be found.
+- A custom fit equation such as a*x + (-8)^(1/3) no longer fails with an internal error.
+- The GaussMod model no longer turns undefined on data far to the right of the peak.
+- ODE model fits of very small signals stopped short of the optimum while reporting success.
+- A surface fit could silently leave a parameter at its start value when the start lay midway between its bounds.
+- Gridding merged maps with slightly offset motor positions now uses every point.
+- Box statistics of a rotated or 0/360-wrapping ROI now give peak and centroid positions on the map's own axes.
+- SNIP background and peak search on traces with repeated x values or NaN gaps.
+- The first-derivative peak finder no longer misses obvious peaks in densely sampled, noisy data.
+- Joint peak fit results and errors no longer depend on where the x axis sits; high background degrees no longer diverge at large x.
 - A rare case on network shares where two copies of the app could both take the lock on the same project.
 - Converting or saving on some network and virtual drives was refused with "is an input, never written" for every output.
 - Windows: a refused overwrite of a read-only file no longer leaves a hidden temporary file beside it.
