@@ -23,6 +23,7 @@ from __future__ import annotations
 import contextlib
 import os
 import stat
+import sys
 import tempfile
 from collections.abc import Callable, Iterable
 from pathlib import Path
@@ -73,6 +74,22 @@ def check_target(
         raise WriteRefused(f"{target}: exists, not overwritten")
 
 
+def _give_output_mode(tmp: Path, target: Path) -> None:
+    """``mkstemp`` makes the file 0600. A replaced file keeps its mode; a new
+    one follows the umask. POSIX only: the one mode bit Windows carries is
+    read-only, which on the temp file would block both the rename over a
+    read-only target and the cleanup after it."""
+    if sys.platform == "win32":
+        return
+    mask = os.umask(0)
+    os.umask(mask)
+    mode = 0o666 & ~mask
+    with contextlib.suppress(OSError):
+        mode = stat.S_IMODE(os.stat(target).st_mode)
+    with contextlib.suppress(OSError):
+        os.chmod(tmp, mode)
+
+
 def atomic_write(
     target: Path,
     produce: Callable[[Path], object],
@@ -99,13 +116,7 @@ def atomic_write(
     tmp = Path(tmp_name)
     try:
         produce(tmp)
-        mask = os.umask(0)  # mkstemp makes the file 0600; a normal output follows the umask
-        os.umask(mask)
-        mode = 0o666 & ~mask
-        with contextlib.suppress(OSError):  # a replaced file keeps its mode
-            mode = stat.S_IMODE(os.stat(target).st_mode)
-        with contextlib.suppress(OSError):
-            os.chmod(tmp, mode)
+        _give_output_mode(tmp, target)
         if overwrite:
             os.replace(tmp, target)
             return target

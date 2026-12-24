@@ -184,3 +184,19 @@ def test_a_file_system_without_file_indexes_still_allows_new_outputs(
             check_target(raw / "sample.opj", overwrite=True, protected=[raw / "sample.opj"])
 
     assert (out / "x.csv").read_text() == "x"
+
+
+def test_windows_never_copies_a_mode_onto_the_temp_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """There a copied read-only bit makes the temp file undeletable."""
+    target = tmp_path / "out.csv"
+    target.write_text("old")
+    chmods: list[object] = []
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "platform", "win32")
+        patch.setattr(os, "chmod", lambda *args, **_kw: chmods.append(args))
+        atomic_write(target, lambda t: t.write_text("new"), overwrite=True)
+
+    assert target.read_text() == "new" and chmods == []
