@@ -52,6 +52,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Polynomial regression on large or offset x** (years, timestamps) could fit badly without warning.
 - **Paired t-test with missing values** dropped them per column, so the remaining values were paired with the wrong partners. Whole pairs are now dropped.
 - **ROC AUC with tied scores** depended on row order.
+- **Statistics on degenerate data.** Constant columns report zero spread and undefined tests say so (they returned noise p-values); ANOVA no longer reports "significant" for data with no scatter; regression and partial correlation refuse collinear or constant columns; logistic and Poisson regression refuse separated data and honour the chosen confidence level; small-df 99.9 % t intervals are corrected.
+- Survival, ROC, regression and life tests no longer use a text column's level codes as numbers, and DOE effects honour excluded runs.
+- Paired tests from the test chooser, and paired nonparametric tests, keep rows paired across missing values.
+- Variance components for unbalanced nested designs are now exact ANOVA estimates; Dunnett's test gives the same p-values every run; stepwise selection no longer adds a noise predictor to an exact fit.
+- Projections of a reciprocal space map in Q are now the mean intensity per bin; the summed version carried the scan's point density as a sawtooth.
+- Material presets: X-ray SLD and absorption follow formula and density (absorption was zero for several materials), and neutron values for gold (4.46 to 4.51e-6), TiO2, TiN, Si3N4, HfO2 and polyethylene follow the Sears/NIST table.
+- A fit equation holding a negative number to a fractional power, such as `(-8)^(1/3)`, is now rejected with the term named; it silently used the real part of a complex root.
 
 ### Changed
 
@@ -164,6 +171,16 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Plots.** An automatic reference line label was printed over a label you had placed yourself; it now keeps off it, on screen and in the export. A Y axis of four or more unlike curves is titled with their unit alone, not "Value" (#2029).
 - **Reflectometry.** The angle strip under the SLD profile opened below the edge of the window; it now fits, on the profile's own depth scale. The plots are drawn once after a fit, not two or three times (#2029).
 - Long legend names take a second line instead of all ending in "…" at the same place. The recipe library's controls, a few captions and a few lists were cut and are now whole (#2029).
+- A collapsed curve fit is no longer reported as converged with an absurd amplitude, and a fit whose parameters the data do not determine is shown as not converged with a warning.
+- A fit whose parameters cannot all be separated (x0 and the amplitude of a shifted exponential, for example) is reported as converged with a warning naming them and no error bars for them, in the Curve Fit window, batch table and model scan.
+- Fits started far above the answer converge as tightly as fits started near it.
+- A box centroid on a phi axis that starts slightly below zero is no longer reported 360 degrees away, and cuts on sparse or single-frame maps return the nearest line, marked as such.
+- The test chooser no longer fails on two-level or tied data; backward stepwise regression with redundant predictors runs and lists the columns it excluded; outlier screening works on columns with blank cells; Dixon's Q flags an outlier when the other values are tied.
+- For a constant column the normality line reads "undefined, every value is the same", and distribution fitting says why it cannot fit.
+- Box plots no longer draw a whisker end inside the box on small samples.
+- Exported figures match the plot on reciprocal and log axes: the same range, markers at the ends of a reciprocal axis not cut by the frame, no minor grid lines or ticks the plot does not show, and the minor ticks option works on an axis with a break.
+- Text that a spreadsheet could read as a formula is prefixed on export and copy by one rule shared by every path; numbers (negative, signed, scientific) are never prefixed, and pasting the app's own output back removes the prefix.
+- Documents built from your data and served by the app (HTML reports, previews) now load under a strict, sandboxed content policy.
 
 ## [0.60.0] - 2026-12-23
 
