@@ -68,6 +68,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- A legend you placed by hand now exports where it stands on screen, measured from the plot frame. It used to land in the wrong place on every kind of plot. (#@@PR@@)
 - **Origin import: a legend that Origin draws above the plot stays above it (#@@PR@@).** It was moved into a corner of the plot, where it could cover curves and labels. A legend that Origin writes in several columns keeps them, also when you move or resize it. Where there is no room above, it takes fewer columns or smaller text, or stands inside the plot.
 - **Origin `.opj` pages: panel letters outside a plot stay beside their own panel (#@@PR@@).** Some appeared inside a neighbouring panel.
 - An exported Origin page keeps a panel letter that would have fallen off its edge (#@@PR@@).
