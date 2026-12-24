@@ -172,6 +172,7 @@ export const histPaths: uPlot.Series.PathBuilder = (u, seriesIdx, idx0, idx1) =>
   const floor = u.valToPos(Math.max(0, u.scales[scale]?.min ?? 0), scale, true);
   const path = new Path2D();
   const boxes: number[][] = [];
+  const turned = u.scales?.x?.ori === 1;
   const [xmin, xmax] = [u.scales.x?.min, u.scales.x?.max];
   const ends = xmin == null || xmax == null ? [-Infinity, Infinity] : [u.valToPos(xmin, "x", true), u.valToPos(xmax, "x", true)];
   const [lo, hi] = [Math.min(...ends), Math.max(...ends)];
@@ -182,8 +183,10 @@ export const histPaths: uPlot.Series.PathBuilder = (u, seriesIdx, idx0, idx1) =>
     const [left, right] = [Math.max(lo, Math.min(a, b)), Math.min(hi, Math.max(a, b))];
     if (right <= left) continue;
     const top = u.valToPos(y, scale, true);
-    path.rect(left, Math.min(top, floor), right - left, Math.abs(floor - top));
-    boxes.push([left, Math.min(top, floor), right - left, Math.abs(floor - top)]);
+    // a turned plot (X and Y exchanged): the bins run down the canvas and the heights across it, as `barPaths` lays bars
+    const r = turned ? [Math.min(top, floor), left, Math.abs(floor - top), right - left] : [left, Math.min(top, floor), right - left, Math.abs(floor - top)];
+    path.rect(r[0], r[1], r[2], r[3]);
+    boxes.push(r);
   }
   recordBars(u, seriesIdx, boxes);
   return { stroke: path, fill: path };

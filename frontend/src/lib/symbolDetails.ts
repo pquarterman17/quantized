@@ -15,7 +15,7 @@
 
 import type uPlot from "uplot";
 
-import { MIN_MARKER_PX } from "./markers";
+import { glyphCentre, MIN_MARKER_PX } from "./markers";
 import { plotStyle } from "./plotStylePrefs";
 import { isOpenKind, kindSubpath, validKind } from "./symbolGeometry";
 import { validEdgeWidth } from "./symbolLook";
@@ -58,7 +58,7 @@ function kindPoints(points: uPlot.Series.Points, style: SeriesStyle, stroke: str
       const xv = xd[i];
       const yv = yd[i];
       if (xv == null || yv == null) continue;
-      const pts = kindSubpath(kind, u.valToPos(xv, "x", true), u.valToPos(yv, yScale, true), r);
+      const pts = kindSubpath(kind, ...glyphCentre(u, xv, yv, yScale), r);
       pts.forEach(([px, py], j) => (j === 0 ? path.moveTo(px, py) : path.lineTo(px, py)));
       if (!open) path.closePath();
     }
