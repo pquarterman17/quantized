@@ -3,11 +3,10 @@
 // changed since the delete is left as they set it, and counted so the restore can say so. A referrer that is itself in
 // the Trash is re-linked there, so it comes back whole. Lazy, with the other restore rules.
 
-import { recomputeWithErrors } from "../lib/formula";
-import { asAlreadyComputed } from "../lib/formulaInputs";
 import { formulaExtension } from "../lib/formulaExt";
 import { applyCellEdit, withoutSheets } from "../lib/panelChannelCells";
 import type { Dataset } from "../lib/types";
+import { recomputeFormulaData } from "./computedColumns";
 import type { TrashEntry } from "./trash";
 import { cutsOf, type DeletedFrom, type StoredPanelCut } from "./trashCuts";
 import type { AppState } from "./useApp";
@@ -51,6 +50,38 @@ function widen(trash: TrashEntry[], id: string, full: StoredPanelCut, live: Read
   });
 }
 
+const sheetsRead = (d: Dataset): string[] => d.formulas?.flatMap((f) => f.sheets?.flatMap((b) => (b.id === null ? [] : [b.id])) ?? []) ?? [];
+
+/** Every sheet() formula this restore affects, re-evaluated, sources before readers: the restored sheets' own (they
+ *  were captured, or left, with the errors of that time), the readers of a restored sheet, and theirs in turn. The
+ *  binding need not have changed: it may have been re-pointed while the reader sat in the Trash. */
+function recomputeReaders(datasets: Dataset[], back: ReadonlySet<string>): Dataset[] {
+  const due = new Set(datasets.filter((d) => sheetsRead(d).some((id) => back.has(id)) || (back.has(d.id) && sheetsRead(d).length)).map((d) => d.id));
+  for (let grew = due.size > 0; grew; ) {
+    grew = false;
+    for (const d of datasets) {
+      if (!due.has(d.id) && sheetsRead(d).some((id) => due.has(id))) {
+        due.add(d.id);
+        grew = true;
+      }
+    }
+  }
+  const byId = new Map(datasets.map((d) => [d.id, d]));
+  const order: string[] = [];
+  const seen = new Set<string>();
+  const visit = (id: string): void => {
+    if (!due.has(id) || seen.has(id)) return;
+    seen.add(id);
+    for (const source of sheetsRead(byId.get(id)!)) visit(source);
+    order.push(id);
+  };
+  due.forEach(visit);
+  return order.reduce((list, id) => {
+    const run = (): Dataset[] => list.map((d) => (d.id === id ? recomputeFormulaData(d) : d));
+    return formulaExtension()?.withSheetDatasets(list, run) ?? run();
+  }, datasets);
+}
+
 /** `records`: the delete records of the entries this restore consumed. */
 export function relink(
   before: AppState,
@@ -61,10 +92,9 @@ export function relink(
   const was = new Set(before.datasets.map((d) => d.id));
   const live = new Set(after.datasets.map((d) => d.id));
   const back = new Set([...live].filter((id) => !was.has(id)));
-  if (!back.size || !cuts.length) return { patch: {}, changed: 0 };
+  if (!back.size) return { patch: {}, changed: 0 };
   let { datasets, reports, figureDocs, editableFigures, plotWindows, originFigures, originFidelity, quickPlotTemplates, trash } = after;
   let changed = 0;
-  const relinked = new Set<string>();
 
   /** A null binding takes the restored id back; one that names something else was re-pointed by the user. */
   const pointer = (current: string | null | undefined, to: string): boolean => {
@@ -96,7 +126,6 @@ export function relink(
             return undefined;
           }
           if (!pointer(binding.id, cut.to)) return undefined;
-          relinked.add(d.id);
           const formulas = d.formulas.map((f, k) => (k === i ? { ...f, sheets: f.sheets!.map((b) => (b === binding ? { ...b, id: cut.to } : b)) } : f));
           return { ...d, formulas };
         },
@@ -158,15 +187,6 @@ export function relink(
     }
   }
 
-  // The re-linked sheets read their sources again.
-  if (relinked.size) {
-    const run = (): Dataset[] =>
-      datasets.map((d) => {
-        if (!relinked.has(d.id) || !d.formulas) return d;
-        const { data, errors } = recomputeWithErrors(asAlreadyComputed(d.data), d.formulas);
-        return { ...d, data, formulaErrors: Object.keys(errors).length ? errors : undefined };
-      });
-    datasets = formulaExtension()?.withSheetDatasets(datasets, run) ?? run();
-  }
+  datasets = recomputeReaders(datasets, back);
   return { patch: { datasets, reports, figureDocs, editableFigures, plotWindows, originFigures, originFidelity, quickPlotTemplates, trash }, changed };
 }

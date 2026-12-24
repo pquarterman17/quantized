@@ -123,7 +123,37 @@ describe("a partial or contested restore", () => {
     await app().restoreFromTrash("dataset:m0");
     await app().restoreFromTrash("dataset:m2");
     await app().restoreFromTrash("dataset:reader");
-    expect(app().datasets.find((d) => d.id === "reader")?.formulas?.[0].sheets?.map((b) => b.id)).toEqual(["m0", "m2"]);
+    const reader = app().datasets.find((d) => d.id === "reader");
+    expect(reader?.formulas?.[0].sheets?.map((b) => b.id)).toEqual(["m0", "m2"]);
+    expect(reader?.formulaErrors).toBeUndefined();
+    expect(reader?.data.values).toEqual([[1, 2], [2, 4]]);
+  });
+
+  it("clears a referrer's error when its source was deleted again before the referrer came back", async () => {
+    library(3);
+    requestDatasetRemoval(["m0", "m2"]);
+    requestDatasetRemoval(["reader"]);
+    await app().restoreFromTrash("dataset:m0");
+    await app().restoreFromTrash("dataset:m2");
+    requestDatasetRemoval(["m0"]);
+    await app().restoreFromTrash("dataset:reader");
+    expect(app().datasets.find((d) => d.id === "reader")?.formulaErrors?.y).toBeTruthy();
+    await app().restoreFromTrash("dataset:m0");
+    const reader = app().datasets.find((d) => d.id === "reader");
+    expect(reader?.formulaErrors).toBeUndefined();
+    expect(reader?.data.values).toEqual([[1, 2], [2, 4]]);
+  });
+
+  it("re-reads a reader of a reader, sources first", async () => {
+    library(3);
+    expect(app().addFormula("last", "z", `sheet("reader.csv", B)`)).toBe(true);
+    requestDatasetRemoval(["m0"]);
+    requestDatasetRemoval(["last"]);
+    await app().restoreFromTrash("dataset:last"); // reads the reader while it is in error
+    await app().restoreFromTrash("dataset:m0");
+    const last = app().datasets.find((d) => d.id === "last");
+    expect(last?.formulaErrors).toBeUndefined();
+    expect(last?.data.values).toEqual([[1, 2], [2, 4]]);
   });
 });
 

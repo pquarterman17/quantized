@@ -16,6 +16,8 @@ vi.mock("../components/overlays/ParamDialog", () => ({ askParams: vi.fn() }));
 
 const data = { time: [1, 2], values: [[1], [2]], labels: ["m"], units: [""], metadata: {} };
 const ds = (id: string, extra: Partial<Dataset> = {}): Dataset => ({ id, name: `${id}.csv`, data, workbookId: `w-${id}`, ...extra });
+// A sheet with a formula column carries that column: a restore re-reads its sheet() formulas.
+const withY = { ...data, values: [[1, 1], [2, 1]], labels: ["m", "y"], units: ["", ""] };
 const app = () => useApp.getState();
 const ids = () => app().datasets.map((d) => d.id);
 const listed = () => visibleTrash(app()).map(trashEntryId);
@@ -123,7 +125,7 @@ describe("delete to Trash", () => {
           order: i,
           tags: ["t", `t${i}`],
           ...(i > 0
-            ? { versionOf: `m${i - 1}`, derivedFrom: { datasetId: `m${i - 1}`, pipeline: "p" }, formulas: [{ name: "y", expr: "1", sheets: [{ id: `m${i - 1}`, name: `m${i - 1}.csv` }] }] }
+            ? { data: withY, versionOf: `m${i - 1}`, derivedFrom: { datasetId: `m${i - 1}`, pipeline: "p" }, formulas: [{ name: "y", expr: "1", sheets: [{ id: `m${i - 1}`, name: `m${i - 1}.csv` }] }] }
             : {}),
         }),
       );
