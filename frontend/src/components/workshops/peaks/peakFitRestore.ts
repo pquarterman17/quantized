@@ -1,4 +1,4 @@
-// Reopening a project: the Fit all together curve is derived again from the peak table the project
+// Reopening a project: the Fit peaks curve is derived again from the peak table the project
 // saved (the doublet it used is the table's `provenance.ka2`; the same `peakComposite` path as the live fit). Refuses silently, like the
 // saved-fit redraw, when the table no longer describes the data or is not a joint fit.
 

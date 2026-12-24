@@ -41,7 +41,7 @@ beforeEach(() => {
   vi.mocked(fitMultiPeak).mockResolvedValue(FIT);
 });
 
-describe("Fit all together draws the model curve", () => {
+describe("Fit peaks draws the model curve", () => {
   it("sets a named dashed fit overlay: the sum of the fitted peaks and the background", async () => {
     const { result } = renderHook(() => usePeaks());
     await waitFor(() => expect(result.current.peaks).toHaveLength(2));
@@ -103,7 +103,7 @@ describe("the doublet a fit used is recorded in its table", () => {
     datasets: [{ id: "d1", name: "x.dat", data: { ...DATA, metadata: { wavelength_a: 1.540598, alpha2: 1.544426 } } }],
   });
 
-  it("Fit all together records the lines it tied, and Fit each does too", async () => {
+  it("Fit peaks records the lines it tied, and Fit each does too", async () => {
     withLines();
     vi.mocked(fitPeak).mockResolvedValue({ success: true, reason: "", center: 2, fwhm: 1, height: 4, bg: 1, eta: null, area: 4, params: [], model: "Lorentzian", window: [0, 4] });
     const { result } = renderHook(() => usePeaks());
