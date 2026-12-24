@@ -2,8 +2,7 @@
 // shared workbench shell (components/workshops/workbench) was extracted from.
 // Written against the pre-shell panel; it must keep passing after migration.
 // Races are FORCED (deferred promises + fake timers), never waited out.
-import type { ReactNode } from "react";
-import { cleanup, act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Dataset, DataStruct } from "../../../lib/types";
@@ -19,9 +18,6 @@ vi.mock("../../../lib/api", async (importOriginal) => ({
 }));
 vi.mock("../../../lib/api/spectralWorkbench", () => ({ runSpectralWorkbench: vi.fn() }));
 vi.mock("../../../store/signalWorksheetCommand", () => ({ createSignalWorksheetFromApp: createSignalMock }));
-vi.mock("../../overlays/ToolWindow", () => ({
-  default: ({ title, children }: { title: string; children: ReactNode }) => <section aria-label={title}>{children}</section>,
-}));
 
 const data: DataStruct = {
   time: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
@@ -127,8 +123,9 @@ describe("Signal Processing preview contract (characterization, lane WB)", () =>
     act(() => { vi.advanceTimersByTime(180); });
     calls[0].resolve(labelled("FIRST"));
     await flush();
-    cleanup(); // the window closes from its title bar
+    fireEvent.click(screen.getByRole("button", { name: "Close Signal processing" }));
     const s = useApp.getState();
+    expect(s.signalProcessingOpen).toBe(false);
     expect(s.datasets).toEqual([dataset]);
     expect(s.history).toEqual([]);
     expect(createSignalMock).not.toHaveBeenCalled();
