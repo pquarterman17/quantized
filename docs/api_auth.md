@@ -157,7 +157,8 @@ Every non-API response, including the SPA index, carries this header:
 default-src 'self'; script-src 'self'; object-src 'none';
 frame-ancestors 'none'; base-uri 'self';
 style-src 'self'; style-src-attr 'unsafe-inline';
-img-src 'self' data:; font-src 'self' data:
+img-src 'self' data:; font-src 'self' data:;
+connect-src 'self'; worker-src 'self'; frame-src 'none'; form-action 'self'
 ```
 
 The first line is the baseline. Each later directive was added because a
@@ -173,8 +174,20 @@ without it:
 - `font-src data:`: The KaTeX stylesheet inlines a small font as a `data:`
   URI.
 
-`connect-src` falls back to `'self'`, which also covers the same-origin
-`ws:` of `/api/ws`. `frontend/e2e/specs/csp-auth.spec.ts` loads the app,
+`connect-src 'self'` also covers the same-origin `ws:` of `/api/ws`. The app
+embeds no frames, and no form posts anywhere but its own origin.
+
+Every response also carries `X-Content-Type-Options: nosniff` and
+`Referrer-Policy: no-referrer`; non-API responses add
+`Cross-Origin-Opener-Policy: same-origin`. An API response of a type a browser
+renders as a document (HTML, SVG, XML: exported figures and reports) carries
+`default-src 'none'` with `sandbox`, so nothing in it runs. PDFs and data
+responses carry no CSP, so the browser's PDF viewer keeps working.
+
+The Vite server of `qz --dev` serves its own HTML without this policy (hot
+reload needs inline script); it is a developer mode only.
+
+`frontend/e2e/specs/csp-auth.spec.ts` loads the app,
 imports, plots and typesets an equation, and fails on any violation.
 
 `src-tauri/tauri.conf.json` sets the same policy for the assets the shell
