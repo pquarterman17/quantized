@@ -5,7 +5,7 @@
 import { useRevealAfterRun } from "../resultbook/useRevealAfterRun";
 import { OutOfDateNote, WorkbenchMessage } from "../workbench/WorkbenchParts";
 import { Button } from "../../primitives";
-import { CandidateInputs, MatchInputs, PeakSourceInputs } from "./PhaseIdInputs";
+import { CandidateInputs, MatchInputs, PeakSourceInputs } from "./PhaseIdFields";
 import PhaseIdResults from "./PhaseIdResults";
 import { usePhaseIdentify } from "./usePhaseIdentify";
 import "./phaseId.css";

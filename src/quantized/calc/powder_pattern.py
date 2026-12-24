@@ -39,6 +39,9 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.element_data import by_symbol
+from quantized.heavy_import import heavy_imports
+
 __all__ = ["CENTERING_RULES", "element_symbol", "hkl_label", "powder_lines", "reciprocal_metric"]
 
 FloatArray = NDArray[np.float64]
@@ -93,8 +96,6 @@ def element_symbol(raw: str) -> str:
     m = re.match(r"\s*([A-Za-z]{1,2})", raw)
     if m is None:
         raise ValueError(f"no element in atom symbol {raw!r}")
-    from quantized.calc.element_data import by_symbol  # noqa: PLC0415 - loads a table
-
     text = m.group(1)
     for cand in (text.capitalize(), text[0].upper()):
         if cand == "D":
@@ -109,7 +110,8 @@ def element_symbol(raw: str) -> str:
 @lru_cache(maxsize=512)
 def _anomalous(symbol: str, wavelength: float) -> complex:
     """f' + i f'' at the wavelength (0 where the table has no value)."""
-    import periodictable  # noqa: PLC0415 - slow import
+    with heavy_imports("periodictable"):
+        import periodictable  # noqa: PLC0415 - slow import
 
     el = getattr(periodictable, symbol)
     try:
@@ -122,7 +124,8 @@ def _anomalous(symbol: str, wavelength: float) -> complex:
 
 
 def _form_factor(symbol: str, s: FloatArray, wavelength: float) -> NDArray[np.complex128]:
-    from periodictable.cromermann import fxrayatstol  # noqa: PLC0415 - slow import
+    with heavy_imports("periodictable.cromermann"):
+        from periodictable.cromermann import fxrayatstol  # noqa: PLC0415 - slow import
 
     try:
         f0 = np.asarray(fxrayatstol(symbol, s), dtype=float)
