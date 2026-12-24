@@ -8732,7 +8732,14 @@
           },
           "x": {
             "items": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "title": "X",
             "type": "array"
@@ -15023,7 +15030,14 @@
           },
           "x": {
             "items": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "title": "X",
             "type": "array"
@@ -17815,7 +17829,14 @@
           },
           "x": {
             "items": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "title": "X",
             "type": "array"
@@ -31103,7 +31124,14 @@
           },
           "x": {
             "items": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "title": "X",
             "type": "array"

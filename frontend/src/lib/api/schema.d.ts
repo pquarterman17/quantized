@@ -12472,7 +12472,7 @@ export interface components {
              */
             alpha?: number;
             /** X */
-            x: number[];
+            x: (number | null)[];
         };
         /** DoeEffectsRequest */
         DoeEffectsRequest: {
@@ -14728,7 +14728,7 @@ export interface components {
              */
             tail?: string;
             /** X */
-            x: number[];
+            x: (number | null)[];
         };
         /** GuinierRequest */
         GuinierRequest: {
@@ -15854,7 +15854,7 @@ export interface components {
              */
             threshold?: number;
             /** X */
-            x: number[];
+            x: (number | null)[];
         };
         /** MagnetizationRequest */
         MagnetizationRequest: {
@@ -20843,7 +20843,7 @@ export interface components {
             /** K */
             k: number;
             /** X */
-            x: number[];
+            x: (number | null)[];
         };
         /**
          * RowTTestRequest
