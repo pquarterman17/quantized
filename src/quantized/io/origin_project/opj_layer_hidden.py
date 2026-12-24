@@ -7,8 +7,8 @@ draws nothing in Origin, so its plots, text and axes must not reach the page: XR
 layers (a full-page overlay among them) drew colliding tick numbers over the visible panels.
 
 An ``.opju`` layer record is the same record in sparse form (``opju_layer_record``), and the flag is
-the same byte and bit: COM ``layer.show`` over 523 graph-page layers, 8 with the bit (``0xA2``) and
-all 8 hidden, 515 without it (``0x82``, ``0x02``, ``0x00``) and all shown.
+the same byte: COM ``layer.show`` over 3,102 layers, 21 hidden (``0xA2``, ``0x22``) and 3,081 shown.
+Two of the shown ones hold ``0x20`` alone, so the flag counts only with bit ``0x02`` beside it.
 """
 
 from __future__ import annotations
@@ -18,12 +18,12 @@ from quantized.io.origin_project.opju_layer_record import authenticated_record, 
 __all__ = ["layer_hidden", "opju_layer_hidden"]
 
 _FLAG_OFFSET = 175
-_HIDDEN = 0x20
+_HIDDEN = 0x22
 
 
 def layer_hidden(layer_payload: bytes) -> bool:
     """``True`` when the layer-continuation block marks its layer hidden."""
-    return len(layer_payload) > _FLAG_OFFSET and bool(layer_payload[_FLAG_OFFSET] & _HIDDEN)
+    return len(layer_payload) > _FLAG_OFFSET and layer_payload[_FLAG_OFFSET] & _HIDDEN == _HIDDEN
 
 
 def opju_layer_hidden(b: bytes, anchor: int) -> bool:

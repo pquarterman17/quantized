@@ -1,7 +1,7 @@
 """A layer Origin hides draws nothing in the import (F-1031).
 
-Bit 0x20 of byte 175 of an ``.opj`` layer block is ``layer.show`` = 0 (Origin 2026b COM: 4 of 4
-flagged layers hidden, 189 of 189 others shown). The ``realdata`` anchor is Tsui ``XRD1``
+Bits 0x20 and 0x02 of byte 175 of an ``.opj`` layer block together are ``layer.show`` = 0 (Origin
+2026b COM: 4 of 4 flagged layers hidden, 189 of 189 others shown). 0x20 alone is a shown layer. The ``realdata`` anchor is Tsui ``XRD1``
 Graph1, whose layers 1 to 3 are hidden (layer 3 holds no plot) and whose full-page layer 4 drew
 colliding tick numbers over the three visible panels.
 
@@ -19,9 +19,9 @@ from test_io_origin_opju_layer_record import _encode, _layer
 
 
 @pytest.mark.parametrize(
-    ("byte", "hidden"), [(0x00, False), (0x02, False), (0x82, False), (0xA2, True), (0x20, True)]
+    ("byte", "hidden"), [(0x00, False), (0x02, False), (0x82, False), (0xA2, True), (0x20, False)]
 )
-def test_the_flag_is_bit_0x20_of_byte_175(byte: int, hidden: bool) -> None:
+def test_the_flag_is_two_bits_of_byte_175(byte: int, hidden: bool) -> None:
     block = bytearray(385)
     block[175] = byte
     assert layer_hidden(bytes(block)) is hidden
@@ -53,7 +53,8 @@ def _packed(byte: int, length: int = 200) -> bytes:
 
 
 @pytest.mark.parametrize(
-    ("byte", "hidden"), [(0x00, False), (0x02, False), (0x82, False), (0xA2, True)]
+    ("byte", "hidden"),
+    [(0x00, False), (0x02, False), (0x82, False), (0x20, False), (0x22, True), (0xA2, True)],
 )
 def test_an_opju_record_holds_the_same_flag(byte: int, hidden: bool) -> None:
     assert opju_layer_hidden(_packed(byte), 0) is hidden
@@ -78,3 +79,13 @@ def test_a_hidden_layer_of_an_opju_page_is_left_out() -> None:
     for f in extract_figures_opju(hits[0].read_bytes()):
         layers.setdefault(f["name"], []).append(f["layer"])
     assert layers["Cu4"] == [1] and layers["Cu5"] == [1]
+
+
+@pytest.mark.realdata
+def test_a_shown_layer_with_half_of_the_flag_stays() -> None:
+    """likelihood_profile Graph4 holds 0x20 without 0x02; Origin shows the layer (``layer.show`` 1)."""
+    hits = sorted(origin_corpus_dir().rglob("likelihood_profile.opju"))
+    if not hits:
+        pytest.skip("likelihood_profile not in the corpus")
+    figs = extract_figures_opju(hits[0].read_bytes())
+    assert [len(f["curves"]) for f in figs if f["name"] == "Graph4"] == [1]
