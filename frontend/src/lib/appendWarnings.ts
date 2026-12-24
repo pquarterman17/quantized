@@ -9,6 +9,22 @@ import { sidecarRowCount } from "./rowSidecars";
 import { columnName, columnUnitOf, unitsConflict, type TransformWarning } from "./transformWarnings";
 import type { DataStruct } from "./types";
 
+/** A position that holds category names in some inputs and not all: `mergeDatasets` cannot keep the names, so those
+ *  inputs' code numbers are left as bare numbers. (By name, a column an input lacks borrows the names and is not this.) */
+function lostCategories(datasets: readonly DataStruct[]): TransformWarning[] {
+  const lost = datasets[0].labels
+    .map((_, c) => c)
+    .filter((c) => datasets.some((d) => d.cat_levels?.[c]) && datasets.some((d) => !d.cat_levels?.[c]))
+    .map((c) => columnName(datasets[0], c));
+  if (!lost.length) return [];
+  return [{
+    code: "label-mismatch",
+    text: `Category names cannot be kept for ${lost.map((l) => `"${l}"`).join(", ")}: not every input has them there, so the category cells become their code numbers.`,
+    count: lost.length,
+    columns: lost,
+  }];
+}
+
 /** Warnings for `mergeDatasets(datasets, names, match)`.
  *
  *  By POSITION (the default): column k of every input lands in column k of
@@ -30,6 +46,7 @@ export function analyzeMerge(
   const labelNotes: string[] = [];
   const labelCols = new Set<string>();
   const xUnit = columnUnitOf(first, -1);
+  if (match === "position") out.push(...lostCategories(datasets));
   for (let i = 1; i < datasets.length; i += 1) {
     const dx = columnUnitOf(datasets[i], -1);
     if (unitsConflict(xUnit, dx)) {

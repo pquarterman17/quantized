@@ -36,7 +36,7 @@ import { mergeDatasets } from "./merge";
 import type { AppendMatch } from "./mergeByName";
 import { runMetaStep, type MetaStepParams } from "./metadataRun";
 import { measuredAnalysisData } from "./measuredCut";
-import { filledBlankWarning, sheetOf, simsRowsOf } from "./transformFilled";
+import { filledBlankWarning, simsRowsOf } from "./transformFilled";
 import { dataXUnit } from "./signalRecipe";
 import { secondaryRecipeInputData } from "./spectralSecondaryWindow";
 import { assertStepXUnit } from "./signalXUnit";
@@ -145,11 +145,10 @@ export type ReviewFn = (preview: TransformPreview) => Promise<boolean>;
 
 const stem = (name: string): string => name.replace(EXTENSION, "");
 
-/** The dataset's ANALYSIS rows (exclusion ∪ filter pruned) — the reshape
- *  commands have always derived from these (architecture-guards #11) — with the cells a SIMS element never measured left blank
- *  (lib/measuredCut): a filled row is not a measurement, so no transform may carry it as one. Merge and algebra have always used
- *  `.data`, kept as they were (`sheetOf`). Exported for `lib/transformPreviewCompute.ts`,
- *  whose bounded live preview must read the SAME rows the full compute does. */
+/** The dataset's ANALYSIS rows (exclusion ∪ filter pruned) — every transform that reads worksheets derives from these
+ *  (docs/analysis_range_contract.md) — with the cells a SIMS element never measured left blank (lib/measuredCut): a filled
+ *  row is not a measurement, so no transform may carry it as one. Exported for `lib/transformPreviewCompute.ts`, whose
+ *  bounded live preview must read the SAME rows the full compute does. */
 export const rowsOf = (ds: Dataset): DataStruct => measuredAnalysisData(ds) ?? ds.data;
 /** One transform's result, before anything is committed. */
 export interface TransformComputed {
@@ -237,27 +236,28 @@ async function computeTransformRaw(
     case "merge": {
       const all = [primary, ...others];
       const names = all.map((d) => d.name);
-      const sheets = all.map(sheetOf);
+      const sheets = all.map(rowsOf);
       const data = mergeDatasets(sheets, names, p.match, p.sourceFactor);
       const w = analyzeMerge(sheets, names, p.match);
       return { data, name: `merged (${all.length})`, preview: preview(`Append ${all.length} datasets`, data, w, all.map((d, i) => [d.name, sheets[i]])) };
     }
     case "algebra": {
       const b = others[0];
+      const bsrc = rowsOf(b);
       // A non-finite result (a divide by zero, log/sqrt of an out-of-domain
       // value) arrives as JSON null; stored as NaN so the `.dwk` reopens --
       // the same fix `transformSims.ts`/`transformResample.ts` apply
       // (lib/blankCells.ts).
       const data = blanksToNaN(await datasetAlgebra({
-        dataset_a: sheetOf(primary),
-        dataset_b: sheetOf(b),
+        dataset_a: src,
+        dataset_b: bsrc,
         operation: p.operation,
         interp_method: p.interp,
       }));
       const sym = ALGEBRA_SYMBOL[p.operation] ?? p.operation;
-      const w = analyzeAlgebra(sheetOf(primary), sheetOf(b), p.operation, primary.name, b.name);
+      const w = analyzeAlgebra(src, bsrc, p.operation, primary.name, b.name);
       const stamped = { ...data, metadata: { ...data.metadata, algebra_operands: [primary.name, b.name] } };
-      return { data: stamped, name: `${stem(primary.name)} ${sym} ${stem(b.name)}`, preview: preview("Dataset math", data, w, [[primary.name, sheetOf(primary)], [b.name, sheetOf(b)]]) };
+      return { data: stamped, name: `${stem(primary.name)} ${sym} ${stem(b.name)}`, preview: preview("Dataset math", data, w, [[primary.name, src], [b.name, bsrc]]) };
     }
     case "resample": {
       // One compute for the workshop's live preview and this commit/replay.

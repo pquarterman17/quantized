@@ -126,9 +126,7 @@ export async function computeTransformPreview(p: TransformParams, primary: Datas
     case "merge": {
       const all = [primary, ...others];
       const names = all.map((d) => d.name);
-      // Merge/algebra have always read `.data` directly, never the analysis
-      // rows (lib/transformRun.ts's own `rowsOf` doc) — matched here too.
-      const fulls = all.map((d) => d.data);
+      const fulls = all.map(rowsOf);
       const capped = fulls.map((d) => headOfDataStruct(d, PREVIEW_CAP));
       const data = mergeDatasets(capped, names, p.match, p.sourceFactor);
       const pv = preview(`Append ${all.length} datasets`, data, analyzeMerge(fulls, names, p.match), all.map((d, i) => [d.name, fulls[i]]));
