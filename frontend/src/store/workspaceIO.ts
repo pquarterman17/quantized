@@ -361,7 +361,7 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
   }
   const { docEpoch: doc, currentProject: pressed } = get();
   return saveOnce(doc, () => get().dirtyRevision, async () => {
-    if (get().docEpoch !== doc) return sayCancelled(get, pressed?.name ?? "the workspace"); // it waited for a save
+    if (get().docEpoch !== doc) return sayCancelled(get, pressed?.name ?? "the project"); // it waited for a save
     const now = get().currentProject; // that save may have named it
     return now === null ? runSaveWorkspaceToFile(get) : quickSaveTo(get, now);
   });
