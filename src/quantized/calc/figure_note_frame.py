@@ -75,6 +75,15 @@ def _hits(a: Box, b: Box) -> bool:
     return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
 
 
+def _starts_in(box: Box, edge: Box, size_px: float) -> bool:
+    """Whether ``box``'s corner stands in ``edge``, with the slack :func:`keep_in_frame` gives."""
+    slack = _EPS + EDGE_SLACK_EM * size_px
+    return (
+        edge[0] - slack <= box[0] <= edge[0] + edge[2] + slack
+        and edge[1] - slack <= box[1] <= edge[1] + edge[3] + slack
+    )
+
+
 def _crowds(a: Box, b: Box, size_px: float) -> bool:
     """``a`` stands left of ``b`` and only its end runs into it (at most half a letter size): two
     columns Origin set side by side, whose text is wider here than in Origin. ``a`` is the one that
@@ -226,6 +235,8 @@ def _part_pulled(
     for i, note in enumerate(notes):
         others = still[:i] + still[i + 1 :]
         size_px = float(note.get_fontsize()) * ax.figure.dpi / 72.0
+        if not _starts_in(still[i], edge, size_px):
+            continue  # off the frame: Origin's place, or out of view
         pulled = getattr(note, "_qz_pulled", False) and any(_hits(still[i], o) for o in others)
         if not pulled and not any(_crowds(still[i], o, size_px) for o in others):
             continue

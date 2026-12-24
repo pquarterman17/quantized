@@ -21,15 +21,18 @@ const EDGE_SLACK_EM = 0.5;
 
 export interface KeepIn { dx: number; dy: number; /** share of its size the text must shrink to (1 = none) */ k: number }
 
+/** Whether `box`'s corner stands in `edge`; a corner this close outside the line is still the frame's (`calc.figure_note_frame`). */
+export function startsIn(box: Box, edge: Box, px: number): boolean {
+  const slack = 0.5 + EDGE_SLACK_EM * px;
+  return box.left >= edge.left - slack && box.left <= edge.left + edge.width + slack && box.top >= edge.top - slack && box.top <= edge.top + edge.height + slack;
+}
+
 /** The move (and shrink) that puts `box` inside `frame`, or null when its corner is off the frame or nothing crosses. `px` is the
  *  box's own text size, so a shrink never goes below `NOTE_FLOOR_PX`. */
 export function keepInFrame(box: Box, edge: Box, px: number): KeepIn | null {
   const eps = 0.5;
   const frame = { left: edge.left + NOTE_PAD_PX, top: edge.top + NOTE_PAD_PX, width: edge.width - 2 * NOTE_PAD_PX, height: edge.height - 2 * NOTE_PAD_PX };
-  const slack = eps + EDGE_SLACK_EM * px; // a corner this close outside the line is still the frame's (`calc.figure_note_frame.EDGE_SLACK_EM`)
-  const starts = box.left >= edge.left - slack && box.left <= edge.left + edge.width + slack
-    && box.top >= edge.top - slack && box.top <= edge.top + edge.height + slack;
-  if (!starts || !(box.width > 0) || !(box.height > 0)) return null;
+  if (!startsIn(box, edge, px) || !(box.width > 0) || !(box.height > 0)) return null;
   const k = Math.max(NOTE_FLOOR_PX / px, Math.min(1, frame.width / box.width, frame.height / box.height));
   const w = box.width * Math.min(1, k), h = box.height * Math.min(1, k);
   const dx = shiftInto(box.left, w, frame.left, frame.left + frame.width);
