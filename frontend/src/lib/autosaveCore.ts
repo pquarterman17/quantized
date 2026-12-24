@@ -26,6 +26,7 @@ import { autosaveErrorText } from "./autosaveSizeHint";
 import { capByAge, capBySize, pickRestorable, rotate, totalSize, type Generation } from "./autosaveGenerations";
 import type { LoadedWorkspace, WorkspaceState } from "./workspace";
 import type { workspaceCodec } from "./workspaceCodecLazy";
+import { toast } from "../store/toasts";
 
 type Codec = Awaited<ReturnType<typeof workspaceCodec>>;
 type ParseWorkspace = Codec["parseWorkspace"];
@@ -123,6 +124,28 @@ export function resetStashMemo(): void {
   tail = Promise.resolve(); // and an empty queue (a test may leave a save hanging)
 }
 
+/** The stored generations whose shape is sound: a damaged record (no text, no
+ *  time) would otherwise throw inside every later save. */
+async function stored(be: AutosaveBackend): Promise<Generation[]> {
+  return (await be.read()).filter((g) => typeof g?.text === "string" && Number.isFinite(g.at));
+}
+
+const HEAD = /^\s*\{\s*"format":\s*"quantized-workspace",\s*"version":\s*(\d+)\s*,/;
+
+/** Written by a newer build (this one was downgraded, or an older tab is still
+ *  open): unreadable here, but not damaged, so the rotation must not evict it.
+ *  Judged by the parser on an empty document of the same version. */
+function fromNewerBuild(parseWorkspace: ParseWorkspace, text: string): boolean {
+  const version = HEAD.exec(text.slice(0, 200))?.[1];
+  if (!version) return false;
+  try {
+    parseWorkspace(`{"format":"quantized-workspace","version":${version},"datasets":[]}`);
+    return false;
+  } catch {
+    return true;
+  }
+}
+
 function isRestorable(parseWorkspace: ParseWorkspace, text: string): boolean {
   try {
     return parseWorkspace(text).datasets.length > 0;
@@ -195,7 +218,10 @@ async function writeGeneration(ws: WorkspaceState, now: number, live: () => bool
       // An empty library clears the slot — except, while the startup restore
       // is pending, the generations from before this session and that
       // session's stash: they are the work not yet given back (review R1).
-      const keep = pin === null ? [] : (await be.read()).filter((g) => g.at < pin);
+      const { parseWorkspace } = await codec();
+      const newer = (g: Generation) => fromNewerBuild(parseWorkspace, g.text);
+      const keep = (await stored(be)).filter((g) => (pin !== null && g.at < pin) || newer(g));
+      keep.push(...readStash().filter(newer)); // the stash slot is dropped below
       if (!live()) return false;
       await (keep.length ? be.write(keep) : be.clear());
       // A job the watchdog gave up on touches nothing more — not the stash,
@@ -208,7 +234,7 @@ async function writeGeneration(ws: WorkspaceState, now: number, live: () => bool
     }
     // Inside the try: a codec chunk that will not load is reported like any
     // other failed save (persistent health warning), and the next save retries.
-    const { serializeWorkspace } = await codec();
+    const { serializeWorkspace, parseWorkspace } = await codec();
     const text = serializeWorkspace(ws, SERIALIZE);
     lastChars = text.length;
     // The stash joins the rotation (read AFTER the await, so a stash written
@@ -216,7 +242,7 @@ async function writeGeneration(ws: WorkspaceState, now: number, live: () => bool
     // saved or one already stored (review N1: a hide stashes, then saves the
     // same state, and two of the three slots went to one recovery point).
     // By CONTENT, not time: another tab's older stash is a distinct state.
-    const read = await be.read();
+    const read = await stored(be);
     const stash = readStash();
     const same = sameState(stash[0]?.text ?? "");
     const fresh = stash.filter(() => !same(text) && !read.some((r) => same(r.text)));
@@ -225,8 +251,10 @@ async function writeGeneration(ws: WorkspaceState, now: number, live: () => bool
     // that failed must not be rotated out by the session that replaced it.
     // Exempt from the count cap only — age and bytes still bound them.
     const all = [...fresh, ...read];
-    const pinned = pin === null ? [] : all.filter((g) => g.at < pin);
-    const rotating = pin === null ? all : all.filter((g) => g.at >= pin);
+    // A newer build's generation is held the same way (age and bytes bound it).
+    const held = (g: Generation) => (pin !== null && g.at < pin) || fromNewerBuild(parseWorkspace, g.text);
+    const pinned = all.filter(held);
+    const rotating = all.filter((g) => !held(g));
     // Three bounds, applied in sequence, each preserving the newest
     // generation on its own axis (count / age / size) — see
     // autosaveGenerations.ts's docs on rotate/capByAge/capBySize.
@@ -274,7 +302,7 @@ export async function loadAutosaveGeneration(): Promise<RestoredGeneration | nul
   // the try below: a chunk that will not load must REJECT, never read as
   // "nothing to restore" — that would show an empty library over a perfectly
   // good autosave. The caller (useWorkspaceAutosave) reports the rejection.
-  const [loaded, read] = await Promise.allSettled([codec(), (async () => be.read())()]);
+  const [loaded, read] = await Promise.allSettled([codec(), stored(be)]);
   if (loaded.status === "rejected") throw loaded.reason;
   const { parseWorkspace, autosaveRestoreFitModels } = loaded.value;
   try {
@@ -286,6 +314,10 @@ export async function loadAutosaveGeneration(): Promise<RestoredGeneration | nul
     const generations = [...(await withLegacyGeneration(be, read.value, parseWorkspace)), ...readStash()].filter((g) => g.at < pin);
     const pick = pickRestorable(generations, (text) => isRestorable(parseWorkspace, text));
     ctx.state.health = { ...ctx.state.health, count: generations.length };
+    if (generations.some((g) => fromNewerBuild(parseWorkspace, g.text))) {
+      const fate = be.kind === "localstorage" ? "This browser holds one autosave, so the next save replaces it." : "It is kept for the autosave retention period.";
+      toast(`An autosaved session was written by a newer version of Quantized and cannot be opened here. ${fate}`, "danger");
+    }
     // P2.7: an autosave embeds the fit-model CARRY only (above), so a
     // restore merges nothing into the library — merging would resurrect
     // deletions and pin stale versions — and puts every record it holds back
@@ -310,7 +342,7 @@ export async function listAutosaveGenerations(): Promise<Generation[]> {
   try {
     const be = backend();
     const { parseWorkspace } = await codec();
-    return [...(await withLegacyGeneration(be, await be.read(), parseWorkspace)), ...readStash()].sort((a, b) => b.at - a.at);
+    return [...(await withLegacyGeneration(be, await stored(be), parseWorkspace)), ...readStash()].sort((a, b) => b.at - a.at);
   } catch {
     return [];
   }
