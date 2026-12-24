@@ -198,6 +198,8 @@ def _recovered_groups(fig: dict[str, Any]) -> list[str]:
         recovered.append("positioned_annotations")
     if fig.get("region_shades"):
         recovered.append("region_shades")
+    if fig.get("ref_lines"):  # opju_ref_lines (F-1550)
+        recovered.append("reference_lines")
     if fig.get("drawn_shapes"):  # opju_drawn_shapes: lines, arrows, rectangles, ellipses
         recovered.append("drawn_objects")
     if fig.get("frame") and fig.get("page"):
@@ -282,6 +284,7 @@ def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
         "drawn_shapes_refused",  # opju_drawn_shapes: an object the app cannot draw as Origin does
         "box_whisker_rule_differs",  # opju_stat_box_settings: a box range / style the stage lacks
         "box_quantile_not_read",  # opju_stat_box_settings: linear quartiles, Origin's rule unread
+        "ref_lines_not_drawn",  # opju_ref_lines: a formula line, a filled band, an unread table
     ):
         if fig.get(note):  # drawn with quantized's own bins / box marks (`opju_stat_plots`)
             omissions.append(note)
