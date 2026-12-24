@@ -86,46 +86,6 @@ describe("Insert commands (MAIN #27 drawing shapes — the menu-driven counterpa
   });
 });
 
-// GUI_INTERACTION #17 — sub-topic grouping in the long menus. A new command
-// that forgets `section` renders header-less ABOVE every grouped item
-// (withSectionHeaders puts unsectioned first), quietly re-growing the flat
-// list this item exists to fix. Cheaper to fail here than to notice in the UI.
-const SECTIONED_MENUS: Record<string, { min: number; allowed: string[] }> = {
-  Analyze: {
-    min: 16,
-    allowed: [
-      "Fit",
-      "Peaks & baseline",
-      "Magnetometry",
-      "XRD & reflectivity",
-      "Transform & signal",
-      "Normalize",
-      "Statistics",
-      "Quality & reliability", // UX menus audit M3: direct SPC / life launchers
-      "Tools",
-    ],
-  },
-  Data: {
-    min: 10,
-    allowed: ["Import & query", "Combine & split", "Rows & summary", "Recalculation"],
-  },
-  // UX menus audit M2: "Build & export" became "Charts" (chart types) and "Export" (export commands, listed under File).
-  Plot: { min: 21, allowed: ["Axes", "Display", "Layout", "Charts", "Export"] },
-};
-
-describe.each(Object.entries(SECTIONED_MENUS))("%s menu sections (#17)", (group, cfg) => {
-  const items = () => buildAppActions(useApp.getState).filter((a) => a.group === group);
-
-  it("files every command under a section", () => {
-    expect(items().filter((a) => !a.section).map((a) => a.id)).toEqual([]);
-  });
-
-  it("uses only the agreed section vocabulary", () => {
-    const allowed = new Set(cfg.allowed);
-    expect([...new Set(items().map((a) => a.section!))].filter((s) => !allowed.has(s))).toEqual([]);
-  });
-
-  it("still registers the full command set (the scan is not vacuous)", () => {
-    expect(items().length).toBeGreaterThanOrEqual(cfg.min);
-  });
-});
+// Where a command sits in the menus is data (components/Shell/menuTree.ts);
+// menuTree.test.ts fails when a new command is in no menu and not search-only,
+// which replaced the per-menu `section` checks that used to live here.
