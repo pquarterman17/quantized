@@ -40,7 +40,8 @@ import { useStatFigureMenu } from "./useStatFigureMenu";
 import PlotRowRangeChip from "./PlotRowRangeChip";
 import StatSummaryTable from "./StatSummaryTable";
 import { useStatGroupSelection } from "./useStatGroupSelection";
-import { useInBar } from "../../lib/barPlacement"; import { useToolsClearance } from "./useToolsClearance";
+import { useInBar } from "../../lib/barPlacement";
+import { useToolsClearance } from "./useToolsClearance";
 import { useStatAxisFields } from "./useStatAxisFields";
 import { statEditSources } from "../../store/inPlaceStatLegend";
 import { useStatStage } from "./useStatStage";
@@ -141,7 +142,8 @@ export default function StatStage() {
   // it's actually open — the plot half of the link needs only rows/keys.
   const sel = useStatGroupSelection(active, st.axes, hideEmptyLevels, showSummary);
   const dockOpen = categorical && showSummary;
-  const inBar = useInBar(), [toolsRef, toolsClearance] = useToolsClearance(); // the plot and dock sit below the bar
+  const inBar = useInBar(); // the plot and dock sit below the bar
+  const [toolsRef, toolsClearance] = useToolsClearance();
   const [exporting, setExporting] = useState(false);
   const [noticeRoom, setNoticeRoom] = useState(0); // the band the notices take under the plot (StatNotices)
   const figureMenu = useStatFigureMenu(!!st.draw || !!st.drawFacets); // right-click: Copy figure / Export figure…

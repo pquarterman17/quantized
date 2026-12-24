@@ -23,7 +23,8 @@ import { LINEAR_PATHS, POINTS_PATHS, STEPPED_MID_PATHS, STEPPED_PATHS, STEPPED_P
 import { windowSyncKey, windowYSyncKey } from "../../lib/windowsync";
 import type { Readout } from "../../lib/uplotTools";
 import { useActiveDataset, useApp } from "../../store/useApp";
-import { lazyRegion } from "../../lib/lazyRegion"; import { useInBar } from "../../lib/barPlacement";
+import { lazyRegion } from "../../lib/lazyRegion";
+import { usePlotInsetTop } from "../../lib/barPlacement";
 import { getPlots2Mode, subscribePlots2Mode } from "../../lib/plots2Mode";
 import AxisDropZones from "./AxisDropZones";
 import PlotStageMenus from "./PlotStageMenus";
@@ -34,8 +35,7 @@ import { useAnnotationEdit } from "./useAnnotationEdit";
 // E-c1 bundle pass (MapStage precedent): stat/multi-panel are runtime-conditional.
 const MultiPanelStage = lazyRegion(() => import("./MultiPanelStage"), "Plot");
 const StatStage = lazyRegion(() => import("./StatStage"), "Plot");
-// plans/BUNDLE_HEADROOM.md slice 3: polar is the third such alternate mode (the Plot
-// menu's polar toggle). UX-003 fixed: lazyRegion gives it an error boundary + retry.
+// Polar is the third such mode (BUNDLE_HEADROOM slice 3); lazyRegion gives each an error boundary and retry (UX-003).
 const PolarStage = lazyRegion(() => import("./PolarStage"), "Plot");
 const Plots2Stage = lazyRegion(() => import("../workshops/plots2/Plots2Stage"), "Plot"); // G15 plots
 import { useAxisLabelEdit } from "./useAxisLabelEdit";
@@ -123,8 +123,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
   const gadgetMode = useApp((s) => s.gadgetMode);
   const gadget = useGadgetChip();
   const onAxisDrop = useAxisDrop();
-  // stack/inset/polar values gate the alternate render modes here; their toggle
-  // setters live in PlotToolbar, which owns the tool dock.
+  // stack/inset/polar gate the alternate render modes here; PlotToolbar, which owns the tool dock, has their setters.
   const stackMode = useApp((s) => s.stackMode);
   // The panel arrangement (#54 pass A): a spatial/facet/break arrangement is
   // its own explicit-intent gate (0/1 plotted channels can still show one).
@@ -144,7 +143,8 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
   // Anchor-point baseline editing (GOTO #2) — non-null only while the
   // Baseline workshop's "Anchor points" method is live (useBaseline's bridge).
   const baselineAnchorEdit = useApp((s) => s.baselineAnchorEdit);
-  const plotRef = useRef<uPlot | null>(null), insetTop = useInBar() ? undefined : 60; // the toolbar floats over the plot only outside the Action bar
+  const plotRef = useRef<uPlot | null>(null);
+  const insetTop = usePlotInsetTop();
   const [readout, setReadout] = useState<Readout | null>(null);
   const [measurement, setMeasurement] = useState<Measurement | null>(null);
   const [statsSel, setStatsSel] = useState<RegionStats | null>(null);

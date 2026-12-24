@@ -8,3 +8,7 @@ export const BarWindow = createContext<string | null>(null);
 
 /** Is this window's toolbar in the Action bar? */
 export const useInBar = (): boolean => useContext(BarWindow) !== null;
+
+/** Room above the plot for the toolbar that floats over it where there is no Action bar, px. */
+export const PLOT_DOCK_INSET = 60;
+export const usePlotInsetTop = (): number | undefined => (useInBar() ? undefined : PLOT_DOCK_INSET);
