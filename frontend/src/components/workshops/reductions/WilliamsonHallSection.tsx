@@ -165,7 +165,7 @@ export default function WilliamsonHallSection() {
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
           K factor
         </label>
-        <NumberField value={kFactor} width={88} step={0.01} onChange={(v) => setKFactor(Number(v) || 0)} />
+        <NumberField aria-label="K factor" value={kFactor} width={88} step={0.01} onChange={(v) => setKFactor(Number(v) || 0)} />
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
           Instrument broadening (°)
         </label>

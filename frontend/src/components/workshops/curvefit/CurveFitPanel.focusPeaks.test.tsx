@@ -86,7 +86,7 @@ const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 15
 /** Set Curve Fit's range to 5..20, run `fit` (its own action), then bring Peaks up on 10..25 and focus it. */
 async function withPeaksFocused(fit: () => Promise<void>, library = false) {
   render(<><CurveFitPanel /><PeaksPanel /></>);
-  await modelsListed("Linear");
+  await modelsListed("Linear", "Model", within(win("curvefit"))); // Peaks has a "Model" field too
   fireEvent.mouseDown(win("curvefit"));
   fireEvent.click(within(win("curvefit")).getByTestId("cf-fit-range"));
   type(win("curvefit"), "X from", "5");

@@ -87,6 +87,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - A single pasted column imports with the row number as X, taken from its place in the copied block, and the paste message counts rows and columns correctly.
 - The command palette now opens on your recent and suggested commands, shows where each command sits in the menus, finds things by nicknames ("settings", "save as png", "vsm"), searches your data with "@" and help with "?", and keeps a second command ready with Ctrl+Enter. Commands that cannot run now are listed on request, and one you name stays in view with the reason.
 - Choosing a fit model is now one searchable list: recently used models first, each with its formula and number of parameters; type "gauss", "exp decay" or part of a formula to find it.
+- Accessibility: clearer keyboard focus on fields, screen readers get a summary of what a plot shows, and Windows High Contrast keeps toggle and selection states.
 
 ### Fixed
 
@@ -176,6 +177,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Pasting text with no numbers no longer creates a dataset.
 - `qz run` honours tied fit parameters, and refuses a recipe whose fit, correction or formula step has a parameter it cannot replay instead of ignoring it.
 - `qz run`, exported scripts, fit templates and re-runs match the app for automatic start values and smeared fits.
+- Accessibility: form fields are named for screen readers, small buttons have larger click areas, and light-theme accent text meets contrast.
+- Accessibility: reflectometry workspace fields now show a focus outline from the keyboard.
+- Accessibility: the file name under a selected row in the Library's Details view meets contrast in the dark theme.
 
 ## [0.61.0] - 2026-12-24
 

@@ -62,7 +62,7 @@ export default function FftThicknessSection() {
       <ReopenBanner tool="fft-thickness" />
       <FftThicknessPresetBar t={t} />
       <label className="qzk-field-lbl">Intensity channel</label>
-      <Select
+      <Select aria-label="Intensity channel"
         options={columns.map((c) => ({ value: String(c.index), label: c.label }))}
         value={String(col)}
         onChange={(e) => setCol(Number(e.target.value))}
@@ -82,7 +82,7 @@ export default function FftThicknessSection() {
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
           X axis
         </label>
-        <Select
+        <Select aria-label="X axis"
           options={[{ value: "", label: xAxis && !xAxisChoice ? `${FFT_X_AXES.find((a) => a.value === xAxis)?.label} (from the file)` : "Not recognised: pick" }, ...FFT_X_AXES]}
           value={xAxisChoice ?? ""}
           onChange={(e) => setXAxisChoice(e.target.value === "" ? null : (e.target.value as FftXAxis))}
@@ -92,13 +92,13 @@ export default function FftThicknessSection() {
             <label className="qzk-field-lbl" style={{ margin: 0 }}>
               Wavelength (Å)
             </label>
-            <NumberField value={wavelength} width={88} step={0.0001} onChange={(v) => setWavelength(Number(v) || 0)} />
+            <NumberField aria-label="Wavelength (Å)" value={wavelength} width={88} step={0.0001} onChange={(v) => setWavelength(Number(v) || 0)} />
           </>
         )}
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
           {rangeLabel(xAxis ?? "two_theta_deg", "min")}
         </label>
-        <NumberField
+        <NumberField aria-label={rangeLabel(xAxis ?? "two_theta_deg", "min")}
           value={twoThetaMin ?? ""}
           width={88}
           placeholder="auto"
@@ -107,7 +107,7 @@ export default function FftThicknessSection() {
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
           {rangeLabel(xAxis ?? "two_theta_deg", "max")}
         </label>
-        <NumberField
+        <NumberField aria-label={rangeLabel(xAxis ?? "two_theta_deg", "max")}
           value={twoThetaMax ?? ""}
           width={88}
           placeholder="auto"
@@ -116,7 +116,7 @@ export default function FftThicknessSection() {
         <label className="qzk-field-lbl" style={{ margin: 0 }}>
           Max thickness (nm)
         </label>
-        <NumberField value={maxThicknessNm} width={88} onChange={(v) => setMaxThicknessNm(Number(v) || 0)} />
+        <NumberField aria-label="Max thickness (nm)" value={maxThicknessNm} width={88} onChange={(v) => setMaxThicknessNm(Number(v) || 0)} />
       </div>
 
       <Button variant="primary" size="sm" style={{ marginTop: 12 }} disabled={busy} onClick={() => { reveal.arm(); void compute(); }}>
