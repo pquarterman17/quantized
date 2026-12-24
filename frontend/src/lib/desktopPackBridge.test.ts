@@ -3,9 +3,9 @@
 // desktopBridge.test.ts / desktopLockBridge.test.ts: `null` = no usable
 // bridge, a well-formed `{ok: false, error}` = a named refusal.
 
-import { beforeAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
+import { setShell as attachShell } from "../test/fakeShell";
 
 import {
   CANCELLED,
@@ -26,20 +26,15 @@ interface FakeApi {
   pack_cancel?: () => Promise<Record<string, unknown>>;
   pack_reset?: () => Promise<Record<string, unknown>>;
 }
+const setShell = (api: FakeApi | null): void => attachShell(api);
 
-let shell: ShellKind = "pywebview";
-const setShell = (api: FakeApi | null): void => setShellOf(shell, api);
 
 beforeEach(() => setShell(null));
 afterEach(() => setShell(null));
 
 // -- pickPackDestination --------------------------------------------------
 
-// Every spec below runs against both shells (test/shellImpls.ts).
-describe.each(SHELL_KINDS)("%s shell", (kind) => {
-beforeAll(() => {
-  shell = kind;
-});
+describe("desktop shell", () => {
 
 describe("pickPackDestination", () => {
   it("returns null with no bridge", async () => {

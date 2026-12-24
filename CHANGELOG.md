@@ -12,6 +12,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
 - **Installed app: native file dialogs and real file paths.** The installed Windows, macOS and Linux app now opens and saves through the system dialogs: Save writes in place (Ctrl+S, no download), re-import reads the original file again, relink and Pack Project work, and a project open in two windows is locked. Until now only `qz --desktop` had this. Set `QZ_NATIVE_BRIDGE=0` to switch it off. Copying a figure as a vector graphic is still `qz --desktop` only.
+- **`qz --desktop` asks before closing with unsaved changes**, with the same Save, Don't save or Cancel choices as the installed app. It needs pywebview 5.4 or later.
 
 ### Recheck results made with earlier versions
 
@@ -68,6 +69,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The peak wizard states convergence in plain words (the solver's own text is under "Solver message"), says "no background", and names every step.
 - The Library's view switch, row menu, drag grip and collapse arrow have 24 px click targets, and the row's add button reads "+ tag".
 - **Analysis tools act on the plotted dataset.** Opening a tool from the menu or toolbar while another Library row is highlighted no longer moves the plot to that row and analyses it.
+- **Desktop window (`qz --desktop`): one native file bridge.** It now uses the same bridge as the installed app. `QZ_NATIVE_BRIDGE=0` switches it off, and it is off when the server is reachable from other machines.
+- **Desktop window (`qz --desktop`): the bridge serves its own window only.** A browser tab opened on the same server behaves as an ordinary browser tab, without native dialogs or the close prompt.
 - **Menus show the current setting** with check marks and radio choices instead of "Toggle…" and "Cycle…" rows, and each row shows a single shortcut.
 - Menu items that would have done nothing are greyed out with the reason, and items that cannot work on your computer are no longer shown.
 - Submenus no longer close while you move diagonally toward them; clicking an open menu title closes it, Escape backs out one level, and Alt underlines the menu letters where Alt shortcuts work.
@@ -149,6 +152,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Exported figures match the plot on reciprocal and log axes: the same range, markers at the ends of a reciprocal axis not cut by the frame, no minor grid lines or ticks the plot does not show, and the minor ticks option works on an axis with a break.
 - Text that a spreadsheet could read as a formula is prefixed on export and copy by one rule shared by every path; numbers (negative, signed, scientific) are never prefixed, and pasting the app's own output back removes the prefix.
 - Documents built from your data and served by the app (HTML reports, previews) now load under a strict, sandboxed content policy.
+- **Desktop window (`qz --desktop`).** Exports and other downloads are no longer silently dropped.
+- **Installed app, Linux.** Closing the app no longer leaves a frozen window while the local server stops.
 
 ## [0.61.0] - 2026-12-24
 

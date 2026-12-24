@@ -26,7 +26,7 @@ pub fn guard_quit(app: &AppHandle) -> tauri::Result<()> {
     app.set_menu(menu)?;
     app.on_menu_event(|app, event| {
         if event.id().as_ref() == QUIT_ID && close_flow::request(app, Intent::Exit) {
-            app.exit(0);
+            close_flow::shut_down(app);
         }
     });
     Ok(())

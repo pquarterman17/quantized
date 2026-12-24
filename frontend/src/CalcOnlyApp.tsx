@@ -53,7 +53,7 @@ export default function CalcOnlyApp() {
   // navigation, so a "back" gesture unloads / "reloads" it (losing transient
   // UI state, e.g. the active calculator tab). Push a sentinel history entry
   // and re-push on every popstate so back/forward can't leave the app.
-  // Harmless in the desktop (pywebview) shell.
+  // Harmless in the desktop shell.
   useEffect(() => {
     history.pushState(null, "", location.href);
     const onPop = () => history.pushState(null, "", location.href);
