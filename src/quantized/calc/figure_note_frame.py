@@ -15,11 +15,6 @@ import math
 from collections.abc import Callable
 from typing import Any
 
-from matplotlib.transforms import Bbox
-
-from quantized.calc.figure_curve_hits import curve_hits
-from quantized.calc.figure_ink_hits import marker_hits
-
 __all__ = [
     "MIN_PX",
     "keep_in_frame",
@@ -180,6 +175,12 @@ def _clear_cornered_legend(
     """A legend in a named corner has no place of its own (Origin's stands off the frame): the
     moved notes settle among the notes alone, then it gives way to all of them. Returns 1 when
     it moved, else 0."""
+    # here, not above: the app reads this module when it starts, and must not load matplotlib then
+    from matplotlib.transforms import Bbox
+
+    from quantized.calc.figure_curve_hits import curve_hits
+    from quantized.calc.figure_ink_hits import marker_hits
+
     legend = ax.get_legend()
     if legend is None or not legend.get_visible() or not _cornered(legend):
         return 0  # no legend, or one with a place: Origin's, or one the user gave it
@@ -189,6 +190,7 @@ def _clear_cornered_legend(
     notes = still + [d[3] for d in done]
     box = _top_down(legend.get_window_extent(renderer), frame)
     edge: Box = (float(frame.x0), 0.0, float(frame.width), float(frame.height))
+
     def ink(t: tuple[float, float]) -> int:  # the curves and symbols the legend would cover
         y1 = frame.y1 - t[1]
         there = Bbox.from_extents(t[0], y1 - box[3], t[0] + box[2], y1)
