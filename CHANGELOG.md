@@ -95,6 +95,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Quick Convert asks for an output folder when an input is in a folder outside your data folders.
 - A working directory that is a drive or filesystem root no longer counts as a data folder.
 - SQLite import limits one value to 1 MiB and a result to 64 MiB of text, and also interrupts a slow query from a timer.
+- **Import limits hold per file, not per part.** NetCDF-4 datasets share one read budget and are limited in number; JCAMP records share one ordinate budget; Bruker force files are limited to 256 channels and a total sample count; MATLAB v5 cell, struct and char arrays may not declare far more entries than their bytes hold; XML documents have an element limit; in `.xlsx` only worksheet parts skip the part-size limit.
+- Origin import refuses a legend whose plot or layer number is above 1024.
+- Reading accounting-style cells and wrapped ORSO header values takes time in proportion to their length, and a wrapped header value is limited to 1 million characters.
+- A deeply nested recipe file, or a damaged `.xlsx` that raised an internal type error, is reported as a readable error.
 - Fixed a memory leak that kept every closed or rebuilt plot alive, so memory no longer climbs as plots are opened and closed.
 - A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
 - The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.

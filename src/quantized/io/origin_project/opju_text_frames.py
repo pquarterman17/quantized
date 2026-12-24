@@ -65,6 +65,7 @@ from typing import Any
 from quantized.io.origin_project.annotation_marks import _AUTO_TITLE, _clean_annotations
 from quantized.io.origin_project.figure_text import (
     _LEGEND_SEG_RE,
+    MAX_LEGEND_NUMBER,
     _iter_legend_entries,
     _parse_legend_labels,
 )
@@ -203,7 +204,7 @@ def _legend_labels(lines: list[str], layer: int = 0, gaps: bool = False) -> list
         return []
     numbers = [n for _, n, _ in entries]
     if gaps:
-        if len(set(numbers)) != len(numbers):
+        if len(set(numbers)) != len(numbers) or max(numbers) > MAX_LEGEND_NUMBER:
             return []
     elif sorted(numbers) != list(range(1, len(numbers) + 1)):
         return []

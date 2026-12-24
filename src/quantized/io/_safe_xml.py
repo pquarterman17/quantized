@@ -22,6 +22,11 @@ import xml.etree.ElementTree as ET  # noqa: S405 (DTDs are refused before parsin
 
 __all__ = ["parse_untrusted_xml"]
 
+#: Each element costs far more memory than its text, so the file's byte size does
+#: not bound the tree. An element has at most two ``<``; a one-value-per-element
+#: map of a million points is about 2M of them.
+MAX_MARKUP = 4_000_000
+
 _DTD_DECL = re.compile(r"<!\s*(?:DOCTYPE|ENTITY)", re.IGNORECASE)
 
 
@@ -31,7 +36,8 @@ def parse_untrusted_xml(text: str, name: str, *, kind: str) -> ET.Element:
     Raises
     ------
     ValueError
-        If the document declares a DOCTYPE or ENTITY, or is not well-formed
+        If the document declares a DOCTYPE or ENTITY, holds more than
+        ``MAX_MARKUP`` ``<`` characters, or is not well-formed
         XML. ``kind`` names the expected format in the message (``"XRDML"``).
     """
     if _DTD_DECL.search(text):
@@ -39,6 +45,8 @@ def parse_untrusted_xml(text: str, name: str, *, kind: str) -> ET.Element:
             f"{name}: refusing {kind} with a DOCTYPE/ENTITY declaration "
             "(instrument files never use DTDs; they enable XXE and entity-expansion attacks)"
         )
+    if text.count("<") > MAX_MARKUP:
+        raise ValueError(f"{name}: {kind} has too many XML elements (limit {MAX_MARKUP} tags)")
     try:
         return ET.fromstring(text)  # noqa: S314 (DTD refused above)
     except ET.ParseError as exc:

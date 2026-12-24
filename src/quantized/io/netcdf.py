@@ -42,6 +42,9 @@ MAX_DATASET_ELEMENTS = 1 << 26
 # allows a chunk larger than its dataset (unlimited maxshape): a 2-element
 # dataset can declare a multi-GiB chunk that a ~500 KB file inflates.
 MAX_CHUNK_BYTES = 64 << 20
+# The per-dataset caps do not add up across datasets: one NetCDF-4 file shares
+# the HDF5 reader's whole-file element budget, over a bounded number of them.
+MAX_DATASETS = 4096
 
 _PURE_DIMENSION = "This is a netCDF dimension but not a netCDF variable"
 
@@ -115,16 +118,28 @@ def _read_netcdf3(path: Path) -> _NcData:
 
 
 def _read_netcdf4(path: Path) -> _NcData:
-    with heavy_imports("h5py"):
+    with heavy_imports("h5py", "quantized.io._hdf5_walk"):
         import h5py  # noqa: PLC0415
 
+        from quantized.io._hdf5_walk import Budget  # noqa: PLC0415 (it imports this module)
+
+    budget = Budget()
+    datasets = 0
     variables: dict[str, _Var] = {}
     with h5py.File(path, "r") as h:
         def _collect(name: str, obj: Any) -> None:
-            if isinstance(obj, h5py.Dataset) and obj.ndim <= 1:
+            nonlocal datasets
+            if not isinstance(obj, h5py.Dataset):
+                return
+            datasets += 1
+            if datasets > MAX_DATASETS:
+                raise ValueError(f"more than {MAX_DATASETS} datasets; not read")
+            if obj.ndim <= 1:
                 if _as_str(obj.attrs.get("NAME", "")).startswith(_PURE_DIMENSION):
                     return  # a bare netCDF-4 dimension: HDF5 bookkeeping, not data
                 _check_dataset(name, obj)
+                # a wide element counts as the float64 values it occupies
+                budget.take(name, max(int(obj.size), (obj.size * obj.dtype.itemsize + 7) // 8))
                 data = np.asarray(obj[()])
                 if data.dtype.kind in "fiu":
                     data = cf_decode(data, obj.attrs, netcdf=True)

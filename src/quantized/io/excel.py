@@ -44,9 +44,12 @@ __all__ = ["import_excel", "import_grid", "read_sheet", "sheet_titles"]
 # their uncompressed size is capped like a .brml scan document.
 MAX_CELLS = 1 << 25
 MAX_PART_BYTES = 256 << 20
-_UNREADABLE: tuple[type[Exception], ...] = (*CORRUPT_ARCHIVE_ERRORS, InvalidFileException, OSError)
+_UNREADABLE: tuple[type[Exception], ...] = (
+    *CORRUPT_ARCHIVE_ERRORS, InvalidFileException, OSError, TypeError,
+)
 _DAMAGED_XML: tuple[type[Exception], ...] = (*CORRUPT_ARCHIVE_ERRORS, ET.ParseError)
 _MANIFEST = "[Content_Types].xml"
+_SHEET_PART = re.compile(r"xl/worksheets/[^/]+\.xml")
 _CT_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
 _WORKSHEET_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
 
@@ -132,19 +135,25 @@ def _header_str(value: Any, col: int) -> str:
 
 
 def _worksheet_parts(zf: zipfile.ZipFile) -> set[str]:
-    """The parts ``[Content_Types].xml`` declares as worksheets.
+    """The ``xl/worksheets/*.xml`` parts ``[Content_Types].xml`` declares as
+    worksheets and as nothing else.
 
-    Only these are streamed. A folder name proves nothing: a worksheet's own
-    ``.rels`` sits under ``xl/worksheets/`` and is parsed whole, and shared
-    strings live wherever the manifest says."""
+    Only these are streamed. A folder name proves nothing (a worksheet's own
+    ``.rels`` sits under ``xl/worksheets/`` and is parsed whole), and neither
+    does a declaration alone: any other part may be read whole, wherever the
+    manifest puts it."""
     try:
         root = ET.fromstring(zf.read(_MANIFEST))  # noqa: S314 (size checked first)
     except (KeyError, ET.ParseError):
         return set()
+    declared: dict[str, set[str]] = {}
+    for el in root.iter(f"{{{_CT_NS}}}Override"):
+        part = str(el.get("PartName", "")).lstrip("/")
+        declared.setdefault(part.lower(), set()).add(str(el.get("ContentType")))
     return {
-        str(el.get("PartName", "")).lstrip("/")
-        for el in root.iter(f"{{{_CT_NS}}}Override")
-        if el.get("ContentType") == _WORKSHEET_TYPE
+        name
+        for name in zf.namelist()
+        if _SHEET_PART.fullmatch(name) and declared.get(name.lower()) == {_WORKSHEET_TYPE}
     }
 
 

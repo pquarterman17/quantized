@@ -29,7 +29,8 @@ copied, never applied.
 
 **Refused, with a reason:** a file without the Nanoscope force header, a
 channel block outside the file, a data length that is not what the sample
-counts say, blocks that do not meet at the turn, anything over the size cap.
+counts say, blocks that do not meet at the turn, anything over the size,
+channel-count or total-sample cap.
 
 Pure layer.
 """
@@ -48,6 +49,10 @@ from quantized.io._array_books import table_datastruct
 __all__ = ["import_bruker_force", "is_bruker_force"]
 
 MAX_BYTES = 64 * 1024 * 1024
+# Channels may name the same stored block, so the file size does not bound what
+# is decoded: the channel count and the samples over all channels are capped.
+MAX_CHANNELS = 256
+MAX_TOTAL_SAMPLES = 1 << 23
 _MAGIC = b"\\*Force file list"
 _END = b"\\*File list end"
 _SCALE = re.compile(
@@ -129,6 +134,10 @@ def import_bruker_force(filepath: str | Path) -> DataStruct:
     n_ext, n_ret = channels[0]["samples"]
     if any(c["samples"] != [n_ext, n_ret] for c in channels):
         raise ValueError("the channels differ in the number of samples")
+    if len(channels) > MAX_CHANNELS:
+        raise ValueError(f"more than {MAX_CHANNELS} force channels; not read")
+    if min(n_ext, n_ret) < 0 or len(channels) * (n_ext + n_ret) > MAX_TOTAL_SAMPLES:
+        raise ValueError(f"the sample counts pass the limit of {MAX_TOTAL_SAMPLES} in total")
     columns: list[tuple[str, np.ndarray, str]] = []
     zcol: np.ndarray | None = None
     for ch in channels:
