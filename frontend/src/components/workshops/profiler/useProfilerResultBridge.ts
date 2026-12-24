@@ -47,7 +47,8 @@ export function useProfilerResultBridge(args: {
   const liveTables = useLiveTables(shown, profilerResultTables);
   const book = useToolResultBook({ savedKey, liveTables });
   // Re-judged whenever the project's results or data change.
-  const blocked = useMemo(() => profilerSaveBlocked(fit?.id ?? null), [fit, results, datasets]); // eslint-disable-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `results`/`datasets` are unread signals: profilerSaveBlocked reads them from the store
+  const blocked = useMemo(() => profilerSaveBlocked(fit?.id ?? null), [fit, results, datasets]);
   const saveResultDisabledReason = book.saved ? "This profile is already saved."
     : !shown ? "Wait for the profile at these settings." : blocked;
   const saveResult = (): string | null => (recipe && shown && !saveResultDisabledReason ? publishProfilerResult(recipe, shown) : null);

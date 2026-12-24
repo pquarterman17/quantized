@@ -245,8 +245,8 @@ def test_the_opj_export_writes_day_numbers_back_to_the_second() -> None:
 def test_the_opj_property_block_of_a_date_is_what_origin_writes() -> None:
     from quantized.io.origin_project.writer_blocks import col_header, prop_block  # noqa: PLC0415
 
-    plain = prop_block(3, "B", 0, 1)
-    date = prop_block(3, "B", 0, 1, 1, fmt=3, pattern=10)
+    plain = prop_block(3, "B", 0, 1, end=3)
+    date = prop_block(3, "B", 0, 1, 1, fmt=3, pattern=10, end=3)
     assert (plain[30], plain[31], plain[37], plain[38]) == (9, 0, 0x21, 0x61)
     # Origin's own Date column (DateTimeColumns.opj and the .opju specimens): 03 0a, 01, 60
     assert (date[30], date[31], date[37], date[38]) == (3, 10, 0x01, 0x60)

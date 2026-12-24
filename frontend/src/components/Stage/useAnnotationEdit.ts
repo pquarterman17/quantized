@@ -11,7 +11,7 @@
 // parameterized picker, not a discrete action) is hand-built. Both are built
 // in ./objectMenus, loaded on demand (bundle diet slice 30).
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useEscapeSurface } from "../../lib/escapeStack";
 import type { BuildOptsArgs } from "../../lib/uplotOpts";
@@ -65,9 +65,11 @@ export function useAnnotationEdit(tool: string): AnnotationEditResult {
   useEffect(() => {
     toolRef.current = tool;
   }, [tool]);
-  const stillPointer = () => toolRef.current === "pointer";
-  const openMenu = (id: string, clientX: number, clientY: number, conv: AnnotationConv) =>
-    withObjectMenus((m) => setMenu({ x: clientX, y: clientY, items: m.annotationMenuItems(id, conv) }), stillPointer);
+  const openMenu = useCallback(
+    (id: string, clientX: number, clientY: number, conv: AnnotationConv) =>
+      withObjectMenus((m) => setMenu({ x: clientX, y: clientY, items: m.annotationMenuItems(id, conv) }), () => toolRef.current === "pointer"),
+    [],
+  );
 
   // Stable across annotation content edits (MAIN #8f reasoning): only the
   // tool switching in/out of pointer mode, or the list going empty<->non-
@@ -94,8 +96,7 @@ export function useAnnotationEdit(tool: string): AnnotationEditResult {
         st.setY2Lim(null);
       },
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tool, hasAnnotations, selectedAnnotationId, setSelectedAnnotationId, updateAnnotation]);
+  }, [tool, hasAnnotations, selectedAnnotationId, setSelectedAnnotationId, updateAnnotation, openMenu]);
 
   // Warm the object menus once there is an annotation to act on.
   useEffect(() => {

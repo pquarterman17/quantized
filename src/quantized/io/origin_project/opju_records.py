@@ -73,6 +73,7 @@ from quantized.io.origin_project.opju_codec import (
 )
 from quantized.io.origin_project.opju_display_range import decode_rows
 from quantized.io.origin_project.opju_values import read_segments
+from quantized.io.origin_project.outside_rows import split_rows
 
 __all__ = ["BUDGET_REASON", "DatasetRecord", "decode_record", "orphan_records", "scan_records"]
 
@@ -343,10 +344,23 @@ def _wide_text_numeric(
     return rec if rec.text or (rec.values is not None and np.isfinite(rec.values).any()) else None
 
 
-def _kept(a: NDArray[np.float64], used: int) -> NDArray[np.float64]:
-    """The used extent of ``a`` — a copy when it is shorter, so the unused
-    allocated tail is not kept alive by a view."""
-    return a if used >= len(a) else a[:used].copy()
+def _shown(
+    h: DatasetHeader,
+    a: NDArray[np.float64],
+    used: int,
+    extra: dict[str, object],
+    *,
+    no_blank: bool = False,
+) -> NDArray[np.float64]:
+    """The cells of ``a`` Origin displays; a worksheet column's other values go to
+    ``extra["outside_values"]`` (``outside_rows.split_rows``). A copy when it is
+    shorter, so the unused allocated tail is not kept alive by a view."""
+    if not h.is_column:
+        return a if used >= len(a) else a[:used].copy()
+    shown, outside = split_rows(a, h.first_row, used, no_blank=no_blank)
+    if outside is not None:
+        extra["outside_values"] = outside
+    return shown
 
 
 def _decode_body(
@@ -356,13 +370,11 @@ def _decode_body(
     values: NDArray[np.float64] | None = None
     text: list[str] | None = None
     extra: dict[str, object] = {}
-    stale = 0  # filled cells BEYOND the used-row extent (never emitted)
+    stale = 0  # filled text / complex cells beyond the used-row extent (never emitted)
     if form == "text_numeric":
         cells, refs, is_text, end = _cells(b, q, rows)
-        values = _kept(cells, used)
-        stale = int(np.count_nonzero(np.nan_to_num(cells[used:]))) + int(
-            np.count_nonzero(refs[used:])
-        )
+        values = _shown(h, cells, used, extra)
+        stale = int(np.count_nonzero(refs[used:]))
         if refs[:used].any():
             text = _resolve(refs[:used], is_text[:used], _string_heap(b, end))
             if text is None:
@@ -373,17 +385,16 @@ def _decode_body(
         if seg is None:
             raise _Reject("float64 segment list does not parse")
         flat, end = seg
-        stale = int(np.count_nonzero(np.nan_to_num(flat[used * width :])))
         if width == 2:
+            stale = int(np.count_nonzero(np.nan_to_num(flat[used * width :])))
             pairs = flat.reshape(rows, 2)
             values = pairs[:used, 0].copy()
             extra["imaginary"] = pairs[:used, 1].copy()
         else:
-            values = _kept(flat, used)
+            values = _shown(h, flat, used, extra)
     elif form in ("float32", "integer"):
         flat, end = _fixed(b, q, rows, h)
-        stale = int(np.count_nonzero(flat[used:]))
-        values = _kept(flat, used)
+        values = _shown(h, flat, used, extra, no_blank=True)
     elif form == "text":
         rows_text, end = _text_rows(b, q, rows, h.value_size)
         stale = sum(1 for t in rows_text[used:] if t)

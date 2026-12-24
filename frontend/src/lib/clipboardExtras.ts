@@ -8,6 +8,8 @@
 // with the lazy chunks that use its names. architecture.test.ts
 // ("re-exported lazy half") keeps eager modules off it.
 
+import { tsvCell } from "./csvCell";
+import { clipboardHere } from "./focusedDoc";
 import type { PlotPayload } from "./plotdata";
 import { clipboardImageSupported, clipboardSvgSupported, copyImage, SVG_MIME } from "./clipboard";
 
@@ -18,8 +20,8 @@ export function tableToTSV(
   headers: string[],
   rows: (number | string | null | undefined)[][],
 ): string {
-  const cell = (v: number | string | null | undefined): string => (v == null ? "" : String(v));
-  const lines = [headers.join("\t")];
+  const cell = (v: number | string | null | undefined): string => (v == null ? "" : typeof v === "string" ? tsvCell(v) : String(v));
+  const lines = [headers.map(tsvCell).join("\t")];
   for (const row of rows) lines.push(row.map(cell).join("\t"));
   return lines.join("\n");
 }
@@ -63,7 +65,7 @@ export async function copyImageAsync(pending: Promise<Blob | null>, signal?: Abo
     return blob;
   };
   try {
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": asBlob() })]);
+    await clipboardHere().write([new ClipboardItem({ "image/png": asBlob() })]);
     return true;
   } catch {
     /* promise-valued ClipboardItem unsupported, or the render failed */
@@ -93,7 +95,7 @@ export async function copySvgAsync(pending: Promise<Blob | null>, signal?: Abort
       if (signal?.aborted) throw new DOMException("aborted", "AbortError");
       return blob;
     })();
-    await navigator.clipboard.write([new ClipboardItem({ [SVG_MIME]: asBlob })]);
+    await clipboardHere().write([new ClipboardItem({ [SVG_MIME]: asBlob })]);
     return true;
   } catch {
     return false;
@@ -110,7 +112,7 @@ export function payloadToTSV(payload: PlotPayload): string {
   ];
   const cols = payload.data;
   const nRows = cols[0]?.length ?? 0;
-  const lines = [header.join("\t")];
+  const lines = [header.map(tsvCell).join("\t")];
   for (let i = 0; i < nRows; i++) {
     lines.push(cols.map((c) => (c[i] == null ? "" : String(c[i]))).join("\t"));
   }

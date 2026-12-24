@@ -45,6 +45,11 @@ const ALL_ID = "palette.all";
 const isFooter = (id: string) => id === TOGGLE_ID || id === ALL_ID;
 const PAGE = 8;
 
+/** Give focus back to the captured opener, if it is still on screen. */
+function focusOpener(opener: { readonly current: HTMLElement | null }): void {
+  if (opener.current?.isConnected) opener.current.focus();
+}
+
 // The background-`inert` registry every other modal uses (lib/modalInert.ts,
 // via the lazy `useDialogFocus`), loaded with `import()`: this component is
 // eager and must not pull it into the entry chunk. Kept once loaded, so a
@@ -83,17 +88,13 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
   // acts, so a dialog it opens captures the real opener; the effect cleanup is
   // the backstop for a close from anywhere else, and only acts on a dropped focus.
   const opener = useOpenerCapture(open);
-  const restoreOpener = () => {
-    if (opener.current?.isConnected) opener.current.focus();
-  };
   useEffect(() => {
     if (!open) return;
     return () => {
       const active = document.activeElement;
-      if (active === null || active === document.body) restoreOpener();
+      if (active === null || active === document.body) focusOpener(opener);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `opener` is a ref
-  }, [open]);
+  }, [open, opener]);
   // The page behind goes inert while the palette is open (registered a
   // microtask after the commit, before paint). A failed chunk load only costs
   // that: Tab is trapped here and the backdrop takes clicks.
@@ -115,7 +116,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
   const close = () => {
     // Lift the inert first: focus() into an inert background is refused.
     modalInert?.releaseModal(dialogRef);
-    restoreOpener();
+    focusOpener(opener);
     setCmdk(false);
   };
 
@@ -156,6 +157,8 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
   // open / list change / Ctrl+Enter run rather than per row per render.
   const unavailable = useMemo(() => {
     const out = new Map<string, string>();
+    if (!open) return out; // re-read on every open
+    void ran; // and after every kept-open (Ctrl+Enter) run
     for (const a of allActions) {
       const off = typeof a.disabled === "function" ? a.disabled() : a.disabled === true;
       if (!off) continue;
@@ -163,7 +166,6 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
       out.set(a.id, why ?? "Unavailable right now");
     }
     return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-read on every open and kept-open run
   }, [allActions, open, ran]);
 
   const { mode, text } = parsePaletteQuery(query);
@@ -220,7 +222,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
     else {
       // The command must see the opener focused, as after a normal run.
       modalInert?.releaseModal(dialogRef);
-      restoreOpener();
+      focusOpener(opener);
     }
     if (!a.perEntity && !a.id.startsWith("help.")) recordUse(a.id);
     // P3.4 slice 2: routes through the shared chokepoint so an async

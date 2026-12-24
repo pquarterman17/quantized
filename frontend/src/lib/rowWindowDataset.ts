@@ -12,7 +12,7 @@
 
 import type { RowRange } from "./rowRange";
 import { rowRangeRefusal } from "./rowRange";
-import { sliceRowSidecars } from "./rowSidecars";
+import { sliceRowMetadata } from "./rowSidecars";
 import { windowedExclusions } from "./rowstate";
 import type { DataStruct, Dataset } from "./types";
 
@@ -21,7 +21,7 @@ export const cutRows = (data: DataStruct, keep: readonly number[]): DataStruct =
   ...data,
   time: keep.map((r) => data.time[r]),
   values: keep.map((r) => data.values[r]),
-  metadata: sliceRowSidecars(data.metadata, keep),
+  metadata: sliceRowMetadata(data, keep),
 });
 
 export const rowsOf = (range: RowRange): number[] => Array.from({ length: Math.max(0, range.to - range.from + 1) }, (_v, i) => range.from + i);

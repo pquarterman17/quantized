@@ -14,6 +14,8 @@
 // working when cards are reordered; a miss reports `false` so the caller can
 // say why nothing happened (no dataset selected, so the card does not render).
 
+import { queryAllAnywhere } from "./focusedDoc";
+
 /** Expand and focus the Inspector card titled `title`. Waits one frame so a
  *  just-expanded sidebar has rendered. Resolves `true` when the card was found. */
 export function revealInspectorCard(title: string, frames = 30): Promise<boolean> {
@@ -21,7 +23,7 @@ export function revealInspectorCard(title: string, frames = 30): Promise<boolean
     // The Inspector is a lazy chunk and a just-expanded sidebar renders a frame
     // later, so a miss is retried for ~0.5 s before it is reported.
     const attempt = (left: number): void => void requestAnimationFrame(() => {
-      const heading = Array.from(document.querySelectorAll(".qz-card-heading")).find(
+      const heading = queryAllAnywhere(".qz-card-heading").find( // Style may be in a window of its own
         (el) => el.textContent?.trim() === title,
       );
       const card = heading?.closest("details");
@@ -31,6 +33,7 @@ export function revealInspectorCard(title: string, frames = 30): Promise<boolean
         return;
       }
       card.open = true;
+      if (card.ownerDocument !== document) card.ownerDocument.defaultView?.focus();
       const summary = card.querySelector("summary");
       summary?.scrollIntoView?.({ block: "nearest" });
       summary?.focus();

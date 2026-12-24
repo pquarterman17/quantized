@@ -17,7 +17,6 @@ import type { ErrorSpan } from "./errorbars";
 import { offAutoscale } from "./overlayAutoscale";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { stackBase, stackedBelow, stackSignedOf } from "./uplotStack";
-import { canvasToView, isUprightView } from "./uplotTurnView";
 import { figureFont } from "./figureFont";
 import { plotRatio } from "./plotRatio";
 
@@ -82,9 +81,8 @@ export function reserveNoteBand(opts: uPlot.Options, lines = 1): uPlot.Options {
   return { ...opts, padding: [Math.max(typeof pad[0] === "number" ? pad[0] : 0, 22 + 13 * (lines - 1)), pad[1], pad[2], pad[3]] };
 }
 
-/** Draw the note over the plot's top-left corner, in the band `reserveNoteBand` kept (`line` 1 is one line higher). On a
- *  turned plot the hook draws through the upright view, whose "top-left" is the canvas' bottom-right (the note ran off
- *  the canvas: "5 plo"): the anchor is the same CANVAS pixel, placed through the view. */
+/** Draw the note over the plot's top-left corner, in the band `reserveNoteBand` kept (`line` 1 is one line higher). It is
+ *  placed in the canvas' own pixels, on a turned plot too (the axis extras are `rawPixels`). */
 export function drawLineCutNote(u: uPlot, note: string, ink: string, line = 0): void {
   const { ctx } = u;
   const pr = plotRatio(u);
@@ -96,9 +94,6 @@ export function drawLineCutNote(u: uPlot, note: string, ink: string, line = 0): 
   ctx.textBaseline = "alphabetic";
   // Above a top axis (a top X axis, or the opposite side's labels) as well: the band it keeps is the axis', not the note's.
   const y = u.bbox.top - topAxisLift(u, pr) - (6 + 13 * line) * pr;
-  if (isUprightView(u)) {
-    const at = canvasToView(u, u.bbox.left, y); // the view's bbox keeps the plot's own left and top
-    ctx.fillText(note, at.x, at.y);
-  } else ctx.fillText(note, u.bbox.left, y);
+  ctx.fillText(note, u.bbox.left, y);
   ctx.restore();
 }

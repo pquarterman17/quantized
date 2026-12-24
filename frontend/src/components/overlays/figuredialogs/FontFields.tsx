@@ -32,7 +32,7 @@ export default function FontFields({ name, font, onChange }: {
           <input
             type="text"
             className="qz-input"
-            style={{ width: 64 }}
+            style={{ width: 72 }}
             aria-label={`${name} font size (pt)`}
             placeholder="template"
             value={size}

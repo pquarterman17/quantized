@@ -150,7 +150,7 @@ export function useCurveMeasure(): CurveMeasureState {
     setBId("");
     setBPicks(defaultB(columns));
     setError(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- holdSeed/columns omitted: only a worksheet switch resets the picks
   }, [active?.id]);
   // A removed second worksheet falls back to the active one.
   useEffect(() => {

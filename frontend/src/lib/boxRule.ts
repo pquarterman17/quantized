@@ -70,7 +70,7 @@ export function whiskerEnds(s: readonly number[], q1: number, q3: number, mean: 
   const iqr = q3 - q1;
   const below = s.find((x) => x >= q1 - k * iqr);
   const above = [...s].reverse().find((x) => x <= q3 + k * iqr);
-  return [below ?? q1, above ?? q3];
+  return [Math.min(below ?? q1, q1), Math.max(above ?? q3, q3)]; // never inside the box
 }
 
 const QUANTILES: readonly BoxQuantile[] = ["linear", "avg", "nearest", "edf", "weibull", "np"];

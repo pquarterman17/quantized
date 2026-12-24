@@ -43,7 +43,10 @@ def _inflate(chunk: bytes, limit: int) -> bytes:
         out = inflater.decompress(chunk, limit + 1)
         if len(out) > limit or inflater.unconsumed_tail:
             raise ValueError("it inflates past the size limit")
-        return out + inflater.flush()
+        out += inflater.flush()
+        if not inflater.eof:
+            raise ValueError("the compressed stream is cut off")
+        return out
     except zlib.error as exc:
         raise ValueError(f"damaged compressed element ({exc})") from exc
 
@@ -88,5 +91,14 @@ def bounded_mat5(path: Path, budget: Budget) -> tuple[io.BytesIO, list[str]]:
                     continue
                 out.write(struct.pack(prefix + "II", kind, nbytes) + chunk)
                 pos = body_start + len(chunk)
+        fh.seek(pos)
+        tail = fh.read(8) if pos < size else b""
+        if tail.strip(b"\x00"):
+            # A cut-off variable starts like a variable's tag; a stray newline
+            # or end-of-file mark left by a transfer does not.
+            tags = (struct.pack(prefix + "I", k) for k in (_MI_MATRIX, _MI_COMPRESSED))
+            if any(tail[:4] == tag[: len(tail)] for tag in tags):
+                raise ValueError(f"not a readable MATLAB MAT-file (truncated element): {path.name}")
+            notes.append(f"Ignored {len(tail)} stray byte(s) after the last variable.")
     out.seek(0)
     return out, notes

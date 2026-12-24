@@ -88,3 +88,18 @@ describe("Built-in phase indexer out of date", () => {
     expect(labelButton()).toBeDisabled();
   });
 });
+
+describe("Built-in phase indexer across a dataset switch", () => {
+  it("drops an answer that arrives after the user moved to another dataset", async () => {
+    let answer: (r: XrdIndexResult) => void = () => undefined;
+    vi.mocked(xrdIndex).mockReturnValue(new Promise<XrdIndexResult>((r) => { answer = r; }));
+    useApp.setState({ datasets: [{ id: "d1", name: "a.xy", data: SCAN }, { id: "d2", name: "b.xy", data: SCAN }] });
+    render(<BuiltInPhaseIndexer />);
+    fireEvent.click(await screen.findByRole("button", { name: "Index peaks" }));
+    act(() => useApp.setState({ activeId: "d2" }));
+    await act(async () => answer(RESULT));
+    expect(screen.queryByTestId("xrd-index-summary")).toBeNull();
+    expect(screen.queryByText(/Out of date/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Index peaks" })).toBeEnabled();
+  });
+});

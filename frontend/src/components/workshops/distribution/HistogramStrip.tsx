@@ -14,6 +14,7 @@ import { fmtNum } from "../../../lib/format";
 import { pdfOverlayPoints } from "../../../lib/distpdf";
 import { niceTicks } from "../../../lib/niceTicks";
 import type { HistBins } from "./useDistribution";
+import { listenEachWindow } from "../../../lib/focusedDoc";
 
 export interface HistogramStripProps {
   hist: HistBins;
@@ -51,8 +52,7 @@ export default function HistogramStrip({ hist, fitCurve, brushedBins, onBrush, x
       setDragAnchor(null);
       setDragEnd(null);
     };
-    window.addEventListener("mouseup", finish);
-    return () => window.removeEventListener("mouseup", finish);
+    return listenEachWindow("mouseup", finish); // the tool may be in a window of its own
   }, [dragAnchor, dragEnd, onBrush]);
 
   const maxCount = Math.max(1, ...hist.counts);

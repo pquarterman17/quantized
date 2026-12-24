@@ -64,6 +64,8 @@ def with_look(ann: Mapping[str, Any]) -> Mapping[str, Any]:
     rich = look.get("rich")  # the text with span tags (calc.rich_spans)
     if isinstance(rich, str) and 0 < len(rich) <= _MAX_RICH:
         out.setdefault("rich", rich)
+    if look.get("pulled") is True:  # the import pulled it inside its frame
+        out.setdefault("pulled", True)
     bw = look.get("bw")
     frame = out.get("frame")
     if _finite(bw) and 0 <= bw <= 50 and isinstance(frame, Mapping) and "width" not in frame:

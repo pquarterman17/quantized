@@ -330,7 +330,7 @@ command). Plots, Data, Analysis and the Library do not offer it (steps 5 and 9).
   divider, Undo and close all work (`e2e/specs/popout-refl.spec.ts`). Two ResizeObservers
   of `reflworkspace/` (`usePaneBox`, `LayerTable`) were the main window's and are now
   `observeResize`: the smallest change there.
-- **Not done:** a window out is not remembered across restarts (step 7).
+- **Not done then:** a window out was not remembered across restarts (step 7, part below).
 - Texts: tooltip "Show this tool in a separate desktop window, for example on a second monitor." and, out, "Put this tool back in the main window, where it was."; command "Show the tool you are working in as a separate desktop window, for example on a second monitor; the same command brings it back where it was."; refusal "This version cannot open a separate window; update the app to use this." (`docs/window-notes.md` follows `lib/windowHelp.ts` only, which did not change.)
 - **Real shell** (debug build, own identifier, scratch folders, CDP): out by the button gives a real OS window titled with the tool; a field typed there reads back; the X (WM_CLOSE) brings the tool back with the value; a reload of main with one out closes it; closing main with one out ends the shell and the server. Found there: a new window from the shell is a different target for Playwright until you reconnect, and its first blank document can be swapped, so the host waits for it to settle.
 - Eager 793.4 kB (+0.4 kB; the budget is 796.9). Pins 377 to 351.
@@ -343,6 +343,28 @@ pin; a lower count fails until the pin is lowered; a file at zero leaves the
 map; a new file starts at zero; the message names the helper. A use that is
 main-window-only on purpose carries `// own-document: main-only (reason)` on
 its line. Regenerate with `QZ_PRINT_OWN_DOC_PINS=<file>`, lower pins only.
+
+**Step 7, first part: a window opens where it was left** (`popout_place.rs`, `lib/popoutPlace.ts`;
+Preferences ▸ Interaction ▸ "Open separate windows where you left them", on by default). Reopening windows
+by itself at start, the layout, named layouts and project files are not part of it.
+
+- **Shell to page:** after a move, resize, scale change or focus (one write per 150 ms; nothing while
+  minimised; maximised keeps the last normal rectangle and sets `max`) the shell writes `window.__qzFrame`
+  into the pop-out's own page: x, y outer position in physical pixels, w, h inner size in logical ones.
+- **Page to shell:** not through the `window.open` position. WebView2's `Left` and `Top` are `u32`
+  (webview2-com-sys), and wry hands them on as logical pixels, so a screen left of or above the main one
+  cannot be said there, nor can "maximised". The features carry `left=0,top=0` only as a marker (the window
+  is built hidden) and the page sets the title `qz-place:x,y,w,h,max` once; the shell parses whole numbers
+  only, places the window, shows it and sets `__qzPlaced`. A hidden window is shown after 2 s in any case.
+- **Clamp** (`popout_place::clamp`, unit-tested): at least 120 px of title bar in some monitor's work area,
+  else centred on the main window's monitor; a size over the work area shrinks to it.
+- **Store:** `qz.windowPlaces.v1`, at most 40 entries, in `localStorage` and in this computer's preferences
+  file (so a launch on another port still has it); never in a project file. Tools, Style, Data
+  and Analysis by their id; plots and notes by their id and, for a new one, the last place any plot (note)
+  was moved to. Written only when the place changes, so a window that was never moved, or was pulled off a
+  missing monitor, does not replace it. A second window at the same spot steps 32 px down and right.
+- **No "Reset window places":** the similar reset (View ▸ Reset window positions) is in the eager bundle,
+  which is full; a lost window is caught by the clamp, and the setting turns the feature off.
 
 ## Trap list (each reproduced in the spike; each has a fix)
 
@@ -466,8 +488,24 @@ its own child window; a leftover frame then kept the shell alive after main clos
 macOS and Linux not checked). Closing by the X never showed it. (2) `useDialogFit` used the main window's height. (3) The in-place text
 box opened in the main window.
 
-Open: a pop-out opens on the main screen every time (its place is not remembered); the remaining pins in `ownDocument.ratchet.test.ts`.
-A `connectOverCDP` session reports a minimised main window as visible and forces the light scheme: check those two without it.
+**Second pass (same day, from the code, against a second jsdom window):** the pinned files whose content can stand
+in another window were fixed as a class (worksheet keys, clipboard and scrolling; plot selection, double-click and
+legend drags; map and statistics gestures; Style, Analysis and tool windows; page export). A frame can move between
+windows without mounting again, so a listener bound at mount uses `listenEachDocument` / `listenEachWindow`, or reads
+`SurfaceDoc` to bind again. Every clipboard call asks the window in use (`clipboardHere`). Not run on a real desktop.
+
+**Remembered places, run on the two screens (2026-12-23, debug shell):** a window reopens at the same physical position and
+size on the 150 % screen, also after a restart, five times in a row without drift, and after its X; a maximised one comes back
+maximised there and restores to its old rectangle; one lying across both screens keeps its place; a place on a screen that is
+gone opens centred on the main window's screen; the setting off opens as before. Click to filled window: 0.4 to 0.7 s.
+Not seen on real screens: two windows given the same place (unit tests only), an unplugged screen (a stored place off every
+screen stood in for it).
+
+Open: the remaining pins in
+`ownDocument.ratchet.test.ts` are the main window's own surfaces (shell, library, layout host, session), and these
+known gaps: a file dropped on a pop-out elsewhere than Quick convert is not imported; the server's plot thinning is
+sized by the main window's width, so a much wider pop-out gets fewer points than it could show; the statistics tool
+tray folds by the main window's height when it first opens.
 
 ## What is untested
 
@@ -480,4 +518,4 @@ A `connectOverCDP` session reports a minimised main window as visible and forces
   minimised main window pauses main-realm `requestAnimationFrame` for a pop-out.
 - Monitor unplug; dragging a title bar across screens with the real mouse
   (windows were moved by the Windows API).
-- Remembered geometry.
+- Remembered geometry on macOS and Linux.

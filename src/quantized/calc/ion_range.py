@@ -24,6 +24,27 @@ __all__ = ["projected_range"]
 _A_SCREEN = 0.4685  # 0.8854 a0 (Å)
 _E2_EV_A = 14.3996  # e^2 / (4 pi eps0) in eV Å
 
+# Where the estimate has been compared with SRIM-order range tables (B, P, As,
+# Sb, Ar and Ga in Si). Outside it the result carries a different warning.
+_E_MIN_KEV, _E_MAX_KEV = 10.0, 200.0
+_MIN_ION_MASS = 10.0  # boron; H, He, Li, Be travel nearly straight
+_MIN_MASS_RATIO = 1.0 / 3.0  # M1/M2, for the 1 + M2/(3 M1) projection
+_MIN_TARGET_MASS = 20.0  # lighter targets (Be, C, O ...) are unchecked
+
+
+def _range_problems(m1: float, m2: float, energy: float) -> list[str]:
+    """Why this input is outside the checked range (empty when inside it)."""
+    problems = []
+    if not _E_MIN_KEV <= energy <= _E_MAX_KEV:
+        problems.append(f"energy outside {_E_MIN_KEV:g}-{_E_MAX_KEV:g} keV")
+    if m1 < _MIN_ION_MASS:
+        problems.append("ion lighter than boron")
+    elif m1 / m2 < _MIN_MASS_RATIO:
+        problems.append("ion much lighter than the target atom")
+    if m2 < _MIN_TARGET_MASS:
+        problems.append("light target")
+    return problems
+
 
 def projected_range(ion: str, target: str, energy: float) -> dict[str, Any]:
     """Ion projected range + straggle via simplified LSS theory.
@@ -34,7 +55,13 @@ def projected_range(ion: str, target: str, energy: float) -> dict[str, Any]:
     projected range with ``Rp = R/(1 + M2/(3 M1))``. Straggle is the Lindhard
     estimate ``ΔRp ≈ (2/3)·Rp·√(M1·M2)/(M1+M2)``. Target atomic density comes
     from ``element_data``; elements with no density fall back to 5 g/cm³.
-    Accuracy is roughly ±30 % -- use SRIM/TRIM for precise work.
+
+    Validity: roughly ±30 % for ions from boron up (and M1 >= M2/3) at
+    10-200 keV, as checked in silicon; use SRIM/TRIM for precise work. Outside
+    that it can be wrong by several times or more (a light ion slows mostly on
+    electrons and travels nearly straight, so the projection factor is far too
+    large: H at 100 keV in Si comes out about 7x short). Such inputs are not
+    refused, but ``inRange`` is false and ``warning`` says why.
 
     Deliberately differs from MATLAB ``projectedRange.m``, whose stopping
     cross-sections had unit errors (Ar 100 keV in Si gave 2e-5 nm, not ~100 nm).
@@ -44,7 +71,7 @@ def projected_range(ion: str, target: str, energy: float) -> dict[str, Any]:
         target: target-material symbol (e.g. 'Si').
         energy: ion energy (keV), > 0.
 
-    Returns ``Rp`` and ``deltaRp`` (nm), plus a ``warning`` caveat string.
+    Returns ``Rp`` and ``deltaRp`` (nm), ``inRange`` and a ``warning`` string.
     """
     if energy <= 0:
         raise ValueError("energy must be positive")
@@ -90,11 +117,20 @@ def projected_range(ion: str, target: str, energy: float) -> dict[str, Any]:
     rp = path_cm / (1 + m2 / (3 * m1)) * 1e7  # projected range, nm
     delta_rp = (2.0 / 3.0) * rp * math.sqrt(m1 * m2) / (m1 + m2)
 
+    problems = _range_problems(m1, m2, energy)
+    warning = "Approximate (±20-30%). Use SRIM for precise work."
+    if problems:
+        warning = (
+            f"OUT OF RANGE ({'; '.join(problems)}): may be wrong by several times or more. "
+            "Use SRIM."
+        )
+
     return {
         "Rp": rp,
         "deltaRp": delta_rp,
         "ion": ion,
         "target": target,
         "energy": energy,
-        "warning": "Approximate (±20-30%). Use SRIM for precise work.",
+        "inRange": not problems,
+        "warning": warning,
     }

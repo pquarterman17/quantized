@@ -261,7 +261,7 @@ describe("useWorkbenchPreview — refresh before passive effects", () => {
       });
       useLayoutEffect(() => {
         if (props.key === "b") void preview.refresh();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- `preview` is omitted: the refresh must run once per key change, at commit
       }, [props.key]);
       return preview;
     }, { initialProps: { key: "a" } });

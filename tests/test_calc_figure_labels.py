@@ -329,3 +329,8 @@ def test_valid_mathtext_across_key_modules() -> None:
         title=VALID, x_label=r"$\AA^{-1}$", y_label="count", fmt="svg",
     )
     assert b"<svg" in out[:300]
+
+
+def test_varpi_is_a_greek_letter_the_export_draws() -> None:
+    label = r"$\varpi_0$ (Hz)"
+    assert safe_mathtext_label(label) == label

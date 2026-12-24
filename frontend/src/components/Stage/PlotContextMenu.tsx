@@ -293,7 +293,7 @@ export default function PlotContextMenu({ x, y, plotRef, payload, plotted, hidde
     // Single-shot menu (every action calls onClose): rebuild only if the anchor
     // moves. The store snapshot is captured at open time — correct because a
     // pick immediately closes the menu.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- payload/plotted/hidden/actions/plotRef omitted: a snapshot taken at (x, y), so entries never remap under the pointer
   }, [x, y]);
 
   return <ContextMenu x={x} y={y} items={items} help={{ label: "plots", query: "plot" }} onClose={onClose} />;

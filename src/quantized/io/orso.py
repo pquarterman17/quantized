@@ -143,6 +143,38 @@ def _matrix(block: _Block, width: int, name: str) -> tuple[np.ndarray, dict[str,
     return matrix, meta
 
 
+def _per_angstrom(unit: str) -> float | None:
+    """1/angstrom per one ``unit``, under any common spelling; else None."""
+    text = unit.replace(" ", "").replace("⁻¹", "^-1").replace("**", "^").replace("^-1", "-1")
+    if text.startswith("1/"):
+        text = text[2:] + "-1"
+    length = text.removesuffix("-1") if text.endswith("-1") else ""
+    return {"Å": 1.0, "A": 1.0, "angstrom": 1.0, "Angstrom": 1.0, "nm": 0.1}.get(length)
+
+
+def _to_first_q_unit(
+    matrix: np.ndarray,
+    specs: Sequence[dict[str, Any]],
+    units: list[str],
+    target: str,
+    name: str,
+) -> str | None:
+    """Convert a later data set's Qz (and its errors), in place, to the first
+    data set's unit: they share one x axis. Returns the note, or None."""
+    source = units[0]
+    if not source or not target or source == target:
+        return None
+    factors = [_per_angstrom(source), _per_angstrom(target)]
+    if None in factors:
+        raise ValueError(f"{name}: ORSO data sets give Qz in both {target!r} and {source!r}")
+    ratio = (factors[0] or 1.0) / (factors[1] or 1.0)
+    for j, spec in enumerate(specs):
+        if j == 0 or _text(spec.get("error_of")) == "Qz":
+            matrix[:, j] *= ratio
+            units[j] = target
+    return None if ratio == 1.0 else f"Qz of a data set was converted from {source} to {target}."
+
+
 def _set_id(block: _Block) -> str:
     return _text(block.header.get("data_set"))
 
@@ -310,6 +342,8 @@ def import_orso(filepath: str | Path) -> DataStruct:
         matrix, row_meta = _matrix(block, len(specs), path.name)
         converted, notes = fwhm_to_sigma(matrix, specs, labels, _set_id(block))
         fwhm_cols += converted
+        note = _to_first_q_unit(matrix, specs, units, layouts[0][1][0], path.name)
+        notes += [note] if note else []
         row_meta = {**row_meta, "notes": [*row_meta.get("notes", []), *notes]}
         parts.append((matrix, row_meta))
 

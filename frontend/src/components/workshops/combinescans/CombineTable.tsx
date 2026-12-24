@@ -28,7 +28,7 @@ export default function CombineTable({ rows, datasets, curve, setRow }: Props) {
         <tr style={{ textAlign: "left" }}>
           <th /><th>Dataset</th><th>Use as</th>
           <th title="Count time in seconds, or the monitor count for neutron data">Time or monitor</th>
-          <th>Scale</th><th>Background</th>
+          <th title="Goes on top of the conversion between percent and R">Scale</th><th>Background</th>
         </tr>
       </thead>
       <tbody>

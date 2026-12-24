@@ -9,6 +9,7 @@ import {
 import { figureLayerFamily } from "../lib/originFigures";
 import { plural } from "../lib/plural";
 import { ORIGIN_OVERLAY_VERSION } from "../lib/originOverlay";
+import { pairColumns } from "../lib/originPanelPairs";
 import type { PlotSpec } from "../lib/plotspec";
 import { seedDesignatedErrorZones } from "../lib/plotspecDesignatedErrors";
 import type { AppState } from "./useApp";
@@ -178,13 +179,14 @@ export function createOriginFallbackSlice(set: SliceSet, get: SliceGet): OriginF
         const matchesLayer = refreshedBy === entry.id
           // Backward compatibility for overlays saved before the layer stamp:
           // their source was the clicked layer, not the canonical family id.
-          || (refreshedBy == null && sourceId === entry.id);
+          || (refreshedBy == null && sourceId === entry.id)
+          || metadata.origin_overlay_right === entry.id; // the upper layer of a pair on one overlay (F-1545)
         return matchesLayer && familyIds.has(sourceId)
           && metadata.origin_overlay_version === ORIGIN_OVERLAY_VERSION;
       });
       if (overlayDataset) {
         datasetId = overlayDataset.id;
-        yColumns = overlayDataset.data.labels.map((_, index) => index);
+        yColumns = overlayDataset.data.labels.map((_, index) => index).filter(pairColumns(overlayDataset.data, entry.id) ?? (() => true));
         xColumn = null;
       } else if (layerResolution.sources.length === 1) {
         const source = layerResolution.sources[0];

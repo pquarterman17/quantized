@@ -340,6 +340,11 @@ def _peak_warnings(warnings: list[str], peaks: list[dict[str, Any]],
                     "split is weakly defined")
     for p in peaks:
         area = p["area"]
+        # 3 x the Lorentzian's area for that height and width: m below ~0.6.
+        if (p["shape"] == "pearson_vii" and area is not None and p["fwhm"]
+                and abs(area) > 1.5 * math.pi * abs(p["height"]) * p["fwhm"]):
+            warnings.append(f"peak {p['id']}: the Pearson VII exponent is near 0.5, so its area "
+                            "is mostly far tails beyond the data")
         if direction == "up" and (p["height"] < 0 or (area is not None and area < 0)):
             warnings.append(f"peak {p['id']} has a negative height/area (a dip); set its "
                             "height min to 0 to forbid this")

@@ -150,7 +150,7 @@ export function useFigureBuilder() {
   // function of document + dataset + the app's excluded-rows mode) -- this hook just memoizes the call.
   const canonicalReadiness = useMemo<CanonicalReadiness | null>(
     () => computeCanonicalReadiness(fullFit.doc, canonicalDataset, cyclesStyles, excludedDisplay, defaultTrace, defaultLineWidth, tickHints, marks.live),
-    [fullFit.doc, canonicalDataset, cyclesStyles, excludedDisplay, defaultTrace, defaultLineWidth, tickHints?.x, tickHints?.y, tickHints?.y2, marks.on, marks.live], // eslint-disable-line react-hooks/exhaustive-deps -- the values, not the published object
+    [fullFit.doc, canonicalDataset, cyclesStyles, excludedDisplay, defaultTrace, defaultLineWidth, tickHints?.x, tickHints?.y, tickHints?.y2, marks.on, marks.live], // eslint-disable-line react-hooks/exhaustive-deps -- published values, not the object; xLabels moves only on a pan, which stales the draft
   );
   const canonicalData = canonicalReadiness?.state === "missing-source" ? null : canonicalReadiness?.data ?? null;
   const patchCanonical = (patch: (document: NonNullable<typeof canonicalDocument>) => NonNullable<typeof canonicalDocument>) => {
