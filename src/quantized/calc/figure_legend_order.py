@@ -35,6 +35,7 @@ from typing import Any
 
 from quantized.calc.figure_bar_look import AREA_SWATCH_ATTR, area_swatch
 from quantized.calc.figure_legend_above import is_above, row_major
+from quantized.calc.figure_legend_hand import HandAnchor, seat_by_hand
 from quantized.calc.figure_legend_look import legend_look, look_kwargs, select_rows
 from quantized.calc.figure_legend_marker_room import fit_kwargs
 from quantized.calc.figure_legend_more import draw_more_legends
@@ -163,6 +164,9 @@ def draw_legend(
 ) -> Any:
     """The first legend (:func:`_draw_first`), then each legend after it (``legend.more``)."""
     first = _draw_first(ax, ov, kw, handles)
+    hand = kw.get("bbox_to_anchor")
+    if first is not None and isinstance(hand, HandAnchor):
+        seat_by_hand(first, hand.place)
     if first is not None:  # placed by the app, not the user: a table may move it
         auto = kw.get("loc") == "best" and kw.get("bbox_to_anchor") is None
         first._qz_app_placed = auto

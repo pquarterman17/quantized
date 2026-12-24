@@ -317,7 +317,8 @@ def render_polar_figure(
         # the caption's (X) and the radial title's (Y) look
         apply_axis_titles(fig, {"x": ax, "y": ax}, axis_titles)
         leg = ax.get_legend()
-        beside = getattr(leg, "_bbox_to_anchor", None) is not None  # right of the circle
+        # right of the circle (a dragged one places itself: figure_legend_hand)
+        beside = getattr(leg, "_bbox_to_anchor", None) is not None and not hasattr(leg, "_qz_hand")
         if beside:
             fit_outside_legend(fig, leg)
         fig.tight_layout()

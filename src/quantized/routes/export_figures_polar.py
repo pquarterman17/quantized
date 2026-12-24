@@ -63,16 +63,18 @@ class PolarLegendSpec(BaseModel):
 
     show: bool = Field(default=True, description="The plot's legend switch.")
     loc: Literal[
-        "auto", "upper right", "upper left", "lower right", "lower left", "axes", "custom"
+        "auto", "upper right", "upper left", "lower right", "lower left", "axes", "custom", "hand"
     ] = Field(
         default="auto",
         description=(
             "A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its "
             "top left), "
-            "`custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle."
+            "`custom` (anchor = a fraction of the figure), `hand` (dragged: `anchor` + `pin`) or "
+            "`auto`: outside, right of the circle."
         ),
     )
     anchor: tuple[float, float] | None = Field(default=None)
+    pin: tuple[int, int] | None = Field(default=None, description="`hand`: the pinned edges.")
     title: str | None = Field(default=None, description="A bold heading above the rows.")
 
 

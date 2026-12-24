@@ -40,6 +40,8 @@ def fit_outside_legends(fig: Any, *, placed: bool = False) -> None:
         leg = ax.get_legend()
         if leg is None or not leg.get_visible() or leg._bbox_to_anchor is None:
             continue
+        if hasattr(leg, "_qz_hand"):  # dragged: it places itself (figure_legend_hand)
+            continue
         if getattr(leg, "_qz_above", None) is not None:
             seat_above_legend(fig, leg)  # before the layout, which then leaves it room
             continue

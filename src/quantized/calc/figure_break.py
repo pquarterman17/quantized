@@ -346,6 +346,8 @@ def render_breaks_impl(
         if legend_kw is not None:
             drawn = draw_legend(axes[-1], ov, legend_kw, handles)
             style_legend(drawn, fonts)
+            if drawn is not None:
+                drawn._qz_frame_axes = list(axes)  # a hand place is against the whole row
             if drawn is not None and (legend_ov or {}).get("loc") in (None, "auto"):
                 drawn._qz_app_placed = True  # the app's corner, not the user's
     mark_break_row(fig, axes)  # a table beside the row narrows every segment in proportion
