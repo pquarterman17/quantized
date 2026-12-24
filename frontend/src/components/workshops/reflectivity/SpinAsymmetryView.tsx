@@ -52,7 +52,7 @@ export default function SpinAsymmetryView() {
         <ChannelRow label="R++" pick={s.pp} onChange={s.setPp} s={s} />
         <ChannelRow label="R−−" pick={s.mm} onChange={s.setMm} s={s} />
       </div>
-      <Button variant="primary" size="sm" style={{ marginTop: 10 }} disabled={s.busy || s.block !== null}
+      <Button variant="primary" size="sm" style={{ marginTop: 10 }} disabled={s.busy || s.block !== null} disabledReason={s.block ?? (s.busy && "Still working; wait for it to finish.")}
         title={s.block ?? undefined} onClick={() => void s.compute()}>
         {s.busy ? "Computing…" : "Spin asymmetry → Library"}
       </Button>

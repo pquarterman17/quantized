@@ -87,7 +87,7 @@ function BatchIntegrateBody({ seedPeaks, point = "auto", onClose }: {
       </div>
 
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
-        <Button size="sm" variant="primary" disabled={b.busy || b.block !== null} title={b.block ?? undefined}
+        <Button size="sm" variant="primary" disabled={b.busy || b.block !== null} disabledReason={b.block ?? (b.busy && "Still working; wait for it to finish.")} title={b.block ?? undefined}
           onClick={() => void b.start()}>
           {b.busy ? "Integrating…" : "Integrate"}
         </Button>

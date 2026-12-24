@@ -8,6 +8,7 @@ import ContextMenu from "../../overlays/ContextMenu";
 import { lookItems } from "./lookMenu";
 import { lookTargetOf, type LookSelection } from "./lookScope";
 import { useCellLooks } from "./useCellLooks";
+import { Button } from "../../primitives/ButtonSelect";
 
 export default function LookButton({ ds, selection }: { ds: Dataset; selection: LookSelection }) {
   const ref = useRef<HTMLButtonElement>(null);
@@ -17,9 +18,8 @@ export default function LookButton({ ds, selection }: { ds: Dataset; selection: 
   const items = lookItems(ds, target, map);
   return (
     <>
-      <button
+      <Button
         ref={ref}
-        className="qz-btn"
         aria-haspopup="menu"
         disabled={!target}
         title={target ? "Fill and font colour, bold, italic and alignment for the selection (display and Excel only)" : "Select cells, rows or columns first"}
@@ -29,7 +29,7 @@ export default function LookButton({ ds, selection }: { ds: Dataset; selection: 
         }}
       >
         Look ▾
-      </button>
+      </Button>
       {at && items[0] && "submenu" in items[0] && <ContextMenu x={at.x} y={at.y} help={{ label: "worksheets", query: "worksheet" }} items={items[0].submenu} onClose={() => setAt(null)} />}
     </>
   );

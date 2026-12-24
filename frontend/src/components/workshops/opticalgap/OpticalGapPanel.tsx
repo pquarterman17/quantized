@@ -109,7 +109,7 @@ function OpticalGapPanelBody() {
               <label className="qzk-field-lbl">to (eV)</label>
               <NumberField aria-label="Fit range maximum (eV)" value={g.eMax} width={76} placeholder="auto" onChange={g.setEMax} />
             </div>
-            <Button variant="primary" size="sm" disabled={g.busy} onClick={() => void g.fit()}>
+            <Button variant="primary" size="sm" disabled={g.busy} disabledReason={g.busy && "Still working; wait for it to finish."} onClick={() => void g.fit()}>
               {g.busy ? "Fitting…" : "Fit gap"}
             </Button>
           </div>

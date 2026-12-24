@@ -73,12 +73,12 @@ export default function SeriesPropertiesPanel({
                 {hidden ? "○" : "●"}
               </button>
               <span className="qz-v" style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>{label}</span>
-              <IconButton title="Move up" aria-label={`Move series ${i + 1} up`} disabled={i === 0} onClick={() => onMove(channel, -1)}>
+              <IconButton description="Move up" label={`Move series ${i + 1} up`} disabled={i === 0} onClick={() => onMove(channel, -1)}>
                 {"↑"}
               </IconButton>
               <IconButton
-                title="Move down"
-                aria-label={`Move series ${i + 1} down`}
+                description="Move down"
+                label={`Move series ${i + 1} down`}
                 disabled={i === channels.length - 1}
                 onClick={() => onMove(channel, 1)}
               >

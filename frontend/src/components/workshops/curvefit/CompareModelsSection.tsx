@@ -36,7 +36,7 @@ export default function CompareModelsSection({ options, groups = [], current, cu
         {s.picked.map((v) => (
           <span key={v} className="qzk-ds-meta" style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
             {labelOf(v)}
-            <IconButton type="button" aria-label={`Remove ${labelOf(v)}`} onClick={() => s.remove(v)}>
+            <IconButton label={`Remove ${labelOf(v)}`} onClick={() => s.remove(v)}>
               ×
             </IconButton>
           </span>

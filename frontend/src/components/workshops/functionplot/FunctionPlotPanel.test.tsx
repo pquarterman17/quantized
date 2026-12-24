@@ -97,7 +97,7 @@ describe("FunctionPlotPanel", () => {
     render(<FunctionPlotPanel />);
     type("Function expression", "a*(");
     expect(screen.getByRole("alert").textContent).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Add to graph" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Add to graph" })).toBeDisabled();
   });
 
   it("refuses row-dependent functions instead of crashing, also while editing live", () => {
@@ -108,7 +108,7 @@ describe("FunctionPlotPanel", () => {
       expect(screen.getByRole("alert").textContent, bad).toMatch(/function of x alone|row/);
       expect(fnCurve()!.data, bad).toBe(before);
     }
-    expect((screen.getByRole("button", { name: "Add as new curve" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Add as new curve" })).toBeDisabled();
   });
 
   it("treats a cleared parameter as a problem, not a silent zero", () => {
@@ -123,7 +123,7 @@ describe("FunctionPlotPanel", () => {
     const id = fnCurve()!.id;
     act(() => useApp.setState((s) => ({ datasets: s.datasets.filter((d) => d.id !== id && !d.linkedCurves) })));
     expect(screen.queryByText(/Editing live/)).toBeNull();
-    expect((screen.getByRole("button", { name: "Add to graph" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole("button", { name: "Add to graph" })).toBeEnabled();
   });
 
   it("starts a new curve on the x range of the focused graph when it changes", () => {
