@@ -243,7 +243,7 @@ that request to record what matplotlib drew.
 cd frontend && npm run build && cd ..
 QZ_AUTO_SHUTDOWN=0 uv run qz --no-browser --port 8765        # copy the printed URL
 export QZ_URL='http://127.0.0.1:8765/?token=…'
-node tools/visual/fidelity_audit.mjs OUT [case-regex]
+node tools/visual/fidelity_audit.mjs OUT [name-part[,name-part...]]
 uv run python tools/visual/fidelity_facts.py OUT
 node tools/visual/fidelity_audit.mjs --report OUT
 uv run python tools/visual/fidelity_sheet.py OUT plain logy  # OUT/sheet.png, side by side

@@ -26,7 +26,7 @@ async function run(out, filter) {
   });
   // The server's prefs file must not carry state between runs.
   await context.route("**/api/prefs", (r) => r.abort());
-  for (const c of CASES.filter((c) => !filter || new RegExp(filter).test(c.name))) {
+  for (const c of CASES.filter((c) => !filter || filter.split(",").some((part) => c.name.includes(part)))) {
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (e) => errors.push(String(e)));
