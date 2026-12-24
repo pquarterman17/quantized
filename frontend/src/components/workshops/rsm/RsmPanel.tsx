@@ -114,7 +114,7 @@ export default function RsmPanel() {
                 Peaks
               </label>
               <NumberField aria-label="Peaks" value={nPeaks} width={64} onChange={(v) => setNPeaks(Math.max(1, Number(v) || 1))} />
-              <Button variant="primary" size="sm" disabled={busy} onClick={() => { reveal.arm(); void analyze(); }}>
+              <Button variant="primary" size="sm" disabled={busy} disabledReason={busy && "Still working; wait for it to finish."} onClick={() => { reveal.arm(); void analyze(); }}>
                 {busy ? "Working…" : "Find peaks"}
               </Button>
             </div>

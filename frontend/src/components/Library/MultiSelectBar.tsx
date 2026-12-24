@@ -36,6 +36,7 @@ import { toast } from "../../store/toasts";
 import { useApp } from "../../store/useApp";
 import { askParams } from "../overlays/ParamDialog";
 import { openCombineDialog } from "../../store/combineDialog";
+import { Button } from "../primitives/ButtonSelect";
 
 const ROOT = "(top level)";
 
@@ -98,24 +99,24 @@ export default function MultiSelectBar() {
   return (
     <div className="qzk-multiselect-bar">
       <span className="qzk-multiselect-count">{n} selected</span>
-      <button className="qz-btn" onClick={onPlot} title="Overlay the selection in one graph, with a legend">
+      <Button onClick={onPlot} title="Overlay the selection in one graph, with a legend">
         Plot
-      </button>
-      <button className="qz-btn" onClick={() => void onMove()}>
+      </Button>
+      <Button onClick={() => void onMove()}>
         Move
-      </button>
-      <button className="qz-btn" onClick={() => void onTag()}>
+      </Button>
+      <Button onClick={() => void onTag()}>
         Tag
-      </button>
-      <button className="qz-btn" onClick={onExport}>
+      </Button>
+      <Button onClick={onExport}>
         Export
-      </button>
-      <button className="qz-btn" onClick={onCombine} title="Put the selected worksheets together in one new workbook">
+      </Button>
+      <Button onClick={onCombine} title="Put the selected worksheets together in one new workbook">
         Combine into workbook
-      </button>
-      <button className="qz-btn" onClick={onClear}>
+      </Button>
+      <Button onClick={onClear}>
         Clear
-      </button>
+      </Button>
     </div>
   );
 }

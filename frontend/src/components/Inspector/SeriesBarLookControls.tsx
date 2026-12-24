@@ -13,6 +13,7 @@ import { NumberField } from "../primitives/NumberField";
 import type { SizePresetKind } from "../../lib/sizePresets";
 import IconSelect from "../primitives/IconSelect";
 import { patternOptions } from "../primitives/iconPictures";
+import { Button } from "../primitives/ButtonSelect";
 
 interface Props {
   channel: number;
@@ -38,7 +39,7 @@ function Well({ label, value, fallback, off, onChange }: { label: string; value?
         value={hexOf(value, fallback)} onChange={(e) => onChange(e.target.value)} style={swatch}
       />
       {value && value !== NONE && !off && (
-        <button type="button" className="qz-btn qz-ghost qz-sm" onClick={() => onChange(undefined)} aria-label={`${label}: series colour`}>×</button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => onChange(undefined)} aria-label={`${label}: series colour`}>×</Button>
       )}
     </>
   );

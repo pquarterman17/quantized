@@ -170,9 +170,9 @@ export default function CleanupSection({ m }: { m: MetaFactorsState }) {
           {rules.map((r) => (
             <li key={`${r.kind}${r.i}`}>
               {r.text}{" "}
-              <button type="button" className="qz-btn" aria-label={`Remove rule: ${r.text}`} onClick={() => m.removeRule(r.kind, r.i)}>
+              <Button type="button" aria-label={`Remove rule: ${r.text}`} onClick={() => m.removeRule(r.kind, r.i)}>
                 ✕
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

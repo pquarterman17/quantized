@@ -10,10 +10,14 @@
 // resulting setState never flushes to the DOM before the assertion runs.
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import TooltipLayer from "./TooltipLayer";
+import TooltipLayer, { loadTooltips } from "./TooltipLayer";
 import { useHelp } from "../../store/help";
+import { IconButton } from "../primitives/IconButton";
+
+// The delegate is its own chunk: fetched first, a layer attaches as it mounts.
+beforeAll(() => loadTooltips());
 
 function renderTarget(attrs: Record<string, string>) {
   render(
@@ -81,15 +85,28 @@ describe("TooltipLayer", () => {
 
   it("shows on keyboard focus, not just hover", async () => {
     const el = renderTarget({ "data-tip": "Pan", "data-tip-desc": "Drag to pan the view" });
-    fireEvent.focusIn(el);
+    act(() => el.focus()); // jsdom: focus() counts as :focus-visible
     await advance(400);
     expect(screen.getByRole("tooltip")).toBeInTheDocument();
     expect(screen.getByText("Pan")).toBeInTheDocument();
   });
 
+  it("shows no tip for the focus a mouse click gives", async () => {
+    const el = renderTarget({ title: "Explains" });
+    // jsdom cannot tell the two kinds of focus apart: answer as a browser does after a click.
+    const matches = el.matches.bind(el);
+    vi.spyOn(el, "matches").mockImplementation((q: string) => q !== ":focus-visible" && matches(q));
+    fireEvent.mouseDown(el);
+    act(() => el.focus());
+    fireEvent.click(el);
+    await advance(700);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(el).toHaveAttribute("title", "Explains");
+  });
+
   it("hides on blur (focusout)", async () => {
     const el = renderTarget({ "data-tip": "Pan" });
-    fireEvent.focusIn(el);
+    act(() => el.focus()); // jsdom: focus() counts as :focus-visible
     await advance(400);
     expect(screen.getByRole("tooltip")).toBeInTheDocument();
     act(() => {
@@ -167,5 +184,28 @@ describe("TooltipLayer", () => {
     await advance(400);
     const tip = screen.getByRole("tooltip");
     expect(parseFloat(tip.style.marginLeft)).toBe(-68); // 60px over the edge + an 8px margin
+  });
+});
+
+// The tip of an icon button is headed by its name, never by its glyph.
+describe("TooltipLayer on icon buttons", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ["through IconButton", <IconButton label="Show preview" description="Show preview" data-testid="t">∿</IconButton>],
+    ["marked by hand", <button data-testid="t" data-tip="Show preview" data-tip-desc="Show preview">∿</button>],
+  ])("shows the name once when the description repeats it (%s)", async (_how, button) => {
+    render(
+      <>
+        {button}
+        <TooltipLayer />
+      </>,
+    );
+    fireEvent.mouseOver(screen.getByTestId("t"));
+    await advance(400);
+    const tip = screen.getByRole("tooltip");
+    expect(tip.querySelector(".qz-tip-name")).toHaveTextContent("Show preview");
+    expect(tip.querySelector(".qz-tip-desc")).toBeNull();
   });
 });

@@ -76,7 +76,7 @@ export default function ProbabilityPanel() {
             </div>
           </div>
           <ActiveRowsLeftOut />
-          <Button variant="primary" size="sm" disabled={c.busy} onClick={() => void c.addColumn()} style={{ marginTop: 10, width: "100%" }}>
+          <Button variant="primary" size="sm" disabled={c.busy} disabledReason={c.busy && "Still working; wait for it to finish."} onClick={() => void c.addColumn()} style={{ marginTop: 10, width: "100%" }}>
             {c.busy ? "Computing…" : "Add as linked worksheet"}
           </Button>
         </>

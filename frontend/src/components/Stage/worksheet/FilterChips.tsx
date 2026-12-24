@@ -8,6 +8,7 @@ import { chipText } from "../../../lib/filterDraft";
 import { entryIssue } from "../../../lib/filterEngine";
 import { groupOf } from "../../../lib/filterEdit";
 import type { ColumnFilter, Dataset } from "../../../lib/types";
+import { Button } from "../../primitives/ButtonSelect";
 
 export interface FilterChipsProps {
   ds: Dataset;
@@ -66,9 +67,9 @@ export default function FilterChips({ ds, entries, listName, onToggle, onEdit, o
               )}
               {issue && <span role="status" style={{ color: "var(--danger)" }}>not used: {issue}</span>}
               {onMove && mode && (
-                <button type="button" className="qz-btn" style={{ padding: "0 6px" }} aria-label={`${mode.click}: ${text}`} title={`${mode.click}.`} onClick={() => onMove(i)}>
+                <Button type="button" style={{ padding: "0 6px" }} aria-label={`${mode.click}: ${text}`} title={`${mode.click}.`} onClick={() => onMove(i)}>
                   {mode.now}
-                </button>
+                </Button>
               )}
               <button type="button" className="qzk-chip-reset" aria-label={`remove the condition ${text}`} title="Delete this condition." onClick={() => onRemove(i)}>
                 ×

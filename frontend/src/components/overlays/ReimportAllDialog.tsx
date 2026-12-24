@@ -145,7 +145,7 @@ export default function ReimportAllDialog() {
           {!busy && rows && failed > 0 && (
             <Button
               variant="primary"
-              disabled={staged === 0}
+              disabled={staged === 0} disabledReason={staged === 0 && "no source staged cleanly"}
               title={staged === 0 ? "no source staged cleanly" : undefined}
               onClick={() => void commit("available")}
             >

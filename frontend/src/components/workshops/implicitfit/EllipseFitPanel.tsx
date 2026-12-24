@@ -50,7 +50,7 @@ function EllipseFitPanelBody() {
               <label className="qzk-field-lbl">Method</label>
               <Select aria-label="Method" options={METHODS} value={e.geometric ? "geometric" : "algebraic"} onChange={(ev) => e.setGeometric(ev.target.value === "geometric")} />
             </div>
-            <Button variant="primary" size="sm" disabled={e.busy} onClick={() => void e.fit()}>
+            <Button variant="primary" size="sm" disabled={e.busy} disabledReason={e.busy && "Still working; wait for it to finish."} onClick={() => void e.fit()}>
               {e.busy ? "Fitting…" : "Fit ellipse"}
             </Button>
           </div>

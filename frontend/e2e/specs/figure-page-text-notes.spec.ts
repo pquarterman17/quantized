@@ -32,7 +32,7 @@ test("a default free page shows no message; placed panels that collide are named
   const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel export/) });
   await expect(win).toBeVisible();
   await win.getByLabel("Grid columns").fill("3");
-  const datasets = win.locator('button[title^="Click to assign"]');
+  const datasets = win.locator('button[title^="Click to assign"], button[data-native-title^="Click to assign"]'); // the tooltip layer holds the title while hovered
   for (let i = 0; i < 3; i++) await datasets.nth(i).click();
   // the preview render of the free page (every panel at its own rect): registered before the choice that causes it
   const freeRender = page.waitForResponse((r) => {

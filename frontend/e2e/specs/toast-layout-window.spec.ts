@@ -78,7 +78,7 @@ async function setup(page: Page, size: [number, number], styleOpen: boolean, lib
   await runPaletteCommand(page, "New Graph Window");
   await page.getByRole("button", { name: "Tile all" }).click();
   if (!styleOpen) await page.getByTitle(/^Close/).last().click().catch(() => undefined);
-  if (!libraryOpen) await page.getByRole("button", { name: "Library", exact: true }).click();
+  if (!libraryOpen) await page.getByRole("button", { name: "Library panel", exact: true }).click();
   await plotsFitTheirBoxes(page); // the plots have taken the new layout's size
 }
 

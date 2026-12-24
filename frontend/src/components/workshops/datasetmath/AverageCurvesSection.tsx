@@ -81,7 +81,7 @@ export default function AverageCurvesSection() {
       <Button
         variant="primary"
         size="sm"
-        disabled={m.busy || m.blocked !== null}
+        disabled={m.busy || m.blocked !== null} disabledReason={m.blocked ?? (m.busy && "Still working; wait for it to finish.")}
         onClick={() => void m.compute()}
         style={{ marginTop: 12, width: "100%" }}
       >

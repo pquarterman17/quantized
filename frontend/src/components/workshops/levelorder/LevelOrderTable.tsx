@@ -12,6 +12,7 @@ import { levelLabelIn } from "../../../lib/columnTimeLabel";
 import type { DataStruct } from "../../../lib/types";
 import { useLevelOrder } from "../../../store/levelOrder";
 import LevelNameCell from "./LevelNameCell";
+import { Button } from "../../primitives/ButtonSelect";
 
 // Review round LOW 9: two levels may legitimately share a display label
 // (`cat_levels {0: ["A", "A"]}` is not corrupt — a Recode can merge names
@@ -67,24 +68,22 @@ export default function LevelOrderTable({
             renamable={renamable}
           />,
           <div key="order" style={{ display: "flex", gap: 4 }}>
-            <button
-              type="button"
-              className="qz-btn qz-sm"
+            <Button
+              type="button" size="sm"
               aria-label={ariaFor("up", label, code, byLabel)}
               disabled={i === 0}
               onClick={() => moveUp(code)}
             >
               ▲
-            </button>
-            <button
-              type="button"
-              className="qz-btn qz-sm"
+            </Button>
+            <Button
+              type="button" size="sm"
               aria-label={ariaFor("down", label, code, byLabel)}
               disabled={i === draft.length - 1}
               onClick={() => moveDown(code)}
             >
               ▼
-            </button>
+            </Button>
           </div>,
         ];
       })}
