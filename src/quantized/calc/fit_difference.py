@@ -129,14 +129,22 @@ def careful_jacobian(
                 continue
         sign = -1.0 if pk + _EPS ** (1 / 3) * max(abs(pk), 1e-300) > hi else 1.0
         h = _resolved_step(resid, p, k, r0, ref, sign)
-        if pk + h > hi and pk - h >= lo:
-            out.jac[:, j] = (r0 - at(k, -h)) / h
-            continue
-        if pk - h < lo and pk + h <= hi:
-            out.jac[:, j] = (at(k, h) - r0) / h
-            continue
-        up, dn = at(k, h), at(k, -h)
-        out.jac[:, j] = (up - dn) / (2 * h)
+        one_sided = (pk + h > hi and pk - h >= lo) or (pk - h < lo and pk + h <= hi)
+        if one_sided:
+            back = pk + h > hi
+            out.jac[:, j] = (r0 - at(k, -h)) / h if back else (at(k, h) - r0) / h
+            h = min(pk - lo, hi - pk)  # the widest central step the box allows
+            if not rules.armed or not h > 0 or pk + h == pk:
+                continue
+            up, dn = at(k, h), at(k, -h)
+            size, off = float(np.linalg.norm(up - dn)), (up - dn) / (2 * h) - out.jac[:, j]
+            if not size >= floor or not np.linalg.norm(off) * 2 * h > _CURVED * size:
+                continue  # unresolved, or the one-sided step was narrow enough
+            out.jac[:, j] = (up - dn) / (2 * h)
+            out.reduced = True
+        else:
+            up, dn = at(k, h), at(k, -h)
+            out.jac[:, j] = (up - dn) / (2 * h)
         if not rules.armed:
             continue
         # Too wide a step is shrunk well past the first acceptable one, while its effect

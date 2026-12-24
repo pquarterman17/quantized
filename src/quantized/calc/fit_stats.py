@@ -27,6 +27,7 @@ from .moments import excess_kurtosis_g2
 __all__ = ["fit_bands", "fit_compare", "observation_variance_on_grid", "residual_diagnostics"]
 
 _EPS = float(np.finfo(float).eps)
+_FAR_POINT = 2.0**13  # a one-point grid has no span to compare its x with
 _LOST = 0.1  # (bound on) round-off over variance beyond which a band limit is not shown
 ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]
 
@@ -282,7 +283,7 @@ def fit_bands(
     var_ci = np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0)
     # Far from x = 0 the terms cancel; a width that may be their round-off is unknown.
     noise = np.zeros(m)
-    if m and (far_offset(xg) or np.ptp(xg) == 0):
+    if far_offset(xg) or (m and np.ptp(xg) == 0 and abs(xg[0]) > _FAR_POINT):
         noise = _EPS * np.sum((np.abs(jac) @ np.abs(cov)) * np.abs(jac), axis=1)
     lost = noise > _LOST * var_ci
     t_crit = float(student_t.ppf(1 - (1 - level) / 2, max(n_points - n_free, 1)))

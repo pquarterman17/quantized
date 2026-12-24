@@ -93,6 +93,7 @@ def is_ordinary(x: Arr, y: Arr, w: Arr) -> bool:
     if not bool(np.any(used)):
         return True
     spread = centred_norm(y[used], np.ones(int(used.sum()))) / math.sqrt(int(used.sum()))
+    spread = spread or float(np.max(np.abs(y[used])))  # constant data: their own size
     reach = float(np.max(np.abs(x[used])))
     # On x far from zero the solve is limited by the model's own round-off, which no
     # unit helps: it stays as it was unless y needs one.
@@ -171,6 +172,8 @@ def solver_units(
     norms = [centred_norm(y, w) for _, y, w in data]
     n = sum(int(np.count_nonzero(w > 0)) for _, _, w in data)
     q = sum(v * v for v in norms) / max(n, 1)
+    if q == 0:  # constant data
+        q = sum(float(np.sum(w * y**2)) for _, y, w in data) / max(n, 1)
     gain = _power_of_two(1 / math.sqrt(q)) if 0 < q < _MIN_MEAN_SQUARE else 1.0
     plain = plain_units(start.size, gain)
     if all(is_ordinary(*d) for d in data):

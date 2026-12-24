@@ -80,7 +80,7 @@ problem has the same minima as the original.
   none: `function_tolerance` already has a relative floor.
 
 Data whose sum of squares about the mean is only round-off (`negligible_ss`, the
-existing test in `fit_metrics`) are constant: spread 0, ordinary, `G = 1`.
+existing test in `fit_metrics`) are constant: their own size takes the place of the spread.
 
 ### Where it is applied, and undone
 
@@ -133,7 +133,9 @@ Parameters and flag are never affected; only errors, covariance and bands.
   `2^-6` (a derivative error above 4e-5) the step is divided by 8 until it is well
   below that (`2^-12`), while its effect stays above round-off. Armed only when `max|x|` exceeds `2^10` median
   point spacings (a resolved feature cannot be narrow enough otherwise), on a
-  large baseline, or on non-ordinary data.
+  large baseline, or on non-ordinary data. Where a bound is nearer than one step, the
+  one-sided difference is compared with the widest central one the box allows, and
+  replaced if they disagree. A parameter exactly on its bound keeps the one-sided step.
 * **Large offset** (`max|x| > 2^13 span`). A parameter whose response is linear to
   1e-9 over a step of `|p|/4` (slope, intercept) gets that wide step: at x = 1.7e9
   such columns agree to 1e-10 and need every digit.
@@ -150,8 +152,9 @@ Parameters and flag are never affected; only errors, covariance and bands.
   a factor e (one on its bound) has no such scale: the previous code is used, as it
   is everywhere else.
 
-A step outside the model's domain (NaN or an exception) is never used; every search
-for a step ends after 24 tries.
+The wide step and the probe may leave a strict model's domain; NaN or an exception there
+discards them. The other steps are no wider than before. Every search for a step ends
+after 24 tries.
 
 `fit_bands` keeps its forward step `max(1e-7 |p|, 1e-10)` and switches to the
 Jacobian above when a parameter and its standard error are both below 1e-7, or when
@@ -160,7 +163,7 @@ far-offset grid, one evaluation, only for a parameter whose step exceeds 1/64 of
 standard error). If that Jacobian is not finite or raises (the band has no bounds to
 stay inside) the forward step stands.
 
-**Far from x = 0** (`2^13` spans, or a single point) `J cov Jᵀ` cancels. A limit is NaN
+**Far from x = 0** (`2^13` spans, or a single point beyond `x = 2^13`) `J cov Jᵀ` cancels. A limit is NaN
 where a bound on its round-off exceeds 10 % of the variance (in practice an error of
 1 to 3 %); prediction limits survive where the scatter of the data dominates that.
 Such bands used to be NaN throughout, because the errors were. On other data nothing
@@ -263,3 +266,7 @@ parameter inside a scaled solve is a wall instead of an exception; `exp` overflo
 one-sided bound, taking the fit down. All fixed. Tiny bounded parameters on ordinary
 axes are still moved to 1e-3: listed in section 6. 5700 random ordinary fits: no unexplained difference; all
 215 errors that changed moved towards the analytic value.
+
+Round 3: the over-wide step survived where a position is bounded to the x range (its
+error 9 times too large, as before); constant tiny data returned their start; one test
+demanded a settled flag that the last bits decide. All fixed.

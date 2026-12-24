@@ -10076,7 +10076,7 @@ replacement is shown to catch the same cases at every data scale; classify redun
 structure, never from thresholds on raw parameter magnitudes; count model evaluations in tests.
 
 **Redesign (branch `claude/fit-engine-scale`):** units for the parameters and one gain for the cost, applied and
-undone once ([design](../docs/fit_scaling_design.md)). Each case above has a test in `tests/test_calc_fit_bug047.py`.
+undone once ([design](../docs/fit_scaling_design.md)). The cases fixed each have a test in `tests/test_calc_fit_bug047.py`.
 Still open: a warning for inseparable parameters (needs its own design), surface fits (own solver), and what
 section 6 of the design lists (starts of order 1 on 1e-9 data for non-linear parameters; the flag on epoch seconds; a tiny parameter
 bounded at 0 on ordinary axes).
