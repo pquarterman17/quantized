@@ -188,7 +188,6 @@ const LEGACY: Record<string, number> = {
   "./main.tsx": 1,
   "./store/diagnostics.ts": 2,
   "./store/layoutToolActions.ts": 1,
-  "./store/legendDragTargets.ts": 3,
   "./store/legendMoveDrop.ts": 4,
   "./store/prefs.ts": 1,
   "./store/sqliteQueryDialog.ts": 2,

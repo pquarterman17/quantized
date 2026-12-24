@@ -4,11 +4,13 @@
 // (move or copy the curve). The axis bands lie along the stage's edges and win over a legend move.
 // The row is also a CHANNEL_DND source (a drop on an axis band re-axes it); a drop on a row carries `data-qz-row-drop` until
 // the event has finished bubbling, which AxisDropZones reads to stand aside. The ▲/▼ buttons stay the keyboard path.
-// One undo step: `setSeriesOrder` is one. Document-level so the eager bundle holds only the drag's state (lib/legendDrag).
+// One undo step: `setSeriesOrder` is one. Document-level so the eager bundle holds only the drag's state (lib/legendDrag);
+// on EVERY document the app is shown in, so a graph in a desktop window of its own takes the drag too.
 
 import { commitLegendPlace, legendPlaceAt } from "./legendMove";
 import { armMoveDrop } from "./legendMoveDrop";
 import { resolveAxisZone } from "../lib/dragaxis";
+import { listenEachDocument } from "../lib/focusedDoc";
 import { legendDrag } from "../lib/legendDrag";
 import { ownerDoc } from "../lib/ownDocument";
 import { moveInOrder } from "../lib/legendReorder";
@@ -73,9 +75,10 @@ export function armLegendDragTargets(): void {
   armMoveDrop();
   if (armed) return;
   armed = true;
-  document.addEventListener(
+  listenEachDocument(
     "dragover",
-    (e) => {
+    (ev) => {
+      const e = ev as DragEvent;
       const t = rowAt(e);
       const d = legendDrag();
       const to = t ? null : moveAt(e);
@@ -95,9 +98,10 @@ export function armLegendDragTargets(): void {
     },
     true,
   );
-  document.addEventListener(
+  listenEachDocument(
     "drop",
-    (e) => {
+    (ev) => {
+      const e = ev as DragEvent;
       const t = rowAt(e);
       const d = legendDrag();
       const to = t ? null : moveAt(e);
@@ -116,5 +120,5 @@ export function armLegendDragTargets(): void {
     },
     true,
   );
-  document.addEventListener("dragend", () => (unmark(), hideOutline()), true);
+  listenEachDocument("dragend", () => (unmark(), hideOutline()), true);
 }
