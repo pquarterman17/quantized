@@ -59,7 +59,7 @@ const ds: Dataset = {
 };
 
 const stale = () => [...screen.queryAllByText(/Inputs changed|Out of date/)];
-const fit = async () => act(async () => void fireEvent.click(screen.getByRole("button", { name: "Fit" })));
+const fit = async () => act(async () => void fireEvent.click(screen.getByRole("button", { name: /^(Fit|Refit)$/ })));
 
 describe("a fit run from a named range", () => {
   beforeEach(() => {

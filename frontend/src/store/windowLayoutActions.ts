@@ -262,7 +262,7 @@ export function floatAllWindows(): void {
   applyLayout(floatAll);
   const refs = (["left", "centre", "right", "bottom"] as const).flatMap((s) => stackOf(before, s)).filter((r) => plotIdOf(r) === null);
   const taken: { x: number; y: number }[] = [];
-  const top = Math.round(document.querySelector(".qzk-wl-desk")?.getBoundingClientRect().top ?? 90) + CASCADE_STEP;
+  const top = Math.round(document.querySelector(".qzk-wl-desk")?.getBoundingClientRect().top ?? 90) + CASCADE_STEP; // own-document: main-only (the desk is only in the main window)
   // Style, Data and Analysis have a default place each; tools share one, so they cascade.
   let step = 0;
   for (const ref of refs) {
@@ -273,7 +273,7 @@ export function floatAllWindows(): void {
     if (saved ? !clash : toolIdOf(ref) === null) continue;
     const width = saved?.width ?? 360;
     step++;
-    const rect = { width, height: saved?.height ?? null, collapsed: false, x: Math.max(0, window.innerWidth - width - (step + 1) * CASCADE_STEP), y: top + (step - 1) * CASCADE_STEP };
+    const rect = { width, height: saved?.height ?? null, collapsed: false, x: Math.max(0, window.innerWidth - width - (step + 1) * CASCADE_STEP), y: top + (step - 1) * CASCADE_STEP }; // own-document: main-only (the desk is only in the main window)
     taken.push(rect);
     useApp.getState().setToolWindowLayout(key, rect);
   }

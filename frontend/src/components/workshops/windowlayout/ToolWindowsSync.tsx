@@ -91,8 +91,8 @@ export default function ToolWindowsSync() {
       const id = toolWindowOf((e as CustomEvent<string>).detail);
       if (id && isToolMounted(id)) focusRef(toolRef(id));
     };
-    window.addEventListener(COMMAND_EVENT, onCommand);
-    return () => window.removeEventListener(COMMAND_EVENT, onCommand);
+    window.addEventListener(COMMAND_EVENT, onCommand); // own-document: main-only (commands run in the main window)
+    return () => window.removeEventListener(COMMAND_EVENT, onCommand); // own-document: main-only (commands run in the main window)
   }, []);
 
   // So does opening another result or report into the one that is showing.

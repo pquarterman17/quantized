@@ -188,7 +188,7 @@ describe("a fit run from a named range", () => {
     const m = req.x.reduce((a, v, i) => a + (v - mx) * (req.y[i] - my), 0) / req.x.reduce((a, v) => a + (v - mx) ** 2, 0);
     return [m, my - m * mx];
   };
-  const fit = async () => act(async () => void fireEvent.click(screen.getByRole("button", { name: "Fit" })));
+  const fit = async () => act(async () => void fireEvent.click(screen.getByRole("button", { name: /^(Fit|Refit)$/ })));
   const sent = () => vi.mocked(fitModel).mock.calls.at(-1)![0];
 
   it("Input from named range feeds the fit exactly its rows (numpy), follows a retarget, and a saved result records the range's name", async () => {

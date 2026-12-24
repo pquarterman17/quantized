@@ -19,8 +19,8 @@ export function watchResultRows(reveal: (toolId: "analysis-result" | "report") =
     }, 0);
   };
   const events = ["click", "keydown"] as const;
-  for (const type of events) document.addEventListener(type, onOpen, true);
+  for (const type of events) document.addEventListener(type, onOpen, true); // own-document: main-only (the Library is only in the main window)
   return () => {
-    for (const type of events) document.removeEventListener(type, onOpen, true);
+    for (const type of events) document.removeEventListener(type, onOpen, true); // own-document: main-only (the Library is only in the main window)
   };
 }

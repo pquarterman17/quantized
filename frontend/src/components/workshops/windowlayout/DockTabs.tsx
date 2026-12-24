@@ -41,7 +41,7 @@ export default function DockTabs({ slot, refs, active, titleOf }: {
       e.preventDefault();
       e.stopPropagation(); // elsewhere Ctrl+Tab cycles plot windows
       focusRef(next);
-      requestAnimationFrame(() => document.getElementById(tabId(next))?.focus());
+      requestAnimationFrame(() => document.getElementById(tabId(next))?.focus()); // own-document: main-only (the edge dock exists only in the main window)
     };
     box.addEventListener("keydown", onKey);
     return () => box.removeEventListener("keydown", onKey);
