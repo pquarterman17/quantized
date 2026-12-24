@@ -24,7 +24,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Recheck results made with earlier versions
 
 - The Baseline window's SNIP "Window" value was never sent to the calculation, which always used 2 (in X units). Recheck any SNIP baseline where you had typed another value.
-- A modified-polynomial baseline on unevenly spaced X was fitted against the row number, not X; it now follows X. Evenly spaced data is unchanged.
 - The FFT filter with the flat-top window returned wrong values (by several times the signal); it is now refused.
 - The plot's FFT gadget reported wrong frequencies and amplitudes on unevenly spaced X; it now refuses such a region.
 - A spectrogram added after changing the signal range held the previous rows while recording the new range.

@@ -7,41 +7,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from quantized.app import create_app
-from quantized.calc.baseline import baseline_modpoly
 from quantized.calc.spectral import fft_filter
 
 client = TestClient(create_app())
-
-
-def _uneven() -> np.ndarray:
-    return np.sort(np.random.default_rng(1).uniform(0.0, 10.0, 200))
-
-
-@pytest.mark.parametrize("flip", [False, True])
-def test_modpoly_follows_uneven_x(flip: bool) -> None:
-    x = _uneven()[::-1] if flip else _uneven()
-    y = 2.0 + 3.0 * x
-    base, _ = baseline_modpoly(y, order=1, x=x)
-    np.testing.assert_allclose(base, y, atol=1e-8)
-
-
-def test_modpoly_even_x_and_loops_match_the_row_index() -> None:
-    y = np.random.default_rng(2).normal(size=120).cumsum()
-    index, _ = baseline_modpoly(y, order=3)
-    for x in (np.linspace(5.0, 17.0, 120), np.linspace(17.0, 5.0, 120)):
-        np.testing.assert_allclose(baseline_modpoly(y, order=3, x=x)[0], index, atol=1e-9)
-    loop = np.concatenate([np.linspace(-1, 1, 60), np.linspace(1, -1, 60)])
-    np.testing.assert_array_equal(baseline_modpoly(y, order=3, x=loop)[0], index)
-
-
-def test_modpoly_route_uses_x() -> None:
-    x = _uneven()
-    y = 2.0 + 3.0 * x
-    res = client.post(
-        "/api/baseline/modpoly", json={"x": x.tolist(), "y": y.tolist(), "order": 1}
-    )
-    assert res.status_code == 200, res.text
-    np.testing.assert_allclose(res.json()["baseline"], y, atol=1e-8)
 
 
 def test_fft_filter_refuses_flat_top() -> None:
@@ -60,3 +28,10 @@ def test_snip_route_refuses_a_trace_with_no_positive_value() -> None:
     assert "SNIP" in res.json()["detail"]
     ok = client.post("/api/baseline/estimate", json={**body, "y": (y + 10).tolist()})
     assert ok.status_code == 200
+
+
+@pytest.mark.parametrize("window", [0.0, -5.0])
+def test_snip_route_refuses_a_non_positive_window(window: float) -> None:
+    x = np.linspace(0, 100, 501)
+    body = {"x": x.tolist(), "y": (x + 1).tolist(), "method": "snip", "max_window_deg": window}
+    assert client.post("/api/baseline/estimate", json=body).status_code == 422

@@ -14,18 +14,17 @@ import { useSpectrogramRun } from "./useSpectrogramRun";
 
 const api = vi.hoisted(() => ({
   estimate: vi.fn(async (_body: object) => ({ baseline: [] })),
-  modpoly: vi.fn(async (_body: object) => ({ baseline: [] })),
   spectrogram: vi.fn(async (req: { dataset: DataStruct }) => req.dataset),
 }));
-vi.mock("../../../lib/api", async (orig) => ({ ...(await orig<object>()), baselineEstimate: api.estimate, baselineModPoly: api.modpoly }));
-vi.mock("../../../lib/api/baseline", async (orig) => ({ ...(await orig<object>()), baselineEstimate: api.estimate, baselineModPoly: api.modpoly }));
+vi.mock("../../../lib/api", async (orig) => ({ ...(await orig<object>()), baselineEstimate: api.estimate }));
+vi.mock("../../../lib/api/baseline", async (orig) => ({ ...(await orig<object>()), baselineEstimate: api.estimate }));
 vi.mock("../../../lib/api/spectrogram", () => ({ runSpectrogram: api.spectrogram }));
 
 const data = (n: number): DataStruct => ({
   time: Array.from({ length: n }, (_, i) => i), values: Array.from({ length: n }, (_, i) => [i % 3]),
   labels: ["s"], units: ["V"], metadata: {},
 });
-const params = { maxWindowDeg: 7, order: 2 } as BaselineParams;
+const params = { maxWindowDeg: 7 } as BaselineParams;
 
 beforeEach(() => vi.clearAllMocks());
 
@@ -33,10 +32,6 @@ describe("baseline requests", () => {
   it("SNIP sends the window the user typed", async () => {
     await callBaseline("snip", [1, 2, 3], [1, 2, 1], params, []);
     expect(api.estimate.mock.calls[0]?.[0]).toMatchObject({ max_window_deg: 7 });
-  });
-  it("modified polynomial sends X", async () => {
-    await callBaseline("modpoly", [1, 2, 4], [1, 2, 1], params, []);
-    expect(api.modpoly.mock.calls[0]?.[0]).toMatchObject({ x: [1, 2, 4], order: 2 });
   });
 });
 

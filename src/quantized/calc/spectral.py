@@ -376,7 +376,7 @@ def fft_filter(
         # came out wrong by a factor of 7 in the middle of the record).
         raise ValueError(
             "the flat-top window is for reading amplitudes in a spectrum and cannot be "
-            "undone after filtering; use Window = none (or Hann / Hamming / Blackman)"
+            "undone after filtering; use Window = none (or Hamming)"
         )
 
     if detrend:
