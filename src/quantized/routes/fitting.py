@@ -149,7 +149,7 @@ def fit(req: FitRequest, response: Response) -> dict[str, Any]:
                 upper=upper,
                 weights=weights,
                 fixed=req.fixed,
-                calc_errors=req.calc_errors,
+                calc_errors=req.calc_errors, param_names=FIT_MODELS[req.model]["paramNames"],
                 **stats_kwargs(req),
             )
 

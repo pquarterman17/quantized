@@ -8,7 +8,10 @@ from numpy.testing import assert_allclose
 from numpy.typing import NDArray
 
 from quantized.calc import fit_scan
+from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_covariance import RANK_TOL, UNDETERMINED_WARNING, rank_deficient
+from quantized.calc.fit_degeneracy import redundancy_warning
+from quantized.calc.fit_models import FIT_MODELS
 from quantized.calc.fit_polish import polish
 from quantized.calc.fitting import curve_fit
 from quantized.calc.global_curve_fit import global_curve_fit
@@ -95,16 +98,59 @@ def test_a_runaway_power_law_valley_is_not_reported_as_converged() -> None:
     assert joint["exitFlag"] == 0 and UNDETERMINED_WARNING in joint["warnings"]
 
 
-def test_redundant_parameters_are_flagged_with_or_without_errors() -> None:
-    def redundant(x: Arr, p: Arr) -> Arr:
-        return np.asarray((p[0] + p[1]) * x, dtype=float)
+def _redundant(x: Arr, p: Arr) -> Arr:
+    return np.asarray((p[0] + p[1]) * x + p[2], dtype=float)
 
-    y = 2 * X + _noise(2)
+
+def test_redundant_parameters_stay_converged_and_are_named() -> None:
+    y = 2 * X + 1 + _noise(2)
     for calc_errors in (True, False):
-        res = curve_fit(X, y, redundant, [1.0, 0.5], calc_errors=calc_errors)
-        assert res["exitFlag"] == 0 and UNDETERMINED_WARNING in res["warnings"]
-    held = curve_fit(X, y, redundant, [1.0, 0.5], fixed=[False, True])
+        res = curve_fit(X, y, _redundant, [1.0, 0.5, 0], calc_errors=calc_errors,
+                        param_names=["up", "down", "off"])
+        assert res["exitFlag"] == 1
+        assert res["warnings"] == [redundancy_warning(["up", "down"])]
+    full = curve_fit(X, y, _redundant, [1.0, 0.5, 0])
+    line = curve_fit(X, y, lambda x, p: p[0] * x + p[1], [1.0, 0])
+    assert np.isnan(full["errors"][:2]).all() and np.isnan(full["errorsHessian"][:2]).all()
+    # the determined parameter keeps the error it has in the non-redundant model
+    assert_allclose(full["errors"][2], line["errors"][1] * np.sqrt(58 / 57), rtol=1e-4)
+    held = curve_fit(X, y, _redundant, [1.0, 0.5, 0], fixed=[False, True, False])
     assert held["exitFlag"] == 1 and held["warnings"] == []
+
+
+def test_a_shifted_exponential_with_default_settings_is_converged_and_names_x0() -> None:
+    names = FIT_MODELS["ExpDecay1"]["paramNames"]
+    x = np.linspace(0.1, 10, 60)
+    y = 0.5 + 3 * np.exp(-x / 2) + 0.01 * np.random.default_rng(4).standard_normal(60)
+    res = curve_fit(x, y, FIT_MODELS["ExpDecay1"]["fcn"],
+                    auto_guess("ExpDecay1", x, y), lower=FIT_MODELS["ExpDecay1"]["lb"],
+                    upper=FIT_MODELS["ExpDecay1"]["ub"], param_names=names)
+    x0, amp = names.index("x0"), names.index("A1")
+    assert res["exitFlag"] == 1 and res["R2"] > 0.99
+    assert res["warnings"] == [redundancy_warning(["x0", "A1"])]
+    assert np.isnan(res["errors"][[x0, amp]]).all()
+    assert np.isfinite(np.delete(res["errors"], [x0, amp])).all()
+
+
+def test_a_redundant_global_fit_is_converged_and_names_the_data_set() -> None:
+    y = 2 * X + 1 + _noise(2)
+    res = global_curve_fit([(X, y), (X, y + 1)], _redundant, ["up", "down", "off"],
+                           [{"param_name": "up", "datasets": [0, 1]}],
+                           init_guess=[[1.0, 0.5, 0]] * 2)
+    assert res["exitFlag"] == 1
+    assert "up, down (data set 1) and down (data set 2)" in res["warnings"][0]
+    assert np.isfinite(res["errors"][0][2]) and np.isnan(res["errors"][0][0])
+
+
+def test_coinciding_peaks_are_not_a_redundancy() -> None:
+    def peaks(x: Arr, p: Arr) -> Arr:
+        return np.asarray(
+            p[0] * np.exp(-((x - p[1]) ** 2)) + p[2] * np.exp(-((x - p[3]) ** 2)), dtype=float
+        )
+
+    y = peaks(X, np.array([4.0, 3.0, 2.0, 7.0])) + _noise(6)
+    res = curve_fit(X, y, peaks, [2.0, 3.0, 2.0, 3.0])
+    assert res["exitFlag"] == 0 and UNDETERMINED_WARNING in res["warnings"]
 
 
 def test_a_scan_lists_an_undetermined_candidate_instead_of_calling_it_slow(
