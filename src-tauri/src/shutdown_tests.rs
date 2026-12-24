@@ -130,3 +130,28 @@ fn the_app_still_exits_if_stopping_panics() {
     );
     assert_eq!(on_done.recv_timeout(LONG), Ok(()));
 }
+
+#[test]
+fn it_reads_as_running_only_until_a_stop_begins() {
+    let (shutdown, started, release, _stopped) = held();
+    assert!(shutdown.is_running());
+    shutdown.begin(Held::stop, || {});
+    assert!(!shutdown.is_running());
+    started.recv_timeout(LONG).unwrap();
+    release.send(()).unwrap();
+    shutdown.finish(|_| panic!("stopped twice"));
+    assert!(!shutdown.is_running());
+}
+
+#[test]
+fn asking_during_an_exit_stop_answers_without_waiting() {
+    let (shutdown, started, release, _stopped) = held();
+    let exiting = shutdown.clone();
+    let thread = std::thread::spawn(move || exiting.finish(Held::stop));
+    // `finish` holds the lock here: the answer must not wait for it.
+    started.recv_timeout(LONG).unwrap();
+    assert!(!shutdown.is_running());
+    release.send(()).unwrap();
+    thread.join().unwrap();
+    assert!(!shutdown.is_running());
+}

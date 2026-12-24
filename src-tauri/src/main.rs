@@ -172,7 +172,15 @@ fn wait_for_health(timeout: Duration, port: u16) -> bool {
     false
 }
 
+/// The tray's Show (left click and menu item). Nothing to show once the
+/// server is being stopped: the window stays hidden until the app exits.
 fn show_main_window(app: &tauri::AppHandle) {
+    if app
+        .try_state::<ServerProc>()
+        .is_some_and(|server| !server.0.is_running())
+    {
+        return;
+    }
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.show();
         let _ = win.unminimize();

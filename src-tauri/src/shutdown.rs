@@ -5,7 +5,7 @@
 // exits from there; every other exit path waits here until no server is left.
 
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use std::sync::{Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard, TryLockError};
 use std::thread::JoinHandle;
 
 enum Slot<S> {
@@ -35,6 +35,16 @@ impl<S: Send + 'static> Shutdown<S> {
 
     fn slot(&self) -> MutexGuard<'_, Slot<S>> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Whether no stop has begun. Never blocks, so the UI thread may ask
+    /// while `finish` holds the lock: a held lock reads as stopping.
+    pub fn is_running(&self) -> bool {
+        match self.0.try_lock() {
+            Ok(slot) => matches!(*slot, Slot::Running(_)),
+            Err(TryLockError::Poisoned(e)) => matches!(*e.into_inner(), Slot::Running(_)),
+            Err(TryLockError::WouldBlock) => false,
+        }
     }
 
     /// Stop on a new thread, then run `done` there (also if `stop` panics).
