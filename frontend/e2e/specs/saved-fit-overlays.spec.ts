@@ -122,7 +122,7 @@ test("a fitted figure keeps its fit: export title, window switch, autosave reloa
   ]);
   const savedPath = await saved.path();
   expect(savedPath, "the .dwk download completed").toBeTruthy();
-  expect(saved.suggestedFilename(), "UX9-I: named after the dataset").not.toBe("workspace.dwk");
+  expect(saved.suggestedFilename(), "UX9-I: named after the dataset").not.toBe("project.dwk");
   const fresh = await (await browser.newContext()).newPage();
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
