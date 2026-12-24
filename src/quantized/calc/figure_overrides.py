@@ -164,7 +164,7 @@ def apply_axis_shape_overrides(
         # is off on screen (Preferences > Plot > Grid lines, or the Grid toggle)
         # exported WITH a grid. Off passes no line properties.
         if ov["grid"]:
-            ax.grid(True, which="both", alpha=st.grid_alpha or 0.3)
+            grid_as_canvas(ax, st.grid_alpha or 0.3, st.grid_alpha or 0.3)
         else:
             ax.grid(False, which="both")
 
@@ -221,6 +221,15 @@ def legend_kwargs(
     else:
         kw["loc"] = loc
     return kw
+
+
+def grid_as_canvas(ax: Any, alpha: float, minor_alpha: float) -> None:
+    """Major grid lines on both axes; minor ones on a LOG axis only, as the canvas draws them
+    (a linear axis' minor ticks carry no grid there unless its Axis dialog asks for one)."""
+    ax.grid(True, which="major", alpha=alpha)
+    for axis, scale in (("x", ax.get_xscale()), ("y", ax.get_yscale())):
+        if scale == "log":
+            ax.grid(True, which="minor", axis=axis, alpha=minor_alpha)
 
 
 def minor_ticks_on(ax: Any, how: Any) -> None:

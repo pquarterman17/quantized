@@ -54,3 +54,17 @@ def test_a_reciprocal_axis_takes_no_automatic_minor_ticks(
         monkeypatch, x_scale="reciprocal", y_scale="log", overrides={"ticks": {"minor": minor}}
     )
     assert _minors(ax.xaxis) == 0
+
+
+def _minor_grid(axis: Any) -> bool:
+    return any(t.gridline.get_visible() for t in axis.get_minor_ticks())
+
+
+@pytest.mark.parametrize("grid", [{}, {"grid": True}])
+def test_the_minor_grid_is_drawn_on_log_axes_only(
+    monkeypatch: pytest.MonkeyPatch, grid: dict[str, bool]
+) -> None:
+    # Before: a linear axis with minor ticks was ruled with a minor grid the canvas does not draw.
+    ax = _axes(monkeypatch, y_scale="log", overrides={"ticks": {"minor": True}, **grid})
+    assert _minor_grid(ax.yaxis)
+    assert not _minor_grid(ax.xaxis)

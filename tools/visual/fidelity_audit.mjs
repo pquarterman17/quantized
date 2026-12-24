@@ -37,11 +37,11 @@ async function run(out, filter) {
       await page.goto(`${url.origin}/?harness&token=${token}`);
       await page.waitForFunction(() => Boolean(window.__qz));
       await page.evaluate(() => { localStorage.removeItem("qz.autosave"); });
-      await page.evaluate(({ data, state, name }) => {
+      await page.evaluate(({ data, state, name, dataset }) => {
         const s = window.__qz.useApp.getState();
-        s.addDataset({ id: "a", name, data });
+        s.addDataset({ id: "a", name, data, ...dataset });
         window.__qz.useApp.setState(state ?? {});
-      }, { data: c.data, state: c.state, name: c.name });
+      }, { data: c.data, state: c.state, name: c.name, dataset: c.dataset });
       if (c.act) await page.evaluate(c.act);
       await page.waitForSelector(".uplot canvas", { timeout: 10_000 });
       await page.waitForTimeout(700);
