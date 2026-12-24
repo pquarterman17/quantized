@@ -16,15 +16,22 @@ const MIN_SAMPLES = 12;
 /** Infer a column's modeling type from its values. Conservative: numeric
  *  columns are continuous unless they look like repeated discrete levels
  *  (few distinct values, each level used more than once on average x3). */
-export function inferModelingType(column: readonly number[]): ModelingType {
-  const finite: number[] = [];
-  for (const v of column) if (Number.isFinite(v)) finite.push(v);
-  if (finite.length < MIN_SAMPLES) return "continuous";
-  const distinct = new Set(finite);
-  if (distinct.size <= NOMINAL_MAX_LEVELS && distinct.size * 3 <= finite.length) {
-    return "nominal";
+export function inferModelingType(column: Iterable<number>): ModelingType {
+  let finite = 0;
+  // levels-allowlist: counts distinct values to guess the type; level order plays no part.
+  const distinct = new Set<number>();
+  for (const v of column) {
+    if (!Number.isFinite(v)) continue;
+    finite++;
+    distinct.add(v);
+    // Too many levels settles it: a measurement column stops within rows.
+    if (distinct.size > NOMINAL_MAX_LEVELS) return "continuous";
   }
-  return "continuous";
+  return finite >= MIN_SAMPLES && distinct.size * 3 <= finite ? "nominal" : "continuous";
+}
+
+function* columnOf(values: readonly (readonly number[])[], channel: number): Generator<number> {
+  for (const row of values) yield row[channel];
 }
 
 // P3.4 (docs/performance_envelope.md finding 11's divergence investigation):
@@ -64,7 +71,7 @@ export function channelModelingType(ds: Dataset, channel: number): ModelingType 
   }
   let cached = byChannel.get(channel);
   if (cached === undefined) {
-    cached = inferModelingType(values.map((row) => row[channel]));
+    cached = inferModelingType(columnOf(values, channel));
     byChannel.set(channel, cached);
   }
   return cached;
