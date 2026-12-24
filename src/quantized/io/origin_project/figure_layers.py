@@ -51,7 +51,7 @@ from quantized.io.origin_project.opj_object_header import is_object_header_size
 from quantized.io.origin_project.opj_shapes import SHAPE_TYPE, build_region_shade
 from quantized.io.origin_project.opj_tick_divide import opj_tick_divide
 from quantized.io.origin_project.opj_tick_labels import opj_hidden_label_axes
-from quantized.io.origin_project.opj_tick_marks import opj_tick_extras, opj_tick_marks
+from quantized.io.origin_project.opj_tick_marks import opj_axis_look
 from quantized.io.origin_project.opj_title_hidden import TitleVisibility
 from quantized.io.origin_project.opju_scale_type import LOG_TYPES, layer_scale_types_of
 from quantized.io.origin_project.origin_richtext import display_richtext
@@ -439,8 +439,9 @@ def _build_layer(
         "y2_title": "" if "y2" in hidden_axes else titled("y2"),
         **{f"{a}_title_hidden": True for a in sorted(hidden_axes)},
         **opj_hidden_label_axes(blocks, start, end),  # axes Origin draws no numbers on (F-1066)
-        **opj_tick_marks(blocks, start, end),  # tick marks that are not both out (F-1067)
-        **opj_tick_extras(blocks, start, end, layer_payload),  # opposite side, minor count (F-1110)
+        # tick marks not both out (F-1067), opposite side and minor count (F-1110), the sides Origin
+        # draws when not all four (F-1527, F-1531)
+        **opj_axis_look(blocks, start, end, layer_payload),
         "legend_labels": _parse_legend_labels(bucket_texts["legend"]),
         # Legend TITLE: DELIBERATELY not emitted for `.opj` (decode #52). The
         # `.opj` legend bucket is filled by `_texts_in`'s HEURISTIC printable

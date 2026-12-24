@@ -27,6 +27,7 @@ from quantized.io.origin_project.fidelity import (
 from quantized.io.origin_project.figures import extract_figures
 from quantized.io.origin_project.graph_preview import PreviewDiagnostic
 from quantized.io.origin_project.integrity import apply_container_integrity
+from quantized.io.origin_project.layer_frame_lines import lend_box_sides
 from quantized.io.origin_project.opj_graph_windows import unrecovered_graph_windows
 from quantized.io.origin_project.opju_auto_titles import apply_auto_titles
 from quantized.io.origin_project.opju_embedded_graphs import unrecovered_embedded_graphs
@@ -97,7 +98,8 @@ def origin_figures_and_fidelity(
                 lambda spliced: opju_figures(spliced, books, primary, _attached(progress))[0],
             )
         figs, fidelity = assess_origin_figures(
-            raw_figs,
+            # an empty layer is not imported, its axes are drawn (F-1531)
+            lend_box_sides(raw_figs),
             container=container,
             source_names=book_source_names(books),
             preview_diagnostics=preview_diagnostics,

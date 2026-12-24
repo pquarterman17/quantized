@@ -29,6 +29,7 @@ import { applyLabelsToAxis, drawLabels, drawSpecialGrid, labelPlan, type LabelPl
 import { cleanLines, type SpecialTick } from "./axisLines";
 import { applyLinesToAxis, drawLines, linesPlan, minorValues, oppositeAxis, type LinesPlan } from "./axisLinesDraw";
 import { equalAspectPlugin } from "./axisEqualAspect";
+import { hiddenFrameSides, limitFrame } from "./axisFrameSides";
 import { labelFmt } from "./labelColumn";
 import { hasNumberLook, numberLookValues } from "./tickFormats";
 import { axisTimeOf } from "./axisTimeOf";
@@ -146,7 +147,7 @@ export function applyAxisExtras(
     // An axis that crosses the other keeps its own look. The opposite side needs a free side: not under a top axis,
     // not beside Y2, not on a moved axis.
     const freeSide = idx === 0 ? !fmt.top : idx === 1 && !axes.some((a) => (a.side as number) === 1);
-    const pen = cross ? null : linesPlan(own.lines, own.ticks, freeSide && !own.offset, ctx?.box);
+    const pen = cross ? null : linesPlan(own.lines, own.ticks, freeSide && !own.offset, !!ctx?.box);
     if (pen) applyLinesToAxis(axis, pen);
     // Labels drawn here turn themselves: uPlot's own rotation (bottom X only) is left off.
     const labels = cross ? null : labelPlan(own.lines, own.rotate, idx, !!pen?.opposite?.labels);
@@ -170,6 +171,7 @@ export function applyAxisExtras(
     const mirror = e.pen && oppositeAxis(axes[e.idx], e.idx, e.pen, !!e.labels);
     if (mirror) axes.push(mirror);
   }
+  if (typeof ctx?.box === "object") limitFrame(ctx.box, hiddenFrameSides(fmts[0], fmts[1], axes.length > 2 && (axes[2].side as number) === 1 ? fmts[2] : undefined));
   const top = fmts[0]?.top;
   if (top && axes[0]) axes.push(topAxis(top, axes[0]));
   const base = extras.length ? axisExtrasPlugin(extras, ink) : null;

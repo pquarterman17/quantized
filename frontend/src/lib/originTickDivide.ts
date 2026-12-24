@@ -117,7 +117,7 @@ interface Fmts {
  *  axis' factor. */
 export function originDividePatch(s: Fmts, d: OriginDivides, xFmt: AxisFormat = s.xFmt): Fmts {
   const yFmt = originNamesFmt(originPercentFmt(originTicksFmt(originLabelsFmt(originDivideFmt(s.yFmt, d.y), d.hidden?.y), d.ticks?.y), d.percent?.y), d.names?.y);
-  const marked = (f: AxisFormat | null | undefined): boolean => !!f?.lines?.major?.dir || !!f?.lines?.minor?.dir || f?.minor !== undefined || !!f?.lines?.opposite; // an earlier page's ticks
+  const marked = (f: AxisFormat | null | undefined): boolean => !!f?.lines?.major?.dir || !!f?.lines?.minor?.dir || f?.minor !== undefined || !!f?.lines?.opposite || f?.lines?.line?.show === false; // an earlier page's ticks
   const involved = d.y !== undefined || d.y2 !== undefined || s.y2Fmt?.divideMark === false || d.hidden?.y2 !== undefined || s.y2Fmt?.lines?.labels?.show === false || d.ticks?.y2 !== undefined || d.percent?.y2 !== undefined || s.y2Fmt?.percent === true || marked(s.y2Fmt);
   const y2Fmt = involved ? originPercentFmt(originTicksFmt(originLabelsFmt(originDivideFmt(s.y2Fmt ?? originDivideFmt(s.yFmt, undefined), d.y2), d.hidden?.y2), d.ticks?.y2), d.percent?.y2) : s.y2Fmt;
   return { xFmt: originNamesFmt(originPercentFmt(originTicksFmt(originLabelsFmt(withDateAnchor(originDivideFmt(xFmt, d.x), d.xAnchor), d.hidden?.x), d.ticks?.x), d.percent?.x), d.names?.x), yFmt, y2Fmt };
