@@ -53,6 +53,38 @@ describe("rename", () => {
     await waitFor(() => expect(useApp.getState().folders).toHaveLength(1));
   });
 
+  it("New folder keeps the dataset selection and the Library selection", async () => {
+    useApp.setState({ datasets: [{ id: "a", name: "a.csv", data }, { id: "b", name: "b.csv", data }], selectedIds: ["a", "b"] });
+    render(<Library />);
+    await folderRow("f");
+    fireEvent.click(screen.getByRole("button", { name: "New folder" }));
+    fireEvent.keyDown(await screen.findByDisplayValue("New Folder"), { key: "Enter" });
+    expect(useApp.getState().selectedIds).toEqual(["a", "b"]);
+    expect(useApp.getState().librarySelection).toBeNull();
+    expect(useApp.getState().folders).toHaveLength(2);
+  });
+
+  it("New folder leaves the filter alone and says the folder is not shown", async () => {
+    render(<Library />);
+    await folderRow("f");
+    const box = screen.getByRole("textbox", { name: "Filter library" });
+    fireEvent.change(box, { target: { value: "a.csv" } });
+    fireEvent.click(screen.getByRole("button", { name: "New folder" }));
+    await waitFor(() => expect(useApp.getState().status).toMatch(/does not show it/), { timeout: 5000 });
+    expect((box as HTMLInputElement).value).toBe("a.csv");
+    expect(useApp.getState().folders).toHaveLength(2);
+  });
+
+  it("New folder is scrolled to and opens for renaming at the end of a long, windowed tree", async () => {
+    useApp.setState({ folders: Array.from({ length: 300 }, (_v, i) => ({ id: `f${i}`, name: `F${i}`, parentId: null, order: i })) });
+    useApp.setState({ activeId: null, selectedIds: [] });
+    render(<Library />);
+    await folderRow("f0");
+    expect(document.querySelectorAll("[data-lib-row]").length).toBeLessThan(150); // windowed
+    fireEvent.click(screen.getByRole("button", { name: "New folder" }));
+    expect(await screen.findByDisplayValue("New Folder", {}, { timeout: 5000 })).toBeTruthy();
+  });
+
   it("Escape in a later rename of a kept new folder leaves the folder", async () => {
     render(<Library />);
     await folderRow("f");
