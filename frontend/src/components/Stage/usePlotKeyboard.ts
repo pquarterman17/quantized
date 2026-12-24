@@ -16,6 +16,7 @@
 import { useCallback, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 
 import { isEditingTarget } from "../../lib/editingTarget";
+import { describePlot } from "../../lib/plotDescription";
 import type { PlotPayload } from "../../lib/plotdata";
 import type { PlotViewBounds, Readout } from "../../lib/uplotTools";
 import type { KbCtx } from "./plotKeyboardCore";
@@ -65,6 +66,7 @@ export function usePlotKeyboard({ plotRef, payload, hidden, onViewChange, onRead
       role: "application",
       "aria-roledescription": "2-D plot",
       "aria-label": `${name}. Arrows: cursor, +/-: zoom`,
+      "aria-description": describePlot(payload, hidden),
       onKeyDown,
       onFocus: (e: FocusEvent<HTMLElement>) => { if (e.target === e.currentTarget) void load().catch(() => {}); },
       onBlur: clear,

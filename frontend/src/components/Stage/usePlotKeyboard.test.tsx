@@ -225,3 +225,9 @@ describe("usePlotKeyboard", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+it("describes the drawn series and their ranges as the plot's text alternative", () => {
+  u = fakePlot();
+  render(<Harness />);
+  expect(screen.getByTestId("host").getAttribute("aria-description")).toContain("2 series over 5 points. X from 0 to 4 Oe. up, 1 to 5; down, 1 to 5.");
+});
