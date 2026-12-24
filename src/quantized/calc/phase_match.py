@@ -48,6 +48,9 @@ one family measure ONE spacing, which unrelated phases can share. Confidence is
 therefore never above "tentative". In a mixture an accepted phase gives up only that
 family: the same phase can be accepted again for a second orientation. Every family
 of another phase counts as a possible rival, not only the family it scores best with.
+The work is bounded: a family that could not reach 80 % of the phase's best is not scored,
+and with many candidates only so many families of each are (``phase_score.family_cap``);
+``notes`` then says for which phases, since an orientation may have been missed.
 
 SUBSTRATE. Lines of named substrates, their K-beta/tungsten copies, K-alpha2 copies and
 user-marked peaks are set aside (``excluded``), not scored. A reference line under one of
@@ -85,6 +88,7 @@ order of the peaks.
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Sequence
 from typing import Any
@@ -101,7 +105,15 @@ from quantized.calc.phase_candidates import (
     two_theta_to_d,
 )
 from quantized.calc.phase_rivals import confidence, peak_set, rivals_of
-from quantized.calc.phase_score import MIN_SHIFT_LINES, Peaks, Settings, score_candidate
+from quantized.calc.phase_score import (
+    MIN_SHIFT_LINES,
+    Family,
+    Peaks,
+    Settings,
+    family_cap,
+    plane_families,
+    score_candidate,
+)
 from quantized.calc.phase_screen import screen_peaks
 from quantized.calc.xrd_search import MAX_SEARCH_PEAKS
 
@@ -125,6 +137,8 @@ TEXTURES = ("powder", "single_family")
 _WINDOW_CAP = 3.0
 
 Scored = dict[str, Any]
+
+_log = logging.getLogger(__name__)
 
 
 def _check_settings(
@@ -223,8 +237,8 @@ def match_phases(
     Method, figure of merit and confidence levels: module docstring. ``peaks`` are
     2theta (deg) or d (Angstrom) per ``peak_unit``, ``sigmas`` their 1-sigma errors in
     the same unit; ``wavelength`` is required either way. Returns ``ranked`` (first
-    pass, best first), ``phases`` (accepted, in order), ``unexplained``, ``excluded``
-    and ``skipped``.
+    pass, best first), ``phases`` (accepted, in order), ``unexplained``, ``excluded``,
+    ``skipped`` and ``notes`` (limits that were reached).
 
     >>> r = match_phases([28.44, 47.30, 56.12], wavelength=1.5406,
     ...                  two_theta_min=20, two_theta_max=80)
@@ -261,7 +275,12 @@ def match_phases(
     cfg = Settings(
         tol=tol, lo=lo, hi=hi, strong_fraction=strong_fraction, chance_guard=chance_guard,
         shift_kind=shift, max_shift=slack, textured=texture == "single_family",
+        max_families=family_cap(len(cands)),
     )  # fmt: skip
+    families: list[list[Family]] = (
+        [plane_families(c["lines"]) for c in cands] if cfg.textured else []
+    )
+    capped: set[str] = set()
 
     def rank(ids: Sequence[int], hidden: Sequence[float], fixed: float | None) -> list[Scored]:
         now = Peaks(
@@ -272,7 +291,10 @@ def match_phases(
         for order, c in enumerate(cands):
             if order in used:
                 continue
-            s = score_candidate(c, now, hidden, cfg, fixed, retired.get(order, set()))
+            s = score_candidate(
+                c, now, hidden, cfg, fixed, retired.get(order, set()),
+                families[order] if cfg.textured else None, capped,
+            )  # fmt: skip
             if s is not None:
                 s["chance"] = min(1.0, s["chance"] * s.pop("trials") * len(cands))
                 out.append((order, s))
@@ -336,6 +358,15 @@ def match_phases(
         got = peak_set(top)
         hidden = hidden + [tts[i] for i in remaining if i in got]
         remaining = [i for i in remaining if i not in got]
+    notes: list[str] = []
+    if capped:
+        names = sorted(capped)
+        shown = ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else "")
+        notes.append(
+            f"Only {cfg.max_families} plane families of each phase were tried, so another "
+            f"orientation may be missed for: {shown}. Search fewer phases to try them all."
+        )
+        _log.info("phase matching: %s", notes[-1])
     for s in (*first, *accepted):
         s.pop("_order", None)
         s.pop("family", None)
@@ -365,4 +396,5 @@ def match_phases(
             if i in excluded
         ],  # fmt: skip
         "skipped": skipped,
+        "notes": notes,
     }

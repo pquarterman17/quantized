@@ -74,6 +74,7 @@ export function phaseIdAnalysisResult(
     tables: tables(r),
     warnings: [
       "A phase that was not among the candidates cannot be found, and the figure of merit is not an amount.",
+      ...r.notes,
       ...r.phases.flatMap((p) => p.reasons.map((why) => `${shortTitle(p)}: ${why}`)),
       ...r.phases.filter((p) => p.alternatives.length).map((p) => `${shortTitle(p)} could also be ${orList(p.alternatives)}.`),
     ],

@@ -17,7 +17,10 @@ from numpy.typing import NDArray
 
 from quantized.calc.xrd_search import window_coverage
 
-__all__ = ["INTENSITY_WEIGHT", "MIN_SHIFT_LINES", "Peaks", "Settings", "score_candidate"]
+__all__ = [
+    "INTENSITY_WEIGHT", "MIN_SHIFT_LINES", "Family", "Peaks", "Settings", "family_cap",
+    "plane_families", "score_candidate",
+]  # fmt: skip
 
 FloatArray = NDArray[np.float64]
 
@@ -32,6 +35,16 @@ VISIBLE_RELATIVE = 1e-3
 MAX_MISSING = 20
 #: At most this many reference lines (the strongest) travel with a scored candidate.
 MAX_SHOWN_LINES = 300
+#: Single-orientation work limit: plane families scored per ranking pass, shared out
+#: among the candidates, each getting at least MIN_FAMILIES and at most MAX_FAMILIES.
+FAMILY_BUDGET = 4_000
+MIN_FAMILIES = 8
+MAX_FAMILIES = 64
+#: A family whose best possible FOM is below this share of the candidate's best found
+#: can be neither its best nor a rival (phase_rivals' 80 %).
+_FAMILY_RELEVANT = 0.8
+
+Family = tuple[str, list[dict[str, Any]]]
 
 
 @dataclass(frozen=True)
@@ -44,6 +57,7 @@ class Settings:
     shift_kind: str  # "none" | "zero" | "displacement"
     max_shift: float
     textured: bool
+    max_families: int = MAX_FAMILIES  # scored per candidate, single orientation
 
 
 @dataclass(frozen=True)
@@ -250,7 +264,12 @@ def _score_lines(
     }
 
 
-def _families(lines: Sequence[dict[str, Any]]) -> list[tuple[str, list[dict[str, Any]]]]:
+def family_cap(n_candidates: int) -> int:
+    """Plane families scored per candidate: the pass's budget, shared out."""
+    return max(MIN_FAMILIES, min(MAX_FAMILIES, FAMILY_BUDGET // max(1, n_candidates)))
+
+
+def plane_families(lines: Sequence[dict[str, Any]]) -> list[Family]:
     """Lines regrouped by plane family: every order of one first-order spacing."""
     groups: dict[int, tuple[float, list[dict[str, Any]]]] = {}
     for ln in lines:
@@ -273,6 +292,33 @@ def _family_name(row: dict[str, Any]) -> str:
     return f"({''.join(prim) if all(len(p) == 1 for p in prim) else ' '.join(prim)})"
 
 
+def _reachable(
+    fams: Sequence[Family], peaks: Peaks, cfg: Settings, fixed_shift: float | None,
+    skip: Set[int],
+) -> list[tuple[float, int]]:  # fmt: skip
+    """``(bound, family)`` of the families with a line any peak could pair with, most
+    promising first. ``bound`` is the highest FOM the family could reach: the share of
+    peaks it could explain (every other factor of the FOM is at most 1)."""
+    kept = [k for k, (_name, rows) in enumerate(fams) if rows and k not in skip]
+    if not kept:
+        return []
+    ref = np.array([ln["two_theta"] for k in kept for ln in fams[k][1]], dtype=float)
+    starts = np.cumsum([0] + [len(fams[k][1]) for k in kept[:-1]])
+    slack = 0.0
+    if fixed_shift is not None:
+        ref = np.asarray(ref + fixed_shift * _shape(cfg.shift_kind, ref), dtype=float)
+    elif cfg.shift_kind != "none":
+        slack = cfg.max_shift
+    gap = np.abs(np.array(peaks.tt, dtype=float)[:, None] - ref[None, :])
+    near = gap <= np.array(peaks.tol, dtype=float)[:, None] + slack + 1e-9
+    n_peaks = np.logical_or.reduceat(near, starts, axis=1).sum(axis=0)
+    n_lines = np.add.reduceat(near.any(axis=0).astype(np.int64), starts)
+    closest = np.minimum.reduceat(gap.min(axis=0), starts)
+    both = np.minimum(n_peaks, n_lines)
+    order = np.lexsort((np.arange(len(kept)), closest, -n_lines, -both))
+    return [(float(both[i]) / len(peaks.tt), kept[i]) for i in order.tolist() if both[i] > 0]
+
+
 def _rank_key(s: dict[str, Any]) -> tuple[float, int, float]:
     return (-round(float(s["fom"]), 12), -int(s["n_matched"]), float(s["mean_abs_delta"]))
 
@@ -284,12 +330,16 @@ def score_candidate(
     cfg: Settings,
     fixed_shift: float | None = None,
     skip: Set[int] = frozenset(),
+    fams: Sequence[Family] | None = None,
+    capped: set[str] | None = None,
 ) -> dict[str, Any] | None:
     """The candidate's score on these peaks, or None when it explains none of them.
 
     In single-orientation mode ``skip`` names the plane families already assigned, and
     the result carries the index of its own under ``"family"`` and the candidate's other
-    matching families under ``"others"``."""
+    matching families under ``"others"``. Only families that could matter are scored, at
+    most ``cfg.max_families``; when that limit leaves one out, the candidate's name is
+    added to ``capped``. ``fams`` is ``plane_families`` of its lines, if already made."""
     head = {k: v for k, v in cand.items() if k != "lines"}
     if not cfg.textured:
         lines = [
@@ -299,15 +349,24 @@ def score_candidate(
         ]  # fmt: skip
         best = _score_lines(lines, peaks, hidden, cfg, fixed_shift)
         return None if best is None else {**head, "orientation": None, **best}
-    fams = _families(cand["lines"])
-    scored = [
-        {**s, "orientation": name, "family": k, "trials": s["trials"] * len(fams)}
-        for k, (name, rows) in enumerate(fams)
-        if k not in skip
-        and (s := _score_lines(rows, peaks, hidden, cfg, fixed_shift)) is not None
-    ]
+    fams = plane_families(cand["lines"]) if fams is None else fams
+    scored: list[dict[str, Any]] = []
+    top_fom = 0.0
+    for tried, (bound, k) in enumerate(_reachable(fams, peaks, cfg, fixed_shift, skip)):
+        if bound < _FAMILY_RELEVANT * top_fom - 1e-9:
+            break  # sorted by bound: none of the rest can matter either
+        if tried == cfg.max_families:
+            if capped is not None:
+                capped.add(str(cand["name"]))
+            break
+        name, rows = fams[k]
+        s = _score_lines(rows, peaks, hidden, cfg, fixed_shift)
+        if s is not None:
+            scored.append({**s, "orientation": name, "family": k,
+                           "trials": s["trials"] * len(fams)})  # fmt: skip
+            top_fom = max(top_fom, float(s["fom"]))
     if not scored:
         return None
-    best = min(scored, key=lambda s: (*_rank_key(s), s["orientation"]))
+    best = min(scored, key=lambda s: (*_rank_key(s), s["orientation"], s["family"]))
     # The other families may account for another phase's peaks: rivals are found among them.
     return {**head, **best, "others": [{**head, **s} for s in scored if s is not best]}

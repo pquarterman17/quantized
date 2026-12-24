@@ -42106,6 +42106,13 @@
             "title": "N Searched",
             "type": "integer"
           },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
           "peak_unit": {
             "title": "Peak Unit",
             "type": "string"
@@ -42181,7 +42188,8 @@
           "phases",
           "unexplained",
           "excluded",
-          "skipped"
+          "skipped",
+          "notes"
         ],
         "title": "XrdMatchResult",
         "type": "object"

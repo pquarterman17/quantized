@@ -18,6 +18,7 @@ from typing import Any
 import pytest
 
 from _xrd_structures import CORUNDUM, corundum_atoms
+from quantized.calc import phase_score
 from quantized.calc.phase_database import get_phase
 from quantized.calc.phase_match import match_phases
 from quantized.calc.phase_screen import substrate_lines
@@ -439,3 +440,44 @@ def test_a_polymorph_with_the_same_formula_is_a_rival_not_a_duplicate() -> None:
     top = r["phases"][0]
     assert {"zb.cif", "GaN (wurtzite)"} <= {top["name"], *top["alternatives"]}
     assert top["duplicates"] == [] and top["confidence"] == "ambiguous"
+
+
+def _labelled_library(n: int, lines: int) -> list[dict[str, Any]]:
+    """Patterns whose every line is its own plane family (the costly case)."""
+    return [
+        {"name": f"L{i}", "lines": [
+            {"two_theta": 20.5 + (i * 0.37 + j * 0.031) % 69, "intensity": 50,
+             "label": f"({1 + j % 97} {1 + j // 97} 1)"} for j in range(lines)]}
+        for i in range(n)
+    ]  # fmt: skip
+
+
+@pytest.mark.parametrize("shift", ["none", "zero"])
+def test_textured_work_is_bounded_and_the_limit_is_said(
+    monkeypatch: pytest.MonkeyPatch, shift: str
+) -> None:
+    """Counts families scored (not seconds): 25 x 2000 one-line families, 200 peaks."""
+    calls = [0]
+    real = phase_score._score_lines
+
+    def counted(*args: Any) -> Any:
+        calls[0] += 1
+        return real(*args)
+
+    monkeypatch.setattr(phase_score, "_score_lines", counted)
+    peaks = [(20.2 + 0.34 * i, 100.0) for i in range(200)]
+    r = _match(peaks, patterns=_labelled_library(25, 2000), include_builtin=False,
+               texture="single_family", shift=shift, max_phases=3)  # fmt: skip
+    assert 0 < calls[0] <= 3 * 25 * phase_score.family_cap(25)
+    assert len(r["notes"]) == 1 and "plane families" in r["notes"][0]
+
+
+def test_the_family_limit_is_not_reached_by_the_built_in_phases(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    peaks = _powder("Silicon") + _powder("Gold", seed=2)
+    r = _match(peaks, texture="single_family", shift="zero")
+    assert r["notes"] == []
+    # ... and leaving out families that cannot matter changes nothing.
+    monkeypatch.setattr(phase_score, "_FAMILY_RELEVANT", 0.0)
+    assert _match(peaks, texture="single_family", shift="zero") == r

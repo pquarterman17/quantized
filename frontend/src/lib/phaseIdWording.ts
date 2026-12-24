@@ -56,5 +56,6 @@ export function runSummary(r: XrdMatchResult): string {
     ...(r.n_filtered ? [`${r.n_filtered} left out by element`] : []),
     ...(r.n_peaks_outside ? [`${plural(r.n_peaks_outside, "peak")} outside the scan`] : []),
     ...(r.skipped.length ? [`not searched: ${r.skipped.map((s) => `${s.name} (${s.reason})`).join(", ")}`] : []),
+    ...r.notes,
   ].join(" · ");
 }

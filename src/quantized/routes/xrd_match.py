@@ -191,6 +191,7 @@ class XrdMatchResult(BaseModel):
     unexplained: list[XrdUnexplainedPeak]
     excluded: list[XrdExcludedPeak]
     skipped: list[XrdSkippedPhase]
+    notes: list[str]
 
 
 @router.post("/xrd-match", response_model=XrdMatchResult)

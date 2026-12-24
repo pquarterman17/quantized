@@ -24822,6 +24822,8 @@ export interface components {
             n_peaks_outside: number;
             /** N Searched */
             n_searched: number;
+            /** Notes */
+            notes: string[];
             /** Peak Unit */
             peak_unit: string;
             /** Phases */

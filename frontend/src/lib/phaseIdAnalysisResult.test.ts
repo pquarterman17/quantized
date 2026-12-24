@@ -28,6 +28,8 @@ describe("saved phase identification", () => {
     const r = saved({ phases: [phase("A", { confidence: "ambiguous", alternatives: ["B", "C"], reasons: ["Fewer than three lines match."] })] });
     expect(r.warnings).toContain("A could also be B or C.");
     expect(r.warnings).toContain("A: Fewer than three lines match.");
+    expect(saved({ notes: ["A limit was reached."] }).warnings).toContain("A limit was reached.");
+    expect(runSummary(answerOf({ notes: ["A limit was reached."] }))).toContain("A limit was reached.");
   });
 
   it("tells two orientations of one phase apart", () => {

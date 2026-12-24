@@ -36,7 +36,7 @@ export const answerOf = (over: Partial<XrdMatchResult> = {}): XrdMatchResult => 
   wavelength: 1.5406, tolerance: 0.2, two_theta_min: 20, two_theta_max: 80, peak_unit: "two_theta", min_fom: 0.2,
   texture: "powder", shift_kind: "none", n_peaks: 3, n_peaks_outside: 0, n_candidates: 2, n_searched: 52, n_filtered: 0,
   ranked: [candidate("MgO"), candidate("NiO", { fom: 0.31 })], phases: [phase("MgO")],
-  unexplained: [{ index: 2, two_theta: 33.3, d: 2.69, intensity: 5 }], excluded: [], skipped: [], ...over,
+  unexplained: [{ index: 2, two_theta: 33.3, d: 2.69, intensity: 5 }], excluded: [], skipped: [], notes: [], ...over,
 });
 
 export function openPattern(metadata: Record<string, unknown> = { ...META, wavelength_a: 1.5406 }, over: Record<string, unknown> = {}): void {
