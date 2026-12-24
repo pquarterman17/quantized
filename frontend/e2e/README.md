@@ -79,6 +79,15 @@ table parser accepts. This suite never references the `../test-data`
 instrument corpus — it exists precisely so the suite needs no private data
 and runs the same everywhere.
 
+### The installed app, with a fake shell
+
+`specs/desktop-shell.spec.ts` does not use the shared `webServer`:
+`utils/fakeShell.ts` starts its own `qz --shell-channel stdio` server, as the
+Tauri shell does, and answers each native dialog with a path in a temp dir.
+It covers opening by path, re-import, Save As then save in place, reopening
+from Recent and a cancelled dialog. Run it alone with
+`npm run build && npm run e2e -- desktop-shell`.
+
 ## Zoom matrix (Windows-scaling parity)
 
 Three Playwright projects at `deviceScaleFactor` 1.0 / 1.25 / 2.0

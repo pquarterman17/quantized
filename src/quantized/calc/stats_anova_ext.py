@@ -32,6 +32,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.stats import _f_sf
+from quantized.calc.stats_anova2 import _snap
 from quantized.calc.stats_effect_sizes import anova_effect_sizes, repeated_measures_effect_sizes
 
 __all__ = [
@@ -103,12 +104,20 @@ def repeated_measures_anova(
     ss_total = float(np.sum((y - grand) ** 2))
     ss_subjects = float(k * np.sum((subj_means - grand) ** 2))
     ss_conditions = float(n * np.sum((cond_means - grand) ** 2))
-    ss_error = ss_total - ss_subjects - ss_conditions
+    # From the residuals, not by subtraction: that cancels to rounding noise.
+    ss_error = _snap(
+        float(np.sum((y - subj_means[:, None] - cond_means[None, :] + grand) ** 2)), y
+    )
+    if ss_error == 0.0:
+        raise ValueError(
+            "repeated_measures_anova: the error variance is zero (every subject shows "
+            "exactly the same differences between conditions), so F is undefined"
+        )
 
     df_cond, df_subj, df_err = k - 1, n - 1, (k - 1) * (n - 1)
     ms_cond = ss_conditions / df_cond
-    ms_err = ss_error / df_err if df_err > 0 else float("nan")
-    f = ms_cond / ms_err if ms_err > 0 else float("inf")
+    ms_err = ss_error / df_err
+    f = ms_cond / ms_err
     p = _f_sf(f, df_cond, df_err)
 
     eps = _sphericity_epsilons(y, n, k)
@@ -254,6 +263,11 @@ def anova2_unbalanced(
         ss_b = sse_a_only - sse_a_and_b
 
     df_a, df_b, df_ab = a - 1, b - 1, (a - 1) * (b - 1)
+    if _snap(sse_full, y) == 0.0:
+        raise ValueError(
+            "anova2_unbalanced: the error variance is zero (replicates identical "
+            "within every cell), so F is undefined"
+        )
     ms_e = sse_full / df_e
 
     def _row(name: str, ss: float, df: int) -> dict[str, Any]:

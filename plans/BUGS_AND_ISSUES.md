@@ -2,7 +2,7 @@
 
 **Status:** Active working checklist  
 **Created:** 2026-09-08  
-**Updated:** 2026-11-26 (UX-009 and BUG-035 booked from the Origin feature-gap lanes); earlier 2026-11-15 (the three PR #679 follow-ups closed: Export/Copy report a dropped overlay, legacy no-X fits get a figure card with Re-fit, an X column is never recorded as a fitted Y); earlier that day (PR #679 overlay X binding booked: Completed entry, three follow-ups, one owner gate); earlier 2026-09-28 (BUG-009's structural box closed: the last refuse-only pending guard, P2.5's derived-column commit, now resolves then applies; one `withResolved` policy under `resolvePendingEdit`; a failed load says what failed and offers Re-import, Relink re-points the book's fetch, Save names the book; the booked `.dwk` exclusion-clamp item closed as correct; earlier 2026-09-25: P3.3 residual R15 closed: an open modal gates the app's window-level shortcuts except `?` and Ctrl/Cmd+,, see the change log; BUG-030 filed and fixed: the local API Origin guard now admits only its own origin, plus the Vite origin in `qz --dev`; earlier that day P3.3 residual R12 closed: `aria-modal` replaced by a per-element `inert` background with the live regions exempt, see the change log; earlier 2026-09-21: BUG-012 facet-plus-break no-op now surfaced and removable in Publication Preview; screen/export break-panel residual and large-column crash fixed; BUG-009 final queued-analysis race fixes merged in PR #398;
+**Updated:** 2026-12-23 (audit findings booked: UX-010 to UX-021, BUG-036 to BUG-047, FEATURE-002, FEATURE-003); earlier 2026-11-26 (UX-009 and BUG-035 booked from the Origin feature-gap lanes); earlier 2026-11-15 (the three PR #679 follow-ups closed: Export/Copy report a dropped overlay, legacy no-X fits get a figure card with Re-fit, an X column is never recorded as a fitted Y); earlier that day (PR #679 overlay X binding booked: Completed entry, three follow-ups, one owner gate); earlier 2026-09-28 (BUG-009's structural box closed: the last refuse-only pending guard, P2.5's derived-column commit, now resolves then applies; one `withResolved` policy under `resolvePendingEdit`; a failed load says what failed and offers Re-import, Relink re-points the book's fetch, Save names the book; the booked `.dwk` exclusion-clamp item closed as correct; earlier 2026-09-25: P3.3 residual R15 closed: an open modal gates the app's window-level shortcuts except `?` and Ctrl/Cmd+,, see the change log; BUG-030 filed and fixed: the local API Origin guard now admits only its own origin, plus the Vite origin in `qz --dev`; earlier that day P3.3 residual R12 closed: `aria-modal` replaced by a per-element `inert` background with the live regions exempt, see the change log; earlier 2026-09-21: BUG-012 facet-plus-break no-op now surfaced and removable in Publication Preview; screen/export break-panel residual and large-column crash fixed; BUG-009 final queued-analysis race fixes merged in PR #398;
 earlier: BUG-024 through BUG-028 merged in PR #385;
 BUG-002 FIXED — declared-source write protection now
 compares filesystem identity as well as canonical path, so hard-link and
@@ -127,12 +127,38 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | UX-005 | P1 | Quick Plot refusal guidance | Quick Plot refusal text exposed obsolete roadmap wording instead of directing users to the shipped configuration workflow | ChatGPT-Sol | **FIXED 2026-09-20** — commit `4997396a`; both refusal paths name **Configure Quick Plot…**, map data retains Map-specific guidance, and focused/full gates passed |
 | UX-006 | P3 | Installed-version diagnostics | The installed CLI previously rejected `qz --version`, obscuring the package version during release support | ChatGPT-Sol | **FIXED 2026-09-20** — `qz` and `quantized` now use argparse's version action backed by canonical `quantized.__version__`, exiting before server/browser startup; focused CLI tests and both-alias wheel smoke coverage added. Commit/PR recorded in the audit completion entry. |
 | UX-007 | P2 | Workbook Properties command | The workbook right-click menu showed **Properties…** permanently disabled and explained it with the internal roadmap text “arrives with Details/Properties (PR D)”, even though PR D shipped; the result was a prominent dead end in the new Origin-like Library | ChatGPT-Sol | **FIXED 2026-09-20** — Properties now opens a bounded read-only inspector from the shared workbook action registry in Tree, Details, and Tiles. It projects canonical workbook children, location, recorded source/Origin provenance, availability, member/artifact counts, member tags, and import time only when present; Close/Escape restores its invoking row/tile focus. Editing remains in existing commands. Focused 42 tests, full frontend suite, forced typecheck, lint, build/bundle, and integrity gates run; full pickup brief retained in `POST_RELEASE_PROBLEM_AUDIT.md` |
-| UX-008 | P1 | Top application menus | Owner testing after v0.29.0 found the dropdowns cluttered and hard to scan: long feature-grown lists, weak state feedback, and incomplete desktop-menu keyboard semantics made existing tools difficult to discover | ChatGPT-Sol | **IMPLEMENTED on `feat/menu-system-polish`, PR review pending (2026-10-04)** — compact task flyouts, common actions first, live checked/disabled/danger state, platform shortcuts, semantic keyboard-complete navigation, portal viewport clamping, long-label truncation, recent-file management, and scoped duplicate-label repair. Packaged-Windows visual feel-check remains owner acceptance; detailed checklist is in `GUI_INTERACTION_PLAN.md` |
+| UX-008 | P1 | Top application menus | Owner testing after v0.29.0 found the dropdowns cluttered and hard to scan: long feature-grown lists, weak state feedback, and incomplete desktop-menu keyboard semantics made existing tools difficult to discover | ChatGPT-Sol | **MERGED (PR #543, v0.30.0); owner feel-check pending.** Implemented on `feat/menu-system-polish`, PR review pending (2026-10-04)** — compact task flyouts, common actions first, live checked/disabled/danger state, platform shortcuts, semantic keyboard-complete navigation, portal viewport clamping, long-label truncation, recent-file management, and scoped duplicate-label repair. Packaged-Windows visual feel-check remains owner acceptance; detailed checklist is in `GUI_INTERACTION_PLAN.md` |
 | BUG-030 | P1 | Local API Origin guard (security) | `origin_allowed` accepted any `localhost`/`127.0.0.1` origin on any port, so another local dev server or app page could trigger write routes (file writes, job submission) with a simple text/plain POST | Claude (agent) | **FIXED 2026-09-25** on branch `origin-guard` — Origin must match the request's own scheme + Host port (both loopback aliases); the Vite origin is admitted in `qz --dev` only. Tauri-origin residual recorded in the entry |
 | BUG-031 | P2 | Lazy promise dialogs (Confirm/Param) — keyboard hand-off | On the first ask of a session the lazy dialog body painted one macrotask BEFORE it took focus: the background was already `inert` and the pending-ask guard had dropped its Enter/Space swallow, but focus was still on the control behind the backdrop and the body's own Enter handler and Tab trap were not installed yet | Claude (agent) | **FIXED 2026-09-25** — `useRegionLoaded` commits the load flip with `flushSync`, so the body's passive effects run in the task that paints it; forced by `lazyDialogPaintFocus.test.tsx` (fails 2/2 with the fix reverted). Found as a one-off full-suite failure of `dialogFocus.a11y.test.tsx`, whose second reported failure was a cascade (fixed in its `beforeEach`) |
 | BUG-032 | P1 | Cold process — concurrent first imports of lazily imported heavy modules | The app defers matplotlib (every `calc/figure*.py` renderer), lifelines, statsmodels, bumps, openpyxl, h5py, periodictable, `scipy.io`, python-docx/pptx to function-level imports. Sync routes and jobs run on worker threads, so on a freshly started process concurrent requests can perform several DIFFERENT modules' first import at once; CPython locks imports per module name only, so threads racing into a shared package another thread is still initialising see it half-built and fail -- for matplotlib, for the rest of the process's life | Claude (agent) | **FIXED 2026-09-27** — new pure `quantized/heavy_import.py`: every lazy heavy import in `src/` goes through `with heavy_imports("<module>"):`. Fast path (no lock) when every requested module, its parents and its top-level package are loaded and finished initialising -- never gated on other in-flight imports; otherwise one process-wide re-entrant lock serializes the first import (unbounded but cooperative wait: DREAM jobs pass a `while_waiting` hook and stay cancellable). A missing optional package is detected by `find_spec` before the lock and never cached. `tests/test_heavy_import_guard.py` fails any lazy import that bypasses it and any module-scope use; `tests/test_render_lock_import_time.py` forbids taking the render lock at import. Nothing is preloaded. Forced 58-thread cold race: 0 failures in 20 runs; six-thread shared-matplotlib race 0/10. Supersedes a startup preload, a gated single-lock version and a per-package/metadata/timeout version (see the entry) |
 | UX-009 | P2 | Welcome screen | At 1024×700 the default-placed floating Data window covers the welcome card's **Restore last session** button, so a mouse click lands on the window instead | — | **Open** 2026-11-26. Found by the undock-resize e2e spec (#1054), which now presses the button from the keyboard; the overlap itself is unfixed |
 | BUG-035 | P3 | E2E reliability | `e2e/specs/window-file-drop.spec.ts:36` fails intermittently on CI, on PRs that do not touch file drop (seen on #1044) | — | **Open** 2026-11-26. Not reproduced yet; a fix needs the forced-race evidence in `docs/testing.md`, not reruns |
+| UX-010 | P2 | Overlay a second dataset | Overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
+| UX-011 | P2 | Text import | A prose or junk `.csv` with no numeric column imports as success | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
+| UX-012 | P2 | Statistics > Distribution | The histogram has no axes, ticks or labels | — | **Fixed** 2026-12-24 |
+| UX-013 | P2 | Library context menu | The multi-select context menu is overloaded and ambiguous | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
+| UX-014 | P3 | Peak wizard | The peak wizard shows raw solver text | — | **Fixed** 2026-12-24 |
+| UX-015 | P2 | Normality tests | A normality check for n > 5000 still calls Shapiro and offers no alternative | — | **Fixed** 2026-12-24: Anderson-Darling above the Shapiro limit |
+| UX-016 | P3 | Library rows | Row icons are unlabelled or misread | — | **Fixed** 2026-12-24 |
+| UX-017 | P3 | Status bar and axis labels | Long status messages push status-bar items off screen; a tick label is clipped | — | **Fixed** 2026-12-24 for the status bar; the clipped tick label is separate and still open |
+| UX-018 | P3 | Export figure | The text says "Cancel discards them" but the button is "Close" | — | **No longer exists** (checked 2026-12-24) |
+| UX-019 | P3 | Import Wizard | A binary file previews as garbled text with no warning | — | **Fixed** 2026-12-24 |
+| UX-020 | P3 | CSV export | CSV exports give no completion message | — | **Fixed** 2026-12-24 |
+| UX-021 | P2 | Accessibility | Several hit targets are under 24 px | — | **Fixed** 2026-12-24, with stacked 22 px rows still slightly under 24 px |
+| BUG-036 | P1 | Desktop shell (Tauri) | No native file bridge, and the window closes with no unsaved-changes prompt | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
+| BUG-037 | P1 | `qz` auto-shutdown | Auto-shutdown can kill a running job or a session whose tab is asleep | — | **Partly fixed** 2026-12-24: no shutdown while a job is queued or running; a sleeping tab can still trigger it |
+| BUG-038 | P2 | Job limits | DREAM `samples`/`burn`/`pop` are unbounded and finished results linger | — | **Fixed** 2026-12-24: DREAM limits and bounded job-result retention |
+| BUG-039 | P3 | Path allowlist and consent | The template route keeps its own roots list; consent coverage for some path routes is undecided | — | **Fixed** 2026-12-24 for the roots copy; consent coverage for SQLite/template routes is still an owner decision |
+| BUG-040 | P1 | `fit_posterior` | The posterior chain can freeze and report a zero-width interval with no error | — | **Fixed** 2026-12-24: covariance-scaled proposals, mixing warning |
+| BUG-041 | P2 | CSV auto-import | A time-only first column becomes categorical with a row-index x | — | **Already fixed**; regression test added 2026-12-24 |
+| BUG-042 | P3 | CI and repo hygiene | Gaps in CI coverage, linting, dependency metadata and setup docs | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
+| BUG-043 | P3 | React hooks | About 50 `react-hooks/exhaustive-deps` disables are unaudited | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
+| FEATURE-002 | P3 | Unreachable capability | Some ported and ticked calculations have no route or UI | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
+| FEATURE-003 | P3 | Thin Film | Kiessig thickness has no refraction correction: since 2026-12-23 it returns 2π/ΔQ with a note when an SLD is entered. A real correction needs the two fringe positions and the fringe count as new inputs on the function, route and card | — | **Done** 2026-12-24: fringe positions Q1, Q2 and fringe count give the refraction-corrected thickness |
+| BUG-044 | P3 | Corrections (magnetometry) | Dividing by mass or volume scales every numeric column, so a temperature column is labelled `K/g`; `emu/g` with no mass entered is a silent no-op; the conversion assumes Oe and emu input | — | **Open** 2026-12-23. Owner: leave as is for now |
+| BUG-045 | P3 | Save As | Opening another project while a slow Save As is still writing leaves the current project pointing at the saved path | — | **Fixed** 2026-12-24: a save landing after a project switch leaves the open project alone |
+| BUG-046 | P3 | Peaks / e2e | `peak-dips.spec.ts` "Up searches the same data for peaks" failed twice in one CI run and passed on re-run with the same app build | — | **Fixed** 2026-12-24: the test raced, the app was correct; the spec now holds the first search and waits on state |
+| BUG-047 | P2 | Curve fit engine | The general fitter is sensitive to the scale of the data and parameters: fits of very small data can return the start values as converged, a collapsed fit can be reported converged, errors and bands are wrong or missing in several scaled cases, and inseparable parameters get no warning | — | Open: a fix chain was written, failed three independent reviews and was backed out of PR #2023 (2026-12-24); it is preserved at `b45748d15` for a redesign |
 
 ---
 
@@ -8501,7 +8527,7 @@ Full scope and acceptance criteria are in `POST_RELEASE_PROBLEM_AUDIT.md`.
 ## UX-008 — top application menus became long, cluttered feature inventories
 
 **Priority:** P1
-**State:** Implemented 2026-10-04 on `feat/menu-system-polish`; PR and packaged-Windows owner acceptance pending
+**State:** Merged (PR #543, in v0.30.0; noted 2026-12-23). Packaged-Windows owner acceptance pending
 **Reported:** 2026-10-04 by owner
 **Investigated:** 2026-10-04 by ChatGPT-Sol/Codex
 **Suggested implementation owner/model:** ChatGPT/Codex frontend model with Claude review
@@ -9447,10 +9473,277 @@ not been reproduced locally.
 
 - [ ] Find the race with the forced-race method in `docs/testing.md` before changing the spec; reruns are not evidence
 
+## UX-010 — overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing
+
+**Priority:** P2 — a basic comparison task  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** Library multi-select context menu; Plot menu; `components/windows/PlotWindowFrame.tsx`, `components/windows/WindowCanvas.tsx`.
+
+**Repro:** Load two datasets and try to overlay them. The action sits near the bottom of a multi-select context menu of about 35 items and the Plot menu has no entry. Drag a Library row onto the MAIN plot: nothing happens and nothing is said (only plot windows accept the drop).
+
+- [ ] Add a Plot menu entry
+- [ ] Accept the drop on the main plot, or say why it is refused
+
+## UX-011 — a prose or junk `.csv` with no numeric column imports as success
+
+**Priority:** P2 — a wrong file looks imported  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** CSV auto-import.
+
+**Repro:** Import a `.csv` of prose. The toast says "imported 1 file" and the lines become X categories.
+
+- [ ] Refuse, or offer the Import Wizard
+
+## UX-012 — the histogram has no axes, ticks or labels
+
+**Priority:** P2 — the plot cannot be read quantitatively  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `components/workshops/distribution/`.
+
+**Repro:** Open Statistics > Distribution on a numeric column.
+
+- [ ] Add axes, ticks and labels
+
+## UX-013 — the multi-select context menu is overloaded and ambiguous
+
+**Priority:** P2 — destructive and near-identical entries sit together  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** Library multi-select context menu.
+
+**Repro:** Select two datasets and right-click: "Remove", "Remove 2 selected" and "Delete permanently…" appear together; also "Plot (make active)", and "Reimport All" beside "Reimport Available Sources".
+
+- [ ] Merge or rename the overlapping entries and group the menu
+
+## UX-014 — the peak wizard shows raw solver text
+
+**Priority:** P3 — reads as an error dump  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `components/workshops/peakwizard/`.
+
+**Repro:** Run a fit: status reads "converged · `ftol` termination condition is satisfied"; also "none background", and inactive steps shown as bare numbers.
+
+- [ ] Write plain status and step labels
+
+## UX-015 — a normality check for n > 5000 still calls Shapiro and offers no alternative
+
+**Priority:** P2 — the check fails with a console error  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** Callers of `/api/stats/shapiro`.
+
+**Repro:** Run the normality check on a column with more than 5000 values: 422 plus a console error.
+
+- [ ] Skip Shapiro above 5000 and offer another test, with the reason shown
+
+## UX-016 — row icons are unlabelled or misread
+
+**Priority:** P3 — the "+" reads as "add to plot"  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `components/Library/DatasetRowParts.tsx`.
+
+**Repro:** Look at a dataset row: "+" means Add tag; the "∿" and "⠿" glyphs carry no visible label. Related: UX-004.
+
+- [ ] Relabel or re-icon "+"
+- [ ] Label or explain the two glyphs
+
+## UX-017 — long status messages push status-bar items off screen; a tick label is clipped
+
+**Priority:** P3 — information is lost at the edges  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** Status bar; category axis.
+
+**Repro:** Trigger a long status message: the right-hand status items leave the screen. On a category axis the leftmost tick label is clipped.
+
+- [ ] Truncate the message
+- [ ] Pad the axis for the first label
+
+## UX-018 — the text says "Cancel discards them" but the button is "Close"
+
+**Priority:** P3 — the copy names a button that does not exist  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `components/workshops/figurebuilder/FigureBuilderView.tsx:102`.
+
+**Repro:** Open the export figure view and read the note above the preview.
+
+- [ ] Make the text and the button agree
+
+## UX-019 — a binary file previews as garbled text with no warning
+
+**Priority:** P3 — looks like a parsing bug  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** Import Wizard preview.
+
+**Repro:** Open a binary file in the Import Wizard.
+
+- [ ] Detect binary content and say so
+
+## UX-020 — CSV exports give no completion message
+
+**Priority:** P3 — the user cannot tell the export happened  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** Consolidated CSV export; XRD CSV export.
+
+**Repro:** Run either export and watch the status bar.
+
+- [ ] Report completion with the file name
+
+## UX-021 — several hit targets are under 24 px
+
+**Priority:** P2 — hard to hit, below WCAG 2.2 target size  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** Library view switcher and rows; plot chrome.
+
+**Repro:** Measure: Tree/Tiles/Details 18 px tall, "More actions" 16x16, drag grip 12x16, collapse arrow 10x14.
+
+- [ ] Enlarge the hit areas to 24 px or justify each exception
+
+## BUG-036 — no native file bridge, and the window closes with no unsaved-changes prompt
+
+**Priority:** P1 — unsaved work can be lost on close  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `src-tauri/`; `hasDesktopShell()` callers.
+
+**Repro:** In the installed Tauri app `hasDesktopShell()` is false, so open/save by path, re-import from path and relink run in browser mode. Closing the window kills the server with no prompt. The bridge part overlaps PRIMARY_SOFTWARE_AUDIT_PLAN P1.1.
+
+- [ ] [owner] Decide how to provide the native bridge (decision pending)
+- [ ] Prompt about unsaved changes before the window closes
+
+## BUG-037 — auto-shutdown can kill a running job or a session whose tab is asleep
+
+**Priority:** P1 — loses a long DREAM run or a session  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `src/quantized/app.py` (`os._exit(0)`).
+
+**Repro:** The process exits 1.5 s after the last tab's socket drops, whether or not a job is running; a browser that sleeps the tab drops the socket.
+
+- [ ] [owner] Decide the shutdown policy (decision pending)
+- [ ] Do not exit while a job is running
+
+## BUG-038 — DREAM `samples`/`burn`/`pop` are unbounded and finished results linger
+
+**Priority:** P2 — one request can tie up a worker or memory  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `src/quantized/routes/fitting_bumps.py:46-49`; job store eviction in `jobs.py`.
+
+**Repro:** Submit a DREAM fit with a very large `samples`. Finished job results are evicted only past 100 jobs.
+
+- [ ] Bound the three fields
+- [ ] Evict finished results by size or age
+
+## BUG-039 — the template route keeps its own roots list; consent coverage for some path routes is undecided
+
+**Priority:** P3 — the two allowlists can drift  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `src/quantized/routes/import_template.py` (`_allowed_roots`) vs `data_roots`; SQLite and Origin-template path routes.
+
+**Repro:** Read the two implementations. Native-dialog consent for the SQLite and Origin-template path routes has not been decided.
+
+- [ ] Use `data_roots` in the template route
+- [ ] [owner] Decide consent coverage for the two path routes
+
+## BUG-040 — the posterior chain can freeze and report a zero-width interval with no error
+
+**Priority:** P1 — a wrong uncertainty that looks precise  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `src/quantized/calc/fit_bootstrap.py` (`fit_posterior`): one averaged proposal step is used for all parameters.
+
+**Repro:** Fit a line to y=5000+0.01x plus noise and sample the posterior: accept_rate 0, zero-width interval, no error.
+
+- [ ] Scale the proposal per parameter
+- [ ] Raise or flag when the acceptance rate is near zero
+
+## BUG-041 — a time-only first column becomes categorical with a row-index x
+
+**Priority:** P2 — the time axis is silently lost  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** CSV auto-import.
+
+**Repro:** Import a CSV whose first column holds values like "12:00:00".
+
+- [ ] Read a time-only column as time, or say why not
+
+## BUG-042 — gaps in CI coverage, linting, dependency metadata and setup docs
+
+**Priority:** P3 — defects in these areas reach a release unnoticed  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `.github/workflows/`, `frontend/`, `osv-scanner.toml`, `README.md`.
+
+**Repro:** See the checklist.
+
+- [ ] Run cargo check/test/clippy for `src-tauri` outside the release workflow
+- [ ] Run E2E on more than Linux
+- [ ] Lint `frontend/public/loading.js` and `theme-boot.js`
+- [ ] Resolve the `package.json` override of minimatch ^10 to ^11, which makes `npm ls` exit ELSPROBLEMS
+- [ ] Refresh the stale GHSA-g3hv comment in `osv-scanner.toml` (the ignore expires 2027-01-31)
+- [ ] Clear the 3 dev-only npm audit advisories (cross-spawn, minimatch, semver)
+- [ ] State the required Python and Node versions in the README
+
+## BUG-043 — about 50 `react-hooks/exhaustive-deps` disables are unaudited
+
+**Priority:** P3 — each can hide a stale-closure defect  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `frontend/src/`.
+
+**Repro:** Search for the disable comment.
+
+- [ ] Audit each disable; fix it or record why it is safe
+
+## FEATURE-002 — some ported and ticked calculations have no route or UI
+
+**Priority:** P3 — the checklist says ported, but a user cannot reach them  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `src/quantized/calc/`.
+
+**Repro:** `batch_fit`, `global_fit` (distinct from `global_curve_fit`), `peak_track`, `relaxation`, `errors` (error propagation) and `fit_constraints` are reachable from no route (`batch_fit` and `fit_constraints` are imported by other calc modules, so check the full chain). `POST /api/fitting/posterior` has no frontend caller. The audit also listed adjust-p, chi-square GOF, logistic/Poisson GLM, Kaplan-Meier, log-rank, Cox and ROC as caller-less; they are dispatched from `lib/api/statsTests.ts`, so they are not booked.
+
+- [ ] [owner] For each: add a UI, or document it as API/script-only
+
 ## Change log
 
 | Date | Author | Change | Evidence/status |
 |---|---|---|---|
+| 2026-12-23 | Claude (agent) | Filed UX-010 to UX-021, BUG-036 to BUG-043 and FEATURE-001 from a codebase audit (findings not being fixed in the parallel lanes) | All open; queue rows and entries above |
 | 2026-11-26 | Claude (agent) | Filed UX-009 (the Restore button is covered at 1024×700) and BUG-035 (flaky `window-file-drop.spec.ts:36`) from the Origin feature-gap lanes | Both open; queue rows and entries above |
 | 2026-10-04 | ChatGPT-Sol (Codex) | Closed critical-review follow-up: sector geometry is now dataset-scoped, so later Library selection changes cannot cross-wire a bound map's request bounds | Focused sector/panel/store/architecture tests, forced TypeScript build, production build/bundle gate, and Chromium 100/125/200% map ROI workflow pass |
 | 2026-10-04 | ChatGPT-Sol (Codex) | Filed and fixed BUG-033: reliable pointer-captured box/sector resizing, active-tool-only overlays, visible full-sector handles, bound-dataset sector priming/commit, and intensity-only default cut presentation | Full frontend suite 1,157 files / 16,768 passed + 2 expected-fail; 52 RSM API/calc tests; 13 repository-integrity tests; production build and bundle gate; real Chromium workflow green at 100/125/200% scaling. PR/CI and owner desktop feel-check remain |
@@ -9508,7 +9801,7 @@ of 2026-10-01; grep by content when they drift).
   import-to-first-plot / production figure / routine fit, log every impulse
   to open Origin/JMP) and the release-acceptance rows (~10714–10727);
   `LIBRARY_WORKBOOK_UX_PLAN.md` ~3405 (revisit L0.44 after real cross-workbook
-  work); `ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md` Day-4 SOL review row.
+  work); `archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md` Day-4 SOL review row.
 - **Windows/macOS packaging and the Office paste check** — PRIMARY ~626
   (packaged Windows/macOS E2E), ~8642 (scaling/high-DPI readability),
   ~9530/~9778 (vector copy, 300-DPI fallback, EMF only on evidence),
@@ -9536,6 +9829,10 @@ of 2026-10-01; grep by content when they drift).
   MATLAB freeze first); BUGS BUG-029 ~8922 (whether MATLAB `parrattRefl`
   should change its imaginary-SLD sign — sibling repo, deliberate change
   only).
+- **Carried from the archived SILENT_STATE_CORRUPTION_PLAN (2026-12-23)** —
+  whether `Export XRD CSV…` (first channel only, under `Intensity (counts)`) is
+  labelled honestly enough; D5, a leading 2-column row with a truly empty cell
+  (`0.05,`) is still dropped (needs column-type context; MATLAB-faithful).
 - **Decisions** — PRIMARY: CVD default-palette gap and the `tol-bright`
   `#999933` 8th slot (~8241/~8348/~8373–8374); the raw-code data-export
   question (~1416); F4.2c's per-figure outlier-policy question (~821/~858);
@@ -9680,3 +9977,104 @@ of 2026-10-01; grep by content when they drift).
 - 2026-10-08 — X-break export seam: the collision rule now sees the seam tick matplotlib draws a float hair past the view (0.15000000000000002 on a panel ending at 0.15), so a reductus .refl's "0.15"/"0.30" no longer run together. Canvas re-measured after the round-4 widths: no collision. Test: `test_figure_break_seam.py`.
 - 2026-10-08 — Dual-Y magnifier inset exports as drawn: the inset saves its y2 range as drawn (`PlotView.inset.y2`) and `calc/figure_inset.py` draws a twin inset axis for the y2 series on the secondary scale; the screen-only notice is gone. A background window's inset now saves move/resize/zoom/lines/close to that window (undoable) and then focuses it.
 - 2026-10-08 — A flat (zero-span) channel autoscales the same on screen and in the export: uPlot's own rule on x, y and y2 (linear `rangeNum`: a flat 1000 Oe field reads 0..2000, not matplotlib's ~950..1050; log `rangeLog`: a decade each side). `calc/figure_autoscale.flat_auto_range` ports it bit for bit; the canvas' loop/blank-row full-scan paths (`fullYExtents`, `padXDomain`) now land there too. Tests: `flatAutoscaleFixture.test.ts` + `test_export_flat_autoscale.py` over `tests/fixtures/wire/flat_autoscale.json`.
+
+## FEATURE-003 — Kiessig thickness has no refraction correction
+
+**Priority:** P3 — the uncorrected value is honest and says so  
+**State:** Open (owner 2026-12-23: not now)  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `src/quantized/calc/thin_film.py` (`kiessig_thickness`), its route and the Thin Film card.
+
+The old correction, 2π/√(ΔQ²−4Qc²), was removed on 2026-12-23 (a 100 Å film gave 440 Å). The function now
+returns 2π/ΔQ with a note when an SLD is entered.
+
+- [ ] Add optional inputs Q1, Q2 and the fringe count between them, and use
+  d = 2π·(m2−m1)/(√(Q2²−Qc²)−√(Q1²−Qc²)) when they are given
+
+## BUG-044 — magnetometry corrections scale every numeric column
+
+**Priority:** P3 — values are labelled honestly, but the result is odd  
+**State:** Open (owner 2026-12-23: leave as is for now)  
+**Reported:** 2026-12-23 by Claude (agent), codebase audit
+
+**Where:** `src/quantized/calc/corrections_mag.py`.
+
+**Repro:** Apply `emu/g` with a mass to a sheet that has a temperature column: it is divided too and labelled `K/g`.
+
+- [ ] Scale only moment columns
+- [ ] `emu/g` with no mass (or `emu/cm³` with no volume) is a silent no-op: say so or refuse
+- [ ] The conversion assumes the input is in Oe and emu
+
+## BUG-045 — a slow Save As overrides a project opened meanwhile
+
+**Priority:** P3 — needs a slow write and a project switch during it  
+**State:** Open  
+**Reported:** 2026-12-23 by Claude (agent), while fixing the save-dirty race
+
+**Where:** `frontend/src/store/workspaceIO.ts`.
+
+**Repro:** Start Save As to a slow location, open another project before it finishes. When the write lands, the
+current project is set to the saved path.
+
+- [ ] Ignore a save's completion for the current-project pointer when another project was opened meanwhile
+
+## BUG-046 — the "Up" peak-direction e2e test fails intermittently
+
+**Priority:** P3 — one CI shard, passed on re-run  
+**State:** Open (cause not established)  
+**Reported:** 2026-12-24 by Claude (agent), from CI on PR #2023 (head `b47888be2`)
+
+**Where:** `frontend/e2e/specs/peak-dips.spec.ts:70`; the Peaks window's direction switch.
+
+**Seen:** after selecting "Up", the window's status note was still present after 5 s, on both the first try and
+the automatic retry. The same build (only a unit-test helper differed) had passed 20 minutes earlier, and the
+re-run passed.
+
+**Suspected, not shown:** the test switches to "Up" as soon as the window is visible, without waiting for the
+first automatic search. If that search answers after the switch, its "Searching for dips" note may be shown
+again. That would be a late-answer race in the app, not only in the test.
+
+- [ ] Force the order (hold the first search's response until after the switch) and see whether the note returns
+- [ ] Fix whichever side is wrong; do not just lengthen the wait
+
+## BUG-047 — the curve-fit engine depends on the scale of data and parameters
+
+**Priority:** P2 — wrong or missing numbers on data far from unit scale; ordinary data is unaffected  
+**State:** Open  
+**Reported:** 2026-12-24, from the calc audit and its reviews on PR #2023
+
+**Where:** `src/quantized/calc/fitting.py`, `global_curve_fit.py`, `fit_simplex.py`, `fit_covariance.py`,
+`fit_stats.py` (bands).
+
+**Known cases (each reproduced during the audit):**
+
+- Curve and global fits of data around 1e-10 can return the start values with exit flag 1.
+- A zero-started offset on large (1e6) data can end far from the optimum, reported converged.
+- A tiny real start (1e-9) above a zero bound is nudged to 1e-3.
+- Errors are far too small for a peak on a large baseline, and missing for a narrow line at a large position.
+- Parameters in very different units can get NaN errors.
+- R-squared from `curve_fit` and the global fit is wrong for small-magnitude data, and can disagree with
+  `fit_compare`.
+- A collapsed fit (a flat line) can be reported converged.
+- Inseparable parameters (x0 and amplitude of a shifted exponential) get no warning.
+- Fits started decades above the optimum converge less tightly than fits started near it.
+- Line fits against large-offset x (epoch seconds) can report no errors.
+- Confidence bands are wrong for tiny parameters (about 15 % at a 1e-12 time constant).
+- The stalled-parameter check can miss parameters far below 1.
+- Surface fits without bounds: errors are about 8 % off at 1e-6 x/y scale and missing at 1e-9 (same on `main`).
+
+**History:** a fix chain (solver scaling, a Gauss-Newton finish, a redundancy classification) was merged into
+PR #2023 and then backed out after three independent reviews in a row each found regressions introduced by the
+previous round of fixes (a flat fit reported converged on nanosecond axes; legitimate large location parameters
+flagged; 5 to 30 times the model evaluations in bootstrap and global fits). The chain is preserved in history
+at `b45748d15`; the review briefs name every failing case.
+
+**Lessons for the redesign:** scale by the data and the parameters once, at the boundary, and prove the scaled
+problem equals the unscaled one for ordinary data bit for bit; keep every existing collapse guard until its
+replacement is shown to catch the same cases at every data scale; classify redundancy from the model's
+structure, never from thresholds on raw parameter magnitudes; count model evaluations in tests.
+
+- [ ] Design note first (what is scaled, where, and how it is undone in every returned quantity)
+- [ ] Land as its own PR with a base-versus-new sweep over every registered model at x and y scales 1e-9, 1, 1e9
+- [ ] Independent review before merge

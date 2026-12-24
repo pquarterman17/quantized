@@ -61,6 +61,23 @@ def test_every_dataset_route_decodes_off_the_event_loop(route: APIRoute) -> None
     )
 
 
+#: Routers whose bodies are large without a ``dataset`` field (file text, sample
+#: and matrix arrays), so ``_carries_dataset`` above cannot find them.
+LARGE_BODY_MODULES = (
+    "baseline",
+    "export_figures_aux",
+    "export_multivar",
+    "export_statplots",
+    "import_wizard",
+)
+
+
+def test_large_body_routers_decode_off_the_event_loop() -> None:
+    routes = [(m, r) for m, r in _api_routes() if m in LARGE_BODY_MODULES and r.body_field]
+    assert {m for m, _ in routes} == set(LARGE_BODY_MODULES)
+    assert [r.path for _, r in routes if not isinstance(r, _offloop.OffloopJSONRoute)] == []
+
+
 def _loop_running_here() -> bool:
     try:
         asyncio.get_running_loop()

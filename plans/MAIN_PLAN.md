@@ -68,7 +68,7 @@ Sol audit docs as items 29–30)
 | Sub-plan | Scope | Why it earns a separate file |
 |----------|-------|------------------------------|
 | `PORT_PLAN.md` (+ appendix `PORT_CHECKLIST.md`) | MATLAB parity, packaging (W8), CI/verification (W9) | Founding doc; W0–W9 history + the exhaustive per-feature parity inventory |
-| `GOTO_PLAN.md` | The go-to capability push vs Origin (10 owner-decided items + switch-trigger protocol) | Active build campaign, own decision log |
+| `archive/GOTO_PLAN.md` | The go-to capability push vs Origin (10 owner-decided items + switch-trigger protocol) | Archived 2026-12-23: items shipped; the switch-trigger protocol is tracked as PRIMARY P0.1 |
 | `PRIMARY_SOFTWARE_AUDIT_PLAN.md` | Evidence-led multi-session readiness campaign for making Quantized the owner's primary plotting and analysis application | Cross-cutting audit with acceptance gates, explicit actionable/sequencing/owner-gated states, dependency-ordered tasks, handoff detail, and per-task model routing |
 | `ANALYSIS_CAPABILITY_ROADMAP.md` | Close the practical GUI analysis gap vs OriginPro through a general Signal Processing workbench, durable results, unified selection/batch behavior, an Analysis Center, and technique-specific depth | A multi-session capability campaign with one shared analysis lifecycle; created from a current code-grounded audit rather than another flat feature list |
 | `FIGURE_AUTHORING_WORKFLOW_PLAN.md` | One canonical editable figure workflow across Stage, Graph Builder, publication preview, reopen, pages, clipboard, and export | Dedicated contract/migration campaign found by the 2026-08-01 ChatGPT-Sol audit; layers on PRIMARY P1.3/P1.5 without duplicating general readiness work |
@@ -79,8 +79,8 @@ Sol audit docs as items 29–30)
 | `ORIGIN_FEATURE_GAP_PLAN.md` (+ appendices `ORIGIN_STUDENT_GAP_FINDINGS.md` and `ORIGIN_OPTION_CONTROL_AUDIT.md`) | Features the installed OriginPro 2026b has that quantized lacks, from the 2026-11-25 install / COM / online-docs / GUI audit: 47 booked items (36 open) across analysis, graphs, data and workflow, each with a recommended Claude or ChatGPT model, plus 13 owner gates; items 52 to 61 (2026-12-03) book the controls that Origin's options have and quantized lacks | Own 627-row evidence appendix and its own owner gates; cites GAP_AUDIT_9 and the plot-type parity plan instead of duplicating them |
 | `SCIENTIFIC_WORKBENCH_REPLACEMENT_PLAN.md` | Cross-product journeys, acceptance criteria and GUI design for replacing OriginPro and JMP, and the declaration-of-replacement gate (three real projects run with both incumbents closed) | Spans the Origin, JMP, workspace, result-acceptance, figure and Library plans, which keep implementation status; it holds the journeys and design no single plan owns (#1074, 2026-11-26) |
 | `TEST_DETERMINISM_PLAN.md` | Replace probabilistic test assertions with deterministic ones: wall-clock budgets that flake under load, and `waitFor(mock called)` weak waits that synchronise on a call rather than the state it produces (110 sites censused, most benign) | Cross-cutting test-infrastructure campaign spanning both languages and every workshop — not owned by any feature plan; structured as small mechanical chunks with stated stop conditions so cheap agents can execute it piecemeal |
-| `ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md` (+ `POST_SPRINT_INDEPENDENT_REVIEW.md`, `RELEASE_BLOCKERS.md`, `RC_RELEASE_NOTES_DRAFT.md`, `CHATGPT_SOL_TO_CLAUDE_RELEASE_HANDOFF.md`) | The 2026-08-17 one-week push through the PRIMARY P1.1–P1.7 + Library H–N queue, its independent post-sprint audit/remediation, the release-blocker triage, and the RC/handoff tracking through v0.23.0's stable promotion | Time-boxed campaign with its own release-candidate cutting/qualifying mechanics and a distinct owner-acceptance gate (R2); layers on PRIMARY and LIBRARY_WORKBOOK_UX without duplicating their item registers |
-| `SILENT_STATE_CORRUPTION_PLAN.md` | Two recurring silent-data-corruption defect classes (stale column-index-keyed state; base-vs-computed-column strip mismatch) found by a 2026-08-27/28 adversarial bug hunt — structural fixes plus the individual instances | Own defect-class register distinct from ordinary feature work; several instances are release-blocking data-loss bugs |
+| `archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md` (+ `archive/POST_SPRINT_INDEPENDENT_REVIEW.md`, `RELEASE_BLOCKERS.md`, `archive/RC_RELEASE_NOTES_DRAFT.md`, `archive/CHATGPT_SOL_TO_CLAUDE_RELEASE_HANDOFF.md`) | The 2026-08-17 one-week push through the PRIMARY P1.1–P1.7 + Library H–N queue, its independent post-sprint audit/remediation, the release-blocker triage, and the RC/handoff tracking through v0.23.0's stable promotion | Time-boxed campaign with its own release-candidate cutting/qualifying mechanics and a distinct owner-acceptance gate (R2); layers on PRIMARY and LIBRARY_WORKBOOK_UX without duplicating their item registers. Archived 2026-12-23 except `RELEASE_BLOCKERS.md`; the owner-acceptance gate is now PRIMARY P0.5 |
+| `archive/SILENT_STATE_CORRUPTION_PLAN.md` | Two recurring silent-data-corruption defect classes (stale column-index-keyed state; base-vs-computed-column strip mismatch) found by a 2026-08-27/28 adversarial bug hunt — structural fixes plus the individual instances | Own defect-class register distinct from ordinary feature work; several instances are release-blocking data-loss bugs. Archived 2026-12-23, all tasks shipped |
 `RSM_CUTS_PLAN.md` (sector/annulus, azimuthal-chi, and box-ROI integration
 cuts for 3-axis XRD reciprocal-space maps) completed its build phase
 2026-08-09 and was folded up/archived 2026-08-10 (fold-up rule — its only
@@ -112,8 +112,7 @@ booked nowhere became items 29–30.
 ### Cross-plan dependencies
 - GOTO #4 (fig composer) + #5 (rich text) gate the PNR half of the
   switch-trigger project (GOTO protocol).
-- The WebGL 3-D deferral (below) shares its gate with GOTO Q4 — one
-  answer resolves both.
+- The WebGL 3-D deferral and GOTO Q4 are both moot (see Deferrals).
 - BACKLOG.md stays the derived cross-plan dashboard (plan-hygiene truth
   order unchanged: code > plan Completed sections > BACKLOG).
 
@@ -833,8 +832,9 @@ in git history @ `e4f6590`.)*
 
 ## Deferrals (decision gates — revisit on demand)
 
-- **Interactive WebGL 3-D** (was GAP_TIER3 #7 / ORIGIN_GAP #22) — gate
-  now UNIFIED with GOTO Q4; one owner answer resolves it.
+- ~~**Interactive WebGL 3-D** (was GAP_TIER3 #7 / ORIGIN_GAP #22; gate shared
+  with GOTO Q4)~~ moot: an interactive 3-D view shipped in v0.36.0 (noted
+  2026-12-23).
 - **`.opju` writer** (was GAP_ECOSYSTEM #6; = ORIGIN_FILE_DECODE #27)
   — revisit only if a real Origin build refuses `.opj`.
 - **`quantized-plugin-template` starter repo** (was ORIGIN_GAP #8

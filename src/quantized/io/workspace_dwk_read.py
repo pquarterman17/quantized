@@ -108,10 +108,13 @@ class Workspace:
     warnings: tuple[str, ...] = field(default_factory=tuple)
 
     def dataset(self, key: str) -> WorkspaceDataset:
-        """The dataset with id ``key``, else the one named ``key``."""
-        for d in self.datasets:
-            if d.id == key:
-                return d
+        """The dataset with id ``key``, else the one named ``key``. A key
+        that fits more than one dataset raises ``KeyError``."""
+        by_id = [d for d in self.datasets if d.id == key]
+        if len(by_id) == 1:
+            return by_id[0]
+        if by_id:
+            raise KeyError(f"{len(by_id)} datasets have the id {key!r}")
         named = [d for d in self.datasets if d.name == key]
         if len(named) == 1:
             return named[0]
@@ -136,7 +139,10 @@ def _cells(raw: Any, where: str, nulls: list[int]) -> list[float]:
         elif isinstance(v, bool):
             raise ValueError(f"{where} holds a non-numeric cell ({v!r})")
         elif isinstance(v, int | float):
-            out.append(float(v))
+            try:
+                out.append(float(v))
+            except OverflowError as exc:  # an integer literal past the float range
+                raise ValueError(f"{where} holds a number too large to read") from exc
         elif isinstance(v, str) and v in _SENTINELS:
             out.append(_SENTINELS[v])
         else:
@@ -177,8 +183,12 @@ def _struct(raw: Any, where: str, nulls: list[int], warnings: list[str]) -> Data
     try:
         ds = DataStruct.from_dict(payload)
         for key, kept in (("cat_levels", ds.cat_levels), ("level_order", ds.level_order)):
-            if key in payload and kept is None:
+            if key not in payload:
+                continue
+            if kept is None:
                 warnings.append(f"{where}: its {key} was not readable and was dropped")
+            elif len(kept) < len(payload[key]):
+                warnings.append(f"{where}: part of its {key} was not readable and was dropped")
         return ds
     except ValueError as exc:
         # A damaged level table: the app repairs it (sanitizeDataStruct); keep
@@ -189,7 +199,9 @@ def _struct(raw: Any, where: str, nulls: list[int], warnings: list[str]) -> Data
         return DataStruct.from_dict(payload)
 
 
-def _folder_paths(raw: Any) -> dict[str, tuple[str, ...]]:
+def _folder_paths(raw: Any, wanted: set[str]) -> dict[str, tuple[str, ...]]:
+    """Root-down name paths of the ``wanted`` folders only: building one for
+    every folder costs time and memory quadratic in the depth of the tree."""
     folders = (
         {
             str(f["id"]): f
@@ -202,7 +214,7 @@ def _folder_paths(raw: Any) -> dict[str, tuple[str, ...]]:
         else {}
     )
     paths: dict[str, tuple[str, ...]] = {}
-    for fid in folders:
+    for fid in wanted & folders.keys():
         path: list[str] = []
         cur: str | None = fid
         seen: set[str] = set()
@@ -295,7 +307,12 @@ def parse_workspace(text: str, *, base_dir: str | Path | None = None) -> Workspa
         raise ValueError("workspace has no datasets")
     warnings: list[str] = []
     nulls = [0]
-    folders = _folder_paths(doc.get("folders"))
+    wanted = {
+        d["folderId"]
+        for d in raw_datasets
+        if isinstance(d, Mapping) and isinstance(d.get("folderId"), str)
+    }
+    folders = _folder_paths(doc.get("folders"), wanted)
     base = str(base_dir) if base_dir is not None else None
     datasets = tuple(
         _dataset(d, i, folders, base, nulls, warnings) for i, d in enumerate(raw_datasets)
@@ -325,4 +342,4 @@ def read_workspace(path: str | Path) -> Workspace:
     """Read a ``.dwk`` file (:func:`parse_workspace`), resolving packed
     sources against its folder."""
     p = Path(path)
-    return parse_workspace(p.read_text(encoding="utf-8"), base_dir=p.resolve().parent)
+    return parse_workspace(p.read_text(encoding="utf-8-sig"), base_dir=p.resolve().parent)

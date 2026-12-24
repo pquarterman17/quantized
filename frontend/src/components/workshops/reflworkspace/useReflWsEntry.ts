@@ -68,13 +68,14 @@ export function useReflWsEntry(model: WsModel | null, presets: SldPreset[] | nul
       setModel(withSldLayer(useReflWorkspace.getState().model ?? model, seed.sld));
       setStatus(`added ${seed.label ?? "the SLD layer"} to the reflectivity model`);
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the seed is the trigger
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits model/presets/setters: the seed (or their first arrival) is the trigger
   }, [seed, model === null, presets === null]);
 
   // A saved fit opened from Analysis Results: its model, samples, constraints and data come back; the
   // history (useReflFitHistory) then selects the record, because the workspace is bound to its data.
+  const hasModel = model !== null;
   useEffect(() => {
-    if (!recordId || !presets || !model || doneRecord.current === recordId) return;
+    if (!recordId || !presets || !hasModel || doneRecord.current === recordId) return;
     const hit = datasets.flatMap((d) => recordsFor(d)).find((r) => r.id === recordId);
     if (!hit) return;
     doneRecord.current = recordId;
@@ -90,5 +91,5 @@ export function useReflWsEntry(model: WsModel | null, presets: SldPreset[] | nul
     setModel(got.model);
     useReflWsSettings.getState().reset(hit.request.settings);
     if (got.skipped.length) setStatus(`restored without: ${got.skipped.join("; ")}`, "warn");
-  }, [recordId, presets, model === null, datasets]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [recordId, presets, hasModel, datasets, bindDataset, setModel, setStatus]);
 }

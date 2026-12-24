@@ -83,7 +83,7 @@ export default function OpticsTab() {
                   opticsCriticalAngle(Number(aN1), Number(aN2)),
                   opticsBrewsterAngle(Number(aN1), Number(aN2)),
                 ]);
-                const tc = Number.isNaN(rc.theta_c) ? "— (no TIR)" : dual`${rc.theta_c}°`;
+                const tc = !Number.isFinite(rc.theta_c) ? "— (no TIR)" : dual`${rc.theta_c}°`;
                 return dual`θc = ${tc} · θB = ${rb.theta_b}°`;
               })
             }

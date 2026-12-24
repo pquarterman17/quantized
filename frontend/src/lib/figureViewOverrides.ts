@@ -188,7 +188,7 @@ datasets: readonly Dataset[] = useApp.getState().datasets,
       grid: st.showGrid,
       frame: st.plotFrame ? { ...(st.plotFrame.color ? { color: st.plotFrame.color } : {}), width_pt: st.plotFrame.width ?? FRAME_PT } : undefined, // lib/panelFrame.ts
       spines: { top: st.showAxisBox, right: st.showAxisBox },
-      ticks: st.xScale === "log" || st.yScale === "log" ? { minor: true } : undefined,
+      ticks: st.xScale === "log" || st.yScale === "log" ? { minor: "log" } : undefined,
       // The magnifier inset draws in the export as on screen (lib/inset.ts).
       inset: st.insetMode ? insetWire(st.inset) : undefined,
       // Inset graphs, images and tables, resolved as the screen draws them.

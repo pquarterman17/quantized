@@ -794,7 +794,7 @@ import { fileURLToPath } from "node:url";
  *  under the existing pin rather than locked in, since its own R8 was
  *  explicitly left open for this branch to finish). Rebasing R8 onto
  *  post-#215 `main` was a clean auto-merge everywhere except this file's
- *  own history block and `plans/POST_SPRINT_INDEPENDENT_REVIEW.md`'s
+ *  own history block and `plans/archive/POST_SPRINT_INDEPENDENT_REVIEW.md`'s
  *  closure log (both additive) — R8's `lib/api.ts` split and #215's
  *  `plotRecipe.ts` split touch disjoint files. Re-measured the INTEGRATED
  *  tree per the same rule this file has followed all along (never reuse a

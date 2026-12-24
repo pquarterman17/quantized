@@ -190,7 +190,7 @@ function panelOverrides(
       : undefined,
     // Primary-axis-only condition (matches liveViewOverrides) — a log-scaled
     // y2 axis is folded in separately via gateY2Overrides' `minorTicks`.
-    ticks: panel.xLog || panel.yLog ? { minor: true } : undefined,
+    ticks: panel.xLog || panel.yLog ? { minor: "log" } : undefined,
   }) ?? undefined;
 }
 

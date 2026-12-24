@@ -73,6 +73,27 @@ describe("Peaks point, per dataset", () => {
     expect(vi.mocked(findPeaks).mock.calls[0]![0]).not.toHaveProperty("direction");
   });
 
+  it("drops the Automatic search's answer when it lands after the switch to Up (BUG-046)", async () => {
+    useColumn(1);
+    let answerAuto!: (r: Awaited<ReturnType<typeof findPeaks>>) => void;
+    let asked!: () => void;
+    const autoAsked = new Promise<void>((resolve) => (asked = resolve));
+    vi.mocked(findPeaks)
+      .mockImplementationOnce(() => (asked(), new Promise((resolve) => (answerAuto = resolve))))
+      .mockResolvedValueOnce({ peaks: [{ ...dip(1, 4), bg: 1, prominence: 4 }], background: [] });
+    const { result, rerender } = renderHook(
+      ({ point, seq }: { point: "auto" | "up"; seq: number }) => usePeaks({ params: { ...DEFAULT_PEAK_FIND, point }, seq }),
+      { initialProps: { point: "auto" as "auto" | "up", seq: 0 } },
+    );
+    await act(() => autoAsked);
+    rerender({ point: "up", seq: 1 });
+    await waitFor(() => expect(result.current.direction?.direction).toBe("up"));
+    await act(async () => answerAuto({ peaks: [dip(2, -40), dip(5, -30)], background: [] }));
+    expect(result.current.direction?.direction).toBe("up");
+    expect(result.current.peaks).toMatchObject([{ center: 1, height: 4 }]);
+    expect(result.current.busy).toBe(false);
+  });
+
   it("fits together and each as dips, and records the direction on the table", async () => {
     useColumn(1);
     const { result } = renderHook(() => usePeaks({ params: { ...DEFAULT_PEAK_FIND }, seq: 0 }));

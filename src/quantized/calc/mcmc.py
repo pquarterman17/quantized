@@ -11,7 +11,9 @@ The algorithm, per step ``k``:
     p' = p_{k-1} + \sigma \odot \mathcal{N}(0, I), \qquad
     \text{accept if } \log u < \log P(p') - \log P(p_{k-1}), \; u \sim U(0,1)
 
-where :math:`\sigma` is a uniform per-dimension proposal scale (``step_size``).
+where :math:`\sigma` is the proposal scale (``step_size``): one number for every
+dimension, one per dimension, or a ``[P x P]`` factor ``L`` (then
+:math:`p' = p_{k-1} + L \mathcal{N}(0, I)`, for correlated parameters).
 Post burn-in the chain is thinned, and an effective sample size is estimated from
 the integrated autocorrelation time (Sokal 1997) via a single batched FFT.
 
@@ -49,7 +51,7 @@ def mcmc_sample(
     num_steps: int = 10000,
     burn_in: int = 1000,
     thin: int = 1,
-    step_size: float = 0.05,
+    step_size: float | NDArray[np.float64] = 0.05,
     seed: int | None = None,
 ) -> dict[str, Any]:
     r"""Random-walk Metropolis MCMC over a log-posterior.
@@ -69,7 +71,8 @@ def mcmc_sample(
     thin
         Keep every ``thin``-th post-burn-in sample (``> 0``).
     step_size
-        Gaussian proposal scale, uniform across dimensions (``> 0``).
+        Gaussian proposal scale (``> 0``): a scalar, a length-``P`` vector, or
+        a ``[P x P]`` factor of the proposal covariance.
     seed
         RNG seed for reproducibility; ``None`` for a fresh generator.
 
@@ -87,7 +90,8 @@ def mcmc_sample(
         raise ValueError("burn_in must be non-negative")
     if thin < 1:
         raise ValueError("thin must be a positive integer")
-    if not (step_size > 0):
+    step = np.asarray(step_size, dtype=float)
+    if step.ndim < 2 and not bool(np.all(step > 0)):
         raise ValueError("step_size must be positive")
 
     rng = np.random.default_rng(seed)
@@ -102,13 +106,16 @@ def mcmc_sample(
     chain[0] = p0
     log_post[0] = float(log_posterior(p0))
 
-    # Uniform proposal scale in every dimension. A fraction-of-|p| rule would
+    # A scalar is uniform in every dimension. A fraction-of-|p| rule would
     # collapse when any initial parameter is near zero (MATLAB note).
-    prop_scale = step_size * np.ones(n_params, dtype=float)
+    if step.ndim == 2 and step.shape != (n_params, n_params):
+        raise ValueError("a step_size matrix must be [P x P]")
+    prop_scale = step if step.ndim == 2 else step * np.ones(n_params, dtype=float)
 
     n_accepted = 0
     for kk in range(1, n):
-        prop = chain[kk - 1] + rng.standard_normal(n_params) * prop_scale
+        z = rng.standard_normal(n_params)
+        prop = chain[kk - 1] + (prop_scale @ z if step.ndim == 2 else z * prop_scale)
         lp_prop = float(log_posterior(prop))
         log_ratio = lp_prop - log_post[kk - 1]
         if math.log(rng.random()) < log_ratio:
@@ -142,12 +149,16 @@ def mcmc_sample(
 
 
 def _effective_sample_size(samples: NDArray[np.float64]) -> NDArray[np.float64]:
-    r"""Per-dimension ESS from the integrated autocorrelation time (Sokal 1997).
+    r"""Per-dimension ESS from the integrated autocorrelation time.
 
-    For each column the normalised autocorrelation is the inverse FFT of
+    For each column the normalised autocorrelation ``ρ`` is the inverse FFT of
     ``|FFT(z)|²`` (``z`` = mean-centred chain), zero-padded to avoid circular
-    wrap. ``τ = 1 + 2·Σ ρ_lag`` over positive-lag autocorrelations above 0.05,
-    and ``ESS = N / max(τ, 1)``. All-constant columns get ``ESS = N`` directly.
+    wrap. ``τ`` comes from Geyer's (1992) initial monotone positive sequence:
+    ``τ = -1 + 2·Σ Γ_m`` with ``Γ_m = ρ_2m + ρ_2m+1``, summed while positive
+    and made non-increasing; ``ESS = N / max(τ, 1)``. Summing every lag above
+    a fixed 0.05 (the MATLAB scaffold) picked up noise from all N lags:
+    independent draws of N = 1000 reported ESS 285. All-constant columns get
+    ``ESS = N`` directly.
     """
     n_kept, n_params = samples.shape
     ess = np.zeros(n_params, dtype=float)
@@ -164,8 +175,11 @@ def _effective_sample_size(samples: NDArray[np.float64]) -> NDArray[np.float64]:
     freq = np.fft.fft(z_active, n=nfft, axis=0)
     ac = np.real(np.fft.ifft(freq * np.conj(freq), axis=0))
     ac = np.asarray(ac / ac[0], dtype=float)  # normalise each column by lag-0
-    ac_pos = ac[1:n_kept]  # positive lags 1 … n_kept-1
-    tau = 1.0 + 2.0 * np.sum(ac_pos * (ac_pos > 0.05), axis=0)
+    n_pairs = n_kept // 2
+    pairs = ac[0 : 2 * n_pairs : 2] + ac[1 : 2 * n_pairs : 2]  # [n_pairs × active]
+    keep = np.logical_and.accumulate(pairs > 0, axis=0)
+    pairs = np.minimum.accumulate(np.where(keep, pairs, 0.0), axis=0)
+    tau = -1.0 + 2.0 * np.sum(pairs, axis=0)
     ess[active] = n_kept / np.maximum(tau, 1.0)
     return ess
 

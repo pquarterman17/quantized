@@ -67,7 +67,7 @@ const message = (e: unknown): string => (e instanceof Error ? e.message : "error
  *  time we reach `d`. */
 function failedUpstream(
   d: Pick<Dataset, "bgRef" | "derivedFrom" | "analysisRecipe">,
-  failed: ReadonlyMap<string, string>,
+  failed: { has: (id: string) => boolean },
 ): string | null {
   if (d.bgRef != null && failed.has(d.bgRef.datasetId)) return d.bgRef.datasetId;
   if (d.derivedFrom != null && failed.has(d.derivedFrom.datasetId)) return d.derivedFrom.datasetId;
@@ -123,6 +123,9 @@ export async function recomputeStaleDatasets(set: SliceSet, get: SliceGet): Prom
   // Ids that FAILED to re-derive in this pass, with why. Anything downstream
   // of one is left stale too — see `failedUpstream` below.
   const failed = new Map<string, string>();
+  // Ids whose write a newer corrections request took over: not failures, but
+  // they and everything downstream keep their stale mark for the next pass.
+  const superseded = new Set<string>();
   const nameOf = (id: string): string => get().datasets.find((x) => x.id === id)?.name ?? id;
   // Lane RL: a committed analysis output has no recipe to replay; it STAYS
   // stale until its tool runs again (lib/committedOutputGraph.ts). Never
@@ -165,6 +168,10 @@ export async function recomputeStaleDatasets(set: SliceSet, get: SliceGet): Prom
       failed.set(id, `its source ${nameOf(source)} failed`);
       continue; // stays stale, and so does anything downstream of IT
     }
+    if (d && failedUpstream(d, superseded)) {
+      superseded.add(id);
+      continue;
+    }
     // A derived worksheet (K2) recomputes through its OWN pipeline-against-
     // source executor, never the plain bgRef/corrections path below —
     // checked FIRST since a derived sheet also carries `.corrections`/`.raw`
@@ -192,8 +199,13 @@ export async function recomputeStaleDatasets(set: SliceSet, get: SliceGet): Prom
       beginPassWrite(id); // its own touchDataset(id) is the pass's, not the user's
       const viewBefore = rowStateIdentity(d);
       try {
-        if (await get().applyCorrections(id, d.corrections, d.bgRef)) {
+        const outcome = await get().applyCorrections(id, d.corrections, d.bgRef);
+        if (outcome) {
           if (!held.has(id)) set((s) => ({ staleDatasets: s.staleDatasets.filter((x) => x !== id) }));
+          continue;
+        }
+        if (outcome === null) {
+          superseded.add(id);
           continue;
         }
         failed.set(id, get().status === before ? "correction refused" : get().status); /* stays stale */
@@ -201,6 +213,8 @@ export async function recomputeStaleDatasets(set: SliceSet, get: SliceGet): Prom
         failed.set(id, `recalculation failed: ${message(e)}`);
       } finally {
         endPassWrite(id);
+        // The newer request's write was the user's: replay it so its downstream is re-marked.
+        if (superseded.has(id)) queueUserTouch(id);
         // The correction never edits exclusions or the filter, so a moved view (an
         // exclusion made while it ran) was the user's: replay it after the pass.
         const now = rowStateIdentity(get().datasets.find((x) => x.id === id));
@@ -222,11 +236,11 @@ export async function recomputeStaleDatasets(set: SliceSet, get: SliceGet): Prom
   // A re-derived sheet's fit was marked by the edit that reached its source. Its rows are rebuilt now: when they give the fit
   // the very numbers it read before, the mark comes off (a refit would only reproduce the saved result); otherwise it stays
   // and the fit pass below refits it.
-  for (const id of order) if (!failed.has(id) && get().staleFits.includes(id)) settleFitMarks(id);
+  for (const id of order) if (!failed.has(id) && !superseded.has(id) && get().staleFits.includes(id)) settleFitMarks(id);
   if (failed.size > 0) {
     const n = order.length;
     const why = [...failed].map(([id, reason]) => `${nameOf(id)}: ${reason}`).join("; ");
-    get().setStatus(`recalculated ${n - failed.size} of ${n} dataset${plural(n)} — ${why}`, "danger");
+    get().setStatus(`recalculated ${n - failed.size - superseded.size} of ${n} dataset${plural(n)} — ${why}`, "danger");
   }
 }
 

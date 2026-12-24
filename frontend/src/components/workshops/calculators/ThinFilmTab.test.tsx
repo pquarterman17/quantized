@@ -72,10 +72,58 @@ describe("ThinFilmTab", () => {
     expect(thinFilmKiessig).toHaveBeenCalledWith(0.0628, undefined);
   });
 
+  it("says when a supplied SLD did not correct the Kiessig thickness", async () => {
+    vi.mocked(thinFilmKiessig).mockResolvedValue({
+      thickness: 125.66,
+      thickness_nm: 12.566,
+      Qc: NaN,
+      thickness_raw: 125.66,
+      note: "No refraction correction applied",
+    });
+    render(<ThinFilmTab />);
+
+    fireEvent.click(screen.getAllByText("Calculate")[5]);
+    expect(await screen.findByText(/no refraction correction/)).toBeInTheDocument();
+  });
+
+  it("sends Q1, Q2 and Δm instead of ΔQ and shows the refraction correction", async () => {
+    vi.mocked(thinFilmKiessig).mockResolvedValue({
+      thickness: 100,
+      thickness_nm: 10,
+      Qc: 0.03,
+      thickness_raw: 104,
+      correction: -4,
+      correction_percent: -3.85,
+      note: "",
+    });
+    render(<ThinFilmTab />);
+
+    fireEvent.change(screen.getByLabelText("SLD"), { target: { value: "1.8e-5" } });
+    fireEvent.change(screen.getByLabelText("Q1"), { target: { value: "0.1" } });
+    fireEvent.change(screen.getByLabelText("Q2"), { target: { value: "0.22" } });
+    fireEvent.change(screen.getByLabelText("Δm"), { target: { value: "2" } });
+    expect(screen.getByText(/ΔQ is not used/)).toBeInTheDocument();
+    fireEvent.click(screen.getAllByText("Calculate")[5]);
+
+    const out = await screen.findByText(/refraction-corrected/);
+    expect(out.textContent).toBe(
+      "t = 100 Å · 10 nm (refraction-corrected; uncorrected 104 Å, correction -4 Å = -3.85 %)",
+    );
+    expect(thinFilmKiessig).toHaveBeenCalledWith(undefined, 1.8e-5, undefined, {
+      q1: 0.1,
+      q2: 0.22,
+      deltaM: 2,
+    });
+
+    fireEvent.change(screen.getByLabelText("Q2"), { target: { value: "0.23" } });
+    expect(screen.queryByText(/refraction-corrected/)).not.toBeInTheDocument();
+  });
+
   it("passes ion / target symbols to the projected-range call", async () => {
     vi.mocked(thinFilmProjectedRange).mockResolvedValue({
       Rp: 120.5,
       deltaRp: 35.2,
+      inRange: true,
       warning: "Approximate (±20-30%). Use SRIM for precise work.",
     });
     render(<ThinFilmTab />);
@@ -85,10 +133,23 @@ describe("ThinFilmTab", () => {
     expect(thinFilmProjectedRange).toHaveBeenCalledWith("Ar", "Si", 100);
   });
 
+  it("shows the projected-range warning beside the number", async () => {
+    vi.mocked(thinFilmProjectedRange).mockResolvedValue({
+      Rp: 122.8,
+      deltaRp: 15,
+      inRange: false,
+      warning: "OUT OF RANGE (ion lighter than boron): may be wrong by several times or more. Use SRIM.",
+    });
+    render(<ThinFilmTab />);
+
+    fireEvent.click(screen.getAllByText("Calculate")[7]);
+    expect(await screen.findByText(/Rp = .* nm.*OUT OF RANGE \(ion lighter than boron\)/)).toBeInTheDocument();
+  });
+
   it("omits the stress term when no film modulus is supplied", async () => {
     vi.mocked(thinFilmThermalMismatch).mockResolvedValue({
       strain: -0.007,
-      stress_MPa: NaN,
+      stress_MPa: null as unknown as number, // NaN serializes as null
       description: "compressive",
     });
     render(<ThinFilmTab />);

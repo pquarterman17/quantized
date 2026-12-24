@@ -37,6 +37,8 @@ from collections.abc import Mapping, MutableMapping
 from urllib.parse import unquote_plus
 
 __all__ = [
+    "CHALLENGE_HEADER",
+    "server_proof",
     "COOKIE_PREFIX",
     "DEV_BOOTSTRAP_PATH",
     "TOKEN_ENV",
@@ -48,6 +50,8 @@ __all__ = [
     "new_token",
     "resolve_token",
     "set_cookie_value",
+    "set_shell_cookie_value",
+    "shell_cookie_name",
     "strip_token_query",
     "tokens_equal",
 ]
@@ -59,7 +63,14 @@ TOKEN_ENV = "QZ_API_TOKEN"
 DEV_BOOTSTRAP_PATH = "/api/auth/bootstrap"
 TOKEN_HEADER = "x-quantized-token"
 TOKEN_QUERY = "token"
+# A launcher that finds its port taken sends a nonce in this header to
+# /api/health; only a server holding the same token can answer it
+# (:func:`server_proof`), so the token never goes to a server that does not.
+CHALLENGE_HEADER = "x-quantized-challenge"
+_NONCE_RE = re.compile(r"[A-Za-z0-9_-]{16,64}")
 COOKIE_PREFIX = "qz_token_"
+# Not the token: the readable marker of an attached native bridge (web_guard).
+SHELL_COOKIE_PREFIX = "qz_shell_"
 
 # A user-supplied QZ_API_TOKEN must be URL- and cookie-safe as-is (it goes
 # into a query string and a Set-Cookie value unescaped) and long enough not
@@ -105,6 +116,16 @@ def tokens_equal(presented: str | None, expected: str) -> bool:
     return hmac.compare_digest(presented.encode(), expected.encode())
 
 
+def server_proof(token: str, address: str, port: int, nonce: str) -> str | None:
+    """HMAC of ``nonce`` under ``token``, bound to the listening address and port
+    so another server holding the token cannot be used to answer for this one.
+    ``None`` for a malformed nonce."""
+    if not _NONCE_RE.fullmatch(nonce):
+        return None
+    message = f"quantized-server-proof\n{address}\n{port}\n{nonce}".encode()
+    return hmac.new(token.encode(), message, "sha256").hexdigest()
+
+
 def cookie_name(port: int | None) -> str:
     """The per-port cookie name (see the module doc for why it is per port)."""
     return f"{COOKIE_PREFIX}{port if port is not None else 0}"
@@ -113,6 +134,22 @@ def cookie_name(port: int | None) -> str:
 def set_cookie_value(name: str, token: str) -> str:
     """A ``Set-Cookie`` value: session-only, HttpOnly, SameSite=Strict, Path=/."""
     return f"{name}={token}; HttpOnly; SameSite=Strict; Path=/"
+
+
+def shell_cookie_name(port: int | None) -> str:
+    """The per-port name of the native-shell marker cookie (``qz_shell_8000``)."""
+    return f"{SHELL_COOKIE_PREFIX}{port if port is not None else 0}"
+
+
+def set_shell_cookie_value(name: str, shell: str | None) -> str:
+    """A ``Set-Cookie`` value telling the page a native shell's bridge is
+    attached, or, for ``shell=None``, clearing that marker. Not a secret and
+    deliberately readable by the page (no HttpOnly): it only selects which
+    client the page uses, and every bridge route is still token- and
+    Origin-checked."""
+    if shell is None:
+        return f"{name}=; Max-Age=0; SameSite=Strict; Path=/"
+    return f"{name}={shell}; SameSite=Strict; Path=/"
 
 
 def strip_token_query(query: str) -> str:

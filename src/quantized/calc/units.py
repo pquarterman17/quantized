@@ -19,7 +19,9 @@ __all__ = ["convert_units"]
 _FOUR_PI = 4.0 * math.pi
 
 # value * table[from] -> base unit;  base / table[to] -> target.
-_FIELD = {"oe": 1000.0 / _FOUR_PI, "t": 1e4 / _FOUR_PI, "mt": 10.0 / _FOUR_PI, "a_m": 1.0}
+# Departure from MATLAB convertUnits (owner decision): it has t = 1e4/4pi and
+# mt = 10/4pi, 1000x low (1000 Oe -> 100 T). 1 T is H = B/mu0 = 1e7/4pi A/m.
+_FIELD = {"oe": 1000.0 / _FOUR_PI, "t": 1e7 / _FOUR_PI, "mt": 1e4 / _FOUR_PI, "a_m": 1.0}
 _FIELD_CANON = {"oe": "Oe", "t": "T", "mt": "mT", "a_m": "A/m"}
 _MOMENT = {"emu": 1e-3, "a_m2": 1.0, "j_t": 1.0, "memu": 1e-6}
 _MOMENT_CANON = {"emu": "emu", "a_m2": "A·m²", "j_t": "J/T", "memu": "memu"}

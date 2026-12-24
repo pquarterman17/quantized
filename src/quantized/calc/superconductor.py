@@ -61,10 +61,13 @@ _BCS_RATIO = 3.528
 _BCS_HALF = _BCS_RATIO / 2.0  # 1.764
 
 # Material presets (Tinkham 2nd ed.; Orlando & Delin). lambda0/xi0 in nm,
-# Hc0 in Oe, Delta0 in meV. Port verbatim from materialPresets.m.
+# Hc0 (THERMODYNAMIC critical field) in Oe, Delta0 in meV. Hc0 = 0 means "not
+# tabulated". Ported from materialPresets.m, except NbN's Hc0: MATLAB had 80000 Oe,
+# an upper-critical-field scale; its own lambda0/xi0 give
+# Phi0/(2*sqrt(2)*pi*lambda*xi) = 2.33 kOe.
 _PRESETS: dict[str, dict[str, Any]] = {
     "Nb": {"Tc": 9.25, "lambda0": 39.0, "xi0": 38.0, "Hc0": 1980.0, "Delta0": 1.55, "type": "II"},
-    "NbN": {"Tc": 16.0, "lambda0": 200.0, "xi0": 5.0, "Hc0": 80000.0, "Delta0": 2.6, "type": "II"},
+    "NbN": {"Tc": 16.0, "lambda0": 200.0, "xi0": 5.0, "Hc0": 2330.0, "Delta0": 2.6, "type": "II"},
     "YBCO": {"Tc": 92.0, "lambda0": 150.0, "xi0": 1.5, "Hc0": 0.0, "Delta0": 20.0, "type": "II"},
     "MgB2": {"Tc": 39.0, "lambda0": 140.0, "xi0": 5.0, "Hc0": 0.0, "Delta0": 7.1, "type": "II"},
     "Al": {"Tc": 1.18, "lambda0": 16.0, "xi0": 1600.0, "Hc0": 105.0, "Delta0": 0.172, "type": "I"},
@@ -229,7 +232,9 @@ def critical_fields(
     - ``Hc1 = (Φ₀/(4πλ²))·(ln κ + 0.5)`` (Tinkham Eq. 5.11, NaN for type-I),
     - ``Hc2 = Φ₀/(2πξ²)``,
 
-    with Φ₀ in G·cm² and λ, ξ in cm. All fields in Oe.
+    with Φ₀ in G·cm² and λ, ξ in cm. All fields in Oe. ``Hc`` is NaN when Hc0
+    is 0 (not tabulated, e.g. the YBCO and MgB2 presets). An explicit ``tc``
+    also sets the λ(T), ξ(T) temperature dependence of a preset material.
 
     Args:
         hc0: thermodynamic critical field at T=0 (Oe); from preset if omitted.
@@ -255,9 +260,12 @@ def critical_fields(
         tc_v = tc
         sc_type = ""
     _check_below_tc(t, tc_v)
+    if hc0_v < 0:
+        raise ValueError("Hc0 must be non-negative")
 
     t_red = t / tc_v
-    hc = hc0_v * (1.0 - t_red**2)
+    # Hc0 = 0 is "not tabulated", not a zero critical field.
+    hc = hc0_v * (1.0 - t_red**2) if hc0_v > 0 else math.nan
 
     phi0_gcm2 = constants()["Phi0"] * 1e8  # Wb -> G*cm^2 (= 2.0678e-7)
     hc1 = math.nan
@@ -269,9 +277,9 @@ def critical_fields(
         xi_v = xi
         kap = kappa
         if lam is None and material:
-            lam = london_depth(t=t, material=material)["lambda"]
+            lam = london_depth(t=t, tc=tc_v, material=material)["lambda"]
         if xi_v is None and material:
-            xi_v = coherence_length(t=t, material=material)["xi"]
+            xi_v = coherence_length(t=t, tc=tc_v, material=material)["xi"]
         if kap is None and lam is not None and xi_v is not None:
             kap = lam / xi_v
 
@@ -282,7 +290,7 @@ def critical_fields(
                 hc1 = phi0_gcm2 * (math.log(kap) + 0.5) / (4 * math.pi * lam_cm**2)
             hc2 = phi0_gcm2 / (2 * math.pi * xi_cm**2)
         if not sc_type:
-            sc_type = "II"
+            sc_type = _sc_type(kap) if kap is not None else "II"
 
     if not sc_type:
         sc_type = "I"
@@ -300,9 +308,11 @@ def depairing_current(
 ) -> dict[str, float]:
     """Depairing (pair-breaking) current density (``depairingCurrent.m``).
 
-    ``Jd(T) = Hc(T) / (3√6·π·λ(T))`` in Gaussian CGS, converted to A/cm² via
-    ``1 Oe/cm = (10³/4π) A/cm²``. Hc(T) from :func:`critical_fields`, λ(T) from
-    :func:`london_depth`.
+    ``Jd(T) = 10·Hc(T) / (3√6·π·λ(T))`` in A/cm², with Hc in Oe and λ in cm
+    (Gaussian ``J = c·Hc/(3√6·π·λ)`` in statA/cm², and 1 A = c/10 statA).
+    Departure from MATLAB ``depairingCurrent.m``, which uses ``10³/4π`` in
+    place of 10 and is a factor 25/π (about 7.96) high.
+    Hc(T) from :func:`critical_fields`, λ(T) from :func:`london_depth`.
 
     >>> r = depairing_current(1980.0, 39.0, 9.25, 4.2)
     >>> r["JdMA"] > 0
@@ -312,17 +322,18 @@ def depairing_current(
     lam0 = _resolve(lambda0, material, "lambda0", "lambda0")
     tc_v = _resolve(tc, material, "Tc", "Tc")
     _check_below_tc(t, tc_v)
+    if hc0_v <= 0:
+        raise ValueError(
+            "The thermodynamic critical field Hc0 is not known (0 or negative): "
+            "enter a positive Hc0 in Oe."
+        )
 
-    if material:
-        hc_t = critical_fields(material=material, t=t)["Hc"]
-        lam_t = london_depth(t=t, material=material)["lambda"]
-    else:
-        hc_t = critical_fields(hc0=hc0_v, tc=tc_v, t=t)["Hc"]
-        lam_t = london_depth(lambda0=lam0, t=t, tc=tc_v)["lambda"]
+    hc_t = critical_fields(hc0=hc0_v, tc=tc_v, t=t)["Hc"]
+    lam_t = london_depth(lambda0=lam0, t=t, tc=tc_v)["lambda"]
 
     lam_cm = lam_t * 1e-7
     jd_cgs = hc_t / (3 * math.sqrt(6) * math.pi * lam_cm)
-    jd_acm2 = jd_cgs * (1e3 / (4 * math.pi))
+    jd_acm2 = jd_cgs * 10.0  # Oe/cm -> A/cm^2 (departure from MATLAB, above)
     return {"Jd": jd_acm2, "JdMA": jd_acm2 * 1e-6, "T": t, "Tc": tc_v}
 
 

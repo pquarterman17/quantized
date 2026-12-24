@@ -52,7 +52,7 @@ from typing import Any
 from quantized.desktop_project_file import parse_workspace_payload
 
 from .copying import StagedFile
-from .layout import is_bundle_relative, join_bundle_path
+from .layout import is_bundle_relative, join_bundle_path, stays_inside
 
 __all__ = ["rewrite_payload_for_bundle", "resolve_bundle_source"]
 
@@ -66,11 +66,12 @@ def resolve_bundle_source(base_dir: str, rel: str) -> str | None:
     :func:`quantized.portable.layout.is_bundle_relative` or the join
     otherwise cannot be computed (see
     :func:`quantized.portable.layout.join_bundle_path`'s own containment
-    check)."""
+    check), or when a symlink or junction leads it outside ``base_dir``."""
     try:
-        return join_bundle_path(base_dir, rel)
+        joined = join_bundle_path(base_dir, rel)
     except ValueError:
         return None
+    return joined if stays_inside(base_dir, joined) else None
 
 
 def _row_keys(row: Mapping[str, Any]) -> set[str]:

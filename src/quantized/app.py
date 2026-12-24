@@ -12,15 +12,16 @@ import os
 from collections.abc import Collection
 from contextlib import asynccontextmanager
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from quantized import __version__
-from quantized.auth import resolve_token
+from quantized.auth import CHALLENGE_HEADER, resolve_token, server_proof
 from quantized.body_limit import BodyLimitMiddleware
 from quantized.io.workbook_transfer_store import cleanup_transfer_dir
 from quantized.jobs import jobs
@@ -41,6 +42,8 @@ from quantized.routes import (
     curve_measure,
     database,
     datasets,
+    desktop_pack,
+    desktop_window,
     diffusion,
     doe,
     electrical,
@@ -140,10 +143,15 @@ from quantized.routes import (
     vacuum,
     workbook_transfer,
     xray,
+    xrd_match,
 )
+from quantized.routes import desktop_bridge as desktop_bridge_routes
 from quantized.routes._errors import validation_error_handler
 from quantized.security import dev_origins_from_env, host_allowed
 from quantized.web_guard import authorized, origin_ok, security_guard
+
+if TYPE_CHECKING:
+    from quantized.desktop_bridge import DesktopApi
 
 __all__ = ["create_app", "app"]
 
@@ -163,6 +171,7 @@ _WEB_DIR = Path(__file__).parent / "web"
 # Auto-shutdown on last-tab-close is opt-in (env QZ_AUTO_SHUTDOWN=1, for the
 # future `qz --desktop` run model) so dev/tests are never killed.
 _clients = 0
+_connections = 0  # total accepted; a change means a client came back
 _ever_connected = False
 _AUTO_SHUTDOWN = os.environ.get("QZ_AUTO_SHUTDOWN") == "1"
 _SHUTDOWN_GRACE_S = 1.5  # tab refresh disconnects + reconnects within ~1 s
@@ -172,7 +181,7 @@ async def _lifecycle_ws(ws: WebSocket) -> None:
     """Client-presence socket: count live tabs; (optionally) shut down when the
     last one drops past a refresh-safe grace window. Module-level to keep
     create_app simple."""
-    global _clients, _ever_connected
+    global _clients, _connections, _ever_connected
     # The HTTP middleware doesn't run on the WS upgrade — enforce the same
     # Host + Origin + API-token checks here (closing before accept()).
     if not host_allowed(ws.headers.get("host")):
@@ -183,6 +192,7 @@ async def _lifecycle_ws(ws: WebSocket) -> None:
         return
     await ws.accept()
     _clients += 1
+    _connections += 1
     _ever_connected = True
     try:
         while True:
@@ -196,10 +206,18 @@ async def _lifecycle_ws(ws: WebSocket) -> None:
 
 
 async def _grace_check() -> None:
-    """Exit unless a client reconnected within the grace window."""
-    await asyncio.sleep(_SHUTDOWN_GRACE_S)
-    if _AUTO_SHUTDOWN and _ever_connected and _clients == 0:
-        os._exit(0)
+    """Exit unless a client reconnected within the grace window.
+
+    Never while a job is queued or running (BUG-037): wait them out, then give a
+    client one more full grace window before exiting."""
+    seen = _connections
+    while _AUTO_SHUTDOWN and _ever_connected and _clients == 0 and _connections == seen:
+        busy = jobs.has_active()
+        await asyncio.sleep(_SHUTDOWN_GRACE_S)
+        if busy or jobs.has_active():
+            continue
+        if _clients == 0 and _connections == seen:
+            os._exit(0)
 
 
 @asynccontextmanager
@@ -223,7 +241,10 @@ async def _app_lifespan(app: FastAPI):  # type: ignore[no-untyped-def]
 
 
 def create_app(
-    *, dev_origins: Collection[str] | None = None, api_token: str | None = None
+    *,
+    dev_origins: Collection[str] | None = None,
+    api_token: str | None = None,
+    desktop_bridge: DesktopApi | None = None,
 ) -> FastAPI:
     """Build the FastAPI app and wire the domain routers.
 
@@ -234,11 +255,17 @@ def create_app(
 
     ``api_token`` is the secret every /api route but /api/health needs
     (``quantized.auth``). None takes ``QZ_API_TOKEN``, which the ``qz``
-    launcher exports, else a fresh random token."""
+    launcher exports, else a fresh random token.
+
+    ``desktop_bridge`` is stored at ``app.state.desktop_bridge``. It is None
+    except in a sidecar started with ``--shell-channel``
+    (``desktop_shell_server``); without it the ``/api/desktop`` routes are
+    404."""
     allowed_dev = frozenset(dev_origins_from_env() if dev_origins is None else dev_origins)
     application = FastAPI(title="quantized", version=__version__, lifespan=_app_lifespan)
     application.state.dev_origins = allowed_dev
     application.state.api_token = resolve_token() if api_token is None else api_token
+    application.state.desktop_bridge = desktop_bridge
     application.add_exception_handler(RequestValidationError, validation_error_handler)
     # CORS read access for the Vite dev origin in --dev only (empty otherwise:
     # the served SPA and the desktop shells are same-origin and need none).
@@ -258,12 +285,20 @@ def create_app(
     application.middleware("http")(security_guard)
 
     @application.get("/api/health")
-    def health() -> dict[str, str]:
+    def health(request: Request) -> dict[str, str]:
         # "app" is the identity field the launchers key on: the sibling
         # fermiviewer serves the same {"status": "ok"} shape on the same
         # default port (8000), and a probe that checks status alone adopts
         # it — rendering the wrong app's UI in a Quantized window.
-        return {"status": "ok", "app": "quantized", "version": __version__}
+        body = {"status": "ok", "app": "quantized", "version": __version__}
+        # A launcher's challenge (quantized.auth.server_proof), answered for
+        # the socket this request actually arrived on.
+        nonce, server = request.headers.get(CHALLENGE_HEADER), request.scope.get("server")
+        if nonce and server:
+            proof = server_proof(application.state.api_token, server[0], server[1], nonce)
+            if proof:
+                body["proof"] = proof
+        return body
 
     application.include_router(parsers.router)
     application.include_router(books.router)
@@ -325,6 +360,7 @@ def create_app(
     application.include_router(peaks_xrd.router)
     application.include_router(convert_quick.router)
     application.include_router(reductions.router)
+    application.include_router(xrd_match.router)
     application.include_router(reflectivity.router)
     application.include_router(refl_map.router)
     application.include_router(reflectivity_dream_estimate.router)
@@ -376,6 +412,9 @@ def create_app(
     application.include_router(fit_implicit.router)
     application.include_router(calc.router)
     application.include_router(workbook_transfer.router)
+    application.include_router(desktop_bridge_routes.router)
+    application.include_router(desktop_pack.router)
+    application.include_router(desktop_window.router)
 
     # Client-presence WebSocket (registered before the SPA mount so the
     # catch-all StaticFiles route never shadows it).

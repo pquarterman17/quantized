@@ -192,6 +192,25 @@ describe("browser Save in place (File System Access API)", () => {
   });
 });
 
+// BUG-045: the write of a save in place (or a Save As) is still going when another project opens.
+describe("a browser save that lands after another project was opened", () => {
+  it.each(["saveWorkspace", "saveWorkspaceToFile"] as const)("%s leaves the new project's dirty marker alone and names the old one", async (action) => {
+    const file = new FakeFile();
+    installPicker([file, "run7.dwk"], [file, "run7.dwk"]);
+    await useApp.getState().saveWorkspace(); // keeps a handle
+    file.holdClose = true;
+    const saving = useApp.getState()[action]();
+    await vi.waitFor(() => expect(file.closeWaiters).toHaveLength(1));
+    openWorkspace("other.dat");
+    useApp.setState({ projectDirty: false });
+    file.releaseClose();
+    await saving;
+    expect(file.content).toContain("first.dat");
+    expect(useApp.getState().projectDirty).toBe(false);
+    expect(useApp.getState().status).toBe("saved the previous workspace to run7.dwk — 1 dataset");
+  });
+});
+
 describe("browser Save fails closed", () => {
   it("file changed outside: not overwritten, picker re-prompts", async () => {
     const file = new FakeFile();
@@ -491,6 +510,38 @@ describe("the title bar's name after a browser Save As", () => {
     useApp.setState({ projectDirty: true });
     await useApp.getState().saveWorkspaceToFile();
     expect(shown()).toBeNull();
+    expect(useApp.getState().projectDirty).toBe(true);
+  });
+});
+
+describe("an edit made during a slow write leaves the workspace unsaved", () => {
+  it("Ctrl+S in place", async () => {
+    const file = new FakeFile();
+    installPicker([file, "p.dwk"]);
+    useApp.setState({ datasets: [dataset("a")] });
+    await useApp.getState().saveWorkspaceToFile();
+    expect(useApp.getState().projectDirty).toBe(false);
+    useApp.getState().markProjectDirty();
+    file.holdClose = true;
+    const save = useApp.getState().saveWorkspace();
+    await vi.waitUntil(() => file.closeWaiters.length === 1);
+    useApp.getState().markProjectDirty(); // what the autosave subscriber does on an edit
+    file.releaseClose();
+    await save;
+    expect(file.writes).toBe(2);
+    expect(useApp.getState().projectDirty).toBe(true);
+  });
+
+  it("Save As", async () => {
+    const file = new FakeFile();
+    installPicker([file, "p.dwk"]);
+    useApp.setState({ datasets: [dataset("a")] });
+    file.holdClose = true;
+    const save = useApp.getState().saveWorkspaceToFile();
+    await vi.waitUntil(() => file.closeWaiters.length === 1);
+    useApp.getState().markProjectDirty();
+    file.releaseClose();
+    await save;
     expect(useApp.getState().projectDirty).toBe(true);
   });
 });

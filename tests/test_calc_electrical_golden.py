@@ -130,7 +130,9 @@ def test_hall_single_point_matches_matlab(
     g = load_golden("calc_dira_electrical_hall_single_point.json")
     result = electrical.hall_single_point(v_h=1e-3, i=1e-3, b=1.0, t=1e-5)
     matlab_out = g["output"]
-    assert_allclose(result["r_h"], matlab_out["RH"], rtol=1e-9)
-    assert_allclose(result["carrier_density"], matlab_out["n"], rtol=1e-9)
+    # Documented departure: MATLAB omits the 1e4 that B in T with t in cm
+    # needs, so its R_H is 1e4 low and n 1e4 high (golden kept as frozen).
+    assert_allclose(result["r_h"], matlab_out["RH"] * 1e4, rtol=1e-9)
+    assert_allclose(result["carrier_density"], matlab_out["n"] * 1e-4, rtol=1e-9)
     apparent_to_carrier = {"p": "hole", "n": "electron"}
     assert result["carrier_type"] == apparent_to_carrier[matlab_out["apparentType"]]

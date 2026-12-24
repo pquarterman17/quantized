@@ -14,6 +14,7 @@ import { afterCommit } from "../workbench/afterCommit";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
 import { seedNumber, useReopenSeed, useSeedHold } from "../resultcommit/useReopenSession";
 import { useFollowColumnPicks } from "../useFollowColumnPicks";
+import { useLatestRun } from "../workbench/useLatestRun";
 import { rowRangeKey } from "../../../lib/rangedView";
 import { useRowRangeOf } from "../analysisselection/useRowRangeOf";
 import { useLoadColumns, pickColumns, pickLabel, pickUnit, validPick, type PickColumn } from "../analysisextras/columnPicks";
@@ -72,14 +73,16 @@ export function useEllipseFit(): EllipseFitState {
     if (holdSeed()) return; // a reopen's recorded picks, not the defaults
     setPicks([-1, 0]);
     setError(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- holdSeed omitted: new each render; only a worksheet switch resets
   }, [active?.id]);
   useFollowColumnPicks(active, (follow) => setPicks((p) => [follow(p[0]) ?? -1, follow(p[1]) ?? 0]));
 
+  const beginRun = useLatestRun(active?.id);
   async function fit(): Promise<void> {
     if (!active) return;
     const clickSettings = settingsKey;
     const clickKey = key;
+    const current = beginRun();
     setBusy(true);
     setError(null);
     try {
@@ -100,6 +103,7 @@ export function useEllipseFit(): EllipseFitState {
       const res = await ellipseFit({ x, y, geometric });
       setStored({ key: launchKey, res, x, y });
     } catch (e) {
+      if (!current()) return;
       setStored(null);
       setError(e instanceof Error ? e.message : "ellipse fit failed");
     } finally {

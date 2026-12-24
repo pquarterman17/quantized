@@ -4,7 +4,7 @@
 import type uPlot from "uplot";
 
 import type { PlotPayload } from "./plotdata";
-import { flatView } from "./uplotErrorRange";
+import { flatView, type Positive } from "./uplotErrorRange";
 
 /** The x scale's range function for a scanned extent (`fullXExtents`). uPlot
  *  calls it on EVERY x `setScale` — a box/wheel zoom and a pan too, not only
@@ -103,8 +103,8 @@ export function fixedXScale([a, b]: [number, number], reversed: boolean): Pick<u
 
 /** A [min, max] x data domain lightly padded — the canvas' x margin rule.
  *  Log AND reciprocal pad multiplicatively (their domain is positive only). */
-export function padXDomain([min, max]: readonly [number, number], positiveOnly: boolean): [number, number] {
-  const flat = min === max && flatView(min, positiveOnly);
+export function padXDomain([min, max]: readonly [number, number], positiveOnly: Positive): [number, number] {
+  const flat = positiveOnly !== "reciprocal" && min === max && flatView(min, positiveOnly);
   if (flat) return flat; // a flat x: uPlot's own view
   if (positiveOnly) return [min / 1.1, max * 1.1];
   const pad = (max - min || Math.abs(max) || 1) * 0.02; // slim x margin, avoid edge clipping
@@ -124,7 +124,7 @@ export function padXDomain([min, max]: readonly [number, number], positiveOnly: 
  *  `lib/waterfallX.ts`) holds a hidden series' shifted block and an excluded
  *  row's x (`tests/fixtures/wire/waterfall_x_domain.json`), and a sheet whose
  *  other columns start earlier holds end rows no plotted series draws. */
-export function fullXExtents(payload: PlotPayload, hidden: boolean[] | undefined, positiveOnly: boolean, exact = false): [number, number] | null {
+export function fullXExtents(payload: PlotPayload, hidden: boolean[] | undefined, positiveOnly: Positive, exact = false): [number, number] | null {
   const [xs, ...ys] = payload.data as (number | null)[][];
   const drawn = ys.length ? ys.filter((_, i) => !hidden?.[i]) : null;
   let min = Infinity;

@@ -58,6 +58,8 @@ export function electricalHallSweep(body: {
   carrier_density: number;
   carrier_type: string;
   mobility: number;
+  /** n_s (cm⁻²) from the slope; needs no thickness. */
+  sheet_density?: number;
   fit_r2: number;
 }> {
   return postJSON("/api/electrical/hall-sweep", body);

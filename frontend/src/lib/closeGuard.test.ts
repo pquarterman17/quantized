@@ -1,0 +1,250 @@
+import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { shellCookie } from "../test/shellImpls";
+import { useApp } from "../store/useApp";
+import { useToasts } from "../store/toasts";
+import { CLOSE_REQUESTED, installCloseGuard, needsCloseQuestion } from "./closeGuard";
+import { memoryBackend } from "./autosaveBackend";
+import { setAutosaveBackend } from "./autosave";
+import { workflowPrefsSlot } from "./workflowPrefs";
+import { parseWorkspace, serializeWorkspace } from "./workspace";
+import "../store/moreActionsReady";
+
+const autosave = vi.hoisted(() => ({ busy: false }));
+vi.mock("../useWorkspaceAutosave", () => ({ autosaveBusy: () => autosave.busy }));
+
+/** What the shell was told, in order: `[route, body]`. */
+let told: [string, unknown][] = [];
+const realFetch = globalThis.fetch;
+let dispose: (() => void) | null = null;
+
+const dataset = {
+  id: "d1",
+  name: "run",
+  data: { time: [1, 2], values: [[1], [2]], labels: ["y"], units: [""], metadata: {} },
+};
+
+beforeEach(() => {
+  told = [];
+  autosave.busy = false;
+  localStorage.clear();
+  setAutosaveBackend(memoryBackend());
+  useApp.setState(useApp.getInitialState(), true);
+  useToasts.setState({ toasts: [] });
+  document.cookie = `${shellCookie()}=tauri`;
+  globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const route = /^\/api\/desktop\/window\/(\w+)$/.exec(String(input))?.[1];
+    if (route) told.push([route, JSON.parse(String(init?.body))]);
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  }) as typeof fetch;
+});
+
+afterEach(() => {
+  dispose?.();
+  dispose = null;
+  cleanup();
+  document.body.innerHTML = "";
+  document.cookie = `${shellCookie()}=; Max-Age=0`;
+  delete (globalThis as { pywebview?: unknown }).pywebview;
+  globalThis.fetch = realFetch;
+});
+
+const requestClose = () =>
+  act(async () => void window.dispatchEvent(new CustomEvent(CLOSE_REQUESTED)));
+const decisions = () => told.filter(([r]) => r === "close_decision").map(([, b]) => (b as { close: boolean }).close);
+const dialog = () => screen.findByRole("alertdialog");
+const press = async (name: string) => {
+  const button = await screen.findByRole("button", { name });
+  await act(async () => void fireEvent.click(button));
+};
+const decided = (close: boolean) => waitFor(() => expect(decisions()).toEqual([close]));
+
+/** A named project with data, edited since its last save. */
+function dirtyNamed(): void {
+  useApp.setState({ datasets: [dataset] });
+  useApp.getState().setCurrentProject({ name: "a.dwk", path: "/p/a.dwk" });
+  useApp.getState().markProjectDirty();
+}
+
+function install(): void {
+  dispose = installCloseGuard();
+}
+
+function saving(effect: () => void): { calls: number } {
+  const seen = { calls: 0 };
+  useApp.setState({
+    saveWorkspace: async () => {
+      seen.calls++;
+      effect();
+    },
+  });
+  return seen;
+}
+
+describe("arming", () => {
+  it("arms in the installed app and disarms on dispose", async () => {
+    install();
+    await waitFor(() => expect(told).toEqual([["close_guard", { armed: true }]]));
+    dispose?.();
+    dispose = null;
+    await waitFor(() => expect(told.at(-1)).toEqual(["close_guard", { armed: false }]));
+  });
+
+  it.each([
+    ["a browser tab", () => (document.cookie = `${shellCookie()}=; Max-Age=0`)],
+    ["pywebview", () => ((globalThis as { pywebview?: unknown }).pywebview = { api: {} })],
+  ])("does nothing in %s", async (_, set) => {
+    set();
+    install();
+    await requestClose();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(told).toEqual([]);
+  });
+});
+
+describe("what needs asking", () => {
+  it("a named project only when dirty", () => {
+    useApp.setState({ datasets: [dataset] });
+    useApp.getState().setCurrentProject({ name: "a.dwk", path: "/p/a.dwk" });
+    expect(needsCloseQuestion()).toBe(false);
+    useApp.getState().markProjectDirty();
+    expect(needsCloseQuestion()).toBe(true);
+  });
+
+  it("an unnamed workspace only when changed since it was restored", () => {
+    const text = serializeWorkspace({ ...useApp.getState(), datasets: [dataset] });
+    useApp.getState().markProjectDirty(); // the load below counts as a change too
+    act(() => useApp.getState().loadWorkspace(parseWorkspace(text)));
+    useApp.getState().markProjectDirty();
+    act(() => useApp.getState().loadWorkspace(parseWorkspace(text)));
+    expect(useApp.getState().datasets).toHaveLength(1);
+    expect(needsCloseQuestion()).toBe(false);
+    useApp.getState().markProjectDirty();
+    expect(needsCloseQuestion()).toBe(true);
+  });
+
+  it("never an empty unnamed workspace, and not with the warning turned off", () => {
+    useApp.getState().markProjectDirty();
+    expect(needsCloseQuestion()).toBe(false);
+    dirtyNamed();
+    workflowPrefsSlot.save({ ...workflowPrefsSlot.load(), confirmUnsavedClose: false });
+    expect(needsCloseQuestion()).toBe(false);
+  });
+});
+
+describe("answering a close request", () => {
+  it("closes a clean workspace without asking, after acknowledging", async () => {
+    install();
+    await requestClose();
+    await decided(true);
+    expect(told.map(([r]) => r)).toEqual(["close_guard", "close_ack", "close_decision"]);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("leaves as a tab would, waiting for the autosave before closing", async () => {
+    let hidden = 0;
+    const onHide = () => {
+      hidden++;
+      autosave.busy = true; // the pending autosave it starts
+    };
+    window.addEventListener("pagehide", onHide);
+    install();
+    await requestClose();
+    await new Promise((r) => setTimeout(r, 120));
+    expect(hidden).toBe(1);
+    expect(decisions()).toEqual([]);
+    autosave.busy = false;
+    await decided(true);
+    window.removeEventListener("pagehide", onHide);
+  });
+
+  it("can be asked again when the decision could not be delivered", async () => {
+    const reachable = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).endsWith("/close_decision")
+        ? new Response(JSON.stringify({ ok: false, error: "shell channel is closed" }), { status: 200 })
+        : reachable(input, init),
+    ) as typeof fetch;
+    install();
+    await requestClose();
+    await waitFor(() => expect(useToasts.getState().toasts).toHaveLength(1));
+    globalThis.fetch = reachable;
+    await requestClose();
+    await decided(true);
+  });
+
+  it("asks about a dirty named project, with Save focused", async () => {
+    dirtyNamed();
+    install();
+    await requestClose();
+    expect((await dialog()).textContent).toContain("Save changes to a.dwk?");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Save" }));
+    expect(told.at(-1)?.[0]).toBe("close_ack");
+  });
+
+  it("asks about a changed unnamed workspace", async () => {
+    useApp.setState({ datasets: [dataset] });
+    useApp.getState().markProjectDirty();
+    install();
+    await requestClose();
+    expect((await dialog()).textContent).toContain("Save changes to this workspace?");
+  });
+
+  it("Save, then closes", async () => {
+    dirtyNamed();
+    const save = saving(() => useApp.getState().markProjectClean());
+    install();
+    await requestClose();
+    await press("Save");
+    await decided(true);
+    expect(save.calls).toBe(1);
+  });
+
+  it("stays open when the save fails or is cancelled, and can be asked again", async () => {
+    dirtyNamed();
+    saving(() => {});
+    install();
+    await requestClose();
+    await press("Save");
+    await decided(false);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    await requestClose();
+    await dialog();
+  });
+
+  it("Don't save closes without saving", async () => {
+    dirtyNamed();
+    const save = saving(() => {});
+    install();
+    await requestClose();
+    await press("Don't save");
+    await decided(true);
+    expect(save.calls).toBe(0);
+  });
+
+  it.each(["Cancel", "Escape"])("%s keeps the window open", async (how) => {
+    dirtyNamed();
+    install();
+    await requestClose();
+    await dialog();
+    if (how === "Cancel") await press("Cancel");
+    else await act(async () => void fireEvent.keyDown(document.activeElement!, { key: "Escape" }));
+    await decided(false);
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(useApp.getState().projectDirty).toBe(true);
+  });
+
+  it("a second request only acknowledges and refocuses the question", async () => {
+    dirtyNamed();
+    install();
+    await requestClose();
+    await dialog();
+    screen.getByRole("button", { name: "Cancel" }).focus();
+    await requestClose();
+    expect(screen.getAllByRole("alertdialog")).toHaveLength(1);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(told.filter(([r]) => r === "close_ack")).toHaveLength(2));
+    expect(decisions()).toEqual([]);
+  });
+});

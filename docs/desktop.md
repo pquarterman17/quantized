@@ -1,4 +1,66 @@
-# Desktop window (`qz --desktop`)
+# Desktop: the installed app and `qz --desktop`
+
+## The installed app
+
+The installer's app (Tauri) has the same native file features as
+`qz --desktop`:
+
+- native Open, Save and folder dialogs;
+- real source paths, so **Re-import** needs no second pick;
+- **Save** writes back to the same project file (Save As picks a new one);
+- Recent projects reopen by path (after a restart, the app asks you to choose
+  the file once, because consent to read a path lasts one launch);
+- relink with **Browse**, project locks between instances, and **Pack project**.
+
+It works through the same Python bridge as `qz --desktop`; the page reaches it
+over HTTP and the shell only shows the dialog
+([api_auth.md](api_auth.md#4-desktop-bridge-over-http)).
+
+What it still lacks:
+
+- the native vector clipboard (below);
+- a file dragged onto the window is read as a copy, with no source path.
+
+A dialog asked for from a popped-out window opens on the main window.
+
+### Closing with unsaved changes
+
+Closing the main window (its close button, **Quit** in the tray menu, the
+macOS Quit command, or **Update & Restart**) asks **Save changes to …?** with
+**Save**, **Don't save** and **Cancel** when:
+
+- a named project has changed since it was last saved; or
+- a workspace never saved to a file has changed since it was restored or
+  opened. Selecting another dataset or moving a plot window counts as a change.
+
+**Save** is the ordinary Save (Save As for an unnamed workspace). If it fails or
+you cancel its dialog, the app stays open. **Don't save** does what closing a
+browser tab does: the autosave is written and kept, so the next launch can still
+offer the unsaved work. The project file is not touched.
+
+Preferences ▸ General ▸ "Warn before closing with unsaved changes" turns the
+question off. It never appears for DiraCulator, for popped-out windows, on the
+loading screen, or with no dataset in an unnamed workspace (project notes typed
+there are not kept). `qz --desktop` has no such question.
+
+If the page does not answer within about three seconds, the app asks
+**Quantized is not responding. Close anyway?** instead, so a stuck page cannot
+hold the window open.
+
+An update is downloaded first and the question comes just before it installs.
+Cancel keeps the app open, and the update is offered again at the next launch.
+
+Shutting down or logging off the computer is not covered, and on macOS neither
+is **Quit** from the Dock.
+
+### Turning the native features off
+
+Set the environment variable `QZ_NATIVE_BRIDGE=0` and start the app again (on
+Windows: `setx QZ_NATIVE_BRIDGE 0`, then quit and reopen it). The app then
+behaves like a browser tab: files are picked with the browser's picker and
+saves are downloads. Unset the variable to turn them back on.
+
+## Desktop window (`qz --desktop`)
 
 `uv run qz --desktop` (or `pip install quantized-lab[desktop]` then
 `qz --desktop`) opens the app in a native pywebview window instead of a

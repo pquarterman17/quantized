@@ -77,7 +77,7 @@
 // Pure lib — no store, no React, no fetch.
 
 import { parseFitRange } from "./fitSpecParse";
-import { modelFitProvenance, polishedProvenance } from "./peakTableProvenance";
+import { bgFrame, modelFitProvenance, polishedProvenance } from "./peakTableProvenance";
 
 /** One detected peak (from /api/peaks/find). `height` is measured ABOVE
  *  `bg` (`calc/peaks.py`'s `find_peaks_robust` returns both) — the apex's
@@ -119,6 +119,8 @@ export interface FittedPeak {
   /** The parameters this peak's polished fit ended on a bound of: "centre" / "width" (its window's edge
    *  or width limit) and "height" (fell to ~0, the peak is not in the data). Empty = interior. */
   atBound?: string[];
+  /** "Fit each", Split Pearson VII: `area` covers the fit window only (the backend's `area_windowed`). */
+  areaWindowed?: boolean;
   [key: string]: unknown;
 }
 
@@ -130,6 +132,11 @@ export interface FittedPeak {
 export interface MultiFitResult {
   peaks: FittedPeak[];
   bgCoeffs: number[];
+  /** A polished fit's background in the frame it was solved in (lib/peakComposite `bgOf`): the raw-x
+   *  `bgCoeffs` cancel catastrophically far from x = 0, so curves are evaluated from these. */
+  xCenter?: number;
+  xScale?: number;
+  bgCoeffsScaled?: number[];
   R2: number | null;
   rmse: number | null;
   nPeaks: number;
@@ -159,6 +166,7 @@ export interface SinglePeakFit {
   params: number[];
   model: string;
   window: number[];
+  area_windowed?: boolean;
 }
 
 /** One durable row of a `PeakTable`.
@@ -189,6 +197,8 @@ export interface PeakTableEntry {
    *  exclusion is reviewable) but is omitted from every downstream consumer —
    *  see `includedPeaks`. */
   excluded: boolean;
+  /** `area` covers the fit window only; absent otherwise. */
+  areaWindowed?: boolean;
   // ── model-fit rows only (`provenance.producer === "model_fit"`) ──────────
   // ABSENT on every legacy row; present (possibly null) on a model-fit row.
   /** 1σ on `area` (delta method through height, width(s) and η). */
@@ -257,6 +267,9 @@ export interface PeakTableProvenance {
   bgDegree: number;
   linkMode: string;
   constrain: boolean;
+  xCenter?: number;
+  xScale?: number;
+  bgCoeffsScaled?: number[];
   bgCoeffs: number[];
   R2: number | null;
   rmse: number | null;
@@ -387,6 +400,7 @@ function parseEntry(v: unknown, index: number): PeakTableEntry | null {
     model: str(o.model),
     status: str(o.status),
     excluded: o.excluded === true,
+    ...(o.areaWindowed === true ? { areaWindowed: true } : {}),
   };
   // Model-fit columns: copied ONLY when the saved row has them, so a legacy
   // row reopens exactly as it was saved (no `null`s materialised).
@@ -437,6 +451,7 @@ export function sanitizePeakTable(v: unknown): PeakTable | undefined {
       bgCoeffs: Array.isArray(p.bgCoeffs)
         ? p.bgCoeffs.filter((c): c is number => typeof c === "number" && Number.isFinite(c))
         : [],
+      ...bgFrame(p),
       R2: num(p.R2),
       rmse: num(p.rmse),
       wavelengthA: num(p.wavelengthA),
@@ -467,6 +482,7 @@ export function serializePeakTable(table: PeakTable): PeakTable {
     provenance: {
       ...table.provenance,
       bgCoeffs: [...table.provenance.bgCoeffs],
+      ...bgFrame(table.provenance),
       ...(table.provenance.rowIds ? { rowIds: [...table.provenance.rowIds] } : {}),
       ...(table.provenance.fitRange ? { fitRange: { ...table.provenance.fitRange } } : {}),
       ...(table.provenance.ka2 ? { ka2: { ...table.provenance.ka2 } } : {}),

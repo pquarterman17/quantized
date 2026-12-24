@@ -40,6 +40,7 @@ import { useActiveDataset, useApp } from "../../../store/useApp";
 import { kaplanMeierColumns } from "../../../lib/kaplanMeierReopenSeed";
 import { withColumnSpecs } from "./specPrefill";
 import { useGroupableActive } from "../useGroupableActive";
+import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import { withTextGroupChannels } from "../../../lib/groupableColumns";
 import { kmRunOf, type KmRun } from "./useKmCurveCommit";
 import { rowTRunOf, type RowTRun } from "./useRowTCommit";
@@ -172,16 +173,31 @@ export function useStatsTests(): StatsTestsState {
   useEffect(() => {
     setSelRaw(defaultSelection(columns, testId));
     invalidate();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits columns/testId/invalidate: picks are re-derived per sheet only
   }, [active?.id]);
 
+  // A column added/removed under a pick follows it by label (../useFollowColumnPicks).
+  useFollowColumnPicks(grouped, (follow) => {
+    const d = defaultSelection(columns, testId);
+    const next: TestSelection = {
+      ...sel,
+      x: follow(sel.x) ?? d.x,
+      y: follow(sel.y) ?? d.y,
+      cols: sel.cols.map(follow).filter((c): c is number => c !== null),
+      byCol: follow(sel.byCol) ?? d.byCol,
+      byCol2: follow(sel.byCol2) ?? d.byCol2,
+    };
+    if (JSON.stringify(next) !== JSON.stringify(sel)) setSelRaw(next);
+  });
+
+  const { record } = stamp; // a state setter: stable
   useEffect(() => {
     if (!requested) return;
     setTestIdRaw(requested.testId);
     setSelRaw({ ...requested.selection, cols: [...requested.selection.cols] });
     setParamsRaw({ ...requested.params });
     seq.current++;
-    stamp.record(null);
+    record(null);
     setBusy(false);
     setOutput(null);
     setSavedId(null);
@@ -190,8 +206,7 @@ export function useStatsTests(): StatsTestsState {
     setRowRun(null);
     setError(null);
     consumeRequest();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `stamp` is a fresh object each render
-  }, [consumeRequest, requested]);
+  }, [consumeRequest, requested, record]);
 
   async function run(): Promise<void> {
     const request = ++seq.current;

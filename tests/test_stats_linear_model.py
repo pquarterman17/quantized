@@ -297,3 +297,11 @@ def test_refuses_malformed_models() -> None:
         fit_linear_model(y, [a], [])
     with pytest.raises(ValueError, match="unknown factor"):
         fit_linear_model(y, [a], [["B"]])
+
+
+def test_constant_response_has_no_tests():
+    x = {"name": "a", "kind": "continuous", "values": [float(i) for i in range(7)]}
+    r = fit_linear_model([0.1] * 7, [x], [["a"]])
+    assert r["summary"]["r2"] is None and r["summary"]["rmse"] == 0.0
+    assert r["anova"][0]["f"] is None
+    assert r["parameter_estimates"][1]["p"] is None

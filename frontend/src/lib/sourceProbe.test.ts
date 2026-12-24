@@ -3,7 +3,9 @@
 // `window.pywebview.api`) for the two new methods that back relink's
 // missing/offline/changed/permission-denied distinction.
 
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
 
 import { grantSourceReadPaths, probeSource } from "./desktopBridge";
 
@@ -12,14 +14,17 @@ interface FakeApi {
   grant_source_paths?: (paths: string[]) => Promise<Record<string, unknown>>;
 }
 
-function setShell(api: FakeApi | null): void {
-  const g = globalThis as { pywebview?: { api?: FakeApi } };
-  if (api === null) delete g.pywebview;
-  else g.pywebview = { api };
-}
+let shell: ShellKind = "pywebview";
+const setShell = (api: FakeApi | null): void => setShellOf(shell, api);
 
 beforeEach(() => setShell(null));
 afterEach(() => setShell(null));
+
+// Every spec below runs against both shells (test/shellImpls.ts).
+describe.each(SHELL_KINDS)("%s shell", (kind) => {
+beforeAll(() => {
+  shell = kind;
+});
 
 describe("probeSource — no bridge", () => {
   it("returns null (never guesses a state)", async () => {
@@ -107,4 +112,5 @@ describe("grantSourceReadPaths — desktop shell", () => {
     });
     expect(await grantSourceReadPaths(["/data/run1.csv"])).toEqual([]);
   });
+});
 });

@@ -21,9 +21,19 @@ from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.peak_dips import Direction, integrate_directed
 from quantized.calc.peak_integrate import integrate_windows
+from quantized.calc.peak_noise import estimate_noise
 from quantized.calc.spectral import cross_correlation
 
 __all__ = ["batch_integrate_peaks"]
+
+#: The largest shift alignment will apply, as a fraction of the trace length.
+MAX_LAG_FRACTION = 0.25
+# A lag is believed only if the correlation there (1) stands this many noise sigmas
+# above zero (noise alone reaches ~4 over all lags) and (2) is at least this share
+# of the two signals' norms (noise alone ~0.1; a peak at twice the noise ~0.27).
+_MIN_MATCH_SNR = 6.0
+_MIN_MATCH_R = 0.2
+_NOT_ALIGNED = "not aligned: no feature matching the reference was found within the shift limit"
 
 
 def _shift_samples(y: NDArray[np.float64], s: int) -> NDArray[np.float64]:
@@ -44,6 +54,42 @@ def _shift_samples(y: NDArray[np.float64], s: int) -> NDArray[np.float64]:
         out[n - k:] = y[-1]
         out[: n - k] = y[k:]
     return out
+
+
+def _peak_signal(y: NDArray[np.float64]) -> NDArray[np.float64]:
+    """What the alignment correlates: ``y`` with gaps interpolated and the line through
+    its two ends removed. Raw intensities are dominated by the baseline, whose
+    overlap with itself is largest at lag 0, so the true shift was never found."""
+    ok = np.isfinite(y)
+    if ok.sum() < 2:
+        raise ValueError("alignment needs at least two finite points")
+    idx = np.arange(y.size, dtype=float)
+    v = np.asarray(np.interp(idx, idx[ok], y[ok]), dtype=float)
+    k = max(1, y.size // 20)  # medians of the outer 5 %: a noise spike moves neither end
+    x0, x1 = float(np.mean(idx[:k])), float(np.mean(idx[-k:]))
+    y0, y1 = float(np.median(v[:k])), float(np.median(v[-k:]))
+    slope = (y1 - y0) / (x1 - x0) if x1 > x0 else 0.0
+    return np.asarray(v - (y0 + slope * (idx - x0)), dtype=float)
+
+
+def _lag(reference: NDArray[np.float64], y: NDArray[np.float64]) -> int | None:
+    """Samples by which ``y`` trails ``reference`` (most POSITIVE correlation
+    within ``MAX_LAG_FRACTION`` of the trace), or None when the evidence is too
+    weak: without a shared feature the maximum is an arbitrary lag of noise."""
+    a, b = _peak_signal(reference), _peak_signal(y)
+    cc = cross_correlation(a, b, normalize="none")
+    limit = max(1, int(MAX_LAG_FRACTION * a.size))
+    near = np.abs(cc["lags"]) <= limit
+    lags, xc = cc["lags"][near], cc["xcorr"][near]
+    i = int(np.argmax(xc))
+    best, lag = float(xc[i]), int(lags[i])
+    norm = float(np.linalg.norm(a) * np.linalg.norm(b))
+    noise = float(np.linalg.norm(a)) * estimate_noise(b)
+    # A maximum ON the limit is still rising beyond it.
+    if not (norm > 0 and abs(lag) < limit and best >= _MIN_MATCH_R * norm
+            and best >= _MIN_MATCH_SNR * noise):
+        return None
+    return lag
 
 
 def batch_integrate_peaks(
@@ -67,9 +113,15 @@ def batch_integrate_peaks(
     integrator, so a gap (NaN) cell is not an error.
 
     With ``align=True`` each spectrum is cross-correlated against the
-    ``reference`` spectrum and shifted by the integer sample lag so a common
-    feature lines up before integrating (regions are defined in the reference
-    frame). Returns per-spectrum results and area/centroid/FWHM matrices
+    ``reference`` spectrum (both with their end-to-end baseline removed) and
+    shifted by the integer sample lag so a common feature lines up before
+    integrating (regions are defined in the reference frame). The shift is at
+    most ``MAX_LAG_FRACTION`` of the trace, and a spectrum whose correlation is
+    too weak to fix it (no peak, buried in noise, further away than the limit)
+    is integrated UNSHIFTED with ``aligned: false`` and an ``align_note``; rows
+    carry ``aligned`` only when ``align`` was asked for. A strongly curved
+    background shared with the reference can still dominate the match. Returns
+    per-spectrum results and area/centroid/FWHM matrices
     ``(n_spectra, n_regions)``; a spectrum that fails integration gets an
     ``error`` and an all-NaN row rather than aborting the batch; within a
     spectrum each window is isolated the same way (``peaks[k].ok`` /
@@ -116,12 +168,17 @@ def batch_integrate_peaks(
         try:
             shift = 0
             yi = y
+            if align:
+                row["aligned"] = True
             if align and i != reference:
-                # cross_correlation(ref, y) peaks at the lag by which y trails
-                # ref; shift y back by that lag to align onto the reference.
-                shift = int(cross_correlation(ref, y)["peakLag"])
-                yi = _shift_samples(y, -shift)
-                row["shift_samples"], row["shift_x"] = shift, shift * dx
+                # shift y back by the lag it trails ref by, onto the reference.
+                found = _lag(ref, y)
+                if found is None:
+                    row["aligned"], row["align_note"] = False, _NOT_ALIGNED
+                else:
+                    shift = found
+                    yi = _shift_samples(y, -shift)
+                    row["shift_samples"], row["shift_x"] = shift, shift * dx
             integ = integrate_directed(
                 integrate_windows, grids[i], yi, regions, baseline=baseline, direction=direction)
             # Each window stands alone: an empty one is flagged in its own

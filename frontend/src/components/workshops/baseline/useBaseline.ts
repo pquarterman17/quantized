@@ -184,7 +184,7 @@ export function useBaseline(): BaselineState {
     setHint(null);
     setAnchors([]);
     setBaselineOverlay(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- holdSeed omitted: new each render; only a new input resets
   }, [inputKey, setBaselineOverlay, discard]);
 
   const setParams = (patch: Partial<BaselineParams>): void =>
@@ -242,8 +242,7 @@ export function useBaseline(): BaselineState {
     };
     if (shown.full) rememberBaselineFull(overlay, shown.full); // exports fetch it (store/fitOverlayUpgrade)
     setBaselineOverlay(overlay);
-    // Only a NEW estimate redraws; `active` is read for its id.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `active` omitted: on a switch it would draw the old estimate under the new id
   }, [shown, setBaselineOverlay]);
 
   // Anchor mode (#2): publish the click/drag bridge for the plot's
@@ -442,7 +441,7 @@ export function useBaseline(): BaselineState {
     const bg = ds.bgRef ? { datasetId: ds.bgRef.datasetId, interp: ds.bgRef.interp } : undefined;
     const ok = await useApp.getState().applyCorrections(ds.id, params_, bg);
     if (!ok) {
-      // Store already posted the failure status; keep the anchors so the
+      // Failed (the store posted why) or superseded: keep the anchors so the
       // user can adjust and retry instead of re-tracing (review 2026-07-11).
       return;
     }

@@ -2,7 +2,8 @@
 // it into the shell-agnostic project-file contract, below).
 //
 // `qz --desktop` injects a Python object at `window.pywebview.api` (see
-// quantized/desktop_bridge.py). When it is there, an import can go through a
+// quantized/desktop_bridge.py); the installed (Tauri) app serves the same
+// object over HTTP (lib/desktopHttpBridge.ts). When either is there, an import can go through a
 // NATIVE dialog and carry a real path, so the dataset gets a `source.path` and
 // re-import needs no second picker. When it is not — any browser tab — every
 // call here reports "unavailable" and callers fall back to the file picker.
@@ -40,10 +41,7 @@
 
 export interface DesktopCapabilities {
   available: boolean;
-  /** "pywebview" is the only shell actually wired today. "tauri" and
-   *  "browser" are typed now (P1.1 C1) so the contract's callers don't need
-   *  a signature change when the Tauri backend lands in its own PR — they
-   *  simply start seeing a different (still-valid) value here. */
+  /** The server's own name for the shell behind the bridge. */
   shell: DesktopShellKind | null;
   canPickFiles: boolean;
   canPickDirectory: boolean;
@@ -76,7 +74,7 @@ export interface SaveProjectResult {
   path: string;
 }
 
-interface PyWebviewApi {
+export interface PyWebviewApi {
   probe?: () => Promise<Record<string, unknown>>;
   pick_files?: (directory?: string, multiple?: boolean) => Promise<Record<string, unknown>>;
   pick_directory?: (directory?: string) => Promise<Record<string, unknown>>;
@@ -109,7 +107,35 @@ interface PyWebviewApi {
  *  type-narrowing helpers instead of duplicating them. */
 export function api(): PyWebviewApi | null {
   const w = globalThis as { pywebview?: { api?: PyWebviewApi } };
-  return w.pywebview?.api ?? null;
+  return w.pywebview?.api ?? httpBridge();
+}
+
+let http: PyWebviewApi | undefined;
+
+function shellCookie(): boolean {
+  if (typeof document === "undefined") return false;
+  const port = location.port || (location.protocol === "https:" ? "443" : "80");
+  return document.cookie.split("; ").includes(`qz_shell_${port}=tauri`);
+}
+
+/** The installed app (not pywebview, not a browser tab). */
+export function isTauriShell(): boolean {
+  return !(globalThis as { pywebview?: { api?: unknown } }).pywebview?.api && shellCookie();
+}
+
+/** The HTTP bridge, only when the server has set this port's `qz_shell_<port>`
+ *  cookie (web_guard: a native bridge is attached). Each method loads
+ *  lib/desktopHttpBridge.ts on first use, so a browser tab never pays for it. */
+function httpBridge(): PyWebviewApi | null {
+  if (!shellCookie()) return null;
+  return (http ??= new Proxy({} as PyWebviewApi, {
+    get:
+      (_, name: keyof PyWebviewApi) =>
+      async (...args: unknown[]) => {
+        const { httpDesktopBridge } = await import("./desktopHttpBridge");
+        return (httpDesktopBridge[name] as (...a: unknown[]) => Promise<Record<string, unknown>>)(...args);
+      },
+  }));
 }
 
 /** Is the desktop shell present at all? Cheap and synchronous — for deciding

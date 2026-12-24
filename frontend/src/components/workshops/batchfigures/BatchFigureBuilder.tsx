@@ -49,15 +49,14 @@ export default function BatchFigureBuilder({ seedDatasetIds, onClose }: { seedDa
   const globalRecipes = useGlobalPlotRecipes((state) => state.recipes);
   const hydrateGlobal = useGlobalPlotRecipes((state) => state.hydrate);
 
-  const initialIds = useMemo(() => {
+  // Seeds are intentionally latched for this opening. Later Library clicks
+  // must not rewrite a half-reviewed batch under the user's hands.
+  const [initialIds] = useState(() => {
     const explicit = seedDatasetIds.filter((id) => datasets.some((dataset) => dataset.id === id));
     return explicit.length > 0
       ? explicit
       : batchSeedDatasetIds({ datasets, folders, workbooks, selectedIds, activeId, librarySelection });
-    // Seeds are intentionally latched for this opening. Later Library clicks
-    // must not rewrite a half-reviewed batch under the user's hands.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
   const choices = useMemo(() => batchRecipeChoices(projectRecipes, globalRecipes), [projectRecipes, globalRecipes]);
   const [datasetIds, setDatasetIds] = useState<string[]>(initialIds);
   const [datasetQuery, setDatasetQuery] = useState("");

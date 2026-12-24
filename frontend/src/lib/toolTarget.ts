@@ -8,19 +8,17 @@
 //
 // When one of them opens, this module shows its input first:
 //   - the dataset is the tool's reviewed handoff (Analysis Center, worksheet,
-//     rerun) when it has one, else the command target (lib/commandTarget: the
-//     dataset last pointed at, so a Tree single-click then Curve fit fits the
-//     clicked row). A tool PINNED to a dataset keeps its pin and does not
-//     rebind the plot; its header says the input is off the plot.
+//     rerun) when it has one, else the analysis target (lib/commandTarget
+//     `analysisTargetId`: the plotted dataset -- a Tree single-click is a
+//     highlight and never changes it). A tool PINNED to a dataset keeps its pin
+//     and does not rebind the plot; its header says the input is off the plot.
 //   - that dataset goes onto the focused plot (`setActive`, the plot-intent
 //     primitive; a pinned window hands the rebind on as usual), and
 //   - the stage switches to its Plot (or Map) tab.
 // The other single-dataset analysis tools (Distribution, Tabulate, Signal
 // processing, Reflectivity, Magnetometry tools and the statistics tools) follow
-// the same command target: opening one with another row highlighted puts that
-// row on the focused plot (`setActive`, whose own stage-tab rule applies).
-// Provisional, owner to confirm (UX10-A): opening an analysis tool may now
-// change the plotted dataset to the highlighted Library row.
+// the same target: they rebind the plot only when there is no plotted dataset,
+// or a multi-selection leaves it out.
 //
 // Lazy: imported only by the after-mount panel chunk and the tools' own headers.
 
@@ -33,7 +31,7 @@ import { useOutlierScreeningStore } from "../store/outlierScreening";
 import { useStatsTestsStore } from "../store/statsTests";
 import { useVariabilityStore } from "../store/variability";
 import { useApp, type AppState } from "../store/useApp";
-import { commandTargetId } from "./commandTarget";
+import { analysisTargetId } from "./commandTarget";
 import { plotIntentStageTab } from "./stagetab";
 import { pinOf } from "./windowLayout/pins";
 import { toolRef } from "./windowLayout/refs";
@@ -65,7 +63,7 @@ export function toolInputTarget(toolId: string): { datasetId: string | null; reb
   const app = useApp.getState();
   const pinned = pinOf(app.windowLayout, toolRef(toolId));
   if (pinned && app.datasets.some((d) => d.id === pinned)) return { datasetId: pinned, rebind: false };
-  return { datasetId: handoff ?? commandTargetId(app), rebind: true };
+  return { datasetId: handoff ?? analysisTargetId(app), rebind: true };
 }
 
 /** A plot-bound tool just opened: show what it analyses. */
@@ -93,11 +91,11 @@ interface OpenFlagStore {
   subscribe: (listener: (state: { open: boolean }, prev: { open: boolean }) => void) => () => void;
 }
 
-/** A single-dataset tool just opened: put the command target on the focused
- *  plot when the Library highlight names another dataset. */
+/** A single-dataset tool just opened: put its target on the focused plot (a
+ *  no-op for the plotted dataset, so a lone highlight changes nothing). */
 export function targetToolOpened(): void {
   const app = useApp.getState();
-  const target = commandTargetId(app);
+  const target = analysisTargetId(app);
   if (target && target !== app.activeId) app.setActive(target);
 }
 

@@ -89,3 +89,18 @@ export function lineIndex(raw: string): number | null {
   const n = parseLineField(raw);
   return n === null || n < 1 ? null : n - 1;
 }
+
+/** Characters read when judging whether a file is text at all. */
+const SNIFF_CHARS = 8192;
+
+/** True when a file's text is not text: a NUL byte, or more than one in ten
+ *  characters a control character or an undecodable one (U+FFFD, what the
+ *  UTF-8 read makes of binary bytes). The threshold lets a Latin-1 file with a
+ *  few "µ" or "°" through. */
+export function looksBinary(text: string): boolean {
+  const head = text.slice(0, SNIFF_CHARS);
+  if (head.includes("\u0000")) return true;
+  // Tab, line feed, form feed and carriage return are ordinary text.
+  const odd = head.match(/[\u0001-\u0008\u000b\u000e-\u001f\u007f\ufffd]/g)?.length ?? 0;
+  return odd > head.length / 10;
+}

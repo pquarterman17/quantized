@@ -38,6 +38,7 @@ from quantized.routes._export_common import (
     _attachment,
     _safe_name,
 )
+from quantized.routes._offloop import OffloopJSONRoute
 from quantized.routes.export_axis_table import AxisTableWire
 from quantized.routes.export_axis_table import axis_style_dict as _axis_style
 from quantized.routes.export_bar_geometry import BarGeometryFields
@@ -68,7 +69,7 @@ from quantized.routes.export_statplots_marks import (
     page_marks_of,
 )
 
-router = APIRouter(prefix="/api/export", tags=["export"])
+router = APIRouter(prefix="/api/export", tags=["export"], route_class=OffloopJSONRoute)
 
 
 class CategoryAxisStyle(BaseModel):

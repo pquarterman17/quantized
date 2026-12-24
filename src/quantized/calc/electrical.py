@@ -127,9 +127,10 @@ def current_density(i: float, area: float) -> dict[str, float]:
 def hall_single_point(v_h: float, i: float, b: float, t: float) -> dict[str, Any]:
     """Single-point Hall analysis (DiraCulator ``doHallEffect``).
 
-    From one Hall-voltage measurement: ``R_H = V_H·t/(I·B)`` (cm³/C, with ``t``
-    in cm), majority carrier density ``n = 1/(|R_H|·q)`` (cm⁻³), and carrier
-    type from ``sign(R_H)``.
+    From one Hall-voltage measurement: ``R_H = V_H·t/(I·B)·1e4`` (cm³/C, with
+    ``t`` in cm and ``B`` in T, matching :func:`hall_analysis`; departure from
+    MATLAB ``doHallEffect``, which omits the 1e4), majority carrier density
+    ``n = 1/(|R_H|·q)`` (cm⁻³), and carrier type from ``sign(R_H)``.
 
     Args:
         v_h: Hall voltage (V); sign carries the carrier type.
@@ -139,7 +140,7 @@ def hall_single_point(v_h: float, i: float, b: float, t: float) -> dict[str, Any
 
     >>> r = hall_single_point(1e-3, 1e-3, 1.0, 1e-5)
     >>> round(r["r_h"], 8)
-    1e-05
+    0.1
     >>> r["carrier_type"]
     'hole'
     """
@@ -147,7 +148,7 @@ def hall_single_point(v_h: float, i: float, b: float, t: float) -> dict[str, Any
         raise ValueError("Current I and field B must be non-zero")
     if t <= 0:
         raise ValueError("thickness t must be positive")
-    r_h = v_h * t / (i * b)  # cm^3/C
+    r_h = v_h * t / (i * b) * 1e4  # cm^3/C (1e4: V*cm/(A*T) -> cm^3/C)
     q = constants()["e"]
     n_abs = float("inf") if r_h == 0 else abs(1.0 / (r_h * q))
     return {
@@ -177,9 +178,11 @@ def hall_analysis(
     of the transverse resistance/resistivity vs field IS the Hall coefficient
     (rather than reading it off a single ``(V_H, I, B)`` triple), so noise
     averages out over the sweep and ``fit_r2`` reports the fit quality. The
-    slope (Ω/T, or Ω·cm/T if ``hall_resistance`` was already a resistivity) is
-    converted to ``R_H`` in cm³/C via the sample thickness ``t`` (cm):
-    ``R_H = slope · t`` (unit conversion ``1e4`` folded in for T→cm consistency).
+    slope (Ω/T) is converted to ``R_H`` in cm³/C via the sample thickness
+    ``t`` (cm): ``R_H = slope · t · 1e4``. Without a thickness a bulk ``R_H``
+    is undefined, so ``r_h`` and ``mobility`` are NaN (the sheet carrier
+    density is still reported). For data already expressed as ρ_xy (Ω·cm)
+    pass ``thickness=1.0``.
     From ``R_H``: single-carrier density ``n = 1/(|R_H|·q)`` (cm⁻³), carrier
     type from ``sign(R_H)`` (+ hole, − electron; see module docstring), and,
     when the longitudinal conductivity σ (S/cm) is supplied, the **Hall
@@ -195,12 +198,15 @@ def hall_analysis(
     Args:
         field: magnetic field vector (T, or Oe if ``field_unit='Oe'``).
         hall_resistance: transverse resistance/resistivity R_xy.
-        thickness: sample thickness (cm); needed for a bulk R_H / carrier density.
+        thickness: sample thickness (cm), > 0; needed for R_H, the bulk carrier
+            density and the mobility.
         field_unit: ``'T'`` (default) or ``'Oe'`` (converted via 1 Oe = 1e-4 T).
         sigma: longitudinal conductivity σ (S/cm) for the Hall mobility.
 
     Returns a dict with ``r_h`` (cm³/C), ``carrier_density`` (cm⁻³),
-    ``carrier_type``, ``mobility`` (cm²/V·s), and ``fit_r2``.
+    ``carrier_type``, ``mobility`` (cm²/V·s), ``sheet_density``
+    (``1/(e·|slope|)``, cm⁻², assuming ``hall_resistance`` is in Ω) and
+    ``fit_r2``.
 
     Worked example — clean electron-like sweep, t = 1e-3 cm, σ = 500 S/cm:
 
@@ -220,6 +226,8 @@ def hall_analysis(
     unit = field_unit.upper()
     if unit not in ("T", "OE"):
         raise ValueError("field_unit must be 'T' or 'Oe'")
+    if thickness is not None and not thickness > 0:
+        raise ValueError("thickness must be positive")
     if unit == "OE":
         h = h * 1e-4  # CGS -> SI
 
@@ -237,21 +245,21 @@ def hall_analysis(
     ss_res = float(np.sum((ry - ry_fit) ** 2))
     fit_r2 = 1.0 if ss_tot < np.finfo(float).eps else 1.0 - ss_res / ss_tot
 
-    # R_H [cm^3/C] = slope [Ohm/T] * t_cm * 1e4; t=1 cm placeholder when absent.
-    r_h = slope * thickness * 1e4 if thickness is not None else slope * 1e4
+    # R_H [cm^3/C] = slope [Ohm/T] * t_cm * 1e4. No thickness -> no bulk R_H.
+    r_h = slope * thickness * 1e4 if thickness is not None else float("nan")
 
     q = constants()["e"]
-    if thickness is not None and abs(r_h) > 0:
-        carrier_density: float = 1.0 / (abs(r_h) * q)
-    else:
-        carrier_density = float("nan")
+    carrier_density = 1.0 / (abs(r_h) * q) if abs(r_h) > 0 else float("nan")
+    # n_s [m^-2] = 1/(e * slope [Ohm/T]); 1e-4 -> cm^-2.
+    sheet_density = 1e-4 / (q * abs(slope)) if slope != 0 else float("nan")
     mu = abs(r_h) * sigma if sigma is not None else float("nan")
 
     return {
         "r_h": r_h,
         "carrier_density": carrier_density,
-        "carrier_type": _carrier_type(r_h),
+        "carrier_type": _carrier_type(slope),
         "mobility": mu,
+        "sheet_density": sheet_density,
         "fit_r2": fit_r2,
     }
 

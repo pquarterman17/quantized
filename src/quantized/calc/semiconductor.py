@@ -415,10 +415,11 @@ def mobility_model(material: str = "Si", t: float = 300.0, n: float = 0.0) -> di
     """Caughey-Thomas doping/temperature-dependent mobility (``mobilityModel.m``).
 
     ``μ = μ_min + (μ_max − μ_min)/(1 + (N/N_ref)^α)`` scaled by ``(T/300)^β``.
-    Only Si is parameterised; other materials fall back to the Si coefficients.
+    Only Si is parameterised; any other material raises ``ValueError`` (departure
+    from MATLAB, which returned the Si numbers under the requested name).
 
     Args:
-        material: material name (Si coefficients used as a fallback otherwise).
+        material: ``'Si'``.
         t: temperature (K), > 0.
         n: total impurity concentration N_d + N_a (cm⁻³), >= 0.
 
@@ -427,6 +428,8 @@ def mobility_model(material: str = "Si", t: float = 300.0, n: float = 0.0) -> di
     >>> round(mobility_model("Si", 300.0, 1e16)["muE"], 1)
     1139.0
     """
+    if material.lower() != "si":
+        raise ValueError(f"mobility model is only parameterised for Si, not '{material}'")
     if t <= 0:
         raise ValueError("T must be positive")
     if n < 0:

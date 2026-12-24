@@ -64,6 +64,7 @@ __all__ = [
     "split_ext",
     "is_bundle_relative",
     "join_bundle_path",
+    "stays_inside",
 ]
 
 BUNDLE_FORMAT = "quantized-portable-bundle"
@@ -303,3 +304,13 @@ def join_bundle_path(bundle_root: str, rel: str) -> str:
     if common != normalized_root:
         raise ValueError(f"bundle path escapes bundle root: {rel!r}")
     return joined
+
+
+def stays_inside(root: str, path: str) -> bool:
+    """Does ``path`` still lie under ``root`` once links are followed? The
+    string rules above cannot see a symlink inside a received bundle."""
+    try:
+        real_root = os.path.realpath(root)
+        return os.path.commonpath([real_root, os.path.realpath(path)]) == real_root
+    except (OSError, ValueError):
+        return False

@@ -152,6 +152,7 @@ export async function exportActive(
     // rows choice) — the same outcome as Cancel, reported the same way.
     // A string is a note appended to the success message (gap-4 G14: which
     // clipboard format a copy actually wrote).
+    const before = s().status;
     const outcome = await fn(stem, ds, controller.signal);
     if (outcome === false) {
       cancelled(s, verb);
@@ -181,6 +182,8 @@ export async function exportActive(
       cancelled(s, verb);
       return;
     }
+    // The status line too (UX-020), unless `fn` wrote a fuller note of its own.
+    if (s().status === before) s().setStatus(done);
     toast(done, "ok");
   } catch (e: unknown) {
     if (controller.signal.aborted) {

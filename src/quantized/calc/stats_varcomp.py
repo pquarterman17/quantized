@@ -44,34 +44,19 @@ EMS (mixed model, A fixed or random -- the nested-design F-tests are the
 same either way, Montgomery Table 14.3): A is tested against B(A); B(A) is
 tested against Error.
 
-Variance components (ANOVA/EMS method): solving the balanced-case EMS
-equations::
+Variance components (ANOVA/EMS method): equate each mean square to its
+expectation and solve. For any (unbalanced) nested design (Searle et al.,
+*Variance Components*, 1992; the "Type I" ANOVA estimators)::
 
     E[MS_Error] = sigma_e^2
-    E[MS_B(A)]  = sigma_e^2 + n * sigma_B^2
-    E[MS_A]     = sigma_e^2 + n * sigma_B^2 + n*b * sigma_A^2
+    E[MS_B(A)]  = sigma_e^2 + n1 * sigma_B^2
+    E[MS_A]     = sigma_e^2 + k2 * sigma_B^2 + n2 * sigma_A^2
 
-for equal b_i = b, equal n_ij = n gives the textbook closed form. For
-unbalanced data we use the standard Satterthwaite-style average-coefficient
-generalization (a documented approximation, not the exact unbiased
-quadratic-form coefficients of Searle et al., *Variance Components*, 1992 --
-those require the full unbalanced covariance algebra and are not
-implemented here):
+    n1 = (N - sum_i sum_j n_ij^2 / N_i) / df_B(A)
+    k2 = (sum_i sum_j n_ij^2 / N_i - sum_i sum_j n_ij^2 / N) / df_A
+    n2 = (N - sum_i N_i^2 / N) / df_A
 
-    n1 = (N - sum_i sum_j n_ij^2 / N_i) / df_B(A)   -- coefficient of
-         sigma_B^2 in E[MS_B(A)]; this one IS exact in general (derived
-         below), it reduces to n in the balanced case.
-    n2 = (N - sum_i N_i^2 / N) / df_A               -- coefficient of
-         sigma_A^2 in E[MS_A], using n1 as a stand-in for the coefficient
-         of sigma_B^2 in E[MS_A] too (exact only when balanced, where
-         n2 reduces to n*b); this is the "unweighted means" approximation.
-
-Exactness of n1 (sketch): write ybar_ij. = mu + A_i + B_ij + ebar_ij.  Then
-SS_B(A) partitions per A-level i into a between-B-level piece (expectation
-sigma_B^2 (N_i - sum_j n_ij^2/N_i)) plus a pure-error piece (expectation
-sigma_e^2 (b_i - 1), by the same "weighted one-way ANOVA" identity used for
-SS_Error/SS_A). Summing over i and dividing by df_B(A) = sum_i(b_i-1) gives
-n1 above -- no balance assumption needed.
+Balanced data give n1 = k2 = n and n2 = n*b, the textbook closed form.
 
 Negative variance estimates are common with real data (MS_B(A) can be
 smaller than MS_Error by chance) and are clamped to 0 (standard practice,
@@ -100,6 +85,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.stats import _f_sf
+from quantized.calc.stats_anova2 import _snap
 
 __all__ = ["nested_anova", "variability_summary", "variance_components_nested"]
 
@@ -154,6 +140,7 @@ def _nested_stats(cells: list[list[NDArray[np.float64]]]) -> dict[str, Any]:
             for j in range(b_i[i])
         )
     )
+    ss_a, ss_b, ss_e = (_snap(ss, all_obs) for ss in (ss_a, ss_b, ss_e))
     ss_t = float(np.sum((all_obs - grand) ** 2))
 
     sum_b = sum(b_i)
@@ -234,12 +221,10 @@ def nested_anova(groups: NestedGroups, *, alpha: float = 0.05) -> dict[str, Any]
 def variance_components_nested(groups: NestedGroups) -> dict[str, Any]:
     """ANOVA/EMS-method variance-component estimates for a 2-level nested design.
 
-    Exact closed form when ``groups`` is balanced (equal B-subgroups per A
-    level, equal replicates per cell); the standard Satterthwaite-style
-    average-coefficient (``n0``) generalization otherwise, per the module
-    docstring -- ``method`` in the result says which. Requires B(A) and
-    Error both estimable (``df_B(A) > 0`` and ``df_Error > 0``); negative
-    raw estimates clamp to 0 with the ``clamped`` flags set.
+    The expected-mean-square coefficients of the module docstring, balanced or
+    not. Requires B(A) and Error both estimable (``df_B(A) > 0`` and
+    ``df_Error > 0``); negative raw estimates clamp to 0 with the ``clamped``
+    flags set.
     """
     cells = _prepare(groups)
     st = _nested_stats(cells)
@@ -268,9 +253,14 @@ def variance_components_nested(groups: NestedGroups) -> dict[str, Any]:
         n_total - sum(ni * ni for ni in st["n_i"]) / n_total
     ) / df_a  # coefficient of sigma_A^2 in E[MS_A] (exact iff balanced)
 
+    # Coefficient of sigma_B^2 in E[MS_A]; equals n1 only when balanced.
+    k2 = (
+        sum(m_i) - sum(nij * nij for row in st["n_ij"] for nij in row) / n_total
+    ) / df_a
+
     sigma2_e_raw = ms_e
     sigma2_b_raw = (ms_b - ms_e) / n1
-    sigma2_a_raw = (ms_a - ms_b) / n2
+    sigma2_a_raw = (ms_a - ms_e - k2 * sigma2_b_raw) / n2
 
     sigma2_e = max(sigma2_e_raw, 0.0)
     sigma2_b = max(sigma2_b_raw, 0.0)
@@ -307,8 +297,7 @@ def variance_components_nested(groups: NestedGroups) -> dict[str, Any]:
         "method": (
             "ANOVA/EMS method (exact closed form, balanced design)"
             if balanced
-            else "ANOVA/EMS method, Satterthwaite-style average coefficients "
-            "(n0/unweighted-means approximation) for unbalanced data"
+            else "ANOVA/EMS method (expected mean squares for unbalanced data)"
         ),
     }
 

@@ -79,7 +79,8 @@ def diffusion_length(d: float, t: float) -> dict[str, float]:
     """Characteristic diffusion length ``L = sqrt(D·t)`` (cm).
 
     Also returns the length in µm (×1e4) and nm (×1e7), as the MATLAB card
-    displays. ``L`` is the RMS displacement scale in 1-D.
+    displays. This is the customary characteristic length; the 1-D RMS
+    displacement is ``sqrt(2·D·t)``.
 
     Args:
         d: diffusion coefficient D (cm²/s), ≥ 0.

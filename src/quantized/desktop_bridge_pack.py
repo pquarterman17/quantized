@@ -30,7 +30,7 @@ caller-supplied path list.
   ``_eligible`` — a path is eligible only when it is ALREADY read-consented
   (``is_consented``), covered by a read-only directory grant
   (``is_dir_consented``), or declared by the OPEN project's own payload
-  (``is_declared_source``) — the same trust ``grant_source_paths`` already
+  (``is_eligible_declared_source``) — the same trust ``grant_source_paths`` already
   extends to a project's own declared sources, never the frontend's say-so
   alone. Nothing is granted here (``manifest.py``'s "grants nothing" rule);
   the actual read grant is minted only at ``pack_start``.
@@ -101,6 +101,7 @@ import hashlib
 import os
 import threading
 from datetime import UTC, datetime
+from functools import partial
 from typing import Any
 
 from quantized import desktop_bridge_pack_state as _state
@@ -314,6 +315,7 @@ class DesktopPackBridge:
                     probe=_state.probe_no_checksum,
                     manifest=manifest,
                     progress=_progress,
+                    on_project_file=partial(_state.record_project_file, bundle_dir),
                     should_cancel=cancel_event.is_set,
                     packed_at=datetime.now(UTC).isoformat(),
                 )
@@ -342,6 +344,7 @@ class DesktopPackBridge:
                         if result.cancelled:
                             self._pack_phase = "cancelled"
                         elif result.ok:
+                            _state.record_published_copies(bundle_dir, result.manifest)
                             self._pack_phase = "completed"
                             self._pack_progress["stage"] = None
                             self._pack_progress["current_file"] = None

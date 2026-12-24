@@ -23,6 +23,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import minimize
 
+from quantized.calc.fit_simplex import initial_simplex
 from quantized.calc.surface_models import SurfaceModel, get_surface_model
 
 __all__ = ["surface_fit", "surface_auto_guess"]
@@ -105,6 +106,37 @@ def _lstsq_or(
         return np.asarray(coeffs, dtype=float).ravel()
     except np.linalg.LinAlgError:
         return np.asarray(fallback, dtype=float)
+
+
+def _move_off_bounds(
+    p0: NDArray[np.float64],
+    lb: NDArray[np.float64],
+    ub: NDArray[np.float64],
+    free: Sequence[int],
+    guess: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    """Move a free start that sits ON a bound (within a few ulp) just inside.
+
+    There the transform is flat and the parameter can stay on the bound. The
+    step is 0.1 % of the bound interval, or of the parameter's own scale (the
+    bound, else the data-driven ``guess``) when there is no interval or it is
+    over 10x wider than that scale. No absolute floor: a start of 1e-6 above a
+    zero bound is an ordinary SI value and must not move.
+    """
+    out = p0.copy()
+    for k in free:
+        lo, hi = float(lb[k]), float(ub[k])
+        width = hi - lo if np.isfinite(hi - lo) else 0.0
+        on_lo = np.isfinite(lo) and out[k] - lo <= 4 * _EPS * max(abs(lo), width)
+        on_hi = np.isfinite(hi) and hi - out[k] <= 4 * _EPS * max(abs(hi), width)
+        if not (on_lo or on_hi):
+            continue
+        bound = lo if on_lo else hi
+        scale = max(abs(bound), abs(float(guess[k]))) or width or 1.0
+        if width and width <= 10 * scale:
+            scale = width
+        out[k] = bound + (1e-3 if on_lo else -1e-3) * scale
+    return out
 
 
 def _bound_to_free(pb: float, lo: float, hi: float) -> float:
@@ -238,7 +270,10 @@ def surface_fit(
         p_free_opt = np.empty(0)
         cost = None
     else:
-        p0_arr = np.clip(p0_arr, lb, ub)
+        p0_arr = np.asarray(np.clip(p0_arr, lb, ub), dtype=float)
+        moved = _move_off_bounds(
+            p0_arr, lb, ub, [int(k) for k in free], surface_auto_guess(mdl, xa, ya, za)
+        )
         lbf, ubf = lb[free], ub[free]
 
         def expand(pf: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -251,10 +286,14 @@ def surface_fit(
             resid = za - mdl.func(expand(p_free), xa, ya).ravel()
             return float(np.sum(resid**2))
 
-        p_free0 = np.array(
-            [_bound_to_free(float(p0_arr[k]), float(lb[k]), float(ub[k])) for k in free]
-        )
-        if n_f:
+        def solve(start: NDArray[np.float64]) -> tuple[NDArray[np.float64], float, bool]:
+            p_free0 = np.array(
+                [_bound_to_free(float(start[k]), float(lb[k]), float(ub[k])) for k in free]
+            )
+            # A start mid-way between its bounds maps to ~0 in the free space,
+            # where the default 5 % simplex step is nil and the parameter never
+            # moved; fit_simplex gives such a coordinate an absolute step.
+            bounded = [bool(np.isfinite(lb[k]) or np.isfinite(ub[k])) for k in free]
             res = minimize(
                 cost,
                 p_free0,
@@ -264,12 +303,21 @@ def surface_fit(
                     "fatol": 1e-12,
                     "maxiter": max_iter,
                     "maxfev": max_iter * 2,
+                    "initial_simplex": initial_simplex(p_free0, bounded),
                 },
             )
-            p_free_opt = np.asarray(res.x, dtype=float)
-            res_success = bool(res.success)
+            return np.asarray(res.x, dtype=float), float(res.fun), bool(res.success)
+
+        if n_f:
+            p_free_opt, best, res_success = solve(p0_arr)
+            # A start on a bound can freeze there, but not always, and a moved
+            # start can land in a worse basin: try both and keep the better.
+            if not np.array_equal(moved, p0_arr):
+                p_free_new, new, ok = solve(moved)
+                if new < best or not np.isfinite(best):
+                    p_free_opt, res_success = p_free_new, ok
         else:
-            p_free_opt, res_success = p_free0, True
+            p_free_opt, res_success = np.empty(0), True
         p_opt = expand(p_free_opt)
         errors_lin = None
     z_fit = np.asarray(mdl.func(p_opt, xa, ya).ravel(), dtype=float)

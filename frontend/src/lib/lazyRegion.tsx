@@ -47,7 +47,7 @@
 //    re-throws anything else from `getDerivedStateFromError`, which hands
 //    it to the next boundary up (or lets it crash), exactly as if this
 //    boundary were not here.
-import { Component, lazy, Suspense, useEffect, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useState, useRef } from "react";
 import { flushSync } from "react-dom";
 import type { ComponentType, LazyExoticComponent, ReactNode } from "react";
 
@@ -226,6 +226,9 @@ export function useRegionLoaded<P>(
   attempt = 0,
 ): boolean {
   const [ready, setReady] = useState(region.loaded);
+  // A fresh closure per render must not restart an in-flight load; a failure reports to the latest one.
+  const fail = useRef(onFail);
+  fail.current = onFail;
   useEffect(() => {
     if (!wanted || ready) return;
     let live = true;
@@ -236,15 +239,12 @@ export function useRegionLoaded<P>(
         if (live) flushSync(() => setReady(true));
       },
       () => {
-        if (live) onFail();
+        if (live) fail.current();
       },
     );
     return () => {
       live = false;
     };
-    // `onFail` is deliberately not a dependency: a fresh closure per render
-    // must not restart an in-flight load.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [region, wanted, ready, attempt]);
   return ready;
 }

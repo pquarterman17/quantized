@@ -48,18 +48,17 @@ export function useCombineScans(): CombineState {
   const resolveDatasets = useApp((s) => s.resolveDatasets);
   const setActive = useApp((s) => s.setActive);
   const setReflectivityOpen = useApp((s) => s.setReflectivityOpen);
-  const picked = useMemo(() => {
+  // The window lists what was selected when it opened.
+  const [picked] = useState(() => {
     const ids = selectedIds.length ? selectedIds : activeId ? [activeId] : [];
     return ids.flatMap((id) => datasets.filter((d) => d.id === id));
-    // The window lists what was selected when it opened.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
   const [rows, setRows] = useState<Row[]>(() => initialRows(picked));
   const [opts, setOpts] = useState<CombineOptions>(() => defaultOptions(picked[0]));
   const [typed, setTypedText] = useState<Typed>(NOTHING_TYPED);
   const options = useMemo(() => withTyped(opts, typed), [opts, typed]);
   const problem = useMemo(() => typedProblem(rows, typed, opts.normalize), [rows, typed, opts.normalize]);
-  // The datasets as they are now: rows excluded while the window is open change the curve that would be saved.
+  // The source worksheets as they are now: a correction, Undo, re-import or row exclusion while the window is open must recombine.
   const now = useApp(useShallow((s) => picked.map((p) => s.datasets.find((d) => d.id === p.id))));
   const columns = useMemo(
     () => commonColumns(picked.map(combineInput)),
@@ -70,11 +69,12 @@ export function useCombineScans(): CombineState {
   const [shown, setShown] = useState(0);
   const [notes, setNotes] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
+  // The request (`key`) and the source worksheets (`now`) the curve on show was made from.
   const [done, setDone] = useState<{ key: string; of: unknown } | null>(null);
   const [saving, setSaving] = useState(false);
   const built = useMemo(() => buildParams(rows, options, channels), [rows, options, channels]);
   const key = useMemo(() => JSON.stringify(built), [built]);
-  const isDone = done !== null && done.key === key && done.of === now && problem === null;
+  const fresh = built !== null && problem === null && done?.key === key && done.of === now;
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -104,12 +104,11 @@ export function useCombineScans(): CombineState {
       })();
     }, 300);
     return () => { clearTimeout(timer); ctl.abort(); };
-    // `key` stands for `built`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `built`; resolveDatasets is a stable store action
   }, [key, problem, now]);
 
   async function save(send: boolean): Promise<void> {
-    if (!built || !isDone) return;
+    if (!built || !fresh) return;
     setSaving(true);
     try {
       const out = await commitTransformOutput(useApp.getState, built.params, built.primaryId);
@@ -127,7 +126,7 @@ export function useCombineScans(): CombineState {
   const first = picked.find((d) => d.id === built?.primaryId);
   return {
     rows, options, columns, channels, curves, shown: Math.min(shown, Math.max(curves.length - 1, 0)), notes, error,
-    fresh: isDone && key !== "null", saving, missing: footprintMissing(options),
+    fresh, saving, missing: footprintMissing(options),
     xLabel: String(first?.data.metadata["x_column_name"] ?? "x"),
     xUnit: String(first?.data.metadata["x_column_unit"] ?? ""),
     setRow: (id, patch) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r))),

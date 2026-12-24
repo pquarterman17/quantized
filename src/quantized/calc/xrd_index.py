@@ -60,6 +60,7 @@ __all__ = [
     "cell_reflections",
     "index_peaks",
     "match_peaks",
+    "phase_absences",
     "phase_reflections",
     "xrd_phase_choices",
 ]
@@ -143,7 +144,8 @@ def _check_range(wavelength: float, two_theta_min: float, two_theta_max: float) 
         raise ValueError("2theta range must satisfy 0 <= min < max <= 180 deg")
 
 
-def _absence_kind(p: dict[str, Any]) -> str:
+def phase_absences(p: dict[str, Any]) -> str:
+    """How a phase-database row's absences are decided (the three cases above)."""
     if p["basis"]:
         return "structure factor"
     return "space group" if str(p["name"]).lower() in _R3C_PHASES else "lattice"
@@ -155,7 +157,7 @@ def xrd_phase_choices() -> list[dict[str, Any]]:
     return [
         {
             **{k: p[k] for k in ("name", "formula", "category", "system", "a", "c")},
-            "absences": _absence_kind(p),
+            "absences": phase_absences(p),
         }
         for p in phase_database()
         if p["system"] in ("cubic", "hexagonal")
@@ -233,7 +235,7 @@ def phase_reflections(
     ['(111)', '(220)', '(311)', '(400)', '(331)']
     """
     p = get_phase(phase)
-    absences = _absence_kind(p)
+    absences = phase_absences(p)
     rule: _Rule | None = None
     centering = str(p["centering"])
     if absences == "structure factor":

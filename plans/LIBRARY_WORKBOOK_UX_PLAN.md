@@ -188,6 +188,12 @@ as a CSS-only tree redesign.
     tools act on the Tree-highlighted row when it differs from the plotted one
     (`lib/commandTarget.ts`); opening a tool shows that row on the focused plot
     first. The single-click-selects rule itself is unchanged.
+    **Owner decision 2026-12-23: analysis tools act on the PLOTTED dataset;**
+    a lone Tree highlight no longer retargets a tool opened from the menu or
+    toolbar (`analysisTargetId` in `lib/commandTarget.ts`). Unchanged:
+    non-analysis commands such as "Plot in new window" still use the highlight,
+    and a multi-row selection that excludes the plotted dataset still moves the
+    plot to its first row.
 - [x] **L0.26 Search results (confirmed 2026-08-13):** search spans the project
   and presents a flat Details-style result list. Every match shows its full
   `Folder / Workbook / Child` breadcrumb. Opening a result uses its normal
@@ -2836,7 +2842,7 @@ build, and focused interaction coverage where appropriate.
 
     **Day-5 evidence verdict (2026-08-19, QA lane reconciliation): DEFER WITH
     EVIDENCE.** The sprint plan gates N on existing large-data evidence
-    (`ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md`: "N ships only if existing
+    (`archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md`: "N ships only if existing
     large-data evidence justifies it; otherwise its evidence-backed defer is
     the correct closure"). The evidence in hand does not justify building it
     this sprint:

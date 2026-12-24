@@ -32,9 +32,10 @@ from quantized.io.import_preview import (
     preview_import,
 )
 from quantized.routes._errors import CALC_ERRORS, call_calc
+from quantized.routes._offloop import OffloopJSONRoute
 from quantized.routes._payload import DataStructResponse, datastruct_payload
 
-router = APIRouter(prefix="/api/import", tags=["import"])
+router = APIRouter(prefix="/api/import", tags=["import"], route_class=OffloopJSONRoute)
 
 
 class GuessRequest(BaseModel):

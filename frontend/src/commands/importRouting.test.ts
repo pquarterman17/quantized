@@ -5,7 +5,9 @@
 // different format filter depending on which Import command they chose.
 
 import { waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
 
 import { buildFileCommands } from "./fileCommands";
 import { importFile, uploadFile } from "../lib/api";
@@ -29,9 +31,8 @@ const data = (t: number[]): DataStruct => ({ time: t, values: t.map((v) => [v]),
 const ds = (id: string, name: string, workbookId: string): Dataset => ({ id, name, workbookId, data: data([0]) });
 const run = (id: string) => buildFileCommands(useApp.getState).find((c) => c.id === id)!.run();
 
-function setShell(paths: string[]): void {
-  (globalThis as { pywebview?: unknown }).pywebview = { api: { pick_files: async () => ({ paths }) } };
-}
+let shell: ShellKind = "pywebview";
+const setShell = (paths: string[]): void => setShellOf(shell, { pick_files: async () => ({ paths }) });
 
 beforeEach(() => {
   vi.mocked(openFilePicker).mockReset();
@@ -42,7 +43,13 @@ beforeEach(() => {
   useApp.setState({ datasets: [], workbooks: [], activeId: null, history: [], future: [], status: "idle" });
 });
 afterEach(() => {
-  delete (globalThis as { pywebview?: unknown }).pywebview;
+  setShellOf(shell, null);
+});
+
+// Every spec below runs against both shells (test/shellImpls.ts).
+describe.each(SHELL_KINDS)("%s shell", (kind) => {
+beforeAll(() => {
+  shell = kind;
 });
 
 describe("Import as sheets", () => {
@@ -95,4 +102,5 @@ describe("Import & append", () => {
     run("import-append");
     expect(vi.mocked(openFilePicker).mock.calls[0][1]).toBe(IMPORT_ACCEPT);
   });
+});
 });

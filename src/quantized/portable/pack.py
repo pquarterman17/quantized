@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -86,6 +86,7 @@ def pack_project(
     manifest: Mapping[str, Any] | None = None,
     progress: ProgressCallback | None = None,
     should_cancel: ShouldCancel | None = None,
+    on_project_file: Callable[[str, str], None] | None = None,
     packed_at: str,
 ) -> PackResult:
     """Pack ``payload`` as ``<project_name>.dwk`` into a fresh bundle
@@ -125,6 +126,9 @@ def pack_project(
     or ``dry_run`` is not ``True`` — e.g. an already-``finalize_manifest``d
     one) is rejected with a structured ``invalid_manifest`` error rather
     than executed.
+
+    ``on_project_file(name, text)`` is called with the packed project file's
+    name and exact text before it is written anywhere.
 
     ``packed_at`` is threaded straight through to
     :func:`quantized.portable.publish.finalize_manifest` — the one
@@ -242,10 +246,13 @@ def pack_project(
         )
 
     try:
+        packed_json = _dumps(rewritten_payload)
+        if on_project_file is not None:
+            on_project_file(project_file, packed_json)
         write_bundle_files(
             staging_root,
             project_file=project_file,
-            packed_payload_json=_dumps(rewritten_payload),
+            packed_payload_json=packed_json,
             manifest=manifest,
         )
     except OSError as exc:
@@ -258,8 +265,8 @@ def pack_project(
             False, False, None, manifest, [_error("write_failed", safe_os_error(exc))], cleanup_ok
         )
     except (TypeError, ValueError) as exc:
-        # `_dumps(rewritten_payload)` (this call, evaluated before
-        # `write_bundle_files` itself runs) and `write_bundle_files`'s own
+        # `_dumps(rewritten_payload)` (evaluated just before
+        # `write_bundle_files` runs) and `write_bundle_files`'s own
         # `manifest_json(manifest)` are both a `json.dumps` underneath --
         # a non-JSON-serializable value anywhere in the rewritten payload
         # (e.g. a stray `bytes` field) raises `TypeError`, not `OSError`,

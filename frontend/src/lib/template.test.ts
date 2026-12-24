@@ -146,3 +146,19 @@ describe("summaryDataset (#3)", () => {
     expect(ds.metadata.failures).toEqual(["2: bad.dat — fit failed"]);
   });
 });
+
+describe("records this build cannot read survive save and delete", () => {
+  beforeEach(() => localStorage.clear());
+  const newer = { version: 2, name: "from the future", steps: [] };
+  const stored = () => JSON.parse(localStorage.getItem("qz.analysisTemplates")!) as unknown[];
+
+  it("saveTemplate and deleteTemplate keep them", () => {
+    localStorage.setItem("qz.analysisTemplates", JSON.stringify([newer, { damaged: true }]));
+    expect(saveTemplate(toTemplate("a", STEPS, [])).map((t) => t.name)).toEqual(["a"]);
+    expect(stored()).toHaveLength(3);
+    expect(deleteTemplate("a")).toEqual([]);
+    expect(stored()).toEqual([newer, { damaged: true }]);
+    deleteTemplate("from the future");
+    expect(stored()).toEqual([newer, { damaged: true }]);
+  });
+});

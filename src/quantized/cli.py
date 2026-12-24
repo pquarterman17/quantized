@@ -55,8 +55,10 @@ import uvicorn
 
 from quantized import __version__
 from quantized.auth import ensure_launch_token, launch_url
+from quantized.desktop_shell_channel import claim_stdio
 from quantized.heavy_import import heavy_imports
 from quantized.server_launch import (
+    _foreign_listener,
     _open_when_healthy,
     _resolve_port,
     _run_desktop,
@@ -139,7 +141,16 @@ def _serve(argv: list[str]) -> None:
     mode.add_argument(
         "--desktop", action="store_true", help="native window (pywebview)"
     )
+    # Set only by the desktop shell that spawns this server. A flag, not an
+    # environment variable, so child processes do not inherit it.
+    parser.add_argument("--shell-channel", choices=("stdio",), help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    shell_streams = None
+    if args.shell_channel:
+        if args.dev or args.desktop:
+            parser.error("--shell-channel cannot be combined with --dev or --desktop")
+        # Before anything can print: stdout belongs to the protocol from here.
+        shell_streams = claim_stdio()
     host_error = check_bind_host(args.host, allow_remote=args.allow_remote)
     if host_error:
         parser.error(host_error)
@@ -154,6 +165,16 @@ def _serve(argv: list[str]) -> None:
     explicit_port = args.port is not None
     port = _resolve_port(args.host, args.port if explicit_port else 8000, explicit=explicit_port)
     calc_path = "/?view=calc" if args.calc else ""
+
+    # An explicit busy port never falls back: fail before a launch link (it
+    # carries the token) is printed or opened against someone else's server,
+    # directly or through --dev's Vite proxy. --desktop checks for itself.
+    if (
+        explicit_port
+        and not args.desktop
+        and (in_use := _foreign_listener(args.host, port, token))
+    ):
+        parser.error(in_use)
 
     if args.dev:
         if args.calc:
@@ -175,6 +196,14 @@ def _serve(argv: list[str]) -> None:
             )
         else:
             _run_desktop(args.host, port)
+        return
+
+    if shell_streams is not None:
+        # The shell is the window: no browser, no launch link.
+        with heavy_imports("quantized.desktop_shell_server"):
+            from quantized.desktop_shell_server import run_shell_server
+
+        run_shell_server(*shell_streams, host=args.host, port=port)
         return
 
     # The launch URL carries the token once; the index trades it for the

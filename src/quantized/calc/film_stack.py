@@ -31,9 +31,8 @@ in yet. Elasticity is isotropic, through a Poisson ratio ``nu`` per layer
    than its substrate ends up in tension after cooling (positive), as metal
    films on Si do. The substrate sets the in-plane contraction of a thin stack.
    ``ε_th`` is reported separately and as ``ε∥ + ε_th``; it is not fed back
-   into the coherence decision. (Note: ``calc.thin_film.thermal_mismatch_strain``,
-   the MATLAB-parity card, reports ``(α_f − α_s)·ΔT`` and calls a positive value
-   tensile; that is the opposite physical sign and is left as ported.)
+   into the coherence decision. (Same sign convention as
+   ``calc.thin_film.thermal_mismatch_strain``.)
 
 **Reciprocal-space map (optional).** With ``rsm_reflection = (H, L)`` each
 layer and the substrate also get the predicted peak of the asymmetric

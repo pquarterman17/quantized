@@ -66,7 +66,10 @@ def test_corrections_magnetometry_matches_matlab(
             "fieldUnit": "T", "momentUnit": "emu/g", "sampleMass": 2.0,
         },
     )
-    assert_allclose(out.time, np.asarray(g["output"]["time"], dtype=float), rtol=1e-9, atol=1e-12)
+    # Documented departure: MATLAB's Oe->T is 1000x high (see test_calc_units);
+    # the golden keeps the frozen value.
+    assert_allclose(out.time, np.asarray(g["output"]["time"], dtype=float) * 1e-3,
+                    rtol=1e-9, atol=1e-12)
     assert_allclose(out.values[:, 0], np.asarray(g["output"]["values"], dtype=float),
                     rtol=1e-9, atol=1e-12)
 
@@ -545,8 +548,8 @@ def test_bound_uncertainty_follows_footprint_and_field_unit_scales() -> None:
         },
         error_bindings=bindings,
     )
-    assert_allclose(out.time, [0.01, 0.02])
-    assert_allclose(out.values[:, 1], [0.1, 0.1])
+    assert_allclose(out.time, [1e-5, 2e-5])
+    assert_allclose(out.values[:, 1], [1e-4, 1e-4])
     assert_allclose(out.values[:, 2] / np.abs(out.values[:, 0]), [0.2, 0.15])
 
 
@@ -1040,3 +1043,24 @@ def test_corrections_drops_a_minus_one_level_order_when_x_moves():
 
     assert apply_corrections(data, {}).level_order == {-1: (1, 0)}
     assert apply_corrections(data, {"xOff": 2.0}).level_order is None
+
+
+@pytest.mark.parametrize("side", ["both", "+", "-"])
+def test_field_unit_conversion_relabels_x_bound_errors(side: str) -> None:
+    data = DataStruct(
+        time=np.array([1000.0, 2000.0]),
+        values=np.array([[1.0, 5.0, 0.1], [2.0, 5.0, 0.1]]),
+        labels=("M", "dH", "dM"),
+        units=("emu", "Oe", "emu"),
+        metadata={},
+    )
+    out = apply_corrections(
+        data,
+        {"isMag": True, "fieldUnit": "T"},
+        error_bindings=[
+            {"channel": 1, "target": -1, "axis": "x", "side": side},
+            {"channel": 2, "target": 0, "axis": "y", "side": "both"},
+        ],
+    )
+    np.testing.assert_allclose(out.values[:, 1], 0.0005)
+    assert out.units == ("emu", "T", "emu")

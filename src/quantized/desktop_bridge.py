@@ -49,8 +49,9 @@ exact frontend-side rule.
 **Write consent:** a path is writable through ``write_project_file`` ONLY
 when ``save_file_dialog`` (or, in tests, a directly-called
 ``desktop_consent.grant_write_path``) returned it THIS process. Read consent
-does NOT double as write consent, and vice versa. There is still,
-deliberately, no HTTP route that grants either kind.
+does NOT double as write consent, and vice versa. No HTTP route accepts a
+path and grants either kind; a route may only ask for a dialog
+(``routes/desktop_bridge.py``, docs/api_auth.md).
 
 ## PR I2 filesystem lock provider (P0-3 + P1-1)
 
@@ -146,8 +147,13 @@ from quantized import desktop_project_lock as lockmod
 from quantized import desktop_project_lock_write as lockwrite
 from quantized.desktop_bridge_clipboard import DesktopClipboardBridge
 from quantized.desktop_bridge_dialogs import DesktopDialogBridge
+from quantized.desktop_bridge_exit import DesktopExitBridge
 from quantized.desktop_bridge_pack import DesktopPackBridge
-from quantized.desktop_consent import consented_write_path, is_declared_source
+from quantized.desktop_consent import (
+    consented_write_path,
+    is_declared_source,
+    record_page_project,
+)
 from quantized.desktop_project_file import (
     WRITE_TEMP_PREFIX,
     cleanup_stray_write_temps,
@@ -170,7 +176,9 @@ __all__ = ["DesktopApi"]
 _MAX_CONSECUTIVE_CONTENDED_SOFT_SUCCESSES = 2
 
 
-class DesktopApi(DesktopDialogBridge, DesktopPackBridge, DesktopClipboardBridge):
+class DesktopApi(
+    DesktopDialogBridge, DesktopPackBridge, DesktopClipboardBridge, DesktopExitBridge
+):
     """The object pywebview exposes at ``window.pywebview.api``.
 
     Every method is callable from the page, so each one is written as if the
@@ -185,9 +193,11 @@ class DesktopApi(DesktopDialogBridge, DesktopPackBridge, DesktopClipboardBridge)
     adds the OS-gated native "Copy figure" clipboard write.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, *, shell: str = "pywebview", window: Any = None) -> None:
         DesktopPackBridge.__init__(self)
-        self._window: Any = None
+        # "tauri" with a `desktop_shell_channel.ShellWindow` in the sidecar.
+        self._shell = shell
+        self._window: Any = window
         # One id per running process, minted ONCE — see this module's "PR I2"
         # section for why the frontend can never supply or override this.
         self._instance_id = str(uuid.uuid4())
@@ -212,7 +222,7 @@ class DesktopApi(DesktopDialogBridge, DesktopPackBridge, DesktopClipboardBridge)
         """What the shell can do. The frontend calls this once and adapts;
         it never assumes a capability just because ``pywebview`` is present."""
         return {
-            "shell": "pywebview",
+            "shell": self._shell,
             "canPickFiles": self._window is not None,
             "canPickDirectory": self._window is not None,
             "cwd": os.getcwd(),
@@ -222,9 +232,9 @@ class DesktopApi(DesktopDialogBridge, DesktopPackBridge, DesktopClipboardBridge)
     # -- project write (P1.1 C2 + I2 lock-token binding) ---------------------
 
     def write_project_file(self, path: str, content: str, lock_token: str = "") -> dict[str, Any]:
-        """Write ``content`` to ``path`` IN-PROCESS — never through an HTTP
-        route, which is what keeps desktop_consent's "no HTTP route grants
-        (or spends) consent" boundary intact for writes too.
+        """Write ``content`` to ``path`` IN-PROCESS. The HTTP route for this
+        method only forwards to it, so it spends write consent and never
+        grants it.
 
         Refuses any path that was not returned by ``save_file_dialog`` this
         process. Also refuses (P1.2 box 4) any path the OPEN project's own
@@ -268,6 +278,10 @@ class DesktopApi(DesktopDialogBridge, DesktopPackBridge, DesktopClipboardBridge)
         entirely — the pre-I2, no lock-provider-wired legacy behavior — so a
         caller that never acquired a lock (or the browser/in-memory-only
         path) writes exactly as before, unlocked.
+
+        ``content`` is page-authored, so it is recorded as such before the
+        write: reading it back can only restore eligibility that held at this
+        write (see ``desktop_consent_sources``).
         """
         try:
             resolved = os.path.realpath(path)
@@ -320,6 +334,7 @@ class DesktopApi(DesktopDialogBridge, DesktopPackBridge, DesktopClipboardBridge)
             # project-file and manifest writes, so neither module duplicates
             # it and this one stays under the 500-line ceiling.
             cleanup_stray_write_temps(directory)
+            record_page_project(granted, content, payload)
             atomic_replace_file(directory, granted, content, temp_prefix=WRITE_TEMP_PREFIX)
 
         try:

@@ -92,8 +92,9 @@ export function useMathExtras(): MathExtrasState {
   const [otherId, setOtherId] = useState(() => (seed && !seedProblem && seed.mode === "correlate" ? (reopened?.sourceIds[1] ?? "") : ""));
   const [queryId, setQueryId] = useState(seed && !seedProblem ? (seed.query?.id ?? "") : "");
   const [queryPicks, setQueryPicks] = useState<number[]>(seed && !seedProblem ? (seed.query?.picks ?? [-1, 0, 1]) : [-1, 0, 1]);
-  const [error, setError] = useState<string | null>(null);
-  const [shown, setShown] = useState<{ mode: MathMode; card: Card } | null>(null);
+  // An answer belongs to the worksheet(s) it is about: the one it ran on and the one it created.
+  const [error, setError] = useState<{ ids: (string | null | undefined)[]; text: string } | null>(null);
+  const [shown, setShown] = useState<{ ids: (string | null | undefined)[]; mode: MathMode; card: Card } | null>(null);
 
   const columns = useMemo(() => pickColumns(active ?? null), [active]);
   const picks = userPicks.map((p, i) => validPick(columns, p, columns[Math.min(i + 1, columns.length - 1)]?.index ?? -1));
@@ -104,13 +105,17 @@ export function useMathExtras(): MathExtrasState {
   const qPicks = queryPicks.map((p, i) => validPick(queryColumns, p, queryColumns[Math.min(i + 1, queryColumns.length - 1)]?.index ?? -1));
   const query = form.queriesFrom === "sheet" && queryDs ? { ds: queryDs, picks: qPicks } : null;
 
+  // The solver jobs read no worksheet, so their answers stay whichever one is active.
+  const about = (ids: (string | null | undefined)[]) => inputOf(mode) === "none" || ids.includes(active?.id);
+
   const run = async (): Promise<void> => {
     setError(null);
+    const ids = [active?.id];
     await committing.run(async (signal) => {
       try {
         const out = await runMath({ mode, form, active: active ?? null, columns, picks, other, query, load, resolve: resolveDataset, signal });
         signal.throwIfAborted();
-        setShown({ mode, card: out.card });
+        setShown({ ids, mode, card: out.card });
         if (!out.output) return;
         const o = commitComputedOutput({
           producer: MATH_EXTRAS_PRODUCER,
@@ -122,11 +127,12 @@ export function useMathExtras(): MathExtrasState {
           data: out.output.data,
           status: `created ${out.output.name}${errorNote(out.output.sources[0], mode)}`,
         });
-        if (o.kind === "refused") setError(o.reason);
+        if (o.kind === "refused") setError({ ids, text: o.reason });
+        else setShown({ ids: [...ids, o.outputId], mode, card: out.card }); // the output is now active
       } catch (e) {
         if (signal.aborted || isAbortError(e)) return;
         setShown(null);
-        setError(e instanceof Error ? e.message : "the operation failed");
+        setError({ ids, text: e instanceof Error ? e.message : "the operation failed" });
       }
     });
   };
@@ -153,8 +159,8 @@ export function useMathExtras(): MathExtrasState {
     setQueryPick: (slot, index) => { setQueryPicks(qPicks.map((v, i) => (i === slot ? index : v))); setShown(null); },
     seedNote: seedProblem,
     busy: committing.busy,
-    error,
-    card: shown && shown.mode === mode ? shown.card : null,
+    error: error && about(error.ids) ? error.text : null,
+    card: shown && shown.mode === mode && about(shown.ids) ? shown.card : null,
     cancel: committing.abort,
     run,
   };

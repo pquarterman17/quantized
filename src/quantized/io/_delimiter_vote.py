@@ -240,7 +240,7 @@ def _pipe_table(lines: Sequence[str]) -> bool:
 
 
 def _grouped_comma_delimiter(lines: Sequence[str]) -> str:
-    """The tab or ``;`` that really delimits a sample whose commas are all
+    """The tab, ``;`` or ``|`` that really delimits a sample whose commas are all
     thousands grouping (``1,000<TAB>1,000.5``), or ``""``.
 
     Without it a headerless grouped paste voted ``,``: one comma and one tab per
@@ -252,7 +252,7 @@ def _grouped_comma_delimiter(lines: Sequence[str]) -> str:
     """
     if not lines or any('"' in ln for ln in lines):
         return ""
-    for ch in ("\t", ";"):
+    for ch in ("\t", ";", "|"):
         if len({ln.count(ch) for ln in lines}) != 1 or ch not in lines[0]:
             continue
         cells = [c.strip() for ln in lines for c in ln.split(ch) if "," in c]

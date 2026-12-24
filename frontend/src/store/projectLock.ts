@@ -19,7 +19,7 @@
 // suspension instance believe it can still write.
 //
 // FILESYSTEM PROVIDER — LANDED (I2 audit fix, P0-3/P1-1; see
-// `plans/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md`'s "Independent Day-6 audit"
+// `plans/archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md`'s "Independent Day-6 audit"
 // section). This module used to default to an IN-MEMORY, process-local
 // provider even in the desktop shell — its own prior header admitted two
 // SEPARATE `qz --desktop` processes each got their own empty Map, so the

@@ -53,13 +53,31 @@ export function thinFilmDoseToConcentration(
   return postJSON("/api/thin-film/dose-to-concentration", { dose, rp, delta_rp: deltaRp });
 }
 
-/** Kiessig fringe thickness from Δq (with refraction correction). */
+/** Kiessig fringe thickness. Give Δq (uncorrected 2π/Δq; `note` says so when an
+ * SLD or Qc was sent), or `fringes` positions plus SLD/Qc (refraction-corrected,
+ * with Δq undefined). */
 export function thinFilmKiessig(
-  deltaQ: number,
+  deltaQ: number | undefined,
   sld?: number,
   qc?: number,
-): Promise<{ thickness: number; thickness_nm: number; Qc: number; thickness_raw: number }> {
-  return postJSON("/api/thin-film/kiessig-thickness", { delta_q: deltaQ, sld, qc });
+  fringes?: { q1?: number; q2?: number; deltaM?: number },
+): Promise<{
+  thickness: number;
+  thickness_nm: number;
+  Qc: number | null;
+  thickness_raw: number;
+  note?: string;
+  correction?: number;
+  correction_percent?: number;
+}> {
+  return postJSON("/api/thin-film/kiessig-thickness", {
+    delta_q: deltaQ,
+    sld,
+    qc,
+    q1: fringes?.q1,
+    q2: fringes?.q2,
+    delta_m: fringes?.deltaM,
+  });
 }
 
 /** Series + parallel thermal conductivity of a multilayer stack. */
@@ -75,7 +93,7 @@ export function thinFilmProjectedRange(
   ion: string,
   target: string,
   energy: number,
-): Promise<{ Rp: number; deltaRp: number; warning: string }> {
+): Promise<{ Rp: number; deltaRp: number; inRange: boolean; warning: string }> {
   return postJSON("/api/thin-film/projected-range", { ion, target, energy });
 }
 

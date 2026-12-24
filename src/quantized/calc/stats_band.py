@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc._polyfit_stable import fit_polynomial
 from quantized.calc.stats import _t_inv
 
 __all__ = ["polynomial_confidence_band"]
@@ -36,9 +37,7 @@ def polynomial_confidence_band(
     polynomial fit (JMP_GAP_PLAN J3 residual -- Fit Y by X's bivariate leg).
 
     Refits the SAME order-``order`` least-squares polynomial ``lin_regress``
-    computes (the normal-equations solve is duplicated here rather than
-    exported from ``lin_regress``, so ``/api/stats/regression``'s existing
-    response stays byte-identical for callers that don't ask for a band) and
+    computes (same ``_polyfit_stable`` solve) and
     evaluates the textbook band at each ``x_grid`` point::
 
         yFit(x0) +/- t(1 - alpha/2, df) * sqrt(mse * v(x0))
@@ -78,24 +77,14 @@ def polynomial_confidence_band(
     if n < k + 1:
         raise ValueError(f"need at least {k + 1} points for order-{order} regression")
 
-    xmat = np.vander(xv, k, increasing=True)
-    xtx = xmat.T @ xmat
-    try:
-        coeffs = np.linalg.solve(xtx, xmat.T @ yv)
-        xtx_inv = np.linalg.inv(xtx)
-    except np.linalg.LinAlgError as exc:
-        raise ValueError(
-            f"order-{order} regression is singular -- x has too few distinct values "
-            f"or is collinear; use a lower order or more varied x"
-        ) from exc
-    residuals = yv - xmat @ coeffs
+    fit = fit_polynomial(xv, yv, order)
+    residuals = yv - fit.y_fit
     df = n - k
     mse = float(np.sum(residuals**2)) / df
 
     xg = np.asarray(x_grid, dtype=float).ravel()
-    grid_mat = np.vander(xg, k, increasing=True)
-    y_fit = grid_mat @ coeffs
-    leverage = np.maximum(np.einsum("ij,jk,ik->i", grid_mat, xtx_inv, grid_mat), 0.0)
+    y_fit = fit.predict(xg)
+    leverage = fit.leverage(xg)
     if interval == "prediction":
         leverage = leverage + 1.0
     var_band = mse * leverage

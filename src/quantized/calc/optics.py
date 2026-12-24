@@ -54,7 +54,7 @@ def fresnel_coefficients(n1: float, n2: float, theta: float) -> dict[str, float]
     Args:
         n1: refractive index of the incident medium, > 0.
         n2: refractive index of the transmitted medium, > 0.
-        theta: angle of incidence (degrees from normal), >= 0.
+        theta: angle of incidence (degrees from normal), 0 to 90.
 
     Returns ``Rs``/``Rp`` reflectances |r|² and ``Ts``/``Tp`` transmittances
     (energy-conserving form).
@@ -67,8 +67,8 @@ def fresnel_coefficients(n1: float, n2: float, theta: float) -> dict[str, float]
     """
     if n1 <= 0 or n2 <= 0:
         raise ValueError("n1 and n2 must be positive")
-    if theta < 0:
-        raise ValueError("theta must be non-negative")
+    if not 0 <= theta <= 90:
+        raise ValueError("theta must be between 0 and 90 degrees")
 
     th = math.radians(theta)
     cos_i = complex(math.cos(th))
@@ -127,7 +127,9 @@ def brewster_angle(n1: float, n2: float) -> dict[str, float]:
 def penetration_depth(n: float, k: float, wavelength: float) -> dict[str, float]:
     """Optical penetration depth for an absorbing medium (``penetrationDepth.m``).
 
-    1/e intensity depth ``δ = λ / (4π k) = 1/α``. When ``k = 0`` the medium is
+    1/e intensity depth ``δ = λ / (4π k) = 1/α``; ``abs_length`` is the
+    absorption length ``1/α`` (the same quantity; departure from MATLAB, which
+    returned ``1/(2α)``). When ``k = 0`` the medium is
     lossless: ``depth`` and ``abs_length`` are +inf and ``abs_coeff`` is 0.
     Output length unit matches the wavelength unit.
 
@@ -155,7 +157,7 @@ def penetration_depth(n: float, k: float, wavelength: float) -> dict[str, float]
     else:
         abs_coeff = 4 * math.pi * k / wavelength
         depth = 1.0 / abs_coeff  # = lambda / (4*pi*k)
-        abs_length = 1.0 / (2 * abs_coeff)
+        abs_length = depth
     return {
         "depth": depth,
         "abs_coeff": abs_coeff,
@@ -222,6 +224,8 @@ def dielectric_to_refractive(eps1: float, eps2: float = 0.0) -> dict[str, float]
     >>> round(r["n"], 4), round(r["k"], 4)
     (3.5, 0.0)
     """
+    if eps2 < 0:
+        raise ValueError("eps2 must be non-negative (passive medium, k >= 0)")
     mod_eps = math.sqrt(eps1**2 + eps2**2)
     n = math.sqrt((mod_eps + eps1) / 2)
     k = math.sqrt((mod_eps - eps1) / 2)

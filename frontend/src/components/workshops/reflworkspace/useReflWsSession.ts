@@ -78,7 +78,7 @@ export function useReflWsSession() {
     if (presets && !useReflWorkspace.getState().model) {
       setModel(starterModel(presets, probeRadiation(active?.data.metadata) ?? "xray"));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the presets arrive, or the model went with its project
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `active`/`setModel`: seed when the presets arrive or the model went with its project, from the sheet active then
   }, [presets, model === null]);
 
   const bindDataset = useCallback(
@@ -119,10 +119,12 @@ export function useReflWsSession() {
   const empty = model !== null && model.data.length === 0;
   // A curve or a profile that a fit made is not a measurement: the data it was fitted to are (after "Send to" it is the active one).
   const from = measuredFor(active, datasets);
+  const fromId = from?.id;
+  const fromColumns = from?.data.labels.length; // a lazy file's columns arriving binds again
   useEffect(() => {
     // Read again: a saved fit handed over in this same pass has bound its own data.
-    if (empty && from && presets && useReflWorkspace.getState().model?.data.length === 0) bindDataset(from.id);
-  }, [empty, from?.id, from?.data.labels.length, presets, bindDataset]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (empty && fromId && presets && useReflWorkspace.getState().model?.data.length === 0) bindDataset(fromId);
+  }, [empty, fromId, fromColumns, presets, bindDataset]);
 
   // The scale starts at the intensity the bound file states, on every way data get bound (import, choice, Add data set,
   // a lazy file arriving). Only an untouched scale moves: see reflWsScaleSeed.
@@ -233,8 +235,15 @@ export function useReflWsSession() {
   // The same fit is the same object on every render: a new one makes all three plots start over (after a fit, once more for the
   // background evaluation nobody draws).
   const liveFit = shownFitNow.live ? run.result : null;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `bands` is a fresh wrapper each render; its three arrays are the content
-  const fitted = useMemo(() => shownPlotInput(liveFit, bands, shownFitNow.saved), [liveFit, shownFitNow.saved, bands?.r_bands, bands?.sld_bands, bands?.magnetic_bands]);
+  const savedFit = shownFitNow.saved;
+  // `bands` is a fresh wrapper each render; its three arrays are the content.
+  const rBands = bands?.r_bands;
+  const sldBands = bands?.sld_bands;
+  const magneticBands = bands?.magnetic_bands;
+  const fitted = useMemo(
+    () => shownPlotInput(liveFit, rBands && sldBands ? { r_bands: rBands, sld_bands: sldBands, magnetic_bands: magneticBands } : null, savedFit),
+    [liveFit, savedFit, rBands, sldBands, magneticBands],
+  );
   const grid = useReflWsSettings((s) => s.grid);
   const preview = useReflWsPreview({ plan, weighting, datasets, resolve: resolveDataset, grid });
   const plotInput = fitted ?? preview;

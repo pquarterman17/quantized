@@ -37,10 +37,11 @@ from quantized.routes._export_common import (
     _attachment,
     _safe_name,
 )
+from quantized.routes._offloop import OffloopJSONRoute
 from quantized.routes.export_map_look import MapLookStyle
 from quantized.routes.export_map_page import MapPageStyle
 
-router = APIRouter(prefix="/api/export", tags=["export"])
+router = APIRouter(prefix="/api/export", tags=["export"], route_class=OffloopJSONRoute)
 
 _MAX_POINTS = 1_000_000  # a request body bound; calc samples a 3-D scatter further
 _MAX_CURVES = 500

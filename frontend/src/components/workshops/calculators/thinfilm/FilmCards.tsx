@@ -29,31 +29,61 @@ import {
 import AddToReportButton from "../../windowreport/AddToReportButton";
 import { scherrerReportSource, type ScherrerRun } from "./scherrerReport";
 
-/** Card 6 — Kiessig thickness. */
+/** A blank optional input is "not given". */
+const optional = (s: string): number | undefined => (s.trim() === "" ? undefined : Number(s));
+
+/** Card 6 — Kiessig thickness. Q1/Q2 (with SLD) switch from the uncorrected
+ * 2π/ΔQ to the refraction-corrected form. */
 export function KiessigCard() {
   const [kDq, setKDq] = useState("0.0628");
   const [kSld, setKSld] = useState("");
+  const [kQ1, setKQ1] = useState("");
+  const [kQ2, setKQ2] = useState("");
+  const [kDm, setKDm] = useState("1");
   const c6 = useCard("Thin Film");
+  const positions = kQ1.trim() !== "" || kQ2.trim() !== "";
 
   return (
     <Card title="Kiessig thickness">
       <div style={ROW}>
         <Field label="ΔQ" value={kDq} onChange={withTouch(c6.touch, setKDq)} unit="Å⁻¹" width={72} />
         <Field label="SLD" value={kSld} onChange={withTouch(c6.touch, setKSld)} unit="Å⁻² (opt)" width={72} />
+      </div>
+      <div style={{ ...ROW, marginTop: 6 }}>
+        <Field label="Q1" value={kQ1} onChange={withTouch(c6.touch, setKQ1)} unit="Å⁻¹ (opt)" width={72} />
+        <Field label="Q2" value={kQ2} onChange={withTouch(c6.touch, setKQ2)} unit="Å⁻¹ (opt)" width={72} />
+        <Field label="Δm" value={kDm} onChange={withTouch(c6.touch, setKDm)} width={48} />
         <Button
           variant="primary"
           size="sm"
-          onClick={() =>
-            void c6.run("Kiessig thickness", `ΔQ=${kDq} Å⁻¹, SLD=${kSld} Å⁻²`, async () => {
-              const sld = kSld.trim() === "" ? undefined : Number(kSld);
-              const r = await thinFilmKiessig(Number(kDq), sld);
-              const corr = Number.isNaN(r.Qc) ? "" : dual` (Qc = ${r.Qc} Å⁻¹)`;
+          onClick={() => {
+            const inputs = positions
+              ? `Q1=${kQ1} Å⁻¹, Q2=${kQ2} Å⁻¹, Δm=${kDm}, SLD=${kSld} Å⁻²`
+              : `ΔQ=${kDq} Å⁻¹, SLD=${kSld} Å⁻²`;
+            void c6.run("Kiessig thickness", inputs, async () => {
+              const sld = optional(kSld);
+              const r = positions
+                ? await thinFilmKiessig(undefined, sld, undefined, {
+                    q1: optional(kQ1),
+                    q2: optional(kQ2),
+                    deltaM: optional(kDm),
+                  })
+                : await thinFilmKiessig(Number(kDq), sld);
+              if (r.correction !== undefined) {
+                return dual`t = ${r.thickness} Å · ${r.thickness_nm} nm (refraction-corrected; uncorrected ${r.thickness_raw} Å, correction ${r.correction} Å = ${r.correction_percent ?? NaN} %)`;
+              }
+              const corr = r.note ? " (no refraction correction: enter Q1 and Q2)" : "";
               return dual`t = ${r.thickness} Å · ${r.thickness_nm} nm${corr}`;
-            })
-          }
+            });
+          }}
         >
           Calculate
         </Button>
+      </div>
+      <div className="qzk-field-lbl" style={{ marginBottom: 0 }}>
+        {positions
+          ? "ΔQ is not used: corrected from Q1, Q2 (needs SLD). Δm = fringes from Q1 to Q2."
+          : "For a refraction correction, enter two fringe positions Q1, Q2 and SLD."}
       </div>
       {resultLine(c6.result)}
     </Card>
@@ -133,7 +163,8 @@ export function ProjectedRangeCard() {
               `ion=${prIon}, target=${prTarget}, E=${prE} keV`,
               async () => {
               const r = await thinFilmProjectedRange(prIon, prTarget, Number(prE));
-              return dual`Rp = ${r.Rp} nm · ΔRp = ${r.deltaRp} nm`;
+              // The warning travels with the number (card, copy and history alike).
+              return dual`Rp = ${r.Rp} nm · ΔRp = ${r.deltaRp} nm. ${r.warning}`;
               },
             )
           }
@@ -224,7 +255,7 @@ export function ThermalMismatchCard() {
                 e,
                 Number(tmNu),
               );
-              const stress = Number.isNaN(r.stress_MPa) ? "" : dual` · σ = ${r.stress_MPa} MPa`;
+              const stress = !Number.isFinite(r.stress_MPa) ? "" : dual` · σ = ${r.stress_MPa} MPa`;
               return dual`ε = ${r.strain} (${r.description})${stress}`;
               },
             )

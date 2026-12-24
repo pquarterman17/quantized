@@ -240,3 +240,13 @@ def test_histogram_empty_or_single_point_fit_raises() -> None:
         histogram([])
     with pytest.raises(ValueError, match="at least 2"):
         histogram([1.0], fit="norm")
+
+
+@pytest.mark.parametrize("data", [[0.0, 10.0, 11.0, 12.0], [0.0, 1.0, 2.0, 12.0]])
+def test_whisker_never_ends_inside_the_box(data: list[float]) -> None:
+    """matplotlib clamps a whisker to its quartile; the docstring promises the same."""
+    ref = cbook.boxplot_stats(data)[0]
+    for rule in (None, {}):
+        out = box_stats(data, rule=rule)
+        assert (out["whislo"], out["whishi"]) == (ref["whislo"], ref["whishi"])
+        assert out["fliers"] == sorted(ref["fliers"].tolist())

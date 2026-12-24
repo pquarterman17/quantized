@@ -506,3 +506,24 @@ describe("ContextMenu — keyboard navigation (GUI_INTERACTION #8)", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 });
+
+describe("ContextMenu: opening a submenu the pointer already previewed", () => {
+  const items: ContextMenuItem[] = [{ label: "More", submenu: [{ label: "Deep", run: vi.fn() }] }];
+  const previewed = () => {
+    render(<ContextMenu x={0} y={0} items={items} onClose={vi.fn()} />);
+    const parent = screen.getByRole("menuitem", { name: "More" });
+    fireEvent.mouseEnter(parent.closest(".qzk-ctx-subwrap")!);
+    expect(parent).toHaveFocus(); // a hover preview does not take focus
+    return parent;
+  };
+
+  it("ArrowRight moves focus into it", () => {
+    fireEvent.keyDown(previewed(), { key: "ArrowRight" });
+    expect(screen.getByRole("menuitem", { name: "Deep" })).toHaveFocus();
+  });
+
+  it("Enter (the button's native click) moves focus into it", () => {
+    fireEvent.click(previewed());
+    expect(screen.getByRole("menuitem", { name: "Deep" })).toHaveFocus();
+  });
+});

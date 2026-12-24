@@ -142,6 +142,8 @@ def _snip_background(
 ) -> NDArray[np.float64]:
     """SNIP (iterative peak-clipping) background in sqrt space, then boxcar-smoothed."""
     dx = float(np.median(np.diff(x)))
+    if dx == 0:  # mostly repeated x (stacked scans): the mean step sets the window
+        dx = float(x[-1] - x[0]) / max(n - 1, 1)
     if not math.isfinite(dx) or dx <= 0:
         # NaN dx (from a NaN in x) must short-circuit too — NaN <= 0 is False,
         # so the old guard fell through to _matlab_round(NaN) -> ValueError.

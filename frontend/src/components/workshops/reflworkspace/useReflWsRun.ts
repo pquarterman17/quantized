@@ -148,7 +148,7 @@ export function useReflWsRun(
   useEffect(() => {
     const launched = useReflWsLive.getState().launched;
     if (launched && useReflWsLive.getState().result) fresh.record(launched);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `fresh` (new each render): stamp once on mount; later renders must not restamp
   }, []);
   const stale = result !== null && fresh.stale;
   // Undo and Reset put a fit back only when it was current, and say so when they do (reflWsUndo).
@@ -161,7 +161,7 @@ export function useReflWsRun(
     const { launched, result: back } = useReflWsLive.getState();
     // The settings now (once the presets are there) are the fit's own; the data are the ones it ran on, not those of a fit in between.
     if (back && launched) fresh.record({ key: planRef.current ? liveKeyRef.current : launched.key, data: launched.data });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when a fit is put back
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `fresh` (new each render): only a newly put-back fit restamps
   }, [restored]);
   const planRef = useRef(plan);
   planRef.current = plan;
@@ -199,7 +199,7 @@ export function useReflWsRun(
   const liveGone = liveRecord != null && recordGone(liveRecord, datasets);
   useEffect(() => {
     if (liveGone) clearResult();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clearResult reads nothing that changes the outcome; re-run on the flag only
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `clearResult` (new each render, calls only stable setters): re-run on the flag only
   }, [liveGone]);
 
   async function run(): Promise<void> {

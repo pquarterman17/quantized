@@ -144,6 +144,10 @@ class). On shared boxes also cap workers: `pytest -n 4`,
   the nightly result). The nightly and manual runs also add a py3.14 leg
   (owner decision 2026-11-27, OG19), which is not a required check.
   Golden fixtures are committed, so CI needs no MATLAB.
+- The `shell` job runs `cargo fmt --check`, `clippy -D warnings` and
+  `cargo test --locked` on `src-tauri/` (Ubuntu and Windows) wherever the
+  required jobs run; to make it gate merges, the owner must add `shell` to
+  the required checks in branch protection.
 - A newer push cancels the older CI and e2e run, on a PR and on `main`
   alike: a burst of merges to `main` runs once, on its newest commit. A red
   `main` run can therefore come from an earlier commit in that burst. To pin

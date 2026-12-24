@@ -27,6 +27,7 @@ import { useEffectiveErrKeys } from "../../../store/useEffectiveErrKeys";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { afterCommit } from "../workbench/afterCommit";
 import { Refusal } from "../workbench/refusal";
+import { useLatestRun } from "../workbench/useLatestRun";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
 import { lineFitRecordInput } from "../../../lib/fitCurveRecordInputs";
 import { takeBackOverlay } from "./fitOverlayOwnership";
@@ -71,6 +72,7 @@ interface OdrRun { result: OdrResult | null; york: YorkResult | null; usedYErr: 
 
 export function useOdrFit(): OdrFitState {
   const active = useActiveDataset();
+  const beginRun = useLatestRun(active?.id);
   const resolveDataset = useApp((s) => s.resolveDataset);
   const setFitOverlay = useApp((s) => s.setFitOverlay);
   const xKey = useApp((s) => s.xKey);
@@ -148,8 +150,10 @@ export function useOdrFit(): OdrFitState {
     run: async () => {
       // Resolve a lazy book first: its arrival moves the key, which would abort a run launched before it.
       if (active?.pending) {
+        const stillActive = beginRun();
         await resolveDataset(active.id);
         await afterCommit();
+        if (!stillActive()) return; // another dataset is active now: not the one the button was pressed on
       }
       return preview.refresh();
     },

@@ -139,7 +139,7 @@ export function useOutlierScreening(): OutlierScreeningState {
     setResult(null);
     setResultKey(null);
     setError(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `active` omitted: a data edit must not reset the picked column
   }, [active?.id]);
   // A column added/removed under a pick follows it by label (../useFollowColumnPicks).
   useFollowColumnPicks(active, (follow) => {

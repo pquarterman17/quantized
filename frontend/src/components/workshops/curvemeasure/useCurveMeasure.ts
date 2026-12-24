@@ -18,6 +18,7 @@ import { useAnalysisInputs } from "../analysisselection/useAnalysisInputs";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
 import { seedChoice, seedNumber, useReopenSeed, useSeedHold } from "../resultcommit/useReopenSession";
 import { useStateLevelUpgrade } from "./useStateLevelUpgrade";
+import { useLatestRun } from "../workbench/useLatestRun";
 import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import { fitRangeRecord } from "../../../lib/analysisRangeRule";
 import { recordedRange } from "../../../lib/analysisRangeReplay";
@@ -149,7 +150,7 @@ export function useCurveMeasure(): CurveMeasureState {
     setBId("");
     setBPicks(defaultB(columns));
     setError(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- holdSeed/columns omitted: only a worksheet switch resets the picks
   }, [active?.id]);
   // A removed second worksheet falls back to the active one.
   useEffect(() => {
@@ -157,9 +158,11 @@ export function useCurveMeasure(): CurveMeasureState {
   }, [bId, datasets]);
   useFollowColumnPicks(active, (follow) => setPicks((p) => [follow(p[0]) ?? -1, follow(p[1]) ?? 0]));
 
+  const beginRun = useLatestRun(active?.id);
   async function run(): Promise<void> {
     if (!active) return;
     const clickKey = key;
+    const current = beginRun();
     setBusy(true);
     setError(null);
     try {
@@ -183,6 +186,7 @@ export function useCurveMeasure(): CurveMeasureState {
       const res = await runMeasure(settings, { x: a.columns[0]!, y: a.columns[1]! }, b && { x: b.columns[0]!, y: b.columns[1]! });
       setStored({ key: launchKey, res });
     } catch (e) {
+      if (!current()) return;
       setStored(null);
       setError(e instanceof Error ? e.message : "measurement failed");
     } finally {

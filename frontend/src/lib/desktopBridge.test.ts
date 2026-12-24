@@ -5,7 +5,9 @@
 // `null` ("no usable bridge") and a well-formed cancel/empty result must
 // never collapse into each other.
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
 
 import {
   CANCELLED,
@@ -34,14 +36,17 @@ interface FakeApi {
   write_project_file?: (path: string, content: string, lockToken?: string) => Promise<Record<string, unknown>>;
 }
 
-function setShell(api: FakeApi | null): void {
-  const g = globalThis as { pywebview?: { api?: FakeApi } };
-  if (api === null) delete g.pywebview;
-  else g.pywebview = { api };
-}
+let shell: ShellKind = "pywebview";
+const setShell = (api: FakeApi | null): void => setShellOf(shell, api);
 
 beforeEach(() => setShell(null));
 afterEach(() => setShell(null));
+
+// Every spec below runs against both shells (test/shellImpls.ts).
+describe.each(SHELL_KINDS)("%s shell", (kind) => {
+beforeAll(() => {
+  shell = kind;
+});
 
 describe("probe — no bridge", () => {
   it("reports unavailable", async () => {
@@ -184,7 +189,8 @@ describe("pickSaveDestination", () => {
     expect(seen).toEqual([["w.dwk", "/data/runs"], ["w.dwk", ""]]);
   });
 
-  it("returns null when the shell exposes only one of the two required methods", async () => {
+  // pywebview only: the HTTP shell always has every route.
+  it.skipIf(kind === "http")("returns null when the shell exposes only one of the two required methods", async () => {
     setShell({ save_file_dialog: async () => ({ path: "/p/w.dwk" }) });
     expect(await pickSaveDestination("w.dwk")).toBeNull();
   });
@@ -352,7 +358,7 @@ describe("pickRelinkDirectory", () => {
         throw new Error("boom");
       },
     });
-    expect(await pickRelinkDirectory()).toEqual({ error: "Error: boom" });
+    expect(await pickRelinkDirectory()).toEqual({ error: kind === "http" ? "HttpError: Error: boom" : "Error: boom" });
   });
 });
 
@@ -380,3 +386,4 @@ describe("revokeRelinkDir", () => {
 
 // PR I2's filesystem project lock wire calls (acquireProjectLock etc.) —
 // see lib/desktopLockBridge.test.ts, split out alongside the module itself.
+});

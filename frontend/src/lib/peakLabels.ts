@@ -1,5 +1,5 @@
 // Pure "Label peaks" support (UX-R6 beta half —
-// plans/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md's UX-R6 status note): token
+// plans/archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md's UX-R6 status note): token
 // template rendering + collision-aware initial placement for turning
 // fitted/detected peaks into ordinary Annotation objects. Deliberately has
 // NO React, NO uPlot, and NO store import (MY RULING 6) — `AxisScale` below
@@ -20,6 +20,8 @@ export interface LabelSourcePeak {
   height: number;
   fwhm: number;
   area: number | null;
+  /** The area covers the fit window only (lib/peakFitReview). */
+  areaWindowed?: boolean;
   /** The matched XRD reference reflection's (hkl) and phase (lib/
    *  peakPhaseMatch.ts); absent = no reference stick within tolerance. */
   hkl?: string;
@@ -65,7 +67,7 @@ export function renderLabelTemplate(
       case "fwhm":
         return fmt(peak.fwhm);
       case "area":
-        return fmt(peak.area);
+        return fmt(peak.area) + (peak.areaWindowed ? " (window)" : "");
       case "index":
         return String(index + 1);
       case "hkl":

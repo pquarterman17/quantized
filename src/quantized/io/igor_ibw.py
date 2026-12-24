@@ -107,8 +107,16 @@ def is_ibw(path: Path) -> bool:
         return _byte_order(fh.read(2)) is not None
 
 
+def _decode(raw: bytes) -> str:
+    """Igor 7+ writes UTF-8; older Igor wrote an 8-bit encoding."""
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("latin-1")
+
+
 def _text(raw: bytes) -> str:
-    return raw.split(b"\x00", 1)[0].decode("latin-1", "replace").strip()
+    return _decode(raw.split(b"\x00", 1)[0]).strip()
 
 
 def _checksum_ok(raw: bytes, prefix: str, size: int) -> bool:
@@ -170,7 +178,7 @@ def _parse_v5(raw: bytes, prefix: str) -> _Wave:
         raise ValueError(f"Igor wave declares {npnts} points but its dimensions give {counted}")
     tail = _V5_BIN + wfm + formula  # the note, then the extended units
     if note:
-        w.note = raw[tail : tail + note].decode("latin-1", "replace").replace("\r", "\n").strip()
+        w.note = _decode(raw[tail : tail + note]).replace("\r", "\n").strip()
     pos = tail + note
     if de_units:
         w.data_units = _text(raw[pos : pos + de_units]) or w.data_units
@@ -221,7 +229,7 @@ def _parse_v2(raw: bytes, prefix: str) -> _Wave:
         raise ValueError("Igor wave header has a negative section size")
     tail = _V2_BIN + wfm
     if note:
-        w.note = raw[tail : tail + note].decode("latin-1", "replace").replace("\r", "\n").strip()
+        w.note = _decode(raw[tail : tail + note]).replace("\r", "\n").strip()
     return w
 
 

@@ -14,6 +14,76 @@ paragraph.
 
 ---
 
+Prior (2026-12-23 reconciliation pass, v0.59.0). What changed:
+
+1. Archived: `CHATGPT_SOL_TO_CLAUDE_RELEASE_HANDOFF.md`,
+   `RC_RELEASE_NOTES_DRAFT.md`, `ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md`,
+   `POST_SPRINT_INDEPENDENT_REVIEW.md`, `DIRACULATOR_AUDIT_PLAN.md`,
+   `SILENT_STATE_CORRUPTION_PLAN.md`, `GOTO_PLAN.md`. Open owner rows moved to
+   PRIMARY_SOFTWARE_AUDIT_PLAN P0.5.
+2. Booked UX-010 to UX-021, BUG-036 to BUG-043 and FEATURE-001.
+3. Removed or rewritten rows: menu overhaul (merged, #543), GOTO gates (3-D
+   view shipped; signal-processing workbench shipped), WebGL 3-D deferral,
+   figure F2.3i/F4.4 (done), `.opju` #73 (done). Extract-zip left the lockfile.
+4. The previous header and the replaced table rows follow verbatim.
+
+**Last reconciled:** 2026-10-04 (menu-system follow-up). The owner-reported
+v0.29.0 dropdown-menu regression is implemented on
+`feat/menu-system-polish` and awaiting PR review; the detailed, checkable scope
+lives in `plans/GUI_INTERACTION_PLAN.md` and UX-008 in
+`plans/BUGS_AND_ISSUES.md`. The current stable release is **v0.29.0**. The
+historical twenty-sixth-pass narrative below is retained for provenance; its
+v0.24.0 release sentence is historical, not current status.
+
+**Previous reconciliation:** 2026-09-06 (twenty-sixth pass). What changed:
+`PRIMARY_SOFTWARE_AUDIT_PLAN.md` §P1.7's "Pack Project stack" subsection is
+reconciled against PR 1-5 (#305-#308 + a PR 5 adversarial-audit pass on
+this same branch) into one coherent record — two stale "planned, not
+shipped" placeholder bullets for PR 2/PR 3 removed, "PR # pending" replaced
+with the actual PR numbers, and a new PR 5 entry documenting two real
+defects found and fixed (a POSIX TOCTOU race in `publish_bundle`'s atomic
+rename; a path-leaking uncaught `RuntimeError` in `pack_preview`) plus its
+14-item audit checklist's full test mapping. The `portable` mode box is now
+marked BACKEND COMPLETE (pack → move → reopen roundtrip-tested on both the
+Python and TypeScript sides); the visual "Pack Project" workflow stays NOT
+shipped, assigned to ChatGPT/Sol against PR 4 (#308)'s contract, and
+`linked` mode remains NOT implemented. The plans-dashboard row for
+`PRIMARY_SOFTWARE_AUDIT_PLAN.md` gained a matching clause. `RELEASE_BLOCKERS
+.md`/`POST_SPRINT_INDEPENDENT_REVIEW.md` untouched (neither tracks P1.7 at
+all); no `CHANGELOG.md` entry (no shipped user-facing surface yet). Full
+narrative: the twenty-sixth pass in `plans/archive/BACKLOG_HISTORY.md`
+(future passes append there, per the 2026-09-03 split, not here). Current
+state carried forward at that time: **`v0.24.0` was the current stable release**;
+Dependabot alert #24 (extract-zip) is open, upstream-blocked; alert #1
+(glib) is dismissed as tolerable risk (re-evaluated 2026-09-02, decision
+unchanged). `#293` (`91583f9`, 2026-09-04: API type drift detection,
+error-adapter sweep, parser dedup, CI/gate speed, type-aware lint, docs)
+and `#294` (`b5da222`, 2026-09-04: plan reconciliation + dead bug-report
+deletion) are both on main.
+
+Replaced rows:
+
+| Item | Plan / item |
+|------|-------------|
+| **Origin feature gaps, Tier 1 (booked 2026-11-25; main parts shipped 2026-11-26; item 2 complete 2026-11-27)** — ungated and independent: the acceptance pass over wave 7 (#47), the 23 ported functions Origin cannot fit headless and the other fit-library remainders (#9). Item 50 (one editor per plot object, OG23) shipped 2026-11-28 (#1187, #1188, #1189, #1194); items 7, 10, 11, 12, 13, 21, 22, 23, 24, 33, 34, 35, 40, 42 and 45 completed the same day. Items 39 and 44 completed 2026-11-28 (#1242, #1243). Item 51 (booked 2026-11-28) holds the residue of waves 16 to 18; wave 18 (#1246–#1253) closed its staleness, CSV time-of-day and pass 15 sub-tasks. Acceptance pass 16 found 2 wrong values (text symbols on a greyed facet grid, Sibson on the hull edge); wave 19 (#1256–#1263) fixed both and brought the plot tools to turned plots, text-column facets, four script filter functions and Stat-plot Y breaks. Acceptance pass 17 found 0 broken and 0 wrong; wave 20 (#1265–#1272) fixed its findings and closed most of item 51's remainder. Acceptance pass 18 found 1 broken (a text Split step the Pipeline cannot run); wave 21 (#1274–#1281) fixed it and closed more of items 9, 20, 31 and 51. Acceptance pass 19 found 0 broken and 5 wrong; wave 22 (#1283–#1291) fixed all five and built the per-panel row windows. Acceptance pass 20 found 0 broken and 0 wrong; wave 23 (#1294-#1305) built the owner's Curve Fit subset range's follow-ups and the subset range for every analysis, and wave 24 (#1306-#1313) closed items 6, 20, 31 and 49 with the Origin oracle fixtures, the installer extras and the fit-library starts. Acceptance pass 21 found 0 broken and 3 wrong (two range edge cases, fixed in #1314, and the Distribution kurtosis, fixed in #1312). Wave 25 (2026-11-29, #1314 and #1316-#1320, #1320 landing) closed the owner's wrap-up push: G2 kurtosis in residual diagnostics, the Stat plot inset, Origin stacked areas and bars, the multi-column histogram, step vertical and the exact violin match, local specimens for the 11 undecoded types; acceptance pass 22 found 0 broken, 2 wrong, 2 cosmetic and 4 usability, all fixed by #1320. The overnight loop (2026-11-30, rounds 1 to 7) then released v0.46.0-rc2 (#1322, which confirms item 49), ran waves 26 to 32 (#1323-#1354, #1340 and #1353 landing) and acceptance passes 23 (0 broken, 1 wrong, fixed in #1336), 24 (0 broken, 0 wrong, closed in wave 30) and 25 (1 broken, 1 wrong, fixed in #1352). What remains is classified in the plan's "What remains after the overnight loop". Each item names its model | `ORIGIN_FEATURE_GAP_PLAN.md` Tier 1 items, 51 |
+| **Top application menu overhaul** — implementation complete on the feature branch; compact task flyouts, shared state metadata, full keyboard semantics, viewport-safe positioning, recent-file management, focused tests, and label/duplicate audit. Remaining gate is Claude PR review plus the owner's packaged-Windows feel-check at 100/125/150% scaling | GUI_INTERACTION 2026-10-04 follow-up / BUGS UX-008 |
+| Figure-authoring campaign, residue — F2.1–F2.5 all COMPLETE except **F2.3i facet editing**, still BLOCKED (needs a multi-panel Publication Preview contract) and two owner-gated legacy-convergence decisions (see Owner actions); F4.1–F4.3 COMPLETE; **F4.4 is `[~]`** — live grouping/faceting parity and its export path both shipped (2026-08-23/24, PRs #222/#226/#227/#232/#234), leaving SPATIAL/BREAK composition rebuild as the one genuinely open item; A1–A10 acceptance journeys are the exit gate, all owner-run, none checked | FIGURE_AUTHORING F2.3i, F4.4, A1–A10 |
+| **2026-09-06 perf-pass deferred follow-ups** (booked, not shipped, by `#295`–`#301`): eager tokenization in `io/import_preview.py::guess_settings`; a separately profiled model-scan/optimizer follow-up: Poly4, bi-exponential, and Bloch became the dominant scan cost only after `#297` sped Debye up, and their evaluators are already vectorized NumPy — `#297` attributes the time to optimizer behaviour and poor starting points, not to any per-point loop; identify the slow candidates and improve starts/bounds/selection only with measurements in hand; the still-eager `scipy.stats` import at startup (kept eager in `#300` because the always-on statistics routes already need it); a thread-based job queue for import/export (today only the DREAM/bumps fit uses `routes/jobs_api`); `response_model` on the routes that still lack one; the 33 `test_api_*.py` files still building their own `TestClient()` instead of the shared `app`/`client` fixtures `#293` added; and the seven ESLint rules `#293`'s type-aware sweep left off with dated counts (`require-await`, `no-unnecessary-type-assertion`, the four `no-unsafe-*` rules, `no-base-to-string`) | MAIN_PLAN Completed (2026-09-06 perf pass) |
+| **`.opju` decode residues against the Origin oracle** (booked 2026-11-15 after #676; #64/#65/#66 fixed same day): `.opju` curves after the sheet re-binding: `.opju` curves still omitted after the 2026-11-15 zero-low id + sheet signal S slice: 40 sheet/X-sheet unproven (27 Text X on the right sheet, 8 case-folded book name, 5 zero-skip column records) + 2 plotted twice with row ranges, 73 whose token stores another X, 57 Text/report-X import gaps, 15 on filtered workbooks, 12 histogram/other plot types + 28 sheet-1 curves with an unimported Text X/book (#67), 6 Origin plots the decoder misses after the 2026-11-15 id-chunk slice: 4 function plots (no function-curve model), 1 plotted-twice column, 1 id with no column record (#68), residue of #69/#70 (shipped 2026-11-15): row-number X binding, unframed tokens, `30 61`/`.opj` token X, row masks (decoded, not applied) (#71), `windows_opju` binds labels/designations by marker POSITION and stray marker bytes shift them (COM-proven, #73; #72 designation codes shipped 2026-11-15) | ORIGIN_FILE_DECODE #67, #68, #71, #73 |
+| **GOTO owner gates** — 3-D (Q4), signal-processing non-goal (Q8), switch-trigger project pick + start timing (Q9; protocol in the plan's Context — Q9 is the same task as PRIMARY SOFTWARE **P0.1**, whose friction log gates that plan's Gate A). ~~Q6 worksheet reshape~~ and ~~Q7 date-time axes~~ were DECIDED YES and SHIPPED 2026-07-19 (Codex PRs #67/#68) — struck here 2026-07-24 | GOTO_PLAN Owner gates |
+
+Removed or replaced plan-dashboard rows:
+
+| Plan | Status | Open items |
+|------|--------|-----------|
+| `plans/ORIGIN_FEATURE_GAP_PLAN.md` (+ `ORIGIN_STUDENT_GAP_FINDINGS.md` appendix) | Active | Created 2026-11-25 from the Origin install / COM / online-docs / GUI audit. **12 items open** (2026-11-29, after pass 22 and wave 25, the wrap-up push complete; the plan's Cross-cutting priorities table is the start-here view). At booking: 33 open, 3 Tier 1, 17 Tier 2, 13 Tier 3. The owner answered gates OG1–OG13 on 2026-11-26: items 6, 9, 11, 31, 34 and 40 opened, item 25 narrowed to ternary vector and line, item 26 (EMF) closed, item 48 (3D bars and vectors) added; items 14, 15, 16, 27, 30, 36, 41 and 46 stay unscheduled by decision, and item 49 (desktop installer extras) is booked for the final product: the installer stays lean while the app is in development, then takes every analysis extra. #19 (EPS export) closed 2026-11-25: it already existed. Waves 1–3 (2026-11-26): 18 lane PRs merged (#1035, #1036, #1038-#1049, #1051-#1053, #1055); items 4, 5, 17 and 18 complete, and the rest of Tier 1 plus items 7, 10, 20, 21, 23 and 32 keep sub-tasks; item 47 (browser and export acceptance) booked. Wave 4 (2026-11-26): 8 more lane PRs merged (#1059–#1066); items 3, 28, 32 and 38 complete; the item 47 acceptance pass ran and its broken and wrong defects were fixed in #1067–#1072; OG14 (export line weight) resolved by the owner: widths stay points; the fields get "pt" labels. Wave 5 (2026-11-26): #1075–#1088 merged; items 29 and 37 complete; the second acceptance pass and 8 workbench-plan GUI findings fixed. Wave 6 (2026-11-26): #1089–#1101 merged (clustering, ternary line and vector, power and probability, a v9 forward-compat rung, row-wise and trend tests, Origin fixtures, wavelets, 140 Origin fit functions, the GUI residue, 3D bars and vectors, main's E2E, the Curve Fit range fix, acceptance cosmetics); item 25 complete; the row-range and preset-bar contracts accepted. Wave 7 (2026-11-27): #1102–#1113 and #1115–#1121 merged, #1114 closed as superseded (CI on Python 3.13 only for PRs; CSV dates with blanks; preset bar P1; confidence intervals, adjusted p and power; 3D scatter extras; row ranges R1; mirror columns R5; centroid, hull and ellipse; 117 Origin fits frozen; level-crossings gadget; Pick markers; front-window export; acceptance pass 4 and its fixes); item 2 complete. Waves 8 and 9 (2026-11-27): #1122–#1138 merged (#1138 on auto-merge): the row-range metadata gate, ranged statistics tools and the plot row window, mirror-column gaps and cell notes, Curve Fit preset bar P2, leading-blank X, 3-D vector and bar colour, domain bounds on every fit path, the Pulse and SchulzFlory fixtures, acceptance pass 5 and its fixes, and a lazy-proxy bundle slice; owner gates OG15–OG21 are open in the plan. Waves 23 and 24 (2026-11-29): #1294-#1313 merged (the Curve Fit and general subset range, stat-plot colours and fonts, row-window remainders, the installer extras, Origin oracle fixtures for wavelet denoise, proportion power, interp3 and the 23 headless functions, G2 kurtosis); items 6, 20, 31 and 49 complete, #1314 merged in wave 25, and the owner decided one selection sheet at a time and G2 kurtosis everywhere. The plan's "Running a lane wave" section holds the landing flow and the lessons. |
+| `plans/GOTO_PLAN.md` | Active | ALL numbered items #1–#11 SHIPPED (2026-07-11); Tier 3 pending gates **Q4/Q8/Q9 only** — Q6 (worksheet reshape) and Q7 (date-time axes) were DECIDED YES and shipped 2026-07-19. **Considered for fold-up 2026-08-10, rejected**: reads as the standing mission doc for the whole initiative (the switch-trigger acceptance protocol IS the go/no-go test), Tier 3 is deliberately empty pending these very gates, and Q9 is duplicate-tracked as PRIMARY SOFTWARE's own Gate A item — not finished residue |
+| `plans/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md` (+ `POST_SPRINT_INDEPENDENT_REVIEW.md`, `RELEASE_BLOCKERS.md`, `RC_RELEASE_NOTES_DRAFT.md`, `CHATGPT_SOL_TO_CLAUDE_RELEASE_HANDOFF.md`) | Active | RC published and engineering sprint complete (Day 7 all three states tracked separately). R1/R3/R4/R6/R7/R9 fixed + independently reviewed (#207/#208/#210/#211/#212/#213); R5 (Apple-silicon-only) decided; R8 (bundle headroom) closed twice over (C2, then #218). **Stable promotion happened 2026-08-28** (`v0.23.0`/`v0.23.1`) ahead of R2's full owner-acceptance checklist — see the dated note under `POST_SPRINT_INDEPENDENT_REVIEW.md`'s Stable-promotion gate and the Owner actions row below. `RELEASE_BLOCKERS.md`: nothing at BLOCKER, owner-verification list unchanged. Next acceptance candidate: `v0.23.2-rc2` = `1264b2a4` (rc1/`cd68ad16` was published, then superseded by `#260`-`#264`) |
+| `plans/SILENT_STATE_CORRUPTION_PLAN.md` | Active | ALL of tasks #1–#10 SHIPPED (`#253`/`#254`/`#255`/`#259`, #10 via `#262`), plus the Completed-table backend D1–D8 rows (`#256`/`#257`). Standing owner call in Notes: eager-bundle headroom is ~0 after #259 — the `ContextMenu` lazy-split decision is due before the next eager-path change |
+| `plans/DIRACULATOR_AUDIT_PLAN.md` (Parent `PORT_PLAN.md` W4 / `PORT_CHECKLIST.md` W4) | Complete | Merged as `#143` (`ebe06c3`, 2026-08-16); MATLAB campaign frozen from `quantized_matlab@aee70d12`. Final follow-ups completed 2026-08-28: exact invocation-time history inputs, Scherrer Card 6 (campaign now 94 cases), and method-level MATLAB parity for `critical_thickness` using the two already-frozen cases. |
+
+---
+
 Prior (twenty-sixth pass, 2026-09-06 — the P1.7 Pack Project PR 5 audit
 reconciliation). What changed:
 

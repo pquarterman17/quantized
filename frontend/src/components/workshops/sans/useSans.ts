@@ -13,10 +13,12 @@ import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { useSeedRecordedRange } from "../analysisselection/useSeedRecordedRange";
 import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
+import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import { useSansModel } from "./useSansModel";
 import { parseField, pickColumns, useLoadColumns, validPick, pickUnit } from "../analysisextras/columnPicks";
 import { guessPicks, guessQUnit, slitLength, type QUnit, type SansPicks } from "./sansInput";
 import { sansSheet } from "./sansOutput";
+import { useLatestRun } from "../workbench/useLatestRun";
 import { seedChoice, seedNumber, useReopenSeed, useSeedHold } from "../resultcommit/useReopenSession";
 
 export type SansMode = "guinier" | "power" | "model" | "derived";
@@ -97,8 +99,7 @@ export function useSans() {
     prev.mode = mode;
     const back = prev.ranges[mode];
     if (active) useAnalysisSelection.getState().updateItem(active.id, { range: back ? { ...back, source: "typed" } : null }, "sans");
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of analysis moves the range
-  }, [mode]);
+  }, [mode, range, active]); // returns early unless the analysis changed
 
   // A new worksheet: read the columns and the Q unit from the names it gave.
   useEffect(() => {
@@ -109,8 +110,14 @@ export function useSans() {
     setQUnitRaw(known ?? "1/A");
     setQUnitAssumed(known === null); // the column named no unit: 1/Å is assumed, and said so
     setError(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-guess per worksheet, not per edit
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits active/holdSeed: guess once per worksheet id; an edit must not overwrite the picks
   }, [active?.id]);
+
+  useFollowColumnPicks(active, (follow) => {
+    const opt = (c: number | null): number | null => (c === null ? null : follow(c));
+    const next: SansPicks = { q: follow(picks.q) ?? -1, i: follow(picks.i) ?? 0, di: opt(picks.di), dql: opt(picks.dql), dq: opt(picks.dq) };
+    if (JSON.stringify(next) !== JSON.stringify(picks)) setPicks(next);
+  });
 
   const fingerprint = useMemo(() => (active && !active.pending ? analysisDataFingerprint(active) : "pending"), [active]);
   const settings = {
@@ -121,11 +128,13 @@ export function useSans() {
   const run = stored && stored.key === key ? stored.run : null;
   const hadResult = stored !== null && run === null;
 
+  const beginRun = useLatestRun(active?.id);
   async function compute(): Promise<void> {
     if (!active) return;
     const lo = parseField(qMin);
     const hi = parseField(qMax);
     const clickKey = key;
+    const current = beginRun();
     setBusy(true);
     setError(null);
     try {
@@ -167,6 +176,7 @@ export function useSans() {
         setStored({ key: clickKey, run: { mode, res, data } });
       }
     } catch (e) {
+      if (!current()) return;
       setStored(null);
       setError(e instanceof Error ? e.message : "The small-angle analysis failed.");
     } finally {

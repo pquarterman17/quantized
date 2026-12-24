@@ -196,8 +196,10 @@ export default function StatusBar() {
       )}
       <ExcludedRowsToggle />
       {active && (
-        <span style={{ color: "var(--text-dim)" }} title={active.name}>
-          {active.name} · {active.data.time.length} pts · {active.data.labels.length} ch
+        // A long name truncates (UX-017); its counts and the message keep their room.
+        <span className="qzk-status-dataset" style={{ color: "var(--text-dim)" }} title={active.name}>
+          <span>{active.name}</span>
+          <span>{` · ${active.data.time.length} pts · ${active.data.labels.length} ch`}</span>
         </span>
       )}
       <span>
