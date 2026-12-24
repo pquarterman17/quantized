@@ -289,7 +289,9 @@ def curve_fit(
     errors, covar = (err_jtj, cov_jtj) if covariance == "jtj" else (err_hess, cov_hess)
     if exact is not None and est:  # linear model: both estimates are s² (AᵀA)⁻¹
         covar = cov_jtj = cov_hess = exact.unit_cov * s2
-        errors = err_jtj = err_hess = np.sqrt(np.diag(covar))
+        errors = np.sqrt(np.diag(covar))
+        errors[fixed_mask] = np.nan  # a held parameter has no error, as elsewhere
+        err_jtj = err_hess = errors
 
     warnings: list[str] = []
     if not bool(np.all(np.isfinite(y_fit[w > 0]))):

@@ -188,3 +188,15 @@ def test_region_background_with_repeated_x_fits() -> None:
     out = fit_region_background(x, 3 * x, 0.0, 3.0, order=2)
     np.testing.assert_allclose(out["background"], 3 * x)
     assert out["warnings"]
+
+
+@pytest.mark.parametrize("held", [0, 3])
+def test_held_parameter_has_no_error_on_the_exact_solve(held: int) -> None:
+    x = np.linspace(2000.0, 2010.0, 41)
+    y = _truth(x, 3) + 0.01 * np.sin(x * 7)
+    fcn = lambda a, p: p[0] + p[1] * a + p[2] * a**2 + p[3] * a**3  # noqa: E731
+    start = [0.0 if k == held == 3 else 1.0 for k in range(4)]
+    result = curve_fit(x, y, fcn, start, fixed=[k == held for k in range(4)])
+    for key in ("errors", "errorsJtj", "errorsHessian"):
+        assert np.isnan(result[key][held]), key
+        assert np.all(np.isfinite(np.delete(result[key], held))), key
