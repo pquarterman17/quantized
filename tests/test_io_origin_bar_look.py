@@ -146,8 +146,12 @@ def test_realdata_the_tilapia_columns_are_white_light_grey_and_grey_with_black_b
     # Origin's read-back (`tools/plot_corpus/bar_look_judge.py`) holds 0-based 17, 18, 19 here
     fills = [c.get("color") for c in page["curves"]]
     assert fills == ["#FFFFFF", "#C0C0C0", "#808080"]
+    # the border is 1 pt, drawn at the layer's own scale (COM `layer.factor` 0.91, F-1532)
+    assert page["element_scale"] == pytest.approx(0.91, abs=0.005)
     assert all(
-        c.get("barEdge") == "#000000" and c.get("barEdgeWidth") == 1.0 for c in page["curves"]
+        c.get("barEdge") == "#000000"
+        and c.get("barEdgeWidth") == pytest.approx(page["element_scale"], abs=1e-3)
+        for c in page["curves"]
     )
 
 
