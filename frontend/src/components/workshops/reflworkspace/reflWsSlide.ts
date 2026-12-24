@@ -6,7 +6,7 @@
 
 import { listen, ownerDoc } from "../../../lib/ownDocument";
 import { setDrag } from "./reflWsDragState";
-import { end, record, undo } from "./reflWsUndo";
+import { end, grab, record, undo } from "./reflWsUndo";
 
 interface Gesture {
   began: boolean;
@@ -41,6 +41,8 @@ export function slideDown(el: Element): void {
   offs.push(
     listen(doc, "pointerup", () => g.finish(true)),
     listen(doc, "pointercancel", () => g.finish(false)),
+    listen(doc, "pointerdown", () => g.finish(true), true),
+    ...(doc.defaultView ? [listen(doc.defaultView, "pagehide", () => g.finish(true))] : []),
     listen(
       doc,
       "keydown",
@@ -68,7 +70,7 @@ export function slide(label: string, write: () => void, text: string): void {
       end();
       gesture.began = true;
     }
-    record(label);
+    grab(label);
     setDrag({ active: true, readout: { kind: "value", text } });
     write();
     return;

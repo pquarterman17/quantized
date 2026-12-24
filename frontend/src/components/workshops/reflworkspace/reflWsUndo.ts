@@ -3,7 +3,8 @@
 //
 //   one step     = the state before a change: the model, the data settings and the fit on show, which belong together.
 //   one gesture  = one step: writes within one task are one (a click that sets several things), and `record(label)` keeps a
-//                  step open while writes keep coming (a drag, a typed value), closing it after `HOLD_MS` of quiet.
+//                  step open while writes keep coming (a typed value, keys), closing it after `HOLD_MS` of quiet. A pointer
+//                  gesture (`grab`: a drag, a slide) has no quiet limit: it is open until `end`, however long the pointer rests.
 //   a fit        = `beginFit()` takes the step BEFORE the fit starts and remembers the state as the one Reset goes back to
 //                  (the first fit of this session); the values the fit writes afterwards are `silently`, not a step of their own.
 //   the fit shown = a step keeps the fit on show only when it was current at that moment. Undo therefore never brings a stale
@@ -83,7 +84,7 @@ function hold(ms: number): void {
   if (timer) clearTimeout(timer);
   open = true;
   wait = ms;
-  timer = setTimeout(close, ms);
+  timer = ms === Infinity ? null : setTimeout(close, ms);
 }
 
 function changed(step: () => Step, label: string): void {
@@ -115,10 +116,16 @@ export function silently<T>(fn: () => T): T {
   }
 }
 
-/** Take the step for the change that follows and keep it one step until `HOLD_MS` of quiet (a drag, a typed value). */
+/** Take the step for the change that follows and keep it one step until `HOLD_MS` of quiet (a typed value, keys). */
 export function record(label: string): void {
   if (!open) push(capture(label));
   hold(HOLD_MS);
+}
+
+/** `record` for a pointer held down: the step stays open until `end`, which the caller owes on every way out. */
+export function grab(label: string): void {
+  if (!open) push(capture(label));
+  hold(Infinity);
 }
 
 /** The gesture is over: the next write is a step of its own. */

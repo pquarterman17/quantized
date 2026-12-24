@@ -13,7 +13,7 @@ import { draggedValue, dragTarget, keyStep, scopeNote, typedValue, withinLimits,
 import { valueText } from "./reflWsDragHandles";
 import { refuse, setDrag, useReflDrag, type Frozen } from "./reflWsDragState";
 import { probeOf, widened } from "./reflWsDragWiden";
-import { end, record, undo } from "./reflWsUndo";
+import { end, grab, record, undo } from "./reflWsUndo";
 import type { SampleId } from "./reflWsTypes";
 
 export interface DragArgs {
@@ -79,17 +79,19 @@ export function beginDrag(e: { clientX: number; clientY: number; target?: EventT
         if (Math.hypot(dx, dy) < MOVE_PX) return;
         began = true;
         end();
-        record(`Drag ${args.name}`);
         setDrag({ active: true, frozen: frozenOf(args.axes) });
       }
       const raw = draggedValue(args.kind, v0, dx, dy, args.axes, args.unit, args.side ?? 1);
       const value = typedValue(KIND_FIELD[args.kind], withinLimits(t.param, raw), args.unit);
-      record(`Drag ${args.name}`);
+      grab(`Drag ${args.name}`);
       write(args, value);
       setDrag({ readout: { kind: "value", text: `${args.name} ${valueText(args.kind, value, args.unit)}${scopeNote(model, args.layerId, args.kind, args.sample)}` } });
     }),
     listen(doc, "pointerup", () => finish(true)),
     listen(doc, "pointercancel", () => finish(false)),
+    // The step stays open until the gesture ends, so end it when no release can come: a new press, or the window going away.
+    listen(doc, "pointerdown", () => finish(true), true),
+    ...(doc.defaultView ? [listen(doc.defaultView, "pagehide", () => finish(true))] : []),
     listen(
       doc,
       "keydown",
