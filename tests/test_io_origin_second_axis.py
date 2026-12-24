@@ -103,6 +103,7 @@ def test_no_attached_curve_reads_no_scale() -> None:
 def _figure(**extra: Any) -> dict[str, Any]:
     return {
         "name": "Graph1", "layer": 1, "y_from": -60.0, "y_to": 60.0, "y_step": 20.0,
+        "frame": {"left": 0, "top": 0, "right": 100, "bottom": 100},
         "y_log": False, "y_title": "Voltage (mV)", "y2_title": "Current (mA)",
         "legend_labels": [r"\l(1) %(1)", r"\l(2) %(2)", r"\l(3) %(3)"],
         "curves": [{"y": "B"}, {"y": "C", "secondY": True}, {"y": "D"}],

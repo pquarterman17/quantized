@@ -121,12 +121,12 @@ def _first_curve(figure: Mapping[str, Any], books: Mapping[str, Any]) -> Mapping
 def _named_by(
     figure: Mapping[str, Any], books: Mapping[str, Any], axis: str, first: Mapping[str, Any]
 ) -> Mapping[str, Any]:
-    """The curve an axis title is named after: the right axis of a layer with curves attached to
-    its second Y axis takes the first of THOSE (opju_second_axis), else the layer's first curve."""
-    if axis != "y2":
+    """The curve an axis title is named after: each Y axis of a layer with curves attached to its
+    second one takes the first curve ON that axis (opju_second_axis), else the first curve."""
+    if axis == "x" or (axis == "y" and not figure.get("second_y")):
         return first
-    curves = figure.get("curves") or []
-    return next((c for c in curves if c.get("secondY") and str(c.get("book", "")) in books), first)
+    on = [c for c in figure.get("curves") or [] if bool(c.get("secondY")) is (axis == "y2")]
+    return next((c for c in on if str(c.get("book", "")) in books), first)
 
 
 def apply_auto_titles(

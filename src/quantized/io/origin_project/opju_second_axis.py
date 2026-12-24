@@ -20,8 +20,6 @@ Pure library: bytes in, values out.
 
 from __future__ import annotations
 
-import math
-import re
 from typing import Any
 
 from quantized.io.origin_project.opju_layer_record import authenticated_record
@@ -30,6 +28,7 @@ from quantized.io.origin_project.opju_right_axis_range import (
     parse_cart,
     right_axis_range,
 )
+from quantized.io.origin_project.opju_second_axis_fields import halves, refusal, same_scale
 from quantized.io.origin_project.opju_values import read_value
 
 __all__ = ["second_axis_fields", "split_second_axis"]
@@ -83,139 +82,94 @@ def second_axis_fields(
     return {"second_y": {**span, "log": log, **({"left": True} if left else {})}}
 
 
-_PLOT_CODE = re.compile(r"%\((\d+)\)")  # lib/originCurveText.ts LEGEND_CODE_RE
-_SHAPES = ("drawn_shapes", "region_shades")
-# what draws a whole layer as something else than curves on two scales
-_UNSPLITTABLE = ("map", "ternary", "bar_categories")
-
-
 def split_second_axis(figures: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """``figures`` with every layer that holds a ``second_y`` scale turned into what the app already
     draws: the layer and a second layer on the same frame, one per scale, so the double-Y paths
     (screen, export, page panels) draw each curve against its own scale with its own title.
 
     The layer that keeps the number is the one Origin draws on the LEFT. A layer whose curves are
-    ALL attached just takes the second scale. A layer drawn as something else than curves keeps
-    them on the first scale and says so (``second_y_unread``)."""
-    out: list[dict[str, Any]] = []
+    ALL attached just takes the second scale. Where the app would not draw every curve of the layer
+    so (``opju_second_axis_fields.refusal``, and :func:`_page_drawn`), the layer stays one, on the
+    first scale, and says so (``second_y_unread``)."""
     top: dict[str, int] = {}
     for fig in figures:
         top[fig["name"]] = max(top.get(fig["name"], 0), int(fig.get("layer") or 1))
+    plan: list[tuple[dict[str, Any], list[dict[str, Any]] | None]] = []
     for fig in figures:
         scale = fig.pop("second_y", None)
         if scale is None or not any(c.get("secondY") for c in fig.get("curves") or []):
-            out.append(fig)  # no second scale, or its curves were left out since it was read
-        elif any(key.startswith("stat_") for key in fig):
-            out.append(fig)  # a box or violin layer reads its own right axis (F-965, F-967)
-        elif any(fig.get(key) for key in _UNSPLITTABLE):
+            plan.append((fig, None))  # no second scale, or its curves were left out since
+        elif "stat_right_y" in fig:
+            plan.append((fig, None))  # a box or violin layer reads its own right axis (F-965)
+        elif same_scale(
+            (fig["y_from"], fig["y_to"], fig["y_log"]), (scale["from"], scale["to"], scale["log"])
+        ):
+            plan.append((fig, None))  # the same scale twice: every curve is right where it is
+        elif refusal(fig, scale):
+            plan.append(({**fig, "second_y_unread": True}, None))
+        else:
+            plan.append((fig, halves(fig, scale)))
+    out: list[dict[str, Any]] = []
+    for fig, parts in plan:
+        name = fig["name"]
+        if parts is None:
+            out.append(fig)
+        elif len(parts) > 1 and not _page_drawn(name, plan):
             out.append({**fig, "second_y_unread": True})
-        elif _same_scale(fig, scale):
-            out.append(fig)  # the same scale twice: every curve is right where it is
         else:
-            name = fig["name"]
-            halves = _halves(fig, scale)
-            for i, half in enumerate(halves[1:], 1):
+            for i, half in enumerate(parts[1:], 1):
                 half["layer"] = top[name] + i
-            top[name] += len(halves) - 1
-            out.extend(halves)
+            top[name] += len(parts) - 1
+            out.extend(parts)
     return out
 
 
-def _same_scale(fig: dict[str, Any], scale: dict[str, Any]) -> bool:
-    return (scale["from"], scale["to"], scale["log"]) == (fig["y_from"], fig["y_to"], fig["y_log"])
+def _coincide(a: dict[str, Any], b: dict[str, Any]) -> bool:  # lib/originPanels.ts framesCoincide
+    w = min(a["right"], b["right"]) - max(a["left"], b["left"])
+    h = min(a["bottom"], b["bottom"]) - max(a["top"], b["top"])
+    areas = [(f["right"] - f["left"]) * (f["bottom"] - f["top"]) for f in (a, b)]
+    return w > 0 and h > 0 and all(area > 0 and w * h / area > 0.9 for area in areas)
 
 
-def _moved(
-    items: list[dict[str, Any]], fig: dict[str, Any], scale: dict[str, Any]
-) -> list[dict[str, Any]]:
-    """``items`` (shapes, notes) restated from the layer's first Y scale to its second, so they
-    stay where Origin draws them. An item with no place on a log scale is dropped."""
-    a, b, log_in = fig["y_from"], fig["y_to"], fig["y_log"]
-    c, d, log_out = scale["from"], scale["to"], scale["log"]
-
-    def move(v: float) -> float:
-        u, lo, hi = (math.log10(x) if log_in else x for x in (v, a, b))
-        low, high = (math.log10(x) if log_out else x for x in (c, d))
-        w = low + (u - lo) / (hi - lo) * (high - low)
-        return float(10**w if log_out else w)
-
-    out = []
-    for item in items:
-        try:
-            new: dict[str, Any] = dict(item)
-            new.update({k: move(item[k]) for k in ("y", "y1", "y2") if k in item})
-            if "pts" in item:
-                new["pts"] = [[x, move(y)] for x, y in item["pts"]]
-        except (ValueError, ZeroDivisionError, OverflowError):
-            continue
-        out.append(new)
-    return out
+def _page_drawn(name: str, plan: list[tuple[dict[str, Any], list[dict[str, Any]] | None]]) -> bool:
+    """Whether the app draws every curve of page ``name`` once its layers are split. Two layers on a
+    frame are a doubled Y axis. More than two are drawn only as the multi-axis page
+    (``lib/originMultiYLayers.ts``): all layers on that frame, plain, linear, with numbers."""
+    family = [
+        layer
+        for fig, parts in plan
+        if fig["name"] == name
+        for layer in (parts or [fig])
+        if layer.get("curves") and layer.get("frame")
+    ]
+    crowded = any(sum(_coincide(a["frame"], b["frame"]) for b in family) > 2 for a in family)
+    if not crowded:
+        return True
+    host = min(family, key=lambda f: int(f.get("layer") or 1))
+    everyone = sum(1 for fig, parts in plan if fig["name"] == name for _ in (parts or [fig]))
+    return (
+        everyone == len(family)
+        and len(family) <= 8
+        and not host["x_log"]
+        and not host["y_log"]
+        and all(_own_axis(host, f) for f in family if f is not host)
+    )
 
 
-def _renumbered(labels: list[str], keep: list[int]) -> list[str]:
-    """``labels`` with each ``%(n)`` (the layer's nth plot) counting the half's own curves; one
-    that names a plot of the other half is left empty."""
-    place = {str(old + 1): new + 1 for new, old in enumerate(keep)}
-
-    def own(label: str) -> str:
-        if any(n not in place for n in _PLOT_CODE.findall(label)):
-            return ""
-        return _PLOT_CODE.sub(lambda m: f"%({place[m.group(1)]})", label)
-
-    return [own(label) for label in labels]
-
-
-def _halves(fig: dict[str, Any], scale: dict[str, Any]) -> list[dict[str, Any]]:
-    """The layer(s) of one figure: ``[left]`` or ``[left, right]``."""
-    curves = fig.get("curves") or []
-    labels = fig.get("legend_labels") or []
-    divide = fig.get("tick_label_divide") or {}
-
-    def half(second: bool) -> dict[str, Any]:
-        keep = [i for i, c in enumerate(curves) if bool(c.get("secondY")) is second]
-        new = {**fig, "curves": [curves[i] for i in keep]}
-        if len(labels) == len(curves):
-            new["legend_labels"] = _renumbered([labels[i] for i in keep], keep)
-        new.pop("legend_order", None)  # it counts the whole layer's plots
-        if not second:
-            title, hidden = fig.get("y_title", ""), fig.get("y_title_hidden")
-            factor = divide.get("left")
-        else:
-            title, hidden = fig.get("y2_title", ""), fig.get("y2_title_hidden")
-            factor = divide.get("right", divide.get("left"))
-            new.update(y_from=scale["from"], y_to=scale["to"], y_step=scale["step"])
-            new["y_log"] = scale["log"]
-            new.pop("y_scale_type", None)
-        new.update(y_title=title, y2_title="")
-        new.pop("y_title_hidden", None)
-        new.pop("y2_title_hidden", None)
-        if hidden or not title:  # Origin draws no title object: none, never a column name
-            new.update(y_title_hidden=True, y2_title_hidden=True)
-        x_sides = {k: v for k, v in divide.items() if k in ("bottom", "top")}
-        new.pop("tick_label_divide", None)
-        if x_sides or factor is not None:
-            y_side = {} if factor is None else {"left": factor}
-            new["tick_label_divide"] = {**x_sides, **y_side}
-        return new
-
-    if all(c.get("secondY") for c in curves):
-        only = half(True)
-        for key in ("annotation_marks", *_SHAPES):
-            if only.get(key):
-                only[key] = _moved(only[key], fig, scale)
-        return [only]
-    first, second = half(False), half(True)
-    second["annotations"] = []  # the layer's text stays on the first scale, where it was placed
-    second.pop("annotation_marks", None)
-    pair = [second, first] if scale.get("left") else [first, second]
-    for key in ("legend_pos", "legend_title", "page_notes"):  # one box, one set of notes
-        if key in pair[1]:
-            pair[1][key] = None if key == "legend_pos" else type(pair[1][key])()
-    pair[1].pop("legend_boxes", None)
-    for key in _SHAPES:  # drawn in the left half's units (lib/originPanelPairs.ts pairShapes)
-        pair[0].pop(key, None)
-        pair[1].pop(key, None)
-        items = fig.get(key)
-        if items:
-            pair[0][key] = _moved(items, fig, scale) if scale.get("left") else items
-    return pair
+def _own_axis(host: dict[str, Any], f: dict[str, Any]) -> bool:
+    return (
+        _coincide(host["frame"], f["frame"])
+        and not f["x_log"]
+        and not f["y_log"]
+        and f["y_to"] != f["y_from"]
+        and same_scale((host["x_from"], host["x_to"], False), (f["x_from"], f["x_to"], False))
+        and "y" not in (f.get("tick_labels_hidden") or ())
+        and bool(f.get("axes_exchanged")) == bool(host.get("axes_exchanged"))
+        and not any(f.get(k) for k in ("annotation_marks", "drawn_shapes", "row_range"))
+        and not any(
+            k == "errBand" or k.startswith(("yErr", "xErr")) or k in ("xRows", "rowFilter")
+            for c in f["curves"]
+            for k, v in c.items()
+            if v
+        )
+    )
