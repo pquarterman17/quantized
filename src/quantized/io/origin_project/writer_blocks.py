@@ -292,6 +292,8 @@ def prop_block(
     x_group: int = 1,
     fmt: int | None = None,
     pattern: int = 0,
+    *,
+    end: int,
 ) -> bytes:
     """519-byte column property block — the column-association model measured
     across every corpus workbook (61 columns, 6 books):
@@ -316,6 +318,9 @@ def prop_block(
       including this column's own X, so a second X column (``X,Y,X,Y``)
       opens group 2 and its Y columns carry 2 with @35 = THAT X's serial;
     * @0x11 designation code, @0x12 short name;
+    * @7 / @11 u32: the column's displayed rows, 0-based begin and one-past-the-end (``end``).
+      Origin shows THESE rows whatever the dataset header says (F-1530). The template's own 161
+      used to be left here, so Origin showed at most 161 rows of every exported column;
     * ``fmt`` 2 (Time) or 3 (Date), with ``pattern`` the display pattern (F-571, F-809): @30 the
       format, @31 the pattern (Origin's subformat - 1), and what Origin itself writes next to
       them for a column that is not Text & Numeric: @37 bit 0x20 and @38 bit 0 CLEAR (the
@@ -328,6 +333,7 @@ def prop_block(
     """
     p = bytearray(_PROP_519)
     struct.pack_into("<H", p, 4, serial & 0xFFFF)
+    struct.pack_into("<II", p, 7, 0, end)
     struct.pack_into("<H", p, 30, 9 if fmt is None else (fmt & 0x0F) | ((pattern & 0xFF) << 8))
     is_x = designation in (1, 3)  # X and disregard carry no X-association
     struct.pack_into("<H", p, 35, 0 if is_x else assoc_serial & 0xFFFF)
@@ -340,6 +346,19 @@ def prop_block(
     enc = short.encode("ascii", errors="strict")[:11]  # A, B, … AA
     p[0x12 : 0x12 + len(enc) + 1] = enc + b"\x00"
     return bytes(p)
+
+
+#: Where :func:`prop_block` and the matrix window write into the template (the rows excepted).
+_PROP_VARIES = frozenset([4, 5, 0x11, *range(0x12, 0x1E), 30, 31, 35, 36, 37, 38, 51])
+
+
+def is_template_block(payload: bytes) -> bool:
+    """Whether ``payload`` is a property block an older quantized export wrote: the template with
+    ITS row range (0..161), which says nothing about the column's own rows."""
+    return len(payload) == len(_PROP_519) and all(
+        a == b or i in _PROP_VARIES
+        for i, (a, b) in enumerate(zip(payload, _PROP_519, strict=True))
+    )
 
 
 def tail(n_windows: int, root_name: str = "Project") -> bytes:

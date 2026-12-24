@@ -110,11 +110,11 @@ def _effective_ncols(rows: list[list[str]]) -> int:
     """
     best = 0
     for row in rows:
-        last = 0
-        for k, cell in enumerate(row):
-            if cell.strip():
-                last = k + 1
-        best = max(best, last)
+        # Only a cell past the widest so far can raise it: look from the end.
+        for k in range(len(row) - 1, best - 1, -1):
+            if row[k].strip():
+                best = k + 1
+                break
     return best
 
 
@@ -207,9 +207,10 @@ def _guess_layout(
     delim = _resolve_delim(lines, "auto")
     tokens = [_split(ln, delim) for ln in lines]
     scored = _scoring_rows(text, tokens, delim)
+    # Direct import's chunk-vectorised form of `_numeric_score` per row.
     scores = [
-        layout._numeric_score(t) if ln.strip() else 0.0
-        for t, ln in zip(scored, lines, strict=True)
+        s if ln.strip() else 0.0
+        for s, ln in zip(layout._iter_row_scores(scored), lines, strict=True)
     ]
     # Below a `[DATA]` heading only (`data_section_start`): its key/value
     # preamble can score like data.
@@ -272,6 +273,19 @@ def _numeric_time_columns(formats: list[str | None] | list[str] | None) -> froze
     )
 
 
+def _numeric_matrix(rows: list[list[str]], n_cols: int) -> np.ndarray:
+    """``layout._to_float`` of every cell; NaN past a short row's end. A row of
+    plain numbers converts whole, any other cell by cell."""
+    matrix = np.full((len(rows), n_cols), np.nan, dtype=float)
+    for i, row in enumerate(rows):
+        cells = row[:n_cols]
+        try:
+            matrix[i, : len(cells)] = list(map(float, cells))
+        except ValueError:
+            matrix[i, : len(cells)] = [layout._to_float(c) for c in cells]
+    return matrix
+
+
 def _parse_core(text: str, settings: ImportSettings) -> _Parsed:
     lines = text.removeprefix("\ufeff").splitlines()  # a BOM is not cell text
     delim = _resolve_delim(lines, settings.delimiter)
@@ -312,10 +326,7 @@ def _parse_core(text: str, settings: ImportSettings) -> _Parsed:
         else _guess_roles(data_tokens, n_cols, _numeric_time_columns(time_formats))
     )
 
-    matrix = np.full((len(data_tokens), n_cols), np.nan, dtype=float)
-    for i, row in enumerate(data_tokens):
-        for k in range(min(len(row), n_cols)):
-            matrix[i, k] = layout._to_float(row[k])
+    matrix = _numeric_matrix(data_tokens, n_cols)
     time_notes: list[str] = []
     for k, fmt in enumerate(time_formats):
         if fmt == "date":  # a date column: direct import's rule and parser (`_date_column`)

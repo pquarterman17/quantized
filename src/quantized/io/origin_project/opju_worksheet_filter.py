@@ -15,18 +15,21 @@ The block, after the tag (offsets relative to the byte after the tag)::
     01 00 00 00 ?? 00 00 00  5c 11 11 11 03 0e 00 ?? 00 00 <op> <bridge>
     <condition text> 00 ff ff ff ff ...  0a <n+2> <n+1> <column name, n bytes> 00
 
-``<op>`` (offset 40): ``04`` keeps rows whose value is below the threshold,
-``02`` keeps rows whose value is above it (strictly: rows EQUAL to the
-threshold are rejected). Evidence (Origin 2026b COM ``sum()`` counts per
-plotted book, recorded 2026-11-15 in ``docs/origin_project_format.md``;
-checked against the decoded conditions 2026-11-24):
+``<op>`` (offset 40): ``02`` is ``>``, ``03`` ``>=``, ``04`` ``<``, ``05``
+``<=`` (ledger F-1535). Origin 2026b, 2026-12-23: copies of simulated-IFN with
+only this byte changed read back (``wks.col1.filter$``) as ``x > 0``,
+``x >= 0`` and ``x <= 0`` and keep 1549, 1550 and 51 of its 1600 rows (one row
+is exactly 0); ``04`` reads back as ``x < 0.07`` in likelihood_profile, and
+``x<5`` over 1..10 rejects the 5. ``00`` (``=``), ``01`` (``!=``) and ``06``
+(``abs(x) =``) are named by Origin too but no curve here reads them.
+
+More evidence (Origin 2026b COM ``sum()`` counts per plotted book, recorded
+2026-11-15 in ``docs/origin_project_format.md``; checked against the decoded conditions 2026-11-24):
 
 * ``likelihood_profile.opju``: 5 blocks, op ``04``, column ``error``,
   thresholds 0.07 / 0.1 / 0.1 / 0.1 / 0.2; rows with ``error`` below the
   threshold = 48 / 5 / 2 / 16 / 290 = Origin's counts for those books. The
   unfiltered ``Book4`` (no block) plots all 1000 rows (negative control).
-  No value equals its threshold, so whether ``04`` is ``<`` or ``<=`` is NOT
-  proven (``inclusive`` is reported as unknown).
 * ``simulated-IFN-pretreatment-longer.opju``: 5 blocks, op ``02``, column
   ``time``, threshold 0: 1549 of 1600 rows have ``time > 0`` = Origin's
   count; ``time >= 0`` would keep 1550 (one row is exactly 0), so ``02`` is
@@ -65,9 +68,11 @@ _FIXED: tuple[tuple[int, bytes], ...] = (
 )
 _OP_AT = 40
 # op byte -> (comparison, whether a row equal to the threshold is kept)
-_OPS: dict[int, tuple[str, bool | None]] = {
-    0x04: ("<", None),  # strict or not: unproven (no tie in the oracle data)
-    0x02: (">", False),  # strict: simulated-IFN keeps 1549, not the 1550 of >=
+_OPS: dict[int, tuple[str, bool]] = {
+    0x02: (">", False),
+    0x03: (">", True),
+    0x04: ("<", False),
+    0x05: ("<", True),
 }
 _TEXT_END = b"\x00\xff\xff\xff\xff"
 # the bytes between the op and the condition text: exactly one of the three

@@ -14,12 +14,13 @@ import { richLines } from "./richSpansEdit";
 import { richLabelAst, type RichNode } from "./richtext";
 import { measureRich } from "./richtextCanvas";
 import { cornerRows, type CornerRow } from "./annotationCorner";
+import { crowds, distinctNotes, partNote, sameNote } from "./noteApart";
 import { readNoteLook } from "./objectLookRead";
 import { noteRatio } from "./originTextSize";
 import { cornerFrac, notePivot, noteRotation } from "./noteRotate";
 import { offsetLayout } from "./noteOffset";
 import { annotationFont, annotationRichFont, fontFamily, fontPx } from "./annotationFont";
-import { keepInFrame, settleBox, type Box } from "./noteKeepInFrame";
+import { keepInFrame, startsIn, settleBox, type Box } from "./noteKeepInFrame";
 import { OVER_LIFT, annotationLabelX, labelOver } from "./annotationSide";
 import type { Annotation, Shape } from "./types";
 
@@ -204,14 +205,54 @@ const withRot = (l0: AnnotationLayout, a: Annotation, u: Partial<Pick<uPlot, "sc
   return rot ? { ...l, rot, pivot: notePivot(a.corner, annotationBox(l)) } : l;
 };
 
+type NotePlot = Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">;
+
 /** An imported corner note that crosses its plot frame, drawn moved back inside it (smaller only when it is larger than the frame): drawing only.
- *  `peers` (the plot's notes) and the panel's legend are what the moved note must not land on: it then goes beside them, or stays where Origin put it. */
-export function annotationLayout(
-  u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">,
-  a: Annotation,
-  baseFont: string,
-  peers?: readonly Annotation[],
-): AnnotationLayout | null {
+ *  `peers` (the plot's notes) and the panel's legend are what the moved note must not land on: it then goes beside them, or stays where Origin put
+ *  it. The notes settle in list order, each clear of where the earlier ones stand NOW: two that leave one legend for the same side do not meet. */
+export function annotationLayout(u: NotePlot, a: Annotation, baseFont: string, given?: readonly Annotation[]): AnnotationLayout | null {
+  // `a` may be a copy of its peer (dragged, resized, scaled): it is found by id, as it is now
+  const peers = given?.map((p) => (p.id === a.id ? a : p));
+  const alone = settledLayout(u, a, baseFont);
+  const raw = peers && a.id.startsWith("figann-") ? rawLayout(u, a, baseFont) : null;
+  if (!peers || !alone || !raw) return alone;
+  const fits = (l: AnnotationLayout, r: AnnotationLayout): boolean => r.px === l.px && r.py === l.py && r.size === l.size;
+  if (fits(alone, raw) && !readNoteLook(a.look)?.pulled && !boxCrowds(u, a, alone, peers, baseFont)) return alone; // it fits its frame
+  const notes = distinctNotes(peers);
+  const at = notes.findIndex((p) => sameNote(p, a));
+  if (at < 0) return alone; // not among its peers: nothing to stand beside
+  const legends = legendBoxes(u);
+  const free = notes.map((p) => settledLayout(u, p, baseFont));
+  const boxes = free.map(boxOf);
+  // the notes that stand where Origin put them; a pulled or crowding one among them makes room for the rest
+  const rest = notes.map((p, i) => { const r = rawLayout(u, p, baseFont); return !!free[i] && !!r && fits(free[i], r); });
+  const others = (n: number, of: (i: number) => boolean): Box[] => boxes.filter((b, i): b is Box => !!b && i !== n && of(i));
+  const place = (n: number): AnnotationLayout | null => {
+    const obstacles = [...others(n, () => true), ...legends];
+    const l = settledLayout(u, notes[n], baseFont, obstacles);
+    if (!l?.rows || !rest[n] || l.rot) return l;
+    const box = annotationBox(l), met = others(n, (i) => rest[i]);
+    if (!startsIn(box, u.bbox, l.size ?? 12)) return l; // off the frame: Origin's place, or out of view
+    if (!readNoteLook(notes[n].look)?.pulled && !met.some((o) => crowds(box, o, l.size ?? fontPx(baseFont)))) return l;
+    const move = partNote(box, u.bbox, met, obstacles);
+    return move ? { ...l, px: l.px + move.dx, py: l.py + move.dy, tx: l.tx + move.dx, ty: l.ty + move.dy } : l;
+  };
+  for (let i = 0; i < at; i++) boxes[i] = boxOf(place(i));
+  return place(at);
+}
+
+const boxOf = (l: AnnotationLayout | null): Box | null => (l?.rows ? annotationBox(l) : null);
+
+/** `a`, laid out as `l`, runs a sliver into another imported note of the plot. */
+const boxCrowds = (u: NotePlot, a: Annotation, l: AnnotationLayout, peers: readonly Annotation[], baseFont: string): boolean =>
+  !!l.rows && distinctNotes(peers).some((p) => {
+    if (sameNote(p, a)) return false;
+    const o = boxOf(settledLayout(u, p, baseFont));
+    return !!o && crowds(annotationBox(l), o, l.size ?? fontPx(baseFont));
+  });
+
+/** `annotationLayout` of one note among `obstacles` (none: only its frame counts). */
+function settledLayout(u: NotePlot, a: Annotation, baseFont: string, obstacles?: readonly Box[]): AnnotationLayout | null {
   const l = rawLayout(u, a, baseFont);
   if (!l?.rows || !a.id.startsWith("figann-") || l.rot || a.corner === "cc" || a.size) return l;
   const px = l.size ?? fontPx(baseFont);
@@ -219,22 +260,17 @@ export function annotationLayout(
   if (!fit) return l;
   const small = fit.k < 1 ? rawLayout(u, { ...a, size: Math.max(px * fit.k, 6) }, baseFont) : null;
   const moved = small ? shiftLayout(small, u.bbox) : { ...l, px: l.px + fit.dx, py: l.py + fit.dy, tx: l.tx + fit.dx, ty: l.ty + fit.dy };
-  if (!peers) return moved;
+  if (!obstacles) return moved;
   const box = annotationBox(moved);
-  const at = settleBox(box, u.bbox, noteObstacles(u, a, baseFont, peers));
+  const at = settleBox(box, u.bbox, obstacles);
   if (!at) return l; // no place clear of the others: where Origin put it
   const dx = at.left - box.left, dy = at.top - box.top;
   return dx || dy ? { ...moved, px: moved.px + dx, py: moved.py + dy, tx: moved.tx + dx, ty: moved.ty + dy } : moved;
 }
 
-/** The boxes a moved note keeps clear of, in canvas px: the panel's legend (DOM) and the first-pass boxes of the other imported notes. */
-function noteObstacles(u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">, a: Annotation, baseFont: string, peers: readonly Annotation[]): Box[] {
+/** The legends (DOM) that stand over the plot area of `u`, in canvas px. */
+function legendBoxes(u: NotePlot): Box[] {
   const out: Box[] = [];
-  for (const p of peers) {
-    if (p.id === a.id || !p.id.startsWith("figann-")) continue;
-    const l = annotationLayoutAlone(u, p, baseFont);
-    if (l?.rows) out.push(annotationBox(l));
-  }
   const root = (u as Partial<uPlot>).root;
   const over = (u as Partial<uPlot>).over;
   if (root && over) {
@@ -248,8 +284,6 @@ function noteObstacles(u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">, a
   }
   return out;
 }
-
-const annotationLayoutAlone = (u: Pick<uPlot, "valToPos" | "ctx" | "bbox" | "scales">, a: Annotation, baseFont: string): AnnotationLayout | null => annotationLayout(u, a, baseFont);
 
 function shiftLayout(l: AnnotationLayout, frame: { left: number; top: number; width: number; height: number }): AnnotationLayout {
   const fit = keepInFrame(annotationBox(l), frame, l.size ?? 12);

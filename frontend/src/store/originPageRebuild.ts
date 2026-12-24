@@ -33,7 +33,7 @@ export function rebuildPage(s: Pick<AppState, "originFigures" | "datasets">, fig
   // Two ways an apply makes a page (store/originApplyRun.ts): layers that each plot several books get an overlay book per
   // layer (`staged`) and must lay out on a TRUSTED page; otherwise each layer's own book is its panel. Which one applies
   // is a property of the figure, so the same one is tried here and a failure of it is final (no quiet switch to the other).
-  const staged = layerOverlays(prepared, siblings, s.datasets);
+  const staged = layerOverlays(prepared, siblings, s.datasets, true);
   const have = new Set(s.datasets.map((d) => d.id));
   if (staged?.datasets.some((d) => !have.has(d.id))) return { reason: "a layer's overlay book is gone from the project" };
   const layers = staged ? staged.family : prepared;

@@ -13,6 +13,7 @@ import os
 import struct
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 
@@ -172,7 +173,10 @@ def _scan() -> Any:
             continue
         if path.is_file():
             pages = {p["name"]: p for p in row["pages"] if p.get("width") is not None}
-            yield pages, figures_opju.extract_figures_opju(path.read_bytes())
+            # the frames of the layers Origin hides (F-1526) are judged too
+            with patch.object(figures_opju, "opju_layer_hidden", return_value=False):
+                figs = figures_opju.extract_figures_opju(path.read_bytes())
+            yield pages, figs
 
 
 def _origin_frame(layer: dict[str, Any], page: dict[str, Any], resx: float) -> tuple[float, ...]:
