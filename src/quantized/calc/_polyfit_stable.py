@@ -3,9 +3,11 @@
 Pure calc layer, shared by ``stats.lin_regress`` and ``stats_band``. The normal
 equations on a raw Vandermonde matrix square an already huge condition number:
 x = 2000..2010 at degree 5, or timestamps near 1.7e9, gave wrong fits (a
-departure from MATLAB ``linRegress``, which solves them). The fit is done by QR
-in ``u = (x - centre) / half_range`` and the coefficients, covariance included,
-are mapped back to powers of x. Fitted values and leverage stay in ``u``, so
+departure from MATLAB ``linRegress``, which solves them). The fit is done by SVD
+of the column-normalised design in ``u = (x - centre) / half_range`` (rank
+deficiency handled as ``np.polyfit`` does: minimum norm, flagged) and the
+coefficients, covariance included, are mapped back to powers of x. Fitted
+values and leverage stay in ``u``, so
 they do not suffer the cancellation the x-basis coefficients can.
 """
 
@@ -17,7 +19,12 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["PolyFit", "centred_basis", "fit_polynomial"]
+__all__ = ["RANK_DEFICIENT", "PolyFit", "centred_basis", "fit_polynomial"]
+
+RANK_DEFICIENT = (
+    "these x values cannot determine every term of the polynomial, "
+    "so this is a reduced-rank least-squares fit"
+)
 
 
 def centred_basis(
@@ -48,8 +55,9 @@ class PolyFit:
     centre: float
     half: float
     coeffs_u: NDArray[np.float64]
-    r_inv: NDArray[np.float64]  # inverse of R from the QR of the u design matrix
+    r_inv: NDArray[np.float64]  # W with W W' = (pseudo)inverse of X'X in u
     basis: NDArray[np.float64]  # maps u-basis coefficients to x-basis ones
+    rank_deficient: bool = False
 
     def _design(self, x: NDArray[np.float64]) -> NDArray[np.float64]:
         u = (x - self.centre) / self.half
@@ -67,23 +75,32 @@ class PolyFit:
         return np.asarray(np.sum((self.basis @ self.r_inv) ** 2, axis=1), dtype=float)
 
 
-def fit_polynomial(x: NDArray[np.float64], y: NDArray[np.float64], order: int) -> PolyFit:
-    """Least-squares polynomial of ``order``. Raises ``ValueError`` when x has too
-    few distinct values to determine it."""
+def fit_polynomial(
+    x: NDArray[np.float64], y: NDArray[np.float64], order: int, *, require_distinct: bool = True
+) -> PolyFit:
+    """Least-squares polynomial of ``order``. A rank-deficient x (clustered
+    points and a far one) still fits, with ``rank_deficient`` set. Raises
+    ``ValueError`` when x has too few distinct values, unless
+    ``require_distinct`` is False (then that is rank deficiency too)."""
     k = order + 1
-    singular = (
-        f"order-{order} regression is singular -- x has too few distinct values "
-        f"or is collinear; use a lower order or more varied x"
-    )
-    if np.unique(x).size < k:
-        raise ValueError(singular)
+    if require_distinct and np.unique(x).size < k:
+        raise ValueError(
+            f"order-{order} regression is singular -- x has too few distinct values "
+            f"or is collinear; use a lower order or more varied x"
+        )
     design, centre, half, basis = centred_basis(x, order)
-    q, r = np.linalg.qr(design)
-    diag = np.abs(np.diag(r))
-    if np.min(diag) <= np.max(diag) * x.size * np.finfo(float).eps:
-        raise ValueError(singular)
-    r_inv = np.asarray(np.linalg.inv(r), dtype=float)
-    coeffs_u = np.asarray(r_inv @ (q.T @ y), dtype=float)
+    rank = k
+    if np.all(np.isfinite(design)):
+        norms = np.linalg.norm(design, axis=0)
+        norms[norms == 0] = 1.0
+        left, s, vt = np.linalg.svd(design / norms, full_matrices=False)
+        keep = s > s[0] * x.size * np.finfo(float).eps
+        rank = int(np.count_nonzero(keep))
+        r_inv = np.asarray((vt[keep].T / s[keep]) / norms[:, None], dtype=float)
+        coeffs_u = np.asarray(r_inv @ (left[:, keep].T @ y), dtype=float)
+    else:  # non-finite x: no fit to report, as NaN
+        r_inv = np.full((k, k), np.nan)
+        coeffs_u = np.full(k, np.nan)
     return PolyFit(
         coeffs=np.asarray(basis @ coeffs_u, dtype=float),
         y_fit=np.asarray(design @ coeffs_u, dtype=float),
@@ -92,4 +109,5 @@ def fit_polynomial(x: NDArray[np.float64], y: NDArray[np.float64], order: int) -
         coeffs_u=coeffs_u,
         r_inv=r_inv,
         basis=basis,
+        rank_deficient=rank < k,
     )

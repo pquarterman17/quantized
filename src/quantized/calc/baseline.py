@@ -15,7 +15,7 @@ from scipy.interpolate import interp1d
 from scipy.sparse.linalg import spsolve
 
 from quantized.calc._clipfit import _iterative_clip_fit
-from quantized.calc._polyfit_stable import fit_polynomial
+from quantized.calc._polyfit_stable import RANK_DEFICIENT, fit_polynomial
 from quantized.calc._snip import snip_clip
 from quantized.calc.ascending_x import ascending_x
 
@@ -52,7 +52,8 @@ def fit_region_background(
     order), ``background`` (the polynomial evaluated across the *full* x for
     subtraction), ``n_points``, region ``mean``/``std`` (sample, N-1)/``min``/
     ``max`` of the selected y, and ``order``. Raises ``ValueError`` when fewer
-    than ``order + 1`` distinct points fall inside the box. ``coeffs`` are for
+    than ``order + 1`` points fall inside the box. An x that cannot determine the
+    whole polynomial still fits (reduced rank) and adds ``warnings``. ``coeffs`` are for
     display; the same polynomial is ``coeffsScaled`` (low to high) in
     ``u = (x - xCenter) / xScale``.
     """
@@ -73,9 +74,10 @@ def fit_region_background(
     if xp.size < order + 1:
         raise ValueError(f"need at least {order + 1} points for an order-{order} fit")
 
-    fit = fit_polynomial(xp, yp, order)
+    fit = fit_polynomial(xp, yp, order, require_distinct=False)
     background = fit.predict(xv)
     return {
+        **({"warnings": [RANK_DEFICIENT]} if fit.rank_deficient else {}),
         "coeffs": [float(c) for c in fit.coeffs[::-1]],
         "xCenter": fit.centre,
         "xScale": fit.half,

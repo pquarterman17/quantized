@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import warnings
+
 import numpy as np
 import pytest
 
@@ -13,6 +15,8 @@ from quantized.calc.fit_stats import fit_bands
 from quantized.calc.fitting import curve_fit
 from quantized.calc.signal_corrections import detrend_channels
 from quantized.calc.standard_curve import standard_curve
+from quantized.calc.stats import lin_regress
+from quantized.calc.stats_band import polynomial_confidence_band
 from quantized.calc.surface_fit import surface_fit
 
 OFFSETS = {
@@ -140,3 +144,47 @@ def test_surface_linear_models(case: str, name: str, linear: bool) -> None:
         z = z + u * u + 0.5 * u * v - v * v
     out = surface_fit(x, y, z, name, linear=linear)
     assert _err(out["z_fit"], z) < 1e-7
+
+
+def _clustered(far: float) -> tuple[np.ndarray, np.ndarray]:
+    """200 points in one second and one stray point ``far`` seconds later."""
+    x = np.r_[np.linspace(0.0, 1.0, 200), far]
+    noise = 0.0176 * np.random.default_rng(0).standard_normal(x.size)
+    return x, np.sin(3 * np.clip(x, 0.0, 1.0)) + noise
+
+
+@pytest.mark.parametrize("far", [1e3, 1e4, 1e6, 1e7])
+@pytest.mark.parametrize("degree", [3, 4, 5])
+def test_clustered_x_with_a_far_point_still_fits(far: float, degree: int) -> None:
+    x, y = _clustered(far)
+    scale = x / far  # what np.polyfit reaches in any basis
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        reference = np.polyval(np.polyfit(scale, y, degree), scale)
+    limit = 1.05 * max(np.std(y - reference), 0.0176)
+    values = y[:, None].copy()
+    detrend_channels(x, values, [0], ["a"], degree, has_y_errors=False)
+    background = fit_region_background(x, y, x.min(), x.max(), order=degree)["background"]
+    regressed = lin_regress(x, y, order=degree)
+    band = polynomial_confidence_band(x, y, x, order=degree)
+    for residual in (values[:, 0], y - background, regressed["residuals"], y - band["yFit"]):
+        assert np.std(residual[:200]) <= limit
+
+
+def test_reduced_rank_fit_says_so_and_has_no_errors() -> None:
+    x, y = _clustered(1e7)
+    regressed = lin_regress(x, y, order=5)
+    assert "reduced-rank" in regressed["warnings"][0]
+    assert np.all(np.isnan(regressed["se"]))
+    band = polynomial_confidence_band(x, y, x, order=5)
+    assert np.all(np.isnan(band["ciHi"])) and band["warnings"]
+    assert fit_region_background(x, y, 0.0, 1e7, order=5)["warnings"]
+    ok = lin_regress(x[:200], y[:200], order=3)
+    assert "warnings" not in ok and np.all(np.isfinite(ok["se"]))
+
+
+def test_region_background_with_repeated_x_fits() -> None:
+    x = np.repeat([1.0, 2.0], 5)
+    out = fit_region_background(x, 3 * x, 0.0, 3.0, order=2)
+    np.testing.assert_allclose(out["background"], 3 * x)
+    assert out["warnings"]
