@@ -46,6 +46,28 @@ def _shift_samples(y: NDArray[np.float64], s: int) -> NDArray[np.float64]:
     return out
 
 
+def _peak_signal(y: NDArray[np.float64]) -> NDArray[np.float64]:
+    """What the alignment correlates: ``y`` with gaps interpolated and the line through
+    its two ends removed. Raw intensities are dominated by the baseline, whose
+    overlap with itself is largest at lag 0, so the true shift was never found."""
+    ok = np.isfinite(y)
+    if ok.sum() < 2:
+        raise ValueError("alignment needs at least two finite points")
+    idx = np.arange(y.size, dtype=float)
+    v = np.asarray(np.interp(idx, idx[ok], y[ok]), dtype=float)
+    k = max(1, y.size // 20)  # medians of the outer 5 %: a noise spike moves neither end
+    x0, x1 = float(np.mean(idx[:k])), float(np.mean(idx[-k:]))
+    y0, y1 = float(np.median(v[:k])), float(np.median(v[-k:]))
+    slope = (y1 - y0) / (x1 - x0) if x1 > x0 else 0.0
+    return np.asarray(v - (y0 + slope * (idx - x0)), dtype=float)
+
+
+def _lag(reference: NDArray[np.float64], y: NDArray[np.float64]) -> int:
+    """Samples by which ``y`` trails ``reference`` (most POSITIVE correlation)."""
+    cc = cross_correlation(_peak_signal(reference), _peak_signal(y))
+    return int(cc["lags"][int(np.argmax(cc["xcorr"]))])
+
+
 def batch_integrate_peaks(
     x: ArrayLike | None,
     spectra: list[ArrayLike],
@@ -67,9 +89,10 @@ def batch_integrate_peaks(
     integrator, so a gap (NaN) cell is not an error.
 
     With ``align=True`` each spectrum is cross-correlated against the
-    ``reference`` spectrum and shifted by the integer sample lag so a common
-    feature lines up before integrating (regions are defined in the reference
-    frame). Returns per-spectrum results and area/centroid/FWHM matrices
+    ``reference`` spectrum (both with their end-to-end baseline removed) and
+    shifted by the integer sample lag so a common feature lines up before
+    integrating (regions are defined in the reference frame). Returns
+    per-spectrum results and area/centroid/FWHM matrices
     ``(n_spectra, n_regions)``; a spectrum that fails integration gets an
     ``error`` and an all-NaN row rather than aborting the batch; within a
     spectrum each window is isolated the same way (``peaks[k].ok`` /
@@ -117,9 +140,8 @@ def batch_integrate_peaks(
             shift = 0
             yi = y
             if align and i != reference:
-                # cross_correlation(ref, y) peaks at the lag by which y trails
-                # ref; shift y back by that lag to align onto the reference.
-                shift = int(cross_correlation(ref, y)["peakLag"])
+                # shift y back by the lag it trails ref by, onto the reference.
+                shift = _lag(ref, y)
                 yi = _shift_samples(y, -shift)
                 row["shift_samples"], row["shift_x"] = shift, shift * dx
             integ = integrate_directed(

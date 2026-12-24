@@ -193,3 +193,25 @@ def test_dips_with_one_empty_window_keep_the_other_window() -> None:
     assert good["ok"] and good["area"] == pytest.approx(float(np.trapezoid(y[w] - base, x[w])))
     assert good["area"] < 0 and out["results"][0]["total_area"] == pytest.approx(good["area"])
     assert not empty["ok"] and np.isnan(empty["area"]) and "window 2" in empty["error"]
+
+
+@pytest.mark.parametrize(("offset", "slope", "gap"), [
+    (500.0, 0.0, False), (0.0, 20.0, False), (-200.0, 0.0, False), (0.0, 0.0, True),
+])
+def test_alignment_finds_the_shift_on_a_baseline_or_with_a_gap(
+    offset: float, slope: float, gap: bool
+) -> None:
+    # a flat or sloped baseline used to read shift 0 ("aligned"), and one NaN
+    # cell read a shift of the whole trace
+    x = np.linspace(0.0, 10.0, 1001)
+
+    def trace(c: float) -> np.ndarray:
+        return 100.0 * np.exp(-4.0 * np.log(2.0) * ((x - c) / 0.5) ** 2) + offset + slope * x
+
+    moved = trace(3.5)
+    if gap:
+        moved[100] = np.nan
+    out = batch_integrate_peaks(x, [trace(3.0), moved], [(1.5, 5.0)], align=True)
+    assert out["results"][1]["shift_samples"] == 50
+    assert out["results"][1]["peaks"][0]["ok"]
+    assert out["area_matrix"][1][0] == pytest.approx(out["area_matrix"][0][0], rel=1e-6)
