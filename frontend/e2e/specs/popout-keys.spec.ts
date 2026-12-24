@@ -42,6 +42,13 @@ test("the Data window out: arrow keys move, a long sheet scrolls to its rows, an
   await popup.keyboard.press("Control+End");
   await expect.poll(row).toBe(2000);
   await expect(popup.locator('[role="rowheader"]', { hasText: /^2000$/ })).toBeVisible(); // its rows are drawn, not only the first screenful
+  for (const density of ["compact", "regular", "comfy"]) { // no row number is cut off ("20…"), at any density
+    const cut = await popup.locator('[role="rowheader"]').evaluateAll((cells, d) => {
+      cells[0].ownerDocument.documentElement.setAttribute("data-density", d);
+      return cells.filter((c) => c.scrollWidth > c.clientWidth).map((c) => c.textContent);
+    }, density);
+    expect(cut, density).toEqual([]);
+  }
   if (SHOTS) await popup.screenshot({ path: `${SHOTS}/keys-data.png` });
   expect(errors).toEqual([]);
 });
@@ -77,8 +84,8 @@ test("a plot window out: a click selects the curve and a double click opens Plot
   await over.click({ position: at! });
   if (SHOTS) await popup.screenshot({ path: `${SHOTS}/keys-click.png` });
   await over.dblclick({ position: at! });
-  await expect(popup.getByRole("dialog").first()).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(popup.locator(".qz-dialog", { hasText: "Plot details" })).toBeVisible(); // the window itself is a dialog too
+  await expect(page.locator(".qz-dialog")).toHaveCount(0);
   if (SHOTS) await popup.screenshot({ path: `${SHOTS}/keys-plot.png` });
   expect(errors).toEqual([]);
 });
