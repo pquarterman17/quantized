@@ -96,8 +96,8 @@ function BaselinePanelBody() {
     applyToSelected, selectedCount, batchOutputIds, replacing, estimateStale, estimating, fromResult,
   } = useBaseline();
 
-  // The footer's verb: Estimate, then Subtract baseline (anchors need no estimate).
-  const canSubtract = !!active && (method === "anchor" ? anchors.length >= 2 : !!baseline);
+  // The footer's verb: Estimate, then Subtract baseline (anchors need no estimate). A stale estimate is Estimate again.
+  const canSubtract = !!active && (method === "anchor" ? anchors.length >= 2 : !!baseline && !estimateStale);
 
   const close = () => {
     clear();
