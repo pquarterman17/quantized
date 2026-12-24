@@ -55,7 +55,10 @@ const RATCHETS: [string, number, (src: string, path: string) => number][] = [
   ["hand-typed qz-btn / qz-icon-btn class strings", 14, matches(/\bqz-(?:icon-)?btn(?![-\w])/g)],
   [
     "primary chosen by a condition (a selected state is `pressed`, not primary)",
-    4,
+    // 5, not 4: Phase identification was written before this ratchet reached it. Its
+    // "Identify phases" hands the one primary to "Accept" once there is something to
+    // accept: which action is next, not a selected state.
+    5,
     matches(/variant=\{[^}]*\?[^}]*["']primary["'][^}]*\}|\?\s*["'`][^"'`]*\bqz-primary\b|&&\s*["'`]qz-primary/g),
   ],
   [

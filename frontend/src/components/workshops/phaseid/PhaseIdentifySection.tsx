@@ -24,7 +24,7 @@ export default function PhaseIdentifySection() {
       <CandidateInputs p={p} />
       <MatchInputs p={p} />
       <div className="qz-phid-actions">
-        <Button variant={canAccept && !answer.savedId ? "default" : "primary"} disabled={!!p.problem || p.busy !== null} title={p.problem ?? undefined}
+        <Button variant={canAccept && !answer.savedId ? "default" : "primary"} disabled={!!p.problem || p.busy === "saving"} disabledReason={p.problem} loading={p.busy === "finding" || p.busy === "matching"}
           onClick={() => { reveal.arm(); void p.identify(); }}>
           {p.busy ? BUSY[p.busy] : "Identify phases"}
         </Button>
@@ -36,7 +36,7 @@ export default function PhaseIdentifySection() {
           <PhaseIdResults answer={answer}>
             {canAccept && (
               <div className="qz-phid-actions">
-                <Button variant="primary" disabled={p.busy !== null || answer.savedId !== null} onClick={() => void p.accept()}>
+                <Button variant="primary" disabled={p.busy !== null || answer.savedId !== null} loading={p.busy === "saving"} onClick={() => void p.accept()}>
                   {answer.savedId ? "Accepted" : p.busy === "saving" ? "Saving…" : "Accept"}
                 </Button>
                 <span className="qzk-ds-meta">{answer.savedId ? "Saved in the Library; the peaks are labeled." : "Labels the peaks and saves the result in the Library."}</span>
