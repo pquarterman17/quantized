@@ -5,8 +5,36 @@
 import type { HistoryEntry, ViewHistoryEntry } from "./history";
 import { takesNav, viewPairing } from "./historyNav";
 import type { HistorySnapshot } from "./historySnapshot";
+import { useApp } from "./useApp";
 
 const paired = new WeakMap<HistorySnapshot, ViewHistoryEntry>();
+
+let pairing = false;
+
+/** Run the `recordView` of a gesture that pairs its step (any other new view step buries the older pairs). */
+export function recordPairedView(record: () => void): void {
+  pairing = true;
+  try {
+    record();
+  } finally {
+    pairing = false;
+  }
+}
+
+// A plain zoom or pan puts its view step above the paired ones: undoing their edit entries would then move nothing, so
+// they go, as under Back view (`through`).
+useApp.subscribe((s, prev) => {
+  const step = s.viewHistory.at(-1);
+  if (pairing || !step || s.viewFuture.length || s.viewHistory === prev.viewHistory) return;
+  if (prev.viewHistory.includes(step) || prev.viewFuture.includes(step)) return; // Back / Next view, not a new step
+  const live = (e: HistoryEntry): boolean => !paired.has(e.snapshot);
+  if (s.history.every(live) && s.future.every(live)) return;
+  const history = s.history.filter(live);
+  const top = history.at(-1);
+  // A coalescing run that resurfaces is finished: the next edit must not fold into it.
+  if (top?.coalesceKey && top !== s.history.at(-1)) history[history.length - 1] = { label: top.label, snapshot: top.snapshot, seq: top.seq };
+  useApp.setState({ history, future: s.future.filter(live) });
+});
 
 /** Pair the edit entry `snap` with the view entry the same gesture recorded. */
 export function pairViewStep(snap: HistorySnapshot, step: ViewHistoryEntry): void {
