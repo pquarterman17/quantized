@@ -1,133 +1,86 @@
 // The "What moved" Help topic: where a command sat (and what it was called)
 // before the menu bar became eight menus, and where it is now. Only the old
-// half is written down; the new place and name come from the live command and
-// the menu tree, so they cannot go stale.
+// half is written down (menuBaseline.ts, frozen); the new half is read from the
+// menu tree, so every command that moved or was renamed has a row.
 
 import type { Action } from "../store/commands";
 import type { HelpItem } from "./helpContent";
+import { MENU_BASELINE } from "./menuBaseline";
+import { formatShortcut, isMacPlatform } from "./shortcutFormat";
 
-/** [old menu path and name, command id]. */
-export const WHAT_MOVED: readonly (readonly [string, string])[] = [
-  ["File ▸ Open workspace (.dwk)", "open-workspace"],
-  ["File ▸ Save workspace", "save-workspace-quick"],
-  ["File ▸ Save workspace as", "save-workspace"],
-  ["File ▸ Import ▸ Import wizard", "import-wizard"],
-  ["File ▸ Import ▸ Query SQLite database", "sqlite-query"],
-  ["File ▸ Import ▸ Add demo dataset", "demo"],
-  ["File ▸ Project ▸ New note", "new-note"],
-  ["File ▸ Project ▸ Open without layout", "open-workspace-safe"],
-  ["File ▸ Project ▸ Append workspace", "append-workspace"],
-  ["File ▸ Project ▸ Clear autosaved workspace", "clear-autosave"],
-  ["File ▸ Project ▸ Trash (restore deleted datasets)", "trash"],
-  ["File ▸ Project ▸ Paste workbook", "paste-workbook"],
-  ["File ▸ Export ▸ Quick convert", "quick-convert"],
-  ["File ▸ Export ▸ Export XRD CSV", "export-csv"],
-  ["File ▸ Export ▸ Export HDF5", "export-hdf5"],
-  ["File ▸ Export ▸ Export worksheet", "export-worksheet"],
-  ["File ▸ Export ▸ Export consolidated CSV", "export-consolidated"],
-  ["File ▸ Export ▸ Export figure (quick dialog)", "export-figure-quick"],
-  ["File ▸ Export ▸ Export PDF", "export-pdf"],
-  ["File ▸ Export ▸ Export SVG", "export-svg"],
-  ["File ▸ Export ▸ Export PNG", "export-png"],
-  ["File ▸ Export ▸ Publication preview", "figure-builder"],
-  ["File ▸ Export ▸ Multi-panel export", "figure-page"],
-  ["File ▸ Export ▸ Export page", "export-page"],
-  ["File ▸ Export ▸ Send figure to report", "send-figure-to-report"],
-  ["File ▸ Export ▸ Save editable figure", "figure-save"],
-  ["File ▸ Export ▸ Recipe library", "plot-recipe-manager"],
-  ["Edit ▸ Paste data", "paste-data"],
-  ["Edit ▸ Select all datasets", "select-all-datasets"],
-  ["Edit ▸ Rename dataset", "rename-dataset"],
-  ["Edit ▸ Copy figure", "copy-figure"],
-  ["Edit ▸ Repeat last action, inputs reversed", "repeat-last-reversed"],
-  ["Edit ▸ Reopen last dialog", "reopen-last-dialog"],
-  ["Edit ▸ Command palette", "palette"],
-  ["Edit ▸ Undo history", "history-list"],
-  ["Data ▸ Duplicate active dataset", "duplicate"],
-  ["Data ▸ Re-import active dataset", "reimport"],
-  ["Data ▸ Combine & split ▸ Detector map to reflectivity", "refl-map"],
-  ["Data ▸ Combine & split ▸ Resample / align to a common grid", "resample"],
-  ["Data ▸ Combine & split ▸ Join datasets by key", "join-by-key"],
-  ["Data ▸ Combine & split ▸ Split by column value", "split"],
-  ["Data ▸ Columns ▸ Stack columns to long form", "stack-columns"],
-  ["Data ▸ Columns ▸ Unstack by category to wide form", "unstack-columns"],
-  ["Data ▸ Columns ▸ Z-score / min-max / rank columns", "standardize-columns"],
-  ["Data ▸ Rows & summary ▸ Sort worksheet", "sort-worksheet"],
-  ["Data ▸ Rows & summary ▸ Data filter", "data-filter"],
-  ["Data ▸ Recalculation ▸ Pivot by time and key (long to wide)", "time-series-pivot"],
-  ["Plot ▸ Autoscale / reset view", "autoscale"],
-  ["Plot ▸ Back to previous view", "view-back"],
-  ["Plot ▸ Forward to next view", "view-forward"],
-  ["Plot ▸ Plot in new window", "plot-in-new-window"],
-  ["Plot ▸ Axes ▸ Cycle X axis scale", "xLog"],
-  ["Plot ▸ Axes ▸ Cycle Y axis scale", "yLog"],
-  ["Plot ▸ Axes ▸ X axis settings", "axis-dialog"],
-  ["Plot ▸ Axes ▸ Y axis settings", "y-axis-settings"],
-  ["Plot ▸ Templates & format ▸ Copy format", "copy-format"],
-  ["Plot ▸ Templates & format ▸ Paste format", "paste-format"],
-  ["Plot ▸ Curves & legend ▸ Layer contents", "layer-contents"],
-  ["Plot ▸ Curves & legend ▸ Stack curves", "stack-curves"],
-  ["Plot ▸ Curves & legend ▸ Legend", "legend-format"],
-  ["Plot ▸ Curves & legend ▸ Add curve from", "add-curve-from"],
-  ["Plot ▸ Curves & legend ▸ Plot type", "plot-type"],
-  ["Plot ▸ Layout ▸ Waterfall data export", "waterfall-export"],
-  ["Plot ▸ Layout ▸ Label all panels", "label-panels"],
-  ["Plot ▸ Browse ▸ Column, sheet and graph browsing", "browse-column-next"],
-  ["Plot ▸ Create ▸ Overlay in one plot", "plot-selected-together"],
-  ["Plot ▸ Create ▸ Panel: side by side", "panel-row"],
-  ["Plot ▸ Create ▸ Graph builder", "graph-builder"],
-  ["Plot ▸ Create ▸ Polar map / pole figure", "plot-polar-map"],
-  ["Insert ▸ Arrow and other annotations", "insert-arrow"],
-  ["Insert ▸ Text box", "insert-textbox"],
-  ["Insert ▸ Slope", "insert-slope"],
-  ["Insert ▸ Distance", "insert-distance"],
-  ["Insert ▸ Angle", "insert-angle"],
-  ["Insert ▸ Graph into sheet", "insert-sheet-graph"],
-  ["Analyze ▸ Analysis Center", "analysis-center"],
-  ["Analyze ▸ Transform & signal ▸ Math extras", "math-extras"],
-  ["Analyze ▸ Transform & signal ▸ Average multiple curves", "average-curves"],
-  ["Analyze ▸ Spectroscopy & magnetometry ▸ Magnetometry tools", "magtools"],
-  ["Analyze ▸ Peaks & baseline ▸ Spectroscopy extras", "spectro-extras"],
-  ["Analyze ▸ Peaks & baseline ▸ Curve measurements", "curve-measure"],
-  ["Analyze ▸ Peaks & baseline ▸ Baseline / background", "baseline"],
-  ["Analyze ▸ XRD & reflectivity ▸ Reflectivity FFT", "reductions-reflfft"],
-  ["Analyze ▸ XRD & reflectivity ▸ ROI cuts", "roi-cuts"],
-  ["Analyze ▸ Normalize", "signal-normalize"],
-  ["Tools ▸ Calculators", "calculators"],
-  ["Tools ▸ Graph digitizer", "digitizer"],
-  ["View ▸ Inspector panel", "right"],
-  ["View ▸ Show worksheet", "worksheet"],
-  ["View ▸ Show plot", "plot"],
-  ["View ▸ Appearance ▸ Toggle theme", "theme"],
-  ["View ▸ Appearance ▸ Cycle accent color", "accent"],
-  ["View ▸ Appearance ▸ Grayed excluded rows", "toggle-excluded-rows"],
-  ["View ▸ Appearance ▸ Classic look", "look-classic"],
-  ["View ▸ Panels & workspace ▸ Panels: automatic", "panels-auto"],
-  ["View ▸ Panels & workspace ▸ Column switcher", "column-switcher"],
-  ["View ▸ Panels & workspace ▸ Show workflow", "workflow"],
-  ["View ▸ Panels & workspace ▸ Reset window positions", "reset-tool-windows"],
-  ["Window ▸ Arrange ▸ Reset layout", "layout-reset"],
-  ["Window ▸ Arrange ▸ Plot | Data side by side", "layout-plot-data"],
-  ["Window ▸ Active window ▸ Move this tool to its own window", "window-popout"],
-  ["Window ▸ Navigate ▸ Focus next window", "window-focus-next"],
-  ["Window ▸ Windows ▸ Analysis window", "layout-toggle-analysis"],
-  ["Window ▸ Windows ▸ Data window", "layout-toggle-data"],
-  ["Help ▸ Help topics", "help"],
-  ["Help ▸ Recent hints", "recent-hints"],
-  ["Help ▸ Sample gallery", "sample-gallery"],
+/** A command's menu row now: the flyout path, the text the row shows, and the header it sits under. */
+export interface MenuRow {
+  path: string;
+  label: string;
+  header?: string;
+}
+
+/** Old command -> the rows that took its place, when it has none of its own. */
+export const REPLACED_BY: Readonly<Record<string, readonly string[]>> = {
+  demo: ["sample-gallery"],
+  "load-sample": ["sample-gallery"],
+  "export-figure-quick": ["export-figure"],
+  "figure-builder": ["export-figure"],
+  "export-pdf": ["export-figure"],
+  "export-svg": ["export-figure"],
+  "export-png": ["export-figure"],
+  "plot-in-new-window": ["window-new"],
+  xLog: ["scale-x-linear", "scale-x-log"],
+  yLog: ["scale-y-linear", "scale-y-log"],
+  xTickFormat: ["axis-dialog"],
+  yTickFormat: ["y-axis-settings", "axis-dialog"],
+  "add-curve-from": ["layer-contents"],
+  "signal-normalize-peak": ["signal-normalize"],
+  "signal-normalize-range": ["signal-normalize"],
+  "signal-normalize-zscore": ["signal-normalize"],
+  "signal-normalize-area": ["signal-normalize"],
+  "signal-normalize-reference": ["signal-normalize"],
+  theme: ["theme-dark", "theme-light"],
+  accent: ["preferences"],
+  workflow: ["layout-toggle-analysis"],
+  "reset-tool-windows": ["layout-reset"],
+  "window-layout-preview": ["window-layout-windows"],
+  "layout-tile-all": ["window-tile"],
+};
+
+/** Old places that were generated lists, not commands. */
+const MOVED_LISTS: readonly (readonly [string, string])[] = [
+  ["Edit ▸ Undo history", "Edit ▸ History"],
+  ["File ▸ Recent", "File ▸ Open recent"],
+  ["File ▸ Manage recent", "File ▸ Open recent ▸ Remove from list, or Clear recent"],
 ];
 
-/** One Help topic per moved command that is registered now. `placeOf` is the
- *  menu path lookup (the menu tree lives with the menu bar, not in lib/). */
+const plain = (label: string): string => label.replace(/…$/, "");
+
+const item = (was: string, now: string): HelpItem => ({ key: `moved:${was}`, title: `What moved: ${was}`, detail: `Now: ${now}`, meta: "What moved" });
+
+/** One Help topic per command whose menu place or name changed and that is
+ *  registered now. `rows` is what the menus list (the tree lives with the menu
+ *  bar, not in lib/). */
 export function movedHelpItems(
   actions: readonly Action[],
-  placeOf: (id: string, group: string) => string,
+  rows: ReadonlyMap<string, MenuRow>,
+  isMac: boolean = isMacPlatform(),
 ): HelpItem[] {
   const byId = new Map(actions.map((a) => [a.id, a]));
-  return WHAT_MOVED.flatMap(([was, id]) => {
+  const search = `command search (${formatShortcut("⌘K", isMac)})`;
+  // Two rows of one flyout can read alike ("Log"): the header tells them apart.
+  const uses = new Map<string, number>();
+  for (const r of rows.values()) uses.set(`${r.path} ▸ ${r.label}`, (uses.get(`${r.path} ▸ ${r.label}`) ?? 0) + 1);
+  const place = (r: MenuRow): string => {
+    const full = `${r.path} ▸ ${plain(r.label)}`;
+    return r.header && (uses.get(`${r.path} ▸ ${r.label}`) ?? 0) > 1 ? `${full} (under ${r.header})` : full;
+  };
+  const moved = MENU_BASELINE.flatMap(([id, path, label]) => {
     const a = byId.get(id);
     if (!a) return [];
-    const now = a.paletteOnly ? `command search (Ctrl+K): ${a.label}` : `${placeOf(a.id, a.group)} ▸ ${a.label}`;
-    return [{ key: `moved:${was}`, title: `What moved: ${was}`, detail: `Now: ${now}`, meta: "What moved" }];
+    const was = `${path} ▸ ${label}`;
+    const row = rows.get(id);
+    if (row) return row.path === path && plain(row.label) === label ? [] : [item(was, place(row))];
+    const instead = (REPLACED_BY[id] ?? []).flatMap((r) => rows.get(r) ?? []).map(place);
+    const searched = `${search}: ${a.label}`;
+    if (!instead.length) return [item(was, searched)];
+    return [item(was, a.paletteOnly ? `${instead.join(" or ")}. The old command is in ${searched}` : instead.join(" or "))];
   });
+  return [...moved, ...MOVED_LISTS.map(([was, now]) => item(was, now))];
 }

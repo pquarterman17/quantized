@@ -11,10 +11,10 @@ import { describe, expect, it } from "vitest";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
-/** Files whose strings are not read by the user, or quote old names on purpose (whatMoved) (workspaceForwardCompat names
+/** Files whose strings are not read by the user, or quote old names on purpose (whatMoved, menuBaseline) (workspaceForwardCompat names
  *  `.dwk` types; paletteSynonyms holds search terms; workspaceIO, the close
  *  guard and the desktop bridge belong to the project-model step). */
-const SKIP = /\.(test|testkit|d)\.tsx?$|^test\/|^lib\/api\/schema|^commands\/legacyLabels\.ts$|^lib\/paletteSynonyms|^lib\/workspaceForwardCompat|^harness|^store\/workspaceIO\.ts$|^lib\/(closeGuard|desktop|whatMoved)/;
+const SKIP = /\.(test|testkit|d)\.tsx?$|^test\/|^lib\/api\/schema|^commands\/legacyLabels\.ts$|^lib\/paletteSynonyms|^lib\/workspaceForwardCompat|^harness|^store\/workspaceIO\.ts$|^lib\/(closeGuard|desktop|whatMoved|menuBaseline)/;
 
 /** The banned words and phrases, as the user would read them. */
 const BANNED: readonly RegExp[] = [

@@ -1,4 +1,6 @@
 // Where the menu tree (menuTree.ts) puts each command, looked up by id.
+import type { MenuRow } from "../../lib/whatMoved";
+import type { Action } from "../../store/commands";
 import { MENU_TREE, type MenuEntry } from "./menuTree";
 
 /** Ids the tree lists in two places on purpose (section 4 prints both). */
@@ -20,6 +22,31 @@ function entryIds(entries: readonly MenuEntry[], path: string, out: [string, str
 export const TREE_PATHS: ReadonlyMap<string, string> = new Map(
   Object.entries(MENU_TREE).flatMap(([menu, entries]) => entryIds(entries, menu, [])).reverse(),
 );
+
+function addRows(entries: readonly MenuEntry[], path: string, byId: ReadonlyMap<string, Action>, out: Map<string, MenuRow>): void {
+  let header: string | undefined;
+  const add = (id: string, as?: string) => {
+    const a = byId.get(id);
+    if (a && !out.has(id)) out.set(id, { path, label: as ?? a.label, header });
+  };
+  for (const e of entries) {
+    if (e === "-") header = undefined;
+    else if (typeof e === "string") add(e);
+    else if ("id" in e) add(e.id, e.as);
+    else if ("any" in e) for (const id of e.any) add(id, e.as);
+    else if ("first" in e) add(e.first.find((id) => byId.has(id)) ?? "");
+    else if ("header" in e) header = e.header;
+    else if ("flyout" in e) addRows(e.items, `${path} ▸ ${e.flyout}`, byId, out);
+  }
+}
+
+/** What each listed command's row reads now, and where: only registered commands. */
+export function menuRows(actions: readonly Action[]): Map<string, MenuRow> {
+  const byId = new Map(actions.map((a) => [a.id, a]));
+  const out = new Map<string, MenuRow>();
+  for (const [menu, entries] of Object.entries(MENU_TREE)) addRows(entries, menu, byId, out);
+  return out;
+}
 
 /** Palette-only commands that belong to another menu than their group. */
 const UNDER_FILE: ReadonlySet<string> = new Set(["export-figure-quick", "figure-builder", "export-pdf", "export-svg", "export-png"]);

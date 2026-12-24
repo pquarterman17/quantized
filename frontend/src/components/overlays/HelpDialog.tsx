@@ -27,7 +27,7 @@ import { JMP_TIPS, tipToHelpItem as jmpTipToHelpItem } from "../../lib/jmpTips";
 import { LIBRARY_HELP_ITEMS } from "../../lib/libraryHelp";
 import { WINDOW_HELP_ITEMS } from "../../lib/windowHelp";
 import { movedHelpItems } from "../../lib/whatMoved";
-import { TREE_PATHS, menuPath } from "../Shell/menuPaths";
+import { TREE_PATHS, menuPath, menuRows } from "../Shell/menuPaths";
 import { isMacPlatform, shortcutGroupsFor } from "../../lib/shortcuts";
 import { Button } from "../primitives";
 import { useHelp, type HelpSection } from "../../store/help";
@@ -160,7 +160,10 @@ export default function HelpDialog() {
   );
 
   const movedItems = useMemo(
-    () => movedHelpItems(mergeSearchable(CURATED_ACTIONS, menuCmds), menuPath),
+    () => {
+      const actions = mergeSearchable(CURATED_ACTIONS, menuCmds);
+      return movedHelpItems(actions, menuRows(actions));
+    },
     [menuCmds],
   );
   // "What moved" rows answer old names, so they trail ordinary topics and are not
