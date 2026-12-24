@@ -23,8 +23,8 @@ from pydantic import BaseModel, Field
 from quantized.calc._bounded_lsq import FitAborted
 from quantized.calc.dream_seed import DreamCancelled
 from quantized.calc.fit_bumps import bumps_available
-from quantized.calc.refl_drift import check_row_drift
 from quantized.calc.refl_dream import plan_sampling, sample_reflectivity
+from quantized.calc.refl_drift import check_row_drift
 from quantized.calc.refl_fit import check_model, fit_reflectivity
 from quantized.calc.refl_multistart import multistart_reflectivity
 from quantized.calc.refl_period import expand_rows, reflect_rows
