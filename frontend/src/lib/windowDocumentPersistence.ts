@@ -9,6 +9,7 @@ import {
 import { figureDocumentVersion, sanitizeFigureDocument } from "./figureDocumentSanitize";
 import type { PlotWindow } from "./plotview";
 import { sanitizePlotWindows } from "./plotWindowsSanitize";
+import { uniqueIds } from "./uniqueIds";
 
 function rawDocumentsByWindowId(value: unknown): Map<string, unknown> {
   const out = new Map<string, unknown>();
@@ -54,6 +55,8 @@ export function sanitizeDocumentBackedPlotWindows(
   migrationWarnings: string[] = [],
   viewport?: { width: number; height: number },
 ): PlotWindow[] {
+  // A repeated window id is re-keyed before anything reads by id: closing one would close both.
+  if (Array.isArray(value)) value = uniqueIds(value.filter((e): e is { id: string } => typeof e?.id === "string"));
   const windows = sanitizePlotWindows(value, datasetIds, viewport);
   const rawDocuments = rawDocumentsByWindowId(value);
   const usedDocumentIds = new Set<string>();

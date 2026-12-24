@@ -17,6 +17,7 @@
 // only for a stable fallback id/name and in error messages).
 
 import { sanitizeDataStruct } from "./dataStructSanitize";
+import { uniqueIds } from "./uniqueIds";
 import { verifyMasks } from "./maskCheck";
 import { beforeDates, inFileOrder } from "./bookFileOrder";
 import { decodeDataStruct, isWireCellArray, type WireDataStruct } from "./nonFiniteCells";
@@ -326,4 +327,19 @@ export function parseWorkspaceDataset(
   if (typeof dd.workbookId === "string" && dd.workbookId) ds.workbookId = dd.workbookId;
   if (typeof dd.order === "number" && Number.isFinite(dd.order)) ds.order = dd.order;
   return ds;
+}
+
+/** Every entry of `o.datasets`, with repeated ids re-keyed (`<id>~<n>`): every
+ *  edit and delete is keyed by id, so two datasets sharing one would be changed
+ *  and removed together. The first holder keeps the id, and with it the file's
+ *  references. */
+export function parseWorkspaceDatasets(
+  list: readonly unknown[],
+  projectDir: string | undefined,
+  legacyNulls: LegacyNullTally,
+): Dataset[] {
+  const parsed = list.map((d, i) => parseWorkspaceDataset(d, i, projectDir, legacyNulls));
+  const unique = uniqueIds(parsed);
+  if (unique !== parsed) (legacyNulls.notes ??= []).push("Some datasets shared an id; the later ones were given new ids.");
+  return unique;
 }

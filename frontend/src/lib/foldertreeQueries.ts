@@ -9,6 +9,7 @@
 
 import { childFolders, folderDatasets, folderPath } from "./foldertree";
 import type { Dataset, FolderNode } from "./types";
+import { uniqueIds } from "./uniqueIds";
 
 /** A folder's whole-subtree DATASET count — the lens every folder bulk
  *  action and destructive confirm states its N in ("Select all (N)",
@@ -263,6 +264,19 @@ export function parseFolders(v: unknown): FolderNode[] {
       out.push(node);
     }
   }
-  const ids = new Set(out.map((f) => f.id));
-  return out.map((f) => (f.parentId && !ids.has(f.parentId) ? { ...f, parentId: null } : f));
+  // A repeated id is re-keyed (one delete removes every holder), and a parent
+  // loop is cut at its first member (nothing in it is reachable from the root).
+  const list = uniqueIds(out).map((f) => ({ ...f }));
+  const byId = new Map(list.map((f) => [f.id, f]));
+  for (const f of list) {
+    if (f.parentId && !byId.has(f.parentId)) f.parentId = null;
+    const seen = new Set<string>();
+    let up = f.parentId;
+    while (up && up !== f.id && !seen.has(up)) {
+      seen.add(up);
+      up = byId.get(up)?.parentId ?? null;
+    }
+    if (up === f.id) f.parentId = null;
+  }
+  return list;
 }

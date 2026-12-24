@@ -43,7 +43,7 @@ import type { LibraryDetailsColumnKey } from "./libraryDetailsColumns";
 import { sanitizeToolWindowLayout, type ToolWindowLayout } from "./toolwindow";
 import { applyWorkbookMigration, sanitizeWorkbooks, type WorkbookNode } from "./workbooks";
 import { parseOriginFidelity, parseOriginFigures, stringsIn } from "./workspaceOrigin";
-import { parseWorkspaceDataset } from "./workspaceDatasetParse";
+import { parseWorkspaceDatasets } from "./workspaceDatasetParse";
 import { slotFidelity } from "./workspaceSlotFidelity";
 import { parseSavedWindowLayout } from "./workspaceWindowLayout";
 import { sanitizeNamedRanges, type NamedRange } from "./namedRanges";
@@ -341,7 +341,7 @@ export function parseWorkspace(
   // under the MODULE_PINS ratchet — see that file's header); it throws the
   // same per-index errors this inline callback used to.
   const legacyNulls: LegacyNullTally = { cells: 0, names: [] }; // 2026-10-03 ruling, lib/legacyNullCells.ts
-  const datasetsRaw = o.datasets.map((d, i) => parseWorkspaceDataset(d, i, opts?.projectDir, legacyNulls));
+  const datasetsRaw = parseWorkspaceDatasets(o.datasets, opts?.projectDir, legacyNulls);
   const mapXWarning = migrateLegacyMapX(datasetsRaw); // pre-#532 row-index map x, lib/legacyMapX.ts
 
   // Folder tree (absent in v1 → empty). Prune datasets pointing at a folder that
