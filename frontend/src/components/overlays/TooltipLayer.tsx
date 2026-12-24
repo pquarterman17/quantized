@@ -30,32 +30,42 @@ const TooltipBubble = lazyRegion(() => import("./TooltipBubble"), "Tooltip");
 
 const DWELL_MS = 400;
 
-/** What has a tooltip: anything marked [data-tip], and every button's `title`. */
-const TIPPED = "[data-tip], button[title]:not([title=''])";
+/** What has a tooltip: anything marked [data-tip], and every button's `title` (also while it is taken). */
+const TIPPED = "[data-tip], button[title]:not([title='']), button[data-native-title]";
 
 /** Takes the element's native `title` while its tip is up, so the browser does
- *  not draw a second bubble; `restoreTitle` puts it back. The text stays the
- *  accessible description meanwhile. */
+ *  not draw a second bubble; `restoreTitle` puts it back. The attribute is left
+ *  EMPTY, not removed: an empty title also keeps a titled container's bubble off
+ *  the button. The text stays the accessible description meanwhile. */
 function takeTitle(el: HTMLElement): void {
   const title = el.tagName === "BUTTON" ? el.getAttribute("title") : null;
   if (!title) return;
   el.setAttribute("data-native-title", title);
-  el.removeAttribute("title");
+  el.setAttribute("title", "");
   if (!el.hasAttribute("aria-description") && title !== el.getAttribute("aria-label")) {
     el.setAttribute("aria-description", title);
     el.setAttribute("data-native-described", "");
   }
 }
 
+/** Forget a taken title, writing it back only if the placeholder is still there: React owns the attribute, so anything
+ *  else (a new text, or no title at all) is its current value and must win. */
 function restoreTitle(el: HTMLElement): void {
   const title = el.getAttribute("data-native-title");
   if (title === null) return;
   el.removeAttribute("data-native-title");
-  if (!el.hasAttribute("title")) el.setAttribute("title", title);
+  if (el.getAttribute("title") === "") el.setAttribute("title", title);
   if (el.hasAttribute("data-native-described")) {
     el.removeAttribute("data-native-described");
     el.removeAttribute("aria-description");
   }
+}
+
+/** React changed a taken title under the pointer: drop the old text and take the new one, if there is one. */
+function retakeTitle(el: HTMLElement): void {
+  if (!el.hasAttribute("data-native-title") || el.getAttribute("title") === "") return;
+  restoreTitle(el);
+  takeTitle(el);
 }
 
 /** The button's words, without its decorative (aria-hidden) glyphs. */
@@ -76,9 +86,12 @@ function readTip(el: HTMLElement): { name: string; desc: string | null; hint: st
     const named = own && own.length > 1 && own !== title;
     return { name: named ? own : title, desc: named ? title : null, hint: null };
   }
-  const name = marked;
-  if (!name) return null;
-  return { name, desc: el.getAttribute("data-tip-desc"), hint: el.getAttribute("data-tip-key") };
+  if (!marked) return null;
+  const desc = el.getAttribute("data-tip-desc");
+  const hint = el.getAttribute("data-tip-key");
+  // A blocked button whose label is not one string is marked with its reason: head the tip with its words instead.
+  const words = desc === marked ? shownText(el) : "";
+  return words ? { name: words, desc, hint } : { name: marked, desc: desc === marked ? null : desc, hint };
 }
 
 /** `doc` is the document this delegate listens in and shows its tips in. The main window mounts one on its own
@@ -98,16 +111,28 @@ export default function TooltipLayer({ doc = document }: { doc?: Document }) {
       timer = undefined;
     };
     let taken: HTMLElement | null = null;
+    // The taken button may change while the pointer rests on it (a job ends, a value is typed).
+    const changes = new (doc.defaultView ?? globalThis).MutationObserver(() => {
+      const el = taken;
+      if (!el) return;
+      retakeTitle(el);
+      const body = readTip(el);
+      if (!body) clear();
+      setTip((t) => t && body && { ...t, ...body });
+    });
     const schedule = (el: HTMLElement, now = false, hover = false) => {
       if (taken && taken !== el) restoreTitle(taken);
       taken = el;
       // Only a hover draws the native bubble; focus leaves the attribute where it is.
       if (hover) takeTitle(el);
-      const body = readTip(el);
-      if (!body) return;
+      changes.disconnect();
+      changes.observe(el, { attributeFilter: ["title", "data-tip", "data-tip-desc"] });
+      if (!readTip(el)) return;
       const rect = el.getBoundingClientRect();
       clear();
       const show = () => {
+        const body = readTip(el); // read when shown: the button may have changed during the dwell
+        if (!body) return;
         const below = rect.top < 90; // flip below near the top edge
         setTip({
           ...body,
@@ -121,6 +146,7 @@ export default function TooltipLayer({ doc = document }: { doc?: Document }) {
     };
     const dismiss = () => {
       clear();
+      changes.disconnect();
       if (taken) restoreTitle(taken);
       taken = null;
       setTip(null);
@@ -147,6 +173,7 @@ export default function TooltipLayer({ doc = document }: { doc?: Document }) {
     doc.addEventListener("qz-tip-now", onNow);
     return () => {
       clear();
+      changes.disconnect();
       if (taken) restoreTitle(taken);
       doc.removeEventListener("mouseover", onOver);
       doc.removeEventListener("mouseout", dismiss);

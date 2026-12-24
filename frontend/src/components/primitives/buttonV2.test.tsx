@@ -71,11 +71,67 @@ describe("Button tooltips", () => {
     );
     const button = screen.getByRole("button", { name: "Save" });
     fireEvent.mouseOver(button);
-    expect(button).not.toHaveAttribute("title");
+    expect(button).toHaveAttribute("title", "");
     expect(button).toHaveAccessibleDescription("Writes the table to the Library");
     expect(await screen.findByRole("tooltip")).toHaveTextContent("SaveWrites the table to the Library");
     fireEvent.mouseOut(button);
     expect(button).toHaveAttribute("title", "Writes the table to the Library");
+  });
+});
+
+describe("Button tooltips while the button changes under the pointer", () => {
+  const Busy = ({ busy, title }: { busy: boolean; title?: string }) => (
+    <>
+      <TooltipLayer />
+      <Button disabled={busy} disabledReason={busy && "Still working."} title={title}>Calculate</Button>
+    </>
+  );
+
+  it("does not write a stale reason back once the button is enabled", async () => {
+    const { rerender } = render(<Busy busy />);
+    const button = screen.getByRole("button", { name: "Calculate" });
+    fireEvent.mouseOver(button);
+    rerender(<Busy busy={false} />);
+    await act(async () => {});
+    expect(button).not.toHaveAttribute("aria-description");
+    fireEvent.mouseOut(button);
+    expect(button).not.toHaveAttribute("title");
+    expect(button).not.toHaveAccessibleDescription();
+  });
+
+  it("does not write it back when the pointer leaves before the change is observed", () => {
+    const { rerender } = render(<Busy busy />);
+    const button = screen.getByRole("button", { name: "Calculate" });
+    fireEvent.mouseOver(button);
+    rerender(<Busy busy={false} />);
+    fireEvent.mouseOut(button);
+    expect(button).not.toHaveAttribute("title");
+  });
+
+  it("takes a title that replaces the reason, and gives that one back", async () => {
+    const { rerender } = render(<Busy busy title="Run it." />);
+    const button = screen.getByRole("button", { name: "Calculate" });
+    fireEvent.mouseOver(button);
+    rerender(<Busy busy={false} title="Run it." />);
+    await act(async () => {});
+    expect(button).toHaveAttribute("title", "");
+    expect(button).toHaveAccessibleDescription("Run it.");
+    fireEvent.mouseOut(button);
+    expect(button).toHaveAttribute("title", "Run it.");
+  });
+
+  it("keeps a titled container's bubble off a hovered button", () => {
+    render(
+      <>
+        <TooltipLayer />
+        <div title="Drag to move"><button title="Close" aria-label="Close panel"><span>x</span></button></div>
+      </>,
+    );
+    const button = screen.getByRole("button", { name: "Close panel" });
+    fireEvent.mouseOver(button);
+    expect(button.getAttribute("title")).toBe(""); // empty masks the ancestor's title; a removed one would not
+    fireEvent.mouseOut(button);
+    expect(button).toHaveAttribute("title", "Close");
   });
 });
 
