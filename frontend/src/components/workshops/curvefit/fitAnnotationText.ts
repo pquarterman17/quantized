@@ -15,7 +15,7 @@ import type { FitResultInput } from "../../../lib/fitResultView";
 import { paramUnit } from "../../../lib/fitParamUnits";
 import { fmtR2, roundToError, sigFigs, timesTen } from "../../../lib/fitValueFormat";
 import type { FitAnnotationOptions } from "../../../lib/fitAnnotationOptions";
-import { illDetermined, illDeterminedMessage } from "../../../lib/fitIllDetermined";
+import { illDetermined, illDeterminedMessage, heldOrTied } from "../../../lib/fitIllDetermined";
 import { parseRichText } from "../../../lib/richtext";
 import { FIT_MODEL_EXPRS } from "../../../lib/derivedFitModels";
 import { equationPlain, equationTex, latexName } from "./fitEquationText";
@@ -127,7 +127,7 @@ function build(i: FitResultInput, o: FitAnnotationOptions, tex: boolean, notes: 
   const errors = Array.isArray(i.result.errors) ? (i.result.errors as unknown[]) : [];
   const parts: string[] = [];
   const math = (s: string) => `$${s}$`;
-  const ill = illDetermined(params, errors, i.result.covar, i.fixed, i.yspan ?? null);
+  const ill = illDetermined(params, errors, i.result.covar, heldOrTied(i.fixed, i.result.constraints), i.yspan ?? null);
   const bad = new Set(ill.undetermined);
   if (bad.size > 0) notes.push(`${illDeterminedMessage(i.names, ill)} The graph text marks them "undetermined".`);
   if (o.equation) {

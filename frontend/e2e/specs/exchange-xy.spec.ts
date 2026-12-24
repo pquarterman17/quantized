@@ -215,7 +215,7 @@ test("Exchange X-Y axes is blocked by a saved x-break in the window's document, 
   test.skip(!hasDocument, "the focused window has no document yet in this build");
   // Not exchanged: the command is refused (disabled) beside the saved break.
   await page.getByRole("menuitem", { name: "Plot" }).click().catch(() => undefined);
-  // The palette lists it but inert (aria-disabled, reason shown): it cannot be clicked, so look, don't run.
+  // The palette keeps the command the query names on top, inert (aria-disabled, reason shown): Enter does nothing.
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+k");
   await page.getByPlaceholder("Type a command…").fill("Exchange X–Y axes");

@@ -54,7 +54,7 @@ export default function SectorCard({ roi }: { roi: RoiCutsState }) {
 
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
         <Field label="bins" value={roi.sectorBins} onChange={roi.setSectorBins} width={56} disabled={disabled} />
-        <Select
+        <Select aria-label="Sector reduction"
           value={roi.sectorMode}
           onChange={(e) => roi.setSectorMode(e.target.value as "sum" | "mean")}
           options={[

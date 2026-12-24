@@ -122,10 +122,10 @@ function CandidateRow({ c, wavelength }: { c: XrdMatchCandidate; wavelength: num
     <>
       <tr>
         <td>
-          <button type="button" className="qz-phid-name" aria-expanded={open} title="Show its matched lines" onClick={() => setOpen((v) => !v)}>
+          <Button variant="bare" type="button" className="qz-phid-name" aria-expanded={open} title="Show its matched lines" onClick={() => setOpen((v) => !v)}>
             <span className="qz-phid-caret" aria-hidden="true">{open ? "▾" : "▸"}</span>
             {candidateName(c)}{c.orientation ? ` ${c.orientation}` : ""}
-          </button>
+          </Button>
         </td>
         <td>{c.fom.toFixed(2)}</td>
         <td>{c.n_matched}/{c.n_peaks}</td>

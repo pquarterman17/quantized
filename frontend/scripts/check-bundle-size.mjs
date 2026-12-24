@@ -45,6 +45,12 @@ import { fileURLToPath } from "node:url";
 
 /** Eager JS budget in bytes: entry + modulepreloads.
  *
+ *  2026-12-24 (bundle diet slice 43, `plans/BUNDLE_HEADROOM.md`) - pin LOWERED
+ *  817,905 -> 816,042, back to where it stood before the raise below. The
+ *  reader of stored axis formats (`lib/axisFormatRead.ts`) and the page-label
+ *  mover load on demand now: menu engine + quick wins + desktop-save repair
+ *  measure 813,578 B, 2,464 B under the pin.
+ *
  *  2026-12-24 (stacked merge of the GUI menu engine and the quick-wins batch) -
  *  pin RAISED 816,042 -> 817,905 (`measured + 1,024`). Each branch fit alone;
  *  together they measure 816,881 B (menu engine alone: 815,974 B, +907 B for
@@ -1984,7 +1990,7 @@ import { fileURLToPath } from "node:url";
  *   this slice                                   810,386   (-5,642)
  * 5,656 B of headroom remain against the unchanged pin.
  */
-const EAGER_JS_BUDGET = 817_905;
+const EAGER_JS_BUDGET = 816_042;
 
 /** Lower the pin once the measurement drops more than this far below it —
  *  otherwise a real extraction silently leaves headroom for the next one to

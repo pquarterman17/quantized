@@ -27,14 +27,14 @@ export default function PhotonEnergyPanel({ c }: { c: CalculatorsState }) {
   return (
     <div style={{ marginTop: 12 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-        <NumberField value={c.peValue} width={84} onChange={c.setPeValue} />
+        <NumberField aria-label="Value to convert" value={c.peValue} width={84} onChange={c.setPeValue} />
         <Select
           options={units}
           value={c.peFrom}
           onChange={(e) => c.setPeFrom(e.target.value)}
           aria-label="photon-energy quantity"
         />
-        <Button aria-label="Calculate" variant="primary" size="sm" disabled={c.peBusy} onClick={() => void c.peCompute()}>
+        <Button aria-label="Calculate" variant="primary" size="sm" disabled={c.peBusy} disabledReason={c.peBusy && "Still working; wait for it to finish."} onClick={() => void c.peCompute()}>
           =
         </Button>
       </div>

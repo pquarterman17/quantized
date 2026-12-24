@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 
 import { applyAxisExtras } from "./axisExtras";
 import { axisDraft, axisPatch, type AxisView } from "./axisDialogModel";
-import { hasAxisExtras, inheritedAxisFormat, sanitizeAxisExtras, type AxisFormat } from "./axisFormat";
+import { hasAxisExtras, inheritedAxisFormat, type AxisFormat } from "./axisFormat";
+import { sanitizeAxisExtras } from "./axisFormatRead";
 import { defaultPlotView } from "./plotview";
 import { tickFormatter } from "./uplotOpts";
 

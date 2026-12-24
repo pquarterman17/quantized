@@ -156,7 +156,7 @@ export default function TextToColumnsDialog({ ds, textName, onClose }: TextToCol
         )}
         <div className="qz-btn-row">
           <Button onClick={close}>Cancel</Button>
-          <Button variant="primary" disabled={!ok} onClick={() => void apply()}>
+          <Button variant="primary" disabled={!ok} disabledReason={!ok && (busy ? "Still working; wait for it to finish." : "Nothing to split with these settings.")} onClick={() => void apply()}>
             {busy ? "Creating…" : "Create worksheet"}
           </Button>
         </div>

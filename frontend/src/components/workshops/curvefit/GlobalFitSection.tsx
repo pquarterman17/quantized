@@ -15,6 +15,8 @@ import FitRangeOverrides from "./FitRangeOverrides";
 import { fitRangeText } from "../../../lib/analysisRangeRule";
 import { useApp } from "../../../store/useApp";
 import { memberKey, type GlobalSource } from "./globalFitData";
+import ModelCombobox from "../modelpicker/ModelCombobox";
+import { groupFitModels } from "../../../lib/fitModelCatalog";
 import type { FitModel } from "../../../lib/types";
 import { useGlobalFit, type GlobalModel } from "./useGlobalFit";
 
@@ -31,7 +33,7 @@ export default function GlobalFitSection({ model, catalog = [] }: { model: Globa
   useEffect(() => {
     if (s.result || s.comparison) resultsRef.current?.scrollIntoView?.({ block: "nearest" });
   }, [s.result, s.comparison]);
-  const modelOptions = [{ value: "", label: `Same model (${model?.name ?? ""})` }, ...catalog.map((m) => ({ value: m.name, label: m.name }))];
+  const modelGroups = [{ group: "This fit", options: [{ value: "", label: `Same model (${model?.name ?? ""})` }] }, ...groupFitModels(catalog)];
 
   if (!model) {
     return (
@@ -63,13 +65,7 @@ export default function GlobalFitSection({ model, catalog = [] }: { model: Globa
               />
               {m.label}
               {catalog.length > 0 && s.picked.includes(key) && (
-                <Select
-                  aria-label={`Model for ${m.label}`}
-                  title="Fit this series with its own model; share parameters below"
-                  options={modelOptions}
-                  value={s.memberModels[key] ?? ""}
-                  onChange={(e) => s.setMemberModel(key, e.target.value)}
-                />
+                <ModelCombobox label={`Model for ${m.label}`} groups={modelGroups} value={s.memberModels[key] ?? ""} onChange={(v) => s.setMemberModel(key, v)} />
               )}
             </label>
           );
@@ -134,7 +130,7 @@ export default function GlobalFitSection({ model, catalog = [] }: { model: Globa
         <Button
           variant="primary"
           size="sm"
-          disabled={s.busy}
+          disabled={s.busy} disabledReason={s.busy && "Still working; wait for it to finish."}
           title="Fit the model to every picked series at once"
           onClick={() => void s.run()}
         >

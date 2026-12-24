@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { fetchFigureFonts, type FigureFonts } from "../../../lib/api/figureRenderInfo";
 import { wrapSpan } from "../../../lib/richSpansEdit";
 import { TITLE_FAMILY } from "../../../lib/titleLook";
+import { IconButton } from "../../primitives/IconButton";
 
 const NO_COLOR = "#808080";
 const SIZES = [8, 10, 12, 14, 16, 18, 20, 24];
@@ -51,7 +52,7 @@ export default function RichSpanBar({ name, wrap, why }: { name: string; wrap: W
         <option value="">Font</option>
         {(fonts?.families ?? []).filter((f) => TITLE_FAMILY.test(f)).map((f) => <option key={f} value={f}>{f}</option>)}
       </select>
-      <button type="button" className="qz-icon-btn" aria-label={`${name} underline selected text`} title={tip ?? "Underline the selected text"} disabled={!!why} onClick={() => put("u")} style={{ textDecoration: "underline" }}>U</button>
+      <IconButton label={`${name} underline selected text`} description={tip ?? "Underline the selected text"} disabled={!!why} onClick={() => put("u")} style={{ textDecoration: "underline" }}>U</IconButton>
     </span>
   );
 }

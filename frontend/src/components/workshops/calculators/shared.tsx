@@ -241,8 +241,8 @@ export const withTouch =
 export function CopyButton({ value, label = "result" }: { value: string; label?: string }) {
   return (
     <IconButton
-      aria-label={`copy ${label}`}
-      title={`copy ${label}`}
+      label={`copy ${label}`}
+      description={`copy ${label}`}
       style={{ marginLeft: 6 }}
       onClick={() =>
         void copyText(value).then((ok) =>

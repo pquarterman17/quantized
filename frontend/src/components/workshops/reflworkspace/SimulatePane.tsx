@@ -10,6 +10,7 @@ import type { SldPreset } from "../../../lib/types";
 import type { WsModel } from "./reflWsTypes";
 import { simulateToLibrary, sldProfileToLibrary } from "./reflWsSimulate";
 import { useReflWsSettings } from "./useReflWsSettings";
+import { Button } from "../../primitives/ButtonSelect";
 
 export default function SimulatePane({ model, presets }: { model: WsModel; presets: SldPreset[] }) {
   const grid = useReflWsSettings((s) => s.grid);
@@ -51,12 +52,12 @@ export default function SimulatePane({ model, presets }: { model: WsModel; prese
       </div>
       {leftOut.length > 0 && <div className="qzk-wsd-note">{`${leftOut.join(" and ")} ${leftOut.length > 1 ? "are" : "is"} not in these curves.`.replace(/^t/, "T")}</div>}
       <div className="qzk-wsr-actions">
-        <button type="button" className="qz-btn" disabled={busy} onClick={() => void go(() => simulateToLibrary(model, presets, grid))}>
+        <Button type="button" disabled={busy} onClick={() => void go(() => simulateToLibrary(model, presets, grid))}>
           Simulate R(Q)
-        </button>
-        <button type="button" className="qz-btn" data-tip="SLD profile" data-tip-desc="Adds the model to the library as a new dataset; view it on a log-Y axis." disabled={busy} onClick={() => void go(() => sldProfileToLibrary(model, presets))}>
+        </Button>
+        <Button type="button" data-tip="SLD profile" data-tip-desc="Adds the model to the library as a new dataset; view it on a log-Y axis." disabled={busy} onClick={() => void go(() => sldProfileToLibrary(model, presets))}>
           SLD profile
-        </button>
+        </Button>
       </div>
       {error && <div className="qzk-wsd-note qzk-wsd-bad" role="alert">{error}</div>}
     </section>

@@ -162,7 +162,7 @@ function MapOpsBody() {
           <div style={gap}>
             <Fields m={m} />
           </div>
-          <Button variant="primary" size="sm" disabled={m.busy} onClick={() => void m.run()} style={{ marginTop: 12, width: "100%" }}>
+          <Button variant="primary" size="sm" disabled={m.busy} disabledReason={m.busy && "Still working; wait for it to finish."} onClick={() => void m.run()} style={{ marginTop: 12, width: "100%" }}>
             {m.busy ? "Computing…" : "Apply → new dataset"}
           </Button>
           {m.busy && (

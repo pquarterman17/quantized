@@ -17,6 +17,7 @@ import { LIBRARY_NODE_GLYPH, LIBRARY_NODE_LABEL } from "./nodeIcons";
 import type { LibraryHierarchy, LibraryNode } from "../../lib/libraryHierarchy";
 import { useApp } from "../../store/useApp";
 import { askParams } from "../overlays/ParamDialog";
+import { Button } from "../primitives/ButtonSelect";
 
 interface Props {
   hierarchy: LibraryHierarchy;
@@ -61,8 +62,7 @@ export default function CollectionsSection({ hierarchy, onShowInLibrary }: Props
         <span className="qzk-lib-title" style={{ flex: 1, padding: "4px 6px" }}>
           Collections
         </span>
-        <button
-          className="qz-btn qz-ghost qz-sm"
+        <Button variant="ghost" size="sm"
           aria-label="New collection"
           title="New Collection…"
           onClick={() => {
@@ -75,7 +75,7 @@ export default function CollectionsSection({ hierarchy, onShowInLibrary }: Props
           }}
         >
           ＋
-        </button>
+        </Button>
       </div>
       {collections.map((c) => {
         const members = collectionMembers(hierarchy, c);
@@ -93,8 +93,7 @@ export default function CollectionsSection({ hierarchy, onShowInLibrary }: Props
                 <span className="qzk-group-name">⊙ {c.name}</span>
                 <span className="qzk-group-count">{members.length}</span>
               </button>
-              <button
-                className="qz-btn qz-ghost qz-sm"
+              <Button variant="ghost" size="sm"
                 aria-label="Rename collection"
                 title="Rename Collection…"
                 onClick={() => {
@@ -103,9 +102,8 @@ export default function CollectionsSection({ hierarchy, onShowInLibrary }: Props
                 }}
               >
                 ✎
-              </button>
-              <button
-                className="qz-btn qz-ghost qz-sm"
+              </Button>
+              <Button variant="ghost" size="sm"
                 aria-label="Edit filter"
                 title="Edit Collection filter…"
                 onClick={() => {
@@ -115,15 +113,14 @@ export default function CollectionsSection({ hierarchy, onShowInLibrary }: Props
                 }}
               >
                 ⚙
-              </button>
-              <button
-                className="qz-btn qz-ghost qz-sm"
+              </Button>
+              <Button variant="ghost" size="sm"
                 aria-label="Delete collection"
                 title="Delete Collection (its members are untouched — L0.48)"
                 onClick={() => removeRowSafely(containerRef.current, () => removeCollection(c.id))}
               >
                 ×
-              </button>
+              </Button>
             </div>
             {open &&
               members.map((node) => (
