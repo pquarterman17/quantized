@@ -46,6 +46,14 @@ you don't need to convert anything first.
   blank rows Origin pre-allocates. Text cells are kept beside the numbers
   (the worksheet's text columns), and a complex column's imaginary part is
   kept in the dataset's metadata.
+- **Rows outside a column's displayed range** (Begin / End in Origin). Origin
+  keeps these numbers but hides them and leaves them out of plots and
+  statistics. They come in as masked cells, so you can see them and they are
+  left out here too. The import summary says how many columns have them.
+- **Formula cells** in `.opju` projects. The file holds the formula, not its
+  result. Quantized calculates simple ones on import: numbers, `+ - * / ^`,
+  brackets, and cells or columns of the same sheet. A formula with a function
+  (such as `mean` or `sin`) or a reference to another sheet stays as text.
 - **Matrix books** (`.opj`) open in the Map view, with Origin's X/Y
   coordinate mapping.
 - **Extra sheets** in a multi-sheet workbook come in as separate

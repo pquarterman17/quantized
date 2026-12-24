@@ -13,6 +13,7 @@ import { HALO_MIN_PX } from "./marksLoader";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { textSymbolRows, textSymbolSpec } from "./uplotTextSymbols";
 import { plotRatio } from "./plotRatio";
+import { turnedPlot } from "./uplotPointer";
 
 type Held = uPlot.Axis & { _splits?: number[]; _values?: (string | number | null)[] };
 interface Box { x0: number; y0: number; x1: number; y1: number }
@@ -58,8 +59,9 @@ function reaching(u: uPlot, texts: Map<number, ReturnType<typeof textSymbolSpec>
       if (!t) continue;
       const hh = spec ? ((spec.pt * 96) / 72 / 2) * pr : (size / 2) * pr;
       const hw = spec ? Math.max(hh, ((t.length * (spec.pt * 96)) / 72 * 0.3) * pr) : hh;
-      const px = u.valToPos(x, "x", true);
-      const py = u.valToPos(y, scaleKey, true);
+      const along = u.valToPos(x, "x", true);
+      const across = u.valToPos(y, scaleKey, true);
+      const [px, py] = turnedPlot(u) ? [across, along] : [along, across];
       if (!Number.isFinite(px) || !Number.isFinite(py)) continue;
       if (px < left - 0.5 || px > left + width + 0.5 || py < top - 0.5 || py > top + height + 0.5) continue;
       if (px - hw < left && px + hw > left + width && py - hh < top && py + hh > top + height) continue;
@@ -164,7 +166,7 @@ export function tickHaloPlugins(styles: readonly (SeriesStyle | undefined)[] | u
   styles?.forEach((st, i) => { const spec = textSymbolSpec(st); if (spec) texts.set(i + 1, spec); });
   if (!texts.size && !styles?.some((s) => (s?.markerSize ?? 0) >= HALO_MIN_PX)) return [];
   // `drawClear` only sets an axis gap (it paints nothing): `NO_PAINT_HOOKS` tells the paint-order guard so (paintOrderFixture.test.ts)
-  return [Object.assign({ hooks: { drawClear: (u: uPlot) => moveNumbers(u, texts), destroy: giveBackTitles, draw: (u: uPlot) => paintHalos(u, texts) } }, { [NO_PAINT_HOOKS]: ["drawClear"] })];
+  return [Object.assign({ rawPixels: true, hooks: { drawClear: (u: uPlot) => moveNumbers(u, texts), destroy: giveBackTitles, draw: (u: uPlot) => paintHalos(u, texts) } }, { [NO_PAINT_HOOKS]: ["drawClear"] })];
 }
 
 function paintHalos(u: uPlot, texts: Map<number, ReturnType<typeof textSymbolSpec>>): void {

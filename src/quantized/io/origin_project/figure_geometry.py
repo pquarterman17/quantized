@@ -55,6 +55,8 @@ __all__ = [
 
 _OPJ_FRAME_OFFSET = 113
 _OPJ_PAGE_SIZE_OFFSET = 35
+_OPJ_PAGE_RES_OFFSET = 87  # u16 page units per inch, X then Y (F-1529)
+_OPJ_PAGE_RES_RANGE = (72, 4800)
 _OPJU_FRAME_MARK = b"\x12\x00\x20\x22"
 _OPJU_FRAME_SCAN = 300
 
@@ -112,13 +114,21 @@ def opj_layer_frame(
 
 def opj_page_size(header_payload: bytes) -> dict[str, int] | None:
     """The graph page's (width, height) in page units from its window-header
-    payload, or ``None`` when implausible — never guessed."""
+    payload, or ``None`` when implausible — never guessed. ``resx`` / ``resy``,
+    the page units per inch (the u16 pair at 87, as in an ``.opju`` header), are
+    there only when the pair is equal and plausible: COM ``page.resx`` /
+    ``page.resy`` of 271 ``.opj`` graph pages, all equal (F-1529)."""
     if len(header_payload) < _OPJ_PAGE_SIZE_OFFSET + 4:
         return None
     w, h = struct.unpack_from("<2H", header_payload, _OPJ_PAGE_SIZE_OFFSET)
     if not (200 <= w <= 60000 and 200 <= h <= 60000):
         return None
-    return {"width": int(w), "height": int(h)}
+    out = {"width": int(w), "height": int(h)}
+    if len(header_payload) >= _OPJ_PAGE_RES_OFFSET + 4:
+        rx, ry = struct.unpack_from("<2H", header_payload, _OPJ_PAGE_RES_OFFSET)
+        if rx == ry and _OPJ_PAGE_RES_RANGE[0] <= rx <= _OPJ_PAGE_RES_RANGE[1]:
+            out["resx"] = out["resy"] = int(rx)
+    return out
 
 
 def _record_hands_over(b: bytes, end: int) -> bool:

@@ -13,6 +13,7 @@ from typing import Any
 
 import pytest
 
+from opju_text_builder import text_object
 from origin_corpus import origin_corpus_dir
 from quantized.io.origin_project.figures_opju import extract_figures_opju
 from quantized.io.origin_project.opju_axis_frames import (
@@ -216,10 +217,13 @@ def test_realdata_every_new_title_is_a_shown_object_with_the_same_text(
         raw = path.read_bytes()
         with monkeypatch.context() as m:
             m.setattr(opju_axis_frames, "framed_axis_titles", lambda b, s, e: {})
+            m.setattr(opju_axis_frames, "_recorded", lambda b, s, e: {})  # F-1528: judged too
             before = figures_opju.extract_figures_opju(raw)
         pages = {p.get("name"): p for p in entry["pages"] if "layers" in p}
         for old, new in zip(before, figures_opju.extract_figures_opju(raw), strict=True):
             layers = pages.get(new["name"], {}).get("layers", [])
+            if not layers:  # a page the oracle did not read
+                continue
             for key, obj in fields:
                 if old[key] or not new[key]:
                     continue
@@ -313,7 +317,53 @@ def test_realdata_no_axis_we_call_hidden_is_shown_by_origin() -> None:
                     continue
                 got = layers[fig["layer"] - 1][obj]
                 where = (rel, fig["name"], fig["layer"], axis)
-                assert not got.get("show"), where
+                blank = got.get("exists") and not str(got.get("text", "?")).strip()
+                assert not got.get("show") or blank, where  # spaces draw nothing (F-1528)
                 assert fig[f"{axis}_title"] == "", where
                 hidden += 1
     assert hidden or not any(k != "_meta" for k in oracle)
+
+
+# --- titles read from the object's own record (F-1528) -----------------------------------------
+
+
+def _fields(*objs: bytes, routed: tuple[str, str, str] | None = None) -> dict[str, Any]:
+    b = b"".join(objs)
+    return axis_title_fields(b, 0, len(b), routed)
+
+
+def test_a_title_no_scan_reads_comes_from_its_own_record() -> None:
+    got = _fields(text_object("XB", "%(?X)"), text_object("YL", "强度 (a.u.)"))
+    assert (got["x_title"], got["y_title"]) == ("%(?X)", "强度 (a.u.)")
+    assert "x_title_hidden" not in got and "y_title_hidden" not in got
+    routed = _fields(text_object("XB", "%(?X)"), routed=("Routed", "", ""))
+    assert routed["x_title"] == "Routed"  # a title the scans read keeps its value
+
+
+def test_a_record_that_does_not_prove_a_title_gives_none() -> None:
+    assert _fields(text_object("XB", "Field", hidden=True))["x_title"] == ""
+    assert _fields(text_object("XB", "One"), text_object("XB", "Two"))["x_title"] == ""
+    assert _fields(text_object("XB", "%(1,@LC)"))["x_title"] == ""  # not a lone auto code
+
+
+def test_a_title_of_spaces_draws_nothing() -> None:
+    got = _fields(text_object("XB", "Field"), text_object("YL", "  "))
+    assert got["y_title"] == "" and got["y_title_hidden"] is True
+
+
+@pytest.mark.realdata
+def test_realdata_the_titles_of_the_older_frame_are_read() -> None:
+    """Hc2 data Graph19 / Graph26 and the XAS page: each title object is shown and holds
+    ``%(?X)`` / ``%(?Y)`` in Origin's read-back; the drawn name is the first curve's column."""
+    from quantized.routes.parsers import _import_with_books
+
+    want = {
+        "Hc2 data.opju": ("Graph19", "y_title", "Nb::R"),
+        "XAS.opju": ("Graph1", "y_title", "Intensity (arb. units)"),
+    }
+    for name, (page, key, text) in want.items():
+        path = origin_corpus_dir() / name
+        if not path.is_file():
+            pytest.skip(f"{name} not in the corpus")
+        payload, _ = _import_with_books(path)
+        assert next(f for f in payload["figures"] if f["name"] == page)[key] == text

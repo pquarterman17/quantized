@@ -24,6 +24,8 @@ export function stampFillBetween(
   figure: Pick<OriginFigure, "curves" | "curve_sheet_omitted">,
   bound: OverlayBound[],
   cols: ReadonlyMap<number, number>,
+  /** Where `bound` starts in the overlay: a right-axis layer's columns follow the main layer's, and `vs` names an overlay column. */
+  first = 0,
 ): void {
   const curves = figure.curves ?? [];
   if (figure.curve_sheet_omitted?.length || curves.some((c) => c.rowFilter || c.xRows)) return;
@@ -34,6 +36,6 @@ export function stampFillBetween(
     const vs = target ? cols.get(curves.indexOf(target)) : undefined;
     if (!fb || own === undefined || vs === undefined || vs === own) return;
     const alpha = Math.round(fb.alpha * 255).toString(16).padStart(2, "0"); // the opacity rides in the colour: `#rrggbbaa`
-    bound[own] = { ...bound[own], style: { ...bound[own].style, fill: { vs, above: fb.above + alpha, below: fb.below + alpha } } };
+    bound[own] = { ...bound[own], style: { ...bound[own].style, fill: { vs: vs + first, above: fb.above + alpha, below: fb.below + alpha } } };
   });
 }

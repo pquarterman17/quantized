@@ -86,21 +86,23 @@ const panelAxis = (base: Partial<AxisFormat>, noNumbers: boolean | undefined, ma
 
 /** A spatial panel's own format overrides (`SpatialPanel.fmt`) for one
  *  layer's factors. `y2` is set whenever a Y factor is: `{}` keeps the right
- *  axis on the plot's own Y format instead of inheriting this panel's. */
-export function originPanelFmt(fig: OriginFigure): PanelFmt | undefined {
-  const d = figureDivides(fig);
-  const x = panelAxis({ ...(d.x ? divideBy(d.x) : {}), ...(d.xAnchor !== undefined ? { anchor: d.xAnchor } : {}) }, d.hidden?.x, d.ticks?.x, d.percent?.x, d.names?.x);
-  const y = panelAxis(d.y ? divideBy(d.y) : {}, d.hidden?.y, d.ticks?.y, d.percent?.y, d.names?.y);
+ *  axis on the plot's own Y format instead of inheriting this panel's.
+ *  `upper`: the layer merged into the panel as its right axis. The two are one
+ *  frame, so a side stays when either draws it (F-1527). */
+export function originPanelFmt(fig: OriginFigure, upper?: OriginFigure): PanelFmt | undefined {
+  const d = { ...figureDivides(fig), ticks: figureTickMarks(fig, upper) };
+  const x = panelAxis({ ...(d.x ? divideBy(d.x) : {}), ...(d.xAnchor !== undefined ? { anchor: d.xAnchor } : {}) }, d.hidden?.x, d.ticks.x, d.percent?.x, d.names?.x);
+  const y = panelAxis(d.y ? divideBy(d.y) : {}, d.hidden?.y, d.ticks.y, d.percent?.y, d.names?.y);
   if (!Object.keys(x).length && !Object.keys(y).length) return undefined;
   return { ...(Object.keys(x).length ? { x } : {}), ...(Object.keys(y).length ? { y, y2: {} } : {}) };
 }
 
 /** `fmt` with the right axis of a merged frame-coincident layer `upper`: its own factor, and the numbers and tick
- *  marks Origin gives that layer's Y axis (the right one of the pair). */
-export function withY2PanelFmt(fmt: PanelFmt | undefined, upper: OriginFigure): PanelFmt | undefined {
+ *  marks Origin gives that layer's Y axis (the right one of the pair with `host`). */
+export function withY2PanelFmt(fmt: PanelFmt | undefined, upper: OriginFigure, host = upper): PanelFmt | undefined {
   const own = sides(upper);
   const v = own.right ?? own.left;
-  const y2 = panelAxis(v ? divideBy(v) : {}, figureHiddenLabels(upper).y, figureTickMarks(upper).y, figurePercent(upper).y);
+  const y2 = panelAxis(v ? divideBy(v) : {}, figureHiddenLabels(upper).y, figureTickMarks(host, upper).y2, figurePercent(upper).y);
   return Object.keys(y2).length ? { ...fmt, y2: { ...fmt?.y2, ...y2 } } : fmt;
 }
 
@@ -117,7 +119,7 @@ interface Fmts {
  *  axis' factor. */
 export function originDividePatch(s: Fmts, d: OriginDivides, xFmt: AxisFormat = s.xFmt): Fmts {
   const yFmt = originNamesFmt(originPercentFmt(originTicksFmt(originLabelsFmt(originDivideFmt(s.yFmt, d.y), d.hidden?.y), d.ticks?.y), d.percent?.y), d.names?.y);
-  const marked = (f: AxisFormat | null | undefined): boolean => !!f?.lines?.major?.dir || !!f?.lines?.minor?.dir || f?.minor !== undefined || !!f?.lines?.opposite; // an earlier page's ticks
+  const marked = (f: AxisFormat | null | undefined): boolean => !!f?.lines?.major?.dir || !!f?.lines?.minor?.dir || f?.minor !== undefined || !!f?.lines?.opposite || f?.lines?.line?.show === false; // an earlier page's ticks
   const involved = d.y !== undefined || d.y2 !== undefined || s.y2Fmt?.divideMark === false || d.hidden?.y2 !== undefined || s.y2Fmt?.lines?.labels?.show === false || d.ticks?.y2 !== undefined || d.percent?.y2 !== undefined || s.y2Fmt?.percent === true || marked(s.y2Fmt);
   const y2Fmt = involved ? originPercentFmt(originTicksFmt(originLabelsFmt(originDivideFmt(s.y2Fmt ?? originDivideFmt(s.yFmt, undefined), d.y2), d.hidden?.y2), d.ticks?.y2), d.percent?.y2) : s.y2Fmt;
   return { xFmt: originNamesFmt(originPercentFmt(originTicksFmt(originLabelsFmt(withDateAnchor(originDivideFmt(xFmt, d.x), d.xAnchor), d.hidden?.x), d.ticks?.x), d.percent?.x), d.names?.x), yFmt, y2Fmt };
