@@ -12,6 +12,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Desktop app, separate windows.** "Bring back" left an empty window on the screen, and closing Quantized after that left it running in the background (#2025).
 - The axis popup and other object popups opened from a separate window were placed by the main window's height, so OK and Apply could lie below the edge (#2025).
 - Double-clicking a title or label of a plot in a separate window opened the text box in the main window; it now opens over the text (#2025).
+- "Show formulas" given right after a worksheet appeared was refused with "isn't ready yet" (#2027).
 - Row numbers of a sheet with 1,000 or more rows were cut off ("20…") (#2027).
 - In a Data window of its own, the arrow keys, typing, Delete, copy and paste did nothing, and a long sheet showed only its first rows (#2027).
 - Copy buttons and copy keys in any separate window reported that the clipboard was unavailable (#2027).
