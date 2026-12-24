@@ -10,6 +10,7 @@ import ResultsPane from "./ResultsPane";
 import SldPane from "./SldPane";
 import { STATUS_HELP_TOPIC } from "./StatusChip";
 import { fromFitResult, sldChips, sldPanel, type WsResultLike } from "./reflWsPlots";
+import type { StripPair } from "./useReflWsStrip";
 
 const { plots, MockUPlot } = vi.hoisted(() => {
   const plots: InstanceType<typeof MockUPlot>[] = [];
@@ -67,6 +68,23 @@ describe("SldPane", () => {
     const lines = sldChips(input).length;
     expect(screen.getAllByTestId("ws-plot-chip")).toHaveLength(lines);
     expect(plots.find((p) => p.label === "SLD profile")!.data).toHaveLength(1 + lines);
+  });
+});
+
+describe("the selected layer on the SLD profile", () => {
+  // The substrate has no lower edge and the ambient no upper one: each is shaded to the edge of the plot.
+  it.each([["substrate", "si", [0, 50]], ["film", "ni", [50, 150]], ["ambient", "air", [150, 400]]])("shades the %s", (_name, id, [from, to]) => {
+    const layer = (key: string, a: number, b: number) => ({ key, layerId: key, name: key, kind: "film" as const, from: a, to: b });
+    const strips = { first: { layers: [layer("si", -Infinity, 0), layer("ni", 0, 100), layer("air", 100, Infinity)] }, second: null } as unknown as StripPair;
+    const { rerender } = render(<SldPane input={input} strips={strips} selectedLayerId={id} />);
+    const plot = plots.find((p) => p.label === "SLD profile")!;
+    const rects: number[][] = [];
+    const ctx = { save() {}, restore() {}, fillRect: (x: number, _y: number, w: number) => rects.push([x, x + w]) };
+    const u = { ctx, root: document.body, bbox: { left: 0, top: 0, width: 400, height: 100 }, scales: { x: { min: -50, max: 350 } }, valToPos: (v: number) => v + 50 };
+    for (const hook of (plot.opts as unknown as { hooks: { drawClear?: ((u: unknown) => void)[] } }).hooks.drawClear ?? []) hook(u);
+    expect(rects).toEqual([[from, to]]);
+    rerender(<SldPane input={input} strips={structuredClone(strips)} selectedLayerId={id} />);
+    expect(plots).toContain(plot); // the same layers in a new strip: not rebuilt
   });
 });
 

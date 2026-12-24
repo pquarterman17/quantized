@@ -66,7 +66,8 @@ export default function SldPane({ input, strips = null, selectedLayerId = null, 
   const first = strips?.first ?? null;
   // The strip is made anew whenever the model changes; the plot is rebuilt only when what it shades has moved.
   const spans = JSON.stringify(first && selectedLayerId ? first.layers.filter((l) => l.layerId === selectedLayerId).map((l) => ({ from: l.from, to: l.to })) : []);
-  const shades = useMemo(() => JSON.parse(spans) as Shade[], [spans]);
+  // JSON has no Infinity: the open side of the substrate and of the ambient comes back as null.
+  const shades = useMemo(() => (JSON.parse(spans) as { from: number | null; to: number | null }[]).map((s): Shade => ({ from: s.from ?? -Infinity, to: s.to ?? Infinity })), [spans]);
   const pick = useRef<(x: number) => void>(NOOP);
   pick.current = (x) => {
     const hit = first?.layers.find((l) => x >= l.from && x < l.to);
