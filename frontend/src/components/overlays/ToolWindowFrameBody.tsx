@@ -117,7 +117,9 @@ export default function FrameBody({
   const titleId = useId();
 
   const clampNow = (nx: number, ny: number, w: number) => {
-    const th = titleRef.current?.offsetHeight ?? TITLE_BAR_HEIGHT;
+    // The title bar and up to 200 px of body stay on screen.
+    const bar = titleRef.current?.offsetHeight ?? TITLE_BAR_HEIGHT;
+    const th = bar + Math.max(0, Math.min(200, (winRef.current?.offsetHeight ?? bar) - bar));
     const win = ownerWin(winRef.current);
     return clampToolWindowPos(nx, ny, w, th, { width: win.innerWidth, height: win.innerHeight - STATUS_BAR_HEIGHT });
   };

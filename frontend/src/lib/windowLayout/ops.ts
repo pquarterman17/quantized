@@ -39,6 +39,31 @@ export function stackOf(layout: WindowLayoutV1, slot: Slot): WindowRef[] {
     .map(([r]) => r);
 }
 
+/** The windows of an edge dock that share it as tabs (everything but plots); none in the centre. */
+export function tabsOf(layout: WindowLayoutV1, slot: Slot): WindowRef[] {
+  return slot === "centre" ? [] : stackOf(layout, slot).filter((r) => kindOf(r) !== "plot");
+}
+
+/** The front tab of `slot`, or null when it holds no tabbable window. */
+export function activeTab(layout: WindowLayoutV1, slot: Slot): WindowRef | null {
+  const tabs = tabsOf(layout, slot);
+  const want = layout.tabs?.[slot];
+  return want !== undefined && tabs.includes(want) ? want : (tabs[0] ?? null);
+}
+
+/** Bring a docked window's tab to the front. A no-op unless it is hidden behind another tab. */
+export function activate(layout: WindowLayoutV1, ref: WindowRef): WindowLayoutV1 {
+  const p = layout.placements[ref];
+  if (!p?.open || p.slot === null || p.slot === "centre" || kindOf(ref) === "plot" || activeTab(layout, p.slot) === ref) return layout;
+  return { ...layout, tabs: { ...layout.tabs, [p.slot]: ref } };
+}
+
+/** Open in an edge dock, but behind another tab. */
+export function isBehindTab(layout: WindowLayoutV1 | null | undefined, ref: WindowRef): boolean {
+  const slot = layout?.placements[ref]?.open ? layout.placements[ref]!.slot : null;
+  return !!layout && slot !== null && slot !== "centre" && kindOf(ref) !== "plot" && activeTab(layout, slot) !== ref;
+}
+
 export function isOpen(layout: WindowLayoutV1, ref: WindowRef): boolean {
   return layout.placements[ref]?.open === true;
 }
@@ -92,7 +117,8 @@ export function dock(layout: WindowLayoutV1, ref: WindowRef, slot: Slot, index?:
   target.splice(at, 0, ref);
   placements[ref] = { ...p, slot, lastSlot: slot, open: true };
   restack(placements, slot, target, already ? {} : { newcomer: ref });
-  return { ...layout, placements, z: layout.z.filter((r) => r !== ref) };
+  const next = { ...layout, placements, z: layout.z.filter((r) => r !== ref) };
+  return activate(next, ref);
 }
 
 /** Float `ref` (opening it if closed), in front of every other floating window. */
@@ -127,13 +153,19 @@ export function close(layout: WindowLayoutV1, ref: WindowRef): WindowLayoutV1 {
   const placements: Placements = { ...layout.placements };
   unstack(layout, placements, ref);
   placements[ref] = { ...p, open: false };
-  return { ...layout, placements, z: layout.z.filter((r) => r !== ref) };
+  const next = { ...layout, placements, z: layout.z.filter((r) => r !== ref) };
+  // Closing the front tab brings its neighbour forward, not the dock's first window.
+  if (p.slot === null || activeTab(layout, p.slot) !== ref) return next;
+  const tabs = tabsOf(layout, p.slot);
+  const neighbour = tabs[tabs.indexOf(ref) + 1] ?? tabs[tabs.indexOf(ref) - 1];
+  return neighbour ? activate(next, neighbour) : next;
 }
 
-/** Bring a floating window to the front. No-op for a docked or closed one. */
+/** Bring a window to the front: a floating one in z, a docked one as its tab. */
 export function focusWindow(layout: WindowLayoutV1, ref: WindowRef): WindowLayoutV1 {
   const p = layout.placements[ref];
-  if (!p?.open || p.slot !== null || layout.z.at(-1) === ref) return layout;
+  if (p?.open && p.slot !== null) return activate(layout, ref);
+  if (!p?.open || layout.z.at(-1) === ref) return layout;
   return { ...layout, z: [...layout.z.filter((r) => r !== ref), ref] };
 }
 

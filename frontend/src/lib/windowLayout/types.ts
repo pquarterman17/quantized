@@ -69,6 +69,10 @@ export interface WindowLayoutV1 {
    *  each tool window, by ref, to a dataset id. Absent = every one follows the
    *  focused plot. Optional so a layout saved before P4 reads unchanged. */
   pins?: Partial<Record<WindowRef, string>>;
+  /** The front tab of each edge dock that holds two or more non-plot windows
+   *  (they share it as tabs; tab order is `Placement.order`). Optional so a
+   *  layout saved before tabs reads unchanged: its first window is in front. */
+  tabs?: Partial<Record<Slot, WindowRef>>;
   /** SESSION ONLY, never saved (plan P5, D6 "tile below width"): while the
    *  viewport is narrower than the user's tile width, the layout on screen is
    *  a tile of `from`, the user's own layout, which is what a save writes and

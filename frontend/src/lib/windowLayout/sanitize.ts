@@ -88,6 +88,18 @@ function pins(raw: unknown, placed: WindowLayoutV1["placements"], datasetIds: Re
   return Object.keys(out).length ? out : undefined;
 }
 
+/** The front tabs: only an open window docked in that edge may be one. */
+function tabs(raw: unknown, placed: WindowLayoutV1["placements"]): WindowLayoutV1["tabs"] {
+  if (!isObj(raw)) return undefined;
+  const out: NonNullable<WindowLayoutV1["tabs"]> = {};
+  for (const slot of SLOTS) {
+    const ref = parseRef(raw[slot]);
+    const p = ref ? placed[ref.ref] : undefined;
+    if (ref && p?.open && p.slot === slot) out[slot] = ref.ref;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
 /** Repack every slot (orders 0..n-1, shares summing to 1) and rebuild `z` as
  *  exactly the open floating windows, saved order first. */
 function normalise(layout: WindowLayoutV1): WindowLayoutV1 {
@@ -129,9 +141,11 @@ export function sanitizeWindowLayout(raw: unknown, ctx: SanitizeContext = {}): S
   const z = Array.isArray(raw.z) ? raw.z.filter((r): r is WindowRef => typeof r === "string" && Object.hasOwn(placements, r)) : [];
   const centre: CentreMode = raw.centre === "grid" ? "grid" : "row";
   const pinned = pins(raw.pins, placements, ctx.datasetIds);
+  const front = tabs(raw.tabs, placements);
   const layout = normalise({
     v: 1, placements, z, edges: edges(raw.edges, ctx.viewport), centre, data: dataFollow(raw.data, ctx.datasetIds),
     ...(pinned ? { pins: pinned } : {}),
+    ...(front ? { tabs: front } : {}),
   });
   return { layout, reason: null, dropped };
 }

@@ -56,7 +56,7 @@ describe("map correlation options", () => {
     pickMode("correlate");
     expect(screen.getByLabelText(/Subtract each map's mean/)).toBeChecked();
     expect(screen.getByLabelText("Normalise over")).toHaveValue("global");
-    click("Create dataset");
+    click(/Create dataset/);
     await waitFor(() => expect(useApp.getState().datasets).toHaveLength(3));
     expect(api.correlateMaps.mock.calls[0]![2]).toBe("error");
     expect(api.correlateMaps.mock.calls[0]![3]).toEqual({});
@@ -66,7 +66,7 @@ describe("map correlation options", () => {
     render(<MathExtrasPanel />);
     pickMode("correlate");
     fireEvent.click(screen.getByLabelText(/Subtract each map's mean/));
-    click("Create dataset");
+    click(/Create dataset/);
     await waitFor(() => expect(useApp.getState().datasets).toHaveLength(3));
     expect(api.correlateMaps.mock.calls[0]![3]).toEqual({ subtract_means: false });
     expect(screen.getByRole("status")).toHaveTextContent(/Means were not removed/);
@@ -79,11 +79,11 @@ describe("map correlation options", () => {
     type("Normalise over", "local");
     expect(screen.queryByLabelText(/Let blank cells contribute nothing/)).toBeNull();
     type("Smallest overlap", "1.5");
-    click("Create dataset");
+    click(/Create dataset/);
     expect(await screen.findByRole("alert")).toHaveTextContent(/above 0 and at most 1/);
     expect(api.correlateMaps).not.toHaveBeenCalled();
     type("Smallest overlap", "0.4");
-    click("Create dataset");
+    click(/Create dataset/);
     await waitFor(() => expect(useApp.getState().datasets).toHaveLength(3));
     expect(api.correlateMaps.mock.calls[0]![3]).toEqual({ normalize: "local", min_overlap: 0.4 });
     expect(screen.getByRole("status")).toHaveTextContent(/normalised over the cells valid in both maps/);
@@ -95,7 +95,7 @@ describe("map correlation options", () => {
     fireEvent.click(screen.getByLabelText(/Subtract each map's mean/));
     type("Normalise over", "local");
     type("Smallest overlap", "0.4");
-    click("Create dataset");
+    click(/Create dataset/);
     await waitFor(() => expect(useApp.getState().datasets).toHaveLength(3));
     view.unmount();
     const settings = (results()[0]!.parameters as { settings: Record<string, unknown> }).settings;
