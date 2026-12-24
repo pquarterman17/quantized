@@ -12,7 +12,8 @@ Pure calc layer, shared by ``calc.fitting.curve_fit`` and
 
 ``at_minimum`` says which. All of these must hold: every parameter has some
 influence; no Gauss-Newton step confined to the determined subspace lowers the
-cost; and the model has at least as many
+cost; no parameter's own contribution is orders of magnitude above the data (a
+cancelling pair on its way to infinity); and the model has at least as many
 dependent directions at GENERIC parameter values as at this point. The last is
 what separates a redundancy from a collapse, a run-off or two coinciding peaks,
 all of which belong to the point and vanish elsewhere. It costs four
@@ -61,6 +62,9 @@ _NULL_SHARE = 1e-4  # a parameter with this much of a null vector is undetermine
 _CANCEL_TOL = 1e-4  # |sum of the terms| / largest term, between the samples
 _OFFSETS = (0.03, 0.1, 0.3, 0.5, 0.7, 0.9, 0.97)
 _MAX_INTERVALS = 100
+#: A parameter whose linearised contribution |p|.|dr/dp| is this many times the
+#: whole data is cancelled by another one: a pair running off to infinity.
+_RUNAWAY = 1e4
 
 
 def _svd(
@@ -310,6 +314,8 @@ def at_minimum(
         perfect = float(r @ r) <= (1e-10 * y_scale) ** 2
         norms = np.linalg.norm(jac, axis=0)
         if np.any(norms == 0):  # a dead parameter: collapsed
+            return False
+        if np.any(np.abs(p[free]) * norms > _RUNAWAY * max(y_scale, float(np.linalg.norm(r)))):
             return False
         if not perfect and _descends(probe, p, free, jac, r, lower, upper):
             return False

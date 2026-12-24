@@ -361,7 +361,7 @@ def curve_fit(
             "fit residual still falls along it; the optimizer stalled -- try another "
             "start value"
         )
-    if n_free > 0 and math.isfinite(r2) and r2 < 0 and varies:
+    if n_free > 0 and math.isfinite(r2) and r2 < -1e-13 and varies:  # not round-off
         # Worse than a horizontal line through the mean: the simplex settled
         # in a degenerate solution (typically a peak collapsed between two
         # samples, far from the data's peak). "Converged" would be a lie.
@@ -371,8 +371,7 @@ def curve_fit(
         )
     redundant: list[str] = []
     if jac is not None and rank_deficient(jac):
-        explains = not varies or r2 > 1e-6  # no better than a constant is a collapse
-        if not warnings and explains and classify_redundancy:
+        if not warnings and classify_redundancy:
             redundant = redundant_parameters(
                 resid_bound, p_opt, free_idx, lb, ub, y_scale, jac, p0_arr,
                 param_names or [f"parameter {k + 1}" for k in range(m)],
