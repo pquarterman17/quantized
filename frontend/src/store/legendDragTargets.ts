@@ -1,7 +1,7 @@
 // What a legend-row drag can land on, armed (lazily) by the first legend drag: another ROW of the same legend (reorder the
 // curves = draw order, with an insertion line); the PLOT itself (move the legend box there, previewed as an outline; the
 // same snapping and clamping as dragging the box, store/legendMove); and, via `armMoveDrop`, another plot/panel window
-// (move or copy the curve). The axis bands are the gutters round the plot frame.
+// (move or copy the curve). The axis bands lie along the stage's edges and win over a legend move.
 // The row is also a CHANNEL_DND source (a drop on an axis band re-axes it); a drop on a row carries `data-qz-row-drop` until
 // the event has finished bubbling, which AxisDropZones reads to stand aside. The ▲/▼ buttons stay the keyboard path.
 // One undo step: `setSeriesOrder` is one. Document-level so the eager bundle holds only the drag's state (lib/legendDrag).
@@ -43,8 +43,8 @@ const hideOutline = (): void => {
   outline = null;
 };
 
-/** The legend's new place when the pointer of `e` is over the plot: inside the frame, or on the stage clear of the axis
- *  bands. Pointer tool only, as for a drag of the box itself. */
+/** The legend's new place when the pointer of `e` is on the stage clear of the axis bands. The bands are drawn over the
+ *  edge of the plot, and a drop on one re-plots the curve, so they come first. Pointer tool only, as for a drag of the box. */
 function moveAt(e: DragEvent): ReturnType<typeof legendPlaceAt> {
   const d = legendDrag();
   const box = d?.box;
@@ -52,9 +52,7 @@ function moveAt(e: DragEvent): ReturnType<typeof legendPlaceAt> {
   const s = useApp.getState();
   if (!d?.grab || !box || !stage || s.plotTool !== "pointer" || !stage.contains(e.target as Node)) return null;
   const r = stage.getBoundingClientRect();
-  const f = stage.querySelector(".u-over")?.getBoundingClientRect();
-  const inFrame = !!f && e.clientX >= f.left && e.clientX <= f.right && e.clientY >= f.top && e.clientY <= f.bottom;
-  if (!inFrame && resolveAxisZone(r, { x: e.clientX - r.left, y: e.clientY - r.top }, turnedOf(s))) return null;
+  if (resolveAxisZone(r, { x: e.clientX - r.left, y: e.clientY - r.top }, turnedOf(s))) return null;
   return legendPlaceAt(box, e.clientX - d.grab[0], e.clientY - d.grab[1]);
 }
 

@@ -11,6 +11,7 @@ import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { readSvgFigure } from "../utils/svgFigure";
 
 interface View {
+  y2Keys: number[] | null;
   legendPos: string;
   legendFrameXY: [number, number] | null;
   seriesOrder: number[] | null;
@@ -22,8 +23,8 @@ interface View {
 const view = (page: Page): Promise<View> =>
   page.evaluate(() => {
     const s = (window as never as { __qz: { useApp: { getState: () => Omit<View, "history"> & { history: unknown[] } } } }).__qz.useApp.getState();
-    const { legendPos, legendFrameXY, seriesOrder, hiddenChannels, seriesLabels, plotTitle } = s;
-    return { legendPos, legendFrameXY, seriesOrder, hiddenChannels, seriesLabels, plotTitle, history: s.history.length };
+    const { y2Keys, legendPos, legendFrameXY, seriesOrder, hiddenChannels, seriesLabels, plotTitle } = s;
+    return { y2Keys, legendPos, legendFrameXY, seriesOrder, hiddenChannels, seriesLabels, plotTitle, history: s.history.length };
   });
 
 const shots = process.env.QZ_E2E_SHOTS;
@@ -82,6 +83,21 @@ test("@core a row dragged onto the plot moves the legend; the export puts it the
 
   await page.keyboard.press("Control+z");
   await expect.poll(async () => (await view(page)).legendFrameXY).toBeNull();
+});
+
+test("@core a row dropped on the Y2 band re-plots the curve there, though the band lies inside the plot frame", async ({ page }) => {
+  await open(page);
+  await expect.poll(async () => (await view(page)).y2Keys).toEqual([1]); // the import put Voltage on the right axis
+  const framed = (await frameOf(page)).width;
+  await page.evaluate(() => (window as never as { __qz: { useApp: { getState: () => { setY2Keys: (k: null) => void } } } }).__qz.useApp.getState().setY2Keys(null));
+  await expect.poll(async () => (await frameOf(page)).width).toBeGreaterThan(framed); // the Y2 axis is gone
+  const stage = (await page.locator(".qzk-stage").first().boundingBox())!;
+  const f = await frameOf(page);
+  const x = f.x + f.width - 3; // inside the frame: with no Y2 axis the gutter is a few px
+  expect(x).toBeGreaterThan(stage.x + stage.width - 88); // and on the band
+  await drag(page, await centre(labels(page).filter({ hasText: "Voltage" })), [x, f.y + f.height * 0.4]);
+  await expect.poll(async () => (await view(page)).y2Keys).toEqual([1]);
+  expect((await view(page)).legendFrameXY).toBeNull();
 });
 
 test("@core dragged near a corner it snaps to that legend position and stays inside the frame", async ({ page }) => {
