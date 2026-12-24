@@ -59,7 +59,7 @@
 // this fresh data actually do", never a second, divergent one for the batch
 // case.
 
-import { applyCorrections as applyCorrectionsApi, importFile, uploadFile, type CorrectionsRequest } from "../lib/api";
+import { applyCorrections as applyCorrectionsApi, uploadFile, type CorrectionsRequest } from "../lib/api";
 import { computeDependencyImpact, formatDependencyImpact, hasDependencyImpact } from "../lib/dependencyImpact";
 import { hasDesktopShell, pathState } from "../lib/desktopBridge";
 // perf(reimport): lib/figureDocumentReimport.ts is loaded dynamically
@@ -456,7 +456,7 @@ export function createReimportSlice(set: SliceSet, get: SliceGet): ReimportSlice
             return;
           }
         }
-        await runReimport(set, get, ds, () => importFile(ds.source!.path));
+        await runReimport(set, get, ds, async () => (await import("../lib/sourceAccess")).importSource(ds.source!.path));
         return;
       }
       // No known source (a browser upload never carries a real path) — the

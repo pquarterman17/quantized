@@ -68,6 +68,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Installed app and `qz --desktop`: Save As no longer overwrites a project that another window has open. A fresh lock was read as abandoned because its time was sent in seconds. (#@@PR@@)
+- Installed app and `qz --desktop`: Ctrl+S on a project you opened now asks for the file in the Save dialog and writes it. Before, it refused and said another instance had the project open. (#@@PR@@)
+- Installed app and `qz --desktop`: re-import works after you reopen a project. Before, a file outside your home folder was refused. (#@@PR@@)
 - A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
 - The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.
 - Batch integration leaves a spectrum unshifted, and says it is not aligned, when no feature matching the reference can be found.
