@@ -49,7 +49,7 @@ export function StepFindPeaks({ w }: { w: PeakWizardState }) {
           value={w.recipe.find.max_peaks}
           onValue={clamped(peakClamp.maxPeaks, (max_peaks) => w.patchRecipe({ find: { max_peaks } }))}
         />
-        <Button size="sm" variant="primary" disabled={w.findBusy} onClick={() => void w.runFind()}>
+        <Button size="sm" disabled={w.findBusy} onClick={() => void w.runFind()}>
           {w.findBusy ? "Finding…" : "Find peaks"}
         </Button>
       </div>
@@ -111,7 +111,7 @@ export function StepFindPeaks({ w }: { w: PeakWizardState }) {
           </table>
         </div>
       )}
-      <div style={{ display: "flex", gap: 6, alignItems: "flex-end", marginTop: 8 }}>
+      <div data-enter="own" style={{ display: "flex", gap: 6, alignItems: "flex-end", marginTop: 8 }}>
         <Num label="add peak at x =" value={manualX} onValue={setManualX} />
         <Button
           size="sm"
@@ -178,9 +178,6 @@ export function StepFitReview({ w }: { w: PeakWizardState }) {
   if (w.model.engine === "model") return <ModelFitStep w={w} />;
   return (
     <>
-      <Button size="sm" variant="primary" disabled={w.fitBusy} onClick={() => void w.runFit()}>
-        {w.fitBusy ? "Fitting…" : r ? "Re-fit" : "Fit"}
-      </Button>
       {w.fitError && (
         <div className="qzk-ds-meta" style={{ color: "var(--danger)", marginTop: 6 }}>
           {w.fitError}
@@ -280,17 +277,7 @@ export function StepReport({ w }: { w: PeakWizardState }) {
           {w.reportBlock}
         </div>
       )}
-      <div style={{ marginTop: 10 }}>
-        <Button
-          size="sm"
-          variant="primary"
-          disabled={w.reportBusy || (mode === "fit" ? !w.canReportFit : !w.integrateResult)}
-          onClick={() => void w.toReport()}
-        >
-          {w.reportBusy ? "Reporting…" : "→ Report"}
-        </Button>
-      </div>
-      <div style={{ display: "flex", gap: 6, alignItems: "flex-end", marginTop: 12 }}>
+      <div data-enter="own" style={{ display: "flex", gap: 6, alignItems: "flex-end", marginTop: 12 }}>
         <span style={{ display: "inline-flex", flexDirection: "column", gap: 2, flex: 1 }}>
           <label className="qzk-field-lbl">Save as recipe</label>
           <NumberField

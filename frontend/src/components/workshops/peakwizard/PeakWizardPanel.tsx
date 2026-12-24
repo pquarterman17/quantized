@@ -31,6 +31,7 @@ import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import { columnName, plotXMismatch } from "../analysisselection/plotXGuard";
 import PeakBatchView from "./PeakBatchView";
 import PeakWizardByLevel from "./PeakWizardByLevel";
+import PeakWizardFooter from "./PeakWizardFooter";
 import { fitRunningBlock } from "./peakNavGate";
 import { useReopenScope } from "../resultcommit/useReopenSession";
 
@@ -149,26 +150,7 @@ export default function PeakWizardPanel() {
           <div className="qzk-peakwizard" style={{ marginTop: 10 }}>{stepBody}</div>
           {w.step === 1 && <PeakWizardByLevel recipe={w.recipe} />}
 
-          <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
-            <Button size="sm" disabled={w.step === 0 || fitRunningBlock(w) !== null} title={fitRunningBlock(w) ?? undefined} onClick={w.back}>
-              ← Back
-            </Button>
-            <span style={{ flex: 1 }} />
-            {nextBlock && (
-              <span className="qzk-ds-meta" role="status" style={{ color: "var(--text-faint)", alignSelf: "center" }}>
-                {nextBlock}
-              </span>
-            )}
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={w.step === WIZARD_STEPS.length - 1 || nextBlock !== null}
-              title={nextBlock ?? undefined}
-              onClick={w.next}
-            >
-              Next →
-            </Button>
-          </div>
+          <PeakWizardFooter w={w} nextBlock={nextBlock} onDone={close} />
         </>
       )}
     </ToolWindow>
