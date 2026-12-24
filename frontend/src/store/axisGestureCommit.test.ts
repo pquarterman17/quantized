@@ -25,6 +25,31 @@ describe("commitViewAxis", () => {
     expect(s().yLim).toEqual([2, 3]);
   });
 
+  it("is one step in both stacks: undo leaves no Back-view step, and Back view leaves nothing to undo", () => {
+    const stacks = () => [s().history.length, s().future.length, s().viewHistory.length, s().viewFuture.length];
+    commitViewAxis("x", [1, 2], "zoom", held);
+    s().undo();
+    expect(stacks()).toEqual([0, 1, 0, 1]);
+    s().redo();
+    expect(stacks()).toEqual([1, 0, 1, 0]);
+    s().backView();
+    expect(s().xLim).toBeNull();
+    expect(stacks()).toEqual([0, 1, 0, 1]);
+    s().forwardView();
+    expect(s().xLim).toEqual([1, 2]);
+    expect(stacks()).toEqual([1, 0, 1, 0]);
+  });
+
+  it("Back view under a later edit drops the gesture's edit entry too, which would undo nothing", () => {
+    commitViewAxis("x", [1, 2], "zoom", held);
+    s().setYScale("linear");
+    s().backView();
+    expect(s().xLim).toBeNull();
+    expect(s().history.map((h) => h.label)).not.toContain("zoom X axis");
+    s().undo();
+    expect(s().yScale).toBe("log");
+  });
+
   it("moving X pins the auto Y axes to what is shown", () => {
     commitViewAxis("x", [1, 2], "zoom", held);
     expect([s().xLim, s().yLim, s().y2Lim]).toEqual([[1, 2], [-1, 1], [5, 6]]);
