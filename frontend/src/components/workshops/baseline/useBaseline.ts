@@ -442,7 +442,7 @@ export function useBaseline(): BaselineState {
     const bg = ds.bgRef ? { datasetId: ds.bgRef.datasetId, interp: ds.bgRef.interp } : undefined;
     const ok = await useApp.getState().applyCorrections(ds.id, params_, bg);
     if (!ok) {
-      // Store already posted the failure status; keep the anchors so the
+      // Failed (the store posted why) or superseded: keep the anchors so the
       // user can adjust and retry instead of re-tracing (review 2026-07-11).
       return;
     }

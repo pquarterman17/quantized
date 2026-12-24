@@ -194,9 +194,10 @@ export async function executeSteps(
         case "correction": {
           const params = (step.params.params ?? {}) as CorrectionParams;
           const bg = step.params.bg as { datasetId: string; interp: string } | undefined;
-          // applyCorrections reports failure by returning false with the
-          // reason on the status line — never log that as "ok".
-          if (!(await store().applyCorrections(target, params, bg))) throw new Error(store().status);
+          // false: failed, reason on the status line. null: a newer request
+          // took over, so this step was not applied. Neither is "ok".
+          const applied = await store().applyCorrections(target, params, bg);
+          if (!applied) throw new Error(applied === null ? "a newer corrections request on this dataset replaced this step" : store().status);
           throwIfCancelled();
           log[step.id] = { status: "ok" };
           break;
