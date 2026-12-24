@@ -1,0 +1,193 @@
+{
+  "*": [
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_sides.x None -> 'no_ticks'",
+      "reason": "ledger F-1527, F-1531: Origin draws this side of the box as a line without ticks (ShowFrame or the opposite line; the axis itself is hidden). Final sides against COM `showAxes` and the format tree: 3,642 layers equal, 0 different"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "tick_sides.y None -> 'no_ticks'",
+      "reason": "ledger F-1527, F-1531: Origin draws this side of the box as a line without ticks (ShowFrame or the opposite line; the axis itself is hidden). Final sides against COM `showAxes` and the format tree: 3,642 layers equal, 0 different"
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "-> 'none/none'",
+      "reason": "ledger F-1531: the axis side is hidden in Origin and only its box line is drawn, so it has no ticks. COM `showAxes`: 46 of 46 such sides hidden; 4 more (layers 17 and 18 of two SOP_meas pages) lie past the 16 layers the read-back covered and rest on the same bit"
+    }
+  ],
+  "owner:PNR.opj": [
+    {
+      "kind": "book_changed",
+      "contains": "rows ",
+      "reason": "ledger F-1533: rows of zero bytes past the used-row end are allocation, not data. COM `rr.getSize()` ends the columns where the reader now does (176 of 178 such columns; the other 2 entries are one column, YFanS11YIGC2 U, whose range COM did not open)"
+    }
+  ],
+  "public:Since-Ufa_Diplom/paper/pictures/Absorption-D3.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "figure_lost",
+      "contains": "/L2 (1 curves)",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    }
+  ],
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "figure_lost",
+      "contains": "Graph40/L5 (0 curves)",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    }
+  ],
+  "public:bctapia_10_585_PALS/PALS_10_585_v2.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "figure_lost",
+      "contains": "Graph4/L3 (2 curves)",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "figure_lost",
+      "contains": "Graph4/L1 (1 curves)",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "figure_lost",
+      "contains": "Graph4/L2 (3 curves)",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "omissions",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    }
+  ],
+  "public:clintonochwal-lab_comprehensive-master-s-degree-assignment-on-modeling-perceived-risk-in-autonomous-vehicles/ExtFig4/ExtFig4.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "figure_lost",
+      "contains": "Graph1/L2 (1 curves)",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    }
+  ],
+  "public:he-xiaolin_Online-perceived-risk-study/ExtFig4/ExtFig4.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "figure_lost",
+      "contains": "Graph1/L2 (1 curves)",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    }
+  ],
+  "public:ilyas3169_Reputation-based-Priotization-and-Resource-Allocation-RPRA-for-vehicular-fog-computing/Trust_based_ComparisonWithParameters_VFC_12August2023V5.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "filtered",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    }
+  ],
+  "public:mobilebandwidth_Artifacts/plots/Figure_4.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "filtered",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "omissions",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    }
+  ],
+  "public:mobilebandwidth_Artifacts/plots/Figure_5.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "filtered",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "omissions",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    }
+  ],
+  "public:mobilebandwidth_Artifacts/plots/Figure_7.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "filtered",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "omissions",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    }
+  ],
+  "public:mobilebandwidth_Artifacts/plots/Figure_8.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "filtered",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "omissions",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    }
+  ],
+  "public:yuanhui0325_RPRA_Reputation-based-Priotization-and-Resource-Allocation/Trust_based_ComparisonWithParameters_VFC_12August2023V5.opju": [
+    {
+      "kind": "figure_count_changed",
+      "contains": "",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    },
+    {
+      "kind": "filtered_changed",
+      "contains": "filtered",
+      "reason": "ledger F-1526: Origin hides this layer (`layer.show` = 0 read back over COM for this very layer), so its picture shows neither its curves nor its axes; 21 of 21 hidden layers carry both bits, 3,081 shown ones do not"
+    }
+  ]
+}

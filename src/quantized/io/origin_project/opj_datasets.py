@@ -285,7 +285,7 @@ def _decode_text_numeric(h: DatasetHeader, data: bytes, out: DecodedDataset) -> 
     missing = ~is_text & (values == ORIGIN_MISSING)
     blank = np.where(is_text, rec[:, 2] == 0, missing)
     # Past the used-row end a row of zero bytes is allocation Origin never filled, not the number 0:
-    # it reads back missing (COM, 178 of 178 such columns; ledger F-1533).
+    # it reads back missing (COM, all 176 such columns it could open; ledger F-1533).
     blank[h.used_rows :] |= ~rec[h.used_rows :].any(axis=1)
     _first, end = _row_range(h, blank)
     values[is_text | missing] = np.nan

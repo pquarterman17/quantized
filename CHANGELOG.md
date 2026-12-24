@@ -22,6 +22,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Number boxes in a separate window could rewrite what you were typing, and Enter in a many-line box closed the dialog (#2027).
 - With Style or a tool in its own window, these did nothing or acted on the main window: the gear in Plot objects, "Error bars" and "Review column roles", histogram brushing, dropping a file on Quick convert, and the focused range in Analysis tools (#2027).
 - Page export of a panel window standing in its own window did not use the axis ranges and grid shown on screen (#2027).
+- **Origin graphs look more like they do in Origin (#NNNN).** The plot box has only the sides Origin draws, layers hidden in Origin stay hidden, and more axis titles are filled in.
+- Origin graphs with several panels: symbols and lines are drawn at Origin's size for each panel, so symbols no longer cover the curves (#NNNN).
+- Origin `.opj` projects: empty rows at the end of a column were read as 0, which drew a line back to the origin of the plot (#NNNN).
+- Origin `.opj` projects: internal text such as `146="Fitted Curve"` no longer appears on a graph (#NNNN).
+- Chinese and Japanese text in an exported figure is drawn instead of empty boxes (#NNNN).
 
 ### Added
 
