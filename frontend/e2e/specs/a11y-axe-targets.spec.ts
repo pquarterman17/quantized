@@ -110,6 +110,35 @@ test("the row menu button shows on row hover and on keyboard focus", async ({ pa
   await expect(button).toHaveCSS("outline-style", "solid");
 });
 
+test("Windows High Contrast keeps a selected row's outline and an on switch's fill", async ({ page }) => {
+  await page.emulateMedia({ forcedColors: "active" });
+  await classicLayout(page);
+  await gotoApp(page);
+  await loadData(page);
+  const highlight = await page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement("div"));
+    probe.style.cssText = "forced-color-adjust: none; background: Highlight";
+    const colour = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return colour;
+  });
+  const row = page.locator(".qzk-ds").first();
+  const id = await row.getAttribute("data-ds-id");
+  await page.evaluate((i) => (window as unknown as { __qz: { useApp: { setState: (v: object) => void } } }).__qz.useApp.setState({ selectedIds: [i] }), id);
+  await expect(row).toHaveClass(/\bselected\b/);
+  await expect(row).toHaveCSS("outline-style", "solid");
+  await expect(row).toHaveCSS("outline-color", highlight);
+
+  await runPaletteCommand(page, "Preferences…");
+  const prefs = page.getByRole("dialog", { name: "Preferences" });
+  await prefs.getByRole("tab", { name: "Plot" }).click();
+  const grid = prefs.getByRole("switch", { name: "Grid lines" });
+  if ((await grid.getAttribute("aria-checked")) !== "true") await grid.click();
+  await expect(grid).toHaveCSS("background-color", highlight);
+  await grid.click();
+  await expect(grid).not.toHaveCSS("background-color", highlight);
+});
+
 test("a floated tool window's help button is the size of its Close button", async ({ page }) => {
   await gotoApp(page); // the default window layout
   await loadData(page);
