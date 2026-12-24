@@ -46,13 +46,9 @@ than a bundle that LOOKS complete but is missing its project file.
 
 ## Atomic single-file writes
 
-:func:`atomic_replace_file` is the ONE atomic single-file write sequence
-this module and :mod:`quantized.desktop_bridge`'s ``write_project_file``
-both use (extracted here so neither duplicates it): ``tempfile.mkstemp`` in
-the destination's own directory, write, ``flush`` + ``fsync``, then
-``os.replace`` onto the final name, then a best-effort directory ``fsync``.
-A failure at any step removes the partial temp file; nothing is ever left
-half-written at the destination name itself.
+:func:`atomic_replace_file` (:mod:`.atomic_file`, re-exported here) is the
+one atomic single-file write sequence this module and
+:mod:`quantized.desktop_bridge`'s ``write_project_file`` both use.
 """
 
 from __future__ import annotations
@@ -61,13 +57,13 @@ import copy
 import hashlib
 import json
 import os
-import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
 from quantized.desktop_project_file import WRITE_TEMP_PREFIX
 
+from .atomic_file import atomic_replace_file
 from .atomic_rename import NoReplaceUnsupported, rename_noreplace
 from .copy_stream import safe_os_error
 from .copying import StagedFile
@@ -78,6 +74,7 @@ from .layout import (
     is_bundle_relative,
     join_bundle_path,
     sanitize_component,
+    stays_inside,
 )
 from .manifest import manifest_json
 from .staging import cleanup_staging_dir
@@ -96,63 +93,6 @@ _CHECKSUM_CHUNK_BYTES = 1024 * 1024
 # The strength of the no-overwrite guarantee one publish actually got --
 # see `PublishResult.no_replace`'s own doc and the module docstring.
 _NoReplaceLevel = Literal["atomic", "best_effort"]
-
-
-def _fsync_directory_best_effort(directory: str) -> None:
-    """Best-effort ``fsync`` of ``directory`` after an ``os.replace`` lands
-    a new file — POSIX only; there is no directory file descriptor to open
-    on Windows, and NFS/some filesystems reject it regardless. Swallowed on
-    purpose: the file's own ``fsync`` (before the replace, in
-    :func:`atomic_replace_file`) is what makes the *content*
-    durable-ordered — this only narrows the window in which the rename
-    itself could still be lost to a crash, and a write must never be
-    reported as failed over a step that is inherently unsupported on part
-    of the fleet."""
-    try:
-        fd = os.open(directory, os.O_RDONLY)
-    except (OSError, AttributeError):
-        return
-    try:
-        os.fsync(fd)
-    except (OSError, AttributeError):
-        pass
-    finally:
-        os.close(fd)
-
-
-def atomic_replace_file(directory: str, dest_path: str, content: str, *, temp_prefix: str) -> None:
-    """Write ``content`` (str, UTF-8) to ``dest_path`` atomically: a temp
-    file created with ``temp_prefix`` inside ``directory`` (which must be
-    ``dest_path``'s own directory, so the final ``os.replace`` is a same-
-    filesystem rename), flushed and ``fsync``ed before the replace, with a
-    best-effort directory ``fsync`` after. On any failure the partial temp
-    file is removed and the exception propagates — ``dest_path`` is left
-    exactly as it was before this call."""
-    tmp_path: str | None
-    fd, tmp_path = tempfile.mkstemp(prefix=temp_prefix, dir=directory)
-    try:
-        # `newline="\n"`: on Windows, Python's default text-mode newline
-        # translation would rewrite every "\n" the caller supplies to
-        # "\r\n" on write, breaking the canonical (LF-only) manifest bytes
-        # `manifest_json`/`_dumps` produce -- a bundle packed on Windows
-        # would then fail a byte-exact re-serialization check on any
-        # platform. Universal-newline translation is for TEXT a human
-        # might edit with a platform-native editor; this is a machine-
-        # written, machine-read JSON document, so it always gets exactly
-        # the bytes it was given.
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-            f.write(content)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp_path, dest_path)
-        tmp_path = None  # replaced -- nothing left to clean up
-        _fsync_directory_best_effort(directory)
-    finally:
-        if tmp_path is not None:
-            try:
-                os.remove(tmp_path)
-            except OSError:
-                pass
 
 
 def finalize_manifest(
@@ -417,7 +357,7 @@ def validate_bundle(bundle_dir: str, *, verify_checksums: bool = False) -> Bundl
         return BundleCheck(
             False, None, [{"code": "manifest_invalid", "detail": safe_os_error(exc)}]
         )
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:
         # `json.JSONDecodeError` (a `ValueError`) message is a line/column
         # position and a snippet of the malformed JSON text itself -- never
         # a filesystem path -- so `str(exc)` is safe here.
@@ -471,6 +411,9 @@ def validate_bundle(bundle_dir: str, *, verify_checksums: bool = False) -> Bundl
         except ValueError:
             problems.append({"code": "escape_rejected", "detail": bundle_path})
             continue
+        if not stays_inside(bundle_dir, real_path):
+            problems.append({"code": "escape_rejected", "detail": bundle_path})
+            continue
         if not os.path.isfile(real_path):
             problems.append({"code": "source_missing", "detail": bundle_path})
             continue
@@ -494,7 +437,7 @@ def validate_bundle(bundle_dir: str, *, verify_checksums: bool = False) -> Bundl
                         problems.append(
                             {"code": "source_checksum_mismatch", "detail": bundle_path}
                         )
-        except (OSError, ValueError):
+        except (OSError, ValueError, OverflowError):
             problems.append({"code": "source_unreadable", "detail": bundle_path})
 
     return BundleCheck(complete=not problems, manifest=manifest, problems=problems)

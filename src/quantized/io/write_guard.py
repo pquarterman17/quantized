@@ -37,6 +37,17 @@ def _key(path: Path) -> str:
     return os.path.normcase(str(path.resolve()))
 
 
+def _same_file_or_within(target: Path, item: Path) -> bool:
+    """By file identity: a second hard link, or a spelling the string compare
+    cannot match (case or Unicode form on some file systems)."""
+    resolved = target.resolve()
+    for candidate in (resolved, *resolved.parents):
+        with contextlib.suppress(OSError):
+            if os.path.samefile(candidate, item):
+                return True
+    return False
+
+
 def check_target(
     target: Path, *, overwrite: bool = False, protected: Iterable[Path | str] = ()
 ) -> None:
@@ -45,6 +56,8 @@ def check_target(
     for item in protected:
         guard = _key(Path(item))
         if resolved == guard or resolved.startswith(guard.rstrip(os.sep) + os.sep):
+            raise WriteRefused(f"{target}: is an input (or inside one), never written")
+        if _same_file_or_within(target, Path(item)):
             raise WriteRefused(f"{target}: is an input (or inside one), never written")
     if (target.exists() or target.is_symlink()) and not overwrite:
         raise WriteRefused(f"{target}: exists, not overwritten")
