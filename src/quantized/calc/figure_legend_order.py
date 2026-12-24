@@ -223,7 +223,7 @@ def _draw_first(
         drawn = _legend(
             ax, found, **{**merged, **fit_kwargs(found, merged), **swatch_kwargs(found)}
         )
-        return _placed(ax, drawn, above=above, by_row=False)
+        return _placed(ax, drawn, above=above, by_row=False, dragged=False)
     listed = (
         [area_swatch(look_swatch(text_swatch(stick_swatch(h)))) for h in found]
         if swatched
@@ -251,10 +251,11 @@ def _draw_first(
         [legend_name(h) for h in listed],
         **{**merged, **fit_kwargs(listed, merged), **swatch_kwargs(listed)},
     )
-    return _placed(ax, drawn, above=above, by_row=by_row)
+    dragged = (ov.get("legend") or {}).get("loc") == "custom"
+    return _placed(ax, drawn, above=above, by_row=by_row, dragged=dragged)
 
 
-def _placed(ax: Any, legend: Any, *, above: bool, by_row: bool) -> Any:
+def _placed(ax: Any, legend: Any, *, above: bool, by_row: bool, dragged: bool) -> Any:
     """What an imported layout needs of a drawn legend: a row-by-row one is marked so a refit
     keeps the order, one above its frame is seated later, one inside it is fitted now."""
     if legend is None or not (above or by_row):
@@ -262,6 +263,7 @@ def _placed(ax: Any, legend: Any, *, above: bool, by_row: bool) -> Any:
     with heavy_imports("quantized.calc.figure_legend_seat"):  # loads matplotlib: not at startup
         from quantized.calc.figure_legend_seat import fit_columns, mark_above
     legend._qz_by_row = by_row
+    legend._qz_dragged = by_row and dragged
     if above:
         mark_above(legend)
     elif legend._ncols > 1:

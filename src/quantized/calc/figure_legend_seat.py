@@ -180,9 +180,33 @@ def seat_above_legend(fig: Any, legend: Any, *, final: bool = False) -> None:
         fit_columns(ax, legend)
 
 
+def _keep_on_page(fig: Any, legend: Any) -> None:
+    """A row-by-row legend the user dragged keeps its columns; where they would leave the page it
+    takes fewer, and is moved back onto it."""
+    fig.draw_without_rendering()
+    rend, page = fig.canvas.get_renderer(), fig.bbox
+    for ncol in range(int(legend._ncols) - 1, 0, -1):
+        if legend.get_window_extent(rend).width <= page.width:
+            break
+        reflow(legend, float(legend._fontsize), ncol)
+        legend.set_loc(legend._loc)
+    box = legend.get_window_extent(rend)
+    dx = max(0.0, -box.x0) - max(0.0, box.x1 - page.width)
+    dy = max(0.0, -box.y0) - max(0.0, box.y1 - page.height)
+    if dx or dy:
+        at = legend.get_bbox_to_anchor().transformed(fig.transFigure.inverted())
+        legend.set_bbox_to_anchor(
+            (at.x0 + dx / page.width, at.y0 + dy / page.height), transform=fig.transFigure
+        )
+
+
 def seat_above_legends(fig: Any) -> None:
     """The last look, on the figure as it is saved."""
     for ax in fig.axes:
         legend = ax.get_legend()
-        if legend is not None and getattr(legend, "_qz_above", None) is not None:
+        if legend is None:
+            continue
+        if getattr(legend, "_qz_above", None) is not None:
             seat_above_legend(fig, legend, final=True)
+        elif getattr(legend, "_qz_dragged", False):
+            _keep_on_page(fig, legend)

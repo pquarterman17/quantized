@@ -184,3 +184,20 @@ def test_a_changed_count_reads_row_by_row_in_the_given_order() -> None:
         reflow(legend, legend._fontsize, columns)
         fig.canvas.draw()
         assert _read(legend) == ENTRIES
+
+
+# a dragged imported legend keeps its columns: they must not take it off the page
+def test_a_dragged_row_of_columns_stays_on_the_page() -> None:
+    fig = Figure(figsize=(6, 3), dpi=100)
+    FigureCanvasAgg(fig)
+    ax = fig.add_subplot()
+    _plot(ax, 4)
+    ov = {"legend": {"show": True, "loc": "custom", "anchor": [0.18, 0.1]},
+          "text_fonts": {"legend": {"columns": 4, "by_row": True}}}
+    legend = _legend(fig, ax, ov, 4)
+    fig.tight_layout()
+    seat_above_legends(fig)
+    fig.canvas.draw()
+    box = legend.get_window_extent()
+    assert box.x0 >= -1 and box.y0 >= -1 and box.x1 <= fig.bbox.width + 1
+    assert _read(legend) == ENTRIES[:4]
