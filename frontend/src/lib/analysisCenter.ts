@@ -34,6 +34,7 @@ const GENERAL_RECOMMENDED: readonly Technique[] = ["generic", "transport", "spec
  * authority, so the Analysis Center cannot drift into a second tool registry. */
 export const ANALYSIS_TOOL_METADATA: Readonly<Record<string, AnalysisToolMetadata>> = {
   curvefit: { category: "Fit", requiredInputs: "one numeric response and an x axis", requirement: "continuous", recommendedFor: GENERAL_RECOMMENDED },
+  "peak-track": { category: "Peaks & baseline", requiredInputs: "a series of worksheets with the same X and Y columns", requirement: "continuous" },
   "surface-fit": { category: "Fit", requiredInputs: "X, Y and Z columns: a map or a long-form XYZ table", requirement: "three-continuous" },
   "optical-gap": { category: "Fit", requiredInputs: "an energy or wavelength column and an absorption or transmittance column", requirement: "continuous", recommendedFor: ["spectroscopy"] },
   "force-curve": { category: "Fit", requiredInputs: "a Z column and a deflection column of one AFM force curve", requirement: "continuous" },

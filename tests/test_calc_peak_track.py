@@ -79,3 +79,22 @@ def test_empty_series_returns_zero_datasets() -> None:
     r = track_peak([], 45.0)
     assert r["nDatasets"] == 0
     assert r["center"] == []
+
+
+def test_linear_baseline_measures_the_peak_above_a_sloping_background() -> None:
+    x = np.linspace(40.0, 50.0, 400)
+    y = 50.0 * np.exp(-((x - 45.3) ** 2) / (2 * 0.2**2)) + 30.0 * x
+    r = track_peak([(x, y)], 45.0, window=1.0, baseline="linear")
+    assert r["found"] == [True]
+    assert_allclose(r["center"][0], 45.3, atol=1e-2)
+    assert_allclose(r["height"][0], 50.0, rtol=2e-2)
+    assert r["centerErr"][0] >= 0 and r["reason"] == [""]
+
+
+def test_a_missed_scan_says_why() -> None:
+    x = np.linspace(40.0, 50.0, 200)
+    r = track_peak([(x, np.zeros_like(x))], 45.0, window=1.0, min_height=1.0)
+    assert r["found"] == [False]
+    assert "minimum height" in r["reason"][0]
+    with pytest.raises(ValueError, match="baseline"):
+        track_peak([(x, x)], 45.0, baseline="cubic")

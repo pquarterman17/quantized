@@ -39552,6 +39552,88 @@
         "title": "TraceRequest",
         "type": "object"
       },
+      "TrackPeakRequest": {
+        "description": "``series`` in tracking order. ``window`` is the search half-width in x\nunits (0 = 5 % of each scan's x range).",
+        "properties": {
+          "baseline": {
+            "default": "none",
+            "enum": [
+              "none",
+              "linear"
+            ],
+            "title": "Baseline",
+            "type": "string"
+          },
+          "follow": {
+            "default": true,
+            "title": "Follow",
+            "type": "boolean"
+          },
+          "min_height": {
+            "default": 0.0,
+            "title": "Min Height",
+            "type": "number"
+          },
+          "seed_position": {
+            "title": "Seed Position",
+            "type": "number"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/TrackSeries"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Series",
+            "type": "array"
+          },
+          "shape": {
+            "default": "gaussian",
+            "enum": [
+              "gaussian",
+              "lorentzian"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "window": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Window",
+            "type": "number"
+          }
+        },
+        "required": [
+          "series",
+          "seed_position"
+        ],
+        "title": "TrackPeakRequest",
+        "type": "object"
+      },
+      "TrackSeries": {
+        "properties": {
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "title": "X",
+            "type": "array"
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Y",
+            "type": "array"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "TrackSeries",
+        "type": "object"
+      },
       "TransformRequest": {
         "properties": {
           "di": {
@@ -51926,6 +52008,50 @@
         "summary": "Model Fit Batch",
         "tags": [
           "peaks"
+        ]
+      }
+    },
+    "/api/peaks/track": {
+      "post": {
+        "description": "Follow one peak across the posted scans; a scan with no acceptable peak\nhas null values and a ``reason``.",
+        "operationId": "track_api_peaks_track_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackPeakRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Track Api Peaks Track Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Track",
+        "tags": [
+          "series"
         ]
       }
     },

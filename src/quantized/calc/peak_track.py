@@ -10,6 +10,7 @@ or Lorentzian) and keeps a fit only when its R² exceeds 0.5.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from typing import Any
 
 import numpy as np
@@ -30,6 +31,58 @@ def _gaussian(x: NDArray[np.float64], p: NDArray[np.float64]) -> NDArray[np.floa
 
 def _lorentzian(x: NDArray[np.float64], p: NDArray[np.float64]) -> NDArray[np.float64]:
     return np.asarray(p[0] / (1.0 + ((x - p[1]) / p[2]) ** 2), dtype=float)
+
+
+def _subtract_end_line(
+    x: NDArray[np.float64], y: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """``y`` minus the line through the mean of the points at each end of ``x``."""
+    order = np.argsort(x, kind="stable")
+    k = max(1, x.size // 20)
+    lo, hi = order[:k], order[-k:]
+    x0, y0 = float(np.mean(x[lo])), float(np.mean(y[lo]))
+    x1, y1 = float(np.mean(x[hi])), float(np.mean(y[hi]))
+    slope = (y1 - y0) / (x1 - x0) if x1 != x0 else 0.0
+    return np.asarray(y - (y0 + slope * (x - x0)), dtype=float)
+
+
+def _fit_window(
+    x_data: NDArray[np.float64],
+    y_data: NDArray[np.float64],
+    position: float,
+    hw: float,
+    model: Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]],
+    min_height: float,
+    baseline: str,
+) -> tuple[dict[str, Any] | None, str]:
+    """One bounded peak fit in ``position ± hw``: the fit, or ``None`` and why."""
+    mask = (x_data >= position - hw) & (x_data <= position + hw)
+    x_seg, y_seg = x_data[mask], y_data[mask]
+    if x_seg.size < 5:
+        return None, "fewer than 5 points in the search window"
+    if baseline == "linear":
+        scale = float(np.max(np.abs(y_seg)))
+        y_seg = _subtract_end_line(x_seg, y_seg)
+        # What is left of a flat or straight scan is rounding noise, which a
+        # peak shape can "fit" well: not a peak.
+        if float(np.max(y_seg)) <= 1e-9 * scale:
+            return None, "nothing rises above the linear baseline"
+
+    peak_idx = int(np.argmax(y_seg))
+    peak_h, peak_x = float(y_seg[peak_idx]), float(x_seg[peak_idx])
+    if peak_h < min_height:
+        return None, "highest point in the window is below the minimum height"
+
+    p0 = [peak_h, peak_x, hw / 3.0]
+    lower = [0.0, position - hw, 0.0]
+    upper = [math.inf, position + hw, hw]
+    try:
+        r = curve_fit(x_seg, y_seg, model, p0, lower=lower, upper=upper)
+    except (ValueError, FloatingPointError, np.linalg.LinAlgError):
+        return None, "the fit failed"
+    if r["R2"] <= 0.5:
+        return None, "no peak-like shape in the window (R² ≤ 0.5)"
+    return r, ""
 
 
 def _extract_xy(
@@ -59,6 +112,7 @@ def track_peak(
     shape: str = "gaussian",
     min_height: float = 0.0,
     follow: bool = True,
+    baseline: str = "none",
 ) -> dict[str, Any]:
     """Track a peak across ``datasets`` from ``seed_position``. Port of trackPeak.
 
@@ -67,9 +121,17 @@ def track_peak(
     ``"gaussian"`` or ``"lorentzian"``. Returns per-dataset ``center``/``height``/
     ``fwhm``/``area``/``R2`` (NaN where no acceptable peak was found), ``found``
     flags, and ``nDatasets``. ``channel`` is 0-based (MATLAB's is 1-based).
+
+    ``baseline="linear"`` (default ``"none"``, MATLAB's behaviour) subtracts the
+    straight line through the two ends of each search window before fitting, so
+    a peak on a sloping or raised background is measured above it; ``height``,
+    ``area`` and ``R2`` are then of the subtracted data. ``centerErr`` is the
+    fit's 1-sigma on the position and ``reason`` says why a dataset has none.
     """
     if shape not in ("gaussian", "lorentzian"):
         raise ValueError(f'shape must be "gaussian" or "lorentzian", got "{shape}"')
+    if baseline not in ("none", "linear"):
+        raise ValueError(f'baseline must be "none" or "linear", got "{baseline}"')
     n = len(datasets)
     nan = float("nan")
     center = [nan] * n
@@ -78,6 +140,8 @@ def track_peak(
     area = [nan] * n
     r2 = [nan] * n
     found = [False] * n
+    center_err = [nan] * n
+    reason = [""] * n
 
     current_pos = float(seed_position)
     model = _gaussian if shape == "gaussian" else _lorentzian
@@ -85,29 +149,21 @@ def track_peak(
     for i in range(n):
         x_data, y_data = _extract_xy(datasets[i], channel)
         if x_data.size < 5:
+            reason[i] = "fewer than 5 points"
             continue
 
         hw = window if window > 0 else 0.05 * (float(np.max(x_data)) - float(np.min(x_data)))
-        mask = (x_data >= current_pos - hw) & (x_data <= current_pos + hw)
-        x_seg, y_seg = x_data[mask], y_data[mask]
-        if x_seg.size < 5:
+        r, why = _fit_window(x_data, y_data, current_pos, hw, model, min_height, baseline)
+        if r is not None and baseline == "linear":
+            # A peak off the window's centre has a tail under one end, which tilts
+            # the end line. Fit once more in a window centred on what was found.
+            again, _ = _fit_window(
+                x_data, y_data, float(r["params"][1]), hw, model, min_height, baseline)
+            r = again or r
+        if r is None:
+            reason[i] = why
             continue
 
-        peak_idx = int(np.argmax(y_seg))
-        peak_h, peak_x = float(y_seg[peak_idx]), float(x_seg[peak_idx])
-        if peak_h < min_height:
-            continue
-
-        p0 = [peak_h, peak_x, hw / 3.0]
-        lower = [0.0, current_pos - hw, 0.0]
-        upper = [math.inf, current_pos + hw, hw]
-        try:
-            r = curve_fit(x_seg, y_seg, model, p0, lower=lower, upper=upper, calc_errors=False)
-        except (ValueError, FloatingPointError, np.linalg.LinAlgError):
-            continue
-
-        if r["R2"] <= 0.5:
-            continue
         params = r["params"]
         center[i] = float(params[1])
         height[i] = float(params[0])
@@ -120,6 +176,7 @@ def track_peak(
             area[i] = float(params[0]) * math.pi * w
         r2[i] = float(r["R2"])
         found[i] = True
+        center_err[i] = float(r["errors"][1])
         if follow:
             current_pos = center[i]
 
@@ -130,5 +187,7 @@ def track_peak(
         "area": area,
         "R2": r2,
         "found": found,
+        "centerErr": center_err,
+        "reason": reason,
         "nDatasets": n,
     }

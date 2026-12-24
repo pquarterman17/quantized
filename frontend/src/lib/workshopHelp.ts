@@ -66,6 +66,7 @@ export const WORKSHOP_HELP: Readonly<Record<string, string>> = {
   "sqlite-query": "SQLite",
   statschooser: "Test chooser",
   "stats-tests": "Statistical tests",
+  "peak-track": "Peak tracking",
   "surface-fit": "Surface fit",
   tabulate: "Tabulate",
   ternary: "Ternary diagram",

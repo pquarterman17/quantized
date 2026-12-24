@@ -111,6 +111,7 @@ from quantized.routes import (
     samples,
     sans,
     semiconductor,
+    series_analysis,
     sims,
     sld,
     source_watch,
@@ -301,6 +302,7 @@ def create_app(
     application.include_router(fitting_bootstrap.router)
     application.include_router(fitting_bumps.router)
     application.include_router(fitting_global.router)
+    application.include_router(series_analysis.router)
     application.include_router(fitting_stats.router)
     application.include_router(fitting_standard_curve.router)
     application.include_router(fitting_report.router)

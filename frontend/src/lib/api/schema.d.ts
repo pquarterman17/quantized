@@ -4810,6 +4810,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/peaks/track": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Track
+         * @description Follow one peak across the posted scans; a scan with no acceptable peak
+         *     has null values and a ``reason``.
+         */
+        post: operations["track_api_peaks_track_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/peaks/xray-sources": {
         parameters: {
             query?: never;
@@ -23855,6 +23876,51 @@ export interface components {
              */
             y_unit?: string;
         };
+        /**
+         * TrackPeakRequest
+         * @description ``series`` in tracking order. ``window`` is the search half-width in x
+         *     units (0 = 5 % of each scan's x range).
+         */
+        TrackPeakRequest: {
+            /**
+             * Baseline
+             * @default none
+             * @enum {string}
+             */
+            baseline?: "none" | "linear";
+            /**
+             * Follow
+             * @default true
+             */
+            follow?: boolean;
+            /**
+             * Min Height
+             * @default 0
+             */
+            min_height?: number;
+            /** Seed Position */
+            seed_position: number;
+            /** Series */
+            series: components["schemas"]["TrackSeries"][];
+            /**
+             * Shape
+             * @default gaussian
+             * @enum {string}
+             */
+            shape?: "gaussian" | "lorentzian";
+            /**
+             * Window
+             * @default 0
+             */
+            window?: number;
+        };
+        /** TrackSeries */
+        TrackSeries: {
+            /** X */
+            x: number[];
+            /** Y */
+            y: number[];
+        };
         /** TransformRequest */
         TransformRequest: {
             /** Di */
@@ -32628,6 +32694,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PeakModelBatchSubmitted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    track_api_peaks_track_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackPeakRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
