@@ -61,6 +61,13 @@ def _sides(png: bytes) -> list[str]:
     return [side for side, at in found.items() if at.size]
 
 
+def _rows(png: bytes) -> list[int]:
+    """The full-width horizontal lines, one row each."""
+    dark = np.asarray(Image.open(io.BytesIO(png)).convert("L")).astype(int) < 130
+    at = np.flatnonzero(dark.mean(1) > 0.5)
+    return [int(r) for i, r in enumerate(at) if i == 0 or r > at[i - 1] + 1]
+
+
 @pytest.mark.parametrize(("fmts", "want"), CASES)
 def test_a_figure_with_a_right_axis_has_the_sides_left_on(
     fmts: dict[str, Any], want: list[str]
@@ -106,6 +113,19 @@ def test_a_turned_figure_turns_its_sides() -> None:
     assert _sides(png) == ["bottom", "left", "top"]
     png = render_figure(X, SERIES[:2], y2_mask=[False, True], y2_fmt=NEAR, **kw)
     assert _sides(png) == ["bottom", "left", "right"]
+
+
+@pytest.mark.parametrize("moved", ["y_fmt", "y2_fmt"])
+def test_a_turned_figure_keeps_the_frame_line_under_an_axis_moved_outward(moved: str) -> None:
+    """Y stands along the bottom and Y2 along the top: moved 10 pt, each leaves the box its line."""
+    kw: dict[str, Any] = {
+        "dpi": 90, "overrides": {"legend": {"show": False}, "exchange_xy": True}, "x_fmt": FAR,
+    }
+    fig = render_figure(X, SERIES[:2], y2_mask=[False, True], fmt="png", **kw)
+    png = render_figure(X, SERIES[:2], y2_mask=[False, True], fmt="png",
+                        **{**kw, moved: {**AUTO, "offset": 10}})
+    assert len(_rows(png)) == len(_rows(fig)) + 1
+    assert _sides(png) == _sides(fig)  # and no line appears on a side that is off
 
 
 def test_the_twin_of_a_third_y_axis_closes_nothing() -> None:
