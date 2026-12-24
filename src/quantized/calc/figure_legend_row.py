@@ -82,6 +82,7 @@ def reflow(leg: Legend, size: float, ncol: int) -> None:
     legend keeps its owner, its frame and whatever draws it)."""
     labels = [t.get_text() for t in leg.get_texts()]
     handles = list(leg.legend_handles)
+    ours = getattr(leg, "_qz_by_row", False) or getattr(leg, "_qz_above", None) is not None
     if getattr(leg, "_qz_by_row", False):  # a row-by-row legend: the given order, for ``ncol``
         was = int(leg._ncols)  # type: ignore[attr-defined]
         handles = row_major(restore_rows(handles, was), ncol)
@@ -94,6 +95,9 @@ def reflow(leg: Legend, size: float, ncol: int) -> None:
     leg._ncols = ncol  # type: ignore[attr-defined]
     leg._init_legend_box(handles, labels, True)  # type: ignore[attr-defined]
     leg.get_title().set_fontsize(tsize)
+    if ours:  # the new box's title is blank and shown: it would add a line, and drop a real one
+        leg.set_title(title.get_text())  # hides the box again when there is none
+        leg.get_title().set_fontsize(tsize)
 
 
 def spot_op(

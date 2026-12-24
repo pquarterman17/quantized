@@ -201,3 +201,15 @@ def test_a_dragged_row_of_columns_stays_on_the_page() -> None:
     box = legend.get_window_extent()
     assert box.x0 >= -1 and box.y0 >= -1 and box.x1 <= fig.bbox.width + 1
     assert _read(legend) == ENTRIES[:4]
+
+
+# a refit must not add a blank title line: the row would not fit a gap it fits at full size
+def test_a_refit_never_makes_the_legend_taller_than_its_rows() -> None:
+    from quantized.calc.figure_legend_row import reflow
+
+    fig, _ax, legend = _build(4, 4, 0.5, "", "", None, 7.0)
+    fig.canvas.draw()
+    full = legend.get_window_extent().height
+    reflow(legend, legend._fontsize * 0.7, 4)
+    fig.canvas.draw()
+    assert legend.get_window_extent().height < full
