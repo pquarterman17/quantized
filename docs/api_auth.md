@@ -252,6 +252,14 @@ and consent is granted inside the bridge from what the person picked. Only one
 dialog can be open at a time (409 otherwise). If the request goes away, the
 dialog stays on screen and its result is dropped.
 
+**Write consent alone does not overwrite.** A project is written without a new
+Save dialog only if this process wrote it before and the file still holds what
+the process last read or wrote (SHA-256, `desktop_file_identity.py`).
+`project_lock_read` then omits `writable`; otherwise it answers
+`writable: false` with a `reason` (`not saved here`, `changed on disk`), and
+`write_project_file` refuses with the same text. A Save dialog the person just
+answered allows the write it was for.
+
 `write_project_file`, `pack_preview` and `pack_start` are multipart: an `args` JSON part and
 a `content` file part (send it with a filename).
 

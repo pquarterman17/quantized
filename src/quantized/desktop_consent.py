@@ -118,6 +118,7 @@ from collections import OrderedDict
 from collections.abc import Iterable, Mapping
 from typing import Any
 
+from quantized import desktop_file_identity
 from quantized.desktop_consent_sources import (
     _declared_sources as _declared_sources,  # re-export: the eligibility set
 )
@@ -271,6 +272,7 @@ def grant_write_path(path: str) -> str | None:
         return None
     _write_granted.pop(resolved, None)  # re-picking refreshes recency
     _write_granted[resolved] = resolved
+    desktop_file_identity.dialog_answered(resolved)
     while len(_write_granted) > _MAX_ENTRIES:
         _write_granted.popitem(last=False)
     return resolved
@@ -393,6 +395,7 @@ def clear_consent() -> None:
     AND the declared-source and page-authorship records. Used by tests, and available for a future
     "forget picked files" action."""
     _granted.clear()
+    desktop_file_identity.clear()
     _write_granted.clear()
     clear_source_state()
     _dir_granted.clear()

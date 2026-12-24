@@ -142,6 +142,7 @@ import time
 import uuid
 from typing import Any
 
+from quantized import desktop_file_identity as identity
 from quantized import desktop_project_lock as lockmod
 from quantized import desktop_project_lock_write as lockwrite
 from quantized.desktop_bridge_clipboard import DesktopClipboardBridge
@@ -232,13 +233,15 @@ class DesktopApi(
 
     # -- project write (P1.1 C2 + I2 lock-token binding) ---------------------
 
-    def write_project_file(self, path: str, content: str, lock_token: str = "") -> dict[str, Any]:
+    def _write_project_file(self, path: str, content: str, lock_token: str) -> dict[str, Any]:
         """Write ``content`` to ``path`` IN-PROCESS. The HTTP route for this
         method only forwards to it, so it spends write consent and never
         grants it.
 
         Refuses any path that was not returned by ``save_file_dialog`` this
-        process. Also refuses (P1.2 box 4) any path the OPEN project's own
+        process, and, without a Save dialog just answered, any file that no
+        longer holds what this process wrote there (``desktop_file_identity``).
+        Also refuses (P1.2 box 4) any path the OPEN project's own
         payload declared as a dataset's ``source.path`` — see
         ``desktop_consent.is_declared_source`` — so a save/autosave/quick-
         save can never overwrite the raw file the project was built from,
@@ -280,10 +283,8 @@ class DesktopApi(
         caller that never acquired a lock (or the browser/in-memory-only
         path) writes exactly as before, unlocked.
 
-        ``content`` is page-authored, so it is recorded as such before the
-        write: reading it back can only restore eligibility that held at this
-        write (see ``desktop_consent_sources``).
-        """
+        ``content`` is page-authored and recorded as such before the write
+        (see ``desktop_consent_sources``)."""
         try:
             resolved = os.path.realpath(path)
         except (OSError, ValueError) as exc:
@@ -318,13 +319,12 @@ class DesktopApi(
         directory = os.path.dirname(granted) or "."
 
         def _replace() -> None:
-            # R1 round-3 fix (F3): moved INSIDE `_replace` (was a bare call
-            # right here) so that, when `lock_token` is supplied, this runs
+            # R1 round-3 fix (F3): the cleanup is INSIDE `_replace` so that,
+            # when `lock_token` is supplied, it runs
             # WHILE `write_holding_token` holds the exclusive OS lock — a
             # second concurrent LOCKED save's own `_replace` cannot start
-            # until this one has fully finished (including its own
-            # `os.replace`), so it can never sweep up THIS save's still-open
-            # temp file. `cleanup_stray_write_temps`'s own age floor is the
+            # until this one has fully finished, so it can never sweep up THIS
+            # save's still-open temp file. `cleanup_stray_write_temps`'s own age floor is the
             # belt-and-braces protection for the unlocked, no-token legacy
             # path directly below, which has no such serialization at all.
             #
@@ -334,9 +334,11 @@ class DesktopApi(
             # bundle publisher needed the exact same sequence for its own
             # project-file and manifest writes, so neither module duplicates
             # it and this one stays under the 500-line ceiling.
+            identity.check_write(granted)  # under the lock: no gap before the replace
             cleanup_stray_write_temps(directory)
             record_page_project(granted, content, payload)
             atomic_replace_file(directory, granted, content, temp_prefix=WRITE_TEMP_PREFIX)
+            identity.note_written(granted)
 
         try:
             if lock_token:
@@ -362,12 +364,14 @@ class DesktopApi(
             return {"acquired": False, "error": "path not consented for writing"}
         ok, record = lockmod.acquire(granted, self._instance_id, now=time.time())
         self._remember(granted, ok, record)  # cache ONLY on an ok:True win — see `_remember`
+        if not ok:
+            identity.dialog_unused(granted)
         return _lock_result(record, outcome_key="acquired", outcome_value=ok)
 
     def project_lock_read(self, path: str) -> dict[str, Any]:
         """The lock record for `path`, with no side effect. Never feeds `_remember`:
-        it may be another instance's. An opened, not yet saved, project may look
-        too (`writable: False`), without the token."""
+        it may be another instance's. `writable: False` with a `reason` means ask
+        before saving. An opened project may look too, without the token."""
         granted = self._consented_write_or_none(path)
         target = granted or consented_path(normalize_path(path) or "")
         if target is None:
@@ -375,7 +379,8 @@ class DesktopApi(
         out = _lock_result(lockmod.read(target), outcome_key="acquired", outcome_value=None)
         if granted is None and out["record"]:
             out["record"]["token"] = ""
-        return out if granted else {**out, "writable": False}
+        reason = identity.save_state(target) if granted else identity.NOT_SAVED_HERE
+        return out if reason is None else {**out, "writable": False, "reason": reason}
 
     def project_lock_refresh(self, path: str, token: str) -> dict[str, Any]:
         """Heartbeat bump for a lock this instance believes it holds. A

@@ -33,6 +33,7 @@ import io
 import os
 from typing import Any
 
+from quantized import desktop_file_identity
 from quantized.desktop_bridge_common import (
     FOLDER_DIALOG_DEFAULT,
     OPEN_DIALOG_DEFAULT,
@@ -372,6 +373,7 @@ class DesktopDialogBridge:
             content = io.TextIOWrapper(io.BytesIO(data), encoding="utf-8").read()
         except (OSError, UnicodeDecodeError) as exc:
             return {"path": granted, "error": str(exc)}
+        desktop_file_identity.note_read(granted, data)
         # Before `clear_dir_grants`: `already_readable` sees the live grants.
         declare_sources_from_read(
             granted,
