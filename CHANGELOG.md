@@ -11,6 +11,14 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Desktop app, separate windows.** "Bring back" left an empty window on the screen, and closing Quantized after that left it running in the background (#2025).
 - The axis popup and other object popups opened from a separate window were placed by the main window's height, so OK and Apply could lie below the edge (#2025).
 - Double-clicking a title or label of a plot in a separate window opened the text box in the main window; it now opens over the text (#2025).
+- In a Data window of its own, the arrow keys, typing, Delete, copy and paste did nothing, and a long sheet showed only its first rows (#NNNN).
+- Copy buttons and copy keys in any separate window reported that the clipboard was unavailable (#NNNN).
+- In a plot window of its own, clicking did not select a curve, double-clicking a curve did not open Plot details, and a legend row could not be dragged to reorder or to another plot (#NNNN).
+- In a separate map window, the Map tools menu did not close on a press outside it, Escape did not return to the 3D button, and Undo could drop a turn of the 3-D view that had not settled yet (#NNNN).
+- In a separate window, Escape did not cancel a significance bracket, and a results table dragged from Curve fit landed away from the pointer (#NNNN).
+- Number boxes in a separate window could rewrite what you were typing, and Enter in a many-line box closed the dialog (#NNNN).
+- With Style or a tool in its own window, these did nothing or acted on the main window: the gear in Plot objects, "Error bars" and "Review column roles", histogram brushing, dropping a file on Quick convert, and the focused range in Analysis tools (#NNNN).
+- Page export of a panel window standing in its own window did not use the axis ranges and grid shown on screen (#NNNN).
 
 ## [0.60.0] - 2026-12-23
 

@@ -466,8 +466,17 @@ its own child window; a leftover frame then kept the shell alive after main clos
 macOS and Linux not checked). Closing by the X never showed it. (2) `useDialogFit` used the main window's height. (3) The in-place text
 box opened in the main window.
 
-Open: a pop-out opens on the main screen every time (its place is not remembered); the remaining pins in `ownDocument.ratchet.test.ts`.
-A `connectOverCDP` session reports a minimised main window as visible and forces the light scheme: check those two without it.
+**Second pass (same day, from the code, against a second jsdom window):** the pinned files whose content can stand
+in another window were fixed as a class (worksheet keys, clipboard and scrolling; plot selection, double-click and
+legend drags; map and statistics gestures; Style, Analysis and tool windows; page export). A frame can move between
+windows without mounting again, so a listener bound at mount uses `listenEachDocument` / `listenEachWindow`, or reads
+`SurfaceDoc` to bind again. Every clipboard call asks the window in use (`clipboardHere`). Not run on a real desktop.
+
+Open: a pop-out opens on the main screen every time (its place is not remembered). The remaining pins in
+`ownDocument.ratchet.test.ts` are the main window's own surfaces (shell, library, layout host, session), and these
+known gaps: a file dropped on a pop-out elsewhere than Quick convert is not imported; the server's plot thinning is
+sized by the main window's width, so a much wider pop-out gets fewer points than it could show; the statistics tool
+tray folds by the main window's height when it first opens.
 
 ## What is untested
 
