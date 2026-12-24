@@ -79,7 +79,7 @@ CURVE_FIELDS: dict[str, str] = {
     "barSide": GROUP,
     "barStack": GROUP,
     "barCluster": SELF,  # its own bar width (SeriesStyle.barWidth)
-    "plotGroup": GROUP,
+    "plotGroup": SELF,  # scratch of opju_bar_kinds, which has run by now
     "yOffset": LINEAR,
     "histBins": BINS,
 }
