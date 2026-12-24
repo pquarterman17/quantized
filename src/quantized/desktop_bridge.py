@@ -150,6 +150,7 @@ from quantized.desktop_bridge_dialogs import DesktopDialogBridge
 from quantized.desktop_bridge_exit import DesktopExitBridge
 from quantized.desktop_bridge_pack import DesktopPackBridge
 from quantized.desktop_consent import (
+    consented_path,
     consented_write_path,
     is_declared_source,
     record_page_project,
@@ -364,17 +365,17 @@ class DesktopApi(
         return _lock_result(record, outcome_key="acquired", outcome_value=ok)
 
     def project_lock_read(self, path: str) -> dict[str, Any]:
-        """Read the current lock record for `path` with no side effect —
-        for a caller that wants to classify a lock (fresh/stale/none)
-        without attempting to acquire it. Deliberately NEVER feeds
-        `_remember`'s cache (round-3 fix): a plain read reports WHATEVER is
-        on disk, which may belong to a completely different instance —
-        caching it would let `project_lock_refresh`'s soft-success echo
-        back someone else's record later."""
+        """The lock record for `path`, with no side effect. Never feeds `_remember`:
+        it may be another instance's. An opened, not yet saved, project may look
+        too (`writable: False`), without the token."""
         granted = self._consented_write_or_none(path)
-        if granted is None:
+        target = granted or consented_path(os.path.realpath(path))
+        if target is None:
             return {"record": None, "error": "path not consented for writing"}
-        return _lock_result(lockmod.read(granted), outcome_key="acquired", outcome_value=None)
+        out = _lock_result(lockmod.read(target), outcome_key="acquired", outcome_value=None)
+        if granted is None and out["record"]:
+            out["record"]["token"] = ""
+        return out if granted else {**out, "writable": False}
 
     def project_lock_refresh(self, path: str, token: str) -> dict[str, Any]:
         """Heartbeat bump for a lock this instance believes it holds. A

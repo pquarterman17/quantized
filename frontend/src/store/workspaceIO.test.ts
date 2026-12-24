@@ -1065,7 +1065,7 @@ describe("Ctrl+S on a project that was opened, not saved, this session", () => {
   function shellWithoutWriteGrant(chosen: string | null) {
     const api = {
       project_lock_read: vi.fn(async (p: string) =>
-        p === chosen && saved ? { record: null } : { record: null, error: "path not consented for writing" },
+        p === chosen && saved ? { record: null } : { record: null, writable: false },
       ),
       save_file_dialog: vi.fn(async () => {
         saved = chosen !== null;

@@ -368,19 +368,35 @@ describe("replaceWorkspace / replaceWorkspaceSafely — migrationWarnings join t
 });
 
 describe("opening a project this process may not write", () => {
-  it("locks nothing and does not claim another instance holds it", async () => {
+  async function open(record: object | null) {
     const provider = pathKeyedProvider();
     const tryAcquire = vi.spyOn(provider, "tryAcquire");
     useProjectLock.setState({ provider, path: null, record: null, status: "unlocked" });
-    const read = vi.fn(async () => ({ record: null, error: "path not consented for writing" }));
+    const read = vi.fn(async () => ({ record, writable: false }));
     vi.stubGlobal("pywebview", { api: { project_lock_read: read } });
     vi.mocked(toast).mockClear();
     replaceWorkspace(useApp.getState, emptyWorkspace(), { name: "p.dwk", path: "/data/p.dwk" });
-    await vi.waitFor(() => expect(useProjectLock.getState().status).toBe("unlocked"));
-    expect(read).toHaveBeenCalledWith("/data/p.dwk");
+    await vi.waitFor(() => expect(read.mock.calls).toEqual([["/data/p.dwk"]]));
+    await new Promise((r) => setTimeout(r, 0));
     expect(useProjectLock.getState().path).toBe("/data/p.dwk");
     expect(tryAcquire).not.toHaveBeenCalled();
-    expect(toast).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+    return useProjectLock.getState().status;
+  }
+  const holder = (heartbeatAt: number) => ({ token: "", instanceId: "other", pid: 1, acquiredAt: heartbeatAt, heartbeatAt });
+
+  it("locks nothing and does not claim another instance holds it", async () => {
+    expect(await open(null)).toBe("unlocked");
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("says so when another window holds a live lock", async () => {
+    expect(await open(holder(Date.now()))).toBe("held-by-other-live");
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining("p.dwk"), "info");
+  });
+
+  it("ignores an abandoned lock", async () => {
+    expect(await open(holder(Date.now() - 3_600_000))).toBe("unlocked");
+    expect(toast).not.toHaveBeenCalled();
   });
 });

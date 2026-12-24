@@ -8,7 +8,7 @@
 import "../store/moreActionsReady";
 import { commitOpened } from "./browserFileHandle";
 import { hasDesktopShell } from "./desktopBridge";
-import { canRelease } from "../lib/lockState";
+import { canRelease, classifyLock } from "../lib/lockState";
 import { rejectIfImportRunning } from "./importRunningGuard";
 import { plural } from "./plural";
 import { workflowPrefsSlot } from "./workflowPrefs";
@@ -109,11 +109,15 @@ function registerWithLockStateMachine(native: ProjectIdentity | undefined, prior
   void (async () => {
     await Promise.all([earlier, released]); // incl. a still-pending release of the path being (re)opened
     // No shell, no extra turn of the event loop before the lock is taken.
-    const writable = !hasDesktopShell() || (await (await import("./desktopLockBridge")).mayWriteProject(native.path));
+    const access = hasDesktopShell() ? await (await import("./desktopLockBridge")).projectWriteAccess(native.path) : null;
     if (prior.op && !isCurrentProjectLockOperation(prior.op)) return;
-    if (!writable) {
-      // Opened, not saved here: nothing to lock and nobody to name. Ctrl+S asks for the file.
-      useProjectLock.setState({ ...DETACHED_LOCK, path: native.path, status: "unlocked" });
+    if (access && !access.writable) {
+      // Opened, not saved here: nothing to lock. Name another window only when its lock is live.
+      // A stale one is left out: the Save dialog's own acquire takes it over.
+      const { holder } = access;
+      const live = holder !== null && classifyLock({ ...holder, pid: String(holder.pid) }, useProjectLock.getState().instanceId, Date.now()) === "held-by-other-live";
+      useProjectLock.setState({ ...DETACHED_LOCK, path: native.path, status: live ? "held-by-other-live" : "unlocked" });
+      if (live) toast(`"${native.name}": ${readOnlyOpenReason("held-by-other-live")}`, "info");
       return;
     }
     const result = await useProjectLock.getState().openProject(native.path);
