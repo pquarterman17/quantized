@@ -17,7 +17,14 @@ from typing import Any
 
 from quantized.calc.figure_legend_row import reflow
 
-__all__ = ["COMPACT", "above_columns", "above_kwargs", "lift_above_legends", "row_columns", "row_major"]
+__all__ = [
+    "COMPACT",
+    "above_columns",
+    "above_kwargs",
+    "lift_above_legends",
+    "row_columns",
+    "row_major",
+]
 
 # Origin sets a row tighter than matplotlib does (ems of the legend's text)
 COMPACT = {"columnspacing": 0.8, "handlelength": 1.2, "handletextpad": 0.4}
