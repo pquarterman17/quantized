@@ -16,12 +16,26 @@ function stage(wide: (n: number) => number, columns = 4) {
     if (this === el) return rect(0, 0, 400, 300);
     return rect(0, 0, wide(Number(el.style.getPropertyValue("--qz-lg-n") || columns)), 20);
   });
+  document.body.appendChild(el);
   return { el, box: el.firstElementChild as HTMLElement };
 }
 const plot = { over: { offsetTop: 14 } } as unknown as uPlot;
 
 describe("a single plot's legend above its frame", () => {
   afterEach(() => vi.restoreAllMocks());
+
+  // a legend drawn anew with no redraw of the plot (the popup gives it its first look) is seated, never a detached box
+  it("seats a box that replaces the first", async () => {
+    const { el, box } = stage(() => 200);
+    seatAbove(plot, el);
+    el.style.removeProperty("--qz-out-h");
+    const next = box.cloneNode(true);
+    box.remove();
+    el.appendChild(next);
+    await Promise.resolve();
+    expect(el.style.getPropertyValue("--qz-out-h")).not.toBe("");
+    expect(el.hasAttribute("data-lg-in")).toBe(false);
+  });
 
   // findings 3 and 13: nothing is written on the box, so a box the user moved keeps nothing of the lift
   it("writes its lift on the stage, never on the box", () => {

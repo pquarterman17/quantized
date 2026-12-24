@@ -9,10 +9,13 @@ import { observeResize } from "./ownDocument";
 
 /** The stage's height the legend may take from the plot. */
 const SHARE = 0.3;
-const plots = new WeakMap<HTMLElement, uPlot>();
+const ABOVE = ':scope > .qzk-legend[style*="--lg-a"]';
+const plots = new WeakMap<HTMLElement, uPlot>(); // by stage: the plot drawn last
+const watched = new WeakSet<HTMLElement>(); // stages and boxes already observed
 
 function seat(box: HTMLElement, stage: HTMLElement, u: uPlot): void {
-  if (!box.style.getPropertyValue("--lg-a")) return; // moved since: the corner it has now is the user's
+  // gone (the legend is drawn anew once its look's chunk is here), or moved since: the corner it has now is the user's
+  if (!box.isConnected || !box.style.getPropertyValue("--lg-a")) return;
   const grid = box.querySelector<HTMLElement>(".qzk-legend-grid");
   const stated = Number(grid?.style.getPropertyValue("--lg-n")) || 1;
   const set = (columns: number, scale: number) => {
@@ -43,12 +46,23 @@ function seat(box: HTMLElement, stage: HTMLElement, u: uPlot): void {
   stage.style.setProperty("--qz-out-h", `${box.offsetHeight}px`);
 }
 
-/** Seat `stage`'s above-frame legend for the plot as drawn, and again whenever the box changes size (the Legend popup). */
+/** Seat `stage`'s above-frame legend for the plot as drawn, and again whenever the box changes size (the Legend popup) or the legend
+ *  is drawn anew without a redraw of the plot. */
 export function seatAbove(u: uPlot, stage: HTMLElement): void {
-  const box = stage.querySelector<HTMLElement>(':scope > .qzk-legend[style*="--lg-a"]');
+  plots.set(stage, u);
+  if (!watched.has(stage)) {
+    watched.add(stage);
+    new MutationObserver(() => seatNow(stage)).observe(stage, { childList: true });
+  }
+  seatNow(stage);
+}
+
+function seatNow(stage: HTMLElement): void {
+  const box = stage.querySelector<HTMLElement>(ABOVE);
   if (!box) return;
-  const seen = plots.has(box);
-  plots.set(box, u);
-  if (!seen) observeResize([box], () => seat(box, stage, plots.get(box)!));
-  seat(box, stage, u);
+  if (!watched.has(box)) {
+    watched.add(box);
+    observeResize([box], () => seat(box, stage, plots.get(stage)!));
+  }
+  seat(box, stage, plots.get(stage)!);
 }
