@@ -26,6 +26,7 @@ import {
   type LockWireRecord,
 } from "./desktopLockBridge";
 import type { LockRecord } from "./lockState";
+import { projectWritesSettled } from "./projectWrites";
 import type { LockCasResult, LockProvider } from "../store/projectLock";
 
 function toLockRecord(wire: LockWireRecord | null): LockRecord | null {
@@ -101,7 +102,10 @@ export function createDesktopLockProvider(): LockProvider {
 
     takeOver: async (path, expectedToken) => toCasResult(await takeOverProjectLock(path, expectedToken)),
 
+    // Never under a running write of this project: the write carries this
+    // lock's token, and would be refused as "lock lost" if the lock went first.
     release: async (path, token) => {
+      await projectWritesSettled(path);
       return releaseProjectLock(path, token);
     },
   };

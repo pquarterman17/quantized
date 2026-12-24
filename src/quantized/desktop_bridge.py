@@ -215,6 +215,7 @@ class DesktopApi(
         # Consecutive CONTENDED soft-successes granted per path — see
         # `_MAX_CONSECUTIVE_CONTENDED_SOFT_SUCCESSES`'s doc.
         self._contended_streak: dict[str, int] = {}
+        self._writing_to = {}  # running project writes by path (DesktopExitBridge)
 
     def attach(self, window: Any) -> None:
         """Called by the launcher once the window exists — the dialog methods
@@ -440,6 +441,8 @@ class DesktopApi(
         granted = self._consented_write_or_none(path)
         if granted is None:
             return {"released": False, "error": "path not consented for writing"}
+        if not self._no_write_running(path):  # its token is in use: keep the lock
+            return {"released": False, "error": "a save of this project is still running"}
         released, reason = lockmod.release(granted, token)
         if released:
             self._last_known_lock_record.pop(granted, None)

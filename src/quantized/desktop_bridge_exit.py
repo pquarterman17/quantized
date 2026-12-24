@@ -20,6 +20,9 @@ __all__ = ["CloseControl", "DesktopExitBridge"]
 # Together within the shell's 5 s exit grace.
 _PACK_CANCEL_WAIT_S = 2.0
 _WRITE_WAIT_S = 2.5
+# How long a lock release waits for a running write of that project. The page
+# does not ask before its own write has answered; this covers another client.
+_RELEASE_WRITE_WAIT_S = 30.0
 
 
 class CloseControl(Protocol):
@@ -37,8 +40,9 @@ class DesktopExitBridge:
 
     _last_known_lock_record: dict[str, lockmod.LockRecord]  # set by DesktopApi
     _window: Any  # set by DesktopApi
-    _writes = threading.Condition()  # guards `_writing`
+    _writes = threading.Condition()  # guards `_writing` and `_writing_to`
     _writing = 0  # project writes running now
+    _writing_to: dict[str, int]  # the same, by project path; set by DesktopApi
     _close_guard: CloseControl | None = None  # set by desktop_pywebview
 
     if TYPE_CHECKING:  # provided by DesktopPackBridge
@@ -64,13 +68,28 @@ class DesktopExitBridge:
         answer = identity.pending_answer(target)
         with self._writes:
             self._writing += 1
+            self._writing_to[target] = self._writing_to.get(target, 0) + 1
         try:
             return self._write_project_file(path, content, lock_token)
         finally:
             identity.spend_answer(target, answer)
             with self._writes:
                 self._writing -= 1
+                left = self._writing_to.get(target, 1) - 1
+                if left > 0:
+                    self._writing_to[target] = left
+                else:
+                    self._writing_to.pop(target, None)
                 self._writes.notify_all()
+
+    def _no_write_running(self, path: str, seconds: float = _RELEASE_WRITE_WAIT_S) -> bool:
+        """Wait until no write of the project at ``path`` is running. A
+        project's lock is given up only after its running write has landed or
+        failed: the write holds this lock's token, and with the lock gone it
+        could only be refused. False if one is still running after ``seconds``."""
+        target = normalize_path(path) or ""
+        with self._writes:
+            return self._writes.wait_for(lambda: not self._writing_to.get(target), seconds)
 
     def _close_control(self) -> CloseControl | None:
         """The guard on the shell's window: the pipe (installed app) or
