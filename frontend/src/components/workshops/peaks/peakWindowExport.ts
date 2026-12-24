@@ -8,7 +8,7 @@
 // rule), and a `review` column only when some row is flagged on screen. The d column is the first-order Bragg d of `center` and appears only
 // when the x axis is 2θ in degrees.
 
-import { csvTextCell } from "../../../lib/csvCell";
+import { csvTextCell, tsvCell } from "../../../lib/csvCell";
 import { fmtNum } from "../../../lib/format";
 import type { PeakFlag } from "../../../lib/peakFitReview";
 import { xAxisIsTwoThetaDegrees, xChannelIdentity } from "../../../lib/peakTableFit";
@@ -95,8 +95,8 @@ export function peakWindowTable(
         ["included", (p) => (p.excluded ? "false" : "true")] as Col]
       : [["snr", (p) => num(p.localSNR)] as Col]),
     ...(flags?.some((f) => f.length > 0)
-      ? [["review", (_p, i) => csvTextCell((flags[i] ?? []).map((f) => f.text).join("; "))] as Col] : []),
-    ...(verdict && kind === "fitted" ? [["fit_verdict", () => csvTextCell(verdict)] as Col] : []),
+      ? [["review", (_p, i) => (flags[i] ?? []).map((f) => f.text).join("; ")] as Col] : []),
+    ...(verdict && kind === "fitted" ? [["fit_verdict", () => verdict] as Col] : []),
   ];
   return {
     header: cols.map(([h]) => h),
@@ -106,10 +106,10 @@ export function peakWindowTable(
 
 /** RFC-4180 CSV (header cells formula-neutralized, values are plain numbers or escaped text). */
 export function peakWindowCsv(t: { header: string[]; rows: string[][] }): string {
-  return `${[t.header.map(csvTextCell).join(","), ...t.rows.map((r) => r.join(","))].join("\n")}\n`;
+  return `${[t.header.map(csvTextCell).join(","), ...t.rows.map((r) => r.map(csvTextCell).join(","))].join("\n")}\n`;
 }
 
 /** Tab-separated, for pasting into a spreadsheet. */
 export function peakWindowTsv(t: { header: string[]; rows: string[][] }): string {
-  return [t.header.join("\t"), ...t.rows.map((r) => r.join("\t"))].join("\n");
+  return [t.header, ...t.rows].map((r) => r.map(tsvCell).join("\t")).join("\n");
 }
