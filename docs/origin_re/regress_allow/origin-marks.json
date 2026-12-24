@@ -1,0 +1,76 @@
+{
+  "*": [
+    {
+      "kind": "marker_look_changed",
+      "contains": "markerFill 'hollow' -> 'solid'",
+      "reason": "An OPEN symbol (interior 1) or a dot-centre one whose fill colour is automatic or a colour has a BODY in Origin: white for the automatic fill, the fill colour otherwise (F-1800). Origin's own pictures of the symbol_fill specimens (interior_1, interior_1_fill_auto, interior_1_fill_red against interior_1_fill_none, a thick line behind every symbol: the line is hidden by the body) and COM exports of falcon Powergeneration, Extended Data Fig. 6 SE_Figure and Moke Graph10 beside the app's screen. curve_style_compare over the COM read-back: marker_fill 1,534 equal and marker_face 220 equal, 0 different (.opju); 381 and 11, 0 different (.opj). The curve now carries markerFillColor. The Moke probes are byte copies of Moke.opj."
+    },
+    {
+      "kind": "marker_look_changed",
+      "contains": "markerFill None -> 'solid'",
+      "reason": "A dot-centre symbol (interior 2) said nothing and drew the app's default; it is the open symbol with its body (F-1800, specimens interior_2, interior_2_fill_red). A shaded sphere (kind 20) with interior 2 or 3 is stated solid, as Origin shades it whatever the interior (F-715)."
+    },
+    {
+      "kind": "marker_look_changed",
+      "contains": "markerFill None -> 'hollow'",
+      "reason": "Interior 3 (hollow) said nothing, so the plot drew SOLID symbols; Origin draws no body whatever the fill colour (specimens interior_3, interior_3_fill_red, interior_3_fill_none; COM export of falcon Powergeneration: open circles the line shows through). Byte 24 equals Origin's Symbol/Interior for 1,580 of 1,580 plots (F-1800)."
+    },
+    {
+      "kind": "marker_look_changed",
+      "contains": "markerInterior None -> 'smalldot'",
+      "reason": "Interior 2 is Origin's dot centre: the open symbol with a small dot in the edge colour (specimen interior_2: a dot of 10 by 7 pixels on a symbol of 107; COM export of Extended Data Fig. 6 SE_Figure). marker_inside 9 equal, 0 different over the read-back (F-1800)."
+    },
+    {
+      "kind": "marker_look_changed",
+      "contains": "markerEdge None -> ",
+      "reason": "A line + symbol plot whose line colour (dword 362) and symbol edge colour (306) differ keeps both in a record that states an edge thickness too: both dwords equal Origin's read-back for all 885 line + symbol plots, the 63 with an edge thickness included (F-1802). Three group heads of cleaned_data (Graph2, Graph3, Graph5)."
+    },
+    {
+      "kind": "color_changed",
+      "contains": "color '#000000' -> ",
+      "reason": "The same three group heads of cleaned_data: their curve colour is now the LINE colour the record states (equal to get %C -c), the black of the symbols moved to markerEdge (F-1802). Their members keep black: the group steps the line colour through a list the record does not hold (F-1023)."
+    },
+    {
+      "kind": "plot_type_changed",
+      "contains": "plotType None -> 'column'",
+      "reason": "Two or more column plots (Origin plot type 203 over COM on every one) of an upright layer whose plots all share one numeric X are bars, not lines through the bar tops (F-1803). COM exports of SOP_meas Graph51, Graph14, SOCvsC_rate and Graph75 beside the app's screen and export: a plot group side by side, the same bar positions; Graph_Template / Graphs ModulationTCRGraph_TEMPL and Graph1 are the same shape (one group on one X)."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "bar_marks_not_decoded",
+      "reason": "A layer whose column plots are drawn as bars says, as every bar layer does, that Origin's bar width and gaps are the app's own where the record does not state them (F-1803)."
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "bar_marks_not_decoded",
+      "reason": "The project's list of notes gains bar_marks_not_decoded where a layer's column plots are now drawn as bars (Graph_Template, Graphs; F-1803)."
+    }
+  ],
+  "public:*SOP_meas.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "SOPvsHPPC",
+      "reason": "Graph43 (6) and Graph44 (3): the stacked histograms of a one-layer page are drawn, from the page's own proven bin record (F-1804). COM export of Graph43: three stacked bars over -14 to 16, as the app's Stat Stage draws."
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "SOPvsHPPC",
+      "reason": "The same nine histograms are no longer left out as x_not_a_column (F-1804)."
+    },
+    {
+      "kind": "curve_lost",
+      "contains": "@4 X=A Y=D",
+      "reason": "Graph43 / Graph44: the step line over the histograms cannot share the Stat Stage's plot, so it is left out and NAMED (curve_over_histogram_not_drawn) in place of the nine histograms that were left out before (F-1804). It is the bin table of another binning, not this page's cumulative percent."
+    },
+    {
+      "kind": "omission_added",
+      "contains": "@4",
+      "reason": "The reason given for that line: curve_over_histogram_not_drawn (F-1804)."
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "some_curve_colors",
+      "reason": "Graph43 / Graph44 open as histogram pages now: a histogram curve states no colour of its own (the Stat Stage draws its palette), so the page says some_curve_colors (F-1804, F-1805 item 7)."
+    }
+  ]
+}

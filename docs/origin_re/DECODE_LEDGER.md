@@ -427,7 +427,7 @@ Each link goes to a doc section holding the exact COM query.
 | Topic | Question | Where |
 |---|---|---|
 | Hidden plots | Hide/show specimen + `visibility.json` sweep; same sweep over XMCD / SuperlatticeFits / MnN / PNR for `.opj`; PNR Graph25 T++/T-- is a different mechanism | [curve_visibility.md](curve_visibility.md) "The COM check that would settle it", "Not decoded" |
-| Colour byte 310 | edge-thickness specimen; sweep Hc2 Graph12/27-32/36-40 and hc2convert Graph12/27-34; group role bytes `0x21 0x20 0x11 0x01 0x00` (Absorption-D3 Graph2ABA plot 1) | [curve_colors.md](curve_colors.md) "The COM check ...", "Left open" |
+| Colour byte 310 | (the byte is the symbol edge thickness: settled, F-1801) group role bytes `0x21 0x20 0x11 0x01 0x00` (Absorption-D3 Graph2ABA plot 1); the line colour of a group that steps it (`cleaned_data` Graph3, F-1802) | [curve_colors.md](curve_colors.md) "The COM check ...", "Left open" |
 | Error bars | asymmetric halves specimen (`layer.plotN.errbar.direction`); which of two both-ways plots Origin draws, band vs whisker (PerceivedRisk Graph29); offset 28 band read since #788 (F-066), COM confirmation still open | [error_bars.md](error_bars.md) "COM checks for the owner" |
 | `.opj` bindings | hc2convert Graph13/20-34 X; XMCD Graph25 plot with no anchor; Graph2 (C2) and Graph60 (C3) preview vs data conflicts; UnpolPlots tick `divideby` | [curve_bindings_opj.md](curve_bindings_opj.md) "Not proven here", "Related `.opju` findings" |
 | Embedded graphs | sparkline count rule (528 pages); where `Residual*` layers live; scale `02 00` | [opju_embedded_graphs.md](opju_embedded_graphs.md) "Still open" |

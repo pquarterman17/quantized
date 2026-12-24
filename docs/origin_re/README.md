@@ -18,7 +18,8 @@ changes: [src/quantized/io/origin_project/CLAUDE.md](../../src/quantized/io/orig
 - **Curves:** each curve binds its own `(book, X, Y)` from the file's curve
   record, including the right sheet and a recorded X that wins over any
   inference; hidden plots are left out as hidden; line width, symbol size and
-  colours (including restyled symbols) are read.
+  colours (including restyled symbols) are read; open, dot-centre and hollow
+  symbols show what Origin shows, with their own edge thickness (F-1800).
 - **Plot kinds:** line, scatter, line+symbol, single-series column, area,
   step, box/violin/strip, histogram (and histogram + cumulative pages),
   stacked area, single horizontal bar, grouped and stacked columns, bubble,
@@ -35,7 +36,7 @@ changes: [src/quantized/io/origin_project/CLAUDE.md](../../src/quantized/io/orig
 ## What does not work yet
 
 - **Plot kinds left out** (`plot_type_not_drawn`): stacks on user templates,
-  grouped horizontal bars, bar-of-pie, the three-plot floating column
+  a sideways bar layer on a page of several layers, bar-of-pie, the three-plot floating column
   (pie / doughnut, two-plot floating columns and vectors draw since #794 / #798).
   Grouped columns over a text X on a later sheet stay `x_not_imported`
   (F-117). See [plot_kinds.md](plot_kinds.md) "Left out".
@@ -108,6 +109,7 @@ ever committed.
 | [curve_axis_fidelity.md](curve_axis_fidelity.md) | Curve style and axis fields safe to render; byte-17 history; category X |
 | [curve_bindings_opj.md](curve_bindings_opj.md) | `.opj` curve bindings from the anchor record (recorded X, hidden, names) |
 | [curve_colors.md](curve_colors.md) | Colours of restyled symbol plots (record byte 310) |
+| [symbol_fill_2026-12.md](symbol_fill_2026-12.md) | What an open, dot-centre or hollow symbol shows, the edge thickness (byte 310), two colours in every layout; columns beside other plots (F-1800 to F-1805) |
 | [curve_visibility.md](curve_visibility.md) | Shown/hidden plots (offset 38) and why COM lists are not a visibility oracle |
 | [ordinal_ids_2026-12.md](ordinal_ids_2026-12.md) | The 20 unresolved-column pages split by mechanism; ids with no record read from their dataset's place (F-911); the decisions left |
 | [flow_contour_2026-12.md](flow_contour_2026-12.md) | The tilapia flow pages Graph6 / Graph10: an XYZ contour of a loose sheet; which X Origin uses; the exact gaps (F-915) |
