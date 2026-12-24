@@ -10,9 +10,10 @@
 #      is reached only via glib-macros/gtk3-macros) clear when Tauri's Linux
 #      stack moves off the gtk3 / glib 0.18 line (gtk-rs 0.20+): the ordinary
 #      lockfile bump drops the affected crates.
-#   2. GHSA-g3hv-75wg-m249 (minimatch, frontend dev tooling) clears when the
-#      eslint chain and openapi-typescript move to minimatch 11; its
-#      ignoreUntil re-raises it for triage regardless.
+#   2. GHSA-g3hv-75wg-m249 (minimatch, frontend dev tooling) clears when
+#      @redocly/openapi-core (via openapi-typescript) moves off minimatch 5.x;
+#      the eslint chain is already on 11.x. Its ignoreUntil re-raises it for
+#      triage regardless.
 #
 # 2026-10-31: removed 15 entries the sweep had been reporting as unused.
 #   - The ten gtk3-rs "unmaintained" notices (RUSTSEC-2024-0411 through -0420)
@@ -47,16 +48,18 @@ id = "RUSTSEC-2024-0370"
 reason = "2026-08-01 (re-checked 2026-09-08): proc-macro-error — unmaintained build-time proc-macro crate reached only via glib-macros/gtk3-macros; no vulnerability; clears with the gtk-rs 0.20 move"
 
 # minimatch "globparts amplification" DoS (moderate; fixed only in 11.0.1, so
-# every 10.x/5.x is affected). Two dev-only copies in frontend/package-lock.json:
-#   - 10.2.5 via eslint, @eslint/config-array and @typescript-eslint/
-#     typescript-estree, which all require ^10.2;
+# every 10.x/5.x is affected). As of 2026-12-24, `npm ls minimatch` and
+# frontend/package-lock.json show two dev-only copies:
+#   - 11.0.10 via eslint, @eslint/config-array and @typescript-eslint/
+#     typescript-estree (all require ^11.0.x): at or above the fix, not affected;
 #   - 5.1.9 pinned exactly by @redocly/openapi-core 1.34.20 (via
-#     openapi-typescript 7.13.0, used only by the manual `npm run api:types`).
-# Neither ships in the SPA bundle, and both only ever match glob patterns this
-# repo writes (eslint config/CLI paths, redocly lint config), never user input.
+#     openapi-typescript 7.13.0, used only by the manual `npm run api:types`):
+#     the only affected copy.
+# It does not ship in the SPA bundle, and it only ever matches glob patterns this
+# repo writes (redocly lint config), never user input.
 # Forcing minimatch 11 via npm overrides would break redocly's 5.x
 # default-export call. ignoreUntil makes the sweep re-raise this for triage.
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
 ignoreUntil = 2027-01-31
-reason = "2026-10-31: minimatch ReDoS-class DoS, fixed only in 11.0.1; dev-only copies (eslint chain ^10.2, redocly openapi-core pins 5.1.9) that match only repo-authored globs; no in-range fix. Re-check when eslint/typescript-eslint or openapi-typescript move to minimatch 11"
+reason = "2026-10-31: minimatch ReDoS-class DoS, fixed only in 11.0.1; the only affected dev-only copy is the 5.1.9 pinned by redocly openapi-core (the eslint chain is on 11.0.10, not affected), which matches only repo-authored globs; no in-range fix. Re-check when openapi-typescript moves off minimatch 5"
