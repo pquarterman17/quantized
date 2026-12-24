@@ -668,7 +668,7 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 
 - The Trash is session-only: deleted items are gone when the app closes (Library branch behaviour, not yet on
   `main`). Options: save the Trash with the project, or warn on close when it is not empty.
-- The eager bundle budget was raised once, 816,042 to 817,905 B, for the menu engine plus the quick wins
+- The eager bundle budget was raised once for this redesign, 816,042 to 817,905 B, for the menu engine plus the quick wins
   (PR #2038). PR #2040 (open) proposes to take the raise back.
 
 ## Quick wins (phase 1, no owner decision needed)
