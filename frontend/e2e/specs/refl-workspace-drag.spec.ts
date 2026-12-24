@@ -127,13 +127,17 @@ test.describe("dragging the selected layer", () => {
   });
 
   test("the keyboard moves a handle, one step undone at once", async ({ page }) => {
+    await page.clock.install();
     await open(page);
     const was = await num(cell(page, `${NI} thickness`));
     const h = page.getByRole("slider", { name: `${NI} thickness, drag handle` }).first();
     await h.focus();
+    // Presses close together are one step (a 600 ms timer in the app): hold the page's clock so a busy machine cannot part them.
+    await page.clock.pauseAt(Date.now() + 60_000);
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("ArrowRight");
     await page.keyboard.press("Shift+ArrowRight");
+    await page.clock.resume();
     expect(await num(cell(page, `${NI} thickness`))).toBeGreaterThan(was + 1);
     await expect(h).toHaveAttribute("aria-valuetext", /Å$/);
     await page.getByRole("button", { name: "Undo", exact: true }).click();

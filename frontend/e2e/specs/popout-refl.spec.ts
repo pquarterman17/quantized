@@ -29,8 +29,24 @@ async function runFit(ui: Page, main: Page): Promise<void> {
   expect(sent, "the fit request went out").toBe(true);
 }
 
+/** Move over the plot and see its cursor follow. A plot replaced between two of these steps (a resize, the live curves arriving)
+ *  has no box or no cursor yet, so the hover is tried until it holds. */
+async function hover(popup: Page, id: string, message: string): Promise<void> {
+  const plot = popup.getByTestId(id);
+  await expect(async () => {
+    const b = await plot.locator(".u-over").first().boundingBox();
+    if (!b) throw new Error(`${id}: being rebuilt`);
+    await popup.mouse.move(b.x + b.width * 0.4, b.y + b.height * 0.4);
+    await popup.mouse.move(b.x + b.width * 0.4, b.y + b.height * 0.5, { steps: 4 });
+    expect(await plot.locator(".u-cursor-x").first().evaluate((el) => (el as HTMLElement).style.transform, undefined, { timeout: 1000 }), message).not.toMatch(/-10px/);
+  }).toPass({ timeout: 15_000 });
+}
+
 /** What a user reads off the workspace: tab, a value, plots on, status, fitted rows, divider width. */
 async function snapshot(page: Page): Promise<Record<string, unknown>> {
+  // Both snapshots are of a finished fit with three data sets on: wait for the window to show all of it before reading once.
+  await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", /good|poor|not-converged/);
+  await expect(page.getByRole("group", { name: "Data sets" }).getByTestId("ws-plot-chip")).toHaveCount(3);
   const tab = await page.getByRole("tab", { selected: true }).first().textContent();
   const sep = await page.getByRole("separator", { name: "Width of the data and sample side" }).getAttribute("aria-valuenow");
   const status = await page.getByTestId("ws-status-chip").getAttribute("data-state");
@@ -38,6 +54,7 @@ async function snapshot(page: Page): Promise<Record<string, unknown>> {
   await selectTab(page, "Sample");
   const thickness = await page.getByLabel("Nickel thickness", { exact: true }).first().inputValue();
   await openDetails(page);
+  await expect(page.getByTestId("ws-param-row").first()).toBeAttached();
   const rows = await page.getByTestId("ws-param-row").evaluateAll((els) => els.map((el) => [el.querySelector("[role=rowheader]")?.getAttribute("title") ?? "", el.querySelectorAll("[role=cell]")[0]?.textContent ?? ""]));
   await selectTab(page, tab === "Data" ? "Data" : "Sample");
   return { tab, sep, status, chips, thickness, rows };
@@ -88,11 +105,7 @@ test("the workspace in a window of its own: edit, fit, undo, close, and the main
   for (const id of ["ws-r-plot", "ws-residual-plot"]) {
     const plot = popup.getByTestId(id);
     if ((await plot.locator(".u-over").count()) === 0) continue; // the residual plot exists only after a fit
-    const b = await plot.locator(".u-over").first().boundingBox();
-    if (!b) continue;
-    await popup.mouse.move(b.x + b.width * 0.4, b.y + b.height * 0.5, { steps: 4 });
-    const x = await plot.locator(".u-cursor-x").first().evaluate((el) => (el as HTMLElement).style.transform);
-    expect(x, `${id}: the cursor follows the pointer over the plot`).not.toMatch(/-10px/);
+    await hover(popup, id, `${id}: the cursor follows the pointer over the plot`);
   }
 
   // Edit there: a field off, a value's sharing from its menu, a real fit.
