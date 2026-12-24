@@ -309,7 +309,7 @@ def curve_fit(
     rules = step_rules(data, is_ordinary(xv, yv, w), y_scale, gain)
     s2_solve = s2 * gain**2  # cancels the gain in JᵀWJ
     err_jtj, cov_jtj, whiten = _jtj_errors(
-        resid_bound, p_opt, free_idx, lb, ub, m, s2_solve, est, y_scale, rules)
+        resid_bound, p_opt, free_idx, lb, ub, m, s2_solve, est, rules)
     # The Hessian costs O(n_free^2) model evaluations: always run when it is
     # the selected method, otherwise only as a cheap side-by-side (<= 20 free).
     est_hess = est and (covariance == "hessian" or n_free <= _HESSIAN_SIDE_MAX)
@@ -411,7 +411,6 @@ def _jtj_errors(
     m: int,
     s2: float,
     estimate: bool,
-    y_scale: float,
     rules: StepRules,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64] | None, bool]:
     """Origin/scipy errors: ``(JᵀWJ)⁻¹·s2`` in the bounded parameters; and whether the
@@ -419,7 +418,7 @@ def _jtj_errors(
     errors = np.full(m, np.nan)
     if not estimate:
         return errors, None, False
-    cov_free, whiten = free_covariance(resid_bound, p_opt, free_idx, lb, ub, s2, y_scale, rules)
+    cov_free, whiten = free_covariance(resid_bound, p_opt, free_idx, lb, ub, s2, rules)
     if cov_free is None:
         return errors, None, whiten
     covar = np.zeros((m, m))
@@ -435,7 +434,6 @@ def free_covariance(
     lb: NDArray[np.float64],
     ub: NDArray[np.float64],
     s2: float,
-    y_scale: float,
     rules: StepRules,
 ) -> tuple[NDArray[np.float64] | None, bool]:
     """Covariance of ``p[idx]``, and whether the plain Hessian's steps cannot be

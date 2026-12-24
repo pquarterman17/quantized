@@ -30,9 +30,9 @@ Arr = NDArray[np.float64]
 _EPS = float(np.finfo(float).eps)
 _BASELINE = 2.0**11
 _AWAY = 2.0**7  # |x| / span from which a step in |p| can be wider than a feature
-_CURVED = 2.0**-6  # second / first difference: a derivative error above 4e-5
-_SMOOTH = 2.0**-12  # what a shrunk step aims for: a derivative error below 1e-8
-_CURVED_FORWARD = 2.0**-9  # the same for a one-sided difference, whose error is half of it
+_CURVED = 2.0**-6  # second / first difference: a derivative error of about 2e-4
+_SMOOTH = 2.0**-12  # what a shrunk step aims for: an error below 1e-7
+_CURVED_FORWARD = 2.0**-9  # the same for a one-sided difference, whose error is the bend
 _LINEAR = 1e-9
 _HESSIAN_STEPS = (0.05, 0.0125)  # standard deviations
 _HESSIAN_AGREE = 0.03
@@ -98,7 +98,7 @@ def step_rules(
     return StepRules(
         ref=ref, full=full, wide=wide, scaled=not ordinary,
         baseline=baseline,
-        armed=baseline or wide or any(far_offset(x, _AWAY) for x in xs),
+        armed=baseline or any(far_offset(x, _AWAY) for x in xs),
     )
 
 

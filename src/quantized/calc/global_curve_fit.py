@@ -337,7 +337,7 @@ def global_curve_fit(
         rules = step_rules(data, all(is_ordinary(*d) for d in data), y_scale, gain)
         s2 = chi_sq_red * gain**2  # cancels the gain in JᵀWJ
         cov_j, whiten = free_covariance(
-            resid_super, sp_opt, slots, super_lb, super_ub, s2, y_scale, rules)
+            resid_super, sp_opt, slots, super_lb, super_ub, s2, rules)
         cov_h: NDArray[np.float64] | None = None
         if covariance == "hessian" or n_free <= 20:
             bjac = np.array([_bound_jacobian(float(pf_opt[j]), super_lb[s], super_ub[s])

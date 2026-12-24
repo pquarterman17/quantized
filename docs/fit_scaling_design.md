@@ -76,7 +76,7 @@ problem has the same minima as the original.
   with a lower bound of -1), the log coordinate cannot resolve that unit. The
   whole fit then uses `S = 1`, i.e. today's behaviour, rather than a partial one.
 * `G`: 1 while the weighted mean square of `y` about its mean, `q`, is at least
-  `2^-28`; otherwise the power of two with `G² q` in `[1, 4)`. Large costs need
+  `2^-28`; otherwise the power of two with `G² q` in `(1/4, 1]`. Large costs need
   none: `function_tolerance` already has a relative floor.
 
 Data whose sum of squares about the mean is only round-off (`negligible_ss`, the
@@ -86,8 +86,9 @@ as far as the spread goes, with `G` taken from their own size.
 ### Where it is applied, and undone
 
 Once, in `curve_fit` / `global_curve_fit`, after validation and before
-`nudge_inside`; undone after the last guard has run. Everything between runs
-unmodified on the scaled problem.
+`nudge_inside`; undone once the simplex has stopped, for the parameters, and after the
+covariance for the errors. The solve and the difference steps between run unmodified on the
+scaled problem; the guards after it see the caller's values (section 5).
 
 | Returned | How |
 |---|---|
@@ -134,7 +135,7 @@ Parameters and flag are never affected; only errors, covariance and bands.
 * **Position.** A step of `6e-6 |p|` may be wider than the feature a parameter
   locates. The central difference already has `r(p+h)`, `r(p)`, `r(p-h)`; the ratio
   of second to first difference measures curvature with no new evaluation. Above
-  `2^-6` (a derivative error above 4e-5) the step is divided by 8 until it is well
+  `2^-6` (a derivative error of about 2e-4) the step is divided by 8 until it is well
   below that (`2^-12`), while its effect stays above round-off. The first
   step stands where the model is not smooth: at a kink the effect falls with the step
   but the bend does not; a jump has an effect independent of the step, until effect or
@@ -150,7 +151,7 @@ Parameters and flag are never affected; only errors, covariance and bands.
   such columns agree to 1e-10 and need every digit. The same on a large baseline.
 * **Rank.** On a large offset the columns are brought to unit
   length before the singular-value test (elsewhere the units `S` see to that). The
-  threshold stays `eps max(shape)`. Columns from non-linear differences (good to about 1e-8) must also keep more than 1e-6 of
+  threshold stays `eps max(shape)`. Columns from non-linear differences (good to about 1e-7) must also keep more than 1e-6 of
   their length after the linear columns are projected out, else the errors stay
   undefined. On a large baseline they are undefined also when the least determined
   combination of parameters is no larger than the round-off of the columns in it.
@@ -170,8 +171,9 @@ after 24 tries.
 step is seen to be too wide (the curvature test at `2^-9`; one evaluation, only for a step
 above 1/64 of the standard error). Then it is shrunk. That covers a position far from
 zero and a time constant for which 1e-10 is wide, and leaves a slope of 1e-9, for which it
-is not, alone. A band's step never grows. If a trial step is undefined or raises (a band
-has no bounds to stay inside) the forward step stands.
+is not, alone. A band's step never grows. If the model raises at a trial step
+(a band has no bounds to stay inside) the forward step stands; where it is NaN the step is
+narrowed further.
 
 **Far from x = 0** (`2^13` spans, or a single point beyond `x = 2^13`) `J cov Jᵀ` cancels. A limit is NaN
 where a bound on its round-off exceeds 10 % of the variance (in practice an error of
@@ -235,6 +237,8 @@ No guard is removed or relaxed.
   parameter. Checking those steps too changed one registered model's errors and cost
   six others up to 13 % more evaluations, so it is done on non-ordinary data only;
 * a small peak on a steep slope sampled coarsely (the slope is the data's spread);
+* `batch_fit` and `global_fit` with `weights="1/y2"`: `y²` has an absolute floor of 2e-16 there, so
+  for y below about 1e-8 the weights become uniform, as before;
 * `surface_fit`, `peak_fit` and `auto_guess`, which do not use this engine;
 * **a fit on x far from zero.** Its parameters and flag are what they were, and the
   flag can be 0 at the right answer: with x = 1.7e9 the model is good to 1e-7, the
@@ -319,3 +323,5 @@ Round 7: the rule that recognises a jump also stopped at a peak a few widths fro
 of its grid. Fixed, and the curvature check, until then armed on every finely sampled
 axis, was confined to data away from zero, large baselines and scaled data: the solve had
 been stable since round 2, all later findings were in this part.
+
+Round 8: nothing at medium or above from the first reviewer; wording and an unused argument.
