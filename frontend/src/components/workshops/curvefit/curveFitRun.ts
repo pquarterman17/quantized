@@ -118,7 +118,7 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
   // table the starts the user did not choose come from the data (fitStarts.ts).
   const parsed = await parseFitStarts(a.paramRows, model, modelName, pairs.x, pairs.y, source, rows);
   if (parsed.error) throw new FitRefusal(parsed.error);
-  const tooFew = fitRangeRefusal(p.runSelection, n, { points: pairs.x.length, free: (model?.paramNames.length ?? parsed.p0.length) - parsed.fixed.filter(Boolean).length });
+  const tooFew = fitRangeRefusal(p.runSelection, n, { points: pairs.x.length, free: (model?.paramNames.length ?? parsed.p0.length) - parsed.fixed.filter(Boolean).length - (parsed.constraints?.filter(Boolean).length ?? 0) });
   if (tooFew) throw new FitRefusal(tooFew);
   const custom = !rowsAreDefault(a.paramRows, model);
   // A small-angle model on data with a bound X uncertainty is smeared by it (lib/fitResolution).
@@ -134,7 +134,9 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
           p0: parsed.p0,
           lower: parsed.lower,
           upper: parsed.upper,
-          ...(parsed.fixed.some(Boolean) ? { fixed: parsed.fixed } : {}),
+          // Sent whenever something is tied: omitted, the server would apply the model's own holds.
+          ...(parsed.fixed.some(Boolean) || parsed.constraints ? { fixed: parsed.fixed } : {}),
+          ...(parsed.constraints ? { constraints: parsed.constraints } : {}),
         }
       : {}),
   }, modelName, rows, source, finiteDy ? weight : undefined);
@@ -185,7 +187,7 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
     effWeight,
     activeCorrectionNames(ds.corrections),
     custom
-      ? { p0: parsed.p0, lower: boundsForWire(parsed.lower), upper: boundsForWire(parsed.upper), fixed: parsed.fixed }
+      ? { p0: parsed.p0, lower: boundsForWire(parsed.lower), upper: boundsForWire(parsed.upper), fixed: parsed.fixed, ...(parsed.constraints ? { constraints: parsed.constraints } : {}) }
       : undefined,
   );
   // Same recipe into the typed step (#6) so a template/pipeline batch replays

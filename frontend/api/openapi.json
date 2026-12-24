@@ -13024,6 +13024,20 @@
             "title": "Calc Errors",
             "type": "boolean"
           },
+          "constraints": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Constraints"
+          },
           "covariance": {
             "default": "jtj",
             "enum": [
@@ -26876,13 +26890,38 @@
         "type": "object"
       },
       "PosteriorRequest": {
+        "description": "x/y, or a dataset handle + channels + rows (XYSource). ``p0`` is the\nfitted parameters; ``fixed`` ones are not sampled.",
         "properties": {
           "burn_in": {
             "default": 1000,
+            "minimum": 0.0,
             "title": "Burn In",
             "type": "integer"
           },
-          "lower": {
+          "dataset": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset"
+          },
+          "dataset_handle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Handle"
+          },
+          "dy": {
             "anyOf": [
               {
                 "items": {
@@ -26894,7 +26933,55 @@
                 "type": "null"
               }
             ],
+            "title": "Dy"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "boolean"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed"
+          },
+          "lower": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Lower"
+          },
+          "max_samples": {
+            "anyOf": [
+              {
+                "maximum": 200000.0,
+                "minimum": 10.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Samples"
           },
           "model": {
             "title": "Model",
@@ -26902,6 +26989,8 @@
           },
           "num_steps": {
             "default": 10000,
+            "maximum": 200000.0,
+            "minimum": 100.0,
             "title": "Num Steps",
             "type": "integer"
           },
@@ -26912,12 +27001,62 @@
             "title": "P0",
             "type": "array"
           },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "scale_dy": {
+            "default": false,
+            "title": "Scale Dy",
+            "type": "boolean"
+          },
           "seed": {
             "default": 0,
             "title": "Seed",
             "type": "integer"
           },
           "upper": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper"
+          },
+          "x": {
             "anyOf": [
               {
                 "items": {
@@ -26929,27 +27068,49 @@
                 "type": "null"
               }
             ],
-            "title": "Upper"
+            "title": "X"
           },
-          "x": {
-            "items": {
-              "type": "number"
-            },
-            "title": "X",
-            "type": "array"
+          "x_channel": {
+            "anyOf": [
+              {
+                "minimum": -1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Channel"
           },
           "y": {
-            "items": {
-              "type": "number"
-            },
-            "title": "Y",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          },
+          "y_channel": {
+            "anyOf": [
+              {
+                "minimum": -1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Channel"
           }
         },
         "required": [
           "model",
-          "x",
-          "y",
           "p0"
         ],
         "title": "PosteriorRequest",
@@ -27675,6 +27836,54 @@
         "title": "ProjectionRequest",
         "type": "object"
       },
+      "PropagateRequest": {
+        "properties": {
+          "confidence": {
+            "default": 0.95,
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "expression": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Expression",
+            "type": "string"
+          },
+          "method": {
+            "default": "linear",
+            "enum": [
+              "linear",
+              "montecarlo"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "n_samples": {
+            "default": 10000,
+            "maximum": 100000.0,
+            "minimum": 100.0,
+            "title": "N Samples",
+            "type": "integer"
+          },
+          "quantities": {
+            "items": {
+              "$ref": "#/components/schemas/Quantity"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Quantities",
+            "type": "array"
+          }
+        },
+        "required": [
+          "expression",
+          "quantities"
+        ],
+        "title": "PropagateRequest",
+        "type": "object"
+      },
       "PumpDownRequest": {
         "properties": {
           "p0": {
@@ -27950,6 +28159,31 @@
           "y"
         ],
         "title": "QuantileFitRequest",
+        "type": "object"
+      },
+      "Quantity": {
+        "properties": {
+          "error": {
+            "minimum": 0.0,
+            "title": "Error",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 64,
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "error"
+        ],
+        "title": "Quantity",
         "type": "object"
       },
       "QuantityIn": {
@@ -30101,6 +30335,33 @@
           }
         },
         "title": "RegressionRequest",
+        "type": "object"
+      },
+      "RelaxationRequest": {
+        "description": "Temperatures (K) and the relaxation time measured at each.",
+        "properties": {
+          "relaxation_time": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 100000,
+            "title": "Relaxation Time",
+            "type": "array"
+          },
+          "temperature": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 100000,
+            "title": "Temperature",
+            "type": "array"
+          }
+        },
+        "required": [
+          "temperature",
+          "relaxation_time"
+        ],
+        "title": "RelaxationRequest",
         "type": "object"
       },
       "RepeatedMeasuresRequest": {
@@ -39911,6 +40172,88 @@
         "title": "TraceRequest",
         "type": "object"
       },
+      "TrackPeakRequest": {
+        "description": "``series`` in tracking order. ``window`` is the search half-width in x\nunits (0 = 5 % of each scan's x range).",
+        "properties": {
+          "baseline": {
+            "default": "none",
+            "enum": [
+              "none",
+              "linear"
+            ],
+            "title": "Baseline",
+            "type": "string"
+          },
+          "follow": {
+            "default": true,
+            "title": "Follow",
+            "type": "boolean"
+          },
+          "min_height": {
+            "default": 0.0,
+            "title": "Min Height",
+            "type": "number"
+          },
+          "seed_position": {
+            "title": "Seed Position",
+            "type": "number"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/TrackSeries"
+            },
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Series",
+            "type": "array"
+          },
+          "shape": {
+            "default": "gaussian",
+            "enum": [
+              "gaussian",
+              "lorentzian"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "window": {
+            "default": 0.0,
+            "minimum": 0.0,
+            "title": "Window",
+            "type": "number"
+          }
+        },
+        "required": [
+          "series",
+          "seed_position"
+        ],
+        "title": "TrackPeakRequest",
+        "type": "object"
+      },
+      "TrackSeries": {
+        "properties": {
+          "x": {
+            "items": {
+              "type": "number"
+            },
+            "title": "X",
+            "type": "array"
+          },
+          "y": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Y",
+            "type": "array"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "TrackSeries",
+        "type": "object"
+      },
       "TransformRequest": {
         "properties": {
           "di": {
@@ -47030,6 +47373,50 @@
         ]
       }
     },
+    "/api/errors/propagate": {
+      "post": {
+        "description": "Value, propagated 1-sigma, each input's share of the variance and (Monte\nCarlo) a confidence interval.",
+        "operationId": "propagate_api_errors_propagate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PropagateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Propagate Api Errors Propagate Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Propagate",
+        "tags": [
+          "errors"
+        ]
+      }
+    },
     "/api/export/categorical-figure": {
       "post": {
         "description": "Render a grouped/stacked bar chart (gap #20) to a publication figure\n(PDF/SVG/PNG/TIFF) \u2014 the same category x series matrix (mean \u00b1 SEM) the\ninteractive stat stage's \"bar\" mode draws on-screen. An optional\n``facets`` list renders a faceted small-multiples grid instead\n(GUI_INTERACTION #12 slice 4b).",
@@ -49348,6 +49735,50 @@
           }
         },
         "summary": "Posterior",
+        "tags": [
+          "fitting"
+        ]
+      }
+    },
+    "/api/fitting/posterior/job": {
+      "post": {
+        "description": "The same sampling through the job runner: ``{\"job_id\"}``; poll\n``/api/jobs/{id}``, cancel with ``/api/jobs/{id}/cancel``.",
+        "operationId": "posterior_job_api_fitting_posterior_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PosteriorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Posterior Job Api Fitting Posterior Job Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Posterior Job",
         "tags": [
           "fitting"
         ]
@@ -53258,6 +53689,50 @@
         ]
       }
     },
+    "/api/peaks/track": {
+      "post": {
+        "description": "Follow one peak across the posted scans; a scan with no acceptable peak\nhas null values and a ``reason``.",
+        "operationId": "track_api_peaks_track_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrackPeakRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Track Api Peaks Track Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Track",
+        "tags": [
+          "series"
+        ]
+      }
+    },
     "/api/peaks/xray-sources": {
       "get": {
         "description": "The anode table (K-alpha1/2, K-beta, ratio) and the anode assumed by default.",
@@ -54677,6 +55152,50 @@
         "summary": "Spline Sld Route",
         "tags": [
           "reflectivity"
+        ]
+      }
+    },
+    "/api/relaxation/compare": {
+      "post": {
+        "description": "Arrhenius and VFT fits, ranked by BIC, each model with its parameters'\n1-sigma errors and its fitted times at the posted temperatures.",
+        "operationId": "relaxation_api_relaxation_compare_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelaxationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Relaxation Api Relaxation Compare Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Relaxation",
+        "tags": [
+          "series"
         ]
       }
     },

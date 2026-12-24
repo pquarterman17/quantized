@@ -3,6 +3,7 @@
 // row is exempt.
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import { modelsListed } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -50,7 +51,7 @@ beforeEach(() => {
 const box = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
 async function openStarts() {
   render(<CurveFitPanel />);
-  await screen.findByRole("option", { name: "Linear" });
+  await modelsListed("Linear");
   fireEvent.click(screen.getByRole("tab", { name: /Setup/ }));
   fireEvent.click(screen.getByRole("button", { name: /Start values & bounds/ }));
 }

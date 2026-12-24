@@ -15,6 +15,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **`qz --desktop` asks before closing with unsaved changes**, with the same Save, Don't save or Cancel choices as the installed app. It needs pywebview 5.4 or later.
 - Help ▸ About Quantized shows the version and build, and `qz` warns when a source checkout may serve an out-of-date interface.
 - A plot with no data in view offers Back and Show all data.
+- **Peak tracking** follows one peak through a series of scans and adds its position, width, height and area per scan to the Library. A linear baseline through each search window's ends is subtracted by default, and a width that stops at the window limit is flagged.
+- **Relaxation time fits** compare the Arrhenius and Vogel-Fulcher-Tammann laws on temperature and relaxation-time columns.
+- **Tied curve-fit parameters.** A parameter can be tied to others with an expression (Start values & bounds > Ties).
+- **Error propagation** combines quantities with uncertainties through an expression and shows each input's contribution. Inputs are treated as independent; combining two parameters of one fit shows a warning that their correlation is ignored.
+- **Curve-fit posterior sampling** (MCMC) gives parameter intervals, traces, correlations and warnings about the chain.
 
 ### Recheck results made with earlier versions
 
@@ -80,6 +85,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Fit Y by X, the test chooser, Statistical tests and Outlier screening can be docked, and now open docked beside the plot on a wide screen; Float takes them out.
 - New floating tool windows cascade instead of opening on top of each other.
 - A single pasted column imports with the row number as X, taken from its place in the copied block, and the paste message counts rows and columns correctly.
+- The command palette now opens on your recent and suggested commands, shows where each command sits in the menus, finds things by nicknames ("settings", "save as png", "vsm"), searches your data with "@" and help with "?", and keeps a second command ready with Ctrl+Enter. Commands that cannot run now are listed on request, and one you name stays in view with the reason.
+- Choosing a fit model is now one searchable list: recently used models first, each with its formula and number of parameters; type "gauss", "exp decay" or part of a formula to find it.
 
 ### Fixed
 
@@ -167,6 +174,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Desktop window (`qz --desktop`).** Exports and other downloads are no longer silently dropped.
 - **Installed app, Linux.** Closing the app no longer leaves a frozen window while the local server stops.
 - Pasting text with no numbers no longer creates a dataset.
+- `qz run` honours tied fit parameters, and refuses a recipe whose fit, correction or formula step has a parameter it cannot replay instead of ignoring it.
+- `qz run`, exported scripts, fit templates and re-runs match the app for automatic start values and smeared fits.
 
 ## [0.61.0] - 2026-12-24
 
