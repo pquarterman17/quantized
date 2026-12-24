@@ -61,7 +61,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Editing a cell in a large worksheet is much faster (1M rows x 7: about 2000 ms -> 540 ms per edit in the built app).
 - Moving the cell cursor in a large worksheet no longer rebuilds the Mask menu's row list on every render.
 - Editing large worksheets uses far less memory: heap growth over 5 cell edits at 1M rows x 7 fell from about 610 MB to 160 MB.
-- The import wizard previews large files about 35% faster (1M x 8 CSV: preview 11.7 s -> 7.3 s, guess 5.6 s -> 3.7 s; 100k x 8: 1.19 s -> 0.80 s).
+- The import wizard previews large numeric files about 35% faster (1M x 8 CSV: preview 11.7 s -> 7.3 s, guess 5.6 s -> 3.7 s; 100k x 8: 1.19 s -> 0.80 s).
 - Projected ion range shows its accuracy caveat beside the result and says when an input is outside the range it was checked for (light ions, light targets, energies outside 10 to 200 keV), where it can be wrong by several times.
 - `qz convert`, `qz run` and table export with overwrite write through a link to its target and refuse to replace a read-only file.
 - The Distribution histogram has titled, ticked count and value axes.
