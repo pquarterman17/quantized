@@ -11,6 +11,10 @@ adapts this store). Cancellation is cooperative: ``JobStore.cancel`` sets an
 abort flag; the job body observes it through its ``abort_check`` callable, and
 ``Job.report`` (the progress callback) raises :class:`JobCancelled` so any
 job that reports progress cancels promptly without extra plumbing.
+
+Finished results are retained only for a while (:meth:`JobStore.sweep`): by age,
+and by number and total size. A result nobody has read yet is never dropped
+before ``UNREAD_GRACE_S``; a dropped one answers :class:`Released`.
 """
 
 from __future__ import annotations
@@ -23,7 +27,10 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
 
-__all__ = ["AbortFn", "Job", "JobCancelled", "JobQueueFullError", "JobStore", "ProgressFn", "jobs"]
+__all__ = [
+    "AbortFn", "Job", "JobCancelled", "JobQueueFullError", "JobStore", "ProgressFn", "Released",
+    "jobs",
+]
 
 ProgressFn = Callable[[float, str], None]
 AbortFn = Callable[[], bool]
@@ -32,6 +39,14 @@ _TERMINAL = ("done", "error", "cancelled")
 _INTERACTIVE_WORKERS = 2
 _PENDING_ADMISSION_BOUND = 32  # Reject new jobs if this many are already pending
 
+# Retention of finished results. The SPA polls every second and fetches at once, but a
+# hidden tab's timers are throttled to once a minute: status + result = two such ticks.
+UNREAD_GRACE_S = 180.0  # an unread result is never dropped before this
+READ_GRACE_S = 30.0  # a read one may be dropped (under count/size pressure) after this
+RESULT_TTL_S = 3600.0  # every result is dropped after this
+MAX_RETAINED_RESULTS = 20
+MAX_RETAINED_BYTES = 256 * 1024 * 1024
+
 
 class JobCancelled(Exception):
     """Raised inside a job body when cancellation was requested."""
@@ -39,6 +54,30 @@ class JobCancelled(Exception):
 
 class JobQueueFullError(Exception):
     """Raised when job admission is refused due to queue saturation."""
+
+
+@dataclass(frozen=True)
+class Released:
+    """Stands in for a result the registry no longer holds (fetching it is a 410)."""
+
+    reason: str = "job result already read"
+
+
+def _approx_bytes(value: Any) -> int:
+    """Rough in-memory size of a result. A long list is sized from its first item,
+    so this stays cheap for a matrix of millions of samples."""
+    if isinstance(value, (bytes, str)):
+        return len(value)
+    nbytes = getattr(value, "nbytes", None)
+    if isinstance(nbytes, int):
+        return nbytes
+    if isinstance(value, dict):
+        return 64 + sum(64 + _approx_bytes(v) for v in value.values())
+    if isinstance(value, (list, tuple)):
+        if len(value) > 64:
+            return len(value) * (8 + _approx_bytes(value[0]))
+        return 64 + sum(8 + _approx_bytes(v) for v in value)
+    return 32
 
 
 @dataclass
@@ -50,6 +89,8 @@ class Job:
     result: Any = None
     error: str = ""
     finished_at: float | None = None  # time.monotonic() at terminal transition
+    read_at: float | None = None  # when the result was first fetched
+    result_bytes: int = 0  # approximate size of a retained result
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
     _abort: threading.Event = field(default_factory=threading.Event, repr=False)
 
@@ -88,7 +129,10 @@ class Job:
 class JobStore:
     """ThreadPoolExecutor-backed registry of polled background jobs."""
 
-    def __init__(self, max_workers: int = 2) -> None:
+    def __init__(
+        self, max_workers: int = 2, *, clock: Callable[[], float] | None = None
+    ) -> None:
+        self._clock = clock or time.monotonic
         self._jobs: dict[str, Job] = {}
         self._max_workers = max_workers
         self._pool = ThreadPoolExecutor(max_workers=max_workers, thread_name_prefix="qz-job")
@@ -127,7 +171,7 @@ class JobStore:
                 # Grace window (review 2026-07-11): the poll protocol is two
                 # requests (status -> result); never evict a job that JUST
                 # finished or its unread result 404s between the two.
-                now = time.monotonic()
+                now = self._clock()
                 finished = [
                     k
                     for k, j in self._jobs.items()
@@ -138,33 +182,37 @@ class JobStore:
                 for k in finished[:50]:
                     del self._jobs[k]
             self._jobs[job.id] = job
+        self.sweep()
 
         def run() -> None:
             with job._lock:
                 if job._abort.is_set():
                     job.status = "cancelled"
-                    job.finished_at = time.monotonic()
+                    job.finished_at = self._clock()
                     return
                 job.status = "running"
             try:
                 result = fn(job.report, job.aborted)
+                size = _approx_bytes(result)
                 with job._lock:
                     if job._abort.is_set():
                         job.status = "cancelled"
                     else:
                         job.result = result
+                        job.result_bytes = size
                         job.progress = 1.0
                         job.status = "done"
-                    job.finished_at = time.monotonic()
+                    job.finished_at = self._clock()
             except JobCancelled:
                 with job._lock:
                     job.status = "cancelled"
-                    job.finished_at = time.monotonic()
+                    job.finished_at = self._clock()
             except Exception as e:  # noqa: BLE001 — surfaced to the polling client
                 with job._lock:
                     job.error = str(e)
                     job.status = "error"
-                    job.finished_at = time.monotonic()
+                    job.finished_at = self._clock()
+            self.sweep()
 
         self._submit_to_pool(run, interactive)
         return job.id
@@ -200,6 +248,45 @@ class JobStore:
         """True while any job is queued or running (auto-shutdown waits for these)."""
         with self._lock:
             return any(j.status in ("pending", "running") for j in self._jobs.values())
+
+    def mark_read(self, job: Job) -> None:
+        """Record that a client fetched ``job``'s result."""
+        with job._lock:
+            if job.read_at is None:
+                job.read_at = self._clock()
+
+    def sweep(self) -> None:
+        """Drop retained results past ``RESULT_TTL_S``; then, while there are more
+        than ``MAX_RETAINED_RESULTS`` or ``MAX_RETAINED_BYTES``, drop read ones
+        and then unread ones, oldest first, but none inside its grace period."""
+        now = self._clock()
+        with self._lock:
+            held = [
+                (j, j.finished_at)
+                for j in self._jobs.values()
+                if j.status == "done"
+                and j.finished_at is not None
+                and j.result is not None
+                and not isinstance(j.result, Released)
+            ]
+            count = len(held)
+            total = sum(j.result_bytes for j, _ in held)
+            held.sort(key=lambda item: (item[0].read_at is None, item[1]))
+            for job, finished_at in held:
+                expired = now - finished_at > RESULT_TTL_S
+                over = count > MAX_RETAINED_RESULTS or total > MAX_RETAINED_BYTES
+                if job.read_at is not None:
+                    fair = now - job.read_at > READ_GRACE_S
+                else:
+                    fair = now - finished_at > UNREAD_GRACE_S
+                if expired or (over and fair):
+                    count -= 1
+                    total -= job.result_bytes
+                    with job._lock:
+                        job.result = Released(
+                            "job result expired (finished results are kept for a limited time)"
+                        )
+                        job.result_bytes = 0
 
     def get(self, job_id: str) -> Job | None:
         return self._jobs.get(job_id)

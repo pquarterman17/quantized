@@ -3012,6 +3012,8 @@
         "properties": {
           "burn": {
             "default": 100,
+            "maximum": 100000.0,
+            "minimum": 0.0,
             "title": "Burn",
             "type": "integer"
           },
@@ -3068,6 +3070,8 @@
           },
           "pop": {
             "default": 10,
+            "maximum": 200.0,
+            "minimum": 1.0,
             "title": "Pop",
             "type": "integer"
           },
@@ -3078,6 +3082,8 @@
           },
           "samples": {
             "default": 10000,
+            "maximum": 2000000.0,
+            "minimum": 1.0,
             "title": "Samples",
             "type": "integer"
           },
