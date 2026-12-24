@@ -34,6 +34,7 @@ import { useOpenerCapture } from "./openerCapture";
 import { DialogSurface } from "./DialogSurface";
 import PaletteOption from "./PaletteOption";
 import { useHelpRows } from "./usePaletteHelp";
+import { foreignDialog, watchForDialog } from "./paletteStayOpen";
 
 export type { Action };
 
@@ -66,6 +67,12 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const listId = useId();
+  /** Stops the watch for a late dialog that a kept-open run started. */
+  const unwatch = useRef<() => void>(undefined);
+  useEffect(() => {
+    if (!open) return;
+    return () => unwatch.current?.();
+  }, [open]);
   // R2 (PRIMARY_SOFTWARE_AUDIT_PLAN): give focus back to whatever opened the
   // palette. Without it every close dropped focus on <body>, where the global
   // Delete binding removes the active dataset. This is `useOpenerRestore`'s
@@ -225,10 +232,14 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
 
   /** After Ctrl+Enter: take the keyboard back, unless the command opened a dialog. */
   const resume = () => {
-    // Every other dialog and confirm sits on its own backdrop.
     const mine = dialogRef.current;
-    const other = [...ownerDoc(mine).querySelectorAll(".qz-overlay-backdrop")].some((el) => !el.contains(mine));
-    if (other) return setCmdk(false);
+    if (foreignDialog(mine)) return setCmdk(false);
+    unwatch.current?.();
+    unwatch.current = watchForDialog(mine, () => {
+      // Not `close`: the dialog has the keyboard now, so focus is left where it is.
+      modalInert?.releaseModal(dialogRef);
+      setCmdk(false);
+    });
     modalInert?.registerModal(dialogRef);
     inputRef.current?.focus();
     setRan((n) => n + 1);

@@ -363,6 +363,20 @@ describe("CommandPalette keyboard", () => {
     expect(useApp.getState().cmdkOpen).toBe(false);
   });
 
+  it("Ctrl+Enter closes once the command's dialog arrives, however late its chunk", async () => {
+    const dialog = document.createElement("div");
+    dialog.className = "qz-overlay-backdrop";
+    const late = { id: "late", group: "File", label: "Command late", run: vi.fn(() => void setTimeout(() => document.body.appendChild(dialog), 60)) };
+    useApp.setState({ datasets: [], activeId: null });
+    render(<CommandPalette actions={[late]} />);
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "late" } });
+    fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+    expect(useApp.getState().cmdkOpen).toBe(true);
+    await waitFor(() => expect(useApp.getState().cmdkOpen).toBe(false));
+    dialog.remove();
+  });
+
   it("announces the result count", () => {
     open();
     expect(screen.getByRole("status")).toHaveTextContent("20 results");
