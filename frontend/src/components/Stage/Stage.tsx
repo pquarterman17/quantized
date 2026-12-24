@@ -142,7 +142,7 @@ export default function Stage() {
               }}
             >
               {/* Analyze > Analysis center lands inside this tab: name it so the title matches the menu. */}
-              {t.id === "technique" && shown === "analysis" ? "Analysis Center" : t.label}
+              {t.id === "technique" && shown === "analysis" ? "All analyses" : t.label}
             </button>
           ))}
         </div>

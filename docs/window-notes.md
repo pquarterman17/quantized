@@ -128,7 +128,7 @@ The applied N is shown with its 4πN value, and the geometry factor is treated a
 
 Overlays the worksheets selected in the Library as one worksheet of X, Y pairs, matching each by the response name against its own X axis (a declared field or temperature, the same kind in every worksheet). Every series is converted to the units of the active worksheet; nothing is resampled, so a loop keeps its order. Only committed Y uncertainty is carried.
 
-## Curve measurements
+## Crossings and rise time
 
 ### Levels, crossings and comparison
 
@@ -550,7 +550,7 @@ In the equation, x is the variable of each map and every other name is a fitted 
 
 Pick, for each ticked map, the map holding its errors or weights (on the same grid). A map named like the layer plus _err, _sigma or d is picked for you when it is the only one; change any pick. A pixel whose error is missing, zero or negative fails and is counted.
 
-## Math extras
+## Area, interpolation and solver
 
 ### Polygon area
 
@@ -652,7 +652,7 @@ A source that could not be checksum-verified since the app started is excluded f
 
 When the new folder was typed rather than chosen with Browse…, the matches shown are unverified: they compare size and date only, with no content check. Use Browse… and Preview again to verify content.
 
-## Spectroscopy extras
+## Band deconvolution and 2-D correlation
 
 ### Self-deconvolution
 

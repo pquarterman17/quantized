@@ -25,7 +25,7 @@ test("no orange caution beside a successful Curie-Weiss result", async ({ page }
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), file);
   await waitForDatasetCount(page, 1);
-  await runPaletteCommand(page, "Magnetometry tools…");
+  await runPaletteCommand(page, "Background, units and Curie-Weiss…");
   const win = page.locator(".qzk-win, [role=dialog], .qzk-toolwin").filter({ has: page.getByRole("button", { name: /Create Curie/ }) }).first();
   await page.getByText("Curie–Weiss", { exact: true }).first().click().catch(() => undefined);
   await page.getByRole("button", { name: /Create Curie/ }).click();

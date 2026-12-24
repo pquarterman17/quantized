@@ -79,14 +79,14 @@ export const JMP_TIPS: readonly JmpTip[] = [
     id: "distribution",
     jmp: "Analyze > Distribution (histogram, quantiles, normality test for one or more columns)",
     quantized:
-      "Analyze ▸ Distribution… inspects one column with a histogram, quantiles, descriptive statistics, distribution fit, and normality verdict (Shapiro-Wilk / Anderson-Darling).",
+      "Analyze ▸ Statistics ▸ Distribution… inspects one column with a histogram, quantiles, descriptive statistics, distribution fit, and normality verdict (Shapiro-Wilk / Anderson-Darling).",
     keywords: "distribution histogram normality quantile descriptive stats",
   },
   {
     id: "test-chooser",
     jmp: "Analyze > Test Chooser (guided statistical test selection and execution)",
     quantized:
-      "Analyze ▸ Test chooser… recommends a statistical test based on your data shape and assumptions, explains the test's conditions, and runs it with results and interpretation.",
+      "Analyze ▸ Statistics ▸ Test chooser… recommends a statistical test based on your data shape and assumptions, explains the test's conditions, and runs it with results and interpretation.",
     keywords: "test chooser statistics hypothesis test guide anova t-test",
   },
   {

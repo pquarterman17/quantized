@@ -134,7 +134,7 @@ const OWN_NOTES: readonly WindowNote[] = [
   {
     id: "curve-measure-levels",
     window: "curve-measure",
-    windowTitle: "Curve measurements",
+    windowTitle: "Crossings and rise time",
     topic: "Levels, crossings and comparison",
     detail:
       "Both curves of a comparison are read as drawn (straight lines between points) and compared where their X ranges overlap. Left empty, the low (base) and high (top) levels are the IEEE Std 181-2011 histogram state levels: the fullest bin of the lower and of the upper half of a 100-bin histogram of Y (the median of that bin's samples), so noise, spikes and the edge itself do not move them. A trace with no clear two-level shape (a ramp, a pure exponential, an oscillation) is refused with a reason rather than guessed; type the level to measure it anyway. The two percentages (10 / 90 %, or 20 / 80 %) are fractions of the step height above the low level. Noise makes a step cross a level several times: each level's time is the median of those crossings inside the transition, so the rise time is not biased short. With a dead band the curve counts as above the level only once it is more than that far over it, and below only once it is that far under, so noise near the level gives one crossing, not a burst. A plateau result saved with the band estimate keeps its numbers as saved; re-measure it with state levels to update them.",

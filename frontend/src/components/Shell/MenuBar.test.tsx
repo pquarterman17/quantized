@@ -111,21 +111,21 @@ describe("MenuBar", () => {
   it("turns long-menu sections into shallow task flyouts", async () => {
     const sectioned: Action[] = [
       {
-        id: "cf",
+        id: "curvefit",
         group: "Analyze",
         section: "Fit",
         label: "Curve fit…",
         run: vi.fn(),
       },
       {
-        id: "pk",
+        id: "peaks",
         group: "Analyze",
         section: "Peaks & baseline",
         label: "Find peaks…",
         run: vi.fn(),
       },
       {
-        id: "bl",
+        id: "baseline",
         group: "Analyze",
         section: "Peaks & baseline",
         label: "Baseline…",
@@ -139,10 +139,10 @@ describe("MenuBar", () => {
       "true",
     );
     expect(
-      screen.getByRole("menuitem", { name: "Peaks & baseline" }),
+      screen.getByRole("menuitem", { name: "Peaks and baseline" }),
     ).toHaveAttribute("aria-haspopup", "true");
     expect(screen.queryByText("Find peaks…")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Peaks & baseline" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Peaks and baseline" }));
     expect(screen.getByText("Find peaks…")).toBeInTheDocument();
     expect(screen.getByText("Baseline…")).toBeInTheDocument();
   });
@@ -150,7 +150,7 @@ describe("MenuBar", () => {
   it("still runs a command that sits under a section header", async () => {
     const run = vi.fn();
     const sectioned: Action[] = [
-      { id: "cf", group: "Analyze", section: "Fit", label: "Curve fit…", run },
+      { id: "curvefit", group: "Analyze", section: "Fit", label: "Curve fit…", run },
     ];
     render(<MenuBar actions={sectioned} onOpenPalette={vi.fn()} />);
     await openMenu("Analyze");

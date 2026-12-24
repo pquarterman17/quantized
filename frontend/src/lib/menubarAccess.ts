@@ -10,7 +10,6 @@ export const MENUBAR_MNEMONICS: Record<string, string> = {
   d: "Data",
   p: "Plot",
   a: "Analyze",
-  t: "Tools",
   v: "View",
   w: "Window",
   h: "Help",

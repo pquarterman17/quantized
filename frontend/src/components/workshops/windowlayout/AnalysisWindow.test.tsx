@@ -2,7 +2,7 @@
 // host: the guide for the focused plot's dataset (technique, the five steps
 // with status, the tool list with greyed tools and reasons), the technique
 // override saved on the dataset, a step click reopening its step, follow and
-// pin, the toolbar / Window-menu toggle, the classic Analysis Center and
+// pin, the toolbar / Window-menu toggle, the classic All analyses and
 // Workflow views routed here, and Dock all placing it. Every assertion reads
 // the store or the DOM, never a mock call count.
 

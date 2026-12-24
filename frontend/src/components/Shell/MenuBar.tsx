@@ -19,7 +19,6 @@ const MENUS = [
   "Data",
   "Plot",
   "Analyze",
-  "Tools",
   "View",
   "Window",
   "Help",

@@ -1,4 +1,4 @@
-// Spectroscopy extras workshop (GAP_AUDIT_9 G21), view: Fourier self-deconvolution
+// Band deconvolution and 2-D correlation workshop (GAP_AUDIT_9 G21), view: Fourier self-deconvolution
 // (peak resolution enhancement), 2-D correlation spectroscopy (Noda) and peak
 // onset for the ticked columns of the active worksheet. Results can be added as
 // worksheets (state: ./useSpectroExtras).
@@ -18,7 +18,7 @@ export default function SpectroExtrasPanel() {
   const hide = useAnalysisExtras((s) => s.hide);
   const t = useSpectroExtras();
   return (
-    <ToolWindow id="spectro-extras" title="Spectroscopy extras" width={480} onClose={() => hide("spectro-extras")}>
+    <ToolWindow id="spectro-extras" title="Band deconvolution and 2-D correlation" width={480} onClose={() => hide("spectro-extras")}>
       {!t.hasData ? (
         <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>Select a dataset to analyse.</div>
       ) : (

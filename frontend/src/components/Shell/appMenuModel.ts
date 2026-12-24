@@ -4,6 +4,8 @@ import type { RecentFile } from "../../lib/recentFiles";
 import { recentParentLabel, relativeTime } from "../../lib/recentLabels";
 import { recentAnalysisActions, resultsForDataset } from "../../lib/analysisNavigator";
 import { useAnalysisCenter } from "../../store/analysisCenter";
+import { TECHNIQUE_WORKFLOWS } from "../../lib/techniqueWorkflow";
+import { effectiveTechnique } from "../../lib/windowLayout/analysisGuide";
 import { jumpBackInHistory, undoHistoryRows } from "../../lib/undoHistory";
 import { type Action } from "../../store/commands";
 import { withHookDocs } from "../../commands/hookCommandDocs";
@@ -125,33 +127,37 @@ export function undoHistoryMenuItems(): ContextMenuItem[] {
   ];
 }
 
-/** The Analyze menu's navigator rows: "Recent analyses" (the last five tools
- *  run, from the persisted Analysis Center list) and "Open results (N)" for
- *  the active worksheet. Each is omitted when empty; disabled tools stay listed
- *  with their reason (`leaf`). */
-function analyzeNavigatorItems(
-  actions: readonly Action[],
-  formatShortcut: (shortcut: string) => string,
-): ContextMenuItem[] {
-  const { analysisResults, activeId } = useApp.getState();
-  const recent = recentAnalysisActions(actions, useAnalysisCenter.getState().recent);
-  const results = resultsForDataset(analysisResults, activeId);
+/** Analyze > Recent and suggested: the last three tools run, up to four for
+ *  the active worksheet's technique, and its saved results. Disabled tools stay
+ *  listed with their reason (`leaf`). */
+function analyzeRecentRows(actions: readonly Action[], formatShortcut: (shortcut: string) => string): ContextMenuItem[] {
+  const { analysisResults, activeId, datasets } = useApp.getState();
+  const row = (action: Action) => menuLeaf(action, "Analyze", formatShortcut);
   const rows: ContextMenuItem[] = [];
-  if (recent.length) {
-    rows.push({ header: "Recent analyses" });
-    for (const action of recent) rows.push(leaf(action, action.shortcut ? formatShortcut(action.shortcut) : undefined));
+  const recent = recentAnalysisActions(actions, useAnalysisCenter.getState().recent).slice(0, 3);
+  if (recent.length) rows.push({ header: "Recent" }, ...recent.map(row));
+  const active = datasets.find((d) => d.id === activeId);
+  if (active) {
+    const workflow = TECHNIQUE_WORKFLOWS[effectiveTechnique(active).technique];
+    const byId = new Map(actions.filter((a) => a.group === "Analyze").map((a) => [a.id, a]));
+    const suggested = [...new Set(workflow.stages.flatMap((stage) => stage.actions))]
+      .flatMap((id) => byId.get(id) ?? [])
+      .slice(0, 4);
+    if (suggested.length) rows.push({ header: `For ${workflow.label}` }, ...suggested.map(row));
   }
+  const results = resultsForDataset(analysisResults, activeId);
   if (results.length) {
     const open = (id: string) => () => useApp.setState({ openAnalysisResultId: id });
     const title = "Reveal saved results for the active worksheet";
     const label = `Open results (${results.length})`;
     rows.push(
+      { separator: true },
       results.length === 1
         ? { label, title, run: open(results[0]!.id) }
         : { label, title, submenu: results.map((r) => ({ label: `${r.name} · ${r.producer.label}`, run: open(r.id) })) },
     );
   }
-  return rows.length ? [...rows, { separator: true }] : [];
+  return rows.length ? [{ label: "Recent and suggested", submenu: rows }] : [];
 }
 
 const MAX_LISTED_WINDOWS = 16;
@@ -304,7 +310,7 @@ export function buildAppMenuItems(
 ): ContextMenuItem[] {
   const tree = MENU_TREE[group];
   if (tree) {
-    const { items, listed } = buildTreeMenu(group, tree, withHookDocs(actions), formatShortcut, { openRecent: openRecentRows, history: undoHistoryMenuItems });
+    const { items, listed } = buildTreeMenu(group, tree, withHookDocs(actions), formatShortcut, { openRecent: openRecentRows, history: undoHistoryMenuItems, analyzeRecent: (all) => analyzeRecentRows(all, formatShortcut) });
     return [...items, ...recentCommandItems(group, listed, formatShortcut)];
   }
   const common = COMMON_IDS[group] ?? new Set<string>();
@@ -360,7 +366,6 @@ export function buildAppMenuItems(
   const sectionRows = [...sections].map(([label, submenu], i) => ({ label, submenu, i })).sort((a, b) => sectionRank(a.label) - sectionRank(b.label) || a.i - b.i);
 
   const result = [...rootItems];
-  if (group === "Analyze") result.unshift(...analyzeNavigatorItems(actions, formatShortcut));
   if (rootItems.length && sectionRows.length) result.push({ separator: true });
   for (const { label, submenu } of sectionRows) {
     const groups = FLYOUT_GROUPS[`${group}/${label}`];

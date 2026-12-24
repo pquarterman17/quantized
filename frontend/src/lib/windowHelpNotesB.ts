@@ -223,7 +223,7 @@ export const WINDOW_NOTES_B: readonly WindowNote[] = [
   {
     id: "math-extras-polygon",
     window: "math-extras",
-    windowTitle: "Math extras",
+    windowTitle: "Area, interpolation and solver",
     topic: "Polygon area",
     detail:
       "The curve is joined from its last point back to its first by a straight edge. The area is the polygon through the points in order.",
@@ -231,7 +231,7 @@ export const WINDOW_NOTES_B: readonly WindowNote[] = [
   {
     id: "math-extras-trace",
     window: "math-extras",
-    windowTitle: "Math extras",
+    windowTitle: "Area, interpolation and solver",
     topic: "Resampling along a path",
     detail:
       "The curve is a path in the (X, Y) plane, so X may double back. Points are equal steps of arc length from the first point to the last.",
@@ -239,7 +239,7 @@ export const WINDOW_NOTES_B: readonly WindowNote[] = [
   {
     id: "math-extras-spline",
     window: "math-extras",
-    windowTitle: "Math extras",
+    windowTitle: "Area, interpolation and solver",
     topic: "Smoothing spline",
     detail:
       "Smoothing 0 passes through every point; above 0 it is the largest allowed sum of squared residuals. Repeated X values are averaged.",
@@ -247,7 +247,7 @@ export const WINDOW_NOTES_B: readonly WindowNote[] = [
   {
     id: "math-extras-xyz",
     window: "math-extras",
-    windowTitle: "Math extras",
+    windowTitle: "Area, interpolation and solver",
     topic: "Scattered points to a map",
     detail:
       "Every row with numbers in all of the chosen columns is one point. The worksheet is recorded as a source of the result. Duplicate points are averaged. Linear leaves points outside the data blank; thin-plate spline extrapolates smoothly (up to 5,000 points).",
@@ -255,7 +255,7 @@ export const WINDOW_NOTES_B: readonly WindowNote[] = [
   {
     id: "math-extras-correlation",
     window: "math-extras",
-    windowTitle: "Math extras",
+    windowTitle: "Area, interpolation and solver",
     topic: "Map cross-correlation",
     detail:
       "Subtracting each map's mean is on by default; off matches Origin's corr2 (plain correlation over the whole-map norms). Blank cells are left out, never an error, and offsets overlapping fewer cells than the smallest overlap are blank in the result. Both maps need the same cell size. The result is a new map of the correlation against the offset, with the peak and its offset in the card.",
@@ -263,7 +263,7 @@ export const WINDOW_NOTES_B: readonly WindowNote[] = [
   {
     id: "math-extras-root",
     window: "math-extras",
-    windowTitle: "Math extras",
+    windowTitle: "Area, interpolation and solver",
     topic: "Root in a bracket",
     detail:
       "The expression language is the same as the custom fit: x is the unknown and any other name needs a value above. Every root in the bracket is listed; a jump across a pole is not a root.",
@@ -271,7 +271,7 @@ export const WINDOW_NOTES_B: readonly WindowNote[] = [
   {
     id: "math-extras-minimum",
     window: "math-extras",
-    windowTitle: "Math extras",
+    windowTitle: "Area, interpolation and solver",
     topic: "Minimum over a box",
     detail:
       "Every name in the expression, x included, is a variable and needs bounds. Several starting points are tried from a fixed seed, so a rerun gives the same answer.",
@@ -279,7 +279,7 @@ export const WINDOW_NOTES_B: readonly WindowNote[] = [
   {
     id: "math-extras-system",
     window: "math-extras",
-    windowTitle: "Math extras",
+    windowTitle: "Area, interpolation and solver",
     topic: "System of equations",
     detail:
       "Write one equation per line, as lhs = rhs (or an expression meaning = 0). There must be as many equations as unknown names, and each unknown needs a starting value. The tool reports the residual norm and says when it did not converge. Another start can reach another solution.",
@@ -287,7 +287,7 @@ export const WINDOW_NOTES_B: readonly WindowNote[] = [
   {
     id: "math-extras-constraints",
     window: "math-extras",
-    windowTitle: "Math extras",
+    windowTitle: "Area, interpolation and solver",
     topic: "Constrained minimisation",
     detail:
       "A constraint is lhs <= rhs, lhs >= rhs or lhs = rhs. A name with bounds and no starting value starts mid-bounds. The result lists which constraints are active (binding) at the solution.",

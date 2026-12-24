@@ -111,7 +111,7 @@ export const WINDOW_NOTES_C: readonly WindowNote[] = [
   {
     id: "spectro-extras-fsd",
     window: "spectro-extras",
-    windowTitle: "Spectroscopy extras",
+    windowTitle: "Band deconvolution and 2-D correlation",
     topic: "Self-deconvolution",
     detail:
       "Fourier self-deconvolution needs an evenly spaced X and no blanks. Narrower lines keep their position and area; apodization limits the noise gain.",
@@ -119,7 +119,7 @@ export const WINDOW_NOTES_C: readonly WindowNote[] = [
   {
     id: "spectro-extras-corr2d",
     window: "spectro-extras",
-    windowTitle: "Spectroscopy extras",
+    windowTitle: "Band deconvolution and 2-D correlation",
     topic: "2-D correlation",
     detail:
       "Each ticked column is one spectrum, in perturbation order (left to right). The spectra are mean-centred (dynamic spectra), and equally spaced perturbation is assumed. The result is a pair of maps (synchronous and asynchronous); \"Add as worksheet\" writes both as map datasets, which you plot with the map plot. In Φ·Ψ terms, the same sign means the change at X1 comes before X2 (Noda's rule).",

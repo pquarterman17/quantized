@@ -1,7 +1,7 @@
-// Math extras, wave 16: the map-correlation options (subtract means, local
+// Area, interpolation and solver, wave 16: the map-correlation options (subtract means, local
 // normalisation), the system-of-equations and the constrained-minimisation jobs.
 // Every test drives the real panel: change a field, press the button, assert the
-// request and the card, then "Open in Math extras" and check the options survive.
+// request and the card, then "Open in Area, interpolation and solver" and check the options survive.
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -89,7 +89,7 @@ describe("map correlation options", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/normalised over the cells valid in both maps/);
   });
 
-  it("Open in Math extras restores both options, and an older record keeps the defaults", async () => {
+  it("Open in Area, interpolation and solver restores both options, and an older record keeps the defaults", async () => {
     const view = render(<MathExtrasPanel />);
     pickMode("correlate");
     fireEvent.click(screen.getByLabelText(/Subtract each map's mean/));

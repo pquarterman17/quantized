@@ -25,7 +25,7 @@ import { inspectorShown, toggleInspector } from "../store/inspectorToggle";
 
 function signal(id: string, op: string, label: string, description: string, keywords: string, s: StoreGet): Action {
   // The Normalize rows have a menu home (Analyze > Normalize); the rest stay search-only.
-  const normalize = id.startsWith("normalize-");
+  const normalize = id.startsWith("normalize");
   return {
     id: `signal-${id}`,
     group: "Analyze",
@@ -33,7 +33,7 @@ function signal(id: string, op: string, label: string, description: string, keyw
     label,
     description,
     keywords,
-    paletteOnly: !normalize,
+    paletteOnly: true,
     run: () => {
       useSignalOperationSeed.getState().request(op);
       s().setSignalProcessingOpen(true);
@@ -89,6 +89,7 @@ function axisScale(id: string, axis: "x" | "y", scale: "linear" | "log", s: Stor
 /** The palette-only deep-link commands, built against the live store handle. */
 export function buildDiscoveryCommands(s: StoreGet): Action[] {
   return [
+    signal("normalize", "normalize-peak", "Normalize…", "Normalize the selected signal: to its peak, its range, its Z-score, its area or a reference.", "normalize normalise scale", s),
     signal("normalize-peak", "normalize-peak", "Normalize · peak = 1…", "Divide the selected signal by its maximum so the tallest point is 1, with a live preview.", "normalise scale unit height maximum", s),
     signal("normalize-range", "normalize-range", "Normalize · 0–1…", "Rescale the selected signal so its minimum is 0 and its maximum is 1, with a live preview.", "normalise min max rescale unit range", s),
     signal("normalize-zscore", "normalize-zscore", "Normalize · Z-score…", "Subtract the mean and divide by the standard deviation, with a live preview.", "normalise standardize standard score mean sd", s),
@@ -104,6 +105,17 @@ export function buildDiscoveryCommands(s: StoreGet): Action[] {
     signal("filter", "filter", "Filter · frequency domain…", "Apply a low-pass, high-pass, band-pass or notch filter in the frequency domain.", "lowpass highpass bandpass notch fourier", s),
     signal("correlation", "correlation", "Cross-correlation…", "Correlate the selected signal with itself or with a column of another worksheet.", "autocorrelation lag correlate", s),
     signal("despike", "despike", "Despike · median / MAD…", "Replace isolated spikes such as cosmic rays with a robust local median.", "cosmic ray spike remove outlier glitch", s),
+    {
+      id: "macro-recorder",
+      group: "Analyze",
+      label: "Macro recorder",
+      description: "Record the steps you take and replay or export them, from the Format panel.",
+      keywords: "record replay script macro steps",
+      run: () => {
+        if (!inspectorShown()) toggleInspector();
+        void runLazy("Opening the macro recorder…", () => import("../lib/revealInspectorCard")).then((mod) => void mod.revealInspectorCard("Macro recorder"), onLoadFailure);
+      },
+    },
     signal("median", "median", "Median filter…", "Smooth with a running median that preserves sharp edges.", "running median window edge preserving", s),
     exportAs("pdf", "pdf", "Export PDF…", "Export the current graph as a vector PDF, choosing style, size and labels first.", "vector publication figure save print", s),
     exportAs("svg", "svg", "Export SVG…", "Export the current graph as an editable vector SVG, choosing style, size and labels first.", "vector publication figure save inkscape illustrator", s),

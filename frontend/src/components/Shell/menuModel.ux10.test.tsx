@@ -16,7 +16,7 @@ import { findRow as find, fmt, menuOf as menu, MENUS, registry, rows, walk } fro
 // Proper nouns, product names and acronyms that keep their capitals mid-label.
 const EXCEPTIONS = new Set([
   "Origin", "Excel", "SQLite", "DiraCulator", "Analysis", "Center", "Curie–Weiss", "Williamson-Hall", "Pawley", "Tauc",
-  "Quantized", "Z-score", "Data", "PDF", "Dunnett", "Fit", "Y", "X", "Z", "Builder", "Group",
+  "Quantized", "Z-score", "Curie-Weiss", "Data", "PDF", "Dunnett", "Fit", "Y", "X", "Z", "Builder", "Group",
 ]);
 function badWords(label: string): string[] {
   const words = label.replace(/[()…·→/,:;“”"—]/g, " ").split(/\s+/).filter(Boolean).slice(1);

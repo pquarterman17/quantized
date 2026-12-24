@@ -137,7 +137,7 @@ describe("Exchange X-Y", () => {
   it("Baseline", async () => { render(<BaselinePanel />); await refused("baseline-range"); });
   it("Peaks", async () => { render(<PeaksPanel />); await refused("peaks-range"); });
   it("Curve Fit", async () => { render(<CurveFitPanel />); await refused("cf-fit-range"); });
-  it("Curve measurements", async () => { render(<CurveMeasurePanel />); await refused("curve-measure-range"); });
+  it("Crossings and rise time", async () => { render(<CurveMeasurePanel />); await refused("curve-measure-range"); });
   it("the Peak analyzer", async () => { render(<PeakWizardPanel />); await refused("peakwizard-range"); });
   it("Signal processing is unchanged: still refused, now by the section's own rule", async () => {
     render(<SignalProcessingPanel />);

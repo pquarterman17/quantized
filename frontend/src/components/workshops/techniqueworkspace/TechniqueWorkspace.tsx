@@ -23,7 +23,7 @@ import { fmtInt } from "../../../lib/locale";
 
 const AnalysisCenter = lazyRegion(
   () => import("../analysiscenter/AnalysisCenter"),
-  "Analysis Center",
+  "All analyses",
   ({ onClose }) => <div className="qzk-technique-empty"><Button onClick={onClose}>Back to plot</Button></div>,
 );
 

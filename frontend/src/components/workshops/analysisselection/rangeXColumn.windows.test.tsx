@@ -80,7 +80,7 @@ describe("tools that read another X than the graph shows", () => {
     expect(drag()).toBeEnabled();
   });
 
-  it("Curve measurements: picking another X column than the graph's turns the drag off; the graph's own X keeps it", async () => {
+  it("Crossings and rise time: picking another X column than the graph's turns the drag off; the graph's own X keeps it", async () => {
     render(<CurveMeasurePanel />);
     await screen.findByTestId("curve-measure-range");
     open("curve-measure-range");

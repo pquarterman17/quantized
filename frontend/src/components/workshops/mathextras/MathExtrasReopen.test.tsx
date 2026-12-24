@@ -1,5 +1,5 @@
-// Math extras: scattered-interpolation query points from another worksheet's
-// columns, and "Open in Math extras" (restore the job, options and columns of a
+// Area, interpolation and solver: scattered-interpolation query points from another worksheet's
+// columns, and "Open in Area, interpolation and solver" (restore the job, options and columns of a
 // committed result; Replace in place; fail closed when the columns moved or the
 // result predates its recorded settings).
 
@@ -91,7 +91,7 @@ describe("scattered interpolation: query points from a worksheet", () => {
   });
 });
 
-describe("Open in Math extras", () => {
+describe("Open in Area, interpolation and solver", () => {
   const makeTrace = async () => {
     const view = render(<MathExtrasPanel />);
     pickMode("trace");
@@ -105,7 +105,7 @@ describe("Open in Math extras", () => {
   const reopen = (): boolean => { let ok = false; act(() => { ok = openCommittedResultInTool(results()[0]!.id); }); return ok; };
 
   it("is in the reopen registry and the window-layout catalog", () => {
-    expect(REOPEN_TOOLS["math-extras"]).toBe("Math extras");
+    expect(REOPEN_TOOLS["math-extras"]).toBe("Area, interpolation and solver");
     expect(toolWindowOf("math-extras")).toBe("math-extras");
   });
 

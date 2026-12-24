@@ -161,7 +161,7 @@ describe("Error bars…", () => {
 describe("registry shape", () => {
   const all = buildDiscoveryCommands(useApp.getState);
   // UX audit 12: these have a menu home; the palette keeps them too.
-  const LISTED = /^(signal-normalize-|scale-)/;
+  const LISTED = /^(scale-|macro-recorder$)/;
   it("are palette-only unless given a menu home, one-sentence, with a category", () => {
     for (const a of all) {
       expect(a.paletteOnly === true, a.id).toBe(!LISTED.test(a.id));

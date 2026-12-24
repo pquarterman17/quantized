@@ -133,7 +133,7 @@ describe("a tool that is still opening", () => {
 
 describe("a worksheet row range does not depend on which range tool is focused", () => {
   it("a tool without a range of its own keeps reading it, unchanged and without a rerun, while Distribution is focused with its own range", async () => {
-    openWorksheetRowRange("d1", Array.from({ length: 16 }, (_v, i) => 5 + i)); // rows 6-21, held by the Analysis Center
+    openWorksheetRowRange("d1", Array.from({ length: 16 }, (_v, i) => 5 + i)); // rows 6-21, held by All analyses
     // The plain input line (what Surface fit, Ellipse fit, Pie and Ternary state): no range of its own.
     render(<><div data-testid="plain"><ToolInputSummary noX columns={[0]} /></div><DistributionPanel /></>);
     const fit = () => within(screen.getByTestId("plain")).getByLabelText("Analysis input").textContent;

@@ -13,7 +13,7 @@ const COMMANDS = [...buildAppActions(useApp.getState), ...buildHistoryActions(nu
 /** Commands that open a dialog, sheet or tool in which the user must give input
  *  or confirm before anything happens. Exactly these labels end in "…". */
 const OPENS_INPUT: ReadonlySet<string> = new Set(`
-  insert-title insert-refline insert-shade format-curves
+  signal-normalize insert-title insert-refline insert-shade format-curves
   import import-sheets import-append import-wizard import-origin-template save-workspace pack-project
   project-properties quick-convert open-workspace open-workspace-safe append-workspace remove-all
   export-worksheet export-page send-to-origin send-figure-to-report figure-builder figure-page
@@ -54,7 +54,7 @@ const STATE_ROWS: ReadonlySet<string> = new Set([
 const PROPER = new Set([
   "Origin", "SQLite", "CSV", "HDF5", "SVG", "PDF", "PNG", "XRD", "XYZ", "RSM", "ROI", "AFM", "SIMS", "FFT",
   "PLS", "Bland-Altman", "Pareto", "Argand", "Nyquist", "Williamson-Hall", "Pawley", "Tauc", "Curie-Weiss",
-  "Center", "Dark", "Light", "X", "Y", "Z", "A", "PSD", "MAD", "dY/dX", "d²Y/dX²", "dlog(Y)/dlog(X)", "Z-score",
+  "Dark", "Light", "X", "Y", "Z", "A", "PSD", "MAD", "dY/dX", "d²Y/dX²", "dlog(Y)/dlog(X)", "Z-score",
 ]);
 
 /** Parentheses the redesign plan's own menu tree (section 4) prints. */

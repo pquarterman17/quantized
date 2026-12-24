@@ -17,7 +17,7 @@ export type MenuEntry =
   | { header: string }
   | { flyout: string; items: readonly MenuEntry[] }
   /** Rows the app generates: see menuTreeBuild.ts. */
-  | { rows: "openRecent" | "history" };
+  | { rows: "openRecent" | "history" | "analyzeRecent" };
 
 export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
   File: [
@@ -155,7 +155,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     },
     {
       flyout: "Combine",
-      items: ["merge", "join-by-key", "dataset-math", "resample", "combine-scans", "meta-factors", "refl-map"],
+      items: ["merge", "join-by-key", "dataset-math", "resample", "combine-scans", "meta-factors"],
     },
     {
       flyout: "Summarize",
@@ -333,6 +333,85 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
         "tool-lasso",
         { id: "pick-points", as: "Pick points" },
       ],
+    },
+  ],
+  Analyze: [
+    { rows: "analyzeRecent" },
+    "analysis-center",
+    "-",
+    {
+      flyout: "Fit",
+      items: ["curvefit", "surface-fit", "ellipse-fit"],
+    },
+    {
+      flyout: "Peaks and baseline",
+      items: ["peaks", "baseline", "peak-wizard", "-", "curve-measure"],
+    },
+    {
+      flyout: "Signal processing",
+      items: [
+        { id: "signal-smooth", as: "Smooth…" },
+        { id: "signal-derivative", as: "Differentiate…" },
+        { id: "signal-integrate", as: "Integrate…" },
+        "signal-normalize",
+        { id: "signal-filter", as: "FFT filter…" },
+        { id: "signal-processing", as: "All operations…" },
+        "-",
+        "average-curves",
+        "math-extras",
+      ],
+    },
+    {
+      flyout: "Statistics",
+      items: [
+        { header: "Describe" },
+        "distribution",
+        "multivar",
+        "variability-chart",
+        "outlier-screening",
+        "time-series",
+        { header: "Test and model" },
+        "stats-chooser",
+        "stats-tests",
+        "fit-y-by-x",
+        "fit-model",
+        "profiler",
+        { header: "Plan" },
+        "stats-power",
+        "prob-calc",
+        "doe",
+      ],
+    },
+    {
+      flyout: "Quality",
+      items: ["quality-control-chart", "quality-capability", "quality-life-distribution"],
+    },
+    "-",
+    { header: "Techniques" },
+    {
+      flyout: "Magnetometry",
+      items: ["hysteresis", "magtools"],
+    },
+    {
+      flyout: "XRD",
+      items: [{ id: "reductions-reference", as: "Reference pattern…" }, "reductions-wh", "reductions-pawley", "reductions-fft", "rsm"],
+    },
+    {
+      flyout: "Reflectometry and SANS",
+      items: ["reflectivity", "reflview", "spin-asymmetry", "reductions-reflfft", "refl-map", "sans"],
+    },
+    {
+      flyout: "Spectroscopy, SIMS and AFM",
+      items: ["optical-gap", "spectro-extras", "sims", "force-curve"],
+    },
+    {
+      flyout: "Maps",
+      items: ["map-ops", "map-grid", "map-analysis", "map-stack-fit", "roi-cuts"],
+    },
+    "-",
+    {
+      flyout: "Utilities",
+      items: ["calculators", "digitizer", "macro-recorder"],
     },
   ],
 };

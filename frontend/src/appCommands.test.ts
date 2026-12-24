@@ -53,7 +53,7 @@ describe("Workflow view command", () => {
     expect(useApp.getState().stageTab).toBe("technique");
   });
 
-  it("opens the Analysis Center on the Workflow stage", () => {
+  it("opens All analyses on the Workflow stage", () => {
     useApp.setState({ stageTab: "plot" });
     const cmd = findCommand("analysis-center");
     expect(cmd.group).toBe("Analyze");

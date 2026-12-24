@@ -303,7 +303,7 @@ export default function WorksheetToolbar({
           <button className="qz-btn" onClick={onOpenInGraphBuilder} title="Open the selected columns in the Graph Builder (prefills the X/Y wells)">
             Graph Builder
           </button>
-          <button className="qz-btn" onClick={onAnalyzeSelection} title="Review these columns and rows in the Analysis Center">
+          <button className="qz-btn" onClick={onAnalyzeSelection} title="Review these columns and rows in All analyses">
             Analyze…
           </button>
           <button className="qz-btn" onClick={onClearColSelection} title="Clear the column selection">

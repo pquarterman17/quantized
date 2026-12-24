@@ -52,7 +52,7 @@ test("application menus and their flyouts stay compact and inside scaled viewpor
     expect(rootBox.y + rootBox.height).toBeLessThanOrEqual(size.height);
     expect(await rowCount(root), "root menu should be grouped rather than a scrolling command wall").toBeLessThanOrEqual(ROOT_ROWS);
 
-    await root.getByRole("menuitem", { name: "XRD & reflectivity", exact: true }).hover();
+    await root.getByRole("menuitem", { name: "XRD", exact: true }).hover();
     const flyout = page.getByRole("menu").last();
     await expect(flyout).toBeVisible();
     const flyoutBox = (await flyout.locator("xpath=..").boundingBox())!;

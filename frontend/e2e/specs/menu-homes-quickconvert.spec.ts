@@ -19,7 +19,7 @@ test("Data exports, Log scale and Normalize are reachable from the menus", async
   for (const [menu, flyout, items] of [
     ["File", "Export data", ["XRD CSV", "HDF5", "Consolidated CSV"]],
     ["Plot", "Axes", ["Format axes…", "Link X axis with…"]],
-    ["Analyze", "Normalize", ["Normalize · peak = 1…", "Normalize · 0–1…", "Normalize · Z-score…"]],
+    ["Analyze", "Signal processing", ["Smooth…", "Normalize…", "FFT filter…"]],
   ] as const) {
     await page.getByRole("menuitem", { name: menu, exact: true }).click();
     const root = page.getByRole("menu").first();

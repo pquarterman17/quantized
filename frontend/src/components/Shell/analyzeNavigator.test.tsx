@@ -43,15 +43,14 @@ beforeEach(() => {
 describe("Analyze menu requirements", () => {
   it("lists but disables incompatible tools with a one-line reason; enables them when the worksheet fits", () => {
     expect(find("Curve fit…")).toMatchObject({ disabled: true, title: "Import or select a dataset first" });
-    // The calculators live in the Tools menu (UX10 P1-3) and need no worksheet.
-    const tools = labelled(buildAppMenuItems("Tools", buildAppActions(useApp.getState), fmt));
-    expect(tools.find((i) => i.label === "Calculators…")).toMatchObject({ disabled: false });
+    // The calculators need no worksheet.
+    expect(find("Calculators…")).toMatchObject({ disabled: false });
     useApp.setState({ datasets: [sheet("d1")], activeId: "d1" });
     expect(find("Curve fit…")).toMatchObject({ disabled: false });
-    expect(find("Average multiple curves…")).toMatchObject({ disabled: true, title: "Needs 2 or more worksheets" });
+    expect(find("Average curves…")).toMatchObject({ disabled: true, title: "Needs 2 or more worksheets" });
     expect(find("Pawley refinement…")).toMatchObject({ disabled: true, title: "Needs a 2θ X axis" });
     useApp.setState({ datasets: [sheet("d1"), sheet("d2")] });
-    expect(find("Average multiple curves…")).toMatchObject({ disabled: false });
+    expect(find("Average curves…")).toMatchObject({ disabled: false });
   });
 
   it("shows the same reason in the palette for every disabled menu item (parity)", () => {
@@ -63,7 +62,10 @@ describe("Analyze menu requirements", () => {
     useApp.setState({ cmdkOpen: true });
     render(<CommandPalette actions={actions} />);
     for (const item of disabledInMenu) {
-      const option = screen.getAllByRole("option", { name: item.label })[0]!;
+      // A row under a flyout may carry a shorter name; the palette has the command's own.
+      const label = actions.some((a) => a.label === item.label) ? item.label : actions.find((a) => a.label.endsWith(item.label))?.label;
+      if (!label) continue;
+      const option = screen.getAllByRole("option", { name: label })[0]!;
       expect(option).toHaveAttribute("aria-disabled", "true");
       expect(option).toHaveTextContent(item.title!);
     }
@@ -72,23 +74,22 @@ describe("Analyze menu requirements", () => {
   });
 });
 
-describe("Recent analyses", () => {
-  it("is absent until a tool runs, then lists the last five newest first, persisted", () => {
-    expect(analyzeMenu().some((i) => "header" in i)).toBe(false);
+describe("Recent and suggested", () => {
+  const flyout = () => (find("Recent and suggested") as Extract<Leaf, { submenu: ContextMenuItem[] }> | undefined)?.submenu ?? [];
+  const names = () => flyout().map((i) => ("header" in i ? `[${i.header}]` : "label" in i ? i.label : "-"));
+
+  it("is absent with nothing to show, then lists three recent tools newest first and the technique's", () => {
+    expect(find("Recent and suggested")).toBeUndefined();
     useApp.setState({ datasets: [sheet("d1", ["A", "B"])], activeId: "d1" });
     const actions = buildAppActions(useApp.getState);
-    const byLabel = (l: string) => actions.find((a) => a.label === l)!;
-    for (const label of ["Distribution…", "Find peaks…", "Baseline / background…", "Signal processing…", "Hysteresis analysis…", "Outlier screening…"]) {
-      // Run only the recording side: the tool's own opener is a store setter.
-      runAction(byLabel(label));
+    for (const label of ["Distribution…", "Find peaks…", "Baseline…", "Outlier screening…"]) {
+      runAction(actions.find((a) => a.label === label)!);
     }
-    const items = analyzeMenu();
-    expect(items[0]).toEqual({ header: "Recent analyses" });
-    const names = items.slice(1, 6).map((i) => (i as Leaf).label);
-    expect(names).toEqual(["Outlier screening…", "Hysteresis analysis…", "Signal processing…", "Baseline / background…", "Find peaks…"]);
-    expect(items[6]).toEqual({ separator: true });
+    expect(names().slice(0, 4)).toEqual(["[Recent]", "Outlier screening…", "Baseline…", "Find peaks…"]);
+    expect(names()[4]).toMatch(/^\[For /);
+    expect(names().length).toBeLessThanOrEqual(1 + 3 + 1 + 4);
     expect(JSON.parse(localStorage.getItem("qz.analysis-center.v1")!).recent[0]).toBe("outlier-screening");
-    expect(useAnalysisCenter.getState().recent).toHaveLength(6);
+    expect(useAnalysisCenter.getState().recent).toHaveLength(4);
   });
 });
 

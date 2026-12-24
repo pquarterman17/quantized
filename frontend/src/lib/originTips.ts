@@ -52,14 +52,14 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
   {
     id: "fit",
     origin: "Analysis ▸ Fitting (linear / nonlinear)",
-    quantized: "Analyze ▸ Curve fit (shortcut F): pick a model, auto-guess or fit, read params ± errors and goodness-of-fit.",
+    quantized: "Analyze ▸ Fit ▸ Curve fit (shortcut F): pick a model, auto-guess or fit, read params ± errors and goodness-of-fit.",
     keywords: "fit nonlinear linear regression model nlfit",
   },
   {
     id: "peak-analyzer",
     origin: "Peak Analyzer (baseline → find → fit)",
     quantized:
-      "Analyze ▸ Peak analyzer is the same guided workflow; or use Find peaks (P) and Baseline / background as standalone steps.",
+      "Analyze ▸ Peaks and baseline ▸ Peak analyzer is the same guided workflow; or use Find peaks (P) and Baseline as standalone steps.",
     keywords: "peak analyzer baseline find fit deconvolution",
   },
   {
@@ -73,7 +73,7 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
     id: "stats",
     origin: "Statistics ▸ hypothesis tests",
     quantized:
-      "Analyze ▸ Test chooser recommends a test with its assumptions explained and runs it; Distribution gives a histogram + normality verdict for one column.",
+      "Analyze ▸ Statistics ▸ Test chooser recommends a test with its assumptions explained and runs it; Distribution gives a histogram + normality verdict for one column.",
     keywords: "statistics t-test anova normality hypothesis distribution",
   },
   {
@@ -129,7 +129,7 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
     id: "smoothing",
     origin: "Smoothing and signal processing (median, LOWESS, FFT filter, deconvolution)",
     quantized:
-      "Analyze ▸ Signal processing… covers smoothing, median filter, despike, LOWESS, (de)convolution, Hilbert envelope, FFT and inverse FFT, without re-sorting rows. To bin or thin rows, use the Resample workshop's Reduce rows.",
+      "Analyze ▸ Signal processing ▸ All operations… covers smoothing, median filter, despike, LOWESS, (de)convolution, Hilbert envelope, FFT and inverse FFT, without re-sorting rows. To bin or thin rows, use the Resample workshop's Reduce rows.",
     keywords: "smooth smoothing median lowess loess despike fft filter ifft hilbert deconvolution convolution reduce bin",
   },
   {

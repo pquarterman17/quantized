@@ -27,7 +27,7 @@ beforeEach(() => {
 describe("AnalysisCenter", () => {
   it("is useful without a worksheet and gives a reason for disabled tools", () => {
     render(<AnalysisCenter onClose={() => {}} onBack={() => {}} />);
-    expect(screen.getByRole("heading", { name: "Analysis Center" })).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "All analyses" })).toHaveFocus();
     expect(screen.getByRole("heading", { name: /Calculators/ })).toBeInTheDocument();
     const fit = screen.getByRole("heading", { name: "Curve fit" }).closest("article");
     expect(fit).not.toBeNull();
@@ -54,7 +54,7 @@ describe("AnalysisCenter", () => {
 
   it("exposes the section strip as tabs with a roving selection", () => {
     render(<AnalysisCenter onClose={() => {}} onBack={() => {}} />);
-    expect(screen.getByRole("tablist", { name: "Analysis Center sections" })).toBeInTheDocument();
+    expect(screen.getByRole("tablist", { name: "All analyses sections" })).toBeInTheDocument();
     const tabs = screen.getAllByRole("tab");
     expect(tabs.length).toBe(6);
     expect(tabs.filter((t) => t.getAttribute("aria-selected") === "true")).toHaveLength(1);
