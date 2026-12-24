@@ -7,6 +7,7 @@ import warnings
 import numpy as np
 import pytest
 
+from quantized.calc import fit_poly_rescue
 from quantized.calc.baseline import fit_region_background
 from quantized.calc.fit_equation import equation_model
 from quantized.calc.fit_models import evaluate
@@ -277,3 +278,20 @@ def test_band_is_never_drawn_with_holes() -> None:
     assert blank.all() and "round-off" in band["warnings"][0]
     near = fit_bands(x - 1e7, fcn, [2.0, 1.0], np.eye(2) * 1e-4, x.size, 2)
     assert np.all(np.isfinite(near["ciHi"])) and "warnings" not in near
+
+
+def test_unshifted_centred_form_keeps_the_held_term(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A held intercept rules the shift out; the form given must still hold it."""
+    monkeypatch.setattr(fit_poly_rescue, "_REPRODUCES", -1.0)  # force the form
+    x = np.linspace(2000.0, 2010.0, 41)
+    y = 5 + 2 * x - 1e-3 * x**2 + 0.01 * np.sin(x * 7)
+    fcn = lambda a, p: p[0] + p[1] * a + p[2] * a**2  # noqa: E731
+    n = x.size
+    found = fit_poly_rescue.solve_polynomial_model(
+        fcn, x, y, np.ones(n), np.array([5.0, 0.0, 0.0]), np.array([True, False, False]),
+        np.full(3, -np.inf), np.full(3, np.inf), lambda: True,
+    )  # fmt: skip
+    assert found is not None and found.scaled is not None
+    centre, half, coeffs = found.scaled
+    form = {"xCenter": centre, "xScale": half, "coeffsScaled": coeffs}
+    np.testing.assert_allclose(_scaled(form, x), found.y_fit, rtol=1e-9)

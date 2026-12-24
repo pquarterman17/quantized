@@ -166,7 +166,7 @@ def solve_polynomial_model(
         if shifted:
             u_coeffs = total_u
         else:
-            u_coeffs = np.zeros(degree + 1)
-            u_coeffs[free_powers] = coeffs
+            u_coeffs = np.zeros(max(powers) + 1)
+            u_coeffs[powers] = out  # u is x here; held terms belong to it too
         scaled = (centre, half, [float(c) for c in u_coeffs])
     return PolySolution(out, y_fit, np.asarray(unit_cov, dtype=float), scaled)
