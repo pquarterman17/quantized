@@ -948,7 +948,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const blank = (r: number) => payload.data.every((c, k) => !k || c[r] == null);
   const loopX = (!xAscending || payload.blockRows || blank(0) || blank(payload.data[0].length - 1)) && !xLim
     ? fullXExtents(withXBarRows(payload, reach, args.hidden), args.hidden, positiveRule(xScale), windowAscending)
-    : !xLim && (xScale === "log" || xScale === "reciprocal") ? positiveXRange(payload, args.hidden, xScale) : null;
+    : !xLim && (xScale === "log" || xScale === "reciprocal") ? positiveXRange(payload, args.hidden, xScale, withXBarRows(payload, reach, args.hidden)) : null;
   const scales: uPlot.Scales = {
     x: {
       time: isDateMode(xFmt?.mode),

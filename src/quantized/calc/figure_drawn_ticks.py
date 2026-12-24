@@ -59,8 +59,9 @@ class DrawnLocator(Locator):
         if not span > 0:
             return False
         gaps = [abs(b - a) for a, b in zip(z[1:-2], z[2:-1], strict=True)]
-        # more than one widest interval of bare axis at an end: not the screen's view
-        widest = max(gaps) * 1.05
+        # bare axis at an end past one interval AND the export's own padding (a Y range is
+        # padded, the canvas' date Y is not): not the screen's view
+        widest = max(max(gaps) * 1.05, 0.15 * span)
         if abs(z[1] - z[0]) > widest or abs(z[-1] - z[-2]) > widest:
             return False
         axes = self.axis.axes  # type: ignore[union-attr]

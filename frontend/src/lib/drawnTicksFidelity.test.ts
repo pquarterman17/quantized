@@ -77,6 +77,10 @@ describe("the x range of a log axis whose data reach zero", () => {
     expect(positiveXRange(payload([-2, -1, 3]), undefined, "log")).toEqual([0.3, 100]);
   });
 
+  it("reaches the X error bars' ends", () => {
+    expect(positiveXRange(payload([-2, 1, 8]), undefined, "log", payload([-2, 0.9, 1, 8, 13]))).toEqual([0.9, 100]);
+  });
+
   it("is uPlot's own when every x is positive", () => {
     expect(positiveXRange(payload([1, 2, 3]), undefined, "log")).toBeNull();
   });

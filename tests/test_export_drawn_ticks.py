@@ -197,3 +197,25 @@ def test_error_caps_and_blank_rows_are_not_counted(monkeypatch: pytest.MonkeyPat
     }
     _, warnings = _render(monkeypatch, body)
     assert "2 non-positive points hidden on the log axis" in warnings, warnings
+
+
+@pytest.mark.parametrize("y2", [False, True])
+def test_a_date_y_axis_takes_the_unpadded_canvas_positions(
+    monkeypatch: pytest.MonkeyPatch, y2: bool
+) -> None:
+    dates = [float(T0 + i * DAY) for i in range(40)]
+    drawn = [T0 + i * 13 * DAY for i in range(4)]  # the canvas' range is exactly the data
+    body: dict[str, Any] = {
+        "dataset": _data(list(range(40)), list(range(40)), dates),
+        "y_keys": [0, 1] if y2 else [1],
+        **({"y2_keys": [1], "y2_time": {"kind": "date"}, "y2_ticks_at": drawn}
+           if y2 else {"y_time": {"kind": "date"}, "y_ticks_at": drawn}),
+    }
+    fig = _render(monkeypatch, body)[0]
+    assert _ticks(fig.axes[1 if y2 else 0].yaxis) == drawn
+
+
+def test_a_blank_x_still_counts_its_hidden_y(monkeypatch: pytest.MonkeyPatch) -> None:
+    body = {"dataset": _data([None, 1, 2, 3], [-1, 0, 1, 2]), "y_keys": [0], "y_log": True}
+    _, warnings = _render(monkeypatch, body)
+    assert "2 non-positive points hidden on the log axis" in warnings, warnings

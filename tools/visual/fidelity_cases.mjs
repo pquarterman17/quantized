@@ -91,6 +91,7 @@ export const CASES = [
   // Date spans from seconds to years, one across the US 2024-03-10 daylight-saving change.
   ...Object.entries({ sec: [1700000000, 0.5], min: [1700000000, 90], hour: [1700000000, 3600], month: [1700000000, 7 * 86400], year: [1500000000, 90 * 86400], dst: [1709942400, 2700] })
     .map(([k, [t0, dt]]) => c(`date-${k}`, ds([wave], ["T"], ["K"], xs.map((_, i) => t0 + i * dt), { x_column_name: "Date", x_column_unit: "", time_is_datetime: true }))),
+  c("date-y", { ...ds([(i) => i, () => 0], ["n", "when"], ["", ""]), values: xs.map((_, i) => [i, 1700000000 + i * 86400]), metadata: { x_column_name: "Field", x_column_unit: "Oe", time_columns: { when: "datetime" } } }, { yKeys: [1] }),
   c("reciprocal-wide", ds([wave], ["M"], ["emu"], xs.map((_, i) => 820 ** (i / (n - 1)))), { xScale: "reciprocal", seriesStyles: { 0: { marker: true, markerSize: 8, line: "none" } } }),
   c("neg-log-xy", ds([(i) => i - 10], ["M"], ["emu"], xs.map((v) => v - 3)), { xScale: "log", yScale: "log" }),
   c("fill-between", two, { seriesStyles: { 0: { fill: { vs: 1, above: "#cc000080", below: "#0000cc80" } } } }),
