@@ -10,6 +10,7 @@
 
 import { combineScans, type CombineCurve, type CombineWireOptions, type CombineWireScan } from "./api/combineScans";
 import type { ErrorBinding } from "./errorRoles";
+import { intensityUnit } from "./intensityUnit";
 import type { DatasetRef, TransformPreview } from "./transformRun";
 import type { TransformWarning } from "./transformWarnings";
 import type { DataStruct, Dataset } from "./types";
@@ -80,15 +81,42 @@ export function fileExposure(meta: Record<string, unknown>, rows: number): numbe
   return null;
 }
 
-/** The attenuator factors the importer multiplied into the counts (per point). */
-export function fileAttenuation(meta: Record<string, unknown>, rows: number): number | number[] {
+/** The attenuator factors the importer multiplied into the counts, for the `used` rows of a sheet of `rows`: 1 when the file has
+ *  none, null when its list no longer fits the rows (the detected counts, so the error bars, cannot be known then). */
+export function fileAttenuation(meta: Record<string, unknown>, rows: number, used: readonly number[]): number | number[] | null {
   const a = meta["attenuation_factors"];
-  return Array.isArray(a) && a.length === rows && a.every((v) => typeof v === "number" && v > 0) ? (a as number[]) : 1;
+  if (!Array.isArray(a)) return 1;
+  return a.length === rows && used.every((i) => typeof a[i] === "number" && a[i] > 0) ? used.map((i) => a[i] as number) : null;
 }
 
-/** A column in counts per second (or a normalised rate) rather than raw counts. */
-export function isRateUnit(unit: string): boolean {
-  return /\/\s*s\b|cps|per\s*s|rate|norm|^r$|^1$/i.test(unit.trim());
+/** How a scan's column is read: whether it still has to be divided by the count time, what brings it to counts (per second), the
+ *  unit it comes out in, and what the user should know. */
+interface Reading {
+  yUnit: "counts" | "rate";
+  factor: number;
+  out: string;
+  note?: string;
+}
+
+const REFLECTIVITY = /^(?:r|reflectivity)(?:$|[^a-z])/i;
+
+/** `measured`: the column has its own error bars. `typed`: the user gave this scan a count time. */
+export function readColumn(inp: CombineInput, ch: number, measured: boolean, exposure: { typed: boolean; known: boolean }): Reading {
+  const text = inp.data.units[ch] ?? "";
+  const u = intensityUnit(text);
+  // The importer's own word that the numbers are counts, over a unit that says counts per time.
+  const counts = u.kind === "counts" || (inp.data.metadata["intensity_tag"] === "counts" && /count/i.test(text));
+  if (!counts && u.kind === "rate") return { yUnit: "rate", factor: u.factor, out: "counts/s" };
+  const divided = u.kind === "relative" || u.kind === "percent" || (u.kind === "blank" && measured && REFLECTIVITY.test(inp.data.labels[ch] ?? ""));
+  if (divided && !measured) throw new Error(`${inp.name}: "${inp.data.labels[ch]}" is already divided by the beam, so its error bars cannot come from the counts. Set its error column first.`);
+  // Reduced data: its values and errors stay as they are, and so does its unit.
+  if (divided || (u.kind === "other" && !exposure.typed && measured)) return { yUnit: "rate", factor: 1, out: text };
+  const factor = u.kind === "counts" ? u.factor : 1;
+  if (measured && !exposure.known) return { yUnit: "counts", factor: 1, out: text };
+  return {
+    yUnit: "counts", factor, out: "counts/s",
+    ...(u.kind === "other" ? { note: `${inp.name}: the unit "${text}" is neither counts nor counts per second. The numbers are read as counts.` } : {}),
+  };
 }
 
 /** The measured (y) columns a dataset offers: not an error column, not a category. Cross sections (++ and --), detectors, counts and rates. */
@@ -103,7 +131,7 @@ export function commonColumns(inputs: readonly CombineInput[]): string[] {
   return (lists[0] ?? []).filter((l) => lists.every((x) => x.includes(l)));
 }
 
-function wireScan(inp: CombineInput, label: string, spec: CombineScanSpec): CombineWireScan {
+function wireScan(inp: CombineInput, label: string, spec: CombineScanSpec): { wire: CombineWireScan; read: Reading } {
   const d = inp.data;
   const ch = label ? d.labels.indexOf(label) : 0;
   if (ch < 0) throw new Error(`${inp.name} has no column "${label}"`);
@@ -118,15 +146,17 @@ function wireScan(inp: CombineInput, label: string, spec: CombineScanSpec): Comb
   const pick = <T,>(v: T | T[]): T | T[] => (Array.isArray(v) ? rows.map((i) => v[i]) : v);
   const exposure = spec.exposure ?? fileExposure(d.metadata, d.time.length);
   // A unit the file does not state is read as raw counts, and the window shows it.
-  const unitIsRate = isRateUnit(d.units[ch] ?? "") && !(d.metadata["intensity_tag"] === "counts" && /count/i.test(d.units[ch] ?? ""));
-  return {
+  const read = readColumn(inp, ch, !!bind, { typed: spec.exposure != null, known: exposure != null });
+  const attenuation = fileAttenuation(d.metadata, d.time.length, rows);
+  if (attenuation === null && !bind) throw new Error(`${inp.name}: the attenuator factors of the file no longer fit its rows, so the error bars cannot be made. Import the file again.`);
+  const wire: CombineWireScan = {
     name: inp.name,
     x: rows.map((i) => d.time[i]),
-    y: rows.map((i) => d.values[i][ch]),
-    yUnit: unitIsRate ? "rate" : "counts",
+    y: rows.map((i) => d.values[i][ch] * read.factor),
+    yUnit: read.yUnit,
     exposure: exposure == null ? null : pick(exposure),
-    err: bind ? rows.map((i) => d.values[i][bind.channel]) : null,
-    attenuation: pick(fileAttenuation(d.metadata, d.time.length)),
+    err: bind ? rows.map((i) => d.values[i][bind.channel] * read.factor) : null,
+    attenuation: attenuation ?? 1,
     ...(dx ? { dx } : {}),
     // A second footprint correction is refused by the engine.
     ...(d.metadata["footprint_corrected"] === true ? { footprintDone: true } : {}),
@@ -134,6 +164,7 @@ function wireScan(inp: CombineInput, label: string, spec: CombineScanSpec): Comb
     scale: spec.scale,
     bg: spec.bg,
   };
+  return { wire, read };
 }
 
 export interface CombineComputed {
@@ -155,17 +186,12 @@ function divided(c: CombineCurve, d: number): CombineCurve {
   return { ...c, y: c.y.map((v) => v / d), err: c.err.map((v) => v / d), scanCurves: c.scanCurves.map((s) => ({ ...s, y: s.y.map((v) => v / d) })) };
 }
 
-/** Whether the scan's column is a rate already (cps) rather than raw counts. */
-function wire0Rate(inp: CombineInput, ch: number): boolean {
-  const u = inp.data.units[Math.max(ch, 0)] ?? "";
-  return isRateUnit(u) && !(inp.data.metadata["intensity_tag"] === "counts" && /count/i.test(u));
-}
-
 /** The y axis title the plot shows and the saved column carries. */
-function yTitleOf(o: CombineOptions, label: string, unit: string, rate: boolean): string {
+function yTitleOf(o: CombineOptions, label: string, unit: string, read: Reading): string {
   if (divisor(o) !== 1) return "R";
   if (o.normalize) return `${label} (normalised)`;
-  return `${label} (${rate ? unit || "counts/s" : "counts/s"})`;
+  const shown = read.yUnit === "rate" && read.factor === 1 ? unit : read.out;
+  return shown ? `${label} (${shown})` : label;
 }
 
 /** The options as the backend gets them: the footprint only when it is complete. */
@@ -193,9 +219,14 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
   if (inputs.length !== p.specs.length) throw new Error("the recorded settings do not match the inputs");
   const labels = p.channels.length ? p.channels : [inputs[0].data.labels[0] ?? ""];
   const curves: CombineComputed["curves"] = [];
+  const outUnits: string[] = [];
+  const unitNotes = new Set<string>();
   let someResolution = false;
   for (const label of labels) {
-    const wire = inputs.map((inp, i) => wireScan(inp, label, p.specs[i]));
+    const read = inputs.map((inp, i) => wireScan(inp, label, p.specs[i]));
+    const wire = read.map((r) => r.wire);
+    for (const r of read) if (r.read.note) unitNotes.add(r.read.note);
+    outUnits.push(read[0].read.out);
     someResolution ||= wire.slice(0, p.nScans).some((w) => w.dx);
     const res = await combineScans(
       { scans: wire.slice(0, p.nScans), backgrounds: wire.slice(p.nScans).map((w) => ({ ...w, bg: [] })), options: wireOptions(p.options) },
@@ -204,7 +235,7 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
     const curve = Object.values(res.curves)[0];
     if (!curve) throw new Error("nothing to combine");
     const ch = inputs[0].data.labels.indexOf(label);
-    curves.push({ label, curve: divided(curve, divisor(p.options)), yTitle: yTitleOf(p.options, label, inputs[0].data.units[Math.max(ch, 0)] ?? "", wire0Rate(inputs[0], ch)) });
+    curves.push({ label, curve: divided(curve, divisor(p.options)), yTitle: yTitleOf(p.options, label, inputs[0].data.units[Math.max(ch, 0)] ?? "", read[0].read) });
   }
   const primary = inputs[0];
   const meta: Record<string, unknown> = {};
@@ -235,7 +266,7 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
     cols.push(c.x.map((_, i) => (p.nScans > 1 ? c.source[i] : 0)), c.nPooled);
     labelsOut.push("Source scan", "Points pooled");
   }
-  const unit = p.options.normalize || div !== 1 ? "" : "counts/s";
+  const unitOf = (k: number): string => (p.options.normalize || div !== 1 ? "" : outUnits[k]);
   const dq = someResolution ? joinedResolution(curves, xs, at) : null;
   const dqCol = dq ? cols.push(dq) - 1 : -1;
   if (dq) labelsOut.push("dQ");
@@ -243,10 +274,11 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
     time: xs,
     values: xs.map((_, r) => cols.map((c) => c[r])),
     labels: labelsOut,
-    units: labelsOut.map((_, i) => (i < curves.length * 2 ? unit : i === dqCol ? String(primary.data.metadata["x_column_unit"] ?? "") : "")),
+    units: labelsOut.map((_, i) => (i < curves.length * 2 ? unitOf(Math.floor(i / 2)) : i === dqCol ? String(primary.data.metadata["x_column_unit"] ?? "") : "")),
     metadata: meta,
   };
   const warnings: TransformWarning[] = curves.flatMap((c) => c.curve.notes.map((text): TransformWarning => ({ code: "rows-dropped", text: single ? text : `${c.label}: ${text}`, info: true })));
+  for (const text of unitNotes) warnings.push({ code: "rows-dropped", text, info: true });
   if (someResolution && !dq) warnings.push({ code: "rows-dropped", text: "The x resolution is left out: not every point has one.", info: true });
   const designations: Record<number, string> = {};
   labelsOut.forEach((_, i) => { designations[i] = i < curves.length * 2 ? (i % 2 ? "Y-error" : "Y") : "disregard"; });
