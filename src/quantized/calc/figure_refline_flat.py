@@ -1,7 +1,7 @@
 """The labels of horizontal reference lines the user gave no place, in the exported figure.
 
-Such a label stands at the start of its line, above it. When a drawn curve, the frame or an
-earlier label of this kind is in the way there, it tries the other end of the plot, then below
+Such a label stands at the start of its line, above it. When a drawn curve, the frame or a label
+placed before it is in the way there, it tries the other end of the plot, then below
 the line at the start, then below at the end: the search order of the vertical labels
 (``first_free``, ``calc.figure_refline_labels``), with the plot's two ends as the sides and
 above / below the line as the rows. With no free place it stays at the start, above, on its
@@ -16,7 +16,13 @@ from typing import Any
 
 from matplotlib.text import Text
 
-from quantized.calc.figure_refline_box import PAD_EM, inward_reach_pt, offset_pt, refresh_halo
+from quantized.calc.figure_refline_box import (
+    PAD_EM,
+    inward_reach_pt,
+    label_boxes,
+    offset_pt,
+    refresh_halo,
+)
 from quantized.calc.figure_refline_curves import crosses, curves_of
 from quantized.calc.figure_refline_labels import first_free
 from quantized.calc.figure_refline_look import label_spec
@@ -48,8 +54,11 @@ class _Settle:
     """A label's ``update_positions``: a plain object (not a closure), so the copy of the figure
     the export measures on (``figure_probe``) settles its own labels, not the original's."""
 
-    def __init__(self, group: list[Any], index: int, value: float, place: Any) -> None:
+    def __init__(
+        self, group: list[Any], index: int, value: float, place: Any, placed: list[Any]
+    ) -> None:
         self.group, self.index, self.value, self.place = group, index, value, place
+        self.placed = placed
         self.memo: tuple[Any, tuple[str, str]] | None = None
 
     def box(self, renderer: Any) -> Any:
@@ -61,7 +70,8 @@ class _Settle:
         note = self.group[self.index]
         ax, k = note.axes, renderer.points_to_pixels(1.0)
         frame = ax.get_window_extent(renderer)
-        before = [s.box(renderer) for s in (n.update_positions for n in self.group[: self.index])
+        before = label_boxes(self.placed, renderer)
+        before += [s.box(renderer) for s in (n.update_positions for n in self.group[: self.index])
                   if isinstance(s, _Settle)]
         # Every input the place depends on: the search (every curve point, four candidates) runs
         # again only when one changes, not on each of the legend's scorings of the same layout.
@@ -92,10 +102,11 @@ class _Settle:
         return flat_place(blocked)
 
 
-def flat_labels(notes: Sequence[Any]) -> None:
+def flat_labels(notes: Sequence[Any], placed: Sequence[Any] = ()) -> None:
     """Place ``notes`` (each an ``Annotation`` of a horizontal line, as ``default_label`` drew it)
-    by :func:`flat_place` every time the figure is drawn, in drawing order."""
-    group = list(notes)
+    by :func:`flat_place` every time the figure is drawn, in drawing order, off ``placed`` (every
+    other reference-line label)."""
+    group, others = list(notes), list(placed)
     for i, note in enumerate(group):
-        note.update_positions = _Settle(group, i, float(note.xy[1]), note.update_positions)
+        note.update_positions = _Settle(group, i, float(note.xy[1]), note.update_positions, others)
         note.set_in_layout(False)  # as on the canvas: a label never makes the plot smaller

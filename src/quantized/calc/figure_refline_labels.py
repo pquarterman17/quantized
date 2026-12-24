@@ -18,6 +18,7 @@ from quantized.calc.figure_refline_box import (
     PAD_EM,
     ROW_GAP_PT,
     inward_reach_pt,
+    label_boxes,
     offset_pt,
     refresh_halo,
 )
@@ -112,10 +113,11 @@ def default_label(
     return draw_ref_label(real or ax, drawn, value, color, fontsize, follow_ticks=False), upright
 
 
-def stand_in_rows(notes: Sequence[Any]) -> None:
+def stand_in_rows(notes: Sequence[Any], placed: Sequence[Any] = ()) -> None:
     """Place ``notes`` (each an ``Annotation`` of the top of its vertical line) by
     :func:`label_rows`, every time the figure is drawn: the first row below the tick marks, each
-    next row one halo lower, and off the drawn curves where a free place exists."""
+    next row one halo lower, and off the drawn curves and off ``placed`` (the labels whose place the
+    user chose, which stay) where a free place exists."""
     if not notes:
         return
     sp = label_spec("x")
@@ -133,7 +135,8 @@ def stand_in_rows(notes: Sequence[Any]) -> None:
         ]
         frame = ax.get_window_extent(renderer)
         reach = inward_reach_pt(ax, sp["tick"])
-        key = (tuple(lines), (frame.x0, frame.x1, frame.y0, frame.y1), reach, k, fs,
+        kept = label_boxes(placed, renderer)
+        key = (tuple(lines), tuple(b.bounds for b in kept), frame.bounds, reach, k, fs,
                ax.get_xlim(), ax.get_ylim(), len(ax.lines), len(ax.collections))
         if memo.get("key") == key:
             out: tuple[list[tuple[float, int]], list[tuple[float, float]], float] = memo["out"]
@@ -150,10 +153,14 @@ def stand_in_rows(notes: Sequence[Any]) -> None:
             bottom = top - height - 2 * pad
             if bottom < frame.y0:
                 return True  # no room for this row inside the plot
-            return crosses(curves, left, bottom, left + lines[i][1], top)
+            right = left + lines[i][1]
+            if any(b.x0 < right and left < b.x1 and b.y0 < top and bottom < b.y1 for b in kept):
+                return True
+            return crosses(curves, left, bottom, right, top)
 
         spots = label_rows(
-            lines, (frame.x0 + inset, frame.x1 - inset), gap_pt * k, hits if curves else None
+            lines, (frame.x0 + inset, frame.x1 - inset), gap_pt * k,
+            hits if curves or kept else None,
         )
         memo["key"], memo["out"] = key, (spots, lines, pitch)
         return spots, lines, pitch

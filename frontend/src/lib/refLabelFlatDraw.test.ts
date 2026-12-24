@@ -62,6 +62,18 @@ describe("a horizontal reference line's label with no place of its own", () => {
     expect(b.left + b.width).toBeGreaterThanOrEqual(h.left + h.width - 0.5);
   });
 
+  // The export's half: test_automatic_labels_keep_off_a_label_the_user_placed (tests/test_figure_refline_flat.py).
+  it("an automatic label, upright or flat, keeps off a label the user placed", () => {
+    const apart = (a: Rect, b: Rect) => a.left >= b.left + b.width || b.left >= a.left + a.width || a.top >= b.top + b.height || b.top >= a.top + a.height;
+    const { u, halos } = stage();
+    draw(u, [{ id: "a", axis: "x", value: 100, label: "(220)" }, { id: "b", axis: "x", value: 145, label: "(311)", look: { lp: "s", la: "b" } }]);
+    expect(halos).toHaveLength(2);
+    expect(apart(halos[0], halos[1])).toBe(true);
+    const two = stage();
+    draw(two.u, [line(50), { id: "p", axis: "y", value: 55, label: "Mr", look: { lp: "s", la: "a" } }]);
+    expect(apart(two.halos[0], two.halos[1])).toBe(true);
+  });
+
   it("a label with a place of its own is a box the legend keeps off too", () => {
     const { u } = stage([10, 10, 10, 10, 10, 10]);
     draw(u, [{ id: "v", axis: "x", value: 100, label: "Tc", look: { lp: "m", la: "a" } }, { ...line(50), look: { lp: "e", la: "b" } }]);

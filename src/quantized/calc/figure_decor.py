@@ -213,6 +213,7 @@ def _apply_ref_lines(
     verified against the plugin source, not assumed."""
     if not ref_lines:
         return
+    placed: list[Any] = []  # labels whose place the user chose: the others keep off them
     standing: list[Any] = []  # labels of vertical lines, beside each other along the top
     flat: list[Any] = []  # labels of horizontal lines, at either end of the plot
     for index, rl in enumerate(ref_lines):
@@ -269,7 +270,9 @@ def _apply_ref_lines(
                 ax.axhline(value, **line_kw)
         if has_label_look(rl):  # a label with a place of its own (calc.figure_refline_look)
             fs = float(mpl.rcParams["font.size"])
-            draw_ref_label(ax, rl, value, str(line_kw["color"]), fs)
+            note = draw_ref_label(ax, rl, value, str(line_kw["color"]), fs)
+            if note is not None and _in_view(ax, str(rl["axis"]), value):
+                placed.append(note)
         elif _in_view(ax, "x" if rl["axis"] == "x" else "y", value):
             fs = float(mpl.rcParams["font.size"])
             note, upright = default_label(ax, rl, value, str(line_kw["color"]), fs)
@@ -282,8 +285,8 @@ def _apply_ref_lines(
             f"Reference line '{label}'" if label else f"Reference line {rl['axis']} = {_fmt(value)}"
         )
         _warn_if_outside(ax, str(rl["axis"]), value, value, name, named=not label)
-    stand_in_rows(standing)
-    flat_labels(flat)
+    stand_in_rows(standing, placed)
+    flat_labels(flat, [*placed, *standing])
 
 
 def _in_view(ax: Any, axis: str, value: float) -> bool:

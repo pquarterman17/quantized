@@ -101,6 +101,22 @@ def test_two_labels_do_not_overlap() -> None:
     assert not a.overlaps(b)
 
 
+def test_automatic_labels_keep_off_a_label_the_user_placed() -> None:
+    """The canvas half: refLabelFlatDraw.test.ts, same name. "(220)" was printed under "(311)"."""
+    for lines in (
+        [{"axis": "x", "value": 64.0, "label": "(220)"},
+         {"axis": "x", "value": 86.0, "label": "(311)", "label_pos": "s", "label_side": "b"}],
+        [{"axis": "x", "value": 86.0, "label": "(311)", "label_pos": "s", "label_side": "b"},
+         {"axis": "x", "value": 64.0, "label": "(220)"}],
+        [{"axis": "y", "value": 4.0, "label": "Ms saturation"},
+         {"axis": "y", "value": 4.1, "label": "Mr", "label_pos": "s", "label_side": "a"}],
+        [{"axis": "y", "value": 7.3, "label": "Ms saturation"},
+         {"axis": "x", "value": 3.0, "label": "(111)"}],
+    ):
+        a, b = _labels(_draw([1.0] * 21, lines))
+        assert not a.overlaps(b), lines
+
+
 def test_the_measuring_copy_places_its_own_labels() -> None:
     """The export looks for text collisions on a copy of the figure (``figure_probe``): its label
     stands where the real figure's does, so the legend fit measures the box that is drawn.
