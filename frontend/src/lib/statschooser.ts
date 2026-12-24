@@ -23,7 +23,7 @@ export interface Recommendation {
   parametric: boolean;
   n_groups: number;
   paired: boolean;
-  checks: { alpha: number; shapiro_p: number[]; levene_p?: number };
+  checks: { alpha: number; shapiro_p: (number | null)[]; levene_p?: number | null };
   reasons: string[];
 }
 

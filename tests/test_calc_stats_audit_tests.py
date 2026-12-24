@@ -105,3 +105,25 @@ def test_screening_keeps_numeric_levels_apart_past_six_digits() -> None:
         [[1.0, 2, 3, 7, 8, 9]], [levels], y_names=["y"], x_names=["x"], x_kinds=["nominal"]
     )["results"][0]
     assert r["n_levels"] == 2 and r["p"] is not None
+
+
+@pytest.mark.parametrize(
+    ("groups", "expected"),
+    [
+        ([[1, 1, 2, 2], [3, 3, 4, 4]], "Mann-Whitney U"),
+        ([[1, 1, 2, 2], [3, 3, 5, 5]], "Mann-Whitney U"),
+        ([[0, 0, 0, 1, 1, 1], [0, 0, 0, 1, 1, 1]], "Mann-Whitney U"),
+        ([[1, 1, 2, 2], [3, 3, 4, 4], [5, 5, 6, 6]], "Kruskal-Wallis H"),
+        ([[3, 3, 3], [7, 7, 7], [9, 9, 9]], "Kruskal-Wallis H"),
+    ],
+)
+def test_chooser_answers_when_levene_is_undefined(
+    groups: list[list[int]], expected: str
+) -> None:
+    arrays = [np.asarray(g, dtype=float) for g in groups]
+    got = recommend_test(arrays)
+    assert got["recommendation"] == expected
+    assert got["checks"]["levene_p"] is None
+    assert any(r.startswith("equal variances not checked") for r in got["reasons"])
+    with pytest.raises(ValueError, match="levene"):
+        levene(arrays)

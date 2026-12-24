@@ -378,14 +378,21 @@ def recommend_test(
         reasons.append("normality not rejected for any group (Shapiro-Wilk)")
 
     equal_var = True
-    if not paired and len(cleaned) >= 2 and not all(is_constant(g) for g in cleaned):
-        lev = levene(cleaned)
-        checks["levene_p"] = lev["p"]
-        equal_var = lev["p"] >= alpha
-        reasons.append(
-            f"equal variances {'not rejected' if equal_var else 'REJECTED'} "
-            f"(Brown-Forsythe p={lev['p']:.3g})"
-        )
+    if not paired and len(cleaned) >= 2:
+        try:
+            lev = levene(cleaned)
+        except ValueError as exc:
+            # The chooser still answers; an unchecked assumption is not assumed to hold.
+            equal_var = False
+            checks["levene_p"] = None
+            reasons.append(f"equal variances not checked, so not assumed ({exc})")
+        else:
+            checks["levene_p"] = lev["p"]
+            equal_var = lev["p"] >= alpha
+            reasons.append(
+                f"equal variances {'not rejected' if equal_var else 'REJECTED'} "
+                f"(Brown-Forsythe p={lev['p']:.3g})"
+            )
 
     k = len(cleaned)
     if k == 1:
