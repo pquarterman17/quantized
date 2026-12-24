@@ -4422,3 +4422,36 @@ describe("getState()-in-render ratchet (repo evaluation 2026-09-03)", () => {
     ).toBeLessThanOrEqual(GETSTATE_IN_RENDER_FILE_COUNT_PIN);
   });
 });
+
+// BUG-043: every `exhaustive-deps` disable was audited. A disable can hide a
+// stale closure, so the count only moves down, and each one says on its own line
+// which value is omitted and why that is correct. Prefer a complete dependency
+// list or `useEffectEvent` over a new disable.
+const EXHAUSTIVE_DEPS_PIN = 85;
+/** Predates the reason rule; give it a reason and remove it from here. */
+const UNREASONED_DISABLES = ["/components/workshops/peaks/useBatchIntegrate.ts"];
+const HOOK_DISABLE = /(?:\/\/|\/\*)\s*eslint-disable(?:-next-line|-line)?\b[^\n]*react-hooks\/exhaustive-deps[^\n]*/g;
+
+describe("exhaustive-deps disable ratchet (BUG-043)", () => {
+  const disablesIn = (list: [string, string][]): [string, string][] =>
+    list.flatMap(([p, src]) => (src.match(HOOK_DISABLE) ?? []).map((d): [string, string] => [p, d]));
+
+  it("the number of disables matches the pin — lower it when one is removed, never raise it", () => {
+    expect(disablesIn(sources()).length).toBe(EXHAUSTIVE_DEPS_PIN);
+  });
+
+  it("every disable is line-scoped and gives its reason on the same line (`-- <reason>`)", () => {
+    const bad = disablesIn([...sources(), ...testSources()])
+      .filter(([p]) => !UNREASONED_DISABLES.some((s) => p.endsWith(s)))
+      .filter(([, d]) => !/eslint-disable(?:-next-line|-line)\b.*\s--\s+\S/.test(d))
+      .map(([p, d]) => `${p}: ${d.trim()}`);
+    expect(bad).toEqual([]);
+  });
+
+  it("the unreasoned exemptions are still needed", () => {
+    const stale = UNREASONED_DISABLES.filter(
+      (s) => !disablesIn(sources()).some(([p, d]) => p.endsWith(s) && !/\s--\s+\S/.test(d)),
+    );
+    expect(stale).toEqual([]);
+  });
+});
