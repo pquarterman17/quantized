@@ -582,7 +582,9 @@ body {
 .qzk-fig-item.selected { background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)); border-color: var(--accent); }
 .qzk-folder-head.selected { box-shadow: inset 0 0 0 1px var(--accent); }
 .qzk-folder-head.dropinto { box-shadow: inset 0 0 0 2px var(--accent); background: var(--surface-2); }
-.qzk-folder-rename { flex: 1; min-width: 0; }
+/* The box must not make the header taller: a press elsewhere blurs and commits it, and rows that move up under
+   the pointer cancel the drag that press was starting (density-chrome.spec.ts). The margins eat the row padding. */
+.qzk-folder-rename { flex: 1; min-width: 0; height: 22px; margin-block: -3px; padding-block: 0; }
 
 /* Drop-between reorder indicators (project-organization plan item 3b): a thin
    accent line at the row's top/bottom edge shows where a dragged dataset (any
