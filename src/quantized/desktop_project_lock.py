@@ -79,7 +79,7 @@ be trusted". :func:`refresh` no longer pre-reads at all — see its own doc
 and :class:`Contended`'s (``desktop_project_lock_record.py``) and
 ``desktop_bridge.py::project_lock_refresh``'s "soft success" mapping.
 
-**Split across three modules**, purely to stay under the repo's 500-line
+**Split across several modules**, purely to stay under the repo's 500-line
 ceiling as this design grew: ``desktop_project_lock_record.py`` (pure
 data — ``LockRecord``/``UnverifiableLock``/``Contended``/serialization),
 ``desktop_project_lock_oslock.py`` (the exclusive-OS-lock mechanism,
@@ -98,6 +98,11 @@ import time
 from collections.abc import Callable
 from dataclasses import replace
 
+from quantized.desktop_project_lock_create import (
+    _abandoned_empty,
+    _create_new,
+    _replace_tombstone,
+)
 from quantized.desktop_project_lock_oslock import _open_locked, _unlock
 from quantized.desktop_project_lock_record import (
     LOCK_VERSION,
@@ -300,68 +305,6 @@ def take_over(
 # -- acquisition ------------------------------------------------------------
 
 
-def _create_new(lock_path: str, record: LockRecord) -> LockRecord | UnverifiableLock | None:
-    """The atomic-creation fast path (`O_CREAT|O_EXCL`). `LockRecord` on
-    success. `None` means the file already exists — the caller should read
-    and classify it. `UnverifiableLock` means creation itself failed for a
-    reason OTHER than "already exists" (e.g. an unwritable directory) —
-    never treated as "go read the existing record", since there may be
-    none to read."""
-    try:
-        fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-    except FileExistsError:
-        return None
-    except (OSError, ValueError) as exc:
-        return UnverifiableLock(str(exc))
-    try:
-        os.write(fd, json.dumps(_record_to_dict(record)).encode("utf-8"))
-        os.fsync(fd)
-    except (OSError, ValueError) as exc:
-        return UnverifiableLock(str(exc))
-    finally:
-        try:
-            os.close(fd)
-        except OSError:
-            pass
-    return record
-
-
-def _replace_tombstone(lock_path: str, fresh: LockRecord) -> CasResult:
-    """CAS-replace a release tombstone with `fresh` under the exclusive OS
-    lock. Wins only if the file still parses as released at write time; a
-    concurrent winner's record is reported honestly instead."""
-    state, fh, err = _open_locked(lock_path)
-    if state == "absent":
-        created = _create_new(lock_path, fresh)
-        if isinstance(created, LockRecord):
-            return True, created
-        return False, created if isinstance(created, UnverifiableLock) else None
-    if fh is None:
-        if state == "contended":
-            return False, Contended(err or "lock is currently held by another process/handle")
-        return False, UnverifiableLock(err or "could not lock the lock file")
-    try:
-        try:
-            fh.seek(0)
-            current = _parse_record(fh.read().decode("utf-8"))
-            if isinstance(current, UnverifiableLock):
-                return False, current
-            if current is not None:
-                return False, current  # someone re-acquired first
-            fh.seek(0)
-            fh.write(json.dumps(_record_to_dict(fresh)).encode("utf-8"))
-            fh.truncate()
-            fh.flush()
-            os.fsync(fh.fileno())
-            return True, fresh
-        finally:
-            _unlock(fh)
-    except (OSError, ValueError) as exc:
-        return False, UnverifiableLock(str(exc))
-    finally:
-        fh.close()
-
-
 def acquire(
     path: str,
     instance_id: str,
@@ -402,6 +345,8 @@ def acquire(
         if isinstance(created, UnverifiableLock):
             return False, created
         return _replace_tombstone(lock_path, fresh)
+    if isinstance(current, UnverifiableLock) and _abandoned_empty(lock_path, now, ttl_seconds):
+        return _replace_tombstone(lock_path, fresh, empty_ttl=ttl_seconds, now=now)
     if isinstance(current, (UnverifiableLock, Contended)):
         return False, current
     if now - current.heartbeat_at <= ttl_seconds:

@@ -118,10 +118,20 @@ WRITE_SITE_ALLOWLIST: dict[str, str] = {
         "directory -- never the project file itself, never a source."
     ),
     "desktop_project_lock.py": (
-        "os.open(O_CREAT|O_EXCL|O_WRONLY) creates, and os.remove releases, "
-        "this module's own filesystem lock sidecar file (the "
-        "`<project>.qzlock`-shaped lock record), never the project or any "
-        "dataset source."
+        "os.remove releases this module's own filesystem lock sidecar file "
+        "(`<project>.lock`), never the project or any dataset source."
+    ),
+    "desktop_project_lock_create.py": (
+        "os.open(O_CREAT|O_EXCL|O_WRONLY) creates the same lock sidecar, and "
+        "os.remove takes back the one this call just created when its first "
+        "write fails. Only ever `<project>.lock`."
+    ),
+    "portable/atomic_file.py": (
+        "atomic_replace_file, the atomic single-file write "
+        "(mkstemp/fsync/os.replace) behind the consented .dwk save (which "
+        "refuses declared dataset sources before reaching it) and the bundle "
+        "files written inside a staging directory. os.remove/os.open only "
+        "touch the temp file this call created."
     ),
     "cli_convert.py": (
         "`qz convert`'s run report: written only after io/write_guard.check_target "

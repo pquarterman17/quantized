@@ -118,7 +118,7 @@ def _parse_record(raw: str) -> LockRecord | UnverifiableLock | None:
         return UnverifiableLock("empty lock file")
     try:
         obj = json.loads(raw)
-    except (json.JSONDecodeError, ValueError) as exc:
+    except (ValueError, RecursionError) as exc:
         return UnverifiableLock(f"corrupt lock file: {exc}")
     if not isinstance(obj, dict):
         return UnverifiableLock("lock file is not a JSON object")
@@ -139,5 +139,5 @@ def _parse_record(raw: str) -> LockRecord | UnverifiableLock | None:
             acquired_at=float(obj["acquired_at"]),
             heartbeat_at=float(obj["heartbeat_at"]),
         )
-    except (KeyError, TypeError, ValueError) as exc:
+    except (KeyError, TypeError, ValueError, OverflowError) as exc:
         return UnverifiableLock(f"malformed lock record: {exc}")
