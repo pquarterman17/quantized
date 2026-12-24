@@ -15,7 +15,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
-- The Hall sweep card now states field in T and R_xy in ohm. Recheck any result made from Oe data: R_H and mobility were 1e4 too large and n 1e4 too small.
+- The Hall sweep card now states field in T and R_xy in ohm. Recheck any result made from Oe data: R_H and mobility were 1e4 too small and n (and the sheet density) 1e4 too large.
 - FFT notch filter previously removed only about a third of the target line at the default width: recheck any hum-removed data.
 - FFT band-pass attenuated the passband (a 10 percent wide band kept 36 percent of the amplitude): recheck amplitudes measured after band-pass.
 - FFT high-pass and band-pass added the DC offset and linear drift back to the output: recheck baselines and integrals from high-passed data.
