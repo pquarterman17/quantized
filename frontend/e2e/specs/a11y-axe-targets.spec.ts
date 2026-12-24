@@ -88,3 +88,20 @@ test("the row menu button's hover fill stays 16x16 inside its 24x24 target", asy
   await expect(page.locator(".qzk-menu-btn").first()).toHaveCSS("width", "24px");
   await expect(page.locator(".qzk-menu-btn").first()).toHaveCSS("padding", "4px");
 });
+
+test("a floated tool window's help button is the size of its Close button", async ({ page }) => {
+  await gotoApp(page); // the default window layout
+  await loadData(page);
+  await runPaletteCommand(page, "Curve fit…");
+  // pressing the dock slot it is in floats it
+  await page.getByRole("group", { name: "Curve fit placement" }).locator('[aria-pressed="true"]').click();
+  const title = page.locator(".qzk-win-title:has(.qzk-wl-dock):has(.qz-card-help)");
+  const help = title.locator(".qz-card-help");
+  await expect(help).toBeVisible();
+  for (const part of [help, title.locator(".qzk-win-close")]) {
+    await expect(part).toHaveCSS("width", "24px");
+    await expect(part).toHaveCSS("height", "24px");
+  }
+  await expect(help).toHaveCSS("margin", "0px");
+  expect(await help.evaluate((e) => getComputedStyle(e, "::before").inset)).toBe("0px");
+});
