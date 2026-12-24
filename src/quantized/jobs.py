@@ -196,6 +196,11 @@ class JobStore:
         self._pool.shutdown(wait=False, cancel_futures=True)
         self._fast_pool.shutdown(wait=False, cancel_futures=True)
 
+    def has_active(self) -> bool:
+        """True while any job is queued or running (auto-shutdown waits for these)."""
+        with self._lock:
+            return any(j.status in ("pending", "running") for j in self._jobs.values())
+
     def get(self, job_id: str) -> Job | None:
         return self._jobs.get(job_id)
 
