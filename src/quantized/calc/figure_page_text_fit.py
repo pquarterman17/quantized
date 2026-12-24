@@ -410,6 +410,10 @@ def settle_text(
     return fig
 
 
+def _spot(box: Any) -> tuple[int, int, int, int]:
+    return (round(box.x0), round(box.y0), round(box.x1), round(box.y1))
+
+
 def hide_touching_ticks(fig: Any) -> None:
     """Where two panels' tick numbers print on one spot (the end numbers of panels that touch:
     the upper one's bottom "0" and the lower one's top "6"), leave off the later panel's, as a
@@ -420,9 +424,16 @@ def hide_touching_ticks(fig: Any) -> None:
     fig.canvas.draw()
     renderer = fig.canvas.get_renderer()
     items: list[tuple[int, Any, Any]] = []
+    own: dict[Any, list[Any]] = {}  # each further axis belongs to the panel drawn before it
+    current = None
+    for o in fig.axes:
+        if o in held[0]:
+            current = o
+        else:
+            own.setdefault(current, []).append(o)
     for k, ax in enumerate(held[0]):
         box = ax.get_position().bounds
-        twins = [o for o in fig.axes if o not in held[0] and o.get_position().bounds == box]
+        twins = [o for o in own.get(ax, []) if o.get_position().bounds == box]
         for a in (ax, *twins):  # another panel on the same rectangle is no twin of this one
             for axis, lim in ((a.xaxis, a.get_xlim()), (a.yaxis, a.get_ylim())):
                 if not axis.get_visible():
@@ -434,10 +445,13 @@ def hide_touching_ticks(fig: Any) -> None:
                     for lab in (tick.label1, tick.label2):
                         if lab.get_visible() and lab.get_text().strip():
                             items.append((k, lab, lab.get_window_extent(renderer)))
+    spots = {(k, _spot(e)) for k, _, e in items}
     for a in range(len(items)):
         for b in range(a + 1, len(items)):
             (ka, _la, ba), (kb, lb, bb) = items[a], items[b]
             if ka != kb and lb.get_visible() and _la.get_visible():
+                if _spot(ba) != _spot(bb) and (kb, _spot(ba)) in spots:
+                    continue  # the later panel has a number there itself: its own corner
                 ox, oy = _hit(ba, bb)
                 if ox > 0.5 and oy > 0.5:
                     lb.set_visible(False)

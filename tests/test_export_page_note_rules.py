@@ -191,3 +191,19 @@ def test_a_cornered_legend_takes_the_place_that_covers_no_curve(
     for line in ax.lines:
         level = ax.transData.transform((0.0, line.get_ydata()[0]))[1]
         assert not legend.y0 < level < legend.y1, "the legend covers a curve"
+
+
+@pytest.mark.parametrize("pair_first", [True, False])
+def test_a_right_axis_keeps_its_numbers_beside_a_panel_on_the_same_rectangle(
+    monkeypatch: pytest.MonkeyPatch, pair_first: bool
+) -> None:
+    pair = _figure([0 * _X, 0 * _X + 0.5], y2=[1], ylim=(0.0, 1200.0))
+    plain = _figure([0 * _X], ylim=(0.0, 1200.0))
+    figures = [pair, plain] if pair_first else [plain, pair]
+    rect = [0.15, 0.15, 0.65, 0.7]
+    fig, _ = _page(monkeypatch, figures, [rect, rect], fmt="png", dpi=100)
+    (right,) = [a for a in fig.axes if a.get_ylabel() == "R"]
+    lo, hi = right.get_ylim()
+    ticks = [t for t in right.yaxis.get_major_ticks() if lo <= t.get_loc() <= hi]
+    assert len(ticks) > 2
+    assert all(t.label2.get_visible() for t in ticks)
