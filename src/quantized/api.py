@@ -93,10 +93,10 @@ from quantized.calc.baseline import (
 
 # ── Formula columns (the element-wise subset of the app's language) ───────
 from quantized.calc.column_formula import add_formula_columns, evaluate_formula
-from quantized.calc.count_scale import sqrt_error_formula
 
 # ── Corrections ────────────────────────────────────────────────────────────
 from quantized.calc.corrections import apply_corrections
+from quantized.calc.count_scale import sqrt_error_formula
 from quantized.calc.curve_average import average_curves
 
 # ── Publication rendering (matplotlib) ─────────────────────────────────────

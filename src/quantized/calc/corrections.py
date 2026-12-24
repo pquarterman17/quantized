@@ -106,9 +106,10 @@ def apply_corrections(
 
     ``params`` keys (all optional, with sensible defaults): xOff, yOff, bgSlope,
     bgInt, bgPoly, xTrimMin, xTrimMax, isNeutron, isMag, fieldUnit, momentUnit,
-    sampleMass, sampleVolume, momentColumns (``corrections_mag``), smoothEnabled, smoothWindow, smoothMethod,
-    normMethod, derivativeMode, dropYUncertainty (worksheet audit #9: blank
-    the transformed channels' bound Y errors instead of propagating them).
+    sampleMass, sampleVolume, momentColumns (``corrections_mag``), smoothEnabled,
+    smoothWindow, smoothMethod, normMethod, derivativeMode, dropYUncertainty
+    (worksheet audit #9: blank the transformed channels' bound Y errors instead
+    of propagating them).
     Bound Y errors propagate through smoothing, dY/dX, d2Y/dX2 and the
     cumulative integral (``corrections_errors``). GOTO additions (new, beyond MATLAB parity):
     bgAnchors + bgAnchorMethod (anchor-point baseline subtraction, #2) and
