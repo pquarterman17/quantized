@@ -1043,3 +1043,24 @@ def test_corrections_drops_a_minus_one_level_order_when_x_moves():
 
     assert apply_corrections(data, {}).level_order == {-1: (1, 0)}
     assert apply_corrections(data, {"xOff": 2.0}).level_order is None
+
+
+@pytest.mark.parametrize("side", ["both", "+", "-"])
+def test_field_unit_conversion_relabels_x_bound_errors(side: str) -> None:
+    data = DataStruct(
+        time=np.array([1000.0, 2000.0]),
+        values=np.array([[1.0, 5.0, 0.1], [2.0, 5.0, 0.1]]),
+        labels=("M", "dH", "dM"),
+        units=("emu", "Oe", "emu"),
+        metadata={},
+    )
+    out = apply_corrections(
+        data,
+        {"isMag": True, "fieldUnit": "T"},
+        error_bindings=[
+            {"channel": 1, "target": -1, "axis": "x", "side": side},
+            {"channel": 2, "target": 0, "axis": "y", "side": "both"},
+        ],
+    )
+    np.testing.assert_allclose(out.values[:, 1], 0.0005)
+    assert out.units == ("emu", "T", "emu")

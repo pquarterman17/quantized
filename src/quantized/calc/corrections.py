@@ -313,6 +313,10 @@ def apply_corrections(
         time, converted_x = apply_mag_units(
             params, time, values, numeric, units, scale_errors, set_signal_unit
         )
+        if converted_x is not None:  # x-bound errors were rescaled with x
+            for channel, (_, axis, _) in error_roles.items():
+                if axis == "x":
+                    units[channel] = converted_x
 
     # 6. Smoothing (linear: bound Y errors propagate, see corrections_errors).
     if params.get("smoothEnabled", False) and signal_numeric:
