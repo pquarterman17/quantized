@@ -15,6 +15,8 @@ import math
 from collections.abc import Callable
 from typing import Any
 
+from quantized.heavy_import import heavy_imports
+
 __all__ = [
     "MIN_PX",
     "keep_in_frame",
@@ -185,10 +187,15 @@ def _clear_cornered_legend(
     moved notes settle among the notes alone, then it gives way to all of them. Returns 1 when
     it moved, else 0."""
     # here, not above: the app reads this module when it starts, and must not load matplotlib then
-    from matplotlib.transforms import Bbox
+    with heavy_imports(
+        "matplotlib.transforms",
+        "quantized.calc.figure_curve_hits",
+        "quantized.calc.figure_ink_hits",
+    ):
+        from matplotlib.transforms import Bbox
 
-    from quantized.calc.figure_curve_hits import curve_hits
-    from quantized.calc.figure_ink_hits import marker_hits
+        from quantized.calc.figure_curve_hits import curve_hits
+        from quantized.calc.figure_ink_hits import marker_hits
 
     legend = ax.get_legend()
     if legend is None or not legend.get_visible() or not _cornered(legend):
