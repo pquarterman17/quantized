@@ -24,13 +24,16 @@
 // Recent Projects entry — see lib/recentProjects.ts's module doc for why a browser download, which
 // has no path, never does.
 
-import { CANCELLED, hasDesktopShell, isNotOurs, isSaveRefused, LOCK_LOST, pathState, pickSaveDestination, saveErrorStatus, saveProjectTo, type SaveProjectResult } from "../lib/desktopBridge";
+import { CANCELLED, DIALOG_FAILED, hasDesktopShell, isNotOurs, isSaveRefused, LOCK_LOST, pickSaveDestination, saveErrorStatus, saveProjectTo, type PathCheck, type SaveProjectResult } from "../lib/desktopBridge";
 import { baseName, parentDirectory } from "../lib/importEntry";
 import { projectSaveName } from "../lib/projectSaveName";
-import { canRelease, classifyLock, type LockRecord, type LockStatus } from "../lib/lockState";
+import { canRelease, classifyLock } from "../lib/lockState";
 import { workspaceCodecOrReport } from "../lib/workspaceCodecLazy";
-import { statusFromRefusal, useProjectLock, type LockProvider } from "./projectLock";
+import { useProjectLock } from "./projectLock";
 import type { ProjectIdentity } from "./project";
+import { acquireDestinationLock } from "./saveDestinationLock";
+import { downloadCopyAfterDialogFailure } from "./saveDialogFailed";
+import { checkProjectDrive, driveProblem, forgetLockOfGoneFolder, saveDialogFolder } from "./saveDriveCheck";
 import { readOnlySaveReason, unboundLockRefusal } from "./saveLockGate";
 import { saveOnce } from "./saveOnce";
 import { prepareWorkspaceState } from "./workspacePrepare";
@@ -83,60 +86,8 @@ async function serializeCurrentWorkspace(
   return state && codec ? codec.serializeWorkspace(state, projectDir !== undefined ? { projectDir } : undefined) : null;
 }
 
-/** I2 (P0-3/P1-1): acquire the lock for a Save-As DESTINATION before ever
- *  writing to it — a single read+classify+CAS-acquire sequence against the
- *  LIVE `useProjectLock` provider, but deliberately WITHOUT touching the
- *  store's live `path`/`status`/`record` until the write itself has
- *  actually succeeded (`runSaveWorkspaceToFile` below does that transfer).
- *  Pointing `useProjectLock.path` at the new destination before a write
- *  that might still fail would desync it from `useApp.currentProject` —
- *  the exact P3 bug `lib/openWorkspaceReplace.ts`'s `reserveLockForSwitch`
- *  exists to avoid, applied here to the Save-As path too.
- *
- *  A LIVE other holder refuses outright. A STALE one is taken over
- *  DIRECTLY, with no "Take Over Editing" UI gate — Save As has always been
- *  allowed to proceed over a merely-stale destination (the pre-existing P2
- *  ruling this preserves: a fresh, deliberately-dialog-picked destination
- *  is not the silent background write L0.47's explicit-takeover gate
- *  exists to prevent). */
-async function acquireDestinationLock(
-  provider: LockProvider,
-  instanceId: string,
-  destination: string,
-): Promise<{ ok: true; record: LockRecord } | { ok: false; status: LockStatus }> {
-  const now = Date.now();
-  let current: LockRecord | null;
-  try {
-    current = await provider.read(destination);
-  } catch {
-    return { ok: false, status: "held-by-other-live" };
-  }
-  const status = classifyLock(current, instanceId, now);
-  if (status === "held-by-other-live") return { ok: false, status };
-  try {
-    const result =
-      status === "held-by-other-stale"
-        ? await provider.takeOver(destination, current?.token ?? "")
-        : await provider.tryAcquire(destination);
-    if (!result.acquired || result.record === null) {
-      // R4/F4: reuse `store/projectLock.ts`'s own `statusFromRefusal`
-      // rather than re-deriving this inline — a CAS refusal whose provider
-      // could not verify anything (no bridge / a thrown call / a malformed
-      // response / a `contended` OS-lock busy signal) still reports
-      // `record: null`, and `classifyLock(null, ...)` alone would
-      // misreport that as `"unlocked"`. An inline re-derivation had
-      // drifted to check only `unverifiable` and silently ignore
-      // `contended` (F4, code review follow-up); a single shared function
-      // is what keeps every CAS-refusal call site honest going forward.
-      return { ok: false, status: statusFromRefusal(result, instanceId, Date.now()) };
-    }
-    return { ok: true, record: result.record };
-  } catch {
-    return { ok: false, status: "held-by-other-live" };
-  }
-}
-
-export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
+/** `drive`: where the open project's drive stands, when the caller has just asked. */
+export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): Promise<void> {
   // P1.7 PR 3: gather state (resolve pending books, fold the live view) at
   // exactly the point the pre-existing flow always did — but hold off on the
   // actual `JSON.stringify` until AFTER the destination below is picked, so
@@ -163,13 +114,20 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
   // own folder, its own name pre-filled — so Enter re-saves in place, never
   // a same-named fork in whatever folder the last import came from), and
   // otherwise in the current working path, the same hint the import and
-  // Open Project dialogs use.
+  // Open Project dialogs use. Not on a drive that does not answer: the dialog
+  // would wait on it (store/saveDriveCheck.ts), so the drive is asked first.
   const project = get().currentProject;
+  const checked = drive ?? (project && hasDesktopShell() ? await checkProjectDrive(project.path, get) : null);
   const destination = await pickSaveDestination(
     projectSaveName(get()) ?? "workspace.dwk", // UX9-I: the project's name, else the dataset's
-    (project ? parentDirectory(project.path) : "") || useWorkingPaths.getState().current || undefined,
+    saveDialogFolder(project, checked, useWorkingPaths.getState().current),
   );
   if (destination === CANCELLED) return; // the user backed out — do nothing, never fall back
+  if (destination === DIALOG_FAILED) {
+    // The dialog never opened. A copy is kept, and nothing is called saved.
+    downloadCopyAfterDialogFailure(codec.serializeWorkspace(state), projectSaveName(get()), get().setStatus);
+    return;
+  }
   if (typeof destination === "object" && destination !== null) {
     // The dialog itself refused the pick and said why (P1.2 box 4: the
     // destination is the open project's own declared raw source — see
@@ -298,7 +256,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
     return;
   }
 
-  // No usable bridge (every browser tab, and every jsdom test environment).
+  // No bridge: a browser tab (a desktop window whose dialog failed left above).
   // A browser download has no durable path, so `currentProject` is deliberately
   // left untouched (lib/recentProjects.ts's module doc has the identical rule
   // for Recent Projects entries — "no path, no identity").
@@ -306,9 +264,9 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
   // otherwise the download, named after the opened/saved file.
   const browser = await import("./browserSave");
   const name = projectSaveName(get());
-  if (!hasDesktopShell() && (await browser.browserSaveAs(content, name, browserReport(get, () => snap), snap.doc))) return; // never the browser picker in a desktop window
+  if (await browser.browserSaveAs(content, name, browserReport(get, () => snap), snap.doc)) return;
   browser.browserDownload(content, name, snap.doc);
-  if (!hasDesktopShell()) markClean(get, snap); // the downloaded file IS this workspace
+  markClean(get, snap); // the downloaded file IS this workspace
   sayOk(get, snap);
 }
 
@@ -325,14 +283,14 @@ const browserReport = (get: SliceGet, snap: () => Written | undefined) => ({
   },
 });
 
-/** Save As instead of a quick save, saying first if someone else changed the file. */
-function askWhereToSave(get: SliceGet, name: string, reason: string | undefined): Promise<void> {
-  if (reason === "changed on disk") {
-    const msg = `${name} was changed by another window or program since this window opened or saved it. Choose where to save.`;
+/** Save As instead of a quick save, saying `why` first (or that someone else changed the file). */
+function askWhereToSave(get: SliceGet, name: string, reason: string | undefined, drive: PathCheck, why?: string): Promise<void> {
+  const msg = why ?? (reason === "changed on disk" ? `${name} was changed by another window or program since this window opened or saved it. Choose where to save.` : null);
+  if (msg !== null) {
     get().setStatus(msg);
     toast(msg, "info", { ttlMs: 10_000 }); // read behind a native dialog
   }
-  return runSaveWorkspaceToFile(get);
+  return runSaveWorkspaceToFile(get, drive);
 }
 
 /** "Save" (Ctrl+S) — P1.2 box 1: write straight to the CURRENT project's
@@ -377,22 +335,27 @@ function sayCancelled(get: SliceGet, name: string): void {
 async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<void> {
   const doc = get().docEpoch; // the document Ctrl+S was pressed on: `project` is ITS file
   // P1.1: a project on an UNMOUNTED share is temporarily offline, not a
-  // write target — writing "through" an absent mount point would land a
-  // stray local file at the mount path (and a failed write reads as
-  // "the save is broken, use Save As", which quietly forks the project).
-  // Say so first (an absent file also reads as changed below), and leave the
-  // dirty marker set. A deleted file on a live volume is written anew.
-  if ((await pathState(project.path)) === "offline") {
-    const msg = `${project.name}: the drive or share holding this project is not available right now — reconnect and save again, or use Save As to save a copy elsewhere`;
-    get().setStatus(msg);
-    toast(msg, "danger");
+  // write target (a failed write reads as "the save is broken, use Save As",
+  // which quietly forks the project). Say so first (an absent file also reads
+  // as changed below), and leave the dirty marker set. A deleted file on a
+  // live volume is written anew; one whose FOLDER is gone cannot be, and its
+  // lock file went with the folder: say that, and ask where to save at once.
+  const drive = await checkProjectDrive(project.path, get);
+  if (get().docEpoch !== doc) return sayCancelled(get, project.name);
+  const problem = driveProblem(project, drive);
+  if (problem?.askWhere) {
+    forgetLockOfGoneFolder(project);
+    return askWhereToSave(get, project.name, undefined, drive, problem.msg);
+  }
+  if (problem) {
+    get().setStatus(problem.msg);
+    toast(problem.msg, "danger");
     return;
   }
-  if (get().docEpoch !== doc) return sayCancelled(get, project.name);
   // A file not ours to overwrite, or one this window holds no lock on, goes to the Save dialog.
   const { needsSaveDialog, path: boundPath } = useProjectLock.getState();
   const access = await (await import("../lib/desktopLockBridge")).projectWriteAccess(project.path);
-  if (!access.writable || (needsSaveDialog && boundPath === project.path)) return askWhereToSave(get, project.name, access.reason);
+  if (!access.writable || (needsSaveDialog && boundPath === project.path)) return askWhereToSave(get, project.name, access.reason, drive);
   // PR I2 (L0.47): quick-save is the ONE write that lands on a KNOWN path
   // with no fresh dialog — the exact write "never permit silent concurrent
   // writes to one project" guards. This first check is a CHEAP, CACHED
@@ -471,7 +434,7 @@ async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<voi
     return;
   }
   if (isSaveRefused(result) && isNotOurs(result.refused) && !superseded(get, snap)) {
-    return askWhereToSave(get, project.name, result.refused);
+    return askWhereToSave(get, project.name, result.refused, drive);
   }
   if (isSaveRefused(result)) {
     // The named project's own path is now one of its declared sources (a

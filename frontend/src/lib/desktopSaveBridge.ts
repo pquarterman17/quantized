@@ -21,6 +21,13 @@ import { api, bool, CANCELLED, str, type Cancelled, type OpenProjectResult, type
 export const LOCK_LOST = "qz/desktop-bridge/lock-lost" as const;
 export type LockLost = typeof LOCK_LOST;
 
+/** `pickSaveDestination`'s outcome when the Save dialog could not be asked for
+ *  at all: the call itself failed (the server refused it or did not answer).
+ *  Not a cancel, not a refusal, and not "no bridge": the window is a desktop
+ *  one, so the caller must say the dialog did not open and must not report a
+ *  save. */
+export const DIALOG_FAILED = "qz/desktop-bridge/dialog-failed" as const;
+
 /** Re-read a project path already covered by an earlier open/save grant this
  *  session (quantized/desktop_bridge.py's `read_project_file`) — no dialog.
  *  For reopening a Recent Projects entry. `null` covers both "no bridge" and
@@ -50,7 +57,7 @@ export async function readProject(path: string): Promise<OpenProjectResult | nul
  *  overwriting a path another LIVE instance holds the project lock for,
  *  before ever calling `saveProjectTo`). Same null/`CANCELLED` semantics as
  *  every other dialog method here: `null` = no usable bridge, `CANCELLED` =
- *  the user backed out. Requires BOTH `save_file_dialog` AND
+ *  the user backed out; `DIALOG_FAILED` = the call itself failed. Requires BOTH `save_file_dialog` AND
  *  `write_project_file` to exist — the latter is what the caller will use
  *  next — so a caller is never handed a destination it then has no bridge
  *  method to write to. */
@@ -117,7 +124,7 @@ export async function pickSaveDestination(
     const error = str(dialogOut.error);
     return error === null ? CANCELLED : { refused: error };
   } catch {
-    return null;
+    return DIALOG_FAILED;
   }
 }
 
@@ -140,6 +147,7 @@ export async function saveProjectAs(
   directory?: string,
 ): Promise<SaveProjectResult | Cancelled | SaveRefused | null> {
   const destination = await pickSaveDestination(suggestedName, directory);
+  if (destination === DIALOG_FAILED) return null;
   if (destination === null || destination === CANCELLED || isSaveRefused(destination)) return destination;
   const written = await saveProjectTo(destination, contents);
   return written === LOCK_LOST ? null : written; // no token was supplied, so LOCK_LOST cannot occur

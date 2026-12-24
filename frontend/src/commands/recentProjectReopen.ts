@@ -10,6 +10,7 @@ import { askConfirm } from "../components/overlays/ConfirmDialog";
 import { CANCELLED, openProject, pathState, readProject, type OpenProjectResult } from "../lib/desktopBridge";
 import { baseName, parentDirectory } from "../lib/importEntry";
 import { rejectIfImportRunning } from "../lib/importRunningGuard";
+import { CHECKING_DRIVE, sayWhileSlow } from "../lib/slowStatus";
 import {
   needsReplaceConfirm,
   replaceConfirmMessage,
@@ -64,7 +65,8 @@ async function pickProjectNear(
  *    — `read_project_file`'s documented contract — rather than a dead end. */
 export async function openRecentProject(name: string, path: string): Promise<ReopenProjectOutcome> {
   if (rejectIfImportRunning()) return "cancelled";
-  const state = await pathState(path);
+  // A network address that does not answer takes most of a minute: say so.
+  const state = await sayWhileSlow(pathState(path), CHECKING_DRIVE, useApp.getState);
   if (state === "offline") {
     toast(`${name}: the drive or share is not available right now — reconnect and try again`, "danger");
     return "failed";
