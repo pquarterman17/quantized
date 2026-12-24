@@ -200,6 +200,7 @@ def test_a_dragged_row_of_columns_stays_on_the_page() -> None:
     fig.canvas.draw()
     box = legend.get_window_extent()
     assert box.x0 >= -1 and box.y0 >= -1 and box.x1 <= fig.bbox.width + 1
+    assert ax.get_window_extent().width > 0.7 * fig.bbox.width  # and the plot keeps its width
     assert _read(legend) == ENTRIES[:4]
 
 

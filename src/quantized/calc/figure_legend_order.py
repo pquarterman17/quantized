@@ -264,6 +264,8 @@ def _placed(ax: Any, legend: Any, *, above: bool, by_row: bool, dragged: bool) -
         from quantized.calc.figure_legend_seat import fit_columns, mark_above
     legend._qz_by_row = by_row
     legend._qz_dragged = by_row and dragged
+    if legend._qz_dragged:
+        legend.set_in_layout(False)  # a row hung past the page edge must not squeeze the plot
     if above:
         mark_above(legend)
     elif legend._ncols > 1:
