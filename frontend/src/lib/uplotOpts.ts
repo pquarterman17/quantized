@@ -1,6 +1,8 @@
 // Build uPlot options from live design tokens, so the plot restyles for free
 // when theme/accent change. The plot canvas stays dark in both themes.
 
+import { reciprocalTransform } from "./reciprocal";
+export { reciprocalTransform };
 import { bareSecondsUnit } from "./dateAxisUnit";
 import type { ShapePluginArgs } from "./uplotShapePlugins";
 import { thinnedStep } from "./thinFixedStep";
@@ -360,18 +362,6 @@ export function fixedLogAxisSplits(min: number, max: number, step?: number | nul
 // exactly the desired Arrhenius-plot effect (tick density piles up at one
 // end). This is why `scale.min`/`scale.max` stay plain data-space extents,
 // same as any other axis: no separate "reciprocal range" convention needed.
-
-/** The reciprocal transform: `fwd` AND `bwd` for a uPlot `distr: 100` scale
- *  (self-inverse). Non-positive input degrades gracefully to `NaN` (uPlot /
- *  the browser canvas simply skip a NaN pixel position) rather than `Infinity`
- *  — the SAME domain restriction the log scale already has (see
- *  `fullXExtents`/`fullYExtents`'s `log && v <= 0` guard, reused verbatim for
- *  `reciprocal`): physically this covers the Arrhenius case (T in Kelvin is
- *  always positive) without needing to reason about a pole-in-range sign
- *  flip for data that legitimately straddles zero. */
-export function reciprocalTransform(v: number): number {
-  return v > 0 ? 1 / v : NaN;
-}
 
 /** Reciprocal-axis tick positions for a `[min, max]` data-space range: pick
  *  "nice" round values EVENLY SPACED IN 1/x SPACE (mirroring

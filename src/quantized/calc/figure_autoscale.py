@@ -424,6 +424,7 @@ def shared_autoscale(
             lim = pad_for_bubbles(axes, ax, axis, *lim, log=True)  # size-by bubbles and markers fit
         else:  # reciprocal: an ascending x is exactly the data, as uPlot; y and a scanned x pad
             lim = (d_lo, d_hi) if logical == "x" and not scanned and d_lo < d_hi else ratio
+            lim = pad_for_bubbles(axes, ax, axis, *lim, reciprocal=True)  # marker room in 1/x
         set_lim(*lim)
         _remember(ax, axis, get_lim())
     elif scale == "linear":
