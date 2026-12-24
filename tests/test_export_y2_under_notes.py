@@ -99,7 +99,7 @@ def test_mapped_symbols_of_a_right_axis_stand_under_a_note(
     fig, _ = _render(monkeypatch, [_CROSSED], {mapped: 2, "marker": "o", "marker_size": 9})
     (note,) = [t for t in fig.axes[0].texts if t.get_text() == "MMMMMMM"]
     assert not fig.axes[1].collections, "the symbols stayed over the host axes"
-    symbols = [c for c in fig.axes[0].collections if hasattr(c, "get_sizes") and len(c.get_offsets())]
+    symbols = [c for c in fig.axes[0].collections if len(c.get_offsets())]
     assert symbols and all(c.get_zorder() < note.get_zorder() for c in symbols)
 
 

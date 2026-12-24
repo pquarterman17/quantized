@@ -30,7 +30,6 @@ export function startsIn(box: Box, edge: Box, px: number): boolean {
 /** The move (and shrink) that puts `box` inside `frame`, or null when its corner is off the frame or nothing crosses. `px` is the
  *  box's own text size, so a shrink never goes below `NOTE_FLOOR_PX`. */
 export function keepInFrame(box: Box, edge: Box, px: number): KeepIn | null {
-  const eps = 0.5;
   const frame = { left: edge.left + NOTE_PAD_PX, top: edge.top + NOTE_PAD_PX, width: edge.width - 2 * NOTE_PAD_PX, height: edge.height - 2 * NOTE_PAD_PX };
   if (!startsIn(box, edge, px) || !(box.width > 0) || !(box.height > 0)) return null;
   const k = Math.max(NOTE_FLOOR_PX / px, Math.min(1, frame.width / box.width, frame.height / box.height));
