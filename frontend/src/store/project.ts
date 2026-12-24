@@ -43,6 +43,9 @@ export interface ProjectSlice {
   /** Bumped on every change. A save captures it with the state it writes and
    *  hands it back, so an edit made during a slow write stays unsaved. */
   dirtyRevision: number;
+  /** `dirtyRevision` as the last restore or open left it
+   *  (store/workspaceHydrationRun.ts): equal means unchanged since. */
+  restoredRevision: number;
   /** A browser tab's file name (no durable path): the .dwk it opened or saved
    *  through the File System Access picker. Display only — never an identity. */
   browserFileName: string | null;
@@ -67,6 +70,7 @@ export function createProjectSlice(set: SliceSet): ProjectSlice {
     currentProject: null,
     projectDirty: false,
     dirtyRevision: 0,
+    restoredRevision: 0,
     browserFileName: null,
     setBrowserFileName: (browserFileName) => set({ browserFileName }),
 

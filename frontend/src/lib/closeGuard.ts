@@ -1,0 +1,119 @@
+// The installed (Tauri) app's unsaved-changes guard: the page decides, the
+// shell enforces (src-tauri/src/close_guard.rs; plans/TAURI_NATIVE_BRIDGE_PLAN.md).
+// The page has no Tauri IPC: it arms the guard and answers over
+// `POST /api/desktop/window/*`, and the shell asks by dispatching the DOM
+// event below. Lazy, installed by App.tsx only, so the splash, DiraCulator,
+// Quick Convert and pop-outs never arm. pywebview and browser tabs: a no-op.
+
+import { closeProjectLockAwaitable } from "../store/projectLockLifecycle";
+import { useProjectLock } from "../store/projectLock";
+import { toast } from "../store/toasts";
+import { useApp, type AppState } from "../store/useApp";
+import { autosaveBusy } from "../useWorkspaceAutosave";
+import { postJSON } from "./api/http";
+import { isTauriShell } from "./desktopBridge";
+import { workflowPrefsSlot } from "./workflowPrefs";
+
+export const CLOSE_REQUESTED = "qz:close-requested";
+
+// How long leaving may wait on storage and the lock before closing anyway.
+const AUTOSAVE_WAIT_MS = 10_000;
+const RELEASE_WAIT_MS = 3_000;
+
+type Reply = { ok: boolean; error?: string };
+
+async function ok(reply: Promise<Reply>): Promise<void> {
+  const r = await reply;
+  if (!r.ok) throw new Error(r.error ?? "the desktop shell did not take the message");
+}
+
+const arm = (armed: boolean) => ok(postJSON<Reply>("/api/desktop/window/close_guard", { armed }));
+const acknowledge = () => ok(postJSON<Reply>("/api/desktop/window/close_ack", {}));
+const decide = (close: boolean) => ok(postJSON<Reply>("/api/desktop/window/close_decision", { close }));
+
+const why = (e: unknown) => (e instanceof Error ? e.message : "request failed");
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** Whether closing now should ask (owner decision 2026-12-23): a named project
+ *  that is dirty; an unnamed workspace only if it changed since it was
+ *  restored or opened. Preferences ▸ "Warn before closing with unsaved
+ *  changes" turns the question off, as it does the browser's warning. */
+export function needsCloseQuestion(s: AppState = useApp.getState()): boolean {
+  if (!workflowPrefsSlot.load().confirmUnsavedClose) return false;
+  if (s.currentProject || s.browserFileName) return s.projectDirty;
+  return s.datasets.length > 0 && s.projectDirty && s.dirtyRevision !== s.restoredRevision;
+}
+
+/** What closing a browser tab does, then give up the project lock, then let
+ *  the shell close. The `pagehide` event is that tab close: it writes any
+ *  pending autosave (and keeps it, so unsaved edits can be recovered), marks
+ *  the session cleanly ended and sends pending preferences. */
+async function leave(): Promise<void> {
+  window.dispatchEvent(new Event("pagehide"));
+  for (let waited = 0; autosaveBusy() && waited < AUTOSAVE_WAIT_MS; waited += 50) await pause(50);
+  const locked = useProjectLock.getState().path;
+  await Promise.race([closeProjectLockAwaitable(), pause(RELEASE_WAIT_MS)]);
+  try {
+    await decide(true);
+  } catch (e) {
+    toast(`Could not close the window: ${why(e)}`, "danger");
+    if (locked !== null) await useProjectLock.getState().openProject(locked);
+  }
+}
+
+const stay = () => decide(false).catch((e: unknown) => toast(`Could not reach the desktop shell: ${why(e)}`, "danger"));
+
+/** The normal Save (Save As for an unnamed workspace). True only when the
+ *  workspace is now on disk; a refusal, failure or cancel has already said so. */
+async function save(): Promise<boolean> {
+  try {
+    await useApp.getState().saveWorkspace();
+  } catch (e) {
+    toast(`Save failed: ${why(e)}`, "danger");
+    return false;
+  }
+  const s = useApp.getState();
+  return s.currentProject !== null && !s.projectDirty;
+}
+
+/** Arm the shell's guard and answer its questions; returns the disarm. */
+export function installCloseGuard(): () => void {
+  if (!isTauriShell()) return () => {};
+  let busy = false;
+  let refocus: (() => void) | null = null;
+
+  async function answer(): Promise<void> {
+    if (!needsCloseQuestion()) return leave();
+    const { openUnsavedCloseDialog } = await import("../components/overlays/UnsavedCloseDialog");
+    const s = useApp.getState();
+    const dialog = openUnsavedCloseDialog(s.currentProject?.name ?? s.browserFileName);
+    refocus = dialog.focus;
+    const choice = await dialog.choice;
+    refocus = null;
+    if (choice === "discard" || (choice === "save" && (await save()))) return leave();
+    await stay();
+  }
+
+  const onRequest = () => {
+    // Acknowledged first and every time, or the shell calls the page hung.
+    void acknowledge().catch(() => undefined);
+    if (busy) return refocus?.();
+    busy = true;
+    void answer()
+      .catch(async (e: unknown) => {
+        // E.g. the dialog's code would not load: stay open and say so.
+        toast(`Could not ask about unsaved changes: ${why(e)}`, "danger");
+        await stay();
+      })
+      .finally(() => (busy = false));
+  };
+
+  window.addEventListener(CLOSE_REQUESTED, onRequest);
+  const armed = arm(true).catch((e: unknown) =>
+    toast(`The unsaved-changes prompt on close is off: ${why(e)}`, "danger"),
+  );
+  return () => {
+    window.removeEventListener(CLOSE_REQUESTED, onRequest);
+    void armed.then(() => arm(false)).catch(() => undefined);
+  };
+}

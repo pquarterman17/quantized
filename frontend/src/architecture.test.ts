@@ -2374,6 +2374,7 @@ const HISTORY_EXCLUDED: Record<string, string> = {
   currentProject: "current project name/path identity; session-local, not an undoable data edit",
   browserFileName: "browser tab's opened/saved .dwk name, shown in the title bar; session-local display, not an undoable data edit",
   dirtyRevision: "change counter a save compares against; derived status, never rewound by undo",
+  restoredRevision: "the change counter as the last restore/open left it; derived status, never rewound by undo",
   projectDirty: "unsaved-changes flag for the current project; derived status, not an undoable data edit",
 
   // shell/layout UI state (retrospective-audit sweep: fields declared directly on AppState, newly visible to this guard)
