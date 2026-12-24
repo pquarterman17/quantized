@@ -68,7 +68,7 @@ def surface_auto_guess(
         raw = np.column_stack([xa**i * ya**j for i, j in terms])
         try:
             raw_fit = np.asarray(np.linalg.lstsq(raw, za, rcond=None)[0], dtype=float)
-            exact, _, z_fit = _linear_solve(name, xa, ya, za)
+            exact, _, z_fit, _ = _linear_solve(name, xa, ya, za)
         except np.linalg.LinAlgError:
             return np.asarray([z_mean if t == (0, 0) else 0.0 for t in terms])
         excess = np.sum((za - raw @ raw_fit) ** 2) - np.sum((za - z_fit) ** 2)
@@ -223,7 +223,10 @@ def surface_fit(
     exactly by least squares when nothing is bounded or held. Returns a dict with ``params``,
     ``param_names``, ``errors`` (1-sigma, NaN if the Hessian is singular),
     ``residuals``, ``z_fit``, ``r2``, ``rmse``, ``chi_sq_red``, ``model_name``,
-    ``n_points``, ``n_free`` (fitted parameters), ``fixed``, ``exit_flag``.
+    ``n_points``, ``n_free`` (fitted parameters), ``fixed``, ``exit_flag``. When
+    the exact solve's ``params`` cannot rebuild ``z_fit`` (offset x, y) it adds
+    ``warnings``, ``xCenter``, ``xScale``, ``yCenter``, ``yScale`` and
+    ``coeffsScaled``.
     """
     mdl = get_surface_model(model) if isinstance(model, str) else model
     xa = np.asarray(x, dtype=float).ravel()
@@ -252,7 +255,7 @@ def surface_fit(
     unbounded = mdl.name in _LINEAR_TERMS and bool(np.isinf(lb).all() and np.isinf(ub).all())
     z_exact: NDArray[np.float64] | None = None
     if linear and unbounded:
-        p_opt, errors_lin, z_exact = _linear_solve(mdl.name, xa, ya, za)
+        p_opt, errors_lin, z_exact, centred = _linear_solve(mdl.name, xa, ya, za)
         res_success = True
         p_free_opt = np.empty(0)
         cost = None
@@ -308,7 +311,7 @@ def surface_fit(
         p_opt = expand(p_free_opt)
         errors_lin = None
         if unbounded:  # offset x, y can leave the simplex far from the optimum
-            p_lin, se_lin, z_lin = _linear_solve(mdl.name, xa, ya, za)
+            p_lin, se_lin, z_lin, centred = _linear_solve(mdl.name, xa, ya, za)
             total = float(np.sum((za - za.mean()) ** 2))
             if cost(p_free_opt) - float(np.sum((za - z_lin) ** 2)) > 1e-10 * total:
                 p_opt, errors_lin, z_exact, res_success = p_lin, se_lin, z_lin, True
@@ -316,6 +319,11 @@ def surface_fit(
     if z_fit is None:
         z_fit = np.asarray(mdl.func(p_opt, xa, ya).ravel(), dtype=float)
     residuals = za - z_fit
+    note: dict[str, Any] = {}
+    if z_exact is not None:  # the listed parameters may not rebuild it (offset x, y)
+        rebuilt = np.asarray(mdl.func(p_opt, xa, ya), dtype=float).ravel()
+        if not np.all(np.abs(rebuilt - z_fit) <= 1e-6 * (float(np.ptp(z_fit)) or 1.0)):
+            note = {"warnings": [_CANNOT_REBUILD], **centred}
 
     ss_res = float(np.sum(residuals**2))
     ss_tot = float(np.sum((za - za.mean()) ** 2))
@@ -332,6 +340,7 @@ def surface_fit(
             errors[free] = _param_errors(cost, p_free_opt, lb[free], ub[free], dof, chi_sq_red, n_f)
 
     return {
+        **note,
         "params": p_opt,
         "param_names": list(mdl.param_names),
         "errors": errors,
@@ -356,16 +365,24 @@ _LINEAR_TERMS = {
 }
 
 
+_CANNOT_REBUILD = (
+    "the listed parameters cannot rebuild this surface at these X and Y values; "
+    "use the centred coefficients"
+)
+
+
 def _linear_solve(
     name: str, x: NDArray[np.float64], y: NDArray[np.float64], z: NDArray[np.float64]
-) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
+) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64], dict[str, Any]]:
     """Exact least squares for the linear surface models, solved in centred,
     scaled x and y (raw powers of offset x, y lose the constant term to
-    round-off). Returns ``(params, unit-variance standard errors, z_fit)``."""
+    round-off). Returns ``(params, unit-variance standard errors, z_fit,
+    centred)``: ``centred`` is the same surface in ``u = (x - xCenter) / xScale``
+    and ``v`` likewise for y, ``coeffsScaled`` in parameter order."""
     terms = _LINEAR_TERMS[name]
     degree = max(i + j for i, j in terms)
-    xd, _, _, bx = centred_basis(x, degree)
-    yd, _, _, by = centred_basis(y, degree)
+    xd, x_centre, x_half, bx = centred_basis(x, degree)
+    yd, y_centre, y_half, by = centred_basis(y, degree)
     amat = np.column_stack([xd[:, i] * yd[:, j] for i, j in terms])
     back = np.array([[bx[a, i] * by[b, j] for i, j in terms] for a, b in terms])
     coef, *_ = np.linalg.lstsq(amat, z, rcond=None)
@@ -373,7 +390,19 @@ def _linear_solve(
         se = np.sqrt(np.diag(back @ np.linalg.inv(amat.T @ amat) @ back.T))
     except np.linalg.LinAlgError:
         se = np.full(len(terms), np.nan)
-    return np.asarray(back @ coef, float), np.asarray(se, float), np.asarray(amat @ coef, float)
+    centred = {
+        "xCenter": x_centre,
+        "xScale": x_half,
+        "yCenter": y_centre,
+        "yScale": y_half,
+        "coeffsScaled": [float(c) for c in coef],
+    }
+    return (
+        np.asarray(back @ coef, float),
+        np.asarray(se, float),
+        np.asarray(amat @ coef, float),
+        centred,
+    )
 
 
 def _param_errors(

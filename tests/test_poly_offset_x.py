@@ -250,3 +250,18 @@ def test_held_top_coefficient_on_timestamps(degree: int) -> None:
     assert result["exitFlag"] == 1
     assert result["params"][degree] == top
     assert _err(_scaled(result, x), result["yFit"]) < 1e-9
+
+
+def test_surface_says_when_its_parameters_cannot_rebuild_it() -> None:
+    axis = np.linspace(-1.0, 1.0, 8)
+    u, v = np.repeat(axis, 8), np.tile(axis, 8)
+    x, y = 2000.0 + u, 1.7e9 + 60.0 * v
+    z = 1 + 2 * u - 3 * v + u * u + 0.5 * u * v - v * v
+    out = surface_fit(x, y, z, "Paraboloid", linear=True)
+    assert "cannot rebuild" in out["warnings"][0]
+    s = (x - out["xCenter"]) / out["xScale"]
+    t = (y - out["yCenter"]) / out["yScale"]
+    a, b, c, d, e, f = out["coeffsScaled"]
+    centred = a * s**2 + b * t**2 + c * s * t + d * s + e * t + f
+    assert _err(centred, out["z_fit"]) < 1e-9
+    assert "warnings" not in surface_fit(u, v, z, "Paraboloid", linear=True)

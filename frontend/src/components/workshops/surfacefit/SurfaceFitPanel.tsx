@@ -146,6 +146,13 @@ function SurfaceFitPanelBody() {
                   The optimiser stopped at its iteration limit, so the fit may not have converged; try other start values.
                 </div>
               )}
+              {r.coeffsScaled && (
+                <div className="qzk-ds-meta" role="status" style={{ marginTop: 6, color: "var(--warn)", userSelect: "text", overflowWrap: "anywhere" }}>
+                  <div>These parameters cannot rebuild the surface, so use the centred values:</div>
+                  <div>{r.param_names.map((name, i) => `${name} = ${String(r.coeffsScaled?.[i])}`).join(", ")}</div>
+                  <div>{`x → (x - ${String(r.xCenter)}) / ${String(r.xScale)}; y → (y - ${String(r.yCenter)}) / ${String(r.yScale)}`}</div>
+                </div>
+              )}
               {r.dof <= 0 && (
                 <div className="qzk-ds-meta" role="status" style={{ marginTop: 6, color: "var(--warn)" }}>
                   Not enough points for standard errors: the fit has as many parameters as data.
