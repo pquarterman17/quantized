@@ -15,7 +15,8 @@ angular grids, mask+bin in Q / scattered"):
 - **Grid path** -- ``space="angular"`` on a dataset with ``metadata.map_shape``
   whose grid lines hold their angle fixed (``_rsm_grid.grid_alignment``; a
   snapshot or coupled map does not) and no rotation/periodic axis
-  (``angle=0``, ``wrap=None``): the angular grid is axis-aligned (rows are constant-<axis1>, columns are
+  (``angle=0``, ``wrap=None``): the angular grid is axis-aligned (rows are
+  constant-<axis1>, columns are
   constant-2Theta -- the SAME fact ``linecut.line_cut`` exploits), so the box
   selects whole grid lines with a boolean mask -- EXACT, zero interpolation,
   using ``line_cut``'s own ``sel`` convention (``sel_y = mean(sec, axis=1)``,
