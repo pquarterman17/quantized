@@ -367,7 +367,7 @@ def _run_desktop(
         else:
             # Before the server thread: the first page load must find the bridge.
             if desktop_pywebview.bridge_wanted(check_bind_host(host, allow_remote=False) is None):
-                api = app.state.desktop_bridge = DesktopApi()
+                api = desktop_pywebview.serve_bridge(app, DesktopApi())
             server = uvicorn.Server(
                 uvicorn.Config(
                     app, host=host, port=port, log_level="warning", timeout_graceful_shutdown=2
@@ -388,7 +388,11 @@ def _run_desktop(
         # HttpOnly cookie the webview then sends with every /api call.
         win = webview.create_window(
             title,
-            launch_url(f"http://{host}:{port}", app.state.api_token, path),
+            launch_url(
+                f"http://{host}:{port}",
+                app.state.api_token,
+                desktop_pywebview.window_path(app, path),
+            ),
             width=width,
             height=height,
             background_color="#121116",  # dark --surface-0 (oklch 0.16 0.008 280)

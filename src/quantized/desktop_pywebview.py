@@ -25,12 +25,14 @@ from __future__ import annotations
 
 import logging
 import os
+import secrets
 import threading
 import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
 from quantized import desktop_close_guard as rules
+from quantized.auth import WINDOW_QUERY
 from quantized.desktop_shell_server import BRIDGE_ENV
 
 if TYPE_CHECKING:
@@ -43,6 +45,8 @@ __all__ = [
     "attach_window",
     "bridge_wanted",
     "detach",
+    "serve_bridge",
+    "window_path",
 ]
 
 ASK_SCRIPT = "window.dispatchEvent(new CustomEvent('qz:close-requested'))"
@@ -191,6 +195,24 @@ def bridge_wanted(loopback: bool) -> bool:
     return loopback and os.environ.get(BRIDGE_ENV, "").strip() != "0"
 
 
+def serve_bridge(app: Any, api: DesktopApi) -> DesktopApi:
+    """Serve ``api`` to this process's own window only. The key is set first:
+    the routes are never open to other clients of the server."""
+    app.state.shell_window_key = secrets.token_urlsafe(32)
+    app.state.desktop_bridge = api
+    return api
+
+
+def window_path(app: Any, path: str) -> str:
+    """``path`` for the shell window's launch URL, naming it as that window.
+    Unchanged when this process serves no bridge."""
+    key = app.state.shell_window_key
+    if key is None:
+        return path
+    target = path or "/"
+    return f"{target}{'&' if '?' in target else '?'}{WINDOW_QUERY}={key}"
+
+
 def attach_window(api: DesktopApi, window: Any) -> None:
     """Give the bridge its window, and guard that window's close. A pywebview
     without the needed events closes at once, as before."""
@@ -207,4 +229,5 @@ def attach_window(api: DesktopApi, window: Any) -> None:
 def detach(app: Any, api: DesktopApi) -> None:
     """The window has gone: drop the bridge, then release its locks and consent."""
     app.state.desktop_bridge = None
+    app.state.shell_window_key = None
     api._close_session()

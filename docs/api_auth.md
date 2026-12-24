@@ -219,7 +219,15 @@ bootstrap as the token cookie:
 qz_shell_<port>=tauri|pywebview; SameSite=Strict; Path=/
 ```
 
-It is not a secret, is readable by the page (no `HttpOnly`) and grants
+`qz --desktop`'s bridge belongs to its own window, not to every page its
+server serves (the server can be shared under one `QZ_API_TOKEN`). That window's
+launch URL also carries a per-launch `window_key`, which the bootstrap trades
+for an HttpOnly `qz_window_<port>` cookie and strips from the URL. Only a
+bootstrap carrying the key sets the marker (others clear it, except a `bridge=0`
+page, which ignores it), and the bridge routes answer 403 without that cookie.
+The installed app uses no window key: its port and token are its own.
+
+The marker is not a secret, is readable by the page (no `HttpOnly`) and grants
 nothing: it only selects which client the page uses. Its value comes from the
 server, never from the URL. A server with no bridge clears it, so a plain `qz`
 on a port the installed app used does not leave the page expecting a shell.
@@ -246,6 +254,7 @@ a `content` file part (send it with a filename).
 
 | Attacker | Result |
 |---|---|
+| Another client of a `qz --desktop` server, with the token | No window key: 403 on every bridge route |
 | Script injected in the page | The same bridge methods the page has; it can ask for a dialog but not answer it, and project content it writes cannot gain read access that was never established (below) |
 | DNS rebinding | Refused by the Host check; no cookie |
 | Another local page or port | Foreign Origin: 403 |

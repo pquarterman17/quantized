@@ -13,6 +13,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock, patch
+from urllib.parse import parse_qs, urlsplit
 
 import pytest
 
@@ -502,6 +503,7 @@ def _run_owning_the_server(
 
     def _window_up(**_: object) -> None:
         seen["api"] = app.state.desktop_bridge
+        seen["key"] = app.state.shell_window_key
 
     webview.start.side_effect = _window_up
     with patch("uvicorn.Server"):
@@ -517,6 +519,11 @@ def test_run_desktop_attaches_a_bridge_and_passes_no_js_api(
     webview, seen = _run_owning_the_server(monkeypatch, tmp_path)
     api = seen["api"]
     assert isinstance(api, DesktopApi)
+    # The window's URL names it as the shell's own; the key goes with the bridge.
+    url = webview.create_window.call_args.args[1]
+    query = parse_qs(urlsplit(url).query)
+    assert query["window_key"] == [seen["key"]] and len(query["window_key"][0]) >= 32
+    assert app.state.shell_window_key is None
     assert api.probe()["canPickFiles"] is True
     assert api.probe()["shell"] == "pywebview"
     assert "js_api" not in webview.create_window.call_args.kwargs

@@ -259,12 +259,14 @@ def create_app(
 
     ``desktop_bridge`` is stored at ``app.state.desktop_bridge``. It is None
     except in a desktop shell's server (``desktop_shell_server``, or ``qz
-    --desktop``); without it the ``/api/desktop`` routes are 404."""
+    --desktop``); without it the ``/api/desktop`` routes are 404. ``qz
+    --desktop`` also limits them to its own window (``web_guard``)."""
     allowed_dev = frozenset(dev_origins_from_env() if dev_origins is None else dev_origins)
     application = FastAPI(title="quantized", version=__version__, lifespan=_app_lifespan)
     application.state.dev_origins = allowed_dev
     application.state.api_token = resolve_token() if api_token is None else api_token
     application.state.desktop_bridge = desktop_bridge
+    application.state.shell_window_key = None  # set by ``qz --desktop``
     application.add_exception_handler(RequestValidationError, validation_error_handler)
     # CORS read access for the Vite dev origin in --dev only (empty otherwise:
     # the served SPA and the desktop shells are same-origin and need none).

@@ -11,6 +11,7 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from quantized import desktop_pywebview
 from quantized.app import create_app
 from quantized.auth import TOKEN_HEADER
 from quantized.desktop_bridge import DesktopApi
@@ -81,6 +82,74 @@ def test_a_marker_that_outlived_its_shell_is_cleared_without_a_new_bootstrap() -
     assert _shell(response.headers.get_list("set-cookie")) == [
         "qz_shell_8000=; Max-Age=0; SameSite=Strict; Path=/"
     ]
+
+
+KEY = "k" * 43
+
+
+def _window_app() -> FastAPI:
+    """As ``qz --desktop`` serves: the bridge belongs to one window."""
+    app = create_app(api_token=TOKEN)
+    desktop_pywebview.serve_bridge(app, DesktopApi())
+    app.state.shell_window_key = KEY
+    return app
+
+
+def _client(app: FastAPI) -> TestClient:
+    base = "http://127.0.0.1:8000"
+    return TestClient(app, base_url=base, headers={"origin": base})
+
+
+BRIDGE_CALLS = [
+    ("/api/desktop/probe", None),
+    ("/api/desktop/window/close_guard", {"armed": False}),
+]
+
+
+def test_only_the_shell_window_is_marked_and_served() -> None:
+    app = _window_app()
+    window, other = _client(app), _client(app)
+    mine = window.get(f"/?window_key={KEY}&token={TOKEN}")
+    assert _shell(mine.headers.get_list("set-cookie")) == [
+        "qz_shell_8000=pywebview; SameSite=Strict; Path=/"
+    ]
+    assert f"qz_window_8000={KEY}; HttpOnly; SameSite=Strict; Path=/" in (
+        mine.headers.get_list("set-cookie")
+    )
+    assert "url=/\"" in mine.text and KEY not in mine.text  # stripped from the URL
+    for query in (f"token={TOKEN}", f"window_key={'x' * 43}&token={TOKEN}"):
+        theirs = other.get(f"/?{query}")
+        cookies = theirs.headers.get_list("set-cookie")
+        assert _shell(cookies) == ["qz_shell_8000=; Max-Age=0; SameSite=Strict; Path=/"]
+        assert not [c for c in cookies if c.startswith("qz_window_")]
+    for url, body in BRIDGE_CALLS:
+        assert window.post(url, json=body).status_code == 200, url
+        assert other.post(url, json=body).status_code == 403, url
+
+
+def test_a_marker_the_client_has_no_window_key_for_is_cleared() -> None:
+    client = _client(_window_app())
+    client.cookies.set("qz_token_8000", TOKEN)
+    client.cookies.set("qz_shell_8000", "pywebview")
+    assert _shell(client.get("/").headers.get_list("set-cookie")) == [
+        "qz_shell_8000=; Max-Age=0; SameSite=Strict; Path=/"
+    ]
+
+
+def test_a_bridge_0_page_leaves_the_shell_windows_marker_alone() -> None:
+    client = _client(_window_app())
+    assert not _shell(client.get(f"/?bridge=0&token={TOKEN}").headers.get_list("set-cookie"))
+    client.cookies.set("qz_shell_8000", "pywebview")
+    assert not _shell(client.get("/?bridge=0").headers.get_list("set-cookie"))
+
+
+def test_the_bridge_is_never_served_without_a_key() -> None:
+    app = create_app(api_token=TOKEN)
+    api = desktop_pywebview.serve_bridge(app, DesktopApi())
+    assert len(app.state.shell_window_key) >= 32
+    assert _client(app).post("/api/desktop/probe").status_code == 403
+    desktop_pywebview.detach(app, api)
+    assert app.state.shell_window_key is None and app.state.desktop_bridge is None
 
 
 def _request(port: int, path: str, *, post: bool = False) -> tuple[int, list[str]]:
