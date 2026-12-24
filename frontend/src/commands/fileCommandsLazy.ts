@@ -216,7 +216,7 @@ export async function runRemoveAll(s: StoreGet): Promise<void> {
       : "every folder, workbook, report, page, and saved figure in this dataset-free session";
   const ok = await askConfirm(
     "Remove everything?",
-    `This removes ${subject}. Undo with Ctrl+Z until you close the app.`,
+    `This removes ${subject}. Edit ▸ Undo brings it back while it is still in the undo history.`,
     "Remove all",
     true,
   );
