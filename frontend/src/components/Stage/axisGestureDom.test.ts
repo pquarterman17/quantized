@@ -18,8 +18,10 @@ function setup() {
     setScale: (_k: string, r: { min: number; max: number }) => Object.assign(x, r),
   };
   const commit = vi.fn();
-  const adapter = { plots: () => [u], enabled: () => true, domain: () => "any", name: () => "X axis", commit, open: vi.fn(), announce: vi.fn() } as unknown as AxisAdapter;
-  return { el, commit, detach: attachAxisGestures(stage, adapter) };
+  const wheelPref = { on: true };
+  const announce = vi.fn();
+  const adapter = { plots: () => [u], enabled: () => true, domain: () => "any", name: () => "X axis", wheelEnabled: () => wheelPref.on, commit, open: vi.fn(), announce } as unknown as AxisAdapter;
+  return { el, commit, announce, wheelPref, detach: attachAxisGestures(stage, adapter) };
 }
 
 const wheel = (el: Element) => el.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true }));
@@ -39,6 +41,16 @@ describe("a wheel burst on an axis", () => {
     vi.advanceTimersByTime(500);
     expect(commit).toHaveBeenCalledTimes(1);
     expect(commit.mock.calls[0].slice(1, 2)).toEqual(["x"]);
+    detach();
+  });
+
+  it("does nothing with Mouse wheel set to Off: the page keeps the wheel", () => {
+    vi.useFakeTimers();
+    const { el, commit, wheelPref, detach } = setup();
+    wheelPref.on = false;
+    expect(wheel(el)).toBe(true); // not prevented
+    vi.advanceTimersByTime(500);
+    expect(commit).not.toHaveBeenCalled();
     detach();
   });
 

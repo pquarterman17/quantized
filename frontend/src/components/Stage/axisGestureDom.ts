@@ -22,6 +22,8 @@ export interface AxisAdapter {
   /** Is this axis' range something the view saves? */
   enabled(u: uPlot, key: string): boolean;
   domain(u: uPlot, key: string): AxisDomain;
+  /** Preferences > Interaction > Mouse wheel. Off leaves the wheel to the page, as over the plot area. */
+  wheelEnabled(): boolean;
   /** "X axis, Temperature (K)". */
   name(u: uPlot, key: string): string;
   /** Save the range as ONE undo step; null returns the axis to auto. */
@@ -122,11 +124,13 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
   };
 
   const cursorFor = (zone: AxisZone, horizontal: boolean) => (zone === "pan" ? "grab" : horizontal ? "ew-resize" : "ns-resize");
+  const tip = () => `Drag to pan · drag near an end to stretch it · ${adapter.wheelEnabled() ? "wheel to zoom · " : ""}double-click for settings`;
   const hover = (e: MouseEvent) => {
     if (dragging) return;
     const a = axisOf(e.target);
     if (!a) return;
     const zone = e.shiftKey ? "pan" : zoneAt(posOf(a, e), a.len);
+    a.el.title = tip(); // the wheel preference can change while the plot stays up
     a.el.style.cursor = cursorFor(zone, a.horizontal);
     a.el.dataset.zone = zone;
   };
@@ -185,7 +189,7 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
 
   const wheel = (e: WheelEvent) => {
     const el = (e.target as Element | null)?.closest?.(".u-axis") as AxisEl | null;
-    if (!el?.__qzAxisKey) return;
+    if (!el?.__qzAxisKey || !adapter.wheelEnabled()) return;
     e.preventDefault(); // over an axis the wheel (and pinch) never scrolls or zooms the page
     const a = axisOf(el);
     if (!a) return;
@@ -244,7 +248,7 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
         el.tabIndex = 0;
         el.setAttribute("role", "application");
         el.setAttribute("aria-roledescription", "plot axis");
-        el.title = "Drag to pan · drag near an end to stretch it · wheel to zoom · double-click for settings";
+        el.title = tip();
         label(u, key, el);
         (u.hooks.draw ??= []).push(() => label(u, key, el));
         if (focused?.plot === plot && focused.key === key && (!doc.activeElement || doc.activeElement === doc.body)) el.focus({ preventScroll: true });

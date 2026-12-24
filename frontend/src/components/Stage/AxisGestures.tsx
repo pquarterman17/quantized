@@ -7,6 +7,7 @@ import type uPlot from "uplot";
 
 import { commitSpatialAxis, commitViewAxis, openViewAxis, viewAxisTitle, viewDomain } from "../../store/axisGestureCommit";
 import { viewBounds } from "../../lib/uplotTools";
+import { useApp } from "../../store/useApp";
 import AddTitle from "./AddTitle";
 import { attachAxisGestures, type AxisAdapter } from "./axisGestureDom";
 
@@ -53,6 +54,7 @@ export default function AxisGestures(props: AxisGesturesProps) {
         const name = `${key === "x" ? "X" : key.toUpperCase()} axis`;
         return typeof title === "string" && title.trim() ? `${name}, ${title.trim()}` : name;
       },
+      wheelEnabled: () => useApp.getState().wheelZoom,
       commit: (u, key, range, verb) => {
         const { mode } = args.current;
         const panel = mode === "spatial" ? panelKey(u) : undefined;
