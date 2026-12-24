@@ -11,8 +11,13 @@ from __future__ import annotations
 import json
 import os
 import stat
+import sys
 
-from quantized.desktop_project_lock_oslock import _open_locked, _unlock
+from quantized.desktop_project_lock_oslock import (
+    _acquire_os_lock,
+    _open_locked,
+    _unlock,
+)
 from quantized.desktop_project_lock_record import (
     CasResult,
     Contended,
@@ -27,41 +32,82 @@ __all__ = ["_abandoned_empty", "_create_new", "_replace_tombstone"]
 
 def _create_new(lock_path: str, record: LockRecord) -> LockRecord | UnverifiableLock | None:
     """The atomic-creation fast path (`O_CREAT|O_EXCL`). `LockRecord` on
-    success. `None` means the file already exists — the caller should read
-    and classify it. `UnverifiableLock` means creation itself failed for a
-    reason OTHER than "already exists" (e.g. an unwritable directory) —
-    never treated as "go read the existing record", since there may be
-    none to read. A failed write removes the file again: nobody holds a
-    token for it, so leaving it would lock the project for good."""
+    success. `None` means the file already exists, or someone reclaimed our
+    still-empty file before we could lock it: the caller reads and
+    classifies it. `UnverifiableLock` means creation failed for another
+    reason (e.g. an unwritable directory). A failed write removes the file
+    again: nobody holds a token for it.
+
+    The exclusive OS lock is held from just after the create until the
+    record is on disk, and reclaiming an empty file needs that same lock, so
+    a slow creator cannot be overtaken mid-write whatever the two clocks say
+    about the file's age."""
     try:
-        fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        fd = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_RDWR | getattr(os, "O_BINARY", 0))
     except FileExistsError:
         return None
     except (OSError, ValueError) as exc:
         return UnverifiableLock(str(exc))
-    written = False
+    fh = os.fdopen(fd, "r+b", buffering=0)
+    remove = False
     try:
-        view = memoryview(json.dumps(_record_to_dict(record)).encode("utf-8"))
-        while view:
-            count = os.write(fd, view)
-            if count <= 0:
-                raise OSError("short write on the lock file")
-            view = view[count:]
-        os.fsync(fd)
-        written = True
+        if not _acquire_os_lock(fh):
+            return UnverifiableLock("could not lock the new lock file")
+        try:
+            if not _still_ours_and_empty(fh.fileno(), lock_path):
+                return None
+            try:
+                view = memoryview(json.dumps(_record_to_dict(record)).encode("utf-8"))
+                while view:
+                    count = os.write(fh.fileno(), view)
+                    if count <= 0:
+                        raise OSError("short write on the lock file")
+                    view = view[count:]
+                os.fsync(fh.fileno())
+            except (OSError, ValueError) as exc:
+                remove = _discard_own_file(fh.fileno(), lock_path)
+                return UnverifiableLock(str(exc))
+        finally:
+            _unlock(fh)
     except (OSError, ValueError) as exc:
         return UnverifiableLock(str(exc))
     finally:
         try:
-            os.close(fd)
+            fh.close()
         except OSError:
             pass
-        if not written:
-            try:
-                os.remove(lock_path)
-            except OSError:
-                pass  # `_abandoned_empty` covers an empty leftover
+        if remove:
+            _remove_if_empty(lock_path)
     return record
+
+
+def _still_ours_and_empty(fd: int, lock_path: str) -> bool:
+    """Under the OS lock: is `fd` still the file at `lock_path`, unwritten?"""
+    held, named = os.fstat(fd), os.stat(lock_path)
+    return held.st_size == 0 and (held.st_dev, held.st_ino) == (named.st_dev, named.st_ino)
+
+
+def _discard_own_file(fd: int, lock_path: str) -> bool:
+    """Drop a half-written lock file, still under the OS lock. POSIX removes
+    it at once (a waiter notices the orphaned inode); Windows cannot remove
+    an open file, so it is emptied here and True asks for a removal after
+    the close."""
+    try:
+        os.ftruncate(fd, 0)
+        if sys.platform != "win32":
+            os.remove(lock_path)
+            return False
+    except OSError:
+        pass  # `_abandoned_empty` covers an empty leftover
+    return True
+
+
+def _remove_if_empty(lock_path: str) -> None:
+    try:
+        if os.lstat(lock_path).st_size == 0:
+            os.remove(lock_path)
+    except OSError:
+        pass  # `_abandoned_empty` covers an empty leftover
 
 
 def _abandoned_empty(lock_path: str, now: float, ttl_seconds: float) -> bool:
