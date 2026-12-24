@@ -106,3 +106,22 @@ def test_surface_fit_moves_a_parameter_started_mid_bounds() -> None:
     out = surface_fit(x, y, z, "2D Gaussian", p0=[4, mid, 1, mid, 1, 0],
                       lower=[0, 0, 0.1, 0, 0.1, -10], upper=[20, 10, 10, 10, 10, 10])
     assert_allclose(out["params"], [5, 6, 1.5, 4, 2, 1], rtol=0.01)
+
+
+@pytest.mark.parametrize("p0", [[4, 5.5e-6, 1.2e-6, 4.5e-6, 1.8e-6, 0.5], None])
+def test_surface_fit_in_si_units_with_zero_lower_bounds(p0: list[float] | None) -> None:
+    x, y = (a.ravel() for a in np.meshgrid(*[np.linspace(0, 10, 15) * 1e-6] * 2))
+    z = 5 * np.exp(-((x - 6e-6) ** 2 / 4.5e-12 + (y - 4e-6) ** 2 / 8e-12)) + 1
+    z = z + 0.01 * np.random.default_rng(0).standard_normal(x.size)
+    out = surface_fit(x, y, z, "2D Gaussian", p0=p0, lower=[0, 0, 0, 0, 0, -10])
+    assert_allclose(out["params"], [5, 6e-6, 1.5e-6, 4e-6, 2e-6, 1], rtol=0.01)
+    assert out["r2"] > 0.999
+
+
+@pytest.mark.parametrize("s", [1e-6, 1.0])
+def test_surface_fit_moves_a_parameter_started_on_its_bound(s: float) -> None:
+    x, y = (a.ravel() for a in np.meshgrid(*[np.linspace(0, 10, 15) * s] * 2))
+    z = 5 * np.exp(-((x - 6 * s) ** 2 / (4.5 * s * s) + (y - 4 * s) ** 2 / (8 * s * s))) + 1
+    out = surface_fit(x, y, z, "2D Gaussian", p0=[4, 10 * s, 1.2 * s, 4.5 * s, 1.8 * s, 0.5],
+                      lower=[0, 0, 0.1 * s, 0, 0.1 * s, -10], upper=[20, 10 * s, 1e4, 1e4, 1e4, 10])
+    assert_allclose(out["params"], np.array([5, 6 * s, 1.5 * s, 4 * s, 2 * s, 1]), rtol=0.01)
