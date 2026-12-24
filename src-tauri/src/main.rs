@@ -22,6 +22,7 @@
 )]
 
 mod popout;
+mod popout_place;
 
 use std::io::{Read, Write};
 use std::net::TcpStream;

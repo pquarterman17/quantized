@@ -40,6 +40,7 @@
 // `set()` call touching every affected array together, so undo restores the
 // pre-paste project in one step.
 
+import { clipboardHere } from "../lib/focusedDoc";
 import { copyTextAsync } from "../lib/clipboard";
 import { plural } from "../lib/plural";
 import type { BuildTransferResult } from "../lib/workbookTransfer";
@@ -217,7 +218,7 @@ export function createWorkbookTransferSlice(set: SliceSet, get: SliceGet): Workb
     pasteWorkbookFromClipboard: async (targetFolderId) => {
       let text: string;
       try {
-        const read = await navigator.clipboard?.readText();
+        const read = await clipboardHere()?.readText();
         if (typeof read !== "string") {
           fail(get, "paste workbook: clipboard unavailable");
           return;

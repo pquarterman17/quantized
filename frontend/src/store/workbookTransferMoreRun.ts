@@ -2,6 +2,7 @@
 // diet slice 39, `plans/BUNDLE_HEADROOM.md`), moved verbatim out of the entry
 // chunk: the Paste-availability probe and Duplicate. store/moreActionsLazy.ts is
 // the eager proxy; store/workbookTransfer.ts keeps the interface and the doc comments.
+import { clipboardHere } from "../lib/focusedDoc";
 import { nextFigureId } from "./figureLifecycle";
 import { fail, transferRun, type SliceGet, type SliceSet, type WorkbookTransferSlice } from "./workbookTransfer";
 
@@ -12,7 +13,7 @@ export function createWorkbookTransferMoreRun(set: SliceSet, get: SliceGet): Wor
   return {
     canPasteWorkbook: async () => {
       try {
-        const text = await navigator.clipboard?.readText();
+        const text = await clipboardHere()?.readText();
         if (typeof text !== "string") return false;
         // Not `transferRun()`: this probe answers a plain boolean and must
         // never toast — a Paste command merely asking "is anything pastable?"
