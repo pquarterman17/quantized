@@ -8,6 +8,7 @@ module under the line ceiling. Ports of MATLAB ``parser.importNCNRPNR`` and
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -45,17 +46,19 @@ def import_ncnr_pnr(filepath: str | Path) -> DataStruct:
         raise ValueError(f"{path.name}: not a tab-delimited .pnr (header has one column)")
 
     rows: list[list[float]] = []
+    dropped = 0
     for raw in lines[2:]:
         stripped = raw.strip()
         if not stripped:
             continue
         tokens = stripped.split("\t")
         if len(tokens) < n_cols:
+            dropped += not stripped.startswith("#")
             continue
         try:
             rows.append([parse_float(t) for t in tokens[:n_cols]])
         except ValueError:
-            continue
+            dropped += not stripped.startswith("#")
     if not rows:
         raise ValueError(f"no numeric data in {path.name}")
     matrix = np.asarray(rows, dtype=float)
@@ -85,6 +88,9 @@ def import_ncnr_pnr(filepath: str | Path) -> DataStruct:
         "variant": variant,
         "probe": "neutron",  # spin states: polarized neutrons only
     }
+    if dropped:
+        metadata["dropped_rows"] = dropped
+        metadata["notes"] = [f"{dropped} row(s) with a blank or non-numeric cell were dropped."]
     # Plot hints: R and theory per spin state, dR/dSA as error bars, dQ as the
     # x resolution. dQ, the dR columns and the signed spin asymmetry used to
     # open as curves on the log-R axis.
@@ -107,6 +113,19 @@ _NCNR_POL_BY_EXT = {".datA": "--", ".datB": "spin flip", ".datC": "spin flip", "
 _REFL1D_SECTION = {".data": "mm", ".datb": "mp", ".datc": "pm", ".datd": "pp"}
 _NCNR_DAT_LABELS = ["dQ", "R", "dR", "theory", "fresnel"]
 _NCNR_DAT_UNITS = ["1/A", "", "", "", ""]
+_NCNR_UNIT_BY_LABEL = dict(zip(_NCNR_DAT_LABELS, _NCNR_DAT_UNITS, strict=True))
+_HEADER_TOKEN_RE = re.compile(r"([^\s()]+)(?:\s*\([^)]*\))?")
+
+
+def _header_labels(line: str, n_val: int) -> list[str] | None:
+    """The value-column names the ``# Q (1/A) ...`` line declares, when they
+    are refl1d's own and match the data width. A probe with no measurement
+    writes ``Q dQ theory fresnel``: read by position, the theory became "R" and
+    the Fresnel curve its error bar."""
+    names = _HEADER_TOKEN_RE.findall(line.lstrip("# "))[1:]
+    if len(names) == n_val and all(n in _NCNR_UNIT_BY_LABEL for n in names):
+        return names
+    return None
 
 
 def import_ncnr_dat(filepath: str | Path) -> DataStruct:
@@ -123,6 +142,7 @@ def import_ncnr_dat(filepath: str | Path) -> DataStruct:
     intensity = float("nan")
     background = float("nan")
     data_start = 0
+    column_line = ""
     # Scan the whole comment header (not just the first 5 lines) so intensity /
     # background metadata is captured wherever it sits; the loop still breaks at
     # the column header or first data row.
@@ -133,6 +153,7 @@ def import_ncnr_dat(filepath: str | Path) -> DataStruct:
             background = _to_float(line.split(":", 1)[1])
         elif line.startswith("#") and "Q (1/A)" in line:
             data_start = i + 1
+            column_line = line
             break
         elif not line.startswith("#"):
             data_start = i
@@ -154,11 +175,10 @@ def import_ncnr_dat(filepath: str | Path) -> DataStruct:
     matrix, row_meta = conform_rows(rows, modal_width(rows), truncate_wide=False)
 
     n_val = matrix.shape[1] - 1
-    labels: list[str] = []
-    units: list[str] = []
-    for j in range(n_val):
-        labels.append(_NCNR_DAT_LABELS[j] if j < len(_NCNR_DAT_LABELS) else f"col{j + 1}")
-        units.append(_NCNR_DAT_UNITS[j] if j < len(_NCNR_DAT_UNITS) else "")
+    labels = _header_labels(column_line, n_val) or [
+        _NCNR_DAT_LABELS[j] if j < len(_NCNR_DAT_LABELS) else f"col{j + 1}" for j in range(n_val)
+    ]
+    units = [_NCNR_UNIT_BY_LABEL.get(lab, "") for lab in labels]
     header_units = ["1/Ang", *units]  # the "Q (1/A)" header's ASCII spelling
     units = [angstrom_unit(u) for u in units]
 

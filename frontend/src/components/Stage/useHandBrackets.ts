@@ -5,6 +5,7 @@
 import { useMemo } from "react";
 
 import { cleanSigHand } from "../../lib/sigHand";
+import { useStableByValue } from "../../lib/useStableValue";
 import type { StatComparisonsParams, StatComparisonsState } from "./useStatComparisons";
 import { isCategorical } from "./statCompareLayout";
 import { applyHand } from "./statHandLayout";
@@ -21,10 +22,8 @@ export function handRefusal(p: Pick<StatComparisonsParams, "faceted" | "draw" | 
 }
 
 export function useHandBrackets(auto: StatComparisonsState, p: StatComparisonsParams): StatComparisonsState {
-  const raw = p.marks.sigHand;
-  const look = p.marks.sigLook;
-  const lookKey = JSON.stringify(look ?? null);
-  const rawKey = JSON.stringify(raw ?? null);
+  const raw = useStableByValue(p.marks.sigHand, (v) => JSON.stringify(v));
+  const look = useStableByValue(p.marks.sigLook, (v) => JSON.stringify(v));
   const refusal = handRefusal({ ...p, draw: auto.draw });
   return useMemo<StatComparisonsState>(() => {
     const hand = cleanSigHand(raw);
@@ -39,6 +38,5 @@ export function useHandBrackets(auto: StatComparisonsState, p: StatComparisonsPa
     const draw = { ...d, comparisons: marks, ...view } as StatDrawData;
     const why = skipped ? `${skipped} hand bracket${skipped === 1 ? "" : "s"} not drawn: a group ${skipped === 1 ? "it names is" : "they name are"} not on the plot` : null;
     return { ...auto, draw, error: auto.error ?? why, note: auto.note };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto, rawKey, lookKey, refusal]);
+  }, [auto, raw, look, refusal]);
 }

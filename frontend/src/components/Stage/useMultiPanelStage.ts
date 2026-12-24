@@ -197,7 +197,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
     return () => {
       cancelled = true;
     };
-  }, [spatial, panels, datasets, defaultTrace, excludedDisplay]); // eslint-disable-line react-hooks/exhaustive-deps -- `ensureBookData` deliberately excluded: stable store-action reference, see its param doc above (R9).
+  }, [spatial, panels, datasets, defaultTrace, excludedDisplay, ensureBookData]);
 
   // The on-demand axis extras (breaks, divide-by, minor ticks ...) and the
   // startup chunks reach every panel too: rebuild once they land.

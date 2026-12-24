@@ -151,6 +151,8 @@ _STATIC_TECHNIQUE_BY_PARSER: dict[str, str] = {
     "import_jcamp": SPECTROSCOPY,
     "import_spc": SPECTROSCOPY,
     "import_opus": SPECTROSCOPY,
+    "import_emsa": SPECTROSCOPY,
+    "import_anasys_axz": SPECTROSCOPY,  # AFM-IR: wavenumber against amplitude
     "import_sims": SIMS,
     "import_ncnr_refl": REFLECTOMETRY,
     "import_ncnr_pnr": REFLECTOMETRY,  # polarized neutron reflectometry

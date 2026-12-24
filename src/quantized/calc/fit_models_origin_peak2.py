@@ -12,7 +12,8 @@ Notes
   ``Gaussian (Origin)``.
 * ``GaussMod`` is evaluated as ``A/t0 * exp(-(x-xc)^2/(2 w^2)) * erfcx(-z/sqrt2)/2``
   with ``z = (x-xc)/w - w/t0``: algebraically identical to the exponentially
-  modified Gaussian, but without the exp(+) * erfc(-) overflow far left of xc.
+  modified Gaussian, but without the exp(+) * erfc(-) overflow far left of xc (right of the peak the
+  exp * erfc form is used, where erfcx itself overflows).
   ``Giddings`` uses ``i1e`` for the same reason.
 * ``Beta`` and ``Weibull3`` have compact (one-sided) support: outside it the
   peak term is 0 (so the curve is the baseline ``y0``), not NaN. Origin instead
@@ -35,7 +36,7 @@ import math
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.special import erfcx, gammaln, i1e
+from scipy.special import erfc, erfcx, gammaln, i1e
 
 from .fit_guess_invspoly import make_solver
 from .fit_models_origin_dsl import define
@@ -85,7 +86,13 @@ define("Gaussian_LorenCross", PEAK, "y0,xc,A,w,s",
 
 def _gauss_mod(x, y0, a, xc, w, t0):  # type: ignore[no-untyped-def]
     z = (x - xc) / w - w / t0
-    return y0 + a / t0 * E(-((x - xc) ** 2) / (2 * w**2)) * erfcx(-z / math.sqrt(2)) / 2
+    g = E(-((x - xc) ** 2) / (2 * w**2))
+    # erfcx overflows far RIGHT (0 * inf = NaN at ~37 w); there erfc is safe
+    # and its prefactor exp(z^2/2) g is exp(w^2/(2 t0^2) - (x - xc)/t0).
+    with np.errstate(over="ignore", invalid="ignore"):
+        tail = E(np.minimum(w**2 / (2 * t0**2) - (x - xc) / t0, 700.0)) * erfc(-z / math.sqrt(2))
+        body = np.where(z > 0, tail, g * erfcx(-z / math.sqrt(2)))
+    return y0 + a / t0 * body / 2
 
 
 define("GaussMod", PEAK, "y0,A,xc,w,t0", _gauss_mod, lin="y0,A", kinds="xc=pkx w=pkw t0=pkw",

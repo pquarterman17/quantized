@@ -6,6 +6,7 @@ Math is golden in test_calc_stats_outliers; here we prove the transport +
 
 from __future__ import annotations
 
+import pytest
 from fastapi.testclient import TestClient
 
 from quantized.app import app
@@ -82,12 +83,28 @@ def test_mad_outliers_excluded_nan_serializes_as_null() -> None:
     resp = client.post(
         "/api/stats/mad-outliers", json={"x": [1.0, 2.0, None, 3.0, 100.0]}
     )
-    # pydantic coerces `None` in a `list[float]` field to a validation error
-    # (422) rather than reaching the calc layer -- confirms the boundary
-    # rejects malformed JSON before calc ever sees it.
-    assert resp.status_code == 422
+    # null is a missing value (what JSON.stringify makes of the page's NaN): it is
+    # screened around, not refused. Its z-score slot serializes back as null.
+    assert resp.status_code == 200
+    out = resp.json()
+    assert out["excluded_indices"] == [2]
+    assert out["modified_z_scores"][2] is None
 
 
 def test_mad_outliers_bad_threshold_is_422_not_500() -> None:
     resp = client.post("/api/stats/mad-outliers", json={"x": [1.0, 2.0], "threshold": 0})
     assert resp.status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("route", "extra"),
+    [("grubbs", {}), ("rosner", {"k": 1}), ("dixon-q", {}), ("mad-outliers", {})],
+)
+def test_missing_values_keep_their_positions(route: str, extra: dict[str, object]) -> None:
+    """The page sends the whole column (a blank arrives as null) and maps
+    ``flagged_indices`` back to rows, so null must be accepted, not refused."""
+    body = {"x": [10.0, None, 10.1, 9.9, 10.05, 9.95, 30.0], **extra}
+    res = client.post(f"/api/stats/{route}", json=body)
+    assert res.status_code == 200, res.text
+    assert res.json()["flagged_indices"] == [6]
+    assert res.json()["excluded_indices"] == [1]

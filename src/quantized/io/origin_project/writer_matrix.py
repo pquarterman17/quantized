@@ -128,8 +128,8 @@ def _coordinate(name: str, value: float) -> bytes:
     return wb.make_block(bytes(rec)) + wb.make_block(text) + _NULL * 2
 
 
-def _prop(serial: int) -> bytes:
-    p = bytearray(wb.prop_block(serial, "", 0, 0, 0))
+def _prop(serial: int, end: int) -> bytes:
+    p = bytearray(wb.prop_block(serial, "", 0, 0, 0, end=end))
     struct.pack_into("<H", p, 30, 0)
     p[38] = 0x60
     return bytes(p)
@@ -143,4 +143,4 @@ def matrix_window(short: str, long_name: str, grid: MatrixGrid, serial: int) -> 
         x1, x2, y1, y2 = grid.bounds
         for name, value in zip(_COORD_ORDER, (y2, x2, y1, x1), strict=True):
             out += _coordinate(name, value)
-    return out + _NULL + wb.make_block(_prop(serial))
+    return out + _NULL + wb.make_block(_prop(serial, grid.cells.size))

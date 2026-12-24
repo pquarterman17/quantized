@@ -29,15 +29,16 @@ export function useClearOfTools(layerRef: RefObject<HTMLElement | null>, floatin
   const key = floatingPlotIds.join(",");
   const wasTiled = useRef(tiled);
   useLayoutEffect(() => {
+    const ids = key ? key.split(",") : []; // `key` is the id list's value
     const before = seen.current;
-    seen.current = new Set(floatingPlotIds);
+    seen.current = new Set(ids);
     const layer = layerRef.current;
     // Tiling, and untiling (the saved floats come back), put windows back where the user had them: not new windows.
     const tilingChanged = wasTiled.current !== tiled || tiled;
     wasTiled.current = tiled;
     if (tilingChanged) return;
     if (!before || !layer || userPlacedJustNow()) return; // the first pass is a restore
-    const fresh = floatingPlotIds.filter((id) => !before.has(id));
+    const fresh = ids.filter((id) => !before.has(id));
     if (!fresh.length) return;
     const boxes = toolBoxes(layer);
     if (!boxes.some((b) => b.w > 0)) return;
@@ -48,6 +49,5 @@ export function useClearOfTools(layerRef: RefObject<HTMLElement | null>, floatin
       const next = clearOfBoxes(win.geometry, boxes, desk);
       if (next !== win.geometry) setGeometry.current(id, { x: next.x, w: next.w });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for the id list
   }, [key, layerRef, tiled]);
 }

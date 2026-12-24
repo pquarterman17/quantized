@@ -45,6 +45,7 @@ import {
   secondaryAxisIsLog,
   secondaryAxisWire,
 } from "./axisspec";
+import { inheritedAxisFormat } from "./axisFormat";
 import { withMeasuredRows } from "./figureMeasuredRows";
 import { readNoteLook } from "./objectLookRead";
 import { regionShadesWire } from "./regionShadeWire";
@@ -151,6 +152,7 @@ function panelOverrides(
       // a size the user set is the user's; an imported note's is Origin's points, scaled by the backend (F-471)
       ...(ann.size ? { size: annotationSizePt(ann.size) } : readNoteLook(ann.look)?.pt && appearance?.originRef ? { size: readNoteLook(ann.look)!.pt, origin_pt: true } : {}),
       ...(readNoteLook(ann.look)?.color ? { color: readNoteLook(ann.look)!.color } : {}),
+      ...(readNoteLook(ann.look)?.pulled ? { pulled: true as const } : {}),
       ...(ann.anchor === "page" ? { anchor: "page" as const } : {}),
       ...(ann.frame ? { frame: ann.frame } : {}),
       ...(ann.dot === false ? { dot: false as const } : {}),
@@ -187,7 +189,7 @@ function panelOverrides(
       : undefined,
     // Primary-axis-only condition (matches liveViewOverrides) — a log-scaled
     // y2 axis is folded in separately via gateY2Overrides' `minorTicks`.
-    ticks: panel.xLog || panel.yLog ? { minor: true } : undefined,
+    ticks: panel.xLog || panel.yLog ? { minor: "log" } : undefined,
   }) ?? undefined;
 }
 
@@ -221,19 +223,23 @@ function spatialPanelFigure(
   if (plotted.length === 0) return null;
   // #54 pass B: the y2 split + the scale/format inherit rules now come from
   // the SHARED resolver (lib/axisspec.ts), not a hand-copy of the
-  // single-figure path. `fmt` is null on a SpatialPanel (Origin decodes no
-  // per-panel y2 tick format), so it inherits the page's primary Y format —
+  // single-figure path. Without a `fmt.y2` of its own a panel's
+  // right axis has no format, so it inherits the page's primary Y format —
   // which is what the on-screen render has always done and what this path
   // previously dropped, leaving a formatted primary axis beside a
   // default-formatted secondary one.
-  const y2Axis = resolveSecondaryAxis(plotted, secondaryAxisFromPanel(panel), {
+  const pageY = appearance?.yFmt ?? { mode: "auto", digits: 2 };
+  const y2Axis = resolveSecondaryAxis(plotted, {
+    ...secondaryAxisFromPanel(panel),
+    // A layer's own right axis (SpatialPanel.fmt: factor, hidden numbers, ticks and line) over what it inherits, as the screen.
+    ...(panel.fmt?.y2 ? { fmt: { ...inheritedAxisFormat(pageY), ...panel.fmt.y2 } } : {}),
+  }, {
     scale: panel.yLog ? "log" : "linear",
     // No appearance = no format at all on ANY axis here (see x_fmt/y_fmt
     // below, which are likewise `undefined` without one); "auto" is the
     // value `axisFmtParam` maps back to `undefined` on the wire, so the
     // no-appearance request stays byte-identical to before.
-    // A layer's own right-axis "Divide by" (SpatialPanel.fmt), as the screen.
-    fmt: { ...(appearance?.yFmt ?? { mode: "auto", digits: 2 }), ...panel.fmt?.y2 },
+    fmt: pageY,
   });
   const y2Set = new Set(y2Axis?.keys ?? []);
   const decodedLabels = panel.seriesLabels ?? {};

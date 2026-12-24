@@ -21,6 +21,7 @@ import {
   type TabRow,
   tabulateNested,
 } from "../../../lib/tabulate";
+import { tsvCell } from "../../../lib/csvCell";
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
 import type { Dataset } from "../../../lib/types";
 import { addReportWithProvenance } from "../../../store/addReportWithProvenance";
@@ -30,6 +31,7 @@ import { rowsAreSampled } from "../../../lib/rowSidecars";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { withTextGroupChannels } from "../../../lib/groupableColumns";
 import { useGroupableActive } from "../useGroupableActive";
+import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
 import { useReopenSeed } from "../resultcommit/useReopenSession";
 import { tabulateOutput } from "./tabulateExport";
@@ -155,6 +157,12 @@ export function useTabulate(): TabulateState {
   });
   const [grandTotal, setGrandTotal] = useState(() => seed?.grandTotal === true);
   const [queuedAction, setQueuedAction] = useState<{ kind: "export" | "report"; key: string; id: string; resolved: Dataset | null } | null>(null);
+  useFollowColumnPicks(grouped, (follow) => {
+    const keep = (cols: number[]) => cols.map(follow).filter((c): c is number => c !== null);
+    const [groups, values] = [keep(groupCols), keep(valueCols)];
+    if (groups.join() !== groupCols.join()) setGroupCols(groups.length ? groups : [firstCategorical(active) ?? 0]);
+    if (values.join() !== valueCols.join()) setValueCols(values.length ? values : [firstContinuous(active, groups)]);
+  });
   const pendingSeq = useRef(0);
   const copySeq = useRef(0);
 
@@ -271,8 +279,8 @@ export function useTabulate(): TabulateState {
   const rememberRun = () => void import("./presetAdapter").then((m) => m.recordTabulateRun(columns, { groupCols, valueCols, statKeys, grandTotal })).catch(() => undefined);
 
   function toTSV(): string {
-    const header = headerLabels().join("\t");
-    const body = rows.map((r) => rowCells(r).join("\t"));
+    const header = headerLabels().map(tsvCell).join("\t");
+    const body = rows.map((r) => rowCells(r).map((c) => tsvCell(String(c))).join("\t"));
     return [header, ...body].join("\n");
   }
 
@@ -304,9 +312,9 @@ export function useTabulate(): TabulateState {
         ? (depth === 0 ? "Total" : "")
         : (maps[depth]?.get(row.levels[depth]) ?? String(row.levels[depth])));
       const stats = valueCols.flatMap((_, vi) => statKeys.map((key) => row.values[vi][key]));
-      return [...groups, ...stats].join("\t");
+      return [...groups, ...stats].map((c) => tsvCell(String(c ?? ""))).join("\t");
     });
-    return { text: [headers.join("\t"), ...body].join("\n"), rows: resolvedRows.length };
+    return { text: [headers.map(tsvCell).join("\t"), ...body].join("\n"), rows: resolvedRows.length };
   }
 
   async function copyTSV(): Promise<{ text: string; rows: number } | null> {
@@ -442,7 +450,7 @@ export function useTabulate(): TabulateState {
     if (requested.kind === "export") exportDataset();
     else void toReport();
     // `actionKey` captures every control that changes the generated table.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits exportDataset/toReport/setStatus: they run from the render whose deps changed
   }, [active, actionKey, queuedAction]);
 
   return {

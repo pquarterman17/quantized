@@ -123,6 +123,7 @@ describe("ThinFilmTab", () => {
     vi.mocked(thinFilmProjectedRange).mockResolvedValue({
       Rp: 120.5,
       deltaRp: 35.2,
+      inRange: true,
       warning: "Approximate (±20-30%). Use SRIM for precise work.",
     });
     render(<ThinFilmTab />);
@@ -130,6 +131,19 @@ describe("ThinFilmTab", () => {
     fireEvent.click(screen.getAllByText("Calculate")[7]);
     expect(await screen.findByText(/Rp = .* nm · ΔRp = .* nm/)).toBeInTheDocument();
     expect(thinFilmProjectedRange).toHaveBeenCalledWith("Ar", "Si", 100);
+  });
+
+  it("shows the projected-range warning beside the number", async () => {
+    vi.mocked(thinFilmProjectedRange).mockResolvedValue({
+      Rp: 122.8,
+      deltaRp: 15,
+      inRange: false,
+      warning: "OUT OF RANGE (ion lighter than boron): may be wrong by several times or more. Use SRIM.",
+    });
+    render(<ThinFilmTab />);
+
+    fireEvent.click(screen.getAllByText("Calculate")[7]);
+    expect(await screen.findByText(/Rp = .* nm.*OUT OF RANGE \(ion lighter than boron\)/)).toBeInTheDocument();
   });
 
   it("omits the stress term when no film modulus is supplied", async () => {

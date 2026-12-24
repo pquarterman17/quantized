@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { clampView, keyStep, orbit, zoomBy, type View3d } from "../../../lib/project3d";
+import { listenEachWindow } from "../../../lib/focusedDoc";
 
 export const COMMIT_IDLE_MS = 400;
 /** The scene is drawn decimated until the view has been still this long. */
@@ -67,8 +68,7 @@ export function useOrbit(stored: View3d, onCommit: (v: View3d) => void, reset: V
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && /^[zy]$/i.test(e.key) && commitTimer.current) commitNow();
     };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
+    return listenEachWindow("keydown", onKey, true); // the shortcut that undoes is heard in every window
   }, [commitNow]);
 
   // Unmounting (e.g. switching to "Export preview") keeps the gesture.

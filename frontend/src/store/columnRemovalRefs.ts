@@ -23,6 +23,7 @@ import {
   remapWindowViews,
 } from "../lib/channelRemap";
 import { remapLegacyFigureConfig, remapPlotSpecRefs } from "../lib/channelRemapDocs";
+import { noteColumnShift } from "../lib/columnLineage";
 import { formulaExtension } from "../lib/formulaExt";
 import { layerSourcesPatch } from "../lib/graphLayerRemap";
 import { remapNamedRangeColumns } from "../lib/namedRanges";
@@ -57,6 +58,9 @@ export function columnRemovalRefsPatch(
   const held = override ?? (datasets as Dataset[]);
   const moved = namedRanges !== s.namedRanges && ext ? ext.refreshRangeReaders(held, namedRanges) : held;
   const refreshed = moved === held ? override : moved;
+  // Picks held outside the store (workshops, the map view) follow this same shift (lib/columnLineage.ts).
+  const labelsIn = (list: readonly Dataset[]) => list.find((d) => d.id === id)?.data.labels;
+  noteColumnShift(labelsIn(s.datasets), labelsIn(refreshed ?? datasets), removedCol);
   const patch: Partial<AppState> = {
     ...(refreshed ? { datasets: refreshed } : {}),
     // A named range's block columns follow their columns (lib/namedRanges.ts); the same array when none is on this sheet.

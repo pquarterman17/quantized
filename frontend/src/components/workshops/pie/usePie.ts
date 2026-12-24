@@ -18,6 +18,7 @@ import { cssVar, SERIES_VARS } from "../../../lib/seriesStyleCycle";
 import { savedPieOptions } from "../../../store/pieActions";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import type { AuxColumn } from "../ternary/auxColumns";
+import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import { defaultPieLabels, defaultPieValue, pieLabelColumns, pieValueColumns } from "./pieLabels";
 import { pieKeys } from "../../../lib/pieOptions";
 import { exportAuxFigure } from "../ternary/auxFigureExport";
@@ -86,9 +87,13 @@ export function usePie(): PieState {
     const req = takePie(activeId);
     setPicks(req ? { labels: req.labels, values: req.values, hole: req.hole } : { labels: defaultPieLabels(data), values: [defaultPieValue(data)], hole: 0 });
     setTitle(activeName);
-    // Reset only on a dataset switch, never on a row-state edit (useTernary).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `data` omitted: reset on a dataset switch only, not a row-state edit
   }, [activeId, activeName]);
+  // A column added/removed under a pick follows it by label; a lost ring is dropped.
+  useFollowColumnPicks(active, (follow) => setPicks((p) => {
+    const values = p.values.map(follow).filter((v): v is number => v !== null);
+    return { ...p, labels: follow(p.labels) ?? -1, values: values.length || !data ? values : [defaultPieValue(data)] };
+  }));
 
   const stem = stemFromName(activeName);
   const built = useMemo(

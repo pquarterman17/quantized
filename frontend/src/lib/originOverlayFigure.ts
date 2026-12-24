@@ -25,7 +25,7 @@ import { framesCoincide } from "./originPanels";
 import { textXLetter } from "./originRecordedX";
 import { hasRowFilter, rowFilteredViews } from "./originRowFilter";
 import { hasMaskedCells, maskOverlay } from "./originOverlayMask";
-import { windowOverlay } from "./originOverlayWindow";
+import { excludedOverlayRows, windowOverlay } from "./originOverlayWindow";
 import { hasRowNumbers, rowNumberView } from "./originRowNumbers";
 import type { AxisFormat, TopAxis } from "./axisFormat";
 import type { Dataset, DataStruct, OriginFigure, SeriesStyle } from "./types";
@@ -58,6 +58,8 @@ export function originOverlayDataset(
     id,
     name,
     data: stamped,
+    // the rows the user excluded in the source books, at their places in the overlay
+    ...(Array.isArray(data.metadata?.origin_overlay_excluded) ? { excludedRows: data.metadata.origin_overlay_excluded as number[] } : {}),
     ...(existing?.notes !== undefined ? { notes: existing.notes } : {}),
     ...(existing?.tags !== undefined ? { tags: existing.tags } : {}),
     ...(existing?.group !== undefined ? { group: existing.group } : {}),
@@ -274,6 +276,7 @@ export function buildOverlayDataset(
   const rightRaw = y2Figure
     ? boundCurves(y2Figure, overlayBooks(y2Figure, datasets))
     : { bound: [] as OverlayBound[], errorCols: {} as Record<number, number>, roles: [] as ErrorBinding[], cols: new Map<number, number>() };
+  if (y2Figure) stampFillBetween(y2Figure, rightRaw.bound, rightRaw.cols, main.bound.length);
   const right = topX ? { ...rightRaw, bound: onMainX(rightRaw.bound, topX) } : rightRaw;
   // B-37: a row-filtered curve draws only through this overlay, so even one
   // curve on one block is built (`figureChannelSelection` leaves it out).
@@ -293,6 +296,8 @@ export function buildOverlayDataset(
   for (const [k, v] of Object.entries(right.errorCols)) errorCols[Number(k) + n] = v + n;
   const roles = [...main.roles, ...right.roles.map((e) => ({ ...e, channel: e.channel + n, target: e.target + n }))];
   const extra: Record<string, unknown> = {};
+  const excluded = excludedOverlayRows(allBound);
+  if (excluded.length) extra.origin_overlay_excluded = excluded;
   if (right.bound.length && !topX) extra.origin_overlay_y2 = right.bound.map((_, i) => n + i);
   if (Object.keys(errorCols).length) extra.origin_overlay_errors = errorCols;
   if (roles.length) extra.origin_overlay_error_roles = roles;

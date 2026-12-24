@@ -28,7 +28,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from quantized.csv_safe import neutralize_formula
+from quantized.csv_safe import neutralize_formula, safe_comment_line
 from quantized.heavy_import import heavy_imports
 from quantized.io.table_export_formulas import ExportFormula, live_formulas
 from quantized.io.table_export_time import check_pattern, clock_text, excel_format
@@ -272,7 +272,7 @@ def format_delimited(sheet: ExportSheet, delimiter: str = ",", *, header: bool =
     out = io.StringIO()
     writer = csv.writer(out, delimiter=delimiter, lineterminator="\n")
     for line in sheet.preamble if header else ():
-        out.write(line + "\n")
+        out.write(safe_comment_line(line, delimiter) + "\n")  # carries file-derived text
     if header:
         writer.writerows(_header_rows(sheet))
     only = [_date_only(c) for c in sheet.columns]
@@ -317,7 +317,7 @@ def format_xlsx(sheets: Sequence[ExportSheet], *, header: bool = True) -> bytes:
             )
         ws = wb.create_sheet(_sheet_title(sheet.name, taken))
         for line in sheet.preamble if header else ():
-            ws.append([_xlsx_text(line)])
+            ws.append([_xlsx_text(neutralize_formula(line))])
         if header:
             for row in _header_rows(sheet):
                 ws.append([_xlsx_text(cell) for cell in row])

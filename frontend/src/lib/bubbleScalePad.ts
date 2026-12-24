@@ -4,7 +4,7 @@
 
 import type uPlot from "uplot";
 
-import { padForRadius } from "./bubblePad";
+import { isReciprocalScale, padForRadius, padForRadiusReciprocal } from "./bubblePad";
 import type { ColorScatterSpec } from "./colorscatter";
 import { plotRatio } from "./plotRatio";
 
@@ -33,6 +33,7 @@ export function padBubbleScales(scales: uPlot.Scales, sized: Map<number, ColorSc
     const sc = scales[key];
     if (!sc || (sc.distr as number) === 3 || Array.isArray(sc.range) || (key === "x" && xFixed)) continue;
     const inner = sc.range as uPlot.Range.Function | undefined;
+    const reciprocal = isReciprocalScale(sc);
     sc.range = (u, min, max, k) => {
       const base: uPlot.Range.MinMax =
         typeof inner === "function" ? inner(u, min, max, k) : key === "x" ? [min as number, max as number] : softPad(min as number, max as number);
@@ -47,7 +48,7 @@ export function padBubbleScales(scales: uPlot.Scales, sized: Map<number, ColorSc
         const ys = u.data[col];
         const vs = key === "x" ? u.data[0] : ys;
         vs?.forEach((v, r) => {
-          if (v == null || !Number.isFinite(v) || ys?.[r] == null) return;
+          if (v == null || !Number.isFinite(v) || ys?.[r] == null || (reciprocal && v <= 0)) return;
           if (v < dmin) dmin = v;
           if (v > dmax) dmax = v;
         });
@@ -56,7 +57,7 @@ export function padBubbleScales(scales: uPlot.Scales, sized: Map<number, ColorSc
       const dpr = plotRatio(u);
       const bb = u.bbox as { width?: number; height?: number } | undefined;
       const px = key === "x" ? (bb?.width ? bb.width / dpr : u.width - 80) : bb?.height ? bb.height / dpr : u.height - 70;
-      return padForRadius(lo, hi, dmin, dmax, radius, px);
+      return (reciprocal ? padForRadiusReciprocal : padForRadius)(lo, hi, dmin, dmax, radius, px);
     };
   }
 }

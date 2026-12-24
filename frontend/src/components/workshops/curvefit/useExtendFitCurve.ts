@@ -72,6 +72,7 @@ export function useExtendFitCurve(active: Dataset | null, spec: CurveSpec | null
   drawn.current = overlay;
   const specKey = JSON.stringify(spec);
   useEffect(() => {
+    const spec = JSON.parse(specKey) as CurveSpec | null; // by value: callers build a new object each render
     if (!on || !spec || !params || !active || !overlay || overlay === ours.current) return;
     if (!overlay.curveFit || overlay.datasetId !== active.id) return;
     let live = true;
@@ -82,7 +83,7 @@ export function useExtendFitCurve(active: Dataset | null, spec: CurveSpec | null
       setFitOverlay(next);
     });
     return () => { live = false; };
-  }, [on, overlay, active, specKey, params, setFitOverlay]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [on, overlay, active, specKey, params, setFitOverlay]);
   useEffect(() => {
     // Off again: the fitted-range curve comes back, if the extended one is still what is drawn.
     if (!on && ours.current && base.current && drawn.current === ours.current) setFitOverlay(base.current);

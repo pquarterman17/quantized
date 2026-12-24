@@ -1870,7 +1870,11 @@ def test_realdata_hc2_opju_titles_match_live_com_oracle() -> None:
         ):
             if raw is None:
                 continue
-            want = "" if raw in ("%(?X)", "%(?Y)") else clean_richtext(raw)
+            if raw in ("%(?X)", "%(?Y)"):  # the extractor keeps the code for the import (F-1528)
+                assert fig[key] in ("", raw), f"{g['graph']}.{key}: {fig[key]!r}"
+                checked += 1
+                continue
+            want = clean_richtext(raw)
             assert fig[key] == want, f"{g['graph']}.{key}: {fig[key]!r} != oracle {want!r}"
             checked += 1
     assert checked >= 16, f"only {checked} oracle title slots checked -- oracle changed?"

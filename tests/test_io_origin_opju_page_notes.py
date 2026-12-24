@@ -198,6 +198,28 @@ def test_a_layer_off_the_page_owns_no_label_and_its_own_label_goes_to_a_panel() 
     assert sum(len(f.get("page_notes", ())) for f in figs) == 2
 
 
+def test_a_label_beside_a_hidden_layer_goes_to_a_shown_panel() -> None:
+    """The hidden layer is dropped after this pass, and a label pinned to it went with it."""
+    figs = _page(_cand(0.44, 0.06), layers=3)  # nearest to layers 1 and 3, both on the left frame
+    for hidden in ({0}, {2}, {0, 1}):
+        page = [dict(f) for f in figs]
+        page[1]["_page_cands"], page[0]["_page_cands"] = page[0]["_page_cands"], ()
+        page[2]["_page_cands"] = page[1]["_page_cands"] if 1 in hidden else ()
+        assign_page_notes(page, hidden)
+        owners = [i for i, f in enumerate(page) if f.get("page_notes")]
+        assert owners == [min({0, 2} - hidden)]
+    pair = _page(_cand(0.55, 0.06))  # layer 1's label, over layer 2
+    assign_page_notes(pair, {1})
+    assert [len(f.get("page_notes", ())) for f in pair] == [1, 0]
+
+
+def test_a_label_a_hidden_layer_hosts_is_not_drawn() -> None:
+    figs = _page(_cand(0.55, 0.06))
+    host = next(i for i, f in enumerate(figs) if f.get("_page_cands"))
+    assign_page_notes(figs, {host})
+    assert all("page_notes" not in f and "_page_cands" not in f for f in figs)
+
+
 # ---------------------------------------------------------------- the real corpus
 
 

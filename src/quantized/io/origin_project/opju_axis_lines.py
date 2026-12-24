@@ -9,7 +9,9 @@ right): bit 1 equals the flag of the first record and bit 2 the flag of the seco
 
 What is said: ``{"axis_sides": ["bottom", "left"]}``, the sides whose line Origin draws, ONLY when
 that is not all four (a boxed layer says nothing) and only for a layer of the plain twelve-record
-shape (the four side records carry ``f7 ff``), so a layer of another shape keeps the box it had.
+shape (each of the four side records carries ``f7 ff``, or ``00 00`` where the side was never set,
+F-1172), so a layer of another shape keeps the box it had. Judged against COM over 792 such layers
+of the ``.opju`` corpus (79 of them with a never-set side): all equal (F-1527).
 
 **Decimal places (``layer.x|y.label.decPlaces``, F-1262).** The first SIDE record of an axis (2 for
 X, 8 for Y) holds them in the low nibble of byte 38 (``0x40 | decimals``) once the setting is edited
@@ -34,6 +36,7 @@ __all__ = ["axis_lines_of_records", "tick_decimals_of_records"]
 
 _RECORDS = 12
 _SIDE_RECORDS = (2, 4, 8, 10)
+_SIDE_IDS = (_SIDE_ID, b"\x00\x00")  # set, or never set (F-1172)
 _SIDES = (("bottom", 3), ("top", 5), ("left", 9), ("right", 11))  # side -> its axis record
 _SHOWN_BYTE = 38
 _SHOWN = 0xC0
@@ -42,7 +45,7 @@ _SHOWN = 0xC0
 def axis_lines_of_records(recs: list[bytes]) -> dict[str, list[str]]:
     """``{"axis_sides": [sides]}`` for a layer that draws fewer than four axis lines, or ``{}``
     (all four drawn, or a layer that is not the plain twelve-record shape)."""
-    if len(recs) != _RECORDS or any(recs[i][15:17] != _SIDE_ID for i in _SIDE_RECORDS):
+    if len(recs) != _RECORDS or any(recs[i][15:17] not in _SIDE_IDS for i in _SIDE_RECORDS):
         return {}
     shown = [name for name, i in _SIDES if recs[i][_SHOWN_BYTE] & _SHOWN]
     return {"axis_sides": shown} if len(shown) < 4 else {}

@@ -156,7 +156,7 @@ Order: general analysis and plotting, then domain families (XRD, reflectometry, 
 | 40 | 2 `plotted_twice` (SOP_meas): `plotted_twice` is 0 now; the row range IS decoded (F-045), so Graph12/30 `figSOPvsR_E` is left out `plot_row_range` and its two sibling plots fold into it. Remaining: draw a row sub-range (curve `rowRange` + frontend apply, lazy-loaded) and key the dedup on the range; not attempted (feature, not a decode; lane A 2026-11-24) | `plans/ORIGIN_FILE_DECODE_PLAN.md:995` | S |
 | 41 | `x_token_differs` is gone; 18 `y_is_x_column` left. COM 2026-12-23: the binding is right (e.g. rise-time `Book31` `H` IS X-designated and Origin plots it as Y against `B`, type 201). Not a decode: a dataset's X cannot also be drawn as a Y series. Needs that in the data model | `plans/ORIGIN_FILE_DECODE_PLAN.md:1000` | L |
 | 42 | `x_not_imported` Text X (public 71: Figure4 32, 生化指标非线性 18 report-sheet X, RSOS_SC 10, TEA 9, Degree 2): BLOCKED on drawing, not binding (lane A 2026-11-24): Figure4's later-sheet curves carry no decoded plot kind (row 64), RSOS_SC_BAR's 10 `column` curves need grouped columns over text categories in the frontend (F-117 NEG) | `plans/ORIGIN_FILE_DECODE_PLAN.md:1008` | M |
-| 43 | `worksheet_filter` (15): decode `__STGCOLFILTER` condition and apply it | `plans/ORIGIN_FILE_DECODE_PLAN.md:1015` | M |
+| 43 | closed 2026-12-23 | the comparison codes are proven (ledger F-1535); `likelihood_profile` draws its filtered plots |
 | 44 | ~~12 sheet-1 curves with unproduced Text X~~ named specimens resolved (lane A 2026-11-24): Figure_9/10 `Book1B` now `plot_row_range` / `error_bar_plot`, Catchment B-E draw over categories (F-088), 稳定性 `Book3` `data_not_saved` (F-010). Same shape elsewhere (28 sheet-1 curves on a non-category text X, e.g. Figure4 Graph1; 18 report-sheet X) is listed unresolved by the frontend, never skipped: folded into row 42 | `plans/ORIGIN_FILE_DECODE_PLAN.md:1022` | M |
 | 45 | Function plots F13-F15 / F32: tokens decoded, not yet drawn | `plans/ORIGIN_FILE_DECODE_PLAN.md:1039` | M |
 | 46 | CLOSED 2026-12-23: Origin's plot list for Discretewithsum Graph1 holds `Mid1_E@5` twice; we draw it once, and a second copy would lie on top of it, so nothing differs on screen | `plans/ORIGIN_FILE_DECODE_PLAN.md:1050` | S |
@@ -187,7 +187,7 @@ Order: general analysis and plotting, then domain families (XRD, reflectometry, 
 
 | # | Status | Specimens / evidence |
 |--:|---|---|
-| 43 | **partial (applied for proven ops; owner decision 2026-11-24)**: condition decoded and stamped (F-119); a proven condition (op `02`) is drawn as a per-curve row subset (`curve.rowFilter`, ledger B-37): simulated-IFN Graph1 +5 curves, 1549 / 1600 rows = COM. Op `04` (likelihood_profile) stays omitted: **blocked: needs owner COM specimen** (a value equal to the threshold) | public (likelihood_profile, simulated-IFN); decoded conditions reproduce all 6 recorded COM counts. Applying it needs a per-curve row subset through `opju_figure_curves.py` (lane A's binding path, at its 500-line cap) and the frontend apply; `04` `<` vs `<=` needs a specimen with a value equal to the threshold |
+| 43 | closed 2026-12-23 | the comparison codes are proven (ledger F-1535); `likelihood_profile` draws its filtered plots |
 | 45 | blocked: needs specimen + COM | SOP_meas Graph70 public, fig_SOPestimation_US06ou not in the public corpus. No record found carries the plotted ids (2354, 2539-2544) -> `F<n>`; needs a controlled specimen with known function plots (formula, range, points, log/linear X) to locate that link, plus a function-curve model |
 | 49 | closed 2026-12-23 | COM plot lists compared with ours: no extra curve |
 | 51 | **partial (owner decision 2026-11-24, ledger B-38)**: mask read and stamped (F-120); a row masked in every filled column is imported as a row exclusion (`excludedRows`). Public masks are all partial-row, so 0 rows excluded; a per-cell mask display is open (provisional, owner to confirm) | public PerceivedRisk x2 (61 columns each, 0 elsewhere), recorded COM `ismasked()`. Needs the owner decision on how imported masked points plot and Origin's mask display setting (undecoded) |
@@ -202,10 +202,10 @@ Order: general analysis and plotting, then domain families (XRD, reflectometry, 
 | 62 | blocked: needs oracle | bin width / start need a by-construction oracle (no COM readback found); `huge_tiny` generated-only |
 | 63 | blocked: needs specimens | all six families are generated specimens (anchor `column/clean`) |
 | 64 | not attempted | renderer work (100 % stack, grouped / stacked horizontal bars, floating column) plus owner COM checks (SOP_meas Graph67, Graph_Template Graph1) |
-| 65 | blocked: needs COM | Plot Details `Scale` / `ColorMap` trees must be proven per mode over COM (`l7s/qz_fmt.c` pattern) |
+| 65 | open, not attempted 2026-12-23 | `Scale` / `ColorMap` must be proven per mode; the whole format tree of a plot is readable over COM (Origin C `DataPlot.GetFormat`), which also settled row 68 |
 | 66 | partial 2026-12-23 | heat maps: scale read and drawn in bands (ledger F-1525); matrix contours (type 226) stay reported |
 | 67 | blocked: renderer + specimens | waterfall rendering (#13) missing; 8 specimens generated-only |
-| 68 | not attempted | lane V draws vectors (F-116); the 14 real plots' end columns need COM `GetModifiers` on 30流场 / 50流场 (open owner check in `plot_kinds.md`) |
+| 68 | closed 2026-12-23 | Origin names columns C and D as the X and Y end (`Vector/XEndPoint`, `YEndPoint`) on 30流场 Graph6 and 50流场 Graph10, the columns lane V draws; `GetModifiers` is empty for this plot type |
 
 ## OWNER items (need the owner, a real machine, or a decision)
 

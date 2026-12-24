@@ -1,7 +1,11 @@
 // Golden values from calc/peak_multifit.py::_composite_eval (two peaks + a linear background).
 import { describe, expect, it } from "vitest";
 
-import { compositeCurve, isCompositeModel, polyAt } from "./peakComposite";
+import { bgOf, compositeCurve, isCompositeModel, polyAt } from "./peakComposite";
+import { sanitizePeakTable, serializePeakTable } from "./peakTable";
+import { peakTableFromFit, peakTableToFitResult, withPeakManualEdit } from "./peakTableFit";
+import { analysisPeakTableCsv } from "./analysisPeakTable";
+import { renderLabelTemplate } from "./peakLabels";
 
 const X = [9, 10, 10.5, 12, 13.5, 15];
 const peaks = (eta: [number, number] | null) => [
@@ -29,5 +33,53 @@ describe("compositeCurve", () => {
     expect(polyAt([1, 2, 3], 2)).toBe(1 + 4 + 12);
     expect(isCompositeModel("Gaussian")).toBe(true);
     expect(isCompositeModel("Voigt3")).toBe(false);
+  });
+});
+
+describe("bgOf", () => {
+  // Raw-x coefficients of (x - 2900)^6 need ~6e20 of cancellation; the centred ones do not.
+  const raw = [2900 ** 6, -6 * 2900 ** 5, 15 * 2900 ** 4, -20 * 2900 ** 3, 15 * 2900 ** 2, -6 * 2900, 1];
+  const fit = { bgCoeffs: raw, xCenter: 2900, xScale: 2, bgCoeffsScaled: [5, 0, 0, 0, 0, 0, 64] };
+
+  it("evaluates a fit's background in the frame it was solved in", () => {
+    expect(polyAt(bgOf(fit), 2901)).toBeCloseTo(6, 10);
+    expect(compositeCurve("Lorentzian", [], bgOf(fit), [2899, 2900])).toEqual([6, 5]);
+  });
+
+  it("falls back to the raw-x coefficients of a record without a frame", () => {
+    expect(bgOf({ bgCoeffs: [1, 2] })).toEqual([1, 2]);
+  });
+});
+
+describe("background frame in the saved peak table", () => {
+  it("survives save and reopen", () => {
+    const peak = { center: 2900, fwhm: 1, height: 5, bg: 1, eta: null, area: 7.85, status: "fitted(global)", model: "Lorentzian" };
+    const frame = { xCenter: 2900, xScale: 3, bgCoeffsScaled: [1, 2] };
+    const table = peakTableFromFit(
+      { peaks: [peak], bgCoeffs: [-1932.3, 0.67], R2: 1, rmse: 0, nPeaks: 1, model: "Lorentzian", ...frame },
+      { datasetId: "d", datasetName: "d", method: "simultaneous", bgDegree: 1, linkMode: "None", constrain: false, wavelengthA: null },
+    );
+    const reopened = sanitizePeakTable(JSON.parse(JSON.stringify(serializePeakTable(table))))!;
+    expect(peakTableToFitResult(reopened)).toMatchObject(frame);
+  });
+});
+
+describe("a window-only area in the saved table", () => {
+  const peak = { center: 50, fwhm: 2, height: 100, bg: 0, eta: null, area: 180, status: "fitted", model: "Split Pearson VII", areaWindowed: true };
+  const table = () => peakTableFromFit(
+    { peaks: [peak], bgCoeffs: [], R2: null, rmse: null, nPeaks: 1, model: "Split Pearson VII" },
+    { datasetId: "d", datasetName: "d", method: "independent", bgDegree: 0, linkMode: "None", constrain: false, wavelengthA: null },
+  );
+
+  it("survives reopen and is marked in the export and the plot label", () => {
+    const reopened = sanitizePeakTable(JSON.parse(JSON.stringify(serializePeakTable(table()))))!;
+    expect(peakTableToFitResult(reopened).peaks[0]!.areaWindowed).toBe(true);
+    expect(analysisPeakTableCsv(reopened)).toMatch(/area_over[\s\S]*fit window/);
+    expect(renderLabelTemplate("{area}", reopened.peaks[0]!, 0, 0)).toBe("180 (window)");
+  });
+
+  it("is dropped once the user types an area", () => {
+    const t = table();
+    expect(withPeakManualEdit(t, t.peaks[0]!.id, { area: 200 }).peaks[0]!.areaWindowed).toBeUndefined();
   });
 });

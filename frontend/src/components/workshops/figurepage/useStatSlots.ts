@@ -23,7 +23,7 @@ export function useStatSlots(slots: PageSlot[]): StatSlotFound[] {
   const title = useApp((s) => s.plotTitle);
   return useMemo(
     () => slots.flatMap((slot, i) => { const d = slot.source ? statDocumentOf(slot.source) : null; return d ? [{ key: statSlotKey(i, d.id), doc: d }] : []; }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- statDocumentOf reads these from the store
     [slots, figures, windows, docs, picks, marks, yFmt, title],
   );
 }

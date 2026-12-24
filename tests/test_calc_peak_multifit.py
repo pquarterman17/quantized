@@ -132,8 +132,12 @@ def test_compute_peak_area_formulas() -> None:
     assert compute_peak_area("Lorentzian", h, fw, float("nan")) == pytest.approx(lor_area)
     assert compute_peak_area("Gaussian", h, fw, float("nan")) == pytest.approx(gauss_area)
     # SPVII/TCH fall through to the Lorentzian form (MATLAB 'otherwise')
-    assert compute_peak_area("Split Pearson VII", h, fw, float("nan")) == pytest.approx(lor_area)
-    assert compute_peak_area("TCH-pV", h, fw, float("nan")) == pytest.approx(lor_area)
+    # not MATLAB's Lorentzian fallback: the integral of the curve actually fitted
+    k = 2.0 ** (1.0 / 1.5) - 1.0  # Pearson VII, m = 1.5: H w / sqrt(2^(1/m) - 1)
+    assert compute_peak_area("Split Pearson VII", h, fw, float("nan")) == pytest.approx(
+        h * fw / math.sqrt(k))
+    assert compute_peak_area("TCH-pV", h, fw, float("nan")) == pytest.approx(
+        0.5 * (lor_area + gauss_area))
     # pure-Lorentzian PV (eta=1) == Lorentzian area
     assert compute_peak_area("Pseudo-Voigt", h, fw, 1.0) == pytest.approx(lor_area)
 
@@ -160,3 +164,20 @@ def test_fit_multi_peak_recovers_clean_lorentzians() -> None:
 def test_fit_multi_peak_empty_raises() -> None:
     with pytest.raises(ValueError, match="at least one peak"):
         fit_multi_peak([0.0, 1.0], [1.0, 2.0], [])
+
+
+@pytest.mark.parametrize("model", ["Lorentzian", "Gaussian", "Split Pearson VII", "TCH-pV"])
+def test_reported_area_is_the_integral_of_the_fitted_curve(model: str) -> None:
+    from scipy.integrate import quad
+
+    from quantized.calc.peak_multifit import _shape
+    from quantized.calc.peak_multifit_polish import _area_gradient
+
+    def curve(t: float) -> float:
+        return float(_shape(model, np.array([t]), 7.0, 0.0, 0.8, 0.5)[0])
+
+    area = 2.0 * quad(curve, 0.0, np.inf, limit=200)[0]
+    assert compute_peak_area(model, 7.0, 0.8, float("nan")) == pytest.approx(area, rel=1e-8)
+    # the error propagation differentiates the same area
+    grad = _area_gradient(7.0, 0.8, float("nan"), model)
+    np.testing.assert_allclose(grad, [area / 7.0, area / 0.8], rtol=1e-8)

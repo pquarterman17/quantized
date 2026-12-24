@@ -24,8 +24,6 @@ export interface BoxStatsState {
   statsBusy: boolean;
   statsError: string | null;
   runStats: () => Promise<void>;
-  /** Drop the readout (a new dataset's first visit). */
-  resetStats: () => void;
 }
 
 export function useBoxStats(active: Dataset | null, mapRoi: RoiRect | null): BoxStatsState {
@@ -37,20 +35,17 @@ export function useBoxStats(active: Dataset | null, mapRoi: RoiRect | null): Box
   const stamp = useRunStamp(JSON.stringify([datasetInputsToken(active), mapRoi]));
   const statsStale = boxStats !== null && stamp.stale;
 
-  function resetStats(): void {
+  // The numbers describe ONE dataset: leaving it drops them (also on a return
+  // to a dataset whose sector settings are already banked).
+  const activeId = active?.id;
+  const { record } = stamp; // a state setter: stable
+  useEffect(() => {
     seq.current++;
-    stamp.record(null);
+    record(null);
     setBoxStats(null);
     setStatsBusy(false);
     setStatsError(null);
-  }
-
-  // The numbers describe ONE dataset: leaving it drops them (also on a return
-  // to a dataset whose sector settings are already banked).
-  useEffect(() => {
-    resetStats();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `stamp` is a fresh object each render
-  }, [active?.id]);
+  }, [activeId, record]);
 
   async function runStats(): Promise<void> {
     const problem = boxProblem(active, mapRoi, polygonDrawn);
@@ -76,5 +71,5 @@ export function useBoxStats(active: Dataset | null, mapRoi: RoiRect | null): Box
     }
   }
 
-  return { boxStats, statsStale, statsBusy, statsError, runStats, resetStats };
+  return { boxStats, statsStale, statsBusy, statsError, runStats };
 }

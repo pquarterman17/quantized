@@ -275,16 +275,19 @@ def test_double_column_trailing_missing_run_and_used_extent() -> None:
     assert rec.values is not None and rec.values.tolist() == data
 
 
-def test_stale_cells_beyond_the_used_extent_are_never_data() -> None:
-    """Origin leaves old cells behind when a column shrinks: the allocated
-    rows past the used-row extent still hold values (here 3 of 4)."""
+def test_cells_beyond_the_displayed_rows_are_masked_never_plain_data() -> None:
+    """The allocated rows past the displayed end still hold values (here 3 of
+    4). Origin hides them and shows them again when the range is reset (COM),
+    so they are masked cells since F-1532; they used to be dropped."""
     stale = [float(v) for v in (-7.5, 3.25, 1.5, 9.0)]
     blob = project(_tn("Shrunk_A@3", run_num(4, seg_fpc(stale)), total=4, used=1))
     rec = _one(blob, "Shrunk_A@3")
-    assert rec.values is not None and rec.values.tolist() == [-7.5]
-    assert rec.extra["stale_cells"] == 3
+    assert rec.values is not None and rec.values[0] == -7.5
+    assert np.isnan(rec.values[1:]).all()
+    assert rec.extra["outside_values"][1:].tolist() == stale[1:]  # type: ignore[index]
+    assert "stale_cells" not in rec.extra
     assert scan_columns(blob)[0][1].tolist() == stale  # what the marker scan emitted
-    assert scan_worksheet(blob).fidelity["stale_cells_beyond_extent"] == {
+    assert scan_worksheet(blob).fidelity["rows_masked"] == {
         "count": 1,
         "examples": ["Shrunk_A@3"],
     }

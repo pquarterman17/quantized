@@ -172,3 +172,9 @@ def test_relaxation_endpoints() -> None:
 def test_relaxation_undefined_when_bulk_coincides_with_substrate() -> None:
     r = rsm_strain((0.50, 4.0), (0.50, 3.8), bulk=(0.50, 3.7))
     assert math.isnan(r["relaxation"])
+
+
+def test_relaxation_of_a_symmetric_reflection_is_not_noise() -> None:
+    # Qx values are fit noise around zero; this used to report R = -2.
+    r = rsm_strain((1e-4, 4.0), (3e-4, 3.9), bulk=(0.0, 3.9))
+    assert math.isnan(r["relaxation"])

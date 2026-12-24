@@ -6,13 +6,18 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type uPlot from "uplot";
 
+import { applyAxisExtras } from "./axisExtras";
 import { regionDecorSettled } from "./regionDecorLoader";
 import { annotationPlugin } from "./uplotAnnotations";
 import { refLinePlugin } from "./uplotRegionShades";
 import {
   colorScatterPlugin, errorBarsPlugin, errorSpansPlugin, regionShadePlugin,
 } from "./uplotOverlays";
-import { orientArgs, orientPlugins, orientTurnSettled, TURNED_TOOLS } from "./uplotOrient";
+import type { AxisFormat } from "./types";
+import { parseRichText } from "./richtext";
+import { richLabelsPlugin } from "./uplotRichLabels";
+import { tickHaloPlugins } from "./uplotTickHalo";
+import { orientArgs, orientAxes, orientPlugins, orientTurnSettled, TURNED_TOOLS } from "./uplotOrient";
 import { uprightView } from "./uplotTurn";
 import { readoutPlugin } from "./uplotPointerTools";
 import type { ColorScatterSpec } from "./colorscatter";
@@ -53,6 +58,8 @@ function recordingCtx() {
     restore() { m = stack.pop() ?? m; [this.textAlign, this.textBaseline] = props.pop() ?? [this.textAlign, this.textBaseline]; },
     transform: (a: number, b: number, c: number, d: number, e: number, f: number) => void (m = mul(m, [a, b, c, d, e, f])),
     setTransform: (a: number, b: number, c: number, d: number, e: number, f: number) => void (m = [a, b, c, d, e, f]),
+    translate: (x: number, y: number) => void (m = mul(m, [1, 0, 0, 1, x, y])),
+    rotate: (t: number) => void (m = mul(m, [Math.cos(t), Math.sin(t), -Math.sin(t), Math.cos(t), 0, 0])),
     moveTo: (x: number, y: number) => void (pen = apply(m, x, y)),
     lineTo: (x: number, y: number) => {
       const p = apply(m, x, y);
@@ -204,6 +211,82 @@ describe("orientPlugins on a turned plot", () => {
     const [p] = orientPlugins([readoutPlugin((r) => (got = r))], TURNED);
     (p.hooks.setCursor as (u: uPlot) => void)(u);
     expect(got).toMatchObject({ x: 5, rows: [{ label: "", y: 50 }] }); // (+ idx: the point labels read it)
+  });
+});
+
+// F-1547: with X and Y exchanged the axes' own ticks, lines, titles and factor were drawn on the OTHER axis.
+describe("the axes' own drawing on a turned plot (X up the left side, Y along the bottom)", () => {
+  const FONT = ["12px Inter", 12];
+  const withAxes = (fmts: (AxisFormat | null)[]) => {
+    const { u, rec } = turnedPlot();
+    const axes = [{ scale: "x", font: "12px Inter", ticks: { show: true, size: 10 } }, { scale: "y", font: "12px Inter", ticks: { show: true, size: 10 } }] as uPlot.Axis[];
+    const plugin = applyAxisExtras(axes, fmts, ["linear", "linear"], "#000")!;
+    const live = orientAxes(u.scales, axes, TURNED).axes.map((a, i) => ({ ...a, font: FONT, _splits: i ? [20, 60] : [2, 6], _values: i ? ["20", "60"] : ["2", "6"], _qzTexts: i ? ["20", "60"] : ["2", "6"], _lpos: i ? 400 : 40, labelGap: 0 }));
+    Object.assign(u, { axes: live });
+    return { u, rec, plugin };
+  };
+  const auto = { mode: "auto" as const, digits: 2 };
+
+  it("inward ticks: X's off the left edge, Y's off the bottom edge", () => {
+    const { u, rec, plugin } = withAxes([{ ...auto, ticks: "in" }, { ...auto, ticks: "in" }]);
+    draw(plugin, u);
+    expect(rec.segs).toEqual([
+      [LEFT, dy(2), LEFT + 6, dy(2)], [LEFT, dy(6), LEFT + 6, dy(6)],
+      [dx(20), TOP + H, dx(20), TOP + H - 6], [dx(60), TOP + H, dx(60), TOP + H - 6],
+    ]);
+  });
+
+  it("an X line of its own, its opposite side and its colour stand left and right", () => {
+    const { u, rec, plugin } = withAxes([{ ...auto, lines: { line: { show: true, color: "#ff0000" }, opposite: { line: true } } }, null]);
+    draw(plugin, u);
+    const lines = rec.segs.map(undirected);
+    expect(lines).toContainEqual([LEFT, TOP, LEFT, TOP + H]);
+    expect(lines).toContainEqual([LEFT + W, TOP, LEFT + W, TOP + H]);
+    expect(lines).not.toContainEqual([LEFT, TOP + H, LEFT + W, TOP + H]);
+  });
+
+  it("an X axis that crosses at a Y value runs up the plot there", () => {
+    const { u, rec, plugin } = withAxes([{ ...auto, cross: 40 }, null]);
+    draw(plugin, u);
+    expect(rec.segs.map(undirected)).toContainEqual([dx(40), TOP, dx(40), TOP + H]);
+  });
+
+  it("the factor: X's over the left axis, Y's under the right end of the bottom one", () => {
+    const { u, rec, plugin } = withAxes([{ ...auto, divide: 10 }, { ...auto, divide: 100 }]);
+    draw(plugin, u);
+    const [x, y] = rec.texts;
+    expect(x).toMatchObject({ s: "×10¹", at: [LEFT, TOP - 4], align: "left", baseline: "bottom", upright: true });
+    expect(y).toMatchObject({ s: "×10²", align: "right", baseline: "top", upright: true });
+    expect(y.at[0]).toBe(LEFT + W); // it ends at the frame's right end, so it stays on the canvas
+    expect(y.at[1]).toBeGreaterThan(TOP + H + 15);
+  });
+
+  it("numbers with a colour of their own stand at their ticks", () => {
+    const { u, rec, plugin } = withAxes([{ ...auto, lines: { labels: { color: "#ff0000" } } }, null]);
+    draw(plugin, u);
+    expect(rec.texts.map((t) => [t.s, t.at[1], t.align])).toEqual([["2", dy(2), "right"], ["6", dy(6), "right"]]);
+    expect(rec.texts.every((t) => t.at[0] < LEFT)).toBe(true);
+  });
+
+  it("formatted titles: Y's under the bottom axis, X's up the left side, both centred", () => {
+    const at = (key: "x" | "y") => {
+      const { u, rec } = withAxes([auto, { ...auto, minor: 1 }]);
+      draw(richLabelsPlugin({ x: null, y: null, y2: null, title: null, [key]: parseRichText("M_s").nodes }, { px: 12, family: "Inter", color: "#000" }, undefined, { [key]: true }), u);
+      expect(rec.texts.length).toBeGreaterThan(0);
+      return rec.texts.map((t) => t.at);
+    };
+    expect(at("y").every(([x, y]) => Math.abs(x - (LEFT + W / 2)) < 20 && y > TOP + H)).toBe(true);
+    expect(at("x").every(([x, y]) => x < LEFT && Math.abs(y - (TOP + H / 2)) < 20)).toBe(true);
+  });
+
+  it("a number a big symbol covers is outlined where it stands", () => {
+    const { u, rec } = withAxes([null, null].map(() => ({ ...auto, minor: 1 })));
+    // a symbol on the left axis at X = 2, wider than the numbers may move
+    Object.assign(u, { data: [[2], [0]], series: [{}, { scale: "y", show: true, points: { size: 60 } }] });
+    const [plugin] = tickHaloPlugins([{ markerSize: 60 }]);
+    draw(plugin, u);
+    expect(rec.texts).toMatchObject([{ s: "2", align: "right" }]);
+    expect(rec.texts[0].at[1]).toBe(dy(2));
   });
 });
 

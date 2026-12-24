@@ -315,7 +315,7 @@ export function usePeakWizard(): PeakWizardState {
   const [autoFind, setAutoFind] = useState(false);
   useEffect(() => {
     setAutoFind(step === 1 && !pendingFind && !cands.findBusy && candidates.length === 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- armed on entering the step only
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pendingFind/findBusy/candidates omitted: armed on step entry only
   }, [step]);
   useEffect(() => {
     if (!autoFind || !auto.settled) return;

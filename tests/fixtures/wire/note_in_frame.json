@@ -210,6 +210,39 @@
    ]
   },
   {
+   "name": "beside the legend stands a note that moved there: beside that note",
+   "box": [
+    170,
+    10,
+    22,
+    15
+   ],
+   "obstacles": [
+    [
+     150,
+     5,
+     45,
+     90
+    ],
+    [
+     120,
+     10,
+     27,
+     15
+    ]
+   ],
+   "frame": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "expect": [
+    95,
+    10
+   ]
+  },
+  {
    "name": "no place at all: null (the note stays where Origin put it)",
    "box": [
     5,

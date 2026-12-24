@@ -23,6 +23,8 @@
 // Imported Origin masks (`origin_masked_cells`) are NOT converted here: they stay what the importer made them
 // (drawn on the page, B-38), because the worksheet and the page cannot both agree with Origin until the importer
 // writes this sidecar, which is a decoder change.
+// A number outside a column's displayed rows in Origin ("Set as Begin / End") IS written here by the importer
+// (io/origin_project/outside_rows.py): Origin leaves it out of cells, statistics and plots, which is this state.
 
 import type { DataStruct } from "./types";
 
@@ -56,8 +58,8 @@ export function maskedValue(data: Pick<DataStruct, "values" | "metadata">, row: 
   const cells = (data.metadata?.[CELL_MASK_KEY] as Record<string, unknown> | undefined)?.[col];
   const v = Array.isArray(cells) ? cells[row] : undefined;
   if (typeof v !== "number" || !Number.isFinite(v)) return undefined;
-  const cell = data.values[row]?.[col];
-  return cell === undefined || Number.isNaN(cell) ? v : undefined;
+  const cell: number | null | undefined = data.values[row]?.[col]; // null: a blank as a fresh import sends it
+  return cell == null || Number.isNaN(cell) ? v : undefined;
 }
 
 /** Every masked cell of `data` (stale entries, whose cell holds a number again, are not counted). */

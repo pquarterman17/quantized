@@ -135,6 +135,7 @@ from quantized.io.origin_project.annotation_marks import _AUTO_TITLE
 from quantized.io.origin_project.figure_geometry import opju_layer_frame
 from quantized.io.origin_project.figure_layers import _log_heuristic
 from quantized.io.origin_project.figure_text import _LEGEND_RE, _texts_in
+from quantized.io.origin_project.opj_layer_hidden import opju_layer_hidden
 from quantized.io.origin_project.opju_axis_real_form import (
     _TAG_SEARCH_SPAN,
     _Y_TRANSITION,
@@ -276,6 +277,7 @@ def extract_figures_opju(
     historical flat-scrape ``annotations`` with empty titles/legend.
     """
     figures: list[dict[str, Any]] = []
+    hidden: set[int] = set()  # figure positions of the layers Origin hides (F-1526)
     pages = opju_pages(b)
     table = column_id_table(b, pages)
     maps = map_ids(b, pages)  # matrix / Z column ids (opju_map_plots)
@@ -474,7 +476,11 @@ def extract_figures_opju(
             }
         )
         with_scale_types(figures[-1], types)
+        if is_graph_page and opju_layer_hidden(b, anchor):
+            hidden.add(len(figures) - 1)
     # Resolve each page's size (opju_page_record), then strip the internal page-index key.
     assign_page_sizes(figures, b, page_starts)
-    assign_page_notes(figures)
+    assign_page_notes(figures, hidden)
+    # a hidden layer draws nothing; dropped last, so the others keep their number and place
+    figures = [f for i, f in enumerate(figures) if i not in hidden]
     return figures if row_windows else strip_offset_proof(figures)

@@ -112,3 +112,14 @@ def test_the_legend_covers_no_curve_of_any_axis(width: float) -> None:
                 & (pts[:, 1] <= box.y1)
             )
             assert not inside.any(), (width, line.get_label())
+
+
+@pytest.mark.parametrize("width", [3.5, 10.72])
+def test_an_axis_whose_line_is_hidden_keeps_its_slot(width: float) -> None:
+    """Y2's numbers were overprinted by Y3's, which took its place."""
+    fig = _render(width, y2_fmt={"mode": "auto", "digits": 2, "lines": {"line": {"show": False}}})
+    renderer = fig.canvas.get_renderer()
+    y2, y3 = (a.yaxis.get_tightbbox(renderer) for a in fig.axes[1:3])
+    assert y2.x1 < y3.x0
+    box, size = _marks(fig)
+    assert box.x1 <= size[0] + 0.01

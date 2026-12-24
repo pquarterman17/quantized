@@ -4,6 +4,7 @@
 // everything below is plain arrays in, plain numbers out, so it unit-tests
 // standalone without a DOM or a mocked fetch.
 
+import { tsvCell } from "./csvCell";
 import { channelModelingType, isCategorical } from "./modeling";
 import type { DataStruct, Dataset } from "./types";
 
@@ -136,7 +137,7 @@ export function miniHistogram(values: readonly number[], bins = 12): MiniHist {
 /** Copy-TSV for the correlation matrix: a header row of labels, then one row
  *  per column with its `r` against every other (4 decimal places). */
 export function correlationToTSV(labels: readonly string[], r: readonly (readonly (number | null)[])[]): string {
-  const header = ["", ...labels].join("\t");
-  const body = labels.map((lab, i) => [lab, ...(r[i] ?? []).map((v) => (v !== null && Number.isFinite(v) ? v.toFixed(4) : ""))].join("\t"));
+  const header = ["", ...labels].map(tsvCell).join("\t");
+  const body = labels.map((lab, i) => [tsvCell(lab), ...(r[i] ?? []).map((v) => (v !== null && Number.isFinite(v) ? v.toFixed(4) : ""))].join("\t"));
   return [header, ...body].join("\n");
 }

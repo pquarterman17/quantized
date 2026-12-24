@@ -144,7 +144,7 @@ def convert_data_file(  # noqa: PLR0913 - one call site per surface
     try:
         books = import_auto_sheets(path)
     except Exception as exc:  # noqa: BLE001 - one bad file must not stop a batch
-        report["error"] = f"{type(exc).__name__}: {exc}" + _read_hint(path, exc)
+        report["error"] = f"{type(exc).__name__}: {exc}"
         return report
     first = books[0].metadata
     report["notes"] = [str(n) for n in first.get("notes", [])]
@@ -205,16 +205,6 @@ def convert_data_file(  # noqa: PLR0913 - one call site per surface
     clean = all(b["status"] in ("written", "empty") for b in report["books"])
     report["status"] = "ok" if clean else "partial"
     return report
-
-
-def _read_hint(path: Path, exc: Exception) -> str:
-    """What to try when no parser took the file (a plain pointer, never a guess)."""
-    if path.suffix.lower() == ".raw" and "no parser registered" in str(exc):
-        return (
-            " (supported .raw flavours: Rigaku SmartLab and Bruker RAW1.01; PANalytical "
-            "binary .raw is not supported -- export it as .xrdml from HighScore / Data Viewer)"
-        )
-    return ""
 
 
 def _flat_notes(ds: DataStruct, fmt: str, *, metadata: bool = True) -> list[str]:

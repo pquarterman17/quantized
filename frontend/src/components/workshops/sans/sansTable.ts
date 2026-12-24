@@ -2,6 +2,7 @@
 // error and unit; the same rows are shown, copied as TSV and saved as CSV.
 
 import type { GuinierResult, ModelFitResult, PowerLawResult } from "../../../lib/api/sans";
+import { csvTextCell, tsvCell } from "../../../lib/csvCell";
 import { fmtNum } from "../../../lib/format";
 import { lengthUnit, qLabel, type QUnit } from "./sansInput";
 
@@ -94,11 +95,9 @@ export function modelRows(r: ModelFitResult, unit: QUnit, iUnit: string): SansRo
 export const rowsToCells = (rows: readonly SansRow[]): string[][] =>
   rows.map((r) => [r.quantity, fmtNum(r.value), r.error == null ? "—" : fmtNum(r.error), r.unit]);
 
-const csvCell = (s: string): string => (/[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s);
-
 /** The table as text: full precision, tab or comma separated, with a header line. */
 export function rowsToText(rows: readonly SansRow[], sep: "\t" | ","): string {
-  const cell = (s: string) => (sep === "," ? csvCell(s) : s);
+  const cell = sep === "," ? csvTextCell : tsvCell;
   const head = ["quantity", "value", "error", "unit"].map(cell).join(sep);
   const body = rows.map((r) => [r.quantity, r.value == null ? "" : String(r.value), r.error == null ? "" : String(r.error), r.unit].map(cell).join(sep));
   return [head, ...body].join("\n") + "\n";

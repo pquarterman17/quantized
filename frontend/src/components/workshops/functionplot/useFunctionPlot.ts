@@ -109,16 +109,17 @@ export function useFunctionPlot(): FunctionPlotState {
     if (!stored) return;
     setForm(fromDef(stored));
     inSession.current = false;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a store change reloads the form
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- selectedId omitted: only a store change reloads the form (select() loads it itself)
   }, [storedKey]);
 
-  // Live edit: a valid change of the form writes the selected curve.
+  // Live edit: a valid change of the form writes the selected curve. `problem` is a trigger too: an emptied
+  // parameter box reads 0 in `def`, so typing 0 into it changes only `problem`.
   useEffect(() => {
     if (!selectedId || problem) return;
     if (storedKey === defKey) return;
     if (rewriteFunctionCurve(selectedId, def, !inSession.current)) inSession.current = true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a form edit (`defKey`) is the only trigger
-  }, [defKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- selectedId/storedKey/def omitted: only a form edit (defKey, problem) writes
+  }, [defKey, problem]);
 
   // A new curve follows the focused graph's x range until the user sets one.
   useEffect(() => {
