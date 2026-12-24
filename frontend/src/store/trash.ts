@@ -58,6 +58,7 @@ import type { PageDocument } from "../lib/pageDocument";
 import type { QuickPlotTemplate } from "../lib/quickPlotTemplates";
 import type { ReportEntry } from "../lib/report";
 import { visibleTrash } from "../lib/trashVisible";
+import type { DeletedFrom } from "./trashCuts";
 import { toast } from "./toasts";
 import type { AppState } from "./useApp";
 
@@ -142,6 +143,9 @@ export interface DatasetTrashEntry extends TrashEntryBase {
    *  again (store/trashNamedRanges.ts). Empty when the sheet had none. */
   namedRanges?: NamedRange[];
   home?: DatasetHome;
+  /** What could point at a deleted sheet, as it stood before the delete, so Restore can re-link what was cut
+   *  (store/trashRelink.ts): one record, shared by the entries of one call. */
+  from?: DeletedFrom;
 }
 export interface AnalysisResultTrashEntry extends TrashEntryBase {
   kind: "analysisResult";
@@ -357,6 +361,12 @@ export function createTrashSlice(set: SliceSet, get: SliceGet): TrashSlice {
       // patch that runs straight after it drops the live entry.
       const { mapViews: views, datasets: all, workbooks } = get();
       const order = all.map((d) => d.id);
+      const { reports, figureDocs, editableFigures, plotWindows, originFigures, originFidelity, quickPlotTemplates } = get();
+      const from: DeletedFrom = {
+        ids: datasets.map((d) => d.id),
+        datasets: all.map(({ id, workbookId, formulas }) => ({ id, workbookId, formulas })), // never their data
+        reports, figureDocs, editableFigures, plotWindows, originFigures, originFidelity, quickPlotTemplates,
+      };
       const wbOrder = workbooks.map((w) => w.id);
       get().sendEntriesToTrash(
         datasets.map((dataset): TrashEntry => {
@@ -367,6 +377,7 @@ export function createTrashSlice(set: SliceSet, get: SliceGet): TrashSlice {
             kind: "dataset",
             at: now,
             bytes: datasetByteEstimate(dataset) + (mapView ? byteSize(mapView) : 0),
+            from,
             dataset,
             ...(mapView ? { mapView } : {}),
             namedRanges: get().namedRanges.filter((r) => r.target.datasetId === dataset.id),

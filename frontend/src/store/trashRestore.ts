@@ -21,6 +21,7 @@ import { inOpenProject } from "../lib/trashVisible";
 import { trashEntryId, type DatasetHome, type DatasetTrashEntry, type FolderTrashMember, type RestoreResult, type TrashEntry } from "./trash";
 import type { AppState } from "./useApp";
 import { refreshRestoredReaders, restoreNamedRanges } from "./trashNamedRanges";
+import { relink } from "./trashRelink";
 import { nextWorkbookId } from "./workbookIds";
 
 /** Where something that sat at `order[index]` goes back into `live`: after the nearest earlier neighbour still here,
@@ -372,8 +373,19 @@ export function applyRestore(
       const id = trashEntryId(e);
       return id !== entryId && !extraIds.includes(id);
     });
-  const { patch, result } = computeRestore(s, entry, withoutEntry);
+  const computed = computeRestore(s, entry, withoutEntry);
+  let { result } = computed;
   if (!result.ok) return result;
+  // Re-link what the delete cut, for every sheet this restore brought back (their entries hold the record).
+  const remaining = new Set((computed.patch.trash ?? s.trash).map(trashEntryId));
+  const records = new Set(s.trash.flatMap((e) => (e.kind === "dataset" && e.from && !remaining.has(trashEntryId(e)) ? [e.from] : [])));
+  const relinked = relink(s, { ...s, ...computed.patch }, [...records]);
+  const patch = { ...computed.patch, ...relinked.patch };
+  if (relinked.changed) {
+    const n = relinked.changed;
+    const said = `${n} link${n === 1 ? "" : "s"} you changed since the delete ${n === 1 ? "was" : "were"} left as ${n === 1 ? "it is" : "they are"}`;
+    result = { ok: true, note: result.note ? `${result.note}; ${said}` : said };
+  }
   const kept = new Set((patch.trash ?? s.trash).map(trashEntryId));
   get().recordHistory("restore from Trash");
   const recorded = get().history;
