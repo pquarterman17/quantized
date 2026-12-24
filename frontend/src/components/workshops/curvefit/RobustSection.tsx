@@ -88,7 +88,7 @@ export default function RobustSection({ modelName, model }: { modelName: string;
           {f.stale && <OutOfDateNote block>the data, model or settings changed after this fit. Fit again.</OutOfDateNote>}
           {scaled && (
             <div className="qzk-ds-meta" style={{ marginBottom: 4, color: "var(--warn)", userSelect: "text", overflowWrap: "anywhere" }}>
-              X is too far from zero for the powers-of-x coefficients to rebuild this curve. Use {scaledFormula(scaled)}.
+              X is too far from zero for powers of x. Use {scaledFormula(scaled)}.
             </div>
           )}
           <DataTable

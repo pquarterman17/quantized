@@ -136,7 +136,7 @@ export default function BivariateView({
       )}
       {scaled && (
         <div className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--warn)", userSelect: "text", overflowWrap: "anywhere" }}>
-          X is too far from zero for the powers-of-x coefficients to rebuild this curve. Use {scaledFormula(scaled)}.
+          X is too far from zero for powers of x. Use {scaledFormula(scaled)}.
         </div>
       )}
     </>
