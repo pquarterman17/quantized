@@ -55,6 +55,7 @@ export interface ExportPeak {
   area?: number | null;
   localSNR?: number;
   excluded?: boolean;
+  areaWindowed?: boolean;
   centerErr?: number | null;
   fwhmErr?: number | null;
   heightErr?: number | null;
@@ -89,6 +90,8 @@ export function peakWindowTable(
     ...errCol("fwhm", "fwhmErr"),
     ...(kind === "fitted"
       ? [["area", (p) => num(p.area)] as Col, ...errCol("area", "areaErr"),
+        ...(peaks.some((p) => p.areaWindowed)
+          ? [["area_over", (p) => (p.areaWindowed ? "fit window" : "whole line")] as Col] : []),
         ["included", (p) => (p.excluded ? "false" : "true")] as Col]
       : [["snr", (p) => num(p.localSNR)] as Col]),
     ...(flags?.some((f) => f.length > 0)

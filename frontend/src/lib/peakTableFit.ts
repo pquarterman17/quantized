@@ -279,6 +279,7 @@ export function peakTableFromFit(
       height: p.height,
       heightErr: errOrNull(p.heightErr),
       area: p.area,
+      ...(p.areaWindowed ? { areaWindowed: true } : {}),
       bg: p.bg,
       eta: p.eta,
       model: p.model,
@@ -353,6 +354,7 @@ export function peakTableToFitResult(table: PeakTable): MultiFitResult {
       bg: p.bg,
       eta: p.eta,
       area: p.area,
+      ...(p.areaWindowed ? { areaWindowed: true } : {}),
       status: p.status,
       model: p.model,
     })),
@@ -440,6 +442,7 @@ export function withPeakManualEdit(table: PeakTable, id: string, patch: PeakManu
     patch[key] !== undefined && patch[key] !== current[key];
   if (!(["center", "fwhm", "height", "area"] as const).some(differs)) return table;
   const next: PeakTableEntry = { ...current, ...patch, status: "manual-edit" };
+  if (differs("area")) delete next.areaWindowed; // a typed area is the user's own number
   if (!differs("area") && (differs("height") || differs("fwhm")) && current.height !== 0 && current.fwhm !== 0) {
     next.area = current.area * (next.height / current.height) * (next.fwhm / current.fwhm);
   }

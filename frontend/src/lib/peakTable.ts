@@ -119,6 +119,8 @@ export interface FittedPeak {
   /** The parameters this peak's polished fit ended on a bound of: "centre" / "width" (its window's edge
    *  or width limit) and "height" (fell to ~0, the peak is not in the data). Empty = interior. */
   atBound?: string[];
+  /** "Fit each", Split Pearson VII: `area` covers the fit window only (the backend's `area_windowed`). */
+  areaWindowed?: boolean;
   [key: string]: unknown;
 }
 
@@ -164,6 +166,7 @@ export interface SinglePeakFit {
   params: number[];
   model: string;
   window: number[];
+  area_windowed?: boolean;
 }
 
 /** One durable row of a `PeakTable`.
@@ -194,6 +197,8 @@ export interface PeakTableEntry {
    *  exclusion is reviewable) but is omitted from every downstream consumer —
    *  see `includedPeaks`. */
   excluded: boolean;
+  /** `area` covers the fit window only; absent otherwise. */
+  areaWindowed?: boolean;
   // ── model-fit rows only (`provenance.producer === "model_fit"`) ──────────
   // ABSENT on every legacy row; present (possibly null) on a model-fit row.
   /** 1σ on `area` (delta method through height, width(s) and η). */
@@ -395,6 +400,7 @@ function parseEntry(v: unknown, index: number): PeakTableEntry | null {
     model: str(o.model),
     status: str(o.status),
     excluded: o.excluded === true,
+    ...(o.areaWindowed === true ? { areaWindowed: true } : {}),
   };
   // Model-fit columns: copied ONLY when the saved row has them, so a legacy
   // row reopens exactly as it was saved (no `null`s materialised).

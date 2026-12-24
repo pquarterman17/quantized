@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 
 import { bgOf, compositeCurve, isCompositeModel, polyAt } from "./peakComposite";
 import { sanitizePeakTable, serializePeakTable } from "./peakTable";
-import { peakTableFromFit, peakTableToFitResult } from "./peakTableFit";
+import { peakTableFromFit, peakTableToFitResult, withPeakManualEdit } from "./peakTableFit";
+import { analysisPeakTableCsv } from "./analysisPeakTable";
+import { renderLabelTemplate } from "./peakLabels";
 
 const X = [9, 10, 10.5, 12, 13.5, 15];
 const peaks = (eta: [number, number] | null) => [
@@ -59,5 +61,25 @@ describe("background frame in the saved peak table", () => {
     );
     const reopened = sanitizePeakTable(JSON.parse(JSON.stringify(serializePeakTable(table))))!;
     expect(peakTableToFitResult(reopened)).toMatchObject(frame);
+  });
+});
+
+describe("a window-only area in the saved table", () => {
+  const peak = { center: 50, fwhm: 2, height: 100, bg: 0, eta: null, area: 180, status: "fitted", model: "Split Pearson VII", areaWindowed: true };
+  const table = () => peakTableFromFit(
+    { peaks: [peak], bgCoeffs: [], R2: null, rmse: null, nPeaks: 1, model: "Split Pearson VII" },
+    { datasetId: "d", datasetName: "d", method: "independent", bgDegree: 0, linkMode: "None", constrain: false, wavelengthA: null },
+  );
+
+  it("survives reopen and is marked in the export and the plot label", () => {
+    const reopened = sanitizePeakTable(JSON.parse(JSON.stringify(serializePeakTable(table()))))!;
+    expect(peakTableToFitResult(reopened).peaks[0]!.areaWindowed).toBe(true);
+    expect(analysisPeakTableCsv(reopened)).toMatch(/area_over[\s\S]*fit window/);
+    expect(renderLabelTemplate("{area}", reopened.peaks[0]!, 0, 0)).toBe("180 (window)");
+  });
+
+  it("is dropped once the user types an area", () => {
+    const t = table();
+    expect(withPeakManualEdit(t, t.peaks[0]!.id, { area: 200 }).peaks[0]!.areaWindowed).toBeUndefined();
   });
 });
