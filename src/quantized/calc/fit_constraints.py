@@ -28,7 +28,7 @@ from numpy.typing import ArrayLike, NDArray
 from .fit_equation import EquationSyntaxError, parse_equation
 from .fitting import curve_fit
 
-__all__ = ["apply_constraints", "compile_ties", "tied_curve_fit"]
+__all__ = ["active_ties", "apply_constraints", "compile_ties", "free_bounds", "tied_curve_fit"]
 
 ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]
 
@@ -122,6 +122,21 @@ def apply_constraints(
 
 
 # ── Ties in a fit (the curve-fit window) ───────────────────────────────────
+
+
+def active_ties(constraints: Sequence[str] | None) -> list[str] | None:
+    """The constraint list when at least one parameter is tied, else ``None``."""
+    return list(constraints) if constraints and any(c.strip() for c in constraints) else None
+
+
+def free_bounds(
+    ties: Sequence[str] | None, bounds: Sequence[float] | None
+) -> Sequence[float | None] | None:
+    """``bounds`` with a tied parameter's side opened: it is neither started
+    nor bounded, so the pre-fit start check must not read it."""
+    if ties is None or bounds is None:
+        return bounds
+    return [None if t.strip() else b for t, b in zip(ties, bounds, strict=True)]
 
 
 def compile_ties(

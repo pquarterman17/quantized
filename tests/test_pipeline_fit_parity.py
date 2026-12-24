@@ -18,6 +18,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -35,11 +36,11 @@ FIXTURE = (
 )
 
 
-def test_run_pipeline_and_the_script_fit_the_same_parameters(tmp_path: Path) -> None:
-    fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
-    (tmp_path / "peak.csv").write_text(fixture["csv"], encoding="utf-8")
+def _run_both(case: dict[str, Any], csv: str, tmp_path: Path) -> tuple[list[float], dict[str, Any]]:
+    """The parameters the exported script prints, and the app's reply to its own request."""
+    (tmp_path / "peak.csv").write_text(csv, encoding="utf-8")
     script = tmp_path / "pipeline.py"
-    script.write_text(fixture["script"], encoding="utf-8")
+    script.write_text(case["script"], encoding="utf-8")
     run = subprocess.run(
         [sys.executable, str(script), "peak.csv", "--out", "o.csv"],
         cwd=tmp_path, capture_output=True, text=True, timeout=300, check=False,
@@ -52,11 +53,23 @@ def test_run_pipeline_and_the_script_fit_the_same_parameters(tmp_path: Path) -> 
     client = TestClient(app)
     reply = client.post(
         "/api/fitting/fit",
-        json=fixture["request"],
+        json=case["request"],
         headers={TOKEN_HEADER: app.state.api_token},
     )
     assert reply.status_code == 200, reply.text
-    in_app = reply.json()["params"]
-    assert printed == pytest.approx(in_app, rel=1e-5)
-    assert in_app[2] == 0.6  # σ held at the user's value in both
     assert f"R2={reply.json()['R2']:.6g}" in line
+    return printed, reply.json()
+
+
+def test_run_pipeline_and_the_script_fit_the_same_parameters(tmp_path: Path) -> None:
+    fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    printed, reply = _run_both(fixture, fixture["csv"], tmp_path)
+    assert printed == pytest.approx(reply["params"], rel=1e-5)
+    assert reply["params"][2] == 0.6  # σ held at the user's value in both
+
+
+def test_a_tied_fit_runs_as_a_script_and_keeps_the_tie(tmp_path: Path) -> None:
+    fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    printed, reply = _run_both(fixture["tied"], fixture["csv"], tmp_path)
+    assert printed == pytest.approx(reply["params"], rel=1e-5)
+    assert printed[2] == pytest.approx(printed[0] / 50, rel=1e-5)

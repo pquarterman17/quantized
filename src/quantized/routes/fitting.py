@@ -18,7 +18,7 @@ from pydantic import BaseModel
 
 from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_collapse import flag_pole_collapse
-from quantized.calc.fit_constraints import tied_curve_fit
+from quantized.calc.fit_constraints import active_ties, free_bounds, tied_curve_fit
 from quantized.calc.fit_equation import (
     EquationSyntaxError,
     check_param_vectors,
@@ -47,7 +47,6 @@ from quantized.routes._fit_options import (
     stats_kwargs,
 )
 from quantized.routes._fit_resolution import smearing_for
-from quantized.routes._fit_ties import active_ties, free_bounds
 from quantized.routes._fitresults import fit_response
 from quantized.routes._offloop import OffloopJSONRoute
 from quantized.routes._payload import to_jsonable
