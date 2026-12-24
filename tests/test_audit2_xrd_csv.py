@@ -24,3 +24,11 @@ def test_map_is_refused_not_exported_as_a_scan() -> None:
     )
     with pytest.raises(ValueError, match="2-D map"):
         format_xrd_csv(ds)
+
+
+def test_counts_per_second_is_a_rate() -> None:
+    ds = DataStruct.create(
+        [1.0, 2.0], [[10.0], [20.0]], labels=["Intensity"], units=["counts per second"],
+        metadata={"counting_time": 2.0},
+    )
+    assert format_xrd_csv(ds, intensity="counts").split()[-1] == "2.000000,40"

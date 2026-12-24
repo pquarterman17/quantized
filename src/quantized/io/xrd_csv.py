@@ -196,7 +196,7 @@ def _resolve_intensity_columns(
     counting_time = _counting_time(data)
     has_ct = not np.isnan(counting_time)
     unit_norm = original_unit.strip().lower()
-    is_cps = "cps" in unit_norm or unit_norm.endswith(("/s", "/sec"))
+    is_cps = "cps" in unit_norm or unit_norm.endswith(("/s", "/sec", "per second", "per sec"))
 
     if intensity == "both":
         if not has_ct:
