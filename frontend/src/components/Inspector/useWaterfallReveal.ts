@@ -17,8 +17,8 @@ export function useWaterfallReveal(cardId: string): RefObject<HTMLDivElement | n
       // After the card's <details> has opened and laid out.
       requestAnimationFrame(() => ref.current?.scrollIntoView?.({ block: "nearest" }));
     };
-    window.addEventListener(REVEAL_WATERFALL_EVENT, onReveal);
-    return () => window.removeEventListener(REVEAL_WATERFALL_EVENT, onReveal);
+    window.addEventListener(REVEAL_WATERFALL_EVENT, onReveal); // own-document: main-only (an app event sent on the main window)
+    return () => window.removeEventListener(REVEAL_WATERFALL_EVENT, onReveal); // own-document: main-only (an app event sent on the main window)
   }, [card, cardId]);
   return ref;
 }

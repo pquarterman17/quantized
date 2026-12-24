@@ -8,6 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **Desktop app, separate windows** open again on the same screen, at the same place and size as last time, also after a restart. Turn it off in Preferences, Interaction (#2027).
 - **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
 - **Installed app: native file dialogs and real file paths.** The installed Windows, macOS and Linux app now opens and saves through the system dialogs: Save writes in place (Ctrl+S, no download), re-import reads the original file again, relink and Pack Project work, and a project open in two windows is locked. Until now only `qz --desktop` had this. Set `QZ_NATIVE_BRIDGE=0` to switch it off. Copying a figure as a vector graphic is still `qz --desktop` only.
@@ -93,6 +94,16 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Editing or replacing an Origin project no longer serves its old workbooks, and a rare server error on loading a workbook is gone.
 - **`qz` no longer hands its launch link to another server on the requested port.** A server already on that port is reused only if it proves it was started with the same token; `qz --dev` serves and links the UI on `127.0.0.1:5173` (not `localhost`), releases the link only when its own Vite holds that port, and opens the browser once the API is answering. The browser no longer opens "anyway" after 30 s.
 - The app stays responsive while large imports and statistical or map figure exports are uploaded.
+- "Show formulas" given right after a worksheet appeared was refused with "isn't ready yet" (#2027).
+- Row numbers of a sheet with 1,000 or more rows were cut off ("20…") (#2027).
+- In a Data window of its own, the arrow keys, typing, Delete, copy and paste did nothing, and a long sheet showed only its first rows (#2027).
+- Copy buttons and copy keys in any separate window reported that the clipboard was unavailable (#2027).
+- In a plot window of its own, clicking did not select a curve, double-clicking a curve did not open Plot details, and a legend row could not be dragged to reorder or to another plot (#2027).
+- In a separate map window, the Map tools menu did not close on a press outside it, Escape did not return to the 3D button, and Undo could drop a turn of the 3-D view that had not settled yet (#2027).
+- In a separate window, Escape did not cancel a significance bracket, and a results table dragged from Curve fit landed away from the pointer (#2027).
+- Number boxes in a separate window could rewrite what you were typing, and Enter in a many-line box closed the dialog (#2027).
+- With Style or a tool in its own window, these did nothing or acted on the main window: the gear in Plot objects, "Error bars" and "Review column roles", histogram brushing, dropping a file on Quick convert, and the focused range in Analysis tools (#2027).
+- Page export of a panel window standing in its own window did not use the axis ranges and grid shown on screen (#2027).
 
 ## [0.60.0] - 2026-12-23
 
