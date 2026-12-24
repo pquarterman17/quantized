@@ -31,6 +31,7 @@ from .fitting import curve_fit
 __all__ = ["active_ties", "apply_constraints", "compile_ties", "free_bounds", "tied_curve_fit"]
 
 ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]
+_PLACEHOLDER = r"(?<![A-Za-z0-9_])qzp\d+"
 
 
 def _rewrite_constraint_expr(expr: str, all_names: list[str], free_idx: list[int]) -> str:
@@ -180,6 +181,12 @@ def compile_ties(
                     "tied; only free parameters may appear")
             return f"qzp{ref}"
 
+        # ``qzp<i>`` is the rewrite's own placeholder: typed by hand it would skip the checks.
+        typed = [t for t in re.findall(_PLACEHOLDER, expr) if t not in index]
+        if typed:
+            raise ValueError(
+                f'constraint for "{names[k]}" uses unknown name "{typed[0]}" '
+                f"(parameters: {', '.join(names)})")
         rewritten = pattern.sub(token, expr)
         if re.search(r"(?<![A-Za-z0-9_])x(?![A-Za-z0-9_])", rewritten):
             raise ValueError(f'constraint for "{names[k]}" may not depend on x')

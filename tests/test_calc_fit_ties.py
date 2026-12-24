@@ -85,3 +85,10 @@ def test_tying_a_default_held_parameter_is_not_refused(tied: tuple[int, ...]) ->
     assert res.status_code == 200, res.text
     scripted = qz.fit_model("SANS sphere", x, y, p0=p, constraints=ties)
     assert_allclose(scripted["params"], res.json()["params"], rtol=1e-6)
+
+
+@pytest.mark.parametrize("ties", [["", "", "qzp7"], ["", "", "qzp0"], ["", "2*a", "qzp1"],
+                                  ["", "qzp2", "2*a"]])  # fmt: skip
+def test_the_internal_placeholder_is_not_a_name(ties: list[str]) -> None:
+    with pytest.raises(ValueError, match='unknown name "qzp'):
+        compile_ties(ties, ["a", "b", "c"])

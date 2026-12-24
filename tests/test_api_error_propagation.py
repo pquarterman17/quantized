@@ -47,3 +47,11 @@ def test_monte_carlo_reports_an_interval() -> None:
     assert out["error"] == pytest.approx(0.6, rel=0.05)
     assert out["ci"][0] < 9 < out["ci"][1]
     assert out["contributions"] == [1.0]
+
+
+@pytest.mark.parametrize("expression", ["qzp0*a", "qzp3*a"])
+def test_the_internal_placeholder_is_not_a_quantity(expression: str) -> None:
+    res = client.post("/api/errors/propagate", json={
+        "expression": expression, "quantities": [{"name": "a", "value": 2, "error": 0.1}]})
+    assert res.status_code == 422
+    assert "not one of the quantities" in res.json()["detail"]

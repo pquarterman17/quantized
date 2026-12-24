@@ -275,6 +275,12 @@ def compile_expression(
     def token(m: re.Match[str]) -> str:
         return f"qzp{index[m.group(0)]}" if m.group(0) in index else m.group(0)
 
+    # ``qzp<i>`` is the rewrite's own placeholder: typed by hand it would pass for a quantity.
+    typed = [t for t in re.findall(r"(?<![A-Za-z0-9_])qzp\d+", expression) if t not in index]
+    if typed:
+        raise ValueError(
+            f'the expression uses "{typed[0]}", which is not one of the quantities '
+            f"({', '.join(names)})")
     # Not after a letter, digit or "." (so the e of 1e5 stays a number).
     rewritten = re.sub(r"(?<![A-Za-z0-9_.])[A-Za-z][A-Za-z0-9_]*(?![A-Za-z0-9_]|\s*\()",
                        token, expression)
