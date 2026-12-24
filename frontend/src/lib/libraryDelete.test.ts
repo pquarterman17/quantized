@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { askParams } from "../components/overlays/ParamDialog";
 import { trashEverything } from "../store/trashEverything";
 import { trashEntryId } from "../store/trash";
+import { useToasts } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { purgeForever, requestDatasetRemoval, requestLibraryDelete } from "./datasetRemoval";
 import { visibleTrash } from "./trashVisible";
@@ -21,6 +22,7 @@ const listed = () => visibleTrash(app()).map(trashEntryId);
 
 beforeEach(() => {
   vi.mocked(askParams).mockReset();
+  useToasts.setState({ toasts: [] });
   useApp.setState({
     datasets: [ds("a"), ds("b", { folderId: "f" }), ds("c")],
     workbooks: [{ id: "w-a", name: "A" }, { id: "w-b", name: "B", folderId: "f" }, { id: "w-c", name: "C" }],
@@ -88,6 +90,28 @@ describe("delete to Trash", () => {
     expect(ids()).toEqual([]);
     expect(listed().filter((id) => id.startsWith("dataset:"))).toHaveLength(300);
     expect(app().history).toHaveLength(1);
+  });
+
+  const toastUndo = async (): Promise<void> => {
+    await vi.waitFor(() => expect(useToasts.getState().toasts.some((t) => t.action?.label === "Undo")).toBe(true));
+    useToasts.getState().toasts.find((t) => t.action?.label === "Undo")!.action!.onClick();
+  };
+
+  it("toast Undo then Redo leaves the dataset in the Trash", async () => {
+    requestDatasetRemoval(["a"]);
+    await toastUndo();
+    expect(ids()).toEqual(["a", "b", "c"]);
+    expect(listed()).toEqual([]);
+    app().redo();
+    expect(listed()).toEqual(["dataset:a"]);
+  });
+
+  it("toast Undo then Redo of a folder delete still restores its datasets", async () => {
+    requestLibraryDelete({ kind: "folder", id: "f", withContents: true });
+    await toastUndo();
+    app().redo();
+    await app().restoreFromTrash("folder:f");
+    expect(ids()).toEqual(["a", "b", "c"]);
   });
 
   it("asks once for N items when the preference is on, and deletes nothing on Cancel", async () => {
