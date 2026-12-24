@@ -112,7 +112,7 @@ test("++ and -- of one file share their offset; the other file is apart (Waterfa
 
   // Stack curves: each curve's own offset, one per measurement.
   await page.evaluate(() => (window as unknown as Store).__qz.useApp.getState().setWaterfall(0));
-  await runPaletteCommand(page, "Stack curves…");
+  await runPaletteCommand(page, "Offset curves…");
   const dlg = page.getByRole("dialog", { name: "Stack curves" });
   await expect(dlg.getByRole("status")).toContainText("4 curves in 2 measurements");
   await dlg.getByRole("button", { name: "OK" }).click();

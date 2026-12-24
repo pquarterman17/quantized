@@ -11,19 +11,8 @@ import { useApp } from "../../store/useApp";
 import { loadMenuRecents } from "../../lib/menuRecents";
 import { loadInteractionPrefs } from "../../store/prefs";
 import { displayedWindowTitle } from "../../lib/plotWindows";
-import {
-  ALSO_LISTED,
-  BREAK_BEFORE,
-  FLYOUT_ALIAS,
-  FLYOUT_GROUPS,
-  LISTED_TWICE,
-  LISTED_UNDER_FILE,
-  MENU_TREE,
-  TREE_PATHS,
-  PLACEMENT,
-  ROOT_ORDER,
-  SECTION_ORDER,
-} from "./appMenuPlacement";
+import { ALSO_LISTED, BREAK_BEFORE, FLYOUT_ALIAS, FLYOUT_GROUPS, LISTED_UNDER_FILE, PLACEMENT, ROOT_ORDER, SECTION_ORDER } from "./appMenuPlacement";
+import { LISTED_TWICE, MENU_TREE, TREE_PATHS } from "./menuTree";
 import { buildTreeMenu, leaf, menuLeaf, type LeafItem } from "./menuTreeBuild";
 
 // File's Recent / Manage recent flyouts, moved verbatim out of MenuBar.tsx

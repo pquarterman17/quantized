@@ -3,13 +3,12 @@
 
 export const MENUBAR_ACCESS_EVENT = "qz:menubar-access";
 
-/** Menu-bar labels by Alt mnemonic: the first letters are unique across the ten menus. */
+/** Menu-bar labels by Alt mnemonic: the first letters are unique across the menus. */
 export const MENUBAR_MNEMONICS: Record<string, string> = {
   f: "File",
   e: "Edit",
   d: "Data",
   p: "Plot",
-  i: "Insert",
   a: "Analyze",
   t: "Tools",
   v: "View",

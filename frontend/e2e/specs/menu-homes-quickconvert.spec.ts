@@ -18,7 +18,7 @@ test("Data exports, Log scale and Normalize are reachable from the menus", async
 
   for (const [menu, flyout, items] of [
     ["File", "Export data", ["XRD CSV", "HDF5", "Consolidated CSV"]],
-    ["Plot", "Axes", ["Log X scale", "Log Y scale"]],
+    ["Plot", "Axes", ["Format axes…", "Link X axis with…"]],
     ["Analyze", "Normalize", ["Normalize · peak = 1…", "Normalize · 0–1…", "Normalize · Z-score…"]],
   ] as const) {
     await page.getByRole("menuitem", { name: menu, exact: true }).click();
@@ -32,7 +32,8 @@ test("Data exports, Log scale and Normalize are reachable from the menus", async
 
   // Log Y changes the scale through the menu.
   await page.getByRole("menuitem", { name: "Plot", exact: true }).click();
-  await clickMenuPath(page, "Axes", "Log Y scale");
+  await page.getByRole("menuitem", { name: "Axes", exact: true }).hover();
+  await page.getByRole("menuitem", { name: "Log", exact: true }).last().click(); // under the Y axis header
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { yScale: string } } } }).__qz.useApp.getState().yScale))
     .toBe("log");

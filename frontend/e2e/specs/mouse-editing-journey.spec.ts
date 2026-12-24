@@ -205,8 +205,8 @@ test("line/scatter, color, width, errors, scale, limits, legend, and label edits
   expect(await page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { hiddenChannels: number[] } } } }).__qz.useApp.getState().hiddenChannels)).toEqual(hiddenBefore);
 
   // ── Save through the real File menu (same path A3/A4 use) ──────────────
-  await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await page.getByRole("menuitem", { name: "Export", exact: true }).hover();
+  await page.locator(".qzk-menubar").getByText("Plot", { exact: true }).click();
+  await page.getByRole("menuitem", { name: "Templates", exact: true }).hover();
   await page.getByText("Save figure…", { exact: true }).click();
 
   const saved = await page.evaluate(() =>

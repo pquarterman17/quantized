@@ -133,8 +133,8 @@ async function saveFocusedWindowAsFigure(page: Page, plotTitle: string): Promise
     (title) => (window as unknown as QzWindow).__qz.useApp.setState({ plotTitle: title }),
     plotTitle,
   );
-  await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await page.getByRole("menuitem", { name: "Export", exact: true }).hover();
+  await page.locator(".qzk-menubar").getByText("Plot", { exact: true }).click();
+  await page.getByRole("menuitem", { name: "Templates", exact: true }).hover();
   await page.getByText("Save figure…", { exact: true }).click();
   const figs = await editableFiguresState(page);
   const last = figs.at(-1);

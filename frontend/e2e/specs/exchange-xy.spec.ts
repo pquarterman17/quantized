@@ -105,7 +105,7 @@ test("Exchange X-Y axes: the screen and the exported SVG put the same title on t
   // Upright first: X title along the bottom.
   await expect.poll(() => titleSide(page, X_TITLE)).toBe("bottom");
 
-  await runPaletteCommand(page, "Exchange X–Y axes");
+  await runPaletteCommand(page, "Exchange X and Y axes");
   await expect.poll(() => exchanged(page)).toBe(true);
   // Screen: the X title is rotated up the left; the Y title runs along the bottom.
   await expect.poll(async () => (await screenTitles(page, [X_TITLE]))[X_TITLE]).toEqual({ side: "left", rotated: true });
@@ -148,10 +148,10 @@ test("Exchange X-Y axes: the screen and the exported SVG put the same title on t
   await page.keyboard.press("Escape");
 
   // Toggling twice is the identity; the toggle is ONE undo step.
-  await runPaletteCommand(page, "Exchange X–Y axes");
+  await runPaletteCommand(page, "Exchange X and Y axes");
   await expect.poll(() => exchanged(page)).toBe(false);
   await expect.poll(() => titleSide(page, X_TITLE)).toBe("bottom");
-  await runPaletteCommand(page, "Exchange X–Y axes");
+  await runPaletteCommand(page, "Exchange X and Y axes");
   await expect.poll(() => exchanged(page)).toBe(true);
   await page.evaluate(() => (window as unknown as QzWindow).__qz.useApp.getState().undo());
   await expect.poll(() => exchanged(page)).toBe(false);
@@ -182,12 +182,15 @@ test("Exchange X-Y axes refuses an inset, a Y break and a top X axis once exchan
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("sims-time-profile.csv"));
   await waitForDatasetCount(page, 1);
-  await runPaletteCommand(page, "Exchange X–Y axes");
+  await runPaletteCommand(page, "Exchange X and Y axes");
   await expect.poll(() => exchanged(page)).toBe(true);
   const history = (await live(page)((s) => s.history.length)) as number;
 
   // The magnifier inset button is disabled while exchanged, and its palette command does nothing.
-  await expect(page.getByRole("button", { name: /Magnifier inset/i }).first()).toBeDisabled();
+  // (the View group is in the toolbar's overflow at this width: Export is pinned on the bar)
+  await page.getByRole("button", { name: "Toolbar options" }).click();
+  await expect(page.getByRole("menuitemcheckbox", { name: /Magnifier inset/i })).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Escape");
   await runPaletteCommand(page, "Magnifier inset").catch(() => undefined);
   await page.keyboard.press("Escape");
   // The setters (what the Axis dialog, the Inspector and macros call) refuse before committing.
@@ -218,15 +221,15 @@ test("Exchange X-Y axes is blocked by a saved x-break in the window's document, 
   // The palette lists it but inert (aria-disabled, reason shown): it cannot be clicked, so look, don't run.
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+k");
-  await page.getByPlaceholder("Type a command…").fill("Exchange X–Y axes");
-  const blocked = page.locator(".qz-cmdk-item", { hasText: "Exchange X–Y axes" }).first();
+  await page.getByPlaceholder("Type a command…").fill("Exchange X and Y axes");
+  const blocked = page.locator(".qz-cmdk-item", { hasText: "Exchange X and Y axes" }).first();
   await expect(blocked).toHaveAttribute("aria-disabled", "true");
   await page.keyboard.press("Enter");
   expect(await exchanged(page)).toBe(false);
   await page.keyboard.press("Escape");
   // Exchanged, then the break arrives (Break at gaps / the Figure Builder): the exchange is turned off, said so.
   await setBreak([]);
-  await runPaletteCommand(page, "Exchange X–Y axes");
+  await runPaletteCommand(page, "Exchange X and Y axes");
   await expect.poll(() => exchanged(page)).toBe(true);
   await setBreak([[20, 30]]);
   await expect.poll(() => exchanged(page)).toBe(false);

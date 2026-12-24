@@ -29,7 +29,7 @@ export const stackCurvesCommand: Action = {
   id: "stack-curves",
   group: "Plot",
   section: "Layout",
-  label: "Stack curves…",
+  label: "Offset curves…",
   run: () => openFigureDialog({ kind: "stackCurves" }),
 };
 

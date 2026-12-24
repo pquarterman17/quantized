@@ -516,7 +516,7 @@ for (const size of [{ width: 1000, height: 700 }, { width: 800, height: 600 }]) 
     const rows = page.locator("[data-ds-id]");
     await rows.nth(0).click();
     await rows.nth(1).click({ modifiers: ["Control"] });
-    await runPaletteCommand(page, "Panel: grid");
+    await runPaletteCommand(page, "Panel grid");
     const frames = page.locator(".qzk-plotwin");
     const panels = frames.filter({ has: page.locator(".qzk-plotwin-title", { hasText: /^Panel: / }) });
     await expect(panels).toHaveCount(1);

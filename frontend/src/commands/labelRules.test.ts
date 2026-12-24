@@ -13,6 +13,7 @@ const COMMANDS = [...buildAppActions(useApp.getState), ...buildHistoryActions(nu
 /** Commands that open a dialog, sheet or tool in which the user must give input
  *  or confirm before anything happens. Exactly these labels end in "…". */
 const OPENS_INPUT: ReadonlySet<string> = new Set(`
+  insert-title insert-refline insert-shade format-curves
   import import-sheets import-append import-wizard import-origin-template save-workspace pack-project
   project-properties quick-convert open-workspace open-workspace-safe append-workspace remove-all
   export-worksheet export-page send-to-origin send-figure-to-report figure-builder figure-page

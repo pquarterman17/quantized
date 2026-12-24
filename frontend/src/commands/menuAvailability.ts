@@ -55,6 +55,8 @@ const NEEDS_ACTIVE: readonly string[] = [
   // Insert: a drawing tool or layer needs a plot to draw on
   "insert-arrow", "insert-line", "insert-rect", "insert-ellipse", "insert-textbox", "insert-slope", "insert-distance", "insert-angle", "insert-scalebar", "insert-sig-bracket", "insert-inset", "insert-image",
   "insert-table",
+  // Plot menu rows (plotMenuCommands.ts)
+  "tool-pointer", "tool-pan", "tool-zoom", "tool-cursor", "tool-measure", "tool-stats", "tool-integ", "tool-fwhm", "tool-qfit", "tool-select", "tool-lasso", "new-plot-line", "new-plot-scatter", "new-plot-lineSymbol", "new-plot-column", "new-plot-area", "new-plot-doubleY", "insert-title", "insert-refline", "insert-shade", "format-curves",
   // Edit
   "rename-dataset",
   // Analyze: the direct SPC / life launchers open a test that reads columns
@@ -99,6 +101,7 @@ const AUX_OWN_EXPORT: readonly string[] = [
 ];
 /** Second, everything that draws on or restyles the XY canvas: axes, legend, curves, layout, Insert tools. */
 const AUX_XY_ONLY: readonly string[] = [
+  "tool-pointer", "tool-pan", "tool-zoom", "tool-cursor", "tool-measure", "tool-stats", "tool-integ", "tool-fwhm", "tool-qfit", "tool-select", "tool-lasso", "new-plot-line", "new-plot-scatter", "new-plot-lineSymbol", "new-plot-column", "new-plot-area", "new-plot-doubleY", "insert-title", "insert-refline", "insert-shade", "format-curves",
   "autoscale", "axis-dialog", "y-axis-settings", "xLog", "yLog", "xTickFormat", "yTickFormat", "exchange-xy", "link-x-axis",
   "link-y-axis", "scale-x-log", "scale-x-linear", "scale-y-log", "scale-y-linear", "view-back", "view-forward", "grid",
   "legend", "legend-format", "statMode", "inset-mode", "color-gradient", "stack-curves", "layer-contents", "add-curve-from", "copy-format",

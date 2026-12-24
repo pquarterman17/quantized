@@ -92,6 +92,143 @@ describe("menu trees", () => {
     `);
   });
 
+  it("Plot", () => {
+    expect(tree("Plot")).toMatchInlineSnapshot(`
+      "Autoscale
+      Toggle grid lines
+      Toggle legend
+      ---
+      New plot >
+        [Basic]
+        Line
+        Scatter
+        Line + symbol
+        Column
+        Area
+        Double Y
+        ---
+        Graph builder…
+        Function plot…
+      More plot types >
+        [Surfaces and maps]
+        Waterfall
+        Contour from XYZ…
+        Polar map
+        Ternary…
+        Vector field…
+        [Statistics and complex]
+        Parallel coordinates
+        Hexbin density
+        2-D density
+        Pareto chart
+        Bland-Altman
+        Argand plot
+        Nyquist plot
+      Panels and overlays >
+        [Selected datasets]
+        Overlay in one graph
+        Panels side by side
+        Panels stacked
+        Panel grid
+        Overlay with separate Y scales
+        ---
+        Facet by column…
+        Offset curves…
+        ---
+        Arrange panels
+        Arrange panels in a grid…
+        Label panels…
+        [Panel fit]
+        Multi-panel fit (now frames)
+      Change plot type…
+      Graph data…
+      Plot setup…
+      ---
+      Axes >
+        [X axis]
+        Linear
+        Log
+        [Y axis]
+        Linear
+        Log
+        ---
+        Exchange X and Y axes
+        Break x-axis at gaps…
+        Break y-axis…
+        Link X axis with…
+        Link Y axis with…
+        ---
+        Format axes…
+        Extra Y axes…
+      Format >
+        Format curves…
+        Format legend…
+        Color gradient…
+        Error bars…
+      View >
+        [View as]
+        Toggle stacked layout
+        Toggle statistics view
+        Magnifier inset
+        [History]
+        Previous view
+        Next view
+        [Browse]
+        Next column
+        Previous column
+        Next sheet
+        Previous sheet
+        Column switcher…
+        Graph browser
+      Templates >
+        Apply template…
+        Apply template to graphs…
+        Save as template…
+        Set as default for new graphs…
+        ---
+        Save figure…
+        Save figure as…
+        Save as plot recipe…
+        Recipe library…
+      ---
+      Insert >
+        [Annotations]
+        Text
+        Arrow
+        Line
+        Rectangle
+        Ellipse
+        [Graph elements]
+        Graph title…
+        Reference line…
+        Shaded region…
+        Scale bar
+        Significance bracket
+        [Objects]
+        Inset graph…
+        Image…
+        Table…
+      Plot tools >
+        [Navigate]
+        Pointer
+        Pan
+        Zoom box
+        Data cursor
+        [Measure]
+        Distance
+        Slope
+        Angle
+        Region statistics
+        Integrate
+        Peak width
+        Live fit
+        [Select]
+        Select rows
+        Lasso mask
+        Pick points"
+    `);
+  });
+
   it("File", () => {
     expect(tree("File")).toMatchInlineSnapshot(`
       "New >
@@ -135,9 +272,6 @@ describe("menu trees", () => {
         [Other]
         Imported Origin page…
         Convert files…
-        Save figure…
-        Save figure as…
-        Save as plot recipe…
       ---
       Project >
         Properties…

@@ -157,7 +157,7 @@ describe("the command and the store", () => {
 
   it("is a checked Plot > Axes command that toggles the view", () => {
     const a = command();
-    expect(a).toMatchObject({ group: "Plot", section: "Axes", label: "Exchange X–Y axes" });
+    expect(a).toMatchObject({ group: "Plot", section: "Axes", label: "Exchange X and Y axes" });
     expect((a.checked as () => boolean)()).toBe(false);
     a.run();
     expect(useApp.getState().exchangeXY).toBe(true);

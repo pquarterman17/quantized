@@ -110,6 +110,8 @@ export const PALETTE_ALIASES: Readonly<Record<string, readonly string[]>> = {
   config: ["preferences"],
   configuration: ["preferences"],
   "axis range": ["axis-dialog"],
+  integrate: ["signal-integrate"],
+  integral: ["signal-integrate"],
   dark: ["theme-dark"],
   light: ["theme-light"],
   "dark mode": ["theme-dark"],

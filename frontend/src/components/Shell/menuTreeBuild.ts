@@ -5,7 +5,8 @@ import type { ContextMenuItem } from "../overlays/ContextMenu";
 import { hasDesktopShell } from "../../lib/desktopBridge";
 import { recordMenuUse } from "../../lib/menuRecents";
 import { runAction, type Action } from "../../store/commands";
-import { BROWSER_RESERVED, EXTRA_SHORTCUT, TREE_PATHS, type MenuEntry } from "./appMenuPlacement";
+import { BROWSER_RESERVED, EXTRA_SHORTCUT } from "./appMenuPlacement";
+import { TREE_PATHS, type MenuEntry } from "./menuTree";
 
 export type LeafItem = Extract<ContextMenuItem, { run: () => void }>;
 

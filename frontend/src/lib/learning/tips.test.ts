@@ -9,7 +9,7 @@ import { buildAppActions } from "../../appCommands";
 import { buildAppMenuItems } from "../../components/Shell/appMenuModel";
 import type { ContextMenuItem } from "../../components/overlays/ContextMenu";
 import { useApp } from "../../store/useApp";
-import { MENU_TREE, type MenuEntry } from "../../components/Shell/appMenuPlacement";
+import { MENU_TREE, type MenuEntry } from "../../components/Shell/menuTree";
 import { TIP_PATH_SEP, TIPS, tipAt } from "./tips";
 
 const MENUS = ["File", "Edit", "Data", "Plot", "Insert", "Analyze", "Tools", "View", "Window", "Help"];

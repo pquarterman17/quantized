@@ -19,7 +19,8 @@ const DOCS: Record<string, { description: string; keywords: string }> = {
 export const measureInsertCommands: Action[] = SHAPE_TOOLS.filter((t) => isMeasureKind(t.kind)).map(({ kind, label }) => ({
   id: `insert-${kind}`,
   group: "Insert",
-  label,
+  // "Distance" is the measure tool's name; this one stays on the graph.
+  ...(kind === "distance" ? { label: "Distance annotation", paletteOnly: true } : { label }),
   ...DOCS[kind],
   run: () => useApp.getState().setDrawShapeKind(kind),
 }));

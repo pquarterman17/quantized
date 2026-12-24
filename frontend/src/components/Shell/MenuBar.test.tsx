@@ -38,14 +38,13 @@ async function openMenu(label: string): Promise<void> {
 }
 
 describe("MenuBar", () => {
-  it("renders the nine-menu structure (File·Edit·Data·Plot·Insert·Analyze·Window·View + Help)", () => {
+  it("renders the menu bar (File·Edit·Data·Plot·Analyze·View·Window·Help)", () => {
     render(<MenuBar actions={actions} onOpenPalette={vi.fn()} />);
     for (const m of [
       "File",
       "Edit",
       "Data",
       "Plot",
-      "Insert",
       "Analyze",
       "Window",
       "View",

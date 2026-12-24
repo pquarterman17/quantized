@@ -102,8 +102,8 @@ test("an editable figure survives save, window close, and reopen byte-for-byte @
   await page.waitForTimeout(300);
 
   // ── Save through the real menu ────────────────────────────────────────
-  await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await page.getByRole("menuitem", { name: "Export", exact: true }).hover();
+  await page.locator(".qzk-menubar").getByText("Plot", { exact: true }).click();
+  await page.getByRole("menuitem", { name: "Templates", exact: true }).hover();
   await page.getByText("Save figure…", { exact: true }).click();
 
   const saved = await page.evaluate(() =>

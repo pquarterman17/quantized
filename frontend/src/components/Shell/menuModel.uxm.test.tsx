@@ -50,7 +50,7 @@ describe("M1: aux-figure views disable the XY-only commands", () => {
   it.each([
     ["a Plots2 view", () => setPlots2Mode("pareto")],
     ["the polar map", () => { useApp.setState({ polarMode: true }); setPolarMapMode(true); }],
-  ])("%s: exports point at the view's own Export; axes, legend and Insert say to go back", (_n, enter) => {
+  ])("%s: exports point at the view's own Export; axes, legend and drawing tools say to go back", (_n, enter) => {
     enter();
     for (const l of EXPORTS) {
       const r = find(l);
@@ -61,7 +61,7 @@ describe("M1: aux-figure views disable the XY-only commands", () => {
     expect(find("Arrow")).toMatchObject({ disabled: true, title: AUX_VIEW_IS_NOT_XY });
     expect(find("Copy figure")).toMatchObject({ disabled: true });
     // The way back stays open.
-    expect(find("Plot type…")?.disabled).toBe(false);
+    expect(find("Change plot type…")?.disabled).toBe(false);
     expect(find("Polar map / pole figure")?.disabled).toBe(false);
   });
 
@@ -73,7 +73,7 @@ describe("M1: aux-figure views disable the XY-only commands", () => {
   it("a stale view flag with no active dataset disables nothing (the stage is not mounted)", () => {
     setPlots2Mode("hexbin");
     useApp.setState({ activeId: null });
-    expect(find("Plot type…")?.disabled).toBe(true); // nothing to act on: the ordinary reason
+    expect(find("Change plot type…")?.disabled).toBe(true); // nothing to act on: the ordinary reason
     expect(find("Toggle legend")?.title).toBe("Import or select a dataset first");
   });
 
@@ -145,9 +145,8 @@ describe("N3: toggles and cycles show their state", () => {
     useApp.setState({ showGrid: true, showLegend: false, yScale: "log" });
     expect(find("Toggle grid lines")?.checked).toBe(true);
     expect(find("Toggle legend")?.checked).toBe(false);
-    expect(find("Cycle Y axis scale (now log)")).toBeDefined();
-    expect(find("Cycle X axis scale (now linear)")).toBeDefined();
-    // The palette keeps the stable name.
+    // The cycle commands are search and shortcut only; the menu lists the scales.
+    expect(all().find((a) => a.id === "yLog")?.paletteOnly).toBe(true);
     expect(all().find((a) => a.id === "yLog")?.label).toBe("Cycle Y axis scale");
   });
 

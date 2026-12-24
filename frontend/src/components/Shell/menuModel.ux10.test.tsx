@@ -10,7 +10,7 @@ import { rankActions } from "../../lib/paletteRank";
 import { SHORTCUT_GROUPS } from "../../lib/shortcuts";
 import { useCommands, type Action } from "../../store/commands";
 import { useApp } from "../../store/useApp";
-import { menuPath } from "./appMenuPlacement";
+import { menuPath } from "./menuTree";
 import { findRow as find, fmt, menuOf as menu, MENUS, registry, rows, walk } from "./menuTestKit.testkit";
 
 // Proper nouns, product names and acronyms that keep their capitals mid-label.
@@ -92,7 +92,7 @@ describe("UX10-B menu model", () => {
     expectOff("Table…");
     expectOff("Merge selected datasets…");
     // UX11 N3: these were enabled with nothing to act on (Exchange X-Y left a ghost window).
-    expectOff("Exchange X–Y axes");
+    expectOff("Exchange X and Y axes");
     expectOff("Magnifier inset");
     expectOff("Recalculate now");
   });
