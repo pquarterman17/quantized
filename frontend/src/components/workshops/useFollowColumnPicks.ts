@@ -3,11 +3,14 @@
 // reimport). The workshops' own effects re-derive their picks only when the
 // dataset ID changes, so a removed column used to slide every later pick onto
 // its neighbour with no notice (crossRefOpenGaps.test.ts). One shared rule:
-// follow the pick's label to its new index; when that label is gone (or now
+// follow the recorded column shift (lib/columnLineage.ts) or, for a change that
+// recorded none (rename, reimport, undo), the pick's label to its new index; when that label is gone (or now
 // ambiguous) the caller resets the pick and ONE short toast says so.
 
 import { useEffect, useRef } from "react";
 
+import { remapChannel } from "../../lib/channelRemap";
+import { columnShiftsBetween } from "../../lib/columnLineage";
 import type { Dataset } from "../../lib/types";
 import { toast } from "../../store/toasts";
 
@@ -17,6 +20,8 @@ import { toast } from "../../store/toasts";
 export function followColumn(prev: readonly string[], next: readonly string[], col: number): number | null {
   const label = prev[col];
   if (col < 0 || label === undefined) return col;
+  const shifts = columnShiftsBetween(prev, next);
+  if (shifts) return shifts.reduce<number | null>((c, shift) => (c === null ? null : remapChannel(c, shift)), col);
   const unique = (labels: readonly string[]) => labels.indexOf(label) === labels.lastIndexOf(label);
   const at = next.indexOf(label);
   if (at >= 0 && unique(next) && unique(prev)) return at;
