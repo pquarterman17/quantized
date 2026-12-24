@@ -1,0 +1,217 @@
+"""Units the least-squares solvers work in (BUG-047, docs/fit_scaling_design.md).
+
+Pure calc layer, shared by ``calc.fitting.curve_fit`` and
+``calc.global_curve_fit``. The solvers' tolerances and first steps are absolute,
+so data far from order 1 are solved in scaled parameters ``u = p / unit`` with the
+cost multiplied by ``gain**2``. Every factor is an exact power of two; on ordinary
+data all are 1 and the solve is unchanged bit for bit. The model is always
+evaluated on the caller's own x and parameters.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+
+import numpy as np
+from numpy.typing import NDArray
+
+from .fit_metrics import negligible_ss
+
+__all__ = ["Units", "centred_norm", "far_offset", "is_ordinary", "r_squared", "solver_units",
+           "varies"]
+
+Arr = NDArray[np.float64]
+Resid = Callable[[Arr], Arr]
+
+_EPS = float(np.finfo(float).eps)
+_ORDINARY = (2.0**-10, 2.0**17)  # spread of y and largest |x| solved exactly as before
+_OFFSET = 2.0**13  # |x| / span beyond which x is far from zero
+_START_BAND = (2.0**-10, 2.0**10)  # a start of this size needs no unit
+_MIN_MEAN_SQUARE = 2.0**-20  # below it the absolute cost tolerance is too coarse
+_EFFECT = (1e-6, 1e-2)  # wanted effect of a probe step, relative to the curve
+_PROBES = 12
+_FINEST = 2.0**-16  # of the start's size: a finer unit puts xatol under its float spacing
+_FAR_BOUND = 2.0**10  # units to the nearest bound beyond which log(p - bound) is too coarse
+
+
+@dataclass(frozen=True)
+class Units:
+    """``unit`` per parameter and the cost ``gain``; ``scaled`` when any unit is not 1."""
+
+    unit: Arr
+    gain: float
+
+    @property
+    def scaled(self) -> bool:
+        return bool(np.any(self.unit != 1.0))
+
+
+def plain_units(n: int, gain: float) -> Units:
+    """Every parameter in the caller's units."""
+    return Units(np.ones(n), gain)
+
+
+def _centred(y: Arr, w: Arr) -> Arr:
+    return np.asarray(np.sqrt(w) * (y - np.sum(w * y) / np.sum(w)), dtype=float)
+
+
+def varies(y: Arr, w: Arr, ss_tot: float) -> bool:
+    """Whether ``ss_tot`` (weighted, about the mean) is more than the round-off of ``y``."""
+    return ss_tot > negligible_ss(np.sqrt(w) * y)
+
+
+def centred_norm(y: Arr, w: Arr) -> float:
+    """Norm of ``sqrt(w) (y - mean)``; 0 for data constant to round-off."""
+    if not bool(np.any(w > 0)):
+        return 0.0
+    ss = float(np.sum(_centred(y, w) ** 2))
+    return math.sqrt(ss) if varies(y, w, ss) else 0.0
+
+
+def r_squared(ss_res: float, ss_tot: float, y: Arr, w: Arr) -> float:
+    """``1 - ss_res / ss_tot``. ``eps`` replaces an ``ss_tot`` that is only the
+    round-off of constant data, not one that is merely small."""
+    small = ss_tot < _EPS and varies(y, w, ss_tot)
+    return 1 - ss_res / (ss_tot if small else max(ss_tot, _EPS))
+
+
+def far_offset(x: Arr) -> bool:
+    """x is more than 2^13 spans from zero."""
+    span = float(np.ptp(x)) if x.size else 0.0
+    return bool(span > 0 and float(np.max(np.abs(x))) > _OFFSET * span)
+
+
+def is_ordinary(x: Arr, y: Arr, w: Arr) -> bool:
+    """Whether a data set is of order 1 (design note, section 3)."""
+    used = w > 0
+    if not bool(np.any(used)):
+        return True
+    spread = centred_norm(y[used], np.ones(int(used.sum()))) / math.sqrt(int(used.sum()))
+    reach = float(np.max(np.abs(x[used])))
+    lo, hi = _ORDINARY
+    # On x far from zero the solve is limited by the model's own round-off, which no
+    # unit helps: it stays as it was unless y needs one.
+    return (not 0 < spread < math.inf or lo <= spread <= hi) and (
+        not 0 < reach < math.inf or lo <= reach <= hi or far_offset(x[used]))
+
+
+def _power_of_two(v: float) -> float:
+    return 2.0 ** min(max(math.floor(math.log2(v)), -500), 500)
+
+
+def _probe_unit(
+    resid: Resid, p: Arr, k: int, lo: float, hi: float, rows: NDArray[np.intp],
+    r0: Arr, size: float, spread: float, guess: float,
+) -> tuple[float, bool] | None:
+    """``(unit, linear)``: the change of ``p[k]`` that would move the curve by
+    ``spread``, from the effect of one small change, and whether the model is linear
+    in ``p[k]``. ``None`` when no change has a usable effect."""
+
+    def effect(h: float) -> float:
+        to = p[k] + h if p[k] + h <= hi else p[k] - h
+        if not lo <= to <= hi or to == p[k]:
+            return math.inf if not lo <= to <= hi else 0.0
+        trial = p.copy()
+        trial[k] = to
+        try:
+            with np.errstate(all="ignore"):
+                val = float(np.linalg.norm((np.asarray(resid(trial), dtype=float) - r0)[rows]))
+        except (ValueError, ArithmeticError):
+            return math.inf
+        return val if math.isfinite(val) else math.inf
+
+    e = round(math.log2(guess)) - 10
+    below: int | None = None
+    above: int | None = None
+    stride = 20
+    for _ in range(_PROBES):
+        got = effect(2.0**e)
+        if _EFFECT[0] * size <= got <= _EFFECT[1] * size:
+            far = max(abs(float(p[k])), 2.0**e * (spread / got)) * 4
+            line = got * (far / 2.0**e)
+            return (_power_of_two(2.0**e * (spread / got)),
+                    abs(effect(far) - line) <= 1e-6 * line)
+        if got > _EFFECT[1] * size:
+            above = e
+        else:
+            below = e
+        if below is not None and above is not None:
+            if above - below <= 1:
+                return None
+            e = (above + below) // 2
+        else:
+            e += stride if above is None else -stride
+            stride *= 2
+        if abs(e) > 900:
+            return None
+    return None
+
+
+def solver_units(
+    resid: Resid,
+    start: Arr,
+    lower: Arr,
+    upper: Arr,
+    free: Sequence[int],
+    data: Sequence[tuple[Arr, Arr, Arr]],
+    owners: Callable[[int], Sequence[int]] = lambda _k: (0,),
+) -> Units:
+    """Units for a solve from ``start`` (clipped into its bounds).
+
+    ``resid`` is the weighted residual in the caller's parameters, the data sets
+    ``(x, y, w)`` one after another; ``owners(k)`` lists the data sets parameter
+    ``k`` belongs to. Ordinary data evaluate nothing and give units of 1.
+    """
+    unit = np.ones(start.size)
+    norms = [centred_norm(y, w) for _, y, w in data]
+    n = sum(int(np.count_nonzero(w > 0)) for _, _, w in data)
+    q = sum(v * v for v in norms) / max(n, 1)
+    gain = _power_of_two(1 / math.sqrt(q)) if 0 < q < _MIN_MEAN_SQUARE else 1.0
+    plain = plain_units(start.size, gain)
+    if all(is_ordinary(*d) for d in data):
+        return plain
+    band_lo, band_hi = _START_BAND
+    boxed = (lower > -math.inf) | (upper < math.inf)
+    in_band = (np.abs(start) >= band_lo) & (np.abs(start) <= band_hi)
+    probe = [k for k in free if not (boxed[k] and in_band[k])]
+    if not probe:
+        return plain
+    try:
+        with np.errstate(all="ignore"):
+            r0 = np.asarray(resid(start), dtype=float)
+    except (ValueError, ArithmeticError):
+        return plain
+    if not bool(np.all(np.isfinite(r0))):
+        return plain
+    y_all = np.concatenate([np.sqrt(w) * y for _, y, w in data])
+    set_of = np.repeat(np.arange(len(data)), [d[1].size for d in data])
+    for k in probe:
+        own = list(owners(k))
+        rows = np.flatnonzero(np.isin(set_of, own))
+        spread = math.hypot(*(norms[i] for i in own)) or float(np.linalg.norm(y_all[rows]))
+        size = max(float(np.linalg.norm((y_all - r0)[rows])), spread)
+        if not 0 < size < math.inf or not spread > 0:
+            continue
+        pk, lo, hi = float(start[k]), float(lower[k]), float(upper[k])
+        own_unit = _power_of_two(abs(pk)) / 2 if pk != 0 else 1.0
+        # A bounded parameter is solved as a logarithm, whose tolerance is relative:
+        # it is judged against the curve at the start, so that a wrong amplitude does
+        # not shrink the unit of a width. The others need the spread of the data.
+        got = _probe_unit(resid, start, k, lo, hi, rows, r0, size,
+                          size if boxed[k] else spread, own_unit)
+        if got is None:
+            continue
+        probed, linear = got
+        if pk == 0 or (linear and not boxed[k]):
+            unit[k] = max(probed, _FINEST * own_unit) if pk != 0 else probed
+        elif not in_band[k]:
+            # The start limits how far the unit may go from 1; it never sets it
+            # (design note, section 2).
+            unit[k] = max(min(max(probed, min(1.0, own_unit)), max(1.0, own_unit)),
+                          0.0 if boxed[k] else _FINEST * own_unit)
+        room = min(pk - lo, hi - pk)
+        if math.isfinite(room) and room > _FAR_BOUND * unit[k]:
+            return plain
+    return Units(unit, gain)

@@ -24,6 +24,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import minimize
 
+from quantized.calc.global_fit_diagnosis import unconverged_reasons
 from quantized.datastruct import DataStruct
 
 from .fit_covariance import (
@@ -39,7 +40,6 @@ from .fitting import (
     _free_to_bound,
     _numerical_hessian,
 )
-from quantized.calc.global_fit_diagnosis import unconverged_reasons
 
 __all__ = [
     "GlobalFitCancelled",

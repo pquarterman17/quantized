@@ -19,6 +19,7 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.special import betainc
 from scipy.stats import t as student_t
 
+from .fit_difference import band_jacobian
 from .fit_metrics import information_criteria, negligible_ss
 from .moments import excess_kurtosis_g2
 
@@ -242,6 +243,10 @@ def fit_bands(
     * the Student-t quantile uses the residual dof ``n_points - n_free``;
       MATLAB used ``n_free`` (3 dof for a Gaussian: a CI ~1.6x too wide).
 
+    A step too wide for the model (a position far from zero, a tiny parameter) is
+    replaced (``fit_difference.band_jacobian``), and a grid point where the variance
+    is only round-off (x billions of spans from zero) gets NaN limits.
+
     Both now match statsmodels ``get_prediction`` (linear) and the delta
     method on scipy's ``pcov`` (nonlinear).
     """
@@ -269,7 +274,13 @@ def fit_bands(
         p_plus[j] += dp[j]
         jac[:, j] = (np.asarray(model_fcn(xg, p_plus), dtype=float) - y_fit) / dp[j]
 
+    better = band_jacobian(lambda p: np.asarray(model_fcn(xg, p), dtype=float), xg, pp,
+                           np.sqrt(np.maximum(np.diag(cov), 0.0)), y_fit, dp)
+    jac = jac if better is None else better
     var_ci = np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0)
+    # Far from x = 0 the terms cancel; a width that is only their round-off is unknown.
+    terms = np.sum((np.abs(jac) @ np.abs(cov)) * np.abs(jac), axis=1)
+    var_ci[_EPS * terms > 1e-2 * var_ci] = np.nan
     t_crit = float(student_t.ppf(1 - (1 - level) / 2, max(n_points - n_free, 1)))
     half_ci = t_crit * np.sqrt(var_ci)
     if mse is None:

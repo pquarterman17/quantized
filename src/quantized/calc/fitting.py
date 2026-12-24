@@ -25,7 +25,9 @@ from .fit_covariance import (
     jtj_covariance,
     residual_jacobian,
 )
+from .fit_difference import StepRules, careful_covariance, careful_jacobian, step_rules
 from .fit_metrics import fit_metrics
+from .fit_scaling import is_ordinary, r_squared, solver_units, varies
 from .fit_simplex import function_tolerance, initial_simplex, nudge_inside, stalled_parameters
 
 __all__ = ["curve_fit", "observation_variance"]
@@ -69,12 +71,16 @@ def _bound_jacobian(pf: float, lo: float, hi: float) -> float:
 
 
 def _numerical_hessian(
-    fun: Callable[[NDArray[np.float64]], float], x0: NDArray[np.float64]
+    fun: Callable[[NDArray[np.float64]], float],
+    x0: NDArray[np.float64],
+    steps: dict[int, float] | None = None,
 ) -> NDArray[np.float64]:
     n = x0.size
     hmat = np.zeros((n, n))
     f0 = fun(x0)
     h = np.maximum(np.abs(x0) * 1e-4, 1e-6)
+    for k, step in (steps or {}).items():  # the default is wider than the model's features
+        h[k] = min(h[k], step)
     def perturb(signs: dict[int, int]) -> NDArray[np.float64]:
         v = x0.copy()
         for idx, sgn in signs.items():
@@ -164,6 +170,9 @@ def curve_fit(
     results saved before 2026-11 (``RMSE = √(Σw r²/n)``, AIC without the
     ``Σ ln w`` term) for recomputing such a result without silently changing
     what its numbers mean.
+
+    Data far from order 1 are solved in scaled units (``calc.fit_scaling``,
+    docs/fit_scaling_design.md); on ordinary data the solve is unchanged bit for bit.
     """
     if covariance not in COVARIANCE_METHODS:
         raise ValueError(f"covariance must be one of {COVARIANCE_METHODS}, got {covariance!r}")
@@ -207,9 +216,21 @@ def curve_fit(
         # Default 5000 per free parameter; ``max_iter_per_param`` rescales it
         # (Preferences ▸ Fitting). An explicit ``max_iter`` still wins.
         max_iter = (5000 if max_iter_per_param is None else max_iter_per_param) * max(n_free, 1)
-    p0_arr: NDArray[np.float64] = nudge_inside(
-        np.asarray(np.clip(np.array(p0, dtype=float), lb, ub), dtype=float), lb, ub, free_idx
-    )
+    p0_arr = np.asarray(np.clip(np.array(p0, dtype=float), lb, ub), dtype=float)
+    # Everything from here to the result works in p / unit and cost * gain^2 (powers
+    # of two; all 1 on ordinary data). ``raw_lb``/``raw_ub`` are the caller's bounds.
+    raw_lb, raw_ub, data = lb, ub, [(xv, yv, w)]
+    units = solver_units(lambda p: (yv - model_fcn(xv, p)) * sqrt_w, p0_arr, lb, ub,
+                         free_idx, data)
+    unit, gain, solve_fcn = units.unit, units.gain, model_fcn
+    if units.scaled:
+        p0_arr, lb, ub = p0_arr / unit, lb / unit, ub / unit
+
+        def solve_fcn(xx: NDArray[np.float64], pu: NDArray[np.float64]) -> NDArray[np.float64]:
+            return model_fcn(xx, pu * unit)
+
+    p0_arr = nudge_inside(p0_arr, lb, ub, free_idx)
+    gain_w = sqrt_w * gain
 
     def from_free(p_free: NDArray[np.float64]) -> NDArray[np.float64]:
         pb = p0_arr.copy()
@@ -218,7 +239,7 @@ def curve_fit(
         return pb
 
     def resid_bound(pb: NDArray[np.float64]) -> NDArray[np.float64]:
-        return np.asarray((yv - model_fcn(xv, pb)) * sqrt_w, dtype=float)
+        return np.asarray((yv - solve_fcn(xv, pb)) * gain_w, dtype=float)
 
     def cost_bound(pb: NDArray[np.float64]) -> float:
         # A model undefined at pb (NaN/inf: a negative Voigt width, log of a
@@ -260,14 +281,15 @@ def curve_fit(
         exit_flag, n_iter = 1, 0
 
     p_opt = from_free(x_opt)
-    y_fit = np.asarray(model_fcn(xv, p_opt), dtype=float)
+    p_raw = np.asarray(p_opt * unit, dtype=float)
+    y_fit = np.asarray(model_fcn(xv, p_raw), dtype=float)
     residuals = yv - y_fit
     metrics = fit_metrics(residuals, n_free, None if weights is None else w,
                           legacy=legacy_metrics)
     n_obs = int(metrics["n"])  # points with a non-zero weight
     w_mean = float(np.sum(w * yv) / np.sum(w))
     ss_tot = float(np.sum(w * (yv - w_mean) ** 2))
-    r2 = 1 - metrics["chiSq"] / max(ss_tot, _EPS)
+    r2 = r_squared(metrics["chiSq"], ss_tot, yv, w)
     dof = n_obs - n_free
     chi_sq_red = float(metrics["chiSqRed"])
     # Error scaling (Origin "Scale Error with sqrt(Reduced Chi-Sqr)"): always
@@ -275,12 +297,19 @@ def curve_fit(
     scaled = scale_errors or weights is None
     s2 = chi_sq_red if scaled else 1.0
     est = calc_errors and n_free > 0 and dof > 0
-    y_scale = float(np.linalg.norm(yv * sqrt_w))
-    err_jtj, cov_jtj = _jtj_errors(resid_bound, p_opt, free_idx, lb, ub, m, s2, est, y_scale)
+    y_scale = float(np.linalg.norm(yv * sqrt_w)) * gain
+    rules = step_rules(data, is_ordinary(xv, yv, w), y_scale, gain)
+    s2_solve = s2 * gain**2  # cancels the gain in JᵀWJ
+    err_jtj, cov_jtj, reduced = _jtj_errors(
+        resid_bound, p_opt, free_idx, lb, ub, m, s2_solve, est, y_scale, rules)
     # The Hessian costs O(n_free^2) model evaluations: always run when it is
     # the selected method, otherwise only as a cheap side-by-side (<= 20 free).
     est_hess = est and (covariance == "hessian" or n_free <= _HESSIAN_SIDE_MAX)
-    err_hess, cov_hess = _hessian_errors(cost, x_opt, free_idx, lb, ub, m, s2, est_hess)
+    err_hess, cov_hess = _hessian_errors(
+        cost, x_opt, free_idx, lb, ub, m, s2_solve, est_hess, reduced)
+    err_jtj, err_hess = err_jtj * unit, err_hess * unit
+    cov_jtj, cov_hess = (None if c is None else c * np.outer(unit, unit)
+                         for c in (cov_jtj, cov_hess))
     errors, covar = (err_jtj, cov_jtj) if covariance == "jtj" else (err_hess, cov_hess)
 
     warnings: list[str] = []
@@ -289,13 +318,19 @@ def curve_fit(
             "the model is undefined (NaN or infinite) at the fitted parameters -- check the "
             "start values and bounds (e.g. a negative width)"
         )
-    for k in stalled_parameters(cost_bound, p_opt, p0_arr, lb, ub, free_idx) if n_free else []:
+    start_raw = p0_arr * unit
+    stalled = stalled_parameters(cost_bound, p_opt, p0_arr, lb, ub, free_idx) if n_free else []
+    if units.scaled and n_free:  # judged in the caller's units too: scaling may not relax it
+        stalled = sorted({*stalled, *stalled_parameters(
+            lambda p: cost_bound(p / unit), p_raw, start_raw, raw_lb, raw_ub, free_idx)})
+    for k in stalled:
         warnings.append(
-            f"parameter {k + 1} never moved from its start value {p0_arr[k]:.6g} although the "
+            f"parameter {k + 1} never moved from its start value {start_raw[k]:.6g} although the "
             "fit residual still falls along it; the optimizer stalled -- try another "
             "start value"
         )
-    if n_free > 0 and math.isfinite(r2) and r2 < 0 and ss_tot > _EPS:
+    if n_free > 0 and math.isfinite(r2) and r2 < 0 and (
+            ss_tot > _EPS or varies(yv, w, ss_tot)):
         # Worse than a horizontal line through the mean: the simplex settled
         # in a degenerate solution (typically a peak collapsed between two
         # samples, far from the data's peak). "Converged" would be a lie.
@@ -317,7 +352,7 @@ def curve_fit(
             metrics[key] = nan
 
     return {
-        "params": p_opt,
+        "params": p_raw,
         "errors": errors,
         "covar": covar,
         "errorsJtj": err_jtj,
@@ -367,20 +402,39 @@ def _jtj_errors(
     m: int,
     s2: float,
     estimate: bool,
-    y_scale: float = 0.0,
-) -> tuple[NDArray[np.float64], NDArray[np.float64] | None]:
-    """Origin/scipy errors: ``(JᵀWJ)⁻¹·s2`` in the bounded parameters."""
+    y_scale: float,
+    rules: StepRules,
+) -> tuple[NDArray[np.float64], NDArray[np.float64] | None, dict[int, float]]:
+    """Origin/scipy errors: ``(JᵀWJ)⁻¹·s2`` in the bounded parameters; and the
+    steps ``rules`` had to reduce (``fit_difference``), by free parameter."""
     errors = np.full(m, np.nan)
     if not estimate:
-        return errors, None
-    jac = residual_jacobian(resid_bound, p_opt, free_idx, lb, ub, y_scale)
-    cov_free = jtj_covariance(jac, s2)
+        return errors, None, {}
+    cov_free, reduced = free_covariance(resid_bound, p_opt, free_idx, lb, ub, s2, y_scale, rules)
     if cov_free is None:
-        return errors, None
+        return errors, None, reduced
     covar = np.zeros((m, m))
     covar[np.ix_(free_idx, free_idx)] = cov_free
     errors[free_idx] = np.sqrt(np.diag(cov_free))
-    return errors, covar
+    return errors, covar, reduced
+
+
+def free_covariance(
+    resid: Callable[[NDArray[np.float64]], NDArray[np.float64]],
+    p: NDArray[np.float64],
+    idx: list[int],
+    lb: NDArray[np.float64],
+    ub: NDArray[np.float64],
+    s2: float,
+    y_scale: float,
+    rules: StepRules,
+) -> tuple[NDArray[np.float64] | None, dict[int, float]]:
+    """Covariance of ``p[idx]`` and the difference steps that had to be reduced."""
+    if not rules.active:
+        return jtj_covariance(residual_jacobian(resid, p, idx, lb, ub, y_scale), s2), {}
+    got = careful_jacobian(resid, p, idx, lb, ub, rules)
+    cov = careful_covariance(got, s2, rules) if rules.unit_columns else jtj_covariance(got.jac, s2)
+    return cov, got.reduced
 
 
 def _hessian_errors(
@@ -392,6 +446,7 @@ def _hessian_errors(
     m: int,
     s2: float,
     estimate: bool,
+    reduced: dict[int, float],
 ) -> tuple[NDArray[np.float64], NDArray[np.float64] | None]:
     """MATLAB curveFit errors: free-space Hessian of the SSR, mapped back."""
     errors = np.full(m, np.nan)
@@ -399,10 +454,16 @@ def _hessian_errors(
         return errors, None
     bjac = np.array([_bound_jacobian(float(x_opt[j]), lb[k], ub[k])
                      for j, k in enumerate(free_idx)])
-    cov_free = hessian_covariance(_numerical_hessian(cost, x_opt), s2, bjac)
+    cov_free = hessian_covariance(
+        _numerical_hessian(cost, x_opt, hessian_steps(reduced, bjac)), s2, bjac)
     if cov_free is None:
         return errors, None
     covar = np.zeros((m, m))
     covar[np.ix_(free_idx, free_idx)] = cov_free
     errors[free_idx] = np.sqrt(np.diag(cov_free))
     return errors, covar
+
+
+def hessian_steps(reduced: dict[int, float], bjac: NDArray[np.float64]) -> dict[int, float]:
+    """Hessian steps, in the free coordinates, for the reduced Jacobian steps."""
+    return {j: 10 * h / float(bjac[j]) for j, h in reduced.items() if bjac[j] > 0}

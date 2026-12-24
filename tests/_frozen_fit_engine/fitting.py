@@ -19,13 +19,14 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import minimize
 
+from quantized.calc.fit_metrics import fit_metrics
+
 from .fit_covariance import (
     COVARIANCE_METHODS,
     hessian_covariance,
     jtj_covariance,
     residual_jacobian,
 )
-from quantized.calc.fit_metrics import fit_metrics
 from .fit_simplex import function_tolerance, initial_simplex, nudge_inside, stalled_parameters
 
 __all__ = ["curve_fit", "observation_variance"]
