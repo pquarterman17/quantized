@@ -52,7 +52,8 @@ unless the user turns the label on).
 ## Evidence
 
 - COM: Origin 2026b's format tree of every layer of every corpus project (`GraphLayer.GetFormat`,
-  436 `.opju` files loaded, 6,698 axes). 391 axes hold a table; 883 entries: count, type, value,
+  444 of 464 projects load; the 290 `.opju` among them outside the specimen folders hold 6,698
+  axes). 391 axes hold a table; 883 entries: count, type, value,
   drawn switch, formula and fill agree on all; colour on 134 of 134 drawn or styled, width 134 of
   134 (the tree rounds a thickness to two digits), dash 132 of 132. 0 wrong, 0 tables missed, no
   table found on an axis where Origin lists no line.
@@ -60,8 +61,8 @@ unless the user turns the label on).
   `BD_TC_all` `BD_TC_S` (solid at 0.2934, dashed at 0.224), `割值频率图` `Graph2` (a dashed
   vertical line in each of four panels) beside the app's screen and export.
 - An automatic colour (-9) is drawn `#808080` in both exports that hold one (pixel read).
-- NEG: 6,307 axes without a table read nothing; the begin and end entries nobody turned on
-  (747 entries) draw nothing.
+- NEG: 6,307 axes without a table read nothing; the 747 entries whose switch is off (the begin
+  and end nobody turned on, a line the user hid) draw nothing.
 
 ## What is drawn, and what is said instead
 
