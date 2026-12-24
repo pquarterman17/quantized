@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from quantized.calc.ion_range import projected_range
+from quantized.calc.unit_convert import unit_convert
 from quantized.calc.xray_sources import ANODES
 
 
@@ -28,3 +29,24 @@ def test_projected_range_matches_tabulated_silicon_implants(
 def test_silver_kbeta_is_kbeta1() -> None:
     """Ag K-beta1 = 0.497069 A (Bearden 1967); 0.497685 A is K-beta3."""
     assert ANODES["Ag"].kb == pytest.approx(0.497069, abs=5e-6)
+
+
+@pytest.mark.parametrize(
+    ("value", "src", "dst", "expected"),
+    [
+        (60.0, "rpm", "rad/s", 6.283185307179586),
+        (1.0, "Hz", "rad/s", 6.283185307179586),
+        (6.283185307179586, "rad/s", "Hz", 1.0),
+        (6.0, "deg/s", "rpm", 1.0),
+        (1.0, "kHz", "Hz", 1000.0),
+        (50.0, "1/s", "Hz", 50.0),
+        # hbar * 1 rad/s = 6.582119569e-16 eV (CODATA 2018)
+        (1.0, "rad/s", "eV", 6.582119569e-16),
+    ],
+)
+def test_cycle_and_angular_rates_differ_by_two_pi(
+    value: float, src: str, dst: str, expected: float
+) -> None:
+    """omega = 2 pi f; rpm -> rad/s used to return rpm/60 (2 pi too small)."""
+    out, _ = unit_convert(value, src, dst)
+    assert float(out) == pytest.approx(expected, rel=1e-8)
