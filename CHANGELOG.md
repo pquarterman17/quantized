@@ -27,6 +27,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- A field-unit conversion in Corrections now relabels X uncertainty columns too.
 - Re-importing a file no longer mixes old and new data if you apply corrections or edit cells while it is loading.
 - Apply corrections no longer overwrites a cell edit or re-import made while it was running.
 - Saving or deleting an analysis template no longer erases templates written by a newer version.
@@ -39,7 +40,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Desktop: every workbook of an Origin project picked from a network share or another drive loads**, not just the first.
 - Saved import filters are no longer lost after an interrupted write or simultaneous saves; a damaged file is kept aside.
 - Editing or replacing an Origin project no longer serves its old workbooks, and a rare server error on loading a workbook is gone.
-- **`qz` no longer hands its launch link to another server on the requested port.** A server already on that port is reused only if it proves it was started with the same token; `qz --dev` checks the same for the Vite port and opens the browser when Vite is ready. The browser no longer opens "anyway" after 30 s.
+- **`qz` no longer hands its launch link to another server on the requested port.** A server already on that port is reused only if it proves it was started with the same token; `qz --dev` serves and links the UI on `127.0.0.1:5173` (not `localhost`), releases the link only when its own Vite holds that port, and opens the browser once the API is answering. The browser no longer opens "anyway" after 30 s.
 - The app stays responsive while large imports and statistical or map figure exports are uploaded.
 
 ## [0.60.0] - 2026-12-23
