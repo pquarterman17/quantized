@@ -320,7 +320,7 @@ class DesktopApi(
 
         def _replace() -> None:
             # R1 round-3 fix (F3): the cleanup is INSIDE `_replace` so that,
-            # when `lock_token` is supplied, it runs WHILE `write_holding_token` holds the OS lock — a
+            # when `lock_token` is given, it runs WHILE `write_holding_token` holds the lock — a
             # second concurrent LOCKED save's own `_replace` cannot start
             # until this one has fully finished, so it can never sweep up THIS
             # save's still-open temp file. `cleanup_stray_write_temps`'s own age floor is the
