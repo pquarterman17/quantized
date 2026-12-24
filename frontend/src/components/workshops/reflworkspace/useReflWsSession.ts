@@ -224,7 +224,11 @@ export function useReflWsSession() {
   const bands = run.liveRecord ? run.dream.bandsFor(run.liveRecord) : null;
     // The plots always draw the values in the table: the fit only while it still is the table (see reflWsShownFit).
   const shownFitNow = shownFit({ showingLive, stale: run.stale, picked: run.history.pickedId !== null, selected: run.history.selected, request: plan?.request.parameters ?? null, curveCount: plan?.bindings.length ?? 0 });
-  const fitted = shownPlotInput(shownFitNow.live ? run.result : null, bands, shownFitNow.saved);
+  // The same fit is the same object on every render: a new one makes all three plots start over (after a fit, once more for the
+  // background evaluation nobody draws).
+  const liveFit = shownFitNow.live ? run.result : null;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `bands` is a fresh wrapper each render; its three arrays are the content
+  const fitted = useMemo(() => shownPlotInput(liveFit, bands, shownFitNow.saved), [liveFit, shownFitNow.saved, bands?.r_bands, bands?.sld_bands, bands?.magnetic_bands]);
   const grid = useReflWsSettings((s) => s.grid);
   const preview = useReflWsPreview({ plan, weighting, datasets, resolve: resolveDataset, grid });
   const plotInput = fitted ?? preview;
@@ -277,6 +281,8 @@ export function useReflWsSession() {
     showingLive,
     /** The plots draw the model as it stands (a fit of it, or the preview), not an older saved fit: only then can they be dragged. */
     modelOnShow: shownFitNow.saved === null,
+    /** The fit the plots draw (the live one, or a saved one), so what stands under them is of the same stack. */
+    drawn: { live: liveFit, saved: shownFitNow.saved },
     plan,
     resolveDataset,
     dataEdits,
