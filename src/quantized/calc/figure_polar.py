@@ -171,6 +171,23 @@ def _validate(
         raise ValueError(f"zero must be one of {tuple(_ZERO_SCREEN_DEG)}")
 
 
+def _clear_radial_title(fig: Any, ax: Any) -> None:
+    """The radial title stands left of every angle label: matplotlib places it from the circle
+    alone, so a long one printed over "180". The pad grows by the overlap, measured (points)."""
+    if not ax.get_ylabel():
+        return
+    fig.draw_without_rendering()
+    rend = fig.canvas.get_renderer()
+    title = ax.yaxis.label.get_window_extent(rend)
+    hit = [
+        box.x0 for t in ax.get_xticklabels()
+        if t.get_text() and (box := t.get_window_extent(rend)).overlaps(title)
+    ]
+    if hit:
+        over = (float(title.x1) - float(min(hit))) * 72.0 / fig.dpi
+        ax.yaxis.labelpad += over + 3.0
+
+
 def _draw_legend(
     fig: Any, ax: PolarAxes, st: Any, legend: Mapping[str, Any] | None,
     text_fonts: Mapping[str, Any] | None, lines: Sequence[Any],
@@ -317,6 +334,7 @@ def render_polar_figure(
         apply_text_fonts(ax, text_fonts)  # the plot title's look, also with no legend
         # the caption's (X) and the radial title's (Y) look
         apply_axis_titles(fig, {"x": ax, "y": ax}, axis_titles)
+        _clear_radial_title(fig, ax)  # off the angle labels, before anything is laid out
         leg = ax.get_legend()
         above = getattr(leg, "_qz_above", None) is not None
         if above:
