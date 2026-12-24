@@ -58,6 +58,7 @@ import { linkDraftOf, linkErrors, linkedRange, type LinkDrafts } from "../../../
 import DialogSubject from "./DialogSubject";
 import { CU_KALPHA, DASHES, GRID_LINES, LOG_SCALES, MODES, SCALES, TICKS, TOP_KINDS } from "./axisDialogOptions";
 import { useStatRightAxis } from "./useStatRightAxis";
+import { Button } from "../../primitives/ButtonSelect";
 
 const AXIS_NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
 const SECTIONS = ["scale", "lines", "labels"] as const;
@@ -335,23 +336,23 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
                 return <option key={o.value} value={o.value} disabled={o.value !== "panel" && n === 0}>{o.value === "panel" ? o.label : `${o.label} (${n + 1})`}</option>;
               })}
             </select>
-            <button type="button" className="qz-btn qz-ghost" disabled={!ctx.all.some((p) => p.own)} title="Every panel of this plot back to what the import decoded" onClick={() => {
+            <Button type="button" variant="ghost" disabled={!ctx.all.some((p) => p.own)} title="Every panel of this plot back to what the import decoded" onClick={() => {
               inSession(() => resetAllPanelViews(ctx.key));
               setGrid(currentPanelGrid(ctx.key));
               setFrame(frameDraftOf(currentPanelFrame(ctx.key)));
               setLinks({ x: { to: "", factor: "", offset: "" }, y: { to: "", factor: "", offset: "" } });
               setDrafts((all) => Object.fromEntries(Object.keys(all).map((a) => [a, fresh(a as AxisId)])));
-            }}>Reset all panels</button>
+            }}>Reset all panels</Button>
           </span>
         )}
         {ctx && (
-          <button type="button" className="qz-btn qz-ghost" disabled={!ctx.own && !ctx.run.some((r) => r.key !== ctx.key && (r.own?.xLim || r.own?.xLog !== undefined || r.own?.xStep))} title="Every field of this panel back to what the import decoded" onClick={() => {
+          <Button type="button" variant="ghost" disabled={!ctx.own && !ctx.run.some((r) => r.key !== ctx.key && (r.own?.xLim || r.own?.xLog !== undefined || r.own?.xStep))} title="Every field of this panel back to what the import decoded" onClick={() => {
             inSession(() => resetPanelView(ctx.key, ctx.run.filter((r) => r.key !== ctx.key).map((r) => r.key)));
             setGrid(currentPanelGrid(ctx.key));
             setFrame(frameDraftOf(currentPanelFrame(ctx.key)));
               setLinks({ x: { to: "", factor: "", offset: "" }, y: { to: "", factor: "", offset: "" } });
             setDrafts((all) => Object.fromEntries(Object.keys(all).map((a) => [a, fresh(a as AxisId)])));
-          }}>Reset this panel</button>
+          }}>Reset this panel</Button>
         )}
         <ApplyButtons onOk={() => { if (apply()) onClose(); }} onApply={apply} onCancel={onClose} disabled={errors.length > 0} />
       </div>

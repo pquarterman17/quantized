@@ -25,6 +25,7 @@ import { beginLegendDrag, endLegendDrag } from "../../lib/legendDrag";
 import { editLegendRow, RICH_ROW_TITLE } from "../../store/inPlaceLegend";
 import { withUnit } from "../../lib/uplotOpts";
 import { waterfallLegendOrder } from "../../lib/waterfallOffset";
+import { IconButton } from "../primitives/IconButton";
 
 const LegendResizeHandles = lazyRegion(() => import("./LegendResizeHandles"), "Legend resize handles");
 const MoreLegends = lazyRegion(() => import("./MoreLegends"), "More legends"); // the legends after the first: only a plot that holds one loads it
@@ -321,11 +322,10 @@ export default function PlotLegend(props: PlotLegendProps) {
                 {/* ▲ always moves the row UP the list: earlier in draw order,
                     or under a waterfall (rows listed top trace first) later. */}
                 {[up, -up].map((dir) => (
-                  <button
+                  <IconButton
                     key={dir}
-                    aria-label={dir < 0 ? "Move earlier" : "Move later"}
-                    className="qz-icon-btn"
-                    title={dir < 0 ? "Move earlier (draw under)" : "Move later (draw over)"}
+                    label={dir < 0 ? "Move earlier" : "Move later"}
+                    description={dir < 0 ? "Move earlier (draw under)" : "Move later (draw over)"}
                     disabled={dir < 0 ? i === 0 : i === plotted.length - 1}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -333,7 +333,7 @@ export default function PlotLegend(props: PlotLegendProps) {
                     }}
                   >
                     {dir === up ? "▲" : "▼"}
-                  </button>
+                  </IconButton>
                 ))}
               </span>
             )}

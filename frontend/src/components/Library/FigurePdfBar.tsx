@@ -8,6 +8,7 @@ import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { useFigurePdfTicks } from "../../store/figurePdfTicks";
 import { toast } from "../../store/toasts";
 import { useApp } from "../../store/useApp";
+import { Button } from "../primitives/ButtonSelect";
 
 export default function FigurePdfBar() {
   const ids = useFigurePdfTicks((s) => s.ids);
@@ -30,16 +31,15 @@ export default function FigurePdfBar() {
 
   return (
     <div className="qzk-fig-row" style={{ gap: 6 }}>
-      <button
-        className="qz-btn qz-sm"
+      <Button size="sm"
         disabled={exporting}
         aria-label={`Export ${live.length} figure${live.length === 1 ? "" : "s"} as one PDF`}
         title="one multi-page PDF, one page per ticked figure, in the order you ticked them"
         onClick={exportPdf}
       >
         Export PDF ({live.length})
-      </button>
-      <button className="qz-btn qz-ghost qz-sm" aria-label="Clear PDF selection" onClick={clear}>Clear</button>
+      </Button>
+      <Button variant="ghost" size="sm" aria-label="Clear PDF selection" onClick={clear}>Clear</Button>
     </div>
   );
 }

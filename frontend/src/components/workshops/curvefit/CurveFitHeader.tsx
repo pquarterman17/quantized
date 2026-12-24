@@ -57,7 +57,8 @@ export function CurveFitModelPicker({
         <label className="qzk-field-lbl" style={{ margin: 0 }}>Model</label>
         <Button
           size="sm"
-          variant={globalMode ? "primary" : "ghost"}
+          variant="ghost"
+          pressed={globalMode}
           aria-pressed={globalMode}
           title="Fit one model to several series with shared parameters"
           onClick={onGlobalMode}

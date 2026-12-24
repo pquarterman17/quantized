@@ -1,0 +1,128 @@
+// Button v2 (plan 2.3) and the dialog footer (plan 2.4).
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import TooltipLayer from "../overlays/TooltipLayer";
+import { Button } from "./ButtonSelect";
+import { DialogFooter } from "./DialogFooter";
+import { IconButton } from "./IconButton";
+import { MenuButton } from "./MenuButton";
+import { SplitButton } from "./SplitButton";
+
+describe("Button loading", () => {
+  it("is busy, ignores clicks and keeps its label and name", () => {
+    const onClick = vi.fn();
+    render(<Button loading onClick={onClick}>Run fit</Button>);
+    const button = screen.getByRole("button", { name: "Run fit" });
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+    expect(button.querySelector(".qz-spinner")).not.toBeNull();
+  });
+});
+
+describe("Button disabledReason", () => {
+  it("stays focusable, describes itself with the reason and does not act", () => {
+    const onClick = vi.fn();
+    render(<Button disabledReason="Select a dataset first" onClick={onClick}>Fit</Button>);
+    const button = screen.getByRole("button", { name: "Fit" });
+    expect(button).not.toHaveAttribute("disabled"); // focusable
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).toHaveAccessibleDescription("Select a dataset first");
+    expect(button).toHaveAttribute("data-tip-desc", "Select a dataset first");
+    button.focus();
+    expect(button).toHaveFocus();
+    fireEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("shows the reason in the tooltip layer at once when clicked", async () => {
+    render(
+      <>
+        <TooltipLayer />
+        <Button disabledReason="Select a dataset first">Fit</Button>
+      </>,
+    );
+    act(() => void fireEvent.click(screen.getByRole("button", { name: "Fit" })));
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Select a dataset first");
+  });
+
+  it("does nothing while disabled is explicitly false", () => {
+    const onClick = vi.fn();
+    render(<Button disabled={false} disabledReason="why" onClick={onClick}>Go</Button>);
+    fireEvent.click(screen.getByRole("button", { name: "Go" }));
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it("uses the native attribute when there is no reason", () => {
+    render(<Button disabled>Go</Button>);
+    expect(screen.getByRole("button", { name: "Go" })).toBeDisabled();
+  });
+});
+
+describe("Button tooltips", () => {
+  it("shows a title through the app tooltip layer, not the native bubble, and gives it back", async () => {
+    render(
+      <>
+        <TooltipLayer />
+        <Button title="Writes the table to the Library">Save</Button>
+      </>,
+    );
+    const button = screen.getByRole("button", { name: "Save" });
+    fireEvent.mouseOver(button);
+    expect(button).not.toHaveAttribute("title");
+    expect(button).toHaveAccessibleDescription("Writes the table to the Library");
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("SaveWrites the table to the Library");
+    fireEvent.mouseOut(button);
+    expect(button).toHaveAttribute("title", "Writes the table to the Library");
+  });
+});
+
+describe("IconButton", () => {
+  it("uses one label for the name and the tooltip, and reports pressed", () => {
+    render(<IconButton label="Pin window" pressed>⚲</IconButton>);
+    const button = screen.getByRole("button", { name: "Pin window" });
+    expect(button).toHaveAttribute("data-tip", "Pin window");
+    expect(button).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+describe("MenuButton and SplitButton", () => {
+  it("opens the app menu with its items", async () => {
+    const run = vi.fn();
+    render(<MenuButton items={[{ label: "Log", run }]}>Scale</MenuButton>);
+    const button = screen.getByRole("button", { name: "Scale" });
+    expect(button).toHaveAttribute("aria-haspopup", "menu");
+    fireEvent.click(button);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Log" }));
+    expect(run).toHaveBeenCalledOnce();
+  });
+
+  it("runs the main action and offers the alternatives beside it", async () => {
+    const main = vi.fn();
+    render(<SplitButton onClick={main} menuLabel="Export options" items={[{ label: "As SVG", run: vi.fn() }]}>Export</SplitButton>);
+    fireEvent.click(screen.getByRole("button", { name: "Export" }));
+    expect(main).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Export options" }));
+    expect(await screen.findByRole("menu", { name: "Export options" })).toBeInTheDocument();
+  });
+});
+
+describe("DialogFooter", () => {
+  it("puts tertiary first, then Cancel, then the one primary last", () => {
+    const { container } = render(
+      <DialogFooter tertiary={<Button variant="ghost">Help</Button>} onCancel={() => {}} onConfirm={() => {}} confirmLabel="Apply" />,
+    );
+    const buttons = [...container.querySelectorAll("button")];
+    expect(buttons.map((b) => b.textContent)).toEqual(["Help", "Cancel", "Apply"]);
+    expect(container.querySelectorAll(".qz-primary")).toHaveLength(1);
+    expect(buttons[2]).toHaveClass("qz-primary");
+  });
+
+  it("uses the destructive variant and no primary for a destructive confirm", () => {
+    const { container } = render(<DialogFooter destructive onCancel={() => {}} onConfirm={() => {}} confirmLabel="Delete" />);
+    expect(screen.getByRole("button", { name: "Delete" })).toHaveClass("qz-danger");
+    expect(container.querySelector(".qz-primary")).toBeNull();
+  });
+});

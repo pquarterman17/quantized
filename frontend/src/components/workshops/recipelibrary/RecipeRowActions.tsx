@@ -138,10 +138,9 @@ export default function RecipeRowActions({
         {primary}
       </Button>
 
-      <button
+      <Button
         type="button"
-        ref={menuButtonRef}
-        className="qz-btn qz-sm"
+        ref={menuButtonRef} size="sm"
         disabled={busy}
         aria-label={`More actions for ${row.name}`}
         aria-haspopup="menu"
@@ -153,7 +152,7 @@ export default function RecipeRowActions({
         }}
       >
         ⋯
-      </button>
+      </Button>
       {menu && (
         <ContextMenu
           x={menu.x}

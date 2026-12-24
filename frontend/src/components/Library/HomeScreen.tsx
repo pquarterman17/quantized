@@ -37,6 +37,7 @@ import { nextDatasetId, useApp } from "../../store/useApp";
 import { useRecentProjects } from "../../store/recentProjects";
 import { useWorkingPaths } from "../../store/workingPaths";
 import { IconButton } from "../primitives/IconButton";
+import { Button } from "../primitives/ButtonSelect";
 
 /** Short badge for a source's reachability. `ok`/`unknown` render nothing —
  *  a badge on every healthy row is noise, and "unknown" (no desktop bridge to
@@ -186,9 +187,8 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
                     button absorbs Delete/Backspace aimed at itself for the
                     same reason. */}
                 <IconButton
-                  type="button"
-                  aria-label={`Remove ${r.name} from recent`}
-                  title="Remove from recent"
+                  label={`Remove ${r.name} from recent`}
+                  description="Remove from recent"
                   onClick={() => removeRowSafely(homeRef.current, () => removeRecent(r))}
                   onKeyDown={absorbStrayDeleteOnContainer}
                 >
@@ -227,9 +227,8 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
                   still shown (the usual case), focus goes straight back to
                   this button instead of staying on the whole home screen. */}
               <IconButton
-                type="button"
-                aria-label={p.pinned ? `Unpin ${p.label}` : `Pin ${p.label}`}
-                title={p.pinned ? "Unpin" : "Pin so it is never evicted"}
+                label={p.pinned ? `Unpin ${p.label}` : `Pin ${p.label}`}
+                description={p.pinned ? "Unpin" : "Pin so it is never evicted"}
                 onClick={(e) => {
                   const pin = e.currentTarget;
                   removeRowSafely(homeRef.current, () => flushSync(() => setPinned(p.path, !p.pinned)));
@@ -251,15 +250,15 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
           aria-labelledby={examplesLabelId}
           style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(7.5rem, 1fr))", gap: 4 }}
         >
-          <button type="button" className="qz-btn qz-sm" title="Load a simple 1-D line example" onClick={() => loadFirstRunExample("line")}>
+          <Button type="button" size="sm" title="Load a simple 1-D line example" onClick={() => loadFirstRunExample("line")}>
             Plot a curve
-          </button>
-          <button type="button" className="qz-btn qz-sm" title="Load data grouped by lot" onClick={() => loadFirstRunExample("grouped")}>
+          </Button>
+          <Button type="button" size="sm" title="Load data grouped by lot" onClick={() => loadFirstRunExample("grouped")}>
             Compare groups
-          </button>
-          <button type="button" className="qz-btn qz-sm" title="Load a small 2-D intensity map" onClick={() => loadFirstRunExample("map")}>
+          </Button>
+          <Button type="button" size="sm" title="Load a small 2-D intensity map" onClick={() => loadFirstRunExample("map")}>
             Inspect a map
-          </button>
+          </Button>
         </div>
         <div className="qzk-helptext" style={{ marginTop: 4, color: "var(--text-faint)" }}>
           Examples are generated locally and never replace your files.

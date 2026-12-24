@@ -39,14 +39,13 @@ export default function FitParamsSection({ rows, setRow, reset, preview, note }:
 
   return (
     <div style={{ marginTop: 8 }}>
-      <button
-        className="qz-btn"
+      <Button
         onClick={() => setOpen((v) => !v)}
         title="Set starting values and bounds instead of using the model's defaults"
         aria-expanded={open}
       >
         {open ? "▾" : "▸"} Start values & bounds{previewOn && preview ? " · preview on" : ""}
-      </button>
+      </Button>
       {note && <div className="qzk-helptext" style={{ marginTop: 4 }}>{note}</div>}
       {open && (
         <div style={{ marginTop: 6 }}>

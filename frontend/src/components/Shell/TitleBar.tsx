@@ -10,6 +10,7 @@ import { useApp } from "../../store/useApp";
 import { useShownDataset } from "../../store/useShownDataset";
 import ToolbarIcon from "../Stage/ToolbarIcons";
 import AppearanceMenu from "./AppearanceMenu";
+import { IconButton } from "../primitives/IconButton";
 
 const keys = (s: string) => formatShortcut(s, isMacPlatform());
 
@@ -65,31 +66,29 @@ export default function TitleBar() {
         {ext && <span className="ext">{ext}</span>}
       </div>
       <div className="qzk-tbar-right">
-        <button
-          aria-label="Calculators"
-          className="qz-icon-btn"
+        <IconButton
+          label="Calculators"
           data-tip="Calculators"
           data-tip-desc="Materials-science calculators"
           onClick={() => setCalculatorsOpen(true)}
         >
           <ToolbarIcon glyph={GLYPHS.calculators} />
-        </button>
-        <button
-          aria-label="Toggle theme"
-          className="qz-icon-btn"
+        </IconButton>
+        <IconButton
+          label="Toggle theme"
           data-tip="Toggle theme"
           data-tip-key={keys("⌘⇧L")}
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         >
           <ToolbarIcon glyph={theme === "dark" ? GLYPHS.themeDark : GLYPHS.themeLight} />
-        </button>
+        </IconButton>
         <AppearanceMenu />
-        <button aria-label="Library panel" className="qz-icon-btn" data-tip="Library panel" data-tip-key={keys("⌘B")} onClick={toggleLeft}>
+        <IconButton label="Library panel" data-tip="Library panel" data-tip-key={keys("⌘B")} onClick={toggleLeft}>
           <ToolbarIcon glyph={GLYPHS.libraryToggle} />
-        </button>
-        <button aria-label="Inspector panel" className="qz-icon-btn" data-tip="Inspector panel" data-tip-key={keys("⌘⌥B")} onClick={toggleInspector}>
+        </IconButton>
+        <IconButton label="Inspector panel" data-tip="Inspector panel" data-tip-key={keys("⌘⌥B")} onClick={toggleInspector}>
           <ToolbarIcon glyph={GLYPHS.inspectorToggle} />
-        </button>
+        </IconButton>
       </div>
     </header>
   );

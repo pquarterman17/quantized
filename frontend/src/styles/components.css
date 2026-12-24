@@ -151,13 +151,14 @@
 /* ── The one keyboard focus ring (buttons and button-like controls) ────────
    A rule that sits inside a clipping container sets --focus-ring-offset
    (negative = inside the box) instead of declaring a ring of its own. */
-:where(button, summary, [role="button"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"],
-  [role="checkbox"], [role="radio"], [role="switch"], .qz-btn, .qz-icon-btn):focus-visible {
+:where(button, summary, a, tr, [role="button"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"],
+  [role="menuitemradio"], [role="checkbox"], [role="radio"], [role="switch"], [role="treeitem"], [role="option"],
+  [tabindex]:not(input, select, textarea)):focus-visible {
   outline: 2px solid var(--focus-ring);
   outline-offset: var(--focus-ring-offset, 2px);
 }
 /* A container focused by the app (a dialog on open, a panel that absorbs keys) shows no ring. */
-:where([role="dialog"], [role="alertdialog"], [role="region"], div:not([role]))[tabindex="-1"]:focus {
+:where([role="dialog"], [role="alertdialog"], [role="region"], div:not([role], .qzk-ds, .qzk-folder-head))[tabindex="-1"]:focus {
   outline: none;
 }
 
@@ -188,7 +189,8 @@
 .qzk-win-body .qz-select { max-width: 100%; }
 
 /* A toggle button (aria-pressed) must show its state, not only announce it. */
-.qz-btn[aria-pressed="true"] {
+.qz-btn[aria-pressed="true"],
+.qz-btn[role="tab"][aria-selected="true"] {
   background: var(--accent-soft);
   color: var(--accent-text);
   border-color: var(--accent);

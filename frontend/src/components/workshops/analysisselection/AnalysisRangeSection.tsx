@@ -185,8 +185,8 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
         <div style={{ maxHeight: "40vh", overflowY: "auto" }}>
           {!rowsOnly && (
             <div style={box} role="group" aria-label="Range kind">
-              <Button size="sm" variant={mode === "x" ? "primary" : "ghost"} aria-pressed={mode === "x"} onClick={() => setMode("x")}>X values</Button>
-              <Button size="sm" variant={mode === "rows" ? "primary" : "ghost"} aria-pressed={mode === "rows"} disabled={!rowsAllowed}
+              <Button size="sm" variant="ghost" pressed={mode === "x"} onClick={() => setMode("x")}>X values</Button>
+              <Button size="sm" variant="ghost" pressed={mode === "rows"} disabled={!rowsAllowed}
                 title={rowsAllowed ? "Worksheet row numbers, 1-based, ends included (a batch of worksheets reads the same rows of each)" : "This tool reads X values only"}
                 onClick={() => setMode("rows")}>Rows</Button>
             </div>

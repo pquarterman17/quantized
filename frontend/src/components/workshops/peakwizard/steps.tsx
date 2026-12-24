@@ -49,7 +49,7 @@ export function StepFindPeaks({ w }: { w: PeakWizardState }) {
           value={w.recipe.find.max_peaks}
           onValue={clamped(peakClamp.maxPeaks, (max_peaks) => w.patchRecipe({ find: { max_peaks } }))}
         />
-        <Button size="sm" variant="primary" disabled={w.findBusy} onClick={() => void w.runFind()}>
+        <Button size="sm" variant="primary" disabled={w.findBusy} disabledReason={w.findBusy && "Still working; wait for it to finish."} onClick={() => void w.runFind()}>
           {w.findBusy ? "Finding…" : "Find peaks"}
         </Button>
       </div>
@@ -96,14 +96,13 @@ export function StepFindPeaks({ w }: { w: PeakWizardState }) {
                   <td>{fmtNum(c.height)}</td>
                   <td>{fmtNum(c.fwhm)}</td>
                   <td>
-                    <button
-                      aria-label="Remove peak"
-                      className="qz-btn qz-ghost qz-sm"
+                    <Button
+                      aria-label="Remove peak" variant="ghost" size="sm"
                       title={c.manual ? "remove manual peak" : "remove"}
                       onClick={() => w.removePeak(i)}
                     >
                       ×
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -178,7 +177,7 @@ export function StepFitReview({ w }: { w: PeakWizardState }) {
   if (w.model.engine === "model") return <ModelFitStep w={w} />;
   return (
     <>
-      <Button size="sm" variant="primary" disabled={w.fitBusy} onClick={() => void w.runFit()}>
+      <Button size="sm" variant="primary" disabled={w.fitBusy} disabledReason={w.fitBusy && "Still working; wait for it to finish."} onClick={() => void w.runFit()}>
         {w.fitBusy ? "Fitting…" : r ? "Re-fit" : "Fit"}
       </Button>
       {w.fitError && (

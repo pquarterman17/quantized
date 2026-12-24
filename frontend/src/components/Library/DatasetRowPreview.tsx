@@ -19,6 +19,7 @@ import { useState } from "react";
 import { isPreviewExpanded, setPreviewExpanded } from "../../lib/libraryPreviewPrefs";
 import type { Dataset } from "../../lib/types";
 import Sparkline from "./Sparkline";
+import { IconButton } from "../primitives/IconButton";
 
 /** `tabIndex`: -1 inside LibraryTree on a non-roving row (U5). */
 export default function DatasetRowPreview({ dataset: d, tabIndex }: { dataset: Dataset; tabIndex?: number }) {
@@ -36,8 +37,7 @@ export default function DatasetRowPreview({ dataset: d, tabIndex }: { dataset: D
     // of its own directly below, rather than squeezing in next to the name/
     // meta text or requiring a second nesting level flexbox can't span.
     <>
-      <button
-        type="button"
+      <IconButton
         tabIndex={tabIndex}
         // UX-004 density: this toggle used to be the one control still painted
         // at rest on every worksheet row — the most numerous row by far in an
@@ -49,9 +49,9 @@ export default function DatasetRowPreview({ dataset: d, tabIndex }: { dataset: D
         // screen reader, exactly as those two do. An EXPANDED row keeps it
         // painted (aria-pressed="true" rule), so the control that hides the
         // sparkline is never itself invisible.
-        className="qz-icon-btn qzk-ds-preview-btn"
-        title={label}
-        aria-label={label}
+        className="qzk-ds-preview-btn"
+        description={label}
+        label={label}
         aria-pressed={expanded}
         // Review round: stopping `click` alone was NOT enough. A quick
         // expand-then-collapse is a DOUBLE click, and `dblclick` is a separate
@@ -67,7 +67,7 @@ export default function DatasetRowPreview({ dataset: d, tabIndex }: { dataset: D
         }}
       >
         ∿
-      </button>
+      </IconButton>
       {expanded && (
         <span className="qzk-ds-spark-wrap">
           <Sparkline data={d.data} />

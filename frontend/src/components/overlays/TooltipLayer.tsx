@@ -30,8 +30,53 @@ const TooltipBubble = lazyRegion(() => import("./TooltipBubble"), "Tooltip");
 
 const DWELL_MS = 400;
 
+/** What has a tooltip: anything marked [data-tip], and every button's `title`. */
+const TIPPED = "[data-tip], button[title]:not([title=''])";
+
+/** Takes the element's native `title` while its tip is up, so the browser does
+ *  not draw a second bubble; `restoreTitle` puts it back. The text stays the
+ *  accessible description meanwhile. */
+function takeTitle(el: HTMLElement): void {
+  const title = el.tagName === "BUTTON" ? el.getAttribute("title") : null;
+  if (!title) return;
+  el.setAttribute("data-native-title", title);
+  el.removeAttribute("title");
+  if (!el.hasAttribute("aria-description") && title !== el.getAttribute("aria-label")) {
+    el.setAttribute("aria-description", title);
+    el.setAttribute("data-native-described", "");
+  }
+}
+
+function restoreTitle(el: HTMLElement): void {
+  const title = el.getAttribute("data-native-title");
+  if (title === null) return;
+  el.removeAttribute("data-native-title");
+  if (!el.hasAttribute("title")) el.setAttribute("title", title);
+  if (el.hasAttribute("data-native-described")) {
+    el.removeAttribute("data-native-described");
+    el.removeAttribute("aria-description");
+  }
+}
+
+/** The button's words, without its decorative (aria-hidden) glyphs. */
+function shownText(el: HTMLElement): string {
+  return [...el.childNodes]
+    .filter((n) => !(n.nodeType === 1 && (n as Element).getAttribute("aria-hidden") === "true"))
+    .map((n) => n.textContent)
+    .join("")
+    .trim();
+}
+
 function readTip(el: HTMLElement): { name: string; desc: string | null; hint: string | null } | null {
-  const name = el.getAttribute("data-tip");
+  const marked = el.getAttribute("data-tip");
+  const title = el.getAttribute("data-native-title");
+  // A titled button with no mark: its name heads the tip, the title explains it.
+  const own = marked ? null : (el.getAttribute("aria-label") ?? shownText(el)) || null;
+  if (!marked && title) {
+    const named = own && own.length > 1 && own !== title;
+    return { name: named ? own : title, desc: named ? title : null, hint: null };
+  }
+  const name = marked;
   if (!name) return null;
   return { name, desc: el.getAttribute("data-tip-desc"), hint: el.getAttribute("data-tip-key") };
 }
@@ -52,7 +97,11 @@ export default function TooltipLayer({ doc = document }: { doc?: Document }) {
       if (timer) clearTimeout(timer);
       timer = undefined;
     };
-    const schedule = (el: HTMLElement) => {
+    let taken: HTMLElement | null = null;
+    const schedule = (el: HTMLElement, now = false) => {
+      if (taken && taken !== el) restoreTitle(taken);
+      taken = el;
+      takeTitle(el);
       const body = readTip(el);
       if (!body) return;
       const rect = el.getBoundingClientRect();
@@ -66,21 +115,25 @@ export default function TooltipLayer({ doc = document }: { doc?: Document }) {
           below,
         });
       };
-      if (whatIsThisRef.current) show();
+      if (now || whatIsThisRef.current) show();
       else timer = setTimeout(show, DWELL_MS);
     };
     const dismiss = () => {
       clear();
+      if (taken) restoreTitle(taken);
+      taken = null;
       setTip(null);
     };
     const onOver = (e: MouseEvent) => {
-      const el = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-tip]");
+      const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(TIPPED);
       if (el) schedule(el);
     };
     const onFocusIn = (e: FocusEvent) => {
-      const el = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-tip]");
+      const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(TIPPED);
       if (el) schedule(el);
     };
+    // A click on a disabled-with-reason button says why, at once.
+    const onNow = (e: Event) => schedule(e.target as HTMLElement, true);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") dismiss();
     };
@@ -90,14 +143,17 @@ export default function TooltipLayer({ doc = document }: { doc?: Document }) {
     doc.addEventListener("focusin", onFocusIn);
     doc.addEventListener("focusout", dismiss);
     doc.addEventListener("keydown", onKey);
+    doc.addEventListener("qz-tip-now", onNow);
     return () => {
       clear();
+      if (taken) restoreTitle(taken);
       doc.removeEventListener("mouseover", onOver);
       doc.removeEventListener("mouseout", dismiss);
       doc.removeEventListener("mousedown", dismiss);
       doc.removeEventListener("focusin", onFocusIn);
       doc.removeEventListener("focusout", dismiss);
       doc.removeEventListener("keydown", onKey);
+      doc.removeEventListener("qz-tip-now", onNow);
     };
   }, [doc]);
 

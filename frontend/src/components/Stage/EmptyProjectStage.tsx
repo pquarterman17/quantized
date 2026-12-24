@@ -4,6 +4,7 @@ import { runAction } from "../../store/commands";
 import { useApp } from "../../store/useApp";
 import { useVisiblePendingOps } from "../../store/useVisiblePendingOps";
 import RestoreSessionCard from "./RestoreSessionCard";
+import { Button } from "../primitives/ButtonSelect";
 
 /** Lightweight center workspace used after Remove all and on a fresh project.
  *  The primary actions ARE the File-menu commands (same run bodies, labels and
@@ -58,9 +59,9 @@ export default function EmptyProjectStage() {
           ))}
         </div>
         <p className="qzk-empty-hint">
-          <button className="qz-btn qz-sm" type="button" onClick={() => setImportWizardOpen(true)}>
+          <Button size="sm" type="button" onClick={() => setImportWizardOpen(true)}>
             Import wizard…
-          </button>
+          </Button>
           <span>
             <kbd aria-hidden="true">{formatShortcut("⌘K", mac)}</kbd> command palette
           </span>

@@ -67,7 +67,7 @@ export default function SqliteQueryDialog() {
         {error && <div role="alert" style={{ color: "var(--danger)" }}>{error}</div>}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
           <Button onClick={close}>Cancel</Button>
-          <Button variant="primary" disabled={busy || !path.trim() || !query.trim()} onClick={() => void run()}>{busy ? "Running…" : "Run query"}</Button>
+          <Button variant="primary" disabled={busy || !path.trim() || !query.trim()} disabledReason={busy ? "Still working; wait for it to finish." : !path.trim() ? "Choose a database file." : !query.trim() && "Write a query."} onClick={() => void run()}>{busy ? "Running…" : "Run query"}</Button>
         </div>
       </div>
     </ToolWindow>

@@ -20,6 +20,7 @@ import { useEffect } from "react";
 import CalcTitleBar from "./components/Shell/CalcTitleBar";
 import ConfirmDialog from "./components/overlays/ConfirmDialog";
 import Toaster from "./components/overlays/Toaster";
+import TooltipLayer from "./components/overlays/TooltipLayer";
 import CalculatorsContent from "./components/workshops/calculators/CalculatorsContent";
 import { listenForAppShortcuts } from "./lib/appShortcuts";
 import { useApp } from "./store/useApp";
@@ -69,6 +70,7 @@ export default function CalcOnlyApp() {
       </main>
       <ConfirmDialog />
       <Toaster />
+      <TooltipLayer />
     </div>
   );
 }

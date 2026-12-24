@@ -102,12 +102,12 @@ describe("TitleBar — browser file name and window title", () => {
 });
 
 describe("TitleBar — one name per button (plan 1.4)", () => {
-  it("uses the command name for both the accessible name and the tooltip, with no native title", () => {
+  it("uses the command name for both the accessible name and the tooltip, shortcut shown in the tooltip", () => {
     render(<TitleBar />);
     for (const name of ["Calculators", "Toggle theme", "Library panel", "Inspector panel"]) {
       const button = screen.getByRole("button", { name });
       expect(button).toHaveAttribute("data-tip", name);
-      expect(button).not.toHaveAttribute("title");
     }
+    expect(screen.getByRole("button", { name: "Library panel" }).getAttribute("data-tip-key")).toMatch(/B$/);
   });
 });

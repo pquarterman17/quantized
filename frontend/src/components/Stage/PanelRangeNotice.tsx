@@ -16,6 +16,7 @@ import { resetAxisRanges } from "../../store/axisRangeReset";
 import { useApp } from "../../store/useApp";
 import type { SpatialFetch } from "./spatialPanelFetch";
 import { describeRanges } from "./RangeHiddenNotice";
+import { Button } from "../primitives/ButtonSelect";
 
 interface Props {
   composition: Composition | null;
@@ -84,7 +85,7 @@ export default function PanelRangeNotice({ composition, stack, stackChannels, sp
           ? "No panel of this page has a curve inside its own fixed axis range."
           : `No curve of this view is inside the fixed axis range (${describeRanges(shown.ranges)}).`}
       </span>
-      {shown.resettable && <button type="button" className="qz-btn" onClick={() => resetAxisRanges()}>Reset to autoscale</button>}
+      {shown.resettable && <Button type="button" onClick={() => resetAxisRanges()}>Reset to autoscale</Button>}
     </div>
   );
 }

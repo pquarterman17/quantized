@@ -171,10 +171,10 @@ export default function PipelinePanel() {
                   </span>
                   {log && <StatusDot tone={TONE[log.status]} label={log.status} />}
                   <span style={{ flex: 1 }} />
-                  <button aria-label="Move up" disabled={p.running || index === 0} className="qz-btn qz-ghost qz-sm" title="move up" onClick={(e) => { e.stopPropagation(); requestStructuralEdit(s.id, "move_up"); }}>↑</button>
-                  <button aria-label="Move down" disabled={p.running || index === p.steps.length - 1} className="qz-btn qz-ghost qz-sm" title="move down" onClick={(e) => { e.stopPropagation(); requestStructuralEdit(s.id, "move_down"); }}>↓</button>
-                  <button aria-label="Duplicate step" disabled={p.running} className="qz-btn qz-ghost qz-sm" title="duplicate step" onClick={(e) => { e.stopPropagation(); p.duplicateStep(s.id); }}>⧉</button>
-                  <button aria-label="Delete step" disabled={p.running} className="qz-btn qz-ghost qz-sm" title="delete step" onClick={(e) => { e.stopPropagation(); requestStructuralEdit(s.id, "remove"); }}>×</button>
+                  <Button aria-label="Move up" disabled={p.running || index === 0} variant="ghost" size="sm" title="move up" onClick={(e) => { e.stopPropagation(); requestStructuralEdit(s.id, "move_up"); }}>↑</Button>
+                  <Button aria-label="Move down" disabled={p.running || index === p.steps.length - 1} variant="ghost" size="sm" title="move down" onClick={(e) => { e.stopPropagation(); requestStructuralEdit(s.id, "move_down"); }}>↓</Button>
+                  <Button aria-label="Duplicate step" disabled={p.running} variant="ghost" size="sm" title="duplicate step" onClick={(e) => { e.stopPropagation(); p.duplicateStep(s.id); }}>⧉</Button>
+                  <Button aria-label="Delete step" disabled={p.running} variant="ghost" size="sm" title="delete step" onClick={(e) => { e.stopPropagation(); requestStructuralEdit(s.id, "remove"); }}>×</Button>
                 </div>
                 {(review.issue || log?.note) && (
                   <div className={`qzk-step-note${review.state === "invalid" ? " qzk-step-note-danger" : ""}`}>

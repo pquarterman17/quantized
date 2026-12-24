@@ -39,6 +39,7 @@ export type {
   TickFormatPanelProps,
 } from "./propertyPanelTypes";
 import type { GroupingPanelProps } from "./propertyPanelTypes";
+import { Button } from "../../primitives/ButtonSelect";
 
 function Group({
   title,
@@ -222,8 +223,7 @@ export default function PropertyPanels({
           {currentBreaks.map(([lo, hi], index) => (
             <div key={`${lo}:${hi}:${index}`} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
               <span className="qzk-ds-meta">{lo} to {hi}</span>
-              <button
-                className="qz-btn qz-ghost qz-sm"
+              <Button variant="ghost" size="sm"
                 aria-label={`Remove x-axis break ${index + 1}`}
                 title="Remove this omitted x-axis range"
                 onClick={() =>
@@ -233,7 +233,7 @@ export default function PropertyPanels({
                 }
               >
                 Remove
-              </button>
+              </Button>
             </div>
           ))}
           <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
@@ -248,8 +248,7 @@ export default function PropertyPanels({
             <div className="qzk-ds-meta" style={{ color: "var(--text-dim)", width: "100%" }}>{breakReason}</div>
           )}
           <span title={facetActive ? "Remove faceting to use x-axis breaks" : breakReason ?? "Omit a finite, non-overlapping x-range in the export"}>
-            <button
-              className="qz-btn qz-sm"
+            <Button size="sm"
               disabled={!canAddBreak}
               onClick={() => {
                 if (!canAddBreak) return;
@@ -260,7 +259,7 @@ export default function PropertyPanels({
               }}
             >
               Add break
-            </button>
+            </Button>
           </span>
         </div>
         {tickFormats && (

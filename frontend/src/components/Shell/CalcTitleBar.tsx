@@ -9,6 +9,7 @@ import { useConnection } from "../../lib/lifecycle";
 import { useApp } from "../../store/useApp";
 import { StatusDot } from "../primitives";
 import AppearanceMenu from "./AppearanceMenu";
+import { IconButton } from "../primitives/IconButton";
 
 /** window.open() the app's own origin+path WITHOUT the `?view=calc` query —
  *  the full shell (Library/Stage/Inspector/menubar) opens in a new tab. This
@@ -41,22 +42,20 @@ export default function CalcTitleBar() {
         <StatusDot tone={connected ? "ok" : "warn"} />
       </span>
       <div className="qzk-tbar-right">
-        <button
-          className="qz-icon-btn"
+        <IconButton
           data-tip="Open the full Quantized app"
-          aria-label="Open the full Quantized app"
+          label="Open the full Quantized app"
           onClick={openFullApp}
         >
           ↗
-        </button>
-        <button
-          aria-label="Toggle theme"
-          className="qz-icon-btn"
+        </IconButton>
+        <IconButton
+          label="Toggle theme"
           data-tip="Toggle theme"
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         >
           {theme === "dark" ? "☾" : "☀"}
-        </button>
+        </IconButton>
         <AppearanceMenu />
       </div>
     </header>

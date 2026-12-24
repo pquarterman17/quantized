@@ -351,7 +351,6 @@ describe("Publication Preview role cues", () => {
 
     const exportButton = screen.getByRole("button", { name: "Export PNG…" });
     expect(exportButton).toBeDisabled();
-    expect(exportButton).not.toHaveAttribute("title");
     expect(exportButton.closest("span")).toHaveAttribute(
       "title",
       "figure configuration is not previewable: no visible series to export",

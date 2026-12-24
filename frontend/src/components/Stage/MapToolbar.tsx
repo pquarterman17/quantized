@@ -25,7 +25,7 @@ import { useMapToolbarLabels } from "./useMapToolbarLabels";
 import { dockFits } from "./map3dDockFit";
 import { useMap3dPanelOpen } from "./useMap3dPanelOpen";
 import { isHtml, ownerDoc } from "../../lib/ownDocument";
-
+import { Button } from "../primitives/ButtonSelect";
 // The static 3-D view panel is a lazy chunk, fetched on first open.
 const Map3dPanel = lazyRegion(() => import("./Map3dPanel"), "3-D view");
 
@@ -225,17 +225,17 @@ export default function MapToolbar(props: MapToolbarProps) {
     <>
       {qAvailable && (
         <>
-          <button
+          <Button variant="bare"
             aria-pressed={isAngular}
             className={`qzk-tool-btn${isAngular ? " active" : ""}`}
             title="Angular axes (2θ / ω)"
             onClick={onAngular}
           >
             2θ/ω
-          </button>
-          <button aria-label="Q-space axes" aria-pressed={isQ} className={`qzk-tool-btn${isQ ? " active" : ""}`} title="Reciprocal-space axes (Qx / Qz)" onClick={onQ}>
+          </Button>
+          <Button variant="bare" aria-label="Q-space axes" aria-pressed={isQ} className={`qzk-tool-btn${isQ ? " active" : ""}`} title="Reciprocal-space axes (Qx / Qz)" onClick={onQ}>
             Q
-          </button>
+          </Button>
           <span className="qzk-tool-sep" />
         </>
       )}
@@ -257,8 +257,8 @@ export default function MapToolbar(props: MapToolbarProps) {
         options={cmapOptions.map((n) => ({ v: n, text: n }))}
         onChange={(v) => onCmapChange(v as ColormapName)}
       />
-      {onColours && <button aria-label="Colours and colour bar" className="qzk-tool-btn" title="Colours and colour bar: palette, own colours, colours beyond the range, colour bar side, size and ticks (double-click the colour bar)" onClick={onColours}>pal</button>}
-      <button
+      {onColours && <Button variant="bare" aria-label="Colours and colour bar" className="qzk-tool-btn" title="Colours and colour bar: palette, own colours, colours beyond the range, colour bar side, size and ticks (double-click the colour bar)" onClick={onColours}>pal</Button>}
+      <Button variant="bare"
         aria-label="Log intensity scale"
         aria-pressed={logZ}
         className={`qzk-tool-btn${logZ ? " active" : ""}`}
@@ -266,8 +266,8 @@ export default function MapToolbar(props: MapToolbarProps) {
         onClick={onToggleLogZ}
       >
         log
-      </button>
-      <button
+      </Button>
+      <Button variant="bare"
         aria-label="Contours"
         aria-pressed={contourOn}
         className={`qzk-tool-btn${contourOn ? " active" : ""}`}
@@ -275,9 +275,9 @@ export default function MapToolbar(props: MapToolbarProps) {
         onClick={onToggleContour}
       >
         ∿
-      </button>
+      </Button>
       <MapToolbarColorLimits datasetId={datasetId} painted={painted} />
-      <button
+      <Button variant="bare"
         aria-label="3-D view"
         data-map3d-btn=""
         aria-expanded={show3d}
@@ -289,7 +289,7 @@ export default function MapToolbar(props: MapToolbarProps) {
         }}
       >
         3D
-      </button>
+      </Button>
       {cutSpace != null && (
         <MapToolbarCutTools
           qAvailable={qAvailable}
@@ -319,12 +319,12 @@ export default function MapToolbar(props: MapToolbarProps) {
         onTogglePolygon={onTogglePolygon}
         showPolygon={boxDrawable && !!onTogglePolygon}
       />
-      <button aria-label="Map operations" className="qzk-tool-btn" title="Map operations: crop, flip, rotate, level, map math" onClick={() => { useAnalysisExtras.getState().show("map-ops"); closeMenu(); }}>
+      <Button variant="bare" aria-label="Map operations" className="qzk-tool-btn" title="Map operations: crop, flip, rotate, level, map math" onClick={() => { useAnalysisExtras.getState().show("map-ops"); closeMenu(); }}>
         ⊞
-      </button>
+      </Button>
       <span className="qzk-tool-sep" />
-      <button aria-label="Export map" className="qzk-tool-btn" title="Export map (PDF, SVG or PNG)…" onClick={onExport}>⤓</button>
-      {onReport && <button aria-label="Add map to report" className="qzk-tool-btn" title="Add this map to a report as a labelled snapshot…" onClick={onReport}>+rpt</button>}
+      <Button variant="bare" aria-label="Export map" className="qzk-tool-btn" title="Export map (PDF, SVG or PNG)…" onClick={onExport}>⤓</Button>
+      {onReport && <Button variant="bare" aria-label="Add map to report" className="qzk-tool-btn" title="Add this map to a report as a labelled snapshot…" onClick={onReport}>+rpt</Button>}
     </>
   );
   return (
@@ -343,9 +343,9 @@ export default function MapToolbar(props: MapToolbarProps) {
     >
       {compact ? (
         <>
-          <button type="button" data-map-menu="" className="qzk-tool-btn qzk-map-menu-btn" aria-expanded={open} aria-controls={menuId} title="Map tools: channels, colormap, cuts, export" onClick={() => setMenu((v) => !v)}>
+          <Button variant="bare" type="button" data-map-menu="" className="qzk-tool-btn qzk-map-menu-btn" aria-expanded={open} aria-controls={menuId} title="Map tools: channels, colormap, cuts, export" onClick={() => setMenu((v) => !v)}>
             Map tools ▾
-          </button>
+          </Button>
           {open && (
             <div id={menuId} role="toolbar" aria-label="Map tools" className="qzk-glass qzk-map-menu" style={{ maxWidth: Math.max(160, (size?.w ?? 320) - 16), maxHeight: Math.max(120, (size?.h ?? 240) - 56) }}>
               {controls}

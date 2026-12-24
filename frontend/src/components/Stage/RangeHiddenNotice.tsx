@@ -11,6 +11,7 @@ import type { PlotView } from "../../lib/plotview";
 import type { DefaultTrace, SeriesStyle } from "../../lib/types";
 import { resetAxisRanges } from "../../store/axisRangeReset";
 import { useApp } from "../../store/useApp";
+import { Button } from "../primitives/ButtonSelect";
 
 const lim = (l: readonly [number | null, number | null]) => `${l[0] ?? "auto"} to ${l[1] ?? "auto"}`;
 
@@ -51,7 +52,7 @@ export default function RangeHiddenNotice({ payload, styles, defaultTrace, moreI
       style={{ position: "absolute", top: "45%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 5, maxWidth: "80%", display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", fontSize: 12 }}
     >
       <span>No curve of this graph is inside the fixed axis range ({describeRanges({ xLim, yLim, y2Lim })}).</span>
-      <button type="button" className="qz-btn" onClick={() => resetAxisRanges(windowId)}>Reset to autoscale</button>
+      <Button type="button" onClick={() => resetAxisRanges(windowId)}>Reset to autoscale</Button>
     </div>
   );
 }

@@ -2,15 +2,16 @@
 // run are RunOptions (the band under the header), the state is useReflWsRun's.
 
 import type { ReflWsRun } from "./useReflWsRun";
+import { Button } from "../../primitives/ButtonSelect";
 
 export function RunButton({ run, canRun, whyNot }: { run: ReflWsRun; canRun: boolean; whyNot?: string | null }) {
   return run.busy ? (
-    <button type="button" className="qz-btn" onClick={run.cancel}>
+    <Button type="button" onClick={run.cancel}>
       Cancel
-    </button>
+    </Button>
   ) : (
-    <button type="button" className="qz-btn qz-primary" disabled={!canRun} title={whyNot ?? undefined} onClick={() => void run.run()}>
+    <Button type="button" variant="primary" disabled={!canRun} title={whyNot ?? undefined} onClick={() => void run.run()}>
       Run fit
-    </button>
+    </Button>
   );
 }

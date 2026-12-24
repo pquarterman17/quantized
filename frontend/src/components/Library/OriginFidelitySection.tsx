@@ -7,6 +7,7 @@ import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import { openOriginMigrationReview } from "../../lib/workflowWorkspace";
 import { worksheetSummaryLine } from "../../lib/originWorksheetFidelity";
 import UnrecoveredGraphs from "./UnrecoveredGraphs";
+import { Button } from "../primitives/ButtonSelect";
 
 export default function OriginFidelitySection({ onStageOpen }: { onStageOpen?: () => void }) {
   const entries = useApp((s) => s.originFidelity);
@@ -68,8 +69,7 @@ export default function OriginFidelitySection({ onStageOpen }: { onStageOpen?: (
               <div className="qzk-ds-meta">
                 Missing: {m.omissions.map(originFidelityLabel).join(", ")}
               </div>
-              <button
-                className="qz-btn qz-sm"
+              <Button size="sm"
                 onClick={() => {
                   openOriginMigrationReview(entry.id);
                   setStageTab("technique");
@@ -77,7 +77,7 @@ export default function OriginFidelitySection({ onStageOpen }: { onStageOpen?: (
                 }}
               >
                 Review import…
-              </button>
+              </Button>
               {m.filtered_figures.length > 0 && (
                 <div className="qzk-ds-meta">
                   Filtered: {m.filtered_figures.map((f) => f.name).join(", ")}

@@ -14,6 +14,7 @@ import { addLayer, editLayers, layerNoun, removeLayer } from "../../../store/gra
 import { useApp } from "../../../store/useApp";
 import InsetLayerFields from "./InsetLayerFields";
 import TableLayerFields from "./TableLayerFields";
+import { Button } from "../../primitives/ButtonSelect";
 
 const AT_FIELDS = ["Left", "Top", "Width", "Height"] as const;
 
@@ -67,13 +68,13 @@ export default function GraphLayerDialog({ id, draft: fresh, onClose }: { id: st
         </ul>
       )}
       <div className="qzk-win-actions" style={{ display: "flex", gap: 8 }}>
-        {!isNew && <button type="button" className="qz-btn" onClick={() => { removeLayer(id); onClose(); }}>Delete layer</button>}
+        {!isNew && <Button type="button" onClick={() => { removeLayer(id); onClose(); }}>Delete layer</Button>}
         <span style={{ flex: 1 }} />
-        <button type="button" className="qz-btn" onClick={onClose}>Cancel</button>
-        <button type="button" className="qz-btn qz-primary" disabled={errors.length > 0}
+        <Button type="button" onClick={onClose}>Cancel</Button>
+        <Button type="button" variant="primary" disabled={errors.length > 0} disabledReason={errors.length > 0 && errors[0]}
           aria-describedby={errors.length > 0 ? problemsId : undefined} onClick={apply}>
           Apply
-        </button>
+        </Button>
       </div>
     </div>
   );

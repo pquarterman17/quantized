@@ -63,7 +63,7 @@ export default function ExportFooter({
         {/* A disabled <button> gets no pointer events (.qz-btn:disabled), so
             the reason lives on a wrapper the tooltip can reach. */}
         <span title={exportDisabledReason ?? undefined}>
-          <Button variant="primary" onClick={onExport} disabled={exportDisabledReason !== null}>
+          <Button variant="primary" onClick={onExport} disabled={exportDisabledReason !== null} disabledReason={exportDisabledReason}>
             Export {fmt.toUpperCase()}…
           </Button>
         </span>

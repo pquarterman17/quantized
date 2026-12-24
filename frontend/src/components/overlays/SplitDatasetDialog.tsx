@@ -283,7 +283,7 @@ export default function SplitDatasetDialog() {
         {canSplit && <TransformWarningList warnings={result.warnings} />}
         <div className="qz-btn-row">
           <Button onClick={close}>Cancel</Button>
-          <Button variant="primary" disabled={!canSplit} onClick={runSplit}>
+          <Button variant="primary" disabled={!canSplit} disabledReason={!canSplit && "The chosen column does not split the data into groups."} onClick={runSplit}>
             Split into {groups.length} datasets
           </Button>
         </div>

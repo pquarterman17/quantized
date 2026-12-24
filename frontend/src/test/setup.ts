@@ -18,6 +18,20 @@ const hasDom = typeof window !== "undefined";
 // existing 20 s per-test ceiling.
 if (hasDom) {
   await import("@testing-library/jest-dom/vitest");
+  // A button that gives a reason stays focusable: it is `aria-disabled`, not
+  // `disabled` (primitives/buttonState.tsx). Assistive tech calls that disabled,
+  // so these matchers do too -- which also keeps `not.toBeDisabled()` meaningful.
+  const blocked = (el: Element) => el.matches(":disabled") || el.getAttribute("aria-disabled") === "true";
+  const match = (pass: boolean, name: string) => ({ pass, message: () => `${name}: element is ${pass ? "" : "not "}matched` });
+  expect.extend({
+    toBeDisabled(el: Element) {
+      const fieldset = el.closest("fieldset[disabled]") !== null;
+      return match(blocked(el) || fieldset, "toBeDisabled");
+    },
+    toBeEnabled(el: Element) {
+      return match(!blocked(el) && el.closest("fieldset[disabled]") === null, "toBeEnabled");
+    },
+  });
   const { cleanup, configure } = await import("@testing-library/react");
   configure({ asyncUtilTimeout: 5_000 });
   // `globals` is off in the vitest config, so RTL's automatic afterEach

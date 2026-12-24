@@ -18,6 +18,7 @@ import Map3dCanvas from "../../Stage/Map3D/Map3dCanvas";
 import { sceneFromBody } from "../../Stage/Map3D/scene3d";
 import { useMap3dImage } from "../../Stage/useMap3dImage";
 import { curveWaterfallBody, type DepthBy } from "./waterfall3d";
+import { Button } from "../../primitives/ButtonSelect";
 
 const ROW = { display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" } as const;
 const HOME: View3d = { elev: DEFAULT_MAP3D.elev, azim: DEFAULT_MAP3D.azim, zoom: DEFAULT_MAP3D.zoom };
@@ -76,9 +77,9 @@ export default function Waterfall3dSection({ series, channel, xLabel, zLabel }: 
       {/* Export first: the buttons stay in view whatever the preview's size. */}
       <div style={ROW}>
         {["pdf", "svg", "png"].map((f) => (
-          <button key={f} className="qz-btn" disabled={!built.ok} onClick={() => void exportAs(f)}>
+          <Button key={f} disabled={!built.ok} onClick={() => void exportAs(f)}>
             Export 3-D {f.toUpperCase()}
-          </button>
+          </Button>
         ))}
         <label className="qzk-field">
           <span>Show</span>
