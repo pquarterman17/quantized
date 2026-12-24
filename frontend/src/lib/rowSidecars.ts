@@ -274,22 +274,14 @@ export function asPreviewSourceRows(
  *  `asPreviewSourceRows` is reused for its ENTRY checks; its LENGTH check is
  *  satisfied trivially on purpose, by passing the map's own length, because a
  *  slice is not told the preview's row count. The load-bearing check is the
- *  `undefined` test in the loop — every index being sliced must land inside the
- *  map — which is the stronger statement anyway. */
+ *  output's entry check: an index outside the map reads `undefined`, which is
+ *  not a whole number, so every index being sliced must land inside the map. */
 function composePreviewSourceRows(
   raw: unknown,
   rowIndexes: readonly number[],
 ): number[] | null {
-  if (!Array.isArray(raw)) return null;
-  const map = asPreviewSourceRows(raw, raw.length);
-  if (map === null) return null;
-  const composed: number[] = [];
-  for (const r of rowIndexes) {
-    const src = map[r];
-    if (src === undefined) return null;
-    composed.push(src);
-  }
-  return asPreviewSourceRows(composed, composed.length);
+  const map = asPreviewSourceRows(raw, Object(raw).length);
+  return map && asPreviewSourceRows(rowIndexes.map((r) => map[r]), rowIndexes.length);
 }
 
 /** A copy of `metadata` with every row-indexed sidecar sliced to `rowIndexes`
@@ -320,10 +312,9 @@ export function sliceRowSidecars(
   rows?: number,
 ): Record<string, unknown> {
   let out: Record<string, unknown> = { ...metadata };
+  const put = (key: string, v: unknown): void => void (v === null ? delete out[key] : (out[key] = v)); // null: nothing left to keep
   if (FIT_ROW_IDENTITIES in out) {
-    const identities = sliceSparse(out[FIT_ROW_IDENTITIES], rowIndexes, (v) => typeof v === "string" && /^r1:[0-9a-z]{1,10}$/.test(v));
-    if (identities === null) delete out[FIT_ROW_IDENTITIES];
-    else out[FIT_ROW_IDENTITIES] = identities;
+    put(FIT_ROW_IDENTITIES, sliceSparse(out[FIT_ROW_IDENTITIES], rowIndexes, (v) => typeof v === "string" && /^r1:[0-9a-z]{1,10}$/.test(v)));
   }
   for (const key of [CELL_NOTES_KEY, CELL_LOOKS_KEY, CELL_MERGES_KEY, CELL_GRAPHS_KEY]) {
     if (!(key in out)) continue;
@@ -342,13 +333,10 @@ export function sliceRowSidecars(
     // The link of the kept rows; a link left with none is dropped (a malformed one too).
     const link = Object(out[SOURCE_ROWS_KEY]);
     const kept = sliceSparse(link.rows, rowIndexes, (v) => typeof v === "string");
-    if (kept && Object.keys(kept).length) out[SOURCE_ROWS_KEY] = { ...link, rows: kept };
-    else delete out[SOURCE_ROWS_KEY];
+    put(SOURCE_ROWS_KEY, kept && Object.keys(kept).length ? { ...link, rows: kept } : null);
   }
   if (PREVIEW_SOURCE_ROWS in out) {
-    const composed = composePreviewSourceRows(out[PREVIEW_SOURCE_ROWS], rowIndexes);
-    if (composed === null) delete out[PREVIEW_SOURCE_ROWS];
-    else out[PREVIEW_SOURCE_ROWS] = composed;
+    put(PREVIEW_SOURCE_ROWS, composePreviewSourceRows(out[PREVIEW_SOURCE_ROWS], rowIndexes));
     return out;
   }
   for (const key of [...ROW_INDEXED_SIDECARS, "counting_times", "attenuation_factors"]) {
