@@ -4375,9 +4375,9 @@ Found with a per-import-edge reachability scan over a `--sourcemap` build (bytes
 - Bodies moved verbatim. Importers name the new path: a re-export from the old module would pull the body back into the entry chunk.
 - **Found with** a scan for exports of entry-chunk modules that no entry-chunk module imports and that their own file does not use (229 exports, about 50 kB of source). Next on that list: `postJSONDatasetAware` is NOT movable (`api/http.ts` uses it through a multi-line import, check the callers by hand); `titleLookCss`, `overlayXTitle`, `fitStepParams`, `incompleteAsymmetricPairs`, `sanitizePanelCells`, `withWindowDocumentErrors`, the trash helpers.
 
-### Slice 43 — the stored axis-format reader and the page-label mover on demand, pin UNMOVED — **DONE (2026-12-24)**
+### Slice 43 — the stored axis-format reader and the page-label mover on demand, pin back to 816,042 — **DONE (2026-12-24)**
 
-**Measured net eager delta 797.2 -> 793.6 kB (`check-bundle-size.mjs`, clean install) - budget UNMOVED**
+**Measured net eager delta 797.2 -> 793.6 kB (`check-bundle-size.mjs`, clean install); 794.5 kB with the quick wins merged. The 817,905 raise of the same day is taken back.**
 
 - **`sanitizeAxisExtras`** with `gridLook`, `cleanAffix` and `normalizeCustomTicks` (`lib/axisFormat.ts` -> `lib/axisFormatRead.ts`): only workspace, template and recipe reading and the Axis dialog call them, all loaded on demand.
 - **`clearOfNumbers`** (`lib/pageLabelNumbers.ts` -> `lib/pageLabelNumbersEdit.ts`, its one caller).
