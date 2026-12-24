@@ -52,7 +52,7 @@ from quantized.cli_convert import expand_inputs
 from quantized.datastruct import DataStruct
 from quantized.io.origin_convert import safe_name
 from quantized.io.workspace_dwk import datasets_workspace_json
-from quantized.io.write_guard import WriteRefused, check_target
+from quantized.io.write_guard import WriteRefused, atomic_write, check_target
 from quantized.recipe_run import Recipe, extract_outputs, parse_recipe, recipe_problems, run_recipe
 
 __all__ = ["run_command", "summary_dataset"]
@@ -100,9 +100,7 @@ def _unique_stems(paths: list[Path], tag: str) -> list[str]:
 
 
 def _write_bytes(path: Path, data: bytes, overwrite: bool, protect: list[Path]) -> Path:
-    check_target(path, overwrite=overwrite, protected=protect)
-    path.write_bytes(data)
-    return path
+    return atomic_write(path, lambda t: t.write_bytes(data), overwrite=overwrite, protected=protect)
 
 
 def _figure(data: DataStruct, title: str, fmt: str) -> bytes:
