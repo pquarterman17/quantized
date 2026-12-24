@@ -242,30 +242,46 @@ def careful_covariance(got: Jacobian, s2: float, rules: StepRules) -> Arr | None
 
 def band_jacobian(
     model: Callable[[Arr], Arr], x: Arr, p: Arr, sigma: Arr, y: Arr, steps: Arr, forward: Arr
-) -> Arr | None:
-    """The model's Jacobian on a band grid when the forward differences ``forward``
-    (columns, with ``steps``) are wrong for it, else ``None``: a parameter and its
-    standard error both tiny, or, on a grid far from zero or finely spaced, a step
-    across which the model curves. Only a step that is not small against the
-    parameter's standard error is tested, with one evaluation."""
-    natural = np.maximum(np.abs(p), sigma)
-    wrong = bool(np.any((sigma > 0) & (natural > 0) & (natural < _TINY)))
-    rules = step_rules([(x, y, np.ones(x.size))], False, float(np.linalg.norm(y)))
-    try:
-        if not wrong and (far_offset(x) or finely_spaced(x)):
-            for k in np.flatnonzero((sigma > 0) & (steps > sigma / 64)):
-                dn = p.copy()
-                dn[k] -= steps[k]
-                high, low = y + forward[:, k] * steps[k], model(dn)
-                if too_wide(high, y, low, _CURVED_FORWARD) and not (
-                    float(np.linalg.norm(high - 2 * y + low)) <= _NOISE * rules.full
-                ):
-                    wrong = True
-                    break
-        if not wrong:
-            return None
-        open_box = np.full(p.size, math.inf)
-        jac = careful_jacobian(model, p, range(p.size), -open_box, open_box, rules).jac
-    except (ValueError, ArithmeticError):
-        return None  # the model is undefined beside the solution: the band has no bounds
-    return jac if bool(np.all(np.isfinite(jac))) else None
+) -> Arr:
+    """``forward`` (a band's forward differences, one column per parameter, taken with
+    ``steps``) with the columns replaced whose step is wrong for the parameter.
+
+    A parameter and standard error both below 1e-7 get a step of 1e-7 of the larger:
+    the usual rule without its absolute floor. On a grid far from zero or finely
+    spaced, a step the model curves across is shrunk. No step ever grows, so a
+    parameter without effect on the grid keeps a column of zeros. One evaluation per
+    parameter whose step is not small against its standard error."""
+    out = forward.copy()
+    armed = far_offset(x) or finely_spaced(x)
+    floor = _NOISE * float(np.linalg.norm(y))
+
+    def at(k: int, h: float) -> Arr:
+        q = p.copy()
+        q[k] += h
+        return np.asarray(model(q), dtype=float)
+
+    for k in map(int, np.flatnonzero(sigma > 0)):
+        h, natural = float(steps[k]), max(abs(float(p[k])), float(sigma[k]))
+        try:
+            if natural < _TINY:
+                h = 1e-7 * natural
+                column = (at(k, h) - y) / ((p[k] + h) - p[k])
+            else:
+                column = forward[:, k]
+            if armed and h > sigma[k] / 64:
+                up, dn = y + column * h, at(k, -h)
+                bent = float(np.linalg.norm(up - 2 * y + dn))
+                for _ in range(_TRIES if bent > floor or not math.isfinite(bent) else 0):
+                    if not too_wide(up, y, dn, _CURVED_FORWARD):
+                        break
+                    h /= 8
+                    up, dn = at(k, h), at(k, -h)
+                    if not max(np.linalg.norm(up - y), np.linalg.norm(dn - y)) >= floor:
+                        break  # no step is both narrow and resolved: keep the first
+                    if not too_wide(up, y, dn, _CURVED_FORWARD):
+                        column = (up - dn) / ((p[k] + h) - (p[k] - h))
+        except (ValueError, ArithmeticError):
+            continue  # the model is undefined beside the solution: a band has no bounds
+        if bool(np.all(np.isfinite(column))):
+            out[:, k] = column
+    return out

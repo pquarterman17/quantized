@@ -75,7 +75,7 @@ def test_a_band_at_the_edge_of_a_strict_model() -> None:
     grid, cov = np.linspace(1549, 1551, 4000), np.diag([1e-2, 1e-6, 1e-6, 1e-4])
     p = [20, 1550, 0.05, 1.8e-14]
     new, old = (f(grid, strict, p, cov, 80, 4) for f in (fit_bands, frozen_stats.fit_bands))
-    assert_allclose(new["ciHi"], old["ciHi"], rtol=1e-12)
+    assert_allclose(new["ciHi"], old["ciHi"], rtol=1e-3)  # the position column is refined
 
 
 def test_a_model_that_changes_its_parameters_does_not_change_the_start() -> None:
@@ -390,3 +390,16 @@ def test_hessian_errors_of_a_bounded_slope_far_from_zero_are_not_worse_than_befo
                 for f in (curve_fit, old_curve_fit))
     true = out["errorsJtj"][0]
     assert abs(np.log(out["errors"][0] / true)) <= abs(np.log(old["errors"][0] / true)) + 1e-9
+
+
+@pytest.mark.parametrize("name", ["Exponential Decay", "Saturation Growth"])
+@pytest.mark.parametrize(("sx", "sy"), [(1e-9, 1.0), (1.0, 1e-9), (1e-9, 1e-9), (1e9, 1e9)])
+def test_a_band_where_a_tiny_parameter_has_no_effect(name: str, sx: float, sy: float) -> None:
+    # On the plateau the decay time does nothing: its column is zero, not whatever a step
+    # grown until it matters would give.
+    fcn, unit = FIT_MODELS[name]["fcn"], np.array([sy, sx, sy])
+    p, cov = np.array([3, 1, 0.5]), np.diag([0.03, 0.05, 0.012]) ** 2
+    for grid in (np.linspace(40, 60, 200), np.array([25.0]), np.linspace(0, 60, 50)):
+        ref = frozen_stats.fit_bands(grid, fcn, p, cov, 50, 3)
+        out = fit_bands(sx * grid, fcn, p * unit, cov * np.outer(unit, unit), 50, 3)
+        assert_allclose((out["ciHi"] - out["yFit"]) / sy, ref["ciHi"] - ref["yFit"], rtol=1e-5)

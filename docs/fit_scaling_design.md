@@ -161,12 +161,13 @@ The wide step and the probe may leave a strict model's domain; NaN or an excepti
 discards them. The other steps are no wider than before. Every search for a step ends
 after 24 tries.
 
-`fit_bands` keeps its forward step `max(1e-7 |p|, 1e-10)` and switches to the
-Jacobian above when a parameter and its standard error are both below 1e-7, or when
-that step is seen to be too wide (the same test at `2^-9`, on a finely spaced or
-far-offset grid, one evaluation, only for a parameter whose step exceeds 1/64 of its
-standard error). If that Jacobian is not finite or raises (the band has no bounds to
-stay inside) the forward step stands.
+`fit_bands` keeps its forward step `max(1e-7 |p|, 1e-10)`, parameter by parameter, with two
+exceptions. Where the parameter and its standard error are both below 1e-7 the step is
+1e-7 of the larger: the same rule without the absolute floor. Where the step is seen to
+be too wide (the curvature test at `2^-9`, on a finely spaced or far-offset grid, one
+evaluation, only for a step above 1/64 of the standard error) it is shrunk. A band's step
+never grows. If a trial step is undefined or raises (a band has no bounds to stay
+inside) the forward step stands.
 
 **Far from x = 0** (`2^13` spans, or a single point beyond `x = 2^13`) `J cov Jᵀ` cancels. A limit is NaN
 where a bound on its round-off exceeds 10 % of the variance (in practice an error of
@@ -284,4 +285,7 @@ demanded a settled flag that the last bits decide; and the Hessian along the cov
 axes, used on all scaled data, was up to 5 times too small for strongly correlated
 parameters. It is now confined to offsets and reduced steps, and checked. All fixed.
 
-Round 4: wording of the claims narrowed; failures of ordinary size listed in section 6.
+Round 4: bands borrowed the fit's step search, which grows a step until it has an effect;
+on a grid of only the plateau, a decay time of 1e-9 made them 1e5 times too wide. They now
+have their own rule (section 4). Wording of the claims narrowed; failures of ordinary
+size listed in section 6.

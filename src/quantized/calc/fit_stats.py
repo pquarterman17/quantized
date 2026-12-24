@@ -277,9 +277,8 @@ def fit_bands(
         p_plus[j] += dp[j]
         jac[:, j] = (np.asarray(model_fcn(xg, p_plus), dtype=float) - y_fit) / dp[j]
 
-    better = band_jacobian(lambda p: np.asarray(model_fcn(xg, p), dtype=float), xg, pp,
-                           np.sqrt(np.maximum(np.diag(cov), 0.0)), y_fit, dp, jac)
-    jac = jac if better is None else better
+    jac = band_jacobian(lambda p: np.asarray(model_fcn(xg, p), dtype=float), xg, pp,
+                        np.sqrt(np.maximum(np.diag(cov), 0.0)), y_fit, dp, jac)
     var_ci = np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0)
     # Far from x = 0 the terms cancel; a width that may be their round-off is unknown.
     noise = np.zeros(m)
