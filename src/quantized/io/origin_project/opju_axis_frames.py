@@ -40,7 +40,7 @@ value, reads none either.
 - a backslash that does not open an escape the sanitiser knows (``\\mu``, ``\\log``,
   a lone ``\\``);
 - a ``\\g(...)`` run holding a character outside printable ASCII (Origin maps it
-  through the Symbol font, which the sanitiser does not know), or a rendered
+  through the Symbol font; typed raw, no ``.opju`` case has been compared), or a rendered
   title with a backslash left in it, a control or an unassigned character.
 
 The text goes through ``clean_richtext``, the sanitiser every other title uses.
