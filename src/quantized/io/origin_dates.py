@@ -46,6 +46,7 @@ from quantized.io.origin_dates_figures import (
     convert_figure,
 )
 from quantized.io.origin_project.opju_column_formats import opju_date_columns
+from quantized.row_sidecars import CELL_MASK_KEY
 
 __all__ = ["RULE_KEY", "Converted", "convert_project"]
 
@@ -162,6 +163,10 @@ def plan(
     return cand, kept, pages
 
 
+def _seconds(v: Any, kind: str) -> Any:
+    return np.round((v - EPOCH_DAY) * DAY if kind == "datetime" else v * DAY, 4)
+
+
 def convert_book(
     ds: DataStruct, cols: Mapping[str, str], kept: Mapping[str, str] | None = None
 ) -> DataStruct:
@@ -177,7 +182,7 @@ def convert_book(
     for col, kind in cols.items():
         v = _located(ds, col)
         assert v is not None
-        out = np.round((v - EPOCH_DAY) * DAY if kind == "datetime" else v * DAY, 4)
+        out = _seconds(v, kind)
         if col == meta.get("x_column_name") and meta.get("x_column_recovered", True) is True:
             time = out
             meta.update(
@@ -188,6 +193,10 @@ def convert_book(
         else:
             j = names.index(col)
             values[:, j] = out
+            side = meta.get(CELL_MASK_KEY)
+            if isinstance(side, Mapping) and str(j) in side:  # its masked cells are days too
+                cells = [_seconds(c, kind) if c != "" else "" for c in side[str(j)]]
+                meta[CELL_MASK_KEY] = {**side, str(j): cells}
             tcols[str(ds.labels[j])] = "datetime" if kind == "datetime" else "clock"
         formats[col] = {"kind": kind, "unit": "epoch_seconds" if kind == "datetime" else "seconds"}
     if tcols:

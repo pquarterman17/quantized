@@ -108,7 +108,10 @@ function discardedEdits(d: Dataset): string[] | null {
     parts.push(`${d.formulas.length} formula${plural(d.formulas.length)}`);
   }
   if (d.filter?.length) parts.push("row filter");
-  if (excludedSet(d).size > 0) parts.push("excluded rows"); // via rowstate — guard #50
+  // the rows the build itself took over from the source books are no edit of the overlay
+  const built = excludedSet({ excludedRows: d.data.metadata?.origin_overlay_excluded as number[] | undefined });
+  const now = excludedSet(d); // via rowstate, guard #50
+  if (now.size !== built.size || [...now].some((r) => !built.has(r))) parts.push("excluded rows");
   if (d.fitSpec) parts.push("fit");
   return parts.length > 0 ? parts : null;
 }

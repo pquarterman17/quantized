@@ -16,17 +16,29 @@ Y1's margin). What stays on its own twin: region shades, reference lines, graph 
 written on bars, drop lines and axis fills (they belong to a scale, not to a curve's place in the
 order). A figure whose curves are already in axis order is not touched (the PNG is byte-identical).
 
+A note belongs to the host axes, so the curves of a twin would also paint over it. Where a note is
+crossed by one, the same move is made, but only when the file is written
+(:func:`seat_curves_under_notes`): every step before it still finds each curve on its own axis.
+
 Pure layer: matplotlib objects only through duck typing.
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 from typing import Any
 
+from quantized.calc.figure_curve_hits import crosses_box
+from quantized.calc.figure_edge_symbols import note_marked_line, note_marked_scatter
+from quantized.calc.figure_ink_hits import scatter_hits
 from quantized.calc.figure_paint_order import TOP, body_zorder, curve_step, curve_zorder
 
-__all__ = ["interleave_curves", "needs_interleave"]
+__all__ = ["interleave_curves", "needs_interleave", "seat_curves_under_notes"]
+
+
+#: Colour- and size-mapped symbols are drawn at 3, a note's own level: once moved they stand here.
+_UNDER_NOTES = 2.9
 
 
 def needs_interleave(axis_of: Sequence[int]) -> bool:
@@ -43,9 +55,55 @@ def interleave_curves(axes: Mapping[int, Any], axis_of: Sequence[int]) -> bool:
 
     ``axis_of`` is each curve's axis in display order. Returns ``False`` (nothing touched) when the
     curves are already in axis order, or when an axes did not record the curves it was drawn with.
+    A figure in axis order with a further axis is remembered for :func:`seat_curves_under_notes`.
     """
-    if not needs_interleave(axis_of) or 0 not in axes:
+    if 0 not in axes or not any(axis_of):
         return False
+    if not needs_interleave(axis_of):
+        _real(axes[0])._qz_under_notes = ({k: _real(a) for k, a in axes.items()}, list(axis_of))
+        return False
+    return _seat(axes, axis_of)
+
+
+def seat_curves_under_notes(fig: Any) -> int:
+    """Move the curves of the further Y axes under the notes they cross (the file is about to be
+    written). Returns how many host axes were changed; a figure with no such note is not touched."""
+    moved = 0
+    for host in fig.axes:
+        axes, axis_of = getattr(host, "_qz_under_notes", ({}, []))
+        notes = [t for t in host.texts if getattr(t, "_qz_note", False) and t.get_visible()]
+        if not (axes and notes):
+            continue
+        renderer = fig.canvas.get_renderer()
+        boxes = [t.get_window_extent(renderer) for t in notes]
+        twins = [a for k, a in axes.items() if k != 0]
+        if any(_crossed(box, twins) for box in boxes):
+            moved += _seat(axes, axis_of)
+    return moved
+
+
+def _crossed(box: Any, twins: Sequence[Any]) -> bool:
+    """Whether a curve, a symbol or a bar of ``twins`` runs through ``box`` (pixels). A region
+    shade (zorder 0) does not count: it lies under every curve."""
+    corners = (float(box.x0), float(box.y0), float(box.x1), float(box.y1))
+    for ax in twins:
+        for ln in ax.lines:
+            if ln.get_visible() and crosses_box(
+                ln.get_transform().transform(ln.get_xydata()), corners
+            ):
+                return True
+        if any(
+            p.get_visible() and p.get_zorder() > 0 and p.get_window_extent().overlaps(box)
+            for p in ax.patches
+        ):
+            return True
+        if scatter_hits(SimpleNamespace(axes=[ax], dpi=ax.figure.dpi), box):
+            return True
+    return False
+
+
+def _seat(axes: Mapping[int, Any], axis_of: Sequence[int]) -> bool:
+    """:func:`interleave_curves`' move, for curves in any order."""
     orders: dict[int, Any] = {}
     for k in set(axis_of):
         order = getattr(_real(axes.get(k)), "_qz_curve_order", None) if k in axes else None
@@ -66,13 +124,17 @@ def interleave_curves(axes: Mapping[int, Any], axis_of: Sequence[int]) -> bool:
         seen[k] += 1
         line = curve_zorder(i, n)
         for art in group:
-            art.set_zorder(body_zorder(order.first_z[id(art)], line, step))
+            first = order.first_z[id(art)]
+            art.set_zorder(_UNDER_NOTES if first == 3.0 else body_zorder(first, line, step))
             _move(art, host, k != 0)
     for k, order in orders.items():
         for art in order.tail:  # error bars stand over every curve, bands and boxes under all
             if order.first_z[id(art)] <= 2.0 and type(art).__name__ != "PathPatch":
                 art.set_zorder(TOP)
             _move(art, host, k != 0)
+    for k, ax in axes.items():  # a region shade of a further axis stays under every curve
+        for patch in [p for p in _real(ax).patches if k and p.get_zorder() == 0]:
+            _move(patch, host, True)
     return True
 
 
@@ -80,6 +142,12 @@ def _move(art: Any, host: Any, off_host: bool) -> None:
     """Seat ``art`` of a twin in the host axes; it keeps its transform (its own axis' data)."""
     if not off_host:
         return
+    twin = art.axes
     art.remove()
     host.add_artist(art)
     art.set_clip_path(host.patch)
+    known = getattr(twin, "_qz_edge_lines", [])
+    if art in known:  # its symbols on the frame stay whole, now as the host's
+        known.remove(art)
+        note = note_marked_scatter if hasattr(art, "get_offsets") else note_marked_line
+        note(art)

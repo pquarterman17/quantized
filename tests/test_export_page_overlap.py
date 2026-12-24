@@ -87,6 +87,53 @@ def test_three_chained_layers_stack_in_layer_order() -> None:
         _close(fig)
 
 
+def test_two_panels_on_one_rectangle_keep_one_set_of_tick_numbers() -> None:
+    """F-1546: each panel was taken for the other's right axis, so its own numbers met themselves
+    and every number of the page went. The first panel keeps its own."""
+    from quantized.calc.figure_page_text_fit import hide_touching_ticks
+
+    rect = (0.15, 0.1, 0.7, 0.7)
+    fig, _ = _build([_panel(rect), _panel(rect)])
+    hide_touching_ticks(fig)  # the page's own last step (render_figure_page)
+
+    def shown(axis: Any, lim: tuple[float, float]) -> list[str]:
+        lo, hi = lim
+        ticks = [t for t in axis.get_major_ticks() if lo <= t.get_loc() <= hi]
+        return [t.label1.get_text() for t in ticks if t.label1.get_visible()]
+
+    try:
+        first = fig.axes[0]
+        assert len(shown(first.xaxis, first.get_xlim())) >= 3
+        assert len(shown(first.yaxis, first.get_ylim())) >= 3
+        later = fig.axes[1]  # the same numbers on the same spots: printed once
+        assert shown(later.xaxis, later.get_xlim()) == []
+    finally:
+        _close(fig)
+
+
+def test_a_panel_with_a_legend_keeps_its_right_axis_on_its_own_level() -> None:
+    """The panel is raised for its legend; left below, the right axis' curves and the legend they
+    carry were painted over by the left axis' curve."""
+    x = np.linspace(0.0, 5.0, 30)
+    pair = PagePanel(
+        x=x,
+        series=[("left", x), ("right", 100 * x)],
+        row=0,
+        col=0,
+        page_rect=(0.1, 0.1, 0.7, 0.3),
+        y2_mask=[False, True],
+    )
+    fig, _ = _build([pair, _panel((0.1, 0.55, 0.7, 0.3))])
+    try:
+        host = fig.axes[0]
+        bounds = host.get_position().bounds
+        twin = next(a for a in fig.axes[1:] if a.get_position().bounds == bounds)
+        assert host.get_legend() is not None
+        assert twin.get_zorder() == host.get_zorder()
+    finally:
+        _close(fig)
+
+
 def test_overlapping_page_renders() -> None:
     out = render_figure_page(
         [_panel((0.1, 0.1, 0.6, 0.6)), _panel((0.5, 0.5, 0.4, 0.4))],

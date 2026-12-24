@@ -42,6 +42,8 @@ from __future__ import annotations
 from typing import Any
 
 from quantized.heavy_import import heavy_imports
+from quantized.io.origin_project.element_scale import SCALE_RECORD, element_scale
+from quantized.io.origin_project.layer_frame_lines import with_box_lines
 from quantized.io.origin_project.opju_axis_lines import (
     axis_lines_of_records,
     tick_decimals_of_records,
@@ -90,20 +92,28 @@ def axis_flags(b: bytes, start: int, end: int) -> dict[str, Any]:
     with heavy_imports("quantized.io.origin_project.opju_label_dataset"):
         from quantized.io.origin_project.opju_label_dataset import label_refs_of_records
     with heavy_imports("quantized.io.origin_project.opju_layer_record"):
-        from quantized.io.origin_project.opju_layer_record import authenticated_record
+        from quantized.io.origin_project.opju_layer_record import (
+            authenticated_record,
+            expand_sparse,
+        )
 
     with heavy_imports("quantized.io.origin_project.opju_cart_ticks"):
         from quantized.io.origin_project.opju_cart_ticks import cart_tick_names
 
     recs = axis_records(b, start, end)
     layer = authenticated_record(b, start - _ANCHOR_LEN)  # the layer record (fixed form only)
+    wide = expand_sparse(b, start - _ANCHOR_LEN, SCALE_RECORD) if layer is not None else None
+    look = {
+        **axis_lines_of_records(recs),
+        **tick_marks_of_records(recs),
+        **tick_extras_of_records(recs, layer),
+    }
     return {
         **hidden_label_axes_of_records(recs),
         **tick_number_formats_of_records(recs),
-        **axis_lines_of_records(recs),
+        **element_scale(wide),  # the size Origin draws the layer's symbols and lines at (F-1540)
+        **with_box_lines(look, wide),  # the frame and the opposite lines draw sides too (F-1531)
         **tick_decimals_of_records(recs),
-        **tick_marks_of_records(recs),
-        **tick_extras_of_records(recs, layer),
         **label_refs_of_records(recs),  # F-1321, resolved by apply_label_datasets
         **cart_tick_names(b, start, end),  # F-1470, the layer's own typed tick table
     }

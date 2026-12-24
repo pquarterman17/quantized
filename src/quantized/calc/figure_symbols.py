@@ -12,6 +12,10 @@ Rules shared with the canvas:
 * an edge or fill colour, or an opacity, fills the glyph with the fill colour
   (default: the line colour), the opacity applying to the fill only;
 * an open symbol (``marker_fill: "hollow"``) keeps no fill;
+* a size that is Origin's (``OUTER``, set by the page scale) is the symbol's width WITH its edge:
+  Origin draws the edge inward, whatever its thickness (specimens of 3, 9 and 20 pt with edges
+  of 0 to 100 %: the outer width is the size every time, F-1539), where matplotlib adds it
+  outside. With no thickness of its own the edge is Origin's automatic one, 8 % of the size;
 * the symbol skip counts the series' DRAWN points (finite x and y) in row
   order over all its rows and keeps every Nth, starting with the first. A
   spline's dense line keeps its knots' order (``markevery`` already lists
@@ -30,7 +34,11 @@ from quantized.calc.figure_symbol_look import apply_symbol_look
 from quantized.calc.figure_text_symbols import apply_text_symbols
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["apply_symbol_details"]
+__all__ = ["OUTER", "apply_symbol_details"]
+
+OUTER = "_marker_outer"  # style key: the marker size is the outer width (module docstring)
+_CLOSEPOLY = 79  # matplotlib.path.Path.CLOSEPOLY
+_AUTO_EDGE = 0.08  # Origin's automatic edge over the size (0.24 / 0.72 / 1.56 pt at 3 / 9 / 20)
 
 # matplotlib codes of the glyphs the canvas draws open (`markers.FILLED_SHAPES`
 # excludes plus, cross and star).
@@ -76,6 +84,19 @@ def _skip_indices(line: Any, every: int) -> list[int]:
     return drawn[::every]
 
 
+def _fit_edge_inside(line: Any, width: float | None) -> None:
+    """Shrink the glyph so that it and its edge together are as wide as the size says. The open
+    glyphs (plus, cross, asterisk) are strokes: their width is their own."""
+    glyph = line.get_marker()
+    codes = getattr(glyph, "codes", None)  # another shape is a path: a closed outline ends in 79
+    if glyph in _OPEN if isinstance(glyph, str) else codes is None or _CLOSEPOLY not in codes:
+        return
+    size = float(line.get_markersize())
+    edge = min(size * _AUTO_EDGE if width is None else width, size / 2.0)
+    line.set_markeredgewidth(edge)
+    line.set_markersize(size - edge)
+
+
 def apply_symbol_details(line: Any, spec: Mapping[str, Any] | None) -> None:
     """Restyle the markers of an already-drawn ``Line2D`` from ``spec``. A line
     without markers, a bad value, or no detail key at all leaves it as it is
@@ -97,6 +118,8 @@ def apply_symbol_details(line: Any, spec: Mapping[str, Any] | None) -> None:
         width is not None
     ):  # item 55: Origin's Symbol > Edge Thickness, in points; unset keeps matplotlib's 1 pt
         line.set_markeredgewidth(width)
+    if spec.get(OUTER):
+        _fit_edge_inside(line, width)
     if edge or face or alpha is not None:
         with heavy_imports("matplotlib.colors"):
             from matplotlib.colors import to_rgba

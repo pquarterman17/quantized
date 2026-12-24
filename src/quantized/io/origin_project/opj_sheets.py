@@ -51,6 +51,7 @@ from quantized.io.origin_project.opj_datasets import DatasetHeader
 from quantized.io.origin_project.windows import (
     _DESIGNATION,
     _VALUE_FORMAT,
+    BookMeta,
     ColumnMeta,
     _cstring,
     _is_column_block,
@@ -58,11 +59,30 @@ from quantized.io.origin_project.windows import (
     _is_window_header,
     _label_rows,
 )
+from quantized.io.origin_project.writer_blocks import is_template_block
 
-__all__ = ["WindowSheet", "bind_ids", "bind_worksheets", "book_key", "window_sheets"]
+__all__ = [
+    "WindowSheet",
+    "bind_ids",
+    "bind_worksheets",
+    "book_key",
+    "drop_unbacked_columns",
+    "sole_sheet_books",
+    "starts_windows",
+    "window_sheets",
+]
 
 _OBJECT_ID_OFFSET = 0x04
 _SHORT_NAME_LIMIT = 11  # a property block truncates a short name to this
+
+
+def starts_windows(payload: bytes) -> bool:
+    """A real window header (fixed region 195 B, stated at 0x6F) — the one
+    block that ends the datasets section without its closing NULL. Dataset
+    headers are shorter in every CPYA version, so one cannot be taken for it."""
+    return (
+        len(payload) >= 0xC3 and payload[0x6F] == 0xC3 and _is_window_header(payload) is not None
+    )
 
 
 @dataclass
@@ -73,6 +93,12 @@ class WindowSheet:
     name: str
     columns: dict[str, ColumnMeta] = field(default_factory=dict)
     object_ids: dict[int, str] = field(default_factory=dict)
+    # short name (as the block cuts it) -> every (first, end) row pair its blocks state
+    # (``opj_window_rows``); a set, because two columns can share a cut name
+    rows: dict[str, set[tuple[int, int]]] = field(default_factory=dict)
+    # the short names (cut likewise) whose block an older quantized export wrote
+    # (``writer_blocks.is_template_block``): it states no rows
+    template: set[str] = field(default_factory=set)
 
 
 def window_sheets(blocks: Sequence[tuple[int, bytes]]) -> dict[str, list[WindowSheet]]:
@@ -88,18 +114,22 @@ def window_sheets(blocks: Sequence[tuple[int, bytes]]) -> dict[str, list[WindowS
     out: dict[str, list[WindowSheet]] = {}
     sheets: list[WindowSheet] | None = None
     sheet: WindowSheet | None = None
-    pending: tuple[int, ColumnMeta] | None = None
+    pending: tuple[int, ColumnMeta, tuple[int, int] | None] | None = None
 
     def commit(long_name: str = "", unit: str = "", comment: str = "") -> None:
         nonlocal pending, sheet
         if pending is None or sheets is None:
             pending = None
             return
-        object_id, col = pending
+        object_id, col, rows = pending
         pending = None
         if sheet is None or (not sheet.name and col.short in sheet.columns):
             sheet = WindowSheet("")
             sheets.append(sheet)
+        if rows is not None:
+            sheet.rows.setdefault(col.short[:_SHORT_NAME_LIMIT], set()).add(rows)
+        else:
+            sheet.template.add(col.short[:_SHORT_NAME_LIMIT])
         if col.short in sheet.columns:
             return
         sheet.columns[col.short] = ColumnMeta(
@@ -133,6 +163,7 @@ def window_sheets(blocks: Sequence[tuple[int, bytes]]) -> dict[str, list[WindowS
             pending = (
                 object_id,
                 ColumnMeta(short, _DESIGNATION[payload[0x11]], "", "", "", value_format),
+                None if is_template_block(payload) else struct.unpack_from("<II", payload, 7),
             )
     commit()
     return {name: found for name, found in out.items() if found}
@@ -256,3 +287,21 @@ def sole_sheet_books(
         for key in found
         if key != book
     }
+
+
+def drop_unbacked_columns(books_meta: dict[str, BookMeta], names: set[str]) -> None:
+    """Forget window metadata for a column that names no dataset in the file.
+
+    Column ``S`` of book ``B`` is the dataset ``"B_S"`` (``windows`` module
+    docstring). Where no such dataset exists the join has failed — Origin
+    truncates a property block's short name to 11 characters while the
+    dataset keeps a disambiguating suffix (liborigin's
+    ``column-dataid-collision`` specimen: two columns, one truncated name) —
+    and metadata that joins nothing must not act: left in, a designated-X
+    entry would read as "the X column failed to decode" and replace the
+    book's real X with a row index. A column whose dataset exists but could
+    NOT be decoded stays (its name is in ``names``): that is the case the
+    row-index fallback is for.
+    """
+    for book, meta in books_meta.items():
+        meta.columns = {c: m for c, m in meta.columns.items() if f"{book}_{c}" in names}

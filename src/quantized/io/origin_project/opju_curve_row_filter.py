@@ -12,12 +12,10 @@ copy of the book holding only the rows that pass. The condition, not a row
 list, travels: it is evaluated on the book's current values, as Origin's
 filter is, so a later edit of the worksheet cannot leave stale row indices.
 
-Only a condition whose comparison is PROVEN is drawn: op ``02`` (``>``,
-strict, simulated-IFN 1549 of 1600 where ``>=`` keeps 1550). Op ``04``
-(``<``) keeps leaving the curves out (``worksheet_filter``): whether a row
-equal to the threshold is kept is unproven (no tie in the COM oracle data),
-so ``inclusive`` is ``None`` and the page is not drawable. Every other
-doubt also leaves the curve out with that reason, never drawing all rows:
+Only a condition whose comparison is PROVEN is drawn: ``>``, ``>=``, ``<`` and
+``<=`` (ledger F-1535). A condition this package does not decode, or one whose
+``inclusive`` is not known, leaves its curves out (``worksheet_filter``). Every
+other doubt also leaves the curve out with that reason, never drawing all rows:
 
 * the curve's sheet is not the one sheet the filter was stamped on, or its
   stamp disagrees with the page's condition;
