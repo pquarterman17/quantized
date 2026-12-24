@@ -9,7 +9,12 @@ from numpy.typing import NDArray
 
 from quantized.calc import fit_scan
 from quantized.calc.fit_autoguess import auto_guess
-from quantized.calc.fit_covariance import RANK_TOL, UNDETERMINED_WARNING, rank_deficient
+from quantized.calc.fit_covariance import (
+    RANK_TOL,
+    UNDETERMINED_WARNING,
+    rank_deficient,
+    residual_jacobian,
+)
 from quantized.calc.fit_degeneracy import redundancy_warning
 from quantized.calc.fit_models import FIT_MODELS
 from quantized.calc.fit_polish import polish
@@ -66,15 +71,17 @@ def test_polish_does_not_step_out_of_a_rank_deficient_point() -> None:
 
 
 def test_polish_does_not_step_onto_a_rank_deficient_point() -> None:
-    # The full step from a well-posed point lands where the two columns coincide.
+    # The full Gauss-Newton step from [1, 1] wants p1 = -0.5, where max(p1, 0)
+    # leaves p1's column dead and the cost is still lower than at the start.
     x = np.linspace(1.0, 2.0, 20)
 
     def resid(p: Arr) -> Arr:
-        return np.asarray(2 * x - (p[0] * x + np.abs(p[1]) * x**2), dtype=float)
+        return np.asarray(2 * x - 0.5 * x**2 - (p[0] * x + max(p[1], 0.0) * x**2), dtype=float)
 
     inf = np.array([np.inf, np.inf])
     out = polish(resid, np.array([1.0, 1.0]), [0, 1], -inf, inf, 10.0)
-    assert out[1] != 0.0
+    assert not np.array_equal(out, [1.0, 1.0])  # it did step
+    assert out[1] > 0 and not rank_deficient(residual_jacobian(resid, out, [0, 1], -inf, inf))
 
 
 @pytest.mark.parametrize("p0", [[0, 1, 0.1], [1e-5, 1, 0.1], [1e-3, 1, 0.1], [0, 1, 0]])
