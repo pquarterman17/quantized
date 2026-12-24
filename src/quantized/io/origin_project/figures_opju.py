@@ -480,7 +480,7 @@ def extract_figures_opju(
             hidden.add(len(figures) - 1)
     # Resolve each page's size (opju_page_record), then strip the internal page-index key.
     assign_page_sizes(figures, b, page_starts)
-    assign_page_notes(figures)
+    assign_page_notes(figures, hidden)
     # a hidden layer draws nothing; dropped last, so the others keep their number and place
     figures = [f for i, f in enumerate(figures) if i not in hidden]
     return figures if row_windows else strip_offset_proof(figures)
