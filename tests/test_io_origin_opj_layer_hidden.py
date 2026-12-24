@@ -1,9 +1,9 @@
 """A layer Origin hides draws nothing in the import (F-1031).
 
 Bits 0x20 and 0x02 of byte 175 of an ``.opj`` layer block together are ``layer.show`` = 0 (Origin
-2026b COM: 4 of 4 flagged layers hidden, 189 of 189 others shown). 0x20 alone is a shown layer. The ``realdata`` anchor is Tsui ``XRD1``
-Graph1, whose layers 1 to 3 are hidden (layer 3 holds no plot) and whose full-page layer 4 drew
-colliding tick numbers over the three visible panels.
+2026b COM: 4 of 4 flagged layers hidden, 189 of 189 others shown); 0x20 alone is a shown layer.
+The ``realdata`` anchor is Tsui ``XRD1`` Graph1, whose layers 1 to 3 are hidden (layer 3 holds no
+plot) and whose full-page layer 4 drew colliding tick numbers over the three visible panels.
 
 An ``.opju`` layer record is the same record packed, with the flag at the same place (F-1526).
 """
@@ -83,7 +83,7 @@ def test_a_hidden_layer_of_an_opju_page_is_left_out() -> None:
 
 @pytest.mark.realdata
 def test_a_shown_layer_with_half_of_the_flag_stays() -> None:
-    """likelihood_profile Graph4 holds 0x20 without 0x02; Origin shows the layer (``layer.show`` 1)."""
+    """likelihood_profile Graph4 holds 0x20 without 0x02, and Origin shows it (``layer.show`` 1)."""
     hits = sorted(origin_corpus_dir().rglob("likelihood_profile.opju"))
     if not hits:
         pytest.skip("likelihood_profile not in the corpus")
