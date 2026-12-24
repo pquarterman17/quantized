@@ -57,7 +57,7 @@ from quantized.calc.figure_legend_outside import (
     fit_outside_legend,
     keep_on_page,
 )
-from quantized.calc.figure_legend_seat import seat_above_legend
+from quantized.calc.figure_legend_seat import seat_before_layout
 from quantized.calc.figure_marks import warn_marks_not_drawn
 from quantized.calc.figure_overrides import legend_kwargs
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
@@ -320,7 +320,7 @@ def render_polar_figure(
         leg = ax.get_legend()
         above = getattr(leg, "_qz_above", None) is not None
         if above:
-            seat_above_legend(fig, leg)  # before the layout, which then leaves it room
+            seat_before_layout(fig, fig.tight_layout)  # the layout then leaves it room
         # right of the circle
         beside = not above and getattr(leg, "_bbox_to_anchor", None) is not None
         if beside:

@@ -84,9 +84,10 @@ def _build(n: int, columns: int, align: float, title: str, top: str, panels: flo
     ax.set_title(title)
     ov = _spec(align, columns)
     legend = _legend(fig, ax, ov, n)
-    fit_outside_legends(fig)
-    if panels is None:
-        fig.tight_layout()
+    lay = fig.tight_layout if panels is None else None  # as figure_layout hands it on
+    fit_outside_legends(fig, lay=lay)
+    if lay is not None:
+        lay()
     seat_above_legends(fig)
     fig.canvas.draw()
     return fig, ax, legend

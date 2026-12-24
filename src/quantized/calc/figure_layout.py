@@ -93,7 +93,10 @@ def apply_figure_layout(fig: Any, ov: Mapping[str, Any], *, default_tight: bool 
     """:func:`_lay_out`, then the colour bars a figure with secondary axes kept for last."""
     fit_extra_axes(fig, ov, after_layout=False)  # Y3+ slots from their numbers
     # before the layout, which gives up on a legend taller than the page
-    fit_outside_legends(fig, placed=bool(ov.get("margins")))
+    placed = bool(ov.get("margins"))
+    follows = not placed and (default_tight or page_pad_rect(ov) is not None)
+    lay = (lambda: _lay_out(fig, ov, default_tight=default_tight)) if follows else None
+    fit_outside_legends(fig, placed=placed, lay=lay)
     _lay_out(fig, ov, default_tight=default_tight)
     _arm_settle(fig, ov, default_tight=default_tight)
     fit_extra_axes(fig, ov, after_layout=True)  # frame, text and legend
