@@ -57,6 +57,33 @@ def test_no_font_with_the_characters_is_said(monkeypatch: pytest.MonkeyPatch) ->
     assert len(said) == 1 and "empty boxes" in said[0]
 
 
+@pytest.mark.parametrize(
+    ("label", "boxes"),
+    [
+        (f"{HAN} (cm$^{{-1}}$)", True),  # beside the math
+        (f"Energy $E_{{{HAN}}}$", True),  # in it
+        ("Energy (cm$^{-1}$)", False),
+        (f"{HAN} (\\$)", False),  # a dollar sign is no math
+        (f"{HAN} (cm)", False),
+    ],
+)
+def test_math_beside_cjk_is_said(
+    label: str, boxes: bool, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Matplotlib sets a label with math in one font and asks no other: the export says so, and
+    only where a box is really drawn (``matplotlib.mathtext`` logs each one)."""
+    if script.family_for(frozenset(map(ord, HAN))) is None:
+        pytest.skip("no CJK font on this machine")
+    said: list[str] = []
+    monkeypatch.setattr(script, "note_figure_warning", said.append)
+    with render_scope(FACE), caplog.at_level("WARNING", logger="matplotlib.mathtext"):
+        assert savefig_bytes(_figure(label, tick=HAN), "png")
+    drawn = any("does not have a glyph" in r.getMessage() for r in caplog.records)
+    assert drawn is boxes
+    assert len(said) == int(boxes)
+    assert not said or "$" in said[0]
+
+
 def test_an_installed_face_draws_the_characters(recwarn: pytest.WarningsRecorder) -> None:
     if script.family_for(frozenset(map(ord, HAN))) is None:
         pytest.skip("no CJK font on this machine")

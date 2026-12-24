@@ -31,7 +31,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Origin graphs with several panels: symbols and lines are drawn at Origin's size for each panel, so symbols no longer cover the curves (#2030).
 - Origin `.opj` projects: empty rows at the end of a column were read as 0, which drew a line back to the origin of the plot (#2030).
 - Origin `.opj` projects: internal text such as `146="Fitted Curve"` no longer appears on a graph (#2030).
-- Chinese and Japanese text in an exported figure is drawn instead of empty boxes (#2030).
+- Chinese and Japanese text in an exported figure is drawn instead of empty boxes, except in a label with `$...$` math, where the export now says that it cannot (#2030).
 - **Origin imports with other numbers than before.** Numbers outside a column's displayed rows (Begin / End) were lost; they now come in as masked cells, left out of plots and analysis as in Origin (#2030).
 - `.opj` projects: a sheet has the rows Origin shows. Some sheets had extra rows of zeros at the end (#2030).
 - `.opju` projects: simple formula cells (arithmetic on cells of the same sheet) are calculated on import and come in as numbers, not as text. Formulas with functions stay text. This also brings back error bars that use such a column (#2030).

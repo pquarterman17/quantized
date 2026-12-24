@@ -7,16 +7,20 @@ characters one more family at the END of its own list, the first installed one t
 Latin letters and numbers keep the figure's face (matplotlib falls back per character).
 
 A figure without such text is not touched, so it is written byte for byte as before. Where no
-installed font has the characters the text is left as it is and the export's warnings say so.
+installed font has the characters the text is left as it is and the export's warnings say so. The
+same is said of a label with ``$...$`` math: matplotlib sets the whole label with one font there, so
+a family at the end of the list is not asked.
 
 Pure layer: matplotlib artists in, their font family changed.
 """
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from typing import Any
 
+from matplotlib.cbook import is_math_text
 from matplotlib.font_manager import FontProperties, findfont, get_font
 from matplotlib.text import Text
 
@@ -76,6 +80,16 @@ def _missing(text: Text, chars: frozenset[int]) -> frozenset[int]:
     return frozenset(left)
 
 
+def _missing_in_math(text: Text) -> bool:
+    """Whether a label with ``$...$`` math holds a CJK character that is drawn as an empty box:
+    one between the dollars (the math fonts have none), or one the label's one text font lacks."""
+    parts = re.split(r"(?<!\\)\$", text.get_text())
+    if any(_script_chars(p) for p in parts[1::2]):
+        return True
+    font = get_font(findfont(text.get_fontproperties()))
+    return any(not font.get_char_index(c) for p in parts[::2] for c in _script_chars(p))
+
+
 def _texts(fig: Any) -> list[Text]:
     for ax in fig.axes:  # a tick label holds its text only once its axis has placed its ticks
         for name in getattr(ax, "_axis_map", {}):
@@ -101,8 +115,11 @@ def add_script_fonts(fig: Any) -> None:
     """Give every text of ``fig`` that holds CJK characters a family that has them (module doc)."""
     if not _has_cjk(fig):
         return
-    unread = False
+    unread = math = False
     for text in _texts(fig):
+        if text.get_parse_math() and is_math_text(text.get_text()):
+            math = math or _missing_in_math(text)
+            continue
         need = _missing(text, _script_chars(text.get_text()))
         if not need:
             continue
@@ -115,4 +132,10 @@ def add_script_fonts(fig: Any) -> None:
         note_figure_warning(
             "No installed font has the Chinese, Japanese or Korean characters of this figure; "
             "they are drawn as empty boxes."
+        )
+    if math:
+        note_figure_warning(
+            "A label has both math between $ signs and Chinese, Japanese or Korean characters; the "
+            "characters are drawn as empty boxes. Type the math as plain characters, such as "
+            "cm\u207b\u00b9, or leave them out of that label."
         )
