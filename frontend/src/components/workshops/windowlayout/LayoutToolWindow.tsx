@@ -8,8 +8,8 @@
 //   the workshop);
 // - reports its `busy` prop (a run in progress);
 // - gives focus back to whatever opened the tool when it closes;
-// - Escape cancels a running job, else closes the tool (from a field it first
-//   steps out to the title bar, so one keystroke never drops a typed value).
+// - Escape cancels a running job (and never closes over one it cannot stop),
+//   else closes the tool (from a field it first steps out to the title bar, so one keystroke never drops a typed value).
 // The host side (./ToolWindowsSync, lazy under the layout host) reacts to the
 // registry: it opens the `tool:<id>` window where it was (one window per tool),
 // closes it when the tool closes, restores a saved pin, pins a following tool
@@ -20,7 +20,7 @@ import { useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { createPortal } from "react-dom";
 
 import { useEscapeSurface } from "../../../lib/escapeStack";
-import { cancelRunningIn } from "../../overlays/toolFooterRegistry";
+import { escapeRunIn } from "../../overlays/toolFooterRegistry";
 import { clearFocusReturn, setFocusReturn } from "./focusReturn";
 import { focusTitleBar } from "./useLayoutKeyboard";
 import { toolRef } from "../../../lib/windowLayout/refs";
@@ -29,6 +29,7 @@ import { patchLayoutTool, registerLayoutTool, useLayoutHostMounted } from "../..
 import type { ToolWindowProps } from "../../overlays/ToolWindowFrame";
 import ToolSlot from "./ToolSlot";
 import { popOutOf, usePopOut } from "../../../store/popouts";
+import { useApp } from "../../../store/useApp";
 import { SurfaceDoc } from "../../../lib/surfaceDoc";
 import { isElement } from "../../../lib/ownDocument";
 
@@ -54,6 +55,7 @@ function ToolLayoutWindow({ id, title, x, y, width = 360, onClose, helpTopic, he
   // tool shows in the classic floating frame, adopting the SAME nodes: nothing remounts, and the
   // registry entry (and a run's pin) stays as it was for when the host comes back.
   const hosted = useLayoutHostMounted();
+  const setStatus = useApp((s) => s.setStatus);
   // Out in a window of its own: the layout window is gone (its place is remembered, as when the tool closes) and the
   // classic frame, adopting the SAME nodes, is drawn in that window; coming back registers the tool again.
   const out = usePopOut(id);
@@ -107,21 +109,23 @@ function ToolLayoutWindow({ id, title, x, y, width = 360, onClose, helpTopic, he
     patchLayoutTool(id, { title: text, onClose: hasClose ? close : undefined, helpTopic, width, x, y, head: hasHead ? head : null, busy });
   }, [id, text, hasClose, close, helpTopic, width, x, y, hasHead, head, busy]);
 
-  // Escape: cancel a running job first. From a field it only steps out to the window's title bar (a
+  // Escape: cancel a running job first; one with no Cancel keeps the tool open. From a field it only steps out to the window's title bar (a
   // typed value is never dropped by one keystroke); from anywhere else in the window it closes the tool.
   useEscapeSurface("window", (e) => {
     const at = e.target;
     if (!isElement(at)) return false;
     const frame = at.closest(`[data-wl-window="${CSS.escape(`tool:${id}`)}"], [data-tool-window="${CSS.escape(id)}"]`);
     if (!frame) return false;
-    if (cancelRunningIn(frame)) return true;
+    const job = escapeRunIn(frame);
+    if (job === "cancelled") return true;
     if (popped) return false; // Escape never closes a tool that is out (as the classic frame)
     if (!at.closest(".qzk-wl-title, .qzk-win-title") && at.matches("input, select, textarea, [contenteditable=true]")) {
       focusTitleBar(toolRef(id));
       return true;
     }
     if (!closeRef.current) return false;
-    closeRef.current();
+    if (job === "running" || busy) setStatus(`${text} is still running, so it stays open.`);
+    else closeRef.current();
     return true;
   }, true, out?.doc);
 
@@ -138,6 +142,7 @@ function ToolLayoutWindow({ id, title, x, y, width = 360, onClose, helpTopic, he
           y={y}
           width={width}
           helpTopic={helpTopic}
+          busy={busy}
           onClose={hasClose ? close : undefined}
           header={hasHead && head ? <ToolSlot el={head} className="qzk-wl-tool-head" onActivate={raiseFrame} /> : undefined}
         >

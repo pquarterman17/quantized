@@ -42,7 +42,7 @@ import { popOutOf, togglePopOut, type PopOut } from "../../store/popouts";
 import { useOpenerRestore } from "./useDialogFocus";
 import { useToolWindowDock } from "./useToolWindowDock";
 import { useToolWindowDrag } from "./useToolWindowDrag";
-import { cancelRunningIn } from "./toolFooterRegistry";
+import { escapeRunIn } from "./toolFooterRegistry";
 import { useToolWindowMenu } from "./useToolWindowMenu";
 import { openHelpTopic } from "../../store/help";
 
@@ -83,7 +83,7 @@ export interface ToolWindowProps {
 }
 
 export default function FrameBody({
-  id, title, x, y, width = 360, onClose, helpTopic, dockable = false, header, titleExtra, keepOnEscape = false, children, out, opener,
+  id, title, x, y, width = 360, onClose, helpTopic, dockable = false, header, titleExtra, keepOnEscape = false, busy = false, children, out, opener,
 }: ToolWindowProps & { out: PopOut | undefined; opener: RefObject<HTMLElement | null> }) {
   const stored = useApp((s) => s.toolWindowLayout[id]);
   const setLayout = useApp((s) => s.setToolWindowLayout);
@@ -204,8 +204,10 @@ export default function FrameBody({
     (e) => {
       const frame = winRef.current;
       if (keepOnEscape || popped || !frame || !isElement(e.target) || !frame.contains(e.target)) return false;
-      if (cancelRunningIn(frame)) return true;
-      closeLatest.current();
+      const job = escapeRunIn(frame);
+      if (job === "cancelled") return true;
+      if (job === "running" || busy) useApp.getState().setStatus(`${panelName} is still running, so it stays open.`);
+      else closeLatest.current();
       return true;
     },
     onClose !== undefined,

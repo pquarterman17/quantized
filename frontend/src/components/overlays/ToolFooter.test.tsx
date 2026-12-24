@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ToolFooter, { type ToolPrimary } from "./ToolFooter";
 import { SurfaceDoc } from "../../lib/surfaceDoc";
-import { cancelRunningIn } from "./toolFooterRegistry";
+import { escapeRunIn } from "./toolFooterRegistry";
 
 function Tool({ primary, reset }: { primary: ToolPrimary; reset?: () => void }) {
   return (
@@ -74,13 +74,13 @@ describe("ToolFooter", () => {
     const cancel = vi.fn();
     const { container, rerender } = render(<Tool primary={{ label: "Fit", run, busy: true }} />);
     expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
-    expect(cancelRunningIn(container)).toBe(false);
+    expect(escapeRunIn(container)).toBe("running");
     rerender(<Tool primary={{ label: "Fit", run, busy: true, cancel }} />);
     expect(screen.getByRole("button", { name: /Fit…/ })).toBeDisabled();
     enter("field");
     expect(run).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(cancelRunningIn(container)).toBe(true);
+    expect(escapeRunIn(container)).toBe("cancelled");
     expect(cancel).toHaveBeenCalledTimes(2);
   });
 

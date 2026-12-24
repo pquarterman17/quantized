@@ -12,7 +12,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNod
 import { ownerDoc } from "../../lib/ownDocument";
 import { SurfaceDoc } from "../../lib/surfaceDoc";
 import { Button } from "../primitives";
-import { setFooterCancel } from "./toolFooterRegistry";
+import { setFooterRun } from "./toolFooterRegistry";
 import "./toolFooter.css";
 
 export interface ToolPrimary {
@@ -93,7 +93,7 @@ export default function ToolFooter({ primary, reset, live = false, status, child
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    return setFooterCancel(el, () => (latest.current?.busy ? latest.current.cancel : undefined));
+    return setFooterRun(el, () => (latest.current?.busy ? { cancel: latest.current.cancel } : undefined));
   }, []);
 
   useEffect(() => {

@@ -25,6 +25,7 @@ import { useCommands } from "../../../store/commands";
 import { popOutOf, setPopOut } from "../../../store/popouts";
 import { floatAllWindows } from "../../../store/windowLayoutActions";
 import { useApp } from "../../../store/useApp";
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
 import LayoutHost from "./LayoutHost";
@@ -261,6 +262,26 @@ describe("tools open as layout windows", () => {
     fireEvent.keyDown(btn, { key: "Escape" });
     await expect.poll(() => isToolMounted("peaks")).toBe(false);
     await expect.poll(() => live()).toBe("Curve Fit closed");
+  });
+
+  it("Escape keeps a tool open while it runs a job with no Cancel, and says so", async () => {
+    function Running() {
+      const [open, setOpen] = useState(true);
+      if (!open) return null;
+      return (
+        <ToolWindow id="peaks" title="Curve Fit" onClose={() => setOpen(false)}>
+          <button>inside</button>
+          <ToolFooter primary={{ label: "Fit", run: () => {}, busy: true }} />
+        </ToolWindow>
+      );
+    }
+    render(<><LayoutHost /><Running /></>);
+    await mounted("peaks");
+    const btn = within(frame("Curve Fit")).getByRole("button", { name: "inside" });
+    btn.focus();
+    fireEvent.keyDown(btn, { key: "Escape" });
+    await expect.poll(() => s().status).toBe("Curve Fit is still running, so it stays open.");
+    expect(isToolMounted("peaks")).toBe(true);
   });
 
   it("Escape does not close a tool that is out in a window of its own", async () => {
