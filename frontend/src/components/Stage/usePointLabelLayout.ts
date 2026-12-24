@@ -55,8 +55,8 @@ export function usePointLabelLayout(
     const view = { xKey, yKeys, y2Keys, seriesOrder, hiddenChannels, seriesStyles, xScale, yScale, waterfall, waterfallDx, exchangeXY, facetKey };
     return lib.pointLabelLayoutFor({ dataset: active, view, spec, groupKey, encoding, selected: rows });
     // `active` is held by what the layout reads of it (its data, roles, exclusions, filter); `rows` by `selectedKey`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lib, spec, curveLabels, active?.id, active?.data, excluded, filter, active?.channelRoles, active?.columnDesignations,
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `active`/`rows` omitted: a rename or a new selection object must not re-lay-out; their read fields are listed
+  }, [lib, spec, curveLabels, active?.id, active?.data, excluded, filter, active?.channelTypes, active?.channelRoles, active?.columnDesignations,
     xKey, yKeys, y2Keys, seriesOrder, hiddenChannels, seriesStyles, xScale, yScale, waterfall, waterfallDx, exchangeXY, groupKey, facetKey, encoding, selectedKey]);
 }
 

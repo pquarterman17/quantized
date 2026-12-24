@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { beginLegendDrag, endLegendDrag } from "../lib/legendDrag";
+import { openSecondWindow } from "../test/secondWindow";
 import { useApp } from "./useApp";
 import { armMoveDrop } from "./legendMoveDrop";
 
@@ -87,5 +88,25 @@ describe("legendMoveDrop on a panel window", () => {
     ev("drop", document.getElementById("hd2")!);
     await vi.waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]).toEqual(["w1", 3, "w3", false, 1]);
+  });
+});
+
+describe("legendMoveDrop over a plot in a second window", () => {
+  it("shows the hint in that window and drops the curve there", async () => {
+    const two = openSecondWindow();
+    two.host.innerHTML = `<div data-qz-window="w2"><b></b></div>`;
+    beginLegendDrag({ datasetId: "d1", channel: 3, windowId: "w1" });
+    const at = two.host.querySelector("b")!;
+    const fire = (type: string): void => {
+      const e = new two.win.Event(type, { bubbles: true, cancelable: true });
+      Object.assign(e, { dataTransfer: { dropEffect: "" }, clientX: 1, clientY: 1 });
+      at.dispatchEvent(e);
+    };
+    fire("dragover");
+    expect(two.win.document.querySelector(".qz-surface-hint")?.textContent).toBe("Move to Other");
+    fire("drop");
+    await vi.waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]).toEqual(["w1", 3, "w2", false, null]);
+    two.close();
   });
 });

@@ -19,6 +19,7 @@ import { useEffect, useId, useRef, type RefObject } from "react";
 import type uPlot from "uplot";
 
 import { useEscapeSurface } from "../../lib/escapeStack";
+import { listenEachDocument } from "../../lib/focusedDoc";
 import type { PlotTool } from "../../lib/uplotOpts";
 import { selectionKey, usePlotSelection } from "../../store/plotSelection";
 import { selectPlotObject, useSelectionGuards } from "../../store/plotSelectionHooks";
@@ -90,14 +91,13 @@ export default function PlotSelectionLayer({ plotRef, plotted, tool }: Props) {
       const pick = pickAt(u, target, e.clientX, e.clientY, plotted, hasY2, owned);
       if (pick !== undefined) selectPlotObject(pick);
     };
-    document.addEventListener("pointerdown", onDown, true);
-    document.addEventListener("mousedown", onDown, true);
-    document.addEventListener("click", onClick, true);
-    return () => {
-      document.removeEventListener("pointerdown", onDown, true);
-      document.removeEventListener("mousedown", onDown, true);
-      document.removeEventListener("click", onClick, true);
-    };
+    // In every window the app is shown in: the plot may be in one of its own, or move to one.
+    const offs = [
+      listenEachDocument("pointerdown", onDown, true),
+      listenEachDocument("mousedown", onDown, true),
+      listenEachDocument("click", onClick, true),
+    ];
+    return () => offs.forEach((off) => off());
   }, [tool, plotRef, plotted, hasY2]);
 
   useEffect(() => {

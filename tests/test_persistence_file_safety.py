@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from quantized import desktop_project_file as projectfile
-from quantized.io.write_guard import WriteRefused, atomic_write
+from quantized.io.write_guard import WriteRefused, atomic_write, check_target
 from quantized.portable.layout import BUNDLE_FORMAT, MANIFEST_FILENAME
 from quantized.portable.manifest import build_dry_run_manifest
 from quantized.portable.project_rewrite import resolve_bundle_source
@@ -37,6 +37,17 @@ def test_replacing_a_file_keeps_its_permissions(tmp_path: Path) -> None:
 
 
 @posix_only
+def test_replacing_a_file_works_where_there_is_no_fchmod(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Windows before Python 3.13 has no ``os.fchmod``."""
+    monkeypatch.delattr(os, "fchmod", raising=False)
+    target = tmp_path / "p.dwk"
+    target.write_bytes(b"old")
+    atomic_replace_file(str(tmp_path), str(target), "new", temp_prefix=".t-")
+    assert target.read_bytes() == b"new"
+
+
 def test_a_new_file_gets_ordinary_permissions(tmp_path: Path) -> None:
     ordinary = tmp_path / "ordinary"
     ordinary.write_text("x")
@@ -153,7 +164,76 @@ def test_overwrite_refuses_inside_a_protected_directory_by_identity(
     data.mkdir()
     (data / "a.dat").write_text("raw")
     keys = iter(["/spelled/one/way/a.dat", "/another/way"])
-    monkeypatch.setattr(write_guard, "_key", lambda _p: next(keys))
+    monkeypatch.setattr(os.path, "normcase", lambda _p: next(keys))
 
     with pytest.raises(WriteRefused):
         write_guard.check_target(data / "a.dat", overwrite=True, protected=[data])
+
+
+def test_a_file_system_without_file_indexes_still_allows_new_outputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Some Windows, network and FUSE volumes report st_ino 0 for everything,
+    so identity would call every pair of files the same one."""
+    raw = tmp_path / "raw"
+    out = tmp_path / "out"
+    raw.mkdir()
+    out.mkdir()
+    (raw / "sample.opj").write_bytes(b"raw")
+    real_stat = os.stat
+
+    def no_index(path: object, *args: object, **kwargs: object) -> os.stat_result:
+        st = real_stat(path, *args, **kwargs)  # type: ignore[call-overload]
+        return os.stat_result((st.st_mode, 0, *st[2:10]))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "stat", no_index)
+        atomic_write(
+            out / "x.csv", lambda t: t.write_text("x"), protected=[raw / "sample.opj", raw]
+        )
+        with pytest.raises(WriteRefused):  # the path comparison still guards
+            check_target(raw / "sample.opj", overwrite=True, protected=[raw / "sample.opj"])
+
+    assert (out / "x.csv").read_text() == "x"
+
+
+def test_windows_never_copies_a_mode_onto_the_temp_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """There a copied read-only bit makes the temp file undeletable."""
+    target = tmp_path / "out.csv"
+    target.write_text("old")
+    chmods: list[object] = []
+
+    with monkeypatch.context() as patch:
+        patch.setattr(sys, "platform", "win32")
+        patch.setattr(os, "chmod", lambda *args, **_kw: chmods.append(args))
+        atomic_write(target, lambda t: t.write_text("new"), overwrite=True)
+
+    assert target.read_text() == "new" and chmods == []
+
+
+def test_the_input_guard_stats_each_path_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The guard is run per output with every input protected; it used to stat
+    the target's whole folder chain again for every input."""
+    inputs = []
+    for i in range(100):
+        inputs.append(tmp_path / f"in{i}.dat")
+        inputs[-1].write_text("raw")
+    target = tmp_path / "a" / "b" / "c" / "out.csv"
+    target.parent.mkdir(parents=True)
+    depth = len(target.resolve().parts)
+    real_stat = os.stat
+    calls: list[object] = []
+
+    def counted(path: object, *args: object, **kwargs: object) -> os.stat_result:
+        calls.append(path)
+        return real_stat(path, *args, **kwargs)  # type: ignore[call-overload]
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "stat", counted)
+        check_target(target, protected=inputs)
+
+    assert len(calls) <= depth + len(inputs) + 5

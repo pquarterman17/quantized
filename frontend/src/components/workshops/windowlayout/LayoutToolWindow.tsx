@@ -103,7 +103,7 @@ function ToolLayoutWindow({ id, title, x, y, width = 360, onClose, helpTopic, he
         }, 0);
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one registration per mounted tool
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits the title/size/busy fields: one registration per tool; the patch effect below updates them
   }, [id, body, popped]);
 
   useLayoutEffect(() => {

@@ -6,10 +6,11 @@
 import type { AxisScale } from "./types";
 import { resolveCanvasLims, type LimResolveInputs } from "./canvasLims";
 import type { PlotPayload } from "./plotdata";
+import { positiveRule } from "./uplotErrorRange";
 import { fullXExtents, padXDomain } from "./uplotXRange";
 
 export function stackXDomain(payload: PlotPayload | null, xScale: AxisScale): [number, number] | null {
-  const positiveOnly = xScale === "log" || xScale === "reciprocal";
+  const positiveOnly = positiveRule(xScale);
   if (!payload || payload.xCategories || payload.data.length < 3) return null;
   const last = payload.data[0].length - 1;
   const blankEnd = last >= 0 && payload.data.slice(1).some((c) => c[0] == null || c[last] == null);

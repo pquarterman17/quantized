@@ -32,6 +32,7 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.integrate import solve_ivp
 from scipy.optimize import least_squares
 
+from quantized.calc.fit_covariance import jtj_covariance
 from quantized.calc.fit_robust import clean_xy
 
 __all__ = ["ODE_MODELS", "ode_fit", "ode_model_curve"]
@@ -76,7 +77,11 @@ def _rhs(model: str, p: F64) -> Any:
 
 
 def ode_model_curve(model: str, t: ArrayLike, p: ArrayLike, observe: str | None = None) -> F64:
-    """Observed state of ``model`` at times ``t`` (any order) for parameters ``p``."""
+    """Observed state of ``model`` at times ``t`` (any order) for parameters ``p``.
+
+    The absolute integrator tolerance follows the initial state's size, so a
+    signal of 1e-12 is integrated as accurately as one of 1.
+    """
     if model not in ODE_MODELS:
         raise ValueError(f"unknown ODE model {model!r}; choose from {sorted(ODE_MODELS)}")
     tv = np.asarray(t, dtype=float).ravel()
@@ -102,8 +107,10 @@ def ode_model_curve(model: str, t: ArrayLike, p: ArrayLike, observe: str | None 
     t0 = float(ut[0])
     if ut.size == 1:
         return np.full(tv.shape, y0[idx], dtype=float)
+    size = float(np.max(np.abs(y0)))
+    atol = 1e-12 * size if 0 < size < 1 else 1e-12
     sol = solve_ivp(
-        _rhs(model, pv), (t0, float(ut[-1])), y0, t_eval=ut, method="LSODA", rtol=1e-9, atol=1e-12
+        _rhs(model, pv), (t0, float(ut[-1])), y0, t_eval=ut, method="LSODA", rtol=1e-9, atol=atol
     )
     if not sol.success or sol.y.shape[1] != ut.size:
         raise ValueError(f"ODE integration failed: {sol.message}")
@@ -177,21 +184,29 @@ def ode_fit(
         p[free] = z
         return p
 
+    # Residuals in units of the data: least_squares' gradient test is absolute, so
+    # tiny signals (1e-7) "converged" short of the minimum.
+    unit = float(np.max(np.abs(sw * yv))) or 1.0
+
     def resid(z: F64) -> F64:
-        return np.asarray(sw * (ode_model_curve(model, xv, full(z), observe) - yv), dtype=float)
+        curve = ode_model_curve(model, xv, full(z), observe)
+        return np.asarray(sw * (curve - yv) / unit, dtype=float)
 
     sol = least_squares(resid, z0, bounds=(lb, ub), method="trf", x_scale="jac")
     p = full(np.asarray(sol.x, dtype=float))
     y_fit = ode_model_curve(model, xv, p, observe)
     rss = float(np.sum(w * (yv - y_fit) ** 2))
-    s2 = rss / max(xv.size - len(free), 1)
-    err_free: F64 = np.full(len(free), np.nan)
-    try:
-        err_free = np.asarray(
-            np.sqrt(np.abs(np.diag(np.linalg.inv(sol.jac.T @ sol.jac))) * s2), dtype=float
-        )
-    except np.linalg.LinAlgError:
-        pass
+    s2 = rss / unit**2 / max(xv.size - len(free), 1)  # in the residuals' units
+    # Unit columns first: a rate near 1 beside an initial state of 1e14 is a
+    # difference of units, which the rank test must not read as a rank deficiency.
+    jac = np.asarray(sol.jac, dtype=float)
+    norms = np.linalg.norm(jac, axis=0)
+    norms[norms == 0] = 1.0  # a dead column stays zero: rank deficient
+    cov = jtj_covariance(jac / norms, s2)
+    if cov is not None:
+        cov = cov / np.outer(norms, norms)
+    # Rank deficient (a parameter the data cannot constrain): no error, not a number.
+    err_free = np.full(len(free), np.nan) if cov is None else np.sqrt(np.diag(cov))
     errs = np.zeros(len(names))
     errs[free] = err_free
     tot = float(np.sum((yv - yv.mean()) ** 2))

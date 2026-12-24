@@ -860,3 +860,20 @@ describe("PlotWindowFrame — 'Rebind to…' menu path (GUI_INTERACTION #3 sub-i
     expect(geomOf("w1")).toEqual(before);
   });
 });
+
+describe("PlotWindowFrame position restored off the canvas", () => {
+  it("re-clamps when only the position changes (an undo or a loaded workspace on a smaller canvas)", () => {
+    const bounds = { width: 800, height: 600 };
+    const frame = (w: PlotWindow) => (
+      <PlotWindowFrame win={w} focused datasetName="ds1" bounds={bounds}>
+        <div>content</div>
+      </PlotWindowFrame>
+    );
+    const { rerender } = render(frame(win()));
+    const far = win({ geometry: { x: 3000, y: 2000, w: 480, h: 360 } });
+    useApp.setState({ plotWindows: [far] });
+    rerender(frame(far));
+    expect(geomOf("w1").x).toBeLessThan(800);
+    expect(geomOf("w1").y).toBeLessThan(600);
+  });
+});

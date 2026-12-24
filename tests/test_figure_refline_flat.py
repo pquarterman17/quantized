@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any
 
 import matplotlib
+import numpy as np
 import pytest
 from matplotlib.path import Path as MPath
 from matplotlib.text import Annotation, Text
@@ -35,11 +36,16 @@ def test_shared_order(case: dict[str, Any]) -> None:
     assert list(flat_place(lambda p, s: (p, s) in blocked)) == case["out"]
 
 
-def _draw(ys: list[float], lines: list[dict[str, Any]]) -> Any:
+def _draw(ys: list[float], lines: list[dict[str, Any]], *, y2: bool = False, **more: Any) -> Any:
+    """The drawn figure; ``y2`` adds a second Y axis, 0 to 100, with a curve along its foot."""
     x = [float(v) for v in range(0, 101, 5)]
-    ov = {"ref_lines": lines, "x_lim": [0, 100], "y_lim": [0, 8]}
+    ov = {"ref_lines": lines, "x_lim": [0, 100], "y_lim": [0, 8], **more}
+    series, kw = [("I", ys)], {}
+    if y2:
+        series, kw = [*series, ("T", [5.0] * len(x))], {"y2_mask": [False, True]}
+        ov["y2_lim"] = [0, 100]
     with to.capture() as caps:
-        assert render_figure(x, [("I", ys)], fmt="png", dpi=100, overrides=ov)
+        assert render_figure(x, series, fmt="png", dpi=100, overrides=ov, **kw)
     fig = caps[-1][0]
     fig.canvas.draw()
     return fig
@@ -48,7 +54,7 @@ def _draw(ys: list[float], lines: list[dict[str, Any]]) -> Any:
 def _labels(fig: Any) -> list[Any]:
     rend = fig.canvas.get_renderer()
     out = []
-    for note in (t for t in fig.axes[0].texts if isinstance(t, Annotation)):
+    for note in (t for ax in fig.axes for t in ax.texts if isinstance(t, Annotation)):
         pad = PAD_EM * note.get_fontsize() * rend.points_to_pixels(1.0)
         out.append(Text.get_window_extent(note, rend).padded(pad))
     return out
@@ -99,6 +105,77 @@ def test_two_labels_do_not_overlap() -> None:
     fig = _draw([1.0] * 21, lines)
     a, b = _labels(fig)
     assert not a.overlaps(b)
+
+
+def test_automatic_labels_keep_off_a_label_the_user_placed() -> None:
+    """The canvas half: refLabelFlatDraw.test.ts, same name. "(220)" was printed under "(311)"."""
+    for lines in (
+        [{"axis": "x", "value": 64.0, "label": "(220)"},
+         {"axis": "x", "value": 86.0, "label": "(311)", "label_pos": "s", "label_side": "b"}],
+        [{"axis": "x", "value": 86.0, "label": "(311)", "label_pos": "s", "label_side": "b"},
+         {"axis": "x", "value": 64.0, "label": "(220)"}],
+        [{"axis": "y", "value": 4.0, "label": "Ms saturation"},
+         {"axis": "y", "value": 4.1, "label": "Mr", "label_pos": "s", "label_side": "a"}],
+        [{"axis": "y", "value": 7.3, "label": "Ms saturation"},
+         {"axis": "x", "value": 3.0, "label": "(111)"}],
+    ):
+        a, b = _labels(_draw([1.0] * 21, lines))
+        assert not a.overlaps(b), lines
+
+
+Y2_PLACED = {
+    "axis": "y2", "value": 99.0, "label": "Saturation", "label_pos": "s", "label_side": "b",
+}
+Y2_AUTO = {"axis": "y2", "value": 50.0, "label": "Remanence"}
+
+
+@pytest.mark.parametrize("lines", [
+    [{"axis": "x", "value": 2.0, "label": "Transition"}, Y2_PLACED],
+    [Y2_PLACED, {"axis": "x", "value": 2.0, "label": "Transition"}],
+    [{"axis": "y", "value": 7.55, "label": "Ms"}, Y2_PLACED],
+    [{"axis": "y", "value": 4.1, "label": "Ms", "label_pos": "s", "label_side": "a"}, Y2_AUTO],
+    [Y2_AUTO, {"axis": "y", "value": 4.1, "label": "Ms", "label_pos": "s", "label_side": "a"}],
+    [{"axis": "y", "value": 4.1, "label": "Ms"}, Y2_AUTO],
+    [Y2_AUTO, {"axis": "y", "value": 4.1, "label": "Ms"}],
+    [{"axis": "x", "value": 2.0, "label": "Transition"}, {**Y2_AUTO, "value": 95.0}],
+], ids=["x-y2placed", "y2placed-x", "y-y2placed", "yplaced-y2",
+        "y2-yplaced", "y-y2", "y2-y", "x-y2"])
+@pytest.mark.parametrize("turned", [False, True], ids=["upright", "turned"])
+def test_labels_of_the_two_y_axes_keep_off_each_other(
+    lines: list[dict[str, Any]], turned: bool
+) -> None:
+    """One rule for the whole plot, as on the canvas (refLabelFlatDraw.test.ts): the label of a y2
+    line is drawn on a twin axes, and an automatic label was printed over a placed one there."""
+    a, b = _labels(_draw([1.0] * 21, lines, y2=True, exchange_xy=turned))
+    assert not a.overlaps(b), (a.bounds, b.bounds)
+
+
+def test_the_first_listed_line_keeps_the_better_place_on_either_y_axis() -> None:
+    """The canvas places automatic labels in the order of the lines, whichever axis they read."""
+    y = {"axis": "y", "value": 4.1, "label": "Ms"}
+    for lines, first in (([y, Y2_AUTO], 0), ([Y2_AUTO, y], 1)):
+        fig = _draw([1.0] * 21, lines, y2=True)
+        boxes = _labels(fig)  # the y label, then the y2 one
+        mid = fig.axes[0].get_window_extent().x0 + 100
+        assert boxes[first].x0 < mid < boxes[1 - first].x0, (lines, [b.bounds for b in boxes])
+
+
+def test_the_measuring_copy_places_the_labels_of_both_y_axes() -> None:
+    from quantized.calc.figure_render import render_scope
+
+    lines = [{"axis": "y", "value": 4.1, "label": "Ms", "label_pos": "s", "label_side": "a"},
+             Y2_AUTO, {"axis": "y", "value": 4.2, "label": "Mr"}]
+    fig = _draw([1.0] * 21, lines, y2=True)
+    with render_scope():
+        probe = probe_of(fig)
+        probe.canvas.draw()
+        fig.canvas.draw()
+        for real, copy in zip(_labels(fig), _labels(probe), strict=True):
+            assert np.allclose(real.extents, copy.extents, atol=0.5)
+    ours = {id(t) for ax in fig.axes for t in ax.texts}
+    held = [s.note for ax in probe.axes for t in ax.texts
+            if (s := t.__dict__.get("update_positions")) is not None and hasattr(s, "note")]
+    assert held and not ours & {id(n) for n in held}
 
 
 def test_the_measuring_copy_places_its_own_labels() -> None:

@@ -207,11 +207,12 @@ export const DEFAULT_ROW_HEIGHT = 24;
 export const DEFAULT_COL_WIDTH = 120;
 export const DEFAULT_GUTTER_WIDTH = 44;
 
-/** The row-number (#) column width for `rowCount` rows. A digit takes 6.6 px and the cell keeps 22 px of padding and border,
- *  so the default fits 3 digits; every number of a 2,000-row sheet used to clip to "19…". */
+/** The row-number (#) column width for `rowCount` rows. A digit of the interface font (Inter, tabular) takes up to
+ *  7.8 px (12 px text, the comfy density; 7.14 px at 11 px) and the cell keeps 22 px of padding and border. Too narrow by
+ *  a pixel, every number of a 2,000-row sheet clips to "19…" (popout-keys.spec.ts measures the page). */
 export function gutterWidthFor(rowCount: number): number {
   const digits = String(Math.max(1, Math.floor(rowCount))).length;
-  return Math.max(DEFAULT_GUTTER_WIDTH, digits * 7 + 22);
+  return Math.max(DEFAULT_GUTTER_WIDTH, digits * 8 + 22);
 }
 export const DEFAULT_ROW_OVERSCAN = 6;
 export const DEFAULT_COL_OVERSCAN = 2;

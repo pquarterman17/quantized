@@ -27,6 +27,8 @@ from fastapi import APIRouter, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
+from quantized.calc.cif_symmetry import full_cell_atoms
+from quantized.calc.phase_match import MAX_STRUCTURE_ATOMS
 from quantized.desktop_consent import consented_path
 from quantized.io.registry import import_structure, is_structure_file
 from quantized.routes._errors import CALC_ERRORS_IO
@@ -68,6 +70,10 @@ class CrystalStructure(BaseModel):
     space_group: str
     cell: UnitCell
     atom_sites: list[AtomSite]
+    #: The full conventional cell (CIF symmetry applied), which is what a computed powder
+    #: pattern needs; null with the reason when the CIF does not give it.
+    cell_atoms: list[AtomSite] | None = None
+    cell_atoms_problem: str | None = None
 
 
 class StructurePathRequest(BaseModel):
@@ -87,7 +93,14 @@ def _payload(parsed: dict[str, Any], source_name: str) -> dict[str, Any]:
          **{k: _finite(s[k]) for k in ("x", "y", "z", "occupancy")}}
         for s in parsed["atomSites"]
     ]
+    atoms, problem = full_cell_atoms(parsed, MAX_STRUCTURE_ATOMS)
     return {
+        "cell_atoms": None if atoms is None else [
+            {"label": a.label, "symbol": a.symbol, "x": a.x, "y": a.y, "z": a.z,
+             "occupancy": _finite(a.occupancy)}
+            for a in atoms
+        ],
+        "cell_atoms_problem": problem,
         "name": parsed["blockName"] or Path(source_name).stem,
         "source_name": source_name,
         "formula": parsed["formula"],

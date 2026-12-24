@@ -182,7 +182,8 @@ export default function RecipeRowActions({
             // very scroll that closed the menu. ContextMenu grabs focus the
             // same way on open, for the same reason.
             queueMicrotask(() => {
-              if (document.activeElement === document.body) {
+              const doc = menuButtonRef.current?.ownerDocument;
+              if (doc && doc.activeElement === doc.body) {
                 menuButtonRef.current?.focus({ preventScroll: true });
               }
             });

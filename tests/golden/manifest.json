@@ -3,6 +3,21 @@
   "source_commit": "95e1994",
   "frozen": "2026-06-21",
   "note": "The top-level source_commit is the default provenance for legacy fixtures. Campaign entries override it for their matching fixture set.",
+  "python_generated": {
+    "note": "Fixtures that depart from MATLAB on purpose. The values named here were written by the Python code, not by quantized_matlab, and no freeze script regenerates these files. Each is pinned by an independent reference in the named test.",
+    "calc_fftfilter_bandpass.json": {
+      "keys": ["yFiltered", "transfer", "powerFilt"],
+      "reference_test": "tests/test_calc_spectral.py"
+    },
+    "calc_dira_optics_penetration_depth.json": {
+      "keys": ["absLength"],
+      "reference_test": "tests/test_calc_optics_golden.py"
+    },
+    "calc_dira_thinfilm_projected_range.json": {
+      "keys": ["Rp", "deltaRp"],
+      "reference_test": "tests/test_calc_thin_film_golden.py"
+    }
+  },
   "campaigns": {
     "diraculator_w4": {
       "fixtures": "calc_dira_*.json",

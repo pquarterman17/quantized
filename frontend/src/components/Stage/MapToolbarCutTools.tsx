@@ -95,7 +95,7 @@ export default function MapToolbarCutTools({
         <Button variant="bare"
           aria-label="Project onto the horizontal axis"
           className="qzk-tool-btn"
-          title="Project the whole map onto the horizontal axis (Σ over frames)"
+          title="Project the whole map onto the horizontal axis (Σ over frames; in Q space the mean per bin)"
           onClick={() => onProjection("pixels")}
         >
           Σx
@@ -105,7 +105,7 @@ export default function MapToolbarCutTools({
         <Button variant="bare"
           aria-label="Project onto the vertical axis"
           className="qzk-tool-btn"
-          title="Project the whole map onto the vertical axis (Σ over pixels — rocking-curve profile)"
+          title="Project the whole map onto the vertical axis as a rocking-curve profile (Σ over pixels; in Q space the mean per bin)"
           onClick={() => onProjection("frames")}
         >
           Σy

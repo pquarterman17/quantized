@@ -15,12 +15,15 @@ References:
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 from scipy import optimize
 from scipy import stats as sps
+
+from quantized.calc._constant import exact_var, is_constant
 
 DESIGNS = ("welch", "pooled", "paired")
 SIDES = ("two", "upper", "lower")
@@ -97,7 +100,7 @@ def tost_one_sample(
     ``effect_size`` is Cohen's d (mean - mu0 over the sample SD)."""
     v = _vec(x, "the sample", 2)
     lo, hi = _bounds(margin, low, high)
-    sd = float(np.std(v, ddof=1))
+    sd = math.sqrt(exact_var(v))
     out = _tost(
         float(np.mean(v)) - mu0, sd / float(np.sqrt(v.size)), v.size - 1.0, lo, hi, alpha, sd
     )
@@ -137,7 +140,7 @@ def tost_two_sample(
         d = a[keep] - b[keep]
         if d.size < 2:
             raise ValueError("a paired test needs at least 2 complete pairs")
-        sd = float(np.std(d, ddof=1))
+        sd = math.sqrt(exact_var(d))
         out = _tost(float(np.mean(d)), sd / float(np.sqrt(d.size)), d.size - 1.0, lo, hi, alpha, sd)
         return {
             **out,
@@ -149,7 +152,7 @@ def tost_two_sample(
             "design": design,
         }
     a, b = _vec(x, "the first sample", 2), _vec(y, "the second sample", 2)
-    va, vb = float(np.var(a, ddof=1)), float(np.var(b, ddof=1))
+    va, vb = exact_var(a), exact_var(b)
     diff = float(np.mean(a) - np.mean(b))
     pooled = float(np.sqrt(((a.size - 1) * va + (b.size - 1) * vb) / (a.size + b.size - 2)))
     if design == "pooled":
@@ -228,7 +231,7 @@ def tolerance_interval(
     v = _vec(x, "the sample", 3)
     n = int(v.size)
     mean, sd = float(np.mean(v)), float(np.std(v, ddof=1))
-    if sd <= 0.0:
+    if sd <= 0.0 or is_constant(v):
         raise ValueError("the sample has zero variance; a tolerance interval is undefined")
     out: dict[str, Any] = {
         "n": n,

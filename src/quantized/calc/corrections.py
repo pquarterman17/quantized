@@ -459,7 +459,7 @@ def apply_corrections(
     metadata = (
         dict(data.metadata)
         if kept_rows is None
-        else slice_row_sidecars(data.metadata, kept_rows)
+        else slice_row_sidecars(data.metadata, kept_rows, int(data.time.size))
     )
     if converted_x is not None:
         metadata = {**metadata, "x_column_unit": converted_x}

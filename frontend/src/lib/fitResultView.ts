@@ -3,6 +3,7 @@
 // Excel; `fitResultMarkdown`), so what is copied is exactly what is shown.
 // Number rules live in lib/fitValueFormat.ts, shared with the graph table layer.
 
+import { tsvCell } from "./csvCell";
 import { illDetermined, illDeterminedMessage } from "./fitIllDetermined";
 import { paramUnit } from "./fitParamUnits";
 import { fmtLimits, fmtR2, fmtValueErr, isExactFit, limitParts, roundToError, sigFigs } from "./fitValueFormat";
@@ -117,7 +118,7 @@ export function fitResultTsv(i: FitResultInput): string {
     const unit = view.paramRows[k]![3]!;
     rows.push([view.paramRows[k]![0]!, val, err, lim ? lim.lo + tail : "", lim ? lim.hi + tail : "", unit === "—" ? "" : unit]);
   });
-  return [...rows, [], ...view.statRows, ...(view.notes.length ? [[], ...view.notes.map((n) => ["Note", n])] : [])].map((r) => r.join("\t")).join("\n");
+  return [...rows, [], ...view.statRows, ...(view.notes.length ? [[], ...view.notes.map((n) => ["Note", n])] : [])].map((r) => r.map(tsvCell).join("\t")).join("\n");
 }
 
 /** Markdown: the displayed parameter table, then the statistics table. */

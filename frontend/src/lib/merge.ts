@@ -6,7 +6,7 @@
 // afterwards if the merged x needs ordering (concatenation preserves input order).
 
 import { alignByName, type AppendMatch } from "./mergeByName";
-import { concatRowSidecars, sidecarRowCount, withoutRowSidecars } from "./rowSidecars";
+import { concatCounting, concatRowSidecars, sidecarRowCount, withoutRowSidecars } from "./rowSidecars";
 import type { DataStruct } from "./types";
 
 /** Two level tables agree only if they're the SAME LENGTH and SAME ORDER —
@@ -212,9 +212,10 @@ export function mergeDatasets(
       // for name collection, so no key is emitted, and a plain spread carried
       // dataset 0's bare array onto a grid with twice its rows.
       //
-      // Everything NOT row-indexed still comes from dataset 0 — source,
+      // The count times and attenuator factors are each part's own (`concatCounting`).
+      // Everything else NOT row-indexed still comes from dataset 0 — source,
       // comments, instrument fields — which a merge reasonably inherits.
-      ...withoutRowSidecars(datasets[0].metadata),
+      ...concatCounting(withoutRowSidecars(datasets[0].metadata), datasets.map((d, i) => ({ metadata: d.metadata, rowCount: spans[i], points: d.time.length }))),
       ...concatRowSidecars(datasets.map((d, i) => ({ metadata: d.metadata, rowCount: spans[i] }))),
       merged_from: names.join(" + "),
       merged_count: datasets.length,

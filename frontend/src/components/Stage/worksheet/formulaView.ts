@@ -9,7 +9,7 @@
 // named range as `rng("Name")`. A column with no expression (a recode, a factor, derived σ) has no
 // text to show and keeps its values.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { unwrapRange } from "../../../lib/setColumnValues";
 import type { Dataset } from "../../../lib/types";
@@ -62,7 +62,8 @@ export function useShowFormulas(ds: Dataset, windowId?: string): ShowFormulas {
   // menu's disabled entry does, when the sheet has no formula column to show.
   const latest = useRef({ on, ds });
   latest.current = { on, ds };
-  useEffect(
+  // A LAYOUT effect: a passive one runs after the sheet is on screen, and the command given in between was refused.
+  useLayoutEffect(
     () =>
       registerFormulaToggle(windowId ?? STAGE_SHEET_KEY, () => {
         const { on: now, ds: sheet } = latest.current;

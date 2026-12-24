@@ -23,6 +23,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy import stats as sps
 
+from quantized.calc._constant import exact_var, is_constant
 from quantized.calc.stats_anova2 import tukey_hsd
 from quantized.calc.stats_effect_sizes import welch_omega_sq
 from quantized.calc.stats_tests import levene
@@ -52,7 +53,7 @@ def _check_alpha(alpha: float) -> None:
 
 
 def _positive_variances(gs: list[NDArray[np.float64]]) -> NDArray[np.float64]:
-    var = np.array([np.var(g, ddof=1) for g in gs], dtype=float)
+    var = np.array([exact_var(g) for g in gs], dtype=float)
     if np.any(var <= 0.0):
         raise ValueError(
             "a group has zero variance (all values identical); the method is undefined"
@@ -118,7 +119,7 @@ def _pooled_rows(
     if df_e <= 0:
         raise ValueError("pooled methods need more observations than groups")
     mse = float(sum(np.sum((g - np.mean(g)) ** 2) for g in gs) / df_e)
-    if mse <= 0.0:
+    if mse <= 0.0 or all(is_constant(g) for g in gs):
         raise ValueError("within-group variance is zero; pooled comparisons are undefined")
     if method == "scheffe":
         crit = float(np.sqrt((k - 1) * sps.f.isf(alpha, k - 1, df_e)))
@@ -241,11 +242,12 @@ def variance_test(
     _check_alpha(alpha)
     gs = _groups(groups)
     sds = [
-        {"index": i, "n": int(g.size), "variance": float(np.var(g, ddof=1))}
+        {"index": i, "n": int(g.size), "variance": exact_var(g)}
         for i, g in enumerate(gs)
     ]
     base: dict[str, Any] = {"alpha": alpha, "n_groups": len(gs), "groups": sds}
     if method == "bartlett":
+        _positive_variances(gs)
         res = sps.bartlett(*gs)
         return {
             **base,

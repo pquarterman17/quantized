@@ -73,11 +73,13 @@ export default function FindReplaceBar({ ds, order, writableCols, selection, rep
   );
   const current = hits.length ? Math.min(index, hits.length - 1) : -1;
   const at = current >= 0 ? hits[current] : null;
+  // Move the cursor when the CURRENT MATCH changes, not on every render.
+  const goTo = useRef(onGoTo);
+  goTo.current = onGoTo;
+  const atRow = at?.row, atCol = at?.col;
   useEffect(() => {
-    if (at) onGoTo(at.row, at.col);
-    // Move the cursor when the CURRENT MATCH changes, not on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [at?.row, at?.col]);
+    if (atRow !== undefined && atCol !== undefined) goTo.current(atRow, atCol);
+  }, [atRow, atCol]);
 
   const step = (d: number) => {
     if (hits.length) setIndex((current + d + hits.length) % hits.length);

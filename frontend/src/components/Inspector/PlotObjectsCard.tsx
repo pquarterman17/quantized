@@ -22,8 +22,8 @@ import { Button } from "../primitives";
 import Card from "../primitives/Card";
 import { duplicateAnnotation } from "../Stage/annotationShapeActions";
 
-function openSeriesProperties(channel: number, boxLabel?: string): void {
-  const row = document.getElementById(`series-style-${channel}`) as HTMLDetailsElement | null;
+function openSeriesProperties(doc: Document, channel: number, boxLabel?: string): void {
+  const row = doc.getElementById(`series-style-${channel}`) as HTMLDetailsElement | null;
   if (!row && boxLabel !== undefined) {
     openFigureDialog({ kind: "statBox", label: boxLabel }); // a box plot has no series row: the gear opens the box's own look
     return;
@@ -225,13 +225,13 @@ export default function PlotObjectsCard() {
             aria-pressed={!hidden.includes(channel)}
             onClick={() => toggleHidden(channel)}
           >{hidden.includes(channel) ? "○" : "●"}</button>
-          <span className="qz-v" style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span className="qz-v" title={curveName(channel)} style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
             {active.data.labels[channel] ?? `Channel ${channel + 1}`}
           </span>
           <IconButton label={`Move ${curveName(channel)} up`} description="Move up" disabled={i === 0} onClick={() => moveCurve(channel, -1)}>↑</IconButton>
           <IconButton label={`Move ${curveName(channel)} down`} description="Move down" disabled={i === channels.length - 1} onClick={() => moveCurve(channel, 1)}>↓</IconButton>
           <Button size="sm" aria-label={`${curveName(channel)} on ${y2Keys?.includes(channel) ? "Y2" : "Y"} axis`} title="Toggle the curve between the Y and Y2 axes" onClick={() => toggleCurveAxis(channel)}>{y2Keys?.includes(channel) ? "Y2" : "Y"}</Button>
-          <IconButton label={`${curveName(channel)} properties`} description="Properties" onClick={() => openSeriesProperties(channel, statBox ? active.data.labels[channel] : undefined)}>⚙</IconButton>
+          <IconButton label={`${curveName(channel)} properties`} description="Properties" onClick={(e) => openSeriesProperties(e.currentTarget.ownerDocument, channel, statBox ? active.data.labels[channel] : undefined)}>⚙</IconButton>
         </div>
       ))}
 
