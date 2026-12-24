@@ -1,44 +1,35 @@
-"""The colour scale of an ``.opju`` heatmap / contour plot: its levels and its colours (F-375).
+"""The colour scale of an ``.opju`` heatmap plot: its levels and its colours (F-375, F-1525).
 
 A matrix plot's curve token (``opju_map_plots``) opens a sparse-grammar record
 (``opju_layer_record``: ``0x01..0x7f`` n literals, ``0x80..0xbf`` zero run,
-``0xc0..0xff`` + byte repeat) that, once expanded, holds the plot's colour
-scale as a TABLE OF 64-BYTE ENTRIES, one per colour level:
+``0xc0..0xff`` + byte repeat). Once expanded it holds the plot's colour scale at
+a place its own header names::
 
-```
-+0   4 bytes   R G B 01     the colour (type 1 RGB, the ``01 BB GG RR`` dword of
-                            ``curve_style_color``, little endian)
-+8   f64        the level   a z value, ascending down the table
-```
+    +0    u32 0x60
+    +4    u32 N + 25
+    +8    u32 N          the number of colours (LabTalk layer.cmap.numColors)
+    +28   00000000 fc080000 04000000
+    +290  N + 3 entries of 64 bytes:
+          head      not read
+          below     the colour under the first level (cmap.colorbelow)
+          N levels  colour k and level z_k (cmap.color_k, cmap.z_k)
+          top       the colour above (cmap.colorabove) and the top level (cmap.zmax)
 
-A scale that spans ``[lo, hi]`` in 256 steps has an entry at ``lo + k * (hi - lo)
-/ 256`` for ``k = 0 .. 256``: 257 colours, the first level written two or three
-times (a leading entry in a neutral grey at the same level is the table's head
-and is not a level colour; it is dropped here with the other duplicates, the
-last entry of a level standing for it).
+    entry: +0 colour dword, +8 f64 level. Colour: ``0x01BBGGRR`` RGB, ``0x000000ii`` a
+    0-based index into Origin's 24 colours, ``0xFFFFFFFC`` none.
 
-Evidence (2026-12-02, public corpus ``jiahehu2000`` gallery, 4 projects, 8 map
-layers; no COM):
+Band k is ``[z_k, z_k+1)``; the last band also holds ``zmax``. Levels are read as
+stored, so log and hand-typed (uneven) levels are exact.
 
-* PREV: the saved page previews draw white at 0 and dark navy at the top of the
-  scale; the table runs ``#F7FBFF`` .. ``#08306B`` (ColorBrewer Blues) over
-  ``[0, 1]`` (``01_ten_actions_light``, ``02_ten_actions_dark``,
-  ``04_confusion_matrix``) and ``[0, 3]`` (``06_reservoir_state_map``).
-* DIST: the table's first and last level equal the y axis of the page's
-  colour-bar layer (layer 2: ``0..1`` step 0.2, ``0..3`` step 0.6) in every one
-  of the four pages: two fields written by different records agree.
-* NEG: a map whose plot record holds no such table (the generator's default
-  scale, ``heatmap_matrix`` specimen) gets none: ``None``, and the figure keeps
-  ``map_scale_not_decoded``.
+Evidence: 39 map layers of 8 corpus projects, count, every level and every colour
+equal to Origin 2026b ``layer.cmap`` read back; specimens differing in one setting
+(level count, one level, one colour, index colours, above colour, log levels).
 
-Only a table that is complete, ascending and EVENLY spaced is read (a level
-list the app could not draw as a continuous scale is refused, not rounded). "Complete"
-is proven, not assumed: the first level is not floored (a -5 .. 5 scale is read from -5),
-and a run that ends with the expansion window or the stream, or whose neighbouring 64 bytes
-still look like an entry of the table, is refused whole rather than shortened. The token
-expansion repeats the grammar of ``opju_layer_record.expand_sparse`` (it stops at a ``00``
-token there; here a ``00`` is a record boundary and the stream goes on past it, which the
-unbounded record cannot do through ``opju_blocks.rle_expand``, whose length is known).
+Fail closed: a record without the header, levels that do not ascend, a colour
+that is none or unknown inside the scale, or more than ``MAX_COLOURS`` colours
+give ``None`` (the figure says ``map_scale_not_decoded``). Whether the data cells
+outside the levels can be drawn is checked against the matrix in
+``opju_map_scale_fit``.
 
 Pure library: bytes in, a plain dict out.
 """
@@ -49,12 +40,18 @@ import math
 import struct
 from typing import Any
 
-__all__ = ["decode_map_scale", "expand_tokens"]
+from quantized.io.origin_project.curve_style_color import ocolor_to_rgb
 
+__all__ = ["MAX_COLOURS", "decode_map_scale", "expand_tokens"]
+
+MAX_COLOURS = 1000
 _ENTRY = 64
-_MIN_ENTRIES = 16
-# room for ~2,000 entries of 64 bytes after the record before them; a longer table is refused
+_HEAD = 290  # header start -> first entry
+_MARK = bytes.fromhex("00000000fc08000004000000")
+_MARK_AT = 28
 _EXPAND = 130_000
+_SEARCH = 4096  # the plot's own header; a later one belongs to another record
+_NONE = 0xFFFFFFFC
 _START = 3  # the curve token is ``<id chunk>``: its sparse stream starts 3 bytes in
 
 
@@ -87,72 +84,51 @@ def expand_tokens(b: bytes, p: int, length: int) -> bytes:
     return bytes(out)
 
 
-def _entry(e: bytes, o: int) -> tuple[float, bytes] | None:
-    """The (level, rgb) of the 64-byte entry at ``o``, or ``None`` when ``e[o:o+64]`` does not look
-    like one: its type byte is not ``01`` or its level is not a finite number."""
-    if o < 1 or o + _ENTRY > len(e) or e[o + 3] != 1:
-        return None
-    level = struct.unpack_from("<d", e, o + 8)[0]
-    return (level, e[o : o + 3]) if math.isfinite(level) else None
+def _header(e: bytes) -> tuple[int, int] | None:
+    """``(first entry offset, N)`` of the record's colour scale, or ``None``."""
+    p = e.find(b"\x60\x00\x00\x00")
+    while 0 <= p < _SEARCH and p + _MARK_AT + len(_MARK) <= len(e):
+        more, n = struct.unpack_from("<II", e, p + 4)
+        if more == n + 25 and e[p + _MARK_AT : p + _MARK_AT + len(_MARK)] == _MARK:
+            return (p + _HEAD, n) if 1 <= n <= MAX_COLOURS else None
+        p = e.find(b"\x60\x00\x00\x00", p + 1)
+    return None
 
 
-def _run(e: bytes, o: int) -> list[tuple[float, bytes]] | None:
-    """The WHOLE table that starts at ``o``: consecutive entries with non-decreasing levels, ended
-    by 64 bytes that are plainly no entry. ``None`` when the run may be a part of a table: it stops
-    with the expansion (a window or a stream that ended), the entry before it still looks like one
-    of its entries, or the entry after it does (a level that goes back down)."""
-    first = _entry(e, o)
-    if first is None:
-        return None
-    before = _entry(e, o - _ENTRY)
-    if before is not None and before[0] <= first[0]:
-        return None  # the table goes on upwards in the buffer
-    run: list[tuple[float, bytes]] = []
-    last = -math.inf  # a scale may start below any number: minus one is not a floor
-    while True:
-        got = _entry(e, o)
-        if got is None:
-            # an entry that is cut off by the end of the buffer is not "plainly not an entry"
-            return run if o + _ENTRY <= len(e) and e[o + 3] != 1 else None
-        if got[0] < last:
-            return None
-        run.append(got)
-        last = got[0]
-        o += _ENTRY
-
-
-def _hex(rgb: bytes) -> str:
-    return "#" + rgb.hex().upper()
+def _colour(raw: int) -> str | None:
+    """``#RRGGBB`` of a stored colour dword; ``None`` for none / auto / unknown."""
+    if raw >> 24 == 1:
+        return ocolor_to_rgb(raw)
+    return ocolor_to_rgb(raw + 1) if raw >> 24 == 0 else None  # a 0-based index on disk
 
 
 def decode_map_scale(b: bytes, token_pos: int) -> dict[str, Any] | None:
-    """``{"range": [lo, hi], "colors": ["#RRGGBB", ...]}`` of the plot whose curve
-    token starts at ``token_pos`` (the colours at ``lo + k * (hi - lo) / (n - 1)``),
-    or ``None`` when its record holds no complete, even, ascending colour table."""
+    """``{"range": [z1, zmax], "colors": [N], "levels": [N + 1], "above", "below"}``
+    of the plot whose curve token starts at ``token_pos`` (module docstring), or
+    ``None``. ``above`` / ``below`` are ``None`` for Origin's "none"."""
     e = expand_tokens(b, token_pos + _START, _EXPAND)
-    best: list[tuple[float, bytes]] = []
-    for o in range(1, len(e) - _ENTRY):
-        if e[o + 3] != 1:
-            continue
-        run = _run(e, o)
-        if run is not None and len(run) > len(best):
-            best = run
-    if len(best) < _MIN_ENTRIES:
+    found = _header(e)
+    if found is None:
         return None
-    levels: list[float] = []
-    colors: list[bytes] = []
-    for level, rgb in best:
-        if levels and level == levels[-1]:
-            colors[-1] = rgb  # the last entry of a level stands for it
-        else:
-            levels.append(level)
-            colors.append(rgb)
-    if len(levels) < _MIN_ENTRIES:
+    start, n = found
+    if start + _ENTRY * (n + 3) > len(e):
         return None
-    lo, hi = levels[0], levels[-1]
-    step = (hi - lo) / (len(levels) - 1)
-    if not step > 0.0 or any(
-        abs(levels[i] - (lo + i * step)) > 1e-6 * step for i in range(len(levels))
-    ):
+    entries = [
+        struct.unpack_from("<I4xd", e, start + _ENTRY * k) for k in range(n + 3)
+    ]
+    _head, below, *levels = entries  # the head's level varies by Origin version: not read
+    z = [level for _, level in levels]
+    if not all(math.isfinite(v) for v in z) or any(a >= b for a, b in zip(z, z[1:], strict=False)):
         return None
-    return {"range": [lo, hi], "colors": [_hex(c) for c in colors]}
+    colors = [_colour(raw) for raw, _ in levels[:-1]]
+    ends = [levels[-1][0], below[0]]
+    if any(c is None for c in colors) or any(r != _NONE and _colour(r) is None for r in ends):
+        return None
+    above, under = (None if r == _NONE else _colour(r) for r in ends)
+    return {
+        "range": [z[0], z[-1]],
+        "colors": colors,
+        "levels": z,
+        "above": above,
+        "below": under,
+    }

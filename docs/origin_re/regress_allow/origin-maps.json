@@ -1,0 +1,74 @@
+{
+  "public:GuoBaolin0724_DyResEL_Ratio-i/DyResEL/2_origin_example_draw.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "ledger F-1525: the colour scale is now read at its counted place, so map_scale_not_decoded is dropped. Every level and colour of the 31 figures equals Origin 2026b's layer.cmap read back over COM (read twice); nothing else in these omission lists changes"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "ledger F-1525: the colour scale is now read at its counted place, so map_scale_not_decoded is dropped. Every level and colour of the 31 figures equals Origin 2026b's layer.cmap read back over COM (read twice); nothing else in these omission lists changes"
+    }
+  ],
+  "public:ZhaoYuan-Group_DyResEL_Ratio-i/DyResEL/2_origin_example_draw.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "ledger F-1525: the colour scale is now read at its counted place, so map_scale_not_decoded is dropped. Every level and colour of the 31 figures equals Origin 2026b's layer.cmap read back over COM (read twice); nothing else in these omission lists changes"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "ledger F-1525: the colour scale is now read at its counted place, so map_scale_not_decoded is dropped. Every level and colour of the 31 figures equals Origin 2026b's layer.cmap read back over COM (read twice); nothing else in these omission lists changes"
+    }
+  ],
+  "public:Techboyjohnny-98_SOP_measurement_SHAP/OriginPro file/SOP_meas.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "ledger F-1525: the colour scale is now read at its counted place, so map_scale_not_decoded is dropped. Every level and colour of the 31 figures equals Origin 2026b's layer.cmap read back over COM (read twice); nothing else in these omission lists changes"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "ledger F-1525: the colour scale is now read at its counted place, so map_scale_not_decoded is dropped. Every level and colour of the 31 figures equals Origin 2026b's layer.cmap read back over COM (read twice); nothing else in these omission lists changes"
+    }
+  ],
+  "public:joyrajbanshi91_India-Land-Use/figure_code/supplementary/Supplemetary_Fig_10.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "ledger F-1525: the colour scale is now read at its counted place, so map_scale_not_decoded is dropped. Every level and colour of the 31 figures equals Origin 2026b's layer.cmap read back over COM (read twice); nothing else in these omission lists changes"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "ledger F-1525: the colour scale is now read at its counted place, so map_scale_not_decoded is dropped. Every level and colour of the 31 figures equals Origin 2026b's layer.cmap read back over COM (read twice); nothing else in these omission lists changes"
+    }
+  ],
+  "public:stunnerx_CTDHNN-data-code/code/fig3/plot/Fig3_b_模式示意图.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "ledger F-1525: the colour scale is now read at its counted place, so map_scale_not_decoded is dropped. Every level and colour of the 31 figures equals Origin 2026b's layer.cmap read back over COM (read twice); nothing else in these omission lists changes"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "ledger F-1525: the colour scale is now read at its counted place, so map_scale_not_decoded is dropped. Every level and colour of the 31 figures equals Origin 2026b's layer.cmap read back over COM (read twice); nothing else in these omission lists changes"
+    }
+  ],
+  "public:stunnerx_CTDHNN-data-code/code/fig3/plot/Fig3_c_模式连接矩阵.opju": [
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "ledger F-1525: the colour scale is now read at its counted place, so map_scale_not_decoded is dropped. Every level and colour of the 31 figures equals Origin 2026b's layer.cmap read back over COM (read twice); nothing else in these omission lists changes"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "contains": "map_scale_not_decoded",
+      "reason": "ledger F-1525: the colour scale is now read at its counted place, so map_scale_not_decoded is dropped. Every level and colour of the 31 figures equals Origin 2026b's layer.cmap read back over COM (read twice); nothing else in these omission lists changes"
+    }
+  ]
+}
