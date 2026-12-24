@@ -3,9 +3,12 @@
 // into state so the row/column window moves this render), the measured
 // viewport size and the density-token row height, re-measured on resize.
 
-import { useLayoutEffect, useState, type RefObject } from "react";
+import { type RefObject, useContext, useEffect, useEffectEvent, useLayoutEffect, useState } from "react";
 
+import { listenEachWindow } from "../../../lib/focusedDoc";
 import { DEFAULT_ROW_HEIGHT } from "../../../lib/gridwindow";
+import { observeResize } from "../../../lib/ownDocument";
+import { SurfaceDoc } from "../../../lib/surfaceDoc";
 
 /** The row height token, read once per mount (and on resize, in case a
  *  density change re-runs it) — falls back to a fixed default when the token
@@ -19,14 +22,28 @@ export function readRowHeight(el: HTMLElement): number {
 export function useGridScroll(scrollRef: RefObject<HTMLDivElement | null>) {
   const [scroll, setScroll] = useState({ top: 0, left: 0 });
   const [metrics, setMetrics] = useState({ width: 0, height: 0, rowHeight: DEFAULT_ROW_HEIGHT });
-  useLayoutEffect(() => {
+  const measure = () => {
     const el = scrollRef.current;
     if (!el) return;
-    const measure = () => setMetrics({ width: el.clientWidth, height: el.clientHeight, rowHeight: readRowHeight(el) });
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    const next = { width: el.clientWidth, height: el.clientHeight, rowHeight: readRowHeight(el) };
+    setMetrics((m) => (m.width === next.width && m.height === next.height && m.rowHeight === next.rowHeight ? m : next));
+  };
+  const onMeasure = useEffectEvent(measure);
+  useLayoutEffect(() => {
+    onMeasure();
+    return listenEachWindow("resize", () => onMeasure());
   }, [scrollRef]);
+  // The sheet may be moved to a window of its own, or back, without mounting again (and one mounted out there is
+  // measured above before its frame stands in that window). Measure once it has moved, read the scroll position the
+  // move reset, and watch its size there.
+  const surface = useContext(SurfaceDoc);
+  // Once per move.
+  const onMoved = useEffectEvent(() => {
+    measure();
+    onScroll();
+    return surface ? observeResize(scrollRef.current, () => onMeasure()) : undefined;
+  });
+  useEffect(() => onMoved(), [surface]);
   const onScroll = () => {
     const el = scrollRef.current;
     if (!el) return;

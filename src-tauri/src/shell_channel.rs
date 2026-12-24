@@ -1,6 +1,7 @@
 // The shell's end of the sidecar's private pipes (`--shell-channel stdio`):
 // the server asks for a native file dialog on its stdout, a person answers it,
-// and the reply goes back on its stdin. The wire protocol is defined by the
+// and the reply goes back on its stdin. The server also forwards the page's
+// close-guard notices (close_guard.rs), which get no reply. The wire protocol is defined by the
 // docstring of src/quantized/desktop_shell_channel.py; both sides are tested
 // against tests/fixtures/shell_channel_protocol.jsonl. The page never sees any
 // of this and gets no Tauri IPC (plans/TAURI_NATIVE_BRIDGE_PLAN.md).
@@ -53,8 +54,24 @@ pub struct DialogRequest {
     pub filters: Vec<Filter>,
 }
 
+/// What the server tells the shell about the page's close guard. No reply.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[serde(tag = "op")]
+pub enum Notice {
+    #[serde(rename = "close_guard")]
+    Guard { armed: bool },
+    #[serde(rename = "close_ack")]
+    Ack,
+    #[serde(rename = "close_decision")]
+    Decision { close: bool },
+    /// Not on the wire: the pipe ended, so there is no page to ask.
+    #[serde(skip)]
+    Gone,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum Incoming {
+    Notice(Notice),
     Dialog(DialogRequest),
     /// A dialog request with a usable id that is otherwise not understood: it
     /// gets an error reply, because the server waits for one without limit.
@@ -85,7 +102,7 @@ pub fn parse_line(line: &[u8]) -> Option<Incoming> {
     }
     let value: serde_json::Value = serde_json::from_slice(line).ok()?;
     if value.get("op")?.as_str()? != "dialog" {
-        return None;
+        return serde_json::from_value(value).ok().map(Incoming::Notice);
     }
     let id = value.get("id")?.as_u64()?;
     Some(match serde_json::from_value(value) {
@@ -262,6 +279,7 @@ fn serve(
 ) {
     for incoming in requests {
         let reply = match incoming {
+            Incoming::Notice(_) => continue, // `pump` keeps these
             Incoming::Invalid { id } => Reply::Failed {
                 id,
                 error: "the shell did not understand the dialog request".into(),
@@ -282,13 +300,18 @@ fn serve(
     }
 }
 
-fn pump(reader: impl BufRead, requests: Sender<Incoming>) {
-    read_lines(reader, MAX_LINE_BYTES, |line| {
-        if let Some(incoming) = parse_line(line) {
-            // A dead dialog thread must not stop the draining.
+/// Drain the server's stdout. Notices are delivered here, not queued behind a
+/// dialog that may be on screen (the close question's own Save As).
+fn pump(reader: impl BufRead, requests: Sender<Incoming>, on_notice: impl Fn(Notice)) {
+    read_lines(reader, MAX_LINE_BYTES, |line| match parse_line(line) {
+        Some(Incoming::Notice(notice)) => on_notice(notice),
+        // A dead dialog thread must not stop the draining.
+        Some(incoming) => {
             let _ = requests.send(incoming);
         }
+        None => {}
     });
+    on_notice(Notice::Gone);
 }
 
 type Pipe = Arc<Mutex<Option<ChildStdin>>>;
@@ -330,11 +353,15 @@ impl Sidecar {
     /// Take over a child spawned with stdin and stdout piped: one thread
     /// drains stdout for as long as the child lives (a full pipe would block
     /// it), another shows the dialogs.
-    pub fn attach(app: AppHandle, mut child: Child) -> Self {
+    pub fn attach(
+        app: AppHandle,
+        mut child: Child,
+        on_notice: impl Fn(Notice) + Send + 'static,
+    ) -> Self {
         let stdin: Pipe = Arc::new(Mutex::new(child.stdin.take()));
         let (requests, queue) = channel();
         if let Some(stdout) = child.stdout.take() {
-            std::thread::spawn(move || pump(BufReader::new(stdout), requests));
+            std::thread::spawn(move || pump(BufReader::new(stdout), requests, on_notice));
         }
         let replies = stdin.clone();
         std::thread::spawn(move || {

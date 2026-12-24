@@ -80,7 +80,8 @@ export function useByPartition(
     setByCol((now) => sameSheet && initialByCol === null && now !== null && active !== null && grouped !== active && now >= active.data.labels.length
       ? now
       : byOptions.some((option) => option.index === initialByCol) ? initialByCol : null);
-  }, [active?.id, initialByCol]); // eslint-disable-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- omits active/byOptions/grouped: reset per sheet or factor only, a data edit must keep the pick
+  }, [active?.id, initialByCol]);
   // A column added/removed under the pick follows it by label (./useFollowColumnPicks).
   useFollowColumnPicks(grouped, (follow) => {
     const next = byCol === null ? null : follow(byCol);

@@ -59,7 +59,7 @@ export default function SqliteQueryDialog() {
         <textarea id="sqlite-sql" className="qz-input" rows={7} value={query} onChange={(event) => setQuery(event.target.value)} />
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <label className="qzk-field-lbl" htmlFor="sqlite-x">X column</label>
-          <input id="sqlite-x" className="qz-input" value={xColumn} onChange={(event) => setXColumn(event.target.value)} placeholder="optional; otherwise row number" style={{ width: 180 }} />
+          <input id="sqlite-x" className="qz-input" value={xColumn} onChange={(event) => setXColumn(event.target.value)} placeholder="blank = row number" style={{ width: 180 }} />
           <label className="qzk-field-lbl">Maximum rows</label>
           <NumberField aria-label="Maximum rows" value={String(maxRows)} width={90} onChange={(value) => setMaxRows(Math.max(1, Math.min(1_000_000, Number(value) || 1)))} />
         </div>

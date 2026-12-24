@@ -7,6 +7,7 @@
 // The store-driven dialogs are in `dialogInventoryStores.a11y.test.tsx`;
 // `dialogInventory.ratchet.test.ts` fails a new dialog that is in neither.
 
+import { create } from "zustand";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState, type ReactNode } from "react";
@@ -32,6 +33,7 @@ import { useHelp } from "../../store/help";
 import { cancelPendingParams } from "../../store/paramDialog";
 import { useRecoveryChoice } from "../../store/recoveryChoice";
 import { useApp } from "../../store/useApp";
+import { UnsavedCloseDialog } from "./UnsavedCloseDialog";
 
 // A confirm is an `alertdialog` (UX10 P2-3); every other surface is a `dialog`.
 const dialog = () => screen.queryByRole("dialog") ?? screen.queryByRole("alertdialog");
@@ -114,6 +116,17 @@ describe("dialog basics — the most-used dialogs", () => {
     const opener = await openWith(<AnnotationTextDialog />, () => {
       void askAnnotationText("Edit label", "T_c");
     });
+    expect(await auditDialog(dialog, { opener, user })).toEqual([]);
+  });
+
+  it("Save changes on close", async () => {
+    const user = userEvent.setup();
+    const asked = create(() => ({ open: false }));
+    const answer = () => asked.setState({ open: false });
+    function Host() {
+      return asked((s) => s.open) ? <UnsavedCloseDialog name="a.dwk" onChoose={answer} /> : null;
+    }
+    const opener = await openWith(<Host />, () => asked.setState({ open: true }));
     expect(await auditDialog(dialog, { opener, user })).toEqual([]);
   });
 

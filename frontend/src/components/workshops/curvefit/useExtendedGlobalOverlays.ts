@@ -1,7 +1,7 @@
 // Curve Fit — Global fit: "Extend the curve across all the data" (the Fit range section). Each series' curve
 // evaluated on every analysis row of its worksheet, from its own model and fitted parameters.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { Dataset, FitOverlay } from "../../../lib/types";
 import { globalFitRecordInputs } from "./globalFitRecord";
@@ -24,7 +24,8 @@ export function useExtendedGlobalOverlays(
     const members = of.members.map((m) => datasets.find((d) => d.id === m.datasetId));
     if (members.every((d): d is Dataset => !!d)) publishFitRecords(globalFitRecordInputs(overlays, members, modelList, of.fit));
   };
-  useEffect(() => {
+  // Re-run for the toggle, a new fit or staleness only: publishing the record writes `datasets`.
+  const sync = useEffectEvent(() => {
     if (!extendOn || !result || stale) {
       // Only the toggle going off for the SAME result puts the fitted rows back: a newer fit (or a stale one) has published its own.
       if (!extendOn && result && recordedExtended.current === result) record(result.overlays, result);
@@ -48,6 +49,7 @@ export function useExtendedGlobalOverlays(
       setExtended({ of: result, overlays: out });
     })();
     return () => { live = false; };
-  }, [extendOn, result, stale]); // eslint-disable-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => sync(), [extendOn, result, stale]);
   return extended;
 }

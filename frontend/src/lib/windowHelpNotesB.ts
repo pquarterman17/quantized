@@ -21,6 +21,14 @@ export const WINDOW_NOTES_B: readonly WindowNote[] = [
       "A sub-test such as Tukey HSD or Levene does not run when a group has fewer observations than it needs. Every group needs at least the stated number of observations, and one group has fewer (see n in the group table). Exclude or merge that level to run the test.",
   },
   {
+    id: "fit-y-by-x-centred-form",
+    window: "fit-y-by-x",
+    windowTitle: "Fit Y by X",
+    topic: "Powers of x cannot rebuild this curve",
+    detail:
+      "When X is far from zero (years, timestamps), a polynomial written in powers of x needs coefficients so large that they cancel almost exactly, and rounding makes the equation useless even though the fitted curve is right. The fit is solved in a centred, scaled variable u = (x - x0) / s instead, and the window gives the equation in u with full-precision coefficients. Use that form to reproduce the curve elsewhere.",
+  },
+  {
     id: "graph-browser-keys",
     window: "graph-browser",
     windowTitle: "Graph browser",
@@ -67,6 +75,14 @@ export const WINDOW_NOTES_B: readonly WindowNote[] = [
     topic: "Repeated metadata keys",
     detail:
       "When the file preamble repeats a metadata key, the last value in the file is used.",
+  },
+  {
+    id: "importwizard-binary",
+    window: "importwizard",
+    windowTitle: "Import wizard",
+    topic: "Not a text file",
+    detail:
+      "The wizard reads delimited text saved as UTF-8. A file that holds binary data, such as an instrument's own format, a spreadsheet or an image, has nothing to preview here. Use File > Import data for instrument formats, or export the data as text first.",
   },
   {
     id: "level-order-order",

@@ -22,10 +22,12 @@ export function useStateLevelUpgrade(a: Args): { start: () => void } {
       setPhase("add");
       void a.run();
     } else if (phase === "add" && !a.busy) {
+      // Not busy = the run is over. One that was dropped (worksheet or settings changed under it) leaves no result and
+      // no error; staying armed would add the user's NEXT measurement without being asked.
       if (a.hasResult) a.add();
-      if (a.hasResult || a.error) setPhase("idle");
+      setPhase("idle");
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run/add are new each render and read from the render that changed a dep
   }, [phase, a.method, a.busy, a.hasResult, a.error]);
   return { start: () => { setPhase("measure"); a.setMethod("state"); } };
 }

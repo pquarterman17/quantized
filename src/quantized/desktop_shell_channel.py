@@ -1,8 +1,9 @@
 """The private pipe between the server and a native desktop shell.
 
 The installed app's shell (Tauri) spawns this server as a sidecar with
-``--shell-channel stdio``. The server needs the shell for one thing: showing a
-native file dialog. :class:`ShellWindow` offers the same
+``--shell-channel stdio``. The server needs the shell for two things: showing a
+native file dialog, and holding the window open while the page asks about
+unsaved changes. :class:`ShellWindow` offers the same
 ``create_file_dialog`` call the pywebview window does, so
 :class:`~quantized.desktop_bridge.DesktopApi` and every consent line behind it
 work unchanged (plans/TAURI_NATIVE_BRIDGE_PLAN.md). Only the process that
@@ -12,7 +13,7 @@ route may ask for one, but cannot supply its result.
 Wire protocol
 -------------
 One JSON object per line (``\\n``-terminated), UTF-8, in both directions. The
-server writes only requests; its stdout carries nothing else.
+server writes only requests and notices; its stdout carries nothing else.
 
 Request, server -> shell (stdout)::
 
@@ -35,6 +36,18 @@ Reply, shell -> server (stdin), one per request, in any order::
 
 Paths must be absolute and valid Unicode (a path the shell cannot represent
 exactly is an ``error``, never a lossy string).
+
+Notices, server -> shell (stdout): the page's close guard, forwarded by the
+``/api/desktop/window/*`` routes. They carry no ``id`` and get no reply: they
+are ordered on the one pipe, and the shell ignores one that does not fit its
+state (src-tauri/src/close_guard.rs)::
+
+    {"op": "close_guard", "armed": true}      # hold a close and ask the page
+    {"op": "close_ack"}                       # the page received the question
+    {"op": "close_decision", "close": false}  # the page's answer
+
+The shell asks by dispatching a ``qz:close-requested`` DOM event in the page,
+not over this pipe. End of file on the server's stdout disarms the guard.
 
 Unsolicited, shell -> server::
 
@@ -150,6 +163,13 @@ class ShellChannel:
             raise ShellChannelError(str(reply["error"]))
         return reply
 
+    def notify(self, op: str, payload: Mapping[str, Any] | None = None) -> None:
+        """Send a notice (no ``id``, no reply). Raises :class:`ShellChannelError`."""
+        if self.closed.is_set():
+            raise ShellChannelError("shell channel is closed")
+        message = {"op": op, **(payload or {})}
+        self._write(json.dumps(message).encode("utf-8") + b"\n")
+
     def close(self) -> None:
         self._finish("closed", notify=False)
 
@@ -256,6 +276,15 @@ class ShellWindow:
 
     def __init__(self, channel: ShellChannel) -> None:
         self._channel = channel
+
+    def close_guard(self, armed: bool) -> None:
+        self._channel.notify("close_guard", {"armed": armed})
+
+    def close_ack(self) -> None:
+        self._channel.notify("close_ack")
+
+    def close_decision(self, close: bool) -> None:
+        self._channel.notify("close_decision", {"close": close})
 
     def create_file_dialog(
         self,

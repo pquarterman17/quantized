@@ -1,7 +1,7 @@
-"""End-of-session cleanup half of :mod:`quantized.desktop_bridge`'s ``DesktopApi``.
+"""End-of-session and window half of :mod:`quantized.desktop_bridge`'s ``DesktopApi``.
 
-A mixin, like the dialog and pack halves. Its one method is underscore-prefixed
-so pywebview does not expose it to the page.
+A mixin, like the dialog and pack halves. Its methods are underscore-prefixed
+so pywebview does not expose them to the page.
 """
 
 from __future__ import annotations
@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from quantized import desktop_project_lock as lockmod
 from quantized.desktop_consent import clear_consent
+from quantized.desktop_shell_channel import ShellWindow
 
 __all__ = ["DesktopExitBridge"]
 
@@ -18,15 +19,21 @@ _PACK_CANCEL_WAIT_S = 2.0
 
 
 class DesktopExitBridge:
-    """Mixin providing ``DesktopApi._close_session``."""
+    """Mixin providing ``DesktopApi._close_session`` and ``_shell_window``."""
 
     _last_known_lock_record: dict[str, lockmod.LockRecord]  # set by DesktopApi
+    _window: Any  # set by DesktopApi
 
     if TYPE_CHECKING:  # provided by DesktopPackBridge
 
         def pack_cancel(self) -> dict[str, Any]: ...
 
         def pack_status(self) -> dict[str, Any]: ...
+
+    def _shell_window(self) -> ShellWindow | None:
+        """The native shell's window, or None (pywebview), whose close the
+        page cannot guard over the pipe."""
+        return self._window if isinstance(self._window, ShellWindow) else None
 
     def _close_session(self) -> None:
         """Cancel a running pack, release every project lock this process

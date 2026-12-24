@@ -112,7 +112,8 @@ def test_missing_weak_reference_lines_do_not_count_against_phase() -> None:
     r2 = match_phases(
         [30.0], wavelength=WL, patterns=[pat], include_builtin=False, strong_fraction=0.0, **RANGE
     )
-    assert r2["phases"][0]["f_ref"] == 0.5
+    # Counted as strong, a 2 % line still weighs only sqrt(0.02) of the strongest one.
+    assert r2["phases"][0]["f_ref"] == pytest.approx(1 / (1 + math.sqrt(0.02)))
 
 
 def test_pattern_wavelength_conversion() -> None:

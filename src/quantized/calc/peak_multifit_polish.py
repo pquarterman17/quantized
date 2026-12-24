@@ -58,7 +58,7 @@ from numpy.typing import ArrayLike, NDArray
 from quantized.calc._bounded_lsq import BoundedFit, pinv_covariance, solve_bounded
 from quantized.calc.peak_model_fit import DEGENERATE_RATIO
 from quantized.calc.peak_windows import WINDOW_HALF_FWHM, fit_windows
-from quantized.calc.peakshapes import AREA_G, AREA_L
+from quantized.calc.peakshapes import AREA_G, AREA_L, pearson_vii_area
 
 __all__ = [
     "Polish", "bound_hits", "counts_sigma", "free_bounds", "linear_map", "peak_sigmas",
@@ -300,10 +300,18 @@ def peak_sigmas(
 
 def _area_gradient(h: float, w: float, eta: float, model: str) -> NDArray[np.float64]:
     """d(area)/d(height, FWHM[, eta]); area = h*w*k as ``compute_peak_area``
-    (Gaussian: AREA_G; pseudo-Voigt: the eta mix; every other model: AREA_L)."""
+    (Gaussian: AREA_G; pseudo-Voigt: the eta mix; Split Pearson VII: m = 1.5;
+    TCH-pV: eta = 0.5; Lorentzian: AREA_L)."""
     if model == "Pseudo-Voigt":
         e = max(0.0, min(1.0, eta))
         k = e * AREA_L + (1.0 - e) * AREA_G
         return np.array([w * k, h * k, h * w * (AREA_L - AREA_G)])
-    k = AREA_G if model == "Gaussian" else AREA_L
+    if model == "Gaussian":
+        k = AREA_G
+    elif model == "Split Pearson VII":
+        k = pearson_vii_area(1.0, 1.0, 1.5)
+    elif model == "TCH-pV":
+        k = 0.5 * (AREA_G + AREA_L)
+    else:
+        k = AREA_L
     return np.array([w * k, h * k])

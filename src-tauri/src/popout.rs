@@ -3,7 +3,7 @@
 // the SAME running app: a pop-out is an `about:blank` window that shares the
 // opener's JavaScript realm and store, and the page renders into it. This
 // module is only the shell side: which requests are accepted, how the window
-// is built, and who closes it. Nothing in the app calls it yet.
+// is built, and who closes it. Where it stands is popout_place.rs.
 //
 // Why a handler at all: Tauri refuses every `window.open` unless the window
 // builder carries a new-window handler. Why code rather than config
@@ -15,6 +15,8 @@
 use tauri::webview::{NewWindowFeatures, NewWindowResponse, PageLoadEvent};
 use tauri::window::Color;
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Wry};
+
+use crate::popout_place::Tracker;
 
 /// Label of the one window that owns the server and the app's lifetime.
 pub const MAIN_LABEL: &str = "main";
@@ -112,6 +114,11 @@ pub fn new_window_handler(
         }
         let label = next_label(|l| app.get_webview_window(l).is_some());
         let blank = WebviewUrl::External(BLANK.parse().expect("about:blank parses"));
+        // A position asked for is only the marker that a place follows (popout_place.rs):
+        // the window stays hidden until it stands there.
+        let hidden = features.position().is_some();
+        let place = Tracker::new(hidden);
+        let (on_title, on_load) = (place.clone(), place.clone());
         // Defaults first: `window_features` then applies the size and position
         // the page asked for, when it asked.
         let mut builder = WebviewWindowBuilder::new(&app, label, blank)
@@ -123,9 +130,14 @@ pub fn new_window_handler(
             .background_color(Color(0x15, 0x13, 0x1b, 0xff))
             .window_features(features)
             .disable_drag_drop_handler()
+            .visible(!hidden)
             // The page sets document.title; the OS title bar and taskbar follow.
-            .on_document_title_changed(|w, t| {
-                let _ = w.set_title(&t);
+            .on_document_title_changed(move |w, t| on_title.on_title(&w, &t))
+            // A new window swaps its first blank document: write the frame into the new one.
+            .on_page_load(move |w, load| {
+                if load.event() == PageLoadEvent::Finished {
+                    on_load.schedule(&w);
+                }
             });
         if let Some(icon) = app.default_window_icon().cloned() {
             if let Ok(b) = builder.icon(icon) {
@@ -137,6 +149,7 @@ pub fn new_window_handler(
         match builder.build() {
             Ok(window) => {
                 close_with_page(&window);
+                place.watch(&window);
                 NewWindowResponse::Create { window }
             }
             Err(_) => NewWindowResponse::Deny,

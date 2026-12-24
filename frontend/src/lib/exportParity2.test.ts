@@ -234,7 +234,7 @@ describe("6. Decor: annotations, shapes, legend, grid/spines, log ticks", () => 
   it("a log primary xScale or yScale sets ticks.minor", async () => {
     useApp.setState({ xScale: "log" });
     const body = await exportBody();
-    expect(body.overrides?.ticks).toEqual({ minor: true });
+    expect(body.overrides?.ticks).toEqual({ minor: "log" });
   });
 
   // FIXED (see this file's header for the full context): the live-overrides
@@ -248,7 +248,7 @@ describe("6. Decor: annotations, shapes, legend, grid/spines, log ticks", () => 
     async () => {
       useApp.setState({ y2Keys: [1], y2Scale: "log", xScale: "linear", yScale: "linear" });
       const body = await exportBody();
-      expect(body.overrides?.ticks).toEqual({ minor: true });
+      expect(body.overrides?.ticks).toEqual({ minor: "log" });
     },
   );
 });

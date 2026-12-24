@@ -285,10 +285,10 @@ def save_table(
     Units rows :func:`load` reads back. For an ``.xlsx`` of several tabs pass
     ``[(tab name, DataStruct), ...]``. Returns the path written.
 
-    Never overwrites by default: an existing ``path`` raises ``ValueError``
-    (``WriteRefused``) unless ``overwrite=True``. A ``path`` that is, resolves
-    into, or links to one of ``protect`` (pass your input files) is refused
-    even then -- a raw source file is never rewritten.
+    Never overwrites by default (``WriteRefused``, a ``ValueError``). A ``path``
+    that is, resolves into, or links to one of ``protect`` (pass your inputs) is
+    refused even with ``overwrite=True``, which also refuses a read-only file,
+    writes through a link, and leaves other hard links with the old content.
     """
     sheets = [(sheet_name, data)] if isinstance(data, DataStruct) else list(data)
     return write_table(sheets, Path(path), header=header, overwrite=overwrite, protected=protect)

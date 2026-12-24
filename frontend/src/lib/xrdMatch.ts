@@ -1,9 +1,18 @@
-// Phase search/match (OPEN_ITEMS #20): types for POST /api/reductions/xrd-match
-// (calc/phase_match.py) and the pure bridges from the plot's reference sticks.
-// No React, no store, no fetch. The FOM is this app's (provisional); see the
-// backend docstring for its formula.
+// Phase identification (search/match): the wire types of POST /api/reductions/xrd-match
+// (routes/xrd_match.py) and the pure bridges between the plot's reference sticks and it.
+// No React, no store, no fetch. The method, the figure of merit and the confidence
+// levels are documented in calc/phase_match.py.
 
+import type { components } from "./api/schema";
 import type { RefLine } from "./types";
+
+type Schemas = components["schemas"];
+
+export type XrdMatchRequest = Schemas["XrdMatchRequest"];
+export type XrdMatchResult = Schemas["XrdMatchResult"];
+export type XrdMatchCandidate = Schemas["XrdMatchCandidate"];
+export type XrdIdentifiedPhase = Schemas["XrdIdentifiedPhase"];
+export type XrdMatchStructure = Schemas["StructureIn"];
 
 export interface XrdMatchPattern {
   name: string;
@@ -11,63 +20,19 @@ export interface XrdMatchPattern {
   lines: { two_theta: number; intensity?: number; label?: string }[];
 }
 
-export interface XrdMatchPeak {
-  peak_index: number;
-  two_theta: number;
-  ref_two_theta: number;
-  delta: number;
-  label: string;
-  obs_intensity: number | null;
-  ref_intensity: number | null;
-}
-
-export interface XrdMatchCandidate {
-  name: string;
-  source: "builtin" | "pattern";
-  formula: string;
-  absences: string;
-  intensity_basis: "reference" | "none";
-  wavelength_assumed: boolean;
-  fom: number;
-  f_obs: number;
-  f_ref: number;
-  position_term: number;
-  intensity_term: number | null;
-  n_matched: number;
-  n_peaks: number;
-  n_strong_lines: number;
-  n_strong_observed: number;
-  n_reference_lines: number;
-  expected_by_chance: number;
-  mean_abs_delta: number;
-  matches: XrdMatchPeak[];
-  step?: number;
-  /** Accepted phases only: other phases the data cannot tell from this one (same FOM, same peaks). */
-  ties?: string[];
-}
-
-export interface XrdMatchResult {
-  wavelength: number;
-  tolerance: number;
-  two_theta_min: number;
-  two_theta_max: number;
-  min_fom: number;
-  n_peaks: number;
-  n_peaks_outside: number;
-  n_candidates: number;
-  ranked: XrdMatchCandidate[];
-  phases: XrdMatchCandidate[];
-  unexplained: { index: number; two_theta: number; d: number | null; intensity: number | null }[];
-  skipped: { name: string; reason: string }[];
-}
+/** Group-label suffixes of the sticks this app computed itself. They are overlays of a
+ *  candidate, so the search leaves them out: it scores those phases directly. */
+export const BUILT_IN_TAG = "(built-in)";
+export const IDENTIFIED_TAG = "(candidate)";
 
 const LAMBDA_NOTE = /λ\s*([0-9]*\.?[0-9]+)/;
 
-/** The loaded stick patterns (one per groupId) as match patterns. Built-in
- *  overlays ("(built-in)") are left out: the backend searches those itself.
+/** The stick patterns on the plot (one per groupId) as match patterns. Overlays this app
+ *  computed (built-in phases, candidates) are left out unless `overlays` asks for them:
+ *  peak labels take their (hkl) from every stick the user can see.
  *  A group whose label records λ carries it; "λ unknown" sends none, and the
  *  backend then assumes the scan's λ and flags it. */
-export function patternsFromRefLines(refLines: readonly RefLine[]): XrdMatchPattern[] {
+export function patternsFromRefLines(refLines: readonly RefLine[], overlays = false): XrdMatchPattern[] {
   const groups = new Map<string, { name: string; wavelength?: number; lines: XrdMatchPattern["lines"] }>();
   for (const r of refLines) {
     if (r.axis !== "x" || !r.stick || !r.groupId || !Number.isFinite(r.value) || !(r.value > 0 && r.value < 180)) continue;
@@ -82,8 +47,8 @@ export function patternsFromRefLines(refLines: readonly RefLine[]): XrdMatchPatt
     g.lines.push({ two_theta: r.value, label: r.label ?? "", ...(Number.isFinite(intensity) && intensity >= 0 ? { intensity } : {}) });
   }
   return [...groups.values()]
-    .filter((g) => !g.name.includes("(built-in)") && g.lines.length > 0)
-    .map((g) => ({ name: g.name, ...(g.wavelength && g.wavelength >= 0.2 && g.wavelength <= 10 ? { wavelength: g.wavelength } : {}), lines: g.lines }));
+    .filter((g) => (overlays || ![BUILT_IN_TAG, IDENTIFIED_TAG].some((tag) => g.name.includes(tag))) && g.lines.length > 0)
+    .map((g) => ({ name: g.name.replace(BUILT_IN_TAG, "").replace(IDENTIFIED_TAG, "").trim(), ...(g.wavelength && g.wavelength >= 0.2 && g.wavelength <= 10 ? { wavelength: g.wavelength } : {}), lines: g.lines }));
 }
 
 /** Per input peak: the accepted phase's matched line (hkl label) and phase name. */

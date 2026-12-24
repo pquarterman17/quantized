@@ -42,8 +42,14 @@ carry Igor's own dimension labels, or when the second dimension has no scaling a
 no unit and there are at most ``MAX_CHANNELS`` columns, each at least ten times as
 long as there are columns. ``metadata.notes`` says so. Any other 2-D wave is a map.
 
-**Refused, with a reason:** text waves, complex waves, waves of three or four
-dimensions (which slice to import is a choice, not a default), empty waves, a
+**A curve at every pixel.** A 3-D wave whose third dimension has a unit of its own
+(a bias in V, a distance) is a grid of curves over a scan (an STS map): it imports
+as one long table (``io/_curve_grid.py``) of the signal against that dimension,
+with the pixel's ``Point``, ``X`` and ``Y``. A stack of pictures or channels has no
+unit there and is refused.
+
+**Refused, with a reason:** text waves, complex waves, any other wave of three or
+four dimensions (which slice to import is a choice, not a default), empty waves, a
 truncated file, anything over the size caps.
 
 Pure layer.
@@ -60,6 +66,7 @@ from numpy.typing import NDArray
 
 from quantized.datastruct import DataStruct
 from quantized.io._array_books import MAX_MAP_POINTS, grid_map_datastruct, table_datastruct
+from quantized.io._curve_grid import curve_grid_datastruct
 
 __all__ = ["import_ibw", "is_ibw"]
 
@@ -100,8 +107,16 @@ def is_ibw(path: Path) -> bool:
         return _byte_order(fh.read(2)) is not None
 
 
+def _decode(raw: bytes) -> str:
+    """Igor 7+ writes UTF-8; older Igor wrote an 8-bit encoding."""
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return raw.decode("latin-1")
+
+
 def _text(raw: bytes) -> str:
-    return raw.split(b"\x00", 1)[0].decode("latin-1", "replace").strip()
+    return _decode(raw.split(b"\x00", 1)[0]).strip()
 
 
 def _checksum_ok(raw: bytes, prefix: str, size: int) -> bool:
@@ -163,7 +178,7 @@ def _parse_v5(raw: bytes, prefix: str) -> _Wave:
         raise ValueError(f"Igor wave declares {npnts} points but its dimensions give {counted}")
     tail = _V5_BIN + wfm + formula  # the note, then the extended units
     if note:
-        w.note = raw[tail : tail + note].decode("latin-1", "replace").replace("\r", "\n").strip()
+        w.note = _decode(raw[tail : tail + note]).replace("\r", "\n").strip()
     pos = tail + note
     if de_units:
         w.data_units = _text(raw[pos : pos + de_units]) or w.data_units
@@ -214,8 +229,27 @@ def _parse_v2(raw: bytes, prefix: str) -> _Wave:
         raise ValueError("Igor wave header has a negative section size")
     tail = _V2_BIN + wfm
     if note:
-        w.note = raw[tail : tail + note].decode("latin-1", "replace").replace("\r", "\n").strip()
+        w.note = _decode(raw[tail : tail + note]).replace("\r", "\n").strip()
     return w
+
+
+def _is_curve_grid(wave: _Wave, dims: list[int]) -> bool:
+    """Is this a scan with a curve per pixel (see "A curve at every pixel")?"""
+    return len(dims) == 3 and bool(wave.dim_units[2]) and dims[2] > 1
+
+
+def _curve_grid(wave: _Wave, data: NDArray[np.float64], meta: dict[str, Any]) -> DataStruct:
+    nx, ny, n = wave.dims[:3]
+    axes = [wave.x0[d] + wave.dx[d] * np.arange(wave.dims[d], dtype=float) for d in range(3)]
+    row, col = np.divmod(np.arange(nx * ny), nx)
+    return curve_grid_datastruct(
+        axes[2],
+        [(wave.name or "Signal", data.reshape(n, nx * ny).T, wave.data_units)],
+        [("X", axes[0][col], wave.dim_units[0]), ("Y", axes[1][row], wave.dim_units[1])],
+        x_name="x",
+        x_unit=wave.dim_units[2],
+        metadata=meta,
+    )
 
 
 def _read_wave(path: Path) -> tuple[_Wave, NDArray[np.float64], int]:
@@ -236,13 +270,13 @@ def _read_wave(path: Path) -> tuple[_Wave, NDArray[np.float64], int]:
     dims = [n for n in wave.dims if n > 0]
     if not dims:
         raise ValueError("the wave has no points")
-    if len(dims) > 2:
+    if len(dims) > 2 and not _is_curve_grid(wave, dims):
         raise ValueError(
             f"a {len(dims)}-dimensional wave ({' x '.join(map(str, dims))}) is not imported: "
             "which 2-D slice to take is a choice; save the slice you want as its own wave"
         )
     total = int(np.prod(dims, dtype=np.int64))
-    if total > (MAX_MAP_POINTS if len(dims) == 2 else MAX_POINTS):
+    if total > (MAX_MAP_POINTS if len(dims) > 1 else MAX_POINTS):
         raise ValueError(f"the wave has {total:,} points, over the import limit")
     end = wave.data_offset + total * wave.dtype.itemsize
     if end > len(raw):
@@ -279,6 +313,8 @@ def import_ibw(filepath: str | Path) -> DataStruct:
             x_unit=wave.dim_units[0],
             metadata=meta,
         )
+    if len(dims) == 3:
+        return _curve_grid(wave, data, meta)
     nx, ny = dims  # Igor's first dimension (rows) runs fastest: reshape (ny, nx)
     names = _channel_names(wave, nx, ny, label)
     if names is not None:

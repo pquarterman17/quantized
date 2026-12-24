@@ -64,7 +64,7 @@ describe("gateY2Overrides (GUI_INTERACTION #12 slice 4a)", () => {
 
   it("turns ticks.minor on when minorTicks is true, even with no prior ticks override", () => {
     const gated = gateY2Overrides({ grid: true }, { y2Plotted: false, minorTicks: true });
-    expect(gated).toEqual({ grid: true, ticks: { minor: true } });
+    expect(gated).toEqual({ grid: true, ticks: { minor: "log" } });
   });
 
   it("leaves other ticks fields (dir/len) untouched while forcing minor on", () => {
@@ -72,7 +72,7 @@ describe("gateY2Overrides (GUI_INTERACTION #12 slice 4a)", () => {
       { ticks: { dir: "out", len: 5 } },
       { y2Plotted: false, minorTicks: true },
     );
-    expect(gated).toEqual({ ticks: { dir: "out", len: 5, minor: true } });
+    expect(gated).toEqual({ ticks: { dir: "out", len: 5, minor: "log" } });
   });
 
   it("passes an undefined overrides object through untouched when minorTicks is false", () => {
@@ -81,7 +81,7 @@ describe("gateY2Overrides (GUI_INTERACTION #12 slice 4a)", () => {
 
   it("builds a fresh ticks override from undefined overrides when minorTicks is true", () => {
     const gated = gateY2Overrides(undefined, { y2Plotted: false, minorTicks: true });
-    expect(gated).toEqual({ ticks: { minor: true } });
+    expect(gated).toEqual({ ticks: { minor: "log" } });
   });
 });
 

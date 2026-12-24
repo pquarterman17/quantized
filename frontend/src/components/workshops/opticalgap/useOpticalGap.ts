@@ -158,7 +158,7 @@ export function useOpticalGap(): OpticalGapState {
     setError(null);
     setEMin("");
     setEMax("");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- holdSeed omitted: new each render; only a worksheet switch resets
   }, [active?.id]);
   // The picked columns say what the X unit and the signal are (re-read when a pick changes).
   useEffect(() => {
@@ -180,7 +180,7 @@ export function useOpticalGap(): OpticalGapState {
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- active/load omitted: re-guess on a new sheet or pick, never over a typed choice
   }, [active?.id, xCol, yCol]);
   useFollowColumnPicks(active, (follow) => setPicks((p) => [follow(p[0]) ?? -1, follow(p[1]) ?? 0]));
 

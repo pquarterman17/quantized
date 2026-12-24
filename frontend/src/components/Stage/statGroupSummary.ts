@@ -33,6 +33,7 @@
 // slots and two codes that happen to share a label all leave it intact.
 
 import { columnOf } from "../../lib/categorical";
+import { blankFilledCells } from "../../lib/measuredCut";
 import { columnDisplayName } from "../../lib/statschooser";
 import type { Dataset } from "../../lib/types";
 import type { AxisSlot } from "../../lib/groupAxis";
@@ -98,7 +99,7 @@ export function describe(xs: readonly number[]): SummaryStats {
  *  `.rows`/`.key`/`.n`/`.label`, so a caller whose table is closed can skip
  *  the sort-and-reduce per group entirely (P2.6 review finding 6). */
 export function buildGroupSummary(active: Dataset, axes: LevelAxes, computeStats = true): GroupSummary {
-  const data = active.data;
+  const data = blankFilledCells(active.data, active.data, null); // a cell only filled for a SIMS element is no value
   const perChannel = axes.flat.slots.every((s) => s.key?.startsWith("ch:"));
   const statCols = perChannel ? [null] : [...axes.valueCols];
   const cols = new Map<number, readonly number[]>();

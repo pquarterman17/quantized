@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from quantized.calc.axis_breaks import is_broken_axis
 from quantized.calc.figure_axis_titles import apply_axis_titles, validate_axis_titles
 from quantized.calc.figure_decor import (
     _apply_ref_lines,
@@ -164,7 +165,7 @@ def apply_axis_shape_overrides(
         # is off on screen (Preferences > Plot > Grid lines, or the Grid toggle)
         # exported WITH a grid. Off passes no line properties.
         if ov["grid"]:
-            ax.grid(True, which="both", alpha=st.grid_alpha or 0.3)
+            grid_as_canvas(ax, st.grid_alpha or 0.3, st.grid_alpha or 0.3)
         else:
             ax.grid(False, which="both")
 
@@ -223,6 +224,30 @@ def legend_kwargs(
     return kw
 
 
+def grid_as_canvas(ax: Any, alpha: float, minor_alpha: float) -> None:
+    """Major grid lines on both axes; minor ones on a LOG axis only, as the canvas draws them
+    (a linear axis' minor ticks carry no grid there unless its Axis dialog asks for one)."""
+    ax.grid(True, which="major", alpha=alpha)
+    for axis, scale in (("x", ax.get_xscale()), ("y", ax.get_yscale())):
+        if scale == "log":
+            ax.grid(True, which="minor", axis=axis, alpha=minor_alpha)
+
+
+def minor_ticks_on(ax: Any, how: Any) -> None:
+    """``overrides.ticks.minor``: ``True`` = linear (broken or not) and log axes; ``"log"``
+    (sent by the app for a log plot) = log axes only, as the canvas draws them. A custom
+    position scale (reciprocal, probability) never takes matplotlib's automatic minors: they
+    step evenly in VALUE from the uneven majors, which ran to thousands of ticks and hung the
+    export. A broken axis is a function scale too, but linear between its breaks."""
+    if not how:
+        return
+    for axis in (ax.xaxis, ax.yaxis):
+        scale = axis.get_scale()
+        linear = scale == "linear" or is_broken_axis(axis)
+        if scale == "log" or (how != "log" and linear):
+            axis.minorticks_on()
+
+
 def _apply_overrides(
     fig: Any, ax: Any, st: Any, ov: Mapping[str, Any], *, n_series: int
 ) -> None:
@@ -237,9 +262,7 @@ def _apply_overrides(
         elif ax.get_legend() is not None:
             ax.get_legend().remove()
 
-    ticks = ov.get("ticks")
-    if ticks is not None and ticks.get("minor"):
-        ax.minorticks_on()
+    minor_ticks_on(ax, (ov.get("ticks") or {}).get("minor"))
 
     apply_axis_shape_overrides(ax, st, ov, lim_keys=("x_lim", "y_lim"))
     # The axis titles' Format + drag (calc.figure_axis_titles); a twinx's own

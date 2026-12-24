@@ -17,6 +17,7 @@ Pure layer: ndarray/DataStruct in -> out. No fastapi/pydantic imports.
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO
@@ -25,6 +26,7 @@ import numpy as np
 
 from quantized.datastruct import DataStruct
 from quantized.heavy_import import heavy_imports
+from quantized.io._cf_decode import cf_decode
 
 __all__ = ["import_netcdf", "is_netcdf"]
 
@@ -41,11 +43,14 @@ MAX_DATASET_ELEMENTS = 1 << 26
 # dataset can declare a multi-GiB chunk that a ~500 KB file inflates.
 MAX_CHUNK_BYTES = 64 << 20
 
+_PURE_DIMENSION = "This is a netCDF dimension but not a netCDF variable"
+
 
 @dataclass
 class _Var:
     data: np.ndarray
     units: str = ""
+    coordinate: bool = False  # the file declares it as a dimension's coordinate
 
 
 @dataclass
@@ -94,12 +99,14 @@ def _read_netcdf3(path: Path) -> _NcData:
     with path.open("rb") as fh:
         f = netcdf_file(_ClampedReader(fh, path.stat().st_size), "r", mmap=False)
         try:
-            variables = {
-                name: _Var(np.asarray(var[:], dtype=float) if var.data.dtype.kind in "fiu"
-                           else np.asarray(var[:]),
-                           _as_str(getattr(var, "units", b"")))
-                for name, var in f.variables.items()
-            }
+            variables = {}
+            for name, var in f.variables.items():
+                data = np.asarray(var[...])  # [:] fails on a scalar variable
+                if data.dtype.kind in "fiu":
+                    data = cf_decode(data, var._attributes, netcdf=True)  # noqa: SLF001
+                variables[name] = _Var(
+                    data, _as_str(getattr(var, "units", b"")), var.dimensions == (name,)
+                )
             attrs = {k: _as_str(v) if isinstance(v, bytes) else v
                      for k, v in f._attributes.items()}  # noqa: SLF001 (scipy's public-in-practice map)
         finally:
@@ -115,9 +122,17 @@ def _read_netcdf4(path: Path) -> _NcData:
     with h5py.File(path, "r") as h:
         def _collect(name: str, obj: Any) -> None:
             if isinstance(obj, h5py.Dataset) and obj.ndim <= 1:
+                if _as_str(obj.attrs.get("NAME", "")).startswith(_PURE_DIMENSION):
+                    return  # a bare netCDF-4 dimension: HDF5 bookkeeping, not data
                 _check_dataset(name, obj)
+                data = np.asarray(obj[()])
+                if data.dtype.kind in "fiu":
+                    data = cf_decode(data, obj.attrs, netcdf=True)
                 key = name.rsplit("/", 1)[-1]
-                variables[key] = _Var(np.asarray(obj[()]), _as_str(obj.attrs.get("units", "")))
+                if key in variables:  # the same name in another group: keep both
+                    key = name
+                units = _as_str(obj.attrs.get("units", ""))
+                variables[key] = _Var(data, units, bool(obj.is_scale))
 
         h.visititems(_collect)
         attrs = {k: _as_str(v) if isinstance(v, bytes) else v for k, v in h.attrs.items()}
@@ -167,23 +182,39 @@ def _is_monotonic(a: np.ndarray) -> bool:
     return bool(np.all(d > 0) or np.all(d < 0))
 
 
+def _is_time_axis(t: np.ndarray, shape: tuple[int, ...]) -> bool:
+    """One finite, never-decreasing, advancing time per point: a variable that
+    was declared but never written (fill values, zeros) is none."""
+    if t.shape != shape or not np.all(np.isfinite(t)):
+        return False
+    return t.size < 2 or bool(np.all(np.diff(t) >= 0) and t[-1] > t[0])
+
+
 def _andi_axes(
     nc: _NcData,
 ) -> tuple[np.ndarray, np.ndarray, str, str, str, str] | None:
     """Return (x, y, x_name, x_unit, y_label, y_unit) for ANDI/AIA, else None."""
     v = nc.variables
+    # ANDI's global unit for every time in the file (seconds unless it says else).
+    time_unit = _as_str(nc.attrs.get("retention_unit", "")) or "seconds"
     if "total_intensity" in v and "scan_acquisition_time" in v:
         t, tic = v["scan_acquisition_time"], v["total_intensity"]
         return (np.asarray(t.data, float), np.asarray(tic.data, float),
-                "Retention Time", t.units or "seconds", "Total Intensity",
+                "Retention Time", t.units or time_unit, "Total Intensity",
                 tic.units or "counts")
     if "ordinate_values" in v:
         y = np.asarray(v["ordinate_values"].data, float)
+        y_unit = v["ordinate_values"].units or _as_str(nc.attrs.get("detector_unit", ""))
+        times = v.get("raw_data_retention")  # explicit times (non-uniform sampling)
+        if times is not None and _is_time_axis(times.data, y.shape):
+            x = np.asarray(times.data, float)
+            return x, y, "Retention Time", time_unit, "Signal", y_unit
         interval = _attr_float(nc, "actual_sampling_interval")
+        if interval is None:  # no time base: a point index, not "seconds"
+            return np.arange(y.size, dtype=float), y, "Index", "", "Signal", y_unit
         delay = _attr_float(nc, "actual_delay_time", 0.0) or 0.0
-        x = delay + np.arange(y.size) * interval if interval is not None \
-            else np.arange(y.size, dtype=float)
-        return x, y, "Retention Time", "seconds", "Signal", v["ordinate_values"].units or ""
+        x = delay + np.arange(y.size) * interval
+        return x, y, "Retention Time", time_unit, "Signal", y_unit
     return None
 
 
@@ -209,34 +240,57 @@ def import_netcdf(filepath: str | Path) -> DataStruct:
     path = Path(filepath)
     with path.open("rb") as fh:
         magic = fh.read(4)
-    if magic in _CDF_MAGICS:
-        nc = _read_netcdf3(path)
-    elif magic == _HDF5_MAGIC:
-        nc = _read_netcdf4(path)
-    else:
+    if magic not in _CDF_MAGICS and magic != _HDF5_MAGIC:
         raise ValueError(f"not a NetCDF/HDF5 file (magic {magic!r}): {path.name}")
+    try:
+        nc = _read_netcdf3(path) if magic in _CDF_MAGICS else _read_netcdf4(path)
+    except (IndexError, TypeError, KeyError, RuntimeError, OSError) as exc:
+        # what scipy / h5py raise for a cut-off or damaged file
+        raise ValueError(f"damaged or truncated NetCDF file ({exc}): {path.name}") from exc
 
     andi = _andi_axes(nc)
     if andi is not None:
         x, y, x_name, x_unit, y_label, y_unit = andi
-        return _build(path, x, y[:, None], [y_label], [y_unit], x_name, x_unit, nc, "ANDI")
+        ds = _build(path, x, y[:, None], [y_label], [y_unit], x_name, x_unit, nc, "ANDI")
+        times = nc.variables.get("raw_data_retention")
+        if "total_intensity" in nc.variables or times is None:
+            return ds
+        if _is_time_axis(times.data, y.shape):
+            return ds
+        note = (
+            "raw_data_retention was not used as the time axis: it does not hold one "
+            "increasing time per point."
+        )
+        return dataclasses.replace(ds, metadata={**ds.metadata, "notes": [note]})
 
     numeric = _numeric_1d(nc)
     if not numeric:
         raise ValueError(f"no 1-D numeric variables to import: {path.name}")
 
-    names = list(numeric)
-    x_key = next((n for n in names if _is_monotonic(numeric[n].data)), names[0])
+    # x comes from the longest length that two or more variables share: a data
+    # trace outweighs any number of short bounds / calibration arrays, and a
+    # lone array (of any length) has nothing to be plotted against.
+    sizes = [v.data.size for v in numeric.values()]
+    n = max(sizes, key=lambda size: (sizes.count(size) > 1, size))
+    names = [name for name, v in numeric.items() if v.data.size == n]
+    monotonic = [name for name in names if _is_monotonic(numeric[name].data)]
+    coords = [name for name in monotonic if numeric[name].coordinate]
+    x_key = (coords or monotonic or names)[0]
     x = np.asarray(numeric[x_key].data, float)
-    channels = [n for n in names if n != x_key and numeric[n].data.size == x.size]
+    channels = [name for name in names if name != x_key]
+    left_out = [name for name, v in numeric.items() if v.data.size != n]
     if not channels:  # a single variable: index it
         return _build(path, np.arange(x.size, dtype=float), x[:, None],
                       [_titlecase(x_key)], [numeric[x_key].units], "Index", "", nc, "generic")
 
     values = np.column_stack([numeric[n].data for n in channels])
-    return _build(path, x, values, [_titlecase(n) for n in channels],
-                  [numeric[n].units for n in channels], _titlecase(x_key),
-                  numeric[x_key].units, nc, "generic")
+    ds = _build(path, x, values, [_titlecase(n) for n in channels],
+                [numeric[n].units for n in channels], _titlecase(x_key),
+                numeric[x_key].units, nc, "generic")
+    if not left_out:
+        return ds
+    note = f"Not imported (length differs from the {x.size}-point x axis): {', '.join(left_out)}."
+    return dataclasses.replace(ds, metadata={**ds.metadata, "notes": [note]})
 
 
 def _titlecase(name: str) -> str:

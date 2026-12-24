@@ -107,9 +107,9 @@ def test_sniffer_accepts_fi_rejects_bruker(tmp_path: Path) -> None:
 
 
 def test_registry_rejects_bruker_raw(tmp_path: Path) -> None:
-    """A Bruker .raw (out of scope here) finds no parser, rather than mis-parsing."""
+    """A Bruker .raw (out of scope here) is refused in plain words, rather than mis-parsed."""
     bruker = _write(tmp_path, "b.raw", b"RAW1" + b"\x00" * 4000)
-    with pytest.raises(ValueError, match="no parser registered"):
+    with pytest.raises(ValueError, match="Bruker and Rigaku.*neither"):
         import_auto(bruker)
 
 

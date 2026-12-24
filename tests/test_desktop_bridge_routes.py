@@ -22,18 +22,30 @@ from quantized.app import create_app
 from quantized.auth import TOKEN_HEADER
 from quantized.desktop_bridge import DesktopApi
 from quantized.desktop_shell_channel import ShellWindow
-from quantized.routes import _desktop_bridge, desktop_bridge, desktop_pack, parsers
+from quantized.routes import (
+    _desktop_bridge,
+    desktop_bridge,
+    desktop_pack,
+    desktop_window,
+    parsers,
+)
 from quantized.security import is_own_origin
 from shell_fakes import FakeShell
 
 TOKEN = "t" * 40
 OWN = "http://testserver"
 PREFIX = desktop_bridge.PREFIX
-ROUTES = sorted(
-    route.path.removeprefix(PREFIX + "/")  # type: ignore[attr-defined]
-    for router in (desktop_bridge.router, desktop_pack.router)
-    for route in router.routes
-)
+def _names(*routers: Any) -> list[str]:
+    return sorted(
+        route.path.removeprefix(PREFIX + "/") for router in routers for route in router.routes
+    )
+
+
+# Two surfaces: the ``DesktopApi`` file methods, and window control, which
+# goes to the ``ShellWindow`` under ``window/``.
+FILE_ROUTES = _names(desktop_bridge.router, desktop_pack.router)
+WINDOW_ROUTES = _names(desktop_window.router)
+ROUTES = sorted(FILE_ROUTES + WINDOW_ROUTES)
 DIALOGS = {
     "pick_files",
     "pick_directory",
@@ -112,6 +124,8 @@ def _request(name: str, path: str) -> dict[str, Any]:
     if name == "pack_start":
         return _multipart({"token": path, "include_flagged": True}, _workspace(path))
     bodies: dict[str, dict[str, Any]] = {
+        "window/close_guard": {"armed": True},
+        "window/close_decision": {"close": True},
         "grant_source_paths": {"paths": [path]},
         "save_file_dialog": {"suggested_name": path, "directory": path},
         "project_lock_refresh": {"path": path, "token": path},
@@ -139,8 +153,62 @@ def test_every_public_bridge_method_has_one_route_or_is_excluded() -> None:
         if not name.startswith("_") and callable(getattr(DesktopApi, name))
     }
     assert len(ROUTES) == len(set(ROUTES))
-    assert not set(ROUTES) & set(desktop_bridge.EXCLUDED_METHODS)
-    assert public == set(ROUTES) | set(desktop_bridge.EXCLUDED_METHODS)
+    assert not set(FILE_ROUTES) & set(desktop_bridge.EXCLUDED_METHODS)
+    assert public == set(FILE_ROUTES) | set(desktop_bridge.EXCLUDED_METHODS)
+
+
+def test_every_shell_window_control_has_one_route() -> None:
+    controls = {
+        name
+        for name in vars(ShellWindow)
+        if not name.startswith("_") and name != "create_file_dialog"  # DesktopApi's seam
+    }
+    assert set(WINDOW_ROUTES) == {f"window/{name}" for name in controls}
+
+
+# -- window control -----------------------------------------------------------
+
+
+def test_window_routes_forward_one_notice_each(desk: Desk) -> None:
+    ok = {"ok": True}
+    assert desk.post("window/close_guard", json={"armed": True}).json() == ok
+    assert desk.post("window/close_ack").json() == ok
+    assert desk.post("window/close_decision", json={"close": False}).json() == ok
+    assert [desk.shell.wait_notice() for _ in range(3)] == [
+        {"op": "close_guard", "armed": True},
+        {"op": "close_ack"},
+        {"op": "close_decision", "close": False},
+    ]
+    assert desk.shell.requests == []
+
+
+@pytest.mark.parametrize(
+    ("name", "body"),
+    [
+        ("close_guard", {}),
+        ("close_guard", {"armed": "yes"}),
+        ("close_guard", {"armed": True, "close": True}),
+        ("close_decision", {"close": 1}),
+    ],
+)
+def test_window_routes_refuse_a_bad_body(desk: Desk, name: str, body: dict[str, Any]) -> None:
+    assert desk.post(f"window/{name}", json=body).status_code == 422
+    assert desk.shell.notices == []
+
+
+def test_window_routes_do_nothing_without_a_shell_window() -> None:
+    api = DesktopApi(window=object())  # pywebview's window
+    client = TestClient(create_app(desktop_bridge=api, api_token=TOKEN), headers={"origin": OWN})
+    client.headers[TOKEN_HEADER] = TOKEN
+    for name in WINDOW_ROUTES:
+        response = client.post(f"{PREFIX}/{name}", **_request(name, "/x"))
+        assert response.json() == {"ok": False, "error": "no shell window"}, name
+
+
+def test_window_routes_report_a_closed_channel(desk: Desk) -> None:
+    desk.shell.channel.close()
+    out = desk.post("window/close_ack").json()
+    assert out == {"ok": False, "error": "shell channel is closed"}
 
 
 def test_every_route_is_post_only_and_registered(desk: Desk) -> None:

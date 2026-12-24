@@ -45,6 +45,13 @@ function Pm({ value, err, reason, stacked = false }: {
 
 const KEYS: DerivedKey[] = ["center", "fwhm", "height", "area"];
 
+/** The headline verdict in plain words; the solver's own message stays in the
+ *  tooltip and the "Solver message" disclosure. */
+function verdict(success: boolean, message: string): string {
+  if (success) return "converged";
+  return /time limit|deadline/i.test(message) ? "did not converge: stopped at the time limit" : "did not converge";
+}
+
 export default function ModelFitResults({ r, review = null, peaksFitted = null }: {
   r: PeakModelFitResponse;
   /** The verdict on each peak (./modelFitReview): a converged fit with a peak on a limit is not a plain success. */
@@ -54,12 +61,17 @@ export default function ModelFitResults({ r, review = null, peaksFitted = null }
 }) {
   const metrics = metricRows(r.metrics);
   const flagged = r.success && review ? review.peaks : [];
+  const message = r.message.replace(/`/g, "");
   return (
     <div style={{ marginTop: 8 }}>
       <StatusDot
         tone={r.success && r.warnings.length === 0 && flagged.length === 0 ? "ok" : "warn"}
-        label={<span>{r.success ? "converged" : "did not converge"}{flagged.length > 0 ? `, but ${peakList(flagged)} need${flagged.length === 1 ? "s" : ""} review` : ""} · {r.message.replace(/`/g, "")}</span>}
+        label={<span title={`Solver message: ${message}`}>{verdict(r.success, r.message)}{flagged.length > 0 ? `, but ${peakList(flagged)} need${flagged.length === 1 ? "s" : ""} review` : ""}</span>}
       />
+      <details className="qzk-ds-meta" style={{ ...faint, marginTop: 2, whiteSpace: "normal" }}>
+        <summary>Solver message</summary>
+        {message}
+      </details>
       {peaksFitted && (
         <div className="qzk-ds-meta" style={{ ...faint, marginTop: 4 }} data-peaks-fitted>
           {peaksFitted.fitted} of {peaksFitted.found} found peaks fitted; the data beside the other {peaksFitted.found - peaksFitted.fitted} were left out.

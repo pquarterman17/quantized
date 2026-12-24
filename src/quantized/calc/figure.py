@@ -39,7 +39,7 @@ from quantized.calc.figure_legend_order import (
     tag_series_slots,
 )
 from quantized.calc.figure_origin_page import finish_origin, parse_origin_figure, prepare
-from quantized.calc.figure_overrides import _apply_overrides, _validate_overrides
+from quantized.calc.figure_overrides import _apply_overrides, _validate_overrides, grid_as_canvas
 from quantized.calc.figure_paint_order import CurveOrder
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes, typed_text
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
@@ -217,8 +217,7 @@ def draw_series_axes(
         # value is one of matplotlib's accepted location strings.
         draw_legend(ax, ov, preset_legend_kwargs(st))
     if st.grid_alpha > 0:
-        ax.grid(True, which="major", alpha=st.grid_alpha)
-        ax.grid(True, which="minor", alpha=st.grid_alpha * 0.4)
+        grid_as_canvas(ax, st.grid_alpha, st.grid_alpha * 0.4)
     else:
         ax.grid(False, which="both")
     _apply_overrides(fig, ax, st, ov, n_series=len(series))

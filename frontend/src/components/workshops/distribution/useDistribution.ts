@@ -51,7 +51,7 @@ import {
   type HistBins,
   type Normality,
   colValues,
-  normalityNote,
+  normalityFallback,
   numArr,
   useDistributionByLevels,
 } from "./useDistributionByLevels";
@@ -223,7 +223,7 @@ export function useDistribution(): DistributionState {
   // read back only while those are current: "→ Report" titles itself from the
   // current column, so a column change mid-compute must never ship the
   // previous column's numbers (the useVariability pattern).
-  const [landed, setLanded] = useState<{ finite: number[]; hist: HistBins | null; desc: CalcResult | null; norm: Normality | null } | null>(null);
+  const [landed, setLanded] = useState<{ finite: number[]; hist: HistBins | null; desc: CalcResult | null; norm: Normality | null; note: string | null } | null>(null);
 
   const [fitDist, setFitDist] = useState<FitPick>("none");
   const [fitBusy, setFitBusy] = useState(false);
@@ -247,7 +247,7 @@ export function useDistribution(): DistributionState {
   const hist = current?.hist ?? null;
   const desc = current?.desc ?? null;
   const norm = current?.norm ?? null;
-  const normNote = current && !norm ? normalityNote(finite.length) : null;
+  const normNote = current && !norm ? current.note : null;
   const fits = fitsFor?.finite === finite ? fitsFor.res : null;
 
   useEffect(() => {
@@ -262,7 +262,11 @@ export function useDistribution(): DistributionState {
       statsHistogram(finite),
       statsDescriptive(finite),
       statsShapiro(finite),
-    ]).then(([h, d, s]) => {
+    ]).then(async ([h, d, s]) => {
+      const norm = s.status === "fulfilled" && Number.isFinite(Number(s.value.p))
+        ? { W: Number(s.value.W), p: Number(s.value.p), N: Number(s.value.N) }
+        : null;
+      const note = norm ? null : await normalityFallback(finite);
       if (cancelled) return;
       setBusy(false);
       setError(h.status === "fulfilled" ? null : "too few finite values to bin");
@@ -272,9 +276,8 @@ export function useDistribution(): DistributionState {
           ? { counts: numArr(h.value.counts), centers: numArr(h.value.centers), edges: numArr(h.value.edges) }
           : null,
         desc: d.status === "fulfilled" ? d.value : null,
-        norm: s.status === "fulfilled" && Number.isFinite(Number(s.value.p))
-          ? { W: Number(s.value.W), p: Number(s.value.p), N: Number(s.value.N) }
-          : null,
+        norm,
+        note,
       });
     });
     return () => {
@@ -411,7 +414,7 @@ export function useDistribution(): DistributionState {
   const label = columns.find((c) => c.index === col)?.label ?? "x";
   const byLabel = by.byOptions.find((column) => column.index === by.byCol)?.label ?? null;
   const report = useDistributionReport({ active, label, byLabel, byLevels: by.levels,
-    byResults: by.results, desc, norm });
+    byResults: by.results, desc, norm, normNote });
   const resultBridge = useDistributionResultBridge({
     active, col, setCol, byCol: by.byCol, setByCol: by.setByCol,
     fitDist, setFitDist, compareOpen, setCompareOpen, percentileInput, setPercentileInput,

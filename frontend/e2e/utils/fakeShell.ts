@@ -21,7 +21,15 @@ export interface DialogRequest {
   directory: string;
 }
 
+/** What the page told the shell about closing (src-tauri/src/close_guard.rs). */
+export type CloseNotice =
+  | { op: "close_guard"; armed: boolean }
+  | { op: "close_ack" }
+  | { op: "close_decision"; close: boolean };
+
 export interface FakeShell {
+  /** Close-guard notices, in order. */
+  notices: CloseNotice[];
   origin: string;
   /** Requests seen so far, answered or not. */
   requests: DialogRequest[];
@@ -54,10 +62,13 @@ export async function startFakeShell(configDir: string): Promise<FakeShell> {
   );
   const exited = new Promise<void>((resolve) => server.once("exit", () => resolve()));
   const requests: DialogRequest[] = [];
+  const notices: CloseNotice[] = [];
   let taken = 0;
   let wake: (() => void) | null = null;
   createInterface({ input: server.stdout }).on("line", (line) => {
-    requests.push(JSON.parse(line) as DialogRequest);
+    const message = JSON.parse(line) as DialogRequest | CloseNotice;
+    if (message.op !== "dialog") return void notices.push(message);
+    requests.push(message);
     wake?.();
   });
 
@@ -85,6 +96,7 @@ export async function startFakeShell(configDir: string): Promise<FakeShell> {
   return {
     origin,
     requests,
+    notices,
     nextDialog: async () => {
       const limit = setTimeout(() => wake?.(), 15_000);
       if (requests.length <= taken) await new Promise<void>((resolve) => (wake = resolve));

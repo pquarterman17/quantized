@@ -36,8 +36,46 @@ def _is_nan_token(token: str) -> bool:
         return True
 
 
+def _data_follows(lines: Sequence[str], i: int) -> bool:
+    """Is the next non-blank line a mostly-numeric row as wide as line ``i``?"""
+    width = len(lines[i].strip().split(","))
+    for raw in lines[i + 1 :]:
+        if not raw.strip():
+            continue
+        parts = raw.strip().split(",")
+        numeric = sum(1 for p in parts if not _is_nan_token(p.strip()))
+        return len(parts) == width and numeric * 2 >= width
+    return False
+
+
+_UNITS = frozenset(
+    "k c °c oe koe t mt g kg emu emu/g emu/cm^3 am^2 am2 a/m ka/m s sec min hr hz v mv a ma "
+    "w ohm ohms % deg kelvin gauss tesla oersted seconds volts".split()
+)
+
+
+def _is_units_row(line: str) -> bool:
+    """Every filled cell is a unit ("K,Oe,emu" or "(K),(Oe),(emu)")."""
+    cells = [c.strip() for c in line.split(",") if c.strip()]
+    return bool(cells) and all(c.strip("()[]").strip().lower() in _UNITS for c in cells)
+
+
+def _names_row_above(lines: Sequence[str], i: int) -> int:
+    """The text row of the same width directly above units row ``i``, else -1."""
+    above = next((j for j in range(i - 1, -1, -1) if lines[j].strip()), -1)
+    if above < 0 or not _is_units_row(lines[i]) or _is_units_row(lines[above]):
+        return -1
+    parts = [p.strip() for p in lines[above].strip().split(",")]
+    if len(parts) != len(lines[i].strip().split(",")):
+        return -1
+    return above if all(_is_nan_token(p) for p in parts) else -1
+
+
 def _detect_header_row(lines: Sequence[str]) -> int:
-    """First line (of the first 100) with a comma and >50% non-numeric fields."""
+    """The first line (of the first 100) with a comma and >50% non-numeric
+    fields that has data right under it, else the first such line. A preamble
+    line with commas ("Lake Shore 7400, VSM, run 2") is not the column row."""
+    first = -1
     for i, raw in enumerate(lines[:100]):
         line = raw.strip()
         if not line or "," not in line:
@@ -47,8 +85,10 @@ def _detect_header_row(lines: Sequence[str]) -> int:
             continue
         text_count = sum(1 for p in parts if _is_nan_token(p))
         if text_count / len(parts) > 0.5:
-            return i
-    return -1
+            if _data_follows(lines, i):
+                return i
+            first = i if first < 0 else first
+    return first
 
 
 def import_lake_shore(
@@ -64,17 +104,25 @@ def import_lake_shore(
     if header_idx < 0:
         raise ValueError(f"could not detect column-header row in {path.name}")
 
+    # A units row under the names is the one with data under it: take both.
+    data_start = header_idx + 1
+    names_idx = _names_row_above(lines, header_idx)
+    units_cells: list[str] = []
+    if names_idx >= 0:
+        units_cells = [c.strip().strip("()[]").strip() for c in lines[header_idx].split(",")]
+        header_idx = names_idx
+
     raw_cols = [c.strip() for c in lines[header_idx].split(",")]
     n_cols = len(raw_cols)
     col_names: list[str] = []
     col_units: list[str] = []
-    for cell in raw_cols:
+    for c, cell in enumerate(raw_cols):
         name, unit = parse_col_header(cell)
         col_names.append(name)
-        col_units.append(unit)
+        col_units.append(unit or (units_cells[c] if units_cells else ""))
 
     rows: list[list[float]] = []
-    for raw in lines[header_idx + 1 :]:
+    for raw in lines[data_start:]:
         if not raw.strip():
             continue  # drop blank rows only (MATLAB parity)
         parts = raw.split(",")

@@ -6,6 +6,7 @@
 // `reductionsMethod` (see store/reductions.ts, appCommands.ts's
 // `openReductions`). Thin — logic lives in the per-method hooks.
 
+import { lazyRegion } from "../../../lib/lazyRegion";
 import ToolWindow from "../../overlays/ToolWindow";
 import { Select } from "../../primitives";
 import type { ReductionsMethod } from "../../../store/reductions";
@@ -17,11 +18,14 @@ import ReferencePatternSection from "./ReferencePatternSection";
 import ReflectivityFftSection from "./ReflectivityFftSection";
 import WilliamsonHallSection from "./WilliamsonHallSection";
 
+const PhaseIdentifySection = lazyRegion(() => import("../phaseid/PhaseIdentifySection"), "Identify phases");
+
 /** The window title per method, so it matches the Analyze command that opened
  *  it (UX10-D: "Williamson-Hall…" used to open a window titled "Reductions"). */
 const TITLES: Record<ReductionsMethod, string> = {
   "williamson-hall": "Williamson-Hall",
   pawley: "Pawley refinement",
+  "xrd-identify": "Identify phases",
   "xrd-reference": "XRD reference pattern",
   "fft-thickness": "Film thickness (FFT)",
   "reflectivity-fft": "Reflectivity FFT",
@@ -30,6 +34,7 @@ const TITLES: Record<ReductionsMethod, string> = {
 const METHODS: { value: ReductionsMethod; label: string }[] = [
   { value: "williamson-hall", label: "Williamson-Hall (size + strain)" },
   { value: "pawley", label: "Pawley refinement (unit cell)" },
+  { value: "xrd-identify", label: "Identify phases (search/match)" },
   { value: "xrd-reference", label: "XRD reference pattern (sticks)" },
   { value: "fft-thickness", label: "Film thickness (XRD FFT)" },
   { value: "reflectivity-fft", label: "Reflectivity FFT (Kiessig / superlattice)" },
@@ -54,6 +59,7 @@ export default function ReductionsPanel() {
       />
       {method === "williamson-hall" && <WilliamsonHallSection />}
       {method === "pawley" && <PawleySection key={pawleyScope} />}
+      {method === "xrd-identify" && <PhaseIdentifySection />}
       {method === "xrd-reference" && <ReferencePatternSection />}
       {method === "fft-thickness" && <FftThicknessSection key={fftScope} />}
       {method === "reflectivity-fft" && <ReflectivityFftSection key={reflScope} />}

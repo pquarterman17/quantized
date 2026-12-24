@@ -34,6 +34,7 @@ __all__ = [
     "ExpandedCell",
     "SymmetryError",
     "expand_to_cell",
+    "full_cell_atoms",
     "parse_operator",
     "symmetry_operators",
 ]
@@ -163,3 +164,30 @@ def expand_to_cell(parsed: dict[str, Any], tol: float = DEFAULT_TOL) -> Expanded
             bucket.append(p)
             out.append(AtomPosition(s["label"], s["symbol"], p[0], p[1], p[2], float(occ)))
     return ExpandedCell(tuple(out), len(ops), tol)
+
+
+#: Symmetry images generated before :func:`full_cell_atoms` declines (a protein mmCIF).
+MAX_IMAGES = 20_000
+
+
+def full_cell_atoms(
+    parsed: dict[str, Any], max_atoms: int
+) -> tuple[list[AtomPosition] | None, str | None]:
+    """``(atoms, None)`` of the full conventional cell, or ``(None, why not)``.
+
+    The non-raising form for a caller that can carry on with the cell alone (an XRD
+    pattern then has positions but no intensities). A site with no type symbol takes
+    its element from the label, as the CIF dictionary prescribes."""
+    try:
+        images = len(parsed.get("atomSites", [])) * len(symmetry_operators(parsed))
+        if images > MAX_IMAGES:
+            return None, "the structure has too many atoms to compute a powder pattern"
+        sites = expand_to_cell(parsed).sites
+    except SymmetryError as exc:
+        return None, str(exc)
+    if len(sites) > max_atoms:
+        return None, f"the full cell has {len(sites)} atoms (at most {max_atoms} are supported)"
+    return [
+        AtomPosition(s.label, s.symbol.strip() or s.label, s.x, s.y, s.z, s.occupancy)
+        for s in sites
+    ], None

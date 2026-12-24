@@ -25,7 +25,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { absorbStrayDeleteOnContainer } from "../../lib/focusGuard";
 import { fireToastAction, groupCount, useToasts, type Toast, type ToastAction } from "../../store/toasts";
 import { focusedDoc, subscribeFocusedDoc } from "../../lib/focusedDoc";
-import { ownerDoc } from "../../lib/ownDocument";
+import { isHtml, ownerDoc } from "../../lib/ownDocument";
 
 /** What a rendered node holds: the toast ids under it, by pointer and focus. */
 interface NodeHold {
@@ -131,7 +131,7 @@ export default function Toaster({ doc = document }: { doc?: Document }) {
     fireToastAction(t.id, a);
     const own = ownerDoc(btn);
     const stranded = () => own.activeElement === btn || own.activeElement === own.body;
-    if (stranded() && back instanceof HTMLElement && back.isConnected) back.focus();
+    if (stranded() && isHtml(back) && back.isConnected) back.focus();
     if (stranded()) rootRef.current?.focus();
   };
   // A toast asking a QUESTION (several choices — the late-restore prompt)

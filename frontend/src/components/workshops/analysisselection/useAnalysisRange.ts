@@ -13,7 +13,7 @@
 // its own range (`toolId`): a range set in Peaks stays with Peaks. It lasts only while
 // the tool is open (the tool clears its slot on close); a saved result records it.
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 
 import type { AnalysisRangeSelection, AnalysisSelectionItem } from "../../../lib/analysisSelection";
 import { fitRangeShapeRefusal, fitRangeText } from "../../../lib/analysisRangeRule";
@@ -77,9 +77,9 @@ export function useAnalysisRange(toolId: string, active: Dataset | null, { noun 
   const items = selection?.items.length ?? 0;
   const range = item?.range ?? null;
   const rowRange = item?.rowRange ?? null;
-  const set = (patch: Partial<Omit<AnalysisSelectionItem, "datasetId">>) => {
+  const set = useCallback((patch: Partial<Omit<AnalysisSelectionItem, "datasetId">>) => {
     if (id) updateItem(id, patch, toolId);
-  };
+  }, [id, updateItem, toolId]);
 
   // A drag armed HERE lands as the X range (Baseline arms the same tool: only our own pick is taken).
   useEffect(() => {
@@ -95,8 +95,15 @@ export function useAnalysisRange(toolId: string, active: Dataset | null, { noun 
       releaseRegionPick(toolId);
       setArmed(null);
     }
-  }, [armed, regionPicked, plotTool, id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => () => releaseRegionPick(toolId), [toolId]);
+  }, [armed, regionPicked, plotTool, id, toolId, setRegionPicked, setPlotTool]);
+  // Closed while armed: nobody is left to take the drag, so the plot leaves the region tool with the window.
+  const leaveRegionTool = useEffectEvent(() => {
+    if (regionPickOwner() === toolId && plotTool === "region") setPlotTool("zoom");
+  });
+  useEffect(() => () => {
+    leaveRegionTool();
+    releaseRegionPick(toolId);
+  }, [toolId]);
 
   // The data's X extent once per dataset / column, not on every zoom frame.
   const extent = useMemo(() => (active ? finiteExtent(fullPlottedX(active.data, xKey)) : null), [active, xKey]);
@@ -127,8 +134,7 @@ export function useAnalysisRange(toolId: string, active: Dataset | null, { noun 
       out.push({ label: `Use the worksheet row range (${rowRangeLabel(sheetRows)})`, apply: () => set({ rowRange: { from: sheetRows.from, to: sheetRows.to }, range: null }) });
     }
     return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, item, range?.lo, range?.hi, rowRange?.from, rowRange?.to, sheetRows, activeId, xKey, qfitRoi, qfitRoiFor, integral, picked, rowsOnly]);
+  }, [active, item, range, rowRange, sheetRows, activeId, xKey, qfitRoi, qfitRoiFor, integral, picked, rowsOnly, set]);
 
   // The edge lines: the range's ends in X (a row range: the X span of its rows).
   // An X range's edges drag; a row range's span (`fromRows`) has no X position of its own and does not.
@@ -142,9 +148,12 @@ export function useAnalysisRange(toolId: string, active: Dataset | null, { noun 
     }
     return null;
   }, [active, item, range, rowRange, xKey, rowsOnly, edgesOff]);
+  const edgeLo = ends?.at[0];
+  const edgeHi = ends?.at[1];
+  const fromRows = !!ends?.fromRows;
   useEffect(() => {
-    setRangeEdges(toolId, id ?? "", id && ends ? ends.at : null, noun, !!ends?.fromRows);
-  }, [toolId, id, ends?.at[0], ends?.at[1], ends?.fromRows, noun]); // eslint-disable-line react-hooks/exhaustive-deps
+    setRangeEdges(toolId, id ?? "", id && edgeLo !== undefined && edgeHi !== undefined ? [edgeLo, edgeHi] : null, noun, fromRows);
+  }, [toolId, id, edgeLo, edgeHi, fromRows, noun]);
   useEffect(() => () => releaseRangeTool(toolId), [toolId]);
 
   // While a range handle is dragged on the plot the title follows it (the range itself is written on release).
@@ -169,6 +178,7 @@ export function useAnalysisRange(toolId: string, active: Dataset | null, { noun 
     clear: () => set({ range: null, rowRange: null, rowIds: null }),
     useVisible: () => visible && set({ range: { ...visible, source: "visible x range" }, rowRange: null }),
     arm: () => {
+      setRegionPicked(null); // an older drag nobody took must not land as this one
       armRegionPick(toolId);
       setArmed({ back: plotTool === "region" ? "zoom" : plotTool });
       setPlotTool("region");

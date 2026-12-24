@@ -193,3 +193,69 @@ def test_dips_with_one_empty_window_keep_the_other_window() -> None:
     assert good["ok"] and good["area"] == pytest.approx(float(np.trapezoid(y[w] - base, x[w])))
     assert good["area"] < 0 and out["results"][0]["total_area"] == pytest.approx(good["area"])
     assert not empty["ok"] and np.isnan(empty["area"]) and "window 2" in empty["error"]
+
+
+@pytest.mark.parametrize(("offset", "slope", "gap"), [
+    (500.0, 0.0, False), (0.0, 20.0, False), (-200.0, 0.0, False), (0.0, 0.0, True),
+])
+def test_alignment_finds_the_shift_on_a_baseline_or_with_a_gap(
+    offset: float, slope: float, gap: bool
+) -> None:
+    # a flat or sloped baseline used to read shift 0 ("aligned"), and one NaN
+    # cell read a shift of the whole trace
+    x = np.linspace(0.0, 10.0, 1001)
+
+    def trace(c: float) -> np.ndarray:
+        return 100.0 * np.exp(-4.0 * np.log(2.0) * ((x - c) / 0.5) ** 2) + offset + slope * x
+
+    moved = trace(3.5)
+    if gap:
+        moved[100] = np.nan
+    out = batch_integrate_peaks(x, [trace(3.0), moved], [(1.5, 5.0)], align=True)
+    assert out["results"][1]["shift_samples"] == 50
+    assert out["results"][1]["peaks"][0]["ok"]
+    assert out["area_matrix"][1][0] == pytest.approx(out["area_matrix"][0][0], rel=1e-6)
+
+
+def _noisy(center: float | None, seed: int, amp: float = 100.0) -> np.ndarray:
+    x = np.linspace(0.0, 10.0, 1001)
+    y = 50.0 + np.random.default_rng(seed).normal(0.0, 1.0, x.size)
+    if center is not None:
+        y += amp * np.exp(-4.0 * math.log(2.0) * ((x - center) / 0.5) ** 2)
+    return y
+
+
+@pytest.mark.parametrize("centre,window", [(3.0, (1.5, 5.0)), (8.5, (7.5, 9.5))])
+def test_a_spectrum_with_no_peak_is_not_shifted(
+    centre: float, window: tuple[float, float]
+) -> None:
+    """The argmax over all lags of noise gave shifts of hundreds of samples,
+    reported as aligned."""
+    x = np.linspace(0.0, 10.0, 1001)
+    for seed in range(20):
+        out = batch_integrate_peaks(
+            x, [_noisy(centre, seed + 100), _noisy(None, seed)], [window], align=True)
+        row = out["results"][1]
+        assert (row["shift_samples"], row["shift_x"], row["aligned"]) == (0, 0.0, False)
+        assert "not aligned" in row["align_note"]
+
+
+@pytest.mark.parametrize("amp", [3.0, 5.0, 100.0])
+def test_a_weak_shifted_peak_is_still_aligned(amp: float) -> None:
+    x = np.linspace(0.0, 10.0, 1001)
+    out = batch_integrate_peaks(
+        x, [_noisy(5.0, 100), _noisy(5.2, 1, amp)], [(4.0, 6.0)], align=True)
+    row = out["results"][1]
+    assert row["aligned"] is True and abs(row["shift_samples"] - 20) <= 4
+
+
+def test_a_shift_beyond_the_limit_is_reported_not_applied() -> None:
+    x = np.linspace(0.0, 10.0, 1001)
+    out = batch_integrate_peaks(x, [_noisy(2.0, 1), _noisy(6.0, 2)], [(1.0, 3.0)], align=True)
+    assert out["results"][1]["shift_samples"] == 0
+    assert out["results"][1]["aligned"] is False
+
+
+def test_rows_say_nothing_about_alignment_when_none_was_asked_for() -> None:
+    out = batch_integrate_peaks(_X, [_gauss(50.0), _gauss(60.0)], [(40.0, 70.0)])
+    assert all("aligned" not in r for r in out["results"])

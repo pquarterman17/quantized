@@ -158,6 +158,8 @@ export default function App() {
   // before any user gesture can reach an open/save path that consults the
   // provider.
   useEffect(() => {
+    let cancelled = false;
+    let disarm: (() => void) | undefined;
     if (hasDesktopShell()) {
       void runLazy("Loading desktop project lock…", () => import("./lib/desktopLockProvider")).then((m) => {
         useProjectLock.getState().setProvider(m.createDesktopLockProvider());
@@ -165,7 +167,15 @@ export default function App() {
       // gap-4 G14: probe the native clipboard once, so a copy click reads a
       // cached answer instead of awaiting the bridge before the write.
       void import("./lib/desktopClipboard").then((m) => m.primeNativeClipboard(), () => {});
+      // The installed app's unsaved-changes prompt on close (a no-op in pywebview).
+      void runLazy("Loading the close guard…", () => import("./lib/closeGuard")).then((m) => {
+        if (!cancelled) disarm = m.installCloseGuard();
+      }, onLoadFailure);
     }
+    return () => {
+      cancelled = true;
+      disarm?.();
+    };
   }, []);
 
   // Non-desktop branch (a plain `qz` browser tab, M4 update — this USED TO

@@ -82,7 +82,7 @@ export function useTimeSeries(): TimeSeriesState {
     seq.current++;
     setCol(firstContinuous(active));
     setRanBy({}); setError(null); setDone(null); setBusy(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `active`: reset per sheet only; column changes are followed below
   }, [active?.id]);
   useFollowColumnPicks(active, (follow) => {
     const next = follow(col);

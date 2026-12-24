@@ -112,6 +112,10 @@ export function shapeFromGlobal(global: string): ModelShape {
   return "pseudo_voigt";
 }
 
+/** "linear background", or "no background" for none. */
+export const backgroundLabel = (background: string): string =>
+  background === "none" ? "no background" : `${background} background`;
+
 /** The recipe's background degree (0..6) as this engine's background. */
 export function backgroundFromDegree(degree: number): ModelBackground {
   if (degree <= 0) return "constant";

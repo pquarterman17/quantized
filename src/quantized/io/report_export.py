@@ -210,6 +210,8 @@ _HTML_CSS = (
     "caption{caption-side:top;font-style:italic;text-align:left;color:#555}"
     "figure{color:#777;font-style:italic}"
 )
+# The saved page is opened from disk: it loads nothing and runs nothing.
+_HTML_CSP = "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:"
 
 
 def _html_table(header: list[str], rows: list[list[str]], caption: str | None) -> str:
@@ -303,7 +305,9 @@ def to_html(
                 if warnings is not None and note:
                     warnings.append(figure_warning(block, si, note))
                 body.append(html)
-    return (f"<!doctype html><html><head><meta charset='utf-8'><title>{title}</title>"
+    return (f"<!doctype html><html><head><meta charset='utf-8'>"
+            f'<meta http-equiv="Content-Security-Policy" content="{_HTML_CSP}">'
+            f"<title>{title}</title>"
             f"<style>{_HTML_CSS}</style></head><body>{''.join(body)}</body></html>")
 
 
