@@ -5,14 +5,20 @@ from __future__ import annotations
 import csv
 import io
 
+import matplotlib
 import numpy as np
 import openpyxl
+import pytest
+from matplotlib.backends.backend_pdf import PdfPages
+from matplotlib.text import Text
 
+from quantized.calc.figure_render import render_scope
 from quantized.csv_safe import safe_comment_line
 from quantized.datastruct import DataStruct
 from quantized.io._column_marker import column_marker, find_marker
 from quantized.io.convert_flat import format_csv, format_xy
 from quantized.io.table_export import ExportColumn, ExportSheet, format_delimited, format_xlsx
+from quantized.io.table_pdf import format_pdf
 
 _SHEET = ExportSheet(
     name="s",
@@ -64,3 +70,17 @@ def test_the_column_roles_line_is_inert_and_still_decodes() -> None:
     payload = find_marker([line])
     assert payload is not None
     assert payload["labels"] == [hostile] and payload["column_comments"] == {"B": hostile}
+
+
+def test_a_user_tex_setting_does_not_reach_a_render() -> None:
+    with matplotlib.rc_context({"text.usetex": True}), render_scope({"text.usetex": True}):
+        assert matplotlib.rcParams["text.usetex"] is False
+
+
+def test_a_pdf_table_ignores_a_user_tex_setting(monkeypatch: pytest.MonkeyPatch) -> None:
+    drawn: list[bool] = []
+    monkeypatch.setattr(PdfPages, "savefig", lambda _self, fig: drawn.extend(
+        t.get_usetex() for t in fig.findobj(Text)))
+    with matplotlib.rc_context({"text.usetex": True}):
+        format_pdf([_SHEET])
+    assert drawn and not any(drawn)
