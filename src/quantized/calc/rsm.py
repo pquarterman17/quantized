@@ -106,7 +106,9 @@ def rsm_strain(
     fracture limit -- from Qx values each barely above the noise floor).
     When degenerate, a human-readable reason is appended to ``warnings`` so
     callers (the RSM panel) can say *why*, not just print a blank.
-    ``relaxation`` is built from the same Qx values and is NaN with it.
+    ``relaxation`` is built from the same Qx values and is NaN with it; it is
+    also NaN (with a warning) for a ``bulk`` position within 0.5 deg of the
+    surface normal.
     ``eps_perp`` is unaffected -- it depends only on ``Qz``, which is
     well-conditioned for any real reflection. Raises ``ValueError`` if
     either ``Qz`` is zero.
@@ -159,7 +161,12 @@ def rsm_strain(
         # R = (a_film - a_sub)/(a_bulk - a_sub) with a_par ~ 1/Qx.
         qx_bulk = float(bulk[0])
         denom = (qx_bulk - qx_sub) * qx_film
-        if not _qx_degenerate(qx_bulk, float(bulk[1])) and denom != 0:
+        if qx_bulk == 0 or _qx_degenerate(qx_bulk, float(bulk[1])):
+            warnings.append(
+                "relaxation: the bulk position is symmetric or near-symmetric, so it "
+                "has no in-plane lattice parameter."
+            )
+        elif denom != 0:
             relaxation = (qx_film - qx_sub) * qx_bulk / denom
 
     return {

@@ -115,7 +115,7 @@ def _centering_allowed(h: int, k: int, l: int, centering: str) -> bool:
         return (h + k) % 2 == 0
     if centering == "R":
         # Obverse setting on hexagonal axes, -h+k+l = 3n (International Tables
-        # for Crystallography Vol. A): sapphire's first line is (012), not (102).
+        # for Crystallography Vol. A): sapphire's 25.6 deg line is (012), not (102).
         return (-h + k + l) % 3 == 0
     return True  # 'P' and any unknown → primitive (all allowed)
 
@@ -196,12 +196,17 @@ def plane_spacings(
 
     # The cubic |h|,|k|,|l| <= max_hkl box is closed under the cubic, tetragonal
     # and orthorhombic equivalences but not the hexagonal ones: (3 3 0) has
-    # (6 -3 0) as an equivalent, so its count was short. Add those, for the
-    # families already listed (no new rows).
+    # (6 -3 0) as an equivalent, so its count was short. Add those for the
+    # planes already listed (no new rows). As in cubic cells, a different form
+    # that merely shares d and lies wholly outside the box is not counted.
     if bb == a and alpha == 90 and beta == 90 and gamma == 120:
         for key, members in groups.items():
             seen = set(members)
             for member in list(members):
+                # Equivalents use only +-h, +-k, +-(h+k): inside the box unless
+                # |h+k| exceeds it (skip the rest; Pawley calls this per trial).
+                if abs(member[0] + member[1]) <= max_hkl:
+                    continue
                 for eq in sorted(_hexagonal_equivalents(*member) - seen):
                     seen.add(eq)
                     if max(map(abs, eq)) <= max_hkl or not _centering_allowed(*eq, cen):
