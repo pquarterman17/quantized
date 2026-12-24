@@ -33,9 +33,11 @@ __all__ = [
     "pad_for_radius",
     "pad_for_reciprocal",
     "tag_bubbles",
+    "unclip_far_markers",
 ]
 
 _ATTR = "_qz_bubble_diam"
+_FAR = "_qz_far_end"
 
 
 def tag_bubbles(artist: Any, diam: Any) -> None:
@@ -87,6 +89,20 @@ def _marked(axes: list[Any], i: int) -> tuple[float, list[Any]]:
                 radius = max(radius, r)
                 vals.append(np.asarray(ln.get_xydata(), dtype=float).reshape(-1, 2)[:, i])
     return radius, vals
+
+
+def unclip_far_markers(ax: Any) -> None:
+    """Draw whole the markers a reciprocal axis could not pad for (the canvas does not cut them),
+    while its far limit is still the autoscaled one: a typed limit keeps clipping."""
+    axis, far = getattr(ax, _FAR, ("", 0.0))
+    if not axis or far not in (ax.get_xlim() if axis == "x" else ax.get_ylim()):
+        return
+    for artist in [*ax.lines, *ax.collections]:
+        marked = getattr(artist, _ATTR, 0.0) or (
+            hasattr(artist, "get_marker") and _marker_radius(artist) > 0
+        )
+        if marked and not is_overlay(artist):
+            artist.set_clip_on(False)
 
 
 def max_bubble_radius(axes: list[Any]) -> float:
@@ -152,7 +168,11 @@ def pad_for_bubbles(
     box = ax.bbox
     size = (box.width if axis == "x" else box.height) * 72.0 / fig.dpi
     if reciprocal:
-        return pad_for_reciprocal(lo, hi, dmin, dmax, radius, size)
+        a, b = pad_for_reciprocal(lo, hi, dmin, dmax, radius, size)
+        # Past 1/x = 0 there is no axis: on a small page the far-end marker may still not fit.
+        if (1.0 / dmax - 1.0 / b) * size < radius * (1.0 / a - 1.0 / b) * (1.0 - 1e-6):
+            setattr(ax, _FAR, (axis, b))
+        return a, b
     if not log:
         return pad_for_radius(lo, hi, dmin, dmax, radius, size)
     a, b = pad_for_radius(np.log10(lo), np.log10(hi), np.log10(dmin), np.log10(dmax), radius, size)

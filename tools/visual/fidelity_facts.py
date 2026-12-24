@@ -38,6 +38,21 @@ def _ticks(axis: Any, lim: tuple[float, float]) -> list[list[Any]]:
     return out
 
 
+def _clipped(ax: Any) -> int:
+    """Markers of points in view that the axes box cuts (more than half a point)."""
+    box, n = ax.bbox, 0
+    px = ax.figure.dpi / 72.0
+    for ln in ax.get_lines():
+        if str(ln.get_marker()) in ("None", "", " ", "_", "|") or not ln.get_clip_on():
+            continue
+        r = ln.get_markersize() / 2.0 * px
+        xy = ax.transData.transform(ln.get_xydata())
+        for x, y in xy:
+            if box.x0 <= x <= box.x1 and box.y0 <= y <= box.y1:
+                n += min(x - box.x0, box.x1 - x, y - box.y0, box.y1 - y) < r - 0.5 * px
+    return int(n)
+
+
 def _axes(ax: Any) -> dict[str, Any]:
     lines = []
     for ln in ax.get_lines():
@@ -86,6 +101,7 @@ def _axes(ax: Any) -> dict[str, Any]:
         "lines": lines,
         "collections": colls,
         "patches": len(ax.patches),
+        "clipped": _clipped(ax),
         "texts": [[t.get_text(), [float(v) for v in t.get_position()]] for t in ax.texts],
         "legend": [t.get_text() for t in legend.get_texts()] if legend else None,
     }

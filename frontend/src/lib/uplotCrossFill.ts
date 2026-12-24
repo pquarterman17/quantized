@@ -77,6 +77,53 @@ export function rowBand(xs: ArrayLike<Num>, own: ArrayLike<Num>, other: ArrayLik
   return out;
 }
 
+/** uPlot fills a series that edges one of its bands with the BAND's colour and drops the series' own fill, so a fill-under on
+ *  such a series (its own fill-between, or another series' naming it) is painted here, as the export draws both. Returns the
+ *  display-series indices (1-based) that need it. */
+export function lostUnderFills(styles: readonly (SeriesStyle | undefined)[] | undefined, plotted: readonly number[] | undefined): number[] {
+  const edged = new Set<number>();
+  (plotted ?? []).forEach((_c, i) => {
+    const f = styles?.[i]?.fill;
+    const vs = typeof f === "object" ? plotted!.indexOf(f.vs) : -1;
+    if (vs >= 0 && vs !== i) edged.add(i).add(vs);
+  });
+  return [...edged].filter((i) => styles?.[i]?.fill === "under" && !styles[i]?.stack && !styles[i]?.bars).map((i) => i + 1);
+}
+
+/** The area from one curve down to zero (the frame's edge on a log axis), one piece per run of drawn rows. */
+function paintUnder(u: uPlot, si: number, step: SeriesStyle["step"]): void {
+  const s = u.series[si], xs = u.data[0], ys = u.data[si] as ArrayLike<Num>, key = s?.scale ?? "y";
+  if (!s?.show) return;
+  const zero = u.scales[key].distr === 3 ? u.bbox.top + u.bbox.height : u.valToPos(0, key, true);
+  const fill = typeof s.fill === "function" ? s.fill(u, si) : s.fill;
+  if (!fill) return;
+  const { ctx } = u;
+  ctx.beginPath();
+  let run: Pt[] = [];
+  const close = () => {
+    if (run.length > 1) {
+      ctx.moveTo(run[0][0], zero);
+      for (const [x, y] of run) ctx.lineTo(x, y);
+      ctx.lineTo(run[run.length - 1][0], zero);
+      ctx.closePath();
+    }
+    run = [];
+  };
+  for (let i = 0; i < ys.length; i++) {
+    if (!ok(xs[i]) || !ok(ys[i])) { close(); continue; }
+    const px = u.valToPos(xs[i] as number, "x", true), py = u.valToPos(ys[i] as number, key, true);
+    if (!Number.isFinite(px) || !Number.isFinite(py)) { close(); continue; }
+    const last = run[run.length - 1];
+    if (last && step === "post") run.push([px, last[1]]);
+    if (last && step === "pre") run.push([last[0], py]);
+    if (last && step === "mid") run.push([(last[0] + px) / 2, last[1]], [(last[0] + px) / 2, py]);
+    run.push([px, py]);
+  }
+  close();
+  ctx.fillStyle = fill as string | CanvasPattern;
+  ctx.fill();
+}
+
 /** One plugin for every series whose fill names a partner in another block (`plotted[i]` = the channel of display series i). */
 export function crossFillPlugins(styles: readonly (SeriesStyle | undefined)[] | undefined, plotted: readonly number[] | undefined): uPlot.Plugin[] {
   const jobs: { own: number; vs: number; above: string; below: string }[] = [];
@@ -85,7 +132,8 @@ export function crossFillPlugins(styles: readonly (SeriesStyle | undefined)[] | 
     const vs = typeof f === "object" ? plotted!.indexOf(f.vs) : -1;
     if (typeof f === "object" && vs >= 0 && vs !== i && f.above && f.below) jobs.push({ own: i + 1, vs: vs + 1, above: f.above, below: f.below });
   });
-  if (!jobs.length) return [];
+  const under = lostUnderFills(styles, plotted);
+  if (!jobs.length && !under.length) return [];
   return [{
     hooks: {
       drawAxes: (u: uPlot) => { // after the grid, before any curve: the fill lies under the lines and the numbers
@@ -94,6 +142,7 @@ export function crossFillPlugins(styles: readonly (SeriesStyle | undefined)[] | 
         ctx.beginPath();
         ctx.rect(bbox.left, bbox.top, bbox.width, bbox.height);
         ctx.clip();
+        for (const si of under) paintUnder(u, si, styles?.[si - 1]?.step);
         for (const job of jobs) {
           const sa = u.series[job.own], sb = u.series[job.vs];
           if (!sa?.show || !sb?.show) continue;

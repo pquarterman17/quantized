@@ -19,6 +19,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.figure_autoscale import BAND_ATTR
 from quantized.calc.figure_bar_kinds import bar_slot, side_by_side, side_geometry
 from quantized.heavy_import import heavy_imports
 
@@ -226,10 +227,12 @@ def _draw_band(ax: Any, quads: Sequence[tuple[float, ...]], color: Any) -> None:
     for xl, hl, xr, hr, lr, ll in quads:
         verts += [(xl, hl), (xr, hr), (xr, lr), (xl, ll), (xl, hl)]
     codes = quad_codes * len(quads)
-    ax.add_patch(PathPatch(
+    band = PathPatch(
         Path(verts, codes), facecolor=color, edgecolor="none", linewidth=0,
         alpha=_BAND_ALPHA, zorder=_BAND_Z,
-    ))
+    )
+    setattr(band, BAND_ATTR, True)
+    ax.add_patch(band)
 
 
 def apply_error_bars(

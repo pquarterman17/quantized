@@ -49,6 +49,7 @@ from quantized.calc.figure_category_ticks import (
     apply_category_axis,
     pad_category_limits,
 )
+from quantized.calc.figure_drawn_ticks import apply_drawn_ticks
 from quantized.calc.figure_tick_hint import HintLocator
 from quantized.calc.number_pattern import ParsedPattern, parse_number_pattern, tick_number_text
 from quantized.calc.number_pattern import decimals_for_increment as _decimals_for_increment  # noqa: F401 (re-exported)
@@ -373,6 +374,8 @@ def apply_tick_formats(
                     axis.set_major_locator(dates)
     # Figures-audit #6: the Axis dialog's extras ride the same mapping.
     apply_axis_extras(ax, x_fmt, y_fmt)
+    apply_drawn_ticks(ax.xaxis, x_fmt)  # the screen's date / probability tick positions
+    apply_drawn_ticks(ax.yaxis, y_fmt)
 
 
 def apply_tick_steps(

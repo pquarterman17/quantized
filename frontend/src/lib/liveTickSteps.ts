@@ -21,6 +21,10 @@ export interface LiveTickSteps {
   y2?: number;
   /** The x tick labels as drawn (uPlot's own array): a date axis' export steps by their width. */
   xLabels?: readonly (string | null)[] | null;
+  /** The tick positions as drawn: a date, clock or probability axis' export takes them. */
+  xAt?: readonly (number | null)[] | null;
+  yAt?: readonly (number | null)[] | null;
+  y2At?: readonly (number | null)[] | null;
 }
 
 /** The last published increments (read through `liveTickStepsSpec.readLiveTickSteps`, which

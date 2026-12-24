@@ -42,6 +42,7 @@ from matplotlib.ticker import (
     NullLocator,
 )
 
+from quantized.calc.number_pattern import decimals_for_increment
 from quantized.calc.axis_anchor import apply_anchor_ticks
 from quantized.calc.axis_break_look import read_break_look
 from quantized.calc.axis_breaks import apply_y_breaks, normalize_breaks
@@ -73,6 +74,7 @@ class _DividedFormatter(Formatter):
         self.inner = inner
         self.divide = divide
         self.mark = mark  # False: Origin's "Divide by", which shows no factor text
+        self.decimals: int | None = None
 
     def set_axis(self, axis: Any) -> None:
         super().set_axis(axis)
@@ -82,8 +84,23 @@ class _DividedFormatter(Formatter):
     def __call__(self, x: float, pos: int | None = None) -> str:
         v = x / self.divide
         if self.inner is None:
-            return f"{v:g}"
+            if self.decimals is None or abs(v) >= 1e5:
+                return f"{v:g}"
+            return f"{v:.{self.decimals}f}"
         return str(self.inner(v, pos))
+
+    def set_locs(self, locs: Any) -> None:
+        super().set_locs(locs)
+        if self.inner is not None:
+            self.inner.set_locs(locs)
+            return
+        # A linear axis pads every label to the increment's decimals, as the canvas does
+        # ("2.5", "5.0"); up to 5 of them (`lib/autoTickValues.ts`).
+        at = sorted(float(v) / self.divide for v in locs)
+        gaps = [b - a for a, b in zip(at, at[1:], strict=False) if b > a]
+        linear = self.axis is not None and self.axis.get_scale() == "linear"
+        d = decimals_for_increment(min(gaps)) if gaps and linear else 0
+        self.decimals = d if 0 < d <= 5 else None
 
     def get_offset(self) -> str:
         return divide_offset_text(self.divide) if self.mark else ""

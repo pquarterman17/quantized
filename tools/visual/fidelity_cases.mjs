@@ -88,5 +88,11 @@ export const CASES = [
   c("divide", huge, { yFmt: { mode: "auto", digits: 2, divide: 1e12 }, xFmt: { mode: "auto", digits: 2, divide: 1e6, suffix: " u" } }),
   c("minor-in", two, { xFmt: { mode: "auto", digits: 2, minor: 4, ticks: "in" }, yFmt: { mode: "auto", digits: 2, ticks: "both", size: 16 } }),
   c("include-zero-bar", ds([(i) => 50 + i], ["M"], ["emu"]), { seriesStyles: { 0: { bars: true } } }),
+  // Date spans from seconds to years, one across the US 2024-03-10 daylight-saving change.
+  ...Object.entries({ sec: [1700000000, 0.5], min: [1700000000, 90], hour: [1700000000, 3600], month: [1700000000, 7 * 86400], year: [1500000000, 90 * 86400], dst: [1709942400, 2700] })
+    .map(([k, [t0, dt]]) => c(`date-${k}`, ds([wave], ["T"], ["K"], xs.map((_, i) => t0 + i * dt), { x_column_name: "Date", x_column_unit: "", time_is_datetime: true }))),
+  c("reciprocal-wide", ds([wave], ["M"], ["emu"], xs.map((_, i) => 820 ** (i / (n - 1)))), { xScale: "reciprocal", seriesStyles: { 0: { marker: true, markerSize: 8, line: "none" } } }),
+  c("neg-log-xy", ds([(i) => i - 10], ["M"], ["emu"], xs.map((v) => v - 3)), { xScale: "log", yScale: "log" }),
+  c("fill-between", two, { seriesStyles: { 0: { fill: { vs: 1, above: "#cc000080", below: "#0000cc80" } } } }),
   c("categorical-x", { ...ds([() => 0, (i) => i % 4 + 1], ["Sample", "M"], ["", "emu"], [0, 1, 2, 3]), cat_levels: { 0: ["Alpha", "Beta", "Gamma", "Delta"] }, values: [[0, 3], [1, 5], [2, 2], [3, 4]] }, { xKey: 0, yKeys: [1], seriesStyles: { 1: { bars: true } } }),
 ];

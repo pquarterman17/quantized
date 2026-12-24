@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { compareAxis } from "./fidelity_report.mjs";
+import { compareAxis, compareMarks } from "./fidelity_report.mjs";
 
 const same = [[1, "1"], [10000, "10000"]];
 const lines = (scale, lim) => {
@@ -30,4 +30,16 @@ test("a probability range is compared in probits", () => {
 test("a linear range keeps the 0.5 % rule and reads either order", () => {
   assert.equal(lines({ min: 0, max: 100, distr: 1 }, [100, 0.4]).length, 0);
   assert.equal(lines({ min: 0, max: 100, distr: 1 }, [1, 100]).length, 1);
+});
+
+test("a date axis compares tick marks, and text only where both label one", () => {
+  const screen = [[1, "a"], [2, null], [3, "c"]];
+  const run = (exported) => {
+    const out = [];
+    compareMarks(out, "x", screen, exported);
+    return out.length;
+  };
+  assert.equal(run([[1, "a"], [2, "b"], [3, ""]]), 0);
+  assert.equal(run([[1, "a"], [3, "c"]]), 1);
+  assert.equal(run([[1, "a"], [2, ""], [3, "d"]]), 1);
 });

@@ -9,7 +9,7 @@
 // when it fits the laid-out export axes (`calc.tick_hint`). Export-only, so
 // it rides the lazy export path rather than the startup bundle.
 
-import { xFlagTime } from "./columnTimeKinds";
+import { flagKind, xFlagTime } from "./columnTimeKinds";
 import type { FigureSpec } from "./api/figures";
 import { liveTickSteps, type LiveTickSteps } from "./liveTickSteps";
 
@@ -58,5 +58,19 @@ export function withLiveTickHints(spec: FigureSpec, drawn: LiveTickSteps | null 
   if (!catX && auto(spec.x_step, spec.x_scale, spec.x_fmt, drawn.x)) out.x_step_hint = drawn.x;
   if (auto(spec.y_step, spec.y_scale, spec.y_fmt, drawn.y)) out.y_step_hint = drawn.y;
   if (spec.y2_keys?.length && auto(spec.y2_step, spec.y2_scale, spec.y2_fmt, drawn.y2)) out.y2_step_hint = drawn.y2;
+  // A date, clock or probability axis picks its ticks from its length: send the positions drawn.
+  const meta = spec.dataset.metadata, labels = spec.dataset.labels;
+  const timeCols = (keys: (number | string)[]) => keys.length > 0 && keys.every((k) => typeof k === "number" && flagKind(meta, labels, k) !== null);
+  const at = (splits: LiveTickSteps["xAt"], timed: boolean, step: number | null | undefined, fmt: { mode?: string; prob?: string | null } | undefined) => {
+    const v = (splits ?? []).filter((t): t is number => t != null && Number.isFinite(t));
+    return step == null && v.length > 1 && v.length <= 200 && (timed || DATE_MODES.has(fmt?.mode ?? "") || fmt?.mode === "clock" || !!fmt?.prob) ? v : undefined;
+  };
+  const left = (spec.y_keys ?? []).filter((k) => !spec.y2_keys?.includes(k) && !spec.y_axes?.some((a) => (a.keys as (number | string)[]).includes(k)));
+  const xAt = at(drawn.xAt, dated || (mode === "auto" && xFlagTime(meta)?.kind === "time") || !!spec.x_time, spec.x_step, spec.x_fmt);
+  const yAt = at(drawn.yAt, !!spec.y_time || timeCols(left), spec.y_step, spec.y_fmt);
+  const y2At = spec.y2_keys?.length ? at(drawn.y2At, !!spec.y2_time || timeCols(spec.y2_keys), spec.y2_step, spec.y2_fmt) : undefined;
+  if (xAt) out.x_ticks_at = xAt;
+  if (yAt) out.y_ticks_at = yAt;
+  if (y2At) out.y2_ticks_at = y2At;
   return out;
 }

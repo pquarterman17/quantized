@@ -83,6 +83,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Exported date, time and probability axes put their ticks where the plot shows them (from the plot window's own export; a smaller export page may label fewer date ticks).
+- Exports of an axis with a divide-by factor pad their labels as the plot does (2.5, 5.0).
+- A shaded error band now widens the exported axis range as it does on screen.
+- Markers at the far end of a very wide reciprocal axis are no longer cut in half in the export.
+- Exports now report points a log axis cannot draw in the same words and with the same count as the plot.
+- A log or reciprocal X axis whose data reach zero or below no longer leaves the plot blank.
+- A fill under a curve no longer disappears from the plot when a fill between curves uses the same curve.
 - Fixed a memory leak that kept every closed or rebuilt plot alive, so memory no longer climbs as plots are opened and closed.
 - A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
 - The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.

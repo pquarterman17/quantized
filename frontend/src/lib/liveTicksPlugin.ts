@@ -15,8 +15,9 @@ export function liveTicksPlugin(): uPlot.Plugin {
     hooks: {
       draw: (u: uPlot) => {
         // uPlot's axis defaults name the scales: "x" on the first, "y" on the second.
-        const at = (k: string) => drawnIncrement((u.axes as DrawnAxis[]).find((a) => a.scale === k)?._splits);
-        publishLiveTickSteps({ windowId: useApp.getState().focusedWindowId, x: at("x"), y: at("y"), y2: at("y2"), xLabels: (u.axes[0] as { _values?: string[] })._values });
+        const drawn = (k: string) => (u.axes as DrawnAxis[]).find((a) => a.scale === k)?._splits;
+        const at = (k: string) => drawnIncrement(drawn(k));
+        publishLiveTickSteps({ windowId: useApp.getState().focusedWindowId, x: at("x"), y: at("y"), y2: at("y2"), xAt: drawn("x"), yAt: drawn("y"), y2At: drawn("y2"), xLabels: (u.axes[0] as { _values?: string[] })._values });
       },
       destroy: () => publishLiveTickSteps(null),
     },

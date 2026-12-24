@@ -40,6 +40,16 @@ export function rangeMatches(scale, lim) {
   return screen.every((v, i) => Math.abs(v - exported[i]) <= tolerance);
 }
 
+/** A date or clock axis: the same tick MARKS, and the same text wherever both label one (the export page is
+ *  smaller than the window, so it may label fewer of them, and keeps a label the canvas drops at its edge). */
+export function compareMarks(out, name, sTicks, eTicks) {
+  const at = (ticks) => ticks.map(([v]) => Math.round(v * 1000) / 1000);
+  const [s, e] = [at(sTicks), at(eTicks)];
+  if (s.length !== e.length || s.some((v, i) => v !== e[i])) return out.push(`${name} tick marks screen ${JSON.stringify(s)} export ${JSON.stringify(e)}`);
+  const bad = sTicks.filter(([, t], i) => t && eTicks[i][1] && plain(t) !== plain(eTicks[i][1]));
+  if (bad.length) out.push(`${name} tick text differs at ${JSON.stringify(bad)}`);
+}
+
 export function compareAxis(out, name, scale, lim, sTicks, eTicks) {
   if (!scale) return;
   const [lo, hi] = [...lim].sort((a, b) => a - b);
@@ -72,7 +82,10 @@ export function report(dir, readdirSync, readFileSync) {
     if (screen.plots.length === 1) {
       const y = p.axes.find((a) => a.scale === "y");
       const x = p.axes.find((a) => a.scale === "x");
-      compareAxis(out, "x", p.scales.x, ax.xlim, x.ticks, ax.xticks);
+      if (/^(date|clock)-/.test(name)) {
+        if (!rangeMatches(p.scales.x, ax.xlim)) out.push(`x range screen [${p.scales.x.min}, ${p.scales.x.max}] export ${JSON.stringify(ax.xlim)}`);
+        compareMarks(out, "x", x.ticks, ax.xticks);
+      } else compareAxis(out, "x", p.scales.x, ax.xlim, x.ticks, ax.xticks);
       compareAxis(out, "y", p.scales.y, ax.ylim, y.ticks, ax.yticks);
       if (p.scales.y2 && exp.axes[1]) compareAxis(out, "y2", p.scales.y2, exp.axes[1].ylim, p.axes.find((a) => a.scale === "y2")?.ticks ?? [], exp.axes[1].yticks);
     } else {
@@ -104,7 +117,13 @@ export function report(dir, readdirSync, readFileSync) {
     }
     const legend = exp.axes.flatMap((a) => a.legend ?? []).concat(exp.figlegends.flat());
     if (plain(screen.legend.join("|")) !== plain(legend.join("|"))) out.push(`legend screen ${JSON.stringify(screen.legend)} export ${JSON.stringify(legend)}`);
-    if (exp.warnings) out.push(`warnings ${exp.warnings}`);
+    const note = /hidden on the log axis/.test(screen.status ?? "") ? screen.status : "";
+    const said = exp.warnings ? JSON.parse(exp.warnings) : [];
+    if (note && !said.includes(note)) out.push(`log notice screen ${JSON.stringify(note)} export ${JSON.stringify(said)}`);
+    const clipped = exp.axes.reduce((s, a) => s + (a.clipped ?? 0), 0);
+    if (clipped) out.push(`${clipped} marker(s) cut by the export frame`);
+    const rest = said.filter((w) => w !== note);
+    if (rest.length) out.push(`warnings ${JSON.stringify(rest)}`);
     console.log(`== ${name}: ${out.length ? "" : "axes+legend match"}`);
     for (const o of out) console.log("   " + o);
   }

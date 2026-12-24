@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from quantized.calc.figure_bubble_pad import unclip_far_markers
 from quantized.calc.axis_breaks import is_broken_axis
 from quantized.calc.figure_axis_titles import apply_axis_titles, validate_axis_titles
 from quantized.calc.figure_decor import (
@@ -152,6 +153,7 @@ def apply_axis_shape_overrides(
                 if not (auto_lo if lo_f is None else lo_f) < (auto_hi if hi_f is None else hi_f):
                     continue
             setter(lo_f, hi_f)
+    unclip_far_markers(ax)
 
     # The screen's reversed x (IR wavenumber convention, frontend
     # `PlotView.xReversed`). After the limits, which set ascending; a
