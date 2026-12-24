@@ -33,6 +33,8 @@ _CURVED = 2.0**-6  # second / first difference: a derivative error above 4e-5
 _SMOOTH = 2.0**-12  # what a shrunk step aims for: a derivative error below 1e-8
 _CURVED_FORWARD = 2.0**-9  # the same for a one-sided difference, whose error is half of it
 _LINEAR = 1e-9
+_HESSIAN_STEPS = (0.05, 0.0125)  # standard deviations
+_HESSIAN_AGREE = 0.03
 _DISTINCT = 1e-6  # least independent part of a non-linear column on offset x
 _TINY = 1e-7  # below it the band's 1e-10 step floor is over 0.1 % of the parameter
 _TRIES = 24
@@ -168,13 +170,13 @@ def careful_jacobian(
 
 
 def whitened_hessian_covariance(
-    cost: Callable[[Arr], float], x0: Arr, cov: Arr, s2: float,
-    logarithmic: Sequence[bool], step: float = 0.05
+    cost: Callable[[Arr], float], x0: Arr, cov: Arr, s2: float, logarithmic: Sequence[bool]
 ) -> Arr | None:
     """``hessian_covariance`` from second differences along the axes of ``cov`` (the
-    Gauss-Newton covariance at ``x0``, same coordinates), a fraction ``step`` of a
-    standard deviation each: well conditioned where the parameters are not. ``None``
-    where a ``logarithmic`` (bounded) coordinate has no finite scale of its own."""
+    Gauss-Newton covariance at ``x0``, same coordinates), a fraction of a standard
+    deviation each: well conditioned where the parameters are not. ``None`` where a
+    ``logarithmic`` (bounded) coordinate has no finite scale of its own, or where two
+    fractions disagree (the valley curves within the step, or round-off rules)."""
     norm = np.sqrt(np.diag(cov))
     if not bool(np.all(np.isfinite(cov))) or not bool(np.all(norm > 0)):
         return None
@@ -184,22 +186,31 @@ def whitened_hessian_covariance(
     if not bool(np.all(lam > 0)):
         return None
     axes = norm[:, None] * vec * np.sqrt(lam)
-    n = x0.size
     f0 = cost(x0)
+    wide, narrow = (_hessian_along(cost, x0, step * axes, f0) / step**2 for step in _HESSIAN_STEPS)
+    if not bool(np.all(np.isfinite(wide))) or not bool(np.all(np.isfinite(narrow))):
+        return None
+    if not bool(np.all(np.linalg.eigvalsh(narrow) > 0)):
+        return None
+    first, second = (np.diag(axes @ np.linalg.pinv(h / 2) @ axes.T) for h in (wide, narrow))
+    if not bool(np.all(np.abs(first - second) <= _HESSIAN_AGREE * np.abs(second))):
+        return None
+    out = axes @ np.linalg.inv(narrow / 2) @ axes.T * s2
+    return np.asarray((out + out.T) / 2, dtype=float)
+
+
+def _hessian_along(cost: Callable[[Arr], float], x0: Arr, axes: Arr, f0: float) -> Arr:
+    """Central second differences of ``cost`` for steps of the columns of ``axes``."""
+    n = x0.size
     hess = np.empty((n, n))
     for i in range(n):
-        for j in range(i, n):
-            a, b = step * axes[:, i], step * axes[:, j]
-            if i == j:
-                top = cost(x0 + a) - 2 * f0 + cost(x0 - a)
-            else:
-                top = (cost(x0 + a + b) - cost(x0 + a - b)
-                       - cost(x0 - a + b) + cost(x0 - a - b)) / 4
-            hess[i, j] = hess[j, i] = top / step**2
-    if not bool(np.all(np.isfinite(hess))) or not bool(np.all(np.linalg.eigvalsh(hess) > 0)):
-        return None
-    out = axes @ np.linalg.inv(hess / 2) @ axes.T * s2
-    return np.asarray((out + out.T) / 2, dtype=float)
+        a = axes[:, i]
+        hess[i, i] = cost(x0 + a) - 2 * f0 + cost(x0 - a)
+        for j in range(i + 1, n):
+            b = axes[:, j]
+            hess[i, j] = hess[j, i] = (
+                cost(x0 + a + b) - cost(x0 + a - b) - cost(x0 - a + b) + cost(x0 - a - b)) / 4
+    return hess
 
 
 def careful_covariance(got: Jacobian, s2: float, rules: StepRules) -> Arr | None:

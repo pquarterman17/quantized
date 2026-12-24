@@ -145,12 +145,13 @@ Parameters and flag are never affected; only errors, covariance and bands.
   non-linear differences (good to about 1e-8) must also keep more than 1e-6 of
   their length after the linear columns are projected out, else the errors stay
   undefined.
-* **Hessian** (`errorsHessian`): on non-ordinary or large-offset data, or when a
-  Jacobian step was reduced, the second differences are taken along the axes of the
-  Jacobian covariance, 0.05 standard deviations each, because the parameters
-  themselves can be nearly dependent there. A bounded parameter known to worse than
-  a factor e (one on its bound) has no such scale: the previous code is used, as it
-  is everywhere else.
+* **Hessian** (`errorsHessian`): on a large offset, or when a Jacobian step was
+  reduced, the second differences are taken along the axes of the Jacobian covariance,
+  because the parameters themselves can be nearly dependent there. They are used only
+  if steps of 0.05 and 0.0125 standard deviations agree within 3 %, and not for a
+  bounded parameter known to worse than a factor e (one on its bound). Otherwise, and
+  everywhere else, it is the previous code; on scaled data that runs in the solver's
+  units and is the transform of the unit-scale value.
 
 The wide step and the probe may leave a strict model's domain; NaN or an exception there
 discards them. The other steps are no wider than before. Every search for a step ends
@@ -269,4 +270,6 @@ axes are still moved to 1e-3: listed in section 6. 5700 random ordinary fits: no
 
 Round 3: the over-wide step survived where a position is bounded to the x range (its
 error 9 times too large, as before); constant tiny data returned their start; one test
-demanded a settled flag that the last bits decide. All fixed.
+demanded a settled flag that the last bits decide; and the Hessian along the covariance
+axes, used on all scaled data, was up to 5 times too small for strongly correlated
+parameters. It is now confined to offsets and reduced steps, and checked. All fixed.

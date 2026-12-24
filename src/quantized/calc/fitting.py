@@ -439,12 +439,12 @@ def free_covariance(
     rules: StepRules,
 ) -> tuple[NDArray[np.float64] | None, bool]:
     """Covariance of ``p[idx]``, and whether the plain Hessian's steps cannot be
-    trusted there either (scaled or offset data, or a step that had to be reduced)."""
+    trusted there either (x far from zero, or a step that had to be reduced)."""
     if not rules.active:
         return jtj_covariance(residual_jacobian(resid, p, idx, lb, ub, y_scale), s2), False
     got = careful_jacobian(resid, p, idx, lb, ub, rules)
     cov = careful_covariance(got, s2, rules) if rules.unit_columns else jtj_covariance(got.jac, s2)
-    return cov, rules.unit_columns or got.reduced
+    return cov, rules.wide or got.reduced
 
 
 def _hessian_errors(

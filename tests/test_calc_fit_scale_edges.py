@@ -366,3 +366,27 @@ def test_a_single_point_band_on_an_ordinary_axis_is_unchanged() -> None:
         new, old = (f([at], fcn, out["params"], out["covar"], 100, 5, mse=out["MSE"])
                     for f in (fit_bands, frozen_stats.fit_bands))
         assert np.array_equal(new["ciHi"], old["ciHi"]) and np.array_equal(new["piLo"], old["piLo"])
+
+
+@pytest.mark.parametrize("sy", [1e-6, 1e6, 1e9])
+def test_hessian_errors_of_correlated_parameters_transform_with_the_units(sy: float) -> None:
+    # The peak lies outside the data: a long curved valley.
+    spec, x = FIT_MODELS["Lorentzian"], np.linspace(0.5, 10, 40)
+    clean = spec["fcn"](x, np.array([3, -0.7, 1]))
+    box = {"lower": spec["lb"], "upper": spec["ub"], "covariance": "hessian"}
+    for seed in (6, 8, 2):
+        y = clean + 0.03 * np.ptp(clean) * _noise(40, seed)
+        ref = curve_fit(x, y, spec["fcn"], [3, -0.7, 1], **box)
+        p, unit = ref["params"], np.array([sy, 1, 1])
+        out = curve_fit(x, sy * y, spec["fcn"], list(p * unit), **box)
+        assert_allclose(out["errors"] / unit, ref["errors"], rtol=0.02)
+
+
+def test_hessian_errors_of_a_bounded_slope_far_from_zero_are_not_worse_than_before() -> None:
+    x = 45000 + np.linspace(0, 1, 60)
+    y = 2 * (x - 45000) + 1 + 0.05 * _noise(60)
+    start = [2.05, 1 - 2.05 * 45000]
+    out, old = (f(x, y, _line, start, lower=[0, -np.inf], covariance="hessian")
+                for f in (curve_fit, old_curve_fit))
+    true = out["errorsJtj"][0]
+    assert abs(np.log(out["errors"][0] / true)) <= abs(np.log(old["errors"][0] / true)) + 1e-9
