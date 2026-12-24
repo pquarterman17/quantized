@@ -26,7 +26,8 @@ def write_row(out: io.StringIO, writer: Any, cells: Sequence[str], delimiter: st
     first cell is the same value in any CSV reader and keeps the row."""
     start = out.tell()
     writer.writerow(cells)
-    line = out.getvalue()[start:].strip()
+    out.seek(start)
+    line = out.read().strip()  # this row only: getvalue() copies the whole file
     if line and line[0] not in COMMENT_CHARS and not is_data_heading(line):
         return
     out.seek(start)

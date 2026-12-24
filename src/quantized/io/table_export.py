@@ -30,6 +30,7 @@ from datetime import UTC, datetime
 
 from quantized.csv_safe import neutralize_formula, safe_comment_line
 from quantized.heavy_import import heavy_imports
+from quantized.io._header_units import _extract_units
 from quantized.io.table_export_exact import keep_full_precision, write_row
 from quantized.io.table_export_formulas import ExportFormula, live_formulas
 from quantized.io.table_export_time import check_pattern, clock_text, excel_format
@@ -254,9 +255,23 @@ def _cell_text(column: ExportColumn, value: float | str | None, date_only: bool 
     return _number_text(value)
 
 
+def _lone_header(sheet: ExportSheet) -> str | None:
+    """``"Name (unit)"`` for a one-column sheet with a unit and nothing else to
+    say, when the importers split it back exactly. A units ROW under one name is
+    read as the name (one cell is not evidence of a units row)."""
+    column = sheet.columns[0]
+    if len(sheet.columns) != 1 or not column.unit or column.comment or sheet.label_rows:
+        return None
+    joined = f"{column.name} ({column.unit})"
+    return joined if _extract_units(joined) == (column.unit, column.name) else None
+
+
 def _header_rows(sheet: ExportSheet) -> list[list[str]]:
     """The Long Name row, the Units row when any column has a unit, the Comments row
     when any column has a comment, then each label row."""
+    lone = _lone_header(sheet)
+    if lone:
+        return [[neutralize_formula(lone)]]
     rows = [[neutralize_formula(c.name) for c in sheet.columns]]
     if any(c.unit for c in sheet.columns):
         rows.append([neutralize_formula(c.unit) for c in sheet.columns])

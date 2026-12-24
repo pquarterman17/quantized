@@ -421,7 +421,7 @@ def import_grid(
         data_idx = [
             c
             for c in candidates
-            if c in date_cols or (np.count_nonzero(~np.isnan(data[:, c])) / n_rows) > 0.1
+            if (np.count_nonzero(~np.isnan(data[:, c])) / n_rows) > 0.1
         ]
     else:
         data_idx = [resolve_column(s, col_headers) for s in data_columns]
@@ -469,7 +469,8 @@ def import_grid(
             continue
         cells = [_text_cell(grid[i][c]) for i in keep]
         filled = sum(1 for t in cells if t)
-        if filled and 2 * int(np.count_nonzero(np.isfinite(data[:, c]))) < filled:
+        numbers = 0 if c in date_cols else int(np.count_nonzero(np.isfinite(data[:, c])))
+        if filled and 2 * numbers < filled:  # a date too sparse for a channel stays text
             text_columns[col_headers[c]] = cells
     if text_columns:
         metadata["text_columns"] = text_columns

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import io
 import math
 import random
@@ -20,6 +21,7 @@ from quantized.io.datastruct_table import write_table
 from quantized.io.delimited import import_csv
 from quantized.io.excel import import_excel
 from quantized.io.table_export import ExportColumn, ExportSheet, format_delimited, format_xlsx
+from quantized.io.table_export_exact import write_row
 
 FORMATS = ["csv", "tsv", "xlsx"]
 
@@ -97,8 +99,11 @@ def test_date_columns_with_blank_cells_keep_their_dates(tmp_path: Path, fmt: str
 
 
 @pytest.mark.parametrize("fmt", FORMATS)
-def test_a_single_column_sheet_reimports(tmp_path: Path, fmt: str) -> None:
-    data = _round_trip(tmp_path, fmt, [_num("Temperature", [1.5, 2.0, 3.0], "K")])
+@pytest.mark.parametrize("unit", ["K", "%", ""])
+def test_a_single_column_sheet_reimports(tmp_path: Path, fmt: str, unit: str) -> None:
+    data = _round_trip(tmp_path, fmt, [_num("Temperature", [1.5, 2.0, 3.0], unit)])
+    assert data.labels == ("Temperature",)
+    assert data.units == (unit,)
     assert data.values[:, 0].tolist() == [1.5, 2.0, 3.0]
     assert data.time.tolist() == [1.0, 2.0, 3.0]
 
@@ -168,3 +173,29 @@ def test_consolidated_csv_keeps_close_timestamps_apart() -> None:
     ds = DataStruct.create(time, [[1.0], [2.0]], labels=["v"], units=[""])
     rows = list(csv.reader(io.StringIO(consolidate_csv([(ds, "a")]))))
     assert [float(r[0]) for r in rows[1:]] == time
+
+
+def test_a_row_is_checked_without_copying_the_whole_file() -> None:
+    """getvalue() per row made export quadratic (40 000 rows took 20 s)."""
+
+    class NoCopy(io.StringIO):
+        def getvalue(self) -> str:
+            raise AssertionError("copied the whole buffer for one row")
+
+    out = NoCopy()
+    write_row(out, csv.writer(out, lineterminator="\n"), ["#1", "2"], ",")
+    write_row(out, csv.writer(out, lineterminator="\n"), ["3", "4"], ",")
+    out.seek(0)
+    assert out.read() == '"#1",2\n3,4\n'
+
+
+def test_one_date_among_blanks_stays_text_not_a_channel(tmp_path: Path) -> None:
+    book = openpyxl.Workbook()
+    book.active.append(["x", "y", "Date"])
+    book.active.append([1, 2, dt.date(2024, 1, 1)])
+    for i in range(2, 51):
+        book.active.append([i, i])
+    book.save(tmp_path / "s.xlsx")
+    data = import_excel(tmp_path / "s.xlsx")
+    assert data.labels == ("y",)
+    assert data.metadata["text_columns"]["Date"][0].startswith("2024-01-01")

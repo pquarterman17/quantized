@@ -81,6 +81,8 @@ describe("distributions that do not converge are blank, not a number", () => {
   });
   it("leaves large but convergent parameters as scipy has them", () => {
     expect(DIST_FUNCS.chi2cdf(1e6, 1e6)).toBeCloseTo(0.5001880631955, 8);
+    // An underflowed tail is exact (scipy 0) however large the parameter.
+    expect(DIST_FUNCS.chi2cdf(9.999e11, 1e12)).toBe(0);
     expect(DIST_FUNCS.fcdf(1.2, 3, 1e6)).toBeCloseTo(0.6919772428742, 8);
   });
 });

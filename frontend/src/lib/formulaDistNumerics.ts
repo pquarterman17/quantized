@@ -81,6 +81,8 @@ export function gammaPQ(a: number, x: number): Pair {
   if (x <= 0) return [0, 1];
   if (x === Infinity) return [1, 0];
   const pre = Math.exp(-x + a * Math.log(x) - lgamma(a));
+  // An underflowed prefactor decides the answer, converged or not.
+  if (pre === 0) return x < a + 1 ? [0, 1] : [1, 0];
   if (x < a + 1) {
     let ap = a;
     let del = 1 / a;
