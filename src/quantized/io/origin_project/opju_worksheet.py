@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.io.origin_project.cell_formulas import with_formula_cells
 from quantized.io.origin_project.opju_codec import scan_marked_columns
 from quantized.io.origin_project.opju_matrix import MatrixGeometry, matrix_geometry
 from quantized.io.origin_project.opju_records import (
@@ -129,7 +130,7 @@ def scan_worksheet(
     undecoded instead of being counted as read.
     """
     unread: list[tuple[str, int]] = []
-    records = scan_records(b, unread)
+    records, formula_cols = with_formula_cells(scan_records(b, unread))
     orphans = orphan_records(b, {r.header.end for r in records} | {end for _, end in unread})
     fallback: dict[int, NDArray[np.float64]] = {}  # header start -> marker-scan values
     unanchored: list[tuple[int, str, NDArray[np.float64]]] = []
@@ -320,6 +321,7 @@ def scan_worksheet(
         "complex_imaginary_omitted": _names(complex_cols),
         "stale_cells_beyond_extent": _names(stale_cols),
         "cells_outside_saved_range": _names(outside_cols),
+        "formula_cells_calculated": _names(formula_cols),
         "rows_masked": _names([n for n in outside_of if n in kept]),
         "text_unresolved": _names(text_unresolved),
         "columns_without_header": _names(unanchored_names),
