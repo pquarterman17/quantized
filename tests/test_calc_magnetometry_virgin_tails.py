@@ -92,3 +92,55 @@ def test_a_gap_row_in_one_tail_does_not_stop_the_centring() -> None:
     _, slope, offset = subtract_hysteresis_background(h, m)
     assert slope == pytest.approx(CHI, rel=1e-6)
     assert offset == pytest.approx(5e-4, rel=1e-6)
+
+
+def _noisy_start(
+    first: str, hc: float, noise: float, jitter: float, step: float, seed: int
+) -> tuple[np.ndarray, np.ndarray]:
+    """0 -> -H -> +H with seeded moment noise (share of Ms) and field readback jitter (Oe)."""
+    rng = np.random.default_rng(seed)
+    end = 1000.0 if step < 10 else 5000.0
+    n = int(end / step)
+    h = np.r_[np.linspace(0.0, -end, n + 1), np.linspace(-end, end, 2 * n + 1)[1:]]
+    true = h + jitter * rng.standard_normal(h.size)  # the moment follows the real field
+    m = MS * np.tanh((true - hc) / WIDTH)
+    lead = true[: n + 1]
+    if first == "remanence":
+        m[: n + 1] = MS * np.tanh((lead + hc) / WIDTH)
+    elif first == "initial":  # inside the loop, halfway between the branches
+        m[: n + 1] = 0.5 * MS * (np.tanh((lead + hc) / WIDTH) + np.tanh((lead - hc) / WIDTH))
+    elif first == "paramagnet":
+        m = MS * np.tanh(true / WIDTH)
+    else:  # diamagnet
+        m = -CHI * true
+    return h, m + noise * MS * rng.standard_normal(h.size)
+
+
+@pytest.mark.parametrize(
+    ("hc", "noise", "jitter", "step"),
+    [(3.0, 0.02, 0.0, 2.0), (3.0, 0.01, 0.0, 2.0), (5.0, 0.02, 0.0, 2.0), (2.0, 0.0, 2.0, 25.0)],
+)
+def test_noise_does_not_turn_a_small_remanence_branch_into_an_initial_curve(
+    hc: float, noise: float, jitter: float, step: float
+) -> None:
+    for seed in range(60):
+        r = hysteresis_analysis(*_noisy_start("remanence", hc, noise, jitter, step, seed))
+        assert r["virgin"]["H"].size == 0 or r["descending"]["H"].size > 0, seed
+        assert not any("initial (virgin) curve" in w for w in r["warnings"]), seed
+
+
+@pytest.mark.parametrize("sample", ["paramagnet", "diamagnet"])
+@pytest.mark.parametrize(("noise", "jitter", "step"), [(0.01, 0.0, 2.0), (0.0, 2.0, 25.0)])
+def test_a_sample_without_hysteresis_has_no_initial_curve_toward_negative_field(
+    sample: str, noise: float, jitter: float, step: float
+) -> None:
+    for seed in range(60):
+        r = hysteresis_analysis(*_noisy_start(sample, 0.0, noise, jitter, step, seed))
+        assert not any("initial (virgin) curve" in w for w in r["warnings"]), seed
+
+
+def test_a_noisy_initial_curve_toward_negative_field_is_still_found() -> None:
+    for seed in range(20):
+        r = hysteresis_analysis(*_noisy_start("initial", 200.0, 0.02, 2.0, 2.0, seed))
+        assert math.isnan(r["HcMean"]), seed
+        assert any("initial (virgin) curve" in w for w in r["warnings"]), seed
