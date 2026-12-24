@@ -1,6 +1,6 @@
 // The tabs of an edge dock that holds several windows (GUI redesign step 4.4):
 // Style, Data, Analysis, the tools and results share one slot instead of
-// stacking. The tab strip is one Tab stop (arrows, Home, End; Delete closes),
+// stacking. The tab strip is one Tab stop (arrows, Home, End; Delete or a middle click closes),
 // Ctrl+Tab cycles while the focus is in the dock, and a tab dragged out floats
 // or docks on another edge like a title bar. Every panel stays mounted (hidden
 // behind the front one), so switching tabs never remounts a tool.
@@ -62,8 +62,12 @@ export default function DockTabs({ slot, refs, active, titleOf }: {
               aria-selected={ref === active}
               aria-controls={panelId(ref)}
               tabIndex={ref === active ? 0 : -1}
+              aria-keyshortcuts="Delete"
+              aria-description="Delete closes this tab."
               title={`${titleOf(ref)}: drag to float or dock elsewhere; Delete closes`}
               onClick={() => focusRef(ref)}
+              onMouseDown={(e) => e.button === 1 && e.preventDefault()} // no autoscroll on middle press
+              onAuxClick={(e) => e.button === 1 && closeFromChrome(ref)}
               onKeyDown={(e) => {
                 if (e.key !== "Delete") return;
                 e.preventDefault();
