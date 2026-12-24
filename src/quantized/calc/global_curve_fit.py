@@ -27,8 +27,10 @@ from quantized.datastruct import DataStruct
 
 from .fit_covariance import (
     COVARIANCE_METHODS,
+    UNDETERMINED_WARNING,
     hessian_covariance,
     jtj_covariance,
+    rank_deficient,
     residual_jacobian,
 )
 from .fit_metrics import negligible_ss
@@ -180,7 +182,8 @@ def global_curve_fit(
     estimates)/``residuals``/``yFit``/``R2``/``RMSE`` (unweighted, y units)/
     ``chiSq`` (weighted), a ``shared``
     summary list, ``chiSqRed``, ``covar``, ``nTotal``, ``nFree``, ``exitFlag``,
-    ``warnings`` (a stalled parameter, as in ``curve_fit``; forces exitFlag 0).
+    ``warnings`` (a stalled or undetermined parameter, as in ``curve_fit``;
+    forces exitFlag 0).
 
     Long-run hooks (not in MATLAB; they never change the answer):
     ``progress_callback(fraction, message)`` fires once per Nelder-Mead
@@ -334,8 +337,12 @@ def global_curve_fit(
     err_jtj = np.full(n_super, np.nan)
     err_hess = np.full(n_super, np.nan)
     covar: NDArray[np.float64] | None = None
-    if n_free > 0 and dof > 0:
-        jac = residual_jacobian(resid_super, sp_opt, slots, super_lb, super_ub, y_scale)
+    try:
+        jac = (residual_jacobian(resid_super, sp_opt, slots, super_lb, super_ub, y_scale)
+               if n_free else None)
+    except (ValueError, ArithmeticError):  # a model undefined beside the solution
+        jac = None
+    if jac is not None and dof > 0:
         cov_j = jtj_covariance(jac, chi_sq_red)
         cov_h: NDArray[np.float64] | None = None
         if covariance == "hessian" or n_free <= 20:
@@ -362,6 +369,8 @@ def global_curve_fit(
     if stop_message:  # not converged: say why (the optimizer's message, parameters on a bound)
         warnings = [*unconverged_reasons(stop_message, param_names, sp_opt, lo_all, hi_all,
                                          super_idx, len(sharing), slots, super_p0), *warnings]
+    if jac is not None and rank_deficient(jac):
+        warnings.append(UNDETERMINED_WARNING)
     if warnings:
         exit_flag = 0
 
