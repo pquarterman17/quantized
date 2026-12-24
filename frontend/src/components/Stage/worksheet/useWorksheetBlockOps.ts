@@ -415,7 +415,10 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     hasDates: ds != null && cols.some((c) => columnTimeKind(ds, c)?.kind === "date"),
     insertRows,
     deleteRows,
-    mask: maskOps(ds, viewRows(), cols),
+    // Built when a menu asks: `viewRows` walks every row, too much for each render.
+    get mask() {
+      return maskOps(ds, viewRows(), cols);
+    },
     mapRange: () => void asking().then((m) => m.mapFromRangeAsking(src.datasetId, rows, cols), onLoadFailure),
     xyzToMatrix: () => void asking().then((m) => m.xyzToMatrixAsking(src.datasetId), onLoadFailure),
     hasBlock,
