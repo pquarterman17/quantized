@@ -3,8 +3,9 @@
    panes inside are the only things that scroll and the plots keep a height from their pane. `clip`, not `hidden`: a hidden box can
    still be scrolled by a focus or scrollIntoView inside it, which slid the header under the title bar. */
 .qzk-win-body:has(.qzk-wsw), .qzk-wl-tool-body:has(.qzk-wsw) { overflow: clip; padding: 0; display: flex; flex-direction: column; }
-/* A floating window has no height of its own to fill, so the workspace is given one that fits the screen. */
-.qzk-wl-tool-float:has(.qzk-wsw) { flex: none; height: min(1300px, calc(100vh - 190px)); display: flex; flex-direction: column; }
+/* A floating window has no height of its own to fill, so the workspace is given one that fits the screen. It shrinks to the window's
+   own limit (the title bar's height follows the font and the density, so no number here can know it): the foot is never cut. */
+.qzk-wl-tool-float:has(.qzk-wsw) { flex: 0 1 auto; min-height: 0; height: min(1300px, calc(100vh - 190px)); display: flex; flex-direction: column; }
 .qzk-wl-tool-node:has(> .qzk-wsw) { flex: 1 1 0; min-height: 0; }
 .qzk-wl-tool-node > .qzk-wsw { flex: 1 1 0; min-height: 0; }
 .qzk-wsw { container-type: inline-size; container-name: wsw; flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); overflow: clip; }
@@ -112,7 +113,11 @@
   .qzk-wsw-sld .qzk-wsp-plot-sld { min-height: 190px; }
   .qzk-wsw-sld { min-height: 290px; }
   .qzk-wsw-vdiv { display: flex; }
-  .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-sld { min-height: 330px; }
+  /* The angle under the profile: the three plots share the room, so all of it is in view at 1440x900. */
+  .qzk-wsw-right:has(.qzk-wsp-plot-angle) { grid-template-rows: minmax(318px, 1fr) 7px minmax(320px, 0.9fr); }
+  .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-plots { min-height: 318px; --qzk-min-r: 196px; }
+  .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-sld { min-height: 320px; }
+  .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-sld .qzk-wsp-plot-sld { min-height: 140px; }
   /* What the user dragged the divider to wins over every floor above. */
   .qzk-wsw-right[data-sldh] { grid-template-rows: minmax(345px, 1fr) 7px min(var(--qzk-sld-h), calc(100% - 352px)); }
   .qzk-wsw-right[data-sldh] > .qzk-wsw-sld { min-height: 0; }
@@ -125,6 +130,10 @@
     .qzk-wsw-plots { min-height: 262px; --qzk-min-r: 140px; --qzk-min-res: 64px; }
     .qzk-wsw-sld .qzk-wsp-plot-sld { min-height: 120px; }
     .qzk-wsw-sld { min-height: 250px; }
+    .qzk-wsw-right:has(.qzk-wsp-plot-angle) { grid-template-rows: minmax(226px, 1fr) 7px minmax(284px, 1fr); }
+    .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-plots { min-height: 226px; --qzk-min-r: 124px; }
+    .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-sld { min-height: 284px; }
+    .qzk-wsw-right:has(.qzk-wsp-plot-angle) > .qzk-wsw-sld .qzk-wsp-plot-sld { min-height: 104px; }
     .qzk-wsw-right[data-sldh] { grid-template-rows: minmax(262px, 1fr) 7px min(var(--qzk-sld-h), calc(100% - 269px)); }
   }
 }

@@ -3,7 +3,7 @@
 // plot below for a tilted or spin-flip fit, and under the profile the sample strip on the same depth axis. A key is the chip
 // row above the plot. Clicking a layer in the strip, on the profile or in the table selects it in all three.
 
-import { useCallback, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import type uPlot from "uplot";
 
 import { MAG_UNITS, MAG_UNIT_LABEL, MAG_UNIT_NAME, type MagUnit } from "../../../lib/reflMagUnit";
@@ -36,7 +36,7 @@ export interface SldPaneProps {
 }
 
 const sameRange = (a: readonly [number, number] | undefined, b: readonly [number, number] | undefined): boolean => a?.[0] === b?.[0] && a?.[1] === b?.[1];
-const sameFrame = (a: PlotFrame | null, b: PlotFrame): boolean => a !== null && a.left === b.left && a.width === b.width && a.min === b.min && a.max === b.max && a.top === b.top && a.height === b.height && sameRange(a.y, b.y) && sameRange(a.y2, b.y2);
+const sameFrame = (a: PlotFrame | null, b: PlotFrame): boolean => a !== null && a.left === b.left && a.width === b.width && a.right === b.right && a.min === b.min && a.max === b.max && a.top === b.top && a.height === b.height && sameRange(a.y, b.y) && sameRange(a.y2, b.y2);
 
 const NOOP = (): void => undefined;
 
@@ -55,18 +55,24 @@ export default function SldPane({ input, strips = null, selectedLayerId = null, 
     return { key, group, onScale: linkX(group) };
   }, [key]);
   const [angleOpen, setAngleOpen] = useState(false);
+  // Where the panes are too short for all of it (a dragged divider, a small window) the strip that was asked for is scrolled to.
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (angleOpen) root.current?.querySelector('[data-testid="ws-angle-plot"]')?.scrollIntoView?.({ block: "nearest" });
+  }, [angleOpen]);
   const flatAngle = useMemo(() => (input ? constantAngle(input) : undefined), [input]);
   const [frame, setFrame] = useState<PlotFrame | null>(null);
   const onFrame = useCallback((f: PlotFrame) => setFrame((was) => (sameFrame(was, f) ? was : f)), []);
   const first = strips?.first ?? null;
-  const shades = useMemo<Shade[]>(() => (first && selectedLayerId ? first.layers.filter((l) => l.layerId === selectedLayerId).map((l) => ({ from: l.from, to: l.to })) : []), [first, selectedLayerId]);
-  const onPickX = useCallback(
-    (x: number) => {
-      const hit = first?.layers.find((l) => x >= l.from && x < l.to);
-      if (hit) onSelectLayer(hit.layerId);
-    },
-    [first, onSelectLayer],
-  );
+  // The strip is made anew whenever the model changes; the plot is rebuilt only when what it shades has moved.
+  const spans = JSON.stringify(first && selectedLayerId ? first.layers.filter((l) => l.layerId === selectedLayerId).map((l) => ({ from: l.from, to: l.to })) : []);
+  const shades = useMemo(() => JSON.parse(spans) as Shade[], [spans]);
+  const pick = useRef<(x: number) => void>(NOOP);
+  pick.current = (x) => {
+    const hit = first?.layers.find((l) => x >= l.from && x < l.to);
+    if (hit) onSelectLayer(hit.layerId);
+  };
+  const onPickX = useCallback((x: number) => pick.current(x), []);
   const same = input ? sharedNuclearNote(input) : null;
   if (!input || !panel) {
     return (
@@ -77,7 +83,7 @@ export default function SldPane({ input, strips = null, selectedLayerId = null, 
   }
   const magnetic = panel.y2Title !== undefined;
   return (
-    <div className="qzk-wsp" aria-label="SLD profiles">
+    <div className="qzk-wsp" aria-label="SLD profiles" ref={root}>
       <div className="qzk-wsp-head-row">
         <PlotChips chips={chips} label="Profiles" short />
         {angle && flatAngle !== undefined && flatAngle !== null && (
@@ -138,7 +144,7 @@ export default function SldPane({ input, strips = null, selectedLayerId = null, 
       {first && <SampleStrip strip={first} second={strips?.second ?? null} frame={frame} selectedId={selectedLayerId} onSelect={onSelectLayer} drag={model ? { model, sample: chosen, unit } : undefined} />}
       {angle && flatAngle === undefined && angleOpen && (
         <PlotBox testId="ws-angle-plot" kind="angle" share={0.5} fallback={100}>
-          {(h) => <SmallUPlot payload={angle.payload} label="magnetisation angle" height={h} compact looks={angle.looks} bands={angle.bands} link={link} />}
+          {(h) => <SmallUPlot payload={angle.payload} label="magnetisation angle" height={h} compact xUnitOnTicks="Å" yAxisLabel="°" yAxisSize={frame ? Math.round(frame.left) : undefined} rightPad={frame?.right} looks={angle.looks} bands={angle.bands} link={link} />}
         </PlotBox>
       )}
       {input.bandsNotDrawn && <div className="qzk-wsp-note">Uncertainty bands are not drawn on the nuclear and magnetic profiles.</div>}

@@ -70,6 +70,16 @@ describe("SldPane", () => {
   });
 });
 
+describe("the angle strip under the SLD profile", () => {
+  it("is titled with its unit alone (its chip says angle): a longer title wraps and is cut at this height", () => {
+    const at = (deg: number, stack: string) => ({ set: "S1", stack, z: [0, 100], nuclear: [2, 2], magnetic: [1, 1], angle: [deg, deg] });
+    render(<SldPane input={{ ...input, magnetic: [at(0, "stack 1"), at(40, "stack 2")] }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Magnetisation angle along the depth" }));
+    const axes = plots.find((p) => p.label === "magnetisation angle")!.opts.axes as { label?: string }[];
+    expect(axes[1].label).toBe("°");
+  });
+});
+
 describe("ResultsPane", () => {
   it("names the two stacks of a mixture in the SLD profile key, each share in its tooltip (the key stays on one row)", () => {
     const stacked = { ...input, sld: [{ ...input.sld[0], stack: "stack 1 · 74.5 %" }, { ...input.sld[0], stack: "stack 2 · 25.5 %" }] };
