@@ -78,7 +78,7 @@ CURVE_FIELDS: dict[str, str] = {
     "fillBetween": PARTNER,
     "barSide": GROUP,
     "barStack": GROUP,
-    "barCluster": GROUP,
+    "barCluster": SELF,  # its own bar width (SeriesStyle.barWidth)
     "plotGroup": GROUP,
     "yOffset": LINEAR,
     "histBins": BINS,
