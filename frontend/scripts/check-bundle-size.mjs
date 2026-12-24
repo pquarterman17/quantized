@@ -1990,18 +1990,21 @@ import { fileURLToPath } from "node:url";
  *   this slice                                   810,386   (-5,642)
  * 5,656 B of headroom remain against the unchanged pin.
  *
- * 2026-12-24 (GUI redesign, Library) - pin raised from 816,042 to 818,012
- * (measured + 1,024). One Delete with Undo adds code that must run synchronously
- * with the delete, in the eager store action (`store/trash.ts`: what each entry
- * keeps for Restore, whole-delete caps and the "left the Trash" count, with
- * `lib/trashVisible.ts`), plus the Delete-key guard (`lib/editingTarget.ts`) and
- * the Library's New folder, filter Escape and Trash row wiring. Restore and
- * re-link are already lazy. The splits seen (the guard, the count) come to about
- * 800 B by estimate, short of the 946 B needed. Exact bytes, `vite build`:
- *   parent (main pull request branch)            814,458
- *   this branch merged                           816,988   (+2,530)
+ * 2026-12-24 (GUI redesign, Library, stacked on menu engine, quick wins,
+ * palette, reachable calculations, accessibility and buttons) - pin raised
+ * from 816,042 to 818,692 (measured + 1,024). One Delete with Undo adds code
+ * that must run synchronously with the delete, in the eager store action
+ * (`store/trash.ts` +1,260: what each entry keeps for Restore, whole-delete caps
+ * and the "left the Trash" count, with `lib/trashVisible.ts` +694), plus the
+ * Library's New folder, filter Escape and Trash row wiring (+457) and the
+ * Delete-key guard (`lib/editingTarget.ts` +330). Restore, re-link, the Trash
+ * row and the panel are already lazy. The splits left (the guard, the count)
+ * come to about 1,000 B by estimate, short of the 1,626 B needed, and would
+ * move a delete's bookkeeping behind a load. Exact bytes, `vite build`:
+ *   parent (the stack before the Library)      814,487
+ *   Library merged                             817,668   (+3,181)
  */
-const EAGER_JS_BUDGET = 818_012;
+const EAGER_JS_BUDGET = 818_692;
 
 /** Lower the pin once the measurement drops more than this far below it —
  *  otherwise a real extraction silently leaves headroom for the next one to
