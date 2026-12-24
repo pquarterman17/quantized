@@ -54,6 +54,17 @@ const gitSha = (): string => {
   }
 };
 
+// Written beside the bundle so `qz` can tell, from a source checkout, that the
+// UI it is about to serve is older than the sources (quantized.build_info).
+const buildStamp = () => ({
+  name: "qz-build-stamp",
+  apply: "build" as const,
+  generateBundle(this: { emitFile: (f: { type: "asset"; fileName: string; source: string }) => void }) {
+    const source = JSON.stringify({ version: pkgVersion(), commit: gitSha(), built: new Date().toISOString() });
+    this.emitFile({ type: "asset", fileName: "build-stamp.json", source });
+  },
+});
+
 // Bundle diet slice 8: drop already-loaded chunks from every dynamic import's
 // preload list (see scripts/preloadPrune.mjs for why that is a pure no-op at
 // runtime and what it saves in eager bytes).
@@ -62,7 +73,7 @@ const prune = preloadPrune();
 // Dev: proxy /api to the FastAPI backend (`qz` / uvicorn on :8000).
 // Build: emit into the backend package so `qz` can serve the SPA statically.
 export default defineConfig({
-  plugins: [uplotPerWindowRatio(), react(), prune.plugin],
+  plugins: [uplotPerWindowRatio(), react(), prune.plugin, buildStamp()],
   // The transform above must see uPlot's source, so the dev server does not pre-bundle it.
   optimizeDeps: { exclude: ["uplot"] },
   define: {

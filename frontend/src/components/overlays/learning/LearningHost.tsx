@@ -9,6 +9,7 @@ import { workflowPrefsSlot } from "../../../lib/workflowPrefs";
 import { setWorkflowPrefs } from "../../../lib/workflowPrefsEdit";
 import { startHintLog } from "../../../store/hintLog";
 import { useLearningDialogs } from "../../../store/learningDialogs";
+import AboutDialog from "../AboutDialog";
 import RecentHintsDialog from "./RecentHintsDialog";
 import SampleGallery from "./SampleGallery";
 import TipDialog from "./TipDialog";
@@ -35,8 +36,12 @@ export default function LearningHost() {
     }
     return stop;
   }, []);
-  if (open === "hints") return <RecentHintsDialog onClose={close} />;
-  if (open === "gallery") return <SampleGallery onClose={close} />;
-  if (open === "tips") return <TipDialog onClose={close} />;
-  return null;
+  return (
+    <>
+      <AboutDialog />
+      {open === "hints" && <RecentHintsDialog onClose={close} />}
+      {open === "gallery" && <SampleGallery onClose={close} />}
+      {open === "tips" && <TipDialog onClose={close} />}
+    </>
+  );
 }

@@ -83,3 +83,32 @@ export function placeNewToolWindow(width: number, fallback: { x: number; y: numb
     fallback,
   });
 }
+
+/** How far each further window is offset from one already standing at its spot. */
+export const CASCADE_STEP = 24;
+/** What stays on screen under a cascaded window's title bar. */
+const CASCADE_BODY = 200;
+
+/** `base`, or the first 24 px step from it (down and right, else down and left)
+ *  where no open window already stands, clamped to the viewport. */
+export function cascadePosition(
+  base: { x: number; y: number },
+  taken: readonly { x: number; y: number }[],
+  viewport: { width: number; height: number },
+  width: number,
+): { x: number; y: number } {
+  const maxX = Math.max(0, viewport.width - width - GAP);
+  const maxY = Math.max(0, viewport.height - STATUS_BAR - CASCADE_BODY);
+  const free = (p: { x: number; y: number }) =>
+    !taken.some((t) => Math.abs(t.x - p.x) < CASCADE_STEP / 2 && Math.abs(t.y - p.y) < CASCADE_STEP / 2);
+  for (const dir of [1, -1]) {
+    for (let k = 0; k <= taken.length; k++) {
+      const p = {
+        x: Math.round(Math.max(0, Math.min(maxX, base.x + dir * k * CASCADE_STEP))),
+        y: Math.round(Math.max(0, Math.min(maxY, base.y + k * CASCADE_STEP))),
+      };
+      if (free(p)) return p;
+    }
+  }
+  return base;
+}

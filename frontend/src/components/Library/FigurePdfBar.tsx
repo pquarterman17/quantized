@@ -22,7 +22,7 @@ export default function FigurePdfBar() {
     void runLazy("Loading figure export…", () => import("../../store/exportSavedFigures"))
       .then((m) => m.exportSavedFiguresPdf(live, "figures"), onLoadFailure)
       .then((n) => {
-        if (n) toast(`exported ${n} figure${n === 1 ? "" : "s"} as one PDF`);
+        if (n) toast(`exported ${n} figure${n === 1 ? "" : "s"} as one PDF`, "ok", { replaces: "file-saved" });
       })
       .catch((error: unknown) => toast(`PDF export failed: ${error instanceof Error ? error.message : String(error)}`, "danger"))
       .finally(() => setExporting(false));

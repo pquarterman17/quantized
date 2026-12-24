@@ -16,6 +16,7 @@ vi.mock("../../store/exportSavedFigures", () => ({ exportSavedFiguresPdf: vi.fn(
 import EditableFiguresSection from "./EditableFiguresSection";
 import { exportSavedFiguresPdf } from "../../store/exportSavedFigures";
 import { useFigurePdfTicks } from "../../store/figurePdfTicks";
+import { useToasts } from "../../store/toasts";
 import FigurePdfBar from "./FigurePdfBar";
 import ArtifactRow from "./ArtifactRows";
 import { createFigureDocument, type FigureDocument } from "../../lib/figureDocument";
@@ -213,6 +214,21 @@ describe("EditableFiguresSection multi-page PDF export (N10)", () => {
     fireEvent.click(button);
     await waitFor(() => expect(button).not.toBeDisabled()); // the export settled
     expect(vi.mocked(exportSavedFiguresPdf)).toHaveBeenCalledWith(["c", "a"], expect.any(String));
+  });
+
+  it("leaves one notice for the one saved PDF", async () => {
+    useToasts.setState({ toasts: [] });
+    vi.mocked(exportSavedFiguresPdf).mockImplementationOnce(async (ids) => {
+      useToasts.getState().push("Downloaded figures.pdf", "ok", { replaces: "file-saved" }); // what saveBlob says
+      return ids.length;
+    });
+    useApp.setState({ editableFigures: three() });
+    render(<><EditableFiguresSection /><FigurePdfBar /></>);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select figure A for PDF export" }));
+    const button = screen.getByRole("button", { name: "Export 1 figure as one PDF" });
+    fireEvent.click(button);
+    await waitFor(() => expect(button).not.toBeDisabled());
+    expect(useToasts.getState().toasts.map((t) => t.msg)).toEqual(["exported 1 figure as one PDF"]);
   });
 
   it("unticking removes a figure from the export", async () => {
