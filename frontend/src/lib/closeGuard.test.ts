@@ -11,6 +11,9 @@ import { workflowPrefsSlot } from "./workflowPrefs";
 import { parseWorkspace, serializeWorkspace } from "./workspace";
 import "../store/moreActionsReady";
 
+const autosave = vi.hoisted(() => ({ busy: false }));
+vi.mock("../useWorkspaceAutosave", () => ({ autosaveBusy: () => autosave.busy }));
+
 /** What the shell was told, in order: `[route, body]`. */
 let told: [string, unknown][] = [];
 const realFetch = globalThis.fetch;
@@ -24,6 +27,7 @@ const dataset = {
 
 beforeEach(() => {
   told = [];
+  autosave.busy = false;
   localStorage.clear();
   setAutosaveBackend(memoryBackend());
   useApp.setState(useApp.getInitialState(), true);
@@ -135,6 +139,38 @@ describe("answering a close request", () => {
     await decided(true);
     expect(told.map(([r]) => r)).toEqual(["close_guard", "close_ack", "close_decision"]);
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("leaves as a tab would, waiting for the autosave before closing", async () => {
+    let hidden = 0;
+    const onHide = () => {
+      hidden++;
+      autosave.busy = true; // the pending autosave it starts
+    };
+    window.addEventListener("pagehide", onHide);
+    install();
+    await requestClose();
+    await new Promise((r) => setTimeout(r, 120));
+    expect(hidden).toBe(1);
+    expect(decisions()).toEqual([]);
+    autosave.busy = false;
+    await decided(true);
+    window.removeEventListener("pagehide", onHide);
+  });
+
+  it("can be asked again when the decision could not be delivered", async () => {
+    const reachable = globalThis.fetch;
+    globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).endsWith("/close_decision")
+        ? new Response(JSON.stringify({ ok: false, error: "shell channel is closed" }), { status: 200 })
+        : reachable(input, init),
+    ) as typeof fetch;
+    install();
+    await requestClose();
+    await waitFor(() => expect(useToasts.getState().toasts).toHaveLength(1));
+    globalThis.fetch = reachable;
+    await requestClose();
+    await decided(true);
   });
 
   it("asks about a dirty named project, with Save focused", async () => {

@@ -31,7 +31,7 @@ export function UnsavedCloseDialog({ name, onChoose }: { name: string | null; on
         onMouseDown={(e) => e.stopPropagation()}
       >
         <h2 id={titleId}>Save changes to {name ?? "this workspace"}?</h2>
-        <p id={messageId}>Quantized is closing and there are unsaved changes.</p>
+        <p id={messageId}>There are changes that have not been saved to a file.</p>
         <div className="qz-btn-row">
           <Button onClick={() => onChoose("discard")}>Don&apos;t save</Button>
           <Button onClick={() => onChoose("cancel")}>Cancel</Button>

@@ -27,6 +27,7 @@
 
 mod close_flow;
 mod close_guard;
+mod mac_menu;
 mod popout;
 mod server_proc;
 mod shell_channel;
@@ -188,6 +189,10 @@ fn main() {
         .setup(move |app| {
             // Before the window and the sidecar: both report to the guard.
             app.manage(CloseGuard::default());
+
+            if cfg!(target_os = "macos") {
+                mac_menu::guard_quit(app.handle())?;
+            }
 
             // The main window is built here, from its tauri.conf.json entry
             // (`"create": false` there), instead of being created by Tauri

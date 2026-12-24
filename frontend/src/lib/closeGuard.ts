@@ -5,8 +5,6 @@
 // event below. Lazy, installed by App.tsx only, so the splash, DiraCulator,
 // Quick Convert and pop-outs never arm. pywebview and browser tabs: a no-op.
 
-import { closeProjectLockAwaitable } from "../store/projectLockLifecycle";
-import { useProjectLock } from "../store/projectLock";
 import { toast } from "../store/toasts";
 import { useApp, type AppState } from "../store/useApp";
 import { autosaveBusy } from "../useWorkspaceAutosave";
@@ -16,9 +14,8 @@ import { workflowPrefsSlot } from "./workflowPrefs";
 
 export const CLOSE_REQUESTED = "qz:close-requested";
 
-// How long leaving may wait on storage and the lock before closing anyway.
+// How long leaving may wait on storage before closing anyway.
 const AUTOSAVE_WAIT_MS = 10_000;
-const RELEASE_WAIT_MS = 3_000;
 
 type Reply = { ok: boolean; error?: string };
 
@@ -44,21 +41,19 @@ export function needsCloseQuestion(s: AppState = useApp.getState()): boolean {
   return s.datasets.length > 0 && s.projectDirty && s.dirtyRevision !== s.restoredRevision;
 }
 
-/** What closing a browser tab does, then give up the project lock, then let
- *  the shell close. The `pagehide` event is that tab close: it writes any
- *  pending autosave (and keeps it, so unsaved edits can be recovered), marks
- *  the session cleanly ended and sends pending preferences. */
+/** What closing a browser tab does, then let the shell close. The `pagehide`
+ *  event is that tab close: it writes any pending autosave (and keeps it, so
+ *  unsaved edits can be recovered), marks the session cleanly ended and sends
+ *  pending preferences.
+ *
+ *  The project lock is NOT released here: the server releases every lock it
+ *  holds when the shell stops it. A page too busy to answer can reach this
+ *  after the user chose "Keep open", when the shell ignores the decision, and
+ *  the project must then still be writable. */
 async function leave(): Promise<void> {
   window.dispatchEvent(new Event("pagehide"));
   for (let waited = 0; autosaveBusy() && waited < AUTOSAVE_WAIT_MS; waited += 50) await pause(50);
-  const locked = useProjectLock.getState().path;
-  await Promise.race([closeProjectLockAwaitable(), pause(RELEASE_WAIT_MS)]);
-  try {
-    await decide(true);
-  } catch (e) {
-    toast(`Could not close the window: ${why(e)}`, "danger");
-    if (locked !== null) await useProjectLock.getState().openProject(locked);
-  }
+  await decide(true).catch((e: unknown) => toast(`Could not close the window: ${why(e)}`, "danger"));
 }
 
 const stay = () => decide(false).catch((e: unknown) => toast(`Could not reach the desktop shell: ${why(e)}`, "danger"));
