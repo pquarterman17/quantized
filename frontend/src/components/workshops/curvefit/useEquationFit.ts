@@ -46,6 +46,7 @@ import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSe
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { afterCommit } from "../workbench/afterCommit";
 import { Refusal } from "../workbench/refusal";
+import { useLatestRun } from "../workbench/useLatestRun";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
 import { takeBackOverlay } from "./fitOverlayOwnership";
 import { useExtendFitCurve } from "./useExtendFitCurve";
@@ -161,6 +162,7 @@ export function useEquationFit(
   const seed = useAnalysisSelection((s) => toolSelectionOf(s, "curvefit"));
   const item = seed?.items[0] ?? null;
   const active = analysisTargetDataset(datasets, fallbackActive?.id ?? null, item, seed?.source === "tool-default");
+  const beginRun = useLatestRun(active?.id);
   const selected = item && item.datasetId === active?.id ? item : null; // never another sheet's roles
   const setFitOverlay = useApp((s) => s.setFitOverlay);
   const liveXKey = useApp((s) => s.xKey);
@@ -370,8 +372,10 @@ export function useEquationFit(
     if (!active || status !== "ok" || rows.length === 0) return;
     // Resolve a lazy book first: its arrival moves the key, which would abort a run launched before it.
     if (active.pending) {
+      const stillActive = beginRun();
       await useApp.getState().resolveDataset(active.id);
       await afterCommit();
+      if (!stillActive()) return; // another dataset is active now: not the one the button was pressed on
     }
     return fitRun.refresh();
   }

@@ -15,6 +15,7 @@ import { useActiveDataset, useApp } from "../../../store/useApp";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { afterCommit } from "../workbench/afterCommit";
 import { Refusal } from "../workbench/refusal";
+import { useLatestRun } from "../workbench/useLatestRun";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
 
 /** Picker values of saved custom equation models carry this prefix. */
@@ -37,6 +38,7 @@ export interface CompareModelsState {
 
 export function useCompareModels(initial: string[], customModels: readonly CustomFitModel[]): CompareModelsState {
   const active = useActiveDataset();
+  const beginRun = useLatestRun(active?.id);
   const resolveDataset = useApp((s) => s.resolveDataset);
   const xKey = useApp((s) => s.xKey);
   const yKeys = useApp((s) => s.yKeys);
@@ -72,8 +74,10 @@ export function useCompareModels(initial: string[], customModels: readonly Custo
     if (!active || picked.length < 2) return;
     // Resolve a lazy book first: its arrival moves the key, which would abort a run launched before it.
     if (active.pending) {
+      const stillActive = beginRun();
       await resolveDataset(active.id);
       await afterCommit();
+      if (!stillActive()) return; // another dataset is active now: not the one the button was pressed on
     }
     return preview.refresh();
   }
