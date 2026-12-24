@@ -22,6 +22,7 @@ import json
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 from quantized.auth import ensure_launch_token, launch_url
 from quantized.data_roots import is_inside_data_roots
@@ -77,7 +78,10 @@ def gui_command(
     token = ensure_launch_token()
     resolved = _resolve_port(host, port if port is not None else 8000, explicit=port is not None)
     if desktop:
-        _run_desktop(host, resolved, path=CONVERT_PATH, **_WINDOW)  # type: ignore[arg-type]
+        window: dict[str, Any] = dict(_WINDOW)
+        _run_desktop(
+            host, resolved, path=CONVERT_PATH, explicit_port=port is not None, **window
+        )
         return 0
     if port is not None and (in_use := _foreign_listener(host, resolved, token)):
         print(f"[qz] convert --gui: {in_use}", file=sys.stderr)

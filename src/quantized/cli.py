@@ -49,6 +49,7 @@ from __future__ import annotations
 import argparse
 import os
 import sys
+from functools import partial
 from pathlib import Path
 
 import uvicorn
@@ -57,6 +58,7 @@ from quantized import __version__
 from quantized.auth import ensure_launch_token, launch_url
 from quantized.build_info import checkout_root, stale_warning
 from quantized.desktop_shell_channel import claim_stdio
+from quantized.desktop_window_process import end_process_soon
 from quantized.heavy_import import heavy_imports
 from quantized.server_launch import (
     _foreign_listener,
@@ -73,9 +75,16 @@ from quantized.server_launch import (
 _WEB_DIR = Path(__file__).parent / "web"
 
 
+# Set only while `main_calc()` runs as the console script: see `main`.
+_AS_PROGRAM = False
+
+
 def main(argv: list[str] | None = None) -> None:
     """Dispatch: ``qz plugin ...`` / ``qz upload-cache ...`` / ``qz convert
     ...`` / ``qz run ...`` to their CLIs, else launch the server."""
+    # Whether this call IS the program (a console script calls with no
+    # arguments), not a caller of it: only the program may end the process.
+    as_program = _AS_PROGRAM or argv is None
     args = list(sys.argv[1:] if argv is None else argv)
     if args and args[0] == "convert":
         from quantized.cli_convert import convert_command
@@ -92,7 +101,7 @@ def main(argv: list[str] | None = None) -> None:
     if args and args[0] == "upload-cache":
         _upload_cache_command(args[1:])
         return
-    _serve(args)
+    _serve(args, as_program)
 
 
 def main_calc(argv: list[str] | None = None) -> None:
@@ -101,8 +110,13 @@ def main_calc(argv: list[str] | None = None) -> None:
     Injects ``--calc`` ahead of the caller's args and delegates to ``main``;
     ``--desktop``/``--port``/etc. all still compose normally (e.g.
     ``diraculator --desktop``)."""
+    global _AS_PROGRAM
     args = list(sys.argv[1:] if argv is None else argv)
-    main(["--calc", *args])
+    was, _AS_PROGRAM = _AS_PROGRAM, _AS_PROGRAM or argv is None
+    try:
+        main(["--calc", *args])
+    finally:
+        _AS_PROGRAM = was
 
 
 def _line_buffer_output() -> None:
@@ -119,7 +133,7 @@ def _line_buffer_output() -> None:
             pass
 
 
-def _serve(argv: list[str]) -> None:
+def _serve(argv: list[str], as_program: bool = False) -> None:
     """Parse serve args, (optionally) schedule the browser, and run the server."""
     _line_buffer_output()
     parser = argparse.ArgumentParser(prog="qz", description="Launch the quantized app.")
@@ -203,6 +217,8 @@ def _serve(argv: list[str]) -> None:
     if shell_streams is None and (stale := stale_warning(_WEB_DIR, checkout_root())):
         print(stale, flush=True)
     if args.desktop:
+        # An explicit port that is taken is an error; a default one moves.
+        launch = partial(_run_desktop, explicit_port=True) if explicit_port else _run_desktop
         if args.calc:
             # 600x860 (owner report, 2026-08-02): 520x680 was too small — the
             # calc-only shell centers content in a 480px column
@@ -211,11 +227,13 @@ def _serve(argv: list[str]) -> None:
             # (e.g. Electrical's 5 cards) to be visible without a manual
             # resize first. Matches the Tauri --calc window (src-tauri/src/
             # main.rs), which hits the identical CSS.
-            _run_desktop(
-                args.host, port, title="DiraCulator", width=600, height=860, path=calc_path
-            )
+            launch(args.host, port, title="DiraCulator", width=600, height=860, path=calc_path)
         else:
-            _run_desktop(args.host, port)
+            launch(args.host, port)
+        if as_program:
+            # The window has closed: do not linger on threads that were still
+            # serving a request or running a job.
+            end_process_soon()
         return
 
     if shell_streams is not None:

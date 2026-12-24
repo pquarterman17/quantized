@@ -383,11 +383,14 @@ def test_run_desktop_hints_when_pywebview_missing(
 ) -> None:
     monkeypatch.setattr(server_launch, "_WEB_DIR", tmp_path)  # "built" UI
     # A None entry in sys.modules makes `import webview` raise ImportError —
-    # the guard must print the install hint and return without touching the
-    # network or starting a server.
+    # the guard must print the install hint and return without starting a
+    # server; the port it had claimed is given back.
     monkeypatch.setitem(sys.modules, "webview", None)
+    sock = MagicMock()
+    monkeypatch.setattr(server_launch, "_bind", lambda *a: sock)
     server_launch._run_desktop("127.0.0.1", 8000)
     assert "quantized-lab[desktop]" in capsys.readouterr().out
+    sock.close.assert_called_once()
 
 
 def test_run_desktop_refuses_foreign_app_on_port(
@@ -397,8 +400,81 @@ def test_run_desktop_refuses_foreign_app_on_port(
     monkeypatch.setitem(sys.modules, "webview", MagicMock())
     monkeypatch.setattr(server_launch, "_bind", lambda *a: None)  # port taken
     monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: False)  # not ours
-    server_launch._run_desktop("127.0.0.1", 8000)
-    assert "in use by another app" in capsys.readouterr().out
+    with pytest.raises(SystemExit) as stopped:
+        server_launch._run_desktop("127.0.0.1", 8000, explicit_port=True)
+    assert stopped.value.code == 2
+    assert "port 8000 is in use by another program" in capsys.readouterr().out
+
+
+def _own_server(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> MagicMock:
+    """Patches for ``_run_desktop`` serving its own (fake) uvicorn on a port
+    that is free; returns the webview mock. Use inside ``patch("uvicorn.Server")``."""
+    monkeypatch.setattr(server_launch, "_WEB_DIR", tmp_path)
+    webview = MagicMock()
+    monkeypatch.setitem(sys.modules, "webview", webview)
+    monkeypatch.setattr(server_launch, "_bind", lambda *a: MagicMock())
+    monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)
+    return webview
+
+
+def test_an_explicit_port_that_is_taken_is_an_error_said_before_anything_slow(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A second ``qz --desktop --port N`` took about 40 s to say so (after the
+    heavy imports), or opened a window on the first launch's server with no
+    native bridge. Importing pywebview here would print its hint instead."""
+    monkeypatch.setattr(server_launch, "_WEB_DIR", tmp_path)
+    monkeypatch.setitem(sys.modules, "webview", None)  # importing it fails loudly
+    monkeypatch.setattr(server_launch, "_bind", lambda *a: None)  # taken
+    monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)  # by Quantized
+    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)  # same token even
+    with pytest.raises(SystemExit) as stopped:
+        server_launch._run_desktop("127.0.0.1", 8000, explicit_port=True)
+    assert stopped.value.code == 2
+    out = capsys.readouterr().out
+    assert "port 8000 is in use by another Quantized window" in out
+    assert "leave --port out" in out
+    assert "quantized-lab[desktop]" not in out
+    assert out.count("\n") == 1  # one plain line
+
+
+def test_a_taken_default_port_gets_its_own_server_and_bridge_on_a_free_port(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Never a window on the other launch's server: it had no native bridge, so
+    its Save overwrote a project the first window held, it closed without
+    asking, and it died with the first window."""
+    from quantized.app import app
+
+    monkeypatch.setattr(server_launch, "_WEB_DIR", tmp_path)
+    webview = MagicMock()
+    monkeypatch.setitem(sys.modules, "webview", webview)
+    free = MagicMock()
+    free.getsockname.return_value = ("127.0.0.1", 51234)
+    asked: list[int] = []
+
+    def bind(host: str, port: int) -> MagicMock | None:
+        asked.append(port)
+        return None if port == 8000 else free
+
+    monkeypatch.setattr(server_launch, "_bind", bind)
+    monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)
+    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
+    seen: list[object] = []
+    webview.start.side_effect = lambda **_: seen.append(app.state.desktop_bridge)
+    with patch("uvicorn.Server") as server, patch("uvicorn.Config") as config:
+        server_launch._run_desktop("127.0.0.1", 8000)
+
+    assert asked == [8000, 0]
+    assert config.call_args.kwargs["port"] == 51234
+    assert server.return_value.run.call_args.kwargs == {"sockets": [free]}
+    url = urlsplit(webview.create_window.call_args.args[1])
+    assert url.netloc == "127.0.0.1:51234"
+    assert "bridge" not in parse_qs(url.query)
+    assert isinstance(seen[0], DesktopApi)  # its own native bridge
+    out = capsys.readouterr().out
+    assert "port 8000 is in use by another Quantized window - this window uses port 51234" in out
+    assert "no native file features" not in out
 
 
 def test_run_desktop_default_title_and_geometry_unchanged(
@@ -406,16 +482,15 @@ def test_run_desktop_default_title_and_geometry_unchanged(
 ) -> None:
     """Plain `qz --desktop` (no title/width/height/path args) keeps the exact
     window it always has — the DiraCulator kwargs below must not perturb it."""
-    monkeypatch.setattr(server_launch, "_WEB_DIR", tmp_path)
-    webview = MagicMock()
-    monkeypatch.setitem(sys.modules, "webview", webview)
-    monkeypatch.setattr(server_launch, "_bind", lambda *a: None)  # reuse-if-healthy path
-    monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)  # our own instance
-    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
-    server_launch._run_desktop("127.0.0.1", 8000)
+    webview = _own_server(monkeypatch, tmp_path)
+    with patch("uvicorn.Server"):
+        server_launch._run_desktop("127.0.0.1", 8000)
     (args, kwargs) = webview.create_window.call_args
-    # Reusing a running server: a browser-mode window.
-    assert args == ("Quantized", f"http://127.0.0.1:8000/?bridge=0&token={_app_token()}")
+    url = urlsplit(args[1])
+    query = parse_qs(url.query)
+    assert args[0] == "Quantized"
+    assert (url.netloc, url.path) == ("127.0.0.1:8000", "/")
+    assert query["token"] == [_app_token()] and set(query) == {"token", "window_key"}
     assert kwargs["width"] == 1440
     assert kwargs["height"] == 920
     assert kwargs["background_color"] == "#121116"
@@ -428,20 +503,18 @@ def test_run_desktop_calc_combo_uses_diraculator_title_and_geometry(
 ) -> None:
     """`qz --calc --desktop` (MAIN_PLAN #22): a small window titled
     "DiraCulator" pointed at /?view=calc, not the default 1440x920 window."""
-    monkeypatch.setattr(server_launch, "_WEB_DIR", tmp_path)
-    webview = MagicMock()
-    monkeypatch.setitem(sys.modules, "webview", webview)
-    monkeypatch.setattr(server_launch, "_bind", lambda *a: None)  # reuse-if-healthy path
-    monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)  # our own instance
-    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
-    server_launch._run_desktop(
-        "127.0.0.1", 8000, title="DiraCulator", width=600, height=860, path="/?view=calc"
-    )
+    webview = _own_server(monkeypatch, tmp_path)
+    with patch("uvicorn.Server"):
+        server_launch._run_desktop(
+            "127.0.0.1", 8000, title="DiraCulator", width=600, height=860, path="/?view=calc"
+        )
     (args, kwargs) = webview.create_window.call_args
-    assert args == (
-        "DiraCulator",
-        f"http://127.0.0.1:8000/?view=calc&bridge=0&token={_app_token()}",
-    )
+    url = urlsplit(args[1])
+    query = parse_qs(url.query)
+    assert args[0] == "DiraCulator"
+    assert (url.netloc, url.path) == ("127.0.0.1:8000", "/")
+    assert query["view"] == ["calc"] and query["token"] == [_app_token()]
+    assert "bridge" not in query
     assert kwargs["width"] == 600
     assert kwargs["height"] == 860
     assert kwargs["background_color"] == "#121116"
@@ -457,15 +530,10 @@ def test_run_desktop_revokes_relink_directory_grants_on_exit(
     finally block had no such call before this slice."""
     from quantized import desktop_consent
 
-    monkeypatch.setattr(server_launch, "_WEB_DIR", tmp_path)
-    webview = MagicMock()
-    monkeypatch.setitem(sys.modules, "webview", webview)
-    monkeypatch.setattr(server_launch, "_bind", lambda *a: None)
-    monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)
-    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
-    with patch.object(desktop_consent, "clear_dir_grants") as clear:
+    _own_server(monkeypatch, tmp_path)
+    with patch.object(desktop_consent, "clear_dir_grants") as clear, patch("uvicorn.Server"):
         server_launch._run_desktop("127.0.0.1", 8000)
-    clear.assert_called_once()
+    clear.assert_called()
 
 
 def test_run_desktop_bridge_import_failure_prints_hint_and_starts_nothing(
@@ -478,12 +546,16 @@ def test_run_desktop_bridge_import_failure_prints_hint_and_starts_nothing(
     webview = MagicMock()
     monkeypatch.setitem(sys.modules, "webview", webview)
     monkeypatch.setitem(sys.modules, "quantized.desktop_bridge", None)  # import fails
-    bind = MagicMock(return_value=None)
-    monkeypatch.setattr(server_launch, "_bind", bind)
-    server_launch._run_desktop("127.0.0.1", 8000)
+    sock = MagicMock()
+    monkeypatch.setattr(server_launch, "_bind", lambda *a: sock)
+    with patch("uvicorn.Server") as server:
+        server_launch._run_desktop("127.0.0.1", 8000)
     out = capsys.readouterr().out
     assert "quantized-lab[desktop]" in out and "desktop_bridge" in out
-    bind.assert_not_called()  # failed before binding / starting the server
+    # The port is claimed first now (a taken one is said at once), so "starts
+    # nothing" is: no server, no window, and the port given back.
+    server.assert_not_called()
+    sock.close.assert_called_once()
     webview.create_window.assert_not_called()
 
 
@@ -548,25 +620,6 @@ def test_run_desktop_attaches_no_bridge_when_off_or_reachable_from_outside(
     assert seen["api"] is None
     out = capsys.readouterr().out
     assert reason in out and "no native file features" in out
-
-
-def test_run_desktop_reusing_a_server_attaches_nothing_and_says_so(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    from quantized.app import app
-
-    monkeypatch.setattr(server_launch, "_WEB_DIR", tmp_path)
-    webview = MagicMock()
-    monkeypatch.setitem(sys.modules, "webview", webview)
-    monkeypatch.setattr(server_launch, "_bind", lambda *a: None)
-    monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)
-    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
-    seen: list[object] = []
-    webview.start.side_effect = lambda **_: seen.append(app.state.desktop_bridge)
-    server_launch._run_desktop("127.0.0.1", 8000)
-    assert seen == [None]
-    webview.create_window.return_value.events.closing.__iadd__.assert_not_called()
-    assert "no native file features" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("host", ["127.0.0.1", "127.0.0.2", "localhost", "::1", "[::1]"])
@@ -636,7 +689,8 @@ def test_foreign_responder_never_receives_the_token(
                 f"http://127.0.0.1:{port}/?token={TOKEN}", "127.0.0.1", port, timeout=0.1
             )
         wb.assert_not_called()
-        server_launch._run_desktop("127.0.0.1", port)
+        with pytest.raises(SystemExit):
+            server_launch._run_desktop("127.0.0.1", port, explicit_port=True)
         webview.create_window.assert_not_called()
         assert server_launch._foreign_listener("127.0.0.1", port, TOKEN) is not None
         assert seen and not any(TOKEN in line or _app_token() in line for line in seen)
