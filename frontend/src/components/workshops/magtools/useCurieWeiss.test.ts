@@ -293,4 +293,20 @@ describe("useCurieWeiss inputs belong to their file", () => {
     act(() => { useApp.setState({ datasets: [{ ...mt(), name: "renamed", excluded: [1] } as Dataset] }); });
     expect(hook.current.fitMin).toBe(150);
   });
+
+  it("drops a typed range when the X column changes, and restores it on the way back", () => {
+    const { result: hook } = renderHook(() => useCurieWeiss());
+    act(() => hook.current.setFitMin(150));
+    act(() => { useApp.setState({ xKey: 2, yKeys: [0] }); });
+    expect(hook.current.fitMin).toBe(1000); // the field column's own extent
+    act(() => { useApp.setState({ xKey: null, yKeys: null }); });
+    expect(hook.current.fitMin).toBe(150);
+  });
+
+  it("drops a typed range when the data is replaced by another temperature extent", () => {
+    const { result: hook } = renderHook(() => useCurieWeiss());
+    act(() => { hook.current.setFitMin(150); hook.current.setFitMax(350); });
+    act(() => { useApp.setState({ datasets: [{ ...mt(), data: { ...mt().data, time: [2, 8, 14, 20] } }] }); });
+    expect([hook.current.fitMin, hook.current.fitMax]).toEqual([8, 20]); // the default: at least three rows
+  });
 });

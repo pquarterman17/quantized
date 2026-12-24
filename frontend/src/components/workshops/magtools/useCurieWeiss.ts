@@ -120,17 +120,23 @@ export function useCurieWeiss() {
   // Typed inputs belong to their worksheet; a fit's output answers for its source.
   const fitOf = active?.data.metadata?.curie_weiss_fit as { source_dataset_id?: string } | undefined;
   const sampleKey = fitOf?.source_dataset_id ?? active?.id ?? "";
-  const typed = useRef(new Map<string, { sample?: [number, MassUnit]; molar?: number; fitMin?: number; fitMax?: number }>());
-  const remember = (patch: { sample?: [number, MassUnit]; molar?: number; fitMin?: number; fitMax?: number }): void => {
+  const typed = useRef(new Map<string, { sample?: [number, MassUnit]; molar?: number }>());
+  const remember = (patch: { sample?: [number, MassUnit]; molar?: number }): void => {
     typed.current.set(sampleKey, { ...typed.current.get(sampleKey), ...patch });
+  };
+  // A typed range also belongs to the temperatures it was typed over: another X column or new data drops it.
+  const rangeKey = JSON.stringify([sampleKey, active ? magColumns(active, xKey, yKeys, seriesOrder).xKey : null, rangeLo, rangeHi]);
+  const typedRange = useRef(new Map<string, { fitMin?: number; fitMax?: number }>());
+  const rememberRange = (patch: { fitMin?: number; fitMax?: number }): void => {
+    typedRange.current.set(rangeKey, { ...typedRange.current.get(rangeKey), ...patch });
   };
   useEffect(() => {
     // A reopen's recorded range, not the default, until the source or plot changes.
     if (holdSeedRef.current()) return;
-    setFitMin(typed.current.get(sampleKey)?.fitMin ?? rangeLo);
-    setFitMax(typed.current.get(sampleKey)?.fitMax ?? rangeHi);
+    setFitMin(typedRange.current.get(rangeKey)?.fitMin ?? rangeLo);
+    setFitMax(typedRange.current.get(rangeKey)?.fitMax ?? rangeHi);
     // By value: a row-state or name change keeps a typed range.
-  }, [active?.id, xKey, yKey, rangeLo, rangeHi, sampleKey]);
+  }, [active?.id, xKey, yKey, rangeLo, rangeHi, rangeKey]);
   useEffect(() => {
     // A reopen's recorded range and field column, not the defaults, until the source or plot changes.
     if (holdSeedRef.current()) return;
@@ -445,8 +451,8 @@ export function useCurieWeiss() {
     setMassUnit: (u: MassUnit) => { remember({ sample: [sampleMass, u] }); setMassUnit(u); },
     molarMass,
     setMolarMass: (v: number) => { remember({ molar: v }); setMolarMass(v); },
-    fitMin, setFitMin: (v: number) => { remember({ fitMin: v }); setFitMin(v); },
-    fitMax, setFitMax: (v: number) => { remember({ fitMax: v }); setFitMax(v); }, problem, busy, fit, seedProblem: seedProblem ?? fieldGone, headerNote,
+    fitMin, setFitMin: (v: number) => { rememberRange({ fitMin: v }); setFitMin(v); },
+    fitMax, setFitMax: (v: number) => { rememberRange({ fitMax: v }); setFitMax(v); }, problem, busy, fit, seedProblem: seedProblem ?? fieldGone, headerNote,
     theta: visible.theta, curie: visible.curie, moment: visible.moment,
     r2: visible.r2, nFit: visible.nFit, thetaErr: visible.thetaErr, curieErr: visible.curieErr, chi0: visible.chi0,
     reportSource: visible.run && visible.theta != null && !stale ? (): WindowReportSource => curieWeissReportSource(
