@@ -1,16 +1,19 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { useCursorPosition } from "../../store/cursorPosition";
 import { useLearningDialogs } from "../../store/learningDialogs";
 import { resetNotificationCountsForTests, toast, useToasts } from "../../store/toasts";
 import { useApp } from "../../store/useApp";
 import { useHistoryCommands } from "../history/useHistoryCommands";
-import StatusBar from "./StatusBar";
+import StatusBar, { StatusPart } from "./StatusBar";
 import { buildUiCommands } from "../../commands/uiCommands";
 
 const ds = { id: "d1", name: "a.csv", data: { time: [0, 1], values: [[1], [2]], labels: ["A"], units: [""], metadata: {} } };
+
+// The parts load after the app; here they are loaded up front.
+beforeAll(() => StatusPart.preload());
 
 beforeEach(() => {
   resetNotificationCountsForTests();

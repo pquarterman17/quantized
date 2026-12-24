@@ -1,5 +1,6 @@
 // The status bar's interactive parts (GUI redesign 4.3): the last edit with an Undo link, the cursor's x and y on the
-// focused graph, and the way into the list of recent notifications.
+// focused graph, and the way into the list of recent notifications. Loaded after the app (bundle budget): StatusBar
+// draws each one through the default export.
 
 import { useState } from "react";
 
@@ -12,7 +13,7 @@ import { notificationCounts, useToasts } from "../../store/toasts";
 import { useApp } from "../../store/useApp";
 
 /** The edit Undo would take back now. Undo runs the Edit menu's own command, so both say and do the same. */
-export function StatusLastAction() {
+function StatusLastAction() {
   const label = useApp((s) => namedHistoryLabel(s.history, s.history.length - 1, s.datasets));
   const undo = useCommands((s) => s.menuCommands.find((c) => c.id === "history-undo"));
   if (!label || !undo) return null;
@@ -27,7 +28,7 @@ export function StatusLastAction() {
 }
 
 /** Not a live region: it changes with every pointer move, and the plot has its own keyboard readout. */
-export function StatusCursor() {
+function StatusCursor() {
   const at = useCursorPosition((s) => s.at);
   if (!at) return null;
   return (
@@ -39,11 +40,13 @@ export function StatusCursor() {
 }
 
 const errors = () => notificationCounts().errorCount;
+/** Errors already looked at. Outside the button: one raised before this chunk arrived must still mark it. */
+let readErrors = 0;
 
 /** Opens Help's list of recent messages; a dot says an error came in since it was last opened. */
-export function NotificationsButton() {
+function NotificationsButton() {
   const count = useToasts(errors); // a push changes the store after its counter: this re-reads it
-  const [seen, setSeen] = useState(errors);
+  const [seen, setSeen] = useState(readErrors);
   const show = useLearningDialogs((s) => s.show);
   const unread = count > seen;
   const name = unread ? "Notifications (new error)" : "Notifications";
@@ -55,7 +58,7 @@ export function NotificationsButton() {
       title={`${name}: the messages of this session`}
       data-unread={unread ? "" : undefined}
       onClick={() => {
-        setSeen(count);
+        setSeen((readErrors = count));
         show("hints");
       }}
     >
@@ -64,4 +67,11 @@ export function NotificationsButton() {
       </svg>
     </button>
   );
+}
+
+const PARTS = { last: StatusLastAction, cursor: StatusCursor, notes: NotificationsButton };
+
+export default function StatusPart({ part }: { part: keyof typeof PARTS }) {
+  const Part = PARTS[part];
+  return <Part />;
 }

@@ -6,8 +6,8 @@ import { useEffect } from "react";
 import { plural } from "../../lib/plural";
 
 import { StatusDot } from "../primitives";
-import { NotificationsButton, StatusCursor, StatusLastAction } from "./StatusParts";
 import { useConnection } from "../../lib/lifecycle";
+import { lazyRegion } from "../../lib/lazyRegion";
 import { isAutosaveSizeError } from "../../lib/autosaveSizeFlag";
 import { useAutosaveStatus } from "../../store/autosaveStatus";
 import { useVisiblePendingOps } from "../../store/useVisiblePendingOps";
@@ -28,6 +28,8 @@ function savedAtLabel(savedAt: number | null): string {
 /** A command's status line fades after this long (UX10 P1-13: "2 non-positive
  *  points hidden" stayed up after the plot changed). Errors stay until replaced. */
 const STATUS_TTL_MS = 15_000;
+
+export const StatusPart = lazyRegion(() => import("./StatusParts"), "Status bar control");
 
 export default function StatusBar() {
   const status = useApp((s) => s.status);
@@ -64,7 +66,7 @@ export default function StatusBar() {
           {status}
         </span>
       </span>
-      <StatusLastAction />
+      <StatusPart part="last" />
       {/* P3.4 slice 2: the in-flight signal the 2026-07-26 audit's #2 gap
           named ("every command-palette export runs untracked") — an async
           command now shows here for as long as it runs, past the age-gate,
@@ -145,7 +147,7 @@ export default function StatusBar() {
         )}
       </span>
       <span className="qzk-spacer" style={{ flex: 1 }} />
-      <StatusCursor />
+      <StatusPart part="cursor" />
       {/* MAIN #32: autosave health. A FAILING save stays visible until the next
           success — the pre-#32 warning was a status line that scrolled away,
           which is how a user ends up trusting an autosave that stopped working.
@@ -209,7 +211,7 @@ export default function StatusBar() {
         {count} dataset{plural(count)}
         {graphs > 0 && ` · ${graphs} graph${plural(graphs)}`}
       </span>
-      <NotificationsButton />
+      <StatusPart part="notes" />
     </footer>
   );
 }
