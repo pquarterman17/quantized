@@ -29,25 +29,27 @@ export function resolveWorksheetTarget(st: FigureTargetState): WorksheetTarget {
 }
 
 /** A toggle returns the reason it did nothing, or null once it has toggled. */
-const toggles = new Map<string, Array<() => string | null>>();
+const toggles = new Map<string, Array<{ run: () => string | null; view?: () => FormulaViewState }>>();
 
 /** A worksheet's Show formulas view: on or off, and why it cannot be turned on (null: it can). */
 export interface FormulaViewState {
   on: boolean;
   why: string | null;
 }
-const views = new Map<string, () => FormulaViewState>();
+
+/** The latest registrant under `key`: the one the toggle and its state both speak for. */
+const latest = (key: string) => toggles.get(key)?.at(-1);
 
 /** The view under `key`, for the menu's check mark and enablement; undefined while it is not mounted. */
 export const formulaView = (key: string): FormulaViewState | undefined =>
-  (views.get(key) ?? (key === DATA_PANE_KEY ? views.get(STAGE_SHEET_KEY) : undefined))?.();
+  (latest(key) ?? (key === DATA_PANE_KEY ? latest(STAGE_SHEET_KEY) : undefined))?.view?.();
 
 /** Register a worksheet's Show formulas toggle (and its state) under `key`; the returned function unregisters it. */
 export function registerFormulaToggle(key: string, run: () => string | null, view?: () => FormulaViewState): () => void {
-  if (view) views.set(key, view);
-  toggles.set(key, [...(toggles.get(key) ?? []), run]);
+  const entry = { run, view };
+  toggles.set(key, [...(toggles.get(key) ?? []), entry]);
   return () => {
-    const left = (toggles.get(key) ?? []).filter((fn) => fn !== run);
+    const left = (toggles.get(key) ?? []).filter((e) => e !== entry);
     if (left.length) toggles.set(key, left);
     else toggles.delete(key);
   };
@@ -55,4 +57,4 @@ export function registerFormulaToggle(key: string, run: () => string | null, vie
 
 /** The mounted worksheet's toggle for `key`, or null. */
 export const formulaToggleFor = (key: string): (() => string | null) | null =>
-  toggles.get(key)?.at(-1) ?? (key === DATA_PANE_KEY ? (toggles.get(STAGE_SHEET_KEY)?.at(-1) ?? null) : null);
+  (latest(key) ?? (key === DATA_PANE_KEY ? latest(STAGE_SHEET_KEY) : undefined))?.run ?? null;
