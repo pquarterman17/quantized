@@ -36,9 +36,9 @@ export const turnedOf = (s: { seriesStyles: Record<number, SeriesStyle | undefin
   isTurned(Object.values(s.seriesStyles), s.exchangeXY);
 
 /** `{scales, axes}`, rotated for a turned layer; unchanged otherwise. The
- *  X axis moves to the left (side 3) with the Y axis's measured gutter, the
- *  Y axis to the bottom (side 2) with the X axis's band height, and a
- *  secondary Y to the top (side 0); an axis opposite X to the right. */
+ *  X axis moves to the left (side 3), the Y axis to the bottom (side 2) and
+ *  a secondary Y to the top (side 0); an axis opposite X to the right. Each
+ *  keeps its own `size`: `buildOpts` measures a turned axis for its own side. */
 export function orientAxes(
   scales: uPlot.Scales,
   axes: uPlot.Axis[],
@@ -52,8 +52,8 @@ export function orientAxes(
   return {
     scales: turned,
     axes: [
-      { ...x, side: 3, size: y?.size },
-      { ...y, side: 2, size: x?.size },
+      { ...x, side: 3 },
+      { ...y, side: 2 },
       ...rest.map((a) => ({ ...a, side: a.scale === "x" ? 1 as const : 0 as const })),
     ],
   };
@@ -97,7 +97,8 @@ export function orientArgs<A extends OrientableArgs>(args: A): A {
   return {
     ...args,
     tool: TURNED_TOOLS.includes(args.tool) ? args.tool : "zoom",
-    axisLabelEdit: null,
+    // the titles keep their look; a move given for the upright plot waits until the plot is upright again, and nothing is dragged
+    axisLabelEdit: args.axisLabelEdit && { ...args.axisLabelEdit, offsets: {}, interactive: false },
     peakWizardEdit: undefined,
     anchorEdit: undefined,
   };

@@ -58,7 +58,7 @@ export function fitTitleBands(opts: uPlot.Options, asts: (RichNode[] | null | un
     const m = measureRichBox(ctx, ast, f); // a run set larger than the title makes its line taller
     const box = turnedBox(m.width, Math.max(f.px, m.ascent + m.descent), rotOf(key, st));
     ctx.restore();
-    const need = (i === 0 ? box.h : box.w) - px;
+    const need = (Number(axis.side ?? (i === 0 ? 2 : 3)) % 2 === 0 ? box.h : box.w) - px;
     if (need > 0) axis.labelSize = (axis.labelSize ?? 30) + Math.ceil(need);
   });
 }
@@ -125,10 +125,13 @@ export function enableTitleDrag(root: HTMLElement, getStyle: () => AxisLabelStyl
   });
 }
 
+/** The top X axis: at the top of the plot (Y2 is there on a turned one), or at the right of a turned plot. */
+const isTopX = (a: uPlot.Axis): boolean => ((a.side as number | undefined) === 0 && a.scale !== "y2") || ((a.side as number | undefined) === 1 && a.scale === "x");
+
 /** The top X axis' title: family, bold and italic of `styles.top` go to uPlot's own draw. A title with a colour of its own or an angle
  *  is drawn by `drawTopTitle` instead: its text is returned (uPlot's label is blanked, its band kept and widened to the turned box). */
 export function styleTopTitle(opts: uPlot.Options, st: AxisLabelStyle | undefined, plotFamily: string, px: number): string | null {
-  const axis = opts.axes?.find((a) => (a.side as number | undefined) === 0 && a.label);
+  const axis = opts.axes?.find((a) => isTopX(a) && a.label);
   if (!axis || !st) return null;
   axis.labelFont = `${st.italic ? "italic " : ""}${weightOf(st, "400")} ${px}px ${familyOf(lookOf(st).family, plotFamily)}`;
   const look = lookOf(st);
@@ -136,29 +139,32 @@ export function styleTopTitle(opts: uPlot.Options, st: AxisLabelStyle | undefine
   const text = typeof axis.label === "string" ? axis.label : null;
   if (!text) return null;
   axis.label = ""; // uPlot keeps the band (`label != null`) and draws nothing in it
+  const right = (axis.side as number) === 1;
   const ctx = look.rot === undefined ? null : measurer();
   if (ctx) {
     ctx.save();
     const m = measureRichBox(ctx, [{ kind: "text", text, italic: !!st.italic }], { px, family: familyOf(look.family, plotFamily), weight: weightOf(st, "400"), italic: st.italic });
     ctx.restore();
-    const need = turnedBox(m.width, Math.max(px, m.ascent + m.descent), look.rot ?? 0).h - px;
+    const box = turnedBox(m.width, Math.max(px, m.ascent + m.descent), look.rot ?? 0);
+    const need = (right ? box.w : box.h) - px;
     if (need > 0) axis.labelSize = (axis.labelSize ?? 30) + Math.ceil(need);
   }
   return text;
 }
 
-/** Draw the top X axis' title `text` in its own colour and at its angle, about the centre of the band it takes above the axis. */
+/** Draw the top X axis' title `text` in its own colour and at its angle, about the centre of the band it takes outside the axis. */
 export function drawTopTitle(u: uPlot, text: string, st: AxisLabelStyle, plotFamily: string, px: number, pxr: number): void {
-  const idx = u.axes.findIndex((a) => (a.side as number | undefined) === 0 && (a as { _lpos?: number })._lpos != null);
+  const idx = u.axes.findIndex((a) => isTopX(a) && a.label != null && (a as { _lpos?: number })._lpos != null);
   const axis = u.axes[idx] as (uPlot.Axis & { _lpos?: number }) | undefined;
   if (!axis || axis._lpos == null) return;
   const look = lookOf(st);
   const stroke = typeof axis.stroke === "function" ? axis.stroke(u, idx) : axis.stroke;
   const ink = look.color ?? (typeof stroke === "string" ? stroke : "#000");
-  const lpos = Math.round((axis._lpos - (axis.labelGap ?? 0)) * pxr);
+  const side = (axis.side as number) === 1 ? 1 : 0;
+  const lpos = Math.round((axis._lpos + (axis.labelGap ?? 0) * (side ? 1 : -1)) * pxr);
   const font = { px: px * pxr, family: familyOf(look.family, plotFamily), weight: weightOf(st, "400"), italic: st.italic };
   u.ctx.save();
-  drawTurned(u.ctx, [{ kind: "text", text, italic: !!st.italic }], font, ink, look.rot ?? 0, 0, lpos, [Math.round(u.bbox.left + u.bbox.width / 2), Math.round(u.bbox.top + u.bbox.height / 2)], [0, 0], pxr);
+  drawTurned(u.ctx, [{ kind: "text", text, italic: !!st.italic }], font, ink, look.rot ?? (side ? 270 : 0), side, lpos, [Math.round(u.bbox.left + u.bbox.width / 2), Math.round(u.bbox.top + u.bbox.height / 2)], [0, 0], pxr);
   u.ctx.restore();
 }
 

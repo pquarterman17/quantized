@@ -138,25 +138,28 @@ export function planAxisTitles(axes: uPlot.Axis[], width: number, height: number
     const px = Number(/([\d.]+)px/.exec(font)?.[1]);
     if (typeof label !== "string" || !label || !px) return;
     (axis as Planned)._qzFull = label;
-    const room = rooms[i === 0 ? 0 : 1];
+    const side: number = axis.side ?? (i === 0 ? 2 : 3); // the side it stands on: a turned plot's X is at the left
+    const upright = side % 2 === 1;
+    // (the upright top X axis keeps the height as its room, as it always had)
+    const room = rooms[upright || (side === 0 && axis.scale === "x") ? 1 : 0];
     (axis as Planned)._qzRoom = room;
     ctx.font = font;
     const measure = (s: string) => ctx.measureText(s).width;
     let plan = planTitle(label, room, measure, !!sized[i]);
     if (!plan) return;
     // a Y title of a panel under 80 px that would need more than two lines stays ONE line at 70 %, shortened with an ellipsis
-    if (i > 0 && height < 80 && plan.lines.length > 2 && !sized[i] && !label.includes("$")) {
+    if (upright && height < 80 && plan.lines.length > 2 && !sized[i] && !label.includes("$")) {
       let n = label.length;
       while (n > 3 && measure(ellipsize(label, n)) * 0.7 > room) n--;
       plan = { lines: [ellipsize(label, n)], scale: 0.7 };
     }
     const lines = plan.lines;
     if (plan.scale < 1) axis.labelFont = font.replace(/([\d.]+)px/, `${Math.max(5, Math.floor(px * plan.scale))}px`);
-    // the line nearest the ticks is uPlot's; the rest stand further out (a Y title: the first line is the outer one)
-    const inner = i === 0 ? lines[0] : lines[lines.length - 1];
+    // the line nearest the ticks is uPlot's; the rest stand further out (below the plot the first line is the nearest, on the other sides the last)
+    const inner = side === 2 ? lines[0] : lines[lines.length - 1];
     axis.label = inner;
     if (lines.length > 1) {
-      (axis as Planned)._qzLines = i === 0 ? lines.slice(1) : lines.slice(0, -1).reverse();
+      (axis as Planned)._qzLines = side === 2 ? lines.slice(1) : lines.slice(0, -1).reverse();
       axis.labelSize = (axis.labelSize ?? 30) + Math.ceil((lines.length - 1) * Math.max(5, Math.floor(px * plan.scale)) * LINE_EM);
     }
   });
