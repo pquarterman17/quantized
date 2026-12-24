@@ -110,7 +110,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
       run: () => s().setColumnSwitcherOpen(true),
     },
     {
-      id: "worksheet", paletteOnly: true,
+      id: "worksheet",
       group: "View",
       label: "Show worksheet",
       checked: () => !!s().activeId && s().stageTab === "worksheet",
@@ -119,7 +119,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
       run: () => s().setStageTab("worksheet"),
     },
     {
-      id: "workflow", paletteOnly: true,
+      id: "workflow",
       group: "View",
       section: "Panels & layout",
       label: "Show workflow",
@@ -133,14 +133,14 @@ export function buildUiCommands(s: StoreGet): Action[] {
     // position/size, uncollapsed — the recovery path for a window dragged
     // off-screen or left collapsed/tiny after a monitor change.
     {
-      id: "reset-tool-windows", paletteOnly: true,
+      id: "reset-tool-windows",
       group: "View",
       section: "Panels & layout",
       label: "Reset window positions",
       run: () => s().resetToolWindowPositions(),
     },
     {
-      id: "plot", paletteOnly: true,
+      id: "plot",
       group: "View",
       label: "Show plot",
       checked: () => !!s().activeId && s().stageTab === "plot",

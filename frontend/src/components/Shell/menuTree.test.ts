@@ -2,18 +2,24 @@
 // replaced the 360 px root-height budget, and no dangling or repeated entry.
 import { describe, expect, it } from "vitest";
 
-import { buildAppActions } from "../../appCommands";
+import type { Action } from "../../store/commands";
 import { useApp } from "../../store/useApp";
 import { LISTED_TWICE, TREE_PATHS } from "./menuPaths";
-import { registry } from "./menuTestKit.testkit";
+import { menuOf, outline, registry } from "./menuTestKit.testkit";
 import { MENU_TREE, type MenuEntry } from "./menuTree";
 
 const ROOT_CAP = 16;
 const FLYOUT_CAP = 14;
 const HEADERS_ABOVE = 8;
 
-/** Commands published by hooks once their host mounts; the registry here has none. */
-const HOOK_IDS = /^(window-|layout-|history-|figure-save|recent-project-|relink-sources|paste-workbook|take-over-editing|open-as-copy)/;
+/** Rows made from data, so no registry can hold them ahead of time. */
+const DYNAMIC_IDS = /^recent-project-/;
+
+/** Listed ids that are no registered command (a typo drops a row in silence). */
+const unknown = (listed: readonly string[], actions: readonly Action[]): string[] => {
+  const real = new Set(actions.map((a) => a.id));
+  return listed.filter((id) => !real.has(id) && !DYNAMIC_IDS.test(id));
+};
 
 const isHeader = (e: MenuEntry) => typeof e === "object" && "header" in e;
 /** Rows a reader sees: not separators, not headers. */
@@ -32,6 +38,7 @@ function ids(entries: readonly MenuEntry[]): string[] {
     if (typeof e === "string") return e === "-" ? [] : [e];
     if ("id" in e) return [e.id];
     if ("any" in e) return [...e.any];
+    if ("first" in e) return [...e.first];
     return "flyout" in e ? ids(e.items) : [];
   });
 }
@@ -57,10 +64,21 @@ describe("menu tree", () => {
     expect(lost.map((a) => a.id)).toEqual([]);
   });
 
+  it("catches a mistyped hook-command id", () => {
+    expect(unknown(["window-popout", "window-popuot", "layout-rest"], registry())).toEqual(["window-popuot", "layout-rest"]);
+  });
+
+  it("gives the classic layout, which has no window host, a reset row and a workflow row", () => {
+    const classic = registry().filter((a) => !a.id.startsWith("layout-"));
+    const view = outline(menuOf("View", classic));
+    expect(view).toMatch(/Layout >[\s\S]*Reset window positions/);
+    expect(view).toContain("Show workflow");
+    expect(outline(menuOf("View", registry()))).not.toContain("Reset window positions");
+  });
+
   it("names only real commands, each in one place", () => {
-    const real = new Set(buildAppActions(useApp.getState).map((a) => a.id));
     const all = menus.flatMap(([, t]) => ids(t));
-    expect(all.filter((id) => !real.has(id) && !HOOK_IDS.test(id))).toEqual([]);
+    expect(unknown(all, registry())).toEqual([]);
     expect(all.filter((id, i) => all.indexOf(id) !== i && !LISTED_TWICE.has(id))).toEqual([]);
   });
 });

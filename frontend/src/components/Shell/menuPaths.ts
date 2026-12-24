@@ -10,6 +10,7 @@ function entryIds(entries: readonly MenuEntry[], path: string, out: [string, str
       if (e !== "-") out.push([e, path]);
     } else if ("id" in e) out.push([e.id, path]);
     else if ("any" in e) for (const id of e.any) out.push([id, path]);
+    else if ("first" in e) for (const id of e.first) out.push([id, path]);
     else if ("flyout" in e) entryIds(e.items, `${path} ▸ ${e.flyout}`, out);
   }
   return out;

@@ -202,6 +202,7 @@ describe("menu trees", () => {
         Reference line…
         Shaded region…
         Scale bar
+        Distance annotation
         Significance bracket
         [Objects]
         Inset graph…
@@ -316,6 +317,9 @@ describe("menu trees", () => {
       Format panel
       Data panel
       Analysis panel
+      ---
+      Show worksheet
+      Show plot
       ---
       Layout >
         Docked windows

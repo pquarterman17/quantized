@@ -20,7 +20,7 @@ export const measureInsertCommands: Action[] = SHAPE_TOOLS.filter((t) => isMeasu
   id: `insert-${kind}`,
   group: "Insert",
   // "Distance" is the measure tool's name; this one stays on the graph.
-  ...(kind === "distance" ? { label: "Distance annotation", paletteOnly: true } : { label }),
+  label: kind === "distance" ? "Distance annotation" : label,
   ...DOCS[kind],
   run: () => useApp.getState().setDrawShapeKind(kind),
 }));

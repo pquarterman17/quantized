@@ -8,6 +8,7 @@
 import { useEffect } from "react";
 
 import { useCommands, type Action } from "../../../store/commands";
+import { useApp } from "../../../store/useApp";
 import { canPlotBesideData, currentFocusedPlot, dockAllWindows, floatAllWindows, plotBesideDataWindows, tileAllWindows, toggleWindow } from "../../../store/windowLayoutActions";
 import { resetWindowLayout } from "../../../store/windowLayoutReset";
 import { holdAnnouncement } from "./layoutAnnounce";
@@ -78,10 +79,15 @@ export function layoutCommands(): Action[] {
       group: "Window",
       section: "Arrange",
       label: "Reset layout…",
-      description: "Put every window back in its default place for this screen width (asks first; open windows stay open).",
+      description: "Put every window back in its default place for this screen width and every tool window back in its own (asks first; open windows stay open).",
       keywords: "default restore windows dock arrangement",
       // The status line says "done" (a live region); the layout region stays silent, so it is said once.
-      run: () => void resetWindowLayout(() => holdAnnouncement("")).then(refocusPlot),
+      run: () =>
+        void resetWindowLayout(() => holdAnnouncement("")).then((reset) => {
+          // Floating tool windows go home too: this row replaced "Reset window positions".
+          if (reset) useApp.getState().resetToolWindowPositions();
+          refocusPlot(reset);
+        }),
     },
     {
       id: "layout-toggle-analysis",

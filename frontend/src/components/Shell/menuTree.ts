@@ -12,6 +12,8 @@ export type MenuEntry =
   | { id: string; as: string }
   /** The first of these commands that is enabled (else the last listed one). */
   | { any: readonly string[]; as: string }
+  /** The first of these commands that is registered, under its own name. */
+  | { first: readonly string[] }
   | { header: string }
   | { flyout: string; items: readonly MenuEntry[] }
   /** Rows the app generates: see menuTreeBuild.ts. */
@@ -303,6 +305,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
         "insert-refline",
         "insert-shade",
         "insert-scalebar",
+        "insert-distance",
         "insert-sig-bracket",
         { header: "Objects" },
         "insert-inset",
@@ -416,7 +419,11 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     { id: "left", as: "Library" },
     "right",
     "layout-toggle-data",
-    "layout-toggle-analysis",
+    // The classic layout has no panels to toggle: its workflow view instead.
+    { first: ["layout-toggle-analysis", "workflow"] },
+    "-",
+    "worksheet",
+    "plot",
     "-",
     {
       flyout: "Layout",
@@ -425,7 +432,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
         { id: "window-layout-classic", as: "Classic single stage" },
         "-",
         "panels-auto",
-        "layout-reset",
+        { first: ["layout-reset", "reset-tool-windows"] },
       ],
     },
     {

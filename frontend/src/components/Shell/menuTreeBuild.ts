@@ -96,6 +96,7 @@ export function buildTreeMenu(
         const found = e.any.flatMap((id) => byId.get(id) ?? []);
         return row(found.find((a) => value(a.disabled) !== true) ?? found[found.length - 1], e.as);
       }
+      if ("first" in e) return row(e.first.flatMap((id) => byId.get(id) ?? [])[0]);
       if ("header" in e) return [{ header: e.header }];
       if ("rows" in e) return generated[e.rows](actions);
       const submenu = build(e.items);
