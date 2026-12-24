@@ -115,7 +115,7 @@ body {
 
 /* Gestures on an axis strip (Stage/axisGestureDom.ts): the cursor says which third does what (set in JS, per
    axis direction), a light tint shows the strip is live, and a drag keeps its cursor wherever the pointer goes. */
-.qzk-stage .u-axis[data-qz-axis] { border-radius: 3px; user-select: none; touch-action: none; }
+.qzk-stage .u-axis[data-qz-axis] { border-radius: 3px; user-select: none; }
 .qzk-stage .u-axis[data-qz-axis]:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 .qzk-stage .u-axis[data-qz-axis]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 :root[data-qz-axis-drag="grabbing"] * { cursor: grabbing !important; }
