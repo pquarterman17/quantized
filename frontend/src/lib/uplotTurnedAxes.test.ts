@@ -16,7 +16,7 @@ import type { PlotPayload } from "./plotdata";
 import { richLabelsSettled } from "./richLabelsLoader";
 import { buildOpts, type BuildOptsArgs } from "./uplotOpts";
 import { orientArgs, orientTurnSettled } from "./uplotOrient";
-import { styleTopTitle } from "./uplotTitleLook";
+import { fitTitleBands, styleTopTitle } from "./uplotTitleLook";
 
 beforeAll(async () => {
   // a measurer for the title fitter (jsdom has no canvas): 7 px a character
@@ -90,6 +90,47 @@ describe("a turned plot's axes are sized and titled for the side they stand on",
     styleTopTitle(o, { italic: true }, "sans-serif", 14);
     expect(o.axes![2].labelFont).toBeUndefined();
     expect(String(o.axes![3].labelFont)).toContain("italic");
+  });
+});
+
+describe("a turned plot keeps its plot area, its marker room and its whole titles", () => {
+  const spans = "<color=#d00000>Magnetic</color> moment per formula unit (muB)"; // 56 letters as drawn: 392 px in this measurer
+  const fit = (side: number, look: object): uPlot.Axis => {
+    const opts = { width: 420, height: 300, scales: { x: { ori: 1 } }, axes: [{ side: 3 }, { side: 2 }] } as unknown as uPlot.Options;
+    const i = side === 3 ? 0 : 1;
+    Object.assign(opts.axes![i], { label: "", labelSize: 34, labelFont: "14px x" });
+    const asts = [null, null, null] as ({ kind: "text"; text: string; italic: boolean }[] | null)[];
+    asts[i] = [{ kind: "text", text: "x".repeat(56), italic: false }];
+    const key = i ? "y" : "x";
+    fitTitleBands(opts, asts, { [key]: { look } }, { [key]: true }, { family: "x", weight: "400" }, 14);
+    return opts.axes![i];
+  };
+
+  it("gives a formatted title a band for the side it lies on, not as wide as its text is long", () => {
+    expect(fit(2, { rich: spans }).labelSize).toBeLessThan(60);
+  });
+
+  it("makes a formatted title longer than the turned plot is high smaller, to stay on the canvas", () => {
+    expect(Number.parseFloat(String(fit(3, {}).labelFont))).toBeLessThan(10);
+    expect(fit(3, { rot: 90 }).labelFont).toBe("14px x"); // an angle of its own: left alone
+  });
+
+  it("lets X's title run past a turned plot made low by its Y axes rather than breaking it up", () => {
+    const axes: uPlot.Axis[] = [{ side: 3, label: "Magnetic field (Oe)", labelFont: "14px x" }, { side: 2, size: 50, label: "Y" }, { side: 0, size: 50, label: "Y2" }];
+    planAxisTitles(axes, 300, 200, []);
+    expect(axes[0].label).toBe("Magnetic field (Oe)");
+    expect(axes[0].labelFont).toBe("14px x");
+  });
+
+  it("leaves room for the markers on the scales the turned plot is built with", () => {
+    const opts = build({ exchangeXY: true, seriesStyles: [{ marker: true, markerSize: 14 }] });
+    expect(typeof opts.scales!.x!.range).toBe("function");
+    expect(typeof opts.scales!.y!.range).toBe("function");
+  });
+
+  it("adds no room for turning X's numbers, which a turned plot draws flat", () => {
+    const x = (rotate: number) => build({ exchangeXY: true, xFmt: { mode: "fixed", digits: 3, rotate } as never }).axes![0];
+    expect(measured(x(60).size, "1000.000")).toBe(measured(x(0).size, "1000.000"));
   });
 });
 

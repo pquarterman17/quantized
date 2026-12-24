@@ -1099,7 +1099,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const { series: seriesArr, bands } = buildSeriesDefs(payload, args, labels, xAscending, seriesColorsFor(args.bg));
 
   if (t && (tool === "pointer" || tool === "cursor")) plugins.push(t.hoverPlugin(tool, payload.yShift, payload)); // last: the hover tip / the snapped Data cursor guides
-  padMarkerScales(scales, { x: !!xLim, y: !!yLim, y2: !!args.y2Lim }, seriesArr); // an autoscaled axis leaves room for the marker radius at each extreme (lib/bubblePad.ts)
+  padMarkerScales(oriented.scales, { x: !!xLim, y: !!yLim, y2: !!args.y2Lim }, seriesArr); // an autoscaled axis leaves room for the marker radius at each extreme (lib/bubblePad.ts)
   return {
     width,
     height,
@@ -1144,7 +1144,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     // which builds an Intl formatter per call.
     ...(Object.values(scales).some((sc) => sc.time) ? { tzDate: utcTzDate } : {}),
     ...oriented,
-    padding: [autoFactorTopPad(null, factorAxes), hasY2 || args.yAxes?.length ? null : xLabelRightPad(tickPx), null, null],
+    padding: [autoFactorTopPad(null, factorAxes), hasY2 || args.yAxes?.length || (turned && oriented.axes.some((a) => (a.side as number) === 1)) ? null : xLabelRightPad(tickPx), null, null],
     series: seriesArr,
     ...(bands.length > 0 ? { bands } : {}),
   };

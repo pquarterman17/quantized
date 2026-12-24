@@ -4,6 +4,7 @@
 import type uPlot from "uplot";
 
 import { cssFamily } from "./annotationFont";
+import { centredRoom } from "./axisTitleFit";
 import type { RichNode } from "./richtext";
 import { flatText, spanAst } from "./richSpans";
 import { ASCENT_EM, DESCENT_EM, drawRich, measureRich, measureRichBox, type RichFont } from "./richtextCanvas";
@@ -38,6 +39,8 @@ function measurer(): CanvasRenderingContext2D | null {
   return probe;
 }
 
+const TURNED_FLOOR = 0.45; // about 6 px of a 14 px title: small, but whole
+
 /** Before uPlot lays out: a hidden title (nothing to draw in a band the plugin owns) gives its band back, and a title turned off
  *  its axis' own angle widens the band to what it takes. An axis nobody gave a look keeps uPlot's band as it was. */
 export function fitTitleBands(opts: uPlot.Options, asts: (RichNode[] | null | undefined)[], styles: AxisLabelStyles, drawn: Partial<Record<AxisKey, boolean>>, font: Omit<RichFont, "px">, px: number): void {
@@ -51,14 +54,24 @@ export function fitTitleBands(opts: uPlot.Options, asts: (RichNode[] | null | un
     }
     const st = styles[key];
     const look = lookOf(st);
-    const ctx = look.rot === undefined && !look.rich ? null : measurer();
+    const side = Number(axis.side ?? (i === 0 ? 2 : 3));
+    // A turned plot's titles run along lengths they were not written for, and a formatted one is not wrapped: it is made smaller to stay on the canvas.
+    const long = opts.scales?.x?.ori === 1 && look.rot === undefined && st?.size === undefined && typeof axis.labelFont === "string";
+    const ctx = look.rot === undefined && !look.rich && !long ? null : measurer();
     if (!ctx) return;
     const f: RichFont = { ...font, px: st?.size ?? px, family: familyOf(look.family, font.family), weight: weightOf(st, font.weight ?? "400"), italic: st?.italic };
     ctx.save();
     const m = measureRichBox(ctx, ast, f); // a run set larger than the title makes its line taller
-    const box = turnedBox(m.width, Math.max(f.px, m.ascent + m.descent), rotOf(key, st));
+    // the angle of the side it stands on, not the upright plot's
+    const box = turnedBox(m.width, Math.max(f.px, m.ascent + m.descent), look.rot ?? (side % 2 === 0 ? 0 : 90));
     ctx.restore();
-    const need = (Number(axis.side ?? (i === 0 ? 2 : 3)) % 2 === 0 ? box.h : box.w) - px;
+    if (long) {
+      const flat = side % 2 === 0;
+      const k = Math.max(TURNED_FLOOR, centredRoom(opts.axes ?? [], flat ? opts.width : opts.height, flat) / m.width);
+      if (k < 1) axis.labelFont = String(axis.labelFont).replace(/([\d.]+)px/, (_s, v: string) => `${Math.floor(Number(v) * k * 10) / 10}px`);
+    }
+    if (look.rot === undefined && !look.rich) return;
+    const need = (side % 2 === 0 ? box.h : box.w) - px;
     if (need > 0) axis.labelSize = (axis.labelSize ?? 30) + Math.ceil(need);
   });
 }
