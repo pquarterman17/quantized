@@ -214,17 +214,21 @@ Integral: trapezoid over the samples inside the region, not extrapolated to its 
 
 Each worksheet uses its published included peaks and recorded wavelength, with the K factor and instrument broadening shown in the chips. When a 2θ window is set, only peaks inside it are fitted, and a worksheet left with fewer than 2 peaks is refused.
 
-### Built-in phase and match
+### Built-in phase
 
-The built-in phase, and this section's λ, tolerance and peaks, are not saved in presets. Match ranks the built-in phases and the reference patterns on the plot against the peaks (positions, and intensities where a pattern has them).
+The built-in phase, and this section's λ, tolerance and peaks, are not saved in presets. To find out which phase it is, use Identify phases.
 
 ### Reference pattern import
 
 Import only a trusted 2θ/intensity stick pattern (CSV, TSV, XY or text). Importing it does not change the raw data.
 
-### Phase match figure of merit
+### Identify phases: films, substrates and shifts
 
-FOM = peaks explained × strong lines observed × mean of position (and intensity) agreement; the definition is provisional. Built-in phases carry no intensities; a pattern without λ is assumed to share the scan's.
+Textured film matches each phase on one family of planes at a time, so missing lines of other planes are not held against it; such a match measures one lattice spacing and is never more than tentative; a phase with two orientations is listed once for each. The peaks of the chosen substrate and their Kα2, Kβ and tungsten copies are set aside. Tolerance is widened for a peak with a large fitted position error. A shift is refined only when at least three lines match, and is the same for every phase.
+
+### Identify phases: figure of merit and confidence
+
+FOM (0 to 1) = peaks explained × strong reference lines seen × position agreement; intensities can lower it by at most 15 %, because texture makes them unreliable. The definition is provisional. Supported means at least three lines, no rival and no likely coincidence; Ambiguous means other candidates also account for the same peaks within the tolerance. A phase that is not among the candidates cannot be found, and the FOM is not an amount.
 
 ## Fit Model
 
