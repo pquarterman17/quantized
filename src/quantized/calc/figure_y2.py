@@ -61,7 +61,7 @@ from quantized.calc.figure_marks import (
     warn_marks_not_drawn,
 )
 from quantized.calc.figure_orient import TransposedAxes, oriented
-from quantized.calc.figure_overrides import legend_kwargs
+from quantized.calc.figure_overrides import legend_kwargs, minor_ticks_on
 from quantized.calc.figure_paint_order import CurveOrder
 from quantized.calc.figure_scale import apply_axis_scale, drawable_lim, resolve_axis_scale
 from quantized.calc.figure_scale_bars import defer_bars
@@ -160,7 +160,7 @@ def draw_secondary_axes(
     y_fmt: Mapping[str, Any] | None = None,
     y_step: float | None = None,
     color_offset: int = 0,
-    minor_ticks: bool = False,
+    minor_ticks: Any = False,
     error_spans: Sequence[Mapping[str, Any] | None] | None = None,
 ) -> list[Any]:
     """Plot ``series`` (the y2 subset, in request order) onto an EXISTING
@@ -225,8 +225,7 @@ def draw_secondary_axes(
     # Mirrors calc.figure_overrides._apply_overrides's `if ticks.get("minor"):
     # ax.minorticks_on()` for the primary axes -- the secondary axes gets
     # NO other override, per this function's own "NO overrides sweep" doc.
-    if minor_ticks:
-        ax2.minorticks_on()
+    minor_ticks_on(ax2, minor_ticks)
     return artists
 
 
@@ -344,7 +343,7 @@ def render_with_secondary_axis(
     # .ts's runExportFigureCommand) -- thread just that bit to the secondary
     # axes too, not the whole ov dict (see draw_secondary_axes's own doc).
     ticks = ov.get("ticks")
-    minor_ticks = bool(ticks and ticks.get("minor"))
+    minor_ticks = (ticks or {}).get("minor")
     y2_artists = draw_secondary_axes(
         fig, ax2, xv, y2_series,
         st=st, series_styles=y2_styles, y_scale=y2_scale, y_label=y2_label,

@@ -223,6 +223,18 @@ def legend_kwargs(
     return kw
 
 
+def minor_ticks_on(ax: Any, how: Any) -> None:
+    """``overrides.ticks.minor``: ``True`` = linear and log axes; ``"log"`` (sent by the app for
+    a log plot) = log axes only, as the canvas draws them. A custom position scale (reciprocal,
+    probability) never takes matplotlib's automatic minors: they step evenly in VALUE from the
+    uneven majors, which ran to thousands of ticks and hung the export."""
+    if not how:
+        return
+    for axis in (ax.xaxis, ax.yaxis):
+        if axis.get_scale() == "log" or (how != "log" and axis.get_scale() == "linear"):
+            axis.minorticks_on()
+
+
 def _apply_overrides(
     fig: Any, ax: Any, st: Any, ov: Mapping[str, Any], *, n_series: int
 ) -> None:
@@ -237,9 +249,7 @@ def _apply_overrides(
         elif ax.get_legend() is not None:
             ax.get_legend().remove()
 
-    ticks = ov.get("ticks")
-    if ticks is not None and ticks.get("minor"):
-        ax.minorticks_on()
+    minor_ticks_on(ax, (ov.get("ticks") or {}).get("minor"))
 
     apply_axis_shape_overrides(ax, st, ov, lim_keys=("x_lim", "y_lim"))
     # The axis titles' Format + drag (calc.figure_axis_titles); a twinx's own
