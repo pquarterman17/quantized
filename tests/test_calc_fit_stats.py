@@ -86,7 +86,9 @@ def test_fit_bands_matches_matlab_curve_and_intended_bands(
     y = out["yFit"]
     idx = [0, 10, 20, 30]
     # intended (this port)            MATLAB golden (buggy)
-    ci = [2.9966557e-11, 9.4189917e-04, 2.2594050e-02, 2.9375361e-04]
+    # The analytic-Jacobian delta method; the former forward-difference values
+    # (2.9966557e-11, 9.4189917e-04, ...) carried its ~2e-6 truncation error.
+    ci = [2.9966490e-11, 9.4189887e-04, 2.2594052e-02, 2.9375343e-04]
     # MATLAB ci: 4.7892906e-11, 1.5053544e-03, 3.6110077e-02, 4.6948049e-04
     pi = [5.9313577e-02, 5.9321055e-02, 6.3471186e-02, 5.9314304e-02]
     # MATLAB pi: 1.2944175e-02, 1.3031414e-02, 3.8359997e-02, 1.2952686e-02

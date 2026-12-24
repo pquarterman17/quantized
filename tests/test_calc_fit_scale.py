@@ -13,9 +13,11 @@ import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 from numpy.typing import NDArray
+from scipy import stats
 from scipy.optimize import curve_fit as scipy_fit
 
 from quantized.calc.fit_simplex import nudge_inside
+from quantized.calc.fit_stats import fit_bands, fit_compare, residual_diagnostics
 from quantized.calc.fitting import curve_fit
 from quantized.calc.global_curve_fit import global_curve_fit
 
@@ -119,3 +121,51 @@ def test_errors_of_a_narrow_line_at_a_large_position() -> None:
         lambda xx, a, m, s, c: _peak(xx, np.array([a, m, s, c])), x - 5e9, y, p0=[20, 200, 1e3, 0]
     )
     assert_allclose(out["errors"], np.sqrt(np.diag(cov)), rtol=0.02)
+
+
+def test_r2_and_statistics_of_small_magnitude_data() -> None:
+    x = np.linspace(0, 1, 50)
+    s = 1e-10
+    y = s * (2 * x + 1 + 0.05 * np.random.default_rng(1).standard_normal(50))
+    out = curve_fit(x, y, _line, [s, s])
+    res = out["residuals"]
+    r2 = 1 - np.sum(res**2) / np.sum((y - y.mean()) ** 2)
+    assert_allclose(out["R2"], r2, rtol=1e-9)
+    assert_allclose(global_curve_fit([(x, y)], _line, ["m", "b"], None,
+                                     init_guess=[[s, s]])["R2"][0], r2, rtol=1e-6)
+    cmp = fit_compare(y, res, 2)
+    assert_allclose(cmp["R2"], r2, rtol=1e-9)
+    assert_allclose(cmp["aic"], out["AIC"], rtol=1e-9)
+    assert_allclose(residual_diagnostics(res * 1e-8)["skewness"], stats.skew(res), rtol=1e-9)
+
+
+def test_fit_compare_is_weighted_like_the_fit() -> None:
+    x = np.linspace(0, 5, 30)
+    rng = np.random.default_rng(4)
+    dy = 0.1 + 0.2 * x
+    y = 2 * x + 1 + dy * rng.standard_normal(30)
+    w = 1 / dy**2
+    line = curve_fit(x, y, _line, [1, 0], weights=w)
+    flat = y - np.sum(w * y) / np.sum(w)
+    cmp = fit_compare(y, line["residuals"], 2, resid_ref=flat, n_params_ref=1, weights=w)
+    assert_allclose(cmp["R2"], line["R2"], rtol=1e-12)
+    chi, ref = np.sum(w * line["residuals"] ** 2), np.sum(w * flat**2)
+    f_stat = (ref - chi) / (chi / 28)
+    assert_allclose(cmp["fStat"], f_stat, rtol=1e-12)
+    assert_allclose(cmp["fPvalue"], stats.f.sf(f_stat, 1, 28), rtol=1e-9)
+
+
+@pytest.mark.parametrize("sx", [1e-12, 1e-9, 1e6])
+def test_bands_follow_the_delta_method_at_any_parameter_scale(sx: float) -> None:
+    x = np.linspace(0, 5, 40) * sx
+    y = _decay(x, np.array([3, 1.2 * sx, 0.5]))
+    y = y + 0.02 * np.random.default_rng(2).standard_normal(40)
+    out = curve_fit(x, y, _decay, [2, 2 * sx, 0])
+    band = fit_bands(x, _decay, out["params"], out["covar"], 40, 3, mse=out["MSE"])
+    a, tau, _ = out["params"]
+    jac = np.array(
+        [np.exp(-x / tau), a * np.exp(-x / tau) * x / tau**2, np.ones(40)]
+    ).T
+    var = np.sum((jac @ out["covar"]) * jac, axis=1)
+    half = stats.t.ppf(0.975, 37) * np.sqrt(var)
+    assert_allclose(band["ciHi"] - band["yFit"], half, rtol=1e-6)
