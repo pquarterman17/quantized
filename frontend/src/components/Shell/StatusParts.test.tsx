@@ -8,6 +8,7 @@ import { resetNotificationCountsForTests, toast, useToasts } from "../../store/t
 import { useApp } from "../../store/useApp";
 import { useHistoryCommands } from "../history/useHistoryCommands";
 import StatusBar from "./StatusBar";
+import { buildUiCommands } from "../../commands/uiCommands";
 
 const ds = { id: "d1", name: "a.csv", data: { time: [0, 1], values: [[1], [2]], labels: ["A"], units: [""], metadata: {} } };
 
@@ -59,5 +60,14 @@ describe("excluded rows", () => {
   it("has no switch here: it is a View setting with a command", () => {
     render(<StatusBar />);
     expect(screen.queryByRole("button", { name: /excluded rows/i })).toBeNull();
+  });
+
+  it("the View command flips the setting", () => {
+    const command = buildUiCommands(useApp.getState).find((a) => a.id === "toggle-excluded-rows")!;
+    const before = useApp.getState().excludedDisplay;
+    command.run();
+    expect(useApp.getState().excludedDisplay).not.toBe(before);
+    command.run();
+    expect(useApp.getState().excludedDisplay).toBe(before);
   });
 });
