@@ -35,7 +35,10 @@ export function ka2Shift(center: number, ka: KaLines): number {
   return s > 0 && s < 1 ? (360 / Math.PI) * Math.asin(s) - center : 0;
 }
 
-export type PeakFlagKind = "moved" | "width" | "merged" | "bound" | "unconverged" | "overlap";
+export type PeakFlagKind = "moved" | "width" | "merged" | "bound" | "unconverged" | "overlap" | "area";
+
+/** Said wherever an `areaWindowed` area is shown. */
+export const WINDOW_AREA_NOTE = "Area covers the fit window only: the fitted tails are too heavy to integrate.";
 
 export interface PeakFlag {
   kind: PeakFlagKind;
@@ -59,6 +62,7 @@ export interface SkippedPeak {
 export interface FitMeta {
   atBound?: boolean;
   converged?: boolean;
+  areaWindowed?: boolean;
 }
 
 export interface PeakReview {
@@ -149,6 +153,7 @@ export function reviewFit(
       }
     }
     const m = opts.meta?.[i];
+    if (m?.areaWindowed) flags.push({ kind: "area", text: WINDOW_AREA_NOTE });
     if (m?.atBound) flags.push({ kind: "bound", text: "centre sits on its window edge" });
     if (m?.converged === false || opts.allConverged === false) flags.push({ kind: "unconverged", text: "the fit did not converge" });
     return flags;

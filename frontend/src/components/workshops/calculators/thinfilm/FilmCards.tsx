@@ -163,7 +163,8 @@ export function ProjectedRangeCard() {
               `ion=${prIon}, target=${prTarget}, E=${prE} keV`,
               async () => {
               const r = await thinFilmProjectedRange(prIon, prTarget, Number(prE));
-              return dual`Rp = ${r.Rp} nm · ΔRp = ${r.deltaRp} nm`;
+              // The warning travels with the number (card, copy and history alike).
+              return dual`Rp = ${r.Rp} nm · ΔRp = ${r.deltaRp} nm. ${r.warning}`;
               },
             )
           }

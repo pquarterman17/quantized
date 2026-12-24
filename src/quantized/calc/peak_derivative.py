@@ -89,6 +89,16 @@ def _grid(x: ArrayLike, y: ArrayLike) -> tuple[NDArray[np.float64], NDArray[np.f
     return xv, yv
 
 
+def _top(res: NDArray[np.float64], i: int, reach: int) -> int:
+    """The smoothed curve's maximum beside sample ``i``. The derivative filter's zero can
+    sit a few samples off it, where the prominence reads exactly 0 and a clear peak was
+    dropped. A maximum on the edge of the ``reach`` window means the curve is still
+    rising (a wiggle on another peak's flank): keep ``i``."""
+    lo, hi = max(i - reach, 0), min(i + reach, res.size - 1)
+    j = lo + int(np.argmax(res[lo : hi + 1]))
+    return j if lo < j < hi else i
+
+
 @ascending_x()
 def find_peaks_derivative(
     x: ArrayLike,
@@ -143,7 +153,12 @@ def find_peaks_derivative(
         cross = np.flatnonzero((d1[:-1] > 0.0) & (d1[1:] <= 0.0))
         frac = d1[cross] / (d1[cross] - d1[cross + 1])
         centres = np.asarray(xv[cross] + frac * dx, dtype=float)
-        idx = np.where(frac < 0.5, cross, cross + 1).astype(np.intp)
+        near = np.where(frac < 0.5, cross, cross + 1)
+        tops = np.array([_top(res, int(i), w // 2) for i in near], dtype=np.intp)
+        # crossings that share one maximum are one peak: the nearest crossing names it
+        nearest = np.argsort(np.abs(centres - xv[tops]), kind="stable")
+        one = np.sort(nearest[np.unique(tops[nearest], return_index=True)[1]])
+        idx, centres = tops[one], centres[one]
     else:
         d2 = np.asarray(savgol_filter(yv, w, poly, deriv=2, delta=dx, mode="interp"), dtype=float)
         sigma = 1.4826 * float(np.median(np.abs(d2 - np.median(d2))))

@@ -19,7 +19,12 @@ Order per request:
    with neither a
    valid token nor the cookie gets a short 401 page instead of an app that
    cannot reach its API. Static assets are served to anyone (no secrets).
-4. Every non-API response carries the Content-Security-Policy.
+4. Every non-API response, and every page this guard writes itself (the launch
+   bootstrap, the locked page), carries the app's Content-Security-Policy and
+   Cross-Origin-Opener-Policy. Any other API response a browser would render
+   as a document (HTML, SVG, XML: what routes build from user data) carries a
+   policy that runs and loads nothing.
+   Every response carries ``nosniff`` and ``Referrer-Policy: no-referrer``.
 """
 
 from __future__ import annotations
@@ -53,14 +58,27 @@ __all__ = ["CSP", "DEV_BOOTSTRAP_PATH", "authorized", "origin_ok", "security_gua
 #   sheets and <style> elements stay 'self'-only.
 # - img-src data: -- report/figure previews and thumbnails are data: PNGs.
 # - font-src data: -- the KaTeX stylesheet inlines a small data: font.
-# connect-src falls back to 'self', which also covers the same-origin ws: of
-# /api/ws. frontend/e2e/specs/csp-auth.spec.ts fails on any violation.
+# connect-src 'self' also covers the same-origin ws: of /api/ws. The app uses
+# no frames, and no form posts anywhere but here.
+# frontend/e2e/specs/csp-auth.spec.ts fails on any violation.
 CSP = (
     "default-src 'self'; script-src 'self'; object-src 'none'; "
     "frame-ancestors 'none'; base-uri 'self'; "
     "style-src 'self'; style-src-attr 'unsafe-inline'; "
-    "img-src 'self' data:; font-src 'self' data:"
+    "img-src 'self' data:; font-src 'self' data:; "
+    "connect-src 'self'; worker-src 'self'; frame-src 'none'; form-action 'self'"
 )
+
+# An exported figure or report opened from the app's origin: inline styles and
+# data: images (what matplotlib and the report use), and nothing that runs.
+_DOCUMENT_CSP = (
+    "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; "
+    "frame-ancestors 'none'; base-uri 'none'; form-action 'none'; sandbox"
+)
+_DOCUMENT_TYPES = frozenset(
+    {"text/html", "image/svg+xml", "application/xhtml+xml", "text/xml", "application/xml"}
+)
+_EVERY_RESPONSE = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"}
 
 _INDEX_PATHS = frozenset({"/", "/index.html", "/convert"})
 _PUBLIC_API = frozenset({"/api/health"})
@@ -77,6 +95,12 @@ _NO_STORE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
 REFUSED_BODY_DRAIN_CAP = 64 * 1024
 
 CallNext = Callable[[Request], Awaitable[Response]]
+
+
+class _OwnPage(HTMLResponse):
+    """A page written by this guard, holding no user data. Only these keep the
+    app policy under /api: the dev launch page is one, and the document
+    policy's sandbox would stop its refresh."""
 
 
 def origin_ok(conn: HTTPConnection) -> bool:
@@ -182,13 +206,13 @@ def _bootstrap(request: Request, target: str) -> Response:
         "<!doctype html><html lang=en><meta charset=utf-8><title>Quantized</title>"
         f'<meta http-equiv="refresh" content="0; url={location}"></html>'
     )
-    response = HTMLResponse(page, headers={"Set-Cookie": cookie, **_NO_STORE})
+    response = _OwnPage(page, headers={"Set-Cookie": cookie, **_NO_STORE})
     _mark_shell(request, response)
     return response
 
 
-def _locked() -> HTMLResponse:
-    return HTMLResponse(_LOCKED_PAGE, status_code=401, headers=_NO_STORE)
+def _locked() -> _OwnPage:
+    return _OwnPage(_LOCKED_PAGE, status_code=401, headers=_NO_STORE)
 
 
 def _launch_token_ok(request: Request) -> bool:
@@ -223,15 +247,25 @@ async def _api(request: Request, call_next: CallNext) -> Response:
     return await call_next(request)
 
 
+def _harden(path: str, response: Response) -> Response:
+    """The response headers of rule 4."""
+    response.headers.update(_EVERY_RESPONSE)
+    if isinstance(response, _OwnPage) or not path.startswith("/api"):
+        response.headers["Content-Security-Policy"] = CSP
+        response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    elif response.headers.get("content-type", "").split(";")[0].strip() in _DOCUMENT_TYPES:
+        response.headers["Content-Security-Policy"] = _DOCUMENT_CSP
+    return response
+
+
 async def security_guard(request: Request, call_next: CallNext) -> Response:
     """Host check (all paths, defeats DNS rebinding), then the /api or index
     rules above. CORSMiddleware alone is NOT this: it never inspects Host and
     doesn't block simple cross-site POSTs."""
-    if not host_allowed(request.headers.get("host")):
-        return await refuse(request, "unrecognized Host header")
     path = request.url.path
+    if not host_allowed(request.headers.get("host")):
+        return _harden(path, await refuse(request, "unrecognized Host header"))
     if path.startswith("/api"):
-        return await _api(request, call_next)
+        return _harden(path, await _api(request, call_next))
     response = await (_index(request, call_next) if path in _INDEX_PATHS else call_next(request))
-    response.headers["Content-Security-Policy"] = CSP
-    return response
+    return _harden(path, response)

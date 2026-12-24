@@ -74,7 +74,8 @@ export function useSubmenuHover() {
     hold,
     open(row: string) {
       hold();
-      setOpenSub((s) => (s?.row === row ? s : { row, via: "key" }));
+      // A hover preview of the same row is upgraded, so the flyout then takes focus.
+      setOpenSub((s) => (s?.row === row && s.via === "key" ? s : { row, via: "key" }));
     },
     close() {
       hold();

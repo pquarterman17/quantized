@@ -4,12 +4,14 @@
 // waterfall offsets, and any overlays (fit / baseline / peaks). The TSV builder
 // is pure + tested; the clipboard write is a thin, capability-guarded wrapper.
 
+import { clipboardHere } from "./focusedDoc";
+
 /** Write text to the clipboard; resolves false when unavailable (insecure
  *  context / permission denied) so callers can surface a status message. */
 export async function copyText(text: string): Promise<boolean> {
   try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
+    if (clipboardHere()?.writeText) {
+      await clipboardHere().writeText(text);
       return true;
     }
   } catch {
@@ -23,8 +25,8 @@ export async function copyText(text: string): Promise<boolean> {
  *  can fall back to a toast. */
 export async function copyImage(blob: Blob): Promise<boolean> {
   try {
-    if (navigator.clipboard?.write && typeof ClipboardItem !== "undefined") {
-      await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    if (clipboardHere()?.write && typeof ClipboardItem !== "undefined") {
+      await clipboardHere().write([new ClipboardItem({ "image/png": blob })]);
       return true;
     }
   } catch {
@@ -74,7 +76,7 @@ export async function copyTextAsync(pending: Promise<string>): Promise<boolean> 
     // `copyImageAsync` (lib/clipboardExtras.ts) uses.
     asBlob.catch(() => {});
     try {
-      await navigator.clipboard.write([new ClipboardItem({ "text/plain": asBlob })]);
+      await clipboardHere().write([new ClipboardItem({ "text/plain": asBlob })]);
       return true;
     } catch {
       /* promise-valued ClipboardItem unsupported, or the text never built */
@@ -96,7 +98,7 @@ export async function copyTextAsync(pending: Promise<string>): Promise<boolean> 
 export function clipboardImageSupported(): boolean {
   return (
     typeof navigator !== "undefined" &&
-    typeof navigator.clipboard?.write === "function" &&
+    typeof clipboardHere()?.write === "function" &&
     typeof ClipboardItem !== "undefined"
   );
 }

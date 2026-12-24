@@ -6,6 +6,7 @@
 // `components/overlays/ToolWindow.tsx` and `store/toolwindows.ts` both build
 // on this.
 
+import { isElement } from "./ownDocument";
 export interface ToolWindowLayout {
   x: number;
   y: number;
@@ -146,7 +147,7 @@ export function keyboardLayout(
  *  panel hook that renders the window but cannot reach its frame's ref
  *  (residual R11). The frame carries `data-tool-window={id}` for this. */
 export function isInsideToolWindow(target: EventTarget | null, id: string): boolean {
-  if (!(target instanceof Element)) return false;
+  if (!isElement(target)) return false;
   return target.closest("[data-tool-window]")?.getAttribute("data-tool-window") === id;
 }
 

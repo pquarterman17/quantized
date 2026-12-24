@@ -1,6 +1,7 @@
 // The numbers of one force curve as table rows, step sentences, CSV and a text
 // report (pure). Every row says where its number came from; an empty one says why.
 
+import { csvTextCell } from "../../../lib/csvCell";
 import { fmtNum } from "../../../lib/format";
 import type { ForceQuantity, ForceResult } from "../../../lib/api/forceCurve";
 
@@ -44,11 +45,7 @@ export function forceRows(res: ForceResult): TableRow[] {
 }
 
 /** One CSV text cell. */
-const cell = (v: string | number): string => {
-  const t = String(v);
-  const safe = /^[=+@\t\r]/.test(t) || (/^-/.test(t) && !/^-?\d/.test(t)) ? `'${t}` : t;
-  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-};
+const cell = (v: string | number): string => csvTextCell(String(v));
 
 /** The results table as CSV: one row per quantity. */
 export function forceTableCsv(file: string, res: ForceResult): string {
@@ -64,7 +61,7 @@ export function forceTableCsv(file: string, res: ForceResult): string {
 
 /** The curves as CSV: branch, Z, deflection as measured, baseline, separation, force. */
 export function forceCurveCsv(res: ForceResult): string {
-  const lines = [`branch,Z (nm),deflection (${res.unit}),baseline (${res.unit}),separation (nm),force (nN)`];
+  const lines = [["branch", "Z (nm)", `deflection (${res.unit})`, `baseline (${res.unit})`, "separation (nm)", "force (nN)"].map(cell).join(",")];
   for (const b of res.branches) {
     b.z.forEach((z, i) => {
       lines.push([b.name, z, b.deflection[i]!, b.baseline[i]!, b.separation?.[i] ?? "", b.force?.[i] ?? ""].join(","));

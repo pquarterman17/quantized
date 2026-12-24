@@ -137,8 +137,10 @@ def box_stats(
         k = float(whis)
         lo_fence, hi_fence = q1 - k * iqr, q3 + k * iqr
         below, above = v[v >= lo_fence], v[v <= hi_fence]
-        whislo = float(below.min()) if below.size else q1
-        whishi = float(above.max()) if above.size else q3
+        # A whisker never ends inside the box (matplotlib's clamp): an interpolated
+        # quartile can lie beyond the most extreme datum within the fence.
+        whislo = min(float(below.min()), q1) if below.size else q1
+        whishi = max(float(above.max()), q3) if above.size else q3
     fliers = v[(v < whislo) | (v > whishi)]
     if r is not None and r["whisker"] in ("range", "none"):
         fliers = v[:0]

@@ -172,7 +172,14 @@ def profile_to_layers(
 
 
 def refl_sld_presets() -> list[dict[str, Any]]:
-    """Material SLD presets (name/formula/sldX/sldN/sldImag/density). Port of reflSLDPresets."""
+    """Material SLD presets (name/formula/sldX/sldN/sldImag/density). Port of reflSLDPresets.
+
+    Every value follows from the row's formula and mass density. Neutron values
+    use the widely tabulated Sears / NIST coherent scattering lengths, which
+    differ from ``periodictable``'s table (so from ``calc.sld_formula``) for
+    some elements: Au 7.63 fm (periodictable 7.90, +3.5 %), Ti -3.438 fm
+    (-3.37, -2 %).
+    """
     global _PRESETS
     if _PRESETS is None:
         _PRESETS = json.loads(_PRESETS_PATH.read_text(encoding="utf-8"))

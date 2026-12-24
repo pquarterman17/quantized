@@ -4423,3 +4423,91 @@ describe("getState()-in-render ratchet (repo evaluation 2026-09-03)", () => {
     ).toBeLessThanOrEqual(GETSTATE_IN_RENDER_FILE_COUNT_PIN);
   });
 });
+
+// BUG-043: every `exhaustive-deps` disable was audited. A disable can hide a
+// stale closure, so the count only moves down, and each one says on its own line
+// which value is omitted and why that is correct. Prefer a complete dependency
+// list or `useEffectEvent` over a new disable.
+const EXHAUSTIVE_DEPS_PIN = 85;
+/** Predates the reason rule; give it a reason and remove it from here. */
+const UNREASONED_DISABLES = ["/components/workshops/peaks/useBatchIntegrate.ts"];
+// Every comment form that can silence a react-hooks rule: `eslint-disable`,
+// `-line` and `-next-line`, line or block (file-level included), with no rule
+// list (which silences everything) or one naming a react-hooks rule; and an
+// inline `/* eslint react-hooks/x: off */`.
+const DIRECTIVE =
+  /\/\/[ \t]*eslint-disable(?:-next-line|-line)?(?![\w-])[^\n]*|\/\*\s*eslint(?:-disable(?:-next-line|-line)?)?(?![\w-])[\s\S]*?\*\//g;
+
+function hookSilencers(src: string): string[] {
+  return (src.match(DIRECTIVE) ?? []).filter((d) => {
+    const body = d.replace(/^\/[/*]\s*/, "").replace(/\*\/$/, "");
+    const [head = ""] = body.split(/\s-{2,}(?:\s|$)/);
+    const [word = ""] = head.split(/\s/);
+    const rules = head.slice(word.length).trim();
+    if (word === "eslint") return /react-hooks\/[\w-]+["']?\s*:\s*\[?\s*["']?(?:off|0)\b/.test(rules);
+    return rules === "" || rules.includes("react-hooks/");
+  });
+}
+
+const hasReason = (d: string): boolean => /\s-{2,}\s+(?!\*\/)\S/.test(d);
+
+describe("exhaustive-deps disable ratchet (BUG-043)", () => {
+  const disablesIn = (list: [string, string][]): [string, string][] =>
+    list.flatMap(([p, src]) => hookSilencers(src).map((d): [string, string] => [p, d]));
+
+  it("counts every form that can silence a react-hooks rule, and no other", () => {
+    // Assembled so this file holds no directive of its own.
+    const off = ["eslint", "disable"].join("-");
+    const rule = "react-hooks/exhaustive-deps";
+    const silencing = [
+      `// ${off}-next-line ${rule} -- why`,
+      `// ${off}-next-line`,
+      `// ${off}-next-line -- why`,
+      `foo(); // ${off}-line`,
+      `foo(); /* ${off}-line ${rule} */`,
+      `/* ${off} */`,
+      `/* ${off} ${rule} */`,
+      `/* ${off}-next-line\n   ${rule} */`,
+      `/* ${off} no-console,\n   react-hooks/rules-of-hooks */`,
+      `// ${off}-next-line no-console, ${rule}`,
+      `/* eslint ${rule}: "off" */`,
+      `/* eslint ${rule}: 0 */`,
+    ];
+    for (const src of silencing) expect(hookSilencers(src), src).toHaveLength(1);
+    const harmless = [
+      `// ${off}-next-line no-console`,
+      `/* ${off} @typescript-eslint/no-explicit-any */`,
+      `// ${off}-next-line no-console -- unlike ${rule}`,
+      `// this prose mentions ${off}`,
+      `/* eslint ${rule}: "error" */`,
+    ];
+    for (const src of harmless) expect(hookSilencers(src), src).toEqual([]);
+    expect(silencing.filter(hasReason)).toEqual([silencing[0], silencing[2]]);
+  });
+
+  it("the lint config keeps the rule on", () => {
+    const config = Object.values(import.meta.glob("../eslint.config.js", { query: "?raw", import: "default", eager: true }))[0] as string;
+    expect(config).toContain('"react-hooks/exhaustive-deps": "warn"');
+    expect(config).not.toMatch(/"react-hooks\/(?:exhaustive-deps|rules-of-hooks)":\s*(?:"off"|0)/);
+    expect(config).not.toContain("noInlineConfig");
+  });
+
+  it("the number of disables matches the pin — lower it when one is removed, never raise it", () => {
+    expect(disablesIn(sources()).length).toBe(EXHAUSTIVE_DEPS_PIN);
+  });
+
+  it("every disable is line-scoped and gives its reason on the same line (`-- <reason>`)", () => {
+    const bad = disablesIn([...sources(), ...testSources()])
+      .filter(([p]) => !UNREASONED_DISABLES.some((s) => p.endsWith(s)))
+      .filter(([, d]) => !(/eslint-disable(?:-next-line|-line)\s/.test(d) && !d.includes("\n") && d.includes("react-hooks/") && hasReason(d)))
+      .map(([p, d]) => `${p}: ${d.trim()}`);
+    expect(bad).toEqual([]);
+  });
+
+  it("the unreasoned exemptions are still needed", () => {
+    const stale = UNREASONED_DISABLES.filter(
+      (s) => !disablesIn(sources()).some(([p, d]) => p.endsWith(s) && !hasReason(d)),
+    );
+    expect(stale).toEqual([]);
+  });
+});

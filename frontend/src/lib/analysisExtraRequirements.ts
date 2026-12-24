@@ -5,6 +5,7 @@
 
 import { xAxisIsTwoThetaDegrees, xChannelIdentity } from "./peakTableFit";
 import type { Dataset } from "./types";
+import { xAxisIsUnnamed } from "./unnamedAxis";
 
 export interface RequirementContext {
   dataset: Dataset | undefined;
@@ -22,12 +23,16 @@ const twoSheets: Predicate = ({ datasets }) => (datasets.length >= 2 ? undefined
 const twoTheta: Predicate = withData((ds) =>
   ds.pending || xAxisIsTwoThetaDegrees(xChannelIdentity(ds.data, null)) ? undefined : "Needs a 2θ X axis",
 );
+/** As `twoTheta`, but an axis the file does not name passes: the tool asks the user what it is. */
+const twoThetaOrUnnamed: Predicate = (ctx) =>
+  (ctx.dataset && xAxisIsUnnamed(xChannelIdentity(ctx.dataset.data, null)) ? undefined : twoTheta(ctx));
 
 /** Requirements beyond the kind in ANALYSIS_TOOL_METADATA. Williamson-Hall is
  *  deliberately absent: it accepts typed peak positions, so any worksheet works. */
 export const EXTRA_REQUIREMENTS: Readonly<Record<string, readonly Predicate[]>> = {
   "average-curves": [twoSheets],
   "reductions-pawley": [twoTheta],
+  "reductions-identify": [twoThetaOrUnnamed],
   "reductions-reference": [twoTheta],
 };
 

@@ -4,7 +4,7 @@ import type { ReflMapDetails } from "../../../lib/api/reflMap";
 import type { DataStruct } from "../../../lib/types";
 import { checkReport } from "./reflMapChecks";
 import { mapFrames, nearest, ticks } from "./mapFrames";
-import { DEFAULT_FORM, dragEdge, geometry, restoreForm, savedCurve, toOptions, withSmallestError } from "./reflMapModel";
+import { DEFAULT_FORM, dragEdge, geometry, restoreForm, savedCurve, toOptions, withSmallestError, formProblem } from "./reflMapModel";
 
 const BAND = { half_width_deg: 0.05, gap_deg: 0.026, window_deg: 0.1, channel_deg: 0.013 };
 
@@ -171,5 +171,22 @@ describe("the drawn map", () => {
   it("finds the nearest row and round ticks", () => {
     expect(nearest([0.1, 0.2, 0.3], 0.26)).toBe(2);
     expect(ticks(-0.2, 0.2, 4)).toEqual([-0.2, -0.1, 0, 0.1, 0.2]);
+  });
+});
+
+describe("typed values that cannot be used", () => {
+  it("names the box: the automatic value never stands in for a typed one", () => {
+    expect(formProblem(DEFAULT_FORM)).toBeNull();
+    for (const [key, text] of [["band", "-1"], ["band", "abc"], ["band", "0"], ["directBeam", "3,000,000"], ["window", "0"], ["gap", "-0.1"], ["ridgeOffset", "x"], ["wavelength", "1.54 A"]] as const) {
+      expect(formProblem({ ...DEFAULT_FORM, [key]: text }), `${key} ${text}`).toContain(`"${text}"`);
+    }
+  });
+  it("accepts what means something: 0 for a gap, a dead time or a smallest error, a negative beam position", () => {
+    expect(formProblem({ ...DEFAULT_FORM, band: "0.1", gap: "0", deadTime: "0", minError: "0", ridgeOffset: "-0.02", directBeam: "3e6" })).toBeNull();
+  });
+  it("asks for the angle spread it was told to use, and only then", () => {
+    expect(formProblem({ ...DEFAULT_FORM, resolution: "given" })).toMatch(/angle spread/);
+    expect(formProblem({ ...DEFAULT_FORM, resolution: "given", divergence: "0.01" })).toBeNull();
+    expect(formProblem({ ...DEFAULT_FORM, divergence: "abc", beamWidth: "abc" }), "not in use").toBeNull();
   });
 });

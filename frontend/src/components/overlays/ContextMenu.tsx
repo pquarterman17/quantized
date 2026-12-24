@@ -44,7 +44,7 @@
 // ./ContextMenuLazy.tsx, which loads it on demand and is warmed when the menu
 // bar mounts. Lazy panels import it directly.
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { edgeFocusableIndex, nextFocusableIndex, typeaheadIndex } from "../../lib/menuKeyboardNav";
@@ -120,11 +120,12 @@ function MenuList({ items, onClose, autoFocusFirst = false, startAtEnd = false, 
       .map(Number)
       .find((k) => itemRefs.current[k] === ownerDoc(itemRefs.current[k]).activeElement) ?? -1;
 
+  // On mount, and when a hover-previewed submenu is then opened on purpose;
+  // any other re-render must not re-steal focus.
+  const focusFirst = useEffectEvent(() => focusAt(edgeFocusableIndex(items, startAtEnd ? "end" : "start")));
   useLayoutEffect(() => {
-    if (autoFocusFirst) focusAt(edgeFocusableIndex(items, startAtEnd ? "end" : "start"));
-    // Only on mount — a later re-render must not re-steal focus.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (autoFocusFirst) focusFirst();
+  }, [autoFocusFirst]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     // A submenu owns its roving keys: they bubble through the parent list's own handler, which would

@@ -1,0 +1,41 @@
+"""Refuse text that is not a table, instead of importing its words as categories.
+
+A ``readme.txt`` or a lab note used to open as a table of category codes (word 1
+of every line, word 2, ...), and a Molecular Vista / ANFATEC scan header as a
+table of its settings. Both look like an import that worked. Pure.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Sequence
+
+import numpy as np
+
+__all__ = ["reject_prose"]
+
+_ANFATEC = ";ANFATEC Parameterfile"
+#: Share of rows with the commonest number of words below which rows are sentences.
+_ALIGNED = 0.7
+
+
+def reject_prose(
+    name: str, text: str, delim: str, matrix: np.ndarray, rows: Sequence[Sequence[str]]
+) -> None:
+    """Raise when ``text`` is an ANFATEC header, or when it is prose: separated
+    by spaces only, no column with numbers in half of its rows, and lines of
+    differing word counts. Two aligned columns of words are still a table."""
+    if text.lstrip("\ufeff \t\r\n").startswith(_ANFATEC):
+        raise ValueError(
+            f"{name} is the header of a PiFM scan (Molecular Vista / ANFATEC): it holds "
+            "settings, and the data is in the .int files beside it, which Quantized does not "
+            "read yet. Export the spectra from the instrument software as text"
+        )
+    if delim != " " or matrix.size == 0:
+        return
+    if bool((np.isfinite(matrix).mean(axis=0) >= 0.5).any()):
+        return
+    words = Counter(len(row) for row in rows)
+    total = sum(words.values())
+    if total >= 3 and max(words.values()) < _ALIGNED * total:
+        raise ValueError(f"{name} reads as plain text, not as a table of numbers; not imported")

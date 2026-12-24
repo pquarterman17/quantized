@@ -11,7 +11,7 @@
 // "Export figure…" File command (lib/exportFigureCommand) for the xy family —
 // see its own doc for why box/violin/bar isn't wired the same way yet.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { runExportFigureView } from "../../../lib/exportFigureView";
 import { runExportFigureCommand } from "../../../lib/exportFigureCommand";
@@ -177,25 +177,23 @@ export function useGraphBuilder(): GraphBuilderState {
     [boundId, datasets, active],
   );
 
-  // A channel ref into a vanished dataset would reference the wrong columns —
-  // wipe the spec when its dataset no longer resolves. An active-dataset
-  // change alone no longer wipes a BOUND session (#8i): the builder holds a
-  // spec for ITS dataset; a plot action brings that dataset back active. Reads `spec`
-  // from the closure (not a functional setSpec updater) so the #11
-  // activePlotSpecId clear below is computed from the SAME snapshot, not a
-  // React-internals-timing-dependent updater invocation.
+  // A channel ref into a vanished dataset would reference the wrong columns: wipe the spec when the bound worksheet
+  // goes away, active or not. A saved spec opened on a worksheet that is not loaded is kept (the preview says so)
+  // until the active dataset changes. An active-dataset change alone never wipes a BOUND session (#8i).
+  const activeDatasetId = active?.id ?? null;
+  const boundGone = boundId !== null && !datasets.some((d) => d.id === boundId);
+  const seen = useRef<{ active: string | null; loaded: string | null }>({ active: activeDatasetId, loaded: null });
   useEffect(() => {
-    const bound = specDatasetId(spec);
-    const exists = bound !== null && useApp.getState().datasets.some((d) => d.id === bound);
-    if (bound !== null && !exists) {
+    const vanished = boundGone && seen.current.loaded === boundId;
+    const switched = seen.current.active !== activeDatasetId;
+    seen.current = { active: activeDatasetId, loaded: boundGone ? seen.current.loaded : boundId };
+    if (boundGone && (vanished || switched)) {
       setSpec(emptySpec());
       setErrorsTouched(false);
-      // #11: a wiped spec can no longer correspond to whatever saved entry
-      // this session was bound to.
+      // #11: a wiped spec can no longer correspond to whatever saved entry this session was bound to.
       useApp.getState().setActivePlotSpecId(null);
     }
-    // active-dataset change, by design (#8i); `spec`/`datasets` read fresh.
-  }, [active?.id]); // eslint-disable-line react-hooks/exhaustive-deps -- `spec` deliberately excluded (R9): would refire the wipe-check on every edit, not just an active-dataset change (#8i tests below).
+  }, [activeDatasetId, boundId, boundGone]);
 
   // One-shot seed (MAIN_PLAN #4 — the worksheet's "Open in Graph Builder"):
   // consume + clear a store-handed spec, mirroring how useStatStage consumes

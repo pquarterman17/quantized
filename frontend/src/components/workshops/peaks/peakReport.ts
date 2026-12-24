@@ -51,6 +51,7 @@ function reportPeak(e: PeakTableEntry): Record<string, unknown> {
     eta: e.eta,
     status: e.status,
     excluded: e.excluded,
+    areaWindowed: e.areaWindowed === true,
     fwhmG: e.fwhmG ?? null,
     fwhmL: e.fwhmL ?? null,
   };

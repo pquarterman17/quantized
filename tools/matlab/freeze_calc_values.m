@@ -159,10 +159,10 @@ function freeze_calc_values()
     flp = utilities.fftFilter(xf, yf, 'Type', 'lowpass', 'Cutoff', 8);
     writeJson(struct('input', spIn, 'params', struct('type', 'lowpass', 'cutoff', 8), ...
         'output', flp), fullfile(goldenDir, 'calc_fftfilter_lowpass.json'));
-    fbp = utilities.fftFilter(xf, yf, 'Type', 'bandpass', 'Cutoff', [8 15], 'Window', 'hanning');
-    writeJson(struct('input', spIn, 'params', struct('type', 'bandpass', ...
-        'window', 'hanning'), 'output', fbp), ...
-        fullfile(goldenDir, 'calc_fftfilter_bandpass.json'));
+    % NOT FROZEN HERE: calc_fftfilter_bandpass.json. Python fft_filter departs
+    % from utilities.fftFilter (Butterworth band mapping, no trend add-back), so
+    % the fixture's yFiltered/transfer/powerFilt were written by the Python code
+    % and are pinned independently in tests/test_calc_spectral.py.
 
     % ── crossCorrelation (shifted sine -> peak at lag 5) ──────────────────
     tcc = (0:63).';
@@ -527,10 +527,9 @@ function freeze_calc_values()
     plLayers = fitting.profileToLayers(zpr, sldpr);
     writeJson(struct('input', struct('z', zpr.', 'sld', sldpr.'), 'output', plLayers), ...
         fullfile(goldenDir, 'calc_profiletolayers.json'));
-    prFid = fopen(fullfile(repoRoot, 'src', 'quantized', 'calc', 'refl_sld_presets.json'), 'w');
-    fwrite(prFid, jsonencode(fitting.reflSLDPresets()));
-    fclose(prFid);
-    fprintf('wrote refl_sld_presets.json\n');
+    % calc/refl_sld_presets.json is no longer written from fitting.reflSLDPresets():
+    % several MATLAB values do not follow from their own formula and density.
+    % It is maintained by hand and checked by tests/test_calc_sld_presets.py.
 
     % ── peak shapes on a 2-theta grid ─────────────────────────────────────
     xp = linspace(28, 32, 50);

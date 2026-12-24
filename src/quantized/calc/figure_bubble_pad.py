@@ -27,7 +27,13 @@ import numpy as np
 
 from quantized.calc.figure_overlay_scale import is_overlay
 
-__all__ = ["max_bubble_radius", "pad_for_bubbles", "pad_for_radius", "tag_bubbles"]
+__all__ = [
+    "max_bubble_radius",
+    "pad_for_bubbles",
+    "pad_for_radius",
+    "pad_for_reciprocal",
+    "tag_bubbles",
+]
 
 _ATTR = "_qz_bubble_diam"
 
@@ -102,20 +108,41 @@ def pad_for_radius(
     return lo, hi
 
 
+def pad_for_reciprocal(
+    lo: float, hi: float, dmin: float, dmax: float, radius: float, size: float
+) -> tuple[float, float]:
+    """:func:`pad_for_radius` for a reciprocal axis, with the room measured in
+    1/x (where the axis is linear on the page). Padding cannot pass 1/x = 0
+    (x = infinity), so the high end stops at ten times the unpadded one.
+    ``lib/bubblePad.ts`` (``padForRadiusReciprocal``) is the same rule."""
+    low, high = 1.0 / hi, 1.0 / lo
+    a, b = pad_for_radius(low, high, 1.0 / dmax, 1.0 / dmin, radius, size)
+    if a == low and b == high:
+        return lo, hi
+    return 1.0 / b, 1.0 / max(a, low / 10.0)
+
+
 def pad_for_bubbles(
-    axes: list[Any], ax: Any, axis: str, lo: float, hi: float, log: bool = False
+    axes: list[Any],
+    ax: Any,
+    axis: str,
+    lo: float,
+    hi: float,
+    log: bool = False,
+    reciprocal: bool = False,
 ) -> tuple[float, float]:
     """The autoscaled ``[lo, hi]`` of ``ax``'s physical ``axis`` ("x"/"y"), widened
     for the biggest bubble or marker drawn on ``axes`` (the sharing group); on a log
-    axis the room is measured in decades."""
+    axis the room is measured in decades, on a reciprocal one in 1/x."""
     radius, parts = _marked(axes, 0 if axis == "x" else 1)
     if radius <= 0:
         return lo, hi
     v = np.concatenate(parts) if parts else np.empty(0)
     v = v[np.isfinite(v)]
-    if log:
+    positive = log or reciprocal
+    if positive:
         v = v[v > 0]
-    if not v.size or (log and not (lo > 0 and hi > 0)):
+    if not v.size or (positive and not (lo > 0 and hi > 0)):
         return lo, hi
     dmin, dmax = float(v.min()), float(v.max())
     slack = 1e-9 * max(abs(lo), abs(hi))
@@ -124,6 +151,8 @@ def pad_for_bubbles(
     fig = ax.figure
     box = ax.bbox
     size = (box.width if axis == "x" else box.height) * 72.0 / fig.dpi
+    if reciprocal:
+        return pad_for_reciprocal(lo, hi, dmin, dmax, radius, size)
     if not log:
         return pad_for_radius(lo, hi, dmin, dmax, radius, size)
     a, b = pad_for_radius(np.log10(lo), np.log10(hi), np.log10(dmin), np.log10(dmax), radius, size)

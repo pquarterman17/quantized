@@ -237,6 +237,14 @@ def sibson_interpolate(
     and for collinear/degenerate inputs that cannot be triangulated.
     """
     pts = np.column_stack([xv, yv])
+    # The circumcentre formulas square the coordinates, so a map far from the
+    # origin (time stamps, Qz about 4.5 with a tiny span) or in tiny units lost
+    # every digit. Sibson coordinates are unchanged by a shift and a UNIFORM
+    # scale, so work in a centred unit frame.
+    origin = pts.mean(axis=0) if pts.size else np.zeros(2)
+    scale = float(np.ptp(pts, axis=0).max()) if pts.size else 0.0
+    scale = scale if np.isfinite(scale) and scale > 0 else 1.0
+    pts = (pts - origin) / scale
     try:
         tri = Delaunay(pts)
     except QhullError:
@@ -252,7 +260,7 @@ def sibson_interpolate(
 
     values = np.asarray(zv, dtype=float)
     hull_tol = _HULL_EDGE_RTOL * float(np.ptp(pts, axis=0).max())
-    queries = np.column_stack([xqv.ravel(), yqv.ravel()])
+    queries = (np.column_stack([xqv.ravel(), yqv.ravel()]) - origin) / scale
     loc = tri.find_simplex(queries)  # vectorised hull/containment query
     out = np.empty(queries.shape[0], dtype=float)
     for k in range(queries.shape[0]):

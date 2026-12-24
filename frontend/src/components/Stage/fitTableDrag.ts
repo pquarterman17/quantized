@@ -8,7 +8,8 @@ import type { TableOwner } from "../../lib/graphLayersSanitize";
 import { addFitTableLayer } from "../../store/fitTableAdd";
 import { FIT_TABLE_DND } from "../Library/dnd";
 import { setFitTableDrop } from "./graphDrop";
-import { listenEachDocument } from "../../lib/focusedDoc";
+import { listenEachDocument, queryAnywhere } from "../../lib/focusedDoc";
+import { ownerDoc } from "../../lib/ownDocument";
 
 export interface FitTableDrag {
   sourceKey: string;
@@ -20,12 +21,12 @@ export interface FitTableDrag {
 }
 
 let current: FitTableDrag | null = null;
-let point: { x: number; y: number } | null = null;
-const track = (e: DragEvent) => { point = { x: e.clientX, y: e.clientY }; };
+let point: { x: number; y: number; doc: Document } | null = null; // the window it was in: px are that window's
+const track = (e: DragEvent) => { point = { x: e.clientX, y: e.clientY, doc: ownerDoc(e.target as Node) }; };
 
 /** The focused graph's plot frame in px (what the button's table is sized against), or null when none is on screen. */
 export function focusedPlotArea(): { w: number; h: number } | null {
-  const r = document.querySelector<HTMLElement>(".qzk-wl-frame.focused .u-over, .qzk-plotwin.focused .u-over, .qzk-stage .u-over")?.getBoundingClientRect();
+  const r = queryAnywhere(".qzk-wl-frame.focused .u-over, .qzk-plotwin.focused .u-over, .qzk-stage .u-over")?.getBoundingClientRect();
   return r && r.width > 0 && r.height > 0 ? { w: r.width, h: r.height } : null;
 }
 
@@ -37,15 +38,15 @@ export function beginFitTableDrag(e: { dataTransfer: DataTransfer }, drag: FitTa
   point = null;
   e.dataTransfer.setData(FIT_TABLE_DND, drag.sourceKey);
   e.dataTransfer.effectAllowed = "copy";
-  document.documentElement.dataset.qzDrag = "fit-table";
-  offTrack = listenEachDocument("dragover", track as (e: Event) => void, true);
+  document.documentElement.dataset.qzDrag = "fit-table"; // own-document: main-only (the pop-out host mirrors it to every window)
+  offTrack = listenEachDocument("dragover", track, true);
   setFitTableDrop(dropFitTable);
 }
 
 /** The drag ended, dropped or not (a handle's `onDragEnd`): the drop has already read what it needs. */
 export function endFitTableDrag(): void {
   current = null;
-  delete document.documentElement.dataset.qzDrag;
+  delete document.documentElement.dataset.qzDrag; // own-document: main-only (the pop-out host mirrors it to every window)
   offTrack?.();
   offTrack = null;
   setFitTableDrop(null);
@@ -57,7 +58,7 @@ export function endFitTableDrag(): void {
 function dropFitTable(): void {
   if (!current) return;
   const drag = current;
-  const over = point ? document.elementFromPoint(point.x, point.y)?.closest(".qzk-plotwin, .qzk-stage")?.querySelector<HTMLElement>(".u-over") : null;
+  const over = point ? point.doc.elementFromPoint(point.x, point.y)?.closest(".qzk-plotwin, .qzk-stage")?.querySelector<HTMLElement>(".u-over") : null;
   const r = over?.getBoundingClientRect();
   const drop = point && r && r.width > 0 && r.height > 0 ? { x: (point.x - r.left) / r.width, y: (point.y - r.top) / r.height } : undefined;
   const { rows, note } = drag.make();

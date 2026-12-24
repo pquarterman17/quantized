@@ -69,6 +69,8 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
   const look = readLegendLook(legendLook); // the legend box look: text family and colour, the key's frame and background
   const hand = useHandBracketTool({ hostRef, data, painted, enabled: !!notes && typeof notes !== "object" && !!onSigDoubleClick, onTouched: () => { touchedAt.current = performance.now(); } });
   const lookKey = JSON.stringify(look ?? null); // compared by value: a rebuilt but equal look repaints nothing
+  const lookRef = useRef(look);
+  lookRef.current = look;
 
   const fontEpoch = useFigureFontEpoch(); // repaint once when the figure face arrives
   useEffect(() => {
@@ -76,13 +78,12 @@ export default function StatStageCanvas({ data, theme, accent, slotCount = 0, on
     const canvas = canvasRef.current;
     if (!host || !canvas) return;
     const paint = () => {
-      const p = paintWithLegendFont(legendFont, () => draw(canvas, host, data), textSizes(host.clientWidth || 600).legend, look);
+      const p = paintWithLegendFont(legendFont, () => draw(canvas, host, data), textSizes(host.clientWidth || 600).legend, lookRef.current);
       if (notes) setPainted(p ?? null);
     };
     paint();
     return observeResizePaint(host, paint);
     // theme/accent so the plot recolors from fresh design tokens (PolarStage's pattern).
-      // eslint-disable-next-line react-hooks/exhaustive-deps -- `look` is read through lookKey
   }, [data, theme, accent, legendFont, lookKey, notes, fontEpoch]);
 
   function onClick(e: MouseEvent<HTMLDivElement>) {

@@ -11,6 +11,7 @@
 // COLUMN INDEXING follows the existing `setCellValue` contract: -1 is the x/time
 // column, 0..n-1 are value channels. Callers pass that space straight through.
 
+import { tsvCell, unguardCell } from "./csvCell";
 import { blockConvention, readNumber, type CommaConvention } from "./pasteNumber";
 import { formatComplex, readComplex } from "./complexColumn";
 import { readMixedCell } from "./columnTypeConvert";
@@ -74,7 +75,7 @@ export function parseClipboardGrid(text: string): string[][] {
   if (text === "") return [];
   const withoutTrailing = text.replace(/\r?\n$/, "");
   if (withoutTrailing === "") return [];
-  return withoutTrailing.split(/\r?\n/).map((line) => line.split("\t"));
+  return withoutTrailing.split(/\r?\n/).map((line) => line.split("\t").map(unguardCell));
 }
 
 /** One cell as the clipboard should carry it: what the grid SHOWS. A
@@ -93,7 +94,7 @@ export function clipboardCellText(v: number | null | undefined, levels?: readonl
  *  constant — the convention `payloadToTSV` uses); strings pass through. */
 export function gridToClipboardText(grid: readonly (readonly (number | string | null)[])[]): string {
   return grid
-    .map((row) => row.map((v) => (typeof v === "string" ? v : clipboardCellText(v))).join("\t"))
+    .map((row) => row.map((v) => (typeof v === "number" || v === null ? clipboardCellText(v) : tsvCell(v))).join("\t"))
     .join("\n");
 }
 

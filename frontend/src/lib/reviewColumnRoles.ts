@@ -7,6 +7,7 @@
 // asked, so selection (untouched here) and keyboard position are where the
 // user left them. Reached only from the lazy plot-readouts chunk.
 
+import { listenEachDocument, queryAnywhere } from "./focusedDoc";
 import { inspectorShown, toggleInspector } from "../store/inspectorToggle";
 import { useApp } from "../store/useApp";
 
@@ -23,11 +24,12 @@ export function focusWithRing(el: HTMLElement): void {
  *  remembers it), so this module needs no import of that store (it would become a chunk of its own, in the entry's
  *  preload list, for a few bytes of eager JS). */
 function revealCards(withErrors: boolean, tries = 0): void {
-  const card = (id: string) => document.querySelector<HTMLDetailsElement>(`[data-card-id="${id}"]`);
+  const card = (id: string) => queryAnywhere<HTMLDetailsElement>(`[data-card-id="${id}"]`);
   const channels = card("Channels");
   const head = channels?.querySelector<HTMLElement>(":scope > summary");
   if (channels && head) {
     for (const el of [channels, withErrors ? card("Error columns") : null]) if (el) el.open = true;
+    if (head.ownerDocument !== document) head.ownerDocument.defaultView?.focus(); // Style in a window of its own
     focusWithRing(head);
     // Bring the first role the user can change into view, not just the header above it.
     const first = channels.querySelector<HTMLElement>("select, input, button, [tabindex]");
@@ -45,13 +47,15 @@ export function reviewColumnRoles(back: HTMLElement | null): void {
   if (!back) return;
   const onKey = (e: KeyboardEvent) => {
     if (e.key !== "Escape") return;
-    const inside = document.activeElement?.closest?.('[data-card-id="Channels"], [data-card-id="Error columns"]');
+    const inside = (e.target as Element).ownerDocument.activeElement?.closest?.('[data-card-id="Channels"], [data-card-id="Error columns"]');
     if (!inside) return;
     e.preventDefault();
-    document.removeEventListener("keydown", onKey, true);
-    if (back.isConnected) back.focus();
+    offKey();
+    if (!back.isConnected) return;
+    if (back.ownerDocument !== (e.target as Element).ownerDocument) back.ownerDocument.defaultView?.focus();
+    back.focus();
   };
-  document.addEventListener("keydown", onKey, true);
+  const offKey = listenEachDocument("keydown", onKey, true);
   // One return per request: a later click elsewhere retires the listener.
-  document.addEventListener("pointerdown", () => document.removeEventListener("keydown", onKey, true), { once: true, capture: true });
+  const offDown = listenEachDocument("pointerdown", () => (offKey(), offDown()), true);
 }

@@ -20,6 +20,7 @@ import type { Dataset } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { fftThicknessSeed, recordedPickExtra } from "../../../lib/reductionsReopenSeed";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
+import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import { useReopenSeed, useSeedHold } from "../resultcommit/useReopenSession";
 import { useLatestRef } from "../../../lib/previewKey";
 import { afterCommit } from "../workbench/afterCommit";
@@ -134,8 +135,13 @@ export function useFftThickness(): FftThicknessState {
     setError(null);
     setCol(defaultReductionColumn(columns)?.index ?? 0);
     setXAxisChoice(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset per dataset, not per render of the stamp
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits columns/holdSeed/stamp: reset per dataset id only; re-running would wipe the picks
   }, [active?.id]);
+
+  useFollowColumnPicks(active, (follow) => {
+    const next = follow(col);
+    if (next !== col) setCol(next ?? defaultReductionColumn(columns)?.index ?? 0);
+  });
 
   async function compute(): Promise<void> {
     if (!active) return;

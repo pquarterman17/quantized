@@ -40,7 +40,7 @@
 
 import { analyzeMerge } from "./appendWarnings";
 import { mergeDatasets } from "./merge";
-import { sidecarRowCount, sliceRowSidecars } from "./rowSidecars";
+import { sidecarRowCount, sliceRowMetadata } from "./rowSidecars";
 import {
   computeTransform,
   preview,
@@ -70,7 +70,7 @@ function headOfDataStruct(ds: DataStruct, n: number): DataStruct {
   if (ds.time.length <= n && ds.values.length <= n) return ds;
   const rows = Math.min(n, Math.max(ds.time.length, ds.values.length));
   const rowIndexes = Array.from({ length: rows }, (_, i) => i);
-  return { ...ds, time: ds.time.slice(0, n), values: ds.values.slice(0, n), metadata: sliceRowSidecars(ds.metadata, rowIndexes) };
+  return { ...ds, time: ds.time.slice(0, n), values: ds.values.slice(0, n), metadata: sliceRowMetadata(ds, rowIndexes) };
 }
 
 /** Marks `pv` as capped when truncation actually happened — never when the

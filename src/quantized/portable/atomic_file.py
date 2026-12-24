@@ -27,9 +27,10 @@ def _with_destination_mode(fd: int, tmp_path: str, dest_path: str) -> int:
     # POSIX only: Windows has no ``os.fchmod`` before Python 3.13, and its one
     # mode bit (read-only) on the temp file would block the cleanup of a
     # failed write.
-    if sys.platform != "win32":
+    fchmod = getattr(os, "fchmod", None)
+    if sys.platform != "win32" and fchmod is not None:
         try:
-            os.fchmod(fd, mode)
+            fchmod(fd, mode)
         except OSError:
             pass  # a filesystem without modes keeps its own
     return fd

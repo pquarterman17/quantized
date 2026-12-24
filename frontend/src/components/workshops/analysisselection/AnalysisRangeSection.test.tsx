@@ -120,3 +120,25 @@ describe("a range handle dragged on the plot", () => {
     expect(win("alpha").getByText(/Alpha range: X 5 – 10 \(typed\)/)).toBeTruthy();
   });
 });
+
+describe("Drag on plot takes only its own drag", () => {
+  it("a drag nobody took earlier is not applied when a tool arms", () => {
+    useApp.setState({ regionPicked: { x: [3, 8] } }); // the region tool, used with no listener open
+    render(<Windows />);
+    click("alpha", /Alpha range/);
+    click("alpha", /Drag on plot/);
+    expect(toolSelectionOf(useAnalysisSelection.getState(), "alpha")!.items[0]!.range).toBeNull();
+    expect(win("alpha").getByRole("status")).toBeTruthy(); // still waiting for the drag
+    act(() => useApp.getState().setRegionPicked({ x: [10, 12] }));
+    expect(toolSelectionOf(useAnalysisSelection.getState(), "alpha")!.items[0]!.range).toMatchObject({ lo: 10, hi: 12 });
+  });
+
+  it("closing the window while armed leaves the region tool", () => {
+    const { unmount } = render(<Windows />);
+    click("alpha", /Alpha range/);
+    click("alpha", /Drag on plot/);
+    expect(useApp.getState().plotTool).toBe("region");
+    unmount();
+    expect(useApp.getState().plotTool).toBe("zoom");
+  });
+});

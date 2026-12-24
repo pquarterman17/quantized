@@ -157,7 +157,9 @@ def render_scope(rc: Mapping[str, Any] | None = None) -> Iterator[None]:
     acquired within ``RENDER_LOCK_TIMEOUT_S`` -- routes map that to HTTP 503.
     """
     ensure_bundled_fonts()  # Arimo (the figure face) joins matplotlib's font list once
-    merged: dict[str, Any] = {**BASE_RC, **(rc or {})}
+    # text.usetex is forced off whatever the user's matplotlibrc says: labels
+    # come from imported files and must never be handed to a TeX program.
+    merged: dict[str, Any] = {**BASE_RC, **(rc or {}), "text.usetex": False}
     # (matplotlib's RcParams Literal-key type is impractical with the dynamic
     # font.<generic> key the styles use -- hence the targeted ignore.)
     # memoize_best_legends: a "best" legend is scored once per layout, not on

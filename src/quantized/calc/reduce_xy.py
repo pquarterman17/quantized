@@ -273,7 +273,7 @@ def keep_every_nth(data: DataStruct, *, n: int, offset: int = 0) -> DataStruct:
     vals = np.asarray(data.values, dtype=float)
     if vals.ndim == 1:
         vals = vals.reshape(-1, 1)
-    meta = slice_row_sidecars(data.metadata, rows.tolist())
+    meta = slice_row_sidecars(data.metadata, rows.tolist(), int(data.time.size))
     meta["reduceXY"] = {
         "method": "every-nth",
         "n": int(n),

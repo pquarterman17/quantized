@@ -24,9 +24,11 @@ the plain reading, with a note, never a mis-assigned role. Pure ``io``.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from quantized.csv_safe import safe_comment_line
 from quantized.datastruct import DataStruct
 
 __all__ = ["MARKER", "apply_marker", "column_marker", "find_marker"]
@@ -88,8 +90,26 @@ def column_marker(ds: DataStruct) -> str | None:
             payload[key] = {str(k): v for k, v in value.items()}
     if len(payload) == 2:
         return None
-    line = MARKER + json.dumps(payload, ensure_ascii=True, separators=(",", ":"))
-    return line if len(line) <= MAX_LINE else None
+    line = MARKER + _inert_json(payload)
+    if len(line) > MAX_LINE or any(safe_comment_line(line, sep) != line for sep in ",;\t"):
+        return None
+    return line
+
+
+_JSON_STRING = re.compile(r'"(?:[^"\\]|\\.)*"')
+# A character inside a string that would begin a formula if a spreadsheet split
+# the line just before it: it follows a separator or a quote, spaces allowed.
+_FIELD_START = re.compile(r'(?<=[,;"])( *)([=+\-@])')
+
+
+def _inert_json(payload: Mapping[str, Any]) -> str:
+    """``payload`` as compact JSON no spreadsheet reads a formula from: a
+    character that could open a formula field is a \\u escape. Only those
+    grow the line, so ordinary names and comments keep the full capacity."""
+    text = json.dumps(payload, ensure_ascii=True, separators=(",", ":"))
+    return _JSON_STRING.sub(
+        lambda m: _FIELD_START.sub(lambda c: f"{c[1]}\\u{ord(c[2]):04x}", m[0]), text
+    )
 
 
 def find_marker(lines: Sequence[str]) -> dict[str, Any] | None:

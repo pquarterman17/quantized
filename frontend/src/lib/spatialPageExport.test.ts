@@ -229,7 +229,7 @@ describe("buildSpatialPageRequest", () => {
       defaultPageSetup(),
     )!.panels[0].figure;
     expect(withY2.overrides?.y2_lim).toEqual([1, 100]);
-    expect(withY2.overrides?.ticks).toEqual({ minor: true });
+    expect(withY2.overrides?.ticks).toEqual({ minor: "log" });
     expect(withY2.y2_scale).toBe("log");
 
     // A y2Lim/y2Log decoded on the panel but no y2Keys plotted at all —
@@ -335,7 +335,7 @@ describe("buildSpatialPageRequest", () => {
       y_lim: [0.01, 10],
       grid: false,
       spines: { top: true, right: true },
-      ticks: { minor: true },
+      ticks: { minor: "log" },
     });
   });
 
