@@ -28,6 +28,17 @@ function slotPx(u: uPlot, xs: ArrayLike<number | null | undefined>, i0: number, 
   return gap;
 }
 
+/** The slot of a side-by-side group: the shortest gap, or ONE X unit where the bars stand at a single X (a lone X has no gap): the export
+ *  draws that (`calc.figure_bar_kinds.bar_slot`, `slot or 1.0`) and so does Origin (F-1803). Not finite on an axis that cannot place X + 1. */
+export function sideSlotPx(u: uPlot, xs: ArrayLike<number | null | undefined>, slot: number): number {
+  if (Number.isFinite(slot)) return slot;
+  for (let i = 0; i < xs.length; i++) {
+    const x = xs[i];
+    if (fin(x)) return Math.abs(u.valToPos(x + 1, "x", true) - u.valToPos(x, "x", true)) || NaN;
+  }
+  return NaN;
+}
+
 /** Bars of a 100 % stack (`share`: `all` and `below` are stacked columns), bars side by side in their slot (`side`), or plain bars on the
  *  stacked columns `below` or from the low column `from` (a floating bar): the paths the eager builder draws, here only when the bars carry a
  *  value (`valued`), which records where each stands for `lib/uplotBarValues.ts`. */
@@ -51,8 +62,9 @@ const barKind = (opts: KindOpts): uPlot.Series.PathBuilder =>
     const under = shown(u, opts.share?.below ?? opts.below ?? []);
     const live = sharing ? { all: shown(u, opts.share!.all), below: under } : null;
     const place = opts.side && sideGroup(opts.side.styles, opts.side.members, opts.side.members.filter((j) => u.series[j + 1]?.show !== false), sidx - 1); // null: alone, a plain bar
-    const g = place && Number.isFinite(slot) ? sideGeometry(place.count, place.index, place.gap, place.share) : null;
-    const width = g ? g.width * slot : Number.isFinite(slot) ? slot * ((u.series[sidx] as { qzBarWidth?: number }).qzBarWidth ?? 0.6) : 12;
+    const span = place ? sideSlotPx(u, xs, slot) : slot;
+    const g = place && Number.isFinite(span) ? sideGeometry(place.count, place.index, place.gap, place.share) : null;
+    const width = g ? g.width * span : Number.isFinite(slot) ? slot * ((u.series[sidx] as { qzBarWidth?: number }).qzBarWidth ?? 0.6) : 12;
     const path = new Path2D();
     const drawn: DrawnBar[] = [];
     const boxes: number[][] = [];
@@ -79,7 +91,7 @@ const barKind = (opts: KindOpts): uPlot.Series.PathBuilder =>
         from = under.length ? stackBase(u.data as never, under, i, opts.signed ? y : undefined) : 0;
         to = from + y;
       }
-      const at = u.valToPos(x, "x", true) + (g ? (turned ? -g.offset : g.offset) * slot : 0); // a turned plot: X runs UP the pixels, so the first bar stands lowest, as in Origin and the export
+      const at = u.valToPos(x, "x", true) + (g ? (turned ? -g.offset : g.offset) * span : 0); // a turned plot: X runs UP the pixels, so the first bar stands lowest, as in Origin and the export
       const [a, b] = [u.valToPos(from, scale, true), u.valToPos(to, scale, true)];
       const [lo, len] = [Math.min(a, b), Math.abs(a - b)];
       const rect = turned ? [lo, at - width / 2, len, width] : [at - width / 2, lo, width, len];
@@ -160,7 +172,7 @@ export function applyKinds(
         // its whiskers sit on its own bar, not on the slot's centre (`uplotErrorDraw.sideShift`)
         (def as { qzSideShift?: (u: uPlot) => number }).qzSideShift = (u) => {
           const place = sideGroup(styles, members, members.filter((j) => u.series[j + 1]?.show !== false), i);
-          const slot = place ? slotPx(u, u.data[0], 0, u.data[0].length - 1) : NaN;
+          const slot = place ? sideSlotPx(u, u.data[0], slotPx(u, u.data[0], 0, u.data[0].length - 1)) : NaN;
           return place && Number.isFinite(slot) ? sideGeometry(place.count, place.index, place.gap, place.share).offset * slot : 0;
         };
       }

@@ -29,11 +29,11 @@ and of a layer plotting several books (applied as an XY overlay):
 ``stat_layer_of_several_books``.
 **Column plots (203).** A curve whose record is Origin's column plot carries
 ``plotType`` ``"column"``: the frontend draws it as bars from zero at each X
-(``originCurveSeriesStyle``), Origin's figure for ONE column series. Origin
-draws several column series of a layer side by side; those bars would overlap
-in quantized, so a layer with more than one keeps none (they draw as before,
-by their line style). Stacked (213), horizontal (215 / 216) and floating (207)
-columns are not decoded here.
+(``originCurveSeriesStyle``), Origin's figure for ONE column series. Several
+column plots of a layer over one numeric X are XY bars too (``xy_column_bars``,
+``opju_column_layers``, F-1803: a plot group side by side); a layer of several
+that does not prove keeps none (they draw as before, by their line style).
+Stacked (213), horizontal (215 / 216) and floating (207) columns are not decoded here.
 
 **What a drawn figure still lacks** is noted on it, the way
 ``marker_encoding_not_decoded`` is (``fidelity``): a histogram carries
@@ -84,7 +84,7 @@ from typing import Any
 from quantized.io.origin_project.opju_curve_sheets import without_captions, without_positions
 from quantized.io.origin_project.opju_figure_curves import opju_pages
 from quantized.io.origin_project.opju_hist_layout import page_hist_layout
-from quantized.io.origin_project.opju_hist_mixed import split_mixed_layer
+from quantized.io.origin_project.opju_hist_mixed import one_layer_mixed, split_mixed_layer
 from quantized.io.origin_project.opju_layer_hist_bins import hist_page_layers, layer_hist_bins
 from quantized.io.origin_project.opju_layer_kind import page_layer_kind
 from quantized.io.origin_project.opju_page_titles import page_span
@@ -179,6 +179,13 @@ def apply_stat_kinds(
             out.append(fig)
             continue
         found = {str(curves[i]["plotType"]) for i in rowless}
+        alone = layers[str(fig.get("name") or "")] == 1 and bool(fig.get("name"))
+        if alone and len(rowless) < len(curves) and found == {"histogram"}:
+            # histograms under XY curves on a one-layer page: the histograms are drawn (F-1804)
+            lone = one_layer_mixed(b, fig, curves, rowless, books)
+            if lone is not None:
+                fig, curves = lone, list(lone["curves"])
+                rowless = list(range(len(curves)))
         kind: str | None = found.pop() if len(found) == 1 else None
         was_hist = kind == "histogram"
         right_y: dict[str, list[str]] | None = None
@@ -381,7 +388,8 @@ def _single_column_only(fig: dict[str, Any]) -> dict[str, Any]:
     from zero at each X would overlap them (module docstring)."""
     curves = fig.get("curves") or []
     columns = sum(1 for c in curves if c.get("plotType") == "column")
-    if fig.get("bar_layout") or fig.get("xy_text_bars") or columns <= 1:
+    drawn = fig.get("bar_layout") or fig.get("xy_text_bars") or fig.get("xy_column_bars")
+    if drawn or columns <= 1:
         # a grouped / stacked layer the Stat Stage or the XY stage draws (``opju_bar_kinds``)
         return fig
     return {
