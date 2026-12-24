@@ -68,6 +68,18 @@ describe("Button disabledReason", () => {
     expect(fired).toEqual(["key Escape", "focus"]);
   });
 
+  it("lets no mousedown, double-click or context menu reach an ancestor while blocked", () => {
+    const outer = vi.fn();
+    render(
+      <div onMouseDown={outer} onClick={outer} onDoubleClick={outer} onContextMenu={outer}>
+        <Button disabledReason="why">Go</Button>
+      </div>,
+    );
+    const button = screen.getByRole("button", { name: "Go" });
+    for (const fire of [fireEvent.mouseDown, fireEvent.click, fireEvent.doubleClick, fireEvent.contextMenu]) fire(button);
+    expect(outer).not.toHaveBeenCalled();
+  });
+
   it("does nothing while disabled is explicitly false", () => {
     const onClick = vi.fn();
     render(<Button disabled={false} disabledReason="why" onClick={onClick}>Go</Button>);

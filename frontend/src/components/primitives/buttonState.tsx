@@ -40,10 +40,12 @@ export function useButtonState(props: Native & ButtonBehaviour) {
   // A native `disabled` button fires none of these; a focusable blocked one must not either.
   const keys = (h?: (e: KeyboardEvent<HTMLButtonElement>) => void) =>
     h && ((e: KeyboardEvent<HTMLButtonElement>) => void ((e.key === "Tab" || e.key === "Escape") && h(e)));
+  // Nor may these reach a row or drag surface around it, as they could not from a native disabled button.
+  const stop = (e: MouseEvent) => e.stopPropagation();
   const inert = blocked
     ? {
-        onMouseDown: undefined, onMouseUp: undefined, onPointerDown: undefined, onPointerUp: undefined,
-        onDoubleClick: undefined, onContextMenu: undefined, onKeyDown: keys(rest.onKeyDown), onKeyUp: keys(rest.onKeyUp),
+        onMouseDown: stop, onMouseUp: undefined, onPointerDown: undefined, onPointerUp: undefined,
+        onDoubleClick: stop, onContextMenu: stop, onKeyDown: keys(rest.onKeyDown), onKeyUp: keys(rest.onKeyUp),
       }
     : undefined;
 
