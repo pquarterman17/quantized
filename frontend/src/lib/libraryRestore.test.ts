@@ -144,6 +144,21 @@ describe("a partial or contested restore", () => {
     expect(reader?.data.values).toEqual([[1, 2], [2, 4]]);
   });
 
+  it("heals a referrer whose entry was re-linked by a restore that was then undone", async () => {
+    library(3);
+    requestDatasetRemoval(["m0", "m2"]);
+    requestDatasetRemoval(["reader"]);
+    await app().restoreFromTrash("dataset:m2");
+    await app().restoreFromTrash("dataset:m0");
+    app().undo(); // m0 is in the Trash again; the reader's entry still names it
+    await app().restoreFromTrash("dataset:reader");
+    expect(app().datasets.find((d) => d.id === "reader")?.formulaErrors?.y).toBeTruthy();
+    await app().restoreFromTrash("dataset:m0");
+    const reader = app().datasets.find((d) => d.id === "reader");
+    expect(reader?.formulaErrors).toBeUndefined();
+    expect(reader?.data.values).toEqual([[1, 2], [2, 4]]);
+  });
+
   it("re-reads a reader of a reader, sources first", async () => {
     library(3);
     expect(app().addFormula("last", "z", `sheet("reader.csv", B)`)).toBe(true);
