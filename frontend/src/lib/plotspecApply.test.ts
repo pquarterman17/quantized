@@ -179,6 +179,7 @@ function makeFakeStore() {
     setLegendXY: vi.fn((xy: [number, number] | null) => {
       state.legendXY = xy;
     }),
+    setLegendFrameXY: vi.fn(),
     // #54 pass C. setStackMode mirrors the real action's composition-clearing
     // side effect (store/useApp.ts) so the page block's interaction with a
     // later facetByColumn stays honestly modelled.
@@ -521,6 +522,12 @@ describe("applySpecBlocks — decor block ('part C')", () => {
     // No setLegendTitle action exists at all — nothing in `fns` should have
     // been called with "Nb/Au" as a bare title-setting call.
     expect(fns.setLegendPos).not.toHaveBeenCalledWith("Nb/Au");
+  });
+
+  it("puts a legend dragged inside the plot back there", () => {
+    const { s, fns } = makeFakeStore();
+    applySpecBlocks(baseSpec({ decor: { legend: { frameXY: [0.4, 0.3] } } }), s);
+    expect(fns.setLegendFrameXY).toHaveBeenCalledWith([0.4, 0.3]);
   });
 
   it("touches only the fields present on decor.legend (pos-only never calls setLegendXY)", () => {

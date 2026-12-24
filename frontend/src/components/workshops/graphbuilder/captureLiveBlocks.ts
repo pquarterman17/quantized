@@ -70,6 +70,7 @@ export function captureLiveBlocks(base: PlotSpec, getState: StoreGet): PlotSpec 
   const decor = buildDecorBlock(s.annotations, s.shapes, {
     pos: s.legendPos,
     xy: s.legendXY,
+    frameXY: s.legendFrameXY,
     title: s.legendTitle,
   });
   // #54 pass C: the page state a spec would otherwise lose on save/reopen —
