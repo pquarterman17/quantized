@@ -397,3 +397,32 @@ def test_a_rival_is_found_in_a_family_it_does_not_score_best_with() -> None:
     assert set(by) == {"Chromium", "Gold"}
     assert "Gold" in by["Chromium"]["alternatives"]
     assert by["Chromium"]["confidence"] == "ambiguous"
+
+
+@pytest.mark.parametrize(
+    "name,labels",
+    [("YSZ(100)", ["YSZ (200)", "YSZ (400)"]),
+     ("MgAl2O4(100)", [f"MgAl2O4 ({n}00)" for n in (2, 4, 6, 8)]),
+     ("LSAT(100)", [f"LSAT ({n}00)" for n in (1, 2, 3)])],
+)  # fmt: skip
+def test_substrates_without_a_database_twin_keep_their_own_centering(
+    name: str, labels: list[str]
+) -> None:
+    assert [r["label"] for r in substrate_lines(name, WL, 10, 100)] == labels
+
+
+def test_a_film_peak_is_not_set_aside_as_a_forbidden_substrate_order() -> None:
+    """Hematite (104) at 33.15 deg is where a primitive MgAl2O4 would have put (300)."""
+    pat = {"name": "film", "lines": [{"two_theta": 33.15, "intensity": 100}]}
+    r = _match([(33.15, 100.0), (44.82, 1e5)], patterns=[pat], include_builtin=False,
+               substrates=["MgAl2O4(100)"], min_matched=1)  # fmt: skip
+    assert [e["two_theta"] for e in r["excluded"]] == [44.82]
+    assert [p["name"] for p in r["phases"]] == ["film"]
+
+
+def test_a_substrate_of_unknown_centering_is_refused_not_guessed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("quantized.calc.phase_screen._CENTERING", {})
+    with pytest.raises(ValueError, match="centering is unknown"):
+        substrate_lines("YSZ(100)", WL, 10, 100)

@@ -6,8 +6,11 @@ a phase is not blamed for a line that a substrate peak covers.
 
 SUBSTRATE. A named substrate (:mod:`quantized.calc.substrates`, e.g. ``"Si(100)"``)
 shows only the orders of its surface plane: ``d = d(hkl) / n`` for every order its
-lattice centering allows. Orders a glide or basis forbids are kept on purpose: Si (200)
-at 33 deg is forbidden, yet a single crystal shows it by multiple diffraction. At each
+lattice centering allows. Where the substrate record has no centering, the one of its
+crystal structure is stated here (``_CENTERING``); with neither, the substrate is
+refused rather than given reflections a centred lattice cannot have. Orders a glide or
+basis forbids are kept on purpose: Si (200) at 33 deg is forbidden, yet a single crystal
+shows it by multiple diffraction. At each
 position the strongest peak in the window is set aside (the nearest one when there
 are no intensities), ONE per line, so a film peak that sits close to a substrate peak
 is still scored. With intensities the weak copies that the same reflection makes at the
@@ -41,6 +44,12 @@ __all__ = ["SATELLITE_MAX", "screen_peaks", "substrate_lines"]
 SATELLITE_MAX = 0.05
 _KA2_LOW, _KA2_HIGH = 0.25, 0.9
 _KA2_WINDOW_DEG = 0.03  # least position window for a K-alpha2 copy, deg 2theta
+#: Centering of the substrates whose record has none (no phase-database twin to borrow it from).
+_CENTERING = {
+    "YSZ": "F",  # cubic fluorite, Fm-3m (No. 225)
+    "MgAl2O4": "F",  # spinel, Fd-3m (No. 227)
+    "LSAT": "P",  # the 3.868 A pseudocubic perovskite cell the record holds
+}
 
 
 def _surface_plane(orientation: str) -> list[int] | None:
@@ -61,10 +70,16 @@ def substrate_lines(name: str, wavelength: float, lo: float, hi: float) -> list[
     plane = _surface_plane(str(row["orientation"]))
     if plane is None or row["a"] is None:
         return []
+    centering = row["material"].get("centering") or _CENTERING.get(str(row["formula"]))
+    if not centering:
+        raise ValueError(
+            f"substrate {name}: its lattice centering is unknown, so its reflections cannot "
+            "be listed; mark its peaks by hand instead"
+        )
     metric = reciprocal_metric(row)
     hkl = np.asarray(plane, dtype=np.int64)
     d1 = 1.0 / math.sqrt(float(hkl @ metric @ hkl))
-    rule = CENTERING_RULES[str(row["material"].get("centering") or "P")]
+    rule = CENTERING_RULES[str(centering)]
     out: list[dict[str, Any]] = []
     for n in range(1, math.floor(2.0 * d1 / wavelength) + 1):
         plane_n = n * hkl
