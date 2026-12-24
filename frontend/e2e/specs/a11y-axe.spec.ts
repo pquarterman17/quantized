@@ -3,7 +3,7 @@
 // (all impacts) as JSON lines, for auditing: see e2e/README.md.
 import fs from "node:fs";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { runAxe } from "../utils/axe";
 import { dropFileOnto } from "../utils/dnd";
@@ -97,29 +97,34 @@ for (const layout of ["window", "classic"]) {
   });
 }
 
-const DIALOGS = [
-  "Curve fit…",
-  "Peak analyzer…",
-  "Baseline / background…",
-  "Signal processing…",
-  "Statistical tests…",
-  "Fit Y by X…",
-  "Reflectometry workspace…",
-  "Import wizard…",
-  "Export figure…",
-  "Export worksheet…",
-  "Preferences…",
-  "Keyboard shortcuts",
-  "Remove all…",
+/** A palette command and a control that exists only once its surface has loaded. */
+const tool = (id: string) => (page: Page) => page.locator(`[data-tool-window="${id}"] .qzk-win-body :is(input, select, button):visible`);
+const dialog = (name: string | RegExp, role: "dialog" | "alertdialog" = "dialog") => (page: Page) =>
+  page.getByRole(role, { name }).getByRole("button");
+const DIALOGS: [string, (page: Page) => Locator][] = [
+  ["Curve fit…", tool("curvefit")],
+  ["Peak analyzer…", tool("peakwizard")],
+  ["Baseline / background…", tool("baseline")],
+  ["Signal processing…", tool("signal-processing")],
+  ["Statistical tests…", tool("stats-tests")],
+  ["Fit Y by X…", tool("fit-y-by-x")],
+  ["Reflectometry workspace…", (page) => page.locator("input.qzk-ws-num:visible")],
+  ["Import wizard…", tool("importwizard")],
+  ["Export figure…", tool("figurebuilder")],
+  ["Export worksheet…", dialog("Export worksheet")],
+  ["Preferences…", dialog("Preferences")],
+  ["Keyboard shortcuts", dialog("Keyboard & mouse shortcuts")],
+  ["Remove all…", dialog("Remove everything?", "alertdialog")],
 ];
 
-for (const command of DIALOGS) {
+for (const [command, surface] of DIALOGS) {
   test(`dialog: ${command}`, async ({ page }) => {
     await classicLayout(page);
     await gotoApp(page);
     await loadData(page);
+    await expect(surface(page)).toHaveCount(0);
     await runPaletteCommand(page, command);
-    await page.waitForTimeout(600); // lazy chunk + first preview
+    await expect(surface(page).first()).toBeVisible({ timeout: 15_000 });
     for (const t of THEMES) {
       await appearance(page, t, "violet", "regular");
       await audit(page, `${command} ${t}`);
@@ -136,6 +141,17 @@ test("command palette and toast", async ({ page }) => {
   for (const t of THEMES) {
     await appearance(page, t, "violet", "regular");
     await audit(page, `palette ${t}`);
+  }
+  await page.keyboard.press("Escape");
+  await expect(page.getByPlaceholder("Type a command…")).toBeHidden();
+  for (const t of THEMES) {
+    await appearance(page, t, "violet", "regular");
+    for (const kind of ["info", "ok", "danger"]) {
+      const message = `${kind} toast, ${t}`;
+      await page.evaluate(([m, k]) => (window as unknown as { __qz: { toast: (m: string, k: string) => void } }).__qz.toast(m!, k), [message, kind]);
+      await expect(page.locator(".qzk-toast", { hasText: message })).toBeVisible();
+      await audit(page, `toast ${kind} ${t}`);
+    }
   }
 });
 
