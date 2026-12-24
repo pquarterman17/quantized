@@ -68,8 +68,9 @@ def xlsx_file(data_dir: Path, name: str, rows: int, cols: int) -> Path:
     if not path.exists():
         import openpyxl
 
-        book = openpyxl.Workbook(write_only=True)
-        sheet = book.create_sheet("data")
+        # Not write-only: that leaves out the <dimension> tag Excel writes.
+        book = openpyxl.Workbook()
+        sheet = book.active
         sheet.append(["x (s)", *(f"y{i} (V)" for i in range(1, cols))])
         for row in _matrix(rows, cols).tolist():
             sheet.append(row)
