@@ -14,7 +14,9 @@ short name, which the block cuts at 11 characters. The header stands when there 
 when two blocks share the name with different rows, when the block's end is 0 (an empty column), or
 when the block is the one every quantized export up to v0.60 wrote with the rows of the column its
 template was cut from (``writer_blocks.is_template_block``): that is no range anybody set, and
-taking it would mask the rows past 161 of the user's own export.
+taking it would mask the rows past 161 of the user's own export. Exports before v0.34 carry the
+same constant in the dataset header, so such a column's used-row end is no evidence either: every
+stored cell of it is a value, a trailing 0 too (``DatasetHeader.own_export``).
 """
 
 from __future__ import annotations
@@ -38,9 +40,11 @@ def displayed_rows(
     blocks: Sequence[tuple[int, bytes]],
     sheets: dict[str, list[WindowSheet]],
     matrix_windows: Collection[str] = (),
-) -> dict[str, tuple[int, int]]:
+) -> tuple[dict[str, tuple[int, int]], set[str]]:
     """``{dataset name: (first, end)}`` for every worksheet column whose window block states its
-    rows (0-based, ``end`` exclusive, not clamped to the allocation)."""
+    rows (0-based, ``end`` exclusive, not clamped to the allocation), and the names of the columns
+    whose block is the template block of an older quantized export (every column of a book that
+    has such a block, when the column's own sheet is not known)."""
     headers: list[DatasetHeader] = []
     for size, payload in blocks:
         if size and starts_windows(payload):
@@ -56,6 +60,15 @@ def displayed_rows(
     ]
     # a cut name says whose block it is only when one column of the sheet has it
     cut = Counter((key, short[:_SHORT_NAME_LIMIT]) for _name, key, short in columns)
+    own = {
+        h.name
+        for h in headers
+        if (parsed := book_key(h.name)) is not None
+        and any(
+            h.name.partition("@")[0].rpartition("_")[2][:_SHORT_NAME_LIMIT] in s.template
+            for s in ([bound[parsed[1]]] if parsed[1] in bound else sheets.get(parsed[0], ()))
+        )
+    }
     out: dict[str, tuple[int, int]] = {}
     for name, key, short in columns:
         rows = bound[key].rows.get(short[:_SHORT_NAME_LIMIT], set())
@@ -64,4 +77,4 @@ def displayed_rows(
         first, end = next(iter(rows))
         if end > first:
             out[name] = (first, end)
-    return out
+    return out, own

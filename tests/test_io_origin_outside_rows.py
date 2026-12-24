@@ -8,6 +8,7 @@ the window record's say, in ``.opj`` as in ``.opju``. All bytes are synthetic.
 
 from __future__ import annotations
 
+import struct
 from pathlib import Path
 
 import numpy as np
@@ -221,6 +222,45 @@ def test_an_older_export_with_the_template_s_rows_is_read_whole(tmp_path: Path) 
 
 
 # ── the shared rule ──────────────────────────────────────────────────────────
+
+
+def _pre_v034_export(ds: DataStruct) -> bytes:
+    """``ds`` as exports before v0.34 wrote it: the dataset header and the window block both claim
+    the template's 161 rows whatever the column holds (as files that code wrote do)."""
+    from quantized.io.origin_project.container import walk_blocks
+    from quantized.io.origin_project.opj_datasets import parse_dataset_header
+    from quantized.io.origin_project.writer_blocks import _PROP_519, is_template_block
+
+    raw = bytearray(opj_bytes([ds]))
+    heads = blocks = 0
+    for _size, payload in list(walk_blocks(bytes(raw))):
+        old = bytearray(payload)
+        if parse_dataset_header(payload) is not None:
+            old[0x1D:0x25] = struct.pack("<II", 0, 161)
+            heads += 1
+        elif len(payload) == len(_PROP_519):
+            old[7:15] = _PROP_519[7:15]
+            if not is_template_block(bytes(old)):
+                continue
+            blocks += 1
+        at = raw.find(payload)
+        raw[at : at + len(payload)] = old
+    assert heads == blocks == 1 + ds.values.shape[1]
+    return bytes(raw)
+
+
+@pytest.mark.parametrize("n", [100, 300, 1000])
+def test_the_zeros_at_the_end_of_an_older_export_are_the_users(tmp_path: Path, n: int) -> None:
+    """Rows of zero bytes past the used-row end are unfilled only where that end is evidence: an X
+    swept down to 0 lost its last point, a Y its zeros, with no note (review of F-1541)."""
+    x = np.linspace(n - 1, 0, n)
+    y = np.where(np.arange(n) < n - 50, 1.0 + np.arange(n), 0.0)
+    ds = DataStruct(time=x, values=np.column_stack([y, y + 1]), labels=("y", "z"), units=("", ""))
+    p = tmp_path / "old.opj"
+    p.write_bytes(_pre_v034_export(ds))
+    (book,) = read_origin_books(p)
+    np.testing.assert_array_equal(book.time, x)
+    np.testing.assert_array_equal(book.values, ds.values)
 
 
 def test_split_rows() -> None:

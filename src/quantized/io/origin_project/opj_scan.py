@@ -182,10 +182,12 @@ def scan_datasets(
     blocks: Sequence[tuple[int, bytes]],
     matrix_windows: Collection[str] = (),
     rows: Mapping[str, tuple[int, int]] | None = None,
+    own: Collection[str] = (),
 ) -> DatasetScan:
     """Decode the datasets section of a walked block stream. ``rows`` are the
     columns' displayed rows by dataset name (``opj_window_rows``); a column
-    without an entry keeps its header's.
+    without an entry keeps its header's. ``own`` names the columns an older
+    quantized export wrote, whose used-row end says nothing.
 
     Grammar (every one of the 48 real ``.opj`` files in the public corpus,
     no exception): block 0 is the file header, block 1 a NULL, and from
@@ -240,6 +242,8 @@ def scan_datasets(
             continue
         closed = False
         scan.n_headers += 1
+        if h.name in own:
+            h = replace(h, own_export=True)
         data = blocks[i + 1][1] if i + 1 < n else b""
         if len(data) != h.data_size and i + 1 < n and parsed[i + 1] is not None:
             # The next block is another dataset's header, not this one's

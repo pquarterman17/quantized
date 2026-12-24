@@ -95,6 +95,9 @@ class DatasetHeader:
     # first_row / used_rows are the window record's (``opj_window_rows``): they
     # are the rows Origin displays, not the header's claim (``_row_range``)
     proven: bool = False
+    # an older quantized export wrote the column (``writer_blocks.is_template_block``): its
+    # used-row end may be the constant 161 whatever the column holds
+    own_export: bool = False
 
     @property
     def data_size(self) -> int:
@@ -216,7 +219,11 @@ def _row_range(h: DatasetHeader, blank: NDArray[np.bool_]) -> tuple[int, int]:
     0x21 at a template constant, so the files it wrote claim 161 used rows
     whatever they hold.
     Trusting the field would truncate those; never trusting it would bring
-    the allocation padding back. A value is never dropped either way.
+    the allocation padding back. No stored value is dropped either way: what
+    ``blank`` marks is a missing value, an empty text cell or, past the
+    used-row end of a Text & Numeric column that quantized did not write, a
+    row of zero bytes (allocation Origin never filled, F-1541; an integer
+    column has no such mark, so its zeros past that end go too).
     """
     end = min(h.used_rows, h.total_rows)
     first = min(h.first_row, end)
@@ -313,8 +320,10 @@ def _decode_text_numeric(h: DatasetHeader, data: bytes, out: DecodedDataset) -> 
     missing = ~is_text & (values == ORIGIN_MISSING)
     blank = np.where(is_text, rec[:, 2] == 0, missing)
     # Past the used-row end a row of zero bytes is allocation Origin never filled, not the number 0:
-    # it reads back missing (COM, all 176 such columns it could open; ledger F-1541).
-    blank[h.used_rows :] |= ~rec[h.used_rows :].any(axis=1)
+    # it reads back missing (COM, all 176 such columns it could open; ledger F-1541). Not in an
+    # older quantized export: there that end is a constant and the zeros are the user's numbers.
+    if not h.own_export:
+        blank[h.used_rows :] |= ~rec[h.used_rows :].any(axis=1)
     first, end = _row_range(h, blank)
     values[is_text | missing] = np.nan
     if not h.proven:

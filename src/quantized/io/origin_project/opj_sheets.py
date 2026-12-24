@@ -96,6 +96,9 @@ class WindowSheet:
     # short name (as the block cuts it) -> every (first, end) row pair its blocks state
     # (``opj_window_rows``); a set, because two columns can share a cut name
     rows: dict[str, set[tuple[int, int]]] = field(default_factory=dict)
+    # the short names (cut likewise) whose block an older quantized export wrote
+    # (``writer_blocks.is_template_block``): it states no rows
+    template: set[str] = field(default_factory=set)
 
 
 def window_sheets(blocks: Sequence[tuple[int, bytes]]) -> dict[str, list[WindowSheet]]:
@@ -125,6 +128,8 @@ def window_sheets(blocks: Sequence[tuple[int, bytes]]) -> dict[str, list[WindowS
             sheets.append(sheet)
         if rows is not None:
             sheet.rows.setdefault(col.short[:_SHORT_NAME_LIMIT], set()).add(rows)
+        else:
+            sheet.template.add(col.short[:_SHORT_NAME_LIMIT])
         if col.short in sheet.columns:
             return
         sheet.columns[col.short] = ColumnMeta(
