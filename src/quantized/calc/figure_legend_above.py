@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
-from quantized.calc.figure_legend_row import reflow
+from quantized.heavy_import import heavy_imports
 
 __all__ = [
     "COMPACT",
@@ -65,6 +65,9 @@ def above_kwargs(legend: Mapping[str, Any]) -> dict[str, Any]:
 def fit_columns(ax: Any, legend: Any) -> None:
     """A row of columns inside its axes that runs past their right edge is set in smaller text
     (to 70 %) and moved left, so it never stands on the tick numbers beside the plot."""
+    with heavy_imports("quantized.calc.figure_legend_row"):  # loads matplotlib: not at startup
+        from quantized.calc.figure_legend_row import reflow
+
     size = float(legend._fontsize)
     for scale in (0.9, 0.8, 0.7):
         if legend.get_window_extent().width <= ax.get_window_extent().width:
