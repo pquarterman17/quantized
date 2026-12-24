@@ -25,6 +25,8 @@ const EDITS = [
   ["\t\t\tctx.setLineDash(ctxDash = dash);", "\t\t\tctx.setLineDash((ctxDash = dash).map((d) => d * pxRatio));"],
   // uPlot's own answer to a ratio change (fonts again, size forced), run at THIS plot's ratio, and reachable: `u.syncPxRatio()`
   ["\ton(dppxchange, win, syncPxRatio);", "\tself.syncPxRatio = () => { useRatio(self); syncPxRatio(); };\n\ton(dppxchange, win, self.syncPxRatio);"],
+  // destroy() must remove the listener ADDED above; removing the old name kept every destroyed plot (and its DOM) alive
+  ["\t\toff(dppxchange, win, syncPxRatio);", "\t\toff(dppxchange, win, self.syncPxRatio);"],
   ["\tfunction mouseMove(e, src, _l, _t, _w, _h, _i) {", "\tfunction mouseMove(e, src, _l, _t, _w, _h, _i) {\n\t\tuseRatio(self);"],
   ["\tfunction posToVal(pos, scale, can) {", "\tfunction posToVal(pos, scale, can) {\n\t\tuseRatio(self);"],
 ];
