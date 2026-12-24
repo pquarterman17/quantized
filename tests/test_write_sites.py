@@ -178,9 +178,9 @@ WRITE_SITE_ALLOWLIST: dict[str, str] = {
         "is, resolves into or links to a protected input is refused even then."
     ),
     "io/origin_convert.py": (
-        "the `qz convert --to dwk` workspace: io/write_guard.check_target runs first "
-        "(existing file refused unless overwrite; the source project and every "
-        "other input, or a symlink to one, refused always)."
+        "the `qz convert --to dwk` workspace: written through io/write_guard."
+        "atomic_write, so only its temp file is opened here (existing file refused "
+        "unless overwrite; the source project and every other input refused always)."
     ),
     "io/hdf5.py": (
         "write_hdf5: writes only to the explicit `output_path` argument its "

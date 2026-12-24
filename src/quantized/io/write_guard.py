@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import stat
 import tempfile
 from collections.abc import Callable, Iterable
 from pathlib import Path
@@ -91,8 +92,11 @@ def atomic_write(
         produce(tmp)
         mask = os.umask(0)  # mkstemp makes the file 0600; a normal output follows the umask
         os.umask(mask)
+        mode = 0o666 & ~mask
+        with contextlib.suppress(OSError):  # a replaced file keeps its mode
+            mode = stat.S_IMODE(os.stat(target).st_mode)
         with contextlib.suppress(OSError):
-            os.chmod(tmp, 0o666 & ~mask)
+            os.chmod(tmp, mode)
         if overwrite:
             os.replace(tmp, target)
             return target
