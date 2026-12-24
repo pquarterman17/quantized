@@ -60,7 +60,7 @@ export default function SpatialPanelLegend({
     if (!el || (!columns && !above)) return;
     const run = () => fitPanelLegend(el, columns ?? 1, above);
     run();
-    const ro = observeResize([el], run); // the panel may be laid out, and the legend narrowed, after this
+    const ro = observeResize([el, el.parentElement ?? el], run); // the panel may be laid out again, and the legend narrowed, after this
     return () => ro();
   });
   // an Origin legend that starts inside the plot frame and runs over its edge is drawn moved back inside (drawing only)

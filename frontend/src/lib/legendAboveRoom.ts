@@ -27,7 +27,9 @@ function clear(el: HTMLElement): boolean {
   const host = panel?.parentElement;
   if (!panel || !host) return true;
   const b = el.getBoundingClientRect();
-  const s = host.getBoundingClientRect();
+  let box: HTMLElement | null = host; // the panels' host can be 0 wide (they are all absolute): the page is what holds it
+  while (box && !(box.getBoundingClientRect().width > 0)) box = box.parentElement;
+  const s = (box ?? document.body).getBoundingClientRect();
   if (b.left < s.left - 1 || b.right > s.right + 1 || b.top < s.top - 1) return false;
   return ![...host.querySelectorAll<HTMLElement>(":scope > .qzk-spatial-panel")].some((other) => {
     const o = other.getBoundingClientRect();

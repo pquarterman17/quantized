@@ -76,11 +76,16 @@ describe("a page panel's legend above its frame", () => {
     host.innerHTML = `<div class="qzk-spatial-panel"></div><div class="qzk-spatial-panel"><div class="qzk-legend" style="--lg-a: 0"></div></div>`;
     const el = host.querySelector<HTMLElement>(".qzk-legend")!;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
-      if (this === host) return rect(0, 0, 400, 400);
+      if (this === host) return rect(0, 0, 0, 400); // 0 wide, as the live panels' host can be
+      if (this === document.body) return rect(0, 0, 400, 400);
       if (this === el) return rect(10, 190, 100, 20);
-      return this === host.firstElementChild ? rect(0, 0, 400, 200) : rect(0, 210, 400, 190);
+      return this.nextElementSibling ? rect(0, 0, 400, 200) : rect(0, 210, 400, 190);
     });
+    document.body.appendChild(host);
     fitPanelLegend(el, 1, true);
     expect(el.hasAttribute("data-lg-in")).toBe(true);
+    host.firstElementChild!.remove(); // no panel above: it stands above, whatever the host's own width
+    fitPanelLegend(el, 1, true);
+    expect(el.hasAttribute("data-lg-in")).toBe(false);
   });
 });
