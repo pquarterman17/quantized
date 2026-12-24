@@ -227,6 +227,23 @@ def partial_correlation(
     return {"r": partial, "N": n, "controlled": k - 2}
 
 
+def _identifiable(
+    x: NDArray[np.float64], y: NDArray[np.float64]
+) -> tuple[list[int], list[int]]:
+    """``(kept, excluded)`` columns: each is kept, in order, if it can be fitted
+    together with those kept before it."""
+    kept: list[int] = []
+    excluded: list[int] = []
+    for j in range(x.shape[1]):
+        try:
+            _ols(x[:, [*kept, j]], y)
+        except ValueError:
+            excluded.append(j)
+        else:
+            kept.append(j)
+    return kept, excluded
+
+
 def _subset_criterion(
     x: NDArray[np.float64], y: NDArray[np.float64], idx: list[int], criterion: str
 ) -> float:
@@ -284,10 +301,17 @@ def stepwise_regression(
     k = xmat.shape[1]
 
     selected = list(range(k)) if direction == "backward" else []
+    # The full model cannot be fitted with a redundant column in it: leave such
+    # columns out of the backward start, and list them among the steps.
+    excluded: list[int] = []
+    if direction == "backward" and yv.size >= k + 2:
+        selected, excluded = _identifiable(xmat, yv)
     current = _subset_criterion(xmat, yv, selected, criterion)
     history: list[dict[str, Any]] = [
-        {"action": "start", "index": None, "criterion": current}
+        {"action": "excluded (constant or collinear)", "index": j, "criterion": current}
+        for j in excluded
     ]
+    history.append({"action": "start", "index": None, "criterion": current})
 
     def best_add() -> tuple[int, float] | None:
         cands = [

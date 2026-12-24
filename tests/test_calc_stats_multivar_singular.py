@@ -7,7 +7,11 @@ import pytest
 
 from quantized.calc.stats import pca_analysis
 from quantized.calc.stats_cluster_common import standardize_columns
-from quantized.calc.stats_multivar import multiple_regression, partial_correlation
+from quantized.calc.stats_multivar import (
+    multiple_regression,
+    partial_correlation,
+    stepwise_regression,
+)
 
 X = np.array([4.1, -0.3, 2.2, 7.9, 1.0, 5.5, 3.3, -2.0, 6.1, 0.4, 2.9, 8.8])
 Y = np.array([1.2, 0.1, 2.4, 3.3, 0.7, 2.0, 1.9, -1.0, 2.8, 0.2, 1.1, 4.0])
@@ -54,3 +58,21 @@ def test_constant_column_is_not_blown_up_by_scaling() -> None:
         assert np.abs(out["score"]).max() < 10
     with pytest.raises(ValueError, match="constant"):
         standardize_columns(data, "zscore")
+
+
+@pytest.mark.parametrize(
+    ("extra", "excluded"),
+    [
+        ([lambda x: 2 * x, lambda x: 3 * x], [1, 2]),
+        ([lambda x: np.full(x.size, 1.0), lambda x: np.full(x.size, 2.0)], [1, 2]),
+    ],
+)
+def test_backward_stepwise_sets_redundant_columns_aside(
+    extra: list, excluded: list[int]
+) -> None:
+    x = np.arange(10.0)
+    y = 2 * x + np.sin(x)
+    got = stepwise_regression([x, *(f(x) for f in extra)], y, direction="backward")
+    assert got["selected"] == [0]
+    skipped = [h["index"] for h in got["history"] if h["action"].startswith("excluded")]
+    assert skipped == excluded
