@@ -30,7 +30,7 @@ export interface TemplateFitRequest {
   request: {
     model: string; x: number[]; y: number[];
     dy?: number[]; weights?: number[]; scale_errors?: false;
-    p0?: number[]; lower?: (number | null)[]; upper?: (number | null)[]; fixed?: boolean[];
+    p0?: number[]; lower?: (number | null)[]; upper?: (number | null)[]; fixed?: boolean[]; constraints?: string[];
   };
   /** Said in the step log: unweighted fallbacks and left-out rows. */
   notes: string[];
@@ -66,7 +66,7 @@ export async function templateFitRequest(
   const rows = d.time.flatMap((_, i) => (inRange[i] ? [i] : []));
   const pairs = dropGapRows(rows.map((i) => d.time[i]!), rows.map((i) => d.values[i]![yKey]!));
   if (pairs.x.length === 0) throw new Error("no finite X/Y pairs are available to fit");
-  const tooFew = fitRangeRefusal(bounds, ds.data.time.length, { points: pairs.x.length, free: t.rows.filter((r) => !r.fixed).length });
+  const tooFew = fitRangeRefusal(bounds, ds.data.time.length, { points: pairs.x.length, free: t.rows.filter((r) => !r.fixed && !r.tie?.trim()).length });
   if (tooFew) throw new Error(tooFew);
   const keep = pairs.keep.map((k) => rows[k]!);
 
@@ -92,7 +92,7 @@ export async function templateFitRequest(
   const request: TemplateFitRequest["request"] = {
     model: t.model, x: pairs.x, y: pairs.y, ...(vec && weight ? weightRequestFields(weight, vec) : {}),
   };
-  const edited = t.rows.some((r) => r.start.trim() !== "" || r.min.trim() !== "" || r.max.trim() !== "" || r.fixed);
+  const edited = t.rows.some((r) => r.start.trim() !== "" || r.min.trim() !== "" || r.max.trim() !== "" || r.fixed || !!r.tie?.trim());
   if (edited) {
     const lower = t.rows.map((r) => num(r.min) ?? -Infinity);
     const upper = t.rows.map((r) => num(r.max) ?? Infinity);
@@ -111,6 +111,7 @@ export async function templateFitRequest(
     request.lower = boundsForWire(lower);
     request.upper = boundsForWire(upper);
     if (t.rows.some((r) => r.fixed)) request.fixed = t.rows.map((r) => r.fixed);
+    if (t.rows.some((r) => r.tie?.trim())) request.constraints = t.rows.map((r) => r.tie?.trim() ?? "");
   }
   if (pairs.n !== pairs.keep.length) notes.push(`${pairs.n - pairs.keep.length} gap rows excluded`);
   return { request, notes };

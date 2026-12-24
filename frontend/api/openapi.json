@@ -12872,6 +12872,20 @@
             "title": "Calc Errors",
             "type": "boolean"
           },
+          "constraints": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Constraints"
+          },
           "covariance": {
             "default": "jtj",
             "enum": [

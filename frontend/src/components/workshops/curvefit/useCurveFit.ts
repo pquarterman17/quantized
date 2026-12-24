@@ -306,7 +306,7 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
     if (!paramsCustom) return undefined;
     const parsed = parseFitParams(paramRows, model);
     if (parsed.error) return undefined;
-    return { p0: parsed.p0, lower: parsed.lower, upper: parsed.upper, fixed: parsed.fixed };
+    return { p0: parsed.p0, lower: parsed.lower, upper: parsed.upper, fixed: parsed.fixed, ...(parsed.constraints ? { constraints: parsed.constraints } : {}) };
   }, [paramsCustom, paramRows, model]);
 
   const byWeight = useMemo<FitWeighting | undefined>(
@@ -316,7 +316,7 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
   );
   const byLevel = useCurveFitByLevel(
     active, data, byColumns, modelName, xKey, plottedYKeyNow, customStart, byWeight,
-    selected?.factorKeys[0] ?? null, selected, (model?.paramNames.length ?? 0) - (customStart?.fixed.filter(Boolean).length ?? 0),
+    selected?.factorKeys[0] ?? null, selected, (model?.paramNames.length ?? 0) - (customStart?.fixed.filter(Boolean).length ?? 0) - (customStart?.constraints?.filter(Boolean).length ?? 0),
   );
 
   // The fit rides the shared workbench shell (../workbench) in MANUAL mode:
@@ -385,6 +385,10 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
     if (!active || !xy || !result || guessOnly) return;
     const p0 = (result.params as number[] | undefined) ?? [];
     if (p0.length === 0) return;
+    if (result.constraints) {
+      setError({ message: "The corner plot's bootstrap cannot keep ties: it would resample a different, untied fit.", refusal: true });
+      return;
+    }
     setCornerBusy(true);
     setError(null);
     try {

@@ -68,6 +68,7 @@ from quantized.routes import (
     fitting_bumps,
     fitting_global,
     fitting_models,
+    fitting_posterior,
     fitting_report,
     fitting_robust,
     fitting_standard_curve,
@@ -302,6 +303,7 @@ def create_app(
     application.include_router(fitting_bootstrap.router)
     application.include_router(fitting_bumps.router)
     application.include_router(fitting_global.router)
+    application.include_router(fitting_posterior.router)
     application.include_router(series_analysis.router)
     application.include_router(fitting_stats.router)
     application.include_router(fitting_standard_curve.router)

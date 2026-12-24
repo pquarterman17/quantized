@@ -14024,6 +14024,8 @@ export interface components {
              * @default true
              */
             calc_errors?: boolean;
+            /** Constraints */
+            constraints?: string[] | null;
             /**
              * Covariance
              * @default jtj

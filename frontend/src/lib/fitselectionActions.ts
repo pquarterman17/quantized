@@ -69,6 +69,7 @@ export function fitSpecFrom(
     lower?: (number | null)[];
     upper?: (number | null)[];
     fixed?: boolean[];
+    constraints?: string[];
   },
   /** Injected so the recipe is reproducible in tests. */
   now: () => string = () => new Date().toISOString(),
@@ -93,6 +94,7 @@ export function fitSpecFrom(
   if (starts?.lower) spec.lower = starts.lower;
   if (starts?.upper) spec.upper = starts.upper;
   if (starts?.fixed?.some(Boolean)) spec.fixed = starts.fixed;
+  if (starts?.constraints?.some(Boolean)) spec.constraints = starts.constraints;
   // Errors come from the fitter's covariance matrix whenever it returned
   // any — recording WHICH method produced them is the audit's point, since
   // "±0.02" means different things depending on its origin.

@@ -15,7 +15,7 @@
 //    oversampled scan) fails it under the correct model -- 2000 points of
 //    AR(0.3) noise read p ~ 1e-19 at R² 0.998.
 
-import { dataSpan, illDetermined, illDeterminedMessage } from "../../../lib/fitIllDetermined";
+import { dataSpan, illDetermined, illDeterminedMessage, heldOrTied } from "../../../lib/fitIllDetermined";
 import { normCdf } from "../../../lib/axisScales";
 import { curveSourceOf, fullFitResult } from "../../../lib/fitCurve";
 import { fmtR2, sigFigs } from "../../../lib/fitValueFormat";
@@ -212,7 +212,7 @@ export async function statusResult(r: CalcResult, y: readonly number[]): Promise
 /** The app status line after a fit lands: warn-tone when the fit is poor. */
 export function fittedStatus(model: string, dataset: string, r: CalcResult, ctx?: FitContext): [string, "ok" | "warn"] {
   const poor = poorFit(r, ctx);
-  const ill = ctx?.names ? illDeterminedMessage(ctx.names, illDetermined(Array.isArray(r.params) ? r.params : [], Array.isArray(r.errors) ? r.errors : [], r.covar, undefined, ctx.yspan ?? null)) : null;
+  const ill = ctx?.names ? illDeterminedMessage(ctx.names, illDetermined(Array.isArray(r.params) ? r.params : [], Array.isArray(r.errors) ? r.errors : [], r.covar, heldOrTied(undefined, r.constraints), ctx.yspan ?? null)) : null;
   const w = ctx?.weighting ? ` — ${ctx.weighting}` : "";
   const unused = !!ctx?.weighting?.startsWith("Unweighted");
   if (ill && !poor) return [`fitted ${model} to ${dataset} — ${ill}${w}`, "warn"];

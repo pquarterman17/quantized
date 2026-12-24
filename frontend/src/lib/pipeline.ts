@@ -64,7 +64,7 @@ export const STEP_FIELDS: Record<string, { key: string; label: string }[]> = {
  *  rather than applied to a model they do not describe. */
 export function fitParamsForEdit(step: PipelineStep, params: Record<string, unknown>): Record<string, unknown> {
   if (step.kind !== "fit" || params.model === step.params.model) return params;
-  const { lower: _l, upper: _u, fixed: _f, autoStart: _a, ...rest } = params;
+  const { lower: _l, upper: _u, fixed: _f, constraints: _c, autoStart: _a, ...rest } = params;
   return { ...rest, p0: null };
 }
 
