@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import { defaultPlotView, type PlotWindow } from "../../lib/plotview";
 import type { Dataset } from "../../lib/types";
+import { loadFormulaExtension } from "../../lib/formulaExt";
 import { getPlots2Mode, setPlots2Mode } from "../../lib/plots2Mode";
 import { dock, emptyLayout, float } from "../../lib/windowLayout/ops";
 import { useActionBar } from "../../store/actionBar";
@@ -249,6 +250,14 @@ describe("the worksheet set", () => {
     expect((field as HTMLInputElement).value).toBe("2*A");
     fireEvent.keyDown(field, { key: "Enter" });
     await waitFor(() => expect(s().datasets[0].data.labels).toHaveLength(3));
+  });
+
+  it("says why a formula is refused, on screen", async () => {
+    await loadFormulaExtension();
+    const field = await sheet();
+    fireEvent.change(field, { target: { value: "percfilt(A, 4, 50)" } });
+    await waitFor(() => expect(s().statusWarn).toBe("percfilt(): window must be odd"));
+    expect(s().status).toBe("percfilt(): window must be odd");
   });
 
   it("Filter opens the sheet's own condition row", async () => {

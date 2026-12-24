@@ -4,7 +4,7 @@
 // Collapse order: Masked rows, Selected rows, Look, Cells, Columns, Set as, Statistics, Rows, Sort and Filter. The
 // formula field, Undo, Redo, Plot, Copy, Export and Layout stay; the field itself narrows first.
 
-import { useContext, useState } from "react";
+import { useContext, useEffect, useState } from "react";
 
 import * as G from "../../lib/glyphs";
 import { BarWindow } from "../../lib/barPlacement";
@@ -66,6 +66,10 @@ export default function WorksheetBar(p: Props) {
   const menu = (id: string, label: string, items: () => ContextMenuItem[], extra: Partial<BarMenuSpec> = {}): BarMenuSpec => ({ type: "menu", id, name: label, text: label, items, ...extra });
   const item = (label: string, run: () => void, title?: string): ContextMenuItem => ({ label, run, title });
 
+  // The bar has no room for the reason, at any width: the status line says it (a live region, so it is read out too).
+  const setStatus = useApp((s) => s.setStatus);
+  useEffect(() => { if (p.addRefusal) setStatus(p.addRefusal, "warn"); }, [p.addRefusal, setStatus]);
+
   const addOff = p.addColumnPending ? "Adding the column" : (p.addRefusal ?? (p.formula.trim() ? null : "Type a formula first, for example 2*A + sqrt(B)"));
   const add = () => { if (!addOff) p.onAddColumn(errors); };
   const formula = (small: boolean) => (
@@ -79,7 +83,6 @@ export default function WorksheetBar(p: Props) {
       <input className="qz-input name" aria-label="New column name" placeholder="column name" title="The new column's name; blank uses the formula" value={p.colName} onChange={(e) => p.setColName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") add(); }} />
       <BarButton spec={button("errors", "± errors", () => setErrors(!errors), { text: "±", pressed: errors, desc: "Also add a bound σ column (first-order)" })} />
       <BarButton spec={button("add-column", "Add column", add, { text: "Add column", off: addOff, desc: "Add the formula as a new column" })} />
-      {!small && p.addRefusal && <span role="alert" className="qz-sr-only" data-testid="formula-refusal">{p.addRefusal}</span>}
     </span>
   );
   const node = (small: boolean): BarGroup["controls"] => [{ type: "node", id: "formula", node: formula(small), items: () => [] }];
