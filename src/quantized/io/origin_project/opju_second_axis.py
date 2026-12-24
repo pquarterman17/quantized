@@ -103,8 +103,8 @@ def split_second_axis(figures: list[dict[str, Any]]) -> list[dict[str, Any]]:
         top[fig["name"]] = max(top.get(fig["name"], 0), int(fig.get("layer") or 1))
     for fig in figures:
         scale = fig.pop("second_y", None)
-        if scale is None:
-            out.append(fig)
+        if scale is None or not any(c.get("secondY") for c in fig.get("curves") or []):
+            out.append(fig)  # no second scale, or its curves were left out since it was read
         elif any(key.startswith("stat_") for key in fig):
             out.append(fig)  # a box or violin layer reads its own right axis (F-965, F-967)
         elif any(fig.get(key) for key in _UNSPLITTABLE):

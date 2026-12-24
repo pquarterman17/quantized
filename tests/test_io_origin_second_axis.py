@@ -156,6 +156,12 @@ def test_the_divide_by_factor_follows_its_side() -> None:
     assert second["tick_label_divide"] == {"bottom": 60.0, "left": 0.01}
 
 
+def test_a_layer_whose_attached_curve_was_left_out_gains_no_empty_layer() -> None:
+    fig = _figure(curves=[{"y": "B"}], legend_labels=[])
+    (out,) = split_second_axis([fig])
+    assert out["curves"] == [{"y": "B"}] and out["y_to"] == 60.0 and "second_y" not in out
+
+
 def test_a_stat_layer_keeps_its_own_right_axis_path() -> None:
     fig = _figure(stat_right_y={"left": ["B"], "right": ["C"]})
     (out,) = split_second_axis([fig])
@@ -165,7 +171,7 @@ def test_a_stat_layer_keeps_its_own_right_axis_path() -> None:
 def test_curves_that_cannot_be_split_are_named_in_the_fidelity_note() -> None:
     (out,) = split_second_axis([_figure(map={"x": "A"})])
     assert out["second_y_unread"] is True
-    figs, _ = assess_origin_figures([{**out, "curves": [{"y": "B"}]}], container="opju")
+    figs, _ = assess_origin_figures([out], container="opju")
     assert "second_axis_curves_drawn_on_first_scale" in figs[0]["fidelity"]["omissions"]
 
 
