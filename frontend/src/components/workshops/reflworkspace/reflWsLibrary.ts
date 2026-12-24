@@ -15,7 +15,7 @@ import type { WsModel } from "../../../lib/reflWsModel";
 import type { Dataset } from "../../../lib/types";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { useApp } from "../../../store/useApp";
-import { capture, park, pushStep, silently, type Step, topStep, undo, unpark, type Parked } from "./reflWsUndo";
+import { capture, park, pushStep, silently, type Step, topStep, undo, unpark, type Parked, useReflUndo } from "./reflWsUndo";
 import { useReflWsLive } from "./useReflWsLive";
 import { useReflWsSettings } from "./useReflWsSettings";
 
@@ -36,25 +36,37 @@ export const setAbort = (fn: () => void): void => {
 };
 
 /** The bound data left and nothing else was there to bind: the setup as it was then (only then is it known whether the fit on show was current). */
-let lost: { ids: string[]; step: Step } | null = null;
+interface Lost {
+  ids: string[];
+  step: Step;
+}
+let lost: Lost | null = null;
 
 /** Documents that count as one project here: a "Remove all" makes a new document, but not another project. */
 const projectOf = new Map<number, number>();
-const setups = new Map<number, Parked>();
+const setups = new Map<number, { parked: Parked; lost: Lost | null }>();
 const MAX_SETUPS = 20;
 const project = (epoch: number): number => projectOf.get(epoch) ?? epoch;
 
+/** Nothing of a measurement yet: at most layers, typed before any data were there. They go along to the project that brings the data. */
+function untouched(): boolean {
+  const { past, base } = useReflUndo.getState();
+  const bound = (m: WsModel | null): boolean => boundIds(m).length > 0;
+  return !bound(useReflWorkspace.getState().model) && !useReflWsLive.getState().result && ![...past, ...(base ? [base] : [])].some((s) => s.removed || s.live || bound(s.model));
+}
+
 function switchProject(from: number, to: number): void {
   abort();
-  lost = null;
   setups.delete(from);
-  setups.set(from, park());
+  setups.set(from, { parked: park(), lost });
   if (setups.size > MAX_SETUPS) setups.delete([...setups.keys()][0]);
-  unpark(setups.get(to) ?? null);
+  const back = setups.get(to);
+  lost = back?.lost ?? null;
+  unpark(back?.parked ?? null);
   useReflWsNotice.setState({ text: null });
 }
 
-function unbind(was: { ids: string[]; step: Step }): void {
+function unbind(was: Lost): void {
   const { model } = useReflWorkspace.getState();
   if (!model) return;
   abort();
@@ -93,11 +105,11 @@ useApp.subscribe((s, prev) => {
   if (s.datasets === prev.datasets && s.docEpoch === prev.docEpoch) return;
   if (s.docEpoch !== prev.docEpoch) {
     const from = project(prev.docEpoch);
-    // Emptied, opened again with the data that are bound, or nothing bound that could belong to the project that was left.
+    // Emptied, opened again with the data that are bound, or a setup that no data belong to.
     if (!projectOf.has(s.docEpoch)) {
       const ids = boundIds(useReflWorkspace.getState().model);
       projectOf.set(prev.docEpoch, from);
-      projectOf.set(s.docEpoch, s.datasets.length === 0 || ids.length === 0 || inLibrary(ids, s.datasets).length > 0 ? from : s.docEpoch);
+      projectOf.set(s.docEpoch, s.datasets.length === 0 || untouched() || inLibrary(ids, s.datasets).length > 0 ? from : s.docEpoch);
     }
     const to = project(s.docEpoch);
     if (to !== from) return switchProject(from, to);

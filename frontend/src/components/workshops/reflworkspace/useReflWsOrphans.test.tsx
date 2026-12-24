@@ -54,7 +54,85 @@ beforeEach(() => {
   useApp.setState({ datasets: OLD, activeId: "old-1", selectedIds: ["old-1"], status: "", history: [], future: [], reflectivitySeed: null, reflectivityFitRecordId: null, trash: [] });
 });
 
+const TEST_THICKNESS = 200; // the starter layer
+
+describe("a fit that Undo put back is current only for its own values", () => {
+  it("stays current when the window is closed and opened again, and so does a new fit after it", async () => {
+    let view = await fitted();
+    const reopen = async () => {
+      view.unmount();
+      view = renderHook(() => useBoth());
+      await waitFor(() => expect(view.result.current.session.run.stale).toBe(false));
+      await act(() => new Promise((r) => setTimeout(r, 50)));
+      expect(view.result.current.session.run.stale).toBe(false);
+    };
+    typeThickness(555);
+    expect(view.result.current.session.run.stale).toBe(true);
+    act(() => undo());
+    expect(view.result.current.session.run.stale).toBe(false);
+    await reopen();
+    act(() => app().removeDatasets(["old-1"]));
+    view.unmount();
+    act(() => app().undo());
+    await reopen();
+    typeThickness(130);
+    await act(() => view.result.current.session.run.run());
+    await reopen();
+  });
+
+  it("an edit right after Undo makes it out of date", async () => {
+    const view = await fitted();
+    typeThickness(555);
+    act(() => undo());
+    typeThickness(600);
+    expect(view.result.current.session.run.stale).toBe(true);
+    act(() => app().removeDatasets(["old-1"]));
+    act(() => app().undo());
+  });
+});
+
 describe("another project is opened", () => {
+  it("also when the fitted data were deleted before and nothing is bound: the old layers, fit and Undo stay behind", async () => {
+    const view = await fitted();
+    view.unmount();
+    app().removeDatasets(["old-1"]);
+    const layers = model().layers.length;
+    openProject(xrrDataset("new-1"));
+    const other = renderHook(() => useBoth());
+    await waitFor(() => expect(bound()).toEqual(["new-1"]));
+    expect(model().layers[1].thickness.value).toBe(TEST_THICKNESS);
+    expect(canUndo()).toBe(false);
+    act(() => useReflWorkspace.getState().removeLayer(model().layers[1].id));
+    other.unmount();
+    app().undo(); // the opening
+    expect(model().layers, "the change in the new project is not in the old one").toHaveLength(layers);
+    app().undo(); // the deletion
+    expect(bound()).toEqual(["old-1"]);
+    expect(live().result).not.toBeNull();
+  });
+
+  it("layers typed before any data were bound go along", async () => {
+    useApp.setState({ datasets: [], activeId: null, selectedIds: [] });
+    renderHook(() => useBoth());
+    await waitFor(() => expect(model()).not.toBeNull());
+    typeThickness(77);
+    act(() => openProject(xrrDataset("new-1")));
+    await waitFor(() => expect(bound()).toEqual(["new-1"]));
+    expect(model().layers[1].thickness.value).toBe(77);
+  });
+
+  it("after Remove all, and undone again: the next file is bound to the kept layers and the old fit goes", async () => {
+    await fitted();
+    const thickness = model().layers[1].thickness.value;
+    act(() => app().clearAll());
+    act(() => openProject(xrrDataset("new-1")));
+    act(() => app().undo());
+    act(() => app().addDataset(xrrDataset("next")));
+    await waitFor(() => expect(bound()).toEqual(["next"]));
+    expect(model().layers[1].thickness.value).toBe(thickness);
+    expect(live().result).toBeNull();
+  });
+
   it("its active data are bound to the starting layers, and the old fit and Undo are gone", async () => {
     await fitted();
     act(() => openProject(xrrDataset("new-1")));

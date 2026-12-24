@@ -9,7 +9,7 @@
 // Lazy: only the Combine scans window and the transform runner import this.
 
 import { combineScans, type CombineCurve, type CombineWireOptions, type CombineWireScan } from "./api/combineScans";
-import { checkBackgrounds, joinedUnit, sameFraction } from "./combineUnitCheck";
+import { joinedUnit, matchUnits, sheetScales } from "./combineUnitCheck";
 import type { ErrorBinding } from "./errorRoles";
 import { intensityUnit } from "./intensityUnit";
 import type { DatasetRef, TransformPreview } from "./transformRun";
@@ -152,9 +152,11 @@ function wireScan(inp: CombineInput, label: string, spec: CombineScanSpec): { wi
   }
   const res = (inp.errorRoles ?? []).find((b) => b.axis === "x" && b.target === -1);
   const dx = res && rows.every((i) => Number.isFinite(d.values[i][res.channel])) ? rows.map((i) => d.values[i][res.channel]) : null;
-  const exposed = (v: number | number[]): number | number[] => {
+  const exposed = (v: number | number[]): number | number[] | null => {
     if (!Array.isArray(v)) return v;
     const times = rows.map((i) => v[i]);
+    // A rate (or R) with its own error bars does not use the time.
+    if (read.yUnit === "rate" && bind && times.some((t) => t == null)) return null;
     if (times.some((t) => t == null)) throw new Error(`${inp.name}: a point has no count time (it was added by hand, or appended from a file without one); type one count time for the scan, or exclude the point`);
     return times;
   };
@@ -259,21 +261,22 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
   const unitNotes = new Set<string>();
   let someResolution = false;
   for (const label of labels) {
-    const read = sameFraction(inputs.map((inp, i) => wireScan(inp, label, p.specs[i])));
-    checkBackgrounds(read, p.nScans);
-    const wire = read.map((r) => r.wire);
+    const read = inputs.map((inp, i) => wireScan(inp, label, p.specs[i]));
+    const { scans, backgrounds, factor, notes: matched } = matchUnits(read, p.nScans, p.options.bgFactor);
+    for (const text of matched) unitNotes.add(text);
     for (const r of read) if (r.read.note) unitNotes.add(r.read.note);
-    someResolution ||= wire.slice(0, p.nScans).some((w) => w.dx);
+    someResolution ||= scans.some((s) => s.wire.dx);
     const res = await combineScans(
-      { scans: wire.slice(0, p.nScans), backgrounds: wire.slice(p.nScans).map((w) => ({ ...w, bg: [] })), options: wireOptions(p.options) },
+      { scans: scans.map((s) => s.wire), backgrounds: backgrounds.map((b) => ({ ...b.wire, bg: [] })), options: wireOptions(p.options) },
       opts.signal,
     );
-    const curve = Object.values(res.curves)[0];
-    if (!curve) throw new Error("nothing to combine");
-    const { base, notes } = joinedUnit(read.slice(0, p.nScans), curve);
+    const joined = Object.values(res.curves)[0];
+    if (!joined) throw new Error("nothing to combine");
+    const curve = sheetScales(joined, factor);
+    const { base, notes } = joinedUnit(scans, curve);
     for (const text of notes) unitNotes.add(text);
     // Named after the first scan, unless the curve starts with one of another kind and so is in ITS unit.
-    const unit = read[base].read;
+    const unit = scans[base].read;
     const ch = inputs[base].data.labels.indexOf(label);
     outUnits.push(unit.out);
     curves.push({ label, curve: divided(curve, divisor(p.options)), yTitle: yTitleOf(p.options, label, inputs[base].data.units[Math.max(ch, 0)] ?? "", unit) });

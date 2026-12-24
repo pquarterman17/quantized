@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { nextDatasetId, useApp } from "../store/useApp";
 import { combineScans, type CombineWireScan } from "./api/combineScans";
-import { DEFAULT_COMBINE_OPTIONS, type CombineParams, type CombineScanSpec } from "./transformCombine";
+import { combineInput } from "../components/workshops/combinescans/combineModel";
+import { computeCombine, DEFAULT_COMBINE_OPTIONS, type CombineParams, type CombineScanSpec } from "./transformCombine";
 import { runTransform } from "./transformRun";
 import type { DataStruct, Dataset } from "./types";
 
@@ -161,7 +162,70 @@ describe("units of another kind", () => {
   });
 });
 
+describe("percent and R", () => {
+  const pct = (over: Partial<Sheet> = {}) => add("pct.dat", { x: [1, 2], y: [100, 80], err: [1, 1], unit: "%", ...over });
+  const r = (over: Partial<Sheet> = {}) => add("r.dat", { x: [2, 3], y: [0.8, 0.3], err: [0.01, 0.01], unit: "R", ...over });
+  it("are converted once, with a note; a typed scale is for the numbers of the sheet, so 100 is not applied twice", async () => {
+    const auto = await combine([pct(), r()], [spec(), spec()]);
+    expect(col(auto, "Intensity")).toEqual([100, 80, 80, 30]);
+    expect(notes(auto)).toMatch(/r\.dat is in R \(divided by the beam\) and was brought to percent, as pct\.dat is/);
+    const typed = await combine([pct(), r()], [spec(), spec({ scale: 100 })]);
+    expect(col(typed, "Intensity")).toEqual([100, 80, 80, 30]);
+    expect(typed.data.units[0]).toBe("%");
+    expect(notes(typed)).toMatch(/typed scale takes up the difference/);
+    const down = await combine([pct(), r()], [spec({ scale: 0.01 }), spec()]);
+    expect(col(down, "Intensity")).toEqual([1, 0.8, 0.8, 0.3]);
+    expect(down.data.units[0]).toBe("R");
+    expect(col(await combine([pct(), r()], [spec(), spec({ scale: 1 })]), "Intensity"), "1 is no conversion").toEqual([100, 80, 80, 30]);
+  });
+  it("a fitted scale is shown as the factor on the sheet's numbers, so keeping it by hand gives the same curve", async () => {
+    const params: CombineParams = { op: "combine", channels: ["Intensity"], nScans: 2, specs: [spec(), spec()], options: DEFAULT_COMBINE_OPTIONS, with: [] };
+    const inputs = [pct(), r()].map((id) => combineInput(useApp.getState().datasets.find((d) => d.id === id)!));
+    const fit = await computeCombine(params, inputs);
+    const scale = fit.curves[0].curve.scans[1].scale;
+    expect(scale).toBe(100);
+    const kept = await computeCombine({ ...params, specs: [spec(), spec({ scale })] }, inputs);
+    expect(kept.curves[0].curve.y).toEqual(fit.curves[0].curve.y);
+  });
+  it("a background takes the unit of its own scan, whatever the first scan is in", async () => {
+    const cps = () => add("low.dat", { x: [0, 1], y: [900, 800], unit: "cps" });
+    const bg = () => add("bg.dat", { x: [2, 3], y: [10, 10], err: [1, 1], unit: "%" });
+    const d = await combine([cps(), r(), bg()], [spec({ exposure: 1 }), spec({ scale: 1000, bg: [0] }), spec()], 2);
+    expect(col(d, "Intensity").slice(2).map((v) => Math.round(v * 1e6) / 1e6)).toEqual([700, 200]);
+    const both = await combine([pct({ x: [2, 3] }), r(), bg()], [spec({ scale: 0.01, bg: [0] }), spec({ bg: [0] }), spec()], 2);
+    expect(col(both, "Intensity").map((v) => Math.round(v * 1e6) / 1e6).sort()).toEqual([0.2, 0.7, 0.7, 0.9]);
+  });
+  it("a background factor typed as the conversion is not applied on top of it", async () => {
+    const bg = add("bg.dat", { x: [2, 3], y: [10, 10], err: [1, 1], unit: "%" });
+    const sent = async (bgFactor: number) => {
+      const d = await combine([r(), bg], [spec({ bg: [0] }), spec()], 1, { bgFactor });
+      return [vi.mocked(combineScans).mock.calls.at(-1)![0].backgrounds[0].y[0], notes(d)] as const;
+    };
+    expect((await sent(0.01))[0]).toBe(10);
+    expect((await sent(0.01))[1]).toMatch(/background factor takes up the difference/);
+    expect((await sent(0.5))[0]).toBeCloseTo(0.1, 12);
+  });
+});
+
 describe("Append, then take one scan out again", () => {
+  it("reduced data with its own error bars needs no count time, also where only one part has one", async () => {
+    for (const [unit, label] of [["R", "Intensity"], ["", "Reflectivity"], ["cps", "Intensity"]]) {
+      const part = (meta: Record<string, unknown>): Sheet => ({ y: [1, 0.9, 0.8], err: [0.1, 0.1, 0.1], unit, label, meta });
+      const d = await combine([await append(part({ counting_time: 10 }), part({}))], [spec()]);
+      expect(col(d, label).slice().sort(), unit).toEqual([0.8, 0.8, 0.9, 0.9, 1, 1]);
+    }
+  });
+  it("a dwell time is no count time: shared it stays, different it goes with its unit, a text stays, and a list beats a single time", async () => {
+    const meta = async (a: Record<string, unknown>, b: Record<string, unknown>) => {
+      const id = await append({ ...A, meta: a }, { ...B, meta: b });
+      return useApp.getState().datasets.find((d) => d.id === id)!.data.metadata;
+    };
+    expect(await meta({ dwell_time: "3 ms" }, { dwell_time: "3 ms" })).toMatchObject({ dwell_time: "3 ms" });
+    expect(await meta({ dwell_time: 5 }, { dwell_time: 5 })).toMatchObject({ dwell_time: 5 });
+    const other = await meta({ dwell_time: 5, dwell_time_unit: "ms" }, { dwell_time: 7, dwell_time_unit: "ms" });
+    for (const k of ["dwell_time", "dwell_time_unit", "counting_times"]) expect(other).not.toHaveProperty(k);
+    expect(await meta({ counting_times: [1, 2, 3], counting_time: 9 }, { counting_time: 4 })).toMatchObject({ counting_times: [1, 2, 3, 4, 4, 4] });
+  });
   const A = { x: [1, 2, 3], y: [1000, 1000, 2000], unit: "counts", meta: { counting_times: [10, 10, 10], attenuation_factors: [100, 1, 1] } };
   const B = { x: [1, 2, 3], y: [1000, 1000, 2000], unit: "counts", meta: { counting_times: [100, 100, 100] } };
   async function append(a: Sheet, b: Sheet): Promise<string> {
