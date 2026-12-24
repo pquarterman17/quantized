@@ -4,7 +4,7 @@
 // stays the thin aggregator. It owns file/workspace commands plus figure
 // build/export entries that are intentionally filed under Plot.
 
-import { originComAvailable, probeOriginCom } from "../lib/originAvailability";
+import { originComAvailable } from "../lib/originAvailability";
 import { exportConsolidated, exportHdf5, exportOrigin, exportXrdCsv, originComStatus, sendToOrigin } from "../lib/api";
 import { makeDemoDataset } from "../lib/demo";
 import { hasDesktopShell } from "../lib/desktopBridge";
@@ -65,7 +65,6 @@ const lazyHalf = () => import("./fileCommandsLazy");
  *  handle (`useApp.getState`) — store setters are stable, so callers build
  *  once. */
 export function buildFileCommands(s: StoreGet): Action[] {
-  probeOriginCom();
   return [
     {
       id: "new-workbook",

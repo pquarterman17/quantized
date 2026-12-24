@@ -1,25 +1,26 @@
-// Can this backend drive Origin over COM (Windows with Origin installed)? Asked
-// once when the File commands are built, so File > Export can leave "Send to
-// Origin" out where it can never work. Unknown (not answered, or no backend)
-// counts as no.
+// Can this backend drive Origin over COM (Windows with Origin installed)? Asked at startup (main.tsx), so
+// File > Export can leave "Send to Origin" out where it can never work. The backend's answer decides, not the
+// browser's platform. Unknown (not answered, or no backend) counts as no; a failed probe is asked again.
 
 import { originComStatus } from "./api";
 
 let available: boolean | undefined;
-let asked = false;
+let asking = false;
+let failed = false;
 
 export function probeOriginCom(): void {
-  // COM exists only on Windows: elsewhere nothing is asked.
-  if (asked || !/^Win/.test(navigator.platform)) return;
-  asked = true;
-  try {
-    void originComStatus().then(
+  if (asking || available !== undefined) return;
+  asking = true;
+  void Promise.resolve()
+    .then(originComStatus)
+    .then(
       (r) => void (available = r.available),
-      () => void (asked = false),
-    );
-  } catch {
-    asked = false;
-  }
+      () => void (failed = true),
+    )
+    .finally(() => void (asking = false));
 }
 
-export const originComAvailable = (): boolean => available === true;
+export function originComAvailable(): boolean {
+  if (failed) probeOriginCom(); // the next menu build retries (the backend may still have been starting)
+  return available === true;
+}
