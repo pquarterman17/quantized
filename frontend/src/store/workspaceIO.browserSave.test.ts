@@ -2,6 +2,7 @@
 // A fake in-memory file handle stands in for Chromium's; with no API (Firefox,
 // jsdom) the download fallback must be unchanged apart from its file name.
 
+import { setShell } from "../test/fakeShell";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { checkHandle, commitOpened, defaultSaveName, hasSaveHandle, resetBrowserFile, saveAsPicked } from "../lib/browserFileHandle";
@@ -455,17 +456,15 @@ describe("the kept file belongs to one document", () => {
 describe("a failed native write on desktop", () => {
   it("never reaches the browser picker or marks the project clean", async () => {
     const picker = installPicker([new FakeFile(), "no.dwk"]);
-    (globalThis as { pywebview?: unknown }).pywebview = {
-      api: {
-        save_file_dialog: () => Promise.resolve({ path: "/p/x.dwk" }),
-        write_project_file: () => Promise.resolve({ ok: false, error: "disk full" }),
-      },
-    };
+    setShell({
+      save_file_dialog: () => Promise.resolve({ path: "/p/x.dwk" }),
+      write_project_file: () => Promise.resolve({ ok: false, error: "disk full" }),
+    });
     useApp.setState({ projectDirty: true });
     try {
       await useApp.getState().saveWorkspaceToFile();
     } finally {
-      delete (globalThis as { pywebview?: unknown }).pywebview;
+      setShell(null);
     }
     expect(picker).not.toHaveBeenCalled(); // the pre-lane-O behaviour: a plain download
     expect(saveBlob).toHaveBeenCalledTimes(1);

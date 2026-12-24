@@ -44,6 +44,7 @@ __all__ = [
     "TOKEN_ENV",
     "TOKEN_HEADER",
     "TOKEN_QUERY",
+    "WINDOW_QUERY",
     "cookie_name",
     "ensure_launch_token",
     "launch_url",
@@ -51,7 +52,9 @@ __all__ = [
     "resolve_token",
     "set_cookie_value",
     "set_shell_cookie_value",
+    "set_window_cookie_value",
     "shell_cookie_name",
+    "window_cookie_name",
     "strip_token_query",
     "tokens_equal",
 ]
@@ -71,6 +74,11 @@ _NONCE_RE = re.compile(r"[A-Za-z0-9_-]{16,64}")
 COOKIE_PREFIX = "qz_token_"
 # Not the token: the readable marker of an attached native bridge (web_guard).
 SHELL_COOKIE_PREFIX = "qz_shell_"
+# ``qz --desktop`` only: a per-launch key naming the shell's own window, carried
+# once in that window's launch URL and then held in an HttpOnly cookie
+# (web_guard).
+WINDOW_QUERY = "window_key"
+WINDOW_COOKIE_PREFIX = "qz_window_"
 
 # A user-supplied QZ_API_TOKEN must be URL- and cookie-safe as-is (it goes
 # into a query string and a Set-Cookie value unescaped) and long enough not
@@ -152,10 +160,22 @@ def set_shell_cookie_value(name: str, shell: str | None) -> str:
     return f"{name}={shell}; SameSite=Strict; Path=/"
 
 
+def window_cookie_name(port: int | None) -> str:
+    """The per-port name of the shell window's key cookie (``qz_window_8000``)."""
+    return f"{WINDOW_COOKIE_PREFIX}{port if port is not None else 0}"
+
+
+def set_window_cookie_value(name: str, key: str) -> str:
+    """A ``Set-Cookie`` value: session-only, HttpOnly, SameSite=Strict, Path=/."""
+    return f"{name}={key}; HttpOnly; SameSite=Strict; Path=/"
+
+
 def strip_token_query(query: str) -> str:
-    """The query string with every ``token`` parameter removed, the rest kept
-    byte-for-byte (``?harness`` must stay ``?harness``, not ``?harness=``)."""
-    kept = [p for p in query.split("&") if p and unquote_plus(p.split("=", 1)[0]) != TOKEN_QUERY]
+    """The query string with every ``token`` and ``window_key`` parameter
+    removed, the rest kept byte-for-byte (``?harness`` must stay ``?harness``,
+    not ``?harness=``)."""
+    secret = (TOKEN_QUERY, WINDOW_QUERY)
+    kept = [p for p in query.split("&") if p and unquote_plus(p.split("=", 1)[0]) not in secret]
     return "&".join(kept)
 
 
