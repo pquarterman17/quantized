@@ -14,9 +14,10 @@ read-back ``tools/plot_corpus/curve_style_oracle.py`` (``curve_style.json``, 14,
   group that steps its dash writes the stepped value into every member (Absorption-D3 ``Cu``: 0,
   1, 3, 4, 7, 0 in the records and in the read-back), so a ZERO is solid for a member too. It is
   STATED: a curve without a line style takes part in the app's automatic dash cycle.
-* **Offset 24 -- the symbol interior** (``Symbol/Interior``): 0 solid, 1 open. Equal to the
-  read-back for 617 of 617 plots with a shown symbol and a read-back. Other values (8 and 11:
-  22 plots, 8 of them on a shape the app does not draw) are not mapped.
+* **Offset 24 -- the symbol interior** (``Symbol/Interior``): 0 solid, 3 hollow (no body) here;
+  1 open and 2 dot centre depend on the fill colour and are completed by ``curve_style_symbol``
+  (F-1800). Equal to the read-back for 1,580 of 1,580 plots with a shown symbol and a read-back
+  of their own (0, 1, 2, 3, 8, 11). 4 to 11 are what a closed symbol shows inside (F-715).
 * **Offsets 311-315 -- the symbol transparency**, one byte at 313 (``SymbolTransparency`` as
   ``round(255 * percent / 100)``: 51, 128, 179 and 242 read back as 20, 50, 70 and 95), valid
   only in the layout where byte 310 is the default ``0xff`` and its neighbours 311, 312, 314 and
@@ -58,7 +59,7 @@ DASH_STYLE = {
     6: "shortdot",
     7: "shortdashdot",
 }
-INTERIOR_FILL = {0: "solid", 1: "hollow"}
+INTERIOR_FILL = {0: "solid", 3: "hollow"}  # 1 and 2: ``curve_style_symbol`` (the fill decides)
 # What a closed symbol shows inside (F-715), from Origin's own contact sheet of the interiors
 # (``specimens_w52.md`` section 2, ``interiors/sheet_interiors.png``): 4 divided in four by a plus,
 # 5 crossed by an X, 6 one line across, 7 one line up and down, 8 the top half in the edge colour
@@ -100,7 +101,7 @@ def is_spline(record: bytes) -> bool:
 
 
 def marker_fill(record: bytes) -> str | None:
-    """``"solid"`` or ``"hollow"`` from the symbol interior byte; ``None`` for any other value."""
+    """``"solid"`` (interior 0) or ``"hollow"`` (3: no body); ``None`` for any other value."""
     if len(record) <= _INTERIOR_OFF:
         return None
     return INTERIOR_FILL.get(record[_INTERIOR_OFF])
@@ -145,6 +146,7 @@ def look_fields(record: bytes, *, symbols: bool, line: bool) -> dict[str, str | 
             out["markerFill"] = fill
         if inside := marker_inside(record):
             out["markerInterior"] = inside
-        if (alpha := marker_alpha(record)) is not None and out.get("markerFill") != "hollow":
+        open_symbol = len(record) > _INTERIOR_OFF and record[_INTERIOR_OFF] in (1, 2, 3)
+        if (alpha := marker_alpha(record)) is not None and not open_symbol:
             out["markerAlpha"] = alpha
     return out

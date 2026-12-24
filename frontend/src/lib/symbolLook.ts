@@ -5,20 +5,25 @@
 // bundle reads these keys: a saved publication style passes them through as stored (`publicationStyles`), and the
 // backend (`calc/figure_symbol_kinds.py`, `figure_symbols.py`, `figure_text_symbols.py`) and every reader here validate.
 
-import type { MarkerInterior, MarkerKind } from "./seriesStyleTypes";
+import type { MarkerInterior, MarkerKind, SeriesStyle } from "./seriesStyleTypes";
 
 /** One of Origin's other shapes (`lib/symbolGeometry.ts` holds their outlines); anything else reads as absent. */
 export const validKind = (v: unknown): v is MarkerKind => typeof v === "string" && /^(hbar|vbar|(left|right)triangle|hexagon|pentagon|fivestar)$/.test(v);
 
 /** What a closed symbol shows inside (`MarkerInterior`). */
 export const validInterior = (v: unknown): v is MarkerInterior =>
-  typeof v === "string" && /^(dot|plus|cross|hline|vline|half(left|right|top|bottom))$/.test(v);
+  typeof v === "string" && /^(dot|smalldot|plus|cross|hline|vline|half(left|right|top|bottom))$/.test(v);
 
 /** A jitter: a fraction 0..0.25 of the plot's width or height (0 = none). */
 export const validJitter = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <= 0.25;
 
 /** A symbol edge width: a number 0..20 points (0 draws no edge); anything else reads as unset. */
 export const validEdgeWidth = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <= 20;
+
+/** The edge thickness is still Origin's own (an imported curve whose size and edge are the imported ones): Origin draws the edge INSIDE
+ *  the symbol's size (F-1539, F-1800), so the symbol is as wide as its size says, on screen as in the export. */
+export const originEdged = (s: SeriesStyle | undefined): boolean =>
+  !!s?.originPt && validEdgeWidth(s.markerEdgeWidth) && s.markerEdgeWidth === s.originPt.markerEdgeWidth && s.markerSize === s.originPt.markerSize;
 
 /** The look of a text symbol (item 55): a #rrggbb colour, bold, one of three generic font families. */
 export const validTextColor = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);

@@ -19,7 +19,7 @@ import type uPlot from "uplot";
 import { markerSubpaths } from "./markers";
 import type { MarkerInterior } from "./seriesStyleTypes";
 import { KIND_OUTLINE } from "./symbolGeometry";
-import { validInterior, validJitter, validKind } from "./symbolLook";
+import { originEdged, validInterior, validJitter, validKind } from "./symbolLook";
 import type { SeriesStyle } from "./types";
 import { plotRatio } from "./plotRatio";
 
@@ -38,6 +38,8 @@ export interface PaintSpec {
 }
 
 const OPEN_SHAPES: ReadonlySet<string> = new Set(["plus", "cross", "star", "hbar", "vbar"]);
+/** The dot of Origin's "dot centre" symbol over the symbol's half size: as wide as its automatic edge, 8 % of the size (F-1800). */
+export const SMALL_DOT = 0.08;
 /** A shape with an inside. */
 export const isClosedShape = (shape: string): boolean => !OPEN_SHAPES.has(shape);
 
@@ -57,19 +59,20 @@ function outline(shape: string): [number, number][][] | null {
   return markerSubpaths(shape as never, 0, 0, 1);
 }
 
-/** The paint spec of a series, or null when it asks for neither an interior nor a jitter. `shape`, `size` and the resolved colours come from
- *  `symbolPoints` (the same values it gives uPlot's own points). */
+/** The paint spec of a series, or null when it asks for neither an interior nor a jitter (and `force`, an edge Origin draws inside the
+ *  size, is not set). `shape`, `size` and the resolved colours come from `symbolPoints` (the same values it gives uPlot's own points). */
 export function paintSpec(
   style: SeriesStyle,
   shape: string,
   size: number,
   edgeW: number,
   colors: { edge: string; fill: string | null },
+  force = false,
 ): PaintSpec | null {
   const interior = validInterior(style.markerInterior) && isClosedShape(shape) ? style.markerInterior : undefined;
   const jx = validJitter(style.jitterX) ? style.jitterX : 0;
   const jy = validJitter(style.jitterY) ? style.jitterY : 0;
-  if (!interior && !jx && !jy) return null;
+  if (!interior && !jx && !jy && !force) return null;
   const every = typeof style.markerEvery === "number" && style.markerEvery > 1 ? style.markerEvery : 1;
   return { shape, interior, size, edgeW, edge: colors.edge, fill: colors.fill, alpha: style.markerAlpha, jx, jy, every };
 }
@@ -129,6 +132,7 @@ export function sprite(spec: PaintSpec, k: number): { canvas: HTMLCanvasElement;
         case "hline": line(-big, 0, big, 0); break;
         case "vline": line(0, -big, 0, big); break;
         case "dot": c.beginPath(); c.arc(0, 0, r * 0.3, 0, Math.PI * 2); c.fill(); break;
+        case "smalldot": c.beginPath(); c.arc(0, 0, Math.max(r * SMALL_DOT, k / 2), 0, Math.PI * 2); c.fill(); break; // Origin's dot centre (F-1800)
       }
       c.restore();
     }
@@ -146,7 +150,7 @@ export function sprite(spec: PaintSpec, k: number): { canvas: HTMLCanvasElement;
 
 /** Does this style need the painter? (the plugin list asks; `symbolPoints` decides the same way through `paintSpec`.) */
 export const needsPainter = (s: SeriesStyle | undefined): boolean =>
-  !!s && !s.bars && (validInterior(s.markerInterior) || validJitter(s.jitterX) && s.jitterX! > 0 || validJitter(s.jitterY) && s.jitterY! > 0);
+  !!s && !s.bars && (validInterior(s.markerInterior) || validJitter(s.jitterX) && s.jitterX! > 0 || validJitter(s.jitterY) && s.jitterY! > 0 || originEdged(s));
 
 /** One plugin that stamps every painter series (`points.qzPaint`) after uPlot has drawn the lines. */
 export function painterPlugins(styles: readonly (SeriesStyle | undefined)[] | undefined): uPlot.Plugin[] {

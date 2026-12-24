@@ -70,5 +70,6 @@ export function legendRowStyle(
   // Gap audit 4 review L9: a literal symbol edge / fill colour gets the canvas'
   // contrast check too (`uplotSeries` resolves them for `symbolPoints`).
   const lit = (c?: string) => (c && !c.startsWith("--") ? resolveDrawColor(c, isDarkBg, inkColor) : c);
-  return { swatch, sample: sample && { ...sample, markerEdge: lit(sample.markerEdge), markerFillColor: lit(sample.markerFillColor) } };
+  // The BODY of an edged symbol is drawn as stored (`symbolDetails.symbolPoints`): the edge is what stands out, so a white body stays white (F-1800).
+  return { swatch, sample: sample && { ...sample, markerEdge: lit(sample.markerEdge) } };
 }

@@ -132,6 +132,7 @@ _CURVE_OK = frozenset(
         "markerInterior",
         "markerAlpha",
         "markerFillColor",
+        "markerEdgeWidth",
         "connect",
     }
 )

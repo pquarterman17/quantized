@@ -66,6 +66,7 @@ export function originSizedKeys(style: SeriesStyle | undefined): string[] {
   return [
     ...(o.width != null && style.width === o.width ? ["width"] : []),
     ...(o.markerSize != null && style.markerSize === o.markerSize ? ["marker_size"] : []),
+    ...(o.markerEdgeWidth != null && style.markerEdgeWidth === o.markerEdgeWidth ? ["marker_edge_width"] : []),
   ];
 }
 
@@ -158,6 +159,7 @@ function sizedEntries(
     const keys = [
       ...(o.width != null && e.width === o.width ? ["width"] : []),
       ...(o.markerSize != null && e.marker_size === o.markerSize ? ["marker_size"] : []),
+      ...(o.markerEdgeWidth != null && e.marker_edge_width === o.markerEdgeWidth ? ["marker_edge_width"] : []),
     ];
     return keys.length ? ({ ...e, origin_sized: keys } as typeof entry) : entry;
   });
