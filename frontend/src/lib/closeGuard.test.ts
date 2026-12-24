@@ -50,7 +50,8 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-const requestClose = () => act(() => void window.dispatchEvent(new CustomEvent(CLOSE_REQUESTED)));
+const requestClose = () =>
+  act(async () => void window.dispatchEvent(new CustomEvent(CLOSE_REQUESTED)));
 const decisions = () => told.filter(([r]) => r === "close_decision").map(([, b]) => (b as { close: boolean }).close);
 const dialog = () => screen.findByRole("alertdialog");
 const press = async (name: string) => {
