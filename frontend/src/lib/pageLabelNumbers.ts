@@ -10,38 +10,6 @@ import type { FrameRect } from "./panelLayout";
 import { isHtml } from "./ownDocument";
 import { plotRatio } from "./plotRatio";
 
-const hit = (a: FrameRect, b: FrameRect): boolean => a.left < b.left + b.width && b.left < a.left + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
-
-/** The corner of a `size` box at `at`, moved clear of every box in `numbers` (and kept clear of `avoid`, the axis titles). Any unit, top-left origin. */
-export function clearOfNumbers(
-  at: { x: number; y: number },
-  size: { w: number; h: number },
-  gap: number,
-  numbers: readonly FrameRect[],
-  avoid: readonly FrameRect[] = [],
-): { x: number; y: number } {
-  const box = (x: number, y: number): FrameRect => ({ left: x, top: y, width: size.w, height: size.h });
-  const touched = numbers.filter((n) => hit(box(at.x, at.y), n));
-  if (!touched.length) return at;
-  const lo = (f: (b: FrameRect) => number) => Math.min(...touched.map(f));
-  const hi = (f: (b: FrameRect) => number) => Math.max(...touched.map(f));
-  const all = [...numbers, ...avoid];
-  const candidates = [
-    { x: at.x, y: lo((b) => b.top) - gap - size.h },
-    { x: at.x, y: hi((b) => b.top + b.height) + gap },
-    { x: lo((b) => b.left) - gap - size.w, y: at.y },
-    { x: hi((b) => b.left + b.width) + gap, y: at.y },
-  ];
-  let best: { x: number; y: number } | null = null;
-  let bestMove = Infinity;
-  for (const c of candidates) {
-    if (all.some((n) => hit(box(c.x, c.y), n))) continue;
-    const move = Math.abs(c.x - at.x) + Math.abs(c.y - at.y);
-    if (move < bestMove) { best = c; bestMove = move; }
-  }
-  return best ?? at;
-}
-
 // uPlot draws tick numbers on its canvas: each draw notes their boxes (the canvas's own CSS px) here for the page text layer.
 export const drawn = new WeakMap<HTMLCanvasElement, FrameRect[]>();
 
