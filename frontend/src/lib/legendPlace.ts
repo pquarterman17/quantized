@@ -1,6 +1,7 @@
-// Where a dragged legend box lands (pure): always inside the plot frame, snapped to one of the corner positions the
+// Where a dragged legend box lands (pure). In the plot frame: snapped to one of the corner positions the
 // legend-position setting offers when it is dropped close to one, else a free place as fractions of the frame
-// (`PlotView.legendFrameXY`, which the export anchors the same way).
+// (`PlotView.legendFrameXY`, which the export anchors the same way). Pushed out past the frame, it stands in the
+// margin instead (`pastFrame`; store/legendMove keeps that as fractions of the stage).
 
 export interface Box {
   left: number;
@@ -35,4 +36,10 @@ export function placeLegend(box: Box, frame: Box): LegendPlace & { left: number;
   const at = { left: frame.left + x, top: frame.top + y };
   if (sx !== null && sy !== null) return { ...at, corner: `${sy ? "s" : "n"}${sx ? "e" : "w"}` as LegendCorner };
   return { ...at, xy: [frame.width ? x / frame.width : 0, frame.height ? y / frame.height : 0] };
+}
+
+/** Does `box` reach more than `slack` px outside `frame`? That is a move into the margin, not one towards a corner. */
+export function pastFrame(box: Box, frame: Box, slack: number): boolean {
+  const over = (a: number, size: number, start: number, room: number) => Math.max(start - a, a + size - (start + room));
+  return over(box.left, box.width, frame.left, frame.width) > slack || over(box.top, box.height, frame.top, frame.height) > slack;
 }

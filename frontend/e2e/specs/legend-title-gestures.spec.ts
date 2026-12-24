@@ -11,6 +11,7 @@ import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { readSvgFigure } from "../utils/svgFigure";
 
 interface View {
+  legendXY: [number, number] | null;
   y2Keys: number[] | null;
   legendPos: string;
   legendFrameXY: [number, number] | null;
@@ -23,8 +24,8 @@ interface View {
 const view = (page: Page): Promise<View> =>
   page.evaluate(() => {
     const s = (window as never as { __qz: { useApp: { getState: () => Omit<View, "history"> & { history: unknown[] } } } }).__qz.useApp.getState();
-    const { y2Keys, legendPos, legendFrameXY, seriesOrder, hiddenChannels, seriesLabels, plotTitle } = s;
-    return { y2Keys, legendPos, legendFrameXY, seriesOrder, hiddenChannels, seriesLabels, plotTitle, history: s.history.length };
+    const { legendXY, y2Keys, legendPos, legendFrameXY, seriesOrder, hiddenChannels, seriesLabels, plotTitle } = s;
+    return { legendXY, y2Keys, legendPos, legendFrameXY, seriesOrder, hiddenChannels, seriesLabels, plotTitle, history: s.history.length };
   });
 
 const shots = process.env.QZ_E2E_SHOTS;
@@ -103,24 +104,34 @@ test("@core a row dropped on the Y2 band re-plots the curve there, though the ba
 test("@core dragged near a corner it snaps to that legend position and stays inside the frame", async ({ page }) => {
   await open(page);
   const f = await frameOf(page);
-  await drag(page, await centre(labels(page).first()), [f.x + f.width - 20, f.y + f.height - 20]);
-  await expect.poll(async () => (await view(page)).legendPos).toBe("se");
+  const row = await centre(labels(page).first());
+  const start = (await legend(page).boundingBox())!;
+  // The row's pointer offset inside the box, so the box's corner is what goes near the frame's.
+  const grab = [row[0] - start.x, row[1] - start.y];
+  // Top right: clear of the axis bands, which take a row for re-plotting.
+  await drag(page, row, [f.x + f.width - start.width - 10 + grab[0], f.y + 10 + grab[1]]);
+  await expect.poll(async () => (await view(page)).legendPos).toBe("ne");
   expect((await view(page)).legendFrameXY).toBeNull();
   const at = await place(page);
   expect(at.right).toBeLessThanOrEqual(1);
-  expect(at.bottom).toBeLessThanOrEqual(1);
+  expect(at.top).toBeGreaterThanOrEqual(0);
   const { text } = await exportFromView(page, "svg");
   const fig = (await readSvgFigure(page, text)).legend!;
   expect(fig.right).toBeGreaterThan(0.9);
-  expect(fig.bottom).toBeGreaterThan(0.9);
 
-  // From a gap between the rows too (the box itself), far past the frame: it stops at the corner.
+  // By the box itself (a gap between the rows) there are no bands: the bottom left corner too.
   const box = (await legend(page).boundingBox())!;
-  await drag(page, [box.x + 20, box.y + box.height - 4], [f.x - 300, f.y - 300]);
-  await expect.poll(async () => (await view(page)).legendPos).toBe("nw");
-  const back = await place(page);
-  expect(back.left).toBeGreaterThanOrEqual(0);
-  expect(back.top).toBeGreaterThanOrEqual(0);
+  const hold: [number, number] = [box.x + 20, box.y + box.height - 4];
+  await drag(page, hold, [f.x + 6 + 20, f.y + f.height - 6 - 4]);
+  await expect.poll(async () => (await view(page)).legendPos).toBe("sw");
+  const low = await place(page);
+  expect(low.left).toBeGreaterThanOrEqual(0);
+  expect(low.bottom).toBeLessThanOrEqual(1);
+
+  // Pushed well past the frame it stands in the margin, as before.
+  const again = (await legend(page).boundingBox())!;
+  await drag(page, [again.x + 20, again.y + again.height - 4], [f.x - 300, f.y - 300]);
+  await expect.poll(async () => (await view(page)).legendXY).toEqual([0, 0]);
 });
 
 test("@core a row dragged onto another row reorders: the legend, the store and the export agree", async ({ page }) => {
