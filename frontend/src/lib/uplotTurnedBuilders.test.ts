@@ -16,9 +16,11 @@ vi.hoisted(() => { // uPlot reads the pixel ratio when it loads
 
 import { histPaths } from "./histSeries";
 import { glyphCentre, markerPaths } from "./markers";
+import { symbolPoints } from "./symbolDetails";
 import { strokesOf } from "./uplotLineStyle";
 import { orientPaths, orientTurnSettled } from "./uplotOrient";
 import { STEPPED_MID_PATHS } from "./uplotPaths";
+import { THIN_ABOVE, thinPoints } from "./uplotPixelThin";
 import { connectPathsOf } from "./uplotSpline";
 import { stackedAreaPaths } from "./uplotStack";
 
@@ -82,6 +84,30 @@ describe("glyph symbols on a turned plot", () => {
         expect(py - cy).toBeCloseTo(upright[i * per + k][1] - uy, 9);
       }
     }
+  });
+});
+
+describe("the other symbol shapes and the thinning of very many symbols", () => {
+  it("a left-pointing triangle sits on its point and still points left", () => {
+    const pts = symbolPoints({ show: true, size: 6 }, { marker: true, markerKind: "lefttriangle", markerSize: 6 }, "#000", (c) => c);
+    const drawn = stroke(pts.paths!(plot(true), 1, 0, 3) as uPlot.Series.Paths);
+    const [cx, cy] = turnedAt(0);
+    // the outline is [-1, 0], [1, -1], [1, 1] times the radius 3: the tip left of the centre, on its canvas y
+    expect(drawn.slice(0, 3)).toEqual([[cx - 3, cy], [cx + 3, cy - 3], [cx + 3, cy + 3]]);
+  });
+
+  it("thinning keeps the symbols of a tall, narrow turned plot (it read their places mirrored, off the plot)", () => {
+    const n = THIN_ABOVE + 10;
+    const xs = Array.from({ length: n }, (_, i) => (i % 4)); // canvas y 400, 370, 340, 310: all inside the plot
+    const ys = Array.from({ length: n }, (_, i) => 1 + (i % 3)); // canvas x 70, 90, 110
+    const tall = {
+      ...plot(true), data: [xs, ys], bbox: { left: 40, top: 290, width: 100, height: 130 },
+      series: [{ scale: "x" }, { scale: "y", show: true, alpha: 1, points: { qzThin: true } }],
+    } as unknown as uPlot;
+    const thin = thinPoints({ show: true, size: 5 });
+    const kept = (thin.filter as (u: uPlot, sidx: number, show: boolean) => number[])(tall, 1, true);
+    expect(kept).toHaveLength(12); // the twelve distinct pixels, one symbol each
+    // mirrored, the places would be (canvas x 310..400, canvas y 70..110): outside a plot 100 wide at left 40, none kept
   });
 });
 
