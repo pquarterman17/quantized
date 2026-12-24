@@ -21,7 +21,7 @@ test("pin the second panel free, link X in group A: the export request says so",
   await runPaletteCommand(page, "Multi-panel export");
   const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel export/) });
   await expect(win).toBeVisible();
-  const datasets = win.locator('button[title^="Click to assign"]');
+  const datasets = win.locator('button[title^="Click to assign"], button[data-native-title^="Click to assign"]'); // the tooltip layer holds the title while hovered
   await datasets.nth(0).click();
   await datasets.nth(1).click();
   await expect(win.getByAltText("figure page preview")).toBeVisible({ timeout: 20_000 });
@@ -60,7 +60,7 @@ test("five panels offer link groups past D: group E rides with the panel, screen
   await runPaletteCommand(page, "Multi-panel export");
   const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel export/) });
   await expect(win).toBeVisible();
-  const datasets = win.locator('button[title^="Click to assign"]');
+  const datasets = win.locator('button[title^="Click to assign"], button[data-native-title^="Click to assign"]'); // the tooltip layer holds the title while hovered
   for (let i = 0; i < 5; i++) await datasets.nth(i).click();
   await expect(win.getByAltText("figure page preview")).toBeVisible({ timeout: 20_000 });
   await win.locator("[data-slot-index='4']").click();

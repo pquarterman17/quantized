@@ -367,7 +367,7 @@ describe("ContextMenu — keyboard navigation (GUI_INTERACTION #8)", () => {
     const beta = screen.getByText("Beta").closest("button")!;
     expect(document.activeElement).toBe(beta);
     expect(beta).toHaveAttribute("aria-disabled", "true");
-    expect(beta).not.toBeDisabled();
+    expect(beta).not.toHaveAttribute("disabled"); // natively enabled, so it can hold focus
     fireEvent.click(beta);
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.keyDown(document.activeElement!, { key: "ArrowDown" });

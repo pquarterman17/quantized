@@ -69,7 +69,7 @@ function shownText(el: HTMLElement): string {
 
 function readTip(el: HTMLElement): { name: string; desc: string | null; hint: string | null } | null {
   const marked = el.getAttribute("data-tip");
-  const title = el.getAttribute("data-native-title");
+  const title = el.getAttribute("data-native-title") ?? (el.tagName === "BUTTON" ? el.getAttribute("title") : null);
   // A titled button with no mark: its name heads the tip, the title explains it.
   const own = marked ? null : (el.getAttribute("aria-label") ?? shownText(el)) || null;
   if (!marked && title) {
@@ -98,10 +98,11 @@ export default function TooltipLayer({ doc = document }: { doc?: Document }) {
       timer = undefined;
     };
     let taken: HTMLElement | null = null;
-    const schedule = (el: HTMLElement, now = false) => {
+    const schedule = (el: HTMLElement, now = false, hover = false) => {
       if (taken && taken !== el) restoreTitle(taken);
       taken = el;
-      takeTitle(el);
+      // Only a hover draws the native bubble; focus leaves the attribute where it is.
+      if (hover) takeTitle(el);
       const body = readTip(el);
       if (!body) return;
       const rect = el.getBoundingClientRect();
@@ -126,7 +127,7 @@ export default function TooltipLayer({ doc = document }: { doc?: Document }) {
     };
     const onOver = (e: MouseEvent) => {
       const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(TIPPED);
-      if (el) schedule(el);
+      if (el) schedule(el, false, true);
     };
     const onFocusIn = (e: FocusEvent) => {
       const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(TIPPED);
