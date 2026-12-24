@@ -20,6 +20,7 @@ import ActionBarRow from "./ActionBarRow";
 import type { FitStep } from "./barFit";
 import type { BarButtonSpec, BarGroup } from "./barTypes";
 import { historyGroup, useLayoutGroup } from "./layoutMenu";
+import { askColorLimits, askCutWidth } from "../../store/mapPrompts";
 import { commandState, useBarCommands } from "./useBarCommands";
 import { useBarTitle } from "./useBarTitle";
 
@@ -90,7 +91,8 @@ export default function MapBar(p: MapToolbarProps) {
       id: "cuts", label: "Cuts", controls: [
         { type: "menu", id: "cuts", name: armedCut ? `Cuts: ${armedCut.name}` : "Cuts", text: "Cuts", desc: "Line cuts, a sector wedge and projections", pressed: armedCut !== undefined, off: p.cutSpace === null ? NO_CUTS : null, items: () => cuts.map(row) },
         {
-          type: "node", id: "cut-width", items: () => [],
+          type: "node", id: "cut-width",
+          items: () => [{ label: "Cut width…", disabled: p.cutMode === "off", title: p.cutMode === "off" ? "Choose a cut first" : p.cutWidthTooltip, run: () => void askCutWidth(p.cutWidth, p.onSetCutWidth) }],
           node: <label className="qzk-bar-pick" title={p.cutWidthTooltip}>w<input type="number" className="qz-input width" aria-label="Cut width" min={0} step="any" disabled={p.cutMode === "off"} value={p.cutWidth} onChange={(e) => p.onSetCutWidth(Math.max(0, Number(e.target.value) || 0))} /></label>,
         },
       ],
@@ -121,7 +123,7 @@ export default function MapBar(p: MapToolbarProps) {
     },
     {
       id: "limits", label: "Color limits",
-      controls: [{ type: "node", id: "clim", node: <MapToolbarColorLimits datasetId={p.datasetId} painted={p.painted} />, items: () => (p.onColours ? [{ label: "Colors and color bar…", run: p.onColours }] : []) }],
+      controls: [{ type: "node", id: "clim", node: <MapToolbarColorLimits datasetId={p.datasetId} painted={p.painted} />, items: () => [{ label: "Color limits…", run: () => void askColorLimits(p.datasetId) }] }],
     },
     { id: "view3d", label: "3-D view", controls: [button("view3d", "3-D view", () => setPanel3d((v) => !v), { text: "3-D", pressed: on3d || panel3d, desc: "Surface, 3-D scatter or 3-D waterfall: drag to rotate, wheel to zoom" })] },
     { id: "ops", label: "Map operations", controls: [button("map-ops", "Map operations…", () => useAnalysisExtras.getState().show("map-ops"), { glyph: G.arrangePanels, desc: "Crop, flip, rotate, level, map math" })] },
