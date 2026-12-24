@@ -5,13 +5,14 @@
 // `loc: "custom"` is NOT used here any more: it means the box's centre as a fraction of the figure, y up (the Figure Builder's drag).
 
 import { focusedDoc, trackedDocs } from "./focusedDoc";
-import { handPlace, legendKey, type LegendXY } from "./legendHand";
+import { handPlace, type LegendXY } from "./legendHand";
 
 export interface FreeLegendWire { loc: "hand"; anchor: [number, number]; pin: [number, number] }
 
-/** The placement of the box on screen drawn from this very `xy` array, or null when there is none, or several that disagree. */
+/** The placement of the boxes on screen drawn from these numbers (`--lg-k`; the export gets a copy of the view, so the
+ *  array is no name), or null when there is none, or several that disagree. */
 function onScreen(xy: LegendXY): LegendXY | null {
-  const key = String(legendKey(xy));
+  const key = String(xy);
   const places = [focusedDoc(), ...trackedDocs()].flatMap((d) => [...d.querySelectorAll<HTMLElement>(".qzk-legend")]).flatMap((b) => {
     const r = b.getBoundingClientRect();
     return b.style.getPropertyValue("--lg-k") === key && b.parentElement && r.width && r.height ? [handPlace(r.left, r.top, r.width, r.height, b.parentElement)] : [];

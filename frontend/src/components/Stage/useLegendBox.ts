@@ -1,6 +1,6 @@
 import { useRef, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 
-import { legendKey, type LegendXY } from "../../lib/legendHand";
+import type { LegendXY } from "../../lib/legendHand";
 import { frameAnchorStyle } from "../../lib/uplotFrameVars";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { dragLegend } from "../../store/legendMove";
@@ -45,7 +45,7 @@ function freeStyle(xy: LegendXY): CSSProperties {
   const [x, y, px, py] = xy;
   // `max-content`: a free box is as wide as its rows wherever it stands (a saved size still wins)
   const style: Record<string, string | number> = { left: "auto", right: "auto", top: "auto", bottom: "auto", width: "max-content" };
-  if (px === undefined) return { ...style, left: `${x * 100}%`, top: `${y * 100}%`, "--lg-k": legendKey(xy) } as CSSProperties;
+  if (px === undefined) return { ...style, left: `${x * 100}%`, top: `${y * 100}%`, "--lg-k": String(xy) } as CSSProperties;
   const at = (near: string, far: string, size: string, f: number, p: number) => {
     const v = `calc(var(--qz-frame-${near}, 0px) + var(--qz-frame-${size}, 100%) * ${f})`;
     style[p ? far : near] = p ? `calc(100% - ${v})` : v;

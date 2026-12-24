@@ -68,12 +68,18 @@ describe("the wire", () => {
     expect(wire.anchor[1]).toBeCloseTo((36 - 20) / 300, 9);
   });
 
-  it("never measures another graph's box that holds the same numbers", () => {
-    shown([0.7, 0.1], 350);
+  it("measures from a copy of the position, which is what a figure document holds", () => {
+    const xy: [number, number] = [0.7, 0.1];
+    shown(xy, 350);
+    expect(freeLegendWire(structuredClone(xy)).pin).toEqual([1, 0]);
+  });
+
+  it("never measures a box drawn from other numbers", () => {
+    shown([0.7, 0.11], 350);
     expect(freeLegendWire([0.7, 0.1])).toEqual({ loc: "hand", anchor: [0.7, 0.1], pin: [0, 0] });
   });
 
-  it("falls back when two boxes drawn from one position disagree", () => {
+  it("falls back when two boxes drawn from the same numbers disagree", () => {
     const xy: [number, number] = [0.7, 0.1];
     shown(xy, 350);
     shown(xy, 200, "qzk-bg-stage");
