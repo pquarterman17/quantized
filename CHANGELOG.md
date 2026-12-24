@@ -6,6 +6,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+## [0.61.0] - 2026-12-24
+
 ### Fixed
 
 - **Origin `.opju` heat maps: colours as Origin draws them (#2026).** More heat maps now open with Origin's own colour levels, including few, uneven and log levels, and the colours are drawn in bands on screen and in the export. Some heat maps that already opened in colour showed the top of the scale fading to white; that is fixed. Contour plots still use the app's colours and say so.
