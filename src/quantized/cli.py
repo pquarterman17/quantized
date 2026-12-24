@@ -226,7 +226,8 @@ def _serve(argv: list[str]) -> None:
         # numpy/scipy/matplotlib import); daemon thread, so Ctrl+C still exits.
         _open_when_healthy(url, args.host, port)
 
-    print(f"[qz] quantized -> {url}   (press Ctrl+C to stop)")
+    # flushed: with output redirected to a file the link would appear only at exit
+    print(f"[qz] quantized -> {url}   (press Ctrl+C to stop)", flush=True)
     uvicorn.run("quantized.app:app", host=args.host, port=port, log_level="warning")
 
 
