@@ -10,5 +10,5 @@ export function announceDeleted(history: readonly HistoryEntry[], what: string):
   const top = history.at(-1);
   if (!top) return;
   const at = { seq: top.seq, label: top.label, depth: history.length };
-  void import("../lib/undoToast").then((m) => m.toastWithUndo(`Deleted ${what}`, "ok", at), () => {});
+  void import("../lib/undoToast").then((m) => m.toastWithUndo(`Deleted ${what}`, "ok", at, undefined, "deleted"), () => {});
 }

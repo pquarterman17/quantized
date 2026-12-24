@@ -31,6 +31,19 @@ describe("a one-click delete says what went and offers Undo", () => {
     expect(useToasts.getState().toasts.at(-1)?.action?.label).toBe("Undo");
   });
 
+  it("keeps only the newest delete notice, whose Undo is the one that works", async () => {
+    useApp.getState().addRefLine("x", 1);
+    useApp.getState().addRefLine("x", 2);
+    useApp.getState().removeRefLine(useApp.getState().refLines[0].id, true);
+    await expect.poll(last).toContain("Deleted reference line");
+    useApp.getState().removeRefLine(useApp.getState().refLines[0].id, true);
+    await expect.poll(() => useToasts.getState().toasts.at(-1)?.id).toBeDefined();
+    await new Promise((done) => setTimeout(done, 0));
+    expect(messages()).toHaveLength(1);
+    useToasts.getState().toasts[0].action!.onClick();
+    expect(useApp.getState().refLines).toHaveLength(1);
+  });
+
   it("stays silent when a program removes decorations: an applied spec, an unticked fit label", async () => {
     useApp.getState().addAnnotation(1, 1, "a");
     const b = useApp.getState().addAnnotation(2, 2, "b");
