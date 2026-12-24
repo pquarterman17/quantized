@@ -123,6 +123,7 @@ def _hand_class() -> Any:
         _qz_hand: tuple[float, float, int, int]
         _qz_measuring = False
         _qz_stepping = True  # False: the box where the frame puts it, before any polar step
+        _qz_past = False
 
         def get_tightbbox(self, renderer: Any = None) -> Any:
             # For the layout: not held on the page, so the layout makes room for a box outside the
@@ -180,9 +181,24 @@ def _hand_class() -> Any:
                 page = self.figure.bbox
                 x0 = _clamp(x0, 0.0, max(0.0, page.width - width))
                 y0 = _clamp(y0, 0.0, max(0.0, page.height - height))
+                if self._qz_past:  # the last resort, set by shrink_off_labels
+                    y0 = _step_past(self.axes, renderer, (x0, y0, width, height), page, gap)
             return x0 + xdescent, y0 + ydescent
 
     return HandLegend
+
+
+def _step_past(ax: Any, renderer: Any, box: Any, page: Any, gap: float) -> float:
+    """The bottom of ``box`` stepped up (top half) or down past the angle labels it still
+    covers for want of page width to step sideways; unmoved if that would leave the page."""
+    y0, height = float(box[1]), float(box[3])
+    hit = _over(box, _tick_boxes(ax.get_xticklabels(), renderer))
+    if not hit:
+        return y0
+    frame = ax.get_window_extent(renderer)
+    up = y0 + height / 2 >= (frame.y0 + frame.y1) / 2
+    past = max(o.y1 for o in hit) + gap if up else min(o.y0 for o in hit) - gap - height
+    return float(past) if 0.0 <= past <= page.height - height else y0
 
 
 def _labels(fig: Any, renderer: Any) -> list[Any]:
@@ -253,7 +269,8 @@ def shrink_off_labels(fig: Any, legend: Any) -> None:
     legend._qz_stepping = True
     while covered(angles) or covered(radii) - before:
         size = float(legend._fontsize)
-        if size <= MIN_PT:
+        if size <= MIN_PT:  # no smaller: up or down past what is still covered
+            legend._qz_past = True
             return
         reflow(legend, max(MIN_PT, size * 0.9), int(legend._ncols))
         legend.set_loc(legend._loc)

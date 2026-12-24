@@ -302,3 +302,19 @@ def test_a_legend_hung_inside_the_frame_stays_on_the_page(
     renderer({"show": True, "loc": "axes", "anchor": [0.6, 0.02]}, series, page)
     assert boxes[-1]["on_page"]
     assert boxes[-1]["frame_h"] >= 0.9 * auto["frame_h"]
+
+
+MOMENTS = [("Moment A (emu)", np.sin(X) + 2), ("Moment B (emu)", np.cos(X) * 25 + 40)]
+# Placements as a real drag in the app stored them (right edge pinned on the right-hand side)
+DRAGGED = {"ne": ([0.9067, 0.0184], [1, 0]), "se": ([0.9067, 1.0017], [1, 1])}
+
+
+@pytest.mark.parametrize("page", [(3.4, 3.0), (6.0, 4.0)], ids=lambda p: f"{p[0]}in")
+@pytest.mark.parametrize("place", DRAGGED)
+def test_a_dragged_polar_legend_with_no_width_left_steps_past_the_angle_label(
+    boxes: list[dict[str, Any]], page: tuple[float, float], place: str
+) -> None:
+    anchor, pin = DRAGGED[place]
+    _polar({"show": True, "loc": "hand", "anchor": anchor, "pin": pin}, MOMENTS, page)
+    assert boxes[-1]["angles"] == []
+    assert boxes[-1]["on_page"]
