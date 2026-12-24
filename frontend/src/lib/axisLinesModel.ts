@@ -6,7 +6,8 @@
 //   ticks (the existing Direction field)  AxisFormat.ticks for in / both, lines.major.dir for "none"
 //   majorLen / majorWidth                 lines.major
 //   minorDir / minorLen / minorWidth      lines.minor     ("same" = the major direction)
-//   oppLine / oppTicks / oppLabels        lines.opposite  (unticked = unset)
+//   oppLine / oppTicks / oppLabels        lines.opposite  (unticked = unset, or still off: `linesOff`)
+//   linesOff                              what the format turns off (an imported Origin axis with an open side)
 //   gridWidth, gridMinor*                 AxisGrid.width, minorColor, minorWidth, minorDash
 
 import type { AxisFormat, GridDash } from "./axisFormat";
@@ -24,7 +25,13 @@ export interface SpecialDraft {
 
 export const emptySpecial: SpecialDraft = { color: "", length: "", grid: false, gridColor: "", gridWidth: "" };
 
+/** What an axis can turn off explicitly: its own line, and each part of the opposite side. */
+export type LineOff = "own" | "line" | "ticks" | "labels";
+
 export interface LinesDraft {
+  /** The parts the format turned off when the popup opened; absent when none (every axis nobody imported). An unticked
+   *  opposite part listed here is stored as off again, so an edit of anything else does not put a box side back. */
+  linesOff?: readonly LineOff[];
   lineShow: "default" | "show" | "hide";
   lineWidth: string;
   lineColor: string;
@@ -61,7 +68,12 @@ const HEX = /^#[0-9a-f]{6}$/i;
 /** The draft of `fmt`'s lines and newer grid keys. */
 export function linesDraft(fmt: AxisFormat): LinesDraft {
   const l = cleanLines(fmt.lines);
+  const off: LineOff[] = [
+    ...(l?.line?.show === false ? (["own"] as const) : []),
+    ...(["line", "ticks", "labels"] as const).filter((k) => l?.opposite?.[k] === false),
+  ];
   return {
+    ...(off.length ? { linesOff: off } : {}),
     lineShow: l?.line?.show === undefined ? "default" : l.line.show ? "show" : "hide",
     lineWidth: str(l?.line?.width),
     lineColor: l?.line?.color ?? "",
@@ -110,7 +122,8 @@ export function linesOf(d: LinesDraft, dir: TickDir, positions: readonly number[
   const minor = tick(d.minorLen, d.minorWidth, d.minorDir === "same" ? undefined : d.minorDir);
   if (Object.keys(major).length) out.major = major;
   if (Object.keys(minor).length) out.minor = minor;
-  const opposite = { ...(d.oppLine ? { line: true } : {}), ...(d.oppTicks ? { ticks: true } : {}), ...(d.oppLabels ? { labels: true } : {}) };
+  const part = (k: "line" | "ticks" | "labels", on: boolean) => (on || d.linesOff?.includes(k) ? { [k]: on } : {});
+  const opposite: AxisLines["opposite"] = { ...part("line", d.oppLine), ...part("ticks", d.oppTicks), ...part("labels", d.oppLabels) };
   if (Object.keys(opposite).length) out.opposite = opposite;
   const labels = {
     ...(d.labelShow ? {} : { show: false }),

@@ -23,8 +23,11 @@ type ValuesFn = Extract<NonNullable<uPlot.Axis["values"]>, (...args: never[]) =>
 
 /** What `uplotOpts.buildOpts` hands the extras beyond the axes themselves. */
 export interface AxisExtrasContext {
-  /** The plot's axis box is on: its lines of a styled axis take that axis' line style (`lib/axisLinesDraw.ts`). */
-  box?: boolean;
+  /** X and Y stand on each other's sides (lib/uplotOrient.ts). */
+  turned?: boolean;
+  /** The plot's axis box is on: its lines of a styled axis take that axis' line style (`lib/axisLinesDraw.ts`), and the box
+   *  plugin itself is limited to the sides the axes do not turn off (`lib/axisFrameSides.ts`). */
+  box?: boolean | uPlot.Plugin;
   /** The scales object `buildOpts` is about to return (edited in place). */
   scales: uPlot.Scales;
   /** The drawn payload: `data[0]` is x, then one column per series. */

@@ -27,7 +27,8 @@ from matplotlib.ticker import Formatter, Locator
 from quantized.calc.axis_top_expr import expr_inverse, expr_of, expr_span
 from quantized.calc.axis_top_log import log_label, log_ranked
 from quantized.calc.axis_top_range import LiveTop, has_top_range
-from quantized.calc.figure_axis_titles import style_title_label
+from quantized.calc.figure_axis_titles import read_downward, style_title_label
+from quantized.calc.figure_orient import TransposedAxes
 
 __all__ = [
     "apply_top_axis",
@@ -411,9 +412,12 @@ def apply_top_axis(
     title = top.get("title")
     if isinstance(title, str) and title:
         sec.set_xlabel(title)
+        turned = isinstance(sec, TransposedAxes)
+        if turned:
+            read_downward(sec.xaxis.label)  # at the right, as the canvas draws that side
         look = getattr(ax, "_qz_top_title", None)  # its Format (family, colour, angle, ...)
         if isinstance(look, Mapping):
-            style_title_label(ax.figure, sec.xaxis.label, "top", look)
+            style_title_label(ax.figure, sec.xaxis.label, "top", look, turned=turned)
     if label_size is not None:
         sec.tick_params(labelsize=label_size)
     color = top.get("color")

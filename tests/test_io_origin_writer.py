@@ -8,6 +8,8 @@ structure the reader (and the RE docs) define.
 
 from __future__ import annotations
 
+import struct
+
 import numpy as np
 import pytest
 
@@ -208,3 +210,16 @@ def test_window_title_is_nul_terminated_before_the_storage_marker() -> None:
 
     head = window_header("Bk", "My Title")
     assert head[195:] == b"My Title\x00@${[0|]}\x00"
+
+
+def test_the_window_record_states_every_row_so_origin_shows_them_all() -> None:
+    """Origin shows the rows the column's WINDOW record names, not the dataset
+    header's (ledger F-1530). The template's 161 used to stay there: Origin
+    2026b showed 161 rows of a 500-row export."""
+    from quantized.io.origin_project.container import walk_blocks
+
+    t = np.arange(500, dtype=float)
+    y = np.where(t < 480, t * 2, np.nan)
+    raw = opj_bytes([DataStruct(time=t, values=y[:, None], labels=("y",), units=("",))])
+    records = [p for size, p in walk_blocks(raw) if size == 519 and p[:1] == b"\x10"]
+    assert [struct.unpack_from("<II", p, 7) for p in records] == [(0, 500), (0, 480)]

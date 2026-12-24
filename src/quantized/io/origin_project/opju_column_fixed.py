@@ -111,6 +111,9 @@ def expand_record(
         if p >= n:
             return (bytes(buf), bytes(lit), src) if partial else None
         t = b[p]
+        if 0x80 <= t <= 0xBF and p + 1 < n and b[p + 1] >= 0x80:
+            pos, p = pos + t - 0x80 + 3, p + 1  # zeros, then another run: no literals (F-1534)
+            continue
         if 0x80 <= t <= 0xBF:
             if p + 2 > n or p + 2 + b[p + 1] > n:
                 return (bytes(buf), bytes(lit), src) if partial else None

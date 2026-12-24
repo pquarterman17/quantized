@@ -177,7 +177,15 @@ def ode_fit(
     sw = np.sqrt(w)
     lb = np.asarray(spec["lower"], dtype=float)[free]
     ub = np.asarray(spec["upper"], dtype=float)[free]
-    z0 = np.clip(start[free], np.where(np.isfinite(lb), lb + 1e-10, lb), ub)
+    # The solver works in units the data sets (amplitudes in max|y|, rates in
+    # 1/span): its finite-difference step is sqrt(eps)*max(1, |u|), which in raw
+    # units swamps a parameter of 1e-10. A zero start still gets a sane unit.
+    amp = float(np.max(np.abs(yv))) or 1.0
+    rate = 1.0 / (float(xv.max() - xv.min()) or 1.0)
+    scale = np.array([rate if names[i] in ("k", "k1", "k2", "r") else amp for i in free])
+    lbu, ubu = lb / scale, ub / scale
+    # Kept a hair inside a finite lower bound, in the solver's units.
+    u0 = np.clip(start[free] / scale, np.where(np.isfinite(lbu), lbu + 1e-10, lbu), ubu)
 
     def full(z: F64) -> F64:
         p = start.copy()
@@ -188,18 +196,18 @@ def ode_fit(
     # tiny signals (1e-7) "converged" short of the minimum.
     unit = float(np.max(np.abs(sw * yv))) or 1.0
 
-    def resid(z: F64) -> F64:
-        curve = ode_model_curve(model, xv, full(z), observe)
+    def resid(u: F64) -> F64:
+        curve = ode_model_curve(model, xv, full(u * scale), observe)
         return np.asarray(sw * (curve - yv) / unit, dtype=float)
 
-    sol = least_squares(resid, z0, bounds=(lb, ub), method="trf", x_scale="jac")
-    p = full(np.asarray(sol.x, dtype=float))
+    sol = least_squares(resid, u0, bounds=(lbu, ubu), method="trf", x_scale="jac")
+    p = full(np.asarray(sol.x, dtype=float) * scale)
     y_fit = ode_model_curve(model, xv, p, observe)
     rss = float(np.sum(w * (yv - y_fit) ** 2))
     s2 = rss / unit**2 / max(xv.size - len(free), 1)  # in the residuals' units
     # Unit columns first: a rate near 1 beside an initial state of 1e14 is a
     # difference of units, which the rank test must not read as a rank deficiency.
-    jac = np.asarray(sol.jac, dtype=float)
+    jac = np.asarray(sol.jac, dtype=float) / scale
     norms = np.linalg.norm(jac, axis=0)
     norms[norms == 0] = 1.0  # a dead column stays zero: rank deficient
     cov = jtj_covariance(jac / norms, s2)
