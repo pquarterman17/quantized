@@ -9,8 +9,8 @@ import pytest
 
 from quantized import dev_vite
 
-URL = "http://localhost:5173/api/auth/bootstrap?token=SECRET"
-READY = b"  \x1b[32m\xe2\x9e\x9c\x1b[39m  \x1b[1mLocal\x1b[22m:   \x1b[36mhttp://localhost:\x1b[1m5173\x1b[22m/\x1b[39m\n"
+URL = "http://127.0.0.1:5173/api/auth/bootstrap?token=SECRET"
+READY = b"  \x1b[32m\xe2\x9e\x9c\x1b[39m  \x1b[1mLocal\x1b[22m:   \x1b[36mhttp://127.0.0.1:\x1b[1m5173\x1b[22m/\x1b[39m\n"
 
 
 class _Vite:
@@ -38,6 +38,8 @@ def test_ready_line_is_recognised_through_colour_codes() -> None:
         "  ➜  Local:   http://localhost:5174/",  # drifted port
         "  ➜  Local:   http://localhost:51730/",  # prefix of another port
         "  ➜  Network: http://192.168.1.4:5173/",
+        "  ➜  Local:   http://localhost:5173/",  # which family is bound is unknown
+        "  ➜  Local:   http://[::1]:5173/",
         "Error: Port 5173 is already in use",
     ],
 )

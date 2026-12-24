@@ -128,10 +128,12 @@ def host_port(host_header: str | None, scheme: str) -> int | None:
 
 
 def dev_origins(vite_port: int | None) -> frozenset[str]:
-    """The Vite dev server's origins (both loopback aliases), or none."""
+    """The Vite dev server's origin, or none. ``qz --dev`` binds Vite to
+    127.0.0.1 only, so ``localhost`` (which may resolve to ``::1``, a different
+    process) is not admitted."""
     if vite_port is None:
         return frozenset()
-    return frozenset(f"http://{h}:{vite_port}" for h in sorted(_LOOPBACK_ALIASES))
+    return frozenset({f"http://127.0.0.1:{vite_port}"})
 
 
 def dev_origins_from_env(environ: Mapping[str, str] | None = None) -> frozenset[str]:

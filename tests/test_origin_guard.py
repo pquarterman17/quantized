@@ -144,9 +144,8 @@ def test_missing_and_null_origin_unchanged(prod: TestClient) -> None:
 # ── the Vite dev origin: --dev only ──────────────────────────────────────────
 
 
-@pytest.mark.parametrize("vite_host", ["localhost", "127.0.0.1"])
-def test_dev_origin_allowed_in_dev_mode(dev: TestClient, vite_host: str) -> None:
-    origin = f"http://{vite_host}:{server_launch._VITE_PORT}"
+def test_dev_origin_allowed_in_dev_mode(dev: TestClient) -> None:
+    origin = f"http://127.0.0.1:{server_launch._VITE_PORT}"
     h = {"Host": "127.0.0.1:8000", "Origin": origin}  # direct cross-origin call
     r = dev.get("/api/health", headers=h)
     assert r.status_code == 200
@@ -163,8 +162,15 @@ def test_dev_origin_refused_outside_dev_mode(prod: TestClient) -> None:
     _assert_blocked(prod.post(JOB_CANCEL, headers=h))
 
 
+def test_dev_mode_refuses_the_localhost_spelling(dev: TestClient) -> None:
+    """``qz --dev`` binds Vite to 127.0.0.1 only."""
+    origin = f"http://localhost:{server_launch._VITE_PORT}"
+    h = {"Host": "127.0.0.1:8000", "Origin": origin}
+    _assert_blocked(dev.post(JOB_CANCEL, headers=h))
+
+
 def test_dev_mode_admits_only_the_configured_vite_port(dev: TestClient) -> None:
-    h = {"Host": "127.0.0.1:8000", "Origin": f"http://localhost:{server_launch._VITE_PORT + 1}"}
+    h = {"Host": "127.0.0.1:8000", "Origin": f"http://127.0.0.1:{server_launch._VITE_PORT + 1}"}
     _assert_blocked(dev.post(JOB_CANCEL, headers=h))
 
 
@@ -182,10 +188,7 @@ def test_invalid_dev_port_env_admits_nothing(value: str) -> None:
 
 
 def test_dev_origins_from_env() -> None:
-    assert dev_origins_from_env({DEV_VITE_PORT_ENV: "5173"}) == {
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    }
+    assert dev_origins_from_env({DEV_VITE_PORT_ENV: "5173"}) == {"http://127.0.0.1:5173"}
     assert dev_origins_from_env({}) == frozenset()
     assert dev_origins(None) == frozenset()
 

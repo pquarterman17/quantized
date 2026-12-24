@@ -219,6 +219,8 @@ def test_run_dev_spawns_vite_and_reloading_uvicorn(
         "run",
         "dev",
         "--",
+        "--host",
+        "127.0.0.1",
         "--port",
         str(server_launch._VITE_PORT),
         "--strictPort",
@@ -280,7 +282,7 @@ def test_run_dev_default_opens_plain_dev_url(
         server_launch._run_dev("127.0.0.1", 9001)
     # the dev-only bootstrap (proxied to the API) trades the token for the
     # cookie on the Vite origin, then redirects to the Vite-served index
-    opener.assert_called_once_with(vite, f"http://localhost:5173/api/auth/bootstrap?token={TOKEN}")
+    opener.assert_called_once_with(vite, f"http://127.0.0.1:5173/api/auth/bootstrap?token={TOKEN}")
 
 
 def test_run_dev_calc_combo_opens_calc_url(
@@ -299,7 +301,7 @@ def test_run_dev_calc_combo_opens_calc_url(
     ):
         server_launch._run_dev("127.0.0.1", 9001, calc=True)
     opener.assert_called_once_with(
-        vite, f"http://localhost:5173/api/auth/bootstrap?view=calc&token={TOKEN}"
+        vite, f"http://127.0.0.1:5173/api/auth/bootstrap?view=calc&token={TOKEN}"
     )
 
 

@@ -83,27 +83,30 @@ use the new launch URL.
 
 ### `qz --dev` (Vite HMR)
 
-In dev mode, Vite serves the index on `:5173` and proxies `/api` (HTTP and
+In dev mode, Vite serves the index on `127.0.0.1:5173` and proxies `/api` (HTTP and
 WebSocket) to the backend. The backend therefore never serves the index, so
 qz opens a dev-only bootstrap route instead:
 
 ```
-http://localhost:5173/api/auth/bootstrap?token=…
+http://127.0.0.1:5173/api/auth/bootstrap?token=…
 ```
 
 Vite proxies this request to the backend. The backend checks the token, sets
 the cookie, and redirects to `/` on the Vite origin. The cookie lands on
-`localhost` because the browser made the request to `localhost:5173`, and
+`127.0.0.1` because the browser made the request to `127.0.0.1:5173`, and
 Vite forwards it on every proxied `/api` call. The route exists only when
 `QZ_DEV_VITE_PORT` is set, which only `qz --dev` does. Everywhere else it
 returns 401 like any other unauthenticated `/api` path.
 
 That link points at the Vite port, not the API port, so the API's proof cannot
 vouch for it: whatever held `:5173` could relay the challenge to the real API.
-Instead `qz --dev` trusts only its own Vite child. It refuses to start when
-`:5173` is already in use, runs Vite with `--strictPort`, and prints and opens
-the link only when that child's own output reports `Local: http://localhost:5173/`.
-If Vite exits first, no link is printed and no browser opens.
+Instead `qz --dev` trusts only its own Vite child, on one exact address. It
+refuses to start when `:5173` is already in use and runs Vite with
+`--host 127.0.0.1 --strictPort`. It prints and opens the link only after that
+child's own output reports `Local: http://127.0.0.1:5173/`.
+If Vite exits first, no link is printed and no browser opens. The link and the
+admitted dev origin name `127.0.0.1`, not `localhost`, which a browser may
+resolve to `::1`, where a different process can listen.
 
 The token is exported as `QZ_API_TOKEN` before uvicorn starts. The `--reload`
 subprocess inherits it, so a backend reload keeps the token the browser

@@ -431,7 +431,8 @@ def _run_dev(host: str, port: int, *, calc: bool = False) -> None:
         raise SystemExit(2)
     env.setdefault("FORCE_COLOR", "1")  # stdout is a pipe now; keep Vite's colours
     vite = subprocess.Popen(
-        [npm, "run", "dev", "--", "--port", str(_VITE_PORT), "--strictPort"],
+        [npm, "run", "dev", "--", "--host", dev_vite.HOST,
+         "--port", str(_VITE_PORT), "--strictPort"],
         cwd=frontend,
         env=env,
         stdout=subprocess.PIPE,
@@ -442,7 +443,9 @@ def _run_dev(host: str, port: int, *, calc: bool = False) -> None:
     # token is exported (ensure_launch_token) so the reloader keeps it.
     calc_query = "?view=calc" if calc else ""
     token = ensure_launch_token()
-    bootstrap = launch_url(f"http://localhost:{_VITE_PORT}", token, DEV_BOOTSTRAP_PATH + calc_query)
+    bootstrap = launch_url(
+        f"http://{dev_vite.HOST}:{_VITE_PORT}", token, DEV_BOOTSTRAP_PATH + calc_query
+    )
     _open_dev_ui(vite, bootstrap)
     # BUG-030: admit the Vite origin in the API's Origin guard -- dev mode
     # only. Via os.environ because reload=True builds the app in a reloader

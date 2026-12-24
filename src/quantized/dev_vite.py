@@ -4,10 +4,10 @@ The dev launch link carries the API token and points at the Vite port, not
 the API port, so the API's own challenge (``auth.server_proof``) cannot vouch
 for it: anything squatting on the Vite port could relay that challenge to the
 real API. What can be trusted is our own child process: Vite is started with
-``--strictPort``, so it prints its ``Local:`` line only after it has bound
-the port itself, and exits instead when someone else holds it. The link is
-therefore printed and opened only on that line, read from the child's own
-stdout pipe (docs/api_auth.md).
+``--host 127.0.0.1 --strictPort``, so it prints its ``Local:`` line only after
+it has bound that exact address itself, and exits instead when someone else
+holds it. The link names the same address, never ``localhost``, which a
+browser may take to the other loopback family (docs/api_auth.md).
 """
 
 from __future__ import annotations
@@ -19,7 +19,11 @@ import threading
 from collections.abc import Callable
 from typing import IO, Protocol
 
-__all__ = ["is_ready_line", "open_when_vite_ready", "port_in_use"]
+__all__ = ["HOST", "is_ready_line", "open_when_vite_ready", "port_in_use"]
+
+# The one address Vite is told to bind, the link names and the Origin guard
+# admits (``security.dev_origins``).
+HOST = "127.0.0.1"
 
 _ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
 
@@ -32,7 +36,7 @@ class _Child(Protocol):
 
 def port_in_use(port: int, timeout: float = 0.4) -> bool:
     """True when anything accepts connections on ``port`` on this machine's
-    loopback (IPv4 or IPv6: Vite's ``localhost`` may resolve to either)."""
+    loopback, IPv4 or IPv6."""
     for host in ("127.0.0.1", "::1"):
         try:
             socket.create_connection((host, port), timeout=timeout).close()
@@ -43,10 +47,11 @@ def port_in_use(port: int, timeout: float = 0.4) -> bool:
 
 
 def is_ready_line(line: str, port: int) -> bool:
-    """Vite's ``➜  Local:   http://localhost:<port>/`` line (colour codes
-    stripped), printed once it has bound ``port`` itself."""
+    """Vite's ``➜  Local:   http://127.0.0.1:<port>/`` line (colour codes
+    stripped), printed once it has bound ``HOST:port`` itself."""
     plain = _ANSI.sub("", line)
-    return re.search(rf"Local:\s+https?://\S*:{port}(?:/|\s|$)", plain) is not None
+    pattern = rf"Local:\s+http://{re.escape(HOST)}:{port}(?:/|\s|$)"
+    return re.search(pattern, plain) is not None
 
 
 def _echo(raw: bytes) -> None:
