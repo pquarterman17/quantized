@@ -218,6 +218,7 @@ def observation_variance_on_grid(
 
 #: largest share of a band variance that may be round-off
 _BAND_NOISE = 1e-2
+_BAND_LOST = "The band is lost to round-off: X is too far from zero for this model's parameters."
 
 
 def fit_bands(
@@ -277,7 +278,10 @@ def fit_bands(
     # J cov J' that cancels below its own round-off (a polynomial on offset x:
     # the powers-of-x covariance cannot hold the band) has no limits, not wrong ones.
     round_off = np.finfo(float).eps * np.sum((np.abs(jac) @ np.abs(cov)) * np.abs(jac), axis=1)
-    var_ci = np.where(round_off > _BAND_NOISE * var_ci, np.nan, var_ci)
+    # All or nothing: a band with holes in it reads as a drawing fault.
+    lost = bool(np.any(round_off > _BAND_NOISE * var_ci))
+    if lost:
+        var_ci = nan_col
     t_crit = float(student_t.ppf(1 - (1 - level) / 2, max(n_points - n_free, 1)))
     half_ci = t_crit * np.sqrt(var_ci)
     if mse is None:
@@ -297,4 +301,5 @@ def fit_bands(
         "ciLo": y_fit - half_ci, "ciHi": y_fit + half_ci,
         "piLo": pi_lo, "piHi": pi_hi,
         "level": level,
+        **({"warnings": [_BAND_LOST]} if lost else {}),
     }

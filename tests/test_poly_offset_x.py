@@ -265,3 +265,15 @@ def test_surface_says_when_its_parameters_cannot_rebuild_it() -> None:
     centred = a * s**2 + b * t**2 + c * s * t + d * s + e * t + f
     assert _err(centred, out["z_fit"]) < 1e-9
     assert "warnings" not in surface_fit(u, v, z, "Paraboloid", linear=True)
+
+
+def test_band_is_never_drawn_with_holes() -> None:
+    x = np.linspace(1e7, 1e7 + 10.0, 40)
+    y = 1 + 2 * (x - 1e7) + 0.1 * np.random.default_rng(3).standard_normal(x.size)
+    fcn = lambda a, p: evaluate("Linear", a, p)  # noqa: E731
+    fit = curve_fit(x, y, fcn, [1.0, 0.0])
+    band = fit_bands(x, fcn, fit["params"], fit["covar"], x.size, 2)
+    blank = np.isnan(band["ciHi"])
+    assert blank.all() and "round-off" in band["warnings"][0]
+    near = fit_bands(x - 1e7, fcn, [2.0, 1.0], np.eye(2) * 1e-4, x.size, 2)
+    assert np.all(np.isfinite(near["ciHi"])) and "warnings" not in near
