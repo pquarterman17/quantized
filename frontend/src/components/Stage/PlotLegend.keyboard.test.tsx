@@ -1,6 +1,6 @@
 // The legend's click-to-hide entries were mouse-only (a clickable row with no
-// role or tab stop). Each entry's toggle is now a checkbox: Space/Enter toggle
-// with the click's own last-visible guard; the row's menu (Shift+F10) renames.
+// role or tab stop). Each entry's toggle is now a checkbox: Space toggles with
+// the click's own last-visible guard, Enter types the label; the row's menu (Shift+F10) renames.
 
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
@@ -44,6 +44,13 @@ describe("PlotLegend entries by keyboard", () => {
     fireEvent.keyDown(screen.getByRole("checkbox", { name: "A" }), { key: "Enter" });
     expect(useInPlaceText.getState().spec).toMatchObject({ text: "A", label: "Legend label for A" });
     expect(useApp.getState().hiddenChannels).toEqual([]);
+  });
+
+  it.each(["pointer", "zoom"] as const)("a row's tooltip lists its keys, Enter's rename among them (%s tool)", (plotTool) => {
+    useApp.setState({ plotTool });
+    render(legend());
+    const row = screen.getByRole("checkbox", { name: "A" }).closest(".it")!;
+    expect(row.getAttribute("title")).toContain("keys: Space hides, Enter renames, Ctrl+↑↓ reorders, Shift+arrows move");
   });
 
   it("other keys pass through, and the context-menu key reaches Rename", async () => {

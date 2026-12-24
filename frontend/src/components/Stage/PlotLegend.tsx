@@ -31,6 +31,8 @@ const LegendResizeHandles = lazyRegion(() => import("./LegendResizeHandles"), "L
 const MoreLegends = lazyRegion(() => import("./MoreLegends"), "More legends"); // the legends after the first: only a plot that holds one loads it
 const LegendRowMenu = lazyRegion(() => import("./LegendRowMenu"), "Legend row menu"); // the right-click menu: its items load on the first right-click
 
+const ROW_KEYS = " · right-click for more · keys: Space hides, Enter renames, Ctrl+↑↓ reorders, Shift+arrows move";
+
 export interface PlotLegendProps {
   series: PlotSeriesSpec[];
   /** Per-display-series style overrides (for the swatch color), 1:1 with series. */
@@ -293,9 +295,9 @@ export default function PlotLegend(props: PlotLegendProps) {
               polar && interactive
                 ? "Double-click: swatch edits, label renames"
                 : interactive
-                ? tool === "pointer"
-                  ? "Click to select · click the swatch (or Alt+click) to hide/show · double-click: swatch edits, label renames · drag: between rows to reorder, onto the plot to move the legend, onto an axis to re-plot · right-click for more"
-                  : "Click to hide/show · double-click: swatch edits, label renames · drag onto an axis band, or between rows to reorder · right-click for more"
+                ? (tool === "pointer"
+                    ? "Click selects · swatch or Alt+click hides/shows · double-click: swatch edits, label renames · drag: reorder, move the legend, or onto an axis"
+                    : "Click hides/shows · double-click: swatch edits, label renames · drag: reorder, or onto an axis") + ROW_KEYS
                 : undefined
             }
             style={{
