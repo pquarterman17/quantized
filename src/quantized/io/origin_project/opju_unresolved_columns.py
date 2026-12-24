@@ -69,11 +69,15 @@ def extract_curves_noting_unresolved(
     gates: SheetGates | None,
     window: list[tuple[int, int]] | None,
     page: str = "",
+    plots: list[tuple[str, str, str]] | None = None,
 ) -> list[dict[str, str | float]]:
     """``extract_curves_by_id``, plus one ``column_id_unresolved`` note per unresolved plot id
-    when the layer has no curve at all (module docstring)."""
+    when the layer has no curve at all (module docstring). ``plots`` receives the key of every
+    plot of the layer in plot order, a repeated column too, when the curves returned are the
+    stored layer's own; it is left empty where they come from another reading."""
     kept = len(omitted)
-    curves = extract_curves_by_id(b, start, end, table, off_sheet, omitted, gates, window)
+    seen: list[tuple[str, str, str]] = []
+    curves = extract_curves_by_id(b, start, end, table, off_sheet, omitted, gates, window, seen)
     if curves:
         # a layer inside a fit page's attachment whose raw search drew curves read them from
         # half-copied bytes (a missing fit curve, a wrong column, F-940): its own page replaces them
@@ -84,6 +88,8 @@ def extract_curves_noting_unresolved(
             omitted.extend(packed_notes)
             return packed
     if curves or omitted:
+        if plots is not None:
+            plots.extend(seen)
         return curves
     curves = packed_layer_curves(b, start, page, table, off_sheet, omitted, gates)  # F-916
     if curves or omitted:

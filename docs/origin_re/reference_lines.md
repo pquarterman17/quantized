@@ -1,4 +1,4 @@
-# Reference lines of a layer (F-1550)
+# Reference lines of a layer (F-1560)
 
 Origin's Axis dialog has a Reference Lines tab: lines at typed values, at the axis begin and end,
 or at a value Origin computes from a formula, each with its own colour, width and dash, an
@@ -95,3 +95,30 @@ Not read at all (open):
   storage record). MnN_Diffusion_PNR `Graph22` draws four dashed lines on each of two layers
   that the import leaves out;
 - a layer with X and Y exchanged keeps its lines out (0 in the corpus).
+
+## Legend plot numbers (F-1561)
+
+Found by the same census (Origin's Legend text and plot list of every layer against the
+import's captions, plot by plot).
+
+- **A legend that skips plot numbers.** `\l(1) Male` / `\l(3) Female` on a layer of four plots
+  (bars and their error bars) lists two plots. The 2026b-frame reader read no caption at all
+  for such a legend (the rule predates `legend_unlisted`, F-501), so the plot showed four rows
+  with default names. It now gives the named plots their caption and the others no row, as the
+  routed reader and the `.opj` reader always did.
+- **A column plotted twice.** `\l(n)` and `%(n)` count every plot; the curve list holds a column
+  once. The caption list is now cut at plot numbers (`opju_curve_sheets.plots_gone`), not at
+  curve indices.
+
+Judge: 61 legends change on 52 pages of 20 projects; 39 were wrong and are right, 10 more are
+proven right, 9 go from wrong to unproven (a `%(n,@LG)` or similar template beside the fixed
+rows), 0 entries get worse. Before the second fix the first one alone exposed three wrong
+captions on one project (`figures.opju`, a column plotted twice): they are gone.
+
+Still wrong or unproven after this (counts of legends Origin shows, 1,445): 84 differ (typed
+captions the import does not show: a legend with a title line, dotted `\l(layer.plot)` entries
+of another layer, a caption of two lines, `\l(1,1)` point entries), 364 show a template the
+import resolves by its own rule (`%(n,@LG)`, `%(1X, @V, n)` on a pie: not compared with Origin's
+expanded text). `Figure2-c` `Graph2` keeps one wrong caption (a second plot of a column that the
+curve reader drops before the plot list).
+

@@ -56,7 +56,7 @@ from __future__ import annotations
 
 import re
 from bisect import bisect_left
-from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Hashable, Iterable, Iterator, Mapping, Sequence
 from typing import Any, TypeVar
 
 from quantized.datastruct import DataStruct
@@ -67,6 +67,7 @@ __all__ = [
     "curve_sheet",
     "dataset_sheet_order",
     "missing_x_reason",
+    "plots_gone",
     "off_sheet_ids",
     "sheet_x_names",
     "unbound_rebinds",
@@ -365,3 +366,25 @@ def without_captions(labels: Sequence[str], positions: Collection[int]) -> list[
             return ""
 
     return [renumber(x) for x in without_positions(labels, positions)]
+
+
+def plots_gone(omitted: Collection[int], plots: Sequence[Hashable]) -> set[int]:
+    """The 0-based plot numbers whose caption a layer's kept curves do not use (F-1561).
+
+    ``\\l(n)`` and ``%(n)`` count EVERY plot of the layer, a column plotted a second time too,
+    while the curve list holds each column once (``plots``: the key of every plot in plot order;
+    ``omitted``: indices into that deduped curve list). A caption list dense over all plots is
+    therefore cut at the repeats and at the omitted curves' own plot numbers; cutting at the
+    curve indices alone gave every curve behind a repeat its neighbour's caption. With no plot
+    list the curve indices stand as they are.
+    """
+    if not plots:
+        return set(omitted)
+    first: list[int] = []
+    known: set[Hashable] = set()
+    for at, key in enumerate(plots):
+        if key not in known:
+            known.add(key)
+            first.append(at)
+    repeats = set(range(len(plots))) - set(first)
+    return repeats | {first[i] if i < len(first) else i for i in omitted}

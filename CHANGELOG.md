@@ -17,6 +17,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - A plot with no data in view offers Back and Show all data.
 - **Origin projects: reference lines.** The lines an Origin graph draws across a plot at a fixed X or Y value (Axis dialog, Reference Lines) now open with the graph, with their colour, width and dash, on single graphs and on every panel of a page, on screen and in the export. A line's label, a line that Origin places by a formula and a filled band between two lines are not drawn yet; the import report names them (#@@PR@@).
 
+### Fixed
+
+- **Origin projects: legend text.** A legend that names only some of a graph's plots (for example the bars but not their error bars) now shows the text typed in Origin for those plots and no row for the others; before, every plot got a row with its column name. A column plotted twice in one graph no longer moves the following captions to the wrong curves (#@@PR@@).
+
 ### Recheck results made with earlier versions
 
 - The integration centroid is unbiased and no longer noisy or blank for weak peaks.
