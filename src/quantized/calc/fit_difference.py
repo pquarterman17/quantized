@@ -30,8 +30,10 @@ _EPS = float(np.finfo(float).eps)
 _BASELINE = 2.0**11
 _FINE = 2.0**10  # |x| / point spacing
 _CURVED = 2.0**-6  # second / first difference: a derivative error above 4e-5
+_SMOOTH = 2.0**-12  # what a shrunk step aims for: a derivative error below 1e-8
 _CURVED_FORWARD = 2.0**-9  # the same for a one-sided difference, whose error is half of it
 _LINEAR = 1e-9
+_DISTINCT = 1e-6  # least independent part of a non-linear column on offset x
 _TINY = 1e-7  # below it the band's 1e-10 step floor is over 0.1 % of the parameter
 _TRIES = 24
 _NOISE = 1e5 * _EPS  # an effect this far above round-off gives a usable difference
@@ -137,18 +139,23 @@ def careful_jacobian(
         out.jac[:, j] = (up - dn) / (2 * h)
         if not rules.armed:
             continue
-        first_step, tries = h, 0
-        while too_wide(up, r0, dn):
-            tries += 1
+        # Too wide a step is shrunk well past the first acceptable one, while its effect
+        # stays above round-off: these columns must be good enough for the rank test.
+        limit = _CURVED
+        for _ in range(_TRIES):
+            if not too_wide(up, r0, dn, limit):
+                if limit == _CURVED:
+                    break  # fine as it was
+                out.jac[:, j] = (up - dn) / ((pk + h) - (pk - h))
+                out.reduced = True
+                if not too_wide(up, r0, dn, _SMOOTH):
+                    break
+            limit = min(limit, _CURVED / 2)
             h /= 8
             up, dn = at(k, h), at(k, -h)
             size = max(float(np.linalg.norm(up - r0)), float(np.linalg.norm(dn - r0)))
-            if not size >= floor or pk + h == pk or tries == _TRIES:
-                break  # no step is both resolved and narrow: keep the first
-        else:
-            if h < first_step and bool((up - dn).any()):
-                out.jac[:, j] = (up - dn) / (2 * h)
-                out.reduced = True
+            if not size >= floor or pk + h == pk:
+                break
     return out
 
 
@@ -195,13 +202,13 @@ def careful_covariance(got: Jacobian, s2: float, rules: StepRules) -> Arr | None
     a = jac / norms
     lin = np.asarray(got.linear, dtype=bool)
     if rules.wide and not bool(lin.all()):
-        # Non-linear columns are good to ~1e-9 only: what the linear ones leave of
-        # them must stand above that, or the errors would be noise.
+        # Non-linear columns are good to 1e-8 or so: what the linear ones leave of them
+        # must stand above that, or the errors would be noise.
         rest = a[:, ~lin]
         if bool(lin.any()):
             q, _ = np.linalg.qr(a[:, lin])
             rest = rest - q @ (q.T @ rest)
-        if float(np.linalg.svd(rest, compute_uv=False)[-1]) <= _LINEAR:
+        if float(np.linalg.svd(rest, compute_uv=False)[-1]) <= _DISTINCT:
             return None
     _, sv, vt = np.linalg.svd(a, full_matrices=False)
     if sv.size == 0 or sv[-1] <= _EPS * max(jac.shape) * sv[0]:

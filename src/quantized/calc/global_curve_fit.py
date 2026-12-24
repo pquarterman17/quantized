@@ -260,8 +260,7 @@ def global_curve_fit(
                                for ki in range(k)])
 
     # As in curve_fit: solved in p / unit and cost * gain^2, all 1 on ordinary data.
-    units = solver_units(resid_raw, super_p0, super_lb, super_ub, slots, data,
-                         lambda s: sorted(set(np.nonzero(super_idx == s)[0].tolist())))
+    units = solver_units(resid_raw, super_p0, super_lb, super_ub, slots, data)
     unit, gain, raw_lb, raw_ub = units.unit, units.gain, super_lb, super_ub
     if units.scaled:
         super_p0, super_lb, super_ub = super_p0 / unit, super_lb / unit, super_ub / unit

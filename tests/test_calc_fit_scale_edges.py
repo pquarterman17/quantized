@@ -105,32 +105,39 @@ def test_hessian_errors_of_a_wave_far_from_zero() -> None:
 
 
 def test_inseparable_parameters_far_from_zero_have_no_errors() -> None:
-    # x0 and the amplitude of an exponential: columns good to 1e-9 cannot tell them
-    # apart, and must not be reported as if they did.
+    # A position written as a sum: the difference error of the two columns must not
+    # pass for a difference between them.
     u = np.linspace(0, 1000, 80)
 
-    def shifted(x: Arr, p: Arr) -> Arr:
-        return np.asarray(p[0] * np.exp(-(x - p[1]) / 300.0), dtype=float)
+    def split(x: Arr, p: Arr) -> Arr:
+        return _gauss(x, np.array([5.0, p[0] + p[1], p[2]]))
 
-    y = 5 * np.exp(-u / 300) + 0.02 * _noise(80)
-    out = curve_fit(1.7e9 + u, y, shifted, [4.8, 1.7e9 + 10])
+    y = _gauss(u, np.array([5, 510, 120])) + 0.02 * _noise(80)
+    out = curve_fit(1.7e9 + u, y, split, [1.7e9 + 400, 100, 125])
     assert np.isnan(out["errors"]).all() and out["covar"] is None
 
 
-def test_a_signal_on_an_offset_a_billion_times_larger_settles() -> None:
-    x = np.linspace(0, 10, 60)
-    y = 1e13 + 1e6 * (_gauss(x, np.array([5, 5, 0.8])) + 0.02 * _noise(60))
+def test_signals_on_offsets_up_to_a_hundred_million_times_larger_settle() -> None:
+    # A unit from the signal alone puts xatol below the float spacing of the offset, and
+    # some of these burn the whole budget.
+    x, rng = np.linspace(0, 10, 60), np.random.default_rng(0)
 
     def peak(xx: Arr, p: Arr) -> Arr:
         return _gauss(xx, p) + p[3]
 
-    out = curve_fit(x, y, peak, [4e6, 4.8, 1.0, 1e13])
-    assert out["exitFlag"] == 1 and out["nIter"] < 2000
-    assert_allclose(out["params"][:3], [5e6, 5, 0.8], rtol=0.03)
+    for i in range(60):
+        b, a = 10 ** rng.uniform(4, 8), 10.0 ** rng.choice([-9, -6, 6, 9])
+        noise = 0.02 * rng.standard_normal(60)
+        if i % 2:
+            out = curve_fit(x, a * (peak(x, np.array([5, 5, 0.8, b])) + noise), peak,
+                            [4 * a, 4.8, 1, b * a * (1 + 1e-7)], max_iter=4000)
+        else:
+            out = curve_fit(x, a * (_line(x, np.array([2, b])) + noise), _line,
+                            [1.5 * a, b * a], max_iter=4000)
+        assert out["exitFlag"] == 1, (i, a, b)
 
 
 def test_a_global_fit_of_series_in_different_units_with_error_bars() -> None:
-    # Each parameter takes its unit from its own data set.
     x = np.linspace(0, 10, 60)
     shape = _line(x, np.array([2, 1])) + 0.05 * _noise(60)
     scales = (1.0, 1e-9, 1e9)

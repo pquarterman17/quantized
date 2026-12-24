@@ -103,7 +103,7 @@ def _power_of_two(v: float) -> float:
 
 
 def _probe_unit(
-    resid: Resid, p: Arr, k: int, lo: float, hi: float, rows: NDArray[np.intp],
+    resid: Resid, p: Arr, k: int, lo: float, hi: float,
     r0: Arr, size: float, spread: float, guess: float,
 ) -> tuple[float, bool] | None:
     """``(unit, linear)``: the change of ``p[k]`` that would move the curve by
@@ -118,7 +118,7 @@ def _probe_unit(
         trial[k] = to
         try:
             with np.errstate(all="ignore"):
-                val = float(np.linalg.norm((np.asarray(resid(trial), dtype=float) - r0)[rows]))
+                val = float(np.linalg.norm(np.asarray(resid(trial), dtype=float) - r0))
         except (ValueError, ArithmeticError):
             return math.inf
         return val if math.isfinite(val) else math.inf
@@ -157,13 +157,12 @@ def solver_units(
     upper: Arr,
     free: Sequence[int],
     data: Sequence[tuple[Arr, Arr, Arr]],
-    owners: Callable[[int], Sequence[int]] = lambda _k: (0,),
 ) -> Units:
     """Units for a solve from ``start`` (clipped into its bounds).
 
     ``resid`` is the weighted residual in the caller's parameters, the data sets
-    ``(x, y, w)`` one after another; ``owners(k)`` lists the data sets parameter
-    ``k`` belongs to. Ordinary data evaluate nothing and give units of 1.
+    ``(x, y, w)`` one after another. Ordinary data evaluate nothing and give units
+    of 1.
     """
     unit = np.ones(start.size)
     norms = [centred_norm(y, w) for _, y, w in data]
@@ -187,20 +186,17 @@ def solver_units(
     if not bool(np.all(np.isfinite(r0))):
         return plain
     y_all = np.concatenate([np.sqrt(w) * y for _, y, w in data])
-    set_of = np.repeat(np.arange(len(data)), [d[1].size for d in data])
+    spread = math.hypot(*norms) or float(np.linalg.norm(y_all))
+    size = max(float(np.linalg.norm(y_all - r0)), spread)
+    if not 0 < size < math.inf or not spread > 0:
+        return plain
     for k in probe:
-        own = list(owners(k))
-        rows = np.flatnonzero(np.isin(set_of, own))
-        spread = math.hypot(*(norms[i] for i in own)) or float(np.linalg.norm(y_all[rows]))
-        size = max(float(np.linalg.norm((y_all - r0)[rows])), spread)
-        if not 0 < size < math.inf or not spread > 0:
-            continue
         pk, lo, hi = float(start[k]), float(lower[k]), float(upper[k])
         own_unit = _power_of_two(abs(pk)) / 2 if pk != 0 else 1.0
         # A bounded parameter is solved as a logarithm, whose tolerance is relative:
         # it is judged against the curve at the start, so that a wrong amplitude does
         # not shrink the unit of a width. The others need the spread of the data.
-        got = _probe_unit(resid, start, k, lo, hi, rows, r0, size,
+        got = _probe_unit(resid, start, k, lo, hi, r0, size,
                           size if boxed[k] else spread, own_unit)
         if got is None:
             continue
