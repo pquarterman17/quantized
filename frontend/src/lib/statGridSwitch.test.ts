@@ -1,7 +1,8 @@
+// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 
-import { withMenuState } from "../commands/menuState";
-import type { Action } from "../store/commands";
+import { menuState } from "../commands/menuState";
+import { useApp } from "../store/useApp";
 import { gridSwitchPatch, plotGridOn, type PlotGridState } from "./statGridSwitch";
 
 const page = (over: Partial<PlotGridState> = {}): PlotGridState => ({
@@ -37,7 +38,7 @@ describe("plot grid state", () => {
 
   it("the Plot menu's Grid lines tick agrees with what the statistics plot draws", () => {
     const st = page({ statMode: true });
-    const [grid] = withMenuState([{ id: "grid" } as Action], (() => st) as unknown as Parameters<typeof withMenuState>[1]);
-    expect(typeof grid.checked === "function" ? grid.checked() : grid.checked).toBe(false);
+    useApp.setState(st);
+    expect(menuState("grid")).toEqual({ check: { label: "Grid lines", checked: false } });
   });
 });

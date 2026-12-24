@@ -24,6 +24,10 @@ import { useCommands, type Action } from "../store/commands";
 import { useProjectLock } from "../store/projectLock";
 
 const body = () => import("./projectLockRun");
+const heldElsewhere = (): boolean => {
+  const { status } = useProjectLock.getState();
+  return status === "held-by-other-live" || status === "held-by-other-stale";
+};
 
 export function useProjectLockCommands(): void {
   useEffect(() => {
@@ -33,6 +37,7 @@ export function useProjectLockCommands(): void {
         group: "File",
         section: "Project",
         label: "Take over editing",
+        hidden: () => !heldElsewhere(),
         disabled: () => useProjectLock.getState().status !== "held-by-other-stale",
         disabledReason: () =>
           useProjectLock.getState().status === "held-by-other-live"
@@ -45,10 +50,8 @@ export function useProjectLockCommands(): void {
         group: "File",
         section: "Project",
         label: "Open as copy",
-        disabled: () => {
-          const { status } = useProjectLock.getState();
-          return status !== "held-by-other-live" && status !== "held-by-other-stale";
-        },
+        hidden: () => !heldElsewhere(),
+        disabled: () => !heldElsewhere(),
         disabledReason: "Only available when another instance holds this project's lock.",
         run: () => body().then((m) => m.openAsCopy()),
       },

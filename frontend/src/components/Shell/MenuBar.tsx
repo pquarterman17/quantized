@@ -39,6 +39,7 @@ interface OpenMenu {
   label: string;
   x: number;
   y: number;
+  atEnd?: boolean;
 }
 
 interface MenuBarProps {
@@ -46,11 +47,33 @@ interface MenuBarProps {
   onOpenPalette: () => void;
 }
 
+/** Would Alt+letter open a menu? Not on macOS (Option composes characters), nor with Ctrl, Meta or AltGr down. */
+const altChord = (e: KeyboardEvent): boolean =>
+  e.altKey && !e.ctrlKey && !e.metaKey && !e.getModifierState("AltGraph") && !isMacPlatform();
+
+/** Alt is down: the titles underline their mnemonics. Only watched, never
+ *  prevented, so the browser's own Alt chords behave as before. */
+function useAltHeld(): boolean {
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => setHeld(altChord(e));
+    const off = () => setHeld(false);
+    const watched = [["keydown", onKey], ["keyup", onKey], ["blur", off]] as const;
+    for (const [type, fn] of watched) window.addEventListener(type, fn as EventListener); // own-document: main-only (the menu bar is main-window chrome)
+    return () => {
+      for (const [type, fn] of watched) window.removeEventListener(type, fn as EventListener); // own-document: main-only (as above)
+    };
+  }, []);
+  return held;
+}
+
 export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
   const [open, setOpen] = useState<OpenMenu | null>(null);
   const [focusedMenu, setFocusedMenu] = useState<string>(MENUS[0]);
   const [buildMenuItems, setBuildMenuItems] = useState<MenuBuilder | null>(null);
   const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const barRef = useRef<HTMLDivElement>(null);
+  const altHeld = useAltHeld();
   // Subscribed so an open File menu re-renders when Recent changes; the
   // menu model reads the list itself (appMenuModel.recentMenuItems).
   useApp((s) => s.recent);
@@ -84,18 +107,20 @@ export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
     return { label, x: rect.left, y: rect.bottom + 2 };
   };
 
-  const openMenu = (label: string) => {
+  const openMenu = (label: string, atEnd = false) => {
     warmMenuModel();
     if (label === "Help")
       void import("../../store/diagnostics").catch(() => {});
     const next = positionFor(label);
-    if (next) setOpen(next);
+    if (next) setOpen({ ...next, atEnd });
   };
 
   const moveTopLevel = (from: string, direction: -1 | 1, keepOpen: boolean) => {
     const current = MENUS.indexOf(from as (typeof MENUS)[number]);
-    const index = (current + direction + MENUS.length) % MENUS.length;
-    const label = MENUS[index];
+    goTo(MENUS[(current + direction + MENUS.length) % MENUS.length], keepOpen);
+  };
+
+  const goTo = (label: string, keepOpen: boolean) => {
     setFocusedMenu(label);
     buttonRefs.current[label]?.focus();
     if (keepOpen) openMenu(label);
@@ -134,6 +159,14 @@ export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
     return buildMenuItems(label, allActions, format);
   };
 
+  /** Type-ahead on the titles: the next one starting with `ch`. */
+  const typeTo = (from: string, ch: string) => {
+    const at = MENUS.indexOf(from as (typeof MENUS)[number]);
+    const rest = [...MENUS.slice(at + 1), ...MENUS.slice(0, at + 1)];
+    const label = rest.find((m) => m[0].toLowerCase() === ch.toLowerCase());
+    if (label) goTo(label, open !== null);
+  };
+
   // Alt+letter / F10 menu-bar access (UX menus N13; provisional, owner to confirm). useGlobalShortcuts dispatches
   // this event: a label opens that menu, none (F10) just moves focus onto the bar.
   useEffect(() => {
@@ -159,7 +192,7 @@ export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
       onPointerEnter={warmMenuModel}
       onFocus={warmMenuModel}
     >
-      <div role="menubar" aria-label="Application menu">
+      <div role="menubar" aria-label="Application menu" ref={barRef} data-mnemonics={altHeld || undefined}>
       {MENUS.map((label) => {
         const expanded = open?.label === label;
         return (
@@ -193,17 +226,29 @@ export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
               ) {
                 event.preventDefault();
                 openMenu(label);
+              } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                openMenu(label, true);
               } else if (event.key === "Home" || event.key === "End") {
                 event.preventDefault();
                 const target =
                   event.key === "Home" ? MENUS[0] : MENUS[MENUS.length - 1];
-                setFocusedMenu(target);
-                buttonRefs.current[target]?.focus();
-                if (open) openMenu(target);
+                goTo(target, open !== null);
+              } else if (/^[a-z]$/i.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
+                event.preventDefault();
+                event.stopPropagation(); // not a plot-tool letter while the bar has the keyboard
+                typeTo(label, event.key);
               }
             }}
           >
-            {label}
+            {altHeld ? (
+              <>
+                <span className="qzk-mnemonic">{label[0]}</span>
+                {label.slice(1)}
+              </>
+            ) : (
+              label
+            )}
           </button>
         );
       })}
@@ -221,6 +266,8 @@ export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
             moveTopLevel(open.label, direction, true)
           }
           returnFocus={buttonRefs.current[open.label]}
+          owner={barRef.current}
+          startAtEnd={open.atEnd}
         />
       )}
 

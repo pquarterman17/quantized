@@ -67,7 +67,7 @@ describe("Edit menu flyout", () => {
     const fly = items.find((i) => "submenu" in i && i.label === "Undo history");
     if (!fly || !("submenu" in fly)) throw new Error("no Undo history flyout");
     expect(fly.submenu).toHaveLength(4);
-    expect(fly.submenu[0]).toMatchObject({ checked: true, shortcutLabel: "current" });
+    expect(fly.submenu[0]).toMatchObject({ checked: true, radio: true });
     const third = fly.submenu[2];
     if (!("run" in third)) throw new Error("not a leaf");
     third.run();

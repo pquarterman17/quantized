@@ -17,6 +17,7 @@ import { loadDefaultGraphTemplateName, plottedChannels, setDefaultGraphTemplate 
 import type { StoreGet } from "./exportActive";
 import { buildExportStyles } from "./exportStyles";
 import { loadGraphTemplates, saveGraphTemplate, type GraphTemplate } from "./figuredoc";
+import { formatCopied } from "./formatCopied";
 import {
   captureGraphFormat,
   graphFormatPatch,
@@ -41,6 +42,7 @@ let copiedFormat: GraphFormat | null = null;
 /** Test-only: empty the format clipboard. */
 export function resetCopiedFormatForTests(): void {
   copiedFormat = null;
+  formatCopied.current = false;
 }
 
 /** The focused graph's plotted series in display order, or null (with a
@@ -71,6 +73,7 @@ export function copyStageFormat(s: StoreGet): void {
   const plotted = plottedSeries(s, "Copy Format");
   if (!plotted) return;
   copiedFormat = withExtras(captureGraphFormat(s(), plotted), s());
+  formatCopied.current = true;
   s().setStatus("graph format copied — use Paste Format on another graph");
 }
 
