@@ -1,4 +1,6 @@
-"""A reciprocal axis' autoscale: the canvas' range, not matplotlib's margin on 1/x."""
+"""A reciprocal axis ranges in the export as on the canvas: marker room in 1/x, flat data by ratio.
+
+The numbers are the canvas' own: ``frontend/src/lib/reciprocalRange.test.ts`` asserts the same."""
 
 from __future__ import annotations
 
@@ -8,36 +10,45 @@ import pytest
 from matplotlib.figure import Figure
 
 from quantized.calc.figure import render_figure
+from quantized.calc.figure_bubble_pad import pad_for_reciprocal
+
+X = [1 + i * 0.5 for i in range(40)]  # 1 .. 20.5
 
 
-def _limits(monkeypatch: pytest.MonkeyPatch, x: list[float], **kwargs: Any) -> Any:
+def _limits(monkeypatch: pytest.MonkeyPatch, y: list[float], **kwargs: Any) -> Any:
     seen: list[Any] = []
     original = Figure.savefig
 
     def spy(fig: Figure, *a: Any, **k: Any) -> None:
         original(fig, *a, **k)
-        ax = fig.axes[0]
-        seen.append((ax.get_xlim(), ax.get_ylim()))
+        seen.append((fig.axes[0].get_xlim(), fig.axes[0].get_ylim()))
 
     monkeypatch.setattr(Figure, "savefig", spy)
-    render_figure(x, [("a", [10.0 + v for v in x])], fmt="png", **kwargs)
+    render_figure(X, [("a", y)], fmt="png", **kwargs)
     return seen[-1]
 
 
-X = [1 + 0.5 * i for i in range(40)]
+@pytest.mark.parametrize(
+    ("args", "expected"),
+    [
+        ((1, 20.5, 1, 20.5, 12.5, 400), (0.9692671394868412, 58.5714285461023)),
+        # The room would pass x = infinity: the high end stops at ten times the data's.
+        ((1, 820, 1, 820, 12.5, 400), (0.9677800070885774, 8200.0)),
+        ((1, 20.5, 1, 20.5, 0, 400), (1, 20.5)),
+    ],
+)
+def test_reciprocal_room_matches_the_canvas_rule(
+    args: tuple[float, ...], expected: tuple[float, float]
+) -> None:
+    assert pad_for_reciprocal(*args) == pytest.approx(expected, rel=1e-12)
 
 
-def test_an_ascending_x_is_exactly_the_data(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Before: (0.95, 820) -- matplotlib's 5 % margin in -1/x space.
-    xlim, _ = _limits(monkeypatch, X, x_scale="reciprocal")
-    assert xlim == pytest.approx((1.0, 20.5))
+def test_edge_markers_get_room_on_a_reciprocal_x(monkeypatch: pytest.MonkeyPatch) -> None:
+    marker = {"marker": "circle", "marker_size": 20, "line": "none"}
+    (lo, hi), _ = _limits(monkeypatch, X, x_scale="reciprocal", series_styles=[marker])
+    assert lo < X[0] and hi > X[-1]
 
 
-def test_a_descending_x_takes_the_scanned_ratio_pad(monkeypatch: pytest.MonkeyPatch) -> None:
-    xlim, _ = _limits(monkeypatch, X[::-1], x_scale="reciprocal")
-    assert xlim == pytest.approx((1 / 1.1, 20.5 * 1.1))
-
-
-def test_a_reciprocal_y_pads_by_ratio(monkeypatch: pytest.MonkeyPatch) -> None:
-    _, ylim = _limits(monkeypatch, X, y_scale="reciprocal")
-    assert ylim == pytest.approx((11 / 1.1, 30.5 * 1.1))
+def test_constant_data_on_a_reciprocal_y_pads_by_ratio(monkeypatch: pytest.MonkeyPatch) -> None:
+    _, ylim = _limits(monkeypatch, [3.0] * len(X), y_scale="reciprocal")
+    assert ylim == pytest.approx((3 / 1.1, 3.3))
