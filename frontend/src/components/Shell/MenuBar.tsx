@@ -54,13 +54,10 @@ function useAltHeld(): boolean {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => setHeld(e.altKey);
     const off = () => setHeld(false);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("keyup", onKey);
-    window.addEventListener("blur", off);
+    const watched = [["keydown", onKey], ["keyup", onKey], ["blur", off]] as const;
+    for (const [type, fn] of watched) window.addEventListener(type, fn as EventListener); // own-document: main-only (the menu bar is main-window chrome)
     return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("keyup", onKey);
-      window.removeEventListener("blur", off);
+      for (const [type, fn] of watched) window.removeEventListener(type, fn as EventListener); // own-document: main-only (as above)
     };
   }, []);
   return held;
