@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 
+import { hasStageContent } from "../../../lib/stageContent";
 import { stackOf } from "../../../lib/windowLayout/ops";
 import { kindOf } from "../../../lib/windowLayout/refs";
 import type { WindowLayoutV1, WindowRef } from "../../../lib/windowLayout/types";
@@ -90,17 +91,7 @@ function useDeskBox(): [React.RefObject<HTMLDivElement | null>, Box | undefined]
 
 function Desk({ layout, titleOf }: { layout: WindowLayoutV1; titleOf: (ref: WindowRef) => string }) {
   const plotWindows = useApp((s) => s.plotWindows);
-  const hasContent = useApp(
-    (s) =>
-      s.datasets.length > 0 ||
-      s.plotWindows.some((w) => w.kind === "snapshot") ||
-      s.pages.length > 0 ||
-      s.reports.length > 0 ||
-      s.analysisResults.length > 0 ||
-      s.originFigures.length > 0 ||
-      s.editableFigures.length > 0 ||
-      s.figureDocs.length > 0,
-  );
+  const hasContent = useApp(hasStageContent);
   const [deskRef, box] = useDeskBox();
   useColumnRefit(box?.height);
   const shown = (slot: "left" | "right" | "bottom" | "centre") => stackOf(layout, slot).filter((r) => isShown(layout, r, plotWindows));

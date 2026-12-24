@@ -155,6 +155,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
       group: "Edit",
       label: PALETTE_LABEL,
       shortcut: PALETTE_SHORTCUT,
+      paletteOnly: true, // the search box and the chord are the way in
       run: () => s().setCmdk(true),
     },
     {

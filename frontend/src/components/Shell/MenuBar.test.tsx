@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import MenuBar from "./MenuBar";
@@ -225,7 +225,7 @@ describe("MenuBar", () => {
     expect(
       screen.getByRole("menuitemcheckbox", { name: "Library" }),
     ).toHaveAttribute("aria-checked", "true");
-    const disabledPlot = screen.getByTitle("Select data first");
+    const disabledPlot = within(screen.getByRole("menu", { name: "View" })).getByRole("menuitem", { name: "Plot" });
     expect(disabledPlot).toHaveAttribute("aria-disabled", "true"); // focusable, not natively disabled (UX menus N2)
     fireEvent.click(screen.getByText("File"));
     expect(screen.getByRole("menuitem", { name: "Remove all…" })).toHaveClass(

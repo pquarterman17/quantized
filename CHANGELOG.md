@@ -73,6 +73,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Analysis tools act on the plotted dataset.** Opening a tool from the menu or toolbar while another Library row is highlighted no longer moves the plot to that row and analyses it.
 - **Desktop window (`qz --desktop`): one native file bridge.** It now uses the same bridge as the installed app. `QZ_NATIVE_BRIDGE=0` switches it off, and it is off when the server is reachable from other machines.
 - **Desktop window (`qz --desktop`): the bridge serves its own window only.** A browser tab opened on the same server behaves as an ordinary browser tab, without native dialogs or the close prompt.
+- **Menus show the current setting** with check marks and radio choices instead of "Toggle…" and "Cycle…" rows, and each row shows a single shortcut.
+- Menu items that would have done nothing are greyed out with the reason, and items that cannot work on your computer are no longer shown.
+- Submenus no longer close while you move diagonally toward them; clicking an open menu title closes it, Escape backs out one level, and Alt underlines the menu letters where Alt shortcuts work.
 - Exports and deletes say what was written or removed (deletes with Undo), a failed import leaves a short status line, and clearing the autosave asks first.
 - Fit Y by X, the test chooser, Statistical tests and Outlier screening can be docked, and now open docked beside the plot on a wide screen; Float takes them out.
 - New floating tool windows cascade instead of opening on top of each other.
