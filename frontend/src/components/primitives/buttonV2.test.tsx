@@ -239,3 +239,16 @@ describe("DialogFooter", () => {
     expect(container.querySelector(".qz-primary")).toBeNull();
   });
 });
+
+describe("toBeDisabled (test/setup.ts)", () => {
+  it("counts a blocked primitive, not a merely aria-disabled element that still acts", () => {
+    render(
+      <>
+        <Button disabledReason="why">Blocked</Button>
+        <button type="button" aria-disabled="true" onClick={() => {}}>Hand-written</button>
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Blocked" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Hand-written" })).not.toBeDisabled();
+  });
+});

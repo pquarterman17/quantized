@@ -22,6 +22,7 @@ type Native = ButtonHTMLAttributes<HTMLButtonElement> & {
   "data-tip"?: string;
   "data-tip-desc"?: string;
   "data-tip-key"?: string;
+  "data-blocked"?: boolean;
 };
 
 export function useButtonState(props: Native & ButtonBehaviour) {
@@ -51,6 +52,7 @@ export function useButtonState(props: Native & ButtonBehaviour) {
     title: reason ?? title,
     disabled: disabled && !blocked ? true : undefined,
     "aria-disabled": blocked ? true : rest["aria-disabled"],
+    "data-blocked": blocked || undefined, // the click guard below is in place (test/setup.ts reads it)
     "aria-busy": loading ? true : rest["aria-busy"],
     "aria-pressed": pressed ?? rest["aria-pressed"],
     "aria-describedby": [rest["aria-describedby"], reasonId].filter(Boolean).join(" ") || undefined,

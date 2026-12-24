@@ -21,7 +21,9 @@ if (hasDom) {
   // A button that gives a reason stays focusable: it is `aria-disabled`, not
   // `disabled` (primitives/buttonState.tsx). Assistive tech calls that disabled,
   // so these matchers do too -- which also keeps `not.toBeDisabled()` meaningful.
-  const blocked = (el: Element) => el.matches(":disabled") || el.getAttribute("aria-disabled") === "true";
+  // Only for the primitives, whose `data-blocked` says the click is guarded: any
+  // other `aria-disabled` element may still act, so assert that attribute itself.
+  const blocked = (el: Element) => el.matches(":disabled") || el.matches('[data-blocked][aria-disabled="true"]');
   const match = (pass: boolean, name: string) => ({ pass, message: () => `${name}: element is ${pass ? "" : "not "}matched` });
   expect.extend({
     toBeDisabled(el: Element) {
