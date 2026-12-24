@@ -7,6 +7,7 @@ import { Button, Select } from "../../primitives";
 import { DataTable } from "../../primitives/DataTable";
 import { NumberField } from "../../primitives/NumberField";
 import { fmtNum as fmt } from "../../../lib/format";
+import { scaledFormNeeded, scaledFormula } from "../../../lib/polyEval";
 import type { FitModel } from "../../../lib/types";
 import { OutOfDateNote, WorkbenchMessage } from "../workbench/WorkbenchParts";
 import { useRobustFit, type RobustLoss, type RobustMode } from "./useRobustFit";
@@ -37,6 +38,7 @@ export default function RobustSection({ modelName, model }: { modelName: string;
   const values = res ? ("params" in res && res.params ? res.params : res.coefficients) ?? [] : [];
   const ls = res && "lsParams" in res && res.lsParams ? res.lsParams : res && "olsCoefficients" in res ? res.olsCoefficients : undefined;
   const outliers = res && "outliers" in res ? res.outliers.length : null;
+  const scaled = run && res?.coefficients ? scaledFormNeeded(run.pairs.x, { ...res, coeffs: res.coefficients }) : null;
   return (
     <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--border-soft)" }}>
       <label className="qzk-field-lbl">Robust and quantile fit</label>
@@ -84,6 +86,11 @@ export default function RobustSection({ modelName, model }: { modelName: string;
       {res && !f.busy && (
         <div style={{ marginTop: 8 }}>
           {f.stale && <OutOfDateNote block>the data, model or settings changed after this fit. Fit again.</OutOfDateNote>}
+          {scaled && (
+            <div className="qzk-ds-meta" style={{ marginBottom: 4, color: "var(--warn)", userSelect: "text", overflowWrap: "anywhere" }}>
+              X is too far from zero for the powers-of-x coefficients to rebuild this curve. Use {scaledFormula(scaled)}.
+            </div>
+          )}
           <DataTable
             columns={["param", "robust", "± err", "least squares"]}
             rows={values.map((v, i) => [

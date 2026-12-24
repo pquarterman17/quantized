@@ -1,0 +1,137 @@
+"""Exact solve for a polynomial model the simplex got wrong (offset x).
+
+Pure calc layer. ``curve_fit``'s Nelder-Mead search cannot find a polynomial's
+coefficients when x is far from zero (years, timestamps): they are large and
+cancel, so it settles far from the data. A polynomial is linear in its
+parameters, so this solves it directly in ``u = (x - centre) / half_range``.
+The result replaces the simplex's only when that is materially worse, which
+leaves every well-conditioned fit exactly as it was.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import numpy as np
+from numpy.typing import NDArray
+
+from quantized.calc._polyfit_stable import centred_basis
+
+__all__ = ["PolySolution", "solve_polynomial_model"]
+
+_Arr = NDArray[np.float64]
+_ModelFn = Callable[[_Arr, _Arr], _Arr]
+_MAX_POWER = 9
+_MATERIAL = 1e-10  # excess residual sum of squares, as a fraction of the total
+_REPRODUCES = 1e-6  # allowed |model(x, params) - yFit|, as a fraction of its span
+
+
+@dataclass(frozen=True)
+class PolySolution:
+    params: _Arr
+    y_fit: _Arr
+    unit_cov: _Arr  # parameter covariance at unit residual variance; 0 for held ones
+    #: set when the powers-of-x ``params`` cannot rebuild ``y_fit``
+    scaled: tuple[float, float, list[float]] | None
+
+
+def _powers(model_fcn: _ModelFn, x: _Arr, m: int) -> list[int] | None:
+    """The power of x each parameter multiplies, or None for any other model."""
+
+    def at(p: _Arr) -> _Arr:
+        return np.asarray(np.asarray(model_fcn(x, p), dtype=float) * np.ones_like(x), dtype=float)
+
+    try:
+        with np.errstate(all="ignore"):
+            if np.any(at(np.zeros(m)) != 0.0):
+                return None
+            cols = [at(np.eye(m)[k]) for k in range(m)]
+            powers: list[int] = []
+            for col in cols:
+                match = next(
+                    (j for j in range(_MAX_POWER + 1) if np.allclose(col, x**j, 1e-10, 0.0)), None
+                )
+                if match is None or match in powers:
+                    return None
+                powers.append(match)
+            probe = np.linspace(0.7, -1.3, m)
+            terms = np.array([v * col for v, col in zip(probe, cols, strict=True)])
+            slack = 1e-9 * np.sum(np.abs(terms), axis=0)
+            return powers if np.all(np.abs(at(probe) - terms.sum(axis=0)) <= slack) else None
+    except (ValueError, ArithmeticError, IndexError, TypeError):
+        return None
+
+
+def solve_polynomial_model(
+    model_fcn: _ModelFn,
+    x: _Arr,
+    y: _Arr,
+    w: _Arr,
+    params: _Arr,
+    fixed: NDArray[np.bool_],
+    lb: _Arr,
+    ub: _Arr,
+) -> PolySolution | None:
+    """The exact weighted fit, if ``model_fcn`` is a polynomial and ``params``
+    (the simplex's answer) is materially worse than it. ``None`` otherwise,
+    including when the exact fit would break a bound."""
+    used = w > 0
+    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(y[used]))):
+        return None
+    powers = _powers(model_fcn, x, params.size)
+    free = np.flatnonzero(~fixed)
+    if powers is None or free.size == 0:
+        return None
+    held = np.zeros_like(x)
+    for k in np.flatnonzero(fixed):
+        held = held + params[k] * x ** powers[k]
+    free_powers = [powers[k] for k in free]
+    degree = max(free_powers)
+    centre, half = 0.0, 1.0
+    if sorted(free_powers) == list(range(degree + 1)):
+        full, centre, half, basis = centred_basis(x[used], degree)
+        design = np.vander((x - centre) / half, degree + 1, increasing=True)
+        to_x = basis[free_powers, :]
+    else:  # a term is missing or held: no shift possible, only column scaling
+        design = np.column_stack([x**j for j in free_powers])
+        full = design[used]
+        to_x = np.eye(free.size)
+    sw = np.sqrt(w[used])
+    a = full * sw[:, None]
+    norms = np.linalg.norm(a, axis=0)
+    if a.shape[0] < a.shape[1] or np.any(norms == 0):
+        return None
+    q, r = np.linalg.qr(a / norms)
+    diag = np.abs(np.diag(r))
+    if np.min(diag) <= np.max(diag) * a.shape[0] * np.finfo(float).eps:
+        return None
+    r_inv = np.linalg.inv(r) / norms[:, None]
+    coeffs = r_inv @ (q.T @ ((y - held)[used] * sw))
+    out = params.copy()
+    out[free] = to_x @ coeffs
+    if np.any(out < lb) or np.any(out > ub):
+        return None
+    y_fit = np.asarray(held + design @ coeffs, dtype=float)
+    with np.errstate(all="ignore"):
+        now = np.asarray(model_fcn(x, params), dtype=float)
+        cost = float(np.sum(w[used] * (y - now)[used] ** 2))
+        best = float(np.sum(w[used] * (y - y_fit)[used] ** 2))
+        total = float(np.sum(w[used] * (y[used] - np.average(y[used], weights=w[used])) ** 2))
+        if np.isfinite(cost) and cost - best <= _MATERIAL * total:
+            return None
+        again = np.asarray(model_fcn(x, out), dtype=float)
+    unit_cov = np.zeros((params.size, params.size))
+    half_cov = to_x @ r_inv
+    unit_cov[np.ix_(free, free)] = half_cov @ half_cov.T
+    scaled = None
+    if not np.all(np.abs(again - y_fit) <= _REPRODUCES * (float(np.ptp(y_fit)) or 1.0)):
+        u_coeffs = np.zeros(degree + 1)
+        if centre or half != 1.0:
+            u_coeffs[:] = coeffs
+            if fixed.any():
+                return None
+        else:
+            u_coeffs[free_powers] = coeffs
+        scaled = (centre, half, [float(c) for c in u_coeffs])
+    return PolySolution(out, y_fit, np.asarray(unit_cov, dtype=float), scaled)

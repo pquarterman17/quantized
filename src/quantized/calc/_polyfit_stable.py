@@ -17,7 +17,26 @@ from dataclasses import dataclass
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["PolyFit", "fit_polynomial"]
+__all__ = ["PolyFit", "centred_basis", "fit_polynomial"]
+
+
+def centred_basis(
+    x: NDArray[np.float64], order: int
+) -> tuple[NDArray[np.float64], float, float, NDArray[np.float64]]:
+    """``(design, centre, half, basis)``: the Vandermonde matrix of
+    ``u = (x - centre) / half`` (low to high power) and the matrix that maps
+    coefficients in ``u`` to coefficients in powers of x."""
+    k = order + 1
+    centre = float(np.mean(x))
+    half = float(np.max(np.abs(x - centre))) or 1.0
+    u = np.asarray((x - centre) / half, dtype=float)
+    design = np.asarray(np.vander(u, k, increasing=True), dtype=float)
+    # u^j = (x - c)^j / h^j = sum_i C(j, i) x^i (-c)^(j - i) / h^j
+    basis = np.zeros((k, k))
+    for j in range(k):
+        for i in range(j + 1):
+            basis[i, j] = math.comb(j, i) * np.float64(-centre) ** (j - i) / np.float64(half) ** j
+    return design, centre, half, basis
 
 
 @dataclass(frozen=True)
@@ -58,21 +77,13 @@ def fit_polynomial(x: NDArray[np.float64], y: NDArray[np.float64], order: int) -
     )
     if np.unique(x).size < k:
         raise ValueError(singular)
-    centre = float(np.mean(x))
-    half = float(np.max(np.abs(x - centre))) or 1.0
-    u = np.asarray((x - centre) / half, dtype=float)
-    design = np.asarray(np.vander(u, k, increasing=True), dtype=float)
+    design, centre, half, basis = centred_basis(x, order)
     q, r = np.linalg.qr(design)
     diag = np.abs(np.diag(r))
     if np.min(diag) <= np.max(diag) * x.size * np.finfo(float).eps:
         raise ValueError(singular)
     r_inv = np.asarray(np.linalg.inv(r), dtype=float)
     coeffs_u = np.asarray(r_inv @ (q.T @ y), dtype=float)
-    # u^j = (x - c)^j / h^j = sum_i C(j, i) x^i (-c)^(j - i) / h^j
-    basis = np.zeros((k, k))
-    for j in range(k):
-        for i in range(j + 1):
-            basis[i, j] = math.comb(j, i) * np.float64(-centre) ** (j - i) / np.float64(half) ** j
     return PolyFit(
         coeffs=np.asarray(basis @ coeffs_u, dtype=float),
         y_fit=np.asarray(design @ coeffs_u, dtype=float),

@@ -211,6 +211,10 @@ def observation_variance_on_grid(
     return np.asarray(np.interp(xg, ux, mean_v), dtype=float)
 
 
+#: largest share of a band variance that may be round-off
+_BAND_NOISE = 1e-2
+
+
 def fit_bands(
     x_grid: ArrayLike,
     model_fcn: ModelFn,
@@ -265,6 +269,10 @@ def fit_bands(
         jac[:, j] = (np.asarray(model_fcn(xg, p_plus), dtype=float) - y_fit) / dp[j]
 
     var_ci = np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0)
+    # J cov J' that cancels below its own round-off (a polynomial on offset x:
+    # the powers-of-x covariance cannot hold the band) has no limits, not wrong ones.
+    round_off = np.finfo(float).eps * np.sum((np.abs(jac) @ np.abs(cov)) * np.abs(jac), axis=1)
+    var_ci = np.where(round_off > _BAND_NOISE * var_ci, np.nan, var_ci)
     t_crit = float(student_t.ppf(1 - (1 - level) / 2, max(n_points - n_free, 1)))
     half_ci = t_crit * np.sqrt(var_ci)
     if mse is None:

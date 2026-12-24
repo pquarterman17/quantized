@@ -23,6 +23,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import minimize
 
+from quantized.calc._polyfit_stable import centred_basis
 from quantized.calc.surface_models import SurfaceModel, get_surface_model
 
 __all__ = ["surface_fit", "surface_auto_guess"]
@@ -53,7 +54,6 @@ def surface_auto_guess(
     xa = np.asarray(x, dtype=float).ravel()
     ya = np.asarray(y, dtype=float).ravel()
     za = np.asarray(z, dtype=float).ravel()
-    n = za.size
 
     x_rng = max(float(xa.max() - xa.min()), _EPS)
     y_rng = max(float(ya.max() - ya.min()), _EPS)
@@ -62,15 +62,17 @@ def surface_auto_guess(
     z_mean = float(za.mean())
 
     name = mdl.name
-    if name == "Plane":
-        amat = np.column_stack([xa, ya, np.ones(n)])
-        return _lstsq_or(amat, za, [0.0, 0.0, z_mean])
-    if name == "Paraboloid":
-        amat = np.column_stack([xa**2, ya**2, xa * ya, xa, ya, np.ones(n)])
-        return _lstsq_or(amat, za, [0.0, 0.0, 0.0, 0.0, 0.0, z_mean])
-    if name == "Polynomial 2D":
-        amat = np.column_stack([np.ones(n), xa, ya, xa**2, xa * ya, ya**2])
-        return _lstsq_or(amat, za, [z_mean, 0.0, 0.0, 0.0, 0.0, 0.0])
+    if name in _LINEAR_TERMS:
+        terms = _LINEAR_TERMS[name]
+        raw = np.column_stack([xa**i * ya**j for i, j in terms])
+        try:
+            raw_fit = np.asarray(np.linalg.lstsq(raw, za, rcond=None)[0], dtype=float)
+            exact, _, z_fit = _linear_solve(name, xa, ya, za)
+        except np.linalg.LinAlgError:
+            return np.asarray([z_mean if t == (0, 0) else 0.0 for t in terms])
+        excess = np.sum((za - raw @ raw_fit) ** 2) - np.sum((za - z_fit) ** 2)
+        # raw powers of offset x, y drop the constant term: use the centred solve
+        return raw_fit if excess <= 1e-10 * np.sum((za - z_mean) ** 2) else exact
     if name in ("2D Gaussian", "2D Lorentzian", "2D Pseudo-Voigt"):
         amp = float(za.max()) - z_min
         x0, y0 = _weighted_centroid(xa, ya, za, z_min)
@@ -94,17 +96,6 @@ def surface_auto_guess(
     for i, val in enumerate(defaults[: mdl.n_params]):
         out[i] = val
     return out
-
-
-def _lstsq_or(
-    amat: NDArray[np.float64], z: NDArray[np.float64], fallback: list[float]
-) -> NDArray[np.float64]:
-    """Least-squares solve (MATLAB ``A \\ z``), falling back on a singular system."""
-    try:
-        coeffs, *_ = np.linalg.lstsq(amat, z, rcond=None)
-        return np.asarray(coeffs, dtype=float).ravel()
-    except np.linalg.LinAlgError:
-        return np.asarray(fallback, dtype=float)
 
 
 def _bound_to_free(pb: float, lo: float, hi: float) -> float:
@@ -226,15 +217,11 @@ def surface_fit(
     free = np.flatnonzero(~fixed)
     n_f = int(free.size)
 
-    if (
-        linear
-        and n_f == n_p
-        and mdl.name in _LINEAR_DESIGN
-        and np.isinf(lb).all()
-        and np.isinf(ub).all()
-    ):
-        p_opt, errors_lin, ok = _linear_solve(mdl.name, xa, ya, za)
-        res_success = ok
+    unbounded = mdl.name in _LINEAR_TERMS and bool(np.isinf(lb).all() and np.isinf(ub).all())
+    z_exact: NDArray[np.float64] | None = None
+    if linear and unbounded:
+        p_opt, errors_lin, z_exact = _linear_solve(mdl.name, xa, ya, za)
+        res_success = True
         p_free_opt = np.empty(0)
         cost = None
     else:
@@ -272,7 +259,14 @@ def surface_fit(
             p_free_opt, res_success = p_free0, True
         p_opt = expand(p_free_opt)
         errors_lin = None
-    z_fit = np.asarray(mdl.func(p_opt, xa, ya).ravel(), dtype=float)
+        if unbounded:  # offset x, y can leave the simplex far from the optimum
+            p_lin, se_lin, z_lin = _linear_solve(mdl.name, xa, ya, za)
+            total = float(np.sum((za - za.mean()) ** 2))
+            if cost(p_free_opt) - float(np.sum((za - z_lin) ** 2)) > 1e-10 * total:
+                p_opt, errors_lin, z_exact, res_success = p_lin, se_lin, z_lin, True
+    z_fit = z_exact
+    if z_fit is None:
+        z_fit = np.asarray(mdl.func(p_opt, xa, ya).ravel(), dtype=float)
     residuals = za - z_fit
 
     ss_res = float(np.sum(residuals**2))
@@ -306,27 +300,34 @@ def surface_fit(
     }
 
 
-_LINEAR_DESIGN = {"Plane", "Paraboloid", "Polynomial 2D"}
+
+
+#: (power of x, power of y) per parameter, in catalog order.
+_LINEAR_TERMS = {
+    "Plane": ((1, 0), (0, 1), (0, 0)),
+    "Paraboloid": ((2, 0), (0, 2), (1, 1), (1, 0), (0, 1), (0, 0)),
+    "Polynomial 2D": ((0, 0), (1, 0), (0, 1), (2, 0), (1, 1), (0, 2)),
+}
 
 
 def _linear_solve(
     name: str, x: NDArray[np.float64], y: NDArray[np.float64], z: NDArray[np.float64]
-) -> tuple[NDArray[np.float64], NDArray[np.float64], bool]:
-    """Exact least squares for the linear surface models (parameter order as
-    in the catalog). Returns ``(params, unit-variance standard errors, ok)``."""
-    one = np.ones_like(x)
-    cols = {
-        "Plane": [x, y, one],
-        "Paraboloid": [x**2, y**2, x * y, x, y, one],
-        "Polynomial 2D": [one, x, y, x**2, x * y, y**2],
-    }[name]
-    amat = np.column_stack(cols)
+) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
+    """Exact least squares for the linear surface models, solved in centred,
+    scaled x and y (raw powers of offset x, y lose the constant term to
+    round-off). Returns ``(params, unit-variance standard errors, z_fit)``."""
+    terms = _LINEAR_TERMS[name]
+    degree = max(i + j for i, j in terms)
+    xd, _, _, bx = centred_basis(x, degree)
+    yd, _, _, by = centred_basis(y, degree)
+    amat = np.column_stack([xd[:, i] * yd[:, j] for i, j in terms])
+    back = np.array([[bx[a, i] * by[b, j] for i, j in terms] for a, b in terms])
     coef, *_ = np.linalg.lstsq(amat, z, rcond=None)
     try:
-        se = np.sqrt(np.diag(np.linalg.inv(amat.T @ amat)))
+        se = np.sqrt(np.diag(back @ np.linalg.inv(amat.T @ amat) @ back.T))
     except np.linalg.LinAlgError:
-        se = np.full(amat.shape[1], np.nan)
-    return np.asarray(coef, dtype=float), np.asarray(se, dtype=float), True
+        se = np.full(len(terms), np.nan)
+    return np.asarray(back @ coef, float), np.asarray(se, float), np.asarray(amat @ coef, float)
 
 
 def _param_errors(

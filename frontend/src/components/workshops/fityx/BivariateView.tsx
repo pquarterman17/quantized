@@ -9,7 +9,7 @@ import { maxOf, minOf } from "../../../lib/arrayExtent";
 import { useState } from "react";
 
 import { fmtNum } from "../../../lib/format";
-import { scaledFormNeeded } from "../../../lib/polyEval";
+import { scaledFormNeeded, scaledFormula } from "../../../lib/polyEval";
 import { Checkbox } from "../../primitives/Checkbox";
 import { DataTable } from "../../primitives/DataTable";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
@@ -136,8 +136,7 @@ export default function BivariateView({
       )}
       {scaled && (
         <div className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--warn)", userSelect: "text", overflowWrap: "anywhere" }}>
-          X is too far from zero for the powers-of-x coefficients to rebuild this curve. Use y ={" "}
-          {scaled.coeffs.map((c, i) => `(${String(c)})${i ? `*u^${i}` : ""}`).join(" + ")}, with u = (x - {String(scaled.centre)}) / {String(scaled.scale)}.
+          X is too far from zero for the powers-of-x coefficients to rebuild this curve. Use {scaledFormula(scaled)}.
         </div>
       )}
     </>

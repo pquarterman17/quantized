@@ -26,6 +26,7 @@ from .fit_covariance import (
     residual_jacobian,
 )
 from .fit_metrics import fit_metrics
+from .fit_poly_rescue import solve_polynomial_model
 from .fit_simplex import function_tolerance, initial_simplex, nudge_inside, stalled_parameters
 
 __all__ = ["curve_fit", "observation_variance"]
@@ -261,6 +262,10 @@ def curve_fit(
 
     p_opt = from_free(x_opt)
     y_fit = np.asarray(model_fcn(xv, p_opt), dtype=float)
+    # A polynomial on offset x is beyond the simplex: solve it exactly instead.
+    exact = solve_polynomial_model(model_fcn, xv, yv, w, p_opt, fixed_mask, lb, ub)
+    if exact is not None:
+        p_opt, y_fit, exit_flag = exact.params, exact.y_fit, 1
     residuals = yv - y_fit
     metrics = fit_metrics(residuals, n_free, None if weights is None else w,
                           legacy=legacy_metrics)
@@ -282,6 +287,9 @@ def curve_fit(
     est_hess = est and (covariance == "hessian" or n_free <= _HESSIAN_SIDE_MAX)
     err_hess, cov_hess = _hessian_errors(cost, x_opt, free_idx, lb, ub, m, s2, est_hess)
     errors, covar = (err_jtj, cov_jtj) if covariance == "jtj" else (err_hess, cov_hess)
+    if exact is not None and est:  # linear model: both estimates are s² (AᵀA)⁻¹
+        covar = cov_jtj = cov_hess = exact.unit_cov * s2
+        errors = err_jtj = err_hess = np.sqrt(np.diag(covar))
 
     warnings: list[str] = []
     if not bool(np.all(np.isfinite(y_fit[w > 0]))):
@@ -289,7 +297,8 @@ def curve_fit(
             "the model is undefined (NaN or infinite) at the fitted parameters -- check the "
             "start values and bounds (e.g. a negative width)"
         )
-    for k in stalled_parameters(cost_bound, p_opt, p0_arr, lb, ub, free_idx) if n_free else []:
+    probe = n_free > 0 and exact is None  # an exact solve cannot have stalled
+    for k in stalled_parameters(cost_bound, p_opt, p0_arr, lb, ub, free_idx) if probe else []:
         warnings.append(
             f"parameter {k + 1} never moved from its start value {p0_arr[k]:.6g} although the "
             "fit residual still falls along it; the optimizer stalled -- try another "
@@ -305,6 +314,14 @@ def curve_fit(
         )
     if warnings:
         exit_flag = 0  # never report a stalled or degenerate fit as converged
+    scaled_form: dict[str, Any] = {}
+    if exact is not None and exact.scaled is not None:  # converged, but say so
+        centre, half, coeffs = exact.scaled
+        scaled_form = {"xCenter": centre, "xScale": half, "coeffsScaled": coeffs}
+        warnings.append(
+            "the powers-of-x parameters cannot rebuild this curve at these X values (X is "
+            "too far from zero); the fitted values use u = (x - xCenter) / xScale"
+        )
     if n_free > 0 and dof == 0:
         # Exactly determined: no variance estimate exists, so report none (NaN
         # reaches the wire as null) rather than a 0 that reads as a perfect fit.
@@ -317,6 +334,7 @@ def curve_fit(
             metrics[key] = nan
 
     return {
+        **scaled_form,
         "params": p_opt,
         "errors": errors,
         "covar": covar,

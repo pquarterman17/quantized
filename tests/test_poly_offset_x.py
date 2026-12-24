@@ -1,0 +1,142 @@
+"""Polynomials on offset x (years, timestamps): every site that fits one."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from quantized.calc.baseline import fit_region_background
+from quantized.calc.fit_models import evaluate
+from quantized.calc.fit_quantile import quantile_fit
+from quantized.calc.fit_robust import bisquare_irls
+from quantized.calc.fit_stats import fit_bands
+from quantized.calc.fitting import curve_fit
+from quantized.calc.signal_corrections import detrend_channels
+from quantized.calc.standard_curve import standard_curve
+from quantized.calc.surface_fit import surface_fit
+
+OFFSETS = {
+    "years": np.linspace(2000.0, 2010.0, 60),
+    "stamp": 1.7e9 + np.linspace(-86400.0, 86400.0, 60),
+}
+OUTLIERS = [5, 17, 41]
+
+
+def _u(x: np.ndarray) -> np.ndarray:
+    return (x - x.mean()) / (np.ptp(x) / 2)
+
+
+def _truth(x: np.ndarray, degree: int) -> np.ndarray:
+    coeffs = [1.0, 2.0, -3.0, 1.5, 0.7, -0.9]
+    return np.asarray(sum(coeffs[k] * _u(x) ** k for k in range(degree + 1)))
+
+
+def _err(got: object, want: np.ndarray) -> float:
+    return float(np.max(np.abs(np.asarray(got, float) - want)) / np.ptp(want))
+
+
+def _scaled(result: dict, x: np.ndarray) -> np.ndarray:
+    t = (x - result["xCenter"]) / result["xScale"]
+    return np.asarray(np.polynomial.polynomial.polyval(t, result["coeffsScaled"]))
+
+
+@pytest.mark.parametrize("case", OFFSETS)
+@pytest.mark.parametrize("degree", [3, 5])
+def test_robust_and_quantile(case: str, degree: int) -> None:
+    x = OFFSETS[case]
+    truth = _truth(x, degree)
+    y = truth.copy()
+    y[OUTLIERS] += 8.0
+    clean = np.delete(np.arange(x.size), OUTLIERS)
+    noisy = y + 1e-9 * np.random.default_rng(0).standard_normal(x.size)
+    for result in (quantile_fit(x, y, 0.5, degree), bisquare_irls(x, noisy, degree)):
+        assert _err(result["yFit"][clean], truth[clean]) < 1e-8
+        assert _err(_scaled(result, x)[clean], truth[clean]) < 1e-8
+        assert np.all(np.isfinite(result["errors"]))
+
+
+@pytest.mark.parametrize("fit", [quantile_fit, bisquare_irls])
+def test_robust_unchanged_on_well_conditioned_x(fit) -> None:  # type: ignore[no-untyped-def]
+    x = np.linspace(-1.0, 1.0, 40)
+    y = 1 + 2 * x - x**2 + 0.05 * np.random.default_rng(3).standard_normal(x.size)
+    result = fit(x, y, degree=2)
+    direct = np.polynomial.polynomial.polyval(x, result["coefficients"])
+    np.testing.assert_allclose(result["yFit"], direct, rtol=0, atol=1e-12)
+
+
+@pytest.mark.parametrize("case", OFFSETS)
+@pytest.mark.parametrize("degree", [3, 5])
+def test_region_background_and_detrend(case: str, degree: int) -> None:
+    x = OFFSETS[case]
+    y = _truth(x, degree)
+    out = fit_region_background(x, y, x.min(), x.max(), order=degree)
+    assert _err(out["background"], y) < 1e-10
+    values = y[:, None].copy()
+    detrend_channels(x, values, [0], ["a"], degree, has_y_errors=False)
+    assert np.max(np.abs(values)) / np.ptp(y) < 1e-10
+
+
+@pytest.mark.parametrize("case", OFFSETS)
+@pytest.mark.parametrize(
+    "name,degree", [("Quadratic", 2), ("Cubic", 3), ("Parabola", 2), ("Cubic (Origin)", 3)]
+)
+def test_curve_fit_polynomial_models(case: str, name: str, degree: int) -> None:
+    x = OFFSETS[case]
+    y = _truth(x, degree)
+    result = curve_fit(x, y, lambda a, p: evaluate(name, a, p), [0.0] * (degree + 1))
+    assert _err(result["yFit"], y) < 1e-10
+    assert result["exitFlag"] == 1
+    rebuilt = _err(evaluate(name, x, result["params"]), y)
+    if rebuilt > 1e-6:  # then the response says so and carries a form that works
+        assert _err(_scaled(result, x), y) < 1e-10
+        assert "powers-of-x" in result["warnings"][-1]
+    else:
+        assert "coeffsScaled" not in result
+
+
+def test_curve_fit_leaves_a_good_simplex_answer_alone() -> None:
+    x = np.linspace(0.0, 1.0, 30)
+    y = 1 + 2 * x - 3 * x**2 + 0.01 * np.sin(40 * x)
+    result = curve_fit(x, y, lambda a, p: evaluate("Parabola", a, p), [1.0, 1.0, 1.0])
+    exact = np.polynomial.polynomial.polyfit(x, y, 2)
+    np.testing.assert_allclose(result["params"], exact, rtol=1e-6)
+    assert not np.array_equal(result["params"], exact)  # still the simplex's own
+
+
+@pytest.mark.parametrize("case", OFFSETS)
+def test_band_is_blank_rather_than_wrong(case: str) -> None:
+    x = OFFSETS[case]
+    y = _truth(x, 3) + 0.1 * np.random.default_rng(1).standard_normal(x.size)
+    fcn = lambda a, p: evaluate("Cubic (Origin)", a, p)  # noqa: E731
+    fit = curve_fit(x, y, fcn, [0.0] * 4)
+    band = fit_bands(x, fcn, fit["params"], fit["covar"], x.size, 4)
+    half = band["ciHi"] - band["yFit"]
+    design = np.vander(_u(x), 4, increasing=True)
+    lev = np.sum((design @ np.linalg.inv(design.T @ design)) * design, axis=1)
+    want = 2.0032 * np.sqrt(np.sum(fit["residuals"] ** 2) / 56 * lev)
+    ok = np.isfinite(half)
+    np.testing.assert_allclose(half[ok], want[ok], rtol=0.02)
+
+
+@pytest.mark.parametrize("case", OFFSETS)
+@pytest.mark.parametrize("model", ["linear", "quadratic"])
+def test_standard_curve_inversion(case: str, model: str) -> None:
+    x = OFFSETS[case]
+    u = _u(x)
+    y = 1 + 2 * u if model == "linear" else 1 + 4 * u + u**2  # monotonic in range
+    out = standard_curve(x, y, [float(y[20])], model=model)
+    assert abs(out["unknowns"][0]["x"] - x[20]) / np.ptp(x) < 1e-10
+
+
+@pytest.mark.parametrize("case", OFFSETS)
+@pytest.mark.parametrize("name", ["Plane", "Paraboloid", "Polynomial 2D"])
+@pytest.mark.parametrize("linear", [True, False])
+def test_surface_linear_models(case: str, name: str, linear: bool) -> None:
+    axis = OFFSETS[case][::6]
+    x, y = np.repeat(axis, axis.size), np.tile(axis, axis.size)
+    u, v = _u(x), _u(y)
+    z = 1 + 2 * u - 3 * v
+    if name != "Plane":
+        z = z + u * u + 0.5 * u * v - v * v
+    out = surface_fit(x, y, z, name, linear=linear)
+    assert _err(out["z_fit"], z) < 1e-7
