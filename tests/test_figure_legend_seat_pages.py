@@ -180,3 +180,31 @@ def test_a_polar_radial_title_is_clear_of_the_angle_labels(
         r_label="mRNA expression", fmt="png", width_in=size[0], height_in=size[1], dpi=100))
     title = got["radial"][0]
     assert title.x0 >= 0 and not any(title.overlaps(a) for a in got["angles"])
+
+
+def _polar(monkeypatch: pytest.MonkeyPatch, names: list[str], size: tuple[float, float],
+           above: bool) -> dict[str, Any]:
+    series = [(n, [1.0 + k, 2.0 + k, 3.0 + k, 2.0 + k, 1.0 + k]) for k, n in enumerate(names)]
+    ov = _ov(1, above)
+    return _measure(monkeypatch, lambda: render_polar_figure(
+        [0.0, 90.0, 180.0, 270.0, 360.0], series, fmt="png", width_in=size[0], height_in=size[1],
+        dpi=100, legend=ov["legend"], text_fonts=ov["text_fonts"]))
+
+
+@pytest.mark.parametrize("names,size", [(SHORT, (7.0, 4.5)), (LONG, (7.0, 6.0))])
+def test_a_polar_legend_stands_above_a_circle_that_keeps_its_size(
+    monkeypatch: pytest.MonkeyPatch, names: list[str], size: tuple[float, float]
+) -> None:
+    got, ref = _polar(monkeypatch, names, size, True), _polar(monkeypatch, names, size, False)
+    assert _above(got) == [True]
+    assert _kept(got, ref)[1] >= 0.6
+
+
+@pytest.mark.parametrize("size", [(7.0, 4.5), (6.0, 4.0)])
+def test_a_polar_legend_with_no_room_above_is_off_the_angle_labels(
+    monkeypatch: pytest.MonkeyPatch, size: tuple[float, float]
+) -> None:
+    names = [f"A long curve name number {k}" for k in range(9)]
+    got = _polar(monkeypatch, names, size, True)
+    assert _above(got) == [False]
+    assert not any(got["legends"][0].overlaps(a) for a in got["angles"])

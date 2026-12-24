@@ -229,6 +229,7 @@ def _inside(legend: Any, rend: Any) -> None:
     ax = legend.axes
     loc, cols, size = legend._qz_above
     loc = {3: 2, 4: 1, 8: 9}.get(loc, 2)  # lower left/right/center -> upper ones
+    legend._qz_inside = True
     legend.set_loc(loc)
     legend.set_bbox_to_anchor((legend._qz_at, 0.98), transform=ax.transAxes)
     pad = legend.__dict__.get("_qz_title_pad")
@@ -243,14 +244,52 @@ def _inside(legend: Any, rend: Any) -> None:
         legend.set_loc(loc)
         box = legend.get_window_extent(rend)
         if box.width <= wide and box.height <= 0.96 * high:
-            return
-    reflow(legend, size * _SCALES[-1], cols)
-    legend.set_loc(loc)
+            break
+    else:
+        reflow(legend, size * _SCALES[-1], cols)
+        legend.set_loc(loc)
+    if ax.name == "polar":
+        _off_polar_labels(legend, rend)
+
+
+def _off_polar_labels(legend: Any, rend: Any) -> None:
+    """The corners of a polar plot's square hold its angle labels, and the circle its radius
+    numbers: a legend standing inside takes the first corner, its own side first, where moving
+    towards the middle leaves it clear of all of them."""
+    ax = legend.axes
+    frame = ax.get_window_extent(rend)
+    labels = [t.get_window_extent(rend)
+              for t in (*ax.get_xticklabels(), *ax.get_yticklabels()) if t.get_text()]
+    right = legend._loc == 1
+    corners = [(loc, x, y) for loc, x, y in
+               ((1, 1.0, 0.98), (4, 1.0, 0.02), (2, 0.0, 0.98), (3, 0.0, 0.02))]
+    corners.sort(key=lambda c: ((c[1] > 0.5) != right, c[2] < 0.5))
+    first = None
+    for loc, x, y in corners:
+        legend.set_loc(loc)
+        legend.set_bbox_to_anchor((x, y), transform=ax.transAxes)
+        for _ in range(3):
+            box = legend.get_window_extent(rend)
+            hit = next((b for b in labels if b.overlaps(box)), None)
+            if hit is None:
+                return
+            dx = hit.x1 - box.x0 + _GAP if x < 0.5 else hit.x0 - box.x1 - _GAP
+            dy = hit.y1 - box.y0 + _GAP if y < 0.5 else hit.y0 - box.y1 - _GAP
+            at = legend.get_bbox_to_anchor().transformed(ax.transAxes.inverted())
+            dx, dy = (dx, 0.0) if abs(dx) <= abs(dy) else (0.0, dy)
+            legend.set_bbox_to_anchor(
+                (at.x0 + dx / frame.width, at.y0 + dy / frame.height), transform=ax.transAxes)
+        first = first or (legend._loc, legend.get_bbox_to_anchor().transformed(
+            ax.transAxes.inverted()))
+    if first is not None:  # none is clear: the first corner stands
+        legend.set_loc(first[0])
+        legend.set_bbox_to_anchor((first[1].x0, first[1].y0), transform=ax.transAxes)
 
 
 def _stand(fig: Any, legend: Any, rend: Any) -> None:
     """The legend over its own top texts, and the titles over it."""
     ax = legend.axes
+    legend._qz_inside = False
     _anchor(ax, legend, 0.0)
     rise = _own_top(fig, ax, rend, legend.get_window_extent(rend))
     _anchor(ax, legend, rise + _GAP if rise else 0.0)
@@ -323,7 +362,10 @@ class _Before:
 
     def kept(self, legend: Any, rend: Any) -> bool:
         wide, high = _frame(legend, rend)
-        return high >= _FLOOR * self.high and wide >= _WIDE * self.wide
+        least = _WIDE  # a polar circle or an equal aspect: its width follows its height
+        if legend.axes.name == "polar" or legend.axes.get_aspect() != "auto":
+            least *= min(1.0, high / self.high)
+        return high >= _FLOOR * self.high and wide >= least * self.wide
 
 
 def _rise(legend: Any, rend: Any) -> float:
@@ -350,6 +392,7 @@ def _choose(
                 standing.append(turn)
             else:
                 out.append(turn.legend)
+                turn.legend.set_in_layout(False)  # inside the frame: it takes no room from it
                 _inside(turn.legend, rend)
                 turn.legend._qz_seated = True
         if not standing:
@@ -374,12 +417,13 @@ def _choose(
             else:
                 legend._qz_seated = True
                 done.append(legend)
+    if out:
+        _quietly(fig, lay)
     for legend in out:
+        _inside(legend, rend)  # again: the layout has moved the frame since
         past = legend.get_window_extent(rend).width - legend.axes.get_window_extent(rend).width
         if past > 0 and getattr(legend, "_qz_row", None) is None:
             fit_columns(legend.axes, legend)
-    if out:
-        _quietly(fig, lay)
 
 
 def _marked(fig: Any) -> list[Any]:
@@ -442,7 +486,7 @@ def seat_above_legends(
         rend = fig.canvas.get_renderer()
         lost = [g for g in held if not (
             getattr(g, "_qz_seated", False)
-            and (g._loc != g._qz_above[0] or _clear(fig, g, rend))  # inside, or still clear
+            and (getattr(g, "_qz_inside", False) or _clear(fig, g, rend))
         )]
         if lost:
             _choose(fig, lost, lay, {})
