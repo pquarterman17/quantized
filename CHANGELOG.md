@@ -8,6 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- Magnetometry corrections: a `momentColumns` parameter chooses which columns a moment unit applies to: `moment` (default), `all`, or `recorded` (BUG-044).
 - **Identify phases (XRD search/match).** Analyze > Identify phases matches observed peaks against the built-in phases, your CIF files and reference patterns, using intensities computed from the structure. It handles mixtures, textured films on a substrate and a sample shift, says how far the evidence goes and what else fits, and saves the result with labeled peaks.
 - **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
@@ -18,6 +19,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- `qz run` and exported scripts reused the counting time of the recording file for a √Y error column. Recheck error bars (and anything weighted by them) made from files counted for a different time.
+- `qz run` and exported scripts could land on different fit parameters from the app: no fallback start after a poor automatic guess, no default holds, and `qz run` reused automatic starts from the recording file. Re-run headless fit results.
+- Unticking a model's default Hold was not saved or sent, so the parameter was still held. Re-run fits where you freed one.
 - The integration centroid is unbiased and no longer noisy or blank for weak peaks.
 - RSM peak widths in Qx and Qz are correct for peaks aligned with the Q axes, not only with the scan angles.
 - The MCMC effective sample size was several times too small.
@@ -61,6 +65,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- A mass or volume normalisation now converts only moment columns (emu or A·m² units, or a blank unit under a Moment/Magnetization label), no longer temperature, field or other columns. Saved corrections replay as recorded; pass `momentColumns: "all"` for the old behaviour.
+- A `.csv` in which no column holds numbers (prose, junk, a list of words) is refused instead of imported as categories. The same words in a `.txt` still open.
 - Editing and moving around a large worksheet is much faster (cell edits about 3-4x faster at 1M rows x 7).
 - Editing large worksheets uses far less memory (heap growth over repeated cell edits is about 3-4x lower).
 - The import wizard previews large numeric files about 35% faster (1M x 8 CSV: preview 11.7 s -> 7.3 s, guess 5.6 s -> 3.7 s; 100k x 8: 1.19 s -> 0.80 s).
@@ -83,6 +89,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Stepwise regression that keeps no predictor showed no result; it now shows the intercept-only model.
+- A missing sample mass or volume in a `emu/g`, `emu/cm³` or `kA/m` conversion is reported instead of silently doing nothing.
+- The Import Wizard's guess for a large file with a text column no longer takes many seconds.
 - Fixed a memory leak that kept every closed or rebuilt plot alive, so memory no longer climbs as plots are opened and closed.
 - A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
 - The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.

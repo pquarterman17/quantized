@@ -134,7 +134,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | UX-009 | P2 | Welcome screen | At 1024×700 the default-placed floating Data window covers the welcome card's **Restore last session** button, so a mouse click lands on the window instead | — | **Open** 2026-11-26. Found by the undock-resize e2e spec (#1054), which now presses the button from the keyboard; the overlap itself is unfixed |
 | BUG-035 | P3 | E2E reliability | `e2e/specs/window-file-drop.spec.ts:36` fails intermittently on CI, on PRs that do not touch file drop (seen on #1044) | — | **Open** 2026-11-26. Not reproduced yet; a fix needs the forced-race evidence in `docs/testing.md`, not reruns |
 | UX-010 | P2 | Overlay a second dataset | Overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-011 | P2 | Text import | A prose or junk `.csv` with no numeric column imports as success | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
+| UX-011 | P2 | Text import | A prose or junk `.csv` with no numeric column imports as success | — | **Fixed** 2026-12-24 for `.csv`: refused when no column holds numbers. A `.txt` table of words still opens as categories |
 | UX-012 | P2 | Statistics > Distribution | The histogram has no axes, ticks or labels | — | **Fixed** 2026-12-24 |
 | UX-013 | P2 | Library context menu | The multi-select context menu is overloaded and ambiguous | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
 | UX-014 | P3 | Peak wizard | The peak wizard shows raw solver text | — | **Fixed** 2026-12-24 |
@@ -155,7 +155,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-043 | P3 | React hooks | About 50 `react-hooks/exhaustive-deps` disables are unaudited | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
 | FEATURE-002 | P3 | Unreachable capability | Some ported and ticked calculations have no route or UI | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
 | FEATURE-003 | P3 | Thin Film | Kiessig thickness has no refraction correction: since 2026-12-23 it returns 2π/ΔQ with a note when an SLD is entered. A real correction needs the two fringe positions and the fringe count as new inputs on the function, route and card | — | **Done** 2026-12-24: fringe positions Q1, Q2 and fringe count give the refraction-corrected thickness |
-| BUG-044 | P3 | Corrections (magnetometry) | Dividing by mass or volume scales every numeric column, so a temperature column is labelled `K/g`; `emu/g` with no mass entered is a silent no-op; the conversion assumes Oe and emu input | — | **Open** 2026-12-23. Owner: leave as is for now |
+| BUG-044 | P3 | Corrections (magnetometry) | Dividing by mass or volume scales every numeric column, so a temperature column is labelled `K/g`; `emu/g` with no mass entered is a silent no-op; the conversion assumes Oe and emu input | — | **Fixed** 2026-12-24: only moment columns by default (`momentColumns`), saved corrections replay as recorded, a missing mass or volume is refused. Input field unit is still assumed to be Oe |
 | BUG-045 | P3 | Save As | Opening another project while a slow Save As is still writing leaves the current project pointing at the saved path | — | **Fixed** 2026-12-24: a save landing after a project switch leaves the open project alone |
 | BUG-046 | P3 | Peaks / e2e | `peak-dips.spec.ts` "Up searches the same data for peaks" failed twice in one CI run and passed on re-run with the same app build | — | **Fixed** 2026-12-24: the test raced, the app was correct; the spec now holds the first search and waits on state |
 | BUG-047 | P2 | Curve fit engine | The general fitter is sensitive to the scale of the data and parameters: fits of very small data can return the start values as converged, a collapsed fit can be reported converged, errors and bands are wrong or missing in several scaled cases, and inseparable parameters get no warning | — | Open: a fix chain was written, failed three independent reviews and was backed out of PR #2023 (2026-12-24); it is preserved at `b45748d15` for a redesign |
@@ -9489,14 +9489,14 @@ not been reproduced locally.
 ## UX-011 — a prose or junk `.csv` with no numeric column imports as success
 
 **Priority:** P2 — a wrong file looks imported  
-**State:** Open  
+**State:** Fixed 2026-12-24 (`.csv` only)  
 **Reported:** 2026-12-23 by Claude (agent), codebase audit
 
 **Where:** CSV auto-import.
 
 **Repro:** Import a `.csv` of prose. The toast says "imported 1 file" and the lines become X categories.
 
-- [ ] Refuse, or offer the Import Wizard
+- [x] Refuse, or offer the Import Wizard
 
 ## UX-012 — the histogram has no axes, ticks or labels
 
@@ -9995,15 +9995,15 @@ returns 2π/ΔQ with a note when an SLD is entered.
 ## BUG-044 — magnetometry corrections scale every numeric column
 
 **Priority:** P3 — values are labelled honestly, but the result is odd  
-**State:** Open (owner 2026-12-23: leave as is for now)  
+**State:** Fixed 2026-12-24 (the Oe/emu input assumption remains)  
 **Reported:** 2026-12-23 by Claude (agent), codebase audit
 
 **Where:** `src/quantized/calc/corrections_mag.py`.
 
 **Repro:** Apply `emu/g` with a mass to a sheet that has a temperature column: it is divided too and labelled `K/g`.
 
-- [ ] Scale only moment columns
-- [ ] `emu/g` with no mass (or `emu/cm³` with no volume) is a silent no-op: say so or refuse
+- [x] Scale only moment columns
+- [x] `emu/g` with no mass (or `emu/cm³` with no volume) is a silent no-op: say so or refuse
 - [ ] The conversion assumes the input is in Oe and emu
 
 ## BUG-045 — a slow Save As overrides a project opened meanwhile
