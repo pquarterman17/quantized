@@ -27,7 +27,8 @@ import { numLookDraft, numLookErrors, numLookFmt, type NumLookDraft } from "./ax
 import type { AxisId } from "../store/figureDialogs";
 import type { PlotView } from "./plotview";
 import { breakFmtOf, breakRowsErrors, breakRowsOf, emptyBreakRow, hasBreakRows, type BreakRowDraft } from "./axisBreakDraft";
-import { cleanAffix, inheritedAxisFormat, MAX_CUSTOM_TICKS, type AxisGrid, type GridDash, type TopAxis } from "./axisFormat";
+import { inheritedAxisFormat, MAX_CUSTOM_TICKS, type AxisGrid, type GridDash, type TopAxis } from "./axisFormat";
+import { cleanAffix } from "./axisFormatRead";
 import { directionOf, gridExtrasOf, linesDraft, linesErrors, linesOf, type LinesDraft } from "./axisLinesModel";
 import { anchorProblem } from "./axisAnchorTicks";
 import { topAxisProblem, topRangeProblem } from "./axisTop";
