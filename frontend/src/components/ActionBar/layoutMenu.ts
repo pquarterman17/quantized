@@ -7,7 +7,23 @@ import { reopenRef } from "../../store/windowLayoutActions";
 import { useApp } from "../../store/useApp";
 import type { ContextMenuItem } from "../overlays/contextMenuTypes";
 import type { BarCommands } from "./useBarCommands";
-import type { BarGroup } from "./barTypes";
+import type { BarGroup, BarMenuSpec } from "./barTypes";
+
+type Windows = ReturnType<typeof useApp.getState>["plotWindows"];
+type Datasets = ReturnType<typeof useApp.getState>["datasets"];
+
+const restoreRows = (small: Windows, datasets: Datasets): ContextMenuItem[] =>
+  small.map((w) => ({ label: `Restore ${w.title || datasets.find((d) => d.id === w.datasetId)?.name || "Untitled graph"}`, run: () => reopenRef(`plot:${w.id}`) }));
+
+/** While graphs are minimized nothing on the desk shows them: the bar counts them, and restores them from there. */
+export function useMinimizedControl(): BarMenuSpec | null {
+  const windows = useApp((s) => s.plotWindows);
+  const datasets = useApp((s) => s.datasets);
+  const small = windows.filter((w) => w.winState === "minimized");
+  if (!small.length) return null;
+  const name = `${small.length} minimized`;
+  return { type: "menu", id: "minimized", name, text: name, desc: "Restore a minimized graph", items: () => restoreRows(small, datasets) };
+}
 
 const PANELS = [["style", "Style window"], ["data", "Data window"], ["analysis", "Analysis window"]] as const;
 
@@ -39,9 +55,7 @@ export function useLayoutGroup(cmd: BarCommands, graph: boolean, off: string | n
       { separator: true },
       ...PANELS.map(([ref, label]): ContextMenuItem => ({ label, checked: open(ref), run: () => (open(ref) ? closeFromChrome(ref) : reopenRef(ref)) })),
       ...(small.length ? [{ header: "Minimized" } as const] : []),
-      ...small.map((w): ContextMenuItem => ({
-        label: `Restore ${w.title || datasets.find((d) => d.id === w.datasetId)?.name || "Untitled graph"}`, run: () => reopenRef(`plot:${w.id}`),
-      })),
+      ...restoreRows(small, datasets),
       ...(graph ? [{ separator: true } as const, ...cmd.items(["window-snapshot", "inset-mode"]), ...(isPage ? pageItems() : [])] : []),
       { separator: true },
       ...cmd.items(["window-layout-classic"]),

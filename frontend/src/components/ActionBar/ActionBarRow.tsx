@@ -7,6 +7,7 @@ import { useMemo, useRef } from "react";
 import type { ContextMenuItem } from "../overlays/contextMenuTypes";
 import { BarControlView, BarMenu, controlItems } from "./BarControls";
 import type { BarControl, BarGroup } from "./barTypes";
+import { useMinimizedControl } from "./layoutMenu";
 import type { FitStep } from "./barFit";
 import { useBarFit } from "./useBarFit";
 import { useBarRoving } from "./useBarRoving";
@@ -27,11 +28,16 @@ export interface ActionBarRowProps {
   groups: BarGroup[];
   right: BarGroup[];
   steps: readonly FitStep[];
+  /** No desk on screen (the idle bar): nothing to restore a window into. */
+  idle?: boolean;
 }
 
-export default function ActionBarRow({ title, groups, right, steps }: ActionBarRowProps) {
+export default function ActionBarRow({ title, groups, right, steps, idle }: ActionBarRowProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const fit = useBarFit(ref, steps, groups.map((g) => g.id).join());
+  const minimized = useMinimizedControl();
+  const chip = idle ? null : minimized;
+  // The chip takes room of its own: it is pinned like the right cluster, so its coming and going is a reason to fit again.
+  const fit = useBarFit(ref, steps, `${groups.map((g) => g.id).join()} ${chip?.name ?? ""}`);
   const roving = useBarRoving(ref);
   const hidden = groups.filter((g) => fit.more.has(g.id));
   const more = useMemo(() => ({
@@ -56,6 +62,7 @@ export default function ActionBarRow({ title, groups, right, steps }: ActionBarR
         <BarMenu spec={more} />
       </div>
       <span className="qzk-bar-target" data-testid="bar-target" title={title}>{title}</span>
+      {chip && group({ id: "minimized", label: "Minimized graphs", controls: [chip] }, true)}
       {right.map((g) => group(g, true))}
     </div>
   );

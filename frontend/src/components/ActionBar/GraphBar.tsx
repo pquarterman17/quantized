@@ -169,5 +169,5 @@ export default function GraphBar({ kind, title, idle = null }: { kind: BarKind; 
     },
     layout,
   ];
-  return <ActionBarRow title={title} groups={groups} right={right} steps={STEPS} />;
+  return <ActionBarRow title={title} groups={groups} right={right} steps={STEPS} idle={idle !== null} />;
 }
