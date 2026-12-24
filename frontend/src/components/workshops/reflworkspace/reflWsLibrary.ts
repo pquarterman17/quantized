@@ -105,9 +105,10 @@ useApp.subscribe((s, prev) => {
   if (s.datasets === prev.datasets && s.docEpoch === prev.docEpoch) return;
   if (s.docEpoch !== prev.docEpoch) {
     const from = project(prev.docEpoch);
-    // Emptied, opened again with the data that are bound, or a setup that no data belong to.
+    // Emptied, opened again with the data that are bound (or were, until they were deleted), or a setup that no data belong to.
     if (!projectOf.has(s.docEpoch)) {
-      const ids = boundIds(useReflWorkspace.getState().model);
+      const now = boundIds(useReflWorkspace.getState().model);
+      const ids = now.length ? now : (useReflUndo.getState().past.flatMap((p) => p.removed?.ids ?? []));
       projectOf.set(prev.docEpoch, from);
       projectOf.set(s.docEpoch, s.datasets.length === 0 || untouched() || inLibrary(ids, s.datasets).length > 0 ? from : s.docEpoch);
     }

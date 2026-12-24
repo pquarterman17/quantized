@@ -331,6 +331,15 @@ def test_reduced_data_needs_no_count_time_and_pools_by_inverse_variance():
     assert j["y"][0] == pytest.approx((100 * 1.0 + 25 * 1.2) / 125)
 
 
+def test_points_pooled_at_one_x_stay_at_that_x():
+    x = np.arange(1.0, 40.0) * 0.1
+    scans = [
+        ScanInput(n, x, f / x**4, y_unit="rate", err=0.013 * f / x**4)
+        for n, f in (("a", 1.0), ("b", 1.07), ("c", 0.93))
+    ]
+    assert combine(scans, [], Options())["x"] == x.tolist()
+
+
 def test_mixed_counted_and_measured_rule():
     x = np.array([1.0])
     counted = ScanInput("c", x, np.array([100.0]), exposure=1.0, scale=1.0)  # 100 +- 10

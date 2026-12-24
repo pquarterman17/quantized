@@ -111,6 +111,53 @@ describe("another project is opened", () => {
     expect(live().result).not.toBeNull();
   });
 
+  it("the same project again after its fitted data were deleted and a layer was changed: that change and the Undo steps are kept", async () => {
+    const view = await fitted();
+    view.unmount();
+    app().removeDatasets(["old-1"]);
+    typeThickness(321);
+    expect(bound()).toEqual([]);
+    openProject(...OLD);
+    renderHook(() => useBoth());
+    await waitFor(() => expect(bound()).toEqual(["old-1"]));
+    expect(model().layers[1].thickness.value).toBe(321);
+    expect(canUndo()).toBe(true);
+  });
+
+  it("the same project again after its fitted data were deleted: the layers, the fit and the Undo steps are kept", async () => {
+    const view = await fitted();
+    const [thickness, steps] = [model().layers[1].thickness.value, canUndo()];
+    view.unmount();
+    app().removeDatasets(["old-1"]);
+    openProject(...OLD);
+    renderHook(() => useBoth());
+    await waitFor(() => expect(bound()).toEqual(["old-1"]));
+    expect(model().layers[1].thickness.value).toBe(thickness);
+    expect(canUndo()).toBe(steps);
+  });
+
+  it("undone before the materials have loaded: the fit is current, for either Undo", async () => {
+    const slow = () => vi.mocked(reflPresets).mockImplementationOnce(() => new Promise((r) => setTimeout(() => r({ presets: TEST_PRESETS }), 60)));
+    const first = await fitted();
+    first.unmount();
+    openProject(xrrDataset("new-1"));
+    slow();
+    const second = renderHook(() => useBoth());
+    act(() => app().undo());
+    await act(() => new Promise((r) => setTimeout(r, 120)));
+    expect(bound()).toEqual(["old-1"]);
+    expect(second.result.current.session.run.stale).toBe(false);
+    typeThickness(555);
+    second.unmount();
+    slow();
+    const third = renderHook(() => useBoth());
+    act(() => void undo());
+    await act(() => new Promise((r) => setTimeout(r, 120)));
+    expect(third.result.current.session.run.stale).toBe(false);
+    typeThickness(556);
+    expect(third.result.current.session.run.stale).toBe(true);
+  });
+
   it("layers typed before any data were bound go along", async () => {
     useApp.setState({ datasets: [], activeId: null, selectedIds: [] });
     renderHook(() => useBoth());

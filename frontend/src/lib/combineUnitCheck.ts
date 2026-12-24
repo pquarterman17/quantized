@@ -14,6 +14,8 @@ interface Read {
 export interface ReadScan<R extends Read = Read> {
   wire: CombineWireScan;
   read: R;
+  /** As it was before percent and R were brought together. */
+  sheet?: { read: R; scale: number | null };
 }
 
 /** Inputs with the same kind can be subtracted and joined at scale 1. */
@@ -43,82 +45,77 @@ const fraction = (r: Read): Fraction | null => {
   const k = kindOf(r);
   return k === "percent" || k === "relative" ? k : null;
 };
-const typedScale = (s: ReadScan): boolean => s.wire.scale != null && s.wire.scale !== 1;
-
-/** `s` in the other of percent and R, with the unit text `out`. */
-function converted<R extends Read>(s: ReadScan<R>, to: Fraction, out: string): ReadScan<R> {
-  const f = to === "percent" ? 100 : 0.01;
-  return { read: { ...s.read, out }, wire: { ...s.wire, y: s.wire.y.map((v) => v * f), err: s.wire.err?.map((v) => v * f) ?? null } };
-}
+/** What brings numbers of one of percent and R to the other. */
+const toFraction = (to: Fraction): number => (to === "percent" ? 100 : 0.01);
+const otherOf = (f: Fraction): Fraction => (f === "percent" ? "relative" : "percent");
+/** A typed factor that is itself the conversion `f`: nearer to it than to 1. */
+const isConversion = (typed: number | null, f: number): boolean => typed !== null && typed > 0 && Math.abs(Math.log(typed / f)) < Math.abs(Math.log(typed));
 
 export interface Matched<R extends Read> {
   scans: ReadScan<R>[];
-  /** One per background and unit it is needed in; the scans' `bg` point into this list. */
+  /** One per background and factor it is needed with; the scans' `bg` point into this list. */
   backgrounds: ReadScan<R>[];
-  /** What each scan was multiplied by (1 = as in the sheet). */
-  factor: number[];
   notes: string[];
 }
 
-/** The inputs of one curve with percent and R brought together. A scan is converted to the unit of the first percent or R scan, but
- *  a scale the user typed (other than 1) is meant for the numbers of the sheet, so that scan stays as it is and the scale takes the
- *  difference up. A background is brought to the unit of the scan it is taken from, unless the typed background factor is the
- *  conversion itself. Throws when a scan's background is of another kind than the scan. */
-export function matchUnits<R extends Read>(all: readonly ReadScan<R>[], nScans: number, bgFactor: number): Matched<R> {
+/** The inputs of one curve with percent and R brought together: every scan in the unit of the first percent or R scan, every
+ *  background in the unit of the scan it is taken from. A scale and the background factor go on top of that, the same for each
+ *  column of a scan. In settings recorded `before` the units were converted here, a typed 100 or 0.01 had to be the conversion
+ *  itself: there it is used once, not on top. Throws when a scan's background is of another kind than the scan. */
+export function matchUnits<R extends Read>(all: readonly ReadScan<R>[], nScans: number, bgFactor: number, before = false): Matched<R> {
   const own = all.slice(0, nScans);
   const notes: string[] = [];
-  const say = (s: ReadScan, to: ReadScan): number => notes.push(`${s.wire.name} is in ${words(s.read)} and was brought to ${words(to.read)}, as ${to.wire.name} is.`);
-  const lead = own.find((s) => fraction(s.read) && !typedScale(s)) ?? own.find((s) => fraction(s.read));
-  const to = lead ? fraction(lead.read) : null;
-  const factor = own.map(() => 1);
-  const scans = own.map((s, i) => {
-    if (!lead || !to || !fraction(s.read) || fraction(s.read) === to || typedScale(s)) return s;
-    factor[i] = to === "percent" ? 100 : 0.01;
-    say(s, lead);
-    return converted(s, to, lead.read.out);
+  /** The scan's typed scale brings it from its own unit to the other one, and there is a scan in that one. */
+  const byScale = own.map((s) => {
+    const f = fraction(s.read);
+    return before && !!f && isConversion(s.wire.scale ?? null, toFraction(otherOf(f))) && own.some((o) => fraction(o.read) === otherOf(f));
   });
+  const lead = own.find((s, i) => fraction(s.read) && !byScale[i]) ?? own.find((s) => fraction(s.read));
+  const to = lead ? fraction(lead.read) : null;
+  const factor = own.map((s) => (to && fraction(s.read) === otherOf(to) ? toFraction(to) : 1));
+  const multiplied = (s: ReadScan<R>, f: number, out: string): ReadScan<R> =>
+    f === 1 ? { ...s, read: { ...s.read, out } } : { read: { ...s.read, out }, wire: { ...s.wire, y: s.wire.y.map((v) => v * f), err: s.wire.err?.map((v) => v * f) ?? null } };
+
   const backgrounds: ReadScan<R>[] = [];
   const place = new Map<string, number>();
-  const put = (key: string, make: () => ReadScan<R>): number => {
-    const at = place.get(key) ?? backgrounds.push(make()) - 1;
-    place.set(key, at);
-    return at;
-  };
-  const taken = scans.map((scan) => {
-    const bg = (scan.wire.bg ?? []).flatMap((k) => {
+  const scans = own.map((s, i) => {
+    let scan: ReadScan<R> = s;
+    if (factor[i] !== 1) {
+      scan = multiplied(s, factor[i], lead!.read.out);
+      const units = `${s.wire.name} is in ${words(s.read)}`;
+      if (byScale[i]) {
+        scan.wire.scale = s.wire.scale! / factor[i];
+        notes.push(`${units} and ${lead!.wire.name} is in ${words(lead!.read)}. The typed scale takes up the difference.`);
+      } else notes.push(`${units} and was brought to ${words(lead!.read)}, as ${lead!.wire.name} is.`);
+    }
+    // The background against the scan as both stand in their sheets; what is done to the scan is done to it too.
+    const bg = (s.wire.bg ?? []).flatMap((k) => {
       const b = all[nScans + k];
       if (!b) return [];
-      if (kindOf(b.read) === kindOf(scan.read)) return [put(`${k}`, () => b)];
-      const want = fraction(scan.read);
-      if (!want || !fraction(b.read))
-        throw new Error(`${b.wire.name} is in ${words(b.read)} and ${scan.wire.name} is in ${words(scan.read)}, so it cannot be subtracted. ${remedy(b, scan)}`);
-      const f = want === "percent" ? 100 : 0.01;
-      // Nearer to the conversion than to 1: the user typed the factor to bring the units together.
-      if (bgFactor > 0 && Math.abs(Math.log(bgFactor / f)) < Math.abs(Math.log(bgFactor))) {
-        notes.push(`${b.wire.name} is in ${words(b.read)} and ${scan.wire.name} is in ${words(scan.read)}. The background factor takes up the difference.`);
-        return [put(`${k}`, () => b)];
+      let f = 1;
+      if (kindOf(b.read) !== kindOf(s.read)) {
+        const want = fraction(s.read);
+        const units = `${b.wire.name} is in ${words(b.read)} and ${s.wire.name} is in ${words(s.read)}`;
+        if (!want || !fraction(b.read)) throw new Error(`${units}, so it cannot be subtracted. ${remedy(b, s)}`);
+        if (before && isConversion(bgFactor, toFraction(want))) notes.push(`${units}. The background factor takes up the difference.`);
+        else {
+          f = toFraction(want);
+          if (factor[i] === 1) notes.push(`${units}. The background was converted.`);
+        }
       }
-      return [put(`${k} ${want}`, () => {
-        say(b, scan);
-        return converted(b, want, scan.read.out);
-      })];
+      const total = f * factor[i] === 1 || Math.abs(f * factor[i] - 1) < 1e-9 ? 1 : f * factor[i];
+      const key = `${k} ${total} ${scan.read.out}`;
+      const at = place.get(key) ?? backgrounds.push(multiplied(b, total, scan.read.out)) - 1;
+      place.set(key, at);
+      return [at];
     });
-    return { ...scan, wire: { ...scan.wire, bg } };
+    return { ...scan, wire: { ...scan.wire, bg }, sheet: { read: s.read, scale: s.wire.scale ?? null } };
   });
-  return { scans: taken, backgrounds, factor, notes };
+  return { scans, backgrounds, notes };
 }
 
-/** `curve` with the scale of each converted scan as a factor on the numbers of its SHEET, which is what a typed scale means: a fitted
- *  scale that is kept by hand then gives the same curve. */
-export function sheetScales(curve: CombineCurve, factor: readonly number[]): CombineCurve {
-  return {
-    ...curve,
-    scans: curve.scans.map((s, k) => {
-      const f = factor[curve.order[k]] ?? 1;
-      return f === 1 || s.scaleSource === "typed" || s.scaleSource === "reference" ? s : { ...s, scale: s.scale * f, scaleErr: s.scaleErr * f };
-    }),
-  };
-}
+const typedScale = (s: ReadScan): boolean => { const v = s.sheet ? s.sheet.scale : s.wire.scale; return v != null && v !== 1; };
+const inSheet = (s: ReadScan): string => words(s.sheet?.read ?? s.read);
 
 /** The scan whose unit the joined curve is in: the first, or, when they differ in kind, the first of the curve that no typed scale
  *  brought there; and a note per scan of another kind whose scale takes up the difference. Throws when that scale is 1, typed or
@@ -131,7 +128,7 @@ export function joinedUnit(all: readonly ReadScan[], curve: Pick<CombineCurve, "
   curve.order.forEach((i, k) => {
     const [a, b] = [all[base], all[i]];
     if (kindOf(a.read) === kindOf(b.read)) return;
-    const [at, to] = [`${b.wire.name} is in ${words(b.read)}`, `${a.wire.name} is in ${words(a.read)}`];
+    const [at, to] = [`${b.wire.name} is in ${inSheet(b)}`, `${a.wire.name} is in ${inSheet(a)}`];
     if (curve.scans[k]?.scaleSource !== "fitted" && !typed(k)) throw new Error(`${at} and ${to}, so they cannot be joined at scale 1. Fit or type its scale. ${remedy(b, a)}`);
     notes.push(`${at} and ${to}. The ${typed(k) ? "typed" : "fitted"} scale takes up the difference.`);
   });

@@ -53,10 +53,11 @@ function add(name: string, s: Sheet): string {
   return id;
 }
 const spec = (over: Partial<CombineScanSpec> = {}): CombineScanSpec => ({ exposure: null, scale: null, bg: [], ...over });
-/** Joins `ids` (the first `nScans` are scans, the rest backgrounds) and gives the saved worksheet back. */
-async function combine(ids: string[], specs: CombineScanSpec[], nScans = ids.length, options: Partial<CombineParams["options"]> = {}): Promise<Dataset> {
+/** Joins `ids` (the first `nScans` are scans, the rest backgrounds) and gives the saved worksheet back; `before`: with settings
+ *  recorded before percent and R were converted. */
+async function combine(ids: string[], specs: CombineScanSpec[], nScans = ids.length, options: Partial<CombineParams["options"]> = {}, before = false): Promise<Dataset> {
   const label = useApp.getState().datasets.find((d) => d.id === ids[0])!.data.labels[0];
-  const params: CombineParams = { op: "combine", channels: [label], nScans, specs, options: { ...DEFAULT_COMBINE_OPTIONS, ...options }, with: ids.slice(1).map((id) => ({ id, name: id })) };
+  const params: CombineParams = { op: "combine", channels: [label], nScans, specs, ...(before ? {} : { unitsConverted: true }), options: { ...DEFAULT_COMBINE_OPTIONS, ...options }, with: ids.slice(1).map((id) => ({ id, name: id })) };
   const out = await runTransform(useApp.getState, params, ids[0]);
   return useApp.getState().datasets.find((d) => d.id === out!.id)!;
 }
@@ -165,45 +166,103 @@ describe("units of another kind", () => {
 describe("percent and R", () => {
   const pct = (over: Partial<Sheet> = {}) => add("pct.dat", { x: [1, 2], y: [100, 80], err: [1, 1], unit: "%", ...over });
   const r = (over: Partial<Sheet> = {}) => add("r.dat", { x: [2, 3], y: [0.8, 0.3], err: [0.01, 0.01], unit: "R", ...over });
-  it("are converted once, with a note; a typed scale is for the numbers of the sheet, so 100 is not applied twice", async () => {
+  it("are converted, with a note", async () => {
     const auto = await combine([pct(), r()], [spec(), spec()]);
     expect(col(auto, "Intensity")).toEqual([100, 80, 80, 30]);
     expect(notes(auto)).toMatch(/r\.dat is in R \(divided by the beam\) and was brought to percent, as pct\.dat is/);
-    const typed = await combine([pct(), r()], [spec(), spec({ scale: 100 })]);
+  });
+  it("in older settings a typed 100 or 0.01 is that conversion: it gives the curve it gave then, not one 100 times off", async () => {
+    const typed = await combine([pct(), r()], [spec(), spec({ scale: 100 })], 2, {}, true);
     expect(col(typed, "Intensity")).toEqual([100, 80, 80, 30]);
     expect(typed.data.units[0]).toBe("%");
+    expect(typed.data.metadata.combine_scans, "reported as typed").toMatchObject({ scans: [{ scale: 1 }, { scale: 100 }] });
     expect(notes(typed)).toMatch(/typed scale takes up the difference/);
-    const down = await combine([pct(), r()], [spec({ scale: 0.01 }), spec()]);
+    const down = await combine([pct(), r()], [spec({ scale: 0.01 }), spec()], 2, {}, true);
     expect(col(down, "Intensity")).toEqual([1, 0.8, 0.8, 0.3]);
     expect(down.data.units[0]).toBe("R");
-    expect(col(await combine([pct(), r()], [spec(), spec({ scale: 1 })]), "Intensity"), "1 is no conversion").toEqual([100, 80, 80, 30]);
   });
-  it("a fitted scale is shown as the factor on the sheet's numbers, so keeping it by hand gives the same curve", async () => {
-    const params: CombineParams = { op: "combine", channels: ["Intensity"], nScans: 2, specs: [spec(), spec()], options: DEFAULT_COMBINE_OPTIONS, with: [] };
-    const inputs = [pct(), r()].map((id) => combineInput(useApp.getState().datasets.find((d) => d.id === id)!));
+  it("beside counts per second: a typed scale is seen as one, also when it was the conversion, and the notes name the units of the sheets", async () => {
+    const three = (scale: number, before: boolean) => combine([add("cps.dat", { x: [0, 1], y: [900, 800], unit: "cps" }), pct(), r()], [spec({ exposure: 1 }), spec(), spec({ scale })], 3, {}, before);
+    const older = await three(100, true);
+    expect(col(older, "Intensity").slice(-2)).toEqual([80, 30]);
+    expect(notes(older)).toMatch(/r\.dat is in R \(divided by the beam\) and cps\.dat is in counts per second\. The typed scale/);
+    expect(notes(older)).not.toMatch(/r\.dat is in percent/);
+    expect(col(await three(2, false), "Intensity").slice(-2)).toEqual([160, 60]);
+    await expect(three(1, false)).rejects.toThrow(/r\.dat is in R .* cannot be joined at scale 1/);
+  });
+  it("any other scale goes on top of the conversion, on either scan, and the curve keeps its unit", async () => {
+    for (const scale of [0.9, 1, 1.02, 50, 100]) {
+      const b = await combine([pct(), r()], [spec(), spec({ scale })]);
+      expect(col(b, "Intensity")).toEqual([100, 80, 80, 30].map((v, i) => (i < 2 ? v : expect.closeTo(v * scale, 9))));
+      expect(b.data.units[0]).toBe("%");
+      const a = await combine([pct(), r()], [spec({ scale }), spec()]);
+      expect(col(a, "Intensity")).toEqual([100, 80, 80, 30].map((v, i) => (i < 2 ? expect.closeTo(v * scale, 9) : v)));
+      expect(a.data.units[0]).toBe("%");
+    }
+  });
+  it("one scale per scan serves every column: percent beside R, and counts per second in both", async () => {
+    const two = (name: string, unit: string, refl: number, x: number[]) => {
+      const id = nextDatasetId();
+      const data: DataStruct = { time: x, values: x.map(() => [refl, 5000, 0.01 * refl, 70]), labels: ["Reflectivity", "Rate", "dR", "dRate"], units: [unit, "cps", unit, "cps"], metadata: {} };
+      const role = (channel: number, target: number) => ({ channel, target, axis: "y" as const, side: "both" as const });
+      useApp.getState().addDataset({ id, name, data, errorRoles: [role(2, 0), role(3, 1)] });
+      return combineInput(useApp.getState().datasets.find((d) => d.id === id)!);
+    };
+    const inputs = [two("a", "%", 80, [1, 2]), two("b", "R", 0.8, [2, 3])];
+    const params: CombineParams = { op: "combine", channels: ["Reflectivity", "Rate"], nScans: 2, specs: [spec(), spec()], unitsConverted: true, options: DEFAULT_COMBINE_OPTIONS, with: [] };
     const fit = await computeCombine(params, inputs);
-    const scale = fit.curves[0].curve.scans[1].scale;
-    expect(scale).toBe(100);
-    const kept = await computeCombine({ ...params, specs: [spec(), spec({ scale })] }, inputs);
-    expect(kept.curves[0].curve.y).toEqual(fit.curves[0].curve.y);
+    expect(fit.curves.map((c) => c.curve.scans[1].scale), "the scale shown is what is left after the conversion").toEqual([1, 1]);
+    for (const scale of [0.9999, 50, 100]) {
+      const kept = await computeCombine({ ...params, specs: [spec(), spec({ scale })] }, inputs);
+      expect(kept.curves[0].curve.y.at(-1)).toBeCloseTo(80 * scale, 8);
+      expect(kept.curves[1].curve.y.at(-1)).toBeCloseTo(5000 * scale, 8);
+    }
   });
   it("a background takes the unit of its own scan, whatever the first scan is in", async () => {
     const cps = () => add("low.dat", { x: [0, 1], y: [900, 800], unit: "cps" });
     const bg = () => add("bg.dat", { x: [2, 3], y: [10, 10], err: [1, 1], unit: "%" });
     const d = await combine([cps(), r(), bg()], [spec({ exposure: 1 }), spec({ scale: 1000, bg: [0] }), spec()], 2);
     expect(col(d, "Intensity").slice(2).map((v) => Math.round(v * 1e6) / 1e6)).toEqual([700, 200]);
-    const both = await combine([pct({ x: [2, 3] }), r(), bg()], [spec({ scale: 0.01, bg: [0] }), spec({ bg: [0] }), spec()], 2);
+    const both = await combine([pct({ x: [2, 3] }), r(), bg()], [spec({ scale: 0.01, bg: [0] }), spec({ bg: [0] }), spec()], 2, {}, true);
     expect(col(both, "Intensity").map((v) => Math.round(v * 1e6) / 1e6).sort()).toEqual([0.2, 0.7, 0.7, 0.9]);
   });
-  it("a background factor typed as the conversion is not applied on top of it", async () => {
+  it("in older settings a background factor typed as the conversion is not applied on top of it", async () => {
     const bg = add("bg.dat", { x: [2, 3], y: [10, 10], err: [1, 1], unit: "%" });
-    const sent = async (bgFactor: number) => {
-      const d = await combine([r(), bg], [spec({ bg: [0] }), spec()], 1, { bgFactor });
+    const sent = async (bgFactor: number, before = true) => {
+      const d = await combine([r(), bg], [spec({ bg: [0] }), spec()], 1, { bgFactor }, before);
       return [vi.mocked(combineScans).mock.calls.at(-1)![0].backgrounds[0].y[0], notes(d)] as const;
     };
     expect((await sent(0.01))[0]).toBe(10);
     expect((await sent(0.01))[1]).toMatch(/background factor takes up the difference/);
     expect((await sent(0.5))[0]).toBeCloseTo(0.1, 12);
+    expect((await sent(0.01, false))[0], "a factor typed now goes on top").toBeCloseTo(0.1, 12);
+  });
+});
+
+describe("percent and R, with a background factor", () => {
+  const sheet = (name: string, unit: string, y: number) => add(name, { x: [2, 3], y: [y, y], err: [y / 100, y / 100], unit });
+  const net = () => {
+    const { scans, backgrounds, options } = vi.mocked(combineScans).mock.calls.at(-1)![0];
+    return scans.map((s) => s.y[0] - (s.bg ?? []).reduce((v, k) => v + options.bgFactor * backgrounds[k].y[0], 0));
+  };
+  it("a real factor is no conversion where scan and background have the same unit, also when the scan is converted", async () => {
+    for (const before of [true, false]) {
+      await combine([sheet("r0", "R", 0.8), sheet("p", "%", 80), sheet("bg", "%", 10)], [spec(), spec({ bg: [0] }), spec()], 2, { bgFactor: 0.05 }, before);
+      expect(net()).toEqual([0.8, expect.closeTo(0.795, 12)]);
+    }
+  });
+  it("in older settings a factor typed as the conversion is used once, also when the scan itself is converted", async () => {
+    await combine([sheet("a", "%", 80), sheet("b", "R", 0.8), sheet("bg", "%", 10)], [spec(), spec({ bg: [0] }), spec()], 2, { bgFactor: 0.01 }, true);
+    expect(net()).toEqual([80, expect.closeTo(70, 9)]);
+  });
+  it("a background in the unit the scan is brought to is used as it is, and no note says it was converted", async () => {
+    const d = await combine([sheet("r0", "R", 0.8), sheet("p", "%", 80), sheet("bg", "R", 0.1)], [spec(), spec({ bg: [0] }), spec()], 2);
+    expect(net()).toEqual([0.8, expect.closeTo(0.7, 12)]);
+    expect(notes(d)).not.toMatch(/background was converted/);
+  });
+  it("one background for a percent scan and an R scan", async () => {
+    await combine([sheet("a", "%", 80), sheet("b", "R", 0.8), sheet("bg", "%", 10)], [spec({ bg: [0] }), spec({ bg: [0] }), spec()], 2);
+    expect(net()).toEqual([70, expect.closeTo(70, 9)]);
   });
 });
 

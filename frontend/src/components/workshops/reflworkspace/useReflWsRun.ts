@@ -159,8 +159,8 @@ export function useReflWsRun(
     if (restored === restoredSeen.current) return;
     restoredSeen.current = restored;
     const { launched, result: back } = useReflWsLive.getState();
-    // The settings now are the fit's own; the data are the ones it ran on, not those of a fit in between.
-    if (back && launched) fresh.record({ key: liveKeyRef.current, data: launched.data });
+    // The settings now (once the presets are there) are the fit's own; the data are the ones it ran on, not those of a fit in between.
+    if (back && launched) fresh.record({ key: planRef.current ? liveKeyRef.current : launched.key, data: launched.data });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when a fit is put back
   }, [restored]);
   const planRef = useRef(plan);

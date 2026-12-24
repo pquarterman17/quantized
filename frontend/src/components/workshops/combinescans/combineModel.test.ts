@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { Dataset } from "../../../lib/types";
-import { combineInput, defaultChannels, NOTHING_TYPED, typedProblem, withTyped, type Row } from "./combineModel";
-import { DEFAULT_COMBINE_OPTIONS } from "../../../lib/transformCombine";
+import { buildParams, combineInput, defaultChannels, NOTHING_TYPED, typedProblem, withTyped, type Row } from "./combineModel";
+import { combineParamsOf, DEFAULT_COMBINE_OPTIONS } from "../../../lib/transformCombine";
 
 const set = (metadata: Record<string, unknown>, errorOn: number[] = []): Dataset =>
   ({
@@ -23,6 +23,13 @@ describe("the columns ticked when Combine scans opens", () => {
 });
 
 describe("typed values that cannot be used", () => {
+  it("the recorded settings say that scales go on top of the conversion between percent and R", () => {
+    const { params } = buildParams([row({ fit: false, scale: "100" })], DEFAULT_COMBINE_OPTIONS, ["I"])!;
+    expect(params).toMatchObject({ unitsConverted: true, specs: [{ scale: 100 }] });
+    expect(combineParamsOf(JSON.parse(JSON.stringify(params))), "a saved step keeps that").toEqual(params);
+    const { unitsConverted: _, ...older } = params;
+    expect(combineParamsOf(JSON.parse(JSON.stringify(older))), "and an older one does not get it").toEqual(older);
+  });
   const row = (over: Partial<Row> = {}): Row => ({ id: "a", name: "a.csv", role: "scan", exposure: "", scale: "", fit: true, bg: "none", ...over });
   it("a scale with Fit off must be a number above 0: blank, 0, negative and text are refused, never fitted instead", () => {
     for (const scale of ["", " ", "0", "-2", "abc", "1,5"]) expect(typedProblem([row({ fit: false, scale })], NOTHING_TYPED, false), scale).toMatch(/^a\.csv: /);

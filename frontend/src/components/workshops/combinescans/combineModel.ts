@@ -106,7 +106,7 @@ export function buildParams(rows: readonly Row[], options: CombineOptions, chann
   return {
     primaryId: scans[0].id,
     params: {
-      op: "combine", channels: [...channels], nScans: scans.length, specs: ordered.map(spec), options,
+      op: "combine", channels: [...channels], nScans: scans.length, specs: ordered.map(spec), unitsConverted: true, options,
       with: ordered.slice(1).map((r) => ({ id: r.id, name: r.name })),
     },
   };
