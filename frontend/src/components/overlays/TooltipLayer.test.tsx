@@ -10,10 +10,13 @@
 // resulting setState never flushes to the DOM before the assertion runs.
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import TooltipLayer from "./TooltipLayer";
+import TooltipLayer, { loadTooltips } from "./TooltipLayer";
 import { useHelp } from "../../store/help";
+
+// The delegate is its own chunk: fetched first, a layer attaches as it mounts.
+beforeAll(() => loadTooltips());
 
 function renderTarget(attrs: Record<string, string>) {
   render(

@@ -1,13 +1,16 @@
 // Button v2 (plan 2.3) and the dialog footer (plan 2.4).
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
-import TooltipLayer from "../overlays/TooltipLayer";
+import TooltipLayer, { loadTooltips } from "../overlays/TooltipLayer";
 import { Button } from "./ButtonSelect";
 import { DialogFooter } from "./DialogFooter";
 import { IconButton } from "./IconButton";
 import { MenuButton } from "./MenuButton";
 import { SplitButton } from "./SplitButton";
+
+// The delegate is its own chunk: fetched first, a layer attaches as it mounts.
+beforeAll(() => loadTooltips());
 
 describe("Button loading", () => {
   it("is busy, ignores clicks and keeps its label and name", () => {
