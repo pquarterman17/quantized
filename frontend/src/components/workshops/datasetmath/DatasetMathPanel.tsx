@@ -74,12 +74,12 @@ function CombineSection() {
   return (
     <>
       <label className="qzk-field-lbl">Dataset A</label>
-      <Select options={dsOptions} value={m.idA} onChange={(e) => m.setIdA(e.target.value)} />
+      <Select aria-label="Dataset A" options={dsOptions} value={m.idA} onChange={(e) => m.setIdA(e.target.value)} />
 
       <label className="qzk-field-lbl" style={{ marginTop: 8 }}>
         Operation
       </label>
-      <Select
+      <Select aria-label="Operation"
         options={OPERATIONS}
         value={m.operation}
         onChange={(e) => m.setOperation(e.target.value)}
@@ -88,12 +88,12 @@ function CombineSection() {
       <label className="qzk-field-lbl" style={{ marginTop: 8 }}>
         Dataset B
       </label>
-      <Select options={dsOptions} value={m.idB} onChange={(e) => m.setIdB(e.target.value)} />
+      <Select aria-label="Dataset B" options={dsOptions} value={m.idB} onChange={(e) => m.setIdB(e.target.value)} />
 
       <label className="qzk-field-lbl" style={{ marginTop: 8 }}>
         Interpolate B onto A
       </label>
-      <Select
+      <Select aria-label="Interpolate B onto A"
         options={INTERP.map((v) => ({ value: v, label: v }))}
         value={m.interp}
         onChange={(e) => m.setInterp(e.target.value)}

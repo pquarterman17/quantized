@@ -17,7 +17,7 @@ export default function StatusChip({ chip, open, count, onToggle }: { chip: WsSt
         type="button"
         className="qzk-wsr-status"
         aria-expanded={open}
-        aria-label={`Fit status: ${chip.label}. ${count ? "Show messages." : ""}`.trim()}
+        aria-label={`Fit status: ${chip.label}. ${count ? `Show messages (${count}).` : ""}`.trim()}
         title={chip.title}
         data-state={chip.state}
         data-testid="ws-status-chip"

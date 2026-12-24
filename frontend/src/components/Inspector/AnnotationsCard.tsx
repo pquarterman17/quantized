@@ -149,7 +149,7 @@ export default function AnnotationsCard() {
               <IconButton
                 label={`Remove annotation ${i + 1}`}
                 description="Remove"
-                onClick={() => removeRowSafely(containerRef.current, () => removeAnnotation(a.id))}
+                onClick={() => removeRowSafely(containerRef.current, () => removeAnnotation(a.id, true))}
                 onKeyDown={absorbStrayDeleteOnContainer}
               >
                 ✕

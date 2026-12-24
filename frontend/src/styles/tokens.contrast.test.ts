@@ -128,6 +128,12 @@ describe("token contrast (WCAG)", () => {
     for (const s of SURFACES_0_3) expect(ratio(LIGHT, "--accent", s), s).toBeGreaterThanOrEqual(3);
   });
 
+  it("accent used as text is AA on the surfaces text sits on, in both themes", () => {
+    for (const [name, t] of THEMES) {
+      for (const s of ["--surface-0", "--surface-1", "--surface-2"]) expect(ratio(t, "--accent", s), `${name} ${s}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it("every dark accent scheme keeps its accent-text AA on surface-1", () => {
     for (const scheme of ["violet", "teal", "ocean", "amber", "rose"]) {
       const t = { ...DARK, ...tokensIn(block(`[data-theme="dark"][data-accent="${scheme}"]`)) };

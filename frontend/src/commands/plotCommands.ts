@@ -363,6 +363,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       group: "Plot",
       section: "Layout",
       label: "Add curve from…",
+      paletteOnly: true, // the same dialog as Layer contents…
       run: openLayerContents,
     },
     {
@@ -375,8 +376,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       label: "Send figure to report…",
       run: () => void sendFigureToReport(s),
     },
-    // ── Figures audit #6 / #8: the Axis dialog and the plot-type gallery
-    // (one lazy chunk, store/figureDialogs.ts). ──
+    // ── Figures audit #6 / #8: the Axis dialog, the plot-type gallery (store/figureDialogs.ts). ──
     {
       id: "axis-dialog",
       group: "Plot",

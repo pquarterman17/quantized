@@ -15,7 +15,7 @@ import { readSetSharing } from "../../../lib/reflWsSetSharing";
 import SetValueLine from "./SetValueLine";
 import SetValueRow from "./SetValueRow";
 import { isDifferentFilm, moveRow, removeSet, rename, rowOff, rowWindow, setDifferentFilm, setOff, type DataSetView } from "./reflWsDataOps";
-import { chipColour } from "./reflWsPlots";
+import { chipInk } from "./reflWsPlots";
 import { setDivergence, shownValue } from "./reflWsSetValues";
 import { paletteIndex } from "../../../lib/reflDataSets";
 import type { SetField, WsModel } from "./reflWsTypes";
@@ -80,7 +80,7 @@ export default function DataSetCard({
             }}
           />
         ) : (
-          <button type="button" className="qzk-wsd-name" style={{ color: chipColour(colour) }} title="Rename" onDoubleClick={() => setRenaming(true)} onClick={() => setOpen(!open)}>
+          <button type="button" className="qzk-wsd-name" style={{ color: chipInk(colour) }} title="Rename" onDoubleClick={() => setRenaming(true)} onClick={() => setOpen(!open)}>
             {name}
           </button>
         )}

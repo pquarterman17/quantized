@@ -73,6 +73,9 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ("server_launch.py", "quantized.desktop_bridge"): (
         "launcher, main thread, imported before the server thread starts"
     ),
+    ("server_launch.py", "quantized.desktop_pywebview"): (
+        "launcher, main thread, imported before the server thread starts"
+    ),
     ("server_launch.py", "quantized.desktop_consent"): (
         "launcher, main thread, imported before the server thread starts"
     ),

@@ -4,6 +4,7 @@
 // and export the same script the macro card exports (one source of truth).
 // Thin — state and the runner live in usePipeline.
 
+import { plural } from "../../../lib/plural";
 import { useEffect, useRef, useState } from "react";
 
 import { saveBlob } from "../../../lib/download";
@@ -111,7 +112,7 @@ export default function PipelinePanel() {
 
   const reviewById = new Map(p.review.steps.map((step) => [step.id, step]));
   const activeMeta = p.active
-    ? `${fmtInt(p.active.data.time.length)} rows · ${fmtInt(p.active.data.labels.length)} columns${p.active.pending ? " · full data loads before run" : ""}`
+    ? `${fmtInt(p.active.data.time.length)} row${plural(p.active.data.time.length)} · ${fmtInt(p.active.data.labels.length)} column${plural(p.active.data.labels.length)}${p.active.pending ? " · full data loads before run" : ""}`
     : "Choose a worksheet before running this pipeline.";
 
   return (
@@ -224,11 +225,11 @@ export default function PipelinePanel() {
       <div style={{ display: "flex", gap: 6, alignItems: "flex-end", marginTop: 10 }}>
         <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
           <label className="qzk-field-lbl">new column</label>
-          <NumberField numeric={false} width={90} value={newName} onChange={setNewName} placeholder="name" />
+          <NumberField aria-label="new column" numeric={false} width={90} value={newName} onChange={setNewName} placeholder="name" />
         </span>
         <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
           <label className="qzk-field-lbl">expression</label>
-          <NumberField numeric={false} width={150} value={newExpr} onChange={setNewExpr} placeholder="A / B" />
+          <NumberField aria-label="expression" numeric={false} width={150} value={newExpr} onChange={setNewExpr} placeholder="A / B" />
         </span>
         <Button
           size="sm"

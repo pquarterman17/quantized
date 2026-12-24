@@ -6,7 +6,7 @@
 // tools, each its own lazy chunk fetched only when a fit exists: Find X/Y,
 // bands, the NLFit-style fit report, output to worksheet and diagnostics.
 
-import { dataSpan, illDetermined } from "../../../lib/fitIllDetermined";
+import { dataSpan, illDetermined, heldOrTied } from "../../../lib/fitIllDetermined";
 import { DataTable } from "../../primitives/DataTable";
 import { Button } from "../../primitives";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
@@ -31,6 +31,7 @@ const FitReportSection = lazyRegion(() => import("./FitReportSection"), "Fit rep
 const ResidualPlotsSection = lazyRegion(() => import("./ResidualPlotsSection"), "Residual plots");
 const FitOutputSection = lazyRegion(() => import("./FitOutputSection"), "Output to worksheet");
 const FitAnnotationSection = lazyRegion(() => import("./FitAnnotationSection"), "Result on graph");
+const PosteriorSection = lazyRegion(() => import("./PosteriorSection"), "Posterior sample");
 
 interface Props {
   active: Dataset | null;
@@ -220,8 +221,9 @@ export default function CurveFitResults(p: Props) {
           )}
           {/* Outside the stale guard: an out-of-date fit marks its graph text. */}
           <FitAnnotationSection key={`${active.id}:${fitData.yKey}:${modelName}`} fitId={`${active.id}:${fitData.yKey}:${modelName}`} input={resultInput(active, modelName, names, result, fitData)} stale={p.stale} data={fitData} tableKey={`single:${active.id}`} />
-          <FitTableControls data={fitData} owner={{ datasetId: active.id, yKey: fitData.yKey }} sourceKey={`single:${active.id}`} stats={["r2", "chiSqRed", "chiSq", "n"]} build={(want) => singleFitTable(names, result, want, fitData.fixed, new Set(illDetermined(Array.isArray(result.params) ? result.params : [], Array.isArray(result.errors) ? result.errors : [], result.covar, fitData.fixed, dataSpan(fitData.y)).undetermined))} />
+          <FitTableControls data={fitData} owner={{ datasetId: active.id, yKey: fitData.yKey }} sourceKey={`single:${active.id}`} stats={["r2", "chiSqRed", "chiSq", "n"]} build={(want) => singleFitTable(names, result, want, fitData.fixed, new Set(illDetermined(Array.isArray(result.params) ? result.params : [], Array.isArray(result.errors) ? result.errors : [], result.covar, heldOrTied(fitData.fixed, result.constraints), dataSpan(fitData.y)).undetermined))} />
           <FitDiagnosticsSection result={result} fitData={fitData} />
+          <PosteriorSection key={`${active.id}:${fitData.yKey}:${modelName}`} active={active} model={modelName} result={result} fitData={fitData} stale={p.stale} />
         </>
       )}
     </>

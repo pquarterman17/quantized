@@ -224,14 +224,14 @@ describe("ContextMenu", () => {
       />,
     );
     expect(screen.getByText("Series A")).toHaveClass("qzk-ctx-header");
-    expect(document.querySelector(".qzk-ctx-check")).toBeInTheDocument();
+    expect(screen.getByRole("menuitemcheckbox", { name: "Grid" })).toHaveAttribute("aria-checked", "true");
     const sw = screen.getByTitle("Series 1");
     expect(sw).toHaveClass("active");
     fireEvent.click(sw);
     expect(pick).toHaveBeenCalledOnce();
   });
 
-  it("opens a submenu flyout on hover and runs a nested leaf (then closes)", () => {
+  it("opens a submenu flyout on hover and runs a nested leaf (then closes)", async () => {
     const leaf = vi.fn();
     const onClose = vi.fn();
     render(
@@ -244,7 +244,7 @@ describe("ContextMenu", () => {
     );
     expect(screen.queryByText("Deep")).toBeNull(); // closed until hovered
     fireEvent.mouseEnter(screen.getByText("More").closest(".qzk-ctx-subwrap")!);
-    fireEvent.click(screen.getByText("Deep"));
+    fireEvent.click(await screen.findByText("Deep"));
     expect(leaf).toHaveBeenCalledOnce();
     expect(onClose).toHaveBeenCalledOnce();
   });
@@ -280,7 +280,7 @@ describe("ContextMenu", () => {
   // (z-index: 2000). If this test starts failing after a deliberate zIndex
   // change elsewhere, raise ContextMenu's root/flyout zIndex to stay above
   // both — never lower this assertion.
-  it("stacks above the InteractionHints card (1200) and the .qz-tip layer (2000)", () => {
+  it("stacks above the InteractionHints card (1200) and the .qz-tip layer (2000)", async () => {
     const INTERACTION_HINTS_Z = 1200;
     const QZ_TIP_Z = 2000;
     render(
@@ -297,7 +297,7 @@ describe("ContextMenu", () => {
     expect(rootZ).toBeGreaterThan(QZ_TIP_Z);
 
     fireEvent.mouseEnter(screen.getByText("More").closest(".qzk-ctx-subwrap")!);
-    const flyout = screen.getByText("Deep").closest(".qzk-ctx") as HTMLElement;
+    const flyout = (await screen.findByText("Deep")).closest(".qzk-ctx") as HTMLElement;
     const flyoutZ = Number(flyout.style.zIndex);
     expect(flyoutZ).toBeGreaterThan(INTERACTION_HINTS_Z);
     expect(flyoutZ).toBeGreaterThan(QZ_TIP_Z);
@@ -509,21 +509,22 @@ describe("ContextMenu — keyboard navigation (GUI_INTERACTION #8)", () => {
 
 describe("ContextMenu: opening a submenu the pointer already previewed", () => {
   const items: ContextMenuItem[] = [{ label: "More", submenu: [{ label: "Deep", run: vi.fn() }] }];
-  const previewed = () => {
+  const previewed = async () => {
     render(<ContextMenu x={0} y={0} items={items} onClose={vi.fn()} />);
     const parent = screen.getByRole("menuitem", { name: "More" });
     fireEvent.mouseEnter(parent.closest(".qzk-ctx-subwrap")!);
+    await screen.findByRole("menuitem", { name: "Deep" }); // the hover opens after its delay
     expect(parent).toHaveFocus(); // a hover preview does not take focus
     return parent;
   };
 
-  it("ArrowRight moves focus into it", () => {
-    fireEvent.keyDown(previewed(), { key: "ArrowRight" });
+  it("ArrowRight moves focus into it", async () => {
+    fireEvent.keyDown(await previewed(), { key: "ArrowRight" });
     expect(screen.getByRole("menuitem", { name: "Deep" })).toHaveFocus();
   });
 
-  it("Enter (the button's native click) moves focus into it", () => {
-    fireEvent.click(previewed());
+  it("Enter (the button's native click) moves focus into it", async () => {
+    fireEvent.click(await previewed());
     expect(screen.getByRole("menuitem", { name: "Deep" })).toHaveFocus();
   });
 });

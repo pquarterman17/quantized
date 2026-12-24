@@ -1,11 +1,11 @@
 // P1.7 desktopBridge.ts surface: `probeSource` / `grantSourceReadPaths` —
 // mirrors desktopBridge.test.ts's own mocking convention (a fake
-// `window.pywebview.api`) for the two new methods that back relink's
+// the shell bridge) for the two new methods that back relink's
 // missing/offline/changed/permission-denied distinction.
 
-import { beforeAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
+import { setShell as attachShell } from "../test/fakeShell";
 
 import { grantSourceReadPaths, probeSource } from "./desktopBridge";
 
@@ -13,18 +13,13 @@ interface FakeApi {
   probe_source?: (path: string) => Promise<Record<string, unknown>>;
   grant_source_paths?: (paths: string[]) => Promise<Record<string, unknown>>;
 }
+const setShell = (api: FakeApi | null): void => attachShell(api);
 
-let shell: ShellKind = "pywebview";
-const setShell = (api: FakeApi | null): void => setShellOf(shell, api);
 
 beforeEach(() => setShell(null));
 afterEach(() => setShell(null));
 
-// Every spec below runs against both shells (test/shellImpls.ts).
-describe.each(SHELL_KINDS)("%s shell", (kind) => {
-beforeAll(() => {
-  shell = kind;
-});
+describe("desktop shell", () => {
 
 describe("probeSource — no bridge", () => {
   it("returns null (never guesses a state)", async () => {

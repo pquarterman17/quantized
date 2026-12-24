@@ -133,7 +133,7 @@ export default function PeakWizardPanel() {
               <span className="qzk-field-lbl" style={{ margin: 0 }}>
                 Recipe
               </span>
-              <Select
+              <Select aria-label="Recipe"
                 options={[
                   { value: "", label: "—" },
                   ...w.recipes.map((r) => ({ value: r.name, label: r.name })),

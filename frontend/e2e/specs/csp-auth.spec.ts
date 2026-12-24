@@ -8,6 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, launchPath, waitForDatasetCount } from "../utils/harness";
+import { pickModel } from "../utils/pickModel";
 import { runPaletteCommand } from "../utils/palette";
 
 // Owner decision 2026-11-26: the window layout is now the default. This spec drives the CLASSIC layout
@@ -72,7 +73,7 @@ test.describe("API token + CSP", () => {
 
     await runPaletteCommand(page, "Curve fit…");
     const panel = page.locator(".qzk-win").filter({ has: page.getByText("Curve fit", { exact: true }) });
-    await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ label: "Custom equation…" });
+    await pickModel(panel, "custom:");
     await panel.getByRole("textbox", { name: "Equation" }).fill("m*x + b");
     await expect(panel.locator(".katex").first()).toBeVisible({ timeout: 10_000 });
 

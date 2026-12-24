@@ -2,6 +2,7 @@
 // "Out of date" once the picks change, a refusal is its own alert kind.
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import { modelPicker, pickModel } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { compareModels } from "../../../lib/api/fitStats";
@@ -25,11 +26,11 @@ beforeEach(() => {
 describe("CompareModelsSection", () => {
   it("marks the table Out of date when a model is added after the comparison, and Compare again clears it", async () => {
     render(<CompareModelsSection options={OPTIONS} current="Linear" customModels={[]} />);
-    fireEvent.change(screen.getByLabelText("Add a model to compare"), { target: { value: "Quadratic" } });
+    pickModel("Quadratic", modelPicker("Add a model to compare"));
     fireEvent.click(screen.getByRole("button", { name: "Compare" }));
     await screen.findByRole("table", { name: "Model comparison" });
     expect(screen.queryByText(/Out of date/)).toBeNull();
-    fireEvent.change(screen.getByLabelText("Add a model to compare"), { target: { value: "Cubic" } });
+    pickModel("Cubic", modelPicker("Add a model to compare"));
     expect(await screen.findByText(/Out of date/)).toBeInTheDocument();
     expect(compareModels).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "Compare" }));
@@ -40,7 +41,7 @@ describe("CompareModelsSection", () => {
   it("a request failure is an error alert", async () => {
     vi.mocked(compareModels).mockRejectedValueOnce(new Error("boom"));
     render(<CompareModelsSection options={OPTIONS} current="Linear" customModels={[]} />);
-    fireEvent.change(screen.getByLabelText("Add a model to compare"), { target: { value: "Quadratic" } });
+    pickModel("Quadratic", modelPicker("Add a model to compare"));
     fireEvent.click(screen.getByRole("button", { name: "Compare" }));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveAttribute("data-kind", "error");

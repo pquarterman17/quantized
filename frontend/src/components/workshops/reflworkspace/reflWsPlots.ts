@@ -172,6 +172,12 @@ export function chipColour(k: number): string {
   return `var(--series-${paletteIndex(k) + 1})`;
 }
 
+/** A series colour used as TEXT: the plot palette is tuned for lines, so mix in
+ *  the text colour to keep 4.5:1 on both themes (WCAG 1.4.3). */
+export function chipInk(k: number): string {
+  return `color-mix(in oklab, ${chipColour(k)} 60%, var(--text))`;
+}
+
 /** "++", "--", "+-", "-+": a one-sign spin is a non-flip channel, a two-sign one a spin flip. */
 const spinText = (spin: "+" | "-" | "+-" | "-+" | null): string => (spin ? (spin.length === 1 ? spin.repeat(2) : spin) : "");
 

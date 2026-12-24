@@ -135,7 +135,7 @@ export function StepModel({ w }: { w: PeakWizardState }) {
     <>
       <EngineSelect w={w} />
       <label className="qzk-field-lbl" style={{ marginTop: 6 }}>Peak shape</label>
-      <Select
+      <Select aria-label="Peak shape"
         options={PEAK_SHAPES.map((s) => ({ value: s, label: s }))}
         value={m.shape}
         onChange={(e) => w.patchRecipe({ model: { shape: e.target.value } })}
@@ -143,7 +143,7 @@ export function StepModel({ w }: { w: PeakWizardState }) {
       <label className="qzk-field-lbl" style={{ marginTop: 6 }}>
         Width linking
       </label>
-      <Select
+      <Select aria-label="Width linking"
         options={PEAK_LINK_MODES.map((s) => ({ value: s, label: s }))}
         value={m.linkMode}
         onChange={(e) => w.patchRecipe({ model: { linkMode: e.target.value } })}
@@ -292,7 +292,7 @@ export function StepReport({ w }: { w: PeakWizardState }) {
       <div style={{ display: "flex", gap: 6, alignItems: "flex-end", marginTop: 12 }}>
         <span style={{ display: "inline-flex", flexDirection: "column", gap: 2, flex: 1 }}>
           <label className="qzk-field-lbl">Save as recipe</label>
-          <NumberField
+          <NumberField aria-label="Save as recipe"
             numeric={false}
             width={160}
             value={name}

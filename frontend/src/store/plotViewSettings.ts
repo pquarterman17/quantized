@@ -47,6 +47,7 @@
 // each. They were written and run GREEN against the pre-extraction code in
 // useApp.ts, and pass unchanged against this module.
 
+import { announceDeleted } from "./deleteNotice";
 import { timeKindAt } from "../lib/plotXTime";
 import type { HalfLim } from "../lib/axisLim";
 import type { ParkedAxes } from "../lib/statAxisFields";
@@ -112,7 +113,7 @@ export interface PlotViewSettingsSlice {
   setGroupKey: (groupKey: number | null) => void;
   setY2Keys: (y2Keys: number[] | null) => void;
   addRefLine: (axis: "x" | "y" | "y2", value: number) => void;
-  removeRefLine: (id: string) => void;
+  removeRefLine: (id: string, announce?: boolean) => void;
   updateRefLine: (id: string, value: number) => void;
   /** `historyToken`: forward the token an enclosing `withHistoryBatch` gave
    *  the caller (e.g. `usePeaks`' "Label peaks" batch) so this add folds
@@ -122,7 +123,7 @@ export interface PlotViewSettingsSlice {
    *  Duplicate, plotspec apply), which keep recording their own independent
    *  entry exactly as before. */
   addAnnotation: (x: number, y: number, text: string, historyToken?: HistoryBatchToken) => string;
-  removeAnnotation: (id: string) => void;
+  removeAnnotation: (id: string, announce?: boolean) => void;
   /** `coalesceKey`: record through `recordHistoryCoalesced` so a control that
    *  fires per `input` event (the custom colour picker) makes one undo entry
    *  per gesture; the caller ends the run with `endHistoryRun`. */
@@ -288,7 +289,7 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
       );
     },
     addRefLine: (axis, value) => { get().recordHistory("add reference line"); set((s) => ({ refLines: [...s.refLines, { id: nextRefLineId(), axis, value }] })); },
-    removeRefLine: (id) => { get().recordHistory("delete reference line"); set((s) => ({ refLines: s.refLines.filter((r) => r.id !== id) })); },
+    removeRefLine: (id, announce) => { get().recordHistory("delete reference line"); set((s) => ({ refLines: s.refLines.filter((r) => r.id !== id) })); if (announce) announceDeleted(get().history, "reference line"); },
     // Move a reference line to a new value (drag commit). No-op for an unknown id.
     updateRefLine: (id, value) => { get().recordHistory("move reference line"); set((s) => ({ refLines: s.refLines.map((r) => (r.id === id ? { ...r, value } : r)) })); },
     // Returns the new id (MAIN #27's "text box" flyout opens its text dialog).
@@ -298,7 +299,7 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
       set((s) => ({ annotations: [...s.annotations, { id, x, y, text }] }));
       return id;
     },
-    removeAnnotation: (id) => { get().recordHistory("delete annotation"); set((s) => ({ annotations: s.annotations.filter((a) => a.id !== id) })); },
+    removeAnnotation: (id, announce) => { get().recordHistory("delete annotation"); set((s) => ({ annotations: s.annotations.filter((a) => a.id !== id) })); if (announce) announceDeleted(get().history, "annotation"); },
     setSeriesStyle: (channel, patch, coalesceKey) => (coalesceKey
       ? get().recordHistoryCoalesced("style curve", coalesceKey)
       : get().recordHistory("style curve"),

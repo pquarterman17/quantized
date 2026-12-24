@@ -93,12 +93,12 @@ export default function XrayTab({ c }: { c: CalculatorsState }) {
               <span className="qzk-field-lbl" style={{ margin: 0 }}>
                 λ
               </span>
-              <NumberField value={c.wavelength} width={84} onChange={c.setWavelength} />
+              <NumberField aria-label="Wavelength (Å)" value={c.wavelength} width={84} onChange={c.setWavelength} />
               <span style={{ color: "var(--text-faint)" }}>Å</span>
               <span className="qzk-field-lbl" style={{ margin: 0 }}>
                 n
               </span>
-              <NumberField value={c.xrayOrder} width={44} onChange={c.setXrayOrder} />
+              <NumberField aria-label="Diffraction order n" value={c.xrayOrder} width={44} onChange={c.setXrayOrder} />
             </div>
             <div style={{ ...ROW, marginTop: 8 }}>
               {ANODE_PRESETS.map((w) => (
@@ -115,7 +115,7 @@ export default function XrayTab({ c }: { c: CalculatorsState }) {
               <span className="qzk-field-lbl" style={{ margin: 0 }}>
                 or from E
               </span>
-              <NumberField value={fromEnergy} width={72} onChange={onFromEnergyChange} />
+              <NumberField aria-label="or from E (photon energy, keV)" value={fromEnergy} width={72} onChange={onFromEnergyChange} />
               <span style={{ color: "var(--text-faint)" }}>keV</span>
               <Button variant="ghost" size="sm" disabled={energyBusy} onClick={() => void applyEnergyAsWavelength()}>
                 → λ
@@ -126,7 +126,7 @@ export default function XrayTab({ c }: { c: CalculatorsState }) {
         )}
 
         <div style={{ ...ROW, marginTop: 10 }}>
-          <NumberField value={c.xrayValue} width={100} onChange={c.setXrayValue} />
+          <NumberField aria-label={`X-ray input${mode?.inUnit ? ` (${mode.inUnit})` : ""}`} value={c.xrayValue} width={100} onChange={c.setXrayValue} />
           <span style={{ color: "var(--text-faint)" }}>{mode?.inUnit ?? ""}</span>
           <Button aria-label="Calculate" variant="primary" size="sm" disabled={c.xrayBusy} disabledReason={c.xrayBusy && "Still working; wait for it to finish."} onClick={() => void c.xrayCompute()}>
             =
@@ -162,7 +162,7 @@ export default function XrayTab({ c }: { c: CalculatorsState }) {
           aria-label="neutron input quantity"
         />
         <div style={{ ...ROW, marginTop: 8 }}>
-          <NumberField value={nValue} width={100} onChange={withTouch(nCard.touch, setNValue)} />
+          <NumberField aria-label="Neutron input value" value={nValue} width={100} onChange={withTouch(nCard.touch, setNValue)} />
           <span style={{ color: "var(--text-faint)" }}>
             {NEUTRON_QUANTITIES.find((q) => q.value === nQuantity)?.unit ?? ""}
           </span>

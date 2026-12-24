@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -3122,7 +3122,7 @@ requires-dist = [
     { name = "python-multipart", specifier = ">=0.0.32" },
     { name = "python-pptx", marker = "extra == 'office'", specifier = ">=1.0" },
     { name = "pywavelets", marker = "extra == 'wavelets'", specifier = ">=1.6" },
-    { name = "pywebview", marker = "extra == 'desktop'", specifier = ">=5.1" },
+    { name = "pywebview", marker = "extra == 'desktop'", specifier = ">=5.4" },
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'desktop'" },
     { name = "pywin32", marker = "sys_platform == 'win32' and extra == 'origin-com'" },
     { name = "scipy", specifier = ">=1.11" },

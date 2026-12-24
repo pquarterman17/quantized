@@ -524,21 +524,38 @@
   top: var(--pad-lg);
   right: var(--pad-lg);
 }
+/* 24x24 hit area (WCAG 2.5.8) around an 18px drawn circle. */
 .qz-card-help {
-  width: 18px;
-  height: 18px;
+  position: relative;
+  width: 24px;
+  height: 24px;
+  margin: -3px;
+  padding: 0;
   display: inline-grid;
   place-items: center;
-  border: 1px solid var(--border-soft);
-  border-radius: 50%;
+  border: 0;
   background: transparent;
   color: var(--text-faint);
   font: inherit;
   line-height: 1;
 }
+.qz-card-help::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border: 1px solid var(--border-soft);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.qz-card-help:hover::before,
+.qz-card-help:focus-visible::before {
+  border-color: var(--accent);
+}
+.qz-card-help:focus-visible::before {
+  border-width: 2px;
+}
 .qz-card-help:hover,
 .qz-card-help:focus-visible {
-  border-color: var(--accent);
   color: var(--accent-text);
 }
 

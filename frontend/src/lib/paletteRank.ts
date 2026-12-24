@@ -13,6 +13,10 @@
 //   5. a word of the description           ( 30 / 20), then its category (20)
 //   6. fuzzy subsequence on label/keywords (<= 10)
 //
+// Around these: a query equal to the whole label wins outright, then an alias;
+// a label that starts with the query gets a bonus, and a one-word query also
+// matches the label's initials ("cf"). Equal scores keep registry order.
+//
 // A synonym that names the command's label ALSO adds a canonical bonus to a
 // direct word match, so "fit" lands on "Curve fit…" ahead of "Fit Y by X…".
 // Multi-word queries are AND: every term must score. Usage (frequency x
@@ -27,6 +31,15 @@ import { usageBoost, type UsageMap } from "./paletteUsage";
 
 /** Above every ordinary match (a whole word plus the canonical bonus is 132). */
 const ALIAS_SCORE = 200;
+/** The query IS the label: above even an alias. */
+const EXACT_SCORE = 300;
+/** The label starts with the typed words. Under the canonical-command bonus, so
+ *  "fit" still lands on "Curve fit…" ahead of "Fit Y by X…". */
+const LABEL_PREFIX = 20;
+/** The query is the initials of the label's words ("cf" = Curve fit), or a
+ *  start of them: under a word or synonym match, over a hidden keyword. */
+const ACRONYM_EXACT = 58;
+const ACRONYM_PREFIX = 52;
 
 export interface Ranked {
   a: Action;
@@ -160,6 +173,8 @@ function termScore(t: string, p: Prepared, hits: Set<number>, fuzzyOk: boolean):
   let best = direct;
   if (synLabel) best = Math.max(best, 60);
   else if (syns.some((s) => phraseIn(s, p.keywords))) best = Math.max(best, 45);
+  // Only for a one-word query (`fuzzyOk`): initials cannot be one word of several.
+  if (fuzzyOk && best < ACRONYM_PREFIX) best = Math.max(best, acronymScore(t, p, hits));
   if (best < 50) {
     const km = wordMatch(t, p.keywords);
     if (km) best = Math.max(best, points(km.kind, 50));
@@ -184,6 +199,15 @@ function termScore(t: string, p: Prepared, hits: Set<number>, fuzzyOk: boolean):
     if (fk && opensWord(kwText, fk.hits)) return 3 + Math.min(2, Math.max(0, fk.score) / 8);
   }
   return best;
+}
+
+/** Points for `t` as the label's initials, highlighting them. */
+function acronymScore(t: string, p: Prepared, hits: Set<number>): number {
+  if (t.length < 2 || p.label.length < 2) return 0;
+  const initials = p.label.map((x) => x.w[0]).join("");
+  if (!initials.startsWith(t)) return 0;
+  for (let i = 0; i < t.length; i++) hits.add(p.label[i].start);
+  return initials === t ? ACRONYM_EXACT : ACRONYM_PREFIX;
 }
 
 /** `fuzzy` ran over the label's words joined by single spaces; map each hit
@@ -229,6 +253,11 @@ export function rankActions(
       continue;
     }
     const hits = new Set<number>();
+    if (p.labelText === phrase) {
+      for (const t of terms) termScore(t, p, hits, false);
+      out.push({ a, score: EXACT_SCORE + usageBoost(usage[a.id], now), hits: [...hits].sort((x, y) => x - y) });
+      continue;
+    }
     let score = 0;
     let ok = true;
     for (let i = 0; i < terms.length; i++) {
@@ -244,6 +273,9 @@ export function rankActions(
     }
     if (!ok) continue;
     if (terms.length > 1 && p.labelText.includes(phrase)) score += 40; // the whole phrase, in order
+    // Whole words from the start of the label ("peak" in "Peak list", not in
+    // "Peaks list"); a half-typed second word counts too ("curve f").
+    if (p.labelText.startsWith(`${phrase} `) || (terms.length > 1 && p.labelText.startsWith(phrase))) score += LABEL_PREFIX;
     score += usageBoost(usage[a.id], now);
     score -= a.label.length * 0.01; // shorter label wins an otherwise equal match
     out.push({ a, score, hits: [...hits].sort((x, y) => x - y) });

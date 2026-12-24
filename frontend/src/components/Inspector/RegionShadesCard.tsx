@@ -114,7 +114,7 @@ export default function RegionShadesCard() {
               <IconButton
                 description="Remove"
                 label={`Remove shade ${i + 1}`}
-                onClick={() => removeRowSafely(containerRef.current, () => removeRegionShade(sh.id))}
+                onClick={() => removeRowSafely(containerRef.current, () => removeRegionShade(sh.id, true))}
                 onKeyDown={absorbStrayDeleteOnContainer}
               >
                 ✕

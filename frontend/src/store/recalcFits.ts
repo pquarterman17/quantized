@@ -68,6 +68,7 @@ export async function recomputeStaleFits(set: SliceSet, get: SliceGet, automatic
         ...(spec.lower ? { lower: boundsFromWire(spec.lower, -1) } : {}),
         ...(spec.upper ? { upper: boundsFromWire(spec.upper, 1) } : {}),
         ...(spec.fixed ? { fixed: spec.fixed } : {}),
+      ...(spec.constraints ? { constraints: spec.constraints } : {}),
         // A legacy spec keeps its own statistics definitions on recompute.
         ...statsVersionField(spec),
       });

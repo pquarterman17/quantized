@@ -107,7 +107,7 @@ export default function SldTab({ c }: { c: CalculatorsState }) {
         <span className="qzk-field-lbl" style={{ margin: 0 }}>
           ρ
         </span>
-        <NumberField value={c.sld.density} width={64} onChange={(v) => c.updSld({ density: v })} />
+        <NumberField aria-label="Density (g/cm³)" value={c.sld.density} width={64} onChange={(v) => c.updSld({ density: v })} />
         <span style={{ color: "var(--text-faint)" }}>g/cm³</span>
         <Button
           variant="ghost"
@@ -124,7 +124,7 @@ export default function SldTab({ c }: { c: CalculatorsState }) {
         <span className="qzk-field-lbl" style={{ margin: 0 }}>
           λn
         </span>
-        <NumberField
+        <NumberField aria-label="Neutron wavelength (Å)"
           value={c.sld.neutronWavelength}
           width={72}
           onChange={(v) => c.updSld({ neutronWavelength: v })}
@@ -148,7 +148,7 @@ export default function SldTab({ c }: { c: CalculatorsState }) {
         <span className="qzk-field-lbl" style={{ margin: 0 }}>
           λx
         </span>
-        <NumberField
+        <NumberField aria-label="X-ray wavelength (Å)"
           value={c.sld.xrayWavelength}
           width={72}
           onChange={(v) => c.updSld({ xrayWavelength: v })}

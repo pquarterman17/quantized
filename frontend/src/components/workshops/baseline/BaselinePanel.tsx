@@ -135,7 +135,7 @@ function BaselinePanelBody() {
             <label className="qzk-field-lbl" style={{ margin: 0 }}>
               {f.label}
             </label>
-            <NumberField
+            <NumberField aria-label={`${f.label}`}
               value={Number.isFinite(params[f.key] as number) ? (params[f.key] as number) : ""}
               width={88}
               step={f.step}
@@ -168,7 +168,7 @@ function BaselinePanelBody() {
           <label className="qzk-field-lbl" style={{ marginTop: 10 }}>
             Interpolation
           </label>
-          <Select
+          <Select aria-label="Interpolation"
             options={ANCHOR_METHODS}
             value={params.anchorMethod}
             onChange={(e) => setParams({ anchorMethod: e.target.value })}
