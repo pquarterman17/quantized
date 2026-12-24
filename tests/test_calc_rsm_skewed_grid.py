@@ -89,7 +89,50 @@ def test_q_projection_puts_an_off_centre_peak_at_its_own_q() -> None:
     for axis, true in (("pixels", float(true_qx)), ("frames", float(true_qz))):
         proj = projection(ds, axis=axis, space="q")
         assert proj.time[np.nanargmax(proj.values[:, 0])] == pytest.approx(true, abs=0.02)
-        assert np.nansum(proj.values[:, 0]) == pytest.approx(ds.column("Intensity").sum())
+        assert proj.metadata["quantity"] == "mean"
+
+
+def _mesh(n_om: int, om_step: float, n_tt: int, tt_step: float) -> tuple[np.ndarray, np.ndarray]:
+    om, tt = 32 + om_step * np.arange(n_om), 64 + tt_step * np.arange(n_tt)
+    omg, ttg = np.meshgrid(om, tt, indexing="ij")
+    return ttg, omg
+
+
+@pytest.mark.parametrize("shape", [(21, 0.05, 255, 0.01), (200, 0.01, 20, 0.1)])
+@pytest.mark.parametrize("axis", ["pixels", "frames"])
+def test_q_projection_of_a_flat_map_is_a_flat_line(
+    shape: tuple[int, float, int, float], axis: str
+) -> None:
+    ttg, omg = _mesh(*shape)
+    ds = _map(ttg, omg)
+    values = np.array(ds.values)
+    values[:, 2] = 7.0
+    ds = DataStruct.create(
+        ds.time, values, labels=list(ds.labels), units=list(ds.units), metadata=dict(ds.metadata)
+    )
+    y = projection(ds, axis=axis, space="q").values[:, 0]
+    assert np.isfinite(y).all() and y.size >= 8
+    np.testing.assert_allclose(y, 7.0)
+
+
+def test_q_projection_of_a_gaussian_in_qx_keeps_its_width_and_area() -> None:
+    ttg, omg = _mesh(81, 0.02, 255, 0.02)
+    qx, _ = compute_qspace(ttg, omg, 1.5406)
+    centre, sigma = float(np.median(qx)), 0.1 * float(np.ptp(qx))
+    ds = _map(ttg, omg)
+    values = np.array(ds.values)
+    values[:, 2] = np.exp(-0.5 * ((qx.ravel() - centre) / sigma) ** 2)
+    ds = DataStruct.create(
+        ds.time, values, labels=list(ds.labels), units=list(ds.units), metadata=dict(ds.metadata)
+    )
+    proj = projection(ds, axis="pixels", space="q")
+    x, y = proj.time, proj.values[:, 0]
+    area = float(np.trapezoid(y, x))
+    mean = float(np.trapezoid(x * y, x)) / area
+    width = float(np.sqrt(np.trapezoid((x - mean) ** 2 * y, x) / area))
+    assert mean == pytest.approx(centre, abs=0.02 * sigma)
+    assert width == pytest.approx(sigma, rel=0.02)
+    assert area == pytest.approx(sigma * np.sqrt(2 * np.pi), rel=0.02)
 
 
 def _points(x: list[float], y: list[float], i: list[float], x_name: str = "2Theta") -> DataStruct:
