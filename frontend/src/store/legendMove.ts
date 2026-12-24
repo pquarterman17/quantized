@@ -90,3 +90,6 @@ export function nudgeLegend(box: HTMLElement, dx: number, dy: number): void {
   useApp.getState().recordHistoryCoalesced("move legend", "legend:nudge");
   useApp.setState(at.patch);
 }
+
+// The legend's keys ride this chunk: one load for both.
+export { runLegendKey } from "./legendKeyRun";
