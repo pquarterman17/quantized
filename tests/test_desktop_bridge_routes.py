@@ -25,6 +25,7 @@ from quantized.desktop_shell_channel import ShellWindow
 from quantized.routes import (
     _desktop_bridge,
     desktop_bridge,
+    desktop_clipboard,
     desktop_pack,
     desktop_window,
     parsers,
@@ -43,7 +44,10 @@ def _names(*routers: Any) -> list[str]:
 
 # Two surfaces: the ``DesktopApi`` file methods, and window control, which
 # goes to the ``ShellWindow`` under ``window/``.
-FILE_ROUTES = _names(desktop_bridge.router, desktop_pack.router)
+FILE_ROUTES = _names(desktop_bridge.router, desktop_pack.router, desktop_clipboard.router)
+# Registered everywhere, served only by a shell with a native clipboard
+# (tests/test_desktop_pywebview.py).
+CLIPBOARD_ROUTES = _names(desktop_clipboard.router)
 WINDOW_ROUTES = _names(desktop_window.router)
 ROUTES = sorted(FILE_ROUTES + WINDOW_ROUTES)
 DIALOGS = {
@@ -54,7 +58,7 @@ DIALOGS = {
     "open_project_file",
     "pick_pack_destination",
 }
-MULTIPART = {"write_project_file", "pack_preview", "pack_start"}
+MULTIPART = {"write_project_file", "pack_preview", "pack_start", "copy_figure_clipboard"}
 
 
 class Desk:
@@ -118,6 +122,8 @@ def _request(name: str, path: str) -> dict[str, Any]:
     """A well-formed request naming ``path`` in every string argument."""
     if name == "write_project_file":
         return _multipart({"path": path, "lock_token": path}, _workspace(path))
+    if name == "copy_figure_clipboard":
+        return {"files": {"png": ("f.png", path.encode()), "svg": ("f.svg", b"")}}
     if name == "pack_preview":
         args = {"project_name": "p", "destination_parent": path}
         return _multipart(args, _workspace(path))
@@ -306,7 +312,8 @@ def test_no_request_body_changes_a_consent_store(desk: Desk, tmp_path: Path) -> 
     for name in ROUTES:
         for path in paths:
             response = desk.post(name, **_request(name, path))  # dialogs: cancelled
-            assert response.status_code == 200, (name, response.text)
+            expected = 404 if name in CLIPBOARD_ROUTES else 200  # no clipboard here
+            assert response.status_code == expected, (name, response.text)
             # keys no method takes are refused, not passed through
             desk.post(name, json={"path": path, "paths": [path], "content": path})
             assert _stores() == before, (name, path)

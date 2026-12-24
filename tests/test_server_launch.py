@@ -412,15 +412,13 @@ def test_run_desktop_default_title_and_geometry_unchanged(
     monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)  # our own instance
     monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
     server_launch._run_desktop("127.0.0.1", 8000)
-    # MAIN_PLAN #31 added js_api (the native file-dialog bridge). Assert the
-    # geometry positionally/by-kwarg as before, and the bridge separately, so
-    # this test keeps pinning the window AND now pins that the bridge is wired.
     (args, kwargs) = webview.create_window.call_args
-    assert args == ("Quantized", f"http://127.0.0.1:8000/?token={_app_token()}")
+    # Reusing a running server: a browser-mode window.
+    assert args == ("Quantized", f"http://127.0.0.1:8000/?bridge=0&token={_app_token()}")
     assert kwargs["width"] == 1440
     assert kwargs["height"] == 920
     assert kwargs["background_color"] == "#121116"
-    assert isinstance(kwargs["js_api"], DesktopApi)
+    assert "js_api" not in kwargs
     webview.start.assert_called_once()
 
 
@@ -439,11 +437,14 @@ def test_run_desktop_calc_combo_uses_diraculator_title_and_geometry(
         "127.0.0.1", 8000, title="DiraCulator", width=600, height=860, path="/?view=calc"
     )
     (args, kwargs) = webview.create_window.call_args
-    assert args == ("DiraCulator", f"http://127.0.0.1:8000/?view=calc&token={_app_token()}")
+    assert args == (
+        "DiraCulator",
+        f"http://127.0.0.1:8000/?view=calc&bridge=0&token={_app_token()}",
+    )
     assert kwargs["width"] == 600
     assert kwargs["height"] == 860
     assert kwargs["background_color"] == "#121116"
-    assert isinstance(kwargs["js_api"], DesktopApi)
+    assert "js_api" not in kwargs
     webview.start.assert_called_once()
 
 
@@ -485,21 +486,69 @@ def test_run_desktop_bridge_import_failure_prints_hint_and_starts_nothing(
     webview.create_window.assert_not_called()
 
 
-def test_run_desktop_attaches_the_window_to_the_bridge(
+def _run_owning_the_server(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, host: str = "127.0.0.1"
+) -> tuple[MagicMock, dict[str, object]]:
+    """``_run_desktop`` serving its own (fake) uvicorn; returns the webview mock
+    and what was attached while the window was up."""
+    from quantized.app import app
+
+    monkeypatch.setattr(server_launch, "_WEB_DIR", tmp_path)
+    webview = MagicMock()
+    monkeypatch.setitem(sys.modules, "webview", webview)
+    monkeypatch.setattr(server_launch, "_bind", lambda *a: MagicMock())
+    monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)
+    seen: dict[str, object] = {}
+
+    def _window_up(**_: object) -> None:
+        seen["api"] = app.state.desktop_bridge
+
+    webview.start.side_effect = _window_up
+    with patch("uvicorn.Server"):
+        server_launch._run_desktop(host, 8000)
+    return webview, seen
+
+
+def test_run_desktop_attaches_a_bridge_and_passes_no_js_api(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """MAIN_PLAN #31: the dialog methods live on the WINDOW, not the module, so
-    a bridge that never gets attached reports no capability and every native
-    pick silently falls back to the browser picker."""
+    from quantized.app import app
+
+    webview, seen = _run_owning_the_server(monkeypatch, tmp_path)
+    api = seen["api"]
+    assert isinstance(api, DesktopApi)
+    assert api.probe()["canPickFiles"] is True
+    assert api.probe()["shell"] == "pywebview"
+    assert "js_api" not in webview.create_window.call_args.kwargs
+    assert app.state.desktop_bridge is None  # dropped when the window closed
+
+
+@pytest.mark.parametrize(("off", "host"), [("0", "127.0.0.1"), ("", "0.0.0.0")])
+def test_run_desktop_attaches_no_bridge_when_off_or_reachable_from_outside(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, off: str, host: str
+) -> None:
+    monkeypatch.setenv("QZ_NATIVE_BRIDGE", off)
+    _, seen = _run_owning_the_server(monkeypatch, tmp_path, host)
+    assert seen["api"] is None
+
+
+def test_run_desktop_reusing_a_server_attaches_nothing_and_says_so(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from quantized.app import app
+
     monkeypatch.setattr(server_launch, "_WEB_DIR", tmp_path)
     webview = MagicMock()
     monkeypatch.setitem(sys.modules, "webview", webview)
     monkeypatch.setattr(server_launch, "_bind", lambda *a: None)
     monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)
     monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
+    seen: list[object] = []
+    webview.start.side_effect = lambda **_: seen.append(app.state.desktop_bridge)
     server_launch._run_desktop("127.0.0.1", 8000)
-    api = webview.create_window.call_args.kwargs["js_api"]
-    assert api.probe()["canPickFiles"] is True
+    assert seen == [None]
+    webview.create_window.return_value.events.closing.__iadd__.assert_not_called()
+    assert "no native file features" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("host", ["127.0.0.1", "127.0.0.2", "localhost", "::1", "[::1]"])

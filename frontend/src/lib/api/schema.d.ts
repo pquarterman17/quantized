@@ -749,6 +749,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/desktop/clipboard_probe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Clipboard Probe */
+        post: operations["clipboard_probe_api_desktop_clipboard_probe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/copy_figure_clipboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copy Figure Clipboard
+         * @description Multipart: ``png`` and ``svg`` are the renders, base64 (``svg`` may be
+         *     empty). File parts, so a large figure is not capped as a form field.
+         */
+        post: operations["copy_figure_clipboard_api_desktop_copy_figure_clipboard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/desktop/grant_source_paths": {
         parameters: {
             query?: never;
@@ -10123,6 +10161,19 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** Body_copy_figure_clipboard_api_desktop_copy_figure_clipboard_post */
+        Body_copy_figure_clipboard_api_desktop_copy_figure_clipboard_post: {
+            /**
+             * Png
+             * Format: binary
+             */
+            png: string;
+            /**
+             * Svg
+             * Format: binary
+             */
+            svg: string;
         };
         /** Body_pack_preview_api_desktop_pack_preview_post */
         Body_pack_preview_api_desktop_pack_preview_post: {
@@ -26109,6 +26160,63 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatasetHandleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clipboard_probe_api_desktop_clipboard_probe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    copy_figure_clipboard_api_desktop_copy_figure_clipboard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_copy_figure_clipboard_api_desktop_copy_figure_clipboard_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */

@@ -1,0 +1,184 @@
+"""The ``qz --desktop`` window's side of the desktop bridge.
+
+The page reaches ``DesktopApi`` over the same ``/api/desktop`` routes as in the
+installed app; this module supplies what the Rust shell supplies there: the
+window the native dialogs come from, and the unsaved-changes guard on close.
+No ``js_api`` is exposed to the page.
+
+**Dialog threads.** The routes call ``window.create_file_dialog`` on a plain
+worker thread (``routes/_desktop_bridge.run_dialog``), which is the kind of
+thread pywebview's own ``js_api`` calls used. pywebview's GTK, Cocoa and Qt
+backends marshal to their UI thread from there; its WinForms backend shows the
+dialog on the calling thread, as it did for ``js_api``. So the window object is
+handed over unwrapped. No call here may run on the UI thread: pywebview's
+``run_js`` and confirmation dialog block until that thread has served them.
+
+**Close.** pywebview raises ``closing`` on the UI thread and cancels the close
+when a handler returns False. :class:`CloseGuard` decides with
+:mod:`quantized.desktop_close_guard` and does the effects on other threads.
+The page is told with a constant script dispatching a DOM event
+(``frontend/src/lib/closeGuard.ts``); nothing is interpolated into evaluated
+script, and its answers arrive over the bridge routes.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import threading
+import time
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any
+
+from quantized import desktop_close_guard as rules
+from quantized.desktop_shell_server import BRIDGE_ENV
+
+if TYPE_CHECKING:
+    from quantized.desktop_bridge import DesktopApi
+
+__all__ = ["ASK_SCRIPT", "CloseGuard", "attach_window", "bridge_wanted", "detach"]
+
+ASK_SCRIPT = "window.dispatchEvent(new CustomEvent('qz:close-requested'))"
+_TITLE = "Quantized"
+_NOT_RESPONDING = "Quantized is not responding. Close anyway?"
+
+_log = logging.getLogger(__name__)
+
+Spawn = Callable[[Callable[[], None]], None]
+Later = Callable[[float, Callable[[], None]], None]
+
+
+def _spawn(fn: Callable[[], None]) -> None:
+    threading.Thread(target=fn, name="qz-close", daemon=True).start()
+
+
+def _later(seconds: float, fn: Callable[[], None]) -> None:
+    timer = threading.Timer(seconds, fn)
+    timer.daemon = True
+    timer.start()
+
+
+class CloseGuard:
+    """One window's guard. ``close_guard`` / ``close_ack`` / ``close_decision``
+    are what the ``/api/desktop/window/*`` routes call, as on a
+    ``ShellWindow``."""
+
+    def __init__(
+        self,
+        window: Any,
+        *,
+        spawn: Spawn = _spawn,
+        later: Later = _later,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
+        self._window = window
+        self._spawn = spawn
+        self._later = later
+        self._clock = clock
+        self._lock = threading.Lock()  # _state, _asking
+        self._state = rules.State()
+        self._asking = False  # the "not responding" question is on screen
+        self._minimized = False
+
+    def install(self) -> None:
+        events = self._window.events
+        events.closing += self.on_closing
+        events.minimized += self._on_minimized
+        events.restored += self._on_restored
+        events.maximized += self._on_restored
+
+    def on_closing(self) -> bool:
+        """pywebview's ``closing`` handler (UI thread): False keeps the window."""
+        action = self._feed(rules.CloseRequested(self._clock()))
+        if action is rules.Action.PROCEED:
+            return True
+        self._spawn(lambda: self._perform(action))
+        return False
+
+    def close_guard(self, armed: bool) -> None:
+        self._handle(rules.Guard(armed))
+
+    def close_ack(self) -> None:
+        self._handle(rules.Ack())
+
+    def close_decision(self, close: bool) -> None:
+        self._handle(rules.Decision(close))
+
+    def _on_minimized(self) -> None:
+        self._minimized = True
+
+    def _on_restored(self) -> None:
+        self._minimized = False
+
+    def _feed(self, event: rules.Event) -> rules.Action:
+        with self._lock:
+            self._state, action = rules.step(self._state, event)
+        return action
+
+    def _handle(self, event: rules.Event) -> None:
+        action = self._feed(event)
+        if action is not rules.Action.NOTHING:
+            self._spawn(lambda: self._perform(action))
+
+    def _perform(self, action: rules.Action) -> None:
+        if action is rules.Action.PROCEED:
+            # Raises `closing` again, which the CLOSING state lets through.
+            self._window.destroy()
+        elif action is rules.Action.ASK:
+            self._ask_page()
+        elif action is rules.Action.NOT_RESPONDING:
+            self._ask_user()
+
+    def _ask_page(self) -> None:
+        # The timer first: a hung page may never let run_js return.
+        self._later(rules.ACK_TIMEOUT, lambda: self._handle(rules.Tick(self._clock())))
+        try:
+            # The question must be visible. restore() only when minimized: on
+            # Windows it would also un-maximize.
+            if self._minimized:
+                self._window.restore()
+            self._window.show()
+            self._window.run_js(ASK_SCRIPT)
+        except Exception:  # the timer's question still lets the user close
+            _log.exception("could not ask the page about closing")
+
+    def _ask_user(self) -> None:
+        # One question at a time: an answer applies to whatever is pending then.
+        with self._lock:
+            if self._asking:
+                return
+            self._asking = True
+        try:
+            close = self._window.create_confirmation_dialog(_TITLE, _NOT_RESPONDING) is True
+        except Exception:
+            _log.exception("could not show the not-responding question")
+            close = True  # never trap the user
+        finally:
+            with self._lock:
+                self._asking = False
+        self._handle(rules.Override(close))
+
+
+def bridge_wanted(loopback: bool) -> bool:
+    """Whether to attach a bridge. Not on a server other machines can reach,
+    and not with the ``QZ_NATIVE_BRIDGE=0`` off switch."""
+    return loopback and os.environ.get(BRIDGE_ENV, "").strip() != "0"
+
+
+def attach_window(api: DesktopApi, window: Any) -> None:
+    """Give the bridge its window, and guard that window's close. A pywebview
+    without the needed events closes at once, as before."""
+    api.attach(window)
+    guard = CloseGuard(window)
+    try:
+        guard.install()
+    except (AttributeError, TypeError):
+        _log.warning("this pywebview cannot hold a close back; no unsaved-changes prompt")
+        return
+    api._close_guard = guard
+
+
+def detach(app: Any, api: DesktopApi) -> None:
+    """The window has gone: drop the bridge, then release its locks and consent."""
+    app.state.desktop_bridge = None
+    api._close_session()

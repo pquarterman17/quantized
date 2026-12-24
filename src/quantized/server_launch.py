@@ -32,6 +32,8 @@ if TYPE_CHECKING:
     import socket as _socket
     from collections.abc import Callable
 
+    from quantized.desktop_bridge import DesktopApi
+
 __all__ = ["_open_when_healthy", "_resolve_port", "_run_desktop", "_run_dev", "check_bind_host"]
 
 # Built SPA — same resolution as quantized.app._WEB_DIR / cli._WEB_DIR.
@@ -319,16 +321,18 @@ def _run_desktop(
 
     server: uvicorn.Server | None = None
     t: threading.Thread | None = None
+    api: DesktopApi | None = None
     revoke_grants: Callable[[], None] | None = None
     try:
-        # MAIN_PLAN #31's native file-dialog bridge and C1's exit revocation,
-        # both imported HERE -- main thread, before the server thread below
-        # starts serving -- rather than at their use sites after it: a
+        # The native bridge and C1's exit revocation, both imported HERE --
+        # main thread, before the server thread below starts serving --
+        # rather than at their use sites after it: a
         # function-level import once requests are being served would race
         # request threads' first imports (BUG-032;
         # tests/test_heavy_import_guard.py's ALLOWLIST). Inside the try, so a
         # failing import prints the hint and goes through the cleanup below
         # rather than crashing the launcher.
+        import quantized.desktop_pywebview as desktop_pywebview
         from quantized.desktop_bridge import DesktopApi
         from quantized.desktop_consent import clear_dir_grants
         from quantized.io.import_filters import config_dir
@@ -344,8 +348,8 @@ def _run_desktop(
             if not _health_ok(host, port):
                 print(f"[qz] port {port} is in use by another app - close it and retry")
                 return
-            # The window gets the token in its URL AND the native js_api, so a
-            # server this process did not start must prove it holds the token.
+            # The window gets the token in its URL, so a server this process
+            # did not start must prove it holds that token.
             if not _proves_token(host, port, app.state.api_token):
                 print(
                     f"[qz] port {port} has a Quantized server from another launch; "
@@ -353,10 +357,21 @@ def _run_desktop(
                     "QZ_API_TOKEN"
                 )
                 return
-            print(f"[qz] reusing the Quantized server on port {port}")
+            # The bridge is attached in the serving process, so there is none
+            # to give this window: `bridge=0` keeps its page from using one.
+            path = f"{path or '/'}{'&' if '?' in path else '?'}bridge=0"
+            print(
+                f"[qz] reusing the Quantized server on port {port}; this window has no "
+                "native file features (files open and save as in a browser)"
+            )
         else:
+            # Before the server thread: the first page load must find the bridge.
+            if desktop_pywebview.bridge_wanted(check_bind_host(host, allow_remote=False) is None):
+                api = app.state.desktop_bridge = DesktopApi()
             server = uvicorn.Server(
-                uvicorn.Config(app, host=host, port=port, log_level="warning")
+                uvicorn.Config(
+                    app, host=host, port=port, log_level="warning", timeout_graceful_shutdown=2
+                )
             )
             s = sock  # bound socket handed to uvicorn — closes the bind race
             t = threading.Thread(target=lambda: server.run(sockets=[s]), daemon=True)
@@ -368,11 +383,6 @@ def _run_desktop(
         while time.monotonic() < deadline and not _health_ok(host, port):
             time.sleep(0.25)
 
-        # MAIN_PLAN #31: expose the native file-dialog bridge at
-        # window.pywebview.api so a GUI import can carry a REAL path (and so a
-        # re-import needs no second picker). Browser mode has no
-        # window.pywebview and degrades to the file picker, unchanged.
-        api = DesktopApi()
         # The launch URL carries the API token; the index trades it for the
         # HttpOnly cookie the webview then sends with every /api call.
         win = webview.create_window(
@@ -381,11 +391,11 @@ def _run_desktop(
             width=width,
             height=height,
             background_color="#121116",  # dark --surface-0 (oklch 0.16 0.008 280)
-            js_api=api,
         )
-        # The dialog methods live on the WINDOW, not the module, so the api
-        # object only becomes fully capable once the window exists.
-        api.attach(win)
+        # The dialogs and the close guard are the window's (no js_api: the
+        # page reaches the bridge over /api/desktop, as in the installed app).
+        if api is not None:
+            desktop_pywebview.attach_window(api, win)
         storage = config_dir() / "webview"
         storage.mkdir(parents=True, exist_ok=True)
         webview.start(**_webview_start_kwargs(webview.start, storage))
@@ -405,6 +415,9 @@ def _run_desktop(
             server.should_exit = True
         if t is not None:
             t.join(timeout=5)
+        # After the server, so a request still being served cannot add a lock.
+        if api is not None:
+            desktop_pywebview.detach(app, api)
 
 
 def _run_dev(host: str, port: int, *, calc: bool = False) -> None:

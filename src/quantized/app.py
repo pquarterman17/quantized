@@ -42,6 +42,7 @@ from quantized.routes import (
     curve_measure,
     database,
     datasets,
+    desktop_clipboard,
     desktop_pack,
     desktop_window,
     diffusion,
@@ -413,6 +414,7 @@ def create_app(
     application.include_router(desktop_bridge_routes.router)
     application.include_router(desktop_pack.router)
     application.include_router(desktop_window.router)
+    application.include_router(desktop_clipboard.router)
 
     # Client-presence WebSocket (registered before the SPA mount so the
     # catch-all StaticFiles route never shadows it).

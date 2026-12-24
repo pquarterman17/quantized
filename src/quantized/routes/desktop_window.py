@@ -1,12 +1,13 @@
 """Window control over HTTP (``/api/desktop/window/*``): the page's half of the
-unsaved-changes guard on the installed app's close button.
+unsaved-changes guard on the desktop window's close button.
 
-Not ``DesktopApi`` methods: each forwards one notice to the shell over its
-private pipe (``desktop_shell_channel``), under the same gate as the other
-bridge routes. Nothing here can close the window by itself: the shell honours a
-decision only while it is holding a close the user asked for
-(src-tauri/src/close_guard.rs). Without a shell window (pywebview) each answers
-``{"ok": false, "error": "no shell window"}`` and does nothing.
+Not ``DesktopApi`` methods: each forwards one notice to the shell's guard,
+under the same gate as the other bridge routes: over the private pipe in the
+installed app (``desktop_shell_channel``), in process for ``qz --desktop``
+(``desktop_pywebview``). Nothing here can close the window by itself: the guard
+honours a decision only while it is holding a close the user asked for
+(src-tauri/src/close_guard.rs, desktop_close_guard.py). With no guard each
+answers ``{"ok": false, "error": "no shell window"}`` and does nothing.
 """
 
 from __future__ import annotations
@@ -16,7 +17,8 @@ from typing import Any
 
 from fastapi import APIRouter
 
-from quantized.desktop_shell_channel import ShellChannelError, ShellWindow
+from quantized.desktop_bridge_exit import CloseControl
+from quantized.desktop_shell_channel import ShellChannelError
 from quantized.routes._desktop_bridge import Bridge, BridgeBody, BridgeRoute
 
 __all__ = ["PREFIX", "router"]
@@ -34,8 +36,8 @@ class CloseDecisionBody(BridgeBody):
     close: bool
 
 
-def _tell(api: Bridge, send: Callable[[ShellWindow], None]) -> dict[str, Any]:
-    window = api._shell_window()
+def _tell(api: Bridge, send: Callable[[CloseControl], None]) -> dict[str, Any]:
+    window = api._close_control()
     if window is None:
         return {"ok": False, "error": "no shell window"}
     try:

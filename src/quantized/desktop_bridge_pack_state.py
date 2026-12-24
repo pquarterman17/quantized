@@ -8,7 +8,7 @@ ceiling (``tests/test_repo_integrity.py``) once the PR 4 review-round fixes
 function of its arguments plus the process-global consent stores in
 :mod:`quantized.desktop_consent`, which is exactly what the bridge's
 ``probe``/``consented`` plumbing and its progress-dict shapes need. Moving
-them here means the bridge module itself holds only the actual js_api
+them here means the bridge module itself holds only the actual bridge
 methods and the in-memory job record they mutate; nothing about the
 security ruling changes — see ``desktop_bridge_pack.py``'s own module doc
 for that.

@@ -1,10 +1,10 @@
-"""P1.7 "Pack Project" PR 4 — the pywebview bridge orchestrating PR 1-3's
+"""P1.7 "Pack Project" PR 4 — the desktop bridge orchestrating PR 1-3's
 pure pipeline (:mod:`quantized.portable.manifest`/``.staging``/``.publish``/
-``.pack``) behind the six js_api methods below.
+``.pack``) behind the six bridge methods below.
 
 ``DesktopPackBridge`` is a MIXIN added to ``DesktopApi``'s bases in
-``desktop_bridge.py`` (one-line change), exactly the same "one object at
-``window.pywebview.api``, several cohesive mixins" shape
+``desktop_bridge.py`` (one-line change), exactly the same "one object,
+several cohesive mixins" shape
 ``desktop_bridge_dialogs.DesktopDialogBridge`` already established — see
 that module's own doc for the split rationale, unchanged here.
 
@@ -124,7 +124,7 @@ __all__ = ["DesktopPackBridge"]
 
 
 class DesktopPackBridge:
-    """Mixin providing every "Pack Project" js_api method. See this
+    """Mixin providing every "Pack Project" bridge method. See this
     module's doc for the full consent/security ruling."""
 
     _window: Any  # set by DesktopApi.__init__ / .attach()
@@ -206,7 +206,7 @@ class DesktopPackBridge:
             # PR 5 audit item 13: `build_dry_run_manifest`'s internal
             # "structurally impossible" assertions raise RuntimeError with the
             # offending bundle_path in the message. A genuine bug, still
-            # reported as a structured refusal, never raised into pywebview.
+            # reported as a structured refusal, never raised into the page.
             return _state.err("internal_error", "could not build a pack preview")
         # Flag sources outside the data folders / not a data file type: an
         # untrusted .dwk can declare any path. Part of the token-bound plan.
@@ -364,7 +364,7 @@ class DesktopPackBridge:
             # "packing" forever with its grants never revoked. Unwind both,
             # exactly as `_run`'s own `finally` would have on any other
             # failure, and report a structured refusal instead of letting
-            # the exception escape into pywebview's JS bridge.
+            # the exception escape to the page.
             with self._pack_lock:
                 revoke_paths(newly_granted)  # before the phase flips, as in _run
                 clear_write_dir_grants()
