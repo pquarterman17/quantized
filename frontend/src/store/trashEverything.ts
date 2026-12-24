@@ -4,7 +4,8 @@
 
 import { inOpenProject } from "../lib/trashVisible";
 import { captureFolderDeletion } from "./folderDelete";
-import { byteSize, trashEntryId, type FolderTrashEntry, type TrashEntry } from "./trash";
+import { byteSize, figureDocByteEstimate, trashEntryId, type FolderTrashEntry, type TrashEntry } from "./trash";
+import { editableFigureByteEstimate } from "./trashFigures";
 import { useApp, type AppState } from "./useApp";
 
 /** The workbooks a "delete with contents" removes, with what restoring them needs (FolderTrashEntry.books). */
@@ -34,8 +35,8 @@ export function trashEverything(): () => void {
       return capture ? [{ kind: "folder" as const, at, bytes: byteSize(capture) + byteSize(books), ...capture, withContents, books }] : [];
     });
   const others: TrashEntry[] = [
-    ...s.editableFigures.map((document) => ({ kind: "editableFigure" as const, at, bytes: byteSize(document), document })),
-    ...s.figureDocs.map((doc) => ({ kind: "figureDoc" as const, at, bytes: byteSize(doc), doc })),
+    ...s.editableFigures.map((document) => ({ kind: "editableFigure" as const, at, bytes: editableFigureByteEstimate(document), document })),
+    ...s.figureDocs.map((doc) => ({ kind: "figureDoc" as const, at, bytes: figureDocByteEstimate(doc), doc })),
     ...s.pages.map((page) => ({ kind: "page" as const, at, bytes: byteSize(page), page })),
     ...s.reports.map((report) => ({ kind: "report" as const, at, bytes: byteSize(report), report })),
     ...s.analysisResults.map((result) => ({ kind: "analysisResult" as const, at, bytes: byteSize(result), result })),

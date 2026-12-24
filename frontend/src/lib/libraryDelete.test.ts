@@ -238,6 +238,18 @@ describe("delete to Trash", () => {
     expect(listed()).toEqual(["dataset:c"]);
   });
 
+  it("Delete all sizes a frozen figure by its dimensions, never by stringifying its snapshot", () => {
+    const snapshot = { ...data, toJSON: () => { throw new Error("stringified"); } };
+    useApp.setState({
+      editableFigures: [{ id: "ef", name: "EF", bindings: { datasetId: null }, data: { mode: "frozen", snapshot } } as never],
+      figureDocs: [{ id: "fd", name: "FD", datasetId: null, dataSnapshot: snapshot } as never],
+    });
+    trashEverything();
+    expect(listed()).toEqual([]); // nothing removed yet
+    expect(app().trash.map(trashEntryId)).toEqual(expect.arrayContaining(["editableFigure:ef", "figureDoc:fd"]));
+    useApp.setState({ editableFigures: [], figureDocs: [] });
+  });
+
   it("Delete all files everything in the Trash, and undo brings it back", () => {
     const after = trashEverything();
     app().clearAll();

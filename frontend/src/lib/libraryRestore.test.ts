@@ -48,7 +48,7 @@ function library(n: number) {
     history: [],
     reports: [{ id: "r", name: "R", datasetId: head } as never],
     figureDocs: [{ id: "fd", name: "FD", datasetId: tail } as never],
-    editableFigures: [{ id: "ef", name: "EF", bindings: { datasetId: head } } as never],
+    editableFigures: [{ id: "ef", name: "EF", bindings: { datasetId: head }, data: { mode: "live" } } as never],
     plotWindows: [
       windowFor("w1", head),
       { id: "w2", kind: "worksheet", title: "w2", datasetId: tail } as never,
