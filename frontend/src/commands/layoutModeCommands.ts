@@ -13,6 +13,7 @@ export function buildLayoutModeCommands(s: StoreGet): Action[] {
     ...buildPopOutCommands(),
     {
       id: "window-layout-preview",
+      paletteOnly: true,
       group: "View",
       section: "Panels & layout",
       label: "Window layout",
@@ -20,6 +21,19 @@ export function buildLayoutModeCommands(s: StoreGet): Action[] {
       keywords: "dock float tile windows panels layout classic worksheet beside plot split view arrange windows plot and data side by side",
       checked: () => s().layoutMode === "windows",
       run: () => void s().setLayoutMode(s().layoutMode === "windows" ? "classic" : "windows"),
+    },
+    {
+      // The View ▸ Layout row: a setter, so picking the checked layout again changes nothing.
+      id: "window-layout-windows",
+      group: "View",
+      section: "Panels & layout",
+      label: "Switch to the docked-window layout",
+      description: "Use the window layout, where the graph and Format are windows you can dock to an edge, the center, or float.",
+      keywords: "dock float windows panels layout",
+      checked: () => s().layoutMode === "windows",
+      disabled: () => s().layoutMode === "windows",
+      disabledReason: "The docked-window layout is already in use.",
+      run: () => void s().setLayoutMode("windows"),
     },
     {
       // The way back, findable by what the user wants to do (⌘K only: the View

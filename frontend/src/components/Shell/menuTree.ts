@@ -421,7 +421,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     {
       flyout: "Layout",
       items: [
-        { id: "window-layout-preview", as: "Docked windows" },
+        { id: "window-layout-windows", as: "Docked windows" },
         { id: "window-layout-classic", as: "Classic single stage" },
         "-",
         "panels-auto",
