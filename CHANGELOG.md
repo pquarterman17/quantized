@@ -16,6 +16,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- Unit converter: prefixed angular rates (krad/s, Mrad/s, urad/s, mdeg/s) and prefixed rpm were off by 2π against Hz, rpm and energy units.
 - **Instrument files that could be read wrong.** XRDML scans could get the wrong axis; NetCDF files ignored CF packing (scale, offset, fill values); JCAMP-DX files with scale factors could be mis-scaled; OPUS spectra could lose their y scaling factor; ORSO files mixing Q units were not converted; a SIMS depth header in ångström was read as nm; NCNR cross-section columns could be misnamed. Re-import files of these kinds if the numbers matter.
 - The Hall sweep card now states field in T and R_xy in ohm. Recheck any result made from Oe data: R_H and mobility were 1e4 too small and n (and the sheet density) 1e4 too large.
 - FFT notch filter previously removed only about a third of the target line at the default width: recheck any hum-removed data.
@@ -38,6 +39,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- Projected ion range shows its accuracy caveat beside the result and says when an input is outside the range it was checked for (light ions, light targets, energies outside 10 to 200 keV), where it can be wrong by several times.
+- `qz convert`, `qz run` and table export with overwrite write through a link to its target and refuse to replace a read-only file.
 - The Distribution histogram has titled, ticked count and value axes.
 - Normality for more than 5000 values runs Anderson-Darling and says why, instead of offering nothing.
 - The peak wizard states convergence in plain words (the solver's own text is under "Solver message"), says "no background", and names every step.
@@ -46,6 +49,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- A rare case on network shares where two copies of the app could both take the lock on the same project.
+- Converting or saving on some network and virtual drives was refused with "is an input, never written" for every output.
+- Windows: a refused overwrite of a read-only file no longer leaves a hidden temporary file beside it.
+- Large batch conversions spend much less time checking that outputs do not overwrite inputs.
 - Damaged or cut-off BRML, Bruker `.raw`, SPC, OPUS, MAT and CIF files now fail with a message that names the problem instead of importing partial or wrong data.
 - Excel import keeps time cells and text first columns, reads elapsed-time columns that run past 24 hours, and reports formulas that have no saved result.
 - Lake Shore, Quantum Design and refl1d files with commas or prose in their preamble find the right column row.
