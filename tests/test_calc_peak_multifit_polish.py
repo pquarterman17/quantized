@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 import pytest
 
+from quantized.calc.peak_dips import fit_directed, flip_seeds
 from quantized.calc.peak_multifit import fit_multi_peak
 from quantized.calc.peaks import find_peaks_robust
 
@@ -257,3 +258,33 @@ def test_polished_fit_does_not_depend_on_the_x_origin(degree: int) -> None:
     assert b["center"] - 2900.0 == pytest.approx(a["center"], abs=1e-6)
     for key in ("height", "fwhm", "area", "bg", "heightErr", "fwhmErr", "areaErr", "centerErr"):
         assert b[key] == pytest.approx(a[key], rel=1e-3), key
+
+
+@pytest.mark.parametrize("direction", ["up", "down"])
+def test_the_returned_background_can_be_evaluated_far_from_the_origin(direction: str) -> None:
+    """``bgCoeffs`` are in raw x, where a degree-6 polynomial at 2900 cancels to
+    nothing: rebuilt from them the curve missed the data by 3872 (noise 8). The
+    centred coefficients must rebuild the reported fit."""
+    x = np.linspace(-3.0, 3.0, 601) + 2900.0
+    t = x - 2900.0
+    y = 100.0 + 10.0 * t + 3.0 * t**2 + np.random.default_rng(1).normal(0.0, 8.0, x.size)
+    y += 1000.0 / (1.0 + 4.0 * ((t + 0.8) / 0.4) ** 2)
+    y += 300.0 / (1.0 + 4.0 * ((t - 1.0) / 0.5) ** 2)
+    seeds = [{"center": 2899.2, "fwhm": 0.4, "height": 1000.0},
+             {"center": 2901.0, "fwhm": 0.5, "height": 300.0}]
+    if direction == "down":
+        y = 5000.0 - y
+        seeds = [{**s, "height": -s["height"]} for s in seeds]
+    fit = fit_directed(fit_multi_peak, x, y, flip_seeds(seeds, direction),
+                       direction=direction, bg_degree=6, polish=True)
+
+    def background(at: np.ndarray) -> np.ndarray:
+        u = (at - fit["xCenter"]) / fit["xScale"]
+        return np.polyval(fit["bgCoeffsScaled"][::-1], u)
+
+    curve = background(x)
+    for p in fit["peaks"]:
+        curve = curve + p["height"] / (1.0 + 4.0 * ((x - p["center"]) / p["fwhm"]) ** 2)
+        assert background(np.array([p["center"]]))[0] == pytest.approx(p["bg"], abs=1e-6)
+    assert math.sqrt(float(np.mean((curve - y) ** 2))) == pytest.approx(fit["rmse"], rel=1e-6)
+    assert "bgCoeffsScaled" not in fit_multi_peak(x, np.abs(y), [{**seeds[0], "height": 500.0}])

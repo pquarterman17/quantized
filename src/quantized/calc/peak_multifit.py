@@ -366,7 +366,7 @@ def fit_multi_peak(
         extra = {"solver": "nelder-mead", "converged": ok, "fitMessage": msg}
     y_fit = _composite_eval(p_fit, xv, n_peaks, n_per_peak, n_bg, model, ka2, frame)
     bg_frame = np.array(p_fit[len(p_fit) - n_bg :], dtype=float)
-    bg_coeffs = rebase_polynomial(bg_frame, frame)  # reported in raw x
+    bg_coeffs = rebase_polynomial(bg_frame, frame)  # raw x: cannot be evaluated far from x = 0
     p_fit = np.concatenate([p_fit[: len(p_fit) - n_bg], bg_coeffs])
     fitted: list[dict[str, Any]] = []
     for k in range(n_peaks):
@@ -393,6 +393,8 @@ def fit_multi_peak(
     return {
         "peaks": fitted,
         "bgCoeffs": [float(c) for c in bg_coeffs],
+        **({} if not polish else {  # evaluate these: sum c[i] * ((x - xCenter) / xScale)**i
+            "xCenter": frame[0], "xScale": frame[1], "bgCoeffsScaled": bg_frame.tolist()}),
         "R2": 1.0 - ss_res / max(ss_tot, _EPS),
         "rmse": math.sqrt(ss_res / xv.size),
         "params": [float(v) for v in p_fit],

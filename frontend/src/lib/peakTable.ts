@@ -77,7 +77,7 @@
 // Pure lib — no store, no React, no fetch.
 
 import { parseFitRange } from "./fitSpecParse";
-import { modelFitProvenance, polishedProvenance } from "./peakTableProvenance";
+import { bgFrame, modelFitProvenance, polishedProvenance } from "./peakTableProvenance";
 
 /** One detected peak (from /api/peaks/find). `height` is measured ABOVE
  *  `bg` (`calc/peaks.py`'s `find_peaks_robust` returns both) — the apex's
@@ -130,6 +130,11 @@ export interface FittedPeak {
 export interface MultiFitResult {
   peaks: FittedPeak[];
   bgCoeffs: number[];
+  /** A polished fit's background in the frame it was solved in (lib/peakComposite `bgOf`): the raw-x
+   *  `bgCoeffs` cancel catastrophically far from x = 0, so curves are evaluated from these. */
+  xCenter?: number;
+  xScale?: number;
+  bgCoeffsScaled?: number[];
   R2: number | null;
   rmse: number | null;
   nPeaks: number;
@@ -257,6 +262,9 @@ export interface PeakTableProvenance {
   bgDegree: number;
   linkMode: string;
   constrain: boolean;
+  xCenter?: number;
+  xScale?: number;
+  bgCoeffsScaled?: number[];
   bgCoeffs: number[];
   R2: number | null;
   rmse: number | null;
@@ -437,6 +445,7 @@ export function sanitizePeakTable(v: unknown): PeakTable | undefined {
       bgCoeffs: Array.isArray(p.bgCoeffs)
         ? p.bgCoeffs.filter((c): c is number => typeof c === "number" && Number.isFinite(c))
         : [],
+      ...bgFrame(p),
       R2: num(p.R2),
       rmse: num(p.rmse),
       wavelengthA: num(p.wavelengthA),
@@ -467,6 +476,7 @@ export function serializePeakTable(table: PeakTable): PeakTable {
     provenance: {
       ...table.provenance,
       bgCoeffs: [...table.provenance.bgCoeffs],
+      ...bgFrame(table.provenance),
       ...(table.provenance.rowIds ? { rowIds: [...table.provenance.rowIds] } : {}),
       ...(table.provenance.fitRange ? { fitRange: { ...table.provenance.fitRange } } : {}),
       ...(table.provenance.ka2 ? { ka2: { ...table.provenance.ka2 } } : {}),
