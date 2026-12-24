@@ -19,7 +19,7 @@ function stage(wide: (n: number) => number, columns = 4) {
   document.body.appendChild(el);
   return { el, box: el.firstElementChild as HTMLElement };
 }
-const plot = { over: { offsetTop: 14 } } as unknown as uPlot;
+const plot = { over: { offsetTop: 14, getBoundingClientRect: () => rect(0, 0, 400, 280) } } as unknown as uPlot;
 
 describe("a single plot's legend above its frame", () => {
   afterEach(() => vi.restoreAllMocks());
@@ -55,6 +55,58 @@ describe("a single plot's legend above its frame", () => {
     const none = stage(() => 900);
     seatAbove(plot, none.el);
     expect(none.el.hasAttribute("data-lg-in")).toBe(true);
+  });
+});
+
+describe("a fitted column count and a legend gone inside", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  // round three, finding 4: the fitted count held the box's size, so a lower stated count was never seen
+  it("is seated again when the stated columns change under an unchanged box", async () => {
+    const { el, box } = stage((n) => n * 130, 6);
+    const stated = () => Number(box.querySelector<HTMLElement>(".qzk-legend-grid")!.style.getPropertyValue("--lg-n"));
+    vi.spyOn(box, "getBoundingClientRect").mockImplementation(() => rect(0, 0, Number(el.style.getPropertyValue("--qz-lg-n") || stated()) * 130, 20));
+    seatAbove(plot, el);
+    expect(el.style.getPropertyValue("--qz-lg-n")).toBe("3");
+    box.querySelector<HTMLElement>(".qzk-legend-grid")!.style.setProperty("--lg-n", "2");
+    await Promise.resolve();
+    expect(el.style.getPropertyValue("--qz-lg-n")).toBe("");
+  });
+
+  // finding 5: inside the frame it takes the export's ladder, never the full count wider than the frame
+  it("takes the columns its frame holds, and wraps names when none does", () => {
+    const tall = stage((n) => n * 180, 4);
+    vi.spyOn(plot.over, "getBoundingClientRect").mockReturnValue(rect(0, 0, 400, 100));
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this === tall.el) return rect(0, 0, 400, 40); // no height above: inside
+      return rect(0, 0, Number(tall.el.style.getPropertyValue("--qz-lg-n") || 4) * 180, 60);
+    });
+    seatAbove(plot, tall.el);
+    expect(tall.el.hasAttribute("data-lg-in")).toBe(true);
+    expect(tall.el.style.getPropertyValue("--qz-lg-n")).toBe("2");
+    expect(tall.el.hasAttribute("data-lg-wrap")).toBe(false);
+    vi.restoreAllMocks();
+    const wide = stage(() => 900);
+    seatAbove(plot, wide.el);
+    expect(wide.el.style.getPropertyValue("--qz-lg-n")).toBe("1");
+    expect(wide.el.hasAttribute("data-lg-wrap")).toBe(true);
+  });
+
+  it("does the same for a page panel's legend", () => {
+    const host = document.createElement("div");
+    host.innerHTML = `<div class="qzk-spatial-panel"><div class="u-over"></div></div><div class="qzk-spatial-panel"><div class="u-over"></div><div class="qzk-legend" style="--lg-a: 0"><div class="qzk-legend-grid" style="--lg-n: 4"><div class="it" data-display="0"></div><div class="it" data-display="1"></div><div class="it" data-display="2"></div><div class="it" data-display="3"></div></div></div></div>`;
+    const el = host.querySelector<HTMLElement>(".qzk-legend")!;
+    const grid = el.querySelector<HTMLElement>(".qzk-legend-grid")!;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this === el) return rect(10, 190, Number(grid.style.getPropertyValue("--lg-n")) * 120, 20);
+      if (this.className === "u-over") return rect(0, 210, 300, 150);
+      return this.querySelector(".qzk-legend") ? rect(0, 210, 300, 190) : rect(0, 0, 300, 200);
+    });
+    document.body.appendChild(host);
+    fitPanelLegend(el, 4, true);
+    expect(el.hasAttribute("data-lg-in")).toBe(true);
+    expect(grid.style.getPropertyValue("--lg-n")).toBe("2");
+    host.remove();
   });
 });
 

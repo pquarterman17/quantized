@@ -12,6 +12,7 @@ import type { FigureDoc } from "./figuredoc";
 import { defaultPlotView, type PlotView, type PlotWindow } from "./plotview";
 import type { FrozenPlotBundle } from "./plotsnapshot";
 import type { Dataset, FitSpec } from "./types";
+import { isRange, legendXYOrNull } from "./plotviewDecor";
 import { parseWorkspace, serializeWorkspace } from "./workspace";
 
 const VIEWPORT = { width: 5000, height: 5000 };
@@ -352,5 +353,20 @@ describe("half-open limits survive save/reopen", () => {
   it("a pair with no finite side at all reopens as full auto", () => {
     const view = { ...defaultPlotView(), xLim: [null, null] } as unknown as PlotView;
     expect(roundTrip({ datasets: [ds], plotWindows: [plotWin(view)] }).plotWindows[0].view.xLim).toBeNull();
+  });
+});
+
+// round three, finding 10: v0.61.0 clamps a saved pair to [0, 1], which put a right-aligned above legend off the plot's right
+describe("a legend above its frame in a saved project", () => {
+  const view = { ...everyFieldChanged(), exchangeXY: false, legendFrameXY: [1, -1] as [number, number], legendXY: null };
+  const win = { id: "w1", kind: "plot", datasetId: "d1", title: "W", view } as unknown as Parameters<typeof serializeWorkspace>[0]["plotWindows"];
+  const text = () => serializeWorkspace({ datasets: [ds], plotWindows: [win] } as unknown as Parameters<typeof serializeWorkspace>[0]);
+
+  it("is written as a value an older app refuses, and read back as the pair", () => {
+    const saved = JSON.parse(text()).plotWindows[0].view.legendFrameXY;
+    expect(saved).toEqual([1, -1, 1]);
+    expect(isRange(saved)).toBe(false); // v0.61.0's rule: its legend takes the nearest inside corner
+    expect(legendXYOrNull(saved, true)).toEqual([1, -1]);
+    expect(legendXYOrNull(saved)).toBeNull();
   });
 });

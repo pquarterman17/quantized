@@ -38,23 +38,45 @@ function clear(el: HTMLElement): boolean {
   });
 }
 
+/** A legend with no room above, now inside its `frame`: the export's ladder (`figure_legend_seat._inside`). Fewer columns, then
+ *  smaller text (to 70 %), until it is no wider and no taller than the frame; names wrap when even one small column is too wide. */
+export function fitInside(box: HTMLElement, frame: DOMRect, stated: number, set: (columns: number, scale: number) => void, wrap: (on: boolean) => void): void {
+  let low: { n: number; scale: number; height: number } | null = null; // narrow enough though too tall: the lowest
+  for (const scale of [1, 0.9, 0.8, 0.7]) {
+    for (let n = stated; n > 0; n--) {
+      set(n, scale);
+      const b = box.getBoundingClientRect();
+      if (b.width > frame.width - 4) continue;
+      if (b.height <= frame.height - 4) return;
+      if (!low || b.height < low.height) low = { n, scale, height: b.height };
+    }
+  }
+  set(low?.n ?? 1, low?.scale ?? 0.7);
+  if (!low) wrap(true);
+}
+
 /** Fit a page panel's legend of `stated` columns: no name breaks, and above its frame it is clear of the page's edge and other panels. */
 export function fitPanelLegend(el: HTMLElement, stated: number, above: boolean): void {
   const grid = el.querySelector<HTMLElement>(".qzk-legend-grid");
   const most = Math.min(stated, el.querySelectorAll(".it[data-display]").length || 1);
   const wraps = () => [...el.querySelectorAll<HTMLElement>(".it")].some((it) => it.offsetHeight > 1.7 * parseFloat(getComputedStyle(it).fontSize));
   const fits = () => !wraps() && (!above || clear(el));
-  el.removeAttribute("data-lg-in");
-  for (const scale of above ? [1, 0.9, 0.8, 0.7] : [1]) {
+  const set = (n: number, scale: number) => {
     if (scale < 1) el.style.setProperty("--qz-lg-fit", String(scale));
     else el.style.removeProperty("--qz-lg-fit");
+    grid?.style.setProperty("--lg-n", String(n));
+  };
+  el.removeAttribute("data-lg-in");
+  el.removeAttribute("data-lg-wrap");
+  for (const scale of above ? [1, 0.9, 0.8, 0.7] : [1]) {
     for (let n = most; n > 0; n--) {
-      grid?.style.setProperty("--lg-n", String(n));
+      set(n, scale);
       if (fits()) return;
     }
   }
   if (!above) return;
-  el.style.removeProperty("--qz-lg-fit");
-  grid?.style.setProperty("--lg-n", String(most));
   el.setAttribute("data-lg-in", "");
+  const panel = el.closest<HTMLElement>(".qzk-spatial-panel");
+  const frame = panel?.querySelector<HTMLElement>(".u-over") ?? panel;
+  if (frame) fitInside(el, frame.getBoundingClientRect(), most, set, (on) => el.toggleAttribute("data-lg-wrap", on));
 }

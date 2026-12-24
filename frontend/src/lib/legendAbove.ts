@@ -5,6 +5,7 @@
 
 import type uPlot from "uplot";
 
+import { fitInside } from "./legendAboveRoom";
 import { observeResize } from "./ownDocument";
 
 /** The stage's height the legend may take from the plot. */
@@ -30,6 +31,7 @@ function seat(box: HTMLElement, stage: HTMLElement, u: uPlot): void {
     return b.left >= s.left - 1 && b.right <= s.right + 1 && b.height <= SHARE * s.height;
   };
   stage.removeAttribute("data-lg-in");
+  stage.removeAttribute("data-lg-wrap");
   stage.style.setProperty("--qz-lg-lift", `${u.over.offsetTop}px`);
   let found = false;
   for (const scale of [1, 0.9, 0.8, 0.7]) {
@@ -40,8 +42,8 @@ function seat(box: HTMLElement, stage: HTMLElement, u: uPlot): void {
     if (found) break;
   }
   if (!found) {
-    set(stated, 1);
     stage.setAttribute("data-lg-in", "");
+    fitInside(box, u.over.getBoundingClientRect(), stated, set, (on) => stage.toggleAttribute("data-lg-wrap", on));
   }
   stage.style.setProperty("--qz-out-h", `${box.offsetHeight}px`);
 }
@@ -62,7 +64,10 @@ function seatNow(stage: HTMLElement): void {
   if (!box) return;
   if (!watched.has(box)) {
     watched.add(box);
-    observeResize([box], () => seat(box, stage, plots.get(stage)!));
+    const again = () => seat(box, stage, plots.get(stage)!);
+    observeResize([box], again);
+    // the stated columns, text size, names or title may change with the box's size held by a fitted count (`seat` writes none of them)
+    new MutationObserver(again).observe(box, { attributes: true, attributeFilter: ["style"], childList: true, characterData: true, subtree: true });
   }
   seat(box, stage, plots.get(stage)!);
 }

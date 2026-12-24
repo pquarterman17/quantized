@@ -211,7 +211,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
     datasets: spatialSheets,
     composition: spatialWin?.composition ?? drawn,
     panelFit: arranging ? "page" : panelFit,
-    pageSetup,
+    pageSetup, showLegend,
     yScale,
     xScale,
     xLim,
