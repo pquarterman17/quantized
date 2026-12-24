@@ -17,34 +17,16 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
+from scipy.optimize import minimize
 
-from .fit_conditioning import OFFSET_NOTE, large_offset, refine_offset, shifted_residual
 from .fit_covariance import (
     COVARIANCE_METHODS,
-    RANK_TOL,
-    UNDETERMINED_WARNING,
     hessian_covariance,
     jtj_covariance,
-    rank_deficient,
     residual_jacobian,
 )
-from .fit_degeneracy import (
-    between_jacobian,
-    cancels_between_samples,
-    determined_errors,
-    redundant_parameters,
-)
-from .fit_metrics import fit_metrics, negligible_ss
-from .fit_polish import finish
-from .fit_simplex import (
-    function_tolerance,
-    initial_simplex,
-    nudge_inside,
-    simplex_search,
-    solver_scales,
-    stalled_parameters,
-    tolerance_factor,
-)
+from .fit_metrics import fit_metrics
+from .fit_simplex import function_tolerance, initial_simplex, nudge_inside, stalled_parameters
 
 __all__ = ["curve_fit", "observation_variance"]
 
@@ -148,8 +130,6 @@ def curve_fit(
     covariance: str = "jtj",
     scale_errors: bool = True,
     legacy_metrics: bool = False,
-    param_names: Sequence[str] | None = None,
-    classify_redundancy: bool = True,
 ) -> dict[str, Any]:
     """Bounded nonlinear least-squares fit. Port of fitting.curveFit.
 
@@ -170,14 +150,6 @@ def curve_fit(
     along it is reported in ``warnings`` and forces ``exitFlag`` 0, as do a
     model that is undefined (NaN/inf) at the fitted parameters and a fit that
     ends worse than a constant (R² < 0).
-
-    A rank-deficient final Jacobian (``fit_covariance.rank_deficient``) is one of
-    two things (``fit_degeneracy.at_minimum``): not a minimum (``exitFlag`` 0,
-    warned), or a redundancy at the minimum, which stays converged with a warning
-    naming the parameters (``param_names``) the data cannot separate; their
-    standard errors are NaN. ``classify_redundancy=False`` skips that question
-    (for inner loops that read only ``params``): ``exitFlag``/``warnings`` then
-    say nothing reliable about a rank-deficient fit.
 
     Fewer observations than free parameters is refused (ValueError); exactly as
     many fits, with a warning and ``chiSqRed``/``MSE``/``obsVar``/AIC/BIC/logLik NaN.
@@ -245,10 +217,7 @@ def curve_fit(
             pb[k] = _free_to_bound(float(p_free[j]), lb[k], ub[k])
         return pb
 
-    n_calls = [0]  # residual calls of the fit: the classification's budget
-
     def resid_bound(pb: NDArray[np.float64]) -> NDArray[np.float64]:
-        n_calls[0] += 1
         return np.asarray((yv - model_fcn(xv, pb)) * sqrt_w, dtype=float)
 
     def cost_bound(pb: NDArray[np.float64]) -> float:
@@ -263,16 +232,11 @@ def curve_fit(
             return math.inf
         return val if math.isfinite(val) else math.inf
 
-    raw0 = np.array([_bound_to_free(p0_arr[k], lb[k], ub[k]) for k in free_idx])
-    transformed = [bool(lb[k] > -math.inf or ub[k] < math.inf) for k in free_idx]
-    # The optimiser works in units of each start's magnitude when that is far
-    # from 1 (fit_simplex.solver_scales), so its tolerances mean something.
-    unit = solver_scales(raw0, transformed)
-    p_free0 = raw0 / unit
-
     def cost(p_free: NDArray[np.float64]) -> float:
-        return cost_bound(from_free(p_free * unit))
+        return cost_bound(from_free(p_free))
 
+    p_free0 = np.array([_bound_to_free(p0_arr[k], lb[k], ub[k]) for k in free_idx])
+    transformed = [bool(lb[k] > -math.inf or ub[k] < math.inf) for k in free_idx]
     # Explicit simplex: scipy's default except near-zero TRANSFORMED
     # coordinates (a start at lo + 1 maps to ~2e-16), see fit_simplex.
     simplex = initial_simplex(p_free0, transformed) if n_free > 0 else np.empty((0, 0))
@@ -282,57 +246,20 @@ def curve_fit(
         x_opt = p_free0
         exit_flag, n_iter = 0, 0
     elif n_free > 0:
-        fatol = function_tolerance(tol_fun * tolerance_factor(yv, w), cost(p_free0))
-        x_opt, unit, done, n_iter, _ = simplex_search(
-            lambda raw: cost_bound(from_free(raw)), raw0, transformed,
-            max_iter=max_iter, max_fev=max_iter * 2, tol_x=tol_x, fatol=fatol,
-        )  # fmt: skip
-        exit_flag = 1 if done else 0
+        res = minimize(
+            cost, p_free0, method="Nelder-Mead",
+            options={"maxiter": max_iter, "maxfev": max_iter * 2, "xatol": tol_x,
+                     "fatol": function_tolerance(tol_fun, cost(p_free0)),
+                     "initial_simplex": simplex},
+        )
+        x_opt = np.asarray(res.x, dtype=float)
+        exit_flag = 1 if res.success else 0
+        n_iter = int(res.nit)
     else:
         x_opt = p_free0
         exit_flag, n_iter = 1, 0
 
-    p_opt = from_free(x_opt * unit)
-    y_scale = float(np.linalg.norm(yv * sqrt_w))
-
-    mean_y = float(np.sum(w * yv) / np.sum(w))
-    flat_cost = float(np.sum(w * (yv - mean_y) ** 2)) * (1 - 1e-6)
-
-    def structural(pb: NDArray[np.float64], jac_at: NDArray[np.float64]) -> bool:
-        between = between_jacobian([(model_fcn, xv)], pb, free_idx, lb, ub, jac_at)
-        return cancels_between_samples(jac_at, between)
-
-    def search(start: NDArray[np.float64]) -> tuple[NDArray[np.float64], bool]:
-        nonlocal n_iter
-        raw = np.array([_bound_to_free(float(start[k]), lb[k], ub[k]) for k in free_idx])
-        again, unit2, done, more, _ = simplex_search(
-            lambda v: cost_bound(from_free(v)), raw, transformed,
-            max_iter=max_iter, max_fev=max_iter * 2, tol_x=tol_x, fatol=fatol,
-        )  # fmt: skip
-        n_iter += more
-        return from_free(again * unit2), done
-
-    if exit_flag == 1 and n_free > 0:
-        # A collapsed simplex also "converges": finish the job if the
-        # linearised problem says the cost can still fall (fit_polish).
-        polished, done = finish(resid_bound, p_opt, free_idx, lb, ub, y_scale,
-                                structural, search, flat_cost)
-        exit_flag = 1 if done else 0
-        if not np.array_equal(polished, p_opt):
-            p_opt = polished
-            x_opt = np.array(
-                [_bound_to_free(float(p_opt[k]), lb[k], ub[k]) for k in free_idx]) / unit
-    # x far from zero makes the columns look dependent: look closer (fit_conditioning).
-    offset = n_free > 0 and large_offset(xv[w > 0])
-    refined: tuple[NDArray[np.float64], float] | None = None
-    if offset:
-        p_new, refined, done = refine_offset(resid_bound, p_opt, free_idx, lb, ub, y_scale)
-        if done:
-            exit_flag = 1
-            if not np.array_equal(p_new, p_opt):
-                p_opt = p_new
-                x_opt = np.array([_bound_to_free(float(p_opt[k]), lb[k], ub[k])
-                                  for k in free_idx]) / unit
+    p_opt = from_free(x_opt)
     y_fit = np.asarray(model_fcn(xv, p_opt), dtype=float)
     residuals = yv - y_fit
     metrics = fit_metrics(residuals, n_free, None if weights is None else w,
@@ -340,8 +267,7 @@ def curve_fit(
     n_obs = int(metrics["n"])  # points with a non-zero weight
     w_mean = float(np.sum(w * yv) / np.sum(w))
     ss_tot = float(np.sum(w * (yv - w_mean) ** 2))
-    varies = ss_tot > negligible_ss(yv * sqrt_w)  # constant data: the old eps floor
-    r2 = 1 - metrics["chiSq"] / (ss_tot if varies else max(ss_tot, _EPS))
+    r2 = 1 - metrics["chiSq"] / max(ss_tot, _EPS)
     dof = n_obs - n_free
     chi_sq_red = float(metrics["chiSqRed"])
     # Error scaling (Origin "Scale Error with sqrt(Reduced Chi-Sqr)"): always
@@ -349,19 +275,12 @@ def curve_fit(
     scaled = scale_errors or weights is None
     s2 = chi_sq_red if scaled else 1.0
     est = calc_errors and n_free > 0 and dof > 0
-    jac, tol = None, RANK_TOL
-    if refined is not None:
-        jac, tol = refined
-    elif n_free and (calc_errors or classify_redundancy):
-        try:
-            jac = residual_jacobian(resid_bound, p_opt, free_idx, lb, ub, y_scale)
-        except (ValueError, ArithmeticError):  # a model undefined beside the solution
-            jac = None
-    err_jtj, cov_jtj = _jtj_errors(jac if est else None, free_idx, m, s2)
+    y_scale = float(np.linalg.norm(yv * sqrt_w))
+    err_jtj, cov_jtj = _jtj_errors(resid_bound, p_opt, free_idx, lb, ub, m, s2, est, y_scale)
     # The Hessian costs O(n_free^2) model evaluations: always run when it is
     # the selected method, otherwise only as a cheap side-by-side (<= 20 free).
     est_hess = est and (covariance == "hessian" or n_free <= _HESSIAN_SIDE_MAX)
-    err_hess, cov_hess = _hessian_errors(cost, x_opt, unit, free_idx, lb, ub, m, s2, est_hess)
+    err_hess, cov_hess = _hessian_errors(cost, x_opt, free_idx, lb, ub, m, s2, est_hess)
     errors, covar = (err_jtj, cov_jtj) if covariance == "jtj" else (err_hess, cov_hess)
 
     warnings: list[str] = []
@@ -376,7 +295,7 @@ def curve_fit(
             "fit residual still falls along it; the optimizer stalled -- try another "
             "start value"
         )
-    if n_free > 0 and math.isfinite(r2) and r2 < -1e-13 and varies:  # not round-off
+    if n_free > 0 and math.isfinite(r2) and r2 < 0 and ss_tot > _EPS:
         # Worse than a horizontal line through the mean: the simplex settled
         # in a degenerate solution (typically a peak collapsed between two
         # samples, far from the data's peak). "Converged" would be a lie.
@@ -384,28 +303,8 @@ def curve_fit(
             "the fit is worse than a constant (R² < 0): it settled in a degenerate solution "
             "-- try Auto-guess or better start values"
         )
-    redundant: list[str] = []
-    if jac is not None and rank_deficient(jac, tol):
-        if not warnings and classify_redundancy:
-            redundant = redundant_parameters(
-                resid_bound, p_opt, free_idx, lb, ub, y_scale, jac, p0_arr,
-                param_names or [f"parameter {k + 1}" for k in range(m)],
-                generic=shifted_residual([(model_fcn, xv)], [sqrt_w]) if offset else None,
-                budget=n_calls[0], tol=tol)
-        if not redundant:
-            warnings.append(UNDETERMINED_WARNING)
-            if offset:
-                warnings.append(OFFSET_NOTE)
-        elif est:  # errors from the determined subspace; NaN where undetermined
-            err_jtj, cov_jtj = determined_errors(jac, free_idx, m, s2, tol)
-            err_hess, cov_hess = err_jtj, cov_jtj  # a singular Hessian says nothing
-            errors, covar = err_jtj, cov_jtj
-    elif refined is not None:  # nor does a Hessian differenced on offset x
-        err_hess, cov_hess = err_jtj, cov_jtj
-        errors, covar = err_jtj, cov_jtj
     if warnings:
         exit_flag = 0  # never report a stalled or degenerate fit as converged
-    warnings += redundant
     if n_free > 0 and dof == 0:
         # Exactly determined: no variance estimate exists, so report none (NaN
         # reaches the wire as null) rather than a 0 that reads as a perfect fit.
@@ -460,11 +359,22 @@ def observation_variance(w: NDArray[np.float64], s2: float) -> NDArray[np.float6
 
 
 def _jtj_errors(
-    jac: NDArray[np.float64] | None, free_idx: list[int], m: int, s2: float
+    resid_bound: Callable[[NDArray[np.float64]], NDArray[np.float64]],
+    p_opt: NDArray[np.float64],
+    free_idx: list[int],
+    lb: NDArray[np.float64],
+    ub: NDArray[np.float64],
+    m: int,
+    s2: float,
+    estimate: bool,
+    y_scale: float = 0.0,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64] | None]:
     """Origin/scipy errors: ``(JᵀWJ)⁻¹·s2`` in the bounded parameters."""
     errors = np.full(m, np.nan)
-    cov_free = None if jac is None else jtj_covariance(jac, s2)
+    if not estimate:
+        return errors, None
+    jac = residual_jacobian(resid_bound, p_opt, free_idx, lb, ub, y_scale)
+    cov_free = jtj_covariance(jac, s2)
     if cov_free is None:
         return errors, None
     covar = np.zeros((m, m))
@@ -476,7 +386,6 @@ def _jtj_errors(
 def _hessian_errors(
     cost: Callable[[NDArray[np.float64]], float],
     x_opt: NDArray[np.float64],
-    unit: NDArray[np.float64],
     free_idx: list[int],
     lb: NDArray[np.float64],
     ub: NDArray[np.float64],
@@ -488,9 +397,8 @@ def _hessian_errors(
     errors = np.full(m, np.nan)
     if not estimate:
         return errors, None
-    # ``cost`` and ``x_opt`` are in solver units: chain rule through ``unit``.
-    bjac = unit * np.array([_bound_jacobian(float(x_opt[j] * unit[j]), lb[k], ub[k])
-                            for j, k in enumerate(free_idx)])
+    bjac = np.array([_bound_jacobian(float(x_opt[j]), lb[k], ub[k])
+                     for j, k in enumerate(free_idx)])
     cov_free = hessian_covariance(_numerical_hessian(cost, x_opt), s2, bjac)
     if cov_free is None:
         return errors, None

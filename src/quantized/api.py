@@ -336,8 +336,7 @@ def fit_model(
     lo, hi = with_domain_bounds(model, lower, upper)
     start = start_with_auto(model, p0, xs, ys, lo, hi)
     check_start_rows(FIT_MODELS[model]["paramNames"], start, fixed, lo, hi)
-    result = curve_fit(xs, ys, model_fcn, start, lower=lo, upper=hi, fixed=fixed, weights=weights,
-                       param_names=FIT_MODELS[model]["paramNames"])
+    result = curve_fit(xs, ys, model_fcn, start, lower=lo, upper=hi, fixed=fixed, weights=weights)
     result["paramNames"] = list(FIT_MODELS[model]["paramNames"])
     return result
 

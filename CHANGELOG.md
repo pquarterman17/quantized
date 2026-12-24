@@ -22,8 +22,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - RSM peak widths in Qx and Qz are correct for peaks aligned with the Q axes, not only with the scan angles.
 - The MCMC effective sample size was several times too small.
 - Constrained fit parameters could be computed from the wrong free parameter.
-- Fit diagnostics and confidence bands were wrong for small-magnitude data and tiny parameters; R² and the F-test now follow the fit's weights.
-- Curve and global fits now give the same parameters, errors and R² whatever units the data are in; very small or large values could silently return the start values or wrong uncertainties.
+- Fit diagnostics were wrong for small-magnitude data; R² and the F-test now follow the fit's weights.
 - The coincidence-lattice search no longer misses matches whose mismatch is mostly in the cell angle.
 - Natural-neighbour (and 'cubic') gridding is now accurate for maps with large axis offsets or very small axis spans.
 - RSM relaxation is left blank when the reflection cannot measure in-plane strain.
@@ -171,9 +170,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Plots.** An automatic reference line label was printed over a label you had placed yourself; it now keeps off it, on screen and in the export. A Y axis of four or more unlike curves is titled with their unit alone, not "Value" (#2029).
 - **Reflectometry.** The angle strip under the SLD profile opened below the edge of the window; it now fits, on the profile's own depth scale. The plots are drawn once after a fit, not two or three times (#2029).
 - Long legend names take a second line instead of all ending in "…" at the same place. The recipe library's controls, a few captions and a few lists were cut and are now whole (#2029).
-- A collapsed curve fit is no longer reported as converged with an absurd amplitude, and a fit whose parameters the data do not determine is shown as not converged with a warning.
-- A fit whose parameters cannot all be separated (x0 and the amplitude of a shifted exponential, for example) is reported as converged with a warning naming them and no error bars for them, in the Curve Fit window, batch table and model scan.
-- Fits started far above the answer converge as tightly as fits started near it.
 - A box centroid on a phi axis that starts slightly below zero is no longer reported 360 degrees away, and cuts on sparse or single-frame maps return the nearest line, marked as such.
 - The test chooser no longer fails on two-level or tied data; backward stepwise regression with redundant predictors runs and lists the columns it excluded; outlier screening works on columns with blank cells; Dixon's Q flags an outlier when the other values are tied.
 - For a constant column the normality line reads "undefined, every value is the same", and distribution fitting says why it cannot fit.
@@ -181,8 +177,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Exported figures match the plot on reciprocal and log axes: the same range, markers at the ends of a reciprocal axis not cut by the frame, no minor grid lines or ticks the plot does not show, and the minor ticks option works on an axis with a break.
 - Text that a spreadsheet could read as a formula is prefixed on export and copy by one rule shared by every path; numbers (negative, signed, scientific) are never prefixed, and pasting the app's own output back removes the prefix.
 - Documents built from your data and served by the app (HTML reports, previews) now load under a strict, sandboxed content policy.
-- The inseparable-parameters warning says how many to hold and lists independent groups separately, and a fit that ran off with two huge cancelling parameters is no longer reported as converged.
-- Straight-line and other fits against large-offset x (epoch seconds, for example) report ordinary parameter errors.
 
 ## [0.60.0] - 2026-12-23
 

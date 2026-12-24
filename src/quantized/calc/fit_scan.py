@@ -40,7 +40,6 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.fit_autoguess import auto_guess
-from quantized.calc.fit_covariance import UNDETERMINED_WARNING
 from quantized.calc.fit_equation import equation_model
 from quantized.calc.fit_equation_init import auto_start
 from quantized.calc.fit_models import FIT_MODELS
@@ -166,11 +165,9 @@ def _registry_runner(
     max_iter = None if max_iter_per_param is None else max_iter_per_param * int(spec["nParams"])
     result = curve_fit(
         xv, yv, model_fcn, p0, lower=spec["lb"], upper=spec["ub"], weights=weights,
-        max_iter=max_iter, param_names=spec["paramNames"],
+        max_iter=max_iter,
     )
-    # An undetermined fit is not a slow one: keep it, listed as not converged.
-    if (max_iter is not None and int(result["exitFlag"]) != 1
-            and UNDETERMINED_WARNING not in result["warnings"]):
+    if max_iter is not None and int(result["exitFlag"]) != 1:
         raise _TooSlowError(
             f"skipped: too slow (no convergence within {max_iter} iterations in a default "
             "scan; select the model explicitly to fit it fully)"
@@ -192,7 +189,7 @@ def _equation_runner(
     p0 = list(guesses) if guesses is not None else auto_start(fcn, names, xv, yv)
     if len(p0) != len(names):
         raise ValueError(f"expected {len(names)} guesses, got {len(p0)}")
-    result = curve_fit(xv, yv, fcn, p0, weights=weights, param_names=names)
+    result = curve_fit(xv, yv, fcn, p0, weights=weights)
     return result, names
 
 
@@ -210,7 +207,7 @@ def _run_candidate(name: str, kind: str, runner: _Runner, n: int) -> dict[str, A
             "k": None, "params": None, "paramNames": None,
             "R2": None, "RMSE": None, "AIC": None, "AICc": None,
             "deltaAICc": None, "weight": None,
-            "adjR2": None, "chiSqRed": None, "BIC": None, "converged": None, "note": None,
+            "adjR2": None, "chiSqRed": None, "BIC": None, "converged": None,
         }
     k = int(result["nFree"])
     aic = float(result["AIC"])
@@ -248,8 +245,6 @@ def _extra_metrics(result: dict[str, Any], k: int) -> dict[str, Any]:
         "chiSqRed": float(result["chiSqRed"]),
         "BIC": float(result["BIC"]),
         "converged": int(result["exitFlag"]) == 1,
-        # A converged fit with redundant parameters says which (calc.fit_degeneracy).
-        "note": "; ".join(w for w in result["warnings"] if "cannot be determined" in w) or None,
     }
 
 

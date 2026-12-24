@@ -19,7 +19,6 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.special import betainc
 from scipy.stats import t as student_t
 
-from .fit_covariance import residual_jacobian
 from .fit_metrics import information_criteria, negligible_ss
 from .moments import excess_kurtosis_g2
 
@@ -217,36 +216,6 @@ def observation_variance_on_grid(
     return np.asarray(np.interp(xg, ux, mean_v), dtype=float)
 
 
-def _model_jacobian(
-    model_fcn: ModelFn,
-    xg: NDArray[np.float64],
-    pp: NDArray[np.float64],
-    y_fit: NDArray[np.float64],
-    idx: list[int],
-) -> NDArray[np.float64]:
-    """``d model / d p[idx]`` on the grid, by ``calc.fit_covariance``'s steps.
-
-    The former fixed floor (``max(|p|*1e-7, 1e-10)``) was 100x a parameter of
-    1e-12 (a time constant in seconds), so its band was wrong. Grid points
-    where the model is undefined stay NaN instead of spoiling every step.
-    """
-    ok = np.isfinite(y_fit)
-
-    def values(p: NDArray[np.float64]) -> NDArray[np.float64]:
-        return np.asarray(model_fcn(xg, p), dtype=float)[ok]
-
-    jac = np.full((xg.size, len(idx)), np.nan)
-    jac[ok] = residual_jacobian(values, pp, idx)
-    for j, k in enumerate(idx):
-        bad = ok & ~np.isfinite(jac[:, j])
-        if np.any(bad):  # the model's domain ends beside p: step forward only
-            h = max(abs(float(pp[k])) * 1e-7, 1e-10)
-            plus = pp.copy()
-            plus[k] += h
-            jac[bad, j] = (np.asarray(model_fcn(xg, plus), dtype=float)[bad] - y_fit[bad]) / h
-    return jac
-
-
 def fit_bands(
     x_grid: ArrayLike,
     model_fcn: ModelFn,
@@ -293,10 +262,13 @@ def fit_bands(
                 "ciHi": nan_col, "piLo": nan_col, "piHi": nan_col, "level": level}
 
     y_fit = np.asarray(model_fcn(xg, pp), dtype=float)
-    # Only parameters with a variance move the band; a held one is not perturbed.
-    idx = [j for j in range(p_count) if np.any(cov[j] != 0) or np.any(cov[:, j] != 0)]
+    dp = np.maximum(np.abs(pp) * 1e-7, 1e-10)
     jac = np.zeros((m, p_count))
-    jac[:, idx] = _model_jacobian(model_fcn, xg, pp, y_fit, idx)
+    for j in range(p_count):
+        p_plus = pp.copy()
+        p_plus[j] += dp[j]
+        jac[:, j] = (np.asarray(model_fcn(xg, p_plus), dtype=float) - y_fit) / dp[j]
+
     var_ci = np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0)
     t_crit = float(student_t.ppf(1 - (1 - level) / 2, max(n_points - n_free, 1)))
     half_ci = t_crit * np.sqrt(var_ci)

@@ -176,7 +176,7 @@ def auto_start(
                 res = curve_fit(xv, yv, budgeted, list(samples[i]), lower=list(lo),
                                 upper=list(hi), fixed=polish_fixed,
                                 max_iter=min(300 * len(blank), _POLISH_MAX_ITER),
-                                calc_errors=False, classify_redundancy=False)
+                                calc_errors=False)
                 cand = np.asarray(res["params"], dtype=float)
                 val = ssr(cand)
         except _BudgetSpent:

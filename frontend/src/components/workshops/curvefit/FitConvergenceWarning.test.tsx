@@ -21,11 +21,4 @@ describe("FitConvergenceWarning", () => {
     rerender(<FitConvergenceWarning result={{ params: [1] }} />);
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
-
-  it("notes a converged fit's redundant parameters without calling it failed", () => {
-    const note = "x0 and A1 cannot be determined separately from these data: hold one of them";
-    render(<FitConvergenceWarning result={{ exitFlag: 1, warnings: [note] }} />);
-    expect(screen.getByRole("status").textContent).toBe(note);
-    expect(screen.queryByText(/did not converge/)).toBeNull();
-  });
 });

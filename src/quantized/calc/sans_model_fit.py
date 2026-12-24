@@ -134,7 +134,6 @@ def fit_sans_model(
         upper=hi,
         weights=weights,
         fixed=fix,
-        param_names=FIT_MODELS[model]["paramNames"],
         scale_errors=dv is None,
         max_iter_per_param=_ITER_PER_PARAM,
     )

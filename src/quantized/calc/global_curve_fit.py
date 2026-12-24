@@ -22,35 +22,17 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
+from scipy.optimize import minimize
 
 from quantized.datastruct import DataStruct
 
-from .fit_conditioning import OFFSET_NOTE, large_offset, refine_offset, shifted_residual
 from .fit_covariance import (
     COVARIANCE_METHODS,
-    RANK_TOL,
-    UNDETERMINED_WARNING,
     hessian_covariance,
     jtj_covariance,
-    rank_deficient,
     residual_jacobian,
 )
-from .fit_degeneracy import (
-    between_jacobian,
-    cancels_between_samples,
-    determined_errors,
-    redundant_parameters,
-)
-from .fit_metrics import negligible_ss
-from .fit_polish import finish
-from .fit_simplex import (
-    function_tolerance,
-    nudge_inside,
-    simplex_search,
-    solver_scales,
-    stalled_parameters,
-    tolerance_factor,
-)
+from .fit_simplex import function_tolerance, initial_simplex, nudge_inside, stalled_parameters
 from .fitting import (
     _bound_jacobian,
     _bound_to_free,
@@ -58,7 +40,6 @@ from .fitting import (
     _numerical_hessian,
 )
 from .global_fit_diagnosis import unconverged_reasons
-from .global_slots import held_slots, per_dataset_vectors, share_groups, slot_layout, slot_names
 
 __all__ = [
     "GlobalFitCancelled",
@@ -75,6 +56,35 @@ ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float6
 class GlobalFitCancelled(Exception):
     """Raised when ``abort_check`` asks a running global fit to stop."""
 
+# ASCII Greek-letter name aliases (port of globalCurveFit greekAliases).
+_GREEK = {
+    "sigma": "σ", "mu": "μ", "gamma": "γ", "eta": "η", "tau": "τ",
+    "lambda": "λ", "alpha": "α", "beta": "β", "phi": "φ", "theta": "θ",
+    "omega": "ω", "pi": "π", "delta": "δ", "epsilon": "ε", "kappa": "κ",
+    "rho": "ρ", "chi": "χ", "psi": "ψ", "nu": "ν", "xi": "ξ",
+}
+
+
+def _greek_aliases(name: str) -> list[str]:
+    out: list[str] = []
+    low = name.lower()
+    for ascii_name, glyph in _GREEK.items():
+        if low == ascii_name:
+            out.append(glyph)
+        elif name == glyph:
+            out.append(ascii_name)
+    return out
+
+
+def _resolve_param(name: str, param_names: Sequence[str]) -> int:
+    if name in param_names:
+        return list(param_names).index(name)
+    for alias in _greek_aliases(name):
+        if alias in param_names:
+            return list(param_names).index(alias)
+    raise ValueError(f'parameter "{name}" not found in model param names')
+
+
 def _extract_xy(
     ds: DataStruct | tuple[Any, Any] | list[Any], channel: int = 0
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
@@ -86,6 +96,41 @@ def _extract_xy(
     if isinstance(ds, (tuple, list)) and len(ds) >= 2:
         return np.asarray(ds[0], dtype=float).ravel(), np.asarray(ds[1], dtype=float).ravel()
     raise ValueError("each dataset must be a (x, y) pair or a DataStruct")
+
+
+def share_groups(
+    constraints: Sequence[dict[str, Any]] | None, param_names: Sequence[str], k: int
+) -> list[dict[str, Any]]:
+    """Resolve ``constraints`` to sharing groups ``{"param_idx", "param_name",
+    "datasets"}`` (sorted, 0-based). Raises ``ValueError`` on an unknown
+    parameter or an out-of-range dataset index; a group of fewer than two
+    datasets shares nothing and is dropped (as in MATLAB)."""
+    sharing: list[dict[str, Any]] = []
+    for c in constraints or []:
+        p_idx = _resolve_param(str(c["param_name"]), param_names)
+        ds_list = sorted({int(d) for d in c["datasets"]})
+        if any(d < 0 or d >= k for d in ds_list):
+            raise ValueError(f"constraint dataset indices must be in [0, {k - 1}]")
+        if len(ds_list) < 2:
+            continue  # only meaningful when 2+ datasets share
+        sharing.append({"param_idx": p_idx, "param_name": str(c["param_name"]),
+                        "datasets": ds_list})
+    return sharing
+
+
+def _per_dataset(
+    arg: Sequence[Any] | None, k: int, p: int, default: NDArray[np.float64]
+) -> list[NDArray[np.float64]]:
+    """Normalise a per-dataset vector argument: None -> default broadcast; a single
+    length-P vector -> broadcast; a list of K vectors -> as-is."""
+    if arg is None:
+        return [default.copy() for _ in range(k)]
+    arr = np.asarray(arg, dtype=float)
+    if arr.ndim == 1:  # single vector broadcasts to all datasets
+        return [arr.astype(float).copy() for _ in range(k)]
+    if arr.shape[0] != k:
+        raise ValueError(f"expected {k} per-dataset vectors, got {arr.shape[0]}")
+    return [np.asarray(arr[i], dtype=float) for i in range(k)]
 
 
 def global_curve_fit(
@@ -127,8 +172,7 @@ def global_curve_fit(
     estimates)/``residuals``/``yFit``/``R2``/``RMSE`` (unweighted, y units)/
     ``chiSq`` (weighted), a ``shared``
     summary list, ``chiSqRed``, ``covar``, ``nTotal``, ``nFree``, ``exitFlag``,
-    ``warnings`` (a stalled or undetermined parameter, as in ``curve_fit``;
-    forces exitFlag 0).
+    ``warnings`` (a stalled parameter, as in ``curve_fit``; forces exitFlag 0).
 
     Long-run hooks (not in MATLAB; they never change the answer):
     ``progress_callback(fraction, message)`` fires once per Nelder-Mead
@@ -169,9 +213,9 @@ def global_curve_fit(
     n_total = int(sum(int(np.count_nonzero(wi > 0)) for wi in w_all))
 
     inf_p = np.full(p, math.inf)
-    p0_cell = per_dataset_vectors(init_guess, k, p, np.zeros(p))
-    lb_cell = per_dataset_vectors(lower, k, p, -inf_p)
-    ub_cell = per_dataset_vectors(upper, k, p, inf_p)
+    p0_cell = _per_dataset(init_guess, k, p, np.zeros(p))
+    lb_cell = _per_dataset(lower, k, p, -inf_p)
+    ub_cell = _per_dataset(upper, k, p, inf_p)
     # Clamp p0 to bounds (MATLAB clamps after assembling).
     p0_cell = [np.clip(p0_cell[i], lb_cell[i], ub_cell[i]) for i in range(k)]
 
@@ -218,10 +262,7 @@ def global_curve_fit(
     def expand(sp: NDArray[np.float64]) -> list[NDArray[np.float64]]:
         return [np.array([sp[super_idx[ki, pi]] for pi in range(p)]) for ki in range(k)]
 
-    n_calls = [0]  # residual calls of the fit: the classification's budget
-
     def resid_super(sp: NDArray[np.float64]) -> NDArray[np.float64]:
-        n_calls[0] += 1
         if abort_check is not None and abort_check():
             raise GlobalFitCancelled("global fit cancelled")
         plist = expand(sp)
@@ -233,17 +274,11 @@ def global_curve_fit(
             val = float(np.sum(resid_super(sp) ** 2))
         return val if math.isfinite(val) else math.inf  # undefined model = a wall
 
-    raw0 = np.array([_bound_to_free(float(super_p0[s]), super_lb[s], super_ub[s])
-                     for s in slots])
-    transformed = [bool(super_lb[s] > -math.inf or super_ub[s] < math.inf) for s in slots]
-    unit = solver_scales(raw0, transformed)  # as in curve_fit
-    pf0 = raw0 / unit
-    # The smallest dataset spread sets how fine the stopping test must be.
-    fine = min(tolerance_factor(y_all[i], w_all[i]) for i in range(k))
-
     def cost(pf: NDArray[np.float64]) -> float:
-        return cost_super(from_free_all(pf * unit))
+        return cost_super(from_free_all(pf))
 
+    pf0 = np.array([_bound_to_free(float(super_p0[s]), super_lb[s], super_ub[s])
+                    for s in slots])
     iteration = [0]
 
     def on_iteration(_xk: NDArray[np.float64]) -> None:
@@ -255,58 +290,21 @@ def global_curve_fit(
 
     stop_message = ""  # why the simplex stopped, when it did not converge
     if n_free > 0:
-        fatol = function_tolerance(tol_fun * fine, cost(pf0))
-        pf_opt, unit, done, _, stop_message = simplex_search(
-            lambda raw: cost_super(from_free_all(raw)), raw0, transformed,
-            max_iter=max_iter, max_fev=max_iter * 4, tol_x=tol_x, fatol=fatol,
-            callback=on_iteration,
-        )  # fmt: skip
-        exit_flag = 1 if done else 0
+        transformed = [bool(super_lb[s] > -math.inf or super_ub[s] < math.inf) for s in slots]
+        res = minimize(
+            cost, pf0, method="Nelder-Mead", callback=on_iteration,
+            options={"maxiter": max_iter, "maxfev": max_iter * 4,
+                     "xatol": tol_x, "fatol": function_tolerance(tol_fun, cost(pf0)),
+                     "initial_simplex": initial_simplex(pf0, transformed)},
+        )
+        pf_opt = np.asarray(res.x, dtype=float)
+        exit_flag = 1 if res.success else 0
+        stop_message = "" if res.success else str(res.message)
     else:
         pf_opt = pf0
         exit_flag = 1
 
-    sp_opt = from_free_all(pf_opt * unit)
-    y_scale = math.sqrt(sum(float(np.sum(w_all[i] * y_all[i] ** 2)) for i in range(k)))
-    blocks = [(lambda xo, pp, i=i: fcns[i](xo, expand(pp)[i]), x_all[i]) for i in range(k)]
-
-    def sound(sp: NDArray[np.float64], jac_at: NDArray[np.float64]) -> bool:
-        between = between_jacobian(blocks, sp, slots, super_lb, super_ub, jac_at)
-        return cancels_between_samples(jac_at, between)
-
-    def search(start: NDArray[np.float64]) -> tuple[NDArray[np.float64], bool]:
-        raw = np.array([_bound_to_free(float(start[s]), super_lb[s], super_ub[s])
-                        for s in slots])
-        again, unit2, done, _, _ = simplex_search(
-            lambda v: cost_super(from_free_all(v)), raw, transformed,
-            max_iter=max_iter, max_fev=max_iter * 4, tol_x=tol_x, fatol=fatol,
-            callback=on_iteration,
-        )  # fmt: skip
-        return from_free_all(again * unit2), done
-
-    if exit_flag == 1 and slots:  # as in curve_fit: a collapsed simplex is not a minimum
-        flat_cost = (1 - 1e-6) * sum(
-            float(np.sum(w_all[i] * (y_all[i] - np.average(y_all[i], weights=w_all[i])) ** 2))
-            for i in range(k))
-        polished, done = finish(
-            resid_super, sp_opt, slots, super_lb, super_ub, y_scale, sound, search, flat_cost)
-        exit_flag = 1 if done else 0
-        if not np.array_equal(polished, sp_opt):
-            sp_opt = polished
-            pf_opt = np.array([_bound_to_free(float(sp_opt[s]), super_lb[s], super_ub[s])
-                               for s in slots]) / unit
-    # x far from zero makes the columns look dependent: look closer (fit_conditioning).
-    offset = bool(slots) and any(large_offset(x_all[i][w_all[i] > 0]) for i in range(k))
-    refined: tuple[NDArray[np.float64], float] | None = None
-    if offset:
-        sp_new, refined, done = refine_offset(
-            resid_super, sp_opt, slots, super_lb, super_ub, y_scale)
-        if done:
-            exit_flag, stop_message = 1, ""
-            if not np.array_equal(sp_new, sp_opt):
-                sp_opt = sp_new
-                pf_opt = np.array([_bound_to_free(float(sp_opt[s]), super_lb[s], super_ub[s])
-                                   for s in slots]) / unit
+    sp_opt = from_free_all(pf_opt)
     plist_opt = expand(sp_opt)
 
     ss_res_total = cost_super(sp_opt)
@@ -318,21 +316,14 @@ def global_curve_fit(
     err_jtj = np.full(n_super, np.nan)
     err_hess = np.full(n_super, np.nan)
     covar: NDArray[np.float64] | None = None
-    jac, tol = None, RANK_TOL
-    if refined is not None:
-        jac, tol = refined
-    elif n_free:
-        try:
-            jac = residual_jacobian(resid_super, sp_opt, slots, super_lb, super_ub, y_scale)
-        except (ValueError, ArithmeticError):  # a model undefined beside the solution
-            jac = None
-    if jac is not None and dof > 0:
+    if n_free > 0 and dof > 0:
+        y_scale = math.sqrt(sum(float(np.sum(w_all[i] * y_all[i] ** 2)) for i in range(k)))
+        jac = residual_jacobian(resid_super, sp_opt, slots, super_lb, super_ub, y_scale)
         cov_j = jtj_covariance(jac, chi_sq_red)
         cov_h: NDArray[np.float64] | None = None
         if covariance == "hessian" or n_free <= 20:
-            bjac = unit * np.array([
-                _bound_jacobian(float(pf_opt[j] * unit[j]), super_lb[s], super_ub[s])
-                for j, s in enumerate(slots)])
+            bjac = np.array([_bound_jacobian(float(pf_opt[j]), super_lb[s], super_ub[s])
+                             for j, s in enumerate(slots)])
             cov_h = hessian_covariance(_numerical_hessian(cost, pf_opt), chi_sq_red, bjac)
         if cov_j is not None:
             err_jtj[slots] = np.sqrt(np.diag(cov_j))
@@ -353,31 +344,9 @@ def global_curve_fit(
     if stop_message:  # not converged: say why (the optimizer's message, parameters on a bound)
         warnings = [*unconverged_reasons(stop_message, param_names, sp_opt, lo_all, hi_all,
                                          super_idx, len(sharing), slots, super_p0), *warnings]
-    redundant: list[str] = []
-    if jac is not None and rank_deficient(jac, tol):
-        if not warnings:
-            redundant = redundant_parameters(
-                resid_super, sp_opt, slots, super_lb, super_ub, y_scale, jac, super_p0,
-                slot_names(param_names, super_idx, n_super),
-                generic=shifted_residual(blocks, sqrt_w) if offset else None,
-                budget=n_calls[0], tol=tol)
-        if not redundant:
-            warnings.append(UNDETERMINED_WARNING)
-            if offset:
-                warnings.append(OFFSET_NOTE)
-        elif dof > 0:  # as in curve_fit: determined subspace only
-            err_jtj, covar = determined_errors(jac, slots, n_super, chi_sq_red, tol)
-            err_hess, super_err = err_jtj, err_jtj
-    elif refined is not None:  # as in curve_fit: no Hessian on offset x
-        err_hess, super_err = err_jtj, err_jtj
-        if covariance == "hessian" and jac is not None and dof > 0:
-            cov_j = jtj_covariance(jac, chi_sq_red)
-            if cov_j is not None:
-                covar = np.zeros((n_super, n_super))
-                covar[np.ix_(slots, slots)] = cov_j
     if warnings:
         exit_flag = 0
-    warnings += redundant
+
     params: list[list[float]] = []
     errors: list[list[float]] = []
     residuals: list[NDArray[np.float64]] = []
@@ -399,8 +368,7 @@ def global_curve_fit(
         ss_res = float(np.sum(w_all[ki] * res_k**2))
         w_mean = float(np.sum(w_all[ki] * y_all[ki]) / np.sum(w_all[ki]))
         ss_tot = float(np.sum(w_all[ki] * (y_all[ki] - w_mean) ** 2))
-        varies = ss_tot > negligible_ss(y_all[ki] * sqrt_w[ki])  # as in curve_fit
-        r2[ki] = 1 - ss_res / (ss_tot if varies else max(ss_tot, _EPS))
+        r2[ki] = 1 - ss_res / max(ss_tot, _EPS)
         # One metric definition (calc.fit_metrics): RMSE is UNWEIGHTED, in
         # the units of y, over the points that were fitted; the weighted sum
         # the fit minimised is reported separately as chiSq.
@@ -445,3 +413,50 @@ def global_curve_fit(
         "warnings": warnings,
         "exitFlag": exit_flag,
     }
+
+
+def slot_layout(
+    sharing: Sequence[dict[str, Any]], k: int, p: int
+) -> tuple[NDArray[np.bool_], NDArray[np.int_], int]:
+    """Super-parameter layout: ``(is_shared, super_idx, n_super)``. Shared
+    groups take slots ``0..G-1``; every other (dataset, parameter) pair gets
+    its own slot after them, dataset-major."""
+    is_shared = np.zeros((k, p), dtype=bool)
+    super_idx = np.zeros((k, p), dtype=int)
+    for g, grp in enumerate(sharing):
+        for ki in grp["datasets"]:
+            is_shared[ki, grp["param_idx"]] = True
+            super_idx[ki, grp["param_idx"]] = g  # shared slots take positions 0..G-1
+    nxt = len(sharing)
+    for ki in range(k):
+        for pi in range(p):
+            if not is_shared[ki, pi]:
+                super_idx[ki, pi] = nxt
+                nxt += 1
+    return is_shared, super_idx, nxt
+
+
+def held_slots(
+    fixed: Sequence[Any] | None, k: int, p: int, super_idx: NDArray[np.int_], n_super: int
+) -> NDArray[np.bool_]:
+    """Per-super-slot held flags from a broadcast or per-dataset ``fixed``.
+
+    A shared slot must be held in every dataset that shares it or in none:
+    holding it in one member only has no single meaning, so it is refused.
+    """
+    held = np.zeros(n_super, dtype=bool)
+    if fixed is None:
+        return held
+    arr = np.asarray(fixed, dtype=bool)
+    rows = np.broadcast_to(arr, (k, p)) if arr.ndim == 1 else arr
+    if rows.shape != (k, p):
+        raise ValueError(f"fixed must be {p} flags or {k} vectors of {p} flags")
+    votes: dict[int, set[bool]] = {}
+    for ki in range(k):
+        for pi in range(p):
+            votes.setdefault(int(super_idx[ki, pi]), set()).add(bool(rows[ki, pi]))
+    for s, v in votes.items():
+        if len(v) > 1:
+            raise ValueError("a shared parameter must be held in all of its datasets or in none")
+        held[s] = v.pop()
+    return held

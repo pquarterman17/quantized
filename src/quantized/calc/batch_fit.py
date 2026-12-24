@@ -170,7 +170,7 @@ def batch_fit(
 
         try:
             r = curve_fit(x_data, y_data, model_fcn, p0i, lower=lower, upper=upper,
-                          fixed=fixed, weights=w, covariance=covariance, param_names=names)
+                          fixed=fixed, weights=w, covariance=covariance)
         except Exception:  # noqa: BLE001 — a failed fit leaves the NaN row (like MATLAB)
             continue
 

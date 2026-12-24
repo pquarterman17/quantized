@@ -197,7 +197,14 @@ def ode_fit(
     y_fit = ode_model_curve(model, xv, p, observe)
     rss = float(np.sum(w * (yv - y_fit) ** 2))
     s2 = rss / unit**2 / max(xv.size - len(free), 1)  # in the residuals' units
-    cov = jtj_covariance(np.asarray(sol.jac, dtype=float), s2)
+    # Unit columns first: a rate near 1 beside an initial state of 1e14 is a
+    # difference of units, which the rank test must not read as a rank deficiency.
+    jac = np.asarray(sol.jac, dtype=float)
+    norms = np.linalg.norm(jac, axis=0)
+    norms[norms == 0] = 1.0  # a dead column stays zero: rank deficient
+    cov = jtj_covariance(jac / norms, s2)
+    if cov is not None:
+        cov = cov / np.outer(norms, norms)
     # Rank deficient (a parameter the data cannot constrain): no error, not a number.
     err_free = np.full(len(free), np.nan) if cov is None else np.sqrt(np.diag(cov))
     errs = np.zeros(len(names))

@@ -37,8 +37,6 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike
 
-from quantized.calc.fit_covariance import UNDETERMINED_WARNING
-
 __all__ = [
     "MIN_NOISE_POINTS",
     "NOISE_FACTOR",
@@ -200,9 +198,7 @@ def flag_stalled_user_start(
     registry members only).
     """
     poor = is_poor or (lambda r: fit_is_poor(r, p0_catalogue, x, y, weighted=weighted))
-    # An undetermined fit is already unconverged, but a better start is still worth naming.
-    settled = result["exitFlag"] == 0 and UNDETERMINED_WARNING not in result["warnings"]
-    if settled or not poor(result):
+    if result["exitFlag"] == 0 or not poor(result):
         return result
     own = _ssr(result)
     try:
