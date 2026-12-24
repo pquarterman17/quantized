@@ -6,7 +6,7 @@ import { massInGrams, type MassUnit } from "../../../lib/sampleGeometry";
 import { fullPlottedX } from "../../../lib/fitselectionActions";
 import { analysisSeries, ROW_POLICY } from "../../../lib/analysisInputs";
 import { rowStateIdentity } from "../../../lib/rowstate";
-import type { DataStruct, Dataset } from "../../../lib/types";
+import type { DataStruct } from "../../../lib/types";
 import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import { afterCommit } from "../workbench/afterCommit";
 import { datasetInputsToken } from "../workbench/inputsKey";
@@ -20,6 +20,7 @@ import {
   responseBasis,
   type CurieWeissBasisChoice,
 } from "./curieWeissData";
+import { finiteRange, scatter, swappedSide, yErrorRoles } from "./curieWeissSeries";
 import {
   currentRequestDataset,
   requestView,
@@ -63,50 +64,6 @@ const EMPTY: FitReadout = {
   warning: null, notes: null, error: null, run: null,
 };
 
-function finiteRange(values: readonly number[]): [number, number] {
-  let lo = Number.POSITIVE_INFINITY;
-  let hi = Number.NEGATIVE_INFINITY;
-  const top = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY];
-  for (const value of values) {
-    if (!Number.isFinite(value)) continue;
-    lo = Math.min(lo, value);
-    hi = Math.max(hi, value);
-    if (value >= top[2]) [top[0], top[1], top[2]] = [top[1], top[2], value];
-    else if (value >= top[1]) [top[0], top[1]] = [top[1], value];
-    else if (value > top[0]) top[0] = value;
-  }
-  if (!Number.isFinite(lo)) return [0, 0];
-  // Curie--Weiss behaviour is normally assessed in the high-temperature
-  // paramagnetic regime. Start with the upper 40% of the measured span, while
-  // keeping both endpoints explicit and editable rather than silently using
-  // the legacy backend's auto-range fallback.
-  const highTemperatureStart = lo + 0.6 * (hi - lo);
-  // A tiny worksheet still starts with the minimum three candidate rows
-  // visible to the backend, rather than immediately failing its n>=3 guard.
-  return [Math.min(highTemperatureStart, top[0]), hi];
-}
-
-function swappedSide(side: ErrorBinding["side"]): ErrorBinding["side"] {
-  // d(1/chi)/dchi is negative: upper chi uncertainty is lower inverse-chi.
-  return side === "+" ? "-" : side === "-" ? "+" : "both";
-}
-
-function scatter(values: readonly (number | null)[], keep: readonly number[], n: number): number[] {
-  if (values.length !== keep.length) {
-    throw new Error(`backend returned ${values.length} rows for ${keep.length} sent — cannot align the fit`);
-  }
-  const out = new Array<number>(n).fill(Number.NaN);
-  for (let index = 0; index < keep.length; index++) out[keep[index]] = values[index] ?? Number.NaN;
-  return out;
-}
-
-function yErrorRoles(dataset: Dataset, yKey: number): ErrorBinding[] {
-  return (dataset.errorRoles ?? []).filter((role) =>
-    role.axis === "y" && role.target === yKey && role.channel >= 0 &&
-    role.channel < dataset.data.labels.length,
-  );
-}
-
 export function useCurieWeiss() {
   const active = useActiveDataset();
   const xKey = useApp((state) => state.xKey);
@@ -145,6 +102,7 @@ export function useCurieWeiss() {
     },
     [active, xKey, yKeys, seriesOrder],
   );
+  const [rangeLo, rangeHi] = sourceRange;
   const holdSeedRef = useRef(holdSeed);
   holdSeedRef.current = holdSeed;
   // What the file's header states (sample mass, molar mass, the field reading): defaults the user can overwrite.
@@ -153,7 +111,8 @@ export function useCurieWeiss() {
     [active, yKey],
   );
   const headerKey = JSON.stringify(header);
-  const lastSheet = useRef<string | null>(null);
+  // A reopen starts on its recorded sheet: a later channel change there must not reset the restored masses.
+  const lastSheet = useRef<string | null>(seed ? (active?.id ?? null) : null);
   const sampleMassRef = useRef(sampleMass);
   sampleMassRef.current = sampleMass;
   const molarMassRef = useRef(molarMass);
@@ -168,10 +127,10 @@ export function useCurieWeiss() {
   useEffect(() => {
     // A reopen's recorded range, not the default, until the source or plot changes.
     if (holdSeedRef.current()) return;
-    setFitMin(typed.current.get(sampleKey)?.fitMin ?? sourceRange[0]);
-    setFitMax(typed.current.get(sampleKey)?.fitMax ?? sourceRange[1]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- by value: a row-state or name change keeps a typed range
-  }, [active?.id, xKey, yKey, sourceRange[0], sourceRange[1]]);
+    setFitMin(typed.current.get(sampleKey)?.fitMin ?? rangeLo);
+    setFitMax(typed.current.get(sampleKey)?.fitMax ?? rangeHi);
+    // By value: a row-state or name change keeps a typed range.
+  }, [active?.id, xKey, yKey, rangeLo, rangeHi, sampleKey]);
   useEffect(() => {
     // A reopen's recorded range and field column, not the defaults, until the source or plot changes.
     if (holdSeedRef.current()) return;
