@@ -33,9 +33,10 @@ export async function chooseModel(value: string, label: string | RegExp = "Model
   fireEvent.click(modelOption(value)!);
 }
 
-/** Wait until the server's model list is in the picker, then close it again. */
-export async function modelsListed(value: string, label: string | RegExp = "Model"): Promise<HTMLElement> {
-  const picker = await screen.findByRole("combobox", { name: label });
+/** Wait until the server's model list is in the picker, then close it again.
+ *  `scope` picks the window when another one also has a field of that name. */
+export async function modelsListed(value: string, label: string | RegExp = "Model", scope: Pick<typeof screen, "findByRole"> = screen): Promise<HTMLElement> {
+  const picker = await scope.findByRole("combobox", { name: label });
   await waitFor(() => {
     openModelPicker(picker);
     if (!modelOption(value)) throw new Error(`no model "${value}" in the picker yet`);

@@ -176,13 +176,13 @@ export default function ReferencePatternSection() {
         <>
           <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "6px 10px", alignItems: "center", marginTop: 10 }}>
             <label className="qzk-field-lbl">Pattern name</label>
-            <input className="qz-input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+            <input aria-label="Pattern name" className="qz-input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
             <label className="qzk-field-lbl">Source λ (Å)</label>
-            <NumberField value={sourceWavelength} onChange={setSourceWavelength} width={90} placeholder="unknown" />
+            <NumberField aria-label="Source λ (Å)" value={sourceWavelength} onChange={setSourceWavelength} width={90} placeholder="unknown" />
             <label className="qzk-field-lbl">Vertical offset</label>
-            <NumberField value={baseline} onChange={setBaseline} width={90} step={0.01} />
+            <NumberField aria-label="Vertical offset" value={baseline} onChange={setBaseline} width={90} step={0.01} />
             <label className="qzk-field-lbl">Maximum height</label>
-            <NumberField value={height} onChange={setHeight} width={90} step={0.01} />
+            <NumberField aria-label="Maximum height" value={height} onChange={setHeight} width={90} step={0.01} />
             <label className="qzk-field-lbl">Color</label>
             <input type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label="Reference pattern color" />
           </div>
