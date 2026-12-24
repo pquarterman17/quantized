@@ -1,0 +1,254 @@
+[
+  {
+    "name": "Absorption-D3 PBE0",
+    "sides": [
+      "bottom",
+      "left",
+      "right"
+    ],
+    "figure": {
+      "x_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "opposite": {
+            "line": false,
+            "ticks": false
+          }
+        }
+      },
+      "y_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "major": {
+            "length": 6
+          }
+        }
+      },
+      "y2_fmt": null
+    },
+    "panel": {
+      "x_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "opposite": {
+            "line": false,
+            "ticks": false
+          }
+        }
+      },
+      "y_fmt": null,
+      "y2_fmt": null
+    }
+  },
+  {
+    "name": "PNR Graph24",
+    "sides": [
+      "bottom",
+      "left",
+      "right",
+      "top"
+    ],
+    "figure": {
+      "x_fmt": null,
+      "y_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "major": {
+            "length": 6
+          }
+        }
+      },
+      "y2_fmt": null
+    },
+    "panel": {
+      "x_fmt": null,
+      "y_fmt": null,
+      "y2_fmt": null
+    }
+  },
+  {
+    "name": "no right line",
+    "sides": [
+      "bottom",
+      "left"
+    ],
+    "figure": {
+      "x_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "opposite": {
+            "line": false,
+            "ticks": false
+          }
+        }
+      },
+      "y_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "major": {
+            "length": 6
+          }
+        }
+      },
+      "y2_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "major": {
+            "dir": "none"
+          },
+          "line": {
+            "show": false
+          }
+        }
+      }
+    },
+    "panel": {
+      "x_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "opposite": {
+            "line": false,
+            "ticks": false
+          }
+        }
+      },
+      "y_fmt": null,
+      "y2_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "major": {
+            "dir": "none"
+          },
+          "line": {
+            "show": false
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "no line at all",
+    "sides": [],
+    "figure": {
+      "x_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "line": {
+            "show": false
+          },
+          "major": {
+            "dir": "none"
+          },
+          "opposite": {
+            "line": false,
+            "ticks": false
+          }
+        }
+      },
+      "y_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "line": {
+            "show": false
+          },
+          "major": {
+            "dir": "none",
+            "length": 6
+          }
+        }
+      },
+      "y2_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "major": {
+            "dir": "none"
+          },
+          "line": {
+            "show": false
+          }
+        }
+      }
+    },
+    "panel": {
+      "x_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "major": {
+            "dir": "none"
+          },
+          "opposite": {
+            "line": false,
+            "ticks": false
+          },
+          "line": {
+            "show": false
+          }
+        }
+      },
+      "y_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "major": {
+            "dir": "none"
+          },
+          "line": {
+            "show": false
+          }
+        }
+      },
+      "y2_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "major": {
+            "dir": "none"
+          },
+          "line": {
+            "show": false
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "sides not known",
+    "sides": [
+      "bottom",
+      "left",
+      "right",
+      "top"
+    ],
+    "figure": {
+      "x_fmt": null,
+      "y_fmt": {
+        "mode": "auto",
+        "digits": 2,
+        "lines": {
+          "major": {
+            "length": 6
+          }
+        }
+      },
+      "y2_fmt": null
+    },
+    "panel": {
+      "x_fmt": null,
+      "y_fmt": null,
+      "y2_fmt": null
+    }
+  }
+]

@@ -20,7 +20,10 @@ Loss codes (each ``{"code", "count", "examples"}``, examples at most
 * ``over_decode_budget`` — records refused because the project declares more
   cells than one import materializes (``opju_codec.DECODE_BUDGET_CELLS``);
 * ``complex_imaginary_omitted`` — complex columns, real part imported only;
-* ``stale_cells_dropped`` — columns with cells past their used-row extent;
+* ``stale_cells_dropped`` — columns with text or complex cells outside their
+  displayed rows (left blank; ``outside_rows``);
+* ``rows_masked`` — columns with numbers outside their displayed rows, imported
+  as masked cells (an X column keeps its numbers);
 * ``rows_outside_saved_range`` — columns whose saved row range could not be
   confirmed, so the stored rows outside it were imported too;
 * ``text_unresolved`` — text cells whose string table could not be read;
@@ -51,6 +54,7 @@ _NAMED = (
     ("complex_imaginary_omitted", "complex_imaginary_omitted"),
     ("stale_cells_beyond_extent", "stale_cells_dropped"),
     ("cells_outside_saved_range", "rows_outside_saved_range"),
+    ("rows_masked", "rows_masked"),
     ("text_unresolved", "text_unresolved"),
     ("columns_without_header", "columns_without_header"),
 )

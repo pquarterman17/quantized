@@ -717,7 +717,7 @@ None open.
          (`layer_kind_not_decoded`): quantized cannot draw them yet (#13 /
          cloud), so the curves are left out rather than drawn un-offset
          (8 specimens; 4 real pages in 2 files, none with a decoded curve).
-   - [ ] **Vector XYXY (218): 14 real plots**; the 13 / 14 modifiers above [Lane B 2026-11-24: not attempted -- see plans/OPEN_ITEMS.md section 4 'Lane B classification']
+   - [x] **Vector XYXY (218): 14 real plots** (end columns confirmed over COM 2026-12-23); the 13 / 14 modifiers above [Lane B 2026-11-24: not attempted -- see plans/OPEN_ITEMS.md section 4 'Lane B classification']
          name the end columns. (Real-corpus map census, COM `GetPlotType()`:
          105 heatmap 53 = 12 matrix (4 shipped, 8 `jiahehu2000`) + 41 virtual
          matrix; 226 contour 2 = 1 matrix (shipped) + 1 virtual; 243 XYZ

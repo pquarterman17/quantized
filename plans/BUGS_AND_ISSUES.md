@@ -10062,6 +10062,7 @@ again. That would be a late-answer race in the app, not only in the test.
 - Line fits against large-offset x (epoch seconds) can report no errors.
 - Confidence bands are wrong for tiny parameters (about 15 % at a 1e-12 time constant).
 - The stalled-parameter check can miss parameters far below 1.
+- Surface fits without bounds: errors are about 8 % off at 1e-6 x/y scale and missing at 1e-9 (same on `main`).
 
 **History:** a fix chain (solver scaling, a Gauss-Newton finish, a redundancy classification) was merged into
 PR #2023 and then backed out after three independent reviews in a row each found regressions introduced by the

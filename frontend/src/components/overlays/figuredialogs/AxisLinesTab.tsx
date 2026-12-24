@@ -79,13 +79,15 @@ export default function AxisLinesTab({ axis, draft, set, rightTaken, frame, bloc
     </Row>
   );
   const side = axis === "x" ? "top" : "right";
+  // With the box on, only a line the file turned off can be shown or hidden here: the box draws every other one.
+  const boxed = frame && !draft.linesOff?.includes("own");
   return (
     <fieldset disabled={blocked !== null} style={{ border: 0, padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
       {blocked && <div className="qzk-helptext" role="note">Line &amp; ticks: {blocked}</div>}
       <h3 style={{ margin: "4px 0" }}>{n} — line</h3>
       <Row label="Axis line">
-        <select className="qz-select" aria-label={`${n} Axis line`} value={frame ? "show" : draft.lineShow} disabled={frame} title={frame ? "The axis box draws every side; turn it off (Plot, Axis box) to hide one" : undefined} onChange={(e) => set("lineShow", e.target.value as AxisDraft["lineShow"])}>
-          <option value="default">As now</option>
+        <select className="qz-select" aria-label={`${n} Axis line`} value={frame && draft.lineShow !== "hide" ? "show" : draft.lineShow} disabled={boxed} title={boxed ? "The axis box draws this line. To hide it, turn the box off (Plot, Axis box)" : undefined} onChange={(e) => set("lineShow", frame && e.target.value === "show" ? "default" : (e.target.value as AxisDraft["lineShow"]))}>
+          {!frame && <option value="default">As now</option>}
           <option value="show">Shown</option>
           <option value="hide">Hidden</option>
         </select>
@@ -102,7 +104,7 @@ export default function AxisLinesTab({ axis, draft, set, rightTaken, frame, bloc
       <div className="qzk-helptext">Minor ticks are drawn on a linear axis with a Minor ticks count (Scale tab). Lengths and widths are in points; left blank, the canvas and the export keep their own. X-break panels keep their plain axes.</div>
       <h3 style={{ margin: "4px 0" }}>Opposite side ({side})</h3>
       {why && <div className="qzk-helptext" role="note">{why}</div>}
-      {opp("oppLine", "Line", frame ? "The axis box draws this side anyway; ticked, it takes the axis line's width and color" : undefined)}
+      {opp("oppLine", "Line", !frame ? undefined : draft.linesOff?.includes("line") && !draft.oppLine ? "This side is hidden. Tick to show it" : "The axis box draws this side. Ticked, it takes the axis line's width and color")}
       {opp("oppTicks", "Ticks")}
       {opp("oppLabels", "Labels")}
       <h3 style={{ margin: "4px 0" }}>Grid</h3>

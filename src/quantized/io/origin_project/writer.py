@@ -201,12 +201,14 @@ def opj_bytes(
     out = bytearray(_HEADER_LINE)
     out += _block(wb.FH_123)
     serial = 0  # global column counter: 147B header id + 519B property serial
+    ends: list[int] = []  # by serial: each column's used-row end, stated in both records
 
     for (short_book, _long, sheets), grid in zip(windows, grids, strict=True):
         if grid is not None:  # the cells: one dataset named after the window
             serial += 1
             out += _NULL + _block(wb.col_header(short_book, grid.cells.size, serial))
             out += _data_block(grid.cells)
+            ends.append(grid.cells.size)
             continue
         for k, (ds, cols) in enumerate(sheets, start=1):
             suffix = f"@{k}" if k > 1 else ""
@@ -218,8 +220,9 @@ def opj_bytes(
             ):
                 serial += 1
                 out += _NULL
-                filled = np.flatnonzero(np.isfinite(arr))
+                filled = np.flatnonzero(~np.isnan(arr))  # an infinity is a stored value too
                 used_end = int(filled[-1]) + 1 if filled.size else 0  # one past the last value
+                ends.append(used_end)
                 name = f"{short_book}_{short}{suffix}"
                 out += _block(wb.col_header(name, len(arr), serial, used_end, real=fmt is not None))
                 out += _data_block(arr, real=fmt is not None)
@@ -248,7 +251,7 @@ def opj_bytes(
             out += _block(wb.sheet_subheader(len(ds.time), tabs[k - 1], k))
             out += wb.sheet_storage_group()
             out += _NULL  # closes the record-group run (real files: group NULL + one)
-            serial = _sheet_properties(out, cols, serial, column_formats(ds))
+            serial = _sheet_properties(out, cols, serial, column_formats(ds), ends)
     out += _NULL * 3  # closes the windows section (stream end)
 
     out += wb.tail(len(windows))
@@ -276,7 +279,11 @@ def _sheet_tabs(sheets: Sequence[DataStruct]) -> list[str]:
 
 
 def _sheet_properties(
-    out: bytearray, cols: list[_Column], serial: int, formats: Sequence[tuple[int, int] | None]
+    out: bytearray,
+    cols: list[_Column],
+    serial: int,
+    formats: Sequence[tuple[int, int] | None],
+    ends: Sequence[int],
 ) -> int:
     """Append one sheet's property + label blocks; returns the last serial.
 
@@ -295,9 +302,9 @@ def _sheet_properties(
         if desig == "Y":
             y_serial = serial
         code, pattern = fmt or (None, 0)
-        out += _block(
-            wb.prop_block(serial, short, _DESIGNATION_CODE[desig], assoc, x_group, code, pattern)
-        )
+        kind = _DESIGNATION_CODE[desig]
+        end = ends[serial - 1]
+        out += _block(wb.prop_block(serial, short, kind, assoc, x_group, code, pattern, end=end))
         out += _label_block(long_name, unit, comment)
     return serial
 

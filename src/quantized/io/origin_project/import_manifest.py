@@ -18,6 +18,7 @@ from collections.abc import Mapping
 from typing import Any, Literal
 
 from quantized.datastruct import DataStruct
+from quantized.io.origin_project.element_scale import apply_element_scale
 from quantized.io.origin_project.fidelity import (
     OriginFidelityManifest,
     assess_origin_figures,
@@ -27,7 +28,9 @@ from quantized.io.origin_project.fidelity import (
 from quantized.io.origin_project.figures import extract_figures
 from quantized.io.origin_project.graph_preview import PreviewDiagnostic
 from quantized.io.origin_project.integrity import apply_container_integrity
+from quantized.io.origin_project.layer_frame_lines import lend_box_sides
 from quantized.io.origin_project.opj_graph_windows import unrecovered_graph_windows
+from quantized.io.origin_project.opju_auto_titles import apply_auto_titles
 from quantized.io.origin_project.opju_embedded_graphs import unrecovered_embedded_graphs
 from quantized.io.origin_project.opju_error_bars import attach_error_bars
 from quantized.io.origin_project.opju_figure_pipeline import opju_figures
@@ -35,6 +38,7 @@ from quantized.io.origin_project.opju_graph_pages import (
     GraphPageReport,
     unrecovered_graph_pages,
 )
+from quantized.io.origin_project.opju_legend_presence import apply_legend_listing
 from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.io.origin_project.opju_packed_fit_pages import add_packed_fit_pages
 from quantized.io.origin_project.progress import ImportProgress, scaled
@@ -79,6 +83,8 @@ def origin_figures_and_fidelity(
         if container == "opj":
             # an error-bar plot's bars drawn on the curve it decorates, if proven
             raw_figs = attach_error_bars(extract_figures(raw), books)
+            raw_figs = apply_auto_titles(raw_figs, books)  # %(?X) / %(?Y): the first curve's name
+            raw_figs = apply_legend_listing(raw_figs)  # a plot the legend text leaves out: no row
             preview_diagnostics: list[PreviewDiagnostic] = []
         else:
             raw_figs, preview_diagnostics = opju_figures(
@@ -93,7 +99,8 @@ def origin_figures_and_fidelity(
                 lambda spliced: opju_figures(spliced, books, primary, _attached(progress))[0],
             )
         figs, fidelity = assess_origin_figures(
-            raw_figs,
+            # an empty layer is not imported, its axes are drawn (F-1531); sizes as drawn (F-1540)
+            apply_element_scale(lend_box_sides(raw_figs)),
             container=container,
             source_names=book_source_names(books),
             preview_diagnostics=preview_diagnostics,
