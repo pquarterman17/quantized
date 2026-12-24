@@ -3,6 +3,7 @@
 
 import { isFitResultForDataset } from "../lib/fitAnalysisResult";
 import { isCurveFitOverlay } from "./curveFitOverlay";
+import { rememberDroppedCurve } from "./droppedCurves";
 import { signalAnalysisResult, type AnalysisResult } from "../lib/analysisResult";
 import { analysisFitTableCsv } from "../lib/analysisFitTable";
 import { analysisPeakTableCsv } from "../lib/analysisPeakTable";
@@ -91,6 +92,7 @@ export function removeAnalysisResult(id: string): void {
   const curveOf = fitOverlay && (fitOverlay.curveFit || isCurveFitOverlay(fitOverlay)) ? fitOverlay.datasetId : null;
   const dropCurve = curveOf !== null && isFitResultForDataset(gone, curveOf)
     && !analysisResults.some((result) => result.id !== id && isFitResultForDataset(result, curveOf));
+  if (dropCurve) rememberDroppedCurve(gone, fitOverlay!); // Undo draws it again
   useApp.setState((state) => ({
     ...(dropCurve ? { fitOverlay: null } : {}),
     analysisResults: state.analysisResults.filter((result) => result.id !== id),
