@@ -54,12 +54,12 @@ def _is_value(cell: str) -> bool:
     )
 
 
-def reject_numberless(path: Path, rows: Sequence[Sequence[str]]) -> None:
+def reject_numberless(path: Path, matrix: np.ndarray, rows: Sequence[Sequence[str]]) -> None:
     """UX-011: a ``.csv`` with no number, date or time anywhere in its data rows
     (prose, junk, a list of words) is refused. One such cell keeps the file, so
     a sparse number column or a header the layout missed still imports. Only
     ``.csv``: a ``.txt`` table of words still opens as categories."""
-    if path.suffix.lower() != ".csv":
+    if path.suffix.lower() != ".csv" or np.isfinite(matrix).any():  # (decimal commas)
         return
     if not any(_is_value(cell) for row in rows for cell in row):
         raise ValueError(

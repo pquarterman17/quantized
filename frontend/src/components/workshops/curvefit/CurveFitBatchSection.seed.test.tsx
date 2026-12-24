@@ -105,7 +105,7 @@ describe("CurveFitBatchSection - a model's default hold", () => {
   it("sends every hold flag when the default one is unticked", async () => {
     const held: FitModel = { ...LINEAR, hold: [false, true] };
     vi.mocked(fitModel).mockResolvedValue(ok([2, 3]));
-    render(<CurveFitBatchSection modelName="Linear" model={held} paramRows={rowsFromModel(held).map((r) => ({ ...r, start: "", fixed: false }))} weightMode="none" manualKey={null} />);
+    render(<CurveFitBatchSection modelName="Linear" model={held} paramRows={[row("m", "2"), row("b", "0.5")]} weightMode="none" manualKey={null} />);
     vi.mocked(fitModel).mockClear();
     fireEvent.click(screen.getByRole("button", { name: "Run Curve Fit (Linear) batch" }));
     await screen.findByRole("button", { name: "Create summary worksheet" });

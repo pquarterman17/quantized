@@ -94,3 +94,4 @@ def test_other_moment_spellings_are_recognised(label: str, unit: str) -> None:
     data = DataStruct.create([0.0], [[8.0]], labels=[label], units=[unit], metadata={})
     out = apply_corrections(data, {"isMag": True, "momentUnit": "emu/g", "sampleMass": 4.0})
     assert out.values[0, 0] == pytest.approx(2.0)
+    assert out.units[0] == "emu/g"

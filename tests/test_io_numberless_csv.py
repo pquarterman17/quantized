@@ -52,6 +52,7 @@ def test_a_text_first_table_with_numbers_still_imports(tmp_path: Path, text: str
         "t,note\n0:01,a\n0:02,b\n0:03,c\n",
         "Sample,Tc\na,9.2\nb,pending\nc,pending\nd,pending\n",  # one number is a number
         "Sample,Tc\na,9.2\n" + "b,\n" * 11,
+        "name;Tc\na;9,2\nb;pending\nc;pending\nd;pending\n",  # decimal comma
     ],
 )
 def test_a_table_holding_any_number_or_time_still_imports(tmp_path: Path, text: str) -> None:

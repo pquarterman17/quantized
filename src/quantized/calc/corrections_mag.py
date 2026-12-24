@@ -125,7 +125,7 @@ def apply_mag_units(
         scale_errors("y", factor)
     for k in numeric:
         old = units[k].strip()
-        if old in ("", "emu"):
+        if old in ("", "emu", "emu (raw)"):
             set_signal_unit(k, m_unit)
         elif per:  # not labelled emu: say what was actually done to it
             set_signal_unit(k, unit_quotient(old, per))
