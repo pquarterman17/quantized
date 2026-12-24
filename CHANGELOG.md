@@ -12,6 +12,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Desktop app, separate windows.** "Bring back" left an empty window on the screen, and closing Quantized after that left it running in the background (#2025).
 - The axis popup and other object popups opened from a separate window were placed by the main window's height, so OK and Apply could lie below the edge (#2025).
 - Double-clicking a title or label of a plot in a separate window opened the text box in the main window; it now opens over the text (#2025).
+- **Rows that are not measurements were still counted in a few places (#NNNN).** Excluded rows, rows the filter hides and, in a SIMS depth profile, the values only filled between an element's own depths are now left out of: Channel statistics in the Inspector, the effects of a two-level design, the waterfall plot with its 3-D view and data exports, the Combine scans preview, contour plots made from scattered points, the point count and range check before a Pawley refinement, and the companion columns offered for a hysteresis trend. The counts and the group table under box, violin, strip and bar plots now leave out filled values, and count only the plot's own rows when it is limited to a range of rows. **Please check again** any of these results made from a sheet with excluded, filtered or filled rows.
+- **Combine scans with a count time per point.** When a point was excluded, or rows were trimmed, sorted or deleted, the count times and attenuator factors no longer matched the rows and were ignored, so the scan was joined as if every point had been counted for one second. They now follow their points (#NNNN). **Please check again** combined scans made after such a step.
 
 ## [0.60.0] - 2026-12-23
 
