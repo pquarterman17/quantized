@@ -324,7 +324,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
         "insert-slope",
         "insert-angle",
         "tool-stats",
-        "tool-integ",
+        { id: "tool-integ", as: "Integrate" },
         "tool-fwhm",
         "tool-qfit",
         { header: "Select" },

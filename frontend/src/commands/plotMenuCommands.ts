@@ -22,7 +22,7 @@ const TOOLS: readonly (readonly [PlotTool, string, string])[] = [
   ["cursor", "Data cursor", "Click a point to read its coordinates."],
   ["measure", "Distance", "Drag between two points to read Δx, Δy and the slope."],
   ["stats", "Region statistics", "Drag a range to compute summary statistics."],
-  ["integ", "Integrate", "Drag a range for the area under the curve."],
+  ["integ", "Integrate range", "Drag a range for the area under the curve."],
   ["fwhm", "Peak width", "Drag a range to measure a peak's width at half maximum."],
   ["qfit", "Live fit", "Drag a region or place cursors for a live fit or analysis."],
   ["select", "Select rows", "Drag a range or a box to select rows; right-click to mask them."],
