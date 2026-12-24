@@ -82,7 +82,7 @@ export interface PyWebviewApi {
   revoke_relink_dir?: () => Promise<Record<string, unknown>>;
   path_status?: (path: string) => Promise<Record<string, unknown>>;
   save_file_dialog?: (suggestedName?: string, directory?: string) => Promise<Record<string, unknown>>;
-  write_project_file?: (path: string, content: string, lockToken?: string) => Promise<Record<string, unknown>>;
+  write_project_file?: (path: string, content: string, lockToken?: string, quick?: boolean) => Promise<Record<string, unknown>>;
   open_project_file?: (directory?: string) => Promise<Record<string, unknown>>;
   read_project_file?: (path: string) => Promise<Record<string, unknown>>;
   probe_source?: (path: string) => Promise<Record<string, unknown>>;

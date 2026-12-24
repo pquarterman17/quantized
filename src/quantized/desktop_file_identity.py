@@ -115,7 +115,7 @@ def note_written(path: str, data: bytes) -> None:
 
 def save_state(path: str, *, quick: bool = False) -> str | None:
     """``None`` when ``path`` may be saved without asking, else why not. A file
-    that has vanished or cannot be read counts as changed. ``quick`` is the
+    that cannot be read counts as changed. ``quick`` is the
     look before a save: an unchanged time and size is enough for it."""
     key = os.path.normcase(path)
     entry = _known.get(key)
@@ -125,6 +125,8 @@ def save_state(path: str, *, quick: bool = False) -> str | None:
         return None
     try:
         return None if _file_digest(path) == entry[0] else CHANGED_ON_DISK
+    except FileNotFoundError:
+        return None  # deleted: nothing there to overwrite, the save writes it anew
     except OSError:
         return CHANGED_ON_DISK
 

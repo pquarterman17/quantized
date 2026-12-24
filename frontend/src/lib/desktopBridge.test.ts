@@ -301,14 +301,14 @@ describe("saveProjectTo", () => {
       const write = vi.fn(async (path: string) => ({ ok: true, path }));
       setShell({ write_project_file: write });
       await saveProjectTo("/p/w.dwk", "{}", "the-token");
-      expect(write).toHaveBeenCalledWith("/p/w.dwk", "{}", "the-token");
+      expect(write).toHaveBeenCalledWith("/p/w.dwk", "{}", "the-token", false);
     });
 
     it("passes an empty string when no token is supplied — pre-I2 behavior preserved", async () => {
       const write = vi.fn(async (path: string) => ({ ok: true, path }));
       setShell({ write_project_file: write });
       await saveProjectTo("/p/w.dwk", "{}");
-      expect(write).toHaveBeenCalledWith("/p/w.dwk", "{}", "");
+      expect(write).toHaveBeenCalledWith("/p/w.dwk", "{}", "", false);
     });
 
     it('returns LOCK_LOST (not null) when the backend reports "lock lost"', async () => {

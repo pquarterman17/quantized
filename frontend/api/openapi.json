@@ -45713,7 +45713,7 @@
     },
     "/api/desktop/write_project_file": {
       "post": {
-        "description": "Multipart: ``args`` is ``{\"path\", \"lock_token\"}`` JSON, ``content`` the\nproject file, so a large workspace is not JSON-escaped past the body cap.",
+        "description": "Multipart: ``args`` is ``{\"path\", \"lock_token\", \"quick\"}`` JSON, ``content`` the\nproject file, so a large workspace is not JSON-escaped past the body cap.",
         "operationId": "write_project_file_api_desktop_write_project_file_post",
         "requestBody": {
           "content": {

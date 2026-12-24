@@ -18,7 +18,7 @@ const ARGS: Record<string, readonly string[]> = {
   pick_relink_directory: ["directory"],
   path_status: ["path"],
   save_file_dialog: ["suggested_name", "directory"],
-  write_project_file: ["path", "content", "lock_token"],
+  write_project_file: ["path", "content", "lock_token", "quick"],
   open_project_file: ["directory"],
   read_project_file: ["path"],
   probe_source: ["path"],

@@ -1195,7 +1195,7 @@ export interface paths {
         put?: never;
         /**
          * Write Project File
-         * @description Multipart: ``args`` is ``{"path", "lock_token"}`` JSON, ``content`` the
+         * @description Multipart: ``args`` is ``{"path", "lock_token", "quick"}`` JSON, ``content`` the
          *     project file, so a large workspace is not JSON-escaped past the body cap.
          */
         post: operations["write_project_file_api_desktop_write_project_file_post"];

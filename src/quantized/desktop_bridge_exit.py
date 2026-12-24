@@ -40,11 +40,16 @@ class DesktopExitBridge:
             self, path: str, content: str, lock_token: str
         ) -> dict[str, Any]: ...
 
-    def write_project_file(self, path: str, content: str, lock_token: str = "") -> dict[str, Any]:
+    def write_project_file(
+        self, path: str, content: str, lock_token: str = "", quick: bool = False
+    ) -> dict[str, Any]:
         """Write a project file (``DesktopApi._write_project_file``), counted so
         that closing can wait for it. It uses up any Save dialog answer for
-        ``path``, however it ends."""
+        ``path``, however it ends. A ``quick`` save follows no dialog: an answer
+        left by an abandoned Save As is dropped first."""
         target = normalize_path(path) or ""
+        if quick:
+            identity.dialog_unused(target)
         answer = identity.pending_answer(target)
         with self._writes:
             self._writing += 1

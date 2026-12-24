@@ -24,6 +24,7 @@ import type { Dataset, DataStruct } from "../lib/types";
 import { UNVERIFIABLE_DEMOTE_AFTER, type LockRecord } from "../lib/lockState";
 import { useApp } from "./useApp";
 import { useProjectLock, type LockProvider } from "./projectLock";
+import { runSaveWorkspace } from "./workspaceIO";
 import { useRecentProjects } from "./recentProjects";
 import { useToasts } from "./toasts";
 import { useWorkingPaths } from "./workingPaths";
@@ -41,8 +42,9 @@ vi.mock("../lib/api", async (orig) => ({
 
 interface FakeApi {
   save_file_dialog?: (name?: string, directory?: string) => Promise<Record<string, unknown>>;
-  write_project_file?: (path: string, content: string, lockToken?: string) => Promise<Record<string, unknown>>;
+  write_project_file?: (path: string, content: string, lockToken?: string, quick?: boolean) => Promise<Record<string, unknown>>;
   path_status?: (path: string) => Promise<Record<string, unknown>>;
+  project_lock_read?: (path: string) => Promise<Record<string, unknown>>;
 }
 
 let shell: ShellKind = "pywebview";
@@ -113,6 +115,7 @@ beforeEach(() => {
     record: null,
     path: null,
     openedAsCopy: false,
+    needsSaveDialog: false,
     provider: freshLockProvider(),
   });
   useApp.setState({
@@ -210,7 +213,7 @@ describe("saveWorkspaceToFile — desktop shell", () => {
       write_project_file: write,
     });
     await useApp.getState().saveWorkspaceToFile();
-    expect(write).toHaveBeenCalledWith("/proj/workspace.dwk", expect.any(String), expect.any(String));
+    expect(write).toHaveBeenCalledWith("/proj/workspace.dwk", expect.any(String), expect.any(String), false);
     expect(saveBlob).not.toHaveBeenCalled();
   });
 
@@ -430,7 +433,7 @@ describe("saveWorkspaceToFile — desktop shell", () => {
 
     await useApp.getState().saveWorkspaceToFile();
 
-    expect(write).toHaveBeenCalledWith("/proj/elsewhere.dwk", expect.any(String), expect.any(String));
+    expect(write).toHaveBeenCalledWith("/proj/elsewhere.dwk", expect.any(String), expect.any(String), false);
   });
 
   it("Save As onto a path with only a STALE other holder still proceeds (not blocked, per the P2 ruling)", async () => {
@@ -444,7 +447,7 @@ describe("saveWorkspaceToFile — desktop shell", () => {
 
     await useApp.getState().saveWorkspaceToFile();
 
-    expect(write).toHaveBeenCalledWith("/proj/stale.dwk", expect.any(String), expect.any(String));
+    expect(write).toHaveBeenCalledWith("/proj/stale.dwk", expect.any(String), expect.any(String), false);
   });
 
   // I2 (P0-3/P1-1): "Save As must acquire the new path and release the old
@@ -543,7 +546,7 @@ describe("saveWorkspace — quick save to a known project (P1.2 box 1)", () => {
     await useApp.getState().saveWorkspace();
 
     expect(dialog).not.toHaveBeenCalled();
-    expect(write).toHaveBeenCalledWith("/proj/workspace.dwk", expect.any(String), expect.any(String));
+    expect(write).toHaveBeenCalledWith("/proj/workspace.dwk", expect.any(String), expect.any(String), true);
     expect(saveBlob).not.toHaveBeenCalled();
   });
 
@@ -582,16 +585,21 @@ describe("saveWorkspace — quick save to a known project (P1.2 box 1)", () => {
   // project via Save As for a drive that will be back.
   it("refuses to write to a project whose volume is offline, says so, and keeps the project dirty", async () => {
     const write = vi.fn(async () => ({ ok: true }));
+    const ask = vi.fn();
     setShell({
-      save_file_dialog: vi.fn(),
+      save_file_dialog: ask,
       write_project_file: write,
       path_status: async () => ({ state: "offline", path: "/mnt/share/workspace.dwk" }),
+      // An unreadable file also reads as changed, and a heartbeat meanwhile lost the lock.
+      project_lock_read: async () => ({ record: null, writable: false, reason: "changed on disk" }),
     });
     openedProject({ name: "workspace.dwk", path: "/mnt/share/workspace.dwk" });
+    useProjectLock.setState({ path: "/mnt/share/workspace.dwk", needsSaveDialog: true });
     useApp.getState().markProjectDirty();
 
     await useApp.getState().saveWorkspace();
 
+    expect(ask).not.toHaveBeenCalled();
     expect(write).not.toHaveBeenCalled();
     expect(saveBlob).not.toHaveBeenCalled();
     expect(useApp.getState().projectDirty).toBe(true);
@@ -769,7 +777,7 @@ describe("saveWorkspace — refuses when this instance does not hold the write l
 
     await useApp.getState().saveWorkspace();
 
-    expect(write).toHaveBeenCalledWith("/proj/workspace.dwk", expect.any(String), token);
+    expect(write).toHaveBeenCalledWith("/proj/workspace.dwk", expect.any(String), token, true);
   });
 
   // I2 (P0-3/P1-1): the CACHED `status` field above is only refreshed by the
@@ -1094,7 +1102,7 @@ describe("Ctrl+S on a project that was opened, not saved, this session", () => {
     const api = shellWithoutWriteGrant(path);
     await useApp.getState().saveWorkspace();
     expect(api.save_file_dialog).toHaveBeenCalledTimes(1);
-    expect(api.write_project_file).toHaveBeenCalledWith(path, expect.any(String), expect.any(String));
+    expect(api.write_project_file).toHaveBeenCalledWith(path, expect.any(String), expect.any(String), false);
     expect(useProjectLock.getState().status).toBe("held-by-me");
     expect(saveBlob).not.toHaveBeenCalled();
   });
@@ -1122,7 +1130,7 @@ describe("Save As onto the project this window already holds", () => {
     const release = vi.spyOn(useProjectLock.getState().provider, "release");
     await useApp.getState().saveWorkspaceToFile();
     expect(tryAcquire).not.toHaveBeenCalled();
-    expect(api.write_project_file).toHaveBeenCalledWith(path, expect.any(String), token);
+    expect(api.write_project_file).toHaveBeenCalledWith(path, expect.any(String), token, false);
     expect(release).not.toHaveBeenCalled();
     expect(useProjectLock.getState()).toMatchObject({ path, status: "held-by-me" });
   }
@@ -1245,7 +1253,78 @@ describe("Ctrl+S after this window's lock was refused", () => {
   it("does not ask when the refusal was this window's own lock", async () => {
     setShell({});
     await useProjectLock.getState().openProject(path);
+    const provider = useProjectLock.getState().provider as ReturnType<typeof freshLockProvider>;
+    // As the backend does: a live lock is not acquired twice, not even by its owner.
+    provider.tryAcquire = async (p) => ({ acquired: false, record: provider.store.get(p)! });
     await useProjectLock.getState().openProject(path);
-    expect(useProjectLock.getState().needsSaveDialog).toBe(false);
+    expect(useProjectLock.getState()).toMatchObject({ status: "held-by-me", needsSaveDialog: false });
+  });
+});
+
+describe("two Ctrl+S in a row", () => {
+  const path = "/proj/big.dwk";
+  let land: (() => void) | null; // set while a write waits
+  let landed: boolean;
+  const write = vi.fn();
+  const ask = vi.fn();
+  const waiting = () => vi.waitFor(() => expect(land).not.toBeNull());
+  beforeEach(() => {
+    land = null;
+    landed = true;
+    write.mockImplementation(async () => {
+      landed = false;
+      await new Promise<void>((done) => (land = done));
+      land = null;
+      landed = true;
+      return { ok: true, path };
+    });
+    // While a write lands, its own bytes look like someone else's.
+    const read = async () => (landed ? { record: null } : { record: null, writable: false, reason: "changed on disk" });
+    setShell({ save_file_dialog: ask, write_project_file: write, project_lock_read: read });
+    useApp.getState().setCurrentProject({ name: "big.dwk", path });
+    useProjectLock.setState({ path, status: "held-by-me" });
+  });
+
+  it("write once: the second joins the first", async () => {
+    const first = useApp.getState().saveWorkspace();
+    await waiting();
+    const second = useApp.getState().saveWorkspace();
+    land!();
+    await Promise.all([first, second]);
+    expect(ask).not.toHaveBeenCalled();
+    expect(write).toHaveBeenCalledTimes(1);
+    const third = useApp.getState().saveWorkspace(); // a later press saves again
+    await waiting();
+    land!();
+    await third;
+    expect(write).toHaveBeenCalledTimes(2);
+  });
+
+  it("save an edit made in between, after the first is done", async () => {
+    const first = useApp.getState().saveWorkspace();
+    await waiting();
+    useApp.getState().addDataset({ id: "late", name: "late", data });
+    useApp.getState().markProjectDirty();
+    const second = useApp.getState().saveWorkspace();
+    land!();
+    await first;
+    await waiting();
+    land!();
+    await second;
+    expect(ask).not.toHaveBeenCalled();
+    expect(write.mock.calls.map((c) => String(c[1]).includes('"late"'))).toEqual([false, true]);
+    expect(useApp.getState().projectDirty).toBe(false);
+  });
+
+  it("does not save another project opened in between", async () => {
+    const press = () => runSaveWorkspace(useApp.getState); // no lazy load: the order below is exact
+    const first = press();
+    await waiting();
+    useApp.getState().markProjectDirty();
+    const second = press();
+    useApp.setState((s) => ({ docEpoch: s.docEpoch + 1 }));
+    land!();
+    await Promise.all([first, second]);
+    expect(write).toHaveBeenCalledTimes(1);
   });
 });

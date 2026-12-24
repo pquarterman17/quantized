@@ -30,7 +30,9 @@ import { projectSaveName } from "../lib/projectSaveName";
 import { canRelease, classifyLock, type LockRecord, type LockStatus } from "../lib/lockState";
 import { workspaceCodecOrReport } from "../lib/workspaceCodecLazy";
 import { statusFromRefusal, useProjectLock, type LockProvider } from "./projectLock";
+import type { ProjectIdentity } from "./project";
 import { readOnlySaveReason, unboundLockRefusal } from "./saveLockGate";
+import { saveOnce } from "./saveOnce";
 import { prepareWorkspaceState } from "./workspacePrepare";
 import { useRecentProjects } from "./recentProjects";
 import { toast } from "./toasts";
@@ -346,7 +348,6 @@ function askWhereToSave(get: SliceGet, name: string, reason: string | undefined)
  *  guarantees the previous good file on disk is untouched, so the only job
  *  left here is to say so plainly and leave the dirty marker set. */
 export async function runSaveWorkspace(get: SliceGet): Promise<void> {
-  const project = get().currentProject;
   if (!hasDesktopShell()) {
     // Browser tab: single-flight, overwrite the Save As file in place when it is still
     // ours (store/browserSave.ts fails closed and re-prompts); no handle yet = Save As.
@@ -358,8 +359,36 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
       browserReport(get, () => saved),
     );
   }
-  if (project === null) return runSaveWorkspaceToFile(get);
+  const doc = get().docEpoch;
+  return saveOnce(doc, () => get().dirtyRevision, async () => {
+    if (get().docEpoch !== doc) return; // waited for a save, and another project was opened meanwhile
+    const now = get().currentProject; // that save may have named it
+    return now === null ? runSaveWorkspaceToFile(get) : quickSaveTo(get, now);
+  });
+}
+
+/** Another project was opened while this save was still preparing. */
+function sayCancelled(get: SliceGet, name: string): void {
+  const msg = `save cancelled — another project was opened before ${name} was written`;
+  get().setStatus(msg);
+  toast(msg, "danger");
+}
+
+async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<void> {
   const doc = get().docEpoch; // the document Ctrl+S was pressed on: `project` is ITS file
+  // P1.1: a project on an UNMOUNTED share is temporarily offline, not a
+  // write target — writing "through" an absent mount point would land a
+  // stray local file at the mount path (and a failed write reads as
+  // "the save is broken, use Save As", which quietly forks the project).
+  // Say so first (an absent file also reads as changed below), and leave the
+  // dirty marker set. A deleted file on a live volume is written anew.
+  if ((await pathState(project.path)) === "offline") {
+    const msg = `${project.name}: the drive or share holding this project is not available right now — reconnect and save again, or use Save As to save a copy elsewhere`;
+    get().setStatus(msg);
+    toast(msg, "danger");
+    return;
+  }
+  if (get().docEpoch !== doc) return sayCancelled(get, project.name);
   // A file not ours to overwrite, or one this window holds no lock on, goes to the Save dialog.
   const { needsSaveDialog, path: boundPath } = useProjectLock.getState();
   const access = await (await import("../lib/desktopLockBridge")).projectWriteAccess(project.path);
@@ -391,31 +420,12 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
     toast(msg, "danger");
     return;
   }
-  // P1.1: a project on an UNMOUNTED share is temporarily offline, not a
-  // write target — writing "through" an absent mount point would land a
-  // stray local file at the mount path (and a failed write reads as
-  // "the save is broken, use Save As", which quietly forks the project).
-  // Say what is actually wrong and leave the dirty marker set; a re-press
-  // after reconnecting is the retry. Only `offline` is gated: a deleted
-  // file on a live volume is legitimately recreated by the write.
-  if ((await pathState(project.path)) === "offline") {
-    const msg = `${project.name}: the drive or share holding this project is not available right now — reconnect and save again, or use Save As to save a copy elsewhere`;
-    get().setStatus(msg);
-    toast(msg, "danger");
-    return;
-  }
   // P1.7 PR 3: a quick save's destination IS `project.path` — no dialog, no
   // uncertainty — so `projectDir` is knowable up front, unlike Save As.
   let snap: Written | undefined;
   const content = await serializeCurrentWorkspace(get, parentDirectory(project.path) || undefined, (w) => (snap = w));
   if (content === null || snap === undefined) return;
-  if (snap.doc !== doc) {
-    // Opened another project while the books loaded: that content must never go into this file.
-    const msg = `save cancelled — another project was opened before ${project.name} was written`;
-    get().setStatus(msg);
-    toast(msg, "danger");
-    return;
-  }
+  if (snap.doc !== doc) return sayCancelled(get, project.name); // that content must never go into this file
 
   // I2 (P0-3/P1-1): THE actual enforcement point — the CURRENTLY held
   // token (re-reads `useProjectLock.getState()` fresh, not the `cachedLock`
@@ -434,7 +444,7 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
   // destination pick; see `acquireDestinationLock` on that path instead.
   const lock = useProjectLock.getState();
   const token = lock.path === project.path ? (lock.record?.token ?? "") : "";
-  const result = await saveProjectTo(project.path, content, token);
+  const result = await saveProjectTo(project.path, content, token, true);
   if (result === LOCK_LOST) {
     // Drop to read-only honestly (a fresh read reports who, if anyone,
     // holds it now) and STOP — no retry loop, and specifically no fallback
@@ -475,13 +485,7 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
     return;
   }
   if (result === null) {
-    // P3.4 error-quality audit (2026-09-14): this message now says the thing
-    // this function's own header already promised it would ("the atomic
-    // temp-file-plus-`os.replace` write already guarantees the previous good
-    // file on disk is untouched, so the only job left here is to say so
-    // plainly") — it named the failure and the remedy but never the fact the
-    // user is actually anxious about, which is whether the save half-wrote
-    // over their project.
+    // Say what the person is anxious about: the save did not half-write over their project.
     const msg = `save failed — could not write to ${project.path}; the file on disk is unchanged (try Save As)`;
     get().setStatus(msg);
     toast(msg, "danger");

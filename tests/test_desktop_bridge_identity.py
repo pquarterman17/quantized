@@ -60,7 +60,7 @@ def _writable(api: DesktopApi, path: str) -> tuple[bool, str | None]:
 
 def _quick(api: DesktopApi, path: str, content: str) -> dict[str, object]:
     record = api.project_lock_read(path)["record"]
-    return api.write_project_file(path, content, record["token"] if record else "")
+    return api.write_project_file(path, content, record["token"] if record else "", quick=True)
 
 
 def test_a_refused_save_dialog_leaves_nothing_that_may_write(tmp_path: Path) -> None:
@@ -90,7 +90,8 @@ def test_a_file_someone_else_changed_is_asked_about(tmp_path: Path) -> None:
     assert _quick(a, path, _doc("A again"))["error"] == "changed on disk"
     assert dest.read_text(encoding="utf-8") == _doc("B")
     assert a.save_file_dialog("x.dwk")["path"] == path  # the person answers
-    assert _quick(a, path, _doc("A again"))["ok"] is True
+    token = a.project_lock_read(path)["record"]["token"]
+    assert a.write_project_file(path, _doc("A again"), token)["ok"] is True
     assert _writable(a, path) == (True, None)
 
 
@@ -116,12 +117,29 @@ def test_normal_work_never_asks_twice(tmp_path: Path) -> None:
     assert _quick(a, path, _doc("4"))["ok"] is True
 
 
-def test_a_vanished_file_and_forgotten_consent_are_not_writable(tmp_path: Path) -> None:
+def test_a_deleted_project_is_written_anew(tmp_path: Path) -> None:
     dest = tmp_path / "x.dwk"
     a = _api(dest)
     path = _save_as(a, _doc("1"))
     dest.unlink()
-    assert _writable(a, path) == (False, "changed on disk")
+    assert _writable(a, path) == (True, None)
+    assert _quick(a, path, _doc("2"))["ok"] is True
+
+
+def test_a_quick_save_does_not_use_an_abandoned_dialog(tmp_path: Path) -> None:
+    dest = tmp_path / "x.dwk"
+    a = _api(dest)
+    path = _save_as(a, _doc("A"))
+    a.save_file_dialog("x.dwk")  # answered, then nothing was written
+    dest.write_text(_doc("B"), encoding="utf-8")
+    assert _quick(a, path, _doc("A2"))["error"] == "changed on disk"
+    assert dest.read_text(encoding="utf-8") == _doc("B")
+
+
+def test_forgotten_consent_is_not_writable(tmp_path: Path) -> None:
+    dest = tmp_path / "x.dwk"
+    a = _api(dest)
+    path = _save_as(a, _doc("1"))
     clear_consent()
     grant_paths([str(tmp_path / "x.dwk.lock")])
     assert a.write_project_file(path, _doc("2"))["ok"] is False
