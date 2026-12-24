@@ -64,7 +64,7 @@ describe("ConfirmDialog / askConfirm", () => {
   it("separates a DESTRUCTIVE confirm from Cancel", async () => {
     const { container } = render(<ConfirmDialog />);
     const result = open("Delete it?", "gone forever", "Delete", true);
-    expect(container.querySelector(".qz-btn-row--danger")).not.toBeNull();
+    expect(container.querySelector(".qz-dialog-footer .qz-danger")).not.toBeNull();
     expect(screen.getByTestId("destructive-gap")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "Escape" });
     await expect(result).resolves.toBe(false);
@@ -73,8 +73,8 @@ describe("ConfirmDialog / askConfirm", () => {
   it("does NOT separate a non-destructive confirm (ordinary primary row)", async () => {
     const { container } = render(<ConfirmDialog />);
     const result = open("Proceed?", "", "OK");
-    expect(container.querySelector(".qz-btn-row")).not.toBeNull();
-    expect(container.querySelector(".qz-btn-row--danger")).toBeNull();
+    expect(container.querySelector(".qz-dialog-footer .qz-primary")).not.toBeNull();
+    expect(container.querySelector(".qz-danger")).toBeNull();
     expect(screen.queryByTestId("destructive-gap")).toBeNull();
     fireEvent.keyDown(window, { key: "Escape" });
     await expect(result).resolves.toBe(false);

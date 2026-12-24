@@ -18,7 +18,7 @@ import { useParamDialog } from "../../store/paramDialog";
 import { PageSnapControl, usePageSnap } from "./PageSnapControl";
 import { ParamFieldRow } from "./ParamFields";
 import { useDialogFocus } from "./useDialogFocus";
-import { Button } from "../primitives";
+import { DialogFooter } from "../primitives/DialogFooter";
 import { DialogSurface } from "./DialogSurface";
 
 /** A page dialog's Unit select converts the typed lengths to the new unit (the same page), it does not relabel them. */
@@ -98,7 +98,9 @@ export default function ParamDialog() {
   const onKey = (e: React.KeyboardEvent) => {
     // In a multi-line box Enter is a newline; Ctrl/Cmd+Enter confirms.
     const newline = e.target instanceof HTMLTextAreaElement && !e.ctrlKey && !e.metaKey;
-    if (e.key === "Enter" && !newline) finish(coerceParams(values, fields));
+    // A focused button activates itself: Enter on Cancel must not confirm.
+    const onButton = !!(e.target as HTMLElement).closest("button");
+    if (e.key === "Enter" && !newline && !onButton) finish(coerceParams(values, fields));
     if (e.key === "Escape") finish(null);
     e.stopPropagation();
   };
@@ -141,12 +143,7 @@ export default function ParamDialog() {
             Sample: <code>{f.preview(coerceParams(values, fields))}</code>
           </p>
         ))}
-        <div className="qz-btn-row">
-          <Button onClick={() => finish(null)}>Cancel</Button>
-          <Button variant="primary" onClick={() => finish(coerceParams(values, fields))}>
-            {confirmLabel ?? "OK"}
-          </Button>
-        </div>
+        <DialogFooter confirmLabel={confirmLabel ?? "OK"} onCancel={() => finish(null)} onConfirm={() => finish(coerceParams(values, fields))} />
       </div>
     </div>
     </DialogSurface>
