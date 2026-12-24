@@ -607,7 +607,7 @@ def test_realdata_xrd_axis_titles_and_legend_labels() -> None:
     """Axis-title/legend-label routing, pinned against the live-Origin COM
     extras oracle (``ground_truth/XRD/graph_extras.json``, 2026-07-06):
     every graph carries a literal escaped X title (``2\\g(q)`` -> "2θ";
-    Pt311Phi ``\\g(j)`` -> "ϕ"), exactly two carry a literal Y title, the
+    Pt311Phi ``\\g(j)`` -> "φ"), exactly two carry a literal Y title, the
     other seven use Origin's auto template ``%(?Y)`` which must not ship
     (the frontend falls back to the column long-name, mirroring Origin's own
     auto-resolution), and the four legend-bearing graphs keep their
@@ -618,7 +618,7 @@ def test_realdata_xrd_axis_titles_and_legend_labels() -> None:
     xrd = extract_figures((_CORPUS / "XRD.opj").read_bytes())
     by_name = {f["name"]: f for f in xrd}
     assert by_name["Si-YIG-Co"]["x_title"] == "2θ"
-    assert by_name["Pt311Phi"]["x_title"] == "ϕ"
+    assert by_name["Pt311Phi"]["x_title"] == "φ"
     assert all(f["x_title"] != "" for f in xrd)
     assert by_name["Si-YIG-Co"]["y_title"] == "Intensity (arb. units)"
     assert by_name["Graph3"]["y_title"] == "Intensity (arb. units)"

@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { hasOriginEscape, originEscapesToMarkup } from "./originEscapes";
-import { hasMarkup, parseRichText } from "./richtext";
+import { hasMarkup, parseRichText, richLabelAst } from "./richtext";
 import { plainText } from "./richtextPlain";
 
 /** The module under test starts a lazy import at load; once that chunk has
@@ -36,6 +36,9 @@ const INPUTS = [
   "\\i(x) and \\b(\\g(m)\\+(2))",
   "10\\+(-3) emu cm\\+(-3)",
   "\\+(a(b)c)",
+  "\\g(f) \\g(j)",
+  "\\g(v) \\g(V) \\g(J)",
+  "\\b(\\g(v))",
   "\\g(Dr)/r",
   "H\\-(c\\-(2))",
   "\\x(1) unknown control",
@@ -124,5 +127,12 @@ describe("Origin rich-text escapes (screen half)", () => {
       writeFileSync(FIXTURE, `${JSON.stringify(now, null, 2)}\n`, "utf8");
     }
     expect(JSON.parse(readFileSync(FIXTURE, "utf8"))).toEqual(now);
+  });
+});
+
+describe("the Symbol letters the screen's math must draw", () => {
+  it.each([..."fjvVJ"])("a bold \\g(%s) parses on screen", (c) => {
+    const drawn = originEscapesToMarkup(`\\b(\\g(${c}))`);
+    expect(richLabelAst(drawn)).not.toBeNull();
   });
 });
