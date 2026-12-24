@@ -290,14 +290,22 @@ describe("saveWorkspaceToFile — desktop shell", () => {
     expect(useRecentProjects.getState().recentProjects).toHaveLength(0);
   });
 
-  it("falls back to the browser download when the native write fails", async () => {
+  it.each(["disk full", "lock lost"])("never says saved or downloads when the write to the chosen file fails (%s)", async (error) => {
+    const release = vi.spyOn(useProjectLock.getState().provider, "release");
     setShell({
       save_file_dialog: async () => ({ path: "/proj/workspace.dwk" }),
-      write_project_file: async () => ({ ok: false, error: "disk full" }),
+      write_project_file: async () => ({ ok: false, error }),
     });
+    useApp.getState().markProjectDirty();
     await useApp.getState().saveWorkspaceToFile();
-    expect(saveBlob).toHaveBeenCalledTimes(1);
+    expect(saveBlob).not.toHaveBeenCalled();
+    expect(useApp.getState().status).toMatch(/save failed.*\/proj\/workspace\.dwk.*unchanged/);
+    expect(useToasts.getState().toasts.map((t) => t.kind)).toEqual(["danger"]);
+    expect(useApp.getState().projectDirty).toBe(true);
+    expect(useApp.getState().currentProject).toBeNull();
     expect(useRecentProjects.getState().recentProjects).toHaveLength(0);
+    expect(useProjectLock.getState().path).toBeNull();
+    expect(release.mock.calls.map(([path]) => path)).toEqual(["/proj/workspace.dwk"]);
   });
 
   it("falls back to the browser download when the bridge exposes no save_file_dialog", async () => {
@@ -756,6 +764,7 @@ describe("saveWorkspace — refuses when this instance does not hold the write l
     // the token this test asserts below actually came from.
     await useProjectLock.getState().openProject("/proj/workspace.dwk");
     expect(useProjectLock.getState().status).toBe("held-by-me");
+    useApp.getState().markProjectDirty();
     const token = useProjectLock.getState().record?.token;
 
     await useApp.getState().saveWorkspace();
@@ -1096,5 +1105,77 @@ describe("Ctrl+S on a project that was opened, not saved, this session", () => {
     expect(api.write_project_file).not.toHaveBeenCalled();
     expect(saveBlob).not.toHaveBeenCalled();
     expect(useApp.getState().currentProject?.path).toBe(path);
+  });
+});
+
+describe("Save As onto the project this window already holds", () => {
+  const path = "/proj/held.dwk";
+  async function holding(write: { ok: boolean; error?: string; path?: string }) {
+    const api = { save_file_dialog: vi.fn(async () => ({ path })), write_project_file: vi.fn(async () => write) };
+    setShell(api);
+    await useProjectLock.getState().openProject(path);
+    useApp.getState().setCurrentProject({ name: "held.dwk", path });
+    useApp.getState().addDataset({ id: "n", name: "n", data });
+    useApp.getState().markProjectDirty();
+    const token = useProjectLock.getState().record?.token;
+    const tryAcquire = vi.spyOn(useProjectLock.getState().provider, "tryAcquire").mockResolvedValue({ acquired: false, record: useProjectLock.getState().record });
+    const release = vi.spyOn(useProjectLock.getState().provider, "release");
+    await useApp.getState().saveWorkspaceToFile();
+    expect(tryAcquire).not.toHaveBeenCalled();
+    expect(api.write_project_file).toHaveBeenCalledWith(path, expect.any(String), token);
+    expect(release).not.toHaveBeenCalled();
+    expect(useProjectLock.getState()).toMatchObject({ path, status: "held-by-me" });
+  }
+
+  it("writes with the lock it has instead of refusing itself", async () => {
+    await holding({ ok: true, path });
+    expect(useApp.getState().projectDirty).toBe(false);
+  });
+
+  it("keeps that lock when the write fails", async () => {
+    await holding({ ok: false, error: "disk full" });
+    expect(useApp.getState().projectDirty).toBe(true);
+  });
+});
+
+describe("Ctrl+S again after the Save dialog did not end in a save", () => {
+  const path = "/proj/opened.dwk";
+  // The dialog leaves a write grant behind, so the shell now reports the path writable.
+  function afterOpen(status: "unlocked" | "held-by-other-live", write: () => Promise<{ ok: boolean; error?: string; path?: string }>) {
+    const api = {
+      project_lock_read: async () => ({ record: null }),
+      save_file_dialog: vi.fn(async () => ({ path })),
+      write_project_file: vi.fn(write),
+    };
+    setShell(api);
+    useProjectLock.setState({ path, status, record: null, openedAsCopy: false, needsSaveDialog: true });
+    useApp.getState().setCurrentProject({ name: "opened.dwk", path });
+    useApp.getState().addDataset({ id: "n", name: "n", data });
+    return api;
+  }
+
+  it("asks again, and saves, once the other window has let go", async () => {
+    const api = afterOpen("held-by-other-live", async () => ({ ok: true, path }));
+    const provider = useProjectLock.getState().provider as ReturnType<typeof freshLockProvider>;
+    provider.store.set(path, { instanceId: "other", token: "t", acquiredAt: Date.now(), heartbeatAt: Date.now() });
+    await useApp.getState().saveWorkspace();
+    expect(api.write_project_file).not.toHaveBeenCalled();
+    provider.store.delete(path);
+    await useApp.getState().saveWorkspace();
+    expect(api.save_file_dialog).toHaveBeenCalledTimes(2);
+    expect(useApp.getState().projectDirty).toBe(false);
+    expect(useProjectLock.getState()).toMatchObject({ status: "held-by-me", needsSaveDialog: false });
+    await useApp.getState().saveWorkspace();
+    expect(api.save_file_dialog).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks again after a failed write", async () => {
+    let fail = true;
+    const api = afterOpen("unlocked", async () => (fail ? { ok: false, error: "disk full" } : { ok: true, path }));
+    await useApp.getState().saveWorkspace();
+    fail = false;
+    await useApp.getState().saveWorkspace();
+    expect(api.save_file_dialog).toHaveBeenCalledTimes(2);
+    expect(useApp.getState().projectDirty).toBe(false);
   });
 });

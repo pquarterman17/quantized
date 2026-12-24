@@ -7,21 +7,20 @@
 // Slice 40: loadWorkspace's docEpoch and view are read on the next line, so the bodies must be in first.
 import "../store/moreActionsReady";
 import { commitOpened } from "./browserFileHandle";
-import { hasDesktopShell } from "./desktopBridge";
-import { canRelease, classifyLock } from "../lib/lockState";
+import { canRelease } from "../lib/lockState";
 import { rejectIfImportRunning } from "./importRunningGuard";
 import { plural } from "./plural";
 import { workflowPrefsSlot } from "./workflowPrefs";
 import { stageWorkspaceRestore } from "../store/windowHydration";
 import { useProjectLock } from "../store/projectLock";
-import { beginProjectLockOperation, DETACHED_LOCK, isCurrentProjectLockOperation } from "../store/projectLockEpoch";
+import { beginProjectLockOperation, isCurrentProjectLockOperation } from "../store/projectLockEpoch";
 import { closeProjectLock, noteProjectLockRelease, pendingProjectLockRelease, reserveProjectLock } from "../store/projectLockLifecycle";
 import { followProjectHistory } from "../store/projectFollowsHistory";
-import { readOnlyOpenReason } from "../store/projectLockPaths";
+import { bindProjectLock } from "../store/projectLockBind";
 import type { ProjectIdentity } from "../store/project";
 import { useRecentProjects } from "../store/recentProjects";
 import { closeRelinkPanel } from "../store/relinkPanel";
-import { notifyMigrationWarnings, toast } from "../store/toasts";
+import { notifyMigrationWarnings } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { useWorkingPaths } from "../store/workingPaths";
 import type { StoreGet } from "./exportActive";
@@ -83,7 +82,7 @@ function rollbackLockReservation(prior: PriorLock | null): void {
  *  this instance genuinely held one, and it differs from the new path —
  *  see `reserveLockForSwitch`'s doc for why switching projects must never
  *  strand the old lock), then resolves the placeholder `reserveLockForSwitch`
- *  set into the REAL status via `openProject`. Fire-and-forget relative to
+ *  set into the REAL status via `bindProjectLock`. Fire-and-forget relative to
  *  the synchronous replace (this function's own callers already gate the
  *  replace itself behind a confirm dialog; re-litigating "should this open
  *  happen" against an async lock check would mean either blocking the whole
@@ -108,21 +107,10 @@ function registerWithLockStateMachine(native: ProjectIdentity | undefined, prior
   noteProjectLockRelease(Promise.all([earlier, released]));
   void (async () => {
     await Promise.all([earlier, released]); // incl. a still-pending release of the path being (re)opened
-    // No shell, no extra turn of the event loop before the lock is taken.
-    const access = hasDesktopShell() ? await (await import("./desktopLockBridge")).projectWriteAccess(native.path) : null;
-    if (prior.op && !isCurrentProjectLockOperation(prior.op)) return;
-    if (access && !access.writable) {
-      // Opened, not saved here: nothing to lock. Name another window only when its lock is live.
-      // A stale one is left out: the Save dialog's own acquire takes it over.
-      const { holder } = access;
-      const live = holder !== null && classifyLock({ ...holder, pid: String(holder.pid) }, useProjectLock.getState().instanceId, Date.now()) === "held-by-other-live";
-      useProjectLock.setState({ ...DETACHED_LOCK, path: native.path, status: live ? "held-by-other-live" : "unlocked" });
-      if (live) toast(`"${native.name}": ${readOnlyOpenReason("held-by-other-live")}`, "info");
-      return;
-    }
-    const result = await useProjectLock.getState().openProject(native.path);
-    if (!result.readOnly) return;
-    toast(`"${native.name}": ${readOnlyOpenReason(result.status)}`, "info");
+    // A same-path reopen reserves nothing (`op` 0): it is current while the lock still tracks the path.
+    await bindProjectLock(native, () =>
+      prior.op ? isCurrentProjectLockOperation(prior.op) : useProjectLock.getState().path === native.path,
+    );
   })();
 }
 

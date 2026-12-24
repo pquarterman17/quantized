@@ -143,6 +143,10 @@ interface ProjectLockState {
   /** True after an explicit "Open as Copy" — the session is writable, but
    *  deliberately holds NO lock on the original path (see `openAsCopy`). */
   openedAsCopy: boolean;
+  /** The current project was opened and this window has never held its lock:
+   *  Ctrl+S goes to the Save dialog until a save or an acquire succeeds. A
+   *  write grant left by a refused or failed Save dialog is not enough. */
+  needsSaveDialog: boolean;
   /** R4: consecutive `heartbeat()` ticks in a row that came back
    *  UNVERIFIABLE (never a definite CAS loss, which demotes immediately —
    *  see `heartbeat()`'s doc). Reset to 0 by any successful verification;
@@ -211,6 +215,7 @@ export const useProjectLock = create<ProjectLockState>((set, get) => ({
   record: null,
   path: null,
   openedAsCopy: false,
+  needsSaveDialog: false,
   unverifiableHeartbeats: 0,
   instanceId: INSTANCE_ID,
   provider: createInMemoryLockProvider(INSTANCE_ID),
@@ -259,6 +264,7 @@ export const useProjectLock = create<ProjectLockState>((set, get) => ({
       record: result.record,
       path,
       openedAsCopy: false,
+      needsSaveDialog: false,
       unverifiableHeartbeats: 0, // F3: a fresh acquire starts a clean streak, never a PRIOR path's
       instanceId: result.record?.instanceId ?? instanceId, // identity adoption — see INSTANCE_ID's doc
     });
@@ -292,6 +298,7 @@ export const useProjectLock = create<ProjectLockState>((set, get) => ({
     set({
       status: "held-by-me",
       record: result.record,
+      needsSaveDialog: false,
       unverifiableHeartbeats: 0,
       instanceId: result.record?.instanceId ?? instanceId,
     });

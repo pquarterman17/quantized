@@ -248,3 +248,28 @@ describe("answering a close request", () => {
     expect(decisions()).toEqual([]);
   });
 });
+
+describe("the close prompt's Save when the file cannot be written", () => {
+  // Update & Restart asks through the same event, so this is its Save too.
+  it("keeps the window open and the work unsaved", async () => {
+    const write = vi.fn(async () => ({ ok: false, error: "[WinError 5] Access is denied" }));
+    try {
+      useApp.setState({ datasets: [dataset] });
+      useApp.getState().markProjectDirty();
+      install();
+      await requestClose();
+      await dialog();
+      // The bridge arrives only now: the guard above was armed as the installed app.
+    (globalThis as { pywebview?: unknown }).pywebview = {
+      api: { save_file_dialog: async () => ({ path: "/p/a.dwk" }), write_project_file: write },
+    };
+      await press("Save");
+      await decided(false);
+      expect(write).toHaveBeenCalledTimes(1);
+      expect(useApp.getState().projectDirty).toBe(true);
+      expect(useApp.getState().status).toMatch(/save failed.*unchanged/);
+    } finally {
+      delete (globalThis as { pywebview?: unknown }).pywebview;
+    }
+  });
+});

@@ -213,7 +213,9 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
     // path" gate with a real acquisition attempt against ANY destination,
     // whether or not this session ever opened it before.
     const lock = useProjectLock.getState();
-    const acquired = await acquireDestinationLock(lock.provider, lock.instanceId, destination);
+    // This window's own lock is used as it is: the backend refuses to acquire a live one twice.
+    const own = lock.path === destination && lock.status === "held-by-me" ? lock.record : null;
+    const acquired = own ? { ok: true as const, record: own } : await acquireDestinationLock(lock.provider, lock.instanceId, destination);
     if (!acquired.ok) {
       const msg =
         acquired.status === "held-by-other-live"
@@ -247,6 +249,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
         record: acquired.record,
         path: destination,
         openedAsCopy: false,
+        needsSaveDialog: false,
         // F2 (code review round 3): the THIRD fresh-acquisition site (with
         // openProject/takeOverEditing in store/projectLock.ts) that must
         // reset the streak — a carried-over count from the OLD project
@@ -259,7 +262,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
       // instance acquired it) — release the JUST-acquired new lock and
       // leave the OLD lock completely untouched: the user is still
       // working in the prior project, this Save As simply didn't happen.
-      await lock.provider.release(destination, acquired.record.token ?? "").catch(() => false);
+      if (!own) await lock.provider.release(destination, acquired.record.token ?? "").catch(() => false);
       if (isSaveRefused(write)) {
         // The WRITE refused the destination (P1.2 box 4's payload-derived
         // check: a declared source under a spelling neither the pre-check
@@ -285,19 +288,25 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
     return;
   }
 
-  // No usable bridge (every browser tab, and every jsdom test environment),
-  // OR the write itself failed after a real pick — byte-identical to this
-  // function's pre-P1.1/pre-P2 behavior. A browser download has no durable
-  // path, so `currentProject` is deliberately left untouched
-  // (lib/recentProjects.ts's module doc has the identical rule for Recent
-  // Projects entries — the same "no path, no identity" reasoning applies).
+  if (destination !== null) {
+    // A file was picked and not written. Say so: a download elsewhere is not that file.
+    const msg = `save failed — could not write to ${destination}; the file on disk is unchanged (try Save As to another folder)`;
+    get().setStatus(msg);
+    toast(msg, "danger");
+    return;
+  }
+
+  // No usable bridge (every browser tab, and every jsdom test environment).
+  // A browser download has no durable path, so `currentProject` is deliberately
+  // left untouched (lib/recentProjects.ts's module doc has the identical rule
+  // for Recent Projects entries — "no path, no identity").
   // Lane O: a Chromium save picker keeps its handle (Ctrl+S then saves in place);
   // otherwise the download, named after the opened/saved file.
   const browser = await import("./browserSave");
   const name = projectSaveName(get());
-  if (!hasDesktopShell() && (await browser.browserSaveAs(content, name, browserReport(get, () => snap), snap.doc))) return; // desktop (a failed native write): plain download, never the browser picker
+  if (!hasDesktopShell() && (await browser.browserSaveAs(content, name, browserReport(get, () => snap), snap.doc))) return; // never the browser picker in a desktop window
   browser.browserDownload(content, name, snap.doc);
-  if (!hasDesktopShell()) markClean(get, snap); // the downloaded file IS this workspace (a failed native write is not)
+  if (!hasDesktopShell()) markClean(get, snap); // the downloaded file IS this workspace
   sayOk(get, snap);
 }
 
@@ -321,10 +330,8 @@ const browserReport = (get: SliceGet, snap: () => Written | undefined) => ({
  *  bridge to write through: identical to the pre-P1.2 "Save workspace"
  *  command's only behavior, so a browser tab is unaffected by this slice.
  *
- *  A write failure here is reported and left AS a failure — unlike Save As,
- *  which degrades to a browser download when the native write fails, a
- *  quick-save failure must never silently substitute a download the user
- *  did not ask for in place of the NAMED project they meant to update; the
+ *  A write failure here, as in Save As, is reported and left AS a failure: a
+ *  download must never stand in for the file the user meant to update; the
  *  atomic temp-file-plus-`os.replace` write (desktop_bridge.py) already
  *  guarantees the previous good file on disk is untouched, so the only job
  *  left here is to say so plainly and leave the dirty marker set. */
@@ -343,8 +350,9 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
   }
   if (project === null) return runSaveWorkspaceToFile(get);
   const doc = get().docEpoch; // the document Ctrl+S was pressed on: `project` is ITS file
-  // An opened project has no write grant yet; the Save dialog, seeded at its file, gives one.
-  if (!(await (await import("../lib/desktopLockBridge")).projectWriteAccess(project.path)).writable) {
+  // An opened project this window never locked goes to the Save dialog, seeded at its file.
+  const { needsSaveDialog, path: boundPath } = useProjectLock.getState();
+  if ((needsSaveDialog && boundPath === project.path) || !(await (await import("../lib/desktopLockBridge")).projectWriteAccess(project.path)).writable) {
     return runSaveWorkspaceToFile(get);
   }
   // PR I2 (L0.47): quick-save is the ONE write that lands on a KNOWN path
