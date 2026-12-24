@@ -151,6 +151,12 @@ def _book_long_name(book: str, books_meta: dict[str, BookMeta]) -> str:
     return clean_richtext(books_meta[book].long_name) if book in books_meta else book
 
 
+def _comment_meta(book: str, books_meta: dict[str, BookMeta]) -> dict[str, object]:
+    """``{"origin_book_comment": ...}`` when the book has one (``windows.label_lines``)."""
+    meta = books_meta.get(book.partition("@")[0])
+    return {"origin_book_comment": clean_richtext(meta.comment)} if meta and meta.comment else {}
+
+
 def _category_labels(
     text_cols: list[tuple[str, list[str]]] | None, x_col: str | None, n: int
 ) -> dict[str, object]:
@@ -246,6 +252,7 @@ def _build_book(
             "origin_book": book,
             "origin_book_long": book_long,
             **_sheet_name_meta(book, books_meta),
+            **_comment_meta(book, books_meta),
             "origin_books": inventory,
             "origin_report_sheets": {c: rows for c, rows in (report_cols or [])},
         }
@@ -336,6 +343,7 @@ def _build_book(
         "origin_book": book,
         "origin_book_long": _book_long_name(book, books_meta),
         **_sheet_name_meta(book, books_meta),
+        **_comment_meta(book, books_meta),
         "origin_books": inventory,
         "x_column_name": "" if x_unrecovered else (ordered[0][0] if ordered else "A"),
         "x_column_long": (

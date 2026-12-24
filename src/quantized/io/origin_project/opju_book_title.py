@@ -1,6 +1,6 @@
 """A ``.opju`` book's long name: the first line of its window header's label.
 
-A window header is the ``.opj`` one (``windows._book_long_name``) with its zero runs packed::
+A window header is the ``.opj`` one (``windows._book_label``) with its zero runs packed::
 
     0a [00] 80 <varint: packed length> <tokens> <varint: label length> <label> ...
 
@@ -21,7 +21,7 @@ from quantized.io.origin_project.opju_blocks import rle_expand
 from quantized.io.origin_project.opju_codec import CodecError, _read_varint
 from quantized.io.origin_project.opju_embedded_pages import span_pages
 from quantized.io.origin_project.tree_opju import iter_opju_windows
-from quantized.io.origin_project.windows import BookMeta
+from quantized.io.origin_project.windows import BookMeta, label_lines
 
 __all__ = ["add_opju_book_titles", "window_label"]
 
@@ -61,6 +61,7 @@ def add_opju_book_titles(
     window, and return every window's title by short name. Two windows with one name title
     neither."""
     titles: dict[str, str] = {}
+    comments: dict[str, str] = {}
     twice: set[str] = set()
     for start, name in span_pages(b, iter_opju_windows(b)):
         label = window_label(b, start)
@@ -68,12 +69,12 @@ def add_opju_book_titles(
             continue
         if name in titles:
             twice.add(name)
-        title = re.sub(r"\s+", " ", re.split(r"[\r\n]", label, maxsplit=1)[0]).strip()
+        title, comments[name] = label_lines(label)
         titles[name] = title if title and title.isprintable() else name
     for name in twice:
         del titles[name]
     for name in dict.fromkeys(k.partition("@")[0] for k in books):
         if name in titles:
             meta = books_meta.setdefault(name, BookMeta(name, name))
-            meta.long_name = titles[name]
+            meta.long_name, meta.comment = titles[name], comments[name]
     return titles
