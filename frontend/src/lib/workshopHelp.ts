@@ -67,6 +67,7 @@ export const WORKSHOP_HELP: Readonly<Record<string, string>> = {
   statschooser: "Test chooser",
   "stats-tests": "Statistical tests",
   "peak-track": "Peak tracking",
+  relaxation: "Relaxation time fits",
   "surface-fit": "Surface fit",
   tabulate: "Tabulate",
   ternary: "Ternary diagram",

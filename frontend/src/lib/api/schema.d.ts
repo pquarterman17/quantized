@@ -5567,6 +5567,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/relaxation/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Relaxation
+         * @description Arrhenius and VFT fits, ranked by BIC, each model with its parameters'
+         *     1-sigma errors and its fitted times at the posted temperatures.
+         */
+        post: operations["relaxation_api_relaxation_compare_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/report/emit": {
         parameters: {
             query?: never;
@@ -20428,6 +20449,16 @@ export interface components {
             /** Y Channel */
             y_channel?: number | null;
         };
+        /**
+         * RelaxationRequest
+         * @description Temperatures (K) and the relaxation time measured at each.
+         */
+        RelaxationRequest: {
+            /** Relaxation Time */
+            relaxation_time: number[];
+            /** Temperature */
+            temperature: number[];
+        };
         /** RepeatedMeasuresRequest */
         RepeatedMeasuresRequest: {
             /**
@@ -33859,6 +33890,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SplineSldRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    relaxation_api_relaxation_compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelaxationRequest"];
             };
         };
         responses: {

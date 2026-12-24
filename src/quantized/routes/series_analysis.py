@@ -1,5 +1,8 @@
 """Thin routes for analyses over a measured series.
 
+``POST /api/relaxation/compare`` fits relaxation times against temperature
+with the Arrhenius and Vogel-Fulcher-Tammann laws (``calc.relaxation``).
+
 ``POST /api/peaks/track`` follows one peak through an ordered series of scans
 (``calc.peak_track``). The scans are posted as arrays, like the other
 multi-dataset routes (global fit, batch integrate), under one total point cap.
@@ -13,6 +16,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, model_validator
 
 from quantized.calc.peak_track import track_peak
+from quantized.calc.relaxation import compare_relaxation, relaxation_details
 from quantized.routes._errors import call_calc
 from quantized.routes._offloop import OffloopJSONRoute
 from quantized.routes._payload import to_jsonable
@@ -21,6 +25,7 @@ router = APIRouter(prefix="/api", tags=["series"], route_class=OffloopJSONRoute)
 
 TRACK_MAX_SERIES = 500
 TRACK_MAX_POINTS = 2_000_000
+RELAXATION_MAX_POINTS = 100_000
 
 
 class TrackSeries(BaseModel):
@@ -66,4 +71,22 @@ def track(req: TrackPeakRequest) -> dict[str, Any]:
         follow=req.follow,
         baseline=req.baseline,
     )
+    return to_jsonable(result)  # type: ignore[no-any-return]
+
+
+class RelaxationRequest(BaseModel):
+    """Temperatures (K) and the relaxation time measured at each."""
+
+    temperature: list[float] = Field(max_length=RELAXATION_MAX_POINTS)
+    relaxation_time: list[float] = Field(max_length=RELAXATION_MAX_POINTS)
+
+
+@router.post("/relaxation/compare")
+def relaxation(req: RelaxationRequest) -> dict[str, Any]:
+    """Arrhenius and VFT fits, ranked by BIC, each model with its parameters'
+    1-sigma errors and its fitted times at the posted temperatures."""
+    result = call_calc(compare_relaxation, req.temperature, req.relaxation_time)
+    details = call_calc(relaxation_details, req.temperature, req.relaxation_time, result)
+    for key, extra in details.items():
+        result[key] = {**result[key], **extra}
     return to_jsonable(result)  # type: ignore[no-any-return]

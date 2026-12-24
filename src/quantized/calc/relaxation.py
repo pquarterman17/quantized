@@ -18,7 +18,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import minimize
 
-__all__ = ["compare_relaxation"]
+__all__ = ["compare_relaxation", "relaxation_details"]
 
 _KB = 8.617333e-5  # Boltzmann constant, eV/K
 _EPS = float(np.finfo(float).eps)
@@ -117,3 +117,41 @@ def compare_relaxation(
         "deltaAIC": delta_aic,
         "deltaBIC": delta_bic,
     }
+
+
+def relaxation_details(
+    temperature: ArrayLike, relaxation_time: ArrayLike, result: dict[str, Any]
+) -> dict[str, Any]:
+    """1-sigma errors and fitted times for a :func:`compare_relaxation` result.
+
+    Kept apart from it so its golden-pinned output is unchanged. Errors are the
+    linearised least-squares ones, ``s^2 (J'J)^-1`` in ``ln tau``; ``tau0_se``
+    is ``tau0 * se(ln tau0)``. An error the data cannot determine (a singular
+    ``J``) is NaN. ``tau_fit`` is each model evaluated at ``temperature``.
+    """
+    t = np.asarray(temperature, dtype=float).ravel()
+    lntau = np.log(np.asarray(relaxation_time, dtype=float).ravel())
+    out: dict[str, Any] = {}
+    for key in ("arrhenius", "vft"):
+        m = result[key]
+        t0 = float(m.get("T0", 0.0))
+        dt = np.maximum(t - t0, _EPS)
+        pred = math.log(m["tau0"]) + m["Ea_eV"] / (_KB * dt)
+        cols = [np.ones_like(t), 1.0 / (_KB * dt)]
+        if key == "vft":
+            cols.append(m["Ea_eV"] / (_KB * dt**2))
+        jac = np.column_stack(cols)
+        se = np.full(jac.shape[1], np.nan)
+        dof = t.size - jac.shape[1]
+        # Column scaling: the three columns differ by many orders of magnitude.
+        norm = np.linalg.norm(jac, axis=0)
+        if dof > 0 and np.all(norm > 0) and np.linalg.matrix_rank(jac / norm) == jac.shape[1]:
+            s2 = float(np.sum((lntau - pred) ** 2)) / dof
+            cov = np.linalg.inv((jac / norm).T @ (jac / norm)) / np.outer(norm, norm)
+            se = np.asarray(np.sqrt(s2 * np.diag(cov)), dtype=float)
+        entry = {"tau0_se": m["tau0"] * float(se[0]), "Ea_eV_se": float(se[1]),
+                 "tau_fit": np.exp(pred)}
+        if key == "vft":
+            entry["T0_se"] = float(se[2])
+        out[key] = entry
+    return out

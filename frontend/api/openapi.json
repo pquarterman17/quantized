@@ -29890,6 +29890,33 @@
         "title": "RegressionRequest",
         "type": "object"
       },
+      "RelaxationRequest": {
+        "description": "Temperatures (K) and the relaxation time measured at each.",
+        "properties": {
+          "relaxation_time": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 100000,
+            "title": "Relaxation Time",
+            "type": "array"
+          },
+          "temperature": {
+            "items": {
+              "type": "number"
+            },
+            "maxItems": 100000,
+            "title": "Temperature",
+            "type": "array"
+          }
+        },
+        "required": [
+          "temperature",
+          "relaxation_time"
+        ],
+        "title": "RelaxationRequest",
+        "type": "object"
+      },
       "RepeatedMeasuresRequest": {
         "properties": {
           "alpha": {
@@ -53476,6 +53503,50 @@
         "summary": "Spline Sld Route",
         "tags": [
           "reflectivity"
+        ]
+      }
+    },
+    "/api/relaxation/compare": {
+      "post": {
+        "description": "Arrhenius and VFT fits, ranked by BIC, each model with its parameters'\n1-sigma errors and its fitted times at the posted temperatures.",
+        "operationId": "relaxation_api_relaxation_compare_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelaxationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Relaxation Api Relaxation Compare Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Relaxation",
+        "tags": [
+          "series"
         ]
       }
     },

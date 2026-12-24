@@ -21,6 +21,7 @@ import { sameFingerprint } from "./textFingerprint";
  *  doubles as the tool id of the editing session. */
 export const REOPEN_TOOLS: Readonly<Record<string, string>> = {
   "peak-track": "Peak tracking",
+  "relaxation": "Relaxation time fits",
   "surface-fit": "Surface fit",
   "optical-gap": "Optical gap",
   "sans": "Small-angle scattering",

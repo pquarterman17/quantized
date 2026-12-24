@@ -20,3 +20,27 @@ export interface TrackPeakResponse {
 
 export const trackPeak = (body: TrackPeakRequest, signal?: AbortSignal): Promise<TrackPeakResponse> =>
   postJSON("/api/peaks/track", body, signal);
+
+export interface RelaxationModel {
+  tau0: number | null;
+  tau0_se: number | null;
+  Ea_eV: number | null;
+  Ea_eV_se: number | null;
+  T0?: number | null;
+  T0_se?: number | null;
+  R2: number | null;
+  AIC: number | null;
+  BIC: number | null;
+  tau_fit: (number | null)[];
+}
+
+export interface RelaxationResponse {
+  arrhenius: RelaxationModel;
+  vft: RelaxationModel;
+  preferred: "Arrhenius" | "VFT";
+  deltaAIC: number | null;
+  deltaBIC: number | null;
+}
+
+export const compareRelaxation = (temperature: number[], relaxation_time: number[]): Promise<RelaxationResponse> =>
+  postJSON("/api/relaxation/compare", { temperature, relaxation_time });

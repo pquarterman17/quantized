@@ -29,7 +29,7 @@ import { guardRecordedMap, restoreRecordedPolygon } from "./toolReopenMap";
 import { endSessionWhenClosed } from "./toolReopenWatch";
 import { useApp } from "./useApp";
 
-const EXTRAS: readonly string[] = ["peak-track", "surface-fit", "optical-gap", "sans", "ellipse-fit", "curve-measure", "math-extras", "map-analysis"] satisfies AnalysisExtra[];
+const EXTRAS: readonly string[] = ["relaxation", "peak-track", "surface-fit", "optical-gap", "sans", "ellipse-fit", "curve-measure", "math-extras", "map-analysis"] satisfies AnalysisExtra[];
 
 /** Tools that run on the ACTIVE dataset's plotted X/Y (the batch tools in every picked dataset; the Magnetometry tabs): reopening plots the recorded channels. */
 const CHANNEL_TOOLS: readonly string[] = ["peak-batch", "peak-batch-integrate", "peak-align", "peak-track", "mag-normalization", "mag-demag", "curie-weiss", "mag-transition", "mag-background", "hysteresis-background"];
