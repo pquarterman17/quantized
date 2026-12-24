@@ -17,6 +17,7 @@
 // `nextPlotObjectId`, never reused, so a stale id simply matches nothing). The
 // persistent `shapes` array itself participates in edit history.
 
+import { announceDeleted } from "./deleteNotice";
 import type { Annotation, Shape } from "../lib/types";
 import { nextPlotObjectId } from "./idSeq";
 import type { AppState } from "./useApp";
@@ -87,12 +88,15 @@ export function createShapesSlice(set: SliceSet, get: SliceGet): ShapesSlice {
       set((s) => ({ shapes: s.shapes.map((sh) => (sh.id === id ? { ...sh, ...patch } : sh)) }));
     },
     removeShape: (id) => {
-      get().recordHistory(`delete ${noun(id)}`);
+      const what = noun(id);
+      get().recordHistory(`delete ${what}`);
       set((s) => ({ shapes: s.shapes.filter((sh) => sh.id !== id) }));
+      announceDeleted(get().history, what);
     },
     clearShapes: () => {
       get().recordHistory("clear shapes");
       set({ shapes: [], selectedShapeId: null });
+      announceDeleted(get().history, "all shapes");
     },
     editPlotObjects: (label, annotationPatches, shapePatches) => {
       if (!Object.keys(annotationPatches).length && !Object.keys(shapePatches).length) return;

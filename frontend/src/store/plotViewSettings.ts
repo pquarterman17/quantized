@@ -47,6 +47,7 @@
 // each. They were written and run GREEN against the pre-extraction code in
 // useApp.ts, and pass unchanged against this module.
 
+import { announceDeleted } from "./deleteNotice";
 import { timeKindAt } from "../lib/plotXTime";
 import type { HalfLim } from "../lib/axisLim";
 import type { ParkedAxes } from "../lib/statAxisFields";
@@ -288,7 +289,7 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
       );
     },
     addRefLine: (axis, value) => { get().recordHistory("add reference line"); set((s) => ({ refLines: [...s.refLines, { id: nextRefLineId(), axis, value }] })); },
-    removeRefLine: (id) => { get().recordHistory("delete reference line"); set((s) => ({ refLines: s.refLines.filter((r) => r.id !== id) })); },
+    removeRefLine: (id) => { get().recordHistory("delete reference line"); set((s) => ({ refLines: s.refLines.filter((r) => r.id !== id) })); announceDeleted(get().history, "reference line"); },
     // Move a reference line to a new value (drag commit). No-op for an unknown id.
     updateRefLine: (id, value) => { get().recordHistory("move reference line"); set((s) => ({ refLines: s.refLines.map((r) => (r.id === id ? { ...r, value } : r)) })); },
     // Returns the new id (MAIN #27's "text box" flyout opens its text dialog).
@@ -298,7 +299,7 @@ export function createPlotViewSettingsSlice(set: SliceSet, get: SliceGet): PlotV
       set((s) => ({ annotations: [...s.annotations, { id, x, y, text }] }));
       return id;
     },
-    removeAnnotation: (id) => { get().recordHistory("delete annotation"); set((s) => ({ annotations: s.annotations.filter((a) => a.id !== id) })); },
+    removeAnnotation: (id) => { get().recordHistory("delete annotation"); set((s) => ({ annotations: s.annotations.filter((a) => a.id !== id) })); announceDeleted(get().history, "annotation"); },
     setSeriesStyle: (channel, patch, coalesceKey) => (coalesceKey
       ? get().recordHistoryCoalesced("style curve", coalesceKey)
       : get().recordHistory("style curve"),

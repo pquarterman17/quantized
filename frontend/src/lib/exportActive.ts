@@ -31,6 +31,7 @@
 import { beginOp, endOp } from "../store/pendingOps";
 import { toast } from "../store/toasts";
 import type { useApp } from "../store/useApp";
+import { saveMark, savedSince } from "./download";
 import { EXTENSION } from "./nameTail";
 
 export type StoreGet = typeof useApp.getState;
@@ -153,6 +154,7 @@ export async function exportActive(
     // A string is a note appended to the success message (gap-4 G14: which
     // clipboard format a copy actually wrote).
     const before = s().status;
+    const mark = saveMark();
     const outcome = await fn(stem, ds, controller.signal);
     if (outcome === false) {
       cancelled(s, verb);
@@ -182,9 +184,12 @@ export async function exportActive(
       cancelled(s, verb);
       return;
     }
+    // A download names its file (lib/download.ts); a copy keeps the verb.
+    const file = savedSince(mark);
+    const said = file ? (typeof outcome === "string" && outcome ? `${file} ${outcome}` : file) : done;
     // The status line too (UX-020), unless `fn` wrote a fuller note of its own.
-    if (s().status === before) s().setStatus(done);
-    toast(done, "ok");
+    if (s().status === before) s().setStatus(said);
+    toast(said, "ok", file ? { replaces: "file-saved" } : undefined);
   } catch (e: unknown) {
     if (controller.signal.aborted) {
       cancelled(s, verb);

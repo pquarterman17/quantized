@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { count } from "../../../lib/plural";
 import { ANALYSIS_CATEGORIES, analysisTools, type AnalysisCategory } from "../../../lib/analysisCenter";
 import { useEscapeSurface } from "../../../lib/escapeStack";
 import { isStatisticalResult } from "../../../lib/statisticalResultWorkspace";
@@ -100,7 +101,7 @@ export default function AnalysisCenter({ onClose, onBack }: { onClose: () => voi
 
       <div className="qzk-analysis-context" aria-label="Analysis context">
         <strong>{dataset ? dataset.name : "No worksheet selected"}</strong>
-        <span>{dataset ? `${dataset.pending?.rows ?? Math.max(dataset.data.time.length, dataset.data.values.length)} rows · ${dataset.data.labels.length} columns` : "Dataset-independent tools remain available."}</span>
+        <span>{dataset ? `${count(dataset.pending?.rows ?? Math.max(dataset.data.time.length, dataset.data.values.length), "row")} · ${count(dataset.data.labels.length, "column")}` : "Dataset-independent tools remain available."}</span>
         <p>{dataset ? `${dataset.pending ? "Preview loaded; full data will load before a tool opens. " : ""}Tools use the current worksheet and retain their existing plotted-channel, selected-row, and range defaults where supported.` : "Select a worksheet to enable data analysis and see compatibility reasons."}</p>
       </div>
 

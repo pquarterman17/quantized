@@ -37,4 +37,11 @@ describe("importFailureHint", () => {
     expect(importFailureHint("scan.csv", "", false)).not.toContain("⌘");
     expect(importFailureHint("scan.csv", "", true)).toContain("⌘K");
   });
+
+  it("keeps the status line short: the file and what to do, never the parser's text", () => {
+    const technical = "scan.csv: could not detect columns in line 3 of /a/very/long/path";
+    expect(importSummary(0, 1, technical, "scan.csv")).not.toContain("detect columns");
+    expect(importSummary(0, 1, "a.h5: bad superblock", "a.h5")).toBe("Import failed: a.h5 — see the notification");
+    expect(importSummary(1, 3, technical, "scan.csv", 2)).toBe("Imported 1 of 3; import failed: 2 files — see the notification");
+  });
 });

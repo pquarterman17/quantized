@@ -48,7 +48,7 @@ describe("File ▸ Remove all", () => {
     vi.mocked(askConfirm).mockResolvedValue(false);
     await runRemoveAll();
     const message = vi.mocked(askConfirm).mock.calls[0][1];
-    expect(message).toContain("undo this during the current session");
+    expect(message).toContain("Undo with Ctrl+Z until you close the app");
     expect(message).not.toContain("can't be undone");
   });
 

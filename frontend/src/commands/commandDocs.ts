@@ -65,7 +65,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     keywords: "merge combine import project origin append second library",
   },
   "clear-autosave": { description: "Delete the recovery snapshot while leaving the currently open workspace unchanged." },
-  "remove-all": { description: "Permanently clear every dataset, folder, report, and imported figure from the session." },
+  "remove-all": { description: "Removes everything from this project. Undo with Ctrl+Z until you close the app." },
   "export-csv": { description: "Export the active dataset as a diffraction-friendly CSV file." },
   "export-hdf5": { description: "Export the active dataset and available raw/corrected forms to HDF5." },
   "figure-builder": {

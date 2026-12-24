@@ -212,11 +212,11 @@ export async function runRemoveAll(s: StoreGet): Promise<void> {
   }
   const subject =
     n > 0
-      ? `all ${n} dataset${n === 1 ? "" : "s"}, plus every folder, report, and imported figure`
+      ? `${n === 1 ? "the dataset" : `all ${n} datasets`}, plus every folder, report, and imported figure`
       : "every folder, workbook, report, page, and saved figure in this dataset-free session";
   const ok = await askConfirm(
     "Remove everything?",
-    `This removes ${subject}. You can undo this during the current session.`,
+    `This removes ${subject}. Undo with Ctrl+Z until you close the app.`,
     "Remove all",
     true,
   );
@@ -269,6 +269,13 @@ export async function runLoadSample(s: StoreGet): Promise<void> {
 
 /** "Clear autosaved workspace…". */
 export async function runClearAutosave(s: StoreGet): Promise<void> {
+  const ok = await askConfirm(
+    "Delete the recovery copy?",
+    "The autosaved copy of your work is deleted, so it cannot be restored after a crash or reload until the next autosave. Your open project is not affected.",
+    "Delete recovery copy",
+    true,
+  );
+  if (!ok) return;
   const failed = await clearAutosave();
   if (failed === null) return s().setStatus("autosaved workspace cleared (current library unchanged)");
   s().setStatus(`couldn't clear the autosaved workspace — ${failed}`, "danger");
