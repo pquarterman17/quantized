@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { CombineCurve } from "../../../lib/api/combineScans";
+import { measuredAnalysisData } from "../../../lib/measuredCut";
 import { commonColumns, computeCombine, footprintMissing, type CombineInput, type CombineOptions } from "../../../lib/transformCombine";
 import { commitTransformOutput } from "../../../store/commitTransformOutput";
 import { useApp } from "../../../store/useApp";
@@ -80,7 +81,7 @@ export function useCombineScans(): CombineState {
           const inputs = ids.map((id) => {
             const d = got.find((g) => g.id === id);
             if (!d) throw new Error("a dataset is not available");
-            return { name: d.name, data: d.data, errorRoles: d.errorRoles };
+            return { name: d.name, data: measuredAnalysisData(d) ?? d.data, errorRoles: d.errorRoles }; // the rows the commit reads (transformRun.rowsOf)
           });
           const r = await computeCombine(built.params, inputs, { signal: ctl.signal });
           if (ctl.signal.aborted) return;

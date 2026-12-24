@@ -42,6 +42,9 @@ const READERS: Record<string, [Kind, string]> = {
   "./components/workshops/peakwizard/peakBatchPrep.ts": ["door", "peak wizard batch"],
   "./components/workshops/pipeline/executeSteps.ts": ["door", "pipeline fit steps, the legacy {model}-only one included"],
 
+  "./components/workshops/waterfall/useWaterfall.ts": ["door", "waterfall preview, 3-D view and data exports (drawnRows)"],
+  "./components/workshops/doe/DoeEffects.tsx": ["rows", "a designed experiment's runs: never a SIMS profile"],
+  "./lib/hysteresisTrend.ts": ["rows", "the mean of a companion column that hardly changes (a filled value lies between its neighbours)"],
   "./components/Stage/useFacetEncoding.ts": ["rows", "splits by a facet column's categories"],
   "./components/workshops/curvefit/useGlobalFit.ts": ["rows", "which channels are plotted (a list of columns)"],
   "./components/workshops/graphbuilder/encodingWellModel.ts": ["rows", "whether a column can facet (its categories)"],
@@ -116,6 +119,28 @@ describe("readers of the analysis view and how they keep filled SIMS rows out", 
       expect(modules[path], path).toMatch(/measuredAnalysisData/);
       expect(code(modules[path]), `${path} reads the raw analysis view`).not.toMatch(/\banalysis(Data|View)\(/);
     }
+  });
+
+  // The list above holds the callers of the analysis view; a tool that never calls it reads excluded, filtered and filled rows as
+  // measurements, and was invisible here (rowSources.faults.test.tsx has the ones found).
+  it("a tool window reads a whole column from the raw sheet only where that is the job", () => {
+    const RAW: Record<string, string> = {
+      "./components/workshops/curvefit/CurveFitBatchSection.tsx": "a level of the analysis view, already cut to its rows",
+      "./components/workshops/curvefit/useCurveFitByLevel.ts": "a level of the analysis view, already cut to its rows",
+      "./components/workshops/datafilter/useDataFilter.ts": "the filter's own limits come from every row it can keep or drop",
+      "./components/workshops/magtools/useCurieWeiss.ts": "the resolver's rows (analysed)",
+      "./components/workshops/magtools/useDemagCorrection.ts": "writes a column back, one value per sheet row",
+    };
+    const raw = /\.data\.values\.(map|filter|reduce|forEach|flatMap|some|every)\(|\bof [\w.!?]+\.data\.values\b/;
+    const found = Object.keys(modules).filter((p) => /^\.\/components\/(workshops|Inspector)\//.test(p) && raw.test(code(modules[p])));
+    expect(found.sort(), "read the column through measuredAnalysisData / measuredCut or the resolver").toEqual(Object.keys(RAW).sort());
+  });
+
+  it("the readers that took the raw sheet now name the door", () => {
+    for (const path of [
+      "./components/Inspector/StatsCard.tsx", "./components/Stage/useMapColumnPicks.ts", "./components/workshops/combinescans/useCombineScans.ts",
+      "./components/Stage/statStageLevels.ts", "./components/Stage/statGroupSummary.ts",
+    ]) expect(modules[path], path).toMatch(DOORS);
   });
 
   it("nothing is unchecked, and every entry says why", () => {
