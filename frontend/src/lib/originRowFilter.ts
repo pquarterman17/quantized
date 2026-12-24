@@ -2,8 +2,8 @@
 // from a book with an Origin worksheet data filter draws ONLY the rows the
 // decoded condition keeps. The backend (`opju_curve_row_filter.py`) attaches
 // the condition as `OriginCurve.rowFilter` only when its comparison is proven
-// (op `>`, strict); every unproven one (op `<`: `<` vs `<=` open) stays left
-// out with the `worksheet_filter` note.
+// (`>`, `>=`, `<`, `<=`); any other condition stays left out with the
+// `worksheet_filter` note.
 //
 // The curve is drawn through the overlay builder from a COPY of its book that
 // holds only the passing rows (`rowFilteredView`), in their original order
