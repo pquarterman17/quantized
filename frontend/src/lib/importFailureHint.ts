@@ -23,7 +23,7 @@ const BINARY_EXTS: ReadonlySet<string> = new Set([
   ".otw", ".otwu", ".otm", ".otmu", ".otp", ".otpu", ".opx",
   // other binary containers with their own parsers
   ".xlsx", ".xls", ".h5", ".hdf5", ".nxs", ".nc", ".brml", ".raw", ".spc", ".opus",
-  ".mat", ".ibw", ".curves", ".nid", ".3ds", ".gsi", ".axz", ".jpk", ".jpk-force", ".jpk-force-map", ".jpk-qi-data", ".jpk-qi-image", ".png", ".tif", ".tiff", ".jpg", ".jpeg",
+  ".mat", ".ibw", ".curves", ".nid", ".3ds", ".gsi", ".axz", ".jpk", ".jpk-force", ".jpk-force-map", ".jpk-qi-data", ".jpk-qi-image", ".png", ".tif", ".tiff", ".jpg", ".jpeg", ".zip",
 ]);
 
 /** Whether the Import wizard can help with a failed import of `name`: a
@@ -31,12 +31,14 @@ const BINARY_EXTS: ReadonlySet<string> = new Set([
  *  token, and not a binary container). */
 export function wizardCanRead(name: string, message = ""): boolean {
   const kind = failureKind(message, name);
-  return (kind === "unrecognised" || kind === "parse") && !isBinaryName(name);
+  return (kind === "unrecognised" || kind === "parse") && !saysWhatToDo(name, message);
 }
 
-export const isBinaryName = (name: string): boolean => {
+/** Whether the server's own message is the advice to show: a binary container, or a
+ *  file it knows and sends elsewhere (io/registry_hints.py; tests/test_registry_hints_ui.py). */
+export const saysWhatToDo = (name: string, message: string): boolean => {
   const dot = name.lastIndexOf(".");
-  return BINARY_EXTS.has(dot >= 0 ? name.slice(dot).toLowerCase() : "");
+  return BINARY_EXTS.has(dot >= 0 ? name.slice(dot).toLowerCase() : "") || message.includes("FermiViewer");
 };
 
 /** What kind of failure an error message describes: only the last two reached

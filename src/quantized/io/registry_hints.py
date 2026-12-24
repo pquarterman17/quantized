@@ -103,7 +103,8 @@ UNSUPPORTED_HINTS[".mdt"] = (
 UNSUPPORTED_HINTS[".zip"] = "a ZIP archive. Unpack it first, then import the data files inside."
 UNSUPPORTED_HINTS[".raw"] = (
     "Quantized reads .raw files from Bruker and Rigaku X-ray diffractometers, and this file is "
-    "neither. The .raw of a Ripple data cube belongs in FermiViewer, with its .rpl."
+    "neither. PANalytical binary .raw is not supported: export it as .xrdml from HighScore or "
+    "Data Viewer. The .raw of a Ripple data cube belongs in FermiViewer, with its .rpl."
 )
 UNSUPPORTED_HINTS[".spc"] = (
     "Quantized reads GRAMS / Thermo spectra (.spc), and this file is not one. "
