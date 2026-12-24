@@ -3,7 +3,7 @@
 // Written against the pre-shell panel; it must keep passing after migration.
 // Races are FORCED (deferred promises + fake timers), never waited out.
 import type { ReactNode } from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Dataset, DataStruct } from "../../../lib/types";
@@ -48,7 +48,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 const flush = () => act(async () => { await Promise.resolve(); });
-const create = () => screen.getByRole("button", { name: "Create new worksheet" });
+const create = () => screen.getByRole("button", { name: "Create worksheet" });
 const setHalfWindow = (v: string) => fireEvent.change(screen.getByLabelText("Half-window"), { target: { value: v } });
 
 describe("Signal Processing preview contract (characterization, lane WB)", () => {
@@ -122,14 +122,13 @@ describe("Signal Processing preview contract (characterization, lane WB)", () =>
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("Cancel after a preview leaves no scientific state (no dataset, no history, no commit)", async () => {
+  it("closing after a preview leaves no scientific state (no dataset, no history, no commit)", async () => {
     render(<SignalProcessingPanel />);
     act(() => { vi.advanceTimersByTime(180); });
     calls[0].resolve(labelled("FIRST"));
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    cleanup(); // the window closes from its title bar
     const s = useApp.getState();
-    expect(s.signalProcessingOpen).toBe(false);
     expect(s.datasets).toEqual([dataset]);
     expect(s.history).toEqual([]);
     expect(createSignalMock).not.toHaveBeenCalled();

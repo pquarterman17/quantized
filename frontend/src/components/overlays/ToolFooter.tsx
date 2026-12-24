@@ -17,6 +17,8 @@ export interface ToolPrimary {
   run: () => void;
   /** Why it cannot run now (null/"" = it can). */
   disabledReason?: string | null;
+  /** The reason already printed beside its field: not repeated in the footer. */
+  shownReason?: string | null;
   busy?: boolean;
   /** Shown while busy; default `<label>…`. */
   busyLabel?: string;
@@ -55,6 +57,7 @@ export default function ToolFooter({ primary, reset, live = false, status, child
   const ref = useRef<HTMLDivElement>(null);
   const busy = primary?.busy ?? false;
   const why = busy ? null : primary?.disabledReason || null;
+  const printed = why && why !== primary?.shownReason ? why : null;
   const seconds = useElapsed(busy);
   const latest = useRef(primary);
   useLayoutEffect(() => {
@@ -105,10 +108,10 @@ export default function ToolFooter({ primary, reset, live = false, status, child
 
   return (
     <div ref={ref} className="qz-tool-footer" data-tool-footer="">
-      {(status || why) && (
+      {(status || printed) && (
         <div className="qz-tool-status">
           {status}
-          {why && <span className="qz-tool-why" role="status">{why}</span>}
+          {printed && <span className="qz-tool-why" role="status">{printed}</span>}
         </div>
       )}
       <div className="qz-tool-actions">
