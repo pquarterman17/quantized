@@ -3,6 +3,7 @@
 // answer, the power achieved at the whole-number sizes, and a power-vs-n curve
 // follow the form; "Copy report" puts the paragraph and its table on the clipboard.
 
+import { clipboardHere } from "../../../lib/focusedDoc";
 import type { ReactNode } from "react";
 
 import ToolWindow from "../../overlays/ToolWindow";
@@ -45,7 +46,7 @@ export default function PowerPanel() {
   const r = p.result;
   const copy = () => {
     if (!r) return;
-    void navigator.clipboard.writeText(reportText(r)).then(
+    void clipboardHere().writeText(reportText(r)).then(
       () => setStatus("copied the power report"),
       () => setStatus("could not copy the report", "danger"),
     );

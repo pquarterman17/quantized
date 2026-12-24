@@ -3,6 +3,7 @@
 // finds the window under the pointer by its frame's `data-qz-window`. The same window is left to AxisDropZones (re-axis).
 // Loaded lazily on the first legend drag; the drop's work (store/legendCurveMove) loads on the drop.
 
+import { listenEachDocument } from "../lib/focusedDoc";
 import { legendDrag } from "../lib/legendDrag";
 import { onLoadFailure, runLazy } from "../lib/runLazy";
 import { cellKeys } from "../lib/panelChannelCells";
@@ -28,15 +29,20 @@ function show(frame: HTMLElement, text: string, x: number, y: number): void {
     frame.style.outline = "2px solid var(--accent)";
     outlined = frame;
   }
+  const doc = frame.ownerDocument; // the hint stands in the window the pointer is over
+  if (hint && hint.ownerDocument !== doc) {
+    hint.remove();
+    hint = null;
+  }
   if (!hint) {
-    hint = document.createElement("div");
+    hint = doc.createElement("div");
     hint.className = "qz-surface-hint";
     hint.setAttribute("role", "status");
     Object.assign(hint.style, {
       position: "fixed", zIndex: "10000", pointerEvents: "none", padding: "2px 8px", borderRadius: "4px", fontSize: "12px",
       background: "var(--surface-1)", color: "var(--text)", border: "1px solid var(--accent)", whiteSpace: "nowrap",
     });
-    document.body.appendChild(hint);
+    doc.body.appendChild(hint);
   }
   hint.textContent = text;
   hint.style.left = `${x + 14}px`;
@@ -66,7 +72,7 @@ const isCopy = (e: DragEvent): boolean => !!(e.ctrlKey || e.metaKey);
 export function armMoveDrop(): void {
   if (armed) return;
   armed = true;
-  document.addEventListener(
+  listenEachDocument<DragEvent>(
     "dragover",
     (e) => {
       const t = targetOf(e);
@@ -78,7 +84,7 @@ export function armMoveDrop(): void {
     },
     true,
   );
-  document.addEventListener(
+  listenEachDocument<DragEvent>(
     "drop",
     (e) => {
       const t = targetOf(e);
@@ -95,5 +101,5 @@ export function armMoveDrop(): void {
     },
     true,
   );
-  document.addEventListener("dragend", hide, true);
+  listenEachDocument("dragend", hide, true);
 }

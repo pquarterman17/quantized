@@ -215,8 +215,8 @@ describe("clampColWidth / autofitColWidth", () => {
 
 describe("gutterWidthFor", () => {
   it("keeps the default for small sheets and widens for 7-digit row numbers", () => {
-    expect(gutterWidthFor(300)).toBe(DEFAULT_GUTTER_WIDTH);
+    expect(gutterWidthFor(30)).toBe(DEFAULT_GUTTER_WIDTH);
     expect(gutterWidthFor(1_000_000)).toBeGreaterThan(DEFAULT_GUTTER_WIDTH);
-    for (const n of [999, 2000, 50_000, 1_000_000]) expect(gutterWidthFor(n)).toBeGreaterThanOrEqual(String(n).length * 6.6 + 22);
+    for (const n of [999, 2000, 50_000, 1_000_000]) expect(gutterWidthFor(n)).toBeGreaterThanOrEqual(String(n).length * 7.8 + 22);
   });
 });

@@ -12,8 +12,9 @@ import { markFocused, trackDocument } from "../../lib/focusedDoc";
 import { dropDocumentModals } from "../../lib/modalInert";
 import { followMonitor } from "../../lib/followMonitor";
 import { listen } from "../../lib/ownDocument";
+import { frameOf, placeFor, placeRecorder, sendPlace, type Place } from "../../lib/popoutPlace";
 import { mirrorStyles } from "../../lib/popoutStyles";
-import { markPopOutUnsupported, popOutOf, setPopOut } from "../../store/popouts";
+import { markPopOutUnsupported, outIds, popOutOf, setPopOut } from "../../store/popouts";
 import { toast } from "../../store/toasts";
 
 const SAY_NO = "This version cannot open a separate window; update the app to use this.";
@@ -44,8 +45,12 @@ function sizeFor(id: string): { w: number; h: number } {
   return { w: fit(on?.width ?? 760, fw, window.screen.availWidth || 1920), h: fit(on?.height ?? 720, fh, window.screen.availHeight || 1080) };
 }
 
-/** Ids whose window has been asked for and has not settled yet. */
-const opening = new Set<string>();
+/** Ids whose window has been asked for and has not settled yet, with the place each was given. */
+const opening = new Map<string, Place | null>();
+
+/** Where the other windows stand or are about to. */
+const takenPlaces = (): Place[] =>
+  [...outIds().map((id) => frameOf(popOutOf(id)!.win)), ...opening.values()].filter((p): p is Place => p !== null);
 
 /** The new window's document is settled: a window from the shell can swap its first blank document for a second one,
  *  so setup waits until the document is complete and has stayed the same one for a moment. */
@@ -72,8 +77,10 @@ export function openPopOut(id: string, title: string, onBack?: () => void): void
     return;
   }
   if (opening.has(id)) return; // asked twice before the first window has settled
-  const size = sizeFor(id);
-  const win = window.open("", "", `popup=yes,width=${size.w},height=${size.h}`);
+  const place = placeFor(id, takenPlaces()); // where it was last time, on whichever screen (desktop app only)
+  const size = place ?? sizeFor(id);
+  // left and top only tell the shell that a place follows: it takes the position itself from `sendPlace`.
+  const win = window.open("", "", `popup=yes,width=${size.w},height=${size.h}${place ? ",left=0,top=0" : ""}`);
   // Anything but our own blank window (no popup allowed, an old shell, a browser that sent it elsewhere): say so, leave nothing behind.
   if (!win || win.location.href !== "about:blank") {
     win?.close();
@@ -81,8 +88,11 @@ export function openPopOut(id: string, title: string, onBack?: () => void): void
     toast(SAY_NO, "info");
     return;
   }
-  opening.add(id);
-  void settled(win).then((doc) => dress(id, title, win, doc, onBack));
+  opening.set(id, place);
+  void settled(win).then(async (doc) => {
+    if (place) await sendPlace(win, place);
+    dress(id, title, win, doc, onBack);
+  });
 }
 
 function dress(id: string, title: string, win: Window, doc: Document, onBack?: () => void): void {
@@ -110,11 +120,13 @@ function dress(id: string, title: string, win: Window, doc: Document, onBack?: (
   tips.render(<><TooltipLayer doc={doc} /><Toaster doc={doc} /></>); // toasts and busy or gone messages show where the user is looking
   offs.push(trackDocument(doc));
   offs.push(followMonitor(win, doc));
+  const record = placeRecorder(id, win);
   let done = false;
   const close = (): void => {
     if (done) return;
     done = true;
     clearInterval(poll);
+    if (!win.closed) record(); // the last move, before the window goes
     // Main first: a surface re-registering when the content goes back finds the main window focused.
     markFocused(document);
     // A dialog standing in the window takes its own cancel path (a confirm resolves false) before the document goes.
@@ -130,7 +142,7 @@ function dress(id: string, title: string, win: Window, doc: Document, onBack?: (
   // The window going away: `closed` is the answer (a pagehide alone can be a document swap), so it is asked a moment after one.
   const gone = (): void => void setTimeout(() => (win.closed || win.document !== doc) && close(), 120);
   offs.push(listen(win, "pagehide", gone), listen(window, "pagehide", close));
-  const poll = setInterval(() => win.closed && close(), 300);
+  const poll = setInterval(() => (win.closed ? close() : record()), 300);
   setPopOut(id, { win, doc, body, close, onBack });
   win.focus();
   // A window that draws nothing is never left open: if no frame has appeared after a generous wait, take it back.

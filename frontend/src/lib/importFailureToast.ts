@@ -8,6 +8,7 @@
 // path import (desktop) opens the wizard empty. A binary container's own error
 // already carries format-specific advice, so it gets Details/Copy only.
 
+import { clipboardHere } from "./focusedDoc";
 import { create } from "zustand";
 
 import { importFailureFamily } from "../store/importFailureFamily";
@@ -84,7 +85,7 @@ export function toastImportFailure(
       keep: true,
       onClick: () => {
         // navigator directly: importing lib/clipboard here re-homed its TSV code into the eager chunk.
-        void (navigator.clipboard?.writeText(details) ?? Promise.reject(new Error("no clipboard"))).then(
+        void (clipboardHere()?.writeText(details) ?? Promise.reject(new Error("no clipboard"))).then(
           () => useApp.getState().setStatus("copied import details"),
           () => useApp.getState().setStatus("couldn't copy — the clipboard is unavailable"),
         );

@@ -11,6 +11,7 @@ import { reorderPerm, type DropSide } from "../../../lib/columnReorder";
 import { moveColumn, reorderColumns } from "../../../store/worksheetColumns";
 import { columnDragStatus, publishColumnDrag } from "../../../store/columnDragState";
 import { listenEachDocument } from "../../../lib/focusedDoc";
+import { ownerDoc } from "../../../lib/ownDocument";
 
 interface Live { datasetId: string; cols: number[] }
 let live: Live | null = null;
@@ -38,10 +39,11 @@ export function columnDragSource(datasetId: string, col: number, selected: Reado
       live = { datasetId, cols };
       e.dataTransfer.setData(COLUMN_DND, JSON.stringify(live));
       const names = cols.map((c) => labels[c] ?? `col ${c + 1}`);
-      const ghost = document.createElement("div");
+      const doc = ownerDoc(e.currentTarget as Node); // the drag image has to stand in the window the drag starts in
+      const ghost = doc.createElement("div");
       ghost.textContent = names.length > 3 ? `${names.slice(0, 3).join(", ")} +${names.length - 3}` : names.join(", ");
       ghost.style.cssText = "position:fixed;top:-100px;left:0;padding:3px 8px;border-radius:4px;font:12px sans-serif;background:var(--accent);color:#fff;white-space:nowrap";
-      document.body.append(ghost);
+      doc.body.append(ghost);
       e.dataTransfer.setDragImage(ghost, 8, 10);
       setTimeout(() => ghost.remove());
       publishColumnDrag(datasetId);
