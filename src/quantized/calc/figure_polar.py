@@ -57,9 +57,9 @@ from quantized.calc.figure_legend_outside import (
     fit_outside_legend,
     keep_on_page,
 )
+from quantized.calc.figure_legend_seat import seat_above_legend
 from quantized.calc.figure_marks import warn_marks_not_drawn
 from quantized.calc.figure_overrides import legend_kwargs
-from quantized.calc.figure_legend_seat import seat_above_legend
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_ring_fit import RIM_GID
 from quantized.calc.figure_skip_rows import drop_skipped_rows
