@@ -11,6 +11,7 @@ import { getPlots2Mode, setPlots2Mode } from "../../lib/plots2Mode";
 import { dock, emptyLayout, float } from "../../lib/windowLayout/ops";
 import { useActionBar } from "../../store/actionBar";
 import { focusRef } from "../../store/windowLayoutActions";
+import { useToasts } from "../../store/toasts";
 import { useApp } from "../../store/useApp";
 import LayoutHost from "../workshops/windowlayout/LayoutHost";
 import { bar, openBarMenu, row } from "./barTestkit";
@@ -179,6 +180,29 @@ describe("the graph set", () => {
     act(() => useApp.setState({ plotTool: "pointer" }));
     fireEvent.keyDown(document.body, { key: "Escape" });
     await waitFor(() => expect(s().statMode).toBe(false));
+    expect(useToasts.getState().toasts.at(-1)?.msg).toMatch(/^back to Overlay/);
+    expect(useToasts.getState().toasts.at(-1)?.action?.label).toBe("Undo");
+  });
+
+  it("Escape returns a plain stack to Overlay", async () => {
+    render(<LayoutHost />);
+    act(() => useApp.setState({ stackMode: true }));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await waitFor(() => expect(s().stackMode).toBe(false));
+  });
+
+  it.each([
+    ["a multi-panel page", { composition: { kind: "spatial" } }],
+    ["a facet grid", { facetKey: 1 }],
+    ["a broken axis", { composition: { kind: "break" } }],
+    ["a stack under a facet grid", { stackMode: true, facetKey: 1 }],
+  ])("Escape leaves %s alone", async (_name, state) => {
+    render(<LayoutHost />);
+    act(() => useApp.setState(state as never));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(s()).toMatchObject(state);
+    expect(s().history).toHaveLength(0);
   });
 
   it("Escape leaves a chart view on screen: Undo could not bring it back", async () => {

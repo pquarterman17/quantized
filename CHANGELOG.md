@@ -60,7 +60,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 - **One Action bar for every window.** The tools for the graph, worksheet or map you are working on now sit in one fixed row under the menu bar, with Undo, Copy, Export and Layout always in reach (docked window layout), so graphs are taller and no longer jump when you switch windows. Window title bars have one menu for docking, floating and tiling, and double-click maximizes. The status bar shows the cursor position and an Undo link for your last edit.
 - The Grayed excluded rows toggle moved from the status bar to View > Appearance, in the classic layout too.
-- Escape with no tool armed returns a Stacked, Polar or Statistics graph to Overlay.
+- Escape with no tool armed returns a Stacked, Polar or Statistics graph to Overlay, with an Undo notice. Facet grids, axis breaks and multi-panel pages are left as they are.
 - Projected ion range shows its accuracy caveat beside the result and says when an input is outside the range it was checked for (light ions, light targets, energies outside 10 to 200 keV), where it can be wrong by several times.
 - `qz convert`, `qz run` and table export with overwrite write through a link to its target and refuse to replace a read-only file.
 - The Distribution histogram has titled, ticked count and value axes.

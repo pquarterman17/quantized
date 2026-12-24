@@ -67,12 +67,18 @@ export function toolBlock(mode: ViewMode, tool: PlotTool): string | null {
 }
 
 /** Escape with nothing left to cancel (no tool armed, nothing being drawn): back to Overlay. False = not for us.
- *  Not from a chart view: which chart was up is not in the history, so a stray Escape could not be taken back. */
+ *  Only from Polar, Statistics and a plain stack: a facet grid, an axis break or a multi-panel page is part of the
+ *  document, and leaving a chart view is not in the history, so a stray Escape could not be taken back. */
 export function escapeToOverlay(): boolean {
   const s = useApp.getState();
   const mode = viewMode(s);
   if (s.plotTool !== "pointer" || s.drawShapeKind || mode === "overlay" || mode === "chart") return false;
+  // Anything a stack holds beyond the per-channel flag (it may also lie under a polar or statistics view).
+  if (stackLayoutOn({ ...s, stackMode: false })) return false;
+  const top = historyTop()?.seq;
   setViewMode("overlay");
+  const made = historyTop();
+  if (made && made.seq !== top) toastWithUndo("back to Overlay", "info", made);
   return true;
 }
 
