@@ -113,7 +113,7 @@ def main(outdir: Path) -> int:
     failed = 0
     for req in sorted(outdir.glob("*.request.json")):
         name = req.name.removesuffix(".request.json")
-        body = json.loads(req.read_text())
+        body = json.loads(req.read_text(encoding="utf-8"))
         url = body.pop("__path", "/api/export/figure")
         _captured.clear()
         res = client.post(url, json={**body, "fmt": "png", "dpi": 110})
@@ -123,7 +123,7 @@ def main(outdir: Path) -> int:
         else:
             facts = {**_captured[-1], "warnings": res.headers.get("x-figure-warnings")}
             (outdir / f"{name}.export.png").write_bytes(res.content)
-        (outdir / f"{name}.export.json").write_text(json.dumps(facts, indent=1))
+        (outdir / f"{name}.export.json").write_text(json.dumps(facts, indent=1), encoding="utf-8")
     return 1 if failed else 0
 
 
