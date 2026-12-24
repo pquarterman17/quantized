@@ -35,6 +35,7 @@ import { hasNumberLook, numberLookValues } from "./tickFormats";
 import { axisTimeOf } from "./axisTimeOf";
 import { fitDateAxis } from "./dateLabelAxis";
 import { timePatternValues } from "./timeTickLabels";
+import type { RawPixelPlugin } from "./uplotPointer";
 import { hasAxisExtras, type AxisFormat, type AxisScale } from "./types";
 import { rememberTicks } from "./noteFace";
 import type { Box } from "./noteKeepInFrame";
@@ -184,9 +185,12 @@ export function applyAxisExtras(
   return base ? { ...base, hooks: { ...base.hooks, ...eq.hooks } } : eq;
 }
 
-function axisExtrasPlugin(extras: readonly Extra[], ink: string): uPlot.Plugin {
+/** `rawPixels`: everything here stands on the axis' own canvas side (`axis.side`, `u.bbox`), so a turned plot (X and Y exchanged)
+ *  must hand it the plot itself. Through the upright view the X ticks, line and factor were drawn on the Y axis (F-1547). */
+function axisExtrasPlugin(extras: readonly Extra[], ink: string): RawPixelPlugin {
   const dividedAxes = extras.filter((e) => e.fmt.divide && e.fmt.divide > 0 && e.fmt.divide !== 1 && e.fmt.divideMark !== false).map((e) => e.idx);
   return {
+    rawPixels: true,
     // A band above the frame for a Y / Y2 factor, so it is never clipped.
     ...(dividedAxes.length || extras.some((e) => e.note)
       ? { opts: (_u: uPlot, o: uPlot.Options) => { const r = dividedAxes.length ? reserveDivideBand(o, dividedAxes) : o; const n = extras.filter((e) => e.note).length; return n ? reserveNoteBand(r, n) : r; } }

@@ -24,5 +24,7 @@ describe("orientAxes (an Origin horizontal bar graph turns the plot on its side)
     expect(out.axes[1]).toMatchObject({ label: "Y", side: 2, size: 50 }); // the band height
     expect(out.axes[2]).toMatchObject({ scale: "y2", side: 0 });
     expect(scales.x).toEqual({ dir: 1 }); // inputs untouched
+    // the axis opposite X (its mirrored labels) goes to the right, not on top beside Y's (F-1547)
+    expect(orientAxes(scales, [...axes, { scale: "x", side: 0 }], [{ bars: "horizontal" }]).axes[3].side).toBe(1);
   });
 });

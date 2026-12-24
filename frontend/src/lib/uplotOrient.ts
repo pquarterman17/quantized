@@ -38,7 +38,7 @@ export const turnedOf = (s: { seriesStyles: Record<number, SeriesStyle | undefin
 /** `{scales, axes}`, rotated for a turned layer; unchanged otherwise. The
  *  X axis moves to the left (side 3) with the Y axis's measured gutter, the
  *  Y axis to the bottom (side 2) with the X axis's band height, and a
- *  secondary Y to the top (side 0). */
+ *  secondary Y to the top (side 0); an axis opposite X to the right. */
 export function orientAxes(
   scales: uPlot.Scales,
   axes: uPlot.Axis[],
@@ -54,7 +54,7 @@ export function orientAxes(
     axes: [
       { ...x, side: 3, size: y?.size },
       { ...y, side: 2, size: x?.size },
-      ...rest.map((a) => ({ ...a, side: 0 as const })),
+      ...rest.map((a) => ({ ...a, side: a.scale === "x" ? 1 as const : 0 as const })),
     ],
   };
 }
