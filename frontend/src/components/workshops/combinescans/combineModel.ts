@@ -3,7 +3,7 @@
 
 import type { CombineInput, CombineOptions, CombineParams, CombineScanSpec } from "../../../lib/transformCombine";
 import { DEFAULT_COMBINE_OPTIONS, fileExposure } from "../../../lib/transformCombine";
-import { rowsOf } from "../../../lib/transformRun";
+import { measuredAnalysisData } from "../../../lib/measuredCut";
 import type { Dataset } from "../../../lib/types";
 
 export type Role = "scan" | "background";
@@ -66,7 +66,7 @@ const num = (t: string): number | null => {
 
 /** What a dataset puts into the joined curve: its ANALYSIS rows (excluded and filtered rows are out), as Save and the replay
  *  read them, so the curve on show is the curve that is saved. */
-export const combineInput = (d: Dataset): CombineInput => ({ name: d.name, data: rowsOf(d), errorRoles: d.errorRoles });
+export const combineInput = (d: Dataset): CombineInput => ({ name: d.name, data: measuredAnalysisData(d) ?? d.data, errorRoles: d.errorRoles });
 
 /** The numbers of the options row as typed ("" = not set). */
 export interface Typed {
