@@ -245,7 +245,11 @@ def _subset_criterion(
         sse = float(np.sum(np.asarray(fit["residuals"]) ** 2))
     else:
         sse = float(np.sum((y - np.mean(y)) ** 2))
-    sse = max(sse, _EPS)
+    # Residuals at rounding level are an exact fit: floored, so that a smaller
+    # rounding error does not count as a better model and admit a noise term.
+    sst = float(np.sum((y - np.mean(y)) ** 2))
+    round_off = n * (16.0 * np.finfo(float).eps * float(np.max(np.abs(y)))) ** 2
+    sse = max(sse, 1e-24 * sst, float(round_off), _EPS)
     p = len(idx) + 1
     penalty = 2.0 * p if criterion == "aic" else p * math.log(n)
     return n * math.log(sse / n) + penalty
