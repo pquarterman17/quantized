@@ -50,6 +50,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Origin graphs: plots of a sheet with a data filter (above or below a value) are drawn with the rows the filter keeps; a column drawn against itself uses its real X column; a 3D scatter is no longer drawn flat but listed as left out (#2030).
 - Export to `.opj`: Origin showed only the first 161 rows of a longer sheet. It now shows all (#2030).
 - **Origin pages with a double-Y graph whose curves come from different books (#2031).** The left curve, its coloured regions, their names and the left axis were hidden behind the right-hand layer. Both are now drawn as one graph. Projects saved before keep their two panels: open the graph again from the Origin list to get the new one.
+- Origin pages: a panel lost its X numbers and X title when the panel below had the same X range, even with a wide gap between them. Only panels that touch now share an X axis (#2031).
 - When one layer of an Origin page still covers another, or a page label has no place in the graph, a notice says so (#2031).
 - Origin text: arrows and signs typed in the Symbol font, such as the up and down arrows of spin states, are drawn instead of empty boxes (#2031).
 - With X and Y exchanged, an axis' own tick style, its formatted title, a crossing axis and the "x10" factor were drawn on the other axis (#2031).

@@ -22,9 +22,9 @@ const FX: Fx = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.ur
 const ds = (): DataStruct => ({ time: [0, 1, 2], values: [[1, 2, 3], [3, 4, 5]], labels: ["a", "b"], units: ["", ""], metadata: {} });
 
 function panels(rows: Fx["sharedX"][number]["panels"]): SpatialPanel[] {
-  return rows.map((r, i) => ({
+  return rows.map((r) => ({
     datasetId: "ds1", xKey: 0, yKeys: [1], xLim: r.xLim, yLim: [0, 1], xLog: false, yLog: false, row: r.row, col: r.col, ...(r.inset ? { inset: { parent: 0 } } : {}),
-    pageRect: { left: 0.1 + 0.4 * r.col, top: 0.05 + 0.3 * r.row + 0.01 * i, width: 0.3, height: 0.25 },
+    pageRect: { left: 0.1 + 0.4 * r.col, top: 0.05 + 0.25 * r.row, width: 0.3, height: 0.25 }, // the rows meet, as on the real pages
   }));
 }
 
