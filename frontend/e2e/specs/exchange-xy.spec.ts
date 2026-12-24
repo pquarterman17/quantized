@@ -29,14 +29,17 @@ type Placed = { side: "left" | "bottom" | "other"; rotated: boolean } | undefine
 
 /** Where the plot's canvas draws each axis title, relative to the plot area:
  *  recorded fillText calls (e2e/utils/canvasRecorder.ts), since rich titles are
- *  canvas text, not DOM. */
+ *  canvas text, not DOM. No titles while there is no plot yet (first load waits for
+ *  the series): a poll then asks again. */
 async function screenTitles(page: Page, texts: string[]): Promise<Record<string, Placed>> {
   return page.evaluate((want) => {
     type Op = { op: string; text?: string; x?: number; y?: number; rotated?: boolean };
-    const canvas = document.querySelector(".qzk-stage canvas") as HTMLCanvasElement;
+    const canvas = document.querySelector<HTMLCanvasElement>(".qzk-stage canvas");
+    const plot = document.querySelector(".qzk-stage .u-over");
+    if (!canvas || !plot) return {};
     const draws = (window as unknown as { __qzDraw: { log: (c: HTMLCanvasElement) => Op[] } }).__qzDraw.log(canvas);
     const c = canvas.getBoundingClientRect();
-    const over = document.querySelector(".qzk-stage .u-over")!.getBoundingClientRect();
+    const over = plot.getBoundingClientRect();
     const k = canvas.width / c.width; // device px per CSS px
     const out: Record<string, Placed> = {};
     for (const text of want) {

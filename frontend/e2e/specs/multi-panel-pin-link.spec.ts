@@ -71,7 +71,13 @@ test("five panels offer link groups past D: group E rides with the panel, screen
   await win.getByLabel("Link X group").selectOption("E");
   await expect(win.getByAltText("figure page preview")).toBeVisible({ timeout: 20_000 });
   if (process.env.QZ_SHOTS_DIR) await page.screenshot({ path: `${process.env.QZ_SHOTS_DIR}/page-group-e-dialog.png` });
-  const exportResponse = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/export/figure-page" && (r.request().postDataJSON() as { fmt?: string }).fmt === "png");
+  // The preview posts to the same route, also as PNG (at 90 DPI), and one still in flight for an earlier link state can answer
+  // after this listener is armed: match the export by its own DPI too.
+  const exportResponse = page.waitForResponse((r) => {
+    if (r.request().method() !== "POST" || new URL(r.url()).pathname !== "/api/export/figure-page") return false;
+    const sent = r.request().postDataJSON() as { fmt?: string; dpi?: number };
+    return sent.fmt === "png" && sent.dpi === 300;
+  });
   await win.getByLabel("Format", { exact: true }).selectOption("png");
   await win.getByRole("button", { name: /^Export/ }).click();
   const response = await exportResponse;
