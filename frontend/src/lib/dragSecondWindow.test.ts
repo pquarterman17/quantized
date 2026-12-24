@@ -7,7 +7,7 @@ import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 
 import { enableTitleDrag } from "./uplotTitleLook";
-import { gripRow } from "./legendRowGrip";
+import { dragLegend } from "../store/legendMove";
 import { useApp } from "../store/useApp";
 
 type OtherWin = Window & typeof globalThis;
@@ -27,18 +27,20 @@ describe("drags in a second window", () => {
     expect(title.style.transform).toBe("translate(20px, 15px)");
   });
 
-  it("a legend row grip moves with the other window's pointer and lets go on its release", () => {
+  it("a legend drag moves with the other window's pointer and lets go on its release", () => {
     const w = otherWindow();
-    const target = w.document.getElementById("host") as HTMLElement;
-    useApp.setState({ legendStatic: true });
-    const seen: [number, number][] = [];
-    gripRow({ button: 0, clientX: 0, clientY: 0, target }, null, (x, y) => [x, y], (xy) => seen.push(xy));
-    w.document.dispatchEvent(new w.MouseEvent("mousemove", { clientX: 40, clientY: 40 }));
-    expect(seen.length).toBeGreaterThan(0);
+    const stage = w.document.getElementById("host") as HTMLElement;
+    const box = w.document.createElement("div");
+    stage.appendChild(box);
+    const rect = (width: number, height: number) => () => ({ left: 0, top: 0, width, height, right: width, bottom: height }) as DOMRect;
+    stage.getBoundingClientRect = rect(400, 400);
+    box.getBoundingClientRect = rect(40, 40);
+    useApp.setState({ legendXY: null, legendFrameXY: null });
+    dragLegend({ x: 0, y: 0 }, box);
+    w.document.dispatchEvent(new w.MouseEvent("mousemove", { clientX: 100, clientY: 200 }));
+    expect(useApp.getState().legendXY).toEqual([0.25, 0.5]);
     w.document.dispatchEvent(new w.MouseEvent("mouseup"));
-    const n = seen.length;
-    w.document.dispatchEvent(new w.MouseEvent("mousemove", { clientX: 80, clientY: 80 }));
-    expect(seen.length).toBe(n); // released: no longer following
-    useApp.setState({ legendStatic: false });
+    w.document.dispatchEvent(new w.MouseEvent("mousemove", { clientX: 200, clientY: 200 }));
+    expect(useApp.getState().legendXY).toEqual([0.25, 0.5]);
   });
 });

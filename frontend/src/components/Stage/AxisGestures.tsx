@@ -7,6 +7,7 @@ import type uPlot from "uplot";
 
 import { commitSpatialAxis, commitViewAxis, openViewAxis, viewAxisTitle, viewDomain } from "../../store/axisGestureCommit";
 import { viewBounds } from "../../lib/uplotTools";
+import AddTitle from "./AddTitle";
 import { attachAxisGestures, type AxisAdapter } from "./axisGestureDom";
 
 export interface AxisGesturesProps {
@@ -68,8 +69,11 @@ export default function AxisGestures(props: AxisGesturesProps) {
   }, []);
 
   return (
-    <span ref={host} className="qz-sr-only" aria-live="polite" data-axis-live="">
-      {live}
-    </span>
+    <>
+      <span ref={host} className="qz-sr-only" aria-live="polite" data-axis-live="">
+        {live}
+      </span>
+      {!props.mode && <AddTitle />}
+    </>
   );
 }

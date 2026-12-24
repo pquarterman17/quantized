@@ -1,12 +1,17 @@
 // What a legend-row drag can land on, armed (lazily) by the first legend drag: another ROW of the same legend (reorder the
-// curves = draw order, with an insertion line) and, via `armMoveDrop`, another plot/panel window (move or copy the curve).
+// curves = draw order, with an insertion line); the PLOT itself (move the legend box there, previewed as an outline; the
+// same snapping and clamping as dragging the box, store/legendMove); and, via `armMoveDrop`, another plot/panel window
+// (move or copy the curve). The axis bands are the gutters round the plot frame.
 // The row is also a CHANNEL_DND source (a drop on an axis band re-axes it); a drop on a row carries `data-qz-row-drop` until
 // the event has finished bubbling, which AxisDropZones reads to stand aside. The ▲/▼ buttons stay the keyboard path.
 // One undo step: `setSeriesOrder` is one. Document-level so the eager bundle holds only the drag's state (lib/legendDrag).
 
+import { commitLegendPlace, legendPlaceAt } from "./legendMove";
 import { armMoveDrop } from "./legendMoveDrop";
+import { resolveAxisZone } from "../lib/dragaxis";
 import { legendDrag } from "../lib/legendDrag";
 import { moveInOrder } from "../lib/legendReorder";
+import { turnedOf } from "../lib/uplotOrient";
 import { useApp } from "./useApp";
 
 let armed = false;
@@ -30,6 +35,38 @@ function rowAt(e: DragEvent): { row: HTMLElement; channel: number; below: boolea
   return { row, channel, below: e.clientY > r.top + r.height / 2 };
 }
 
+let outline: HTMLElement | null = null;
+
+const hideOutline = (): void => {
+  outline?.remove();
+  outline = null;
+};
+
+/** The legend's new place when the pointer of `e` is over the plot: inside the frame, or on the stage clear of the axis
+ *  bands. Pointer tool only, as for a drag of the box itself. */
+function moveAt(e: DragEvent): ReturnType<typeof legendPlaceAt> {
+  const d = legendDrag();
+  const box = d?.box;
+  const stage = box?.parentElement;
+  const s = useApp.getState();
+  if (!d?.grab || !box || !stage || s.plotTool !== "pointer" || !stage.contains(e.target as Node)) return null;
+  const r = stage.getBoundingClientRect();
+  const f = stage.querySelector(".u-over")?.getBoundingClientRect();
+  const inFrame = !!f && e.clientX >= f.left && e.clientX <= f.right && e.clientY >= f.top && e.clientY <= f.bottom;
+  if (!inFrame && resolveAxisZone(r, { x: e.clientX - r.left, y: e.clientY - r.top }, turnedOf(s))) return null;
+  return legendPlaceAt(box, e.clientX - d.grab[0], e.clientY - d.grab[1]);
+}
+
+function showOutline(rect: { left: number; top: number; width: number; height: number }): void {
+  if (!outline) {
+    outline = document.createElement("div");
+    outline.className = "qzk-legend-drop-outline";
+    outline.setAttribute("aria-hidden", "true");
+    document.body.appendChild(outline);
+  }
+  Object.assign(outline.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
+}
+
 export function armLegendDragTargets(): void {
   const d = legendDrag();
   if (d) d.windowId ??= useApp.getState().focusedWindowId ?? undefined; // the window whose legend this row is in: the focused one
@@ -40,6 +77,14 @@ export function armLegendDragTargets(): void {
     "dragover",
     (e) => {
       const t = rowAt(e);
+      const d = legendDrag();
+      const to = t ? null : moveAt(e);
+      if (d) d.moving = !!to;
+      if (to) {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+        showOutline(to.rect);
+      } else hideOutline();
       if (!t) return unmark();
       e.preventDefault();
       if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
@@ -55,6 +100,13 @@ export function armLegendDragTargets(): void {
     (e) => {
       const t = rowAt(e);
       const d = legendDrag();
+      const to = t ? null : moveAt(e);
+      hideOutline();
+      if (to) {
+        e.preventDefault();
+        e.stopPropagation(); // not an axis band's drop as well
+        commitLegendPlace(to.patch);
+      }
       if (t && d?.plotted) {
         e.preventDefault();
         const next = moveInOrder(d.plotted, d.channel, t.channel, t.below !== !!d.flip);
@@ -64,5 +116,5 @@ export function armLegendDragTargets(): void {
     },
     true,
   );
-  document.addEventListener("dragend", unmark, true);
+  document.addEventListener("dragend", () => (unmark(), hideOutline()), true);
 }

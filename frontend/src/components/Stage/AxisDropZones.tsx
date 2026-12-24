@@ -19,6 +19,7 @@ import { CHANNEL_DND, decodeChannelDrag, resolveAxisZone, type AxisZone } from "
 import { dropOntoGraph, isLibraryDrag } from "./graphDrop";
 import { useDragEndReset } from "./useDragEndReset";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
+import { legendDrag } from "../../lib/legendDrag";
 import { lazyRegion } from "../../lib/lazyRegion";
 import type { AxisGesturesProps } from "./AxisGestures";
 import { turnedOf } from "../../lib/uplotOrient";
@@ -111,7 +112,7 @@ export default function AxisDropZones({ className, style, onContextMenu, onAxisD
         }
         if (!isChannelDrag(e)) return;
         e.preventDefault(); // required every dragover to keep the drop legal
-        const z = zoneAt(e);
+        const z = legendDrag()?.moving ? null : zoneAt(e); // a legend being moved onto the plot lights no band
         if (isColumn(e)) {
           e.stopPropagation(); // this stage is the target, not the window around it
           if (adding !== (z === null)) setAdding(z === null); // the middle adds as Y: say so

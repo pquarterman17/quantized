@@ -1133,6 +1133,14 @@ body {
    bubbled from a child .it row — see PlotLegend's onBoxMouseDown). */
 .qzk-stage.tool-pointer .qzk-legend { cursor: move; user-select: none; }
 .qzk-stage.tool-pointer .qzk-legend .it { cursor: default; }
+/* A graph with no title offers one, just above the plot frame, while the pointer or the keyboard is on the graph
+   (Stage/AddTitle.tsx). DOM only, so no export or copied figure holds it. */
+.qzk-add-title { position: absolute; z-index: 4; left: calc(var(--qz-frame-left, 0px) + var(--qz-frame-width, 100%) / 2); top: calc(var(--qz-frame-top, 80px) - 22px); transform: translateX(-50%); height: 20px; padding: 0 10px; border: 1px dashed var(--border-strong); border-radius: 4px; background: var(--surface-1); color: var(--text-dim); font: inherit; font-size: 12px; line-height: 18px; white-space: nowrap; opacity: 0; }
+.qzk-stage:hover > .qzk-add-title, .qzk-add-title:focus-visible { opacity: 1; }
+.qzk-add-title:hover { color: var(--text); border-color: var(--accent); }
+.qzk-add-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Where a legend row dragged onto the plot would put the box (store/legendDragTargets). */
+.qzk-legend-drop-outline { position: fixed; z-index: 10000; pointer-events: none; border: 1.5px dashed var(--accent); border-radius: 6px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
 /* GUI_INTERACTION #3 sub-item 1: a legend entry is ALSO a channel-chip drag
    source (drag onto an axis band to re-plot it there — lib/dragaxis.ts) in
    every tool mode, not just pointer — `grab` beats the row's own
