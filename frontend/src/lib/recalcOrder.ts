@@ -4,6 +4,7 @@
 // call this half, so it no longer ships in the startup chunk. Imported by
 // path; lib/recalc.ts does not re-export it.
 
+import { cellFormulaHooks } from "./rowSidecars";
 import { sheetIdsRead } from "./sheetBindings";
 import type { Dataset } from "./types";
 
@@ -49,6 +50,8 @@ export function sortForRecalc(datasets: readonly Dataset[], ids: readonly string
     // `sheet("Name", L)` (and so every mirror column) reads another worksheet:
     // a chain src -> mirror -> mirror of the mirror must settle upstream-first.
     for (const f of d.formulas ?? []) for (const from of sheetIdsRead(f)) if (from !== d.id) addEdge(from, d.id);
+    // A cell formula reads another worksheet by name (`Other!A3`): the same edge lib/recalc.ts draws.
+    for (const from of (d.colFormulas && cellFormulaHooks.reads?.(d, datasets)) || []) if (from !== d.id) addEdge(from, d.id);
   }
   const order: string[] = [];
   const visited = new Set<string>();

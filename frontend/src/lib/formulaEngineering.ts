@@ -85,7 +85,7 @@ export const ENGINEERING_FUNCS: Record<string, Fn> = {
   lcm: arity(2, (a, b) => (!nonNegWhole(a) || !nonNegWhole(b) ? NaN : a === 0 || b === 0 ? 0 : (a / gcd(a, b)) * b)),
   isnan: arity(1, (v) => (Number.isNaN(v) ? 1 : 0)),
   ifnan: arity(2, (v, alt) => (Number.isNaN(v) ? alt : v)),
-  between: arity(3, (v, lo, hi) => (Number.isNaN(v + lo + hi) ? NaN : lo <= v && v <= hi ? 1 : 0)),
+  between: arity(3, (v, lo, hi) => ([v, lo, hi].some(Number.isNaN) ? NaN : lo <= v && v <= hi ? 1 : 0)), // never v + lo + hi: -inf + inf is NaN
   wrap: arity(3, (v, lo, hi) => (hi > lo ? lo + mod(v - lo, hi - lo) : NaN)),
   choose: (...a) => {
     if (a.length < 2 || Number.isNaN(a[0])) return NaN;
