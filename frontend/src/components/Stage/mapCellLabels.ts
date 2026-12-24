@@ -8,7 +8,7 @@
 import { cellLabelFits, contrastTextColor, formatCellValue } from "../../lib/cellLabels";
 import { type CellLabelPaint, nativeCellSpots } from "../../lib/cellLabelsNative";
 import { type CmapSpec, normalize, sampleColormap } from "../../lib/colormap";
-import { stopsOf } from "../../lib/mapPageView";
+import { stopsOf, type StepStops } from "../../lib/mapPageView";
 import type { MapPayload } from "../../lib/mapdataFetch";
 import { mapExtent } from "./mapPageDraw";
 import { figureFont } from "../../lib/figureFont";
@@ -58,7 +58,7 @@ export function drawCellLabels(
       if (t == null) continue; // a gap, as in the heatmap
       const text = formatCellValue(v, opts.format, opts.precision);
       if (!cellLabelFits(cw, ch, text, CELL_LABEL_FONT_PX)) continue;
-      const [r, g, b] = sampleColormap(stops, t);
+      const [r, g, b] = (stops as StepStops).colourAt?.(v, lo, hi) ?? sampleColormap(stops, t);
       ctx.fillStyle = contrastTextColor(r, g, b);
       ctx.fillText(text, cx(i), cy(j));
     }
@@ -93,7 +93,7 @@ function drawNativeLabels(
     const v = native.values[s.j][s.i] as number;
     const t = normalize(v, lo, hi, logZ);
     if (t == null) continue; // a gap, as in the heatmap
-    const [r, g, b] = sampleColormap(stops, t);
+    const [r, g, b] = (stops as StepStops).colourAt?.(v, lo, hi) ?? sampleColormap(stops, t);
     ctx.fillStyle = contrastTextColor(r, g, b);
     ctx.fillText(s.text, rect.x + ((s.x - x0) / (x1 - x0)) * rect.w, rect.y + rect.h - ((s.y - y0) / (y1 - y0)) * rect.h);
   }

@@ -1,0 +1,50 @@
+name: wiki-sync
+
+# Publish wiki/ to the GitHub wiki (quantized.wiki.git). wiki/ in this repo
+# is the source of truth: edit pages there through normal PRs, and this job
+# mirrors them on every push to main that touches wiki/. Pages deleted from
+# wiki/ are deleted from the wiki. Edits made in the wiki's web editor are
+# overwritten on the next sync.
+#
+# Exists because remote agent sessions cannot push to the wiki repo (the git
+# proxy only credentials attached repositories, and a wiki cannot be
+# attached). The runner's GITHUB_TOKEN with contents:write can.
+
+on:
+  push:
+    branches: [main]
+    paths: ["wiki/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wiki-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Mirror wiki/ into the wiki repository
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          git clone --depth 1 \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" \
+            "$RUNNER_TEMP/wiki"
+          rsync -a --delete --exclude '.git' wiki/ "$RUNNER_TEMP/wiki/"
+          cd "$RUNNER_TEMP/wiki"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki already up to date."
+            exit 0
+          fi
+          git commit -m "Sync wiki from ${GITHUB_REPOSITORY}@${GITHUB_SHA::7}"
+          git push origin HEAD

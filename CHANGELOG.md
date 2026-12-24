@@ -27,6 +27,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **Origin `.opju` heat maps: colours as Origin draws them (#2026).** More heat maps now open with Origin's own colour levels, including few, uneven and log levels, and the colours are drawn in bands on screen and in the export. Some heat maps that already opened in colour showed the top of the scale fading to white; that is fixed. Contour plots still use the app's colours and say so.
+- **Desktop app, separate windows.** "Bring back" left an empty window on the screen, and closing Quantized after that left it running in the background (#2025).
+- The axis popup and other object popups opened from a separate window were placed by the main window's height, so OK and Apply could lie below the edge (#2025).
+- Double-clicking a title or label of a plot in a separate window opened the text box in the main window; it now opens over the text (#2025).
 - The app no longer shuts itself down while a fit, bootstrap or import job is still queued or running.
 - DREAM settings now have upper limits, and finished job results are no longer kept indefinitely (a result is dropped after an hour, or sooner when many or large ones pile up).
 - Origin template import by path uses the same allowed-folder list as other imports.

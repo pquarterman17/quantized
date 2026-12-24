@@ -6,7 +6,7 @@
 
 import { type CmapSpec, normalize, sampleColormap } from "../../lib/colormap";
 import { type PaintLook, rampPosition } from "../../lib/mapLook";
-import { stopsOf } from "../../lib/mapPageView";
+import { stopsOf, type StepStops } from "../../lib/mapPageView";
 import { computeContours, contourLevels, type LevelScale, ringToCanvas } from "../../lib/contour";
 import { fitAspectRect, shouldLockAspect } from "../../lib/mapAspect";
 import type { MapPayload } from "../../lib/mapdataFetch";
@@ -173,7 +173,8 @@ export function buildHeatmapImage(
         data[px + 3] = 0; // transparent gap
         continue;
       }
-      const [r, g, b] = own ?? sampleColormap(stops, t as number);
+      const band = own || v == null || look?.centre != null ? null : (stops as StepStops).colourAt?.(v, lo, hi);
+      const [r, g, b] = own ?? band ?? sampleColormap(stops, t as number);
       data[px] = r;
       data[px + 1] = g;
       data[px + 2] = b;
@@ -284,8 +285,9 @@ export function draw(
   drawPageNotes(ctx, p, rect, (x, y) => {
     const v = p.zGrid[nearestIndex(p.yAxis, y)]?.[nearestIndex(p.xAxis, x)];
     const t = v == null || lo == null || hi == null ? null : normalize(v, lo, hi, logZ);
-    if (t == null) return ink;
-    const [r, g, b] = sampleColormap(stopsOf(cmap), t);
+    if (v == null || t == null) return ink;
+    const stops: StepStops = stopsOf(cmap) as StepStops;
+    const [r, g, b] = stops.colourAt?.(v, lo as number, hi as number) ?? sampleColormap(stops, t);
     return contrastTextColor(r, g, b);
   });
   const mm = mapMargins(W, p.bar, H);

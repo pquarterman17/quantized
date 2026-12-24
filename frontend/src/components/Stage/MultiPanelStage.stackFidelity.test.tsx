@@ -67,11 +67,17 @@ afterEach(() => {
   useApp.setState({ stackMode: false, y2Keys: null, errKeys: {} });
 });
 
+// The two stack panels as last built. A rebuild (an on-demand plot part landing) calls `buildOpts` again for both, so the total of calls depends on timing.
+async function panels(): Promise<typeof built> {
+  await waitFor(() => expect(built.length).toBeGreaterThanOrEqual(2));
+  return built.slice(-2);
+}
+
 describe("MultiPanelStage — stack panels match the flat plot", () => {
   it("draws every panel on the left axis, a y2 channel's too", async () => {
     render(<MultiPanelStage composition={null} />);
-    await waitFor(() => expect(built).toHaveLength(2));
-    expect(built.map((b) => b.payload.series[0].axis ?? 0)).toEqual([0, 0]);
+    const drawn = await panels();
+    expect(drawn.map((b) => b.payload.series[0].axis ?? 0)).toEqual([0, 0]);
   });
 
   // The flat plot and every export leave excluded rows out (or grey them); the
@@ -80,15 +86,15 @@ describe("MultiPanelStage — stack panels match the flat plot", () => {
     const ds = useApp.getState().datasets[0];
     useApp.setState({ datasets: [{ ...ds, excludedRows: [1] }] });
     render(<MultiPanelStage composition={null} />);
-    await waitFor(() => expect(built).toHaveLength(2));
-    expect(built[0].payload.data[0]).toEqual([0.01, 0.03]);
-    expect(built[0].payload.data[1]).toEqual([1, 0.1]);
+    const drawn = await panels();
+    expect(drawn[0].payload.data[0]).toEqual([0.01, 0.03]);
+    expect(drawn[0].payload.data[1]).toEqual([1, 0.1]);
   });
 
   it("draws the dataset's error spans, x whiskers included", async () => {
     render(<MultiPanelStage composition={null} />);
-    await waitFor(() => expect(built).toHaveLength(2));
-    const axes = built.map((b) => (b.args.errorSpans?.get(1) ?? []).map((s) => s.axis).sort());
+    const drawn = await panels();
+    const axes = drawn.map((b) => (b.args.errorSpans?.get(1) ?? []).map((s) => s.axis).sort());
     expect(axes).toEqual([["x", "y"], ["x"]]);
   });
 });

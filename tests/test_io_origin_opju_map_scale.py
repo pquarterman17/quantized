@@ -18,99 +18,82 @@ from quantized.io.origin_project.opju_map_scale import decode_map_scale, expand_
 _PREFIX = b"\x80\x01\x05"  # three bytes the stream skips (the token's own head)
 
 
-def _entry(rgb: tuple[int, int, int], level: float) -> bytes:
-    body = bytes(rgb) + b"\x01" + bytes(4) + struct.pack("<d", level)
-    return body + bytes(64 - len(body))
+def _entry(colour: int, level: float) -> bytes:
+    return struct.pack("<I4xd", colour, level).ljust(64, b"\0")
 
 
-_AFTER = bytes([64]) + bytes(64)  # what follows a real table: 64 bytes that are no entry
+def _rgb(r: int, g: int, b: int) -> int:
+    return 0x01000000 | b << 16 | g << 8 | r
 
 
-def _stream(entries: list[bytes], end: bool = True) -> bytes:
-    out = b"\x03\x00\x00\x1f"  # a few unrelated literals first
-    for e in entries:
-        out += bytes([len(e)]) + e
-    return out + (_AFTER if end else b"")
+def _record(
+    levels: list[float],
+    colours: list[int],
+    above: int = 0xFFFFFFFC,
+    below: int = 0xFFFFFFFC,
+    head: float = -9999.0,
+) -> bytes:
+    """The expanded record as the file lays it out: the header, then 290 bytes on the entries."""
+    n = len(colours)
+    hdr = struct.pack("<III", 0x60, n + 25, n).ljust(28, b"\0")
+    hdr = (hdr + bytes.fromhex("00000000fc08000004000000")).ljust(290, b"\0")
+    entries = [_entry(0x0D, head), _entry(below, 0.0)]
+    entries += [_entry(c, z) for c, z in zip(colours, levels[:-1], strict=True)]
+    entries.append(_entry(above, levels[-1]))
+    return b"\xaa" * 40 + hdr + b"".join(entries)
 
 
-def _table(n: int = 257, lo: float = 0.0, hi: float = 3.0) -> list[bytes]:
-    head = _entry((0xF1, 0xF1, 0xF1), lo)  # the grey head shares the first level
-    first = [_entry((0xF7, 0xFB, 0xFF), lo)] * 2
-    ramp = [
-        _entry((0xF7 - k % 120, 0xFB - k % 90, 0xFF - k % 60), lo + k * (hi - lo) / (n - 1))
-        for k in range(1, n)
-    ]
-    return [head, *first, *ramp]
+def _stream(data: bytes) -> bytes:
+    """``data`` as literal runs of the sparse grammar, after the token's three bytes."""
+    chunks = (data[i : i + 127] for i in range(0, len(data), 127))
+    return _PREFIX + b"".join(bytes([len(c)]) + c for c in chunks)
 
 
-def test_a_sparse_table_reads_its_range_and_colours() -> None:
-    got = decode_map_scale(_PREFIX + _stream(_table()), 0)
-    assert got is not None
-    assert got["range"] == [0.0, 3.0]
-    assert len(got["colors"]) == 257
-    assert got["colors"][0] == "#F7FBFF"  # the grey head is not a level colour
-    assert (
-        got["colors"][-1]
-        == "#" + bytes((0xF7 - 256 % 120, 0xFB - 256 % 90, 0xFF - 256 % 60)).hex().upper()
-    )
+_THREE = [_rgb(255, 0, 0), _rgb(0, 255, 0), _rgb(0, 0, 255)]
 
 
-def test_a_zero_token_between_records_is_skipped() -> None:
-    entries = _table(33)
-    stream = (
-        _stream(entries[:10], end=False)
-        + b"\x00"
-        + b"".join(bytes([64]) + e for e in entries[10:])
-        + _AFTER
-    )
-    got = decode_map_scale(_PREFIX + stream, 0)
-    assert got is not None and got["range"] == [0.0, 3.0] and len(got["colors"]) == 33
+def test_a_record_gives_its_levels_its_colours_and_its_ends() -> None:
+    got = decode_map_scale(_stream(_record([0.0, 1.0, 2.0, 3.0], _THREE, above=_rgb(9, 8, 7))), 0)
+    assert got == {
+        "range": [0.0, 3.0],
+        "levels": [0.0, 1.0, 2.0, 3.0],
+        "colors": ["#FF0000", "#00FF00", "#0000FF"],
+        "above": "#090807",
+        "below": None,
+    }
+
+
+@pytest.mark.parametrize("levels", [[1.0, 2.0, 7.0, 20.0], [0.1, 1.0, 10.0, 100.0]])
+def test_typed_and_log_levels_are_read_as_stored(levels: list[float]) -> None:
+    got = decode_map_scale(_stream(_record(levels, _THREE)), 0)
+    assert got is not None and got["levels"] == levels
+
+
+def test_an_index_colour_is_origins_palette_and_a_two_colour_scale_is_read() -> None:
+    got = decode_map_scale(_stream(_record([-1.0, 0.9, 1.0], [0x00, 0x11])), 0)
+    assert got is not None and got["colors"] == ["#000000", "#FFFFFF"]
+
+
+def test_the_head_entrys_level_is_not_read() -> None:
+    """Older saves hold 0.0 there."""
+    assert decode_map_scale(_stream(_record([0.0, 1.0, 2.0, 3.0], _THREE, head=0.0)), 0)
+
+
+def test_what_cannot_be_drawn_is_refused() -> None:
+    good = [0.0, 1.0, 2.0, 3.0]
+    none_inside = [_THREE[0], 0xFFFFFFFC, _THREE[2]]
+    assert decode_map_scale(_stream(_record(good, none_inside)), 0) is None
+    assert decode_map_scale(_stream(_record(good, [_THREE[0], 0x80, _THREE[2]])), 0) is None
+    assert decode_map_scale(_stream(_record([0.0, 2.0, 2.0, 3.0], _THREE)), 0) is None
+    assert decode_map_scale(_stream(_record([0.0, 1.0, float("nan"), 3.0], _THREE)), 0) is None
+    assert decode_map_scale(_stream(b"\0" * 600), 0) is None  # no header
+    whole = _record(good, _THREE)
+    assert decode_map_scale(_stream(whole[:-70]), 0) is None  # cut inside the entries
+    wrong_count = whole.replace(struct.pack("<II", 28, 3), struct.pack("<II", 28, 4))
+    assert decode_map_scale(_stream(wrong_count), 0) is None
+    far = b"\xaa" * 5000 + whole  # another record's scale, far from this token
+    assert decode_map_scale(_stream(far), 0) is None
     assert expand_tokens(b"\x01\x07\x00\x01\x08", 0, 10) == b"\x00\x07\x08"
-
-
-def test_an_uneven_or_short_or_descending_table_is_refused() -> None:
-    uneven = _table(33)
-    uneven[10] = _entry((0, 0, 0), 0.4)  # moves one level off the even spacing
-    assert decode_map_scale(_PREFIX + _stream(uneven), 0) is None
-    assert decode_map_scale(_PREFIX + _stream(_table(8)), 0) is None
-    assert decode_map_scale(_PREFIX + _stream(list(reversed(_table(33)))), 0) is None
-    assert decode_map_scale(_PREFIX + b"\x00" * 40, 0) is None  # no table at all
-
-
-@pytest.mark.parametrize(
-    ("lo", "hi"), [(-5.0, 5.0), (-3.0, -2.0), (-1.0, 1.0), (-0.5, 0.5), (10.0, 1e6)]
-)
-def test_a_scale_that_starts_below_minus_one_is_read_whole(lo: float, hi: float) -> None:
-    """The first level is not floored: a -5 .. 5 scale used to be cut at its first level >= -1 and
-    accepted as a different, even, ascending range with the wrong colours."""
-    got = decode_map_scale(_PREFIX + _stream(_table(257, lo, hi)), 0)
-    assert got is not None
-    assert got["range"] == pytest.approx([lo, hi]) and len(got["colors"]) == 257
-
-
-def test_a_table_of_many_levels_is_read_whole_and_one_the_window_cannot_hold_is_refused() -> None:
-    got = decode_map_scale(_PREFIX + _stream(_table(600, -2.0, 2.0)), 0)
-    assert (
-        got is not None and len(got["colors"]) == 600 and got["range"] == pytest.approx([-2.0, 2.0])
-    )
-    # 3,000 entries do not fit the expansion window: a part of the table is never accepted for it
-    assert decode_map_scale(_PREFIX + _stream(_table(3000, -2.0, 2.0)), 0) is None
-
-
-def test_a_stream_cut_inside_the_table_is_refused_not_shortened() -> None:
-    full = _PREFIX + _stream(_table(257, -5.0, 5.0), end=False)
-    whole_entries = len(_PREFIX) + 4 + 100 * 65  # 100 entries in, on an entry boundary
-    for cut in (whole_entries, whole_entries + 30):  # on a boundary, and in the middle of an entry
-        assert decode_map_scale(full[:cut], 0) is None
-    assert decode_map_scale(full, 0) is None  # even the whole table, with nothing after it
-
-
-def test_a_table_whose_neighbour_is_still_an_entry_is_refused() -> None:
-    entries = _table(33, 0.0, 3.0)
-    lower = _entry((1, 2, 3), 0.5)  # an entry after the table whose level goes back down
-    assert decode_map_scale(_PREFIX + _stream([*entries, lower]), 0) is None
-    before = _entry((9, 9, 9), -7.0)  # an entry before it that is lower still: the table is longer
-    assert decode_map_scale(_PREFIX + _stream([before, *entries]), 0) is None
 
 
 # -- the colour-bar layer ------------------------------------------------------
@@ -200,6 +183,7 @@ def test_realdata_scale_equals_the_colour_bar_layers_axis_and_matrix(rel: str, h
     assert layer2["map_colorbar_of"] == 1 and "map_colorbar_of" not in layer1
     assert layer1["map_colorbar_title"]
     colors = layer1["map_scale"]["colors"]
+    assert (len(colors), len(layer1["map_scale"]["levels"])) == (256, 257)
     assert (colors[0], colors[-1]) == ("#F7FBFF", "#08306B")
     assert "map_scale_not_decoded" not in layer1
 
@@ -222,7 +206,7 @@ def test_realdata_scale_matches_the_saved_preview_colours() -> None:
     pal = np.array(
         [[int(c[i : i + 2], 16) for i in (1, 3, 5)] for c in layer1["map_scale"]["colors"]]
     )
-    dist = np.sqrt(((px[:, None, :] - pal[None, [0, 256], :]) ** 2).sum(-1))
+    dist = np.sqrt(((px[:, None, :] - pal[None, [0, len(pal) - 1], :]) ** 2).sum(-1))
     assert len(strong) > 200
     warm = (px[:, 0] > px[:, 2] + 60).sum()  # text antialiasing aside, nothing is warm
     assert warm <= 0.01 * len(px)
@@ -231,15 +215,26 @@ def test_realdata_scale_matches_the_saved_preview_colours() -> None:
 
 
 @pytest.mark.realdata
-def test_realdata_other_heatmaps_keep_the_default_colours_and_say_so() -> None:
-    """NEG: a heatmap whose record holds no table, and a contour, are not given one."""
+def test_realdata_typed_levels_and_index_colours_are_read() -> None:
+    """Origin 2026b reads these four pages as 30 colours over -4 .. 4, three with typed levels."""
     stunner = "public/stunnerx_CTDHNN-data-code/code/fig3/plot/Fig3_c_模式连接矩阵.opju"
-    for fig in _pages(stunner):
-        assert "map_scale" not in fig and fig["map_scale_not_decoded"] is True
-        assert "map_colorbar_of" not in fig
+    pages = _pages(stunner)
+    assert len(pages) == 4
+    for fig in pages:
+        scale = fig["map_scale"]
+        assert (len(scale["colors"]), scale["range"]) == (30, [-4.0, 4.0])
+        assert "#FFFFFF" in scale["colors"]  # palette index 17, not an RGB dword
+    steps = [np.ptp(np.diff(fig["map_scale"]["levels"])) for fig in pages]
+    assert sum(v > 1e-6 for v in steps) == 3
+
+
+@pytest.mark.realdata
+def test_realdata_a_contour_keeps_the_default_colours_and_says_so() -> None:
+    """NEG: a contour plot's scale is not applied (its fill and lines are not decoded)."""
     flights = "public/TJCSGAO_origin-publication-figures/assets/opju/fig05_heatmap_flights.opju"
     (contour,) = _pages(flights)
     assert contour["map"]["kind"] == "contour" and "map_scale" not in contour
+    assert contour["map_scale_not_decoded"] is True
 
 
 def test_this_module_never_reads_a_path() -> None:

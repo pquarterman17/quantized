@@ -19608,6 +19608,22 @@
       "MapPageStyle": {
         "description": "What the page decided about the picture (``frontend/src/lib/mapPageView.ts``).",
         "properties": {
+          "band_levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 1101,
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band Levels"
+          },
           "contour_levels": {
             "anyOf": [
               {

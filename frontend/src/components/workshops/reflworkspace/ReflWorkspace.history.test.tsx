@@ -251,8 +251,9 @@ describe("a live fit", () => {
     expect((await screen.findByTestId("ws-objective")).textContent).toBe("3.5");
     await waitFor(() => expect((screen.getByRole("button", { name: "Run fit" }) as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByRole("button", { name: "Run fit" }));
-    expect(await screen.findByRole("button", { name: "Add fit curves" })).toBeTruthy();
-    expect(screen.getByTestId("ws-objective").textContent).toBe("1.02");
+    // Wait for the new result itself: the saved fit's buttons are still up while the fit runs.
+    await waitFor(() => expect(screen.getByTestId("ws-objective").textContent).toBe("1.02"));
+    expect(screen.getByRole("button", { name: "Send to" })).toBeTruthy(); // the live result's actions
     expect(screen.queryByText(/Saved fit #/)).toBeNull();
     const older = recordsFor(useApp.getState().datasets[0])[1];
     fireEvent.change(screen.getByLabelText("Saved fits"), { target: { value: older.id } });

@@ -63,7 +63,7 @@ from quantized.calc.figure_map_look import (
     place_look_bar,
 )
 from quantized.calc.figure_map_marks import draw_marks as _draw_marks
-from quantized.calc.figure_map_page import apply_page, page_cmap
+from quantized.calc.figure_map_page import apply_page, band_mesh, page_cmap
 from quantized.calc.figure_map_polygon import check_polygon, draw_polygon
 from quantized.calc.figure_map_scalebar import check_scale_bar, draw_scale_bar
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
@@ -353,6 +353,8 @@ def render_map_figure(
             ax.set_xlim(x[0], x[-1])
             ax.set_ylim(y[0], y[-1])
             span = clim or (z_min, z_max)
+            if not (look or {}).get("centre"):  # a centre value bends the ramp instead
+                band_mesh(mappable, page, span)
             look_centre(mappable, look, span)
             apply_page(ax, page, x=x, y=y, z=z, cmap=colors, clim=span, font_size=st.font_size)
         if equal_aspect and kind not in _3D_KINDS:

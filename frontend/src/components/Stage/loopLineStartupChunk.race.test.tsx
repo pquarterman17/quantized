@@ -28,22 +28,26 @@ vi.mock("../../lib/uplotRegionShades", async (importOriginal) => {
   return importOriginal();
 });
 
-const { created, MockUPlot } = vi.hoisted(() => {
-  const created: { data: unknown }[] = [];
+const { plots, created, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
+  const plots = livePlots<{ data: unknown }>();
+  const created = plots.live;
   class MockUPlot {
     scales = { x: { min: 0, max: 1 }, y: { min: 0, max: 1 } };
     series: unknown[];
     constructor(opts: { series: unknown[] }, data: unknown) {
-      created.push({ data });
+      plots.add(this, { data });
       this.series = opts.series;
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(): void {}
     setScale(): void {}
     redraw(): void {}
     batch(fn: (u: unknown) => void): void { fn(this); }
   }
-  return { created, MockUPlot };
+  return { plots, created, MockUPlot };
 });
 vi.mock("uplot", () => ({ default: MockUPlot }));
 
@@ -103,16 +107,17 @@ describe("a loop line and the startup chunk (forces the race)", () => {
     // Two viewports drawn before the chunk: a loop and an ascending ramp.
     render(<PlotViewport {...props(LOOP)} />);
     render(<PlotViewport {...props(RAMP)} />);
-    const builds = (p: PlotPayload) => created.filter((c) => c.data === p.data).length;
-    expect([builds(LOOP), builds(RAMP)]).toEqual([1, 1]);
+    const builds = (p: PlotPayload) => plots.all.filter((c) => c.data === p.data).length;
+    expect(created).toHaveLength(2); // one live plot each
+    const [loops, ramps] = [builds(LOOP), builds(RAMP)];
 
     await act(async () => {
       gate.open();
       await Promise.resolve();
     });
     await waitFor(() => expect(regionDecor()).not.toBeNull());
-    await waitFor(() => expect(builds(LOOP)).toBe(2));
-    expect(builds(RAMP)).toBe(1);
+    await waitFor(() => expect(builds(LOOP)).toBe(loops + 1));
+    expect(builds(RAMP)).toBe(ramps);
 
     // After: the builder gives the first run only; the stroke is built here.
     const after = vi.fn(() => ({ stroke: new Path2D(), fill: null, clip: null }));

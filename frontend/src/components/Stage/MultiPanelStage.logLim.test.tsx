@@ -20,16 +20,20 @@ function MultiPanelStage() {
 }
 
 type Opts = { scales?: { x?: { range?: unknown }; y?: { range?: unknown } } };
-const { created, MockUPlot } = vi.hoisted(() => {
-  const created: { opts: Opts }[] = [];
+const { created, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
+  const plots = livePlots<{ opts: Opts }>();
+  const created = plots.live;
   class MockUPlot {
     static rangeNum = (lo: number, hi: number) => [lo - 1, hi + 1];
     static rangeLog = (lo: number, hi: number) => [lo / 10, hi * 10];
     scales = { x: { min: 0, max: 1 } };
     constructor(opts: Opts) {
-      created.push({ opts });
+      plots.add(this, { opts });
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(): void {}
     setScale(): void {}
   }

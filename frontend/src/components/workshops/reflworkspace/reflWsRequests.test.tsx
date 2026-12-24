@@ -149,9 +149,9 @@ describe("a model with a repeat group", () => {
 
   it("the preview is evaluated with the same body a fit sends, group included", async () => {
     const view = await mount();
-    await vi.waitFor(() => expect(vi.mocked(reflEvaluate).mock.calls.length).toBeGreaterThan(0));
+    // Wait for the evaluation OF THE GROUPED MODEL: one of the model without the group may already have gone out.
+    await vi.waitFor(() => expect(vi.mocked(reflEvaluate).mock.calls.at(-1)?.[0].repeats).toEqual(GROUP));
     const body = vi.mocked(reflEvaluate).mock.calls.at(-1)![0];
-    expect(body.repeats).toEqual(GROUP);
     await act(async () => {
       await view.result.current.fit.run();
     });

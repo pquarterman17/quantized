@@ -28,15 +28,19 @@ type Wire = {
 const here = dirname(fileURLToPath(import.meta.url));
 const wire = JSON.parse(readFileSync(join(here, "../../../../tests/fixtures/wire/mixed_hist_step.json"), "utf-8")) as Wire;
 
-const { created, MockUPlot } = vi.hoisted(() => {
-  const created: { opts: { axes?: { label?: string; size?: number; labelSize?: number }[]; series?: { paths?: unknown }[] }; data: unknown[][] }[] = [];
+const { created, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
+  const plots = livePlots<{ opts: { axes?: { label?: string; size?: number; labelSize?: number }[]; series?: { paths?: unknown }[] }; data: unknown[][] }>();
+  const created = plots.live;
   class MockUPlot {
     static paths = { linear: () => "linear", points: () => "points", stepped: (o: { align: number }) => `step${o.align}` };
     scales = { x: { min: 0, max: 1 } };
     constructor(opts: never, data: unknown[][]) {
-      created.push({ opts, data });
+      plots.add(this, { opts, data });
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(): void {}
     setScale(): void {}
   }

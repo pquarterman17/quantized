@@ -13,14 +13,18 @@ import type { Dataset, OriginFigure } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import MultiPanelStage from "./MultiPanelStage";
 
-const { created, MockUPlot } = vi.hoisted(() => {
-  const created: { opts: { series?: { paths?: unknown }[] }; data: unknown[][] }[] = [];
+const { created, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
+  const plots = livePlots<{ opts: { series?: { paths?: unknown }[] }; data: unknown[][] }>();
+  const created = plots.live;
   class MockUPlot {
     scales = { x: { min: 0, max: 1 } };
     constructor(opts: never, data: unknown[][]) {
-      created.push({ opts, data });
+      plots.add(this, { opts, data });
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(): void {}
     setScale(): void {}
   }

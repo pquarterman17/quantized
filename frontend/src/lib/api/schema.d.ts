@@ -16525,6 +16525,8 @@ export interface components {
          * @description What the page decided about the picture (``frontend/src/lib/mapPageView.ts``).
          */
         MapPageStyle: {
+            /** Band Levels */
+            band_levels?: number[] | null;
             /** Contour Levels */
             contour_levels?: number[] | null;
             /** Frame */

@@ -8,19 +8,23 @@ import type uPlot from "uplot";
 
 import type { PlotViewportProps } from "./PlotViewport";
 
-const { created, drawn, MockUPlot } = vi.hoisted(() => {
-  const created: unknown[] = [];
+const { plots, created, drawn, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
+  const plots = livePlots<unknown>();
+  const created = plots.live;
   const drawn: unknown[] = [];
   class MockUPlot {
     scales = { x: { min: 0, max: 1 }, y: { min: 0, max: 1 } };
     series: unknown[];
     bands: unknown[];
     constructor(opts: { series: unknown[]; bands?: unknown[] }) {
-      created.push(opts);
+      plots.add(this, opts);
       this.series = opts.series;
       this.bands = opts.bands ?? [];
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(): void {}
     setScale(): void {}
     setSeries(): void {}
@@ -28,7 +32,7 @@ const { created, drawn, MockUPlot } = vi.hoisted(() => {
     redraw(): void {}
     batch(fn: (u: unknown) => void): void { fn(this); }
   }
-  return { created, drawn, MockUPlot };
+  return { plots, created, drawn, MockUPlot };
 });
 vi.mock("uplot", () => ({ default: MockUPlot }));
 vi.mock("./statRender", async (importOriginal) => ({ ...(await importOriginal<typeof import("./statRender")>()), draw: () => void drawn.push(1) }));
@@ -55,6 +59,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   created.length = 0;
+  plots.all.length = 0;
   drawn.length = 0;
   vi.unstubAllGlobals();
   Reflect.deleteProperty(document, "fonts");
@@ -70,10 +75,11 @@ describe("the figure font arriving after the first paint", () => {
     } as unknown as PlotViewportProps;
     render(<PlotViewport {...props} />);
     expect(created).toHaveLength(1); // painted at once, before the font is in
+    const start = plots.all.length;
     await arrive();
-    expect(created).toHaveLength(2); // rebuilt with the real metrics
+    expect(plots.all.length).toBe(start + 1); // rebuilt with the real metrics
     await arrive();
-    expect(created).toHaveLength(2); // another load finishing is no new epoch: no third build
+    expect(plots.all.length).toBe(start + 1); // another load finishing is no new epoch: no third build
   });
 
   it("makes an open StatStageCanvas repaint once", async () => {
