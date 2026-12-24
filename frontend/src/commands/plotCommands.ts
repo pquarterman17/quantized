@@ -19,6 +19,7 @@ import { panelCellCount } from "../lib/panelChannelCells";
 import { useApp } from "../store/useApp";
 import { onLoadFailure, runLazy } from "./fileCommands";
 import { sigBracketAction } from "./sigBracketAction";
+import { smartAutoscaleAction } from "./smartAutoscaleAction";
 import { colorGradientCommand, legendFormatCommand, pasteFormatPartsCommand, stackCurvesCommand } from "./plotStyleCommands";
 
 /** `lib/exchangeXY.ts` (what blocks Plot > Exchange X-Y axes, and the store guard
@@ -125,8 +126,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
     { id: "contour-scattered", group: "Plot", section: "Layout", label: "Contour from scattered XYZ…", run: () => graphFormatCommand(s, (m) => m.contourFromScattered) },
     { id: "function-plot", group: "Plot", section: "Layout", label: "Function plot (y = f(x))…", run: () => s().setDatasetMathOpen(true, "function") },
     {
-      // P3.5: the unified browse surface. Plot-specific operations remain one
-      // click away in the existing manager rather than being duplicated here.
+      // P3.5: the unified browse surface; plot-specific operations stay in the existing manager.
       // Keep the established id: toolbar preferences persist command ids.
       id: "plot-recipe-manager",
       group: "Plot",
@@ -134,7 +134,6 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       label: "Recipe library…",
       run: () => void runLazy("Loading the recipe library…", () => import("../store/recipeManager")).then((m) => m.useRecipeManager.getState().openRecipeLibrary(), onLoadFailure),
     },
-    // ── Plot ──
     {
       id: "autoscale",
       group: "Plot",
@@ -146,6 +145,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
         { xLim: null, yLim: null },
       ),
     },
+    smartAutoscaleAction(s),
     {
       id: "view-back",
       group: "Plot",

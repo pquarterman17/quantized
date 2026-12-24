@@ -71,6 +71,7 @@ export const PLACEMENT: Readonly<Record<string, Placement>> = {
   "link-y-axis": { section: "Axes" },
   // View history is not an axis setting: it sits at the Plot root with Autoscale (UX menus audit N4,
   // provisional, owner to confirm). Same ids and Alt+Left / Alt+Right.
+  "smart-autoscale": { section: null },
   "view-back": { section: null },
   "view-forward": { section: null },
   // Templates and the format painter leave Display (N4, provisional, owner to confirm).
@@ -126,7 +127,7 @@ export function menuHome(id: string, group: string): string {
 /** Top-level order within a menu: listed ids first, in this order; the rest keep registry order. */
 export const ROOT_ORDER: Readonly<Record<string, readonly string[]>> = {
   File: ["new-workbook", "import", "open-workspace", "save-workspace-quick", "save-workspace", "preferences"],
-  Plot: ["autoscale", "view-back", "view-forward", "grid", "legend", "plot-in-new-window"],
+  Plot: ["autoscale", "smart-autoscale", "view-back", "view-forward", "grid", "legend", "plot-in-new-window"],
   Edit: ["history-undo", "history-redo", "edit-cut", "edit-copy", "paste-data", "select-all-datasets", "find-in-project", "rename-dataset", "copy-figure", "repeat-last-action", "repeat-last-reversed", "reopen-last-dialog", "palette"],
 };
 
