@@ -91,3 +91,36 @@ def test_truncated_rigaku_is_an_error_unless_partial_allowed(tmp_path: Path) -> 
     with pytest.raises(ValueError, match="truncated"):
         import_rigaku_raw(p)
     assert import_rigaku_raw(p, allow_partial=True).values.shape[0] == 3
+
+
+_STILL_VIEWS = (
+    '<RawDataView Start="0" Length="1" LogicName="MeasuredTime"/>'
+    '<RawDataView Start="1" Length="1" LogicName="AbsorptionFactor"/>'
+    '<RawDataView Start="2" Length="4"><Recording/></RawDataView>'
+)
+
+
+def test_brml_still_frame_absorber_metadata_is_per_point(tmp_path: Path) -> None:
+    ds = import_bruker_brml(
+        _brml(tmp_path, _axis(29, 30.5, 0.5), ["2,8.3,5,6,7,8"], _STILL_VIEWS)
+    )
+    assert_allclose(ds.values[:, 0], [41.5, 49.8, 58.1, 66.4])
+    assert ds.metadata["attenuation_factors"] == [8.3] * 4
+    assert ds.metadata["notes"][0].startswith("4 of 4 points")
+
+
+def test_brml_still_frame_uses_the_two_theta_axis(tmp_path: Path) -> None:
+    theta = _axis(14.5, 15.25, 0.25).replace("TwoTheta", "Theta").replace("2Theta", "Theta")
+    p = _brml(tmp_path, theta + _axis(29, 30.5, 0.5), ["2,1,5,6,7,8"], _STILL_VIEWS)
+    ds = import_bruker_brml(p)
+    assert_allclose(ds.time, [29, 29.5, 30, 30.5])
+    assert ds.metadata["x_column_name"] == "2-Theta"
+
+
+def test_brml_stepped_scan_with_a_wide_counter_imports_with_a_note(tmp_path: Path) -> None:
+    views = '<RawDataView Start="3" Length="2"><Recording/></RawDataView>'
+    rows = [f"1,1,{x},7,{c}" for x, c in [(10, 500), (11, 600), (12, 700)]]
+    ds = import_bruker_brml(_brml(tmp_path, _axis(10, 12, 1), rows, views))
+    assert_allclose(ds.time, [10, 11, 12])
+    assert_allclose(ds.values[:, 0], [500, 600, 700])
+    assert "2 values per step" in ds.metadata["notes"][0]

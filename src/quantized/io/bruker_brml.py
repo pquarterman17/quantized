@@ -191,6 +191,12 @@ def import_bruker_brml(filepath: str | Path) -> DataStruct:
     if not axes:
         raise ValueError(f"no scan axis in scan document: {path.name}")
     primary = axes[0]
+    detector = detector_view(route)
+    # One still frame of a line detector: the counter is the whole line, and it
+    # is spread along 2theta whichever axis the file lists first.
+    still = detector is not None and len(route.findall(".//Datum")) == 1
+    if still:
+        primary = next((a for a in axes if a.get("AxisId") == "TwoTheta"), primary)
     axis_name = primary.get("VisibleName") or primary.get("AxisName") or "2-Theta"
     axis_name = _AXIS_NAMES.get(axis_name.lower(), axis_name)
     axis_unit = _UNIT_MAP.get(primary.get("Unit", ""), primary.get("Unit", "") or "")
@@ -201,9 +207,7 @@ def import_bruker_brml(filepath: str | Path) -> DataStruct:
 
     data = datum_table(route.findall(".//Datum"), path.name)
     n_points = data.shape[0]
-    detector = detector_view(route)
-    if detector is not None:
-        # One still frame of a line detector: the counter is the whole line.
+    if detector is not None and still:
         x, intensity, _, _ = detector_line(route, primary, data, detector, path.name)
         x_lo, x_hi, n_points = float(x[0]), float(x[-1]), int(x.size)
     else:
@@ -220,7 +224,13 @@ def import_bruker_brml(filepath: str | Path) -> DataStruct:
                                                                   n_points)
         if matched is not None and offset:
             x_lo, x_hi = float(x[0]), float(x[-1])
-    absorber = _absorber_note(route, data)
+    absorber = _absorber_note(route, data, n_points if still else None)
+    if detector is not None and not still:
+        note = (
+            f"The recorded counter holds {detector[1]} values per step; only the last "
+            "one was imported."
+        )
+        absorber = {**(absorber or {}), "notes": [*(absorber or {}).get("notes", []), note]}
 
     metadata: dict[str, Any] = {
         "source": str(path),
@@ -243,7 +253,9 @@ def import_bruker_brml(filepath: str | Path) -> DataStruct:
     )
 
 
-def _absorber_note(route: ET.Element, data: np.ndarray) -> dict[str, Any] | None:
+def _absorber_note(
+    route: ET.Element, data: np.ndarray, line_points: int | None = None
+) -> dict[str, Any] | None:
     """The absorber factors of a scan that had an absorber in the beam, else ``None``.
 
     The file names a field ``AbsorptionFactor`` (``DataViews``): the attenuation of the
@@ -261,6 +273,8 @@ def _absorber_note(route: ET.Element, data: np.ndarray) -> dict[str, Any] | None
         if not 0 <= col < data.shape[1] - 1:
             return None
         factor = data[:, col]
+        if line_points is not None:  # a still frame: one factor for the whole line
+            factor = np.full(line_points, factor[0])
         if not np.all(np.isfinite(factor) & (factor > 0)):
             return None
         hit = int(np.count_nonzero(factor != 1.0))
