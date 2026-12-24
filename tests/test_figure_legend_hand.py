@@ -25,8 +25,10 @@ SIZE = (0.28, 0.14)
 
 def screen_to_hand(left: float, top: float, w: float, h: float) -> tuple[list[float], list[int]]:
     """The wire a drag records: the edge nearest its frame edge is pinned (lib/legendHand.ts)."""
-    px = int(1.0 - (left + w) < left)
-    py = int(1.0 - (top + h) < top)
+    def pin(a: float, length: float) -> int:
+        return 1 if a + length <= 0 else 0 if a >= 1 else int(1.0 - (a + length) < a)
+
+    px, py = pin(left, w), pin(top, h)
     return [left + px * w, top + py * h], [px, py]
 
 
