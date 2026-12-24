@@ -12,7 +12,11 @@ import random
 import re
 from typing import Any
 
+import pytest
+
 from quantized.datastruct import DataStruct
+from quantized.io.origin_project import import_manifest
+from quantized.io.origin_project import opju_packed_fit_pages as packed
 from quantized.io.origin_project.opju_auto_titles import apply_auto_titles
 from quantized.io.origin_project.opju_second_axis import split_second_axis
 from quantized.io.origin_project.opju_second_axis_fields import same_scale
@@ -186,3 +190,37 @@ def test_an_automatic_title_names_the_first_curve_on_its_own_axis() -> None:
     fig = {"curves": curves, "y_title": "%(?Y)", "y2_title": "%(?Y)", "second_y": {"to": 1.0}}
     (out,) = apply_auto_titles([fig], [book])
     assert (out["y_title"], out["y2_title"]) == ("Voltage (mV)", "Current (mA)")
+
+
+def test_an_empty_title_origin_did_not_hide_is_not_blanked() -> None:
+    fig = _attached_pair(y_title="", y2_title="")
+    assert not any(f.get("y_title_hidden") for f in split_second_axis([fig]))
+    hidden = _attached_pair(y_title="", y2_title="", y2_title_hidden=True)
+    first, second = split_second_axis([hidden])
+    assert not first.get("y_title_hidden") and second["y_title_hidden"] is True
+
+
+def test_the_split_comes_after_every_page_step(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A packed fit page is added by a rerun of the pipeline: it must see one layer, then split."""
+    page = _attached_pair(name="FitLine1", x_from=0.0, curves=[
+        {"book": "B", "x": "A", "y": "B"}, {"book": "B", "x": "A", "y": "C", "secondY": True},
+    ])  # fmt: skip
+    book = DataStruct.create(
+        [1.0], [[1.0, 2.0]], labels=["b", "c"], units=["", ""],
+        metadata={"origin_book": "B", "x_column_name": "A", "origin_column_names": ["B", "C"]},
+    )  # fmt: skip
+    monkeypatch.setattr(packed, "packed_fit_pages", lambda _raw: {"FitLine1"})
+    monkeypatch.setattr(packed, "unpack_objects", lambda raw: raw)
+
+    def pipeline(raw: bytes, *_a: object, **_k: object) -> tuple[list[dict[str, Any]], list[Any]]:
+        return ([] if raw == b"stored" else [dict(page)]), []
+
+    monkeypatch.setattr(import_manifest, "opju_figures", pipeline)
+    monkeypatch.setattr(packed, "_draws", lambda _f, _c: True)
+    raws = iter([b"stored"])
+    monkeypatch.setattr(
+        import_manifest, "add_packed_fit_pages",
+        lambda figs, _raw, books, run: packed.add_packed_fit_pages(figs, next(raws), books, run),
+    )  # fmt: skip
+    figs, _manifest = import_manifest.origin_figures_and_fidelity(b"other", ".opju", [book])
+    assert [(f["layer"], len(f["curves"])) for f in figs] == [(1, 1), (2, 1)]

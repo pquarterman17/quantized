@@ -294,7 +294,7 @@ def _own_side(
         new.pop(key, None)
     if auto:
         new["y_title_auto"] = auto
-    if hidden or not title:  # Origin draws no title object: none, never a column name
+    if hidden:  # only on Origin's proof; an empty title is labelled from the data
         new.update(y_title_hidden=True, y2_title_hidden=True)
     x_sides = {k: v for k, v in divide.items() if k in ("bottom", "top")}
     new.pop("tick_label_divide", None)

@@ -3,27 +3,27 @@
     {
       "kind": "curve_lost",
       "contains": "X=",
-      "reason": "A curve attached to the layer's second Y axis is now in a layer of its own with that scale (F-1600). The same curves with the same look are in the project before and after; only the layer number differs."
+      "reason": "The layer was split per Y scale; one half's curves are in a new layer numbered after the page's last, and each half takes its own scale's Y range and title. The same curves are drawn before and after."
     },
     {
       "kind": "figure_gained",
       "contains": "curves)",
-      "reason": "A curve attached to the layer's second Y axis is now in a layer of its own with that scale (F-1600). The same curves with the same look are in the project before and after; only the layer number differs."
+      "reason": "The layer was split per Y scale; one half's curves are in a new layer numbered after the page's last, and each half takes its own scale's Y range and title. The same curves are drawn before and after."
     },
     {
       "kind": "figure_count_changed",
       "contains": "->",
-      "reason": "A curve attached to the layer's second Y axis is now in a layer of its own with that scale (F-1600). The same curves with the same look are in the project before and after; only the layer number differs."
+      "reason": "The layer was split per Y scale; one half's curves are in a new layer numbered after the page's last, and each half takes its own scale's Y range and title. The same curves are drawn before and after."
     },
     {
       "kind": "axis_changed",
       "contains": "Graph2/L5: y_",
-      "reason": "The layer's only drawn curve is on its second Y axis, so the layer takes that scale; it was read on the first one. Equals Origin's Scale2 (F-1601)."
+      "reason": "The layer was split per Y scale (F-1600): attached curve D keeps this layer and takes the second scale, which is on the left (X reversed); E moved to a new layer on the first scale. Equals Origin's Scale2 (F-1601)."
     },
     {
       "kind": "axis_changed",
       "contains": "Graph5/L3: y_",
-      "reason": "The layer's only drawn curve is on its second Y axis, so the layer takes that scale; it was read on the first one. Equals Origin's Scale2 (F-1601)."
+      "reason": "The layer was split per Y scale (F-1600): attached curve D keeps this layer and takes the second scale, which is on the left (X reversed); E moved to a new layer on the first scale. Equals Origin's Scale2 (F-1601)."
     },
     {
       "kind": "axis_changed",
@@ -40,34 +40,34 @@
     {
       "kind": "curve_lost",
       "contains": "X=",
-      "reason": "A curve attached to the layer's second Y axis is now in a layer of its own with that scale (F-1600). The same curves with the same look are in the project before and after; only the layer number differs."
+      "reason": "The layer was split per Y scale; one half's curves are in a new layer numbered after the page's last, and each half takes its own scale's Y range and title. The same curves are drawn before and after."
     },
     {
       "kind": "figure_gained",
       "contains": "curves)",
-      "reason": "A curve attached to the layer's second Y axis is now in a layer of its own with that scale (F-1600). The same curves with the same look are in the project before and after; only the layer number differs."
+      "reason": "The layer was split per Y scale; one half's curves are in a new layer numbered after the page's last, and each half takes its own scale's Y range and title. The same curves are drawn before and after."
     },
     {
       "kind": "figure_count_changed",
       "contains": "->",
-      "reason": "A curve attached to the layer's second Y axis is now in a layer of its own with that scale (F-1600). The same curves with the same look are in the project before and after; only the layer number differs."
+      "reason": "The layer was split per Y scale; one half's curves are in a new layer numbered after the page's last, and each half takes its own scale's Y range and title. The same curves are drawn before and after."
     }
   ],
   "public:yuanhui0325_RPRA_Reputation-based-Priotization-and-Resource-Allocation/RunTime_TEP_IDES_RPRA_CAWB_updated26October2023.opju": [
     {
       "kind": "curve_lost",
       "contains": "X=",
-      "reason": "A curve attached to the layer's second Y axis is now in a layer of its own with that scale (F-1600). The same curves with the same look are in the project before and after; only the layer number differs."
+      "reason": "The layer was split per Y scale; one half's curves are in a new layer numbered after the page's last, and each half takes its own scale's Y range and title. The same curves are drawn before and after."
     },
     {
       "kind": "figure_gained",
       "contains": "curves)",
-      "reason": "A curve attached to the layer's second Y axis is now in a layer of its own with that scale (F-1600). The same curves with the same look are in the project before and after; only the layer number differs."
+      "reason": "The layer was split per Y scale; one half's curves are in a new layer numbered after the page's last, and each half takes its own scale's Y range and title. The same curves are drawn before and after."
     },
     {
       "kind": "figure_count_changed",
       "contains": "->",
-      "reason": "A curve attached to the layer's second Y axis is now in a layer of its own with that scale (F-1600). The same curves with the same look are in the project before and after; only the layer number differs."
+      "reason": "The layer was split per Y scale; one half's curves are in a new layer numbered after the page's last, and each half takes its own scale's Y range and title. The same curves are drawn before and after."
     }
   ]
 }

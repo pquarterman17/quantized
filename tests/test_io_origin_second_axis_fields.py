@@ -3,6 +3,11 @@
 The keys are collected, not listed by hand: from the decoders' and the fidelity code's reads and
 writes on a figure, from the frontend's ``OriginFigure`` / ``OriginCurve`` contract, and (realdata)
 from every figure of the local corpus.
+
+The walk over the code is a second net only. It sees a key written as ``fig["k"]`` (or read so), not
+one added by a patch dict, a constructor literal, a spread helper, ``update`` or under another
+variable name. The first net is the check on what the steps PRODUCE (``conftest``'s
+``_origin_figures_name_their_fields``).
 """
 
 from __future__ import annotations
@@ -15,7 +20,7 @@ import pytest
 
 import quantized.io.origin_project as origin_project
 from origin_corpus import origin_corpus_dir
-from quantized.io.origin_project import read_origin_project_all
+from quantized.io.origin_project import import_manifest, read_origin_project_all
 from quantized.io.origin_project.container import OriginProjectError
 from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
 from quantized.io.origin_project.opju_second_axis_fields import CURVE_FIELDS, FIELDS
@@ -123,3 +128,12 @@ def test_every_key_of_every_corpus_figure_has_a_treatment() -> None:
         curve_keys.update(k for f in figures for c in f.get("curves") or [] for k in c)
     assert sorted(keys - set(FIELDS)) == []
     assert sorted(curve_keys - set(CURVE_FIELDS)) == []
+
+
+def test_a_produced_key_with_no_entry_fails_however_it_was_added() -> None:
+    """``conftest`` checks what the split is given: a patch dict, a spread, anything."""
+    patch = {"zz_new": 1}
+    with pytest.raises(AssertionError, match="zz_new"):
+        import_manifest.split_second_axis([{"name": "G", "curves": [], **patch}])
+    with pytest.raises(AssertionError, match="zz_curve"):
+        import_manifest.split_second_axis([{"name": "G", "curves": [{"zz_curve": 1}]}])
