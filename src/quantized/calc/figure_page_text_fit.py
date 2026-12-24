@@ -422,7 +422,8 @@ def hide_touching_ticks(fig: Any) -> None:
     items: list[tuple[int, Any, Any]] = []
     for k, ax in enumerate(held[0]):
         box = ax.get_position().bounds
-        for a in (o for o in fig.axes if o is ax or o.get_position().bounds == box):
+        twins = [o for o in fig.axes if o not in held[0] and o.get_position().bounds == box]
+        for a in (ax, *twins):  # another panel on the same rectangle is no twin of this one
             for axis, lim in ((a.xaxis, a.get_xlim()), (a.yaxis, a.get_ylim())):
                 if not axis.get_visible():
                     continue
