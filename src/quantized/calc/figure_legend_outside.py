@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from quantized.calc.figure_legend_hand import seat_by_hand
 from quantized.calc.figure_legend_row import reflow
 from quantized.calc.figure_legend_seat import seat_above_legend
 from quantized.calc.figure_title_fit import MIN_PT
@@ -22,6 +23,7 @@ from quantized.heavy_import import heavy_imports
 __all__ = ["clear_tick_labels", "fit_outside_legend", "fit_outside_legends", "keep_on_page"]
 
 _CENTER_LEFT = 6  # matplotlib's code: "outside right"
+_UPPER_LEFT = 2
 _LOWER = (3, 4, 8)  # lower left, right, center: "outside top" and a legend above its frame
 _PAD = 1.3  # the layout's own pad on each side (1.08) and a little, in font sizes
 # (text size, the share of the page the legend may take beside or above the plot)
@@ -47,10 +49,22 @@ def fit_outside_legends(fig: Any, *, placed: bool = False) -> None:
             seat_above_legend(fig, leg)  # before the layout, which then leaves it room
             continue
         at = leg.get_bbox_to_anchor().transformed(ax.transAxes.inverted())
+        # hung from a point INSIDE the frame (dragged there, or an Origin page's) and leaving the
+        # page: held on it, and reflowed, as a hand placement is. One that fits is not touched.
+        if leg._loc == _UPPER_LEFT and 0.0 <= at.x0 <= 1.0 and 0.0 <= at.y0 <= 1.0:
+            if not _on_page(fig, leg):
+                seat_by_hand(leg, (float(at.x0), 1.0 - float(at.y0), 0, 0))
+                fit_outside_legend(fig, leg, placed=True)
+            continue
         if leg._loc == _CENTER_LEFT and at.x0 >= 1.0:
             fit_outside_legend(fig, leg, placed=placed)
         elif leg._loc in _LOWER and at.y0 >= 1.0:
             fit_outside_legend(fig, leg, above=True, placed=placed)
+
+
+def _on_page(fig: Any, leg: Any) -> bool:
+    bb, page = leg.get_window_extent(fig.canvas.get_renderer()), fig.bbox
+    return bool(bb.x0 >= 0 and bb.y0 >= 0 and bb.x1 <= page.width and bb.y1 <= page.height)
 
 
 def fit_outside_legend(
@@ -67,9 +81,9 @@ def fit_outside_legend(
     size0, cols = float(leg._fontsize), max(1, int(getattr(leg, "_ncols", 1)))
 
     def fits(share: float) -> bool:
-        bb = leg.get_window_extent(rend)
         if placed:
-            return bool(bb.x0 >= 0 and bb.y0 >= 0 and bb.x1 <= page.width and bb.y1 <= page.height)
+            return _on_page(fig, leg)
+        bb = leg.get_window_extent(rend)
         room = (page.width - pad, share * page.height) if above else (
             share * page.width, page.height - pad)
         return bool(bb.width <= room[0] and bb.height <= room[1])

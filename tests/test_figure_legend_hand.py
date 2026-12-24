@@ -289,3 +289,16 @@ def test_a_polar_legend_covers_no_angle_label(
     _polar(_hand(*place, 0.275, 0.088), TWO, page)
     assert boxes[-1]["angles"] == []
     assert boxes[-1]["on_page"]
+
+
+@pytest.mark.parametrize("page", [(6.0, 4.0), (7.0, 4.5), (3.4, 3.0)], ids=lambda p: f"{p[0]}in")
+@pytest.mark.parametrize("renderer", [_single, _broken], ids=lambda f: f.__name__)
+@pytest.mark.parametrize("series", [TWO, MANY], ids=["two", "25 rows"])
+def test_a_legend_hung_inside_the_frame_stays_on_the_page(
+    boxes: list[dict[str, Any]], renderer: Any, page: tuple[float, float], series: Any
+) -> None:
+    renderer({"show": True, "loc": "auto"}, series, page)
+    auto = boxes[-1]
+    renderer({"show": True, "loc": "axes", "anchor": [0.6, 0.02]}, series, page)
+    assert boxes[-1]["on_page"]
+    assert boxes[-1]["frame_h"] >= 0.9 * auto["frame_h"]
