@@ -236,6 +236,8 @@ def test_the_input_guard_stats_each_path_once(
         patch.setattr(os, "stat", counted)
         check_target(target, protected=inputs)
 
-    # Python 3.11's Path.resolve() stats the path it returns, so twice per path
-    # there. The old cost was the folder chain times the inputs (> 1000 here).
-    assert len(calls) <= 2 * (depth + len(inputs)) + 5
+    # One identity stat per input, plus the one ``Path.resolve`` itself makes per
+    # path on some Python versions (3.11 on Windows checks for a symlink loop).
+    # The old behaviour was the whole folder chain per input: depth * inputs.
+    assert len(calls) <= depth + 2 * len(inputs) + 5
+    assert len(calls) < depth * len(inputs) // 2
