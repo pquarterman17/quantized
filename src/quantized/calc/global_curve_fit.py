@@ -216,7 +216,10 @@ def global_curve_fit(
     def expand(sp: NDArray[np.float64]) -> list[NDArray[np.float64]]:
         return [np.array([sp[super_idx[ki, pi]] for pi in range(p)]) for ki in range(k)]
 
+    n_calls = [0]  # residual calls of the fit: the classification's budget
+
     def resid_super(sp: NDArray[np.float64]) -> NDArray[np.float64]:
+        n_calls[0] += 1
         if abort_check is not None and abort_check():
             raise GlobalFitCancelled("global fit cancelled")
         plist = expand(sp)
@@ -263,9 +266,11 @@ def global_curve_fit(
 
     sp_opt = from_free_all(pf_opt * unit)
     y_scale = math.sqrt(sum(float(np.sum(w_all[i] * y_all[i] ** 2)) for i in range(k)))
-    def between(sp: NDArray[np.float64], jac_at: NDArray[np.float64]) -> NDArray[np.float64]:
-        blocks = [(lambda xo, pp, i=i: fcns[i](xo, expand(pp)[i]), x_all[i]) for i in range(k)]
-        return between_jacobian(blocks, sp, slots, super_lb, super_ub, jac_at)
+    blocks = [(lambda xo, pp, i=i: fcns[i](xo, expand(pp)[i]), x_all[i]) for i in range(k)]
+
+    def sound(sp: NDArray[np.float64], jac_at: NDArray[np.float64]) -> bool:
+        between = between_jacobian(blocks, sp, slots, super_lb, super_ub, jac_at)
+        return cancels_between_samples(jac_at, between)
 
     def search(start: NDArray[np.float64]) -> tuple[NDArray[np.float64], bool]:
         raw = np.array([_bound_to_free(float(start[s]), super_lb[s], super_ub[s])
@@ -282,8 +287,7 @@ def global_curve_fit(
             float(np.sum(w_all[i] * (y_all[i] - np.average(y_all[i], weights=w_all[i])) ** 2))
             for i in range(k))
         polished, done = finish(
-            resid_super, sp_opt, slots, super_lb, super_ub, y_scale,
-            lambda sp, j: cancels_between_samples(j, between(sp, j)), search, flat_cost)
+            resid_super, sp_opt, slots, super_lb, super_ub, y_scale, sound, search, flat_cost)
         exit_flag = 1 if done else 0
         if not np.array_equal(polished, sp_opt):
             sp_opt = polished
@@ -300,11 +304,12 @@ def global_curve_fit(
     err_jtj = np.full(n_super, np.nan)
     err_hess = np.full(n_super, np.nan)
     covar: NDArray[np.float64] | None = None
-    try:
-        jac = (residual_jacobian(resid_super, sp_opt, slots, super_lb, super_ub, y_scale)
-               if n_free else None)
-    except (ValueError, ArithmeticError):  # a model undefined beside the solution
-        jac = None
+    jac = None
+    if n_free:
+        try:
+            jac = residual_jacobian(resid_super, sp_opt, slots, super_lb, super_ub, y_scale)
+        except (ValueError, ArithmeticError):  # a model undefined beside the solution
+            jac = None
     if jac is not None and dof > 0:
         cov_j = jtj_covariance(jac, chi_sq_red)
         cov_h: NDArray[np.float64] | None = None
@@ -332,12 +337,13 @@ def global_curve_fit(
     if stop_message:  # not converged: say why (the optimizer's message, parameters on a bound)
         warnings = [*unconverged_reasons(stop_message, param_names, sp_opt, lo_all, hi_all,
                                          super_idx, len(sharing), slots, super_p0), *warnings]
-    redundant = ""
+    redundant: list[str] = []
     if jac is not None and rank_deficient(jac):
         if not warnings:
             redundant = redundant_parameters(
-                resid_super, sp_opt, slots, super_lb, super_ub, y_scale, jac,
-                lambda j: between(sp_opt, j), slot_names(param_names, super_idx, n_super))
+                resid_super, sp_opt, slots, super_lb, super_ub, y_scale, jac, super_p0,
+                slot_names(param_names, super_idx, n_super),
+                budget=n_calls[0])
         if not redundant:
             warnings.append(UNDETERMINED_WARNING)
         elif dof > 0:  # as in curve_fit: determined subspace only
@@ -345,9 +351,7 @@ def global_curve_fit(
             err_hess, super_err = err_jtj, err_jtj
     if warnings:
         exit_flag = 0
-    if redundant:
-        warnings.append(redundant)
-
+    warnings += redundant
     params: list[list[float]] = []
     errors: list[list[float]] = []
     residuals: list[NDArray[np.float64]] = []

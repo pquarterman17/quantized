@@ -134,7 +134,7 @@ def bootstrap_fit(
         try:
             fit = curve_fit(
                 xb, yb, model_fcn, params.tolist(),
-                lower=lower, upper=upper, calc_errors=False,
+                lower=lower, upper=upper, calc_errors=False, classify_redundancy=False,
             )
             boots.append(np.asarray(fit["params"], dtype=float))
         except (ValueError, FloatingPointError):

@@ -12,11 +12,12 @@ Pure calc layer, shared by ``calc.fitting.curve_fit`` and
 
 ``at_minimum`` says which. All of these must hold: every parameter has some
 influence; no Gauss-Newton step confined to the determined subspace lowers the
-cost; the cancellation that makes the columns dependent AT the data points also
-holds BETWEEN them (a collapsed peak is dependent only because one sample sees
-it); the dependence survives a shake of the parameters (two coinciding peaks
-separate); and moving a parameter away, then re-fitting the others, does not
-clearly lower the cost (a run-off valley falls away only at finite distance).
+cost; and the model has at least as many
+dependent directions at GENERIC parameter values as at this point. The last is
+what separates a redundancy from a collapse, a run-off or two coinciding peaks,
+all of which belong to the point and vanish elsewhere. It costs four
+Jacobians, and the whole classification is capped (``CAP_FLOOR``): past the cap
+the answer is the conservative one, not determined and not converged.
 """
 
 from __future__ import annotations
@@ -29,8 +30,8 @@ from numpy.typing import NDArray
 from .fit_covariance import RANK_TOL, residual_jacobian
 
 __all__ = [
+    "CAP_FLOOR",
     "MIN_GAIN_AT_MINIMUM",
-    "PROBE_GAIN",
     "STEP_CUTOFFS",
     "at_minimum",
     "between_jacobian",
@@ -46,25 +47,24 @@ __all__ = [
 Resid = Callable[[NDArray[np.float64]], NDArray[np.float64]]
 
 #: Largest relative cost reduction that still counts as "at the minimum", by a
-#: determined-subspace step and by the far probe. Measured: redundant fits find
-#: at most 1.2e-6 by a step (a collapsed start 0.18) and 2e-3 by the probe
-#: (another basin; the run-off valley 0.17).
+#: determined-subspace step. Measured: redundant fits find at most 1.2e-6 (a
+#: collapsed start 0.18).
 MIN_GAIN_AT_MINIMUM = 1e-5
-PROBE_GAIN = 1e-2
+#: The classification may call the residuals as often as the fit itself did, and
+#: at least this often.
+CAP_FLOOR = 200
 #: Relative singular-value cutoffs a determined-subspace step is tried with.
 STEP_CUTOFFS = (RANK_TOL, 1e-6, 1e-3)
-_LINE_HALVINGS = 16
-_NEAR_TOL = 1e-6  # still (nearly) dependent after the parameters are shaken
+_LINE_HALVINGS = 8
+_NEAR_TOL = 1e-6  # still (nearly) dependent at another point
 _NULL_SHARE = 1e-4  # a parameter with this much of a null vector is undetermined
 _CANCEL_TOL = 1e-4  # |sum of the terms| / largest term, between the samples
 _OFFSETS = (0.03, 0.1, 0.3, 0.5, 0.7, 0.9, 0.97)
 _MAX_INTERVALS = 100
-_PROBE_FACTORS = (0.1, 10.0, 1e3, -1.0, -10.0, -1e3)
-_PROBE_STEPS = 6
 
 
 def _svd(
-    jac: NDArray[np.float64],
+    jac: NDArray[np.float64]
 ) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64], NDArray[np.float64], int]:
     """``(u, s, vt, column norms, rank)`` of the unit-column Jacobian."""
     norms = np.linalg.norm(jac, axis=0)
@@ -230,74 +230,57 @@ def _descends(
     return False
 
 
-def _refit_others(
-    resid: Resid, p: NDArray[np.float64], others: list[int],
-    lower: NDArray[np.float64], upper: NDArray[np.float64], y_scale: float,
-) -> float:
-    """Lowest cost from a few determined-subspace Gauss-Newton steps over ``others``."""
-    cost = _cost(resid, p)
-    for _ in range(_PROBE_STEPS if others else 0):
-        if not np.isfinite(cost):
-            break
-        jac = residual_jacobian(resid, p, others, lower, upper, y_scale)
-        if not np.all(np.isfinite(jac)):
-            break
-        step = determined_step(jac, np.asarray(resid(p), dtype=float))
-        for halving in range(6):
-            trial = p.copy()
-            trial[others] = np.clip(p[others] + step * 0.5**halving, lower[others], upper[others])
-            c_new = _cost(resid, trial)
-            if c_new < cost:
-                p, cost = trial, c_new
-                break
-        else:
-            break
-    return cost
+def _generic_points(
+    p: NDArray[np.float64], p0: NDArray[np.float64], free: list[int],
+    lower: NDArray[np.float64], upper: NDArray[np.float64],
+) -> list[NDArray[np.float64]]:
+    """Points the solution has less and less say in: the solution shaken by
+    10 %, the start by 30 %, the start's magnitudes, and one that knows neither."""
+    u = np.random.default_rng(0).uniform(-1.0, 1.0, (5, p.size))
+    near = np.where(p != 0, p * (1 + 0.1 * u[0]), 0.1 * u[0])
+    other = np.where(p0 != 0, p0 * (1 + 0.3 * u[1]), 0.65 + 0.35 * u[1])
+    third = np.where(p0 != 0, p0 * 10 ** (0.3 * u[2]), 0.9 + 0.6 * u[3])
+    out = []
+    for values in (near, other, third, 1.65 + 1.35 * u[4]):
+        q = p.copy()
+        q[free] = np.clip(values, lower, upper)[free]
+        out.append(q)
+    return out
 
 
-def _inherent(
-    resid: Resid, p: NDArray[np.float64], free: list[int], lower: NDArray[np.float64],
-    upper: NDArray[np.float64], y_scale: float, deficit: int,
+def _structural(
+    generic: Resid, points: Sequence[NDArray[np.float64]], free: list[int],
+    lower: NDArray[np.float64], upper: NDArray[np.float64], y_scale: float, deficit: int,
 ) -> bool:
-    """Is the deficiency the model's own (``x0`` with an amplitude, at any
-    parameter values) rather than this point's (two peaks on top of each other,
-    which a small change of the parameters separates)?"""
-    shift = 0.1 * np.random.default_rng(0).uniform(-1.0, 1.0, p.size)
-    near = p.copy()
-    near[free] = np.clip(np.where(p != 0, p * (1 + shift), shift)[free], lower[free], upper[free])
-    jac = residual_jacobian(resid, near, free, lower, upper, y_scale)
-    if not np.all(np.isfinite(jac)):
-        return False
-    _, s, _, _, _ = _svd(jac)
-    return int(np.sum(s <= _NEAR_TOL * s[0])) + max(len(free) - s.size, 0) >= deficit
+    """Is the model itself deficient by at least ``deficit``, at every one of the
+    generic ``points`` that says anything (finite, no dead column)?"""
+    told = False
+    for q in points:
+        try:
+            jac = residual_jacobian(generic, q, free, lower, upper, y_scale)
+        except (ArithmeticError, np.linalg.LinAlgError):
+            continue
+        if not np.all(np.isfinite(jac)) or np.any(np.linalg.norm(jac, axis=0) == 0):
+            continue
+        _, s, _, _, _ = _svd(jac)
+        if int(np.sum(s <= _NEAR_TOL * s[0])) + max(len(free) - s.size, 0) < deficit:
+            return False
+        told = True
+    return told
 
 
-def _valley_falls(
-    resid: Resid, p: NDArray[np.float64], free: list[int], moved: NDArray[np.bool_],
-    lower: NDArray[np.float64], upper: NDArray[np.float64], y_scale: float, cost: float,
-) -> bool:
-    """Is there a clearly lower cost with one parameter somewhere else, the
-    others re-fitted? Undetermined parameters (``moved``) are tried far away;
-    every parameter is also tried nearby and at order 1 and 10, since a run-off
-    valley's exponent barely appears in its null vector."""
-    target = cost * (1 - PROBE_GAIN)
-    for j, k in enumerate(free):
-        value = float(p[k])
-        tries = [value + 0.1, value - 0.1, 1.0, -1.0, 10.0, -10.0]
-        if moved[j]:
-            tries += [value * f for f in _PROBE_FACTORS]
-        others = [i for i in free if i != k]
-        for trial_value in tries:
-            trial = p.copy()
-            trial[k] = min(max(trial_value, lower[k]), upper[k])
-            if trial[k] == value:
-                continue
-            try:
-                if _refit_others(resid, trial, others, lower, upper, y_scale) < target:
-                    return True
-            except (ValueError, ArithmeticError, np.linalg.LinAlgError):
-                continue
-    return False
+class _Capped(ValueError):
+    """The classification reached its evaluation budget."""
+
+
+def _capped(resid: Resid, left: list[int]) -> Resid:
+    def call(p: NDArray[np.float64]) -> NDArray[np.float64]:
+        left[0] -= 1
+        if left[0] < 0:
+            raise _Capped("classification budget spent")
+        return resid(p)
+
+    return call
 
 
 def at_minimum(
@@ -308,29 +291,32 @@ def at_minimum(
     upper: NDArray[np.float64],
     y_scale: float,
     jac: NDArray[np.float64],
-    between: Callable[[NDArray[np.float64]], NDArray[np.float64]],
+    p0: NDArray[np.float64],
+    *,
+    budget: int = CAP_FLOOR,
 ) -> bool:
-    """Is the rank-deficient point ``p`` nevertheless a minimum of the cost?
+    """Is the rank-deficient point ``p`` nevertheless a minimum of the cost, with
+    a deficiency that is the model's own?
 
-    ``jac`` is the residual Jacobian at ``p`` over ``free_idx``; ``between(jac)``
-    returns the Jacobian at ``off_sample_points`` (see the module docstring).
+    ``jac`` is the residual Jacobian at ``p`` over ``free_idx`` and ``p0`` the
+    start values.
+    ``budget`` caps the residual calls (see the module docstring).
     """
     free = list(free_idx)
+    left = [max(int(budget), CAP_FLOOR)]
+    probe = _capped(resid, left)
     try:
-        r = np.asarray(resid(p), dtype=float)
-        cost = float(r @ r)
-        perfect = cost <= (1e-10 * y_scale) ** 2
-        if not perfect and _descends(resid, p, free, jac, r, lower, upper):
+        r = np.asarray(probe(p), dtype=float)
+        perfect = float(r @ r) <= (1e-10 * y_scale) ** 2
+        norms = np.linalg.norm(jac, axis=0)
+        if np.any(norms == 0):  # a dead parameter: collapsed
             return False
-        if np.any(np.linalg.norm(jac, axis=0) == 0):  # a dead parameter: collapsed
-            return False
-        if not cancels_between_samples(jac, between(jac)):
+        if not perfect and _descends(probe, p, free, jac, r, lower, upper):
             return False
         deficit = len(free) - _svd(jac)[4]
-        if not _inherent(resid, p, free, lower, upper, y_scale, deficit):
-            return False
-        return perfect or not _valley_falls(
-            resid, p, free, undetermined_mask(jac), lower, upper, y_scale, cost
+        return _structural(
+            probe,
+            _generic_points(p, p0, free, lower, upper), free, lower, upper, y_scale, deficit,
         )
     except (ValueError, ArithmeticError, np.linalg.LinAlgError):
         return False
@@ -344,13 +330,15 @@ def redundant_parameters(
     upper: NDArray[np.float64],
     y_scale: float,
     jac: NDArray[np.float64],
-    between: Callable[[NDArray[np.float64]], NDArray[np.float64]],
+    p0: NDArray[np.float64],
     names: Sequence[str],
-) -> str:
-    """For a rank-deficient ``jac`` at ``p``: the warning naming the redundant
+    *,
+    budget: int = CAP_FLOOR,
+) -> list[str]:
+    """For a rank-deficient ``jac`` at ``p``: the warnings naming the redundant
     parameters (``names`` covers all of ``p``) when the fit is at a minimum,
-    else ``""`` (not determined, not converged)."""
-    if not at_minimum(resid, p, free_idx, lower, upper, y_scale, jac, between):
-        return ""
+    else ``[]`` (not determined, not converged)."""
+    if not at_minimum(resid, p, free_idx, lower, upper, y_scale, jac, p0, budget=budget):
+        return []
     mask = undetermined_mask(jac)
-    return redundancy_warning([str(names[k]) for j, k in enumerate(free_idx) if mask[j]])
+    return [redundancy_warning([str(names[k]) for j, k in enumerate(free_idx) if mask[j]])]

@@ -147,6 +147,7 @@ def curve_fit(
     scale_errors: bool = True,
     legacy_metrics: bool = False,
     param_names: Sequence[str] | None = None,
+    classify_redundancy: bool = True,
 ) -> dict[str, Any]:
     """Bounded nonlinear least-squares fit. Port of fitting.curveFit.
 
@@ -172,7 +173,9 @@ def curve_fit(
     two things (``fit_degeneracy.at_minimum``): not a minimum (``exitFlag`` 0,
     warned), or a redundancy at the minimum, which stays converged with a warning
     naming the parameters (``param_names``) the data cannot separate; their
-    standard errors are NaN.
+    standard errors are NaN. ``classify_redundancy=False`` skips that question
+    (for inner loops that read only ``params``): a rank-deficient fit is then
+    reported not determined.
 
     Fewer observations than free parameters is refused (ValueError); exactly as
     many fits, with a warning and ``chiSqRed``/``MSE``/``obsVar``/AIC/BIC/logLik NaN.
@@ -240,7 +243,10 @@ def curve_fit(
             pb[k] = _free_to_bound(float(p_free[j]), lb[k], ub[k])
         return pb
 
+    n_calls = [0]  # residual calls of the fit: the classification's budget
+
     def resid_bound(pb: NDArray[np.float64]) -> NDArray[np.float64]:
+        n_calls[0] += 1
         return np.asarray((yv - model_fcn(xv, pb)) * sqrt_w, dtype=float)
 
     def cost_bound(pb: NDArray[np.float64]) -> float:
@@ -290,11 +296,9 @@ def curve_fit(
     mean_y = float(np.sum(w * yv) / np.sum(w))
     flat_cost = float(np.sum(w * (yv - mean_y) ** 2)) * (1 - 1e-6)
 
-    def between(pb: NDArray[np.float64], jac_at: NDArray[np.float64]) -> NDArray[np.float64]:
-        return between_jacobian([(model_fcn, xv)], pb, free_idx, lb, ub, jac_at)
-
     def structural(pb: NDArray[np.float64], jac_at: NDArray[np.float64]) -> bool:
-        return cancels_between_samples(jac_at, between(pb, jac_at))
+        between = between_jacobian([(model_fcn, xv)], pb, free_idx, lb, ub, jac_at)
+        return cancels_between_samples(jac_at, between)
 
     def search(start: NDArray[np.float64]) -> tuple[NDArray[np.float64], bool]:
         nonlocal n_iter
@@ -332,10 +336,12 @@ def curve_fit(
     scaled = scale_errors or weights is None
     s2 = chi_sq_red if scaled else 1.0
     est = calc_errors and n_free > 0 and dof > 0
-    try:
-        jac = residual_jacobian(resid_bound, p_opt, free_idx, lb, ub, y_scale) if n_free else None
-    except (ValueError, ArithmeticError):  # a model undefined beside the solution
-        jac = None
+    jac = None
+    if n_free and (calc_errors or classify_redundancy):
+        try:
+            jac = residual_jacobian(resid_bound, p_opt, free_idx, lb, ub, y_scale)
+        except (ValueError, ArithmeticError):  # a model undefined beside the solution
+            jac = None
     err_jtj, cov_jtj = _jtj_errors(jac if est else None, free_idx, m, s2)
     # The Hessian costs O(n_free^2) model evaluations: always run when it is
     # the selected method, otherwise only as a cheap side-by-side (<= 20 free).
@@ -363,13 +369,14 @@ def curve_fit(
             "the fit is worse than a constant (R² < 0): it settled in a degenerate solution "
             "-- try Auto-guess or better start values"
         )
-    redundant = ""
+    redundant: list[str] = []
     if jac is not None and rank_deficient(jac):
         explains = not varies or r2 > 1e-6  # no better than a constant is a collapse
-        if not warnings and explains:
+        if not warnings and explains and classify_redundancy:
             redundant = redundant_parameters(
-                resid_bound, p_opt, free_idx, lb, ub, y_scale, jac, lambda j: between(p_opt, j),
-                param_names or [f"parameter {k + 1}" for k in range(m)])
+                resid_bound, p_opt, free_idx, lb, ub, y_scale, jac, p0_arr,
+                param_names or [f"parameter {k + 1}" for k in range(m)],
+                budget=n_calls[0])
         if not redundant:
             warnings.append(UNDETERMINED_WARNING)
         elif est:  # errors from the determined subspace; NaN where undetermined
@@ -378,8 +385,7 @@ def curve_fit(
             errors, covar = err_jtj, cov_jtj
     if warnings:
         exit_flag = 0  # never report a stalled or degenerate fit as converged
-    if redundant:
-        warnings.append(redundant)
+    warnings += redundant
     if n_free > 0 and dof == 0:
         # Exactly determined: no variance estimate exists, so report none (NaN
         # reaches the wire as null) rather than a 0 that reads as a perfect fit.
