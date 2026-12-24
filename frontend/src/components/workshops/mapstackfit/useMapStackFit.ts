@@ -114,7 +114,7 @@ export function useMapStackFit(): MapStackFitState {
   const model = form.model === EQUATION_MODEL ? eq.model : models.find((m) => m.name === form.model);
   const eqKey = eq.model?.paramNames.join("\u0000");
   // the equation's parameters are the rows: a changed parameter list starts them afresh
-  useEffect(() => { if (form.model === EQUATION_MODEL) setFormState((f) => ({ ...f, rows: seedRows(saved, eq.model?.paramNames ?? []) })); }, [eqKey, form.model]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (form.model === EQUATION_MODEL) setFormState((f) => ({ ...f, rows: seedRows(saved, eq.model?.paramNames ?? []) })); }, [eqKey, form.model]); // eslint-disable-line react-hooks/exhaustive-deps -- saved/eq.model omitted: reseeding on them would wipe typed rows
 
   const errorChoices = useMemo(() => {
     const ref = layers[0];
