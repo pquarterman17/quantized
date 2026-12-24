@@ -22,7 +22,6 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.optimize import minimize
 
 from quantized.datastruct import DataStruct
 
@@ -36,9 +35,8 @@ from .fit_metrics import negligible_ss
 from .fit_polish import polish
 from .fit_simplex import (
     function_tolerance,
-    initial_simplex,
     nudge_inside,
-    settled_at_float_limit,
+    simplex_search,
     solver_scales,
     stalled_parameters,
     tolerance_factor,
@@ -307,16 +305,12 @@ def global_curve_fit(
     stop_message = ""  # why the simplex stopped, when it did not converge
     if n_free > 0:
         fatol = function_tolerance(tol_fun * fine, cost(pf0))
-        res = minimize(
-            cost, pf0, method="Nelder-Mead", callback=on_iteration,
-            options={"maxiter": max_iter, "maxfev": max_iter * 4,
-                     "xatol": tol_x, "fatol": fatol,
-                     "initial_simplex": initial_simplex(pf0, transformed)},
-        )
-        pf_opt = np.asarray(res.x, dtype=float)
-        done = bool(res.success) or settled_at_float_limit(res.final_simplex, fatol, tol_x)
+        pf_opt, unit, done, _, stop_message = simplex_search(
+            lambda raw: cost_super(from_free_all(raw)), raw0, transformed,
+            max_iter=max_iter, max_fev=max_iter * 4, tol_x=tol_x, fatol=fatol,
+            callback=on_iteration,
+        )  # fmt: skip
         exit_flag = 1 if done else 0
-        stop_message = "" if done else str(res.message)
     else:
         pf_opt = pf0
         exit_flag = 1

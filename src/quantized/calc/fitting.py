@@ -17,7 +17,6 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-from scipy.optimize import minimize
 
 from .fit_covariance import (
     COVARIANCE_METHODS,
@@ -31,7 +30,7 @@ from .fit_simplex import (
     function_tolerance,
     initial_simplex,
     nudge_inside,
-    settled_at_float_limit,
+    simplex_search,
     solver_scales,
     stalled_parameters,
     tolerance_factor,
@@ -261,16 +260,11 @@ def curve_fit(
         exit_flag, n_iter = 0, 0
     elif n_free > 0:
         fatol = function_tolerance(tol_fun * tolerance_factor(yv, w), cost(p_free0))
-        res = minimize(
-            cost, p_free0, method="Nelder-Mead",
-            options={"maxiter": max_iter, "maxfev": max_iter * 2, "xatol": tol_x,
-                     "fatol": fatol,
-                     "initial_simplex": simplex},
-        )
-        x_opt = np.asarray(res.x, dtype=float)
-        done = bool(res.success) or settled_at_float_limit(res.final_simplex, fatol, tol_x)
+        x_opt, unit, done, n_iter, _ = simplex_search(
+            lambda raw: cost_bound(from_free(raw)), raw0, transformed,
+            max_iter=max_iter, max_fev=max_iter * 2, tol_x=tol_x, fatol=fatol,
+        )  # fmt: skip
         exit_flag = 1 if done else 0
-        n_iter = int(res.nit)
     else:
         x_opt = p_free0
         exit_flag, n_iter = 1, 0
