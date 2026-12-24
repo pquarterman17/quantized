@@ -179,3 +179,22 @@ def test_wrapped_centroid_is_reported_in_the_axis_convention(
     ds = _points(phi, [30.0] * 3, weights, x_name="Phi")
     st = box_stats(ds, x_min=box[0], x_max=box[1], y_min=0, y_max=60, wrap="x")
     assert st["centroid_x"] == pytest.approx(centroid, abs=1e-9)
+
+
+def test_a_single_coupled_frame_cuts_and_projects_as_its_one_line() -> None:
+    tt = np.linspace(60.0, 68.0, 201)[None, :]
+    ds = _map(tt, tt / 2.0, tt0=64.0, om0=32.0)
+    cut = line_cut(ds, direction="h", value=32.0)
+    assert cut.time.size == 201 and np.isfinite(cut.values[:, 0]).all()
+    assert cut.metadata["cut_fallback"] == "nearest_line"
+    proj = projection(ds, axis="frames")
+    assert proj.time.size == 1
+    assert proj.values[0, 0] == pytest.approx(ds.column("Intensity").sum())
+
+
+@pytest.mark.parametrize("value", [43.5, 50.0])
+def test_a_cut_outside_a_snapshot_map_gives_the_nearest_line_and_says_so(value: float) -> None:
+    cut = line_cut(_snapshot(), direction="v", value=value)
+    assert cut.time.size == 21 and cut.metadata["cut_fallback"] == "nearest_line"
+    assert "(nearest line)" in cut.metadata["cut_label"]
+    assert "cut_fallback" not in line_cut(_snapshot(), direction="v", value=40.5).metadata
