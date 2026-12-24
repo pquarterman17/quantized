@@ -7,38 +7,13 @@ from __future__ import annotations
 
 import pytest
 
+from origin_packing import pack_tokens
 from quantized.io.origin_project import opju_book_title
 from quantized.io.origin_project.opju_blocks import rle_expand
 from quantized.io.origin_project.opju_book_title import add_opju_book_titles, window_label
 from quantized.io.origin_project.opju_column_fixed import record_prefix
 from quantized.io.origin_project.opju_curve_token import column_id_records
 from quantized.io.origin_project.windows import BookMeta
-
-
-def _pack(raw: bytes) -> bytes:
-    """The writer's token stream: runs of three or more packed, the rest literal."""
-    out, lit, i = bytearray(), bytearray(), 0
-
-    def flush() -> None:
-        while lit:
-            part = lit[:127]
-            del lit[:127]
-            out.append(len(part))
-            out.extend(part)
-
-    while i < len(raw):
-        n = 1
-        while i + n < len(raw) and raw[i + n] == raw[i] and n < 66:
-            n += 1
-        if n < 3:
-            lit.append(raw[i])
-            i += 1
-            continue
-        flush()
-        out.extend([0x80 | (n - 3)] if raw[i] == 0 else [0xC0 | (n - 3), raw[i]])
-        i += n
-    flush()
-    return bytes(out)
 
 
 def _varint(n: int) -> bytes:
@@ -50,7 +25,7 @@ def _window(name: str, label: bytes, *, fixed: int = 195) -> bytes:
     raw[2 : 2 + len(name)] = name.encode()
     raw[111] = 0xAA
     raw[-3] = 0x7F
-    packed = _pack(bytes(raw))
+    packed = pack_tokens(bytes(raw))
     text = label + b"\x00" if label else b""
     return (
         b"\x0a\x00\x80" + _varint(len(packed)) + packed + _varint(len(text)) + text
@@ -104,7 +79,7 @@ def _block(cid: int, name: str, begin: int = 0, end: int = 0) -> bytes:
     raw[0x12 : 0x12 + len(name)] = name.encode()
     raw[0x25:0x27] = b"\x21\x61"
     raw[1] = 1 if cid == 0x0E else 0
-    tokens = _pack(bytes(raw))
+    tokens = pack_tokens(bytes(raw))
     assert rle_expand(tokens, 0, len(tokens), 519) == bytes(raw)
     return b"\x80" + bytes([len(tokens)]) + tokens
 
