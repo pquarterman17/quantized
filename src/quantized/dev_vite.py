@@ -16,6 +16,7 @@ import re
 import socket
 import sys
 import threading
+import time
 from collections.abc import Callable
 from typing import IO, Protocol
 
@@ -79,25 +80,48 @@ def open_when_vite_ready(
     url: str,
     port: int,
     *,
+    api_ready: Callable[[], bool],
     opener: Callable[[str], object] | None = None,
+    poll: float = 0.25,
+    notice_after: float = 30.0,
 ) -> threading.Thread:
-    """Echo ``vite``'s stdout and, on its ready line for ``port``, print and
-    open ``url`` (which carries the token). If Vite exits first (its port was
-    taken, or it crashed) nothing is printed or opened. Returns the daemon
-    reader thread, which drains the pipe until it closes, whatever echoing or
-    opening raises."""
+    """Echo ``vite``'s stdout and, once it has printed its ready line for
+    ``port`` AND ``api_ready()`` is true, print and open ``url`` (which carries
+    the token). The API is waited for as long as Vite lives; if Vite exits
+    first nothing is printed or opened. Returns the daemon reader thread, which
+    drains the pipe until it closes, whatever echoing or opening raises."""
     if opener is None:
         import webbrowser
 
         opener = webbrowser.open
-
     open_url = opener
+    no_link = f"[qz] Vite stopped before it was serving port {port}; no link " \
+        "printed and no browser opened."
+
+    def _release() -> None:
+        notice_at = time.monotonic() + notice_after
+        pause = threading.Event()
+        while vite.poll() is None:
+            if api_ready():
+                if vite.poll() is not None:
+                    break
+                _say(f"[qz] dev UI -> {url}")
+                try:
+                    open_url(url)
+                except Exception:
+                    _say("[qz] could not open a browser; use the link above")
+                return
+            if time.monotonic() >= notice_at:
+                notice_at = float("inf")
+                _say("[qz] still waiting for the API; the dev link follows once it answers")
+            pause.wait(poll)
+        _say(no_link)
 
     def _pump() -> None:
         stream = vite.stdout
         if stream is None:
             return
-        opened = False
+        releaser: threading.Thread | None = None
         echoing = True
         for raw in iter(stream.readline, b""):
             if echoing:
@@ -105,18 +129,14 @@ def open_when_vite_ready(
                     _echo(raw)
                 except Exception:  # stop echoing, never stop draining
                     echoing = False
-            if not opened and is_ready_line(raw.decode("utf-8", "replace"), port):
-                opened = True
-                _say(f"[qz] dev UI -> {url}")
-                try:
-                    open_url(url)
-                except Exception:
-                    _say("[qz] could not open a browser; use the link above")
-        if not opened:
-            _say(
-                f"[qz] Vite stopped before it was serving port {port}; no link "
-                "printed and no browser opened."
-            )
+            if releaser is None and is_ready_line(raw.decode("utf-8", "replace"), port):
+                # Its own thread: waiting for the API must not stall the pipe.
+                releaser = threading.Thread(target=_release, name="qz-dev-link", daemon=True)
+                releaser.start()
+        if releaser is None:
+            _say(no_link)
+        else:
+            releaser.join()
 
     thread = threading.Thread(target=_pump, name="qz-vite-output", daemon=True)
     thread.start()

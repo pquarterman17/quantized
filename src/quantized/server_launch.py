@@ -213,9 +213,16 @@ def _resolve_port(host: str, port: int, *, explicit: bool) -> int:
     return fallback
 
 
-def _open_dev_ui(vite: Any, url: str) -> None:
-    """Print and open the dev link once OUR Vite reports it holds its port."""
-    dev_vite.open_when_vite_ready(vite, url, _VITE_PORT)
+def _open_dev_ui(vite: Any, url: str, port: int) -> None:
+    """Print and open the dev link once OUR Vite holds its port and the API on
+    ``port`` proves it holds this launch's token. The probe goes to 127.0.0.1,
+    where Vite's proxy will send the link (vite.config.ts)."""
+    token = ensure_launch_token()
+
+    def _api_ready() -> bool:
+        return _proves_token("127.0.0.1", port, token)
+
+    dev_vite.open_when_vite_ready(vite, url, _VITE_PORT, api_ready=_api_ready)
 
 
 def _open_when_healthy(url: str, host: str, port: int, timeout: float = 30.0) -> None:
@@ -446,7 +453,7 @@ def _run_dev(host: str, port: int, *, calc: bool = False) -> None:
     bootstrap = launch_url(
         f"http://{dev_vite.HOST}:{_VITE_PORT}", token, DEV_BOOTSTRAP_PATH + calc_query
     )
-    _open_dev_ui(vite, bootstrap)
+    _open_dev_ui(vite, bootstrap, port)
     # BUG-030: admit the Vite origin in the API's Origin guard -- dev mode
     # only. Via os.environ because reload=True builds the app in a reloader
     # subprocess that inherits the environment, not our arguments.

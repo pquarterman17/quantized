@@ -23,7 +23,9 @@ class _Vite:
 
 def _run(output: bytes) -> list[str]:
     opened: list[str] = []
-    dev_vite.open_when_vite_ready(_Vite(output), URL, 5173, opener=opened.append).join(5)
+    dev_vite.open_when_vite_ready(
+        _Vite(output), URL, 5173, api_ready=lambda: True, opener=opened.append
+    ).join(5)
     return opened
 
 
@@ -76,6 +78,46 @@ def test_port_in_use_sees_a_loopback_listener() -> None:
     assert not dev_vite.port_in_use(port)
 
 
+def test_link_waits_for_the_api() -> None:
+    """Vite is ready long before the reloading backend has imported: the link
+    goes out only once the API has answered."""
+    opened: list[str] = []
+    asked: list[int] = []
+
+    def _api_ready() -> bool:
+        assert opened == []
+        asked.append(1)
+        return len(asked) == 3
+
+    dev_vite.open_when_vite_ready(
+        _Vite(READY), URL, 5173, api_ready=_api_ready, opener=opened.append, poll=0.001
+    ).join(5)
+    assert len(asked) == 3
+    assert opened == [URL]
+
+
+@pytest.mark.parametrize("api_answers", [False, True])
+def test_vite_that_dies_while_the_api_starts_gets_no_link(
+    capsys: pytest.CaptureFixture[str], api_answers: bool
+) -> None:
+    vite = _Vite(READY)
+    exited: list[int] = []
+    vite.poll = lambda: 1 if exited else None  # type: ignore[method-assign]
+    opened: list[str] = []
+
+    def _api_ready() -> bool:
+        exited.append(1)
+        return api_answers
+
+    dev_vite.open_when_vite_ready(
+        vite, URL, 5173, api_ready=_api_ready, opener=opened.append, poll=0.001
+    ).join(5)
+    out = capsys.readouterr().out
+    assert opened == []
+    assert "SECRET" not in out
+    assert "no link printed" in out
+
+
 class _BrokenStdout:
     def write(self, text: str) -> int:
         raise BrokenPipeError
@@ -100,7 +142,7 @@ def test_the_pipe_is_drained_whatever_echoing_or_opening_raises(
         monkeypatch.setattr("sys.stdout", _BrokenStdout())
     vite = _Vite(READY + b"hmr update\n" * 100)
     thread = dev_vite.open_when_vite_ready(
-        vite, URL, 5173, opener=_opener
+        vite, URL, 5173, api_ready=lambda: True, opener=_opener
     )
     thread.join(5)
     assert not thread.is_alive()

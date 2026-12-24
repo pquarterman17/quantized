@@ -103,7 +103,8 @@ vouch for it: whatever held `:5173` could relay the challenge to the real API.
 Instead `qz --dev` trusts only its own Vite child, on one exact address. It
 refuses to start when `:5173` is already in use and runs Vite with
 `--host 127.0.0.1 --strictPort`. It prints and opens the link only after that
-child's own output reports `Local: http://127.0.0.1:5173/`.
+child's own output reports `Local: http://127.0.0.1:5173/` and the API on
+`127.0.0.1` (where Vite's proxy sends the link) has proved it holds the token.
 If Vite exits first, no link is printed and no browser opens. The link and the
 admitted dev origin name `127.0.0.1`, not `localhost`, which a browser may
 resolve to `::1`, where a different process can listen.

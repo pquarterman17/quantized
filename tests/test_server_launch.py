@@ -282,7 +282,9 @@ def test_run_dev_default_opens_plain_dev_url(
         server_launch._run_dev("127.0.0.1", 9001)
     # the dev-only bootstrap (proxied to the API) trades the token for the
     # cookie on the Vite origin, then redirects to the Vite-served index
-    opener.assert_called_once_with(vite, f"http://127.0.0.1:5173/api/auth/bootstrap?token={TOKEN}")
+    opener.assert_called_once_with(
+        vite, f"http://127.0.0.1:5173/api/auth/bootstrap?token={TOKEN}", 9001
+    )
 
 
 def test_run_dev_calc_combo_opens_calc_url(
@@ -301,7 +303,7 @@ def test_run_dev_calc_combo_opens_calc_url(
     ):
         server_launch._run_dev("127.0.0.1", 9001, calc=True)
     opener.assert_called_once_with(
-        vite, f"http://127.0.0.1:5173/api/auth/bootstrap?view=calc&token={TOKEN}"
+        vite, f"http://127.0.0.1:5173/api/auth/bootstrap?view=calc&token={TOKEN}", 9001
     )
 
 
@@ -598,3 +600,15 @@ def test_health_answers_the_challenge_for_its_own_address_only() -> None:
     assert body["proof"] != server_proof(_app_token(), "testserver", 81, nonce)
     assert "proof" not in client.get("/api/health").json()
     assert "proof" not in client.get("/api/health", headers={CHALLENGE_HEADER: "x"}).json()
+
+
+def test_dev_link_is_gated_on_the_api_proving_the_token() -> None:
+    """The gate probes 127.0.0.1 on the backend port, where Vite's proxy goes."""
+    with (
+        patch.object(server_launch.dev_vite, "open_when_vite_ready") as ready,
+        patch.object(server_launch, "ensure_launch_token", return_value=TOKEN),
+        patch.object(server_launch, "_proves_token", return_value=False) as proves,
+    ):
+        server_launch._open_dev_ui(MagicMock(), "url", 9001)
+        assert ready.call_args.kwargs["api_ready"]() is False
+    proves.assert_called_once_with("127.0.0.1", 9001, TOKEN)
