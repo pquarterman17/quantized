@@ -23,16 +23,24 @@ import re
 __all__ = ["csv_text_cell", "neutralize_formula", "safe_comment_line", "with_excel_bom"]
 
 _TRIGGERS = ("=", "+", "-", "@", "\t", "\r")
-_NUMBER = re.compile(r"[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?")
-_PART = r"(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?"
-_COMPLEX = re.compile(rf"[+-]?\s*{_PART}\s*[+-]\s*(?:{_PART})?[ij]|[+-]?\s*(?:{_PART})?[ij]")
+
+# The number forms an export or a copy writes, ASCII digits only: the twin of
+# ``lib/csvCell.ts``; tests/fixtures/csv_formula_guard.json pins both.
+_EXP = r"(?:[eE][+-]?[0-9]+)?"
+_MANTISSA = (
+    r"(?:[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]*)?|[0-9]{1,3}(?:\.[0-9]{3})+(?:,[0-9]*)?"
+    r"|[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)"
+)
+_NUMBER = re.compile(rf"[+-]?{_MANTISSA}{_EXP}(?: ?%)?")
+_PART = rf"(?:[0-9]+\.?[0-9]*|\.[0-9]+){_EXP}"
+_COMPLEX = re.compile(rf"[+-]? *{_PART} *[+-] *(?:{_PART})?[ij]|[+-]? *(?:{_PART})?[ij]")
 
 
 def neutralize_formula(text: str) -> str:
     """``text`` with a leading ``'`` when it would start a spreadsheet formula.
 
-    A plain decimal literal (``-1.5``, ``+2``, ``-3e-4``) is returned
-    unchanged: it is a number, not a formula."""
+    A number (``-1.5``, ``+2``, ``-3e-4``, ``-12%``, ``-1,234.5``, ``-3 + 4i``)
+    is returned unchanged: it is a number, not a formula."""
     if (
         text.startswith(_TRIGGERS)
         and _NUMBER.fullmatch(text) is None

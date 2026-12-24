@@ -1,16 +1,24 @@
 // CSV formula-injection guard (OWASP), the client twin of the backend's
 // quantized/csv_safe.py. Exported CSVs carry dataset names and labels read
 // from imported files; a spreadsheet runs a cell that starts with = + - @
-// (or tab / CR) as a formula. A TEXT cell gets a leading `'` instead. Number
-// cells never come through here, and a plain decimal literal ("-1.5") that
-// does is left alone so it stays a number.
+// (or tab / CR) as a formula. A TEXT cell gets a leading `'` instead. A number
+// written as text (negative, percent, grouped, complex) is left alone so it
+// stays a number.
 
 const TRIGGER = /^[=+\-@\t\r]/;
-const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 
-/** `text` with a leading `'` when it would start a spreadsheet formula. */
+// The number forms an export or a copy writes, the twin of csv_safe.py;
+// tests/fixtures/csv_formula_guard.json pins both.
+const EXP = String.raw`(?:[eE][+-]?\d+)?`;
+const MANTISSA = String.raw`(?:\d{1,3}(?:,\d{3})+(?:\.\d*)?|\d{1,3}(?:\.\d{3})+(?:,\d*)?|\d+(?:[.,]\d*)?|[.,]\d+)`;
+const NUMBER = new RegExp(`^[+-]?${MANTISSA}${EXP}(?: ?%)?$`);
+const PART = String.raw`(?:\d+\.?\d*|\.\d+)${EXP}`;
+const COMPLEX = new RegExp(`^(?:[+-]? *${PART} *[+-] *(?:${PART})?[ij]|[+-]? *(?:${PART})?[ij])$`);
+
+/** `text` with a leading `'` when it would start a spreadsheet formula. A
+ *  number (-1.5, -12%, -1,234.5, -3 + 4i) stays a number. */
 export function neutralizeFormula(text: string): string {
-  return TRIGGER.test(text) && !NUMBER.test(text) ? `'${text}` : text;
+  return TRIGGER.test(text) && !NUMBER.test(text) && !COMPLEX.test(text) ? `'${text}` : text;
 }
 
 /** One RFC-4180 TEXT cell: formula-neutralized, then quoted when it holds a
