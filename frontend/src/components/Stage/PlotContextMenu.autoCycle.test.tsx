@@ -79,8 +79,8 @@ function open(autoSeriesStyles: boolean, styles: Record<number, SeriesStyle> = {
 }
 
 function submenu(name: string) {
-  fireEvent.mouseEnter(screen.getByText("Style").closest(".qzk-ctx-subwrap")!); // M7: pickers live under Style
-  fireEvent.mouseEnter(screen.getByText(name).closest(".qzk-ctx-subwrap")!);
+  fireEvent.click(screen.getByText("Style").closest("button")!); // M7: pickers live under Style
+  fireEvent.click(screen.getByText(name).closest("button")!);
 }
 const checkedNames = () =>
   screen

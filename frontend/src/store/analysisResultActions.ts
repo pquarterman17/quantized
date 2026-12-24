@@ -1,6 +1,7 @@
 // Lazy lifecycle actions for durable analysis results. Keep static importers
 // off the eager graph enforced by architecture.test.ts's DRAGGED_OUT list.
 
+import { announceDeleted } from "./deleteNotice";
 import { signalAnalysisResult, type AnalysisResult } from "../lib/analysisResult";
 import { analysisFitTableCsv } from "../lib/analysisFitTable";
 import { analysisPeakTableCsv } from "../lib/analysisPeakTable";
@@ -90,6 +91,7 @@ export function removeAnalysisResult(id: string): void {
       ? null
       : state.librarySelection,
   }));
+  announceDeleted(useApp.getState().history, "analysis result");
 }
 
 /** Duplicate a snapshot result directly, or a single-output result together

@@ -3,6 +3,7 @@
 // a window restored without its picks would refit on more rows than the saved fit read. Driven through the real panel.
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { modelsListed } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -54,7 +55,7 @@ const slotItem = () => toolSelectionOf(useAnalysisSelection.getState(), "curvefi
 async function fitOnPicks() {
   act(() => useApp.setState({ selection: { datasetId: "d1", rows: PICKS } }));
   const view = render(<CurveFitPanel />);
-  await screen.findAllByRole("option", { name: "Linear" });
+  await modelsListed("Linear");
   fireEvent.click(screen.getByTestId("cf-fit-range"));
   fireEvent.click(screen.getByRole("button", { name: `Use the ${PICKS.length} selected rows` }));
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Fit" })); });
@@ -64,7 +65,7 @@ async function reopen() {
   useAnalysisSelection.getState().clear();
   act(() => useApp.setState({ selection: null }));
   const view = render(<CurveFitPanel />);
-  await screen.findAllByRole("option", { name: "Linear" });
+  await modelsListed("Linear");
   await screen.findByTestId("cf-fit-range");
   return view;
 }

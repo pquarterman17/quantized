@@ -5,6 +5,7 @@
 // dataset, the user then presses Fit.
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { modelPicker, modelsListed, pickModel } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { lastUsedSlot, readLastUsed } from "../../../lib/presetLastUsed";
@@ -61,11 +62,7 @@ beforeEach(() => {
 // loaded. Wait on the STATE that matters: the registry's options are present.
 // Without this, under load the first gesture lands on an empty registry and
 // every save/apply below silently does nothing.
-async function modelsLoaded(): Promise<HTMLElement> {
-  const select = await screen.findByLabelText("Model");
-  await within(select).findByRole("option", { name: "Quadratic" });
-  return select;
-}
+const modelsLoaded = () => modelsListed("Quadratic");
 
 const bar = () => screen.findByRole("region", { name: "Curve Fit presets" });
 const select = () => screen.getByRole("combobox", { name: "Preset" }) as HTMLSelectElement;
@@ -82,7 +79,7 @@ async function saveAs(name: string) {
 describe("CurveFitPanel — fit templates through the preset bar", () => {
   it("saves the panel's settings as a fit template and applies them back, never on its own", async () => {
     render(<CurveFitPanel />);
-    fireEvent.change(await modelsLoaded(), { target: { value: "Quadratic" } });
+    pickModel("Quadratic", await modelsLoaded());
     fireEvent.change(screen.getByLabelText("Weighting"), { target: { value: "manual" } });
     await waitFor(() => expect(screen.getByLabelText("Weighting")).toHaveValue("manual"));
     await saveAs("quad");
@@ -97,12 +94,12 @@ describe("CurveFitPanel — fit templates through the preset bar", () => {
     expect(loadTemplates()[0]!.name).toBe("quad");
 
     // Change everything, then apply: the template's settings come back.
-    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Linear" } });
+    pickModel("Linear");
     fireEvent.change(screen.getByLabelText("Weighting"), { target: { value: "none" } });
     expect(fitModel).not.toHaveBeenCalled();
     fireEvent.change(select(), { target: { value: "quad" } });
     press("Apply");
-    await waitFor(() => expect(screen.getByLabelText("Model")).toHaveValue("Quadratic"));
+    await waitFor(() => expect(modelPicker()).toHaveAttribute("data-value", "Quadratic"));
     expect(screen.getByLabelText("Weighting")).toHaveValue("manual");
     expect(fitModel).not.toHaveBeenCalled(); // applied, not run
     expect(readLastUsed("curvefit")).toBeNull(); // Apply is not a run
@@ -120,13 +117,13 @@ describe("CurveFitPanel — fit templates through the preset bar", () => {
     expect(within(select()).getByRole("option", { name: "legacy" })).toBeInTheDocument();
     fireEvent.change(select(), { target: { value: "legacy" } });
     press("Apply");
-    await waitFor(() => expect(screen.getByLabelText("Model")).toHaveValue("Quadratic"));
+    await waitFor(() => expect(modelPicker()).toHaveAttribute("data-value", "Quadratic"));
     expect(localStorage.getItem("qz.analysisTemplates")).toBe(before);
   });
 
   it("saves and applies direct weighting with its column and the error-scaling switch", async () => {
     render(<CurveFitPanel />);
-    fireEvent.change(await modelsLoaded(), { target: { value: "Quadratic" } });
+    pickModel("Quadratic", await modelsLoaded());
     fireEvent.change(screen.getByLabelText("Weighting"), { target: { value: "direct" } });
     await waitFor(() => expect(screen.getByLabelText("Weighting")).toHaveValue("direct"));
     fireEvent.change(screen.getByLabelText("Weight column"), { target: { value: "1" } });
@@ -166,7 +163,7 @@ describe("CurveFitPanel — fit templates through the preset bar", () => {
     await bar();
     fireEvent.change(select(), { target: { value: "needs-err" } });
     press("Apply");
-    await waitFor(() => expect(screen.getByLabelText("Model")).toHaveValue("Quadratic"));
+    await waitFor(() => expect(modelPicker()).toHaveAttribute("data-value", "Quadratic"));
     expect(status()).toContain("manual error column skipped (column 'sigma_y' is not on this sheet");
     expect(screen.getByLabelText("Weighting")).toHaveValue("manual");
     expect(screen.getByLabelText("Manual error column")).toHaveValue("");
@@ -188,7 +185,7 @@ describe("CurveFitPanel — fit templates through the preset bar", () => {
 
   it("writes last used after a successful fit", async () => {
     render(<CurveFitPanel />);
-    fireEvent.change(await modelsLoaded(), { target: { value: "Quadratic" } });
+    pickModel("Quadratic", await modelsLoaded());
     fireEvent.click(await screen.findByRole("button", { name: "Fit" }));
     await waitFor(() => expect(readLastUsed("curvefit")?.settings).toMatchObject({ model: "Quadratic", weight: "none" }));
   });
@@ -228,7 +225,7 @@ describe("CurveFitPanel — fit templates through the preset bar", () => {
     const { saveTemplate } = await import("../../../lib/template");
     saveTemplate(toFitTemplate("keep", { version: 1, model: "Linear", weight: "none", rows: [] }));
     render(<CurveFitPanel />);
-    fireEvent.change(await modelsLoaded(), { target: { value: "Quadratic" } });
+    pickModel("Quadratic", await modelsLoaded());
     const before = localStorage.getItem("qz.analysisTemplates");
     vi.mocked(askConfirm).mockResolvedValueOnce(false);
     await saveAs("keep");
@@ -236,7 +233,7 @@ describe("CurveFitPanel — fit templates through the preset bar", () => {
     expect(askConfirm).toHaveBeenCalledTimes(1);
     expect(vi.mocked(askConfirm).mock.calls[0]![0]).toContain("keep");
     expect(localStorage.getItem("qz.analysisTemplates")).toBe(before);
-    expect(screen.getByLabelText("Model")).toHaveValue("Quadratic"); // draft untouched
+    expect(modelPicker()).toHaveAttribute("data-value", "Quadratic"); // draft untouched
     press("Save"); // asks again (default mock: yes)
     await waitFor(() => expect(fitTemplateOf(loadTemplates()[0]!)?.model).toBe("Quadratic"));
     expect(loadTemplates()).toHaveLength(1);
@@ -280,7 +277,7 @@ describe("CurveFitPanel — fit templates through the preset bar", () => {
     await bar();
     fireEvent.change(select(), { target: { value: "plugin" } });
     press("Apply");
-    expect(screen.getByLabelText("Model")).toHaveValue("Linear");
+    expect(modelPicker()).toHaveAttribute("data-value", "Linear");
     expect(screen.getByLabelText("Weighting")).toHaveValue("none");
     expect(status()).toContain('"Langevin"');
   });

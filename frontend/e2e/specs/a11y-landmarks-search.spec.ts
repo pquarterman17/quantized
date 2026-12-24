@@ -78,8 +78,10 @@ test.describe("accessibility structure (UX9-H)", () => {
     await waitForDatasetCount(page, 1);
     await runPaletteCommand(page, "Curve fit…");
     const panel = page.locator(".qzk-win").filter({ has: page.getByText("Curve fit", { exact: true }) });
-    await panel.getByRole("searchbox", { name: "Search models" }).fill("exp");
-    const list = panel.getByRole("listbox", { name: "Model" });
+    await panel.getByRole("combobox", { name: "Model", exact: true }).click();
+    // The popover is portalled to the body, so a tool window cannot clip it.
+    await page.getByRole("combobox", { name: "Search models" }).fill("exp");
+    const list = page.getByRole("listbox", { name: "Models" });
     await expect(list).toBeVisible();
     expect(await list.getByRole("option").count()).toBeGreaterThanOrEqual(5);
     const box = await list.boundingBox();

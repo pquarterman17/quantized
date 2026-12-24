@@ -80,8 +80,7 @@ describe("Rank all models from the Curve Fit window", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Use this model" }));
     fireEvent.click(screen.getByRole("tab", { name: "Setup" }));
-    const pickers = await screen.findAllByRole("combobox");
-    expect(pickers.some((p) => (p as HTMLSelectElement).value === "Gaussian")).toBe(true);
+    expect(await screen.findByRole("combobox", { name: "Model" })).toHaveAttribute("data-value", "Gaussian");
   });
 
   it("with no category chosen the default set is requested", async () => {

@@ -118,6 +118,70 @@
         "title": "ALSRequest",
         "type": "object"
       },
+      "AboutResponse": {
+        "properties": {
+          "built": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Built"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "license": {
+            "title": "License",
+            "type": "string"
+          },
+          "platform": {
+            "title": "Platform",
+            "type": "string"
+          },
+          "python": {
+            "title": "Python",
+            "type": "string"
+          },
+          "stale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "commit",
+          "python",
+          "platform",
+          "license",
+          "built",
+          "stale"
+        ],
+        "title": "AboutResponse",
+        "type": "object"
+      },
       "AdjustPRequest": {
         "properties": {
           "method": {
@@ -43519,6 +43583,27 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/about": {
+      "get": {
+        "operationId": "about_route_api_about_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AboutResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "About Route",
+        "tags": [
+          "about"
+        ]
+      }
+    },
     "/api/aggregate/algebra": {
       "post": {
         "description": "Combine two datasets via A+B / A-B / A*B / A/B / (A-B)/(A+B).",
