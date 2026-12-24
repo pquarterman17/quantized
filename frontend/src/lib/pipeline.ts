@@ -272,7 +272,12 @@ function expressionLines(step: PipelineStep, g: Gen): Emit {
   // A derived column carries the unit the app computed for it (lib/pipelineDerived.ts).
   if (derived?.note) lines.push(comment(derived.note));
   const added = formulaAppends(p.name, expr, derived); // the value column, then its propagated σ column
-  lines.push(...added.map((a) => (a.note ? comment(a.note) : `${I}formulas.append(${a.entry})`)));
+  if (p.errorSource === "sqrt" && typeof p.errorOf === "string") {
+    // As the app's Run pipeline: the counting time of the file being run, not the recorded one.
+    lines.push(`${I}formulas.append((${py(p.name)}, qz.sqrt_error_formula(data, ${py(p.errorOf)}) or ${py(expr)}))`);
+  } else {
+    lines.push(...added.map((a) => (a.note ? comment(a.note) : `${I}formulas.append(${a.entry})`)));
+  }
   g.formulas.push(...added.flatMap((a) => (a.name ? [a.name] : [])));
   if (typeof p.errorOf === "string") lines.push(comment(`bound as column ${p.errorOf}'s error bars in the app; the binding is not applied here`));
   lines.push(`${I}data = qz.add_formula_columns(base, formulas)`);

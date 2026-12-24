@@ -93,6 +93,7 @@ from quantized.calc.baseline import (
 
 # ── Formula columns (the element-wise subset of the app's language) ───────
 from quantized.calc.column_formula import add_formula_columns, evaluate_formula
+from quantized.calc.count_scale import sqrt_error_formula
 
 # ── Corrections ────────────────────────────────────────────────────────────
 from quantized.calc.corrections import apply_corrections
@@ -340,6 +341,7 @@ __all__ = [
     # formula columns (gap audit 5 #6: what the exported script replays)
     "evaluate_formula",
     "add_formula_columns",
+    "sqrt_error_formula",
     # smoothing / derivative / normalize (MATLAB +utilities ports, golden)
     "smooth",
     "derivative",

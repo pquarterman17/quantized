@@ -405,3 +405,10 @@ describe("py (Python literals)", () => {
     expect(py(-Infinity)).toBe('float("-inf")');
   });
 });
+
+describe("an exported √Y error step", () => {
+  it("asks for the formula from the file being run, falling back to the recorded one", () => {
+    const step = makeStep("expression", "Add error", "", { name: "err", expr: "sqrt(max(A * 24, 1)) / 24", errorOf: "A", errorSource: "sqrt" });
+    expect(pipelineToPython([imported(), step])).toContain('formulas.append(("err", qz.sqrt_error_formula(data, "A") or "sqrt(max(A * 24, 1)) / 24"))');
+  });
+});

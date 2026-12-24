@@ -104,7 +104,7 @@ categorical columns are never transformed): `smooth`, `derivative`,
 Resample transform; `.data` plus `.warnings`), `run_signal_op` and the filters
 `median_filter`, `despike`, `lowess`, `hilbert_envelope`, Reduce XY
 (`bin_average`, `average_duplicates`, `keep_every_nth`), `dataset_algebra`,
-`average_curves`, the formula columns `evaluate_formula` / `add_formula_columns`,
+`average_curves`, the formula columns `evaluate_formula` / `add_formula_columns` / `sqrt_error_formula`,
 and `seed_error_roles`. The maths is the app's own (smoothing, derivative,
 normalize and resample are golden-tested against MATLAB).
 

@@ -335,7 +335,11 @@ def run_recipe(
                     )
                 continue
             if kind == "expression":
-                formulas.append((str(p["name"]), str(p["expr"])))
+                expr = str(p["expr"])
+                if p.get("errorSource") == "sqrt" and isinstance(p.get("errorOf"), str):
+                    # A recorded √Y error uses THIS file's counting time, as the app's replay does.
+                    expr = qz.sqrt_error_formula(run.data, p["errorOf"]) or expr
+                formulas.append((str(p["name"]), expr))
                 if isinstance(p.get("errorOf"), str):
                     run.warnings.append(f"{label}: computed; its error-bar binding is not applied")
             elif kind == "correction":
