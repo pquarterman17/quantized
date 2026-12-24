@@ -121,8 +121,6 @@ export function report(dir, readdirSync, readFileSync) {
     const note = /hidden on the log axis/.test(screen.status ?? "") ? screen.status : "";
     const said = exp.warnings ? JSON.parse(exp.warnings) : [];
     if (note && !said.includes(note)) out.push(`log notice screen ${JSON.stringify(note)} export ${JSON.stringify(said)}`);
-    const clipped = exp.axes.reduce((s, a) => s + (a.clipped ?? 0), 0);
-    if (clipped) out.push(`${clipped} marker(s) cut by the export frame`);
     const rest = said.filter((w) => w !== note);
     if (rest.length) out.push(`warnings ${JSON.stringify(rest)}`);
     console.log(`== ${name}: ${out.length ? "" : "axes+legend match"}`);

@@ -1,11 +1,13 @@
 """Screen/export fidelity: drawn date and probability ticks, divide-by text, the error band's
-range, the log note and the far-end marker of a reciprocal axis."""
+range and the log note."""
 
 from __future__ import annotations
 
+import io
 import json
 from typing import Any
 
+import matplotlib.pyplot as plt
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
@@ -138,36 +140,24 @@ def test_the_log_note_is_the_canvas_one(
     assert warnings == [f"{count} hidden on the log axis"]
 
 
-def _wide(**extra: Any) -> dict[str, Any]:
+def test_the_far_marker_of_a_wide_reciprocal_axis_is_drawn_whole() -> None:
+    """``figure_edge_symbols`` already does this; pinned here for the screen/export audit."""
     x = [820 ** (i / 39) for i in range(40)]
-    return {
-        "dataset": _data(x, list(range(40))), "y_keys": [0], "x_scale": "reciprocal",
-        "series_styles": [{"marker": True, "marker_size": 8, "line": "none"}], **extra,
+    body = {
+        "dataset": _data(x, [*[1.0] * 39, 2.0]), "y_keys": [0], "x_scale": "reciprocal",
+        "series_styles": [{"marker": True, "marker_size": 8, "line": "none", "color": "#ff0000"}],
+        "overrides": {"legend": {"show": False}}, "fmt": "png", "dpi": 100,
     }
-
-
-def test_the_far_marker_of_a_wide_reciprocal_axis_is_not_cut(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    fig, _ = _render(monkeypatch, _wide())
-    line = fig.axes[0].lines[0]
-    box = line.get_clip_box()
-    frame = fig.axes[0].bbox
-    assert box.x1 > frame.x1  # only the far end is open
-    assert np.allclose([box.x0, box.y0, box.y1], [frame.x0, frame.y0, frame.y1])
-    assert np.isclose(fig.axes[0].get_xlim()[1], 8200)  # the range is unchanged
-
-
-@pytest.mark.parametrize(
-    "extra",
-    [{"overrides": {"x_lim": [1, 100]}}, {"x_scale": "linear"}],
-)
-def test_other_axes_still_clip_their_markers(
-    monkeypatch: pytest.MonkeyPatch, extra: dict[str, Any]
-) -> None:
-    fig, _ = _render(monkeypatch, _wide(**extra))
-    line, frame = fig.axes[0].lines[0], fig.axes[0].bbox
-    assert line.get_clip_on() and np.allclose(line.get_clip_box().extents, frame.extents)
+    ALLOWED_HOSTS.add("testserver")
+    app = create_app()
+    res = TestClient(app, headers={TOKEN_HEADER: app.state.api_token}).post(
+        "/api/export/figure", json=body
+    )
+    rgb = plt.imread(io.BytesIO(res.content))[:, :, :3]
+    red = (rgb[:, :, 0] > 0.9) & (rgb[:, :, 1] < 0.2) & (rgb[:, :, 2] < 0.2)
+    rows, cols = np.nonzero(red)
+    top = cols[rows < rows.min() + 20]  # the lone far point, at y = 2
+    assert top.max() - top.min() >= 9  # 8 pt at 100 dpi is 11 px; half of it were 6
 
 
 def test_a_typed_range_narrower_than_the_canvas_gets_its_own_ticks(

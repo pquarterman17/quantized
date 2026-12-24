@@ -24,7 +24,6 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
-from matplotlib.transforms import Bbox, TransformedBbox
 
 from quantized.calc.figure_overlay_scale import is_overlay
 
@@ -34,12 +33,9 @@ __all__ = [
     "pad_for_radius",
     "pad_for_reciprocal",
     "tag_bubbles",
-    "unclip_far_markers",
 ]
 
 _ATTR = "_qz_bubble_diam"
-_FAR = "_qz_far_end"
-_SPILL = 0.1  # axes fraction: more than any marker's radius
 
 
 def tag_bubbles(artist: Any, diam: Any) -> None:
@@ -91,28 +87,6 @@ def _marked(axes: list[Any], i: int) -> tuple[float, list[Any]]:
                 radius = max(radius, r)
                 vals.append(np.asarray(ln.get_xydata(), dtype=float).reshape(-1, 2)[:, i])
     return radius, vals
-
-
-def unclip_far_markers(ax: Any) -> None:
-    """Draw whole the markers a reciprocal axis could not pad for (the canvas does not cut them),
-    while its far limit is still the autoscaled one: a typed limit keeps clipping."""
-    axis, far = getattr(ax, _FAR, ("", 0.0))
-    if not axis or far not in (ax.get_xlim() if axis == "x" else ax.get_ylim()):
-        return
-    # The clip box is widened past the far end alone: no data lies there, and every other side
-    # keeps cutting what a typed limit leaves outside.
-    inverted = ax.xaxis_inverted() if axis == "x" else ax.yaxis_inverted()
-    at_low = inverted != (far != (ax.get_xlim() if axis == "x" else ax.get_ylim())[1]) 
-    span = [-_SPILL, 1.0] if at_low else [0.0, 1.0 + _SPILL]
-    x, y = (span, [0.0, 1.0]) if axis == "x" else ([0.0, 1.0], span)
-    box = TransformedBbox(Bbox([[x[0], y[0]], [x[1], y[1]]]), ax.transAxes)
-    for artist in [*ax.lines, *ax.collections]:
-        marked = getattr(artist, _ATTR, 0.0) or (
-            hasattr(artist, "get_marker") and _marker_radius(artist) > 0
-        )
-        if marked and not is_overlay(artist):
-            artist.set_clip_path(None)
-            artist.set_clip_box(box)
 
 
 def max_bubble_radius(axes: list[Any]) -> float:
@@ -178,11 +152,7 @@ def pad_for_bubbles(
     box = ax.bbox
     size = (box.width if axis == "x" else box.height) * 72.0 / fig.dpi
     if reciprocal:
-        a, b = pad_for_reciprocal(lo, hi, dmin, dmax, radius, size)
-        # Past 1/x = 0 there is no axis: on a small page the far-end marker may still not fit.
-        if (1.0 / dmax - 1.0 / b) * size < radius * (1.0 / a - 1.0 / b) * (1.0 - 1e-6):
-            setattr(ax, _FAR, (axis, b))
-        return a, b
+        return pad_for_reciprocal(lo, hi, dmin, dmax, radius, size)
     if not log:
         return pad_for_radius(lo, hi, dmin, dmax, radius, size)
     a, b = pad_for_radius(np.log10(lo), np.log10(hi), np.log10(dmin), np.log10(dmax), radius, size)
