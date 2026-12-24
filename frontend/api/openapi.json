@@ -26677,13 +26677,38 @@
         "type": "object"
       },
       "PosteriorRequest": {
+        "description": "x/y, or a dataset handle + channels + rows (XYSource). ``p0`` is the\nfitted parameters; ``fixed`` ones are not sampled.",
         "properties": {
           "burn_in": {
             "default": 1000,
+            "minimum": 0.0,
             "title": "Burn In",
             "type": "integer"
           },
-          "lower": {
+          "dataset": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset"
+          },
+          "dataset_handle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Handle"
+          },
+          "dy": {
             "anyOf": [
               {
                 "items": {
@@ -26695,7 +26720,55 @@
                 "type": "null"
               }
             ],
+            "title": "Dy"
+          },
+          "fixed": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "boolean"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed"
+          },
+          "lower": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Lower"
+          },
+          "max_samples": {
+            "anyOf": [
+              {
+                "maximum": 200000.0,
+                "minimum": 10.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Samples"
           },
           "model": {
             "title": "Model",
@@ -26703,6 +26776,8 @@
           },
           "num_steps": {
             "default": 10000,
+            "maximum": 200000.0,
+            "minimum": 100.0,
             "title": "Num Steps",
             "type": "integer"
           },
@@ -26713,12 +26788,71 @@
             "title": "P0",
             "type": "array"
           },
+          "proposal": {
+            "default": "uniform",
+            "enum": [
+              "uniform",
+              "covariance"
+            ],
+            "title": "Proposal",
+            "type": "string"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "integer"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows"
+          },
+          "scale_dy": {
+            "default": false,
+            "title": "Scale Dy",
+            "type": "boolean"
+          },
           "seed": {
             "default": 0,
             "title": "Seed",
             "type": "integer"
           },
           "upper": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper"
+          },
+          "x": {
             "anyOf": [
               {
                 "items": {
@@ -26730,27 +26864,49 @@
                 "type": "null"
               }
             ],
-            "title": "Upper"
+            "title": "X"
           },
-          "x": {
-            "items": {
-              "type": "number"
-            },
-            "title": "X",
-            "type": "array"
+          "x_channel": {
+            "anyOf": [
+              {
+                "minimum": -1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Channel"
           },
           "y": {
-            "items": {
-              "type": "number"
-            },
-            "title": "Y",
-            "type": "array"
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y"
+          },
+          "y_channel": {
+            "anyOf": [
+              {
+                "minimum": -1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Channel"
           }
         },
         "required": [
           "model",
-          "x",
-          "y",
           "p0"
         ],
         "title": "PosteriorRequest",
@@ -48259,6 +48415,50 @@
           }
         },
         "summary": "Posterior",
+        "tags": [
+          "fitting"
+        ]
+      }
+    },
+    "/api/fitting/posterior/job": {
+      "post": {
+        "description": "The same sampling through the job runner: ``{\"job_id\"}``; poll\n``/api/jobs/{id}``, cancel with ``/api/jobs/{id}/cancel``.",
+        "operationId": "posterior_job_api_fitting_posterior_job_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PosteriorRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Posterior Job Api Fitting Posterior Job Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Posterior Job",
         "tags": [
           "fitting"
         ]

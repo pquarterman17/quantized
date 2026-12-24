@@ -31,6 +31,7 @@ const FitReportSection = lazyRegion(() => import("./FitReportSection"), "Fit rep
 const ResidualPlotsSection = lazyRegion(() => import("./ResidualPlotsSection"), "Residual plots");
 const FitOutputSection = lazyRegion(() => import("./FitOutputSection"), "Output to worksheet");
 const FitAnnotationSection = lazyRegion(() => import("./FitAnnotationSection"), "Result on graph");
+const PosteriorSection = lazyRegion(() => import("./PosteriorSection"), "Posterior sample");
 
 interface Props {
   active: Dataset | null;
@@ -222,6 +223,7 @@ export default function CurveFitResults(p: Props) {
           <FitAnnotationSection key={`${active.id}:${fitData.yKey}:${modelName}`} fitId={`${active.id}:${fitData.yKey}:${modelName}`} input={resultInput(active, modelName, names, result, fitData)} stale={p.stale} data={fitData} tableKey={`single:${active.id}`} />
           <FitTableControls data={fitData} owner={{ datasetId: active.id, yKey: fitData.yKey }} sourceKey={`single:${active.id}`} stats={["r2", "chiSqRed", "chiSq", "n"]} build={(want) => singleFitTable(names, result, want, fitData.fixed, new Set(illDetermined(Array.isArray(result.params) ? result.params : [], Array.isArray(result.errors) ? result.errors : [], result.covar, heldOrTied(fitData.fixed, result.constraints), dataSpan(fitData.y)).undetermined))} />
           <FitDiagnosticsSection result={result} fitData={fitData} />
+          <PosteriorSection key={`${active.id}:${fitData.yKey}:${modelName}`} active={active} model={modelName} result={result} fitData={fitData} stale={p.stale} />
         </>
       )}
     </>

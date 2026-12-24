@@ -9,6 +9,7 @@ bounds). Both are deterministic for a given ``seed``.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
 from typing import Any
 
@@ -16,7 +17,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.fitting import curve_fit
-from quantized.calc.mcmc import mcmc_sample
+from quantized.calc.mcmc import _effective_sample_size, _split_r_hat, mcmc_sample
 
 __all__ = ["bootstrap_fit", "fit_posterior"]
 
@@ -117,6 +118,10 @@ def bootstrap_fit(
     return out
 
 
+class PosteriorCancelled(Exception):
+    """``abort_check`` asked a running posterior sample to stop."""
+
+
 def fit_posterior(
     x: ArrayLike,
     y: ArrayLike,
@@ -129,42 +134,145 @@ def fit_posterior(
     seed: int = 0,
     lower: Sequence[float] | None = None,
     upper: Sequence[float] | None = None,
+    fixed: Sequence[bool] | None = None,
+    dy: ArrayLike | None = None,
+    scale_dy: bool = False,
+    proposal: str = "uniform",
+    progress_callback: Callable[[float], None] | None = None,
+    abort_check: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
     """MCMC posterior for a curve fit's parameters (Gaussian likelihood).
 
     Fits first (the chain starts at the optimum), takes the fit RMSE as the
-    fixed noise scale, applies flat priors inside [lower, upper], and samples
-    with :func:`calc.mcmc.mcmc_sample` (random-walk Metropolis; step size =
-    ``step_scale`` x |param| floor 1e-6). Returns the mcmc_sample result plus
-    the base fit params and per-parameter posterior medians / 68% intervals.
+    fixed noise scale -- or ``dy``, the per-point 1-sigma, multiplied by
+    ``sqrt(reduced chi^2)`` when ``scale_dy`` -- applies flat priors inside
+    [lower, upper], and samples the parameters that are not ``fixed`` with
+    :func:`calc.mcmc.mcmc_sample` (random-walk Metropolis).
+
+    ``proposal="uniform"`` (default) steps every parameter by ``step_scale`` x
+    |param| (averaged, floor 1e-6). That one step cannot suit parameters of
+    very different size; ``"covariance"`` instead steps along the fit's own
+    covariance (``2.4/sqrt(k)`` standard errors, correlations included), which
+    mixes well for any scaling.
+
+    Returns the mcmc_sample result (``samples`` in full parameter order) plus
+    the base fit params, per-parameter posterior medians / 68% / 95%
+    intervals, the free parameters' ``correlation``, ``free`` flags and
+    ``warnings`` about the chain.
     """
+    if proposal not in ("uniform", "covariance"):
+        raise ValueError(f'proposal must be "uniform" or "covariance", got "{proposal}"')
+    if burn_in >= num_steps:
+        raise ValueError("burn_in must be smaller than num_steps")
     xv = np.asarray(x, dtype=float).ravel()
     yv = np.asarray(y, dtype=float).ravel()
-    base = curve_fit(xv, yv, model_fcn, p0, lower=lower, upper=upper)
+    sig_in = None
+    if dy is not None:
+        sig_in = np.asarray(dy, dtype=float).ravel()
+        if sig_in.size != yv.size or not np.all(np.isfinite(sig_in) & (sig_in > 0)):
+            raise ValueError("dy needs one positive value per point")
+    held = [bool(v) for v in fixed] if fixed is not None else [False] * len(p0)
+    base = curve_fit(
+        xv, yv, model_fcn, p0, lower=lower, upper=upper, fixed=held,
+        weights=None if sig_in is None else 1.0 / sig_in**2)
     params = np.asarray(base["params"], dtype=float)
-    sigma = max(float(base["RMSE"]), 1e-300)
     m = params.size
+    free = [i for i in range(m) if not held[i]]
+    if not free:
+        raise ValueError("every parameter is held; there is nothing to sample")
+    sigma: float | NDArray[np.float64] = max(float(base["RMSE"]), 1e-300)
+    if sig_in is not None:
+        chi = float(base["chiSqRed"])
+        sigma = sig_in * (math.sqrt(chi) if scale_dy and chi > 0 else 1.0)
     lb = np.asarray(lower if lower is not None else [-np.inf] * m, dtype=float)
     ub = np.asarray(upper if upper is not None else [np.inf] * m, dtype=float)
 
-    def log_posterior(p: NDArray[np.float64]) -> float:
-        pv = np.asarray(p, dtype=float).ravel()
-        if np.any(pv < lb) or np.any(pv > ub):
-            return -np.inf
-        r = yv - model_fcn(xv, pv)
-        return float(-0.5 * np.sum((r / sigma) ** 2))
+    warnings: list[str] = []
+    basis: NDArray[np.float64] | None = None
+    if proposal == "covariance":
+        basis = _proposal_basis(base, free)
+        if basis is None:
+            warnings.append(
+                "the fit has no usable covariance, so a single step size was used; "
+                "check the acceptance rate")
 
-    step = np.maximum(step_scale * np.abs(params), 1e-6)
+    def full(q: NDArray[np.float64]) -> NDArray[np.float64]:
+        p = params.copy()
+        p[free] = params[free] + basis @ q if basis is not None else q
+        return p
+
+    calls = 0
+
+    def log_posterior(q: NDArray[np.float64]) -> float:
+        nonlocal calls
+        calls += 1
+        if calls % 250 == 0:
+            if abort_check is not None and abort_check():
+                raise PosteriorCancelled("posterior sampling cancelled")
+            if progress_callback is not None:
+                progress_callback(min(calls / num_steps, 1.0))
+        p = full(np.asarray(q, dtype=float).ravel())
+        if np.any(p < lb) or np.any(p > ub):
+            return -np.inf
+        r = (yv - model_fcn(xv, p)) / sigma
+        value = float(-0.5 * np.sum(r**2))
+        return value if math.isfinite(value) else -np.inf
+
+    if basis is None:
+        start = params[free]
+        step = float(np.mean(np.maximum(step_scale * np.abs(params[free]), 1e-6)))
+    else:
+        start = np.zeros(len(free))
+        step = 2.4 / math.sqrt(len(free))
     out = mcmc_sample(
-        log_posterior, params.tolist(),
-        num_steps=num_steps, burn_in=burn_in, step_size=float(np.mean(step)), seed=seed,
+        log_posterior, start.tolist(),
+        num_steps=num_steps, burn_in=burn_in, step_size=step, seed=seed,
     )
-    samples = np.asarray(out["samples"], dtype=float).reshape(-1, m)
+    chain = np.asarray(out["samples"], dtype=float).reshape(-1, len(free))
+    drawn = params[free] + chain @ basis.T if basis is not None else chain
+    samples = np.tile(params, (drawn.shape[0], 1))
+    samples[:, free] = drawn
+    ess = np.full(m, np.nan)
+    r_hat = np.full(m, np.nan)
+    ess[free] = _effective_sample_size(drawn)
+    r_hat[free] = _split_r_hat(drawn)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        corr = np.atleast_2d(np.corrcoef(drawn, rowvar=False))
+
+    rate = float(out["accept_rate"])
+    if not 0.15 <= rate <= 0.5:
+        warnings.append(
+            f"acceptance rate {rate:.2f} is outside 0.15 to 0.5: the chain explores poorly, "
+            "so the intervals may be unreliable")
+    if np.any(r_hat[free] > 1.1):
+        warnings.append("the two halves of the chain disagree (R-hat > 1.1): sample more steps")
+    if np.any(ess[free] < 100):
+        warnings.append("fewer than 100 effectively independent samples: sample more steps")
+    q = np.percentile(samples, [2.5, 16.0, 50.0, 84.0, 97.5], axis=0)
     return {
         **out,
+        "samples": samples,
+        "diagnostic": {**out["diagnostic"], "ess": ess, "r_hat": r_hat},
         "params": params,
-        "noise_sigma": sigma,
-        "posterior_median": np.asarray(np.median(samples, axis=0), dtype=float),
-        "ci68Low": np.asarray(np.percentile(samples, 16.0, axis=0), dtype=float),
-        "ci68High": np.asarray(np.percentile(samples, 84.0, axis=0), dtype=float),
+        "noise_sigma": float(np.median(sigma)),
+        "posterior_median": np.asarray(q[2], dtype=float),
+        "ci68Low": np.asarray(q[1], dtype=float),
+        "ci68High": np.asarray(q[3], dtype=float),
+        "ci95Low": np.asarray(q[0], dtype=float),
+        "ci95High": np.asarray(q[4], dtype=float),
+        "free": [not h for h in held],
+        "correlation": corr,
+        "warnings": warnings,
     }
+
+
+def _proposal_basis(base: dict[str, Any], free: list[int]) -> NDArray[np.float64] | None:
+    """A square root ``L`` of the free parameters' covariance (``L Lᵀ = C``),
+    the standard errors alone if ``C`` is not positive definite, else ``None``."""
+    cov = np.asarray(base["covar"], dtype=float)[np.ix_(free, free)]
+    if np.all(np.isfinite(cov)) and np.all(np.diag(cov) > 0):
+        try:
+            return np.asarray(np.linalg.cholesky(cov), dtype=float)
+        except np.linalg.LinAlgError:
+            return np.asarray(np.diag(np.sqrt(np.diag(cov))), dtype=float)
+    return None

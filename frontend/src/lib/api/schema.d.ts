@@ -2925,6 +2925,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fitting/posterior/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Posterior Job
+         * @description The same sampling through the job runner: ``{"job_id"}``; poll
+         *     ``/api/jobs/{id}``, cancel with ``/api/jobs/{id}/cancel``.
+         */
+        post: operations["posterior_job_api_fitting_posterior_job_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/fitting/quantile-fit": {
         parameters: {
             query?: never;
@@ -19269,15 +19290,31 @@ export interface components {
             /** Groups */
             groups: number[][];
         };
-        /** PosteriorRequest */
+        /**
+         * PosteriorRequest
+         * @description x/y, or a dataset handle + channels + rows (XYSource). ``p0`` is the
+         *     fitted parameters; ``fixed`` ones are not sampled.
+         */
         PosteriorRequest: {
             /**
              * Burn In
              * @default 1000
              */
             burn_in?: number;
+            /** Dataset */
+            dataset?: {
+                [key: string]: unknown;
+            } | null;
+            /** Dataset Handle */
+            dataset_handle?: string | null;
+            /** Dy */
+            dy?: number[] | null;
+            /** Fixed */
+            fixed?: boolean[] | null;
             /** Lower */
-            lower?: number[] | null;
+            lower?: (number | null)[] | null;
+            /** Max Samples */
+            max_samples?: number | null;
             /** Model */
             model: string;
             /**
@@ -19288,16 +19325,36 @@ export interface components {
             /** P0 */
             p0: number[];
             /**
+             * Proposal
+             * @default uniform
+             * @enum {string}
+             */
+            proposal?: "uniform" | "covariance";
+            /** Rows */
+            rows?: [
+                number,
+                number
+            ][] | null;
+            /**
+             * Scale Dy
+             * @default false
+             */
+            scale_dy?: boolean;
+            /**
              * Seed
              * @default 0
              */
             seed?: number;
             /** Upper */
-            upper?: number[] | null;
+            upper?: (number | null)[] | null;
             /** X */
-            x: number[];
+            x?: number[] | null;
+            /** X Channel */
+            x_channel?: number | null;
             /** Y */
-            y: number[];
+            y?: number[] | null;
+            /** Y Channel */
+            y_channel?: number | null;
         };
         /** PosthocRequest */
         PosthocRequest: {
@@ -29705,6 +29762,41 @@ export interface operations {
         };
     };
     posterior_api_fitting_posterior_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PosteriorRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    posterior_job_api_fitting_posterior_job_post: {
         parameters: {
             query?: never;
             header?: never;
