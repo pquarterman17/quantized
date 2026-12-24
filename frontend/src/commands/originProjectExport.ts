@@ -89,7 +89,7 @@ export async function runExportOriginProject(s: StoreGet): Promise<void> {
     );
     // Same visible confirmation the .ogs export gives (live check 2026-11:
     // the download was the only sign anything had happened).
-    if (done) toast(`exported Origin project (${books})`, "ok");
+    if (done) toast(`exported Origin project (${books})`, "ok", { replaces: "file-saved" });
     if (droppedText) toast(`The .opj format cannot hold text columns, not exported: ${droppedText}. The Origin script (.ogs) export keeps them.`, "info");
     const dates = done?.value.dateColumns ?? "";
     if (dates) toast(`Date columns are written as Origin day numbers; set their Format to Date in Origin: ${dates}.`, "info");
