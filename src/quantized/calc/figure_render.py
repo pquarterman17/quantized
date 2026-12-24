@@ -83,6 +83,7 @@ from quantized.calc.figure_note_frame import keep_notes_in_frame
 from quantized.calc.figure_peak_labels import place_marked_peak_labels
 from quantized.calc.figure_probe import probe_of
 from quantized.calc.figure_ring_fit import fit_ring_numbers
+from quantized.calc.figure_script_fonts import add_script_fonts
 from quantized.calc.figure_svg_fonts import add_generic_family
 from quantized.calc.figure_table_beside import fit_legends_around_layers, place_beside_tables
 from quantized.calc.figure_tick_fit import fit_ticks
@@ -300,6 +301,7 @@ def savefig_bytes(
     so scoping it here is enough. Ignored for every other format (raster and
     PDF bytes are unchanged). Default ``False``: live, editable ``<text>``.
     """
+    add_script_fonts(fig)  # CJK text: a font that has it, before anything is measured
     _fit_text(fig, fmt, kwargs)
     place_beside_tables(fig)  # last: right of what the fits settled (figure_table_beside)
     fit_legends_around_layers(fig)  # and a legend off an inset or image the layout put it on

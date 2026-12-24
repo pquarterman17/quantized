@@ -74,6 +74,16 @@ _INTERNAL_ANN_RE = re.compile(
     r"|(?i:STYLEHOLDER|OriginStorage|AxesDlgSettings|UseSameOptions)"
 )
 _SHEETREF_ANN_RE = re.compile(r"^Sheet\d+<?$")  # internal sheet source reference, not a title
+# An entry of an object's property table (`146="Fitted Curve"`, `127="10385 {GUID} 0"`): only the
+# numbers the corpus has, because a user can type `300="cooldown 2"` (F-1542).
+_PROPERTY_ENTRY_RE = re.compile(r'^(?:127|146|156)="[^"]*"$')
+
+
+def without_property_entries(lines: list[str]) -> list[str]:
+    """``lines`` a printable-run SCAN found, without the entries of the property table it meets
+    behind a text object; Origin draws none of them. Text read with an exact length has no such
+    lines and never comes here: what stands in it, the user typed."""
+    return [t for t in lines if not _PROPERTY_ENTRY_RE.match(t.strip())]
 
 
 def _clean_annotations(titles: list[str]) -> list[str]:

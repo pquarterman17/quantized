@@ -891,9 +891,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   if (decorMod && payload.series.some((s) => s.dense)) plugins.push(decorMod.denseFitPlugin()); // smooth fit curves (lib/fitDense.ts); a no-op where none is valid
   if (args.colorByColumns && args.colorByColumns.size > 0) plugins.push(colorScatterPlugin(args.colorByColumns));
   plugins.push(...(marks()?.marksPlugins(args.seriesStyles, args.colorByColumns, !!xLim, args.waterfallFill ? payload : undefined, args.plotted) ?? [])); // N5/N6 (lazy; buildSeriesDefs asks for the load)
-  if (args.axisBox) {
-    plugins.push(axisBoxPlugin(inkDimColor, xFmt?.top?.color));
-  }
+  const box = args.axisBox && axisBoxPlugin(inkDimColor, xFmt?.top?.color);
+  if (box) plugins.push(box);
   // View history is pushed BEFORE wheel-zoom so its `wheel` listener on `u.over`
   // is registered first and therefore fires first: at the event target,
   // listeners run in registration order. It must capture the PRE-zoom bounds
@@ -1089,7 +1088,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // inherits yFmt exactly as its tick formatter above does. The per-axis
   // lists follow `axes` (`look`, above: Y3+ append theirs).
   // The module loads on demand (axisExtrasHook.ts): absent = none drawn yet.
-  const extrasPlugin = axisExtrasApplier()?.(axes, look[0] as AxisFormat[], look[1] as AxisScale[], axisColor, { scales, payload, typed: look[2] as boolean[], steps: look[3] as (number | null | undefined)[], scan: !xAscending, y2Own: !!y2Fmt || !hasY2, hidden: args.hidden, extent: args.yBreakExtent, breakMarks: args.yBreakMarks, errorBars: args.errorBars, errorSpans: args.errorSpans, cutParts: args.yBreakParts, styles: args.seriesStyles, box: args.axisBox });
+  const extrasPlugin = axisExtrasApplier()?.(axes, look[0] as AxisFormat[], look[1] as AxisScale[], axisColor, { scales, payload, typed: look[2] as boolean[], steps: look[3] as (number | null | undefined)[], scan: !xAscending, y2Own: !!y2Fmt || !hasY2, hidden: args.hidden, extent: args.yBreakExtent, breakMarks: args.yBreakMarks, errorBars: args.errorBars, errorSpans: args.errorSpans, cutParts: args.yBreakParts, styles: args.seriesStyles, box });
   if (extrasPlugin) plugins.push(extrasPlugin);
   fitSlots?.(); // after the extras: a grown (offset) Y2 still takes one slot
   richLabels()?.planAxisTitles(axes, width, height, [sty.x?.size, sty.y?.size, sty.y2?.size].map((v) => v != null), args.titleRooms); // a title longer than its axis: wrapped, then smaller

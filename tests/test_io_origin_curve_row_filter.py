@@ -58,7 +58,7 @@ def test_inclusive_keeps_a_tie_and_less_than_reads_a_value_column() -> None:
 @pytest.mark.parametrize(
     "cond",
     [
-        {"column_short": "B", "op": "<", "value": 0.1, "inclusive": None},  # op 04: unproven
+        {"column_short": "B", "op": "<", "value": 0.1, "inclusive": None},  # tie rule unknown
         {"column_short": "Z", "op": ">", "value": 0.0, "inclusive": False},  # no such column
         {"column_short": "B", "op": "=", "value": 0.0, "inclusive": False},  # unread op
     ],
@@ -107,7 +107,7 @@ def test_apply_gives_the_condition_or_leaves_the_curve_out(monkeypatch: pytest.M
         _book("Book1", [-1, 1, 2], [1, 2, 3], _GT),
         _book("Book1@2", [-1, 1, 2], [1, 2, 3], None),  # the filter is on sheet 1
         _book("Book2", [-1, -2, -3], [1, 2, 3], _GT),  # keeps no row
-        _book("Book3", [0, 1, 2], [1, 2, 3], _LT),  # op 04: left as decoded
+        _book("Book3", [0, 1, 2], [1, 2, 3], _LT),  # tie rule unknown: left as decoded
         _book("Book4", [0, 1, 2], [1, 2, 3], None),  # no filter
     ]
     curves = [
@@ -189,26 +189,32 @@ def test_realdata_simulated_ifn_curves_draw_origins_1549_rows() -> None:
 
 
 @pytest.mark.realdata
-def test_realdata_likelihood_profile_unproven_op_stays_left_out() -> None:
-    """op 04: the decoded thresholds reproduce Origin's counts with ``<``
-    (48 / 5 / 2 / 16 / 290), but no value ties a threshold, so ``<`` vs
-    ``<=`` is unproven and every curve of those books stays left out."""
+def test_realdata_likelihood_profile_draws_origins_rows() -> None:
+    """op 04 (``<``, F-1535). Per plot, the rows Origin draws (COM ``GetDataPoints``, 2026-12-23:
+    points equal to these cells): Book7 290, Book1 48, Book3 5, Book2 2, Book6 16, Book4 (no
+    filter) 1000. ``Book2_B`` is itself an X column and is drawn against A (F-1536); C of Book1 /
+    6 / 7 is Z-designated and drawn like any other column (F-1537); Graph4 is a 3D scatter."""
     figs, books = _figures(_project("likelihood_profile.opju"))
-    assert not [c for f in figs for c in f["curves"] if "rowFilter" in c]
-    left = {
-        n["recorded"]
-        for f in figs
-        for n in f.get("curve_sheet_omitted") or []
-        if n["reason"] == "worksheet_filter"
-    }
-    counts = {}
-    for ds in books:
-        stamp = ds.metadata.get(WORKSHEET_FILTER_KEY)
-        if stamp is None:
-            continue
-        assert stamp["inclusive"] is None and rf.kept_rows(ds, stamp) is None
-        counts[str(ds.metadata["origin_book"])] = len(
-            rf.kept_rows(ds, {**stamp, "inclusive": False}) or []
-        )
-    assert counts == {"Book1": 48, "Book3": 5, "Book2": 2, "Book6": 16, "Book7": 290}
-    assert left == set(counts)
+    by_name = {str(b.metadata["origin_book"]): b for b in books}
+    drawn: dict[str, set[tuple[str, str, str, int]]] = {}
+    left: dict[str, set[str]] = {}
+    for f in figs:
+        for c in f["curves"]:
+            ds = by_name[c["book"]]
+            kept = (
+                rf.kept_rows(ds, ds.metadata[WORKSHEET_FILTER_KEY])
+                if "rowFilter" in c
+                else range(len(ds.time))
+            )
+            assert kept is not None
+            drawn.setdefault(f["name"], set()).add((c["book"], c["x"], c["y"], len(kept)))
+        for n in f.get("curve_sheet_omitted") or []:
+            left.setdefault(f["name"], set()).add(n["reason"])
+    rows = {"Book7": 290, "Book1": 48, "Book3": 5, "Book2": 2, "Book4": 1000, "Book6": 16}
+    for name, x, y in (("Graph2", "A", "B"), ("Graph3", "A", "C"), ("Graph1", "B", "C")):
+        want = {(b, x, y, n) for b, n in rows.items()}
+        if y == "C":  # two sheets of Book1 hold a C: which one is plotted is not proven here
+            want.discard(("Book1", x, y, 48))
+            assert left[name] == {"sheet_unknown"}
+        assert want <= drawn[name], name
+    assert "Graph4" not in drawn and left["Graph4"] == {"plot_3d_not_drawn"}

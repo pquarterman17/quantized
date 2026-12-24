@@ -245,6 +245,7 @@ def test_realdata_every_title_we_call_absent_is_absent_in_origin() -> None:
             for axis, obj in (("x", "xb"), ("y", "yl"), ("y2", "yr")):
                 if fig.get(f"{axis}_title_hidden") is True:
                     got = layers[fig["layer"] - 1][obj]
-                    assert not got.get("show"), (rel, fig["name"], fig["layer"], axis)
+                    shown = got.get("show") and str(got.get("text") or "").strip()  # blank: none
+                    assert not shown, (rel, fig["name"], fig["layer"], axis)
                     checked += 1
     assert checked or not any(k != "_meta" for k in oracle)

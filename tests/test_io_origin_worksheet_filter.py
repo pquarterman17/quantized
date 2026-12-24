@@ -40,7 +40,7 @@ def _decode(block: bytes) -> dict[str, object] | None:
 
 
 def test_uncompressed_less_than_block_decodes() -> None:
-    assert _decode(_block()) == {"column": "error", "op": "<", "value": 0.07, "inclusive": None}
+    assert _decode(_block()) == {"column": "error", "op": "<", "value": 0.07, "inclusive": False}
 
 
 def test_compressed_greater_than_block_decodes_strict() -> None:
@@ -51,9 +51,21 @@ def test_compressed_greater_than_block_decodes_strict() -> None:
 
 
 @pytest.mark.parametrize(
+    ("op", "want"),
+    [(0x02, (">", False)), (0x03, (">", True)), (0x04, ("<", False)), (0x05, ("<", True))],
+)
+def test_each_comparison_byte_says_whether_a_tie_is_kept(op: int, want: tuple[str, bool]) -> None:
+    got = _decode(_block(op=op))
+    assert got is not None and (got["op"], got["inclusive"]) == want
+
+
+@pytest.mark.parametrize(
     "block",
     [
-        _block(op=0x03),  # an op byte no oracle has seen
+        _block(op=0x00),  # `=`, `!=`, `abs(x) =`: no curve reads them
+        _block(op=0x01),
+        _block(op=0x06),
+        _block(op=0x07),  # an op byte Origin has not named
         _block(bridge=b"\x00\x00\x08\x00\x35"),  # a digit before the text: would lengthen it
         _block(text=b"abc"),  # not a number
         _block(text=b"1e999"),  # not finite

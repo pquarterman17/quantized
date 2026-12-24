@@ -29,6 +29,7 @@ import { applyLabelsToAxis, drawLabels, drawSpecialGrid, labelPlan, type LabelPl
 import { cleanLines, type SpecialTick } from "./axisLines";
 import { applyLinesToAxis, drawLines, linesPlan, minorValues, oppositeAxis, type LinesPlan } from "./axisLinesDraw";
 import { equalAspectPlugin } from "./axisEqualAspect";
+import { hiddenFrameSides, limitFrame } from "./axisFrameSides";
 import { labelFmt } from "./labelColumn";
 import { hasNumberLook, numberLookValues } from "./tickFormats";
 import { axisTimeOf } from "./axisTimeOf";
@@ -113,6 +114,9 @@ export function applyAxisExtras(
   ctx?: AxisExtrasContext,
 ): uPlot.Plugin | null {
   const extras: Extra[] = [];
+  // The axis on the right, if the plot has one: Y2's format (an inherited one has no line of its own), or null for a Y3+,
+  // whose line is its own. Asked here, before a mirrored Y axis (`oppositeAxis`) stands there too: it has no say in the box.
+  const right = Number(axes[2]?.side) === 1 ? (axes[2].scale === "y2" && fmts[2] ? lookFormat(fmts[2], 2, ctx) : null) : undefined;
   axes.forEach((axis, idx) => {
     const src = ctx && idx < 2 ? ctx.payload.labelSrc : undefined;
     const fmt = src && fmts[idx]?.labelFrom ? labelFmt(fmts[idx]!, src, idx) : fmts[idx]; // P29: ticks from a label column
@@ -146,7 +150,7 @@ export function applyAxisExtras(
     // An axis that crosses the other keeps its own look. The opposite side needs a free side: not under a top axis,
     // not beside Y2, not on a moved axis.
     const freeSide = idx === 0 ? !fmt.top : idx === 1 && !axes.some((a) => (a.side as number) === 1);
-    const pen = cross ? null : linesPlan(own.lines, own.ticks, freeSide && !own.offset, ctx?.box);
+    const pen = cross ? null : linesPlan(own.lines, own.ticks, freeSide && !own.offset, !!ctx?.box);
     if (pen) applyLinesToAxis(axis, pen);
     // Labels drawn here turn themselves: uPlot's own rotation (bottom X only) is left off.
     const labels = cross ? null : labelPlan(own.lines, own.rotate, idx, !!pen?.opposite?.labels);
@@ -170,6 +174,7 @@ export function applyAxisExtras(
     const mirror = e.pen && oppositeAxis(axes[e.idx], e.idx, e.pen, !!e.labels);
     if (mirror) axes.push(mirror);
   }
+  if (typeof ctx?.box === "object") limitFrame(ctx.box, hiddenFrameSides(fmts[0], fmts[1], right));
   const top = fmts[0]?.top;
   if (top && axes[0]) axes.push(topAxis(top, axes[0]));
   const base = extras.length ? axisExtrasPlugin(extras, ink) : null;

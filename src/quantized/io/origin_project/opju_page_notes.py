@@ -15,7 +15,9 @@ above and left of a panel is at a small negative ``u`` and ``v``. A renderer pla
 panel when the stage is stretched, letterboxed or exported at another size.
 
 A layer parked wholly off the page (``off_page``, F-370) is no panel and owns no label; a label it
-hosts itself is still on the page and goes to the nearest panel.
+hosts itself is still on the page and goes to the nearest panel. A HIDDEN layer (F-1526) draws
+nothing: it owns no label and a label it hosts is not drawn, but its frame still says that the page
+has several panels.
 
 **Fail closed.** A page of one panel has no panels to pin to: its notes stay listed (the corpus has
 no proven one-layer case). A note whose nearest frame is further than ``_REACH`` of the page away,
@@ -28,6 +30,7 @@ Pure library: figure dicts in, figure dicts out.
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Any
 
 __all__ = ["assign_page_notes", "pin_to_panel"]
@@ -63,18 +66,20 @@ def pin_to_panel(
     )
 
 
-def assign_page_notes(figures: list[dict[str, Any]]) -> None:
-    """Pop ``_page_cands`` from every figure and set ``page_notes`` on the owner panels."""
-    pages: dict[str, list[dict[str, Any]]] = {}
-    for f in figures:
-        pages.setdefault(f["name"], []).append(f)
+def assign_page_notes(figures: list[dict[str, Any]], hidden: Collection[int] = ()) -> None:
+    """Pop ``_page_cands`` from every figure and set ``page_notes`` on the owner panels.
+    ``hidden``: the positions in ``figures`` of the layers Origin does not draw."""
+    pages: dict[str, list[tuple[dict[str, Any], bool]]] = {}
+    for i, f in enumerate(figures):
+        pages.setdefault(f["name"], []).append((f, i not in hidden))
     for layers in pages.values():
-        cands = [(f, c) for f in layers for c in f.get("_page_cands", ())]
-        panels = [f for f in layers if not f.get("off_page")]
-        frames = [f["frame"] for f in panels if f.get("frame")]
-        page = layers[0].get("page")
-        if len(frames) < 2 or not page or len(frames) != len(panels):
+        cands = [(f, c) for f, shown in layers if shown for c in f.get("_page_cands", ())]
+        on_page = [(f, shown) for f, shown in layers if not f.get("off_page")]
+        page = layers[0][0].get("page")
+        if len(on_page) < 2 or not page or not all(f.get("frame") for f, _ in on_page):
             continue
+        panels = [f for f, shown in on_page if shown]
+        frames = [f["frame"] for f in panels]
         for host, c in cands:
             drawn = {m["text"] for m in host.get("annotation_marks", ())}
             pinned = pin_to_panel(c, frames, page)
