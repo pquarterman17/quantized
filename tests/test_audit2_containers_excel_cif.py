@@ -8,7 +8,7 @@ import openpyxl
 import pytest
 
 from quantized.io.cif import import_cif
-from quantized.io.excel import import_excel
+from quantized.io.excel import import_excel, import_grid
 from quantized.io.excel_xls import _cell
 
 
@@ -97,3 +97,39 @@ def test_a_time_column_keeps_numbers_typed_as_text(tmp_path: Path) -> None:
     by_field = import_excel(path, time_column="Field")
     assert by_field.labels == ("Clock", "Moment")
     np.testing.assert_allclose(by_field.time, [100, 200])
+
+
+def _assert_elapsed(ds) -> None:  # type: ignore[no-untyped-def]
+    np.testing.assert_allclose(ds.time, np.arange(9) * 21600.0)
+    assert ds.metadata["x_column_unit"] == "s"
+    assert "time_is_datetime" not in ds.metadata
+
+
+def test_xls_elapsed_time_past_a_day_is_one_column(tmp_path: Path) -> None:
+    class Book:
+        datemode = 0
+
+    class Cell:
+        ctype = 3
+
+        def __init__(self, value: float) -> None:
+            self.value = value
+
+    grid: list[list[object]] = [["Elapsed", "V"]]
+    grid += [[_cell(Book(), Cell(i * 0.25)), i] for i in range(9)]
+    _assert_elapsed(import_grid(tmp_path / "a.xls", "S", grid))
+
+
+def test_xlsx_elapsed_time_past_a_day_is_one_column(tmp_path: Path) -> None:
+    book = openpyxl.Workbook()
+    book.active.append(["Elapsed", "V"])
+    for i in range(9):
+        book.active.append([i * 0.25, i])
+        book.active.cell(i + 2, 1).number_format = "h:mm:ss"
+    book.save(tmp_path / "a.xlsx")
+    _assert_elapsed(import_excel(tmp_path / "a.xlsx"))
+
+
+def test_real_dates_stay_dates(tmp_path: Path) -> None:
+    rows = [["When", "V"], [dt.datetime(2026, 1, 1, 12), 1], [dt.datetime(2026, 1, 2), 2]]
+    assert import_excel(_xlsx(tmp_path / "a.xlsx", rows)).metadata["time_is_datetime"]
