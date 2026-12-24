@@ -32,7 +32,7 @@ from quantized.calc.peak_multifit_polish import (
     peak_sigmas,
     polish_fit,
 )
-from quantized.calc.peak_multifit_vp import vp_fit
+from quantized.calc.peak_multifit_vp import rebase_polynomial, vp_fit
 from quantized.calc.peak_noise import estimate_noise, noise_floor
 from quantized.calc.peakshapes import pearson_vii_area, pseudo_voigt_area
 from quantized.heavy_import import heavy_imports
@@ -54,14 +54,15 @@ class _OutOfTime(Exception):
 
 def _composite_eval(
     p: NDArray[np.float64], x: NDArray[np.float64], n_peaks: int, n_per_peak: int,
-    n_bg: int, model: str, ka2: Ka2Spec | None = None,
+    n_bg: int, model: str, ka2: Ka2Spec | None = None, frame: tuple[float, float] = (0.0, 1.0),
 ) -> NDArray[np.float64]:
     """Sum of ``n_peaks`` peaks + a polynomial background. Port of compositeEval.
 
     ``ka2`` adds each peak's tied K-alpha2 copy (``peak_ka2``: Bragg-law
-    position, ``ka2.ratio`` x the height, same width and shape)."""
+    position, ``ka2.ratio`` x the height, same width and shape). The background
+    coefficients are in ``(x - frame[0]) / frame[1]``."""
     bg_coeffs = p[len(p) - n_bg :]  # [c0, c1, ..., cn]
-    y = np.polyval(bg_coeffs[::-1], x)
+    y = np.polyval(bg_coeffs[::-1], (x - frame[0]) / frame[1])
     for k in range(n_peaks):
         base = k * n_per_peak
         height, x0 = p[base], p[base + 1]
@@ -301,6 +302,12 @@ def fit_multi_peak(
             deadline_s=None if deadline_s is None else 0.4 * deadline_s,
         )
     n_bg = bg_degree + 1
+    # The polished fit solves the background in centred, scaled x: in raw x (2-theta, cm^-1)
+    # its columns are nearly collinear, so errors depended on the x origin and a high degree
+    # diverged. The parity path keeps MATLAB's raw x.
+    frame = (0.0, 1.0)
+    if polish:
+        frame = (0.5 * float(xv.min() + xv.max()), 0.5 * x_span or 1.0)
 
     p0, n_per_peak, center_indices, seed_centers = _build_composite_model(
         xv, yv, peaks, model, bg_degree, faithful=not polish
@@ -310,7 +317,7 @@ def fit_multi_peak(
     )
 
     def model_eval(pf: NDArray[np.float64]) -> NDArray[np.float64]:
-        return _composite_eval(expand(pf), xv, n_peaks, n_per_peak, n_bg, model, ka2)
+        return _composite_eval(expand(pf), xv, n_peaks, n_per_peak, n_bg, model, ka2, frame)
 
     center_bnd: NDArray[np.float64] | None = None
     if constrain and n_peaks > 1:
@@ -350,13 +357,17 @@ def fit_multi_peak(
             expand, n_peaks, n_per_peak, seed_centers, center_bnd, model, t_end,
             seed_fwhm=np.array([float(pk["fwhm"]) for pk in peaks]), wt=wt,
             seed_height=np.array([float(pk["height"]) for pk in peaks]), vp=(model, ka2),
+            frame=frame,
         )
         hits = extra.pop("boundHits")
     else:
         x_simplex, ok, msg = _simplex(objective, p_free0, fev, None, None)
         p_fit = expand(x_simplex)
         extra = {"solver": "nelder-mead", "converged": ok, "fitMessage": msg}
-    bg_coeffs = p_fit[len(p_fit) - n_bg :]
+    y_fit = _composite_eval(p_fit, xv, n_peaks, n_per_peak, n_bg, model, ka2, frame)
+    bg_frame = np.array(p_fit[len(p_fit) - n_bg :], dtype=float)
+    bg_coeffs = rebase_polynomial(bg_frame, frame)  # reported in raw x
+    p_fit = np.concatenate([p_fit[: len(p_fit) - n_bg], bg_coeffs])
     fitted: list[dict[str, Any]] = []
     for k in range(n_peaks):
         base = k * n_per_peak
@@ -368,7 +379,7 @@ def fit_multi_peak(
             "center": x0,
             "fwhm": fw,
             "height": height,
-            "bg": float(np.polyval(bg_coeffs[::-1], x0)),
+            "bg": float(np.polyval(bg_frame[::-1], (x0 - frame[0]) / frame[1])),
             "eta": eta,
             "area": compute_peak_area(model, height, fw, eta),
             "status": "fitted(global)",
@@ -377,7 +388,6 @@ def fit_multi_peak(
             **({} if hits is None else {"atBound": hits[k]}),
         })
 
-    y_fit = _composite_eval(p_fit, xv, n_peaks, n_per_peak, n_bg, model, ka2)
     ss_res = float(np.sum((yv - y_fit) ** 2))
     ss_tot = float(np.sum((yv - np.mean(yv)) ** 2))
     return {
@@ -433,6 +443,7 @@ def _polish(
     center_bnd: NDArray[np.float64] | None, model: str, t_end: float | None = None,
     *, seed_fwhm: NDArray[np.float64] | None = None, wt: NDArray[np.float64] | None = None,
     seed_height: NDArray[np.float64] | None = None, vp: tuple[str, Ka2Spec | None] | None = None,
+    frame: tuple[float, float] = (0.0, 1.0),
 ) -> tuple[NDArray[np.float64], list[dict[str, float | None]], dict[str, Any]]:
     """Bounded LSQ polish of the simplex result (peak_multifit_polish). With ``vp`` (model, ka2) the
     first start is the variable-projection optimum (peak_multifit_vp), the others lazy."""
@@ -457,7 +468,7 @@ def _polish(
             return vp_fit(
                 lambda x, h, c, w, e: _shape(vp[0], x, h, c, w, e), xv, yv, wt, n_peaks=n_peaks,
                 n_per_peak=n_per_peak, n_bg=n_bg, emap=emap, p_free0=seed, lo=lo, hi=hi,
-                ka2=vp[1], deadline_s=left,
+                ka2=vp[1], deadline_s=left, frame=frame,
             )[0]
 
         lazy = [(nm, a if callable(a) else (lambda a=a: a)) for nm, a in starts]

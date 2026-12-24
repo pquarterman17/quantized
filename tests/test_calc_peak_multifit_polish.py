@@ -238,3 +238,22 @@ def test_twenty_peak_fit_default_budget_is_bounded() -> None:
     t0 = time.monotonic()
     fit_multi_peak(x, y, seeds, polish=True)  # default 10 s, shared by every stage
     assert time.monotonic() - t0 < 30.0  # loose backstop (was up to 60+ s)
+
+
+@pytest.mark.parametrize("degree", [3, 6])
+def test_polished_fit_does_not_depend_on_the_x_origin(degree: int) -> None:
+    # The background was solved in raw x: at a Raman shift of 2900 a degree-6 fit
+    # "converged" at rmse 2e5 (noise: 8) and sigmas changed with the origin.
+    x = np.linspace(-3.0, 3.0, 601)
+    y = (1000.0 / (1.0 + 4.0 * (x / 0.4) ** 2) + 100.0 + 10.0 * x + 3.0 * x**2
+         + np.random.default_rng(1).normal(0.0, 8.0, x.size))
+    seed = {"center": 0.0, "fwhm": 0.4, "height": 1000.0}
+    ref = fit_multi_peak(x, y, [seed], bg_degree=degree, polish=True)
+    far = fit_multi_peak(x + 2900.0, y, [{**seed, "center": 2900.0}], bg_degree=degree,
+                         polish=True)
+    assert far["converged"] and ref["converged"]
+    assert far["rmse"] == pytest.approx(ref["rmse"], rel=1e-4)
+    a, b = ref["peaks"][0], far["peaks"][0]
+    assert b["center"] - 2900.0 == pytest.approx(a["center"], abs=1e-6)
+    for key in ("height", "fwhm", "area", "bg", "heightErr", "fwhmErr", "areaErr", "centerErr"):
+        assert b[key] == pytest.approx(a[key], rel=1e-3), key
