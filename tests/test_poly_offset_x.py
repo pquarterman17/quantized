@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from quantized.calc.baseline import fit_region_background
+from quantized.calc.fit_equation import equation_model
 from quantized.calc.fit_models import evaluate
 from quantized.calc.fit_quantile import quantile_fit
 from quantized.calc.fit_robust import bisquare_irls
@@ -215,3 +216,16 @@ def test_linear_model_on_timestamps_matches_a_scaled_reference(covariance: str) 
     np.testing.assert_allclose(result["errors"], want, rtol=1e-6)
     np.testing.assert_allclose(result["yFit"], c + m * s, rtol=1e-9)
     assert result["exitFlag"] == 1 and not result["warnings"]
+
+
+@pytest.mark.parametrize(
+    "equation", ["abs(a)*x + b", "sqrt(a^2)*x + b", "if(a>0, a, 0)*x + b", "max(a,-1)*x + b"]
+)
+def test_a_non_polynomial_equation_keeps_its_own_fit(equation: str) -> None:
+    """Falling data these cannot draw: the reported fit must be the model's own."""
+    x = np.linspace(0.0, 10.0, 50)
+    y = -2 * x + 3 + 0.1 * np.random.default_rng(0).standard_normal(x.size)
+    model, _ = equation_model(equation)
+    result = curve_fit(x, y, model, [1.0, 1.0])
+    np.testing.assert_allclose(result["yFit"], model(x, result["params"]), rtol=1e-9, atol=1e-9)
+    assert not any("powers-of-x" in w for w in result["warnings"])

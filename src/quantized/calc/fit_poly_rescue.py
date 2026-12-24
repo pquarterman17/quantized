@@ -38,6 +38,13 @@ class PolySolution:
     scaled: tuple[float, float, list[float]] | None
 
 
+def _adds_up(value: _Arr, p: _Arr, cols: list[_Arr]) -> bool:
+    """Whether the model's ``value`` at ``p`` is ``sum p_k * col_k`` to round-off."""
+    terms = np.array([v * col for v, col in zip(p, cols, strict=True)])
+    slack = 1e-9 * np.sum(np.abs(terms), axis=0)
+    return bool(np.all(np.abs(value - terms.sum(axis=0)) <= slack))
+
+
 def _powers(model_fcn: _ModelFn, x: _Arr, m: int) -> list[int] | None:
     """The power of x each parameter multiplies, or None for any other model."""
 
@@ -50,17 +57,19 @@ def _powers(model_fcn: _ModelFn, x: _Arr, m: int) -> list[int] | None:
                 return None
             cols = [at(np.eye(m)[k]) for k in range(m)]
             powers: list[int] = []
-            for col in cols:
+            for k, col in enumerate(cols):
                 match = next(
                     (j for j in range(_MAX_POWER + 1) if np.allclose(col, x**j, 1e-10, 0.0)), None
                 )
                 if match is None or match in powers:
                     return None
+                # both signs: abs(a) * x passes every positive probe
+                if not np.allclose(at(-np.eye(m)[k]), -(x**match), 1e-10, 0.0):
+                    return None
                 powers.append(match)
             probe = np.linspace(0.7, -1.3, m)
-            terms = np.array([v * col for v, col in zip(probe, cols, strict=True)])
-            slack = 1e-9 * np.sum(np.abs(terms), axis=0)
-            return powers if np.all(np.abs(at(probe) - terms.sum(axis=0)) <= slack) else None
+            mixed = 2.9 * (-1.0) ** np.arange(m)
+            return powers if all(_adds_up(at(p), p, cols) for p in (probe, -probe, mixed)) else None
     except (ValueError, ArithmeticError, IndexError, TypeError):
         return None
 
@@ -124,7 +133,11 @@ def solve_polynomial_model(
         total = float(np.sum(w[used] * (y[used] - np.average(y[used], weights=w[used])) ** 2))
         if np.isfinite(cost) and cost - best <= _MATERIAL * total and resolves():
             return None
-        again = np.asarray(model_fcn(x, out), dtype=float)
+        again = np.asarray(model_fcn(x, out), dtype=float) * np.ones_like(x)
+        # Linear at the probes need not mean linear at the solution (a clamp such
+        # as max(a, -5) * x): report nothing the model itself cannot produce.
+        if not _adds_up(again, out, [x**j for j in powers]):
+            return None
     unit_cov = np.zeros((params.size, params.size))
     half_cov = to_x @ r_inv
     unit_cov[np.ix_(free, free)] = half_cov @ half_cov.T
