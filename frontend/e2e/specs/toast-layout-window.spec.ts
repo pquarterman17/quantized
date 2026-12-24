@@ -7,7 +7,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { toastsAtRest } from "../utils/motion";
 import { runPaletteCommand } from "../utils/palette";
+import { plotsFitTheirBoxes } from "../utils/plotsFit";
 
 type R = { l: number; t: number; r: number; b: number };
 type Qz = { __qz: { toast(msg: string, kind?: string, opts?: object): void } };
@@ -30,7 +32,7 @@ async function raise(page: Page, which: "failure" | "restore" | "three"): Promis
     }
   }, [which, LONG_FAILURE] as const);
   await expect(page.locator(".qzk-toast").first()).toBeVisible();
-  await page.waitForTimeout(300); // the toast slides in for 140 ms: measure it where it comes to rest
+  await toastsAtRest(page); // the toast slides in: measure it where it comes to rest
   await page.mouse.move(300, 12); // off every toast: a toast that appears under the pointer would show itself hovered
 }
 
@@ -77,7 +79,7 @@ async function setup(page: Page, size: [number, number], styleOpen: boolean, lib
   await page.getByRole("button", { name: "Tile all" }).click();
   if (!styleOpen) await page.getByTitle(/^Close/).last().click().catch(() => undefined);
   if (!libraryOpen) await page.getByRole("button", { name: "Library", exact: true }).click();
-  await page.waitForTimeout(400);
+  await plotsFitTheirBoxes(page); // the plots have taken the new layout's size
 }
 
 const SIZES: [number, number][] = [[1280, 720], [1920, 1080]];

@@ -34,11 +34,18 @@ test("a default free page shows no message; placed panels that collide are named
   await win.getByLabel("Grid columns").fill("3");
   const datasets = win.locator('button[title^="Click to assign"]');
   for (let i = 0; i < 3; i++) await datasets.nth(i).click();
+  // the preview render of the free page (every panel at its own rect): registered before the choice that causes it
+  const freeRender = page.waitForResponse((r) => {
+    if (new URL(r.url()).pathname !== "/api/export/figure-page") return false;
+    const panels = (r.request().postDataJSON() as { panels: { page_rect?: unknown }[] }).panels;
+    return panels.length === 3 && panels.every((p) => p.page_rect !== undefined);
+  });
   await win.getByLabel("Placement").selectOption("free");
   const preview = win.getByAltText("figure page preview");
   await expect(preview).toBeVisible({ timeout: 20_000 });
   await expect(win.getByTestId("figurepage-render-notes")).toHaveCount(0); // default boxes: fitted, nothing to say
-  await page.waitForTimeout(800); // let the debounced preview settle on the default page
+  const drawn = `data:image/png;base64,${(await (await freeRender).body()).toString("base64")}`;
+  await expect(preview).toHaveAttribute("src", drawn); // the preview shows that page, so its notes are in too
   await expect(win.getByTestId("figurepage-render-notes")).toHaveCount(0);
   await win.screenshot({ path: test.info().outputPath("default-three-panel-right-axis.png") });
 

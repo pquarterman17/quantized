@@ -62,9 +62,11 @@ test("zooming between two points of a sparse line leaves the line in view and no
   await waitForDatasetCount(page, 1);
   const notice = page.locator("[data-range-hidden-notice]");
   const a = app(page);
-  await a.call("setXLim", [4, 6]); // both points are outside the view; the line between them crosses it
-  await a.call("setYLim", [4, 6]);
-  await page.waitForTimeout(600);
+  // show the notice first (a box the line misses): its going away proves the next range was processed, not merely not drawn yet
+  await a.call("setXLim", [4, 6]);
+  await a.call("setYLim", [8, 9]);
+  await expect(notice).toBeVisible();
+  await a.call("setYLim", [4, 6]); // both points are outside the view; the line between them crosses it
   await expect(notice).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("u12-sparse-line-zoom.png") });
   await a.call("setYLim", [8, 9]); // the line passes below this box: now nothing of the graph is in view
