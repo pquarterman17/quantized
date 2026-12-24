@@ -49,10 +49,15 @@ _DENIED_ACTIONS = {
 _MAX_COLUMNS = 1_000
 _MAX_CELLS = 5_000_000
 # Rows and cells do not bound bytes (one value can be 1e9 bytes), and neither the
-# progress handler nor interrupt() stops a single built-in function mid-call. The
-# value limit bounds that call: `instr` is quadratic in it (about 7 s at 1 MiB,
-# minutes at 4 MB), so keep it small.
-_MAX_VALUE_BYTES = 1 << 20  # SQLITE_LIMIT_LENGTH: one string, blob or row
+# progress handler nor interrupt() stops a single built-in function mid-call.
+# The value limit (SQLITE_LIMIT_LENGTH: one string, blob or row) bounds that
+# call. A query using a function whose time grows faster than its input gets the
+# small one (`instr` takes about 7 s at 1 MiB, minutes at 4 MB); any other query
+# can read the large blobs instrument databases hold.
+_MAX_VALUE_BYTES = 64 * 1024 * 1024
+_MAX_SEARCHED_VALUE_BYTES = 1 << 20
+_SEARCH_FUNCTIONS = frozenset({"glob", "instr", "like", "ltrim", "regexp", "rtrim", "trim"})
+_SEARCH_FUNCTIONS |= {"replace"}
 _MAX_RESULT_TEXT_BYTES = 64 * 1024 * 1024  # text and blob bytes of the whole result
 
 
@@ -70,6 +75,22 @@ def _numeric(values: list[Any]) -> tuple[np.ndarray, float]:
             out[i] = number
             valid += 1
     return out, valid / max(len(values), 1)
+
+
+def _value_limit(connection: sqlite3.Connection, sql: str) -> int:
+    """The value limit for ``sql``, from the functions it names. ``EXPLAIN``
+    prepares the statement, so the authorizer sees them, without running it."""
+    used: set[str] = set()
+
+    def note(action: int, _arg1: str | None, name: str | None, *_: object) -> int:
+        if action == sqlite3.SQLITE_FUNCTION and name:
+            used.add(name.lower())
+        return sqlite3.SQLITE_DENY if action in _DENIED_ACTIONS else sqlite3.SQLITE_OK
+
+    connection.set_authorizer(note)
+    # NOTE(codeql py/sql-injection): the same reviewed query, only prepared.
+    connection.execute(f"EXPLAIN {sql}").close()
+    return _MAX_SEARCHED_VALUE_BYTES if used & _SEARCH_FUNCTIONS else _MAX_VALUE_BYTES
 
 
 def query_sqlite(
@@ -114,8 +135,8 @@ def query_sqlite(
     timer = threading.Timer(max(0.0, deadline - time.monotonic()), connection.interrupt)
     timer.daemon = True
     try:
-        connection.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, _MAX_VALUE_BYTES)
         timer.start()
+        connection.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, _value_limit(connection, sql))
         connection.set_authorizer(
             lambda action, _arg1, _arg2, _db, _trigger: (
                 sqlite3.SQLITE_DENY if action in _DENIED_ACTIONS else sqlite3.SQLITE_OK

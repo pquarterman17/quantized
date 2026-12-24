@@ -171,3 +171,19 @@ def test_the_deadline_also_interrupts_from_a_timer(
     )
     with pytest.raises(ValueError, match="timed out"):
         query_sqlite(_empty_db(tmp_path), endless, timeout_s=0.1)
+
+
+def test_large_blob_column_does_not_block_import(tmp_path: Path) -> None:
+    db = tmp_path / "scans.db"
+    with sqlite3.connect(db) as con:
+        con.execute("create table scans (temp real, image blob)")
+        con.executemany("insert into scans values (?, ?)", [(1.0, b"x" * (2 << 20))] * 3)
+    assert query_sqlite(db, "select * from scans order by temp").values.shape[0] == 3
+
+
+@pytest.mark.parametrize("call", ["instr(b, 'y')", "replace(b, 'x', 'y')", "b like 'x%'"])
+def test_searching_functions_keep_the_small_value_limit(tmp_path: Path, call: str) -> None:
+    db = _empty_db(tmp_path)
+    size = sqlite_query._MAX_SEARCHED_VALUE_BYTES + 1
+    with pytest.raises(ValueError, match="too big"):
+        query_sqlite(db, f"select 1 as a, {call} as c from (select printf('%.*c', {size}, 'x') b)")
