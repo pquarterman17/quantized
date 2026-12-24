@@ -16,9 +16,11 @@ Order per request:
 3. The SPA index (``/``, ``/index.html``): ``?token=`` matching the server's
    token sets the cookie and redirects to strip it (and sets or clears the
    readable ``qz_shell_<port>`` marker of an attached native bridge); a request
-   with neither a
-   valid token nor the cookie gets a short 401 page instead of an app that
-   cannot reach its API. Static assets are served to anyone (no secrets).
+   with neither a valid token nor the cookie gets a short 401 page instead of
+   an app that cannot reach its API. Static assets are served to anyone (no
+   secrets). Where the bridge belongs to one window (``qz --desktop``,
+   ``app.state.shell_window_key``), only that window is marked and served by
+   the bridge routes (:func:`in_shell_window`).
 4. Every non-API response, and every page this guard writes itself (the launch
    bootstrap, the locked page), carries the app's Content-Security-Policy and
    Cross-Origin-Opener-Policy. Any other API response a browser would render
@@ -40,16 +42,26 @@ from quantized.auth import (
     DEV_BOOTSTRAP_PATH,
     TOKEN_HEADER,
     TOKEN_QUERY,
+    WINDOW_QUERY,
     cookie_name,
     set_cookie_value,
     set_shell_cookie_value,
+    set_window_cookie_value,
     shell_cookie_name,
     strip_token_query,
     tokens_equal,
+    window_cookie_name,
 )
 from quantized.security import host_allowed, host_port, origin_allowed
 
-__all__ = ["CSP", "DEV_BOOTSTRAP_PATH", "authorized", "origin_ok", "security_guard"]
+__all__ = [
+    "CSP",
+    "DEV_BOOTSTRAP_PATH",
+    "authorized",
+    "in_shell_window",
+    "origin_ok",
+    "security_guard",
+]
 
 # The baseline policy plus only what a full Chromium e2e run reported as a
 # securitypolicyviolation without it (docs/api_auth.md):
@@ -129,11 +141,28 @@ def _shell_cookie_name(conn: HTTPConnection) -> str:
     return shell_cookie_name(host_port(conn.headers.get("host"), conn.url.scheme))
 
 
-def _mark_shell(request: Request, response: Response) -> None:
+def _window_cookie_name(conn: HTTPConnection) -> str:
+    return window_cookie_name(host_port(conn.headers.get("host"), conn.url.scheme))
+
+
+def in_shell_window(conn: HTTPConnection) -> bool:
+    """False only where the bridge belongs to one window and this request does
+    not come from it. The installed app sets no window key."""
+    key: str | None = conn.app.state.shell_window_key
+    return key is None or tokens_equal(conn.cookies.get(_window_cookie_name(conn)), key)
+
+
+def _ignores_marker(request: Request) -> bool:
+    """A ``bridge=0`` page never reads the marker. Leave it alone: that window
+    may share its cookies with the window the marker belongs to."""
+    return request.query_params.get("bridge") == "0"
+
+
+def _mark_shell(request: Request, response: Response, *, mine: bool = True) -> None:
     """Set this port's shell marker from the attached bridge (never from the
-    request), or clear it when there is none, so a plain ``qz`` on a port an
-    installed app once used does not leave the page believing it has a shell."""
-    api = request.app.state.desktop_bridge
+    request), or clear it when there is none for this client (``mine``), so a
+    page does not believe it has a shell that will not serve it."""
+    api = request.app.state.desktop_bridge if mine else None
     shell = None if api is None else str(api.probe()["shell"])
     response.headers.append(
         "Set-Cookie", set_shell_cookie_value(_shell_cookie_name(request), shell)
@@ -207,8 +236,20 @@ def _bootstrap(request: Request, target: str) -> Response:
         f'<meta http-equiv="refresh" content="0; url={location}"></html>'
     )
     response = _OwnPage(page, headers={"Set-Cookie": cookie, **_NO_STORE})
-    _mark_shell(request, response)
+    _mark_bootstrap(request, response)
     return response
+
+
+def _mark_bootstrap(request: Request, response: Response) -> None:
+    key: str | None = request.app.state.shell_window_key
+    if key is None:
+        _mark_shell(request, response)
+    elif tokens_equal(request.query_params.get(WINDOW_QUERY), key):
+        cookie = set_window_cookie_value(_window_cookie_name(request), key)
+        response.headers.append("Set-Cookie", cookie)
+        _mark_shell(request, response)
+    elif not _ignores_marker(request):
+        _mark_shell(request, response, mine=False)
 
 
 def _locked() -> _OwnPage:
@@ -227,9 +268,10 @@ async def _index(request: Request, call_next: CallNext) -> Response:
         return _locked()
     response = await call_next(request)
     # A kept QZ_API_TOKEN keeps the token cookie valid without a new
-    # bootstrap; drop a marker that outlived its shell.
-    if request.app.state.desktop_bridge is None and _shell_cookie_name(request) in request.cookies:
-        _mark_shell(request, response)
+    # bootstrap; drop a marker that outlived its shell or is not this window's.
+    if _shell_cookie_name(request) in request.cookies and not _ignores_marker(request):
+        if request.app.state.desktop_bridge is None or not in_shell_window(request):
+            _mark_shell(request, response, mine=False)
     return response
 
 

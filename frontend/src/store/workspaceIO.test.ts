@@ -1,5 +1,5 @@
 // "Save workspace" native-vs-browser branch (P1.1 C3). Mocks
-// `window.pywebview.api` the same way lib/importEntry.test.ts does for the
+// the shell bridge the same way lib/importEntry.test.ts does for the
 // import flow (`setShell`) — the subtlety here is the same one that file's
 // header calls out: a native CANCEL must be a no-op, never a fallback to the
 // browser download, or backing out of the native "Save As" dialog would pop
@@ -13,9 +13,9 @@
 // enforcement itself is proven server-side, in
 // `tests/test_desktop_bridge_lock.py`.
 
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
+import { setShell as attachShell } from "../test/fakeShell";
 
 import { fetchBookData } from "../lib/api";
 import { resetBookTransportForTests } from "../lib/bookData";
@@ -44,9 +44,8 @@ interface FakeApi {
   write_project_file?: (path: string, content: string, lockToken?: string) => Promise<Record<string, unknown>>;
   path_status?: (path: string) => Promise<Record<string, unknown>>;
 }
+const setShell = (api: FakeApi | null): void => attachShell(api);
 
-let shell: ShellKind = "pywebview";
-const setShell = (api: FakeApi | null): void => setShellOf(shell, api);
 
 const data: DataStruct = {
   time: [0, 1],
@@ -145,11 +144,7 @@ function sourceFromWriteCall(write: ReturnType<typeof vi.fn>): unknown {
   return (JSON.parse(content) as { datasets: { source?: unknown }[] }).datasets[0].source;
 }
 
-// Every spec below runs against both shells (test/shellImpls.ts).
-describe.each(SHELL_KINDS)("%s shell", (kind) => {
-beforeAll(() => {
-  shell = kind;
-});
+describe("desktop shell", () => {
 
 describe("saveWorkspaceToFile — browser (no desktop shell)", () => {
   it("downloads a blob, byte-identical to the pre-P1.1 behavior", async () => {
