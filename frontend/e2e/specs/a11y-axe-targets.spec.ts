@@ -80,13 +80,22 @@ test("reflectometry workspace fields draw an outline on keyboard focus", async (
   await check("table input.qzk-ws-num");
 });
 
-test("the row menu button's hover fill stays 16x16 inside its 24x24 target", async ({ page }) => {
+test("the row menu button's 24x24 target surrounds its 16x16 box", async ({ page }) => {
   await classicLayout(page);
   await gotoApp(page);
   await loadData(page);
-  await expect(page.locator(".qzk-menu-btn").first()).toHaveCSS("background-clip", "content-box");
-  await expect(page.locator(".qzk-menu-btn").first()).toHaveCSS("width", "24px");
-  await expect(page.locator(".qzk-menu-btn").first()).toHaveCSS("padding", "4px");
+  const menu = page.locator(".qzk-menu-btn").first();
+  await menu.hover();
+  await expect(menu).toHaveCSS("width", "16px");
+  const missed = await menu.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const top = r.top + r.height / 2 - 12;
+    // the UX-021 ::after box: 3px left, 5px right, 24px tall
+    return [[r.left - 2.5, top + 0.5], [r.right + 4, top + 0.5], [r.left - 2.5, top + 23], [r.right + 4, top + 23]]
+      .filter(([x, y]) => document.elementFromPoint(x!, y!) !== el)
+      .map(([x, y]) => `${x},${y}`);
+  });
+  expect(missed).toEqual([]);
 });
 
 test("a floated tool window's help button is the size of its Close button", async ({ page }) => {

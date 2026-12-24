@@ -518,9 +518,7 @@ body {
 .qzk-tag-x:hover { opacity: 1; }
 /* The 24px hit area starts where the label ends (3px gap + 6px margin): it must never cover the label, whose click filters. */
 .qzk-tag-x::after { content: ""; position: absolute; inset: -6px -8px -6px -9px; }
-/* 24x24 hit areas (WCAG 2.5.8); the drawn chip stays 18px tall. */
-.qzk-tag-add { position: relative; justify-content: center; min-width: 24px; height: 24px; margin: -3px 0; background: transparent; color: var(--text-faint); }
-.qzk-tag-add::before { content: ""; position: absolute; inset: 3px 0; border: 1px dashed var(--border); border-radius: 9px; pointer-events: none; }
+.qzk-tag-add { background: transparent; color: var(--text-faint); border: 1px dashed var(--border); }
 .qzk-tag-input { height: 18px; width: 76px; padding: 0 4px; font-size: var(--type-nano); }
 .qzk-origin-kind { display: inline-flex; flex: 0 0 auto; align-items: center; height: 16px; padding: 0 4px; border: 1px solid var(--border); border-radius: 3px; color: var(--text-faint); font-size: var(--type-nano); line-height: 1; white-space: nowrap; }
 /* Collapsible sidebar sections (Figures, Reports, Book families, …) — also
@@ -668,12 +666,12 @@ body {
    with the drag handle above: hidden at rest, revealed on row hover/focus
    (same reveal rule), so right-click is never the ONLY way to discover a
    row's actions. Opens the identical menu the row's own right-click does. */
-.qzk-menu-btn { flex-shrink: 0; width: 24px; height: 24px; margin: -4px; padding: 4px; background-clip: content-box; display: grid; place-items: center; border: none; border-radius: 2px; background-color: transparent; color: var(--text-faint); opacity: 0; cursor: default; font-size: 12px; line-height: 1; }
+.qzk-menu-btn { flex-shrink: 0; width: 16px; height: 16px; padding: 0; display: grid; place-items: center; border: none; border-radius: 2px; background: transparent; color: var(--text-faint); opacity: 0; cursor: default; font-size: 12px; line-height: 1; }
 .qzk-ds:hover .qzk-menu-btn,
 .qzk-folder-head:hover .qzk-menu-btn,
 .qzk-menu-btn:hover,
 .qzk-menu-btn:focus-visible { opacity: 1; }
-.qzk-menu-btn:hover { background-color: var(--surface-3); color: var(--text); }
+.qzk-menu-btn:hover { background: var(--surface-3); color: var(--text); }
 .qzk-menu-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 
 /* UX-021: 24x24 CSS px click targets for the Library's small controls, as

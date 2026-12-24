@@ -68,6 +68,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The peak wizard states convergence in plain words (the solver's own text is under "Solver message"), says "no background", and names every step.
 - The Library's view switch, row menu, drag grip and collapse arrow have 24 px click targets, and the row's add button reads "+ tag".
 - **Analysis tools act on the plotted dataset.** Opening a tool from the menu or toolbar while another Library row is highlighted no longer moves the plot to that row and analyses it.
+- Accessibility: clearer keyboard focus on fields, screen readers get a summary of what a plot shows, and Windows High Contrast keeps toggle and selection states.
 
 ### Fixed
 
@@ -177,6 +178,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Exported figures match the plot on reciprocal and log axes: the same range, markers at the ends of a reciprocal axis not cut by the frame, no minor grid lines or ticks the plot does not show, and the minor ticks option works on an axis with a break.
 - Text that a spreadsheet could read as a formula is prefixed on export and copy by one rule shared by every path; numbers (negative, signed, scientific) are never prefixed, and pasting the app's own output back removes the prefix.
 - Documents built from your data and served by the app (HTML reports, previews) now load under a strict, sandboxed content policy.
+- Accessibility: form fields are named for screen readers, small buttons have larger click areas, and light-theme accent text meets contrast.
+- Accessibility: reflectometry workspace fields now show a focus outline from the keyboard.
+- Accessibility: the file name under a selected row in the Library's Details view meets contrast in the dark theme.
 
 ## [0.60.0] - 2026-12-23
 
