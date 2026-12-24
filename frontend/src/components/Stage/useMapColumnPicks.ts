@@ -8,6 +8,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { defaultMapKeys, mapColumns } from "../../lib/mapdataFetch";
+import { measuredAnalysisData } from "../../lib/measuredCut";
 import type { Dataset } from "../../lib/types";
 
 export type MapKeys = [number, number, number];
@@ -15,7 +16,9 @@ export type MapKeys = [number, number, number];
 export function useMapColumnPicks(active: Dataset | null) {
   const [keys, setKeys] = useState<MapKeys>([0, 1, 2]);
   const mapActive = useMemo(
-    () => (active ? { ...active, data: mapColumns(active.data) } : null),
+    // Scattered points are gridded from the rows an analysis reads: an excluded or filtered-out point must not shape the surface. A
+    // measured 2-D map stays whole, as its cuts and regions index the grid.
+    () => (active ? { ...active, data: mapColumns(active.data.metadata["is2D"] === true ? active.data : measuredAnalysisData(active) ?? active.data) } : null),
     [active],
   );
   useEffect(() => {

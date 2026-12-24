@@ -526,7 +526,7 @@ def test_edax_shaped_spc_is_declined_not_crashed(tmp_path: Path) -> None:
     """Byte 1 = 0x33 (the common EDAX fVersion pattern) must not route."""
     path = _write(tmp_path, "edax_like.spc", bytes([0x00, 0x33]) + b"\x00" * 64)
     assert is_spc(path) is False
-    with pytest.raises(ValueError, match="no parser registered"):
+    with pytest.raises(ValueError, match="this file is not one.*FermiViewer"):
         resolve_parser(path)
 
 
@@ -540,7 +540,7 @@ def test_real_edax_spc_corpus_is_declined(corpus_dir: Path) -> None:
     assert edax_spc, "corpus moved: no EDAX .spc files under test-data/edax"
     for path in edax_spc:
         assert is_spc(path) is False, f"{path.name}: EDAX file passed the GRAMS sniffer"
-        with pytest.raises(ValueError, match="no parser registered"):
+        with pytest.raises(ValueError, match="this file is not one.*FermiViewer"):
             resolve_parser(path)
 
 

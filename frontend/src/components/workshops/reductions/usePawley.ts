@@ -234,7 +234,8 @@ export function usePawley(): PawleyState {
 
   const scan = useMemo(() => {
     if (!active || !colValid) return null;
-    const pairs = dropGapRows(active.data.time, active.data.values.map((row) => row[col]));
+    const read = measuredAnalysisData(active) ?? active.data; // the rows the fit reads (compute, below)
+    const pairs = dropGapRows(read.time, read.values.map((row) => row[col]));
     return { n: pairs.keep.length, range: pairs.keep.length ? scanRange(pairs.x) : null };
   }, [active, col, colValid]);
 
