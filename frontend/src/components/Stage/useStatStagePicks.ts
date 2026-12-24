@@ -42,6 +42,7 @@ import type { CdfY, RugPick } from "../../lib/statCdf";
 import { cleanDist2Extra, mergeDist2Extra, type Dist2Extra } from "../../lib/statDist2Extra";
 import { defaultStatCols, resolveStatCols, statColRef, statColRefs, type StatCols } from "../../lib/statPicks";
 import { maskStaleCategoricalPicks, type StatMode } from "../../lib/statstage";
+import { useStableByValue } from "../../lib/useStableValue";
 import type { DataStruct, Dataset } from "../../lib/types";
 import { autoParetoSum } from "./statParetoAuto";
 import type { StatStageSeed } from "../../store/useApp";
@@ -153,8 +154,9 @@ export function useStatStagePicks(params: UseStatStagePicksParams): StatStagePic
   // The defaults are fixed per dataset ID, as the old reset fixed them: a
   // channelTypes override on the same dataset must leave the default group
   // alone for the staleness mask below to hide, not move it to another column.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const defaults = useMemo(() => defaultStatCols(active), [active?.id]);
+  // They do follow the columns: a delete or reimport under the same ID would leave an index naming nothing.
+  const columnsOf = useStableByValue(active, (d) => JSON.stringify([d.id, d.data.labels]));
+  const defaults = useMemo(() => defaultStatCols(columnsOf), [columnsOf]);
   const cols = useMemo(() => resolveStatCols(active, picks.cols, defaults), [active, picks.cols, defaults]);
 
   // An Origin layer's saved Y range (`valueRange`) fits the bars it was saved
@@ -196,9 +198,8 @@ export function useStatStagePicks(params: UseStatStagePicksParams): StatStagePic
     };
     write((p) => ({ ...freed(p), mode: seed.mode, cols: statColRefs(active, sent) }), "send to statistics");
     onSeedConsumed();
-    // `active` only labels the sent columns: a dataset change must not re-send.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seed, onSeedConsumed, write]);
+    // `active` only labels the sent columns: the seed is consumed above, so a dataset change re-sends nothing.
+  }, [seed, onSeedConsumed, write, active]);
 
   // BUG-004 (BUGS_AND_ISSUES.md): mask a stale groupCol/group2Col pick back to
   // null once its column stops reading as categorical (a channelTypes override
