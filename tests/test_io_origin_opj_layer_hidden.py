@@ -83,9 +83,11 @@ def test_a_hidden_layer_of_an_opju_page_is_left_out() -> None:
 
 @pytest.mark.realdata
 def test_a_shown_layer_with_half_of_the_flag_stays() -> None:
-    """likelihood_profile Graph4 holds 0x20 without 0x02, and Origin shows it (``layer.show`` 1)."""
+    """likelihood_profile Graph4 holds 0x20 without 0x02, and Origin shows it (``layer.show`` 1).
+    A hidden layer is not listed at all; this one is, though its 3D scatter is
+    left out (F-1537)."""
     hits = sorted(origin_corpus_dir().rglob("likelihood_profile.opju"))
     if not hits:
         pytest.skip("likelihood_profile not in the corpus")
     figs = extract_figures_opju(hits[0].read_bytes())
-    assert [len(f["curves"]) for f in figs if f["name"] == "Graph4"] == [1]
+    assert [f["layer"] for f in figs if f["name"] == "Graph4"] == [1]
