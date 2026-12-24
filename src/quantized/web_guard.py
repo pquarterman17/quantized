@@ -9,7 +9,7 @@ requests.
 Order per request:
 
 1. Host (every path) -- the DNS-rebinding guard; 403.
-2. ``/api/*``: Origin (the CSRF guard; 403), then the API token (401), except
+2. ``/api/*`` and the schema pages (``/openapi.json``, ``/docs``, ``/redoc``): Origin (the CSRF guard; 403), then the API token (401), except
    ``/api/health`` (launch and e2e readiness probes) and CORS preflights,
    which never carry cookies. Under ``qz --dev`` only,
    ``/api/auth/bootstrap?token=...`` sets the cookie on the Vite origin.
@@ -94,6 +94,8 @@ _EVERY_RESPONSE = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-r
 
 _INDEX_PATHS = frozenset({"/", "/index.html", "/convert"})
 _PUBLIC_API = frozenset({"/api/health"})
+# FastAPI's generated schema and its viewers live outside /api but describe it.
+_SCHEMA_PAGES = frozenset({"/openapi.json", "/docs", "/docs/oauth2-redirect", "/redoc"})
 _UNAUTHORIZED = "missing or invalid API token"
 _LOCKED_PAGE = (
     "<!doctype html><html lang=en><meta charset=utf-8><title>Quantized</title>"
@@ -307,7 +309,7 @@ async def security_guard(request: Request, call_next: CallNext) -> Response:
     path = request.url.path
     if not host_allowed(request.headers.get("host")):
         return _harden(path, await refuse(request, "unrecognized Host header"))
-    if path.startswith("/api"):
+    if path.startswith("/api") or path in _SCHEMA_PAGES:
         return _harden(path, await _api(request, call_next))
     response = await (_index(request, call_next) if path in _INDEX_PATHS else call_next(request))
     return _harden(path, response)
