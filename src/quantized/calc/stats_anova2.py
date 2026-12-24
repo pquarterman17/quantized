@@ -174,7 +174,12 @@ def dunnett_test(
     ctrl = cleaned[control]
     treatments = [g for k, g in enumerate(cleaned) if k != control]
     idx = [k for k in range(len(cleaned)) if k != control]
-    res = sps.dunnett(*treatments, control=ctrl, alternative=alternative)
+    # scipy integrates the multivariate t by quasi-Monte Carlo; unseeded, the
+    # same data gave a different p-value and interval on every run.
+    res = sps.dunnett(
+        *treatments, control=ctrl, alternative=alternative,
+        random_state=np.random.default_rng(0),
+    )
     ci = res.confidence_interval(confidence_level=1.0 - alpha)
     rows = []
     for pos, k in enumerate(idx):

@@ -157,3 +157,8 @@ def test_identical_replicates_are_refused_despite_rounding():
     cells = [[[0.1] * 3, [0.7] * 3], [[0.2] * 3, [1.3] * 3]]
     with pytest.raises(ValueError, match="error variance is zero"):
         anova2(cells)
+
+
+def test_dunnett_is_reproducible():
+    g = [np.array([1.0, 2.0, 3.0]), np.array([3.0, 4.0, 5.5]), np.array([2.0, 3.0, 6.0])]
+    assert dunnett_test(g) == dunnett_test(g)
