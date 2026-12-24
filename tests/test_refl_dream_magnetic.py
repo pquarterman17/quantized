@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from quantized.calc.refl_dream import sample_reflectivity
-from quantized.calc.refl_dream_magnetic import MagneticBands, _fold
+from quantized.calc.refl_dream_magnetic import MagneticBands, _fold, _one_turn
 from test_refl_flip_domains import _START, _data, _domains
 
 pytest.importorskip("bumps")
@@ -83,3 +83,15 @@ def test_the_angle_band_of_a_near_antiparallel_layer_does_not_straddle_the_cut()
     assert angle["median"][0] == pytest.approx(181.0)
     assert 178.0 <= angle["lo95"][0] <= angle["hi95"][0] <= 183.0
     assert angle["median"][1] == pytest.approx(90.0)
+
+
+@pytest.mark.parametrize("centre", [-100.0, -60.0, 0.0, 30.0])
+def test_a_stray_draw_does_not_move_a_band_away_from_the_cut(centre: float) -> None:
+    far = centre + 200.0 if centre < -20.0 else centre - 181.0
+    draws = np.r_[np.linspace(centre - 5, centre + 5, 101), far][:, None]
+    np.testing.assert_array_equal(_one_turn(draws), draws)
+
+
+def test_a_cluster_just_below_the_cut_keeps_its_sign() -> None:
+    draws = np.array([-177.0, -174.0, -178.0, 179.0, -176.0])[:, None]
+    np.testing.assert_array_equal(_one_turn(draws)[:, 0], [-177.0, -174.0, -178.0, -181.0, -176.0])

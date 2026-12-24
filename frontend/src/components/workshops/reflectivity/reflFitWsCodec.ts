@@ -25,6 +25,16 @@ function moment(v: unknown): WsMoment | null {
   return { scale: param(v.scale), angle: param(v.angle) };
 }
 
+/** A remembered value the fit never reads: one that cannot be read is dropped, not the whole fit. */
+function optional<T>(read: () => T): T | undefined {
+  try {
+    return read();
+  } catch (e) {
+    if (e instanceof Bad) return undefined;
+    throw e;
+  }
+}
+
 /** Values per data set and field (`perSample`, and `kept`, what a data set had before it shared another's). */
 function sampleCells(v: unknown): WsLayer["perSample"] {
   if (!isObj(v)) throw new Bad("perSample");
@@ -80,7 +90,8 @@ function layer(v: unknown): WsLayer {
       }),
     );
   }
-  if (v.kept !== undefined) out.kept = sampleCells(v.kept);
+  const kept = v.kept === undefined ? undefined : optional(() => sampleCells(v.kept));
+  if (kept) out.kept = kept;
   if (v.sldPending === true) out.sldPending = true;
   if (v.sldProbe === "xray" || v.sldProbe === "neutron") out.sldProbe = v.sldProbe;
   return out;
@@ -130,8 +141,8 @@ export function decodeWsModel(v: unknown): WsModel {
       ...own("broadening"),
       ...(div !== undefined && div >= 0 ? { divergence: div } : {}),
       ...(isObj(s.mix) ? { mix: paramCells(s.mix, MIX_KEYS) } : {}),
-      ...(isObj(s.mixKept) ? { mixKept: paramCells(s.mixKept, MIX_KEYS) } : {}),
-      ...(isObj(s.kept) ? { kept: paramCells(s.kept, SET_KEYS) } : {}),
+      ...(isObj(s.mixKept) ? { mixKept: optional(() => paramCells(s.mixKept as Record<string, unknown>, MIX_KEYS)) } : {}),
+      ...(isObj(s.kept) ? { kept: optional(() => paramCells(s.kept as Record<string, unknown>, SET_KEYS)) } : {}),
     };
   });
   if (layers.length < 2 || samples.length === 0 || samples[0].id !== "S1") throw new Bad("ws shape");

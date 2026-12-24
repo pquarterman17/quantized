@@ -86,7 +86,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Fixed
 
 - The SLD depth profile of a stack whose repeat block has a thickness or roughness drift failed with a server error.
-- A reflectivity fit that uses sample broadening is now marked out of date when the beam divergence changes.
+- The fit just run in the reflectivity workspace, if it uses sample broadening, is now marked out of date when the beam divergence changes.
 - Restoring a saved reflectivity fit keeps the separate values a data set had before it shared another's.
 - The reflectivity Simulate pane says when the magnetic SLD or a second stack is not in its curves.
 - Fixed a memory leak that kept every closed or rebuilt plot alive, so memory no longer climbs as plots are opened and closed.

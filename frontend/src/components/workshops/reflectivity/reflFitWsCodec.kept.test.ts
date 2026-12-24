@@ -18,3 +18,14 @@ it("keeps a layer's and a data set's kept values through a save", () => {
   expect(back.samples[1].kept).toEqual(m.samples[1].kept);
   expect(back.samples[1].mixKept).toEqual(m.samples[1].mixKept);
 });
+
+it("drops a kept value it cannot read, not the whole model", () => {
+  const m = starterModel([], "neutron");
+  m.samples[0].kept = { scale: p(0.9) };
+  const stored = JSON.parse(JSON.stringify(encodeStored(m)));
+  stored.layers[1].kept = { S2: { thickness: "x" } };
+  stored.samples[0].kept = { scale: "x" };
+  const back = decodeWsModel(stored);
+  expect(back.layers[1].kept).toBeUndefined();
+  expect(back.samples[0].kept).toBeUndefined();
+});

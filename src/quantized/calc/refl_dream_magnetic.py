@@ -30,6 +30,10 @@ __all__ = ["MagneticBands"]
 
 _KEYS = ("lo95", "lo68", "median", "hi68", "hi95")
 _PERCENTILES = (2.5, 16.0, 50.0, 84.0, 97.5)
+# When a column's draws are moved across the +-180 cut (:func:`_one_turn`): their mean unit
+# vector at least this long, its direction at least this far from 0; within 2 degrees of 180
+# the positive side is taken.
+_CLUSTERED, _NEAR_CUT, _AT_CUT = 0.5, 135.0, 178.0
 
 
 def _fold(angle: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -44,16 +48,20 @@ def _fold(angle: NDArray[np.float64]) -> NDArray[np.float64]:
 def _one_turn(angles: NDArray[np.float64]) -> NDArray[np.float64]:
     """Each depth's draws on one side of the +-180 cut, so percentiles can be taken: draws of an
     antiparallel layer at 178 and -178 are 4 degrees apart, not 356. Only a column that spans
-    more than half a turn is moved (by whole turns, about its circular mean, taken as positive
-    near 180); such a band can then reach past 180."""
+    more than half a turn AND clusters near antiparallel is touched (each draw moved by whole
+    turns to within 180 of the circular mean), so its band can reach past 180. A broad or
+    two-sided posterior, or one with stray draws about another angle, is left as it is."""
     out = angles.copy()
     for j in range(out.shape[1]):
         col = out[:, j]
         have = col[np.isfinite(col)]
         if not have.size or np.ptp(have) <= 180.0:
             continue
-        centre = float(np.degrees(np.angle(np.mean(np.exp(1j * np.radians(have))))))
-        if centre < -90.0:
+        mean = np.mean(np.exp(1j * np.radians(have)))
+        centre = float(np.degrees(np.angle(mean)))
+        if abs(mean) < _CLUSTERED or abs(centre) < _NEAR_CUT:
+            continue
+        if centre < -_AT_CUT:  # +-180 itself: the positive side, the same at every depth
             centre += 360.0
         out[:, j] = col - 360.0 * np.round((col - centre) / 360.0)
     return out

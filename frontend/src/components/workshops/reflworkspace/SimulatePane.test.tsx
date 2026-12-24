@@ -29,3 +29,10 @@ it("names the second stack as left out", () => {
   render(<SimulatePane model={m} presets={TEST_PRESETS} />);
   expect(note()).toHaveTextContent("second stack");
 });
+
+it("names a moment that only another data set has", () => {
+  const m = base();
+  m.layers[1].perSample = { S2: { msld: { ...m.layers[1].msld, value: 1e-6 } } };
+  render(<SimulatePane model={m} presets={TEST_PRESETS} />);
+  expect(note()).toHaveTextContent("magnetic SLD");
+});
