@@ -40,6 +40,7 @@ import {
   type RoiHit,
   type RoiRect,
 } from "../../lib/roi";
+import { alignedShape } from "../../lib/gridAlignment";
 import { boxProfileLocal, boxStatsLocal, type BoxCols, type RoiBoxStats, type RoiProfile } from "../../lib/roiMath";
 import type { Dataset, DataStruct } from "../../lib/types";
 import { useApp } from "../../store/useApp";
@@ -96,7 +97,7 @@ export function boxColsFor(ds: DataStruct, space: CutSpace, axis1Name: string): 
   const shape = ds.metadata?.["map_shape"];
   const mapShape: [number, number] | null =
     Array.isArray(shape) && shape.length === 2 ? [Number(shape[0]), Number(shape[1])] : null;
-  return { x, y, intensity, mapShape };
+  return { x, y, intensity, mapShape: alignedShape(x, y, mapShape) };
 }
 
 type DragKind = "draw" | "move" | "resize";

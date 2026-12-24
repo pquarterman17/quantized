@@ -473,6 +473,78 @@ jobs:
             exit 1
           fi
 
+  # The Tauri shell (src-tauri/) was compiled only at release time, so a break
+  # in it surfaced when cutting an installer (TAURI_NATIVE_BRIDGE_PLAN PR 1).
+  # Both OSes, because main.rs has Windows-only code (auto-update, hidden
+  # console) that a Linux compile never sees. No path filter: this workflow
+  # has none, and a check that is sometimes absent cannot be made required.
+  # System packages, toolchain and cache are release.yml's.
+  shell-checks:
+    name: shell checks (${{ matrix.os }})
+    if: >-
+      github.event_name == 'push' || github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.draft == false)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        working-directory: src-tauri
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Linux build deps (Tauri)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev patchelf \
+            libayatana-appindicator3-dev libxdo-dev file
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      # `tauri::generate_context!` fails to compile unless tauri.conf.json's
+      # `frontendDist` exists. It is the gitignored SPA build output; an empty
+      # directory is enough to compile and test (loading.html is only read at
+      # run time), so no Node or frontend build here. There is no `externalBin`
+      # to stub: release.yml adds the PyInstaller sidecar as a bundle resource
+      # through a config override that only `tauri build` sees.
+      - name: Stub the frontend dist
+        shell: bash
+        run: mkdir -p ../src/quantized/web
+      - name: Format
+        run: cargo fmt --check
+      - name: Lint
+        run: cargo clippy --all-targets --locked -- -D warnings
+      - name: Tests
+        run: cargo test --locked
+
+  # One stable context, `shell`, for branch protection (same fail-closed
+  # pattern as `frontend`): red unless every OS leg succeeded.
+  shell:
+    if: >-
+      always() &&
+      (github.event_name == 'push' || github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'pull_request' && github.event.pull_request.draft == false))
+    needs: [shell-checks]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every shell leg
+        env:
+          CHECKS_RESULT: ${{ needs.shell-checks.result }}
+        run: |
+          echo "shell-checks: $CHECKS_RESULT"
+          if [[ "$CHECKS_RESULT" != "success" ]]; then
+            echo "Shell gate failed because a shell check leg did not succeed."
+            exit 1
+          fi
+
   # Draft PRs get static integration checks without paying for the complete
   # backend matrix or 1,100+ file frontend suite. `ready_for_review` is an
   # explicit trigger above, so the unchanged commit receives the normal

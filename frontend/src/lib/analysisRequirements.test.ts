@@ -76,6 +76,9 @@ describe("analysisUnavailableReason", () => {
     expect(analysisUnavailableReason("reductions-pawley", ctx(sheet({ metadata: meta("2-Theta", "deg") })))).toBeUndefined();
     expect(analysisUnavailableReason("reductions-reference", ctx(sheet({ metadata: meta("2Theta", "") })))).toBeUndefined();
     expect(analysisUnavailableReason("reductions-reference", ctx(sheet()))).toBe("Needs a 2θ X axis");
+    // Identify phases asks what an unnamed axis is; a named one is taken at its word.
+    expect(analysisUnavailableReason("reductions-identify", ctx(sheet({ metadata: meta("Col1", "") })))).toBeUndefined();
+    expect(analysisUnavailableReason("reductions-identify", ctx(sheet({ metadata: meta("q", "1/A") })))).toBe("Needs a 2θ X axis");
     // Williamson-Hall accepts typed peaks, so any worksheet fits.
     expect(analysisUnavailableReason("reductions-wh", ctx(sheet({ metadata: { technique: "xrd.powder" } })))).toBeUndefined();
   });

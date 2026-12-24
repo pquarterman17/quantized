@@ -33,7 +33,8 @@ export async function classicLayout(page: Page): Promise<void> {
 const noPicker = new WeakSet<Page>();
 const pinned = new WeakSet<Page>();
 
-export async function gotoApp(page: Page): Promise<void> {
+/** `origin` points at a server other than the config's `webServer` (the fake-shell spec's own). */
+export async function gotoApp(page: Page, origin = ""): Promise<void> {
   // Lane O: a browser Save As opens Chromium's File System Access picker when
   // the page has one, and that native dialog never resolves under automation.
   // Specs assert the save through its download, so hide the picker (for every
@@ -59,7 +60,7 @@ export async function gotoApp(page: Page): Promise<void> {
       }
     });
   }
-  await page.goto(launchPath());
+  await page.goto(origin + launchPath());
   await expect(page.locator(".qzk-library")).toBeAttached();
   await expect(page.locator(".qzk-main")).toBeVisible();
   await page.waitForFunction(() => Boolean((window as unknown as { __qz?: unknown }).__qz));

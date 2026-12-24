@@ -11,13 +11,21 @@ user config (and so a packaged app can be pointed at a portable location).
 
 Pure ``io`` layer — no fastapi/pydantic imports; :mod:`quantized.routes.import_wizard`
 is the thin adapter that exposes this as CRUD + "import with filter" endpoints.
+
+The file is replaced atomically (``io.write_guard.atomic_write``), one lock
+serialises every read-modify-write in this process (two separate ``qz``
+processes are not coordinated), and a file that does not parse is renamed to
+``import_filters.json.corrupt`` (the most recent one is kept) with a logged
+warning, so a later save cannot overwrite it.
 """
 
 from __future__ import annotations
 
 import fnmatch
 import json
+import logging
 import os
+import threading
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -26,6 +34,7 @@ from typing import Any
 import platformdirs
 
 from quantized.io.import_preview import ImportSettings
+from quantized.io.write_guard import atomic_write
 
 __all__ = [
     "ImportFilter",
@@ -39,6 +48,10 @@ __all__ = [
 _ENV_OVERRIDE = "QZ_CONFIG_DIR"
 _APP_NAME = "quantized"
 _FILTERS_FILENAME = "import_filters.json"
+
+_log = logging.getLogger(__name__)
+# Reentrant: save/delete hold it around the load that may move a corrupt file.
+_LOCK = threading.RLock()
 
 
 @dataclass(frozen=True)
@@ -90,17 +103,32 @@ def _filters_path() -> Path:
 
 
 def load_filters() -> list[ImportFilter]:
-    """All saved filters. Missing or corrupt files -> ``[]`` (never raises);
-    a malformed individual entry is skipped, not fatal to the rest."""
-    path = _filters_path()
-    if not path.is_file():
-        return []
+    """All saved filters. Missing -> ``[]``; corrupt -> moved aside, ``[]``;
+    unreadable -> ``[]``, file left alone. Never raises. A malformed
+    individual entry is skipped, not fatal to the rest."""
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+        return _read_filters()
+    except OSError as exc:
+        _log.warning("saved import filters could not be read: %s", exc)
         return []
-    if not isinstance(raw, list):
-        return []
+
+
+def _read_filters() -> list[ImportFilter]:
+    """:func:`load_filters`, but raising ``OSError`` when the file is there and
+    cannot be read or moved aside -- a writer must not replace it then."""
+    with _LOCK:
+        path = _filters_path()
+        if not path.is_file():
+            return []
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            raw = None
+        if not isinstance(raw, list):
+            aside = path.with_name(f"{path.name}.corrupt")
+            os.replace(path, aside)
+            _log.warning("saved import filters file was corrupt; kept as %s", aside)
+            return []
     filters: list[ImportFilter] = []
     for item in raw:
         if not isinstance(item, dict):
@@ -113,8 +141,16 @@ def load_filters() -> list[ImportFilter]:
 
 
 def _write_filters(filters: list[ImportFilter]) -> None:
-    payload = [f.to_dict() for f in filters]
-    _filters_path().write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    text = json.dumps([f.to_dict() for f in filters], indent=2)
+
+    def produce(tmp: Path) -> None:
+        with tmp.open("w", encoding="utf-8") as fh:
+            fh.write(text)
+            fh.flush()
+            os.fsync(fh.fileno())
+
+    # resolve(): a symlinked config file is written through, not replaced.
+    atomic_write(_filters_path().resolve(), produce, overwrite=True)
 
 
 def save_filter(filt: ImportFilter) -> ImportFilter:
@@ -140,19 +176,21 @@ def save_filter(filt: ImportFilter) -> ImportFilter:
         settings=replace(filt.settings, allow_large_categorical=[]),
         updated=datetime.now(UTC).isoformat(),
     )
-    remaining = [f for f in load_filters() if f.name != stamped.name]
-    remaining.append(stamped)
-    _write_filters(remaining)
+    with _LOCK:
+        remaining = [f for f in _read_filters() if f.name != stamped.name]
+        remaining.append(stamped)
+        _write_filters(remaining)
     return stamped
 
 
 def delete_filter(name: str) -> bool:
     """Remove the filter named ``name``. Returns whether one was removed."""
-    filters = load_filters()
-    remaining = [f for f in filters if f.name != name]
-    if len(remaining) == len(filters):
-        return False
-    _write_filters(remaining)
+    with _LOCK:
+        filters = _read_filters()
+        remaining = [f for f in filters if f.name != name]
+        if len(remaining) == len(filters):
+            return False
+        _write_filters(remaining)
     return True
 
 

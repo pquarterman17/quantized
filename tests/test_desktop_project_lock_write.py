@@ -1,5 +1,5 @@
 """`desktop_project_lock_write.write_holding_token` (R1 fix) — see that
-module's doc and ``plans/POST_SPRINT_INDEPENDENT_REVIEW.md``'s R1 section
+module's doc and ``plans/archive/POST_SPRINT_INDEPENDENT_REVIEW.md``'s R1 section
 for the design this closes.
 
 RED-FIRST EVIDENCE, two kinds:

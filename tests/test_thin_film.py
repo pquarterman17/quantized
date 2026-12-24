@@ -80,34 +80,80 @@ def test_scherrer_rejects_invalid_geometry(
         tf.scherrer_grain_size(fwhm, wavelength, two_theta)
 
 
-def test_kiessig_thickness_sld_correction() -> None:
-    # Refraction-corrected: Qc = 4*sqrt(pi*SLD); t = 2*pi/sqrt(dQ^2 - 4*Qc^2).
-    sld = 6.3e-6
-    dq = 0.050
-    r = tf.kiessig_thickness(dq, sld=sld)
-    qc = 4 * math.sqrt(math.pi * sld)
-    assert r["Qc"] == pytest.approx(qc, rel=1e-12)
-    assert r["thickness"] == pytest.approx(2 * math.pi / math.sqrt(dq**2 - 4 * qc**2), rel=1e-12)
-    # Corrected value exceeds the raw kinematic value near the edge.
-    assert r["thickness"] > r["thickness_raw"]
-
-
-def test_kiessig_thickness_qc_direct() -> None:
-    # Passing Qc directly is equivalent to the SLD-derived branch.
-    sld = 6.3e-6
-    qc = 4 * math.sqrt(math.pi * sld)
-    r = tf.kiessig_thickness(0.050, qc=qc)
-    assert r["Qc"] == pytest.approx(qc, rel=1e-12)
-
-
-def test_kiessig_thickness_below_edge_falls_back() -> None:
-    # deltaQ at/below 2*Qc -> correction diverges -> kinematic fallback, Qc NaN.
-    sld = 6.3e-6
-    qc = 4 * math.sqrt(math.pi * sld)
-    dq = 1.5 * qc  # < 2*Qc so arg = dq^2 - 4*Qc^2 < 0
-    r = tf.kiessig_thickness(dq, sld=sld)
+@pytest.mark.parametrize("edge", [{"sld": 6.3e-6}, {"qc": 0.0178}])
+def test_kiessig_thickness_spacing_alone_is_not_refraction_corrected(
+    edge: dict[str, float],
+) -> None:
+    # The old 2*pi/sqrt(dQ^2 - 4*Qc^2) gave a 100 A film several times too thick.
+    r = tf.kiessig_thickness(2 * math.pi / 100.0, **edge)
+    assert r["thickness"] == pytest.approx(100.0, rel=1e-12)
     assert math.isnan(r["Qc"])
-    assert r["thickness"] == pytest.approx(2 * math.pi / dq, rel=1e-12)
+    assert "fringe positions" in r["note"]
+
+
+def test_kiessig_thickness_without_an_edge_has_no_note() -> None:
+    assert tf.kiessig_thickness(0.0628)["note"] == ""
+
+
+_QC = 0.03
+_SLD = _QC**2 / (16 * math.pi)
+
+
+def _fringe_q(m: int, d: float, qc2: float) -> float:
+    """Exact minimum condition inside the film: sqrt(Q^2 - Qc^2) * d = 2*pi*m."""
+    return math.sqrt(qc2 + (2 * math.pi * m / d) ** 2)
+
+
+@pytest.mark.parametrize("edge", [{"sld": _SLD}, {"qc": _QC}])
+@pytest.mark.parametrize(("m1", "m2"), [(1, 2), (2, 3), (3, 7), (10, 25)])
+def test_kiessig_positions_recover_the_film_thickness(
+    m1: int, m2: int, edge: dict[str, float]
+) -> None:
+    q1, q2 = _fringe_q(m1, 100.0, _QC**2), _fringe_q(m2, 100.0, _QC**2)
+    r = tf.kiessig_thickness(q1=q1, q2=q2, delta_m=m2 - m1, **edge)
+    assert r["thickness"] == pytest.approx(100.0, rel=1e-9)
+    assert r["thickness_nm"] == pytest.approx(10.0, rel=1e-9)
+    assert r["thickness_raw"] == pytest.approx(2 * math.pi * (m2 - m1) / (q2 - q1), rel=1e-12)
+    assert r["correction"] == pytest.approx(100.0 - r["thickness_raw"], abs=1e-7)
+    assert r["correction"] < 0  # refraction always makes the raw value too thick
+    assert r["correction_percent"] == pytest.approx(
+        100 * r["correction"] / r["thickness_raw"], rel=1e-12
+    )
+    assert r["Qc"] == pytest.approx(_QC, rel=1e-12)
+    assert r["note"] == ""
+
+
+def test_kiessig_positions_with_a_negative_sld() -> None:
+    qc2 = -(_QC**2)
+    q1, q2 = _fringe_q(3, 100.0, qc2), _fringe_q(5, 100.0, qc2)
+    r = tf.kiessig_thickness(q1=q1, q2=q2, delta_m=2, sld=-_SLD)
+    assert r["thickness"] == pytest.approx(100.0, rel=1e-9)
+    assert r["correction"] > 0
+    assert math.isnan(r["Qc"])
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"q1": 0.03, "q2": 0.1, "qc": 0.03}, "critical edge"),
+        ({"q1": 0.01, "q2": 0.02, "qc": 0.03}, "critical edge"),
+        ({"q1": 0.1, "q2": 0.1, "qc": 0.03}, "greater than Q1"),
+        ({"q1": 0.2, "q2": 0.1, "qc": 0.03}, "greater than Q1"),
+        ({"q1": 0.1, "q2": 0.2, "qc": 0.03, "delta_m": 0}, "delta_m"),
+        ({"q1": 0.1, "q2": 0.2}, "SLD or Qc"),
+        ({"q1": 0.1, "q2": 0.2, "qc": 0.03, "sld": _SLD}, "SLD or Qc"),
+        ({"q1": 0.1, "qc": 0.03}, "both Q1 and Q2"),
+        ({"q1": 0.1, "q2": 0.2, "qc": 0.03, "delta_q": 0.06}, "not both"),
+        ({"q1": 0.0, "q2": 0.2, "sld": 0.0}, "Q1"),
+        ({"q1": 0.1, "q2": float("inf"), "qc": 0.03}, "finite"),
+        ({"q1": 0.1, "q2": 0.2, "sld": -1e308}, "too close"),
+        ({"delta_q": 0.06, "delta_m": 2}, "needs Q1 and Q2"),
+        ({}, "give deltaQ"),
+    ],
+)
+def test_kiessig_positions_validation(kwargs: dict[str, float], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        tf.kiessig_thickness(**kwargs)  # type: ignore[arg-type]
 
 
 def test_multilayer_thermal_conductivity_reference() -> None:
@@ -180,21 +226,22 @@ def test_stoney_stress_zero_radius_raises() -> None:
 def test_thermal_mismatch_strain_only() -> None:
     # strain = (alphaFilm - alphaSub)*deltaT; no E -> stress NaN.
     r = tf.thermal_mismatch_strain(17e-6, 3e-6, -500.0)
-    assert r["strain"] == pytest.approx((17e-6 - 3e-6) * -500.0, rel=1e-12)
+    assert r["strain"] == pytest.approx((3e-6 - 17e-6) * -500.0, rel=1e-12)
     assert math.isnan(r["stress_MPa"])
-    assert r["description"] == "compressive"
+    # The film expands more than the substrate: in tension after cooling.
+    assert r["description"] == "tensile"
 
 
 def test_thermal_mismatch_strain_with_stress() -> None:
     # stress = E*strain/(1-nu); MPa = Pa*1e-6.
     r = tf.thermal_mismatch_strain(17e-6, 3e-6, -500.0, e=200e9, nu=0.28)
-    strain = (17e-6 - 3e-6) * -500.0
+    strain = (3e-6 - 17e-6) * -500.0
     assert r["stress_MPa"] == pytest.approx((200e9 * strain / (1 - 0.28)) * 1e-6, rel=1e-12)
-    assert r["description"] == "compressive"
+    assert r["description"] == "tensile"
 
 
 def test_thermal_mismatch_tensile_and_none() -> None:
-    assert tf.thermal_mismatch_strain(17e-6, 3e-6, 500.0)["description"] == "tensile"
+    assert tf.thermal_mismatch_strain(17e-6, 3e-6, 500.0)["description"] == "compressive"
     assert tf.thermal_mismatch_strain(5e-6, 5e-6, 500.0)["description"] == "none"
 
 

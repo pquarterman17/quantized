@@ -13,7 +13,9 @@
 // enforcement itself is proven server-side, in
 // `tests/test_desktop_bridge_lock.py`.
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
 
 import { fetchBookData } from "../lib/api";
 import { resetBookTransportForTests } from "../lib/bookData";
@@ -43,11 +45,8 @@ interface FakeApi {
   path_status?: (path: string) => Promise<Record<string, unknown>>;
 }
 
-function setShell(api: FakeApi | null): void {
-  const g = globalThis as { pywebview?: { api?: FakeApi } };
-  if (api === null) delete g.pywebview;
-  else g.pywebview = { api };
-}
+let shell: ShellKind = "pywebview";
+const setShell = (api: FakeApi | null): void => setShellOf(shell, api);
 
 const data: DataStruct = {
   time: [0, 1],
@@ -145,6 +144,12 @@ function sourceFromWriteCall(write: ReturnType<typeof vi.fn>): unknown {
   const content = write.mock.calls[0][1] as string;
   return (JSON.parse(content) as { datasets: { source?: unknown }[] }).datasets[0].source;
 }
+
+// Every spec below runs against both shells (test/shellImpls.ts).
+describe.each(SHELL_KINDS)("%s shell", (kind) => {
+beforeAll(() => {
+  shell = kind;
+});
 
 describe("saveWorkspaceToFile — browser (no desktop shell)", () => {
   it("downloads a blob, byte-identical to the pre-P1.1 behavior", async () => {
@@ -1022,4 +1027,34 @@ describe("BUG-011 residual — a book that goes pending DURING the resolve await
     expect(saveBlob).not.toHaveBeenCalled();
     vi.mocked(fetchBookData).mockReset(); // `clearAllMocks` keeps an implementation
   });
+});
+
+describe("an edit made during a slow native write leaves the project unsaved", () => {
+  function slowShell(path: string) {
+    let land!: () => void;
+    let writing = false;
+    setShell({
+      save_file_dialog: async () => ({ path }),
+      write_project_file: () => {
+        writing = true;
+        return new Promise((r) => (land = () => r({ ok: true, path })));
+      },
+    });
+    return { started: () => writing, land: () => land() };
+  }
+
+  it.each(["saveWorkspace", "saveWorkspaceToFile"] as const)("%s", async (action) => {
+    const shell = slowShell("/proj/run3.dwk");
+    useApp.getState().setCurrentProject({ name: "run3.dwk", path: "/proj/run3.dwk" });
+    useProjectLock.setState({ openedAsCopy: true }); // quick save needs no lock bound here
+    useApp.getState().markProjectDirty();
+    const save = useApp.getState()[action]();
+    await vi.waitUntil(shell.started);
+    useApp.getState().markProjectDirty(); // what the autosave subscriber does on an edit
+    shell.land();
+    await save;
+    expect(useApp.getState().currentProject?.path).toBe("/proj/run3.dwk");
+    expect(useApp.getState().projectDirty).toBe(true);
+  });
+});
 });

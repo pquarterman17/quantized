@@ -39,6 +39,7 @@ import { pawleyReportSource } from "./pawleyReport";
 import { pawleySeed } from "../../../lib/pawleyReopenSeed";
 import { recordedPickExtra } from "../../../lib/reductionsReopenSeed";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
+import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import { useReopenSeed, useSeedHold } from "../resultcommit/useReopenSession";
 import {
   PAWLEY_DEFAULT_FIELDS,
@@ -201,8 +202,15 @@ export function usePawley(): PawleyState {
     if (measured != null) setFields((f) => ({ ...f, wavelength: String(measured) }));
     // Only a switch of dataset reseeds; a metadata edit on the same dataset
     // must not overwrite what the user typed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits metadata/columns/holdSeed/stamp: reseed per dataset id only, never over typed values
   }, [activeId]);
+
+  useFollowColumnPicks(active, (follow) => {
+    const next = follow(col);
+    // A lost pick that is now past the end stays, and Refine refuses it (blockedReason).
+    if (next !== null) { if (next !== col) setCol(next); }
+    else if (col < columns.length) setCol(defaultReductionColumn(columns)?.index ?? 0);
+  });
 
   const setField = (k: PawleyField, v: string): void => setFields((f) => ({ ...f, [k]: v }));
 

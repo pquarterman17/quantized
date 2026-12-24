@@ -10,12 +10,14 @@ import socket
 import sys
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from quantized import server_launch
+from quantized.auth import CHALLENGE_HEADER, server_proof
 from quantized.desktop_bridge import DesktopApi
 from quantized.security import DEV_VITE_PORT_ENV
 
@@ -26,6 +28,9 @@ def _isolate_dev_origin_env(monkeypatch: pytest.MonkeyPatch) -> None:
     variable so monkeypatch removes it afterwards and no later test in this
     worker builds an app that admits the dev origin."""
     monkeypatch.setenv(DEV_VITE_PORT_ENV, "")
+    # _run_dev refuses when the Vite port is held; a developer's own dev
+    # server must not decide these tests.
+    monkeypatch.setattr(server_launch.dev_vite, "port_in_use", lambda port: False)
 
 
 @pytest.fixture(autouse=True)
@@ -176,7 +181,7 @@ def test_open_when_healthy_opens_once_server_answers(
             self._target()
 
     monkeypatch.setattr(server_launch.threading, "Thread", _SyncThread)
-    monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)
+    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
     with patch("webbrowser.open") as wb:
         server_launch._open_when_healthy("http://x", "127.0.0.1", 8000)
     wb.assert_called_once_with("http://x")
@@ -204,7 +209,7 @@ def test_run_dev_spawns_vite_and_reloading_uvicorn(
         patch("subprocess.Popen", return_value=vite) as popen,
         patch("subprocess.run") as sprun,
         patch("uvicorn.run") as run,
-        patch.object(server_launch, "_open_browser_later"),
+        patch.object(server_launch, "_open_dev_ui"),
     ):
         server_launch._run_dev("127.0.0.1", 9001)
     argv = popen.call_args.args[0]
@@ -214,6 +219,8 @@ def test_run_dev_spawns_vite_and_reloading_uvicorn(
         "run",
         "dev",
         "--",
+        "--host",
+        "127.0.0.1",
         "--port",
         str(server_launch._VITE_PORT),
         "--strictPort",
@@ -252,7 +259,7 @@ def test_run_dev_exports_vite_origin_before_uvicorn_starts(
         patch("uvicorn.run", side_effect=lambda *a, **k: seen.append(
             os.environ.get(DEV_VITE_PORT_ENV)
         )),
-        patch.object(server_launch, "_open_browser_later"),
+        patch.object(server_launch, "_open_dev_ui"),
     ):
         server_launch._run_dev("127.0.0.1", 9001)
     assert seen == [str(server_launch._VITE_PORT)]
@@ -270,12 +277,14 @@ def test_run_dev_default_opens_plain_dev_url(
         patch("subprocess.Popen", return_value=vite),
         patch("subprocess.run"),
         patch("uvicorn.run"),
-        patch.object(server_launch, "_open_browser_later") as opener,
+        patch.object(server_launch, "_open_dev_ui") as opener,
     ):
         server_launch._run_dev("127.0.0.1", 9001)
     # the dev-only bootstrap (proxied to the API) trades the token for the
     # cookie on the Vite origin, then redirects to the Vite-served index
-    opener.assert_called_once_with(f"http://localhost:5173/api/auth/bootstrap?token={TOKEN}")
+    opener.assert_called_once_with(
+        vite, f"http://127.0.0.1:5173/api/auth/bootstrap?token={TOKEN}", 9001
+    )
 
 
 def test_run_dev_calc_combo_opens_calc_url(
@@ -290,11 +299,11 @@ def test_run_dev_calc_combo_opens_calc_url(
         patch("subprocess.Popen", return_value=vite),
         patch("subprocess.run"),
         patch("uvicorn.run"),
-        patch.object(server_launch, "_open_browser_later") as opener,
+        patch.object(server_launch, "_open_dev_ui") as opener,
     ):
         server_launch._run_dev("127.0.0.1", 9001, calc=True)
     opener.assert_called_once_with(
-        f"http://localhost:5173/api/auth/bootstrap?view=calc&token={TOKEN}"
+        vite, f"http://127.0.0.1:5173/api/auth/bootstrap?view=calc&token={TOKEN}", 9001
     )
 
 
@@ -308,7 +317,7 @@ def test_run_dev_stops_vite_when_uvicorn_dies(
         patch("subprocess.Popen", return_value=vite),
         patch("subprocess.run") as sprun,
         patch("uvicorn.run", side_effect=KeyboardInterrupt),
-        patch.object(server_launch, "_open_browser_later"),
+        patch.object(server_launch, "_open_dev_ui"),
         pytest.raises(KeyboardInterrupt),
     ):
         server_launch._run_dev("127.0.0.1", 8000)
@@ -319,6 +328,42 @@ def test_run_dev_stops_vite_when_uvicorn_dies(
     else:
         vite.terminate.assert_called_once()
     vite.wait.assert_called_once()
+
+
+def test_run_dev_refuses_a_held_vite_port_before_spawning(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The dev link carries the token and targets the Vite port: when that
+    port is already held, nothing is spawned and no link is printed."""
+    monkeypatch.setattr(server_launch, "_frontend_dir", lambda: tmp_path)
+    monkeypatch.setattr(server_launch.dev_vite, "port_in_use", lambda port: True)
+    with (
+        patch("subprocess.Popen") as popen,
+        patch("uvicorn.run") as run,
+        pytest.raises(SystemExit) as exc,
+    ):
+        server_launch._run_dev("127.0.0.1", 9001)
+    assert exc.value.code == 2
+    popen.assert_not_called()
+    run.assert_not_called()
+    assert TOKEN not in capsys.readouterr().out
+
+
+def test_run_dev_reads_vite_output_through_a_pipe(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The ready line can only be trusted if it comes from our own child."""
+    import subprocess as _sp
+
+    monkeypatch.setattr(server_launch, "_frontend_dir", lambda: tmp_path)
+    with (
+        patch("subprocess.Popen", return_value=MagicMock(pid=1)) as popen,
+        patch("subprocess.run"),
+        patch("uvicorn.run"),
+        patch.object(server_launch, "_open_dev_ui"),
+    ):
+        server_launch._run_dev("127.0.0.1", 9001)
+    assert popen.call_args.kwargs["stdout"] == _sp.PIPE
 
 
 # ── --desktop ────────────────────────────────────────────────────────────────
@@ -365,6 +410,7 @@ def test_run_desktop_default_title_and_geometry_unchanged(
     monkeypatch.setitem(sys.modules, "webview", webview)
     monkeypatch.setattr(server_launch, "_bind", lambda *a: None)  # reuse-if-healthy path
     monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)  # our own instance
+    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
     server_launch._run_desktop("127.0.0.1", 8000)
     # MAIN_PLAN #31 added js_api (the native file-dialog bridge). Assert the
     # geometry positionally/by-kwarg as before, and the bridge separately, so
@@ -388,6 +434,7 @@ def test_run_desktop_calc_combo_uses_diraculator_title_and_geometry(
     monkeypatch.setitem(sys.modules, "webview", webview)
     monkeypatch.setattr(server_launch, "_bind", lambda *a: None)  # reuse-if-healthy path
     monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)  # our own instance
+    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
     server_launch._run_desktop(
         "127.0.0.1", 8000, title="DiraCulator", width=600, height=860, path="/?view=calc"
     )
@@ -413,6 +460,7 @@ def test_run_desktop_revokes_relink_directory_grants_on_exit(
     monkeypatch.setitem(sys.modules, "webview", webview)
     monkeypatch.setattr(server_launch, "_bind", lambda *a: None)
     monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)
+    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
     with patch.object(desktop_consent, "clear_dir_grants") as clear:
         server_launch._run_desktop("127.0.0.1", 8000)
     clear.assert_called_once()
@@ -448,6 +496,7 @@ def test_run_desktop_attaches_the_window_to_the_bridge(
     monkeypatch.setitem(sys.modules, "webview", webview)
     monkeypatch.setattr(server_launch, "_bind", lambda *a: None)
     monkeypatch.setattr(server_launch, "_health_ok", lambda *a, **k: True)
+    monkeypatch.setattr(server_launch, "_proves_token", lambda *a, **k: True)
     server_launch._run_desktop("127.0.0.1", 8000)
     api = webview.create_window.call_args.kwargs["js_api"]
     assert api.probe()["canPickFiles"] is True
@@ -463,3 +512,103 @@ def test_check_bind_host_refuses_non_loopback_without_opt_in(host: str) -> None:
     msg = server_launch.check_bind_host(host, allow_remote=False)
     assert msg is not None and "--allow-remote" in msg
     assert server_launch.check_bind_host(host, allow_remote=True) is None
+
+
+# ── the token never reaches a server that cannot prove it holds it ───────────
+
+
+def _fake_quantized(
+    token: str | None,
+) -> tuple[http.server.ThreadingHTTPServer, int, list[str]]:
+    """A responder claiming to be quantized; with ``token`` it answers the
+    challenge. ``seen`` records every request line and header it received."""
+    seen: list[str] = []
+
+    class _Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self) -> None:  # noqa: N802
+            seen.append(f"{self.path} {self.headers}")
+            body = {"status": "ok", "app": "quantized"}
+            nonce = self.headers.get(CHALLENGE_HEADER)
+            if token and nonce:
+                address, port = self.server.server_address[:2]
+                body["proof"] = str(server_proof(token, str(address), port, nonce))
+            raw = json.dumps(body).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def log_message(self, format: str, *args: Any) -> None:
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, srv.server_address[1], seen
+
+
+class _InlineThread:
+    def __init__(self, target: Any = None, daemon: bool = False) -> None:
+        self._target = target
+
+    def start(self) -> None:
+        self._target()
+
+
+@pytest.mark.parametrize("their_token", [None, "e" * 43])
+def test_foreign_responder_never_receives_the_token(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, their_token: str | None
+) -> None:
+    srv, port, seen = _fake_quantized(their_token)
+    webview = MagicMock()
+    monkeypatch.setattr(server_launch, "_WEB_DIR", tmp_path)
+    monkeypatch.setitem(sys.modules, "webview", webview)
+    monkeypatch.setattr(server_launch, "threading", SimpleNamespace(Thread=_InlineThread))
+    try:
+        with patch("webbrowser.open") as wb:
+            server_launch._open_when_healthy(
+                f"http://127.0.0.1:{port}/?token={TOKEN}", "127.0.0.1", port, timeout=0.1
+            )
+        wb.assert_not_called()
+        server_launch._run_desktop("127.0.0.1", port)
+        webview.create_window.assert_not_called()
+        assert server_launch._foreign_listener("127.0.0.1", port, TOKEN) is not None
+        assert seen and not any(TOKEN in line or _app_token() in line for line in seen)
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_a_server_holding_the_same_token_is_accepted() -> None:
+    srv, port, _seen = _fake_quantized(TOKEN)
+    try:
+        assert server_launch._proves_token("127.0.0.1", port, TOKEN) is True
+        assert server_launch._foreign_listener("127.0.0.1", port, TOKEN) is None
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_health_answers_the_challenge_for_its_own_address_only() -> None:
+    from fastapi.testclient import TestClient
+
+    from quantized.app import app
+
+    client = TestClient(app)
+    nonce = "n" * 32
+    body = client.get("/api/health", headers={CHALLENGE_HEADER: nonce}).json()
+    assert body["proof"] == server_proof(_app_token(), "testserver", 80, nonce)
+    assert body["proof"] != server_proof(_app_token(), "testserver", 81, nonce)
+    assert "proof" not in client.get("/api/health").json()
+    assert "proof" not in client.get("/api/health", headers={CHALLENGE_HEADER: "x"}).json()
+
+
+def test_dev_link_is_gated_on_the_api_proving_the_token() -> None:
+    """The gate probes 127.0.0.1 on the backend port, where Vite's proxy goes."""
+    with (
+        patch.object(server_launch.dev_vite, "open_when_vite_ready") as ready,
+        patch.object(server_launch, "ensure_launch_token", return_value=TOKEN),
+        patch.object(server_launch, "_proves_token", return_value=False) as proves,
+    ):
+        server_launch._open_dev_ui(MagicMock(), "url", 9001)
+        assert ready.call_args.kwargs["api_ready"]() is False
+    proves.assert_called_once_with("127.0.0.1", 9001, TOKEN)

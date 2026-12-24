@@ -10,7 +10,6 @@ import { doeEffects, type DoeEffectsResponse } from "../../../lib/api/doe";
 import { doeEffectsBody, filledResponses, plainTerm } from "../../../lib/doe";
 import { fmtNum } from "../../../lib/format";
 import type { DoeMeta } from "../../../lib/doe";
-import { analysisData } from "../../../lib/rowstate";
 import type { DataStruct, Dataset } from "../../../lib/types";
 import { DoeEffectsBook } from "./DoeResultBooks";
 import HalfNormalPlot from "./HalfNormalPlot";
@@ -19,10 +18,8 @@ const hint = { color: "var(--text-faint)" } as const;
 
 /** With `active` and `meta`, the effects show as a result book (Save result, table actions). */
 export default function DoeEffects({ data, active, meta }: { data: DataStruct; active?: Dataset; meta?: DoeMeta }) {
-  // An excluded or filtered-out run is not read (as Fit Model reads the same design); the rest may be unbalanced, which the route refuses with the reason.
-  const rows = useMemo(() => (active && active.data === data ? analysisData(active) ?? data : data), [active, data]);
-  const enough = filledResponses(rows) >= 4;
-  const body = useMemo(() => (enough ? doeEffectsBody(rows) : null), [rows, enough]);
+  const enough = filledResponses(data) >= 4;
+  const body = useMemo(() => (enough ? doeEffectsBody(data) : null), [data, enough]);
   const [res, setRes] = useState<{ body: unknown; out: DoeEffectsResponse | null; error: string | null } | null>(null);
   useEffect(() => {
     if (!body) return;
@@ -41,7 +38,7 @@ export default function DoeEffects({ data, active, meta }: { data: DataStruct; a
       <summary className="qzk-ds-meta">Effects (Pareto and half-normal)</summary>
       {!cur && <div className="qzk-ds-meta" style={hint}>computing…</div>}
       {cur?.error && <div className="qzk-ds-meta" style={hint}>{cur.error}</div>}
-      {cur?.out && (active && meta && active.data === data
+      {cur?.out && (active && meta
         ? <DoeEffectsBook active={active} meta={meta} out={cur.out}><EffectsView out={cur.out} /></DoeEffectsBook>
         : <EffectsView out={cur.out} />)}
     </details>

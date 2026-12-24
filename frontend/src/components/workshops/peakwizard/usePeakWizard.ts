@@ -32,6 +32,7 @@ import { applyRecipeSubset, subsetForSave } from "./recipeSubset";
 import type { DirectionChoice } from "../../../lib/peakDirection";
 import { runClassicFit } from "./peakClassicFit";
 import { useWizardDirection } from "./useWizardDirection";
+import { useLatestRun } from "../workbench/useLatestRun";
 import {
   DEFAULT_RECIPE,
   loadRecipesChecked,
@@ -314,7 +315,7 @@ export function usePeakWizard(): PeakWizardState {
   const [autoFind, setAutoFind] = useState(false);
   useEffect(() => {
     setAutoFind(step === 1 && !pendingFind && !cands.findBusy && candidates.length === 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- armed on entering the step only
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- pendingFind/findBusy/candidates omitted: armed on step entry only
   }, [step]);
   useEffect(() => {
     if (!autoFind || !auto.settled) return;
@@ -329,12 +330,14 @@ export function usePeakWizard(): PeakWizardState {
   }, [autoFind, auto.settled, segment, recipe.baseline.method, baseline, baselineError, runFind]);
 
   // ④ Simultaneous fit of the included candidates.
+  const beginFit = useLatestRun(active?.id);
   const runFit = useCallback(async () => {
     const seeds = candidates.filter((c) => c.included);
     if (!segment || !workingY || seeds.length === 0) {
       setFitError("include at least one peak first");
       return;
     }
+    const current = beginFit();
     setFitBusy(true);
     setFitError(null);
     try {
@@ -343,14 +346,15 @@ export function usePeakWizard(): PeakWizardState {
         toast(`${segment.gapCount} of ${segment.sourceCount} rows are gaps; they were excluded from the fit.`);
       }
       const res = await runClassicFit(segment.x, workingY, seeds, recipe.model, direction.direction);
+      if (!current()) return; // another dataset is up: its candidates were not fitted
       setFitResult(res);
       setIntegrateResult(null);
     } catch (e) {
-      setFitError(e instanceof Error ? e.message : "fit failed");
+      if (current()) setFitError(e instanceof Error ? e.message : "fit failed");
     } finally {
       setFitBusy(false);
     }
-  }, [segment, workingY, candidates, recipe.model, direction.direction]);
+  }, [segment, workingY, candidates, recipe.model, direction.direction, beginFit]);
 
   // The mixed-shape model engine (audit P2.4) and step ⑤ (integrate / report).
   const included = useMemo(

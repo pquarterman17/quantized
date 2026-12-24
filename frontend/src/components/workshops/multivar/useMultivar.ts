@@ -95,8 +95,7 @@ export function useMultivar(): MultivarState {
     if (resetFor.current === active?.id) return;
     resetFor.current = active?.id;
     setSelected(defaultContinuousColumns(active));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active?.id]);
+  }, [active]);
 
   // The shared input contract (lib/analysisInputs): the active worksheet's
   // analysis view over the picked columns; a lazy Origin preview is refused.
@@ -217,8 +216,7 @@ export function useMultivar(): MultivarState {
     if (k === 0) return;
     if (pcX >= k) setPcX(0);
     if (pcY >= k) setPcY(Math.min(1, k - 1));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pca]);
+  }, [pca, pcX, pcY]);
 
   const resultBridge = useMultivarResultBridge({
     active, selected, setSelected, method, setMethod, standardize, setStandardize,

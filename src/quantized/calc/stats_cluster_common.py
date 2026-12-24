@@ -62,7 +62,8 @@ def standardize_columns(
     else:
         shift = x.min(axis=0)
         scale = x.max(axis=0) - shift
-    flat = np.flatnonzero(~(scale > 0))
+    # ptp, not the std: the std of a constant column such as 0.1 can be 1e-17, not 0.
+    flat = np.flatnonzero(~((scale > 0) & (np.ptp(x, axis=0) > 0)))
     if flat.size:
         cols = ", ".join(str(int(j) + 1) for j in flat)
         raise ValueError(

@@ -446,7 +446,7 @@
             "right": true
           },
           "ticks": {
-            "minor": true
+            "minor": "log"
           }
         },
         "transparent": false,
@@ -527,7 +527,7 @@
             "right": true
           },
           "ticks": {
-            "minor": true
+            "minor": "log"
           }
         },
         "transparent": false,

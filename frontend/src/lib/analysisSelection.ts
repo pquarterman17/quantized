@@ -228,9 +228,7 @@ function itemFor(dataset: Dataset, capture: AnalysisSelectionCapture, primary: b
  * Tree single-click, which selects without plotting, L0.25) is a highlight, not
  * a batch scope, so a tool's capture keeps following the focused plot instead
  * of silently analysing an off-screen dataset. Only an explicit "library"
- * capture (Review inputs' "Refresh from current selection") takes it. Opening a
- * plot tool first SHOWS the command target (lib/commandTarget), so a launch
- * after a Tree click still analyses the row the user pointed at, on screen. */
+ * capture (Review inputs' "Refresh from current selection") takes it. */
 export function captureAnalysisSelection(
   capture: AnalysisSelectionCapture,
   source: AnalysisSelectionSource,

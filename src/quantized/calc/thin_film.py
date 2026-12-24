@@ -8,10 +8,9 @@ dicts out. No fastapi / pydantic imports. The MATLAB ``latex`` field is omitted.
 
     r = t / \tau \qquad L = \sqrt{D\,t} \qquad
     \Phi = \frac{I\,t}{q\,A} \qquad C_{\text{peak}} = \frac{\Phi}{\sqrt{2\pi}\,\Delta R_p} \\
-    t_{\text{film}} = \frac{2\pi}{\Delta Q}
-        \;\;\Bigl(\text{or}\;\frac{2\pi}{\sqrt{\Delta Q^2 - 4 Q_c^2}}\Bigr) \\
+    t_{\text{film}} = \frac{2\pi}{\Delta Q} \\
     \sigma = \frac{E_s\,t_s^2}{6(1-\nu_s)\,t_f\,R} \\
-    \varepsilon = (\alpha_f - \alpha_s)\,\Delta T \qquad
+    \varepsilon = (\alpha_s - \alpha_f)\,\Delta T \qquad
     \dot d = \frac{Y\,(J/q)\,M}{\rho\,N_A}
 
 Units follow the MATLAB toolbox (the behavioural reference): thickness in Å,
@@ -35,6 +34,7 @@ from typing import Any
 
 from quantized.calc.constants import constants
 from quantized.calc.ion_range import projected_range
+from quantized.calc.kiessig import kiessig_thickness
 
 __all__ = [
     "deposition_rate",
@@ -192,58 +192,6 @@ def dose_to_concentration(dose: float, rp: float, delta_rp: float) -> dict[str, 
     delta_rp_cm = delta_rp * 1e-7  # nm -> cm
     cpeak = dose / (math.sqrt(2 * math.pi) * delta_rp_cm)
     return {"Cpeak": cpeak, "dose": dose, "Rp": rp, "deltaRp": delta_rp}
-
-
-def kiessig_thickness(
-    delta_q: float, *, sld: float | None = None, qc: float | None = None
-) -> dict[str, Any]:
-    """Film thickness from Kiessig-fringe Q-spacing (``kiessigThickness.m``).
-
-    Kinematic (Born) limit ``t = 2π/ΔQ`` neglects refraction at the
-    vacuum-film interface (accurate well above the critical edge). Supplying a
-    scattering-length density (or Qc directly) uses the refraction-corrected
-    form (Tolan Ch. 3.3) ``t = 2π/√(ΔQ² − 4 Q_c²)`` with ``Q_c = 4√(π·SLD)``.
-
-    Args:
-        delta_q: Q-spacing of adjacent fringes (Å⁻¹), > 0.
-        sld: layer SLD (Å⁻²); if given (>0), sets Qc = 4√(π·SLD).
-        qc: critical-edge Q (Å⁻¹) directly; ignored when ``sld`` is given.
-
-    Returns ``thickness`` (Å), ``thickness_nm``, ``Qc`` (NaN when uncorrected),
-    and ``thickness_raw`` (the uncorrected 2π/ΔQ). When ΔQ ≤ 2·Qc the corrected
-    formula would diverge, so it falls back to the kinematic value (Qc=NaN).
-
-    >>> round(kiessig_thickness(0.0628)["thickness"], 2)
-    100.05
-    """
-    if delta_q <= 0:
-        raise ValueError("deltaQ must be positive")
-
-    qc_eff = qc
-    if sld is not None and sld > 0:
-        qc_eff = 4 * math.sqrt(math.pi * sld)  # Q_c^2 = 16*pi*SLD
-
-    thickness_raw = 2 * math.pi / delta_q
-    if qc_eff is None or math.isnan(qc_eff) or qc_eff <= 0:
-        thickness = thickness_raw
-        qc_used = float("nan")
-    else:
-        arg = delta_q**2 - 4 * qc_eff**2
-        if arg <= 0:
-            # deltaQ at/below 2*Qc: correction diverges -> fall back, Qc=NaN.
-            thickness = thickness_raw
-            qc_used = float("nan")
-        else:
-            thickness = 2 * math.pi / math.sqrt(arg)
-            qc_used = qc_eff
-
-    return {
-        "thickness": thickness,
-        "thickness_nm": thickness * 0.1,
-        "deltaQ": delta_q,
-        "Qc": qc_used,
-        "thickness_raw": thickness_raw,
-    }
 
 
 def multilayer_thermal_conductivity(
@@ -443,8 +391,11 @@ def thermal_mismatch_strain(
 ) -> dict[str, Any]:
     """Thermal-mismatch strain (and optional biaxial stress) (``thermalMismatchStrain.m``).
 
-    ``ε = (α_f − α_s)·ΔT``; if a film biaxial modulus E is given,
-    ``σ = E·ε/(1−ν)``. Positive = tensile, negative = compressive.
+    ``ε = (α_s − α_f)·ΔT``, the elastic strain of a film clamped to its
+    substrate; if a film biaxial modulus E is given, ``σ = E·ε/(1−ν)``.
+    Positive = tensile, negative = compressive (a film that expands more than
+    its substrate is in tension after cooling). Departure from MATLAB
+    ``thermalMismatchStrain.m``, which has the opposite sign.
 
     Args:
         alpha_film: film linear CTE (1/K).
@@ -458,13 +409,13 @@ def thermal_mismatch_strain(
 
     >>> r = thermal_mismatch_strain(17e-6, 3e-6, -500.0)
     >>> round(r["strain"], 9), r["description"]
-    (-0.007, 'compressive')
+    (0.007, 'tensile')
     """
     if not (0 <= nu < 1):
         # nu == 1 divides by zero in the biaxial modulus below; nu > 0.5 is
         # already unphysical for a real solid.
         raise ValueError("nu must satisfy 0 <= nu < 1")
-    strain = (alpha_film - alpha_sub) * delta_t
+    strain = (alpha_sub - alpha_film) * delta_t
 
     if e is not None:
         stress_mpa: float = (e * strain / (1 - nu)) * 1e-6

@@ -16,7 +16,7 @@ from quantized.io.origin_project import drop_empty_library_books, read_origin_pr
 from quantized.io.origin_project.fidelity import with_data_diagnostics
 from quantized.io.origin_project.opju_data_only import prune_data_only
 from quantized.io.origin_project.progress import ImportProgress, listening, scaled
-from quantized.routes._bookcache import cache_project_books
+from quantized.routes._bookcache import book_stamp, cache_project_books
 from quantized.routes._bookpayload import (
     _book_payload,
     _book_preview_payload,
@@ -46,6 +46,7 @@ def origin_import_payload(
     suffix = path.suffix.lower()
     if progress:
         progress(_BOOKS, "Reading workbooks")
+    stamp = book_stamp(path)  # before the read: see _bookcache
     raw = path.read_bytes()
     # the decoder's own passes report as they go (progress.py)
     with listening(scaled(progress, _BOOKS, _FIGURES)):
@@ -84,7 +85,7 @@ def origin_import_payload(
                 for b in books
             ]
             payload["book_source"] = _book_source_ref(path, upload_token)
-            cache_project_books(path, books)
+            cache_project_books(path, books, stamp)
     if figs:
         payload["figures"] = figs
     # Data the reader could not import (an undecoded dataset, a matrix

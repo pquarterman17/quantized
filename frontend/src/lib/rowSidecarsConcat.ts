@@ -105,6 +105,7 @@ export function concatRowSidecars(parts: readonly SidecarPart[]): Record<string,
   let offset = 0;
   for (const part of parts) {
     for (const [col, rows] of Object.entries(Object(part.metadata[CELL_NOTES_KEY]))) {
+      if (!Number.isInteger(Number(col))) continue; // a cell index, never a member name
       for (const [row, text] of Object.entries(Object(rows))) {
         if (typeof text === "string" && text && Number(row) < part.rowCount) (notes[col] ??= {})[String(offset + Number(row))] = text;
       }

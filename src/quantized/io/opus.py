@@ -207,6 +207,8 @@ def import_opus(filepath: str | Path) -> DataStruct:
         if resolved is None:
             continue
         name, kind = resolved
+        if offset + 4 * chunk_size > len(raw):
+            raise ValueError(f"truncated OPUS file: block {name!r} runs past the end: {path.name}")
         chunk = raw[offset : offset + 4 * chunk_size]
         if kind == "text":
             blocks[name] = chunk.decode("latin-1", errors="replace").strip("\x00").strip()
@@ -228,14 +230,24 @@ def import_opus(filepath: str | Path) -> DataStruct:
     y = blocks[primary]
     params = blocks.get(f"{primary} Data Parameter", {})
     declared = params.get("NPT")
-    if isinstance(declared, int) and 0 < declared < len(y):
+    if isinstance(declared, int) and declared > len(y):
+        raise ValueError(
+            f"OPUS block {primary!r} holds {len(y)} points but NPT={declared}: {path.name}"
+        )
+    if isinstance(declared, int) and 0 < declared:
         y = y[:declared]  # the chunk is padded past NPT; FXV..LXV spans NPT points
+    scale = params.get("CSF")  # the block's common y scaling factor
+    if isinstance(scale, float) and np.isfinite(scale) and scale != 0.0:
+        y = y * scale
     npt = len(y)
-    fxv = float(params.get("FXV", 0.0))
-    lxv = float(params.get("LXV", float(npt - 1)))
-    x = np.linspace(fxv, lxv, npt) if npt > 1 else np.array([fxv])
     dxu = str(params.get("DXU", ""))
-    x_name, x_unit = _DXU_AXES.get(dxu, ("Wavenumber", "cm^-1") if not dxu else ("X", dxu))
+    if "FXV" in params and "LXV" in params:
+        fxv, lxv = float(params["FXV"]), float(params["LXV"])
+        x = np.linspace(fxv, lxv, npt) if npt > 1 else np.array([fxv])
+        x_name, x_unit = _DXU_AXES.get(dxu, ("Wavenumber", "cm^-1") if not dxu else ("X", dxu))
+    else:  # no axis range in the file: point numbers, not an invented wavenumber
+        x = np.arange(npt, dtype=float)
+        x_name, x_unit = "Data points", ""
 
     y_label = "Absorbance" if primary == "AB" else "Intensity"
     param_blocks = {

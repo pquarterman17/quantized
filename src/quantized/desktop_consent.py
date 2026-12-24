@@ -16,9 +16,9 @@ shell. That is precisely the trust model the browser file picker already grants
 that we keep the path instead of only the bytes.
 
 What it is NOT:
-  * Not reachable from the web page. Entries are added by the in-process
-    pywebview ``js_api`` bridge AFTER a modal OS dialog returns; there is no
-    HTTP route that grants consent, so a hostile page cannot self-authorize.
+  * Not the web page's to give. Entries are added by the in-process desktop
+    bridge AFTER a modal OS dialog returns. No HTTP route accepts a path and
+    grants it; a route may only ask for a dialog (docs/api_auth.md).
   * Not a prefix rule. Consent is per exact resolved path, so consenting to
     ``/mnt/share/run1.dat`` grants nothing about its siblings or its directory.
   * Not unbounded or permanent. Entries are capped and live only for the
@@ -42,8 +42,8 @@ per-EXACT-file; this is the one deliberate exception, and it stays narrow:
 
   * Minted ONLY from that picker's return, same "the dialog IS the consent"
     rule ``pick_files`` already follows for single files — never from a
-    typed/pasted path, and there is no HTTP route or other js_api method
-    that can set one.
+    typed/pasted path, and no other bridge method or HTTP route can set
+    one.
   * Read-only and permits only CANONICAL DESCENDANTS of the granted root:
     both the root (at grant time) and the queried path (at check time) are
     ``realpath``-resolved, so a sibling whose name merely shares a text
@@ -115,9 +115,20 @@ from __future__ import annotations
 
 import os
 from collections import OrderedDict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
+from typing import Any
 
-from quantized.desktop_source_identity import matches_declared_source
+from quantized.desktop_consent_sources import (
+    _declared_sources as _declared_sources,  # re-export: the eligibility set
+)
+from quantized.desktop_consent_sources import (
+    clear_source_state,
+    declared_source_count,
+    is_declared_source,
+    record_page_write,
+    set_declared_sources,
+)
+from quantized.desktop_project_file import declared_source_paths_of
 
 __all__ = [
     "clear_consent",
@@ -138,6 +149,7 @@ __all__ = [
     "is_write_consented",
     "is_write_dir_consented",
     "normalize_path",
+    "record_page_project",
     "revoke_paths",
     "set_declared_sources",
     "write_consent_count",
@@ -280,64 +292,27 @@ def write_consent_count() -> int:
     return len(_write_granted)
 
 
-# -- declared sources (P1.7: server-side enforcement for grant_source_paths) -
+# -- declared sources (P1.7) -------------------------------------------------
 #
-# The adversarial-review fix: `grant_source_paths` (desktop_bridge.py) used
-# to be a bare passthrough to `grant_paths` — an unconditional arbitrary-
-# file-read-consent oracle, since NOTHING checked that the paths it was
-# asked to grant had anything to do with the project the user actually has
-# open. `store/relink.ts` computes its argument list from the frontend's own
-# in-memory `datasets` array, which is exactly the kind of caller-supplied
-# input this repo's whole `desktop_consent` design otherwise never trusts.
-#
-# The fix is NOT a new consent kind — it is a narrower ELIGIBILITY set that
-# `grant_source_paths` must intersect its request against before handing
-# anything to `grant_paths`. A path is eligible only when it is one this
-# project's own OPENED PAYLOAD named as a dataset's source — recorded here,
-# backend-side, the moment `desktop_bridge.py`'s `_read_granted` successfully
-# reads a project file (i.e. `open_project_file`/`read_project_file`, both of
-# which already required a real native OPEN dialog earlier). The frontend's
-# argument list to `grant_source_paths` is therefore a REQUEST against this
-# set, never an authority of its own — exactly mirroring how `grant_paths`
-# itself only ever accepts what a real dialog returned.
-#
-# Wholesale REPLACE on every project open/reopen (never accumulated): opening
-# project B must not leave project A's declared sources still eligible. There
-# is no HTTP route that can set this, and no js_api the frontend can call to
-# set it directly either — it is populated ONLY as a side effect of a
-# successful project-file READ inside this process, the same "only from a
-# real dialog result" discipline every other grant in this module follows.
-_declared_sources: set[str] = set()
+# `grant_source_paths` and Pack Project read a project's dataset sources only
+# if they are in the DECLARED set: an eligibility set filled by the bridge's
+# `_read_granted`, never by the caller's argument list. It is replaced on
+# every project read, never accumulated. Reading a project file does not by
+# itself make its sources trustworthy: the page can write a project file, so
+# content this process wrote for the page can never make a path eligible that
+# was not eligible now or when it was written. The state and full rule are in
+# :mod:`quantized.desktop_consent_sources`.
 
 
-def set_declared_sources(paths: Iterable[str]) -> None:
-    """Replace the declared-source set with exactly what a just-opened
-    project's OWN payload names. Called only by `desktop_bridge.py`'s
-    `_read_granted`, never from an HTTP route or a frontend-settable js_api
-    — see this section's module doc for the full ruling."""
-    global _declared_sources
-    _declared_sources = {r for p in paths if (r := normalize_path(p)) is not None}
-
-
-def is_declared_source(resolved_path: str) -> bool:
-    """True when `resolved_path` was named as a dataset source by the
-    CURRENTLY open project's own payload. Callers must pass an already-
-    ``realpath``-normalized string, same convention as `is_consented`.
-
-    Unlike the ordinary consent stores, this is an overwrite-safety guard,
-    so equality is by filesystem identity as well as canonical path: a hard
-    link or a normalization-insensitive alias of a declared source is still
-    that source for write-protection purposes.
-    """
-    if resolved_path in _declared_sources:
-        # Preserve the O(1) hot path used by pack/relink eligibility checks;
-        # filesystem identity is needed only for a differently named alias.
-        return True
-    return matches_declared_source(resolved_path, _declared_sources)
-
-
-def declared_source_count() -> int:
-    return len(_declared_sources)
+def record_page_project(path: str, content: str, payload: Mapping[str, Any]) -> None:
+    """Record a project this process is about to write with page-supplied
+    ``content`` (``payload`` is that content parsed)."""
+    record_page_write(
+        path,
+        content.encode("utf-8", "surrogatepass"),
+        declared_source_paths_of(payload, os.path.dirname(path)),
+        already_readable=is_consented,  # exact string; no folder grants
+    )
 
 
 # -- directory grants (C1: relink "Browse..." folder picker) ----------------
@@ -415,11 +390,11 @@ def clear_dir_grants() -> None:
 
 def clear_consent() -> None:
     """Drop every grant — read, write, directory, AND write-directory —
-    AND the declared-source set. Used by tests, and available for a future
+    AND the declared-source and page-authorship records. Used by tests, and available for a future
     "forget picked files" action."""
     _granted.clear()
     _write_granted.clear()
-    _declared_sources.clear()
+    clear_source_state()
     _dir_granted.clear()
     _write_dir_granted.clear()
 

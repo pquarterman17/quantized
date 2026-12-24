@@ -26,34 +26,12 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 
+from quantized.data_roots import allowed_data_prefixes
 from quantized.io.origin_project.templates import read_origin_template
 from quantized.routes._errors import CALC_ERRORS
 from quantized.routes._uploadstream import UploadTooLargeError, stream_to_path
 
 router = APIRouter(prefix="/api/import/template", tags=["import"])
-
-
-def _allowed_roots() -> tuple[str, ...]:
-    """Mirrors ``routes/parsers.py``'s containment allowlist (home / cwd /
-    temp, widened by ``QZ_DATA_ROOTS``) -- duplicated rather than imported so
-    the path-traversal guard below stays inline in the function the static
-    analyzer traces end to end (see ``parsers.py``'s identical comment)."""
-    raw = [Path.home(), Path.cwd(), Path(tempfile.gettempdir())]
-    raw += [Path(p) for p in os.environ.get("QZ_DATA_ROOTS", "").split(os.pathsep) if p.strip()]
-    roots: list[str] = []
-    for r in raw:
-        try:
-            roots.append(os.path.realpath(r))
-        except OSError:
-            continue
-    return tuple(roots)
-
-
-def _allowed_prefixes() -> tuple[str, ...]:
-    """``_allowed_roots`` as separator-terminated prefixes -- see
-    ``routes/parsers.py``'s ``_allowed_prefixes`` for why containment is
-    spelled as a ``startswith`` test rather than ``os.path.commonpath``."""
-    return tuple(root.rstrip(os.sep) + os.sep for root in _allowed_roots())
 
 
 @router.get("")
@@ -70,7 +48,7 @@ def import_template(path: str) -> dict[str, Any]:
         resolved = os.path.realpath(path)
     except (OSError, ValueError, ArithmeticError) as exc:
         raise HTTPException(status_code=400, detail="invalid path") from exc
-    if not resolved.startswith(_allowed_prefixes()):
+    if not resolved.startswith(allowed_data_prefixes()):
         raise HTTPException(
             status_code=403,
             detail="path is outside the allowed roots (set QZ_DATA_ROOTS to widen)",

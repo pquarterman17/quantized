@@ -1,7 +1,7 @@
 # Release Blockers — Day-5 feature-freeze list
 
 The single release-blocker list called for by
-`ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md`'s Day-5 gate ("Create one
+`archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md`'s Day-5 gate ("Create one
 release-blocker list; everything else moves to post-sprint"). Compiled by
 reconciling `LIBRARY_WORKBOOK_UX_PLAN.md` (H-N), `PRIMARY_SOFTWARE_AUDIT_PLAN.md`
 (P0-P4), and `JMP_GAP_PLAN.md` (J1-J17) against the actual code on `main`
@@ -19,7 +19,7 @@ different reason than it was filed under, and a new one was found.
 
 **Status:** Active
 **Created:** 2026-08-19 (QA lane, Day-5 reconciliation)
-**Parent:** `plans/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md`
+**Parent:** `plans/archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md`
 
 Kept deliberately short. A list where everything is a blocker is useless —
 most open plan items are real gaps but do not stop the owner from using
@@ -115,11 +115,11 @@ top of it this sprint.
   tombstone). **Browser multi-tab remains a labeled defer** (the in-memory
   provider is the browser fallback).
   **Strengthened further, 2026-08-22-23 (post-sprint independent-review
-  wave, `plans/POST_SPRINT_INDEPENDENT_REVIEW.md` R1 + R4, PRs #207/#208):**
+  wave, `plans/archive/POST_SPRINT_INDEPENDENT_REVIEW.md` R1 + R4, PRs #207/#208):**
   R1 closed the remaining verify-then-write gap — a save now holds the same
   exclusive OS lock across token verification, temp-write, AND
   `os.replace`, with an absent lock file now refusing a non-empty token
-  (previously it proceeded) — so `RC_RELEASE_NOTES_DRAFT.md`'s "one atomic
+  (previously it proceeded) — so `archive/RC_RELEASE_NOTES_DRAFT.md`'s "one atomic
   boundary" claim is now literally true, not aspirational. R4 made the frontend fail closed
   when the desktop lock bridge itself is absent, throws, or returns a
   malformed response (previously such cases could report `readOnly: false`
@@ -278,7 +278,7 @@ and judgment. None has been run yet as of this reconciliation.
   criterion ("copy/paste takes seconds and looks correct at normal Office
   scale") and the sprint's Day-0 gate; not yet confirmed on either platform.
 - **Baseline Quick Figure smoke workflow + tagged preview build.** Sprint
-  Day-0 gate (`ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md` Day 0); not recorded
+  Day-0 gate (`archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md` Day 0); not recorded
   as run.
 - **Packaged Windows/macOS desktop-bridge E2E.** P1.1's bridge logic is
   tested against `FakeWindow`/mocked `window.pywebview` only; no packaged
@@ -310,7 +310,7 @@ L slice 2 UI (`claude/j2-l2-ui`), J2 recode + P1.6b worksheet categorical UI
 **2026-08-23 note:** every branch in the paragraph above landed during the
 sprint; the paragraph is kept as a record of the compile-time snapshot.
 Post-sprint, the independent-review campaign
-(`POST_SPRINT_INDEPENDENT_REVIEW.md` R1-R10, PRs #206-#214) and the release
+(`archive/POST_SPRINT_INDEPENDENT_REVIEW.md` R1-R10, PRs #206-#214) and the release
 handoff's C1/C2 (#215-#218: relink native folder-grant consent closing the
 inert-checksum limitation, and a measured 20.3 kB eager-bundle recovery)
 are also on `main`. The only open gates in this document remain the

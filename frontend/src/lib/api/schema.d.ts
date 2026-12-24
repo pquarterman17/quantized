@@ -749,6 +749,462 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/desktop/grant_source_paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Grant Source Paths */
+        post: operations["grant_source_paths_api_desktop_grant_source_paths_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/open_project_file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open Project File */
+        post: operations["open_project_file_api_desktop_open_project_file_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/pack_cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pack Cancel */
+        post: operations["pack_cancel_api_desktop_pack_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/pack_preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pack Preview
+         * @description Multipart: ``args`` is ``{"project_name", "destination_parent"}`` JSON,
+         *     ``content`` the project. ``destination_parent`` grants nothing: the bridge
+         *     refuses one the folder dialog did not return.
+         */
+        post: operations["pack_preview_api_desktop_pack_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/pack_reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pack Reset */
+        post: operations["pack_reset_api_desktop_pack_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/pack_start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pack Start
+         * @description Multipart: ``args`` is ``{"token", "include_flagged"}`` JSON, ``content``
+         *     the previewed project. The bridge refuses content or a token that does not
+         *     match the stored preview.
+         */
+        post: operations["pack_start_api_desktop_pack_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/pack_status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pack Status */
+        post: operations["pack_status_api_desktop_pack_status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/path_status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Path Status */
+        post: operations["path_status_api_desktop_path_status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/pick_directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pick Directory */
+        post: operations["pick_directory_api_desktop_pick_directory_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/pick_files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pick Files */
+        post: operations["pick_files_api_desktop_pick_files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/pick_pack_destination": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pick Pack Destination */
+        post: operations["pick_pack_destination_api_desktop_pick_pack_destination_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/pick_relink_directory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pick Relink Directory */
+        post: operations["pick_relink_directory_api_desktop_pick_relink_directory_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/probe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Probe */
+        post: operations["probe_api_desktop_probe_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/probe_source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Probe Source */
+        post: operations["probe_source_api_desktop_probe_source_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/project_lock_acquire": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Project Lock Acquire */
+        post: operations["project_lock_acquire_api_desktop_project_lock_acquire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/project_lock_read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Project Lock Read */
+        post: operations["project_lock_read_api_desktop_project_lock_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/project_lock_refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Project Lock Refresh */
+        post: operations["project_lock_refresh_api_desktop_project_lock_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/project_lock_release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Project Lock Release */
+        post: operations["project_lock_release_api_desktop_project_lock_release_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/project_lock_takeover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Project Lock Takeover */
+        post: operations["project_lock_takeover_api_desktop_project_lock_takeover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/read_project_file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Read Project File */
+        post: operations["read_project_file_api_desktop_read_project_file_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/revoke_relink_dir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Relink Dir */
+        post: operations["revoke_relink_dir_api_desktop_revoke_relink_dir_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/save_file_dialog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Save File Dialog */
+        post: operations["save_file_dialog_api_desktop_save_file_dialog_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/window/close_ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Ack */
+        post: operations["close_ack_api_desktop_window_close_ack_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/window/close_decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Decision */
+        post: operations["close_decision_api_desktop_window_close_decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/window/close_guard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Guard */
+        post: operations["close_guard_api_desktop_window_close_guard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/write_project_file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write Project File
+         * @description Multipart: ``args`` is ``{"path", "lock_token"}`` JSON, ``content`` the
+         *     project file, so a large workspace is not JSON-escaped past the body cap.
+         */
+        post: operations["write_project_file_api_desktop_write_project_file_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/diffusion/arrhenius": {
         parameters: {
             query?: never;
@@ -4662,7 +5118,7 @@ export interface paths {
         put?: never;
         /**
          * Xrd Match Route
-         * @description Peaks -> ranked phases (built-in + supplied patterns), multi-phase residual match.
+         * @description Peaks -> ranked phases (built-in, structures, stick patterns) and a mixture.
          */
         post: operations["xrd_match_route_api_reductions_xrd_match_post"];
         delete?: never;
@@ -8369,7 +8825,7 @@ export interface paths {
         put?: never;
         /**
          * Kiessig Thickness
-         * @description t = 2π/ΔQ (refraction-corrected when SLD/Qc supplied).
+         * @description t = 2π/ΔQ, or refraction-corrected from fringe positions Q1, Q2 (+ SLD/Qc).
          */
         post: operations["kiessig_thickness_api_thin_film_kiessig_thickness_post"];
         delete?: never;
@@ -8509,7 +8965,7 @@ export interface paths {
         put?: never;
         /**
          * Thermal Mismatch
-         * @description ε = (α_f−α_s)·ΔT, σ = E·ε/(1−ν) (MPa).
+         * @description ε = (α_s−α_f)·ΔT, σ = E·ε/(1−ν) (MPa).
          */
         post: operations["thermal_mismatch_api_thin_film_thermal_mismatch_post"];
         delete?: never;
@@ -9668,6 +10124,26 @@ export interface components {
              */
             file: string;
         };
+        /** Body_pack_preview_api_desktop_pack_preview_post */
+        Body_pack_preview_api_desktop_pack_preview_post: {
+            /** Args */
+            args: string;
+            /**
+             * Content
+             * Format: binary
+             */
+            content: string;
+        };
+        /** Body_pack_start_api_desktop_pack_start_post */
+        Body_pack_start_api_desktop_pack_start_post: {
+            /** Args */
+            args: string;
+            /**
+             * Content
+             * Format: binary
+             */
+            content: string;
+        };
         /** Body_upload_file_api_parsers_upload_post */
         Body_upload_file_api_parsers_upload_post: {
             /**
@@ -9691,6 +10167,16 @@ export interface components {
              * Format: binary
              */
             file: string;
+        };
+        /** Body_write_project_file_api_desktop_write_project_file_post */
+        Body_write_project_file_api_desktop_write_project_file_post: {
+            /** Args */
+            args: string;
+            /**
+             * Content
+             * Format: binary
+             */
+            content: string;
         };
         /** BohrMagnetonRequest */
         BohrMagnetonRequest: {
@@ -10509,6 +10995,16 @@ export interface components {
             expected?: number[] | null;
             /** Observed */
             observed: number[];
+        };
+        /** CloseDecisionBody */
+        CloseDecisionBody: {
+            /** Close */
+            close: boolean;
+        };
+        /** CloseGuardBody */
+        CloseGuardBody: {
+            /** Armed */
+            armed: boolean;
         };
         /** CoDepositionRequest */
         CoDepositionRequest: {
@@ -11521,6 +12017,10 @@ export interface components {
             /** Atom Sites */
             atom_sites: components["schemas"]["AtomSite"][];
             cell: components["schemas"]["UnitCell"];
+            /** Cell Atoms */
+            cell_atoms?: components["schemas"]["AtomSite"][] | null;
+            /** Cell Atoms Problem */
+            cell_atoms_problem?: string | null;
             /** Formula */
             formula: string;
             /** Name */
@@ -12021,6 +12521,14 @@ export interface components {
             /** Rho */
             rho: number;
         };
+        /** DirectoryBody */
+        DirectoryBody: {
+            /**
+             * Directory
+             * @default
+             */
+            directory?: string;
+        };
         /** DixonQRequest */
         DixonQRequest: {
             /**
@@ -12029,7 +12537,7 @@ export interface components {
              */
             alpha?: number;
             /** X */
-            x: number[];
+            x: (number | null)[];
         };
         /** DoeEffectsRequest */
         DoeEffectsRequest: {
@@ -14285,7 +14793,7 @@ export interface components {
              */
             tail?: string;
             /** X */
-            x: number[];
+            x: (number | null)[];
         };
         /** GuinierRequest */
         GuinierRequest: {
@@ -14904,8 +15412,17 @@ export interface components {
         };
         /** KiessigRequest */
         KiessigRequest: {
+            /**
+             * Delta M
+             * @default 1
+             */
+            delta_m?: number;
             /** Delta Q */
-            delta_q: number;
+            delta_q?: number | null;
+            /** Q1 */
+            q1?: number | null;
+            /** Q2 */
+            q2?: number | null;
             /** Qc */
             qc?: number | null;
             /** Sld */
@@ -15311,6 +15828,13 @@ export interface components {
              */
             width?: number;
         };
+        /** LockTokenBody */
+        LockTokenBody: {
+            /** Path */
+            path: string;
+            /** Token */
+            token: string;
+        };
         /**
          * LogRankGroupsRequest
          * @description Request for the log-rank test across k >= 2 groups (parallel lists).
@@ -15404,7 +15928,7 @@ export interface components {
              */
             threshold?: number;
             /** X */
-            x: number[];
+            x: (number | null)[];
         };
         /** MagnetizationRequest */
         MagnetizationRequest: {
@@ -17433,6 +17957,16 @@ export interface components {
             /** Columns */
             columns: number[][];
         };
+        /** PathBody */
+        PathBody: {
+            /** Path */
+            path: string;
+        };
+        /** PathsBody */
+        PathsBody: {
+            /** Paths */
+            paths: string[];
+        };
         /** PatternIn */
         PatternIn: {
             /**
@@ -17991,6 +18525,19 @@ export interface components {
             shape: "circle" | "square" | "triangle" | "downtriangle" | "diamond" | "plus" | "cross" | "star" | "hbar" | "vbar" | "lefttriangle" | "righttriangle" | "hexagon" | "pentagon" | "fivestar";
             /** Size */
             size: number;
+        };
+        /** PickFilesBody */
+        PickFilesBody: {
+            /**
+             * Directory
+             * @default
+             */
+            directory?: string;
+            /**
+             * Multiple
+             * @default true
+             */
+            multiple?: boolean;
         };
         /** PictureFigureRequest */
         PictureFigureRequest: {
@@ -20372,7 +20919,7 @@ export interface components {
             /** K */
             k: number;
             /** X */
-            x: number[];
+            x: (number | null)[];
         };
         /**
          * RowTTestRequest
@@ -20495,6 +21042,19 @@ export interface components {
             density?: number | null;
             /** F0 */
             f0: number;
+        };
+        /** SaveDialogBody */
+        SaveDialogBody: {
+            /**
+             * Directory
+             * @default
+             */
+            directory?: string;
+            /**
+             * Suggested Name
+             * @default
+             */
+            suggested_name?: string;
         };
         /** SaveFilterRequest */
         SaveFilterRequest: {
@@ -22351,6 +22911,69 @@ export interface components {
                 number
             ];
         };
+        /** StructureAtom */
+        StructureAtom: {
+            /** Occupancy */
+            occupancy?: number | null;
+            /** Symbol */
+            symbol: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Z */
+            z: number;
+        };
+        /**
+         * StructureCell
+         * @description Lengths in Angstrom, angles in degrees.
+         */
+        StructureCell: {
+            /** A */
+            a: number;
+            /**
+             * Alpha
+             * @default 90
+             */
+            alpha?: number;
+            /** B */
+            b: number;
+            /**
+             * Beta
+             * @default 90
+             */
+            beta?: number;
+            /** C */
+            c: number;
+            /**
+             * Gamma
+             * @default 90
+             */
+            gamma?: number;
+        };
+        /**
+         * StructureIn
+         * @description A crystal structure to compute a pattern from. ``atoms`` is the FULL cell (symmetry
+         *     applied); without atoms only the line positions its ``centering`` allows are used.
+         */
+        StructureIn: {
+            /** Atoms */
+            atoms?: components["schemas"]["StructureAtom"][];
+            cell: components["schemas"]["StructureCell"];
+            /**
+             * Centering
+             * @default P
+             * @enum {string}
+             */
+            centering?: "P" | "F" | "I" | "A" | "B" | "C" | "R";
+            /**
+             * Formula
+             * @default
+             */
+            formula?: string;
+            /** Name */
+            name: string;
+        };
         /** StructurePathRequest */
         StructurePathRequest: {
             /** Path */
@@ -22714,6 +23337,13 @@ export interface components {
              * @default 298.15
              */
             t?: number;
+        };
+        /** TakeoverBody */
+        TakeoverBody: {
+            /** Expected Token */
+            expected_token: string;
+            /** Path */
+            path: string;
         };
         /**
          * TaucRequest
@@ -23944,6 +24574,92 @@ export interface components {
              */
             intensity?: string;
         };
+        /** XrdExcludedPeak */
+        XrdExcludedPeak: {
+            /** Index */
+            index: number;
+            /** Reason */
+            reason: string;
+            /** Two Theta */
+            two_theta: number;
+        };
+        /**
+         * XrdIdentifiedPhase
+         * @description A phase accepted into the explanation, with what the evidence supports.
+         */
+        XrdIdentifiedPhase: {
+            /** Absences */
+            absences: string;
+            /** Alternatives */
+            alternatives: string[];
+            /** Chance */
+            chance: number;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "supported" | "tentative" | "ambiguous" | "cannot_discriminate";
+            /** Duplicates */
+            duplicates: string[];
+            /** Expected By Chance */
+            expected_by_chance: number;
+            /** F Obs */
+            f_obs: number;
+            /** F Ref */
+            f_ref: number;
+            /** Fom */
+            fom: number;
+            /** Formula */
+            formula: string;
+            /**
+             * Intensity Basis
+             * @enum {string}
+             */
+            intensity_basis: "computed" | "reference" | "none";
+            /** Intensity Term */
+            intensity_term: number | null;
+            /** Lines */
+            lines: components["schemas"]["XrdReferenceLine"][];
+            /** Matches */
+            matches: components["schemas"]["XrdMatchedPeak"][];
+            /** Mean Abs Delta */
+            mean_abs_delta: number;
+            /** Missing Strong */
+            missing_strong: components["schemas"]["XrdReferenceLine"][];
+            /** N Hidden */
+            n_hidden: number;
+            /** N Matched */
+            n_matched: number;
+            /** N Peaks */
+            n_peaks: number;
+            /** N Reference Lines */
+            n_reference_lines: number;
+            /** N Strong Lines */
+            n_strong_lines: number;
+            /** N Strong Observed */
+            n_strong_observed: number;
+            /** Name */
+            name: string;
+            /** Orientation */
+            orientation: string | null;
+            /** Position Term */
+            position_term: number;
+            /** Reasons */
+            reasons: string[];
+            /** Shift */
+            shift: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "builtin" | "structure" | "pattern";
+            /** Step */
+            step: number;
+            /** Ties */
+            ties: string[];
+            /** Wavelength Assumed */
+            wavelength_assumed: boolean;
+        };
         /** XrdIndexRequest */
         XrdIndexRequest: {
             /** Peaks */
@@ -24015,6 +24731,68 @@ export interface components {
             /** Y Channel */
             y_channel?: number | null;
         };
+        /**
+         * XrdMatchCandidate
+         * @description One phase scored on the peaks. Positions of its lines include the ``shift``.
+         */
+        XrdMatchCandidate: {
+            /** Absences */
+            absences: string;
+            /** Chance */
+            chance: number;
+            /** Expected By Chance */
+            expected_by_chance: number;
+            /** F Obs */
+            f_obs: number;
+            /** F Ref */
+            f_ref: number;
+            /** Fom */
+            fom: number;
+            /** Formula */
+            formula: string;
+            /**
+             * Intensity Basis
+             * @enum {string}
+             */
+            intensity_basis: "computed" | "reference" | "none";
+            /** Intensity Term */
+            intensity_term: number | null;
+            /** Lines */
+            lines: components["schemas"]["XrdReferenceLine"][];
+            /** Matches */
+            matches: components["schemas"]["XrdMatchedPeak"][];
+            /** Mean Abs Delta */
+            mean_abs_delta: number;
+            /** Missing Strong */
+            missing_strong: components["schemas"]["XrdReferenceLine"][];
+            /** N Hidden */
+            n_hidden: number;
+            /** N Matched */
+            n_matched: number;
+            /** N Peaks */
+            n_peaks: number;
+            /** N Reference Lines */
+            n_reference_lines: number;
+            /** N Strong Lines */
+            n_strong_lines: number;
+            /** N Strong Observed */
+            n_strong_observed: number;
+            /** Name */
+            name: string;
+            /** Orientation */
+            orientation: string | null;
+            /** Position Term */
+            position_term: number;
+            /** Shift */
+            shift: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "builtin" | "structure" | "pattern";
+            /** Wavelength Assumed */
+            wavelength_assumed: boolean;
+        };
         /** XrdMatchRequest */
         XrdMatchRequest: {
             /**
@@ -24022,6 +24800,10 @@ export interface components {
              * @default true
              */
             chance_guard?: boolean;
+            /** Elements */
+            elements?: string[];
+            /** Exclude Peaks */
+            exclude_peaks?: number[];
             /**
              * Include Builtin
              * @default true
@@ -24029,16 +24811,28 @@ export interface components {
             include_builtin?: boolean;
             /** Intensities */
             intensities?: number[] | null;
+            /** Ka2 Wavelength */
+            ka2_wavelength?: number | null;
             /**
              * Max Phases
              * @default 3
              */
             max_phases?: number;
             /**
+             * Max Shift
+             * @default 0.2
+             */
+            max_shift?: number;
+            /**
              * Min Fom
              * @default 0.2
              */
             min_fom?: number;
+            /**
+             * Min Matched
+             * @default 1
+             */
+            min_matched?: number;
             /** Patterns */
             patterns?: components["schemas"]["PatternIn"][];
             /**
@@ -24050,10 +24844,28 @@ export interface components {
             /** Peaks */
             peaks: number[];
             /**
+             * Shift
+             * @default none
+             * @enum {string}
+             */
+            shift?: "none" | "zero" | "displacement";
+            /** Sigmas */
+            sigmas?: (number | null)[] | null;
+            /**
              * Strong Fraction
              * @default 0.1
              */
             strong_fraction?: number;
+            /** Structures */
+            structures?: components["schemas"]["StructureIn"][];
+            /** Substrates */
+            substrates?: string[];
+            /**
+             * Texture
+             * @default powder
+             * @enum {string}
+             */
+            texture?: "powder" | "single_family";
             /**
              * Tolerance
              * @default 0.2
@@ -24065,6 +24877,73 @@ export interface components {
             two_theta_min: number;
             /** Wavelength */
             wavelength: number;
+        };
+        /** XrdMatchResult */
+        XrdMatchResult: {
+            /** Excluded */
+            excluded: components["schemas"]["XrdExcludedPeak"][];
+            /** Min Fom */
+            min_fom: number;
+            /** N Candidates */
+            n_candidates: number;
+            /** N Filtered */
+            n_filtered: number;
+            /** N Peaks */
+            n_peaks: number;
+            /** N Peaks Outside */
+            n_peaks_outside: number;
+            /** N Searched */
+            n_searched: number;
+            /** Notes */
+            notes: string[];
+            /** Peak Unit */
+            peak_unit: string;
+            /** Phases */
+            phases: components["schemas"]["XrdIdentifiedPhase"][];
+            /** Ranked */
+            ranked: components["schemas"]["XrdMatchCandidate"][];
+            /** Shift Kind */
+            shift_kind: string;
+            /** Skipped */
+            skipped: components["schemas"]["XrdSkippedPhase"][];
+            /** Texture */
+            texture: string;
+            /** Tolerance */
+            tolerance: number;
+            /** Two Theta Max */
+            two_theta_max: number;
+            /** Two Theta Min */
+            two_theta_min: number;
+            /** Unexplained */
+            unexplained: components["schemas"]["XrdUnexplainedPeak"][];
+            /** Wavelength */
+            wavelength: number;
+        };
+        /** XrdMatchedPeak */
+        XrdMatchedPeak: {
+            /** Delta */
+            delta: number;
+            /** Label */
+            label: string;
+            /** Obs Intensity */
+            obs_intensity: number | null;
+            /** Peak Index */
+            peak_index: number;
+            /** Ref Intensity */
+            ref_intensity: number | null;
+            /** Ref Two Theta */
+            ref_two_theta: number;
+            /** Two Theta */
+            two_theta: number;
+        };
+        /** XrdReferenceLine */
+        XrdReferenceLine: {
+            /** Label */
+            label: string;
+            /** Ref Intensity */
+            ref_intensity: number | null;
+            /** Two Theta */
+            two_theta: number;
         };
         /** XrdSearchRequest */
         XrdSearchRequest: {
@@ -24081,6 +24960,24 @@ export interface components {
             two_theta_min: number;
             /** Wavelength */
             wavelength: number;
+        };
+        /** XrdSkippedPhase */
+        XrdSkippedPhase: {
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
+        };
+        /** XrdUnexplainedPeak */
+        XrdUnexplainedPeak: {
+            /** D */
+            d: number | null;
+            /** Index */
+            index: number;
+            /** Intensity */
+            intensity: number | null;
+            /** Two Theta */
+            two_theta: number;
         };
         /** YorkRequest */
         YorkRequest: {
@@ -25546,6 +26443,838 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DatasetHandleResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grant_source_paths_api_desktop_grant_source_paths_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathsBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_project_file_api_desktop_open_project_file_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectoryBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pack_cancel_api_desktop_pack_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    pack_preview_api_desktop_pack_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_pack_preview_api_desktop_pack_preview_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pack_reset_api_desktop_pack_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    pack_start_api_desktop_pack_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_pack_start_api_desktop_pack_start_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pack_status_api_desktop_pack_status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    path_status_api_desktop_path_status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_directory_api_desktop_pick_directory_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectoryBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_files_api_desktop_pick_files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PickFilesBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_pack_destination_api_desktop_pick_pack_destination_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectoryBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pick_relink_directory_api_desktop_pick_relink_directory_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DirectoryBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    probe_api_desktop_probe_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    probe_source_api_desktop_probe_source_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    project_lock_acquire_api_desktop_project_lock_acquire_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    project_lock_read_api_desktop_project_lock_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    project_lock_refresh_api_desktop_project_lock_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LockTokenBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    project_lock_release_api_desktop_project_lock_release_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LockTokenBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    project_lock_takeover_api_desktop_project_lock_takeover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeoverBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_project_file_api_desktop_read_project_file_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PathBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_relink_dir_api_desktop_revoke_relink_dir_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    save_file_dialog_api_desktop_save_file_dialog_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveDialogBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_ack_api_desktop_window_close_ack_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    close_decision_api_desktop_window_close_decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseDecisionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_guard_api_desktop_window_close_guard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseGuardBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_project_file_api_desktop_write_project_file_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_write_project_file_api_desktop_write_project_file_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -31854,9 +33583,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["XrdMatchResult"];
                 };
             };
             /** @description Validation Error */

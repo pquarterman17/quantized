@@ -8,7 +8,7 @@
 `io/cif.py` + `routes/structures.py`, `frontend/src/components/workshops/calculators/`,
 and a proposed `workshops/epitaxy/` subtree
 **Parent:** `plans/PORT_PLAN.md` W4 / `plans/PORT_CHECKLIST.md` W4; follows
-`plans/DIRACULATOR_AUDIT_PLAN.md` (complete)
+`plans/archive/DIRACULATOR_AUDIT_PLAN.md` (complete)
 **Out of scope (deferred):** literature and paper search. Also out of scope:
 computing surface or interface energies with DFT or ML potentials.
 

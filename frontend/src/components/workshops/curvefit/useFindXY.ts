@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 
 import { findXY } from "../../../lib/api/curvefit";
+import { useLatestRun } from "../workbench/useLatestRun";
 
 /** The fit this section inverse-evaluates: exactly one of model / equation,
  *  its fitted params, and the x-range the fit was run over. */
@@ -58,10 +59,13 @@ export function useFindXY(target: FindXYTarget | null): FindXYState {
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<FindXYEntry[]>([]);
   const fitKey = target ? JSON.stringify([target.model, target.equation, target.params, target.xMin, target.xMax]) : "";
+  // A question is answered only for the fit it was asked of (a dataset switch changes the fit).
+  const beginRun = useLatestRun(fitKey);
   useEffect(() => {
     setHistory([]);
     setYResult(null);
     setXResults(null);
+    setError(null);
   }, [fitKey]);
   const remember = (find: "x" | "y", input: number, results: number[]) =>
     setHistory((h) => [{ id: ++entrySeq, find, input, results }, ...h].slice(0, FIND_XY_HISTORY_MAX));
@@ -73,6 +77,7 @@ export function useFindXY(target: FindXYTarget | null): FindXYState {
       setError("enter a numeric X");
       return;
     }
+    const current = beginRun();
     setBusy(true);
     setError(null);
     try {
@@ -84,10 +89,12 @@ export function useFindXY(target: FindXYTarget | null): FindXYState {
         x_max: target.xMax,
         x,
       });
+      if (!current()) return;
       setYResult(r.y ?? null);
       setXResults(null);
       if (r.y != null) remember("y", x, [r.y]);
     } catch (e) {
+      if (!current()) return;
       setError(e instanceof Error ? e.message : "find Y failed");
     } finally {
       setBusy(false);
@@ -101,6 +108,7 @@ export function useFindXY(target: FindXYTarget | null): FindXYState {
       setError("enter a numeric Y");
       return;
     }
+    const current = beginRun();
     setBusy(true);
     setError(null);
     try {
@@ -112,10 +120,12 @@ export function useFindXY(target: FindXYTarget | null): FindXYState {
         x_max: target.xMax,
         y,
       });
+      if (!current()) return;
       setXResults(r.x ?? []);
       setYResult(null);
       remember("x", y, r.x ?? []);
     } catch (e) {
+      if (!current()) return;
       setError(e instanceof Error ? e.message : "find X failed");
     } finally {
       setBusy(false);

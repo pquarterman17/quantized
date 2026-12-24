@@ -224,9 +224,9 @@ describe("DistributionPanel — By grouping (JMP_GAP_PLAN J7)", () => {
     fireEvent.change(columnSelect(), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("By (optional)"), { target: { value: "0" } });
     await waitFor(() => expect(screen.getAllByText(/n=4/)).toHaveLength(3));
-    expect(screen.getByText("0")).toBeInTheDocument();
-    expect(screen.getByText("1")).toBeInTheDocument();
-    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^0 ?n=4$/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^1 ?n=4$/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^2 ?n=4$/ })).toBeInTheDocument();
   });
 
   it("collapsing a section hides its histogram but keeps the header", async () => {

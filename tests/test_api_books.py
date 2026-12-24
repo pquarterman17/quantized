@@ -6,6 +6,8 @@ import response, the `full_books` escape hatch, and the on-demand
 from __future__ import annotations
 
 import os
+import threading
+from collections import OrderedDict
 from pathlib import Path
 
 import numpy as np
@@ -229,14 +231,14 @@ def test_book_data_route_rejects_path_outside_allowed_roots(
 
 
 def test_bookcache_evicts_oldest_beyond_bound(tmp_path: Path) -> None:
-    from quantized.routes._bookcache import cache_project_books, get_cached_book
+    from quantized.routes._bookcache import book_stamp, cache_project_books, get_cached_book
 
     paths = []
     for i in range(6):  # > _MAX_PROJECTS (4)
         p = tmp_path / f"p{i}.opj"
         p.write_bytes(b"x")
         ds = _book(f"Book{i}")
-        cache_project_books(p, [ds])
+        cache_project_books(p, [ds], book_stamp(p))
         paths.append(p)
 
     # the earliest-cached projects should have aged out
@@ -247,14 +249,115 @@ def test_bookcache_evicts_oldest_beyond_bound(tmp_path: Path) -> None:
 
 
 def test_bookcache_invalidates_on_mtime_change(tmp_path: Path) -> None:
-    from quantized.routes._bookcache import cache_project_books, get_cached_book
+    from quantized.routes._bookcache import book_stamp, cache_project_books, get_cached_book
 
     p = tmp_path / "p.opj"
     p.write_bytes(b"x")
-    cache_project_books(p, [_book("A")])
+    cache_project_books(p, [_book("A")], book_stamp(p))
     assert get_cached_book(p, "A") is not None
 
     # bump mtime -> a new cache key -> the old entry is no longer reachable
     new_mtime = p.stat().st_mtime + 10
     os.utime(p, (new_mtime, new_mtime))
     assert get_cached_book(p, "A") is None
+
+
+def test_book_data_honours_native_dialog_consent_outside_roots(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A project picked in the native dialog from outside the allowed roots
+    must load its non-primary books too; without consent both routes 403."""
+    from quantized import desktop_consent
+    from quantized.routes import books as books_route
+    from quantized.routes import parsers as parsers_route
+
+    p = tmp_path / "outside.opj"
+    p.write_bytes(opj_bytes([_book("Big", n=500, m=3), _book("Small", n=10, m=1)]))
+    nowhere = (str(tmp_path / "allowed-elsewhere") + os.sep,)
+    monkeypatch.setattr(parsers_route, "_allowed_prefixes", lambda: nowhere)
+    monkeypatch.setattr(books_route, "_allowed_prefixes", lambda: nowhere)
+    fetch = {"path": os.path.realpath(p), "book_id": "Small"}
+
+    desktop_consent.clear_consent()
+    try:
+        assert client.post("/api/parsers/import", json={"path": str(p)}).status_code == 403
+        assert client.post("/api/parsers/books/data", json=fetch).status_code == 403
+
+        desktop_consent.grant_paths([str(p)])
+        imp = client.post("/api/parsers/import", json={"path": str(p)})
+        assert imp.status_code == 200, imp.text
+        fetch["path"] = imp.json()["book_source"]["path"]
+        got = client.post("/api/parsers/books/data", json=fetch)
+        assert got.status_code == 200, got.text
+
+        # consent is per file: a sibling in the same folder stays refused
+        sibling = tmp_path / "sibling.opj"
+        sibling.write_bytes(p.read_bytes())
+        other = {"path": str(sibling), "book_id": "Small"}
+        assert client.post("/api/parsers/books/data", json=other).status_code == 403
+    finally:
+        desktop_consent.clear_consent()
+
+
+def test_bookcache_ignores_books_parsed_from_a_file_rewritten_mid_parse(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The stamp is taken before the read, so a rewrite during the parse must
+    not file the old books under the new file."""
+    from quantized.routes import books as books_route
+
+    p = tmp_path / "p.opj"
+    p.write_bytes(opj_bytes([_book("A"), _book("B")]))
+    real = books_route.read_origin_project_all
+
+    def parse_then_rewrite(*args, **kwargs):  # type: ignore[no-untyped-def]
+        out = real(*args, **kwargs)
+        p.write_bytes(opj_bytes([_book("A"), _book("B", n=12)]))
+        return out
+
+    monkeypatch.setattr(books_route, "read_origin_project_all", parse_then_rewrite)
+    resp = client.post("/api/parsers/books/data", json={"path": str(p), "book_id": "B"})
+    assert resp.status_code == 200, resp.text
+    assert _bookcache.get_cached_book(Path(os.path.realpath(p)), "B") is None
+
+
+def test_bookcache_detects_a_replacement_that_keeps_the_mtime(tmp_path: Path) -> None:
+    p = tmp_path / "p.opj"
+    p.write_bytes(b"first")
+    before = p.stat()
+    _bookcache.cache_project_books(p, [_book("A")], _bookcache.book_stamp(p))
+    p.write_bytes(b"second, longer")
+    os.utime(p, ns=(before.st_atime_ns, before.st_mtime_ns))
+    assert _bookcache.get_cached_book(p, "A") is None
+
+
+def test_bookcache_lookup_cannot_be_evicted_between_get_and_move(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Forces the race: eviction runs inside the lookup's ``get``. Unlocked, it
+    completes and ``move_to_end`` raises KeyError; locked, it has to wait."""
+    p = tmp_path / "p.opj"
+    p.write_bytes(b"x")
+    others = [tmp_path / f"o{i}.opj" for i in range(_bookcache._MAX_PROJECTS)]
+    for o in others:
+        o.write_bytes(b"x")
+    evictors: list[threading.Thread] = []
+
+    def evict_all() -> None:
+        for o in others:
+            _bookcache.cache_project_books(o, [_book("Z")], _bookcache.book_stamp(o))
+
+    class Hooked(OrderedDict):  # type: ignore[type-arg]
+        def get(self, key, default=None):  # type: ignore[no-untyped-def]
+            value = super().get(key, default)
+            if not evictors:
+                evictors.append(threading.Thread(target=evict_all))
+                evictors[0].start()
+                evictors[0].join(timeout=0.5)
+            return value
+
+    monkeypatch.setattr(_bookcache, "_cache", Hooked())
+    _bookcache.cache_project_books(p, [_book("A")], _bookcache.book_stamp(p))
+    assert _bookcache.get_cached_book(p, "A") is not None
+    evictors[0].join(timeout=10)
+    assert not evictors[0].is_alive()

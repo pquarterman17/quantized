@@ -1,4 +1,4 @@
-// UX-R3 (plans/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md, "Owner-observed field
+// UX-R3 (plans/archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md, "Owner-observed field
 // issues"): "imported projects reveal hierarchy progressively; plain,
 // visually distinct object types ... with useful summaries; the common path
 // must not require understanding Origin internals." This file exercises the

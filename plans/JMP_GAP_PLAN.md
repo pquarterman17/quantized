@@ -60,7 +60,7 @@ The owner's directive is itself the demand signal two existing documents
 were explicitly waiting for. Recorded here so neither clause is applied
 stale:
 
-1. `GOTO_PLAN.md` §Out of scope declared "stats platforms beyond the
+1. `archive/GOTO_PLAN.md` §Out of scope declared "stats platforms beyond the
    shipped W5 suite" a non-goal. **Superseded 2026-07-28** for the
    platforms this plan books; GOTO_PLAN carries a dated pointer.
 2. `PRIMARY_SOFTWARE_AUDIT_PLAN.md` P2.6 parked "ANOVA/post-hoc, PCA,
@@ -83,7 +83,7 @@ platforms stay gated.
   zones, Stat Stage modes, worksheet ops, data filter, row-state
   chokepoint, tabulate, column metadata — all confirmed against source.
 - Cross-checked against `PORT_CHECKLIST.md`, the archived
-  `ORIGIN_GAP_PLAN.md` W5 section, `GOTO_PLAN.md`, and
+  `ORIGIN_GAP_PLAN.md` W5 section, `archive/GOTO_PLAN.md`, and
   `PRIMARY_SOFTWARE_AUDIT_PLAN.md` so nothing already booked is
   re-booked.
 

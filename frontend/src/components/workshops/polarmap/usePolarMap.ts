@@ -21,6 +21,9 @@ import { AUX_EXPORT_FORMATS, exportFormatFor } from "../../../lib/exportPrefs";
 // Matrix mode with a refused matrix has no data yet; the controls still show.
 const NO_DATA_PICKS: PolarMapPicks = { chi: 0, phi: -1, z: 1, projection: "equal_area", mode: "heatmap", cmap: "viridis", logZ: false };
 
+const NO_OVERRIDES: Partial<PolarMapPicks> = {};
+const MATRIX_PICKS = { chi: 0, phi: -1, z: 1 } as const;
+
 export function usePolarMap() {
   const active = useActiveDataset();
   const { sheet, windowProblem } = useWindowedActive(active); // the plot's row window: the map is drawn from the window's rows
@@ -39,23 +42,20 @@ export function usePolarMap() {
   const [overrides, setOverrides] = useState<{ id: string; picks: Partial<PolarMapPicks> }>({ id: "", picks: {} });
   const [title, setTitle] = useState("");
   const [fmt, setFmt] = useState<AuxFigureFormat>(() => exportFormatFor(AUX_EXPORT_FORMATS) as AuxFigureFormat);
-  const own = overrides.id === activeId ? overrides.picks : {};
+  const own = overrides.id === activeId ? overrides.picks : NO_OVERRIDES;
   const guess = useMemo(
     () => (data ? guessPolarPicks(data) : source ? NO_DATA_PICKS : null),
     [data, source],
   );
   // The unrolled matrix is Phi (X), Chi, Intensity by construction.
-  const fixed = input === "matrix" ? ({ chi: 0, phi: -1, z: 1 } as const) : {};
-  const picks = guess ? { ...guess, ...own, ...fixed } : null;
+  const picks = useMemo(() => (guess ? { ...guess, ...own, ...(input === "matrix" ? MATRIX_PICKS : null) } : null), [guess, own, input]);
   const setPick = (patch: Partial<PolarMapPicks>) =>
     setOverrides({ id: activeId, picks: { ...own, ...patch } });
 
   const stem = stemFromName(activeName);
-  const picksKey = JSON.stringify(picks);
   const built = useMemo(
     () => (data && picks ? buildPolarMapRequest(data, picks, { title, filename: `${stem}-polarmap` }) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, picksKey, title, stem],
+    [data, picks, title, stem],
   );
   const preview = useFigurePreview("/api/export/figure", built?.spec ?? null);
 

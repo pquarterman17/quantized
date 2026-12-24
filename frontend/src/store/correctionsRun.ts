@@ -34,6 +34,15 @@ export interface CorrectionsRunDeps {
   wouldCreateCycle: typeof wouldCreateCycleFn;
 }
 
+/** The newest request per dataset: only it may write (an older response that
+ *  lands later is dropped, so two quick applies end with the second one). */
+const latest = new Map<string, symbol>();
+
+/** true: applied. false: refused or failed, with the reason on the status line.
+ *  null: superseded by a newer request on the same dataset, which reports for
+ *  itself; nothing was written and no status was set. */
+export type ApplyOutcome = boolean | null;
+
 export async function runApplyCorrections(
   set: SliceSet,
   get: SliceGet,
@@ -41,8 +50,10 @@ export async function runApplyCorrections(
   id: string,
   params: CorrectionParams,
   bg?: { datasetId: string; interp: string },
-): Promise<boolean> {
+): Promise<ApplyOutcome> {
   const { applyCorrectionsApi, rowsChangedGuard, recalcNodes, wouldCreateCycle } = deps;
+  const ticket = Symbol(id);
+  let sent = false;
   try {
     // #38 deferred edge: corrections must never compute on a still-pending
     // (preview-only) dataset — resolve the target AND any bg reference to
@@ -88,7 +99,33 @@ export async function runApplyCorrections(
       req.bg_dataset = bgDs.data;
       req.bg_interp = bg!.interp;
     }
+    // A recalculation re-runs the recorded params (same object): it must not
+    // supersede a change the user still has in flight.
+    if (params === ds.corrections && latest.has(id)) {
+      get().setStatus(`"${ds.name}": corrections are already being applied`);
+      return null;
+    }
+    latest.set(id, ticket);
+    sent = true;
     const corrected = await applyCorrectionsApi(req);
+    if (latest.get(id) !== ticket) return null; // the newer request reports for itself
+    // The result was computed from the inputs read before the await. If any of
+    // them changed meanwhile (cell edit, re-import, reset, undo, the
+    // background), writing it would silently overwrite that change.
+    const now = get().datasets.find((d) => d.id === id);
+    if (
+      !now ||
+      now.data !== ds.data ||
+      now.raw !== ds.raw ||
+      now.corrections !== ds.corrections ||
+      now.errorRoles !== ds.errorRoles ||
+      (bgDs && get().datasets.find((d) => d.id === bgDs.id)?.data !== bgDs.data)
+    ) {
+      const msg = `corrections not applied to "${ds.name}": its data${bgDs ? " or background" : ""} changed or was removed while they were computed. Apply again.`;
+      get().setStatus(msg, "danger");
+      toast(msg, "danger");
+      return false;
+    }
     // excludedRows are raw row INDICES into ds.data; an xTrim shrinks/shifts
     // the rows (corrections.py step 1), so carrying stale indices forward would
     // exclude the WRONG rows (or silently lose the exclusion). Drop them when
@@ -133,10 +170,13 @@ export async function runApplyCorrections(
     get().touchDataset(id); // recalc graph (#1): data changed
     return true;
   } catch (e) {
+    if (sent && latest.get(id) !== ticket) return null;
     get().setStatus(
       `corrections failed: ${e instanceof Error ? e.message : "error"}`,
     );
     return false; // callers can see failure (review 2026-07-11)
+  } finally {
+    if (latest.get(id) === ticket) latest.delete(id);
   }
 }
 
@@ -153,6 +193,7 @@ export async function runApplyCorrectionsToMany(
   const bg = src.bgRef ? { datasetId: src.bgRef.datasetId, interp: src.bgRef.interp } : undefined;
   let n = 0;
   const failed: string[] = [];
+  const superseded: string[] = [];
   for (const id of targetIds) {
     if (id === sourceId) continue;
     // Don't subtract a dataset from itself if it's the shared bg reference.
@@ -163,14 +204,16 @@ export async function runApplyCorrectionsToMany(
     // Silent-failure audit (2026-10-01): a target that failed or was
     // refused is never counted as applied, and the summary below names
     // it rather than overwriting its own "corrections failed" status.
-    if (await get().applyCorrections(id, transferable, useBg)) n += 1;
-    else failed.push(get().datasets.find((d) => d.id === id)?.name ?? id);
+    const outcome = await get().applyCorrections(id, transferable, useBg);
+    if (outcome) n += 1;
+    else (outcome === null ? superseded : failed).push(get().datasets.find((d) => d.id === id)?.name ?? id);
   }
+  const newer = superseded.length ? `; left to a newer corrections request: ${superseded.join(", ")}` : "";
   if (failed.length === 0) {
-    get().setStatus(`applied ${src.name}'s corrections to ${n} dataset${plural(n)}`);
+    get().setStatus(`applied ${src.name}'s corrections to ${n} dataset${plural(n)}${newer}`);
     return n;
   }
-  const msg = `applied ${src.name}'s corrections to ${n} of ${n + failed.length} datasets — failed: ${failed.join(", ")}`;
+  const msg = `applied ${src.name}'s corrections to ${n} of ${n + failed.length} datasets — failed: ${failed.join(", ")}${newer}`;
   get().setStatus(msg);
   toast(msg, "danger");
   return n;

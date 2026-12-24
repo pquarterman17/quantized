@@ -63,8 +63,8 @@ describe("SuperconductorTab", () => {
   it("shows em-dash for NaN Hc1/Hc2 on a type-I material", async () => {
     vi.mocked(scCriticalFields).mockResolvedValue({
       Hc: 95.0,
-      Hc1: NaN,
-      Hc2: NaN,
+      Hc1: null as unknown as number, // NaN serializes as null
+      Hc2: null as unknown as number,
       type: "I",
       T: 0.5,
       Tc: 1.18,

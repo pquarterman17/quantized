@@ -23,6 +23,7 @@ import { directionField } from "../../../lib/peakDirection";
 import { toast } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
 import { peakReportUnits } from "../peaks/peakReport";
+import { useLatestRun } from "../workbench/useLatestRun";
 
 export type IntegrateResult = { peaks: IntegratedPeak[]; total_area: number } | null;
 
@@ -59,6 +60,7 @@ export function usePeakWizardOutput(inp: Inputs) {
   const [reportBusy, setReportBusy] = useState(false);
 
   // ⑤ Integrate-only path (#32): regions from the best peak positions we have.
+  const beginIntegrate = useLatestRun(active?.id);
   const runIntegrate = useCallback(async () => {
     if (!segment || !workingY) return;
     if (blocked) {
@@ -70,6 +72,7 @@ export function usePeakWizardOutput(inp: Inputs) {
       setError("no peaks to integrate — find or fit peaks first");
       return;
     }
+    const current = beginIntegrate();
     setBusy(true);
     setError(null);
     try {
@@ -88,13 +91,13 @@ export function usePeakWizardOutput(inp: Inputs) {
         ...(report.integrateBaseline ? { baseline: report.integrateBaseline } : {}),
         ...directionField(direction ?? "up"),
       });
-      setIntegrateResult({ peaks: res.peaks, total_area: res.total_area });
+      if (current()) setIntegrateResult({ peaks: res.peaks, total_area: res.total_area });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "integration failed");
+      if (current()) setError(e instanceof Error ? e.message : "integration failed");
     } finally {
       setBusy(false);
     }
-  }, [segment, workingY, fitted, candidates, report.regionWidth, report.integrateBaseline, blocked, direction, setIntegrateResult, setBusy, setError]);
+  }, [segment, workingY, fitted, candidates, report.regionWidth, report.integrateBaseline, blocked, direction, setIntegrateResult, setBusy, setError, beginIntegrate]);
 
   // ⑤ Land the result as a #36 report (fit table or integration table).
   const toReport = useCallback(async () => {

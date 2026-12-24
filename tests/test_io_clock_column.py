@@ -18,6 +18,7 @@ from quantized.datastruct import DataStruct
 from quantized.io import _time_of_day as tod
 from quantized.io.delimited import import_csv
 from quantized.io.import_preview import guess_settings, parse_import
+from quantized.io.registry import import_auto
 
 
 @pytest.mark.parametrize(
@@ -187,3 +188,23 @@ def test_upload_route_and_wizard_give_the_same_clock_axis() -> None:
     assert body["time"] == [32400.0, 32430.0] == list(wizard.time)
     assert x_axis_kind(body["metadata"], None, body["time"]).is_clock
     assert x_axis_kind(wizard.metadata, None, wizard.time).is_clock
+
+
+@pytest.mark.parametrize(
+    ("text", "seconds"),
+    [
+        ("Time,v\n11:59:59 AM,1\n12:00:00 PM,2\n1:00:00 PM,3\n", [43199.0, 43200.0, 46800.0]),
+        ("X,v\n11:59 PM,1\n12:00 AM,2\n12:01 AM,3\n", [86340.0, 86400.0, 86460.0]),
+        ("12:00:00,1\n12:00:01,2\n12:00:02,3\n", [43200.0, 43201.0, 43202.0]),
+        ("Time,v\n23:59:59.500,1\n00:00:00.250,2\n", [86399.5, 86400.25]),
+    ],
+    ids=["am-pm", "am-pm-over-midnight", "no-header", "fraction-over-midnight"],
+)
+def test_time_only_first_column_is_the_x_axis_not_a_category(
+    tmp_path: Path, text: str, seconds: list[float]
+) -> None:
+    """BUG-041: auto import must not turn a time-only X column into row numbers."""
+    ds = import_auto(_write(tmp_path, text))
+    np.testing.assert_allclose(ds.time, seconds)
+    assert ds.metadata["time_is_clock"] is True
+    assert not ds.cat_levels

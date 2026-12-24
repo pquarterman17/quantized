@@ -53,10 +53,17 @@ export function useTrayRowCap(outer: (el: HTMLElement | null) => void, share: nu
       if (px !== null) el.style.maxHeight = `${px}px`;
     };
     apply();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = observeResize(host, apply);
-    return () => ro();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // The tray's own rows change without the stage resizing (More/Fewer, a pick that adds a control). Its own
+    // style writes are skipped, or each measure would ask for the next.
+    const MO = el.ownerDocument.defaultView?.MutationObserver;
+    const mo = MO && new MO((records) => records.some((r) => r.target !== el || r.type === "childList") && apply());
+    mo?.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class", "hidden"] });
+    const ro = typeof ResizeObserver === "undefined" ? undefined : observeResize(host, apply);
+    return () => {
+      mo?.disconnect();
+      ro?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `deps` is the caller's spread of re-measure triggers, which the rule cannot check
   }, [el, share, ...deps]);
   return ref;
 }

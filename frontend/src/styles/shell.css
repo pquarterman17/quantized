@@ -228,7 +228,9 @@ body {
    minimum width; Tiles opens the wide main-workspace browser. */
 /* Narrow Library (the 210px default): the title yields so the header stays one row; Classic keeps it. */
 @container (max-width: 239px) { .qzk-app:not([data-look="classic"]) .qzk-lib-title { display: none; } .qzk-lib-view-switch { margin-left: 0; } }
-.qzk-lib-view-switch { display: grid; flex: none; grid-template-columns: repeat(3, 24px); margin-left: auto; margin-right: 6px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); overflow: hidden; }
+.qzk-lib-view-switch { display: grid; flex: none; grid-template-columns: repeat(3, 24px); margin-left: auto; margin-right: 6px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); }
+.qzk-lib-view-option:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.qzk-lib-view-option:last-child { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
 .qzk-lib-view-option { min-width: 0; padding: 2px 0; line-height: 18px; border: 0; border-right: 1px solid var(--border-soft); background: var(--surface-2); color: var(--text-dim); font-size: 12px; cursor: default; }
 .qzk-lib-view-option:last-child { border-right: 0; }
 .qzk-lib-view-option:hover:not(:disabled) { color: var(--text); background: var(--surface-3); }
@@ -473,7 +475,7 @@ body {
 .qzk-ds-tags-resting:focus-within { opacity: 1; }
 /* The hover "+" overlays the row's right edge: keep a long name's ellipsis clear of it. */
 .qzk-ds:hover:has(.qzk-ds-tags-resting) .qzk-ds-compact-row > .qzk-ds-name,
-.qzk-ds:focus-within:has(.qzk-ds-tags-resting) .qzk-ds-compact-row > .qzk-ds-name { padding-right: 26px; }
+.qzk-ds:focus-within:has(.qzk-ds-tags-resting) .qzk-ds-compact-row > .qzk-ds-name { padding-right: 44px; }
 /* The preview toggle is the last item on the name's line, at the row's right
    edge -- the same spot the "+" would take. Park the "+" just LEFT of the toggle
    (26px wide + the row gap + its own 4px margin) so the two never overlap; it
@@ -668,6 +670,26 @@ body {
 .qzk-menu-btn:focus-visible { opacity: 1; }
 .qzk-menu-btn:hover { background: var(--surface-3); color: var(--text); }
 .qzk-menu-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* UX-021: 24x24 CSS px click targets for the Library's small controls, as
+   invisible ::after boxes, so nothing looks or lays out differently. The
+   sideways extensions are lopsided on purpose: the grip, the "⋯" button and
+   the caret sit one 6px gap apart, so each grows away from its neighbour. */
+.qzk-drag-handle:not(.qzk-tile-grip), .qzk-menu-btn, .qzk-lib-view-option,
+.qzk-group-caret[role="button"], .qzk-details-caret, .qzk-tag-add { position: relative; }
+.qzk-drag-handle::after, .qzk-menu-btn::after, .qzk-lib-view-option::after,
+.qzk-group-caret[role="button"]::after, .qzk-details-caret::after, .qzk-tag-add::after {
+  content: ""; position: absolute; top: 50%; left: 0; right: 0; height: 24px; transform: translateY(-50%);
+}
+.qzk-drag-handle::after { left: -9px; right: -3px; }
+/* Details: the table clips to its left, so the grip grows over the icon. */
+.qzk-details-name > .qzk-drag-handle::after { left: -4px; right: -8px; }
+.qzk-lib-view-option::after { right: -1px; }
+.qzk-lib-view-option:last-child::after { right: 0; }
+.qzk-tile-grip::after { left: -3px; }
+.qzk-menu-btn::after { left: -3px; right: -5px; }
+.qzk-group-caret[role="button"]::after { left: -1px; right: -13px; }
+.qzk-details-caret::after { right: -10px; }
 
 /* Library panel-width resize handle (sub-item 5) — a thin invisible strip at
    the panel's right edge; the accent line only shows on hover/active so the
@@ -1365,6 +1387,10 @@ body {
 /* The status message is the one thing in the bar that gives way: at 800 px a long message ends in an ellipsis (its title holds all of it) instead of running off the right edge. */
 .qzk-conn > [role="status"] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .qzk-conn-stale { color: var(--danger); white-space: nowrap; }
+/* A long dataset name must not squeeze the message to nothing or push items off. */
+.qzk-status-dataset { display: inline-flex; min-width: 0; max-width: 34%; white-space: pre; }
+.qzk-status-dataset > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.qzk-status-dataset > :last-child { flex: none; }
 /* P3.4 slice 2: age-gated busy indicator for an async command (StatusBar). */
 .qzk-pending { display: inline-flex; align-items: center; gap: 5px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
 /* P3.4 slice 1: the optional Cancel control next to a cancellable op (import
@@ -1621,14 +1647,9 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-wizard-step.qzk-active { border-color: var(--accent); color: var(--text); }
 .qzk-wizard-num { font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-nano); color: var(--text-faint); }
 .qzk-wizard-step.qzk-active .qzk-wizard-num { color: var(--accent); }
-/* UX-F: the five step chips stay on ONE line. An inactive chip shows only its
-   number (its label stays in the DOM as its accessible name, and is its
-   tooltip); the active one shows number and label and never shrinks. */
-.qzk-wizard-steps { flex-wrap: nowrap; min-width: 0; }
-.qzk-wizard-step { display: inline-block; flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.qzk-wizard-step.qzk-active { flex-shrink: 0; }
-.qzk-wizard-step:not(.qzk-active) { font-size: 0; }
-.qzk-wizard-step:not(.qzk-active) .qzk-wizard-num { font-size: var(--type-label); }
+/* Every step shows its name (UX-014: bare numbers said nothing); the chips
+   wrap onto a second line in the 420 px window rather than cut a name. */
+.qzk-wizard-step { white-space: nowrap; }
 /* Curve Fit's "Remove fit": destructive, so set apart at the end of its row. */
 .qz-btn.qz-cf-remove { margin-left: auto; color: var(--danger); background: transparent; }
 /* Docked, the window has the column's full height: its peak tables show at

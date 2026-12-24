@@ -40,31 +40,42 @@ export interface ProjectSlice {
    *  save/open of `currentProject`. Meaningless (but harmless) when
    *  `currentProject` is null — there is nothing named to compare against. */
   projectDirty: boolean;
+  /** Bumped on every change. A save captures it with the state it writes and
+   *  hands it back, so an edit made during a slow write stays unsaved. */
+  dirtyRevision: number;
+  /** `dirtyRevision` as the last restore or open left it
+   *  (store/workspaceHydrationRun.ts): equal means unchanged since. */
+  restoredRevision: number;
   /** A browser tab's file name (no durable path): the .dwk it opened or saved
    *  through the File System Access picker. Display only — never an identity. */
   browserFileName: string | null;
   setBrowserFileName: (name: string | null) => void;
-  /** Record a successful native open/save. Always clears `projectDirty` in
-   *  the same update — the project now IS what's on disk. */
-  setCurrentProject: (project: ProjectIdentity | null) => void;
+  /** Record a successful native open/save. Clears `projectDirty` in the same
+   *  update, unless the workspace moved past `savedRevision` (a save's). */
+  setCurrentProject: (project: ProjectIdentity | null, savedRevision?: number) => void;
   /** The live workspace changed since the last save/open. */
   markProjectDirty: () => void;
   /** The live workspace now matches what's on disk (a successful Save),
-   *  without changing WHICH project that is. */
-  markProjectClean: () => void;
+   *  without changing WHICH project that is. Same `savedRevision` rule. */
+  markProjectClean: (savedRevision?: number) => void;
 }
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
+
+const changedSince = (s: AppState, savedRevision?: number): boolean =>
+  savedRevision !== undefined && s.dirtyRevision !== savedRevision;
 
 export function createProjectSlice(set: SliceSet): ProjectSlice {
   return {
     currentProject: null,
     projectDirty: false,
+    dirtyRevision: 0,
+    restoredRevision: 0,
     browserFileName: null,
     setBrowserFileName: (browserFileName) => set({ browserFileName }),
 
-    setCurrentProject: (project) => set({ currentProject: project, projectDirty: false }),
-    markProjectDirty: () => set({ projectDirty: true }),
-    markProjectClean: () => set({ projectDirty: false }),
+    setCurrentProject: (project, rev) => set((s) => ({ currentProject: project, projectDirty: changedSince(s, rev) })),
+    markProjectDirty: () => set((s) => ({ projectDirty: true, dirtyRevision: s.dirtyRevision + 1 })),
+    markProjectClean: (rev) => set((s) => ({ projectDirty: changedSince(s, rev) })),
   };
 }

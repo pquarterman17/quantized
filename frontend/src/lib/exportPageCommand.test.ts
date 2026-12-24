@@ -92,7 +92,7 @@ describe("runExportSpatialPageCommand", () => {
       y_lim: [1, 2],
       grid: false,
       spines: { top: true, right: true },
-      ticks: { minor: true },
+      ticks: { minor: "log" },
     });
   });
 

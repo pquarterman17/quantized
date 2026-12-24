@@ -52,11 +52,11 @@ def test_van_der_pauw_rejects_nonpositive(client: TestClient) -> None:
 
 
 def test_hall_extreme_finite_input_is_422_not_500(client: TestClient) -> None:
-    """Regression: v_h=1e-308 drove calc.electrical.hall_single_point's
-    Hall-coefficient division to ZeroDivisionError, which the route's old
+    """Regression: a tiny v_h drove calc.electrical.hall_single_point's
+    carrier-density division to ZeroDivisionError, which the route's old
     `except ValueError` did not catch -> Internal Server Error."""
     r = client.post(
-        "/api/electrical/hall", json={"v_h": 1e-308, "i": 1.0, "b": 1.0, "t": 1.0}
+        "/api/electrical/hall", json={"v_h": 1e-312, "i": 1.0, "b": 1.0, "t": 1.0}
     )
     assert r.status_code == 422, r.text
 

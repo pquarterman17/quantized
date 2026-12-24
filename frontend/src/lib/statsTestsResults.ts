@@ -8,7 +8,7 @@
 // same request, so rows name the user's columns, not "group 1" or "x2".
 
 import type { AnovaTableRow, EffectSizeRow, MultiRegressionResult, StatsTestResult } from "./api/statsTests";
-import { csvTextCell, neutralizeFormula } from "./csvCell";
+import { csvTextCell, tsvCell } from "./csvCell";
 import { describeExtra } from "./statsTestsResultsExtra";
 import { describeLife, type LifeDisplay } from "./statsTestsResultsLife";
 import { describeMore } from "./statsTestsResultsMore";
@@ -394,17 +394,16 @@ function serialize(sentence: string | null, tables: readonly ResultTable[], sep:
 const plain = (v: Cell): string => (v == null ? "" : String(v));
 /** Spreadsheet-safe TSV cell. Tabs/newlines cannot be quoted in a paste, so
  * flatten them; formula-like imported labels get the same OWASP guard as CSV. */
-const tsvCell = (v: Cell): string => typeof v === "string"
-  ? neutralizeFormula(v).replace(/[\t\r\n]+/g, " ") : plain(v);
+const clipCell = (v: Cell): string => typeof v === "string" ? tsvCell(v) : plain(v);
 
 /** The sentence and every table as tab-separated text (for the clipboard). */
 export function outputToTSV(out: TestOutput): string {
-  return serialize(out.sentence, out.tables, "\t", tsvCell);
+  return serialize(out.sentence, out.tables, "\t", clipCell);
 }
 
 /** One or more tables without an artificial blank interpretation line. */
 export function tablesToTSV(tables: readonly ResultTable[]): string {
-  return serialize(null, tables, "\t", tsvCell);
+  return serialize(null, tables, "\t", clipCell);
 }
 
 /** The sentence and every table as RFC-4180 CSV (for Export). */

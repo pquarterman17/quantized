@@ -114,6 +114,10 @@ import does, including the file-length check that catches a truncated `.opj`.
 is left alone, and its book is reported "exists, not overwritten", unless you
 pass `--overwrite`. Even then nothing is ever written to one of the input
 projects, into one, or through a symlink that points at one.
+With `--overwrite` a link is written through to its target and a read-only
+file is still refused. The output is a new file (other hard links keep the old
+content), so its folder must be writable; on Windows a file open in another
+program may refuse the replace.
 `quantized.api.save_table` follows the same rule (`overwrite=False` by
 default; `protect=[...]` names files it must never replace).
 

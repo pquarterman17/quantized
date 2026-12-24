@@ -1253,3 +1253,53 @@ describe("reimportDataset — the durable peak table (audit P2.1, review round 2
     expect(ds.peakTable?.provenance.fingerprint).not.toBe(peakDataFingerprint(ds));
   });
 });
+
+describe("reimport: the dataset changes while its file is being read", () => {
+  const doubled = (d: DataStruct): DataStruct => ({ ...d, values: d.values.map((r) => r.map((v) => v * 2)) });
+  const corrections = { x_off: 0, y_off: 1 } as unknown as Dataset["corrections"];
+  async function slowImport() {
+    let land!: () => void;
+    vi.mocked(importFile).mockReturnValue(new Promise((r) => (land = () => r(fresh))));
+    const done = useApp.getState().reimportDataset("d1");
+    await vi.waitUntil(() => useApp.getState().status.startsWith("re-importing"));
+    return { done, land: () => land() };
+  }
+
+  it("corrections applied meanwhile are re-applied to the new file, and raw is the new file", async () => {
+    vi.mocked(applyCorrectionsApi).mockImplementation(async (req) => doubled(req.dataset));
+    useApp.setState({ datasets: [baseDataset()] });
+    const { done, land } = await slowImport();
+    useApp.setState({ datasets: [baseDataset({ raw, data: doubled(raw), corrections })] });
+    land();
+    await done;
+    const d = useApp.getState().datasets[0];
+    expect(d.corrections).toEqual(corrections);
+    expect(d.raw?.values).toEqual(fresh.values);
+    expect(d.data.values).toEqual(doubled(fresh).values);
+    expect(useApp.getState().status).toMatch(/corrections change made while the file was read is kept/);
+    expect(useApp.getState().status).not.toMatch(/replaced|Undo restores/);
+  });
+
+  it("a cell edit made meanwhile is reported, and Undo brings it back", async () => {
+    useApp.setState({ datasets: [baseDataset()] });
+    const { done, land } = await slowImport();
+    const edited = { ...raw, values: [[99], [20], [30]] };
+    useApp.setState({ datasets: [baseDataset({ data: edited })] });
+    land();
+    await done;
+    expect(useApp.getState().datasets[0].data.values).toEqual(fresh.values);
+    expect(useApp.getState().status).toMatch(/Undo restores/);
+    useApp.getState().undo();
+    expect(useApp.getState().datasets[0].data.values).toEqual(edited.values);
+  });
+
+  it("writes nothing when the dataset was removed meanwhile", async () => {
+    useApp.setState({ datasets: [baseDataset()] });
+    const { done, land } = await slowImport();
+    useApp.setState({ datasets: [] });
+    land();
+    await done;
+    expect(useApp.getState().history).toHaveLength(0);
+    expect(useApp.getState().status).toMatch(/re-import failed: .*removed/);
+  });
+});

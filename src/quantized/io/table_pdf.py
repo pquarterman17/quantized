@@ -125,9 +125,12 @@ def format_pdf(sheets: Sequence[ExportSheet], *, header: bool = True) -> bytes:
     if not sheets:
         raise ValueError("nothing to export")
     plans = [page_plan(s, header=header) for s in sheets]
-    with heavy_imports("matplotlib.backends.backend_pdf", "matplotlib.figure"):
+    with heavy_imports(
+        "matplotlib.backends.backend_pdf", "matplotlib.figure", "matplotlib.text"
+    ):
         from matplotlib.backends.backend_pdf import PdfPages
         from matplotlib.figure import Figure
+        from matplotlib.text import Text
 
     buf = io.BytesIO()
     with PdfPages(buf, metadata={"Title": "Worksheet export", "Creator": "Quantized"}) as pdf:
@@ -135,5 +138,7 @@ def format_pdf(sheets: Sequence[ExportSheet], *, header: bool = True) -> bytes:
             for page in plan:
                 fig = Figure(figsize=_PAGE)
                 _draw(fig, page)
+                for text in fig.findobj(Text):  # imported text never reaches a TeX program
+                    text.set_usetex(False)
                 pdf.savefig(fig)
     return buf.getvalue()

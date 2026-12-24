@@ -242,3 +242,19 @@ describe("stemFromName: sheets of one workbook", () => {
     expect(stemFromName('b.xlsx:Q1/Q2: "x"?')).toBe("b_Q1_Q2_ _x__");
   });
 });
+
+describe("exportActive — completion on the status line (UX-020)", () => {
+  it("replaces the previous message with what was exported", async () => {
+    useApp.setState({ status: "imported 1 file" });
+    await exportActive(useApp.getState, () => Promise.resolve());
+    expect(useApp.getState().status).toBe("exported scan");
+  });
+
+  it("keeps the fuller note an export wrote itself", async () => {
+    await exportActive(useApp.getState, () => {
+      useApp.getState().setStatus("exported scan; 1 column left out");
+      return Promise.resolve();
+    });
+    expect(useApp.getState().status).toBe("exported scan; 1 column left out");
+  });
+});

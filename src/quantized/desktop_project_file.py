@@ -68,7 +68,8 @@ WORKSPACE_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13)
 def extract_declared_source_paths(content: str, base_dir: str | None = None) -> list[str]:
     """Every dataset/workbook ``source.path`` string a project payload itself
     names — for P1.7's server-side consent-enforcement fix (``desktop_bridge
-    .py``'s ``_read_granted``, ``desktop_consent.set_declared_sources``): the
+    .py``'s ``_read_granted``,
+    ``desktop_consent_sources.declare_sources_from_read``): the
     backend must record what THIS project's own OPENED FILE declares as its
     sources, so ``grant_source_paths`` can refuse to trust an arbitrary
     caller-supplied list later (the frontend's argument becomes a request,
@@ -90,7 +91,7 @@ def extract_declared_source_paths(content: str, base_dir: str | None = None) -> 
     validation on open)."""
     try:
         payload = json.loads(content)
-    except (json.JSONDecodeError, ValueError):
+    except (ValueError, RecursionError):
         return []
     if not isinstance(payload, dict):
         return []
@@ -206,13 +207,14 @@ def parse_workspace_payload(content: str) -> tuple[dict[str, Any] | None, str | 
     #291)."""
     try:
         payload = json.loads(content)
-    except (json.JSONDecodeError, ValueError) as exc:
+    except (ValueError, RecursionError) as exc:
         return None, f"not valid JSON: {exc}"
     if not isinstance(payload, dict):
         return None, "not a JSON object"
     if payload.get("format") != WORKSPACE_FORMAT:
         return None, "missing or unexpected 'format' field"
-    if payload.get("version") not in WORKSPACE_VERSIONS:
+    version = payload.get("version")
+    if isinstance(version, bool) or version not in WORKSPACE_VERSIONS:  # True == 1
         return None, f"unsupported workspace version: {payload.get('version')!r}"
     if not isinstance(payload.get("datasets"), list):
         return None, "missing or non-array 'datasets' field"

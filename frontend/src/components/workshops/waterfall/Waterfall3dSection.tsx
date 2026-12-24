@@ -42,11 +42,14 @@ export default function Waterfall3dSection({ series, channel, xLabel, zLabel }: 
   );
   const built = useMemo(() => curveWaterfallBody(series, opts, "png", "preview"), [series, opts]);
   // The scene is the request's data; the camera only re-projects it.
+  const sceneOpts = useMemo(
+    () => ({ channel, depth, ...HOME, cmap: "viridis", style: "default", title: "", xLabel, zLabel }),
+    [channel, depth, xLabel, zLabel],
+  );
   const scene = useMemo(() => {
-    const r = curveWaterfallBody(series, { ...opts, ...HOME }, "png", "preview");
+    const r = curveWaterfallBody(series, sceneOpts, "png", "preview");
     return r.ok ? sceneFromBody(r.body) : null;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the camera is deliberately not an input
-  }, [series, channel, depth, xLabel, zLabel]);
+  }, [series, sceneOpts]);
   const { shot, busy } = useMap3dImage(built.ok && mode === "static" ? built.body : null);
   const exportAs = async (fmt: string) => {
     const r = curveWaterfallBody(series, opts, fmt, `waterfall3d_${channel}`);

@@ -243,7 +243,8 @@ def _project_file_name(sanitized_name: str) -> str:
     ``"x.dwk.dwk"``."""
     if sanitized_name.lower().endswith(".dwk"):
         sanitized_name = sanitized_name[: -len(".dwk")]
-    return f"{sanitized_name}.dwk"
+    # Sanitized again: the suffix can push a long name over the length cap.
+    return sanitize_component(f"{sanitized_name}.dwk")[0]
 
 
 def build_dry_run_manifest(

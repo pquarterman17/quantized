@@ -16,9 +16,17 @@ from __future__ import annotations
 import threading
 import time
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
-from quantized.auth import DEV_BOOTSTRAP_PATH, ensure_launch_token, launch_url
+from quantized import dev_vite
+from quantized.auth import (
+    CHALLENGE_HEADER,
+    DEV_BOOTSTRAP_PATH,
+    ensure_launch_token,
+    launch_url,
+    server_proof,
+    tokens_equal,
+)
 
 if TYPE_CHECKING:
     import socket as _socket
@@ -69,6 +77,56 @@ def _health_ok(host: str, port: int, timeout: float = 0.4) -> bool:
             )
     except Exception:
         return False
+
+
+def _proves_token(host: str, port: int, token: str, timeout: float = 1.0) -> bool:
+    """True iff the server on ``host:port`` is a quantized server that shows,
+    without being sent it, that it holds ``token``. Nothing secret goes out:
+    a random nonce is sent and the HMAC answer is checked. Required before the
+    token is sent to a server this process is not itself holding the port for
+    (docs/api_auth.md)."""
+    import http.client
+    import json
+    import secrets
+
+    conn = http.client.HTTPConnection(host, port, timeout=timeout)
+    try:
+        conn.connect()
+        address = conn.sock.getpeername()[0]
+        nonce = secrets.token_urlsafe(24)
+        conn.request("GET", "/api/health", headers={CHALLENGE_HEADER: nonce})
+        response = conn.getresponse()
+        if response.status != 200:
+            return False
+        data = json.loads(response.read(4096))
+        expected = server_proof(token, address, port, nonce)
+        return bool(
+            expected
+            and data.get("app") == "quantized"
+            and tokens_equal(data.get("proof"), expected)
+        )
+    except Exception:
+        return False
+    finally:
+        conn.close()
+
+
+def _foreign_listener(host: str, port: int, token: str) -> str | None:
+    """For an explicit ``--port`` in browser mode: the error to show when
+    something already listens there that cannot prove it holds ``token``
+    (the launch link must then not even be printed), else ``None``."""
+    import socket
+
+    try:
+        socket.create_connection((host, port), timeout=0.4).close()
+    except OSError:
+        return None  # nothing listening
+    if _proves_token(host, port, token):
+        return None
+    return (
+        f"port {port} is already in use by a server that was not started with "
+        "this launch's token; close it or choose another --port"
+    )
 
 
 def check_bind_host(host: str, *, allow_remote: bool) -> str | None:
@@ -155,30 +213,40 @@ def _resolve_port(host: str, port: int, *, explicit: bool) -> int:
     return fallback
 
 
-def _open_browser_later(url: str, delay: float = 2.0) -> None:
-    """Fixed-delay browser open — used only for the dev path, where the
-    target is the Vite server (no /api/health to poll)."""
-    import webbrowser
+def _open_dev_ui(vite: Any, url: str, port: int) -> None:
+    """Print and open the dev link once OUR Vite holds its port and the API on
+    ``port`` proves it holds this launch's token. The probe goes to 127.0.0.1,
+    where Vite's proxy will send the link (vite.config.ts)."""
+    token = ensure_launch_token()
 
-    timer = threading.Timer(delay, webbrowser.open, [url])
-    timer.daemon = True  # don't keep the process alive on Ctrl+C in --dev
-    timer.start()
+    def _api_ready() -> bool:
+        return _proves_token("127.0.0.1", port, token)
+
+    dev_vite.open_when_vite_ready(vite, url, _VITE_PORT, api_ready=_api_ready)
 
 
 def _open_when_healthy(url: str, host: str, port: int, timeout: float = 30.0) -> None:
     """Open the browser only once the server answers — a fixed delay races a
     cold numpy/scipy/matplotlib import and shows 'can't reach this page'.
-    Polls /api/health in a daemon thread; opens anyway after the timeout."""
+    Polls /api/health in a daemon thread. ``url`` carries the token, so it is
+    opened only when the answering server proves it holds that token: if our
+    own uvicorn failed to bind, whoever owns the port gets nothing. After the
+    timeout nothing is opened."""
     import webbrowser
+
+    token = ensure_launch_token()
 
     def _wait_then_open() -> None:
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
-            if _health_ok(host, port):
+            if _proves_token(host, port, token):
                 webbrowser.open(url)
                 return
             time.sleep(0.25)
-        webbrowser.open(url)  # last resort: open anyway after the timeout
+        print(
+            f"[qz] the server on port {port} did not answer as this launch; no browser "
+            "opened. Use the printed link once it is running."
+        )
 
     threading.Thread(target=_wait_then_open, daemon=True).start()
 
@@ -276,10 +344,16 @@ def _run_desktop(
             if not _health_ok(host, port):
                 print(f"[qz] port {port} is in use by another app - close it and retry")
                 return
-            print(
-                f"[qz] reusing the Quantized server on port {port}; its window opens "
-                "only if both were launched with the same QZ_API_TOKEN"
-            )
+            # The window gets the token in its URL AND the native js_api, so a
+            # server this process did not start must prove it holds the token.
+            if not _proves_token(host, port, app.state.api_token):
+                print(
+                    f"[qz] port {port} has a Quantized server from another launch; "
+                    "close it, choose another --port, or launch both with the same "
+                    "QZ_API_TOKEN"
+                )
+                return
+            print(f"[qz] reusing the Quantized server on port {port}")
         else:
             server = uvicorn.Server(
                 uvicorn.Config(app, host=host, port=port, log_level="warning")
@@ -353,10 +427,22 @@ def _run_dev(host: str, port: int, *, calc: bool = False) -> None:
     # QZ_BACKEND_PORT; review 2026-07-11: it was hardcoded to 8000, so
     # `qz --dev --port 9000` silently proxied /api to the WRONG server).
     env = dict(os.environ, QZ_BACKEND_PORT=str(port))
+    # The launch link carries the token and points at the Vite port, so that
+    # port must be ours (quantized.dev_vite): refuse when it is already held,
+    # and release the link only on our own Vite child's ready line.
+    if dev_vite.port_in_use(_VITE_PORT):
+        print(
+            f"[qz] port {_VITE_PORT} (the dev UI) is already in use; stop whatever "
+            "holds it and run qz --dev again"
+        )
+        raise SystemExit(2)
+    env.setdefault("FORCE_COLOR", "1")  # stdout is a pipe now; keep Vite's colours
     vite = subprocess.Popen(
-        [npm, "run", "dev", "--", "--port", str(_VITE_PORT), "--strictPort"],
+        [npm, "run", "dev", "--", "--host", dev_vite.HOST,
+         "--port", str(_VITE_PORT), "--strictPort"],
         cwd=frontend,
         env=env,
+        stdout=subprocess.PIPE,
     )
     # The Vite server, not the API, serves the index here, so the browser
     # opens the dev-only bootstrap instead: Vite proxies it to the API, which
@@ -364,9 +450,10 @@ def _run_dev(host: str, port: int, *, calc: bool = False) -> None:
     # token is exported (ensure_launch_token) so the reloader keeps it.
     calc_query = "?view=calc" if calc else ""
     token = ensure_launch_token()
-    bootstrap = launch_url(f"http://localhost:{_VITE_PORT}", token, DEV_BOOTSTRAP_PATH + calc_query)
-    print(f"[qz] dev UI -> {bootstrap}")
-    _open_browser_later(bootstrap)
+    bootstrap = launch_url(
+        f"http://{dev_vite.HOST}:{_VITE_PORT}", token, DEV_BOOTSTRAP_PATH + calc_query
+    )
+    _open_dev_ui(vite, bootstrap, port)
     # BUG-030: admit the Vite origin in the API's Origin guard -- dev mode
     # only. Via os.environ because reload=True builds the app in a reloader
     # subprocess that inherits the environment, not our arguments.

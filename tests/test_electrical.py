@@ -54,13 +54,22 @@ def test_current_density_reference() -> None:
 
 def test_hall_single_point_carrier_type_and_density() -> None:
     r = electrical.hall_single_point(1e-3, 1e-3, 1.0, 1e-5)
-    # R_H = V_H*t/(I*B) = 1e-3 * 1e-5 / (1e-3 * 1) = 1e-5 cm^3/C.
-    assert r["r_h"] == pytest.approx(1e-5, rel=1e-12)
+    # R_H = V_H*t/(I*B)*1e4 = 1e-3 * 1e-5 / (1e-3 * 1) * 1e4 = 0.1 cm^3/C.
+    assert r["r_h"] == pytest.approx(0.1, rel=1e-12)
     assert r["carrier_type"] == "hole"
     q = constants()["e"]
-    assert r["carrier_density"] == pytest.approx(1.0 / (1e-5 * q), rel=1e-12)
+    assert r["carrier_density"] == pytest.approx(1.0 / (0.1 * q), rel=1e-12)
     # Negative Hall voltage -> electron-like.
     assert electrical.hall_single_point(-1e-3, 1e-3, 1.0, 1e-5)["carrier_type"] == "electron"
+
+
+def test_hall_single_point_agrees_with_hall_analysis() -> None:
+    v_per_i = 1e-3 / 1e-3  # R_xy (ohm) at B = 1 T
+    sweep = electrical.hall_analysis([0.0, 1.0], [0.0, v_per_i], thickness=1e-5)
+    one = electrical.hall_single_point(1e-3, 1e-3, 1.0, 1e-5)
+    assert one["r_h"] == pytest.approx(sweep["r_h"], rel=1e-12)
+    assert one["carrier_density"] == pytest.approx(sweep["carrier_density"], rel=1e-12)
+    assert one["carrier_density"] == pytest.approx(6.2e19, rel=1e-2)
 
 
 def test_hall_single_point_rejects_zero_current() -> None:

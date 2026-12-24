@@ -77,6 +77,25 @@ describe("MathExtrasPanel", () => {
     expect(useApp.getState().datasets).toHaveLength(3);
   });
 
+  it("drops a worksheet's card when another dataset becomes active", async () => {
+    render(<MathExtrasPanel />);
+    click(/Calculate/);
+    await screen.findByRole("status", { name: "Result" });
+    act(() => useApp.setState({ activeId: "a" }));
+    expect(screen.queryByRole("status", { name: "Result" })).toBeNull();
+  });
+
+  it("keeps a created worksheet's card while that output is active, not on an unrelated one", async () => {
+    render(<MathExtrasPanel />);
+    pickMode("trace");
+    click(/Apply/);
+    await waitFor(() => expect(useApp.getState().datasets).toHaveLength(4));
+    expect(useApp.getState().activeId).toBe(useApp.getState().datasets[3]!.id);
+    expect(await screen.findByRole("status", { name: "Result" })).toBeInTheDocument();
+    act(() => useApp.setState({ activeId: "b" }));
+    expect(screen.queryByRole("status", { name: "Result" })).toBeNull();
+  });
+
   it("resamples a trace by spacing and commits a derived dataset with provenance", async () => {
     render(<MathExtrasPanel />);
     pickMode("trace");

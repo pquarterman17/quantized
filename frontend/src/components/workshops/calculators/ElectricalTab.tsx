@@ -206,7 +206,7 @@ export default function ElectricalTab() {
 
       <Card title="Hall sweep (paste H, R_xy)">
         <div className="qzk-field-lbl" style={{ marginTop: 0, marginBottom: 4 }}>
-          Paste field + Hall-resistance columns (one "H R_xy" pair per line —
+          Paste field (T) + Hall-resistance (Ω) columns (one "H R_xy" pair per line —
           space, comma, or tab separated)
         </div>
         <textarea
@@ -243,7 +243,7 @@ export default function ElectricalTab() {
             onClick={() =>
               void c6.run(
                 "Hall sweep",
-                `data=${JSON.stringify(hsText)}, thickness=${hsT} nm, conductivity=${hsSigma} S/cm`,
+                `data (H in T, R_xy in Ω)=${JSON.stringify(hsText)}, thickness=${hsT} nm, conductivity=${hsSigma} S/cm`,
                 async () => {
                 const { x: field, y: hallResistance } = parseXYPairs(hsText);
                 if (field.length < 2) throw new Error("paste at least 2 valid H, R_xy rows");
@@ -256,7 +256,11 @@ export default function ElectricalTab() {
                   sigma,
                 });
                 const mu = Number.isFinite(r.mobility) ? dual` · µ = ${r.mobility} cm²/(V·s)` : "";
-                return dual`R_H = ${r.r_h} cm³/C · n = ${r.carrier_density} cm⁻³ · ${r.carrier_type}-type · R² = ${r.fit_r2}${mu}`;
+                // Without a thickness R_H and n are undefined (JSON null); n_s still is.
+                const rh = Number.isFinite(r.r_h) ? r.r_h : "—";
+                const nv = Number.isFinite(r.carrier_density) ? r.carrier_density : "—";
+                const ns = Number.isFinite(r.sheet_density) ? dual` · n_s = ${r.sheet_density as number} cm⁻²` : "";
+                return dual`R_H = ${rh} cm³/C · n = ${nv} cm⁻³${ns} · ${r.carrier_type}-type · R² = ${r.fit_r2}${mu}`;
                 },
               )
             }

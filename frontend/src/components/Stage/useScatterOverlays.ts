@@ -16,6 +16,7 @@ import type { PlotPayload } from "../../lib/plotdata";
 import { overlaysOn, overlaysWire, overlayViewRefusal, type PlotOverlays } from "../../lib/plotOverlays";
 import type { OverlayResult } from "../../lib/plotOverlaysDraw";
 import type { SeriesStyle } from "../../lib/seriesStyleTypes";
+import { useStableByValue } from "../../lib/useStableValue";
 
 export interface OverlayView {
   xScale: string;
@@ -40,12 +41,14 @@ export function useScatterOverlays(
   const mod = useRef<DrawMod | null>(null);
   const attached = useRef<uPlot | null>(null);
   const [epoch, setEpoch] = useState(0);
-  const key = JSON.stringify(overlaysWire(overlays) ?? null);
+  // Held by value: the overlays by what the request sends, the visibility by its flags.
+  const asked = useStableByValue(overlays, (o) => JSON.stringify(overlaysWire(o) ?? null));
+  const off = useStableByValue(hidden, (h) => h.join());
   const viewRefusal = overlayViewRefusal({ ...view, exchangeXY: !!view.exchangeXY, waterfall: view.waterfall ?? 0, waterfallDx: view.waterfallDx ?? 0, horizontalBars: (styles ?? []).some((s) => s?.bars === "horizontal") });
   const on = overlaysOn(overlays) && payload !== null;
 
   useEffect(() => {
-    if (!on || !overlays || !payload) {
+    if (!on || !asked || !payload) {
       if (shown.current) {
         shown.current = null;
         plotRef.current?.redraw(false); // clear what was drawn
@@ -56,13 +59,13 @@ export function useScatterOverlays(
     void (async () => {
       mod.current ??= await import("../../lib/plotOverlaysDraw");
       const m = mod.current;
-      const inputs = viewRefusal ? { refusal: viewRefusal } : m.overlayInputs(payload, hidden, styles);
+      const inputs = viewRefusal ? { refusal: viewRefusal } : m.overlayInputs(payload, off, styles);
       let next: Shown;
       if ("refusal" in inputs) {
         next = { results: [], refusal: inputs.refusal };
       } else {
         try {
-          next = { results: await m.fetchOverlays(inputs, overlays, ctl.signal), refusal: null };
+          next = { results: await m.fetchOverlays(inputs, asked, ctl.signal), refusal: null };
         } catch (err) {
           next = { results: [], refusal: `not drawn: ${err instanceof Error ? err.message : "the request failed"}` };
         }
@@ -74,9 +77,7 @@ export function useScatterOverlays(
       plotRef.current?.redraw(false);
     })();
     return () => ctl.abort();
-    // `overlays` is held by its wire `key`; `hidden`/`styles` by the payload they align to.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, key, payload, viewRefusal, plotRef, hidden?.join(), styles]);
+  }, [on, asked, payload, viewRefusal, plotRef, off, styles]);
 
   // After every render: attach the draw hook to a freshly built instance.
   useEffect(() => {

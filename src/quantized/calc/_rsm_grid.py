@@ -71,12 +71,15 @@ from quantized.datastruct import DataStruct
 
 __all__ = [
     "SPACES",
+    "bin_cloud",
     "cut_result",
     "full_grids",
+    "grid_alignment",
     "require_finite",
     "require_q",
     "resolve_angular_axes",
     "scatter_columns",
+    "step_edges",
     "wrap_mask",
 ]
 
@@ -162,7 +165,54 @@ def full_grids(ds: DataStruct) -> dict[str, Any]:
     if "Qx" in ds.labels and "Qz" in ds.labels:
         out["qx"] = ds.column("Qx").reshape(n, m)
         out["qz"] = ds.column("Qz").reshape(n, m)
+    out.update(grid_alignment(out["tt"], out["sec"]))
     return out
+
+
+def grid_alignment(tt: NDArray[np.float64], sec: NDArray[np.float64]) -> dict[str, Any]:
+    """Which grid lines really hold one axis value, plus the grid's two steps.
+
+    ``map_shape`` only says the cloud is (frames x pixels). A PIXcel
+    "snapshot" map moves the 2theta window with every frame (a column is NOT
+    one 2theta) and a "coupled" map sweeps omega inside every frame (a row is
+    NOT one omega). ``tt_by_column`` / ``sec_by_row`` are True when every
+    column / row is constant to 10 % of a step; ``tt_step`` is the pixel step
+    along a frame and ``sec_step`` the frame-to-frame step.
+    """
+    n, m = tt.shape
+    tt_step = float(np.median(np.abs(np.diff(tt, axis=1)))) if m > 1 else 0.0
+    sec_step = float(np.median(np.abs(np.diff(sec, axis=0)))) if n > 1 else 0.0
+    return {
+        "tt_step": tt_step,
+        "sec_step": sec_step,
+        "tt_by_column": bool(np.all(np.ptp(tt, axis=0) <= 0.1 * tt_step)),
+        "sec_by_row": bool(np.all(np.ptp(sec, axis=1) <= 0.1 * sec_step)),
+    }
+
+
+def step_edges(coord: NDArray[np.float64], step: float) -> NDArray[np.float64]:
+    """Bin edges of width ``step`` with the data's own lattice at the bin centres."""
+    lo, hi = float(np.nanmin(coord)), float(np.nanmax(coord))
+    if not step > 0:
+        step = hi - lo or 1.0
+    n_bins = int(round((hi - lo) / step)) + 1
+    return np.asarray(lo + step * (np.arange(n_bins + 1) - 0.5), dtype=float)
+
+
+def bin_cloud(
+    coord: NDArray[np.float64],
+    intensity: NDArray[np.float64],
+    edges: NDArray[np.float64],
+    *,
+    mean: bool,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """(bin centres, per-bin sum or mean of intensity); NaN where a bin is empty."""
+    ok = np.isfinite(coord) & np.isfinite(intensity)
+    total, _ = np.histogram(coord[ok], bins=edges, weights=intensity[ok])
+    counts, _ = np.histogram(coord[ok], bins=edges)
+    value = total / np.maximum(counts, 1) if mean else total
+    profile = np.asarray(np.where(counts > 0, value, np.nan), dtype=float)
+    return np.asarray((edges[:-1] + edges[1:]) / 2.0, dtype=float), profile
 
 
 def require_q(g: dict[str, Any]) -> None:

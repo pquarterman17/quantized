@@ -68,6 +68,8 @@ Windows display scaling and does not require remembering the command palette.
 
 Implementation ownership: ChatGPT-Sol/Codex (frontend UX); Claude review is the
 final PR gate. Backend work is not involved.
+Merged as PR #543, released in v0.30.0 (noted 2026-12-23); only the owner
+feel-check above remains.
 
 ---
 

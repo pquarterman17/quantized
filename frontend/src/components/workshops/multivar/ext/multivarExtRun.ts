@@ -7,6 +7,7 @@ import {
   statsLda, statsPcaSpectra, statsPls,
   type LdaResult, type PlsPreprocess, type PlsResult, type SpectraPcaResult,
 } from "../../../../lib/api/multivarExt";
+import { categoricalLevels } from "../../../../lib/categorical";
 import { listwiseCompleteWithIndices, multivarColumnValues, transposeRows } from "../../../../lib/multivar";
 import type { DataStruct } from "../../../../lib/types";
 
@@ -133,7 +134,9 @@ export function prepareExt(
     if (l.cvFolds !== 0 && !isInt(l.cvFolds, 2, 100)) return { problem: "CV folds must be 0 (none) or a whole number from 2 to 100." };
     const c = complete(data, [...xCols, l.classCol]);
     if (c.rows.length < 4) return { problem: `Only ${c.rows.length} complete rows.` };
-    const labels = c.rows.map((r) => r[xCols.length]);
+    // A categorical class column is sent by its level names, not its codes.
+    const names = l.classCol < 0 ? null : categoricalLevels(data, l.classCol);
+    const labels = c.rows.map((r) => (names ? names[r[xCols.length]] ?? String(r[xCols.length]) : r[xCols.length]));
     const distinct = new Set(labels).size;
     if (distinct < 2) return { problem: "The class column has a single value; LDA needs at least two classes." };
     if (distinct > Math.min(20, Math.floor(c.rows.length / 2))) {

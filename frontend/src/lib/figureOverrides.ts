@@ -24,7 +24,7 @@ export interface FigureOverrides {
   tick_size?: number;
   legend_size?: number;
   legend?: { show?: boolean; loc?: string; frame?: boolean; anchor?: [number, number]; title?: string };
-  ticks?: { dir?: "in" | "out"; len?: number; minor?: boolean };
+  ticks?: { dir?: "in" | "out"; len?: number; minor?: boolean | "log" }; // "log" = log axes only (the app's own, not the checkbox)
   spines?: { top?: boolean; right?: boolean };
   x_lim?: [number | null, number | null];
   /** x drawn high-to-low (`PlotView.xReversed`): matplotlib invert_xaxis. */
@@ -256,7 +256,7 @@ export function gateY2Overrides(
     compactOverrides({
       ...rest,
       ...(opts.y2Plotted ? { y2_lim } : {}),
-      ticks: opts.minorTicks ? { ...ticks, minor: true } : ticks,
+      ticks: opts.minorTicks ? { ...ticks, minor: ticks?.minor === true || "log" } : ticks,
     }) ?? undefined
   );
 }

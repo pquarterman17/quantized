@@ -107,16 +107,31 @@ _OS_OPEN_WRITE_FLAGS = frozenset({"O_WRONLY", "O_RDWR", "O_CREAT", "O_APPEND", "
 # appear here (a grep-based pre-scan sees it; this `ast`-based one doesn't,
 # on purpose -- grep has no notion of "inside a string literal").
 WRITE_SITE_ALLOWLIST: dict[str, str] = {
+    "desktop_shell_channel.py": (
+        "os.fdopen(..., 'wb') wraps the process's OWN inherited stdout pipe "
+        "(a duplicated file descriptor, never a path) to write protocol lines "
+        "to the native shell -- no file on disk is opened or created."
+    ),
     "desktop_project_file.py": (
         "cleanup_stray_write_temps: removes this module's OWN "
         "`.qz-write-*` crash-leftover temp files from a project's save "
         "directory -- never the project file itself, never a source."
     ),
     "desktop_project_lock.py": (
-        "os.open(O_CREAT|O_EXCL|O_WRONLY) creates, and os.remove releases, "
-        "this module's own filesystem lock sidecar file (the "
-        "`<project>.qzlock`-shaped lock record), never the project or any "
-        "dataset source."
+        "os.remove releases this module's own filesystem lock sidecar file "
+        "(`<project>.lock`), never the project or any dataset source."
+    ),
+    "desktop_project_lock_create.py": (
+        "os.open(O_CREAT|O_EXCL|O_WRONLY) creates the same lock sidecar, and "
+        "os.remove takes back the one this call just created when its first "
+        "write fails. Only ever `<project>.lock`."
+    ),
+    "portable/atomic_file.py": (
+        "atomic_replace_file, the atomic single-file write "
+        "(mkstemp/fsync/os.replace) behind the consented .dwk save (which "
+        "refuses declared dataset sources before reaching it) and the bundle "
+        "files written inside a staging directory. os.remove/os.open only "
+        "touch the temp file this call created."
     ),
     "cli_convert.py": (
         "`qz convert`'s run report: written only after io/write_guard.check_target "
@@ -163,9 +178,9 @@ WRITE_SITE_ALLOWLIST: dict[str, str] = {
         "is, resolves into or links to a protected input is refused even then."
     ),
     "io/origin_convert.py": (
-        "the `qz convert --to dwk` workspace: io/write_guard.check_target runs first "
-        "(existing file refused unless overwrite; the source project and every "
-        "other input, or a symlink to one, refused always)."
+        "the `qz convert --to dwk` workspace: written through io/write_guard."
+        "atomic_write, so only its temp file is opened here (existing file refused "
+        "unless overwrite; the source project and every other input refused always)."
     ),
     "io/hdf5.py": (
         "write_hdf5: writes only to the explicit `output_path` argument its "
@@ -174,8 +189,9 @@ WRITE_SITE_ALLOWLIST: dict[str, str] = {
         "creates itself -- never a caller-supplied filesystem path."
     ),
     "io/import_filters.py": (
-        "_write_filters: persists the saved import-filter list to this "
-        "app's own config-dir JSON file (`_filters_path()`), not a dataset."
+        "_write_filters / _read_filters: atomically replaces the saved import-filter "
+        "list in this app's own config-dir JSON file (`_filters_path()`), and renames "
+        "a corrupt one to its `.corrupt` sibling; never a dataset."
     ),
     "io/prefs_store.py": (
         "save_prefs / _move_aside: mkstemp/fdopen/os.replace write, and unlink "

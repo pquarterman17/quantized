@@ -24,12 +24,14 @@ router = APIRouter(prefix="/api/jobs", tags=["jobs"])
 @router.get("")
 def list_jobs() -> dict[str, Any]:
     """Snapshots of every registered job (results omitted — poll /result)."""
+    jobs.sweep()
     return {"jobs": jobs.list()}
 
 
 @router.get("/{job_id}")
 def job_status(job_id: str) -> dict[str, Any]:
     """Poll one job: status / progress / message (+ error when failed)."""
+    jobs.sweep()
     job = jobs.get(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail=f"unknown job id: {job_id}")
@@ -42,6 +44,7 @@ def job_result(job_id: str) -> Response | dict[str, Any]:
 
     A result already encoded by its job (``_encoded.EncodedJson``) is spliced into
     the envelope verbatim; a refused input (``Rejected``) is the route's own 422."""
+    jobs.sweep()
     job = jobs.get(job_id)
     if job is None:
         raise HTTPException(status_code=404, detail=f"unknown job id: {job_id}")
@@ -56,7 +59,8 @@ def job_result(job_id: str) -> Response | dict[str, Any]:
     if isinstance(result, Rejected):
         raise HTTPException(status_code=422, detail=result.message)
     if isinstance(result, Released):
-        raise HTTPException(status_code=410, detail=f"job result already read: {job_id}")
+        raise HTTPException(status_code=410, detail=f"{result.reason}: {job_id}")
+    jobs.mark_read(job)
     if isinstance(result, EncodedJson):
         job.result = Released()  # served once: the registry must not keep megabytes until eviction
         head = f'{{"id":"{job_id}","status":"done","result":'.encode()

@@ -18,95 +18,10 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from .constants import constants
+from .unit_tables import _BASE_UNITS, _PREFIXES
 
 __all__ = ["unit_convert"]
 
-# Dimension vector order: [M L T I Theta N J]  (kg m s A K mol cd)
-_ZERO = (0, 0, 0, 0, 0, 0, 0)
-
-# Base unit registry: name -> (dimension tuple, factor to SI).
-_BASE_UNITS: dict[str, tuple[tuple[int, ...], float]] = {
-    "m": ((0, 1, 0, 0, 0, 0, 0), 1.0),
-    "Ang": ((0, 1, 0, 0, 0, 0, 0), 1e-10),
-    "angstrom": ((0, 1, 0, 0, 0, 0, 0), 1e-10),
-    "kg": ((1, 0, 0, 0, 0, 0, 0), 1.0),
-    "g": ((1, 0, 0, 0, 0, 0, 0), 1e-3),
-    "u": ((1, 0, 0, 0, 0, 0, 0), 1.66053906660e-27),
-    "amu": ((1, 0, 0, 0, 0, 0, 0), 1.66053906660e-27),
-    "s": ((0, 0, 1, 0, 0, 0, 0), 1.0),
-    "min": ((0, 0, 1, 0, 0, 0, 0), 60.0),
-    "hr": ((0, 0, 1, 0, 0, 0, 0), 3600.0),
-    "A": ((0, 0, 0, 1, 0, 0, 0), 1.0),
-    "K": ((0, 0, 0, 0, 1, 0, 0), 1.0),
-    # Offset temperature SCALES: registered so they parse (dims/scale for the
-    # info payload), but a conversion touching one always takes the affine
-    # path in `unit_convert` -- never this scale-1.0 ratio (see _offset_scale).
-    "C": ((0, 0, 0, 0, 1, 0, 0), 1.0),
-    "F": ((0, 0, 0, 0, 1, 0, 0), 1.0),
-    "degC": ((0, 0, 0, 0, 1, 0, 0), 1.0),
-    "degF": ((0, 0, 0, 0, 1, 0, 0), 1.0),
-    "mol": ((0, 0, 0, 0, 0, 1, 0), 1.0),
-    "Hz": ((0, 0, -1, 0, 0, 0, 0), 1.0),
-    "THz": ((0, 0, -1, 0, 0, 0, 0), 1e12),
-    "N": ((1, 1, -2, 0, 0, 0, 0), 1.0),
-    "J": ((1, 2, -2, 0, 0, 0, 0), 1.0),
-    "eV": ((1, 2, -2, 0, 0, 0, 0), 1.602176634e-19),
-    "erg": ((1, 2, -2, 0, 0, 0, 0), 1e-7),
-    "cal": ((1, 2, -2, 0, 0, 0, 0), 4.184),
-    "W": ((1, 2, -3, 0, 0, 0, 0), 1.0),
-    "Pa": ((1, -1, -2, 0, 0, 0, 0), 1.0),
-    "bar": ((1, -1, -2, 0, 0, 0, 0), 1e5),
-    "atm": ((1, -1, -2, 0, 0, 0, 0), 101325.0),
-    "Torr": ((1, -1, -2, 0, 0, 0, 0), 133.322),
-    "mbar": ((1, -1, -2, 0, 0, 0, 0), 100.0),
-    "psi": ((1, -1, -2, 0, 0, 0, 0), 6894.76),
-    "GPa": ((1, -1, -2, 0, 0, 0, 0), 1e9),
-    "MPa": ((1, -1, -2, 0, 0, 0, 0), 1e6),
-    "V": ((1, 2, -3, -1, 0, 0, 0), 1.0),
-    "Ohm": ((1, 2, -3, -2, 0, 0, 0), 1.0),
-    "ohm": ((1, 2, -3, -2, 0, 0, 0), 1.0),
-    "S": ((-1, -2, 3, 2, 0, 0, 0), 1.0),
-    "F_cap": ((-1, -2, 4, 2, 0, 0, 0), 1.0),
-    "Coul": ((0, 0, 1, 1, 0, 0, 0), 1.0),
-    "T": ((1, 0, -2, -1, 0, 0, 0), 1.0),
-    "G": ((1, 0, -2, -1, 0, 0, 0), 1e-4),
-    "Oe": ((0, -1, 0, 1, 0, 0, 0), 1000.0 / (4 * np.pi)),
-    "emu": ((0, 2, 0, 1, 0, 0, 0), 1e-3),
-    "rad": (_ZERO, 1.0),
-    "deg": (_ZERO, float(np.pi / 180.0)),
-    "mrad": (_ZERO, 1e-3),
-    "arcmin": (_ZERO, float(np.pi / 10800.0)),
-    "arcsec": (_ZERO, float(np.pi / 648000.0)),
-    "ions": (_ZERO, 1.0),
-    "counts": (_ZERO, 1.0),
-    "sq": (_ZERO, 1.0),
-    # Imperial / mixed length (m, cm, mm, um, nm, pm, km, Ang all reach via
-    # the SI-prefix + "m" mechanism below; these three don't have an SI prefix
-    # form so they're explicit).
-    "in": ((0, 1, 0, 0, 0, 0, 0), 0.0254),
-    "ft": ((0, 1, 0, 0, 0, 0, 0), 0.3048),
-    "mil": ((0, 1, 0, 0, 0, 0, 0), 2.54e-5),  # thou = 0.001 in
-    # Mass.
-    "lb": ((1, 0, 0, 0, 0, 0, 0), 0.45359237),
-    # Time: "h" alias for hour (kept alongside the pre-existing "hr").
-    "h": ((0, 0, 1, 0, 0, 0, 0), 3600.0),
-    # Energy: watt-hour (kWh reaches via the "k" prefix), Rydberg, Hartree
-    # (CODATA 2018 exact-defined-constant-derived values, J).
-    "Wh": ((1, 2, -2, 0, 0, 0, 0), 3600.0),
-    "Ry": ((1, 2, -2, 0, 0, 0, 0), 2.1798723611035e-18),
-    "Ha": ((1, 2, -2, 0, 0, 0, 0), 4.3597447222071e-18),
-    # Volume: liter (mL reaches via the "m" prefix).
-    "L": ((0, 3, 0, 0, 0, 0, 0), 1e-3),
-    # Frequency: revolutions per minute (1 rpm = 1/60 Hz; a revolution is a
-    # dimensionless count, same convention as Hz's implicit "per cycle").
-    "rpm": ((0, 0, -1, 0, 0, 0, 0), 1.0 / 60.0),
-}
-
-_PREFIXES: dict[str, float] = {
-    "Y": 1e24, "Z": 1e21, "E": 1e18, "P": 1e15, "T": 1e12, "G": 1e9, "M": 1e6,
-    "k": 1e3, "h": 1e2, "da": 1e1, "d": 1e-1, "c": 1e-2, "m": 1e-3, "u": 1e-6,
-    "mu": 1e-6, "micro": 1e-6, "n": 1e-9, "p": 1e-12, "f": 1e-15, "a": 1e-18,
-}
 # Longest prefix first (ties don't matter — each first char maps uniquely).
 _PREFIX_KEYS = sorted(_PREFIXES, key=len, reverse=True)
 
@@ -163,16 +78,24 @@ def _tokenize(unit_str: str) -> list[dict[str, Any]]:
     return tokens
 
 
-def _decompose_token(tok_str: str) -> tuple[NDArray[np.float64], float]:
+def _split_prefix(tok_str: str) -> tuple[str, float] | None:
+    """``(base unit, SI-prefix factor)`` for a registered or prefixed token."""
     if tok_str in _BASE_UNITS:
-        dims, to_si = _BASE_UNITS[tok_str]
-        return np.array(dims, dtype=float), to_si
+        return tok_str, 1.0
     for pfx in _PREFIX_KEYS:
         if len(tok_str) > len(pfx) and tok_str.startswith(pfx):
             rem = tok_str[len(pfx) :]
             if rem in _BASE_UNITS:
-                dims, to_si = _BASE_UNITS[rem]
-                return np.array(dims, dtype=float), to_si * _PREFIXES[pfx]
+                return rem, _PREFIXES[pfx]
+    return None
+
+
+def _decompose_token(tok_str: str) -> tuple[NDArray[np.float64], float]:
+    split = _split_prefix(tok_str)
+    if split is not None:
+        base, factor = split
+        dims, to_si = _BASE_UNITS[base]
+        return np.array(dims, dtype=float), to_si * factor
     # A bare numeric literal (e.g. the "1" in "1/cm") is a dimensionless scale
     # factor, not a unit -- keep accepting it silently.
     try:
@@ -253,13 +176,47 @@ def _from_kelvin(val_k: NDArray[np.float64], scale: str) -> NDArray[np.float64]:
     return np.asarray(out, dtype=float)
 
 
+_FREQ_DIM = np.array([0, 0, -1, 0, 0, 0, 0], dtype=float)
+# Plane-angle and cycle-count base units; any SI prefix on them counts too.
+_ANGLE_BASES = frozenset({"rad", "mrad", "deg", "arcmin", "arcsec"})
+_CYCLE_BASES = frozenset({"Hz", "THz", "rpm"})
+
+
+def _turns_per_unit(unit_str: str) -> float | None:
+    """For a rate written as cycles (Hz, rpm, any prefix) return 1; as angle per
+    time (rad/s, Mrad/s, mdeg/min) return 1/(2 pi), its SI value being in rad/s;
+    for a bare 1/s return ``None`` (ambiguous, so no factor is applied)."""
+    splits = [_split_prefix(t["str"]) for t in _tokenize(unit_str) if not t["in_denom"]]
+    bases = {split[0] for split in splits if split is not None}
+    if bases & _ANGLE_BASES:
+        return float(1.0 / (2.0 * np.pi))
+    if bases & _CYCLE_BASES:
+        return 1.0
+    return None
+
+
+def _cycle_factor(from_p: dict[str, Any], to_p: dict[str, Any]) -> float:
+    """2 pi (or its inverse) between cycle and angular rates, else 1."""
+    a, b = _turns_per_unit(from_p["display"]), _turns_per_unit(to_p["display"])
+    if a is None or b is None or not np.array_equal(from_p["dims"], _FREQ_DIM):
+        return 1.0
+    return a / b
+
+
 def _try_bridge(
     value: NDArray[np.float64], from_p: dict[str, Any], to_p: dict[str, Any]
 ) -> tuple[bool, NDArray[np.float64] | None, float]:
     c = constants()
+    # E = h*nu, so an angular rate is turned into cycles per second first.
+    from_turns = _turns_per_unit(from_p["display"])
+    to_turns = _turns_per_unit(to_p["display"])
     si = value * from_p["scale"]
+    if np.array_equal(from_p["dims"], _FREQ_DIM) and from_turns is not None:
+        si = si * from_turns
     hc = c["h"] * c["c"]
     ts = to_p["scale"]
+    if np.array_equal(to_p["dims"], _FREQ_DIM) and to_turns is not None:
+        ts = ts * to_turns
     energy = np.array([1, 2, -2, 0, 0, 0, 0], dtype=float)
     length = np.array([0, 1, 0, 0, 0, 0, 0], dtype=float)
     freq = np.array([0, 0, -1, 0, 0, 0, 0], dtype=float)
@@ -425,7 +382,7 @@ def unit_convert(
         v: NDArray[np.float64], fp: dict[str, Any], tp: dict[str, Any]
     ) -> tuple[NDArray[np.float64], float]:
         if np.array_equal(fp["dims"], tp["dims"]):
-            f = float(fp["scale"] / tp["scale"])
+            f = float(fp["scale"] / tp["scale"]) * _cycle_factor(fp, tp)
             return np.asarray(v * f, dtype=float), f
         ok, out, f = _try_bridge(v, fp, tp)
         if not ok or out is None:

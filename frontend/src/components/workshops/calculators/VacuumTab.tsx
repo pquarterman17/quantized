@@ -130,7 +130,7 @@ export default function VacuumTab() {
             onClick={() =>
               void c3.run("Sputter yield", `target=${syMat}, ion=${syIon}, E=${syE} eV`, async () => {
                 const r = await vacuumSputterYield(syMat, Number(syE), syIon);
-                if (Number.isNaN(r.Y)) {
+                if (!Number.isFinite(r.Y)) {
                   return dual`Y(${syMat}/${syIon}) = N/A (out of table)`;
                 }
                 return dual`Y(${syMat}/${syIon}, ${Number(syE)} eV) = ${r.Y} atoms/ion`;

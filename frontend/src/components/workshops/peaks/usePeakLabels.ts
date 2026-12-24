@@ -108,6 +108,7 @@ export function usePeakLabels(
     let total = 0;
     let historyLabel = "";
     const seqBefore = app().history.at(-1)?.seq;
+    const plotId = app().activeId; // annotations land on the focused plot: it must still be this one
     try {
       const template =
         typeof values.template === "string" && values.template.trim().length > 0
@@ -235,6 +236,10 @@ export function usePeakLabels(
       // this check and the call below (peakInputs/finiteRange/placeLabels)
       // has no await, so this is the last possible moment to catch it.
       if (rejectIfHistoryBatchRunning(app().historySuppressed)) return;
+      if (app().activeId !== plotId) {
+        toast("The plot changed while the labels were being prepared — nothing was labeled.", "danger");
+        return;
+      }
       await app().withHistoryBatch(historyLabel, async (token) => {
         const store = app();
         for (const i of shown) {

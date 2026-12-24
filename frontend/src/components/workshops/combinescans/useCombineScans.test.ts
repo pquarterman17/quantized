@@ -47,4 +47,16 @@ describe("Combine scans: the curve on show is the curve Save makes", () => {
     await waitFor(() => expect(result.current.fresh).toBe(true));
     expect(sent.at(-1)![1].scale).toBe(2);
   });
+
+  it("recombines when a source worksheet's data changes while the window is open", async () => {
+    const { result } = renderHook(() => useCombineScans());
+    await waitFor(() => expect(result.current.fresh).toBe(true));
+    expect(sent.at(-1)![1].y).toEqual([100, 100, 100, 100]);
+    // A correction, an Undo or a re-import replaces a source's data.
+    const [a, b] = useApp.getState().datasets;
+    act(() => useApp.setState({ datasets: [a!, { ...b!, data: { ...b!.data, values: b!.data.values.map(() => [99]) } }] }));
+    expect(result.current.fresh).toBe(false); // Save is blocked on the old curve
+    await waitFor(() => expect(result.current.fresh).toBe(true));
+    expect(sent.at(-1)![1].y).toEqual([99, 99, 99, 99]);
+  });
 });

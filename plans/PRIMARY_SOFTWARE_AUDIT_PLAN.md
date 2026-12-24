@@ -531,6 +531,44 @@ transitions blocked on P1.1.
 
 ---
 
+### P0.5 — Installed-app owner acceptance
+
+*Carried here 2026-12-23 from three archived plans
+(`plans/archive/POST_SPRINT_INDEPENDENT_REVIEW.md` R2,
+`plans/archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md` Day 0-7 and UX-R1..R5,
+`plans/archive/CHATGPT_SOL_TO_CLAUDE_RELEASE_HANDOFF.md` C1/C5/C6). Duplicate
+rows are merged. They were written against v0.23.x release candidates; run them
+on the current stable build. No result is recorded for any of them.*
+
+- [ ] [owner] Install the Windows artifact and run import → browse → Quick
+  Plot/Quick Figure → configure/edit → annotate → template → combine → derive →
+  copy/paste to Word and PowerPoint → save/reopen → reimport → delete/restore →
+  offline/sidecar recovery.
+- [ ] [owner] Repeat the supported macOS workflow on an installed artifact.
+- [ ] [owner] Exercise real native dialogs and pickers: cancel, long Unicode
+  path, disconnected network location, reopen/relink (including Browse... folder
+  consent) and Save As.
+- [ ] [owner] Verify installer, desktop, Start menu/Dock and taskbar icons.
+- [ ] [owner] Run a 60-90 minute real-data session with Origin/JMP closed; record
+  every workaround, failure and switch-back trigger (with P0.1's friction log).
+  Targets: copy/paste takes seconds, first production figure at most 20 minutes,
+  unfamiliar-data import at most 30 minutes.
+- [ ] [owner] Tag or record the baseline build and run the 20-minute Quick Figure
+  smoke workflow.
+- [ ] [owner] Judge representative Origin comparison images for visual fidelity
+  (same evidence as P0.2; a zero-renderer-failure corpus does not close it).
+- [ ] [owner] Record OS, artifact name, exact SHA, dataset/workflow, verdict and
+  screenshots or reproduction steps.
+- [ ] [owner] Review wording, menus, previews and recovery affordances, then
+  triage what the sessions found.
+- [ ] [owner] Field-issue feel-check: MDI drag (UX-R1), background windows going
+  blank (UX-R2), resize (UX-R5), and visual acceptance of the Origin-import
+  Library layout (UX-R3) and the Plot/Sheet/Tile controls (UX-R4). UX-R3 and
+  UX-R4 were implemented; whether UX-R1, UX-R2 and UX-R5 were addressed beyond
+  BUG-026 is unverified.
+
+---
+
 The P1 campaigns below are **sequencing-gated, not owner-gated and not
 complete**. Gate A determines their evidence-based order and exact scope.
 Agents implement them afterward; the owner is needed again only for the

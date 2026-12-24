@@ -40,9 +40,12 @@ class DoseToConcentrationRequest(BaseModel):
 
 
 class KiessigRequest(BaseModel):
-    delta_q: float  # Å^-1
+    delta_q: float | None = None  # Å^-1; or give q1 and q2
     sld: float | None = None  # Å^-2
     qc: float | None = None  # Å^-1
+    q1: float | None = None  # Å^-1
+    q2: float | None = None  # Å^-1
+    delta_m: int = 1  # fringe orders between q1 and q2
 
 
 class MultilayerThermalRequest(BaseModel):
@@ -118,8 +121,16 @@ def dose_to_concentration(req: DoseToConcentrationRequest) -> dict[str, Any]:
 
 @router.post("/kiessig-thickness")
 def kiessig_thickness(req: KiessigRequest) -> dict[str, Any]:
-    """t = 2π/ΔQ (refraction-corrected when SLD/Qc supplied)."""
-    return _call(thin_film.kiessig_thickness, req.delta_q, sld=req.sld, qc=req.qc)
+    """t = 2π/ΔQ, or refraction-corrected from fringe positions Q1, Q2 (+ SLD/Qc)."""
+    return _call(
+        thin_film.kiessig_thickness,
+        req.delta_q,
+        sld=req.sld,
+        qc=req.qc,
+        q1=req.q1,
+        q2=req.q2,
+        delta_m=req.delta_m,
+    )
 
 
 @router.post("/multilayer-thermal")
@@ -165,7 +176,7 @@ def stoney_stress(req: StoneyStressRequest) -> dict[str, Any]:
 
 @router.post("/thermal-mismatch")
 def thermal_mismatch(req: ThermalMismatchRequest) -> dict[str, Any]:
-    """ε = (α_f−α_s)·ΔT, σ = E·ε/(1−ν) (MPa)."""
+    """ε = (α_s−α_f)·ΔT, σ = E·ε/(1−ν) (MPa)."""
     return _call(
         thin_film.thermal_mismatch_strain,
         req.alpha_film,

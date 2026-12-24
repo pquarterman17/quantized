@@ -25,13 +25,18 @@ SEED = 20261222
 
 
 def main(path: str) -> None:
-    sld = {p["name"]: float(p["sldX"]) for p in refl_sld_presets()}
+    presets = {p["name"]: p for p in refl_sld_presets()}
+    sld = {n: float(p["sldX"]) for n, p in presets.items()}
+    # The app's X-ray layers carry the table's absorption too, so the fixture must.
+    isld = {n: float(p["sldImag"]) for n, p in presets.items()}
     params = [
         {"name": "L0.sld", "value": 0.0},
         {"name": "L1.thickness", "value": 200.0},
         {"name": "L1.sld", "value": sld["Nickel"]},
+        {"name": "L1.isld", "value": isld["Nickel"]},
         {"name": "L1.roughness", "value": 5.0},
         {"name": "L2.sld", "value": sld["Silicon"]},
+        {"name": "L2.isld", "value": isld["Silicon"]},
         {"name": "L2.roughness", "value": 3.0},
     ]
     q = np.linspace(0.01, 0.25, 240)

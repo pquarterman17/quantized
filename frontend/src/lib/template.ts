@@ -136,56 +136,44 @@ function announce(): void {
 }
 
 export function loadTemplates(): AnalysisTemplate[] {
+  return readRawTemplates().flatMap((t) => readTemplate(t) ?? []);
+}
+
+/** Save (upsert by name) and return the new readable list. */
+export function saveTemplate(t: AnalysisTemplate): AnalysisTemplate[] {
+  return writeTemplates([...rawWithout(t.name), t]);
+}
+
+export function deleteTemplate(name: string): AnalysisTemplate[] {
+  return writeTemplates(rawWithout(name));
+}
+
+/** The stored entries minus the readable ones called `name`. An entry this
+ *  build cannot parse (a newer version's, or damaged) is always kept. */
+function rawWithout(name: string): unknown[] {
+  return readRawTemplates().filter((t) => readTemplate(t)?.name !== name);
+}
+
+function readTemplate(t: unknown): AnalysisTemplate | null {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.flatMap((t) => {
-      try {
-        return [parseTemplate(JSON.stringify(t))];
-      } catch {
-        return [];
-      }
-    });
+    return parseTemplate(JSON.stringify(t));
   } catch {
-    return [];
+    return null;
   }
 }
 
-/** Save (upsert by name) and return the new list. */
-export function saveTemplate(t: AnalysisTemplate): AnalysisTemplate[] {
-  const list = loadTemplates().filter((x) => x.name !== t.name);
-  list.push(t);
-  return saveTemplates(list);
-}
-
-/** Write the whole list (one storage write — a `.dwk` open adds several,
- *  lib/templatesProject.ts) and return it. */
-export function saveTemplates(list: AnalysisTemplate[]): AnalysisTemplate[] {
+function writeTemplates(raw: unknown[]): AnalysisTemplate[] {
   try {
-    localStorage.setItem(KEY, JSON.stringify(list));
+    localStorage.setItem(KEY, JSON.stringify(raw));
   } catch {
     warnStorageRefused("analysis template"); // stays session-local
   }
   announce();
-  return list;
-}
-
-export function deleteTemplate(name: string): AnalysisTemplate[] {
-  const list = loadTemplates().filter((x) => x.name !== name);
-  try {
-    localStorage.setItem(KEY, JSON.stringify(list));
-  } catch {
-    warnStorageRefused("analysis template");
-  }
-  announce();
-  return list;
+  return raw.flatMap((t) => readTemplate(t) ?? []);
 }
 
 /** The raw stored list, untouched — every entry, readable or not, in storage
- *  order. `appendTemplates`'s own read; not for general use (every other
- *  reader wants `loadTemplates`'s validated list). */
+ *  order. For the writers; readers want `loadTemplates`'s validated list. */
 function readRawTemplates(): unknown[] {
   try {
     const raw = localStorage.getItem(KEY);
@@ -202,7 +190,7 @@ function readRawTemplates(): unknown[] {
  *  version, or a damaged record (finding #6; mirrors lib/fitmodels.ts's
  *  `appendCustomModels`). A `.dwk` open must not silently drop such a
  *  record just because it rewrites the slot to merge the project's templates
- *  in: `saveTemplates([...loadTemplates(), ...records])` would, since
+ *  in: writing `[...loadTemplates(), ...records]` would, since
  *  `loadTemplates()` only ever returns what THIS build could read. Returns
  *  the new readable list, AS RE-READ from storage, so a write storage
  *  refused (quota, blocked) is visible to the caller rather than reported as

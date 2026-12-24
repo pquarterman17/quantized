@@ -61,9 +61,14 @@ def roc_curve(
     order = np.argsort(-ys)
     yt_sorted = yt[order]
 
+    # Tied scores are one threshold: keep only the last row of each run, so the
+    # curve (and AUC) does not depend on the row order within a tie.
+    ys_sorted = ys[order]
+    last = np.append(ys_sorted[1:] != ys_sorted[:-1], True)
+
     # Cumulative true positives and false positives
-    tp = np.cumsum(yt_sorted)
-    fp = np.cumsum(1.0 - yt_sorted)
+    tp = np.cumsum(yt_sorted)[last]
+    fp = np.cumsum(1.0 - yt_sorted)[last]
 
     # Add origin (0, 0)
     tp = np.concatenate([[0.0], tp])
@@ -74,7 +79,7 @@ def roc_curve(
     fpr = fp / max(n_neg, _EPS)
 
     # Threshold values (take from sorted scores, with +inf for the first point)
-    thresholds = np.concatenate([[np.inf], ys[order]])
+    thresholds = np.concatenate([[np.inf], ys_sorted[last]])
 
     # AUC via trapezoidal rule
     auc_val = float(np.trapezoid(tpr, fpr))

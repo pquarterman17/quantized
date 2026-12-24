@@ -58,10 +58,9 @@ routes, and ``tests/test_write_sites.py`` lists it with that justification.
 
 The transport is a clipboard, whose content outlives no working session in
 practice: copy in one window, paste in another minutes later. 24 h covers
-"copied before lunch, pasted after the afternoon meeting" and an overnight
-machine sleep; anything older is almost certainly a stale clipboard, and the
-package on disk is a full copy of scientific data the user did not ask to
-keep. The directory bound makes the disk cost finite regardless of TTL.
+"copied before lunch, pasted after the meeting" and an overnight sleep;
+anything older is a stale clipboard, and the package is a full copy of data
+the user did not ask to keep. The directory bound caps disk cost regardless.
 
 ## Concurrency (two processes, one directory)
 
@@ -86,20 +85,17 @@ transiently exceed ``MAX_TOTAL_BYTES`` by at most (P - 1) x
 byte overshoot lasts only until the last of them finishes: each trims the
 oldest OTHER packages back under the byte cap after publishing.
 
-A package-named file whose header this build does not recognise (a newer
-build's format sharing the directory, say) is left alone until its mtime is
-older than the TTL -- never deleted on sight. Only a header of THIS format
-and version whose payload length disagrees with it counts as corrupt.
+A package-named file with a header this build does not recognise (a newer
+build's format, say) is left alone until its mtime is older than the TTL.
+Only an inconsistent header of THIS format and version counts as corrupt.
 
 ## Streaming, never buffering
 
 Neither direction holds a whole package in memory (ROBUSTNESS_PLAN #3):
 :meth:`TransferStore.begin` returns a :class:`PendingPackage` the route
-writes body chunks into (the byte cap is checked per chunk), and
-:meth:`TransferStore.open_package` returns a handle positioned at the
-payload for a chunked response. The header is a FIXED ``HEADER_BYTES``
-block (JSON padded with spaces, newline-terminated), reserved up front and
-filled in at commit once the size is known (``io/workbook_transfer_header``).
+streams into, and :meth:`TransferStore.open_package` a handle positioned at
+the payload, after the fixed ``HEADER_BYTES`` block filled in at commit
+(``io/workbook_transfer_header``).
 """
 
 from __future__ import annotations
@@ -335,8 +331,12 @@ class TransferStore:
                 f"transfer package is under the {self.min_package_bytes}-byte minimum"
             )
         pending = self.begin()
-        pending.write(data)
-        return pending.commit()
+        try:
+            pending.write(data)
+            return pending.commit()
+        except BaseException:
+            pending.abort()
+            raise
 
     def open_package(self, package_id: str, token: str) -> tuple[BinaryIO, int]:
         """An open handle positioned at the payload, and its size; the caller

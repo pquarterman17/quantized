@@ -206,7 +206,7 @@ export default function CorrectionsCard({ active }: { active: Dataset | null }) 
       // A failed apply already put its reason on the status line; relabelling
       // now would make the axes claim a rescale that never happened.
       if (!ok) {
-        setRefusal(useApp.getState().status);
+        setRefusal(ok === null ? "" : useApp.getState().status); // null: a newer request took over
         return;
       }
       setRefusal("");

@@ -57,7 +57,7 @@ export interface CorrectionsSlice {
     id: string,
     params: CorrectionParams,
     bg?: { datasetId: string; interp: string },
-  ) => Promise<boolean>;
+  ) => Promise<import("./correctionsRun").ApplyOutcome>;
   resetCorrections: (id: string) => void;
   // Copy `sourceId`'s correction params (+ bg reference) onto every target id,
   // re-deriving each from its own raw. Batch parity with MATLAB "Apply to All".

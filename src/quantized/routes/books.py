@@ -22,13 +22,14 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
+from quantized.desktop_consent import consented_path
 from quantized.io.origin_dates import convert_project
 from quantized.io.origin_project import (
     drop_empty_library_books,
     read_origin_project_all,
 )
 from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
-from quantized.routes._bookcache import cache_project_books, get_cached_book
+from quantized.routes._bookcache import book_stamp, cache_project_books, get_cached_book
 from quantized.routes._bookpayload import _book_payload
 from quantized.routes._errors import CALC_ERRORS_IO
 from quantized.routes._payload import DataStructResponse
@@ -69,22 +70,29 @@ def _resolve_book_path(raw_path: str) -> Path:
     inline so static analysis (CodeQL) can see the taint→sink path sit
     entirely within one function body — the same reasoning applies here.
 
-    Unlike ``/import`` this route has NO desktop-consent carve-out: a book is
-    always fetched from a project the caller already imported, so a path
-    outside the roots can only arrive here by being made up.
+    It also honours the SAME desktop-consent grant as ``/import``
+    (``desktop_consent.consented_path``: that exact resolved file, picked in a
+    native dialog, never its directory or siblings). Without it a multi-book
+    project imported from outside the roots could not load its other books.
+    As there, the path opened is the recorded one, not the request's string.
     """
     try:
         resolved = os.path.realpath(raw_path)
     except (OSError, ValueError, ArithmeticError) as exc:
         raise HTTPException(status_code=400, detail="invalid path") from exc
-    if not resolved.startswith(_allowed_prefixes()):
-        raise HTTPException(
-            status_code=403,
-            detail="path is outside the allowed roots (set QZ_DATA_ROOTS to widen)",
-        )
-    if not os.path.isfile(resolved):
+    if resolved.startswith(_allowed_prefixes()):
+        safe_path = resolved
+    else:
+        granted = consented_path(resolved)
+        if granted is None:
+            raise HTTPException(
+                status_code=403,
+                detail="path is outside the allowed roots (set QZ_DATA_ROOTS to widen)",
+            )
+        safe_path = granted
+    if not os.path.isfile(safe_path):
         raise HTTPException(status_code=404, detail=f"file not found: {raw_path}")
-    return Path(resolved)
+    return Path(safe_path)
 
 
 @router.post("/books/data", response_model=dict[str, Any], response_class=DataStructResponse)
@@ -121,6 +129,7 @@ def book_data(req: BookDataRequest) -> Response:
 
     # Cache miss: re-parse once and re-prime the cache for any sibling books
     # activated next.
+    stamp = book_stamp(resolved)  # before the read: see _bookcache
     try:
         raw = resolved.read_bytes()
         _primary, all_books = read_origin_project_all(resolved, raw=raw, file_order=req.file_order)
@@ -131,7 +140,7 @@ def book_data(req: BookDataRequest) -> Response:
         ext = resolved.suffix.lower()
         figs, _fid = origin_figures_and_fidelity(raw, ext, books, primary=_primary)
         books = convert_project(raw, ext, _primary, books, figs).books
-    cache_project_books(resolved, books, req.file_order, req.raw_dates)
+    cache_project_books(resolved, books, stamp, req.file_order, req.raw_dates)
     match = next(
         (b for b in books if str(b.metadata.get("origin_book", "")) == req.book_id),
         None,

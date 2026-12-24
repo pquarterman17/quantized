@@ -78,7 +78,7 @@ import { originBookErrorRoles } from "../lib/originBookRoles";
 import { carryReimportNotes, droppedNotesText } from "../lib/reimportNotes";
 import { onLoadFailure, runLazy } from "../lib/runLazy";
 import { withOriginExclusions } from "../lib/rowstate";
-import { reimportColumnsChanged, reimportIsAppend, reimportShapeChanged, resolveFreshData } from "../lib/reimport";
+import { reimportColumnsChanged, reimportIsAppend, reimportShapeChanged } from "../lib/reimport";
 import type { DataStruct, Dataset } from "../lib/types";
 import type { PlotView } from "../lib/plotview";
 import { askConfirm } from "../components/overlays/ConfirmDialog";
@@ -89,6 +89,7 @@ import { toast } from "./toasts";
 import type { AppState } from "./useApp";
 import { datasetViewDefaults } from "./windows";
 import { followReimportedColumns } from "./reimportFollow";
+import { stageAgainstLive } from "./reimportSettle";
 import { plotWindowView, syncPlotWindow } from "./windowDocuments";
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
@@ -356,11 +357,10 @@ async function runReimport(
 ): Promise<void> {
   try {
     get().setStatus(`re-importing ${ds.name}…`);
-    const fresh = await fetchFresh();
-    const freshRaw = await resolveFreshData(ds, fresh);
-    const merge = await computeReimportMerge(get, ds, freshRaw);
-    applyReimportMerge(set, get, ds, merge);
-    get().setStatus(`re-imported ${ds.name}${merge.notesDropped ? `; ${droppedNotesText(merge.notesDropped)}` : ""}`);
+    const staged = await stageAgainstLive(get, ds, fetchFresh); // the dataset may change while its file is read
+    const { merge } = staged;
+    applyReimportMerge(set, get, staged.ds, merge);
+    get().setStatus(`re-imported ${ds.name}${merge.notesDropped ? `; ${droppedNotesText(merge.notesDropped)}` : ""}${staged.note}`);
     toast(`re-imported "${ds.name}"`, "ok");
   } catch (e) {
     const msg = e instanceof Error ? e.message : "error";

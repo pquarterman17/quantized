@@ -13,7 +13,7 @@ Each launch has a random token (`secrets.token_urlsafe(32)`, 256 bits). Every
 paths are:
 
 - `/api/health`, which the launchers and the e2e harness poll before the app
-  is open.
+  is open (see "A port that is already taken" below).
 - CORS preflights (`OPTIONS` with `Access-Control-Request-Method`), which
   never carry credentials.
 - The static SPA assets, which hold no secrets.
@@ -57,26 +57,57 @@ token. A request to `/` with neither the token nor the cookie gets a short
 | Tauri shell | The shell generates the token, passes it to the sidecar as `QZ_API_TOKEN`, and navigates to the launch URL. It never adopts a server that is already running, because it cannot know that server's token. |
 | `qz --dev` | See below. |
 
+### A port that is already taken
+
+The launch URL carries the token, and in `--desktop` mode the page it opens
+also gets the native file bridge. So `qz` sends neither to a server it is not
+itself holding the port for until that server proves it has the same token.
+The launcher sends a random nonce in `X-Quantized-Challenge` to `/api/health`,
+and the server answers `proof`, an HMAC-SHA256 under its token of the nonce and
+the address and port the request arrived on. The token itself is not sent.
+
+- `qz` and `qz convert --gui` open the browser only after a valid proof (their
+  own server gives one once it is up).
+- With an explicit `--port` that something else holds, they exit without
+  printing the link.
+- `qz --desktop` reuses a running server only with a valid proof, so both must
+  have been launched with the same `QZ_API_TOKEN`.
+
+`/api/health` is public, so anyone on the machine can ask for a proof. This
+reveals nothing about a random token; a hand-chosen `QZ_API_TOKEN` must be
+random for the same reason.
+
 A bookmark to `http://127.0.0.1:8000/` works for as long as the browser
 keeps the session cookie for that server. A new launch has a new token, so
 use the new launch URL.
 
 ### `qz --dev` (Vite HMR)
 
-In dev mode, Vite serves the index on `:5173` and proxies `/api` (HTTP and
+In dev mode, Vite serves the index on `127.0.0.1:5173` and proxies `/api` (HTTP and
 WebSocket) to the backend. The backend therefore never serves the index, so
 qz opens a dev-only bootstrap route instead:
 
 ```
-http://localhost:5173/api/auth/bootstrap?token=…
+http://127.0.0.1:5173/api/auth/bootstrap?token=…
 ```
 
 Vite proxies this request to the backend. The backend checks the token, sets
 the cookie, and redirects to `/` on the Vite origin. The cookie lands on
-`localhost` because the browser made the request to `localhost:5173`, and
+`127.0.0.1` because the browser made the request to `127.0.0.1:5173`, and
 Vite forwards it on every proxied `/api` call. The route exists only when
 `QZ_DEV_VITE_PORT` is set, which only `qz --dev` does. Everywhere else it
 returns 401 like any other unauthenticated `/api` path.
+
+That link points at the Vite port, not the API port, so the API's proof cannot
+vouch for it: whatever held `:5173` could relay the challenge to the real API.
+Instead `qz --dev` trusts only its own Vite child, on one exact address. It
+refuses to start when `:5173` is already in use and runs Vite with
+`--host 127.0.0.1 --strictPort`. It prints and opens the link only after that
+child's own output reports `Local: http://127.0.0.1:5173/` and the API on
+`127.0.0.1` (where Vite's proxy sends the link) has proved it holds the token.
+If Vite exits first, no link is printed and no browser opens. The link and the
+admitted dev origin name `127.0.0.1`, not `localhost`, which a browser may
+resolve to `::1`, where a different process can listen.
 
 The token is exported as `QZ_API_TOKEN` before uvicorn starts. The `--reload`
 subprocess inherits it, so a backend reload keeps the token the browser
@@ -126,7 +157,8 @@ Every non-API response, including the SPA index, carries this header:
 default-src 'self'; script-src 'self'; object-src 'none';
 frame-ancestors 'none'; base-uri 'self';
 style-src 'self'; style-src-attr 'unsafe-inline';
-img-src 'self' data:; font-src 'self' data:
+img-src 'self' data:; font-src 'self' data:;
+connect-src 'self'; worker-src 'self'; frame-src 'none'; form-action 'self'
 ```
 
 The first line is the baseline. Each later directive was added because a
@@ -142,8 +174,23 @@ without it:
 - `font-src data:`: The KaTeX stylesheet inlines a small font as a `data:`
   URI.
 
-`connect-src` falls back to `'self'`, which also covers the same-origin
-`ws:` of `/api/ws`. `frontend/e2e/specs/csp-auth.spec.ts` loads the app,
+`connect-src 'self'` also covers the same-origin `ws:` of `/api/ws`. The app
+embeds no frames, and no form posts anywhere but its own origin.
+
+Every response also carries `X-Content-Type-Options: nosniff` and
+`Referrer-Policy: no-referrer`; non-API responses add
+`Cross-Origin-Opener-Policy: same-origin`. An API response of a type a browser
+renders as a document (HTML, SVG, XML: exported figures and reports, built
+from user data) carries `default-src 'none'` with `sandbox`, so nothing in it
+runs. The two pages the request guard writes itself (the `qz --dev` launch
+page and the locked page) hold no user data and keep the app policy; the
+launch page's refresh would not run in a sandboxed document. PDFs and data
+responses carry no CSP, so the browser's PDF viewer keeps working.
+
+The Vite server of `qz --dev` serves its own HTML without this policy (hot
+reload needs inline script); it is a developer mode only.
+
+`frontend/e2e/specs/csp-auth.spec.ts` loads the app,
 imports, plots and typesets an equation, and fails on any violation.
 
 `src-tauri/tauri.conf.json` sets the same policy for the assets the shell
@@ -168,3 +215,78 @@ Starlette has buffered or spooled it:
 Both cases return `413 {"detail": "request body too large (limit N bytes)"}`
 with `Connection: close`. Unauthenticated requests are refused first, by the
 token check, so their size never matters.
+
+## 4. Desktop bridge over HTTP
+
+A native shell that starts the server with `--shell-channel stdio` gets the
+desktop file bridge (`DesktopApi`, the object `qz --desktop` exposes to its
+page) as `POST /api/desktop/<method>`. In every other run mode these routes
+answer 404. The installed (Tauri) app passes the flag; setting
+`QZ_NATIVE_BRIDGE=0` makes that server attach no bridge.
+
+The page learns that a bridge is there from a second cookie, set by the same
+bootstrap as the token cookie:
+
+```
+qz_shell_<port>=tauri; SameSite=Strict; Path=/
+```
+
+It is not a secret, is readable by the page (no `HttpOnly`) and grants
+nothing: it only selects which client the page uses. Its value comes from the
+server, never from the URL. A server with no bridge clears it, so a plain `qz`
+on a port the installed app used does not leave the page expecting a shell.
+
+A bridge request must pass the Host and token checks above, and must also
+carry an `Origin` header that names this server itself: the request's scheme,
+the port of the socket it arrived on, and the Host's name (`localhost` and
+`127.0.0.1` pair up; `[::1]` only with an `[::1]` Host). A missing Origin,
+`null`, another local port and the Tauri shell origins all get 403, which is
+stricter than the general guard. Every route is POST, because all loopback
+ports are same-site and a no-CORS GET from another port would carry the cookie
+and no Origin.
+
+**The consent rule: no route accepts a path and grants it; a route may only
+ask for a dialog.** A dialog route takes only dialog options (start directory,
+suggested name, multiple). The shell shows the dialog over the private pipe,
+and consent is granted inside the bridge from what the person picked. Only one
+dialog can be open at a time (409 otherwise). If the request goes away, the
+dialog stays on screen and its result is dropped.
+
+`write_project_file`, `pack_preview` and `pack_start` are multipart: an `args` JSON part and
+a `content` file part (send it with a filename).
+
+| Attacker | Result |
+|---|---|
+| Script injected in the page | The same bridge methods the page has; it can ask for a dialog but not answer it, and project content it writes cannot gain read access that was never established (below) |
+| DNS rebinding | Refused by the Host check; no cookie |
+| Another local page or port | Foreign Origin: 403 |
+| Another OS user | No token; cannot reach the anonymous pipes |
+| Same-user process | Could trigger a dialog, not answer it (process injection is out of scope per SECURITY.md) |
+
+Not served: `attach` (launcher wiring), `clipboard_probe` and
+`copy_figure_clipboard` (pywebview only).
+
+`POST /api/desktop/window/close_guard`, `close_ack` and `close_decision` are the
+page's half of the unsaved-changes question on close. They pass the same gate,
+forward one notice to the shell over the private pipe, and answer
+`{"ok": false}` when there is no shell window. The shell honours a decision only
+while it is holding a close the user asked for, so a script in the page cannot
+close the app; it could disarm the question, or delay a close until the
+"not responding" box.
+
+**Declared sources.** `grant_source_paths` and Pack Project may read the
+dataset sources a project file names. The paths in a request are only checked
+against that set. The invariant, in both shells: **content the page authored in
+this process can never make eligible a path that had not already been
+established.** When the file being read was written for the page (by
+`write_project_file` or `pack_start`, matched by path, filesystem identity or
+exact content), or is covered only by a save dialog, a source it names is
+eligible only if it is eligible now (read-consented, under a live folder grant,
+in the previous declared set, inspected under a relink folder grant while that
+project was open, or copied by Pack Project) or was so when that content was
+written (a folder grant alone does not count there), so a saved project can be reopened after another. Each write replaces
+its write-time record; records are capped. A project file the person opens that
+the page did not write declares everything it names. Overwrite protection
+always covers every named source. All of this is per process: after a restart,
+an earlier file is treated like any other file the person opens
+(`desktop_consent_sources.py`).

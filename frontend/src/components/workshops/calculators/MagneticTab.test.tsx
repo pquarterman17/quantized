@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { magneticCurieWeiss, magneticDemag, magneticDemagCustom, magneticDomainWall, magneticMomentConvert, magneticCurieWeissFit } from "../../../lib/api/magnetic";
+import { magneticCurieWeiss, magneticDemag, magneticDemagCustom, magneticDomainWall, magneticLangevin, magneticMomentConvert, magneticCurieWeissFit } from "../../../lib/api/magnetic";
+import { useCalcHistory } from "../../../store/calcHistory";
 import MagneticTab from "./MagneticTab";
 
 
@@ -20,6 +21,24 @@ beforeEach(() => {
 });
 
 describe("MagneticTab", () => {
+  // The history snapshot is what a scientist re-reads later: its units must be the ones
+  // calc.magnetic takes (Langevin: CGS emu, Oe; domain wall: erg/cm, erg/cm³).
+  it("records Langevin and domain-wall history in the CGS units the inputs are in", async () => {
+    useCalcHistory.setState({ history: [], favorites: [] });
+    vi.mocked(magneticLangevin).mockResolvedValue({ L: 0.9, x: 10, n_mu_b: 1e4 });
+    vi.mocked(magneticDomainWall).mockResolvedValue({ delta_cm: 2e-6, delta_nm: 20.3, e_wall_erg_cm2: 12, e_wall_mj_m2: 12 });
+    render(<MagneticTab />);
+    // Calculate buttons in card order: demag, Curie-Weiss, Langevin, domain wall.
+    fireEvent.click(screen.getAllByText("Calculate")[2]);
+    await screen.findByText(/L\(x\) =/);
+    fireEvent.click(screen.getAllByText("Calculate")[3]);
+    await screen.findByText(/E_wall =/);
+
+    const inputs = useCalcHistory.getState().history.map((e) => e.inputs);
+    expect(inputs).toContain("μ=1e-16 emu, H=10000 Oe, T=300 K");
+    expect(inputs).toContain("A=2e-6 erg/cm, K=4.8e6 erg/cm³");
+  });
+
   it("converts a moment to emu / SI / Bohr magnetons", async () => {
     vi.mocked(magneticMomentConvert).mockResolvedValue({
       emu: 1e-3,

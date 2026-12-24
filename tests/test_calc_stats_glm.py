@@ -81,7 +81,9 @@ def test_glm_logistic_nan_deletion():
 
     x1 = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0]
     x2 = [2.0, np.nan, 4.0, 5.0, 3.0, 6.0, 5.5, 7.0, 6.5]
-    y = [0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 1.0]
+    # Row 7 is a 1: with a 0 there the two outcomes are perfectly separated
+    # (x2 - 0.25*x1 > 3.9), which has no maximum-likelihood estimate.
+    y = [0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0]
 
     result = logistic_regression([x1, x2], y)
     assert result["N"] == 8  # One row dropped
@@ -230,3 +232,56 @@ def test_glm_logistic_predicted_probabilities():
     result = logistic_regression([x1, x2], y)
     assert np.all(result["yPred"] >= 0.0)
     assert np.all(result["yPred"] <= 1.0)
+
+
+def test_glm_confidence_interval_follows_alpha():
+    from scipy import stats as sps
+
+    from quantized.calc.stats_glm import logistic_regression, poisson_regression
+
+    x1, x2, y = _synthetic_logistic_data()
+    counts = [float(int(v) + (i % 3)) for i, v in enumerate(y)]
+    for fit, target in ((logistic_regression, y), (poisson_regression, counts)):
+        r = fit([x1, x2], target, alpha=0.01)
+        half = sps.norm.isf(0.005) * r["se"]
+        np.testing.assert_allclose(r["ciHigh"] - r["coeffs"], half)
+        np.testing.assert_allclose(r["coeffs"] - r["ciLow"], half)
+
+
+@pytest.mark.parametrize(
+    ("x", "y"),
+    [
+        ([1, 2, 3, 4, 5, 6], [0, 0, 0, 1, 1, 1]),  # complete separation
+        ([0, 0, 1, 1, 1, 1, 2, 2], [0, 0, 0, 1, 0, 1, 1, 1]),  # quasi-complete
+        ([1, 2, 3, 4, 5, 6], [1, 1, 1, 1, 1, 1]),  # one outcome only
+        ([2, 2, 2, 2, 2, 2], [0, 1, 0, 1, 0, 1]),  # constant predictor
+    ],
+)
+def test_glm_logistic_refuses_an_unidentified_fit(x, y):
+    """Used to return coefficients like -144 +/- 147459 (or drop the intercept)."""
+    from quantized.calc.stats_glm import logistic_regression
+
+    with pytest.raises(ValueError):
+        logistic_regression([x], y)
+
+
+def test_glm_poisson_refuses_a_group_with_no_events():
+    from quantized.calc.stats_glm import poisson_regression
+
+    with pytest.raises(ValueError, match="converge"):
+        poisson_regression([[0, 0, 0, 1, 1, 1]], [0, 0, 0, 3, 4, 5])
+
+
+def test_glm_poisson_large_predictor_values():
+    """A predictor of order 1e6 returned NaN coefficients."""
+    import statsmodels.api as sm
+
+    from quantized.calc.stats_glm import poisson_regression
+
+    rng = np.random.default_rng(1)
+    x = rng.uniform(0, 1e6, 100)
+    y = rng.poisson(np.exp(2 + 2e-6 * x)).astype(float)
+    r = poisson_regression([x], y)
+    ref = sm.GLM(y, sm.add_constant(x), family=sm.families.Poisson()).fit()
+    np.testing.assert_allclose(r["coeffs"], ref.params, rtol=1e-7)
+    np.testing.assert_allclose(r["se"], ref.bse, rtol=1e-6)

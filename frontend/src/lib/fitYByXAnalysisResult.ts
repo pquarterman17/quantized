@@ -1,6 +1,7 @@
 import { analysisDataFingerprint } from "./analysisResultFreshness";
 import { ANALYSIS_RESULT_VERSION, INLINE_TABLE_LIMITS, type AnalysisResult, type AnalysisResultTable } from "./analysisResult";
 import { BY_MAX_LEVELS } from "./byPartition";
+import { regressionPredictor, reproducesFit, scaledFormNeeded } from "./polyEval";
 import type { Recommendation } from "./statschooser";
 import type { CalcResult, DataStruct, Dataset } from "./types";
 import { INPUTS_PARAM, recordedInputs } from "./resultInputsRecord";
@@ -235,18 +236,22 @@ function extraTables(
   for (const { level, leg } of legs) {
     const fit = leg.bivariate;
     if (!fit) continue;
-    const coeffs = Array.isArray(fit.regression.coeffs)
-      ? (fit.regression.coeffs as unknown[]).map(number) : [];
+    const predict = regressionPredictor(fit.regression);
+    const prefix = level ? `${level}: ` : "";
     let lo = Infinity;
     let hi = -Infinity;
     for (const x of fit.x) if (Number.isFinite(x)) {
       lo = Math.min(lo, x);
       hi = Math.max(hi, x);
     }
-    if (!Number.isFinite(lo) || !coeffs.length || coeffs.some((value) => value === null)) {
-      warnings.push(`${level ? `${level}: ` : ""}fitted curve was not saved because its domain or coefficients were incomplete.`);
+    if (!Number.isFinite(lo) || !predict) {
+      warnings.push(`${prefix}fitted curve was not saved because its domain or coefficients were incomplete.`);
+    } else if (!reproducesFit(predict, fit.x, fit.regression)) {
+      warnings.push(`${prefix}fitted curve was not saved because its coefficients do not reproduce the fit at these X values (X is too far from zero).`);
     } else {
-      const finiteCoeffs = coeffs as number[];
+      if (scaledFormNeeded(fit.x, fit.regression)) {
+        warnings.push(`${prefix}the powers-of-x coefficients cannot rebuild the curve at these X values; use the "Coefficients in u" table.`);
+      }
       const baseGrid = hi > lo
         ? Array.from({ length: FIT_CURVE_POINTS }, (_, index) => {
           const fraction = index / (FIT_CURVE_POINTS - 1);
@@ -261,7 +266,7 @@ function extraTables(
         .filter((x) => Number.isFinite(x) && x >= lo && x <= hi)])].sort((a, b) => a - b);
       let invalid = false;
       grid.forEach((x) => {
-        const fitted = number(finiteCoeffs.reduce((sum, coefficient, power) => sum + coefficient * x ** power, 0));
+        const fitted = number(predict(x));
         if (fitted === null) invalid = true;
         curves.push([level ?? "All", x, fitted]);
       });
@@ -277,7 +282,14 @@ function extraTables(
       ]));
     }
   }
+  const scaledRows: AnalysisResultTable["rows"] = legs.flatMap(({ level, leg }) => {
+    const form = leg.bivariate ? scaledFormNeeded(leg.bivariate.x, leg.bivariate.regression) : null;
+    if (!form) return [];
+    const row = (term: string, value: number) => [level ?? "All", term, value];
+    return [row("x0", form.centre), row("s", form.scale), ...form.coeffs.map((c, index) => row(`u^${index}`, c))];
+  });
   return { warnings, tables: [
+    ...(scaledRows.length ? [{ title: "Coefficients in u = (x - x0) / s", columns: ["level", "term", "value"], rows: scaledRows }] : []),
     ...(curves.length ? [{ title: "Fitted curve", columns: ["level", "X", "fitted Y"], rows: curves }] : []),
     ...(bands.length ? [{ title: "Regression band", columns: ["level", "X", "lower", "upper", "alpha"], rows: bands }] : []),
   ] };

@@ -178,7 +178,7 @@ describe("FigureDocument FigureSpec adapter", () => {
         // Page setup margins are OUTER padding (audit B3), never subplot fractions.
         page_pad: { left: 0.1, right: 0.2, top: 0.1, bottom: 0.3 },
         y2_lim: [2, 20],
-        ticks: { minor: true },
+        ticks: { minor: "log" },
       },
       filename: "device",
     };
@@ -342,7 +342,7 @@ describe("FigureDocument FigureSpec adapter", () => {
       // The publication's own axes-box margins and the page's outer padding are separate keys.
       margins: { left: 0.33 },
       page_pad: { left: 0.1, right: 0.2, top: 0.1, bottom: 0.3 },
-      ticks: { dir: "in", minor: true },
+      ticks: { dir: "in", minor: "log" },
     });
     expect(spec.overrides?.margins).toEqual({ left: 0.33 }); // no page margin leaks into the axes box
     // The saved array rides verbatim, with only the rename laid over it — and
