@@ -16,6 +16,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Instrument files that could be read wrong.** XRDML scans could get the wrong axis; NetCDF files ignored CF packing (scale, offset, fill values); JCAMP-DX files with scale factors could be mis-scaled; OPUS spectra could lose their y scaling factor; ORSO files mixing Q units were not converted; a SIMS depth header in ångström was read as nm; NCNR cross-section columns could be misnamed. Re-import files of these kinds if the numbers matter.
 - The Hall sweep card now states field in T and R_xy in ohm. Recheck any result made from Oe data: R_H and mobility were 1e4 too small and n (and the sheet density) 1e4 too large.
 - FFT notch filter previously removed only about a third of the target line at the default width: recheck any hum-removed data.
 - FFT band-pass attenuated the passband (a 10 percent wide band kept 36 percent of the amplitude): recheck amplitudes measured after band-pass.
@@ -45,6 +46,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Damaged or cut-off BRML, Bruker `.raw`, SPC, OPUS, MAT and CIF files now fail with a message that names the problem instead of importing partial or wrong data.
+- Excel import keeps time cells and text first columns, reads elapsed-time columns that run past 24 hours, and reports formulas that have no saved result.
+- Lake Shore, Quantum Design and refl1d files with commas or prose in their preamble find the right column row.
+- Igor wave units and notes are decoded as UTF-8 first.
+- XRD CSV export treats a "counts per second" channel as a rate.
 - CSV exports report completion on the status line.
 - The Import Wizard says a binary file is not a text file instead of previewing garbage.
 - A long dataset name in the status bar truncates instead of hiding the message.
