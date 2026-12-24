@@ -26,6 +26,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.heavy_import import heavy_imports
+from quantized.io._cf_decode import cf_decode
 from quantized.io.netcdf import MAX_DATASET_ELEMENTS, _check_dataset
 
 __all__ = [
@@ -156,11 +157,12 @@ def is_numeric_dataset(h5py: Any, obj: Any) -> bool:
 
 
 def read_numeric(name: str, dset: Any, budget: Budget) -> NDArray[np.float64]:
-    """The dataset as float64, after the hostile-input checks and the budget."""
+    """The dataset as float64, after the hostile-input checks and the budget,
+    with any CF packing attributes applied (``io/_cf_decode``)."""
     budget.same_file(dset, name)
     _check_dataset(name, dset)
     budget.take(name, int(dset.size))
-    return np.asarray(dset[()], dtype=np.float64)
+    return cf_decode(np.asarray(dset[()]), dset.attrs)
 
 
 def resolve_child(
