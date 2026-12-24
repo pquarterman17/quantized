@@ -247,7 +247,7 @@ export function useDistribution(): DistributionState {
   const hist = current?.hist ?? null;
   const desc = current?.desc ?? null;
   const norm = current?.norm ?? null;
-  const normNote = current && !norm ? normalityNote(finite.length) : null;
+  const normNote = current && !norm ? normalityNote(finite) : null;
   const fits = fitsFor?.finite === finite ? fitsFor.res : null;
 
   useEffect(() => {

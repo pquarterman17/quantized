@@ -34,7 +34,7 @@ export async function distributionBatchItem(dataset: Dataset, column: string, un
   const p = norm.status === "fulfilled" ? num(Number(norm.value.p)) : null;
   return {
     values: [values.length, num(d.mean), num(d.median), num(d.std), num(d.min), num(d.max), W, p],
-    warnings: p === null ? [`Normality: ${normalityNote(values.length)}.`] : [],
+    warnings: p === null ? [`Normality: ${normalityNote(values)}.`] : [],
   };
 }
 

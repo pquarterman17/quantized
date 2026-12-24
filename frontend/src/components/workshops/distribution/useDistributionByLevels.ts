@@ -84,9 +84,10 @@ export const numArr = (v: unknown): number[] =>
 /** The normality-unavailable line, derived from the finite N the backend
  *  keys its Shapiro range off (n<3 or n>5000). Shared by both the
  *  un-partitioned view and each By level so the wording can't drift. */
-export function normalityNote(n: number): string {
-  if (n < 3) return "need ≥ 3 values";
-  if (n > 5000) return "n > 5000 (Shapiro limit)";
+export function normalityNote(values: readonly number[]): string {
+  if (values.length < 3) return "need ≥ 3 values";
+  if (values.every((v) => v === values[0])) return "undefined, every value is the same";
+  if (values.length > 5000) return "n > 5000 (Shapiro limit)";
   return "normality test unavailable";
 }
 
@@ -151,7 +152,7 @@ export function useDistributionByLevels(
           hist: levelHist,
           desc: d.status === "fulfilled" ? d.value : null,
           norm: levelNorm,
-          normNote: levelNorm ? null : normalityNote(vals.length),
+          normNote: levelNorm ? null : normalityNote(vals),
           error: levelHist ? null : `not enough data (n=${vals.length})`,
         };
       }),
