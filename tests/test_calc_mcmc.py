@@ -12,7 +12,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from quantized.calc.mcmc import mcmc_sample
+from quantized.calc.mcmc import _effective_sample_size, mcmc_sample
 
 
 def test_recovers_gaussian_posterior_mean() -> None:
@@ -161,3 +161,15 @@ def test_r_hat_fails_closed_when_too_few_draws() -> None:
     """Fewer than 4 kept draws cannot be split into two chains: NaN, not a guess."""
     r = mcmc_sample(lambda p: float(-0.5 * p[0] ** 2), 0.0, num_steps=10, burn_in=8, seed=1)
     assert np.all(np.isnan(np.asarray(r["diagnostic"]["r_hat"])))
+
+
+@pytest.mark.parametrize(("phi", "n"), [(0.0, 1000), (0.5, 10_000), (0.9, 10_000)])
+def test_ess_matches_the_ar1_value(phi: float, n: int) -> None:
+    # AR(1): tau = (1 + phi)/(1 - phi). Summing every lag above 0.05 gave 285 for phi=0.
+    e = np.random.default_rng(0).standard_normal(n)
+    z = np.zeros(n)
+    for i in range(1, n):
+        z[i] = phi * z[i - 1] + e[i]
+    ess = _effective_sample_size(z[:, None])[0]
+    # One realisation: the estimator itself scatters ~15 % at tau = 19.
+    assert ess == pytest.approx(n * (1 - phi) / (1 + phi), rel=0.2)
