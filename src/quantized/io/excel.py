@@ -45,6 +45,7 @@ __all__ = ["import_excel", "import_grid", "read_sheet", "sheet_titles"]
 MAX_CELLS = 1 << 25
 MAX_PART_BYTES = 256 << 20
 _UNREADABLE: tuple[type[Exception], ...] = (*CORRUPT_ARCHIVE_ERRORS, InvalidFileException, OSError)
+_DAMAGED_XML: tuple[type[Exception], ...] = (*CORRUPT_ARCHIVE_ERRORS, ET.ParseError)
 _MANIFEST = "[Content_Types].xml"
 _CT_NS = "http://schemas.openxmlformats.org/package/2006/content-types"
 _WORKSHEET_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"
@@ -245,7 +246,7 @@ def _lost_formulas(path: Path, title: str) -> int:
         try:
             with workbook[title]._get_source() as part:  # noqa: SLF001 (no public accessor)
                 return uncached_formulas(part)
-        except (*CORRUPT_ARCHIVE_ERRORS, ET.ParseError) as exc:
+        except _DAMAGED_XML as exc:
             raise ValueError(f"{path.name}: damaged worksheet data ({exc})") from exc
         finally:
             workbook.close()
