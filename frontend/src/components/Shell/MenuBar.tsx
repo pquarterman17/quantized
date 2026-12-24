@@ -47,12 +47,16 @@ interface MenuBarProps {
   onOpenPalette: () => void;
 }
 
+/** Would Alt+letter open a menu? Not on macOS (Option composes characters), nor with Ctrl, Meta or AltGr down. */
+const altChord = (e: KeyboardEvent): boolean =>
+  e.altKey && !e.ctrlKey && !e.metaKey && !e.getModifierState("AltGraph") && !isMacPlatform();
+
 /** Alt is down: the titles underline their mnemonics. Only watched, never
  *  prevented, so the browser's own Alt chords behave as before. */
 function useAltHeld(): boolean {
   const [held, setHeld] = useState(false);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => setHeld(e.altKey);
+    const onKey = (e: KeyboardEvent) => setHeld(altChord(e));
     const off = () => setHeld(false);
     const watched = [["keydown", onKey], ["keyup", onKey], ["blur", off]] as const;
     for (const [type, fn] of watched) window.addEventListener(type, fn as EventListener); // own-document: main-only (the menu bar is main-window chrome)

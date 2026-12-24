@@ -58,4 +58,16 @@ describe("MenuBar mechanics", () => {
     fireEvent.keyUp(window, { key: "Alt", altKey: false });
     expect(document.querySelector(".qzk-mnemonic")).toBeNull();
   });
+
+  it.each([
+    ["AltGr typing (Ctrl+Alt)", { key: "@", altKey: true, ctrlKey: true }, "Win32"],
+    ["AltGraph", { key: "AltGraph", altKey: true, modifierAltGraph: true }, "Win32"],
+    ["Option on macOS, which composes characters", { key: "Alt", altKey: true }, "MacIntel"],
+  ])("does not underline for %s", (_n, init, platform) => {
+    const spy = vi.spyOn(navigator, "platform", "get").mockReturnValue(platform);
+    render(<MenuBar actions={actions} onOpenPalette={vi.fn()} />);
+    fireEvent.keyDown(window, init);
+    expect(document.querySelector(".qzk-mnemonic")).toBeNull();
+    spy.mockRestore();
+  });
 });
