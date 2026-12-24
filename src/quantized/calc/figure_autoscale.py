@@ -404,7 +404,7 @@ def shared_autoscale(
         axes, 0 if axis == "x" else 1, value_axis=logical == "y", include_zero=include_zero
     )
     set_lim = ax.set_xlim if axis == "x" else ax.set_ylim
-    if scale == "log":
+    if scale in ("log", "reciprocal"):
         pts = pts[pts > 0]
         if not pts.size:
             return
@@ -418,8 +418,13 @@ def shared_autoscale(
         # A scanned x (not ascending, a blank end row) takes the canvas' full-scan view on a log
         # axis too: 10 % each side as a ratio (`padXDomain` / `fullYExtents`), not `rangeLog`'s
         # decades.
-        lim = (d_lo / 1.1, d_hi * 1.1) if scanned and d_lo < d_hi else log_auto_range(d_lo, d_hi)
-        set_lim(*pad_for_bubbles(axes, ax, axis, *lim, log=True))  # size-by bubbles and markers fit
+        ratio = (d_lo / 1.1, d_hi * 1.1)
+        if scale == "log":
+            lim = ratio if scanned and d_lo < d_hi else log_auto_range(d_lo, d_hi)
+            lim = pad_for_bubbles(axes, ax, axis, *lim, log=True)  # size-by bubbles and markers fit
+        else:  # reciprocal: an ascending x is exactly the data, as uPlot; y and a scanned x pad
+            lim = (d_lo, d_hi) if logical == "x" and not scanned and d_lo < d_hi else ratio
+        set_lim(*lim)
         _remember(ax, axis, get_lim())
     elif scale == "linear":
         both = np.concatenate([pts, ends])

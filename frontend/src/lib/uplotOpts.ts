@@ -950,8 +950,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // A row window over an ascending x ranges as any ascending plot does (the export holds only its rows): uPlot's own
   // autoscale rule (`exact`) over the drawn rows only (uPlot cannot scan past the blank first x); its x is the window's rows, unpadded.
   const windowAscending = !!payload.rowWindow && xIsAscending((payload.data[0] as (number | null)[]).filter((v) => v != null && Number.isFinite(v)));
-  const loopY = (!xAscending || windowAscending) && !yLim ? fullYExtents(payload, args.hidden, 0, isPositiveOnlyScale(yScale), reach, windowAscending) : null;
-  const loopY2 = !xAscending || windowAscending ? fullYExtents(payload, args.hidden, 1, isPositiveOnlyScale(y2ScaleEff), reach, windowAscending) : null;
+  const loopY = (!xAscending || windowAscending || yScale === "reciprocal") && !yLim ? fullYExtents(payload, args.hidden, 0, isPositiveOnlyScale(yScale), reach, windowAscending) : null;
+  const loopY2 = !xAscending || windowAscending || y2ScaleEff === "reciprocal" ? fullYExtents(payload, args.hidden, 1, isPositiveOnlyScale(y2ScaleEff), reach, windowAscending) : null;
   // …and its x auto-range collapses to a sliver for the same reason — scan the
   // x column for the true sweep width. uPlot calls X's range on a zoom too: `scannedXRange` keeps it.
   // A waterfall X-offset layout always scans (its drawn points, `fullXExtents`), as does an x

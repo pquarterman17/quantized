@@ -65,11 +65,20 @@ async function exportRequest(page) {
   await page.getByPlaceholder("Type a command…").fill("Export figure…");
   await page.locator(".qz-cmdk-item", { hasText: "Export figure…" }).first().click();
   const view = page.locator('[data-tool-window="figurebuilder"]');
-  await view.getByAltText("figure preview").waitFor({ timeout: 15_000 });
-  await view.getByRole("radio", { name: "SVG", exact: true }).click();
-  const request = page.waitForRequest((r) => r.method() === "POST" && new URL(r.url()).pathname === "/api/export/figure", { timeout: 10_000 });
-  await view.getByRole("button", { name: "Export SVG…", exact: true }).click();
-  return (await request).postDataJSON();
+  const dialog = page.getByRole("dialog", { name: /^Export figure/ });
+  await view.getByAltText("figure preview").or(dialog).first().waitFor({ timeout: 15_000 });
+  const request = page.waitForRequest((r) => r.method() === "POST" && /^\/api\/export\/(figure|figure-page)$/.test(new URL(r.url()).pathname), { timeout: 15_000 });
+  request.catch(() => {}); // awaited below; a failed click must not crash the run
+  // Stacked and waterfall plots open the quick dialog instead of the preview.
+  if (!(await view.count())) {
+    await dialog.locator("select").first().selectOption("svg");
+    await dialog.getByRole("button", { name: "Export", exact: true }).click();
+  } else {
+    await view.getByRole("radio", { name: "SVG", exact: true }).click();
+    await view.getByRole("button", { name: "Export SVG…", exact: true }).click();
+  }
+  const sent = await request;
+  return { ...sent.postDataJSON(), __path: new URL(sent.url()).pathname };
 }
 
 /** Runs in the page. */
