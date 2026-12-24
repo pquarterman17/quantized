@@ -6,6 +6,7 @@ import { waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { runRemoveAll } from "../commands/fileCommandsLazy";
+import { visibleTrash } from "../lib/trashVisible";
 import type { Dataset } from "../lib/types";
 import { followProjectHistory } from "./projectFollowsHistory";
 import { useProjectLock } from "./projectLock";
@@ -192,6 +193,9 @@ describe("Undo and the Trash", () => {
     expect(useApp.getState().trash.some((e) => e.kind === "dataset" && e.dataset.id === "a")).toBe(true);
     await undoClick();
     expect(ids()).toEqual(["a"]);
-    expect(useApp.getState().trash.some((e) => e.kind === "dataset" && e.dataset.id === "a")).toBe(false);
+    const listed = () => visibleTrash(useApp.getState()).some((e) => e.kind === "dataset" && e.dataset.id === "a");
+    expect(listed()).toBe(false); // the entry is kept but hidden while "a" is live
+    useApp.getState().redo();
+    expect(listed()).toBe(true); // deleted again, so it is in the Trash again
   });
 });
