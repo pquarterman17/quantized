@@ -10,6 +10,7 @@
 
 import type { ContextMenuItem } from "../components/overlays/contextMenuTypes";
 import type { StoreGet } from "../lib/exportActive";
+import type { TickMode } from "../lib/axisFormat";
 import { MAX_LINK_GROUP } from "../lib/plotWindows";
 import { plotGridOn } from "../lib/statGridSwitch";
 import { formulaView, resolveWorksheetTarget } from "../lib/worksheetTarget";
@@ -50,6 +51,14 @@ function radios<T>(header: string, values: readonly (readonly [T, string])[], cu
 
 const SCALES = [["linear", "Linear"], ["log", "Log"], ["reciprocal", "Reciprocal"]] as const;
 const TICKS = [["auto", "Auto"], ["fixed", "Fixed"], ["sci", "Scientific"], ["eng", "Engineering"]] as const;
+/** The modes the radios do not offer (the Axis dialog sets them): named by a checked, disabled row while on. */
+const DIALOG_TICKS: Readonly<Partial<Record<TickMode, string>>> = { date: "Date (UTC)", time: "Time (UTC)", datetime: "Date + time (UTC)", clock: "Time of day" };
+function tickRadios(header: string, current: () => TickMode, pick: (v: TickMode) => void): ContextMenuItem[] {
+  const rows = radios<TickMode>(header, TICKS, current, pick);
+  const other = DIALOG_TICKS[current()];
+  const title = "Set in the Axis dialog. Picking another format replaces it.";
+  return other ? [...rows, { label: other, radio: true, checked: true, disabled: true, title, run: () => {} }] : rows;
+}
 const RECALC = [["auto", "Automatic"], ["manual", "Manual"], ["off", "Off"]] as const;
 const DENSITY = [["compact", "Compact"], ["regular", "Regular"], ["comfy", "Comfortable"]] as const;
 const ACCENTS = [["violet", "Violet"], ["teal", "Teal"], ["ocean", "Ocean"], ["amber", "Amber"], ["rose", "Rose"]] as const;
@@ -76,8 +85,8 @@ const GROUPS: Readonly<Partial<Record<string, (chord: string | undefined) => Con
     {
       label: "Tick format",
       submenu: [
-        ...radios("X axis", TICKS, () => now().xFmt.mode, (mode) => now().setXFmt({ ...now().xFmt, mode })),
-        ...radios("Y axis", TICKS, () => now().yFmt.mode, (mode) => now().setYFmt({ ...now().yFmt, mode })),
+        ...tickRadios("X axis", () => now().xFmt.mode, (mode) => now().setXFmt({ ...now().xFmt, mode })),
+        ...tickRadios("Y axis", () => now().yFmt.mode, (mode) => now().setYFmt({ ...now().yFmt, mode })),
       ],
     },
   ],

@@ -3,7 +3,7 @@
 // entry names a real command.
 
 import { renderHook } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { buildAppActions } from "../../appCommands";
 import { MENU_STATE_IDS } from "../../commands/menuState";
@@ -82,5 +82,19 @@ describe("a radio group ends before the rows after it", () => {
       });
     for (const m of MENUS) walk(buildAppMenuItems(m, actions, (s) => s), m);
     expect(open).toEqual([]);
+  });
+});
+
+describe("tick format on a date axis", () => {
+  beforeEach(() => useApp.setState({ datasets: [ds], activeId: "d1" }));
+  afterEach(() => useApp.setState({ xFmt: { mode: "auto", digits: 2 } }));
+
+  it("checks a row naming the mode the radios do not offer", () => {
+    useApp.setState({ xFmt: { mode: "date", digits: 2 } });
+    const flat = (items: ContextMenuItem[]): ContextMenuItem[] => items.flatMap((i) => ("submenu" in i ? [i, ...flat(i.submenu)] : [i]));
+    const rows = flat(buildAppMenuItems("Plot", published(), (s) => s));
+    const tick = rows.find((i) => "submenu" in i && i.label === "Tick format") as { submenu: ContextMenuItem[] };
+    const x = tick.submenu.slice(0, tick.submenu.findIndex((i) => "header" in i && i.header === "Y axis"));
+    expect(x.filter((i) => "checked" in i && i.checked)).toMatchObject([{ label: "Date (UTC)", disabled: true }]);
   });
 });
