@@ -68,6 +68,18 @@ export function autoWindow(x: readonly number[]): number {
   return Number.isFinite(hi - lo) ? Number((0.05 * (hi - lo)).toPrecision(3)) : 0;
 }
 
+/** What the heights, widths and areas of a run are measured from. A linear
+ *  baseline is drawn through the window's ends, so a peak nearly as wide as the
+ *  window has its own tails subtracted: said when that happened. */
+export function baselineNote(scans: readonly Scan[], res: TrackPeakResponse, settings: Record<string, unknown>): string {
+  if (settings["baseline"] !== "linear") return "No baseline subtracted: heights, widths and areas are measured from zero.";
+  const half = Number(settings["window"]);
+  const narrow = scans.some((s, i) => (res.fwhm[i] ?? 0) > 0.8 * (half > 0 ? half : autoWindow(s.x)));
+  return narrow
+    ? "Linear baseline: the window is narrow for this peak, so height, width and area read low; widen it."
+    : "Linear baseline through each window's ends subtracted before fitting.";
+}
+
 export interface TrackContext {
   xLabel: string;
   xUnit: string;

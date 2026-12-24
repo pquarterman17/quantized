@@ -59,7 +59,7 @@ export function usePeakTrack() {
   const [seedText, setSeedText] = useState<string | null>(() => (recorded ? String(seedNumber(recorded["seed"], 0)) : null));
   const [windowText, setWindowText] = useState<string | null>(() => (recorded ? String(seedNumber(recorded["window"], 0)) : null));
   const [shape, setShape] = useState(() => seedChoice(recorded?.["shape"], ["gaussian", "lorentzian"] as const, "gaussian"));
-  const [baseline, setBaseline] = useState(() => seedChoice(recorded?.["baseline"], ["none", "linear"] as const, "linear"));
+  const [baseline, setBaseline] = useState(() => seedChoice(recorded?.["baseline"], ["none", "linear"] as const, "none"));
   const [follow, setFollow] = useState(() => recorded?.["follow"] !== false);
   const [minHeight, setMinHeight] = useState(() => String(recorded ? seedNumber(recorded["minHeight"], 0) : 0));
 

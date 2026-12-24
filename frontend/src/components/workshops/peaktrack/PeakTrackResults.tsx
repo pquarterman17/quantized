@@ -10,6 +10,7 @@ import { DataTable } from "../../primitives/DataTable";
 import { xyPayload } from "../seriesshared/xyPayload";
 import SmallUPlot from "../SmallUPlot";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
+import { baselineNote } from "./peakTrack";
 import type { PeakTrackState } from "./usePeakTrack";
 
 // Five figures: the columns fit the window, and the Library table keeps every digit.
@@ -33,6 +34,7 @@ export default function PeakTrackResults({ c }: { c: PeakTrackState }) {
     <div style={{ marginTop: 10 }}>
       {c.stale && <OutOfDateNote block>the scans or settings changed after this run. Track again before adding it.</OutOfDateNote>}
       <div role="status" className="qzk-ds-meta">Peak found in {found} of {run.scans.length} scans.</div>
+      <div className="qzk-ds-meta">{baselineNote(run.scans, run.res, run.settings)}</div>
       {found > 0 && <SmallUPlot payload={plot} label={`tracked ${c.xName} position`} height={160} compact />}
       <div role="region" aria-label="tracked positions" className="qzk-nowrap-table qzk-dense-table" style={{ maxHeight: 220, overflow: "auto", marginTop: 6 }}>
         {/* In Library order the scan number says nothing: the dataset name leads instead. */}

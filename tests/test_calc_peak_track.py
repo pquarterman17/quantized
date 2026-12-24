@@ -98,3 +98,14 @@ def test_a_missed_scan_says_why() -> None:
     assert "minimum height" in r["reason"][0]
     with pytest.raises(ValueError, match="baseline"):
         track_peak([(x, x)], 45.0, baseline="cubic")
+
+
+def test_the_default_settings_follow_a_drifting_peak_without_bias() -> None:
+    # No background, sigma 3, automatic window (5): an end-line baseline here
+    # would read the height 26 % low and shift the centre.
+    x = np.linspace(0.0, 100.0, 1001)
+    centers = [50.0, 51.0, 52.5, 54.0]
+    r = track_peak([(x, 10.0 * np.exp(-((x - c) ** 2) / (2 * 3.0**2))) for c in centers], 50.0)
+    assert_allclose(r["center"], centers, atol=1e-3)
+    assert_allclose(r["height"], [10.0] * 4, rtol=1e-3)
+    assert_allclose(r["fwhm"], [7.065] * 4, rtol=1e-3)

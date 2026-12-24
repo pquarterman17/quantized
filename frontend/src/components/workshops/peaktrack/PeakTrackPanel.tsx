@@ -65,7 +65,7 @@ function PeakTrackBody() {
           </label>
           <label style={field}>
             <span className="qzk-field-lbl">Baseline</span>
-            <Select aria-label="Baseline" options={[{ value: "linear", label: "Linear (window ends)" }, { value: "none", label: "None" }]} value={c.baseline} onChange={(e) => c.setBaseline(e.target.value === "none" ? "none" : "linear")} />
+            <Select aria-label="Baseline" options={[{ value: "none", label: "None (from zero)" }, { value: "linear", label: "Linear (window ends)" }]} value={c.baseline} onChange={(e) => c.setBaseline(e.target.value === "linear" ? "linear" : "none")} />
           </label>
           <label style={field}>
             <span className="qzk-field-lbl">Minimum height{yUnit}</span>

@@ -37,6 +37,10 @@ describe("PeakTrackPanel", () => {
     expect((screen.getByLabelText("Start position") as HTMLInputElement).value).toBe("45");
     fireEvent.click(screen.getByRole("button", { name: "Track peak" }));
     expect(await screen.findByText("Peak found in 2 of 2 scans.")).toBeTruthy();
+    // The calculation's own default: no baseline, and the panel says so.
+    const sent = vi.mocked(fetch).mock.calls[0]![1] as RequestInit;
+    expect(JSON.parse(sent.body as string)).toMatchObject({ baseline: "none" });
+    expect(screen.getByText(/^No baseline subtracted/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add to Library" }));
     const added = useApp.getState().datasets.find((d) => d.data.metadata["source"] === "peak-track");
     expect(added?.data.values.map((r) => r[0])).toEqual([45, 46]);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { autoWindow, defaultSeed, orderScans, trackStruct } from "./peakTrack";
+import { autoWindow, defaultSeed, orderScans, trackStruct, baselineNote } from "./peakTrack";
 
 const scan = (name: string, t: string | undefined) => ({ id: name, name, x: [1, 2, 3], y: [0, 5, 0], meta: t === undefined ? {} : { T: t } });
 
@@ -32,5 +32,16 @@ describe("peak tracking rules", () => {
     expect(data.values[1]!.every(Number.isNaN)).toBe(true);
     expect(data.units).toEqual(["deg", "deg", "cps", "deg", "", ""]);
     expect(data.metadata.peakTrack).toMatchObject({ notFound: ["b: the fit failed"] });
+  });
+});
+
+describe("baselineNote", () => {
+  const scans = [{ id: "a", name: "a", x: Array.from({ length: 101 }, (_, i) => i), y: [], meta: {} }];
+  const res = (fwhm: number) => ({ fwhm: [fwhm] }) as never;
+
+  it("warns when a linear baseline's window is narrow for the peak", () => {
+    expect(baselineNote(scans, res(5.2), { baseline: "linear", window: 0 })).toMatch(/narrow/);
+    expect(baselineNote(scans, res(2), { baseline: "linear", window: 0 })).not.toMatch(/narrow/);
+    expect(baselineNote(scans, res(5.2), { baseline: "none", window: 0 })).toMatch(/^No baseline/);
   });
 });
