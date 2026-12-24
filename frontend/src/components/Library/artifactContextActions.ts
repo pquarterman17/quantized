@@ -101,15 +101,18 @@ const artifactActions: MenuEntry<ArtifactTarget>[] = [
   {
     id: "artifact.rename",
     label: "Rename…",
-    hidden: (target) => !canRename(target), // recovered Origin figure names come from the source project
+    enabled: canRename,
+    disabledReason: () => "recovered Origin figure names come from the source project",
     run: renameArtifact,
   },
   {
     id: "artifact.duplicate",
     label: "Duplicate",
-    hidden: (target) => target.node.kind === "report" || target.node.kind === "origin-figure", // nothing to offer
+    hidden: (target) => target.node.kind === "report", // nothing to offer
     enabled: canDuplicate,
-    disabledReason: (target) => analysisDuplicateBlock(target) ?? "",
+    disabledReason: (target) => target.node.kind === "origin-figure"
+      ? "recovered Origin figures are recreated from their source project"
+      : analysisDuplicateBlock(target) ?? "",
     run: (target) => {
       const state = useApp.getState();
       if (target.node.kind === "editable-figure") state.duplicateEditableFigure(target.node.entityId);
@@ -148,7 +151,8 @@ const artifactActions: MenuEntry<ArtifactTarget>[] = [
     id: "artifact.delete",
     label: "Delete",
     danger: true,
-    hidden: (target) => !canDelete(target), // a recovered Origin figure is managed by its source import
+    enabled: canDelete,
+    disabledReason: () => "recovered Origin figures are managed by their source import",
     run: (target) => {
       const { kind, entityId, name } = target.node;
       if (kind !== "origin-figure") requestLibraryDelete({ kind: "artifact", type: kind, id: entityId, name });
@@ -165,12 +169,12 @@ export function buildArtifactMenu(node: ArtifactNode, open: () => void = () => o
   return buildMenuItems(artifactActions, { node, open });
 }
 
-/** Delete / F2 on a focused artifact row run the SAME registry actions as its menu (a hidden one is a no-op). */
+/** Delete / F2 on a focused artifact row run the SAME registry actions as its menu (a disabled one is a no-op). */
 export function runArtifactAction(node: ArtifactNode, id: "artifact.delete" | "artifact.rename"): void {
   const action = artifactActions.find((entry): entry is ContextAction<ArtifactTarget> => !("separator" in entry) && entry.id === id);
   if (!action) throw new Error(`${id} missing from the artifact action registry`);
   const target: ArtifactTarget = { node, open: () => openLibraryNode(node) };
-  if (!action.hidden?.(target)) runContextAction(action, target);
+  if (action.enabled?.(target) ?? true) runContextAction(action, target);
 }
 
 export const deleteArtifactConfirmed = (node: ArtifactNode): void => runArtifactAction(node, "artifact.delete");

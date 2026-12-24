@@ -87,7 +87,7 @@ describe("artifact lifecycle context actions — PR E-b2", () => {
       entity: { id: "o1", datasetId: null },
     } as unknown as ArtifactNode;
     deleteArtifactConfirmed(originNode);
-    // A hidden registry action never runs from the key.
+    // A disabled registry action never runs from the key.
     expect(useApp.getState().history).toEqual([]);
   });
 
@@ -101,7 +101,10 @@ describe("artifact lifecycle context actions — PR E-b2", () => {
     const items = buildArtifactMenu(node);
 
     expect(action(items, "Open").disabled).toBe(true);
-    for (const gone of ["Rename…", "Duplicate", "Delete"]) expect(items.some((i) => "label" in i && i.label === gone)).toBe(false);
+    for (const off of ["Rename…", "Duplicate", "Delete"]) {
+      expect(action(items, off).disabled).toBe(true);
+      expect(action(items, off).title).toMatch(/source (project|import)/);
+    }
   });
 });
 
