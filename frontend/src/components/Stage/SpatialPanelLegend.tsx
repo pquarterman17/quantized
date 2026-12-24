@@ -3,7 +3,7 @@
 // same swatch primitive as the ordinary PlotLegend, so line+symbol curves do
 // not degrade to a line-only key in multi-panel Origin figures.
 
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
 
 import { NOTE_PAD_PX, shiftInto } from "../../lib/noteKeepInFrame";
 import { resolveDrawColor } from "../../lib/contrastColor";
@@ -24,6 +24,7 @@ export interface SpatialPanelLegendProps {
   entries: SpatialLegendEntry[];
   title?: string;
   frameXY?: [number, number];
+  columns?: number;
   isDarkBg?: boolean;
   inkColor?: string;
 }
@@ -43,6 +44,7 @@ export default function SpatialPanelLegend({
   entries: allEntries,
   title,
   frameXY,
+  columns,
   isDarkBg = true,
   inkColor,
 }: SpatialPanelLegendProps) {
@@ -80,7 +82,7 @@ export default function SpatialPanelLegend({
     <div
       ref={ref}
       className={`qzk-glass qzk-legend qzk-spatial-legend ${frameXY ? "" : "ne"}`}
-      style={frameXY ? frameAnchorStyle(frameXY) : undefined}
+      style={{ ...(columns && { "--lg-n": columns }), ...(frameXY && frameAnchorStyle(frameXY)) } as CSSProperties}
       aria-label="Plot legend"
     >
       {title ? (

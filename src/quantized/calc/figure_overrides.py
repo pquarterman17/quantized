@@ -28,7 +28,7 @@ from quantized.calc.figure_frame import apply_frame, validate_frame
 from quantized.calc.figure_inset import validate_inset
 from quantized.calc.figure_layers import validate_layers
 from quantized.calc.figure_layout import validate_page_pad
-from quantized.calc.figure_legend_above import above_columns, above_kwargs
+from quantized.calc.figure_legend_above import COMPACT, above_columns, above_kwargs, row_columns
 from quantized.calc.figure_legend_order import draw_legend
 from quantized.calc.figure_note_attach import attach_shapes
 from quantized.calc.figure_note_look import validate_note_looks
@@ -223,6 +223,8 @@ def legend_kwargs(
         )
     else:
         kw["loc"] = loc
+    if (columns := row_columns(legend)) and loc != "outside right":
+        kw.update(ncols=columns, **COMPACT)
     return kw
 
 

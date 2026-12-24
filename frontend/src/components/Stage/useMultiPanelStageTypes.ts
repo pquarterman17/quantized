@@ -26,6 +26,7 @@ export interface SpatialLegendPortal {
   entries: SpatialLegendEntry[];
   title?: string;
   frameXY?: [number, number];
+  columns?: number;
 }
 
 /** A statistics panel's mount point: its cell, into which `StatPanelCell` is portaled (`SpatialPanel.stat`). */

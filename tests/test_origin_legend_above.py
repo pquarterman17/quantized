@@ -83,6 +83,26 @@ def test_the_exported_legend_stands_over_the_axes(columns: int) -> None:
     assert ax.get_legend()._ncols == columns
 
 
+def test_a_row_of_columns_inside_the_frame_never_runs_past_it() -> None:
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
+
+    from quantized.calc.figure_legend_order import draw_legend
+    from quantized.calc.figure_styles import figure_style
+
+    fig = Figure(figsize=(4.5, 3))
+    FigureCanvasAgg(fig)
+    ax = fig.add_subplot()
+    for name in ("Nuclear profile", "Magnetization parallel", "Magnetization across"):
+        ax.plot([0, 1], [0, 1], label=name)
+    spec = {"show": True, "loc": "axes", "anchor": [0.1, 0.9], "columns": 3}
+    kw = legend_kwargs(fig, ax, figure_style("aps"), spec, n_series=3)
+    assert kw is not None
+    drawn = draw_legend(ax, {"legend": spec}, kw)
+    assert drawn._ncols == 3
+    assert drawn.get_window_extent().x1 <= ax.get_window_extent().x1 + 1
+
+
 @pytest.mark.realdata
 def test_realdata_pnr_graph27_legend_is_one_row_above_its_panel() -> None:
     path = origin_corpus_dir() / "PNR.opj"

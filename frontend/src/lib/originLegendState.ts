@@ -94,6 +94,9 @@ export function originLegendState(
       : [Math.round(fig.legend_above * 2) / 2, -(fig.legend_columns ?? 1)],
     legendSize: null,
     ...boxes,
-    legendLook: rows ? { ...boxes.legendLook, order: rows } : boxes.legendLook,
+    // entries Origin's text puts on one line are columns (above the frame, the place above carries them)
+    legendLook: fig.legend_columns && fig.legend_above === undefined
+      ? { ...boxes.legendLook, ...(rows ? { order: rows } : {}), columns: fig.legend_columns }
+      : rows ? { ...boxes.legendLook, order: rows } : boxes.legendLook,
   };
 }

@@ -88,6 +88,7 @@ export function resolveFigurePanels(
       seriesLabels: sel.labels,
       ...(legend.legendTitle ? { legendTitle: legend.legendTitle } : {}),
       ...(legend.legendFrameXY ? { legendFrameXY: legend.legendFrameXY } : {}),
+      ...(legend.legendLook?.columns ? { legendColumns: legend.legendLook.columns } : {}),
       errKeys: sel.errKeys,
       ...(sel.errors?.length ? { errors: sel.errors } : {}),
       hiddenChannels: sel.hiddenChannels,
@@ -282,6 +283,7 @@ function mergePanelWithY2(
 ): Omit<SpatialPanel, "row" | "col"> {
   const legendTitle = host.legendTitle ?? y2.legendTitle;
   const legendFrameXY = host.legendFrameXY ?? y2.legendFrameXY;
+  const legendColumns = host.legendColumns ?? y2.legendColumns;
   const { fmt: _alone, ...rest } = host; // the host's sides alone: the pair's are in `fmt`
   const shapes = pairShapes(host, y2);
   return {
@@ -295,6 +297,7 @@ function mergePanelWithY2(
     seriesLabels: { ...host.seriesLabels, ...y2.seriesLabels },
     ...(legendTitle ? { legendTitle } : {}),
     ...(legendFrameXY ? { legendFrameXY } : {}),
+    ...(legendColumns ? { legendColumns } : {}),
     y2Keys: y2.yKeys,
     y2Lim: y2.yLim,
     y2Log: y2.yLog,

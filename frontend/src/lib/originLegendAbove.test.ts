@@ -13,6 +13,11 @@ describe("a legend Origin draws above the frame", () => {
     expect(originLegendState({ ...FIG }).legendFrameXY).toBeNull();
   });
 
+  it("keeps the columns of a legend inside the frame", () => {
+    expect(originLegendState({ ...FIG, legend_columns: 3 }).legendLook?.columns).toBe(3);
+    expect(originLegendState({ ...FIG, legend_above: 0, legend_columns: 3 }).legendLook).toBeUndefined();
+  });
+
   it("stands over the frame on screen", () => {
     const s = frameAnchorStyle([1, -4]);
     expect(s["--lg-n"]).toBe(4);

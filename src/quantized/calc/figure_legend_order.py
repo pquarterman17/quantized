@@ -34,7 +34,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.calc.figure_bar_look import AREA_SWATCH_ATTR, area_swatch
-from quantized.calc.figure_legend_above import above_columns, row_major
+from quantized.calc.figure_legend_above import above_columns, fit_columns, row_columns, row_major
 from quantized.calc.figure_legend_look import legend_look, look_kwargs, select_rows
 from quantized.calc.figure_legend_marker_room import fit_kwargs
 from quantized.calc.figure_legend_more import draw_more_legends
@@ -211,7 +211,7 @@ def _draw_first(
     found: list[Any] = (
         list(handles) if handles is not None else list(ax.get_legend_handles_labels()[0])
     )
-    columns = above_columns(ov.get("legend"))  # over the frame: rows as Origin reads them
+    columns = row_columns(ov.get("legend"))  # an imported layout: rows as Origin reads them
     swatched = any(_own_swatch(h) for h in (found if explicit else getattr(host, "lines", ())))
     mixed = any(_is_bar(h) for h in found) and not all(_is_bar(h) for h in found)
     kept = any(name_kept(h) for h in found)  # a name matplotlib would drop: names handed over
@@ -243,8 +243,11 @@ def _draw_first(
     if columns > 1:
         listed = row_major(listed, columns)
     merged = {**kw, **look_kwargs(look, len(listed))}
-    return ax.legend(
+    drawn = ax.legend(
         listed,
         [legend_name(h) for h in listed],
         **{**merged, **fit_kwargs(listed, merged), **swatch_kwargs(listed)},
     )
+    if columns > 1 and not above_columns(ov.get("legend")):
+        fit_columns(ax, drawn)
+    return drawn

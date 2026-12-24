@@ -172,6 +172,7 @@ function panelOverrides(
           loc: panel.legendFrameXY ? "axes" : "upper right",
           ...(panel.legendFrameXY ? { anchor: panel.legendFrameXY } : {}),
           ...(panel.legendTitle ? { title: panel.legendTitle } : {}),
+          ...(panel.legendColumns ? { columns: panel.legendColumns } : {}),
         }
       : { show: false },
     annotations,

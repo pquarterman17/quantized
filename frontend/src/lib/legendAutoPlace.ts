@@ -242,7 +242,7 @@ export function placeLegend(u: uPlot, stage: HTMLElement): void {
   pts.push(...notePoints(u), ...barPoints(u));
   if (aside) stage.style.setProperty("--qz-out-w", `${aside.offsetWidth}px`);
   // A legend above the frame (`legend_above`): the plot gives up its height at the top (shell.css `--qz-plot-top`).
-  const over = stage.querySelector<HTMLElement>(':scope > .qzk-legend[style*="--lg-n"]');
+  const over = stage.querySelector<HTMLElement>(':scope > .qzk-legend[style*="--lg-a"]');
   if (over) stage.style.setProperty("--qz-out-h", `${over.offsetHeight}px`);
   // Any in-frame legend: a fixed corner keeps `data-lc` current for a later switch to auto.
   const box = stage.querySelector<HTMLElement>(":scope > .qzk-legend:not(.out)");
