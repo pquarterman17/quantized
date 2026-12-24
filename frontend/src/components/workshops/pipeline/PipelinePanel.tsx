@@ -4,6 +4,7 @@
 // and export the same script the macro card exports (one source of truth).
 // Thin — state and the runner live in usePipeline.
 
+import { plural } from "../../../lib/plural";
 import { useEffect, useRef, useState } from "react";
 
 import { saveBlob } from "../../../lib/download";
@@ -111,7 +112,7 @@ export default function PipelinePanel() {
 
   const reviewById = new Map(p.review.steps.map((step) => [step.id, step]));
   const activeMeta = p.active
-    ? `${fmtInt(p.active.data.time.length)} rows · ${fmtInt(p.active.data.labels.length)} columns${p.active.pending ? " · full data loads before run" : ""}`
+    ? `${fmtInt(p.active.data.time.length)} row${plural(p.active.data.time.length)} · ${fmtInt(p.active.data.labels.length)} column${plural(p.active.data.labels.length)}${p.active.pending ? " · full data loads before run" : ""}`
     : "Choose a worksheet before running this pipeline.";
 
   return (

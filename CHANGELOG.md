@@ -13,6 +13,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
 - **Installed app: native file dialogs and real file paths.** The installed Windows, macOS and Linux app now opens and saves through the system dialogs: Save writes in place (Ctrl+S, no download), re-import reads the original file again, relink and Pack Project work, and a project open in two windows is locked. Until now only `qz --desktop` had this. Set `QZ_NATIVE_BRIDGE=0` to switch it off. Copying a figure as a vector graphic is still `qz --desktop` only.
 - **`qz --desktop` asks before closing with unsaved changes**, with the same Save, Don't save or Cancel choices as the installed app. It needs pywebview 5.4 or later.
+- Help ▸ About Quantized shows the version and build, and `qz` warns when a source checkout may serve an out-of-date interface.
+- A plot with no data in view offers Back and Show all data.
 
 ### Recheck results made with earlier versions
 
@@ -71,6 +73,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Analysis tools act on the plotted dataset.** Opening a tool from the menu or toolbar while another Library row is highlighted no longer moves the plot to that row and analyses it.
 - **Desktop window (`qz --desktop`): one native file bridge.** It now uses the same bridge as the installed app. `QZ_NATIVE_BRIDGE=0` switches it off, and it is off when the server is reachable from other machines.
 - **Desktop window (`qz --desktop`): the bridge serves its own window only.** A browser tab opened on the same server behaves as an ordinary browser tab, without native dialogs or the close prompt.
+- **Menus show the current setting** with check marks and radio choices instead of "Toggle…" and "Cycle…" rows, and each row shows a single shortcut.
+- Menu items that would have done nothing are greyed out with the reason, and items that cannot work on your computer are no longer shown.
+- Submenus no longer close while you move diagonally toward them; clicking an open menu title closes it, Escape backs out one level, and Alt underlines the menu letters where Alt shortcuts work.
+- Exports and deletes say what was written or removed (deletes with Undo), a failed import leaves a short status line, and clearing the autosave asks first.
+- Fit Y by X, the test chooser, Statistical tests and Outlier screening can be docked, and now open docked beside the plot on a wide screen; Float takes them out.
+- New floating tool windows cascade instead of opening on top of each other.
+- A single pasted column imports with the row number as X, taken from its place in the copied block, and the paste message counts rows and columns correctly.
 - The command palette now opens on your recent and suggested commands, shows where each command sits in the menus, finds things by nicknames ("settings", "save as png", "vsm"), searches your data with "@" and help with "?", and keeps a second command ready with Ctrl+Enter. Commands that cannot run now are listed on request, and one you name stays in view with the reason.
 - Choosing a fit model is now one searchable list: recently used models first, each with its formula and number of parameters; type "gauss", "exp decay" or part of a formula to find it.
 
@@ -153,6 +162,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Documents built from your data and served by the app (HTML reports, previews) now load under a strict, sandboxed content policy.
 - **Desktop window (`qz --desktop`).** Exports and other downloads are no longer silently dropped.
 - **Installed app, Linux.** Closing the app no longer leaves a frozen window while the local server stops.
+- Pasting text with no numbers no longer creates a dataset.
 
 ## [0.61.0] - 2026-12-24
 

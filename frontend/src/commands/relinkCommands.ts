@@ -14,6 +14,7 @@ import { useEffect } from "react";
 
 import { onLoadFailure, runLazy } from "../lib/runLazy";
 import { useCommands, type Action } from "../store/commands";
+import { useApp } from "../store/useApp";
 
 // The relink store loads on the click (bundle headroom slice 14): the panel
 // it opens is a lazy chunk that imports the same store, so the gesture
@@ -32,6 +33,8 @@ export function useRelinkCommands(): void {
         group: "File",
         section: "Project",
         label: "Relink sources…",
+        disabled: () => !useApp.getState().datasets.some((d) => d.source),
+        disabledReason: "No dataset here records a source file to relink",
         run: openRelinkPanel,
       },
     ];
