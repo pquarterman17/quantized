@@ -22,6 +22,11 @@ export async function bindProjectLock({ name, path }: ProjectIdentity, stillCurr
     const { writable, holder } = await projectWriteAccess(path);
     if (!stillCurrent()) return;
     if (!writable) {
+      const held = useProjectLock.getState();
+      if (held.path === path && held.status === "held-by-me") {
+        useProjectLock.setState({ needsSaveDialog: true }); // ours already: keep it, ask at Ctrl+S
+        return;
+      }
       // Opened, not saved here: nothing to lock. Name another window only when its lock is live.
       // A stale one is left out: the Save dialog's own acquire takes it over.
       const mine = useProjectLock.getState().instanceId;

@@ -426,3 +426,20 @@ describe("reopening the current project, then opening another before the lock re
     vi.unstubAllGlobals();
   });
 });
+
+describe("reopening a project this window holds, after the file changed", () => {
+  it("keeps the lock it has, and marks Ctrl+S to ask", async () => {
+    useProjectLock.setState({ provider: pathKeyedProvider(), path: null, record: null, status: "unlocked" });
+    let writable = true;
+    vi.stubGlobal("pywebview", { api: { project_lock_read: async () => ({ record: null, ...(writable ? {} : { writable }) }) } });
+    const open = () => replaceWorkspace(useApp.getState, emptyWorkspace(), { name: "x.dwk", path: "/data/x.dwk" });
+    open();
+    await vi.waitFor(() => expect(useProjectLock.getState().status).toBe("held-by-me"));
+    const held = useProjectLock.getState().record;
+    writable = false;
+    open();
+    await vi.waitFor(() => expect(useProjectLock.getState().needsSaveDialog).toBe(true));
+    expect(useProjectLock.getState()).toMatchObject({ status: "held-by-me", record: held });
+    vi.unstubAllGlobals();
+  });
+});

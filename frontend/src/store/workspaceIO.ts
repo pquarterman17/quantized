@@ -24,7 +24,7 @@
 // Recent Projects entry — see lib/recentProjects.ts's module doc for why a browser download, which
 // has no path, never does.
 
-import { CANCELLED, hasDesktopShell, isSaveRefused, LOCK_LOST, pathState, pickSaveDestination, saveErrorStatus, saveProjectTo, type SaveProjectResult } from "../lib/desktopBridge";
+import { CANCELLED, hasDesktopShell, isNotOurs, isSaveRefused, LOCK_LOST, pathState, pickSaveDestination, saveErrorStatus, saveProjectTo, type SaveProjectResult } from "../lib/desktopBridge";
 import { baseName, parentDirectory } from "../lib/importEntry";
 import { projectSaveName } from "../lib/projectSaveName";
 import { canRelease, classifyLock, type LockRecord, type LockStatus } from "../lib/lockState";
@@ -323,6 +323,16 @@ const browserReport = (get: SliceGet, snap: () => Written | undefined) => ({
   },
 });
 
+/** Save As instead of a quick save, saying first if someone else changed the file. */
+function askWhereToSave(get: SliceGet, name: string, reason: string | undefined): Promise<void> {
+  if (reason === "changed on disk") {
+    const msg = `${name} was changed by another window or program since this window opened or saved it. Choose where to save.`;
+    get().setStatus(msg);
+    toast(msg, "info");
+  }
+  return runSaveWorkspaceToFile(get);
+}
+
 /** "Save" (Ctrl+S) — P1.2 box 1: write straight to the CURRENT project's
  *  known path with no dialog, when one is known and a bridge can reach it.
  *  Falls back to the Save As flow (`runSaveWorkspaceToFile` — native dialog,
@@ -350,11 +360,10 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
   }
   if (project === null) return runSaveWorkspaceToFile(get);
   const doc = get().docEpoch; // the document Ctrl+S was pressed on: `project` is ITS file
-  // An opened project this window never locked goes to the Save dialog, seeded at its file.
+  // A file not ours to overwrite, or one this window holds no lock on, goes to the Save dialog.
   const { needsSaveDialog, path: boundPath } = useProjectLock.getState();
-  if ((needsSaveDialog && boundPath === project.path) || !(await (await import("../lib/desktopLockBridge")).projectWriteAccess(project.path)).writable) {
-    return runSaveWorkspaceToFile(get);
-  }
+  const access = await (await import("../lib/desktopLockBridge")).projectWriteAccess(project.path);
+  if (!access.writable || (needsSaveDialog && boundPath === project.path)) return askWhereToSave(get, project.name, access.reason);
   // PR I2 (L0.47): quick-save is the ONE write that lands on a KNOWN path
   // with no fresh dialog — the exact write "never permit silent concurrent
   // writes to one project" guards. This first check is a CHEAP, CACHED
@@ -445,11 +454,14 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
     // normally, since that IS verified information.
     const current = await lock.provider.read(project.path).catch(() => null);
     const status = current === null ? "held-by-other-live" : classifyLock(current, lock.instanceId, Date.now());
-    if (!superseded(get, snap)) useProjectLock.setState({ status, record: current, unverifiableHeartbeats: 0 });
+    if (!superseded(get, snap)) useProjectLock.setState({ status, record: current, needsSaveDialog: true, unverifiableHeartbeats: 0 });
     const msg = "save refused — the project lock was lost (another instance may hold it now)";
     get().setStatus(msg);
     toast(msg, "danger");
     return;
+  }
+  if (isSaveRefused(result) && isNotOurs(result.refused) && !superseded(get, snap)) {
+    return askWhereToSave(get, project.name, result.refused);
   }
   if (isSaveRefused(result)) {
     // The named project's own path is now one of its declared sources (a

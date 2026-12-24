@@ -1179,3 +1179,73 @@ describe("Ctrl+S again after the Save dialog did not end in a save", () => {
     expect(useApp.getState().projectDirty).toBe(false);
   });
 });
+
+describe("Ctrl+S when the file is no longer the one this window wrote", () => {
+  const path = "/proj/mine.dwk";
+  async function holding(access: object, refusal?: string) {
+    let refuse = refusal !== undefined;
+    const api = {
+      project_lock_read: vi.fn(async () => ({ record: null, ...access })),
+      save_file_dialog: vi.fn(async () => ({ path })),
+      write_project_file: vi.fn(async () => {
+        const out = refuse ? { ok: false, error: refusal } : { ok: true, path };
+        refuse = false; // the dialog's answer allows the next write
+        return out;
+      }),
+    };
+    setShell(api);
+    await useProjectLock.getState().openProject(path);
+    useApp.getState().setCurrentProject({ name: "mine.dwk", path });
+    useApp.getState().addDataset({ id: "n", name: "n", data });
+    useApp.getState().markProjectDirty();
+    useToasts.setState({ toasts: [] });
+    return api;
+  }
+  const told = () => useToasts.getState().toasts.filter((t) => /mine\.dwk was changed by another window or program/.test(t.msg));
+
+  it("says so once, then asks where to save", async () => {
+    const api = await holding({ writable: false, reason: "changed on disk" });
+    await useApp.getState().saveWorkspace();
+    expect(told()).toHaveLength(1);
+    expect(api.save_file_dialog).toHaveBeenCalledTimes(1);
+    expect(useApp.getState().projectDirty).toBe(false);
+  });
+
+  it.each([
+    ["changed on disk", 1],
+    ["not saved here", 0],
+  ])("asks too when only the write finds out (%s)", async (refusal, messages) => {
+    const api = await holding({}, refusal);
+    await useApp.getState().saveWorkspace();
+    expect(told()).toHaveLength(messages);
+    expect(api.save_file_dialog).toHaveBeenCalledTimes(1);
+    expect(api.write_project_file).toHaveBeenCalledTimes(2);
+    expect(saveBlob).not.toHaveBeenCalled();
+    expect(useApp.getState().projectDirty).toBe(false);
+  });
+});
+
+describe("Ctrl+S after this window's lock was refused", () => {
+  const path = "/proj/held.dwk";
+
+  it("goes to the dialog once the holder has gone", async () => {
+    const api = { save_file_dialog: vi.fn(async () => ({ path })), write_project_file: vi.fn(async () => ({ ok: true, path })) };
+    setShell(api);
+    const provider = useProjectLock.getState().provider as ReturnType<typeof freshLockProvider>;
+    provider.store.set(path, { instanceId: "other", token: "t", acquiredAt: Date.now(), heartbeatAt: Date.now() });
+    await useProjectLock.getState().openProject(path);
+    useApp.getState().setCurrentProject({ name: "held.dwk", path });
+    useApp.getState().addDataset({ id: "n", name: "n", data });
+    provider.store.delete(path);
+    await useApp.getState().saveWorkspace();
+    expect(api.save_file_dialog).toHaveBeenCalledTimes(1);
+    expect(useProjectLock.getState()).toMatchObject({ status: "held-by-me", needsSaveDialog: false });
+  });
+
+  it("does not ask when the refusal was this window's own lock", async () => {
+    setShell({});
+    await useProjectLock.getState().openProject(path);
+    await useProjectLock.getState().openProject(path);
+    expect(useProjectLock.getState().needsSaveDialog).toBe(false);
+  });
+});

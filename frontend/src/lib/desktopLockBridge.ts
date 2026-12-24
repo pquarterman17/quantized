@@ -206,7 +206,7 @@ export async function releaseProjectLock(path: string, token: string): Promise<b
 /** What this process may do with `path`. A project that was opened, not saved
  *  here, has no write grant: it cannot be locked or written until a Save dialog
  *  grants one, and only the holder of an existing lock can be named. */
-export async function projectWriteAccess(path: string): Promise<{ writable: boolean; holder: LockWireRecord | null }> {
+export async function projectWriteAccess(path: string): Promise<{ writable: boolean; holder: LockWireRecord | null; reason?: string }> {
   const unknown = { writable: true, holder: null }; // the lock calls fail closed on their own
   const bridge = api();
   if (!bridge?.project_lock_read) return unknown;
@@ -214,7 +214,8 @@ export async function projectWriteAccess(path: string): Promise<{ writable: bool
     const out = await bridge.project_lock_read(path);
     if (!isPlausibleOutcome(out)) return unknown;
     if (out.writable !== false && out.error !== "path not consented for writing") return unknown;
-    return { writable: false, holder: parseRecordField(out.record ?? null).record };
+    const reason = typeof out.reason === "string" ? out.reason : undefined;
+    return { writable: false, holder: parseRecordField(out.record ?? null).record, reason };
   } catch {
     return unknown;
   }

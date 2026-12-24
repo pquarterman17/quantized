@@ -86,6 +86,11 @@ export function saveErrorStatus(error: string): string {
   return `save failed — ${error}`;
 }
 
+/** The write's own "ask first" refusals (desktop_file_identity.py). */
+export function isNotOurs(error: string): boolean {
+  return error === "changed on disk" || error === "not saved here";
+}
+
 function isRefusal(error: string): boolean {
   return REFUSAL_PREFIXES.some((prefix) => error.startsWith(prefix));
 }
@@ -170,7 +175,7 @@ export async function saveProjectTo(
     // the frontend pre-check and the dialog's cached set never matched).
     // A refusal must reach the caller as one, never as a generic `null`
     // that Save As would turn into a browser download with an OK toast.
-    if (error !== null && isRefusal(error)) return { refused: error };
+    if (error !== null && (isRefusal(error) || isNotOurs(error))) return { refused: error };
     if (!bool(out.ok)) return null;
     return { path: str(out.path) ?? path };
   } catch {
