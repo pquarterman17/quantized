@@ -60,6 +60,31 @@ describe("ElectricalTab", () => {
     expect(await screen.findByText("rho must be positive")).toBeInTheDocument();
   });
 
+  // The sweep is sent with the route's default field_unit "T"; R_H is 1e4 off for Oe data,
+  // so the card has to say which units it reads.
+  it("states the Hall sweep's field and resistance units", () => {
+    render(<ElectricalTab />);
+    expect(screen.getByText(/Paste field \(T\) \+ Hall-resistance \(Ω\) columns/)).toBeInTheDocument();
+  });
+
+  // hall_analysis with no thickness: r_h / mobility / carrier_density are NaN -> JSON null,
+  // and n_s = 1e-4 / (e·|slope|) = 3.12e15 cm⁻² for slope 2e-1 Ω/T.
+  it("shows the sheet density and a dash for R_H when no thickness was given", async () => {
+    vi.mocked(electricalHallSweep).mockResolvedValue({
+      r_h: null as unknown as number,
+      carrier_density: null as unknown as number,
+      carrier_type: "hole",
+      mobility: null as unknown as number,
+      sheet_density: 3.12e15,
+      fit_r2: 1,
+    });
+    render(<ElectricalTab />);
+    fireEvent.change(screen.getByLabelText("Hall sweep thickness"), { target: { value: "" } });
+    fireEvent.change(screen.getByLabelText("Hall sweep H, R_xy data"), { target: { value: "0, 0\n1, 0.2" } });
+    fireEvent.click(screen.getByText("Fit"));
+    expect(await screen.findByText(/R_H = — cm³\/C · n = — cm⁻³ · n_s = 3\.120*e\+15 cm⁻²/)).toBeInTheDocument();
+  });
+
   it("fits a Hall sweep from pasted H, R_xy data", async () => {
     vi.mocked(electricalHallSweep).mockResolvedValue({
       r_h: 2.0,

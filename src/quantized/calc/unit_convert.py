@@ -253,13 +253,44 @@ def _from_kelvin(val_k: NDArray[np.float64], scale: str) -> NDArray[np.float64]:
     return np.asarray(out, dtype=float)
 
 
+_FREQ_DIM = np.array([0, 0, -1, 0, 0, 0, 0], dtype=float)
+_ANGLE_TOKENS = frozenset({"rad", "mrad", "deg", "arcmin", "arcsec"})
+
+
+def _turns_per_unit(unit_str: str) -> float | None:
+    """For a rate written as cycles (Hz, rpm, any prefix) return 1; as angle per
+    time (rad/s, deg/min) return 1/(2 pi), its SI value being in rad/s; for a
+    bare 1/s return ``None`` (ambiguous, so no factor is applied)."""
+    names = [t["str"] for t in _tokenize(unit_str) if not t["in_denom"]]
+    if any(n in _ANGLE_TOKENS for n in names):
+        return float(1.0 / (2.0 * np.pi))
+    if any(n == "rpm" or n.endswith("Hz") for n in names):
+        return 1.0
+    return None
+
+
+def _cycle_factor(from_p: dict[str, Any], to_p: dict[str, Any]) -> float:
+    """2 pi (or its inverse) between cycle and angular rates, else 1."""
+    a, b = _turns_per_unit(from_p["display"]), _turns_per_unit(to_p["display"])
+    if a is None or b is None or not np.array_equal(from_p["dims"], _FREQ_DIM):
+        return 1.0
+    return a / b
+
+
 def _try_bridge(
     value: NDArray[np.float64], from_p: dict[str, Any], to_p: dict[str, Any]
 ) -> tuple[bool, NDArray[np.float64] | None, float]:
     c = constants()
+    # E = h*nu, so an angular rate is turned into cycles per second first.
+    from_turns = _turns_per_unit(from_p["display"])
+    to_turns = _turns_per_unit(to_p["display"])
     si = value * from_p["scale"]
+    if np.array_equal(from_p["dims"], _FREQ_DIM) and from_turns is not None:
+        si = si * from_turns
     hc = c["h"] * c["c"]
     ts = to_p["scale"]
+    if np.array_equal(to_p["dims"], _FREQ_DIM) and to_turns is not None:
+        ts = ts * to_turns
     energy = np.array([1, 2, -2, 0, 0, 0, 0], dtype=float)
     length = np.array([0, 1, 0, 0, 0, 0, 0], dtype=float)
     freq = np.array([0, 0, -1, 0, 0, 0, 0], dtype=float)
@@ -425,7 +456,7 @@ def unit_convert(
         v: NDArray[np.float64], fp: dict[str, Any], tp: dict[str, Any]
     ) -> tuple[NDArray[np.float64], float]:
         if np.array_equal(fp["dims"], tp["dims"]):
-            f = float(fp["scale"] / tp["scale"])
+            f = float(fp["scale"] / tp["scale"]) * _cycle_factor(fp, tp)
             return np.asarray(v * f, dtype=float), f
         ok, out, f = _try_bridge(v, fp, tp)
         if not ok or out is None:

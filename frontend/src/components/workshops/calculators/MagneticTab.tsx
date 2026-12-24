@@ -189,7 +189,7 @@ export default function MagneticTab() {
             onClick={() =>
               void c4.run(
                 "Langevin / superparamagnetism",
-                `μ=${langMu} μ_B, H=${langH} T, T=${langT} K`,
+                `μ=${langMu} emu, H=${langH} Oe, T=${langT} K`,
                 async () => {
                 const r = await magneticLangevin(Number(langMu), Number(langH), Number(langT));
                 return dual`L(x) = ${r.L} at x = ${r.x}`;
@@ -211,7 +211,7 @@ export default function MagneticTab() {
             variant="primary"
             size="sm"
             onClick={() =>
-              void c5.run("Domain wall & anisotropy", `A=${dwA} J/m, K=${dwK} J/m³`, async () => {
+              void c5.run("Domain wall & anisotropy", `A=${dwA} erg/cm, K=${dwK} erg/cm³`, async () => {
                 const r = await magneticDomainWall(Number(dwA), Number(dwK));
                 return dual`δ = ${r.delta_nm} nm · E_wall = ${r.e_wall_mj_m2} mJ/m²`;
               })

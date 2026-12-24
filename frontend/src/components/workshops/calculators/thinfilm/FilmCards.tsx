@@ -254,7 +254,7 @@ export function ThermalMismatchCard() {
                 e,
                 Number(tmNu),
               );
-              const stress = Number.isNaN(r.stress_MPa) ? "" : dual` · σ = ${r.stress_MPa} MPa`;
+              const stress = !Number.isFinite(r.stress_MPa) ? "" : dual` · σ = ${r.stress_MPa} MPa`;
               return dual`ε = ${r.strain} (${r.description})${stress}`;
               },
             )

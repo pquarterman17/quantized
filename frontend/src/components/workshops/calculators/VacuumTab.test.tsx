@@ -51,7 +51,7 @@ describe("VacuumTab", () => {
 
   it("reports N/A when the sputter yield is NaN (out of table)", async () => {
     vi.mocked(vacuumSputterYield).mockResolvedValue({
-      Y: NaN,
+      Y: null as unknown as number, // NaN serializes as null
       material: "Si",
       ion: "Ar",
       energy: 50,

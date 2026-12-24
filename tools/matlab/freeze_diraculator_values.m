@@ -306,6 +306,9 @@ function freeze_diraculator_values()
     writeJson(struct('input', struct('thicknesses', thk.', 'kappas', kap.'), ...
         'output', r), fullfile(goldenDir, 'calc_dira_thinfilm_multilayer_k.json'));
 
+    % NOTE: MATLAB projectedRange.m has unit errors in both stopping terms
+    % (Rp ~2e-5 nm here). The committed golden holds the corrected Python value;
+    % do not overwrite it from MATLAB.
     % projected_range('Ar', 'Si', 100 keV) — projectedRange.m, Card 8 defaults.
     % (result.warning text is identical to the Python ion_range.projected_range
     % string, so it is kept and compared too.)

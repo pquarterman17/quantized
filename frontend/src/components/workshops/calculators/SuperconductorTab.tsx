@@ -24,7 +24,8 @@ import { useSuperconductorPresets } from "./usePresets";
 // Material presets (lambda0 / xi0 in nm, Hc0 in Oe, Tc in K) come from the
 // backend's calc.superconductor.material_presets table (./usePresets).
 
-const oe = (v: number) => (Number.isNaN(v) ? "—" : dual`${v} Oe`);
+// An undefined field (NaN) arrives as JSON null.
+const oe = (v: number) => (Number.isFinite(v) ? dual`${v} Oe` : "—");
 
 export default function SuperconductorTab() {
   // Card 1 — BCS gap.
