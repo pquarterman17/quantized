@@ -192,6 +192,25 @@ describe("browser Save in place (File System Access API)", () => {
   });
 });
 
+// BUG-045: the write of a save in place (or a Save As) is still going when another project opens.
+describe("a browser save that lands after another project was opened", () => {
+  it.each(["saveWorkspace", "saveWorkspaceToFile"] as const)("%s leaves the new project's dirty marker alone and names the old one", async (action) => {
+    const file = new FakeFile();
+    installPicker([file, "run7.dwk"], [file, "run7.dwk"]);
+    await useApp.getState().saveWorkspace(); // keeps a handle
+    file.holdClose = true;
+    const saving = useApp.getState()[action]();
+    await vi.waitFor(() => expect(file.closeWaiters).toHaveLength(1));
+    openWorkspace("other.dat");
+    useApp.setState({ projectDirty: false });
+    file.releaseClose();
+    await saving;
+    expect(file.content).toContain("first.dat");
+    expect(useApp.getState().projectDirty).toBe(false);
+    expect(useApp.getState().status).toBe("saved the previous workspace to run7.dwk — 1 dataset");
+  });
+});
+
 describe("browser Save fails closed", () => {
   it("file changed outside: not overwritten, picker re-prompts", async () => {
     const file = new FakeFile();
