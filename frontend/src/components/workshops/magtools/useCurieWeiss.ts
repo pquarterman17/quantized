@@ -158,19 +158,37 @@ export function useCurieWeiss() {
   sampleMassRef.current = sampleMass;
   const molarMassRef = useRef(molarMass);
   molarMassRef.current = molarMass;
+  // Which file a mass belongs to: its own header (kept by the fit's output), else the worksheet.
+  const sampleKey = active?.data.metadata?.instrument ? JSON.stringify(active.data.metadata.instrument) : (active?.id ?? "");
+  const typed = useRef(new Map<string, { sample?: [number, MassUnit]; molar?: number }>());
+  // True while the box still holds a header's value, which must not carry to a file that states none.
+  const fromHeader = useRef({ sample: false, molar: false });
+  const remember = (patch: { sample?: [number, MassUnit]; molar?: number }): void => {
+    typed.current.set(sampleKey, { ...typed.current.get(sampleKey), ...patch });
+  };
   useEffect(() => {
-    // A reopen's recorded range and field column, not the defaults, until the source or plot changes.
+    // A reopen's recorded range, not the default, until the source or plot changes.
     if (holdSeedRef.current()) return;
     setFitMin(sourceRange[0]);
     setFitMax(sourceRange[1]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- by value: a row-state or name change keeps a typed range
+  }, [active?.id, xKey, yKey, sourceRange[0], sourceRange[1]]);
+  useEffect(() => {
+    // A reopen's recorded range and field column, not the defaults, until the source or plot changes.
+    if (holdSeedRef.current()) return;
     setFieldKeyState(header?.fieldIndex ?? null);
-    // A new worksheet takes its header's masses; on the same one a value the user typed stays.
+    // A new worksheet takes what was typed for this file, else its header's masses.
     const fresh = lastSheet.current !== (active?.id ?? null);
     lastSheet.current = active?.id ?? null;
-    if (header?.massMg != null && (fresh || sampleMassRef.current <= 0)) { setSampleMass(header.massMg); setMassUnit("mg"); }
-    if (header?.molarMass != null && (fresh || molarMassRef.current <= 0)) setMolarMass(header.molarMass);
+    const own = typed.current.get(sampleKey);
+    if (fresh && own?.sample) { setSampleMass(own.sample[0]); setMassUnit(own.sample[1]); fromHeader.current.sample = false; }
+    else if (header?.massMg != null && (fresh || sampleMassRef.current <= 0)) { setSampleMass(header.massMg); setMassUnit("mg"); fromHeader.current.sample = true; }
+    else if (fresh && fromHeader.current.sample) { setSampleMass(0); fromHeader.current.sample = false; }
+    if (fresh && own?.molar != null) { setMolarMass(own.molar); fromHeader.current.molar = false; }
+    else if (header?.molarMass != null && (fresh || molarMassRef.current <= 0)) { setMolarMass(header.molarMass); fromHeader.current.molar = true; }
+    else if (fresh && fromHeader.current.molar) { setMolarMass(0); fromHeader.current.molar = false; }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `header` is carried by `headerKey`
-  }, [active?.id, xKey, yKey, sourceRange, headerKey]);
+  }, [active?.id, xKey, yKey, headerKey]);
 
   const fields = active ? fieldColumns(active.data, yKey, (active.errorRoles ?? []).map((r) => r.channel)) : [];
   // A recorded applied-field column that is gone is not swapped for another one.
@@ -459,7 +477,12 @@ export function useCurieWeiss() {
   return {
     active, yKey, fields, selectedField, fieldKey, setFieldKey,
     basisChoice, setBasisChoice, basis: basis as CurieWeissResponseBasis | null,
-    sampleMass, setSampleMass, massUnit, setMassUnit, molarMass, setMolarMass,
+    sampleMass,
+    setSampleMass: (v: number) => { fromHeader.current.sample = false; remember({ sample: [v, massUnit] }); setSampleMass(v); },
+    massUnit,
+    setMassUnit: (u: MassUnit) => { fromHeader.current.sample = false; remember({ sample: [sampleMass, u] }); setMassUnit(u); },
+    molarMass,
+    setMolarMass: (v: number) => { fromHeader.current.molar = false; remember({ molar: v }); setMolarMass(v); },
     fitMin, setFitMin, fitMax, setFitMax, problem, busy, fit, seedProblem: seedProblem ?? fieldGone, headerNote,
     theta: visible.theta, curie: visible.curie, moment: visible.moment,
     r2: visible.r2, nFit: visible.nFit, thetaErr: visible.thetaErr, curieErr: visible.curieErr, chi0: visible.chi0,

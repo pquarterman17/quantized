@@ -35,6 +35,7 @@ export function curieWeissBatchBlockReason(choice: CurieWeissBasisChoice, unit: 
 
 export async function curieWeissBatchItem(
   dataset: Dataset, channel: string, choice: CurieWeissBasisChoice, fitMin: number, fitMax: number,
+  includeChi0 = false,
 ): Promise<AnalysisBatchOutcome> {
   const data = statsBatchData(dataset);
   const col = columnByName(data, channel);
@@ -60,9 +61,11 @@ export async function curieWeissBatchItem(
   const r = await magneticCurieWeissDataFit({
     temperature, response, response_basis: "molar_susceptibility", fit_range: [fitMin, fitMax],
     field: null, field_unit: "Oe", sample_mass_g: null, molar_mass_g_mol: null, response_errors: [],
+    ...(includeChi0 ? { include_chi0: true } : {}),
   });
   const warnings: string[] = [];
   if (r.C <= 0) warnings.push("The fitted Curie constant is non-positive; μeff is not physically meaningful.");
+  if (includeChi0 && !r.chi0_used) warnings.push(r.curvature_note || "The fit with chi0 did not converge; the plain fit is shown.");
   if (r.excluded_nonpositive) warnings.push(`${r.excluded_nonpositive} non-positive susceptibility rows were excluded.`);
   const f = (v: number | null): number | null => (v !== null && Number.isFinite(v) ? v : null);
   return { values: [f(r.theta_cw), f(r.C), f(r.mu_eff), f(r.r2), r.n_fit], warnings };

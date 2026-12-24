@@ -18,6 +18,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- Hysteresis: a loop measured from zero field toward negative field first could have its initial (virgin) curve read as a branch, giving about half the true Hc.
+- Hysteresis background subtraction could remove a wrong slope when one field end held only a single point, or readings all at one field.
+- Curie-Weiss: switching files could leave the previous file's sample mass or molar mass in the form, and a mass you typed could be replaced by the file header's after a fit.
+- Curie-Weiss batch ignored "Also fit χ₀" and reported the plain fit.
+- Magnetometry Units: a unit declared for a column with no unit stayed selected on the next worksheet.
 - The integration centroid is unbiased and no longer noisy or blank for weak peaks.
 - RSM peak widths in Qx and Qz are correct for peaks aligned with the Q axes, not only with the scan angles.
 - The MCMC effective sample size was several times too small.
@@ -83,6 +88,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- A typed Curie-Weiss fit range is no longer reset by renaming the worksheet or excluding rows.
+- The transition tab's smoothed curves worksheet now holds every temperature sweep, not only the first.
+- The series comparison summary is withdrawn when a source worksheet's data changes.
 - Fixed a memory leak that kept every closed or rebuilt plot alive, so memory no longer climbs as plots are opened and closed.
 - A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
 - The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.

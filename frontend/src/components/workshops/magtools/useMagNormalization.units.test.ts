@@ -63,6 +63,17 @@ describe("Units reads a unit through the canonicaliser", () => {
 });
 
 describe("a column with no unit is not assumed", () => {
+  it("a declared unit is not carried to the next worksheet", () => {
+    load("", "");
+    const { result } = renderHook(() => useMagNormalization());
+    act(() => { result.current.setDeclaredMoment("memu"); result.current.setDeclaredField("T"); });
+    expect(result.current.declaredMoment).toBe("memu");
+    act(() => { useApp.setState({ datasets: [{ id: "d2", name: "y.dat", data: curve("", "") }], activeId: "d2" }); });
+    expect(result.current.declaredMoment).toBe("");
+    expect(result.current.declaredField).toBe("");
+    expect(result.current.applyBlocked).toMatch(/no unit/);
+  });
+
   it("the moment unit is chosen in the pane; Apply is disabled with the reason until then, and the choice is what is sent", async () => {
     load("Oe", "");
     const { result } = renderHook(() => useMagNormalization());

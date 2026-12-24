@@ -261,3 +261,33 @@ describe("useCurieWeiss: commit contract (lane RL4)", () => {
     expect(hook.current.thetaErr).toBe(2);
   });
 });
+
+describe("useCurieWeiss inputs belong to their file", () => {
+  const withHeader = (id: string, mass?: number): Dataset => {
+    const d = mt();
+    d.id = id;
+    d.data = { ...d.data, metadata: { ...d.data.metadata, instrument: { TITLE: id, ...(mass ? { SAMPLE_MASS: String(mass) } : {}) } } };
+    return d;
+  };
+  const open = (id: string): void => act(() => { useApp.setState({ activeId: id }); });
+
+  it("drops a header's mass on a file that states none, and keeps a typed one for its own file", () => {
+    useApp.setState({ datasets: [withHeader("a", 10), withHeader("b")], activeId: "a" });
+    const { result: hook } = renderHook(() => useCurieWeiss());
+    expect(hook.current.sampleMass).toBe(10);
+    open("b");
+    expect(hook.current.sampleMass).toBe(0);
+    open("a");
+    act(() => hook.current.setSampleMass(12));
+    open("b");
+    open("a");
+    expect(hook.current.sampleMass).toBe(12);
+  });
+
+  it("keeps a typed fit range through a rename or a row exclusion", () => {
+    const { result: hook } = renderHook(() => useCurieWeiss());
+    act(() => hook.current.setFitMin(150));
+    act(() => { useApp.setState({ datasets: [{ ...mt(), name: "renamed", excluded: [1] } as Dataset] }); });
+    expect(hook.current.fitMin).toBe(150);
+  });
+});

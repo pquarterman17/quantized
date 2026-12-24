@@ -131,12 +131,27 @@ def split_branches(
         if abs(h[s1]) < 0.1 * float(np.max(np.abs(h))) and first == 0:
             vh, vm = h[s1:e1], m[s1:e1]
             asc = asc[1:]
+    virgin_note = ""
+    if virgin_detect and desc and desc[0] == 0:
+        # The same initial curve measured toward negative field. The moment must also start
+        # near the middle of its range: a sweep that starts at remanence is a real branch.
+        s1, e1 = runs[0]
+        if abs(h[s1]) < 0.1 * float(np.max(np.abs(h))) and abs(
+            m[s1] - 0.5 * float(np.max(m) + np.min(m))
+        ) < 0.05 * float(np.ptp(m)):
+            vh, vm = h[s1:e1], m[s1:e1]
+            desc = desc[1:]
+            if not desc:
+                virgin_note = (
+                    "The only descending sweep starts at zero field and zero moment: it is the "
+                    "initial (virgin) curve, not a loop branch."
+                )
 
     def ranked(ks: list[int]) -> list[tuple[int, int]]:
         return [runs[k] for k in sorted(ks, key=lambda k: -abs(travel[k]))]
 
     asc_runs, desc_runs = ranked(asc), ranked(desc)
-    notes: list[str] = []
+    notes: list[str] = [virgin_note] if virgin_note else []
     if len(runs) > 3 and (len(asc_runs) > 1 or len(desc_runs) > 1):
         notes.append(
             f"The field changes direction {len(runs) - 1} times; the longest run of each direction is the branch used."  # noqa: E501
