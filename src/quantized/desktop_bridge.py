@@ -283,8 +283,7 @@ class DesktopApi(
         caller that never acquired a lock (or the browser/in-memory-only
         path) writes exactly as before, unlocked.
 
-        ``content`` is page-authored and recorded as such before the write
-        (see ``desktop_consent_sources``)."""
+        ``content`` is page-authored: recorded so (``desktop_consent_sources``)."""
         try:
             resolved = os.path.realpath(path)
         except (OSError, ValueError) as exc:
@@ -337,8 +336,8 @@ class DesktopApi(
             identity.check_write(granted)  # under the lock: no gap before the replace
             cleanup_stray_write_temps(directory)
             record_page_project(granted, content, payload)
-            atomic_replace_file(directory, granted, content, temp_prefix=WRITE_TEMP_PREFIX)
-            identity.note_written(granted)
+            data = atomic_replace_file(directory, granted, content, temp_prefix=WRITE_TEMP_PREFIX)
+            identity.note_written(granted, data)
 
         try:
             if lock_token:
@@ -443,6 +442,7 @@ class DesktopApi(
         if released:
             self._last_known_lock_record.pop(granted, None)
             self._contended_streak.pop(granted, None)
+            identity.dialog_unused(granted)
         out: dict[str, Any] = {"released": released}
         if reason is not None:
             out["error"] = reason

@@ -272,7 +272,6 @@ def grant_write_path(path: str) -> str | None:
         return None
     _write_granted.pop(resolved, None)  # re-picking refreshes recency
     _write_granted[resolved] = resolved
-    desktop_file_identity.dialog_answered(resolved)
     while len(_write_granted) > _MAX_ENTRIES:
         _write_granted.popitem(last=False)
     return resolved

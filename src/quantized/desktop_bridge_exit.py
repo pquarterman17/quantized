@@ -10,8 +10,9 @@ import threading
 import time
 from typing import TYPE_CHECKING, Any
 
+from quantized import desktop_file_identity as identity
 from quantized import desktop_project_lock as lockmod
-from quantized.desktop_consent import clear_consent
+from quantized.desktop_consent import clear_consent, normalize_path
 from quantized.desktop_shell_channel import ShellWindow
 
 __all__ = ["DesktopExitBridge"]
@@ -41,12 +42,16 @@ class DesktopExitBridge:
 
     def write_project_file(self, path: str, content: str, lock_token: str = "") -> dict[str, Any]:
         """Write a project file (``DesktopApi._write_project_file``), counted so
-        that closing can wait for it."""
+        that closing can wait for it. It uses up any Save dialog answer for
+        ``path``, however it ends."""
+        target = normalize_path(path) or ""
+        answer = identity.pending_answer(target)
         with self._writes:
             self._writing += 1
         try:
             return self._write_project_file(path, content, lock_token)
         finally:
+            identity.spend_answer(target, answer)
             with self._writes:
                 self._writing -= 1
                 self._writes.notify_all()

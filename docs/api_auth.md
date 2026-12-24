@@ -258,7 +258,7 @@ the process last read or wrote (SHA-256, `desktop_file_identity.py`).
 `project_lock_read` then omits `writable`; otherwise it answers
 `writable: false` with a `reason` (`not saved here`, `changed on disk`), and
 `write_project_file` refuses with the same text. A Save dialog the person just
-answered allows the write it was for.
+answered allows one write attempt, whatever its result.
 
 `write_project_file`, `pack_preview` and `pack_start` are multipart: an `args` JSON part and
 a `content` file part (send it with a filename).

@@ -161,3 +161,70 @@ def test_closing_waits_for_a_running_save(
     assert free is finishes  # a lock is not given back from under a running save
     assert out[0]["ok"] is True
     assert dest.read_text(encoding="utf-8") == _doc("new")
+
+
+def _fail_disk(monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(src: str, dst: str) -> None:
+        raise PermissionError("sharing violation")
+
+    monkeypatch.setattr(os, "replace", refuse)
+
+
+@pytest.mark.parametrize("how", ["disk", "bad payload", "lock lost"])
+def test_a_dialog_answer_covers_one_write_attempt(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, how: str
+) -> None:
+    dest = tmp_path / "x.dwk"
+    a = _api(dest)
+    path = _save_as(a, _doc("A"))
+    token = a.project_lock_read(path)["record"]["token"]
+    assert a.save_file_dialog("x.dwk")["path"] == path
+    content = "not a project" if how == "bad payload" else _doc("A2")
+    with monkeypatch.context() as patched:
+        if how == "disk":
+            _fail_disk(patched)
+        sent = "stale" if how == "lock lost" else token
+        assert a.write_project_file(path, content, sent)["ok"] is False
+    assert _writable(a, path) == (True, None)  # still ours: Ctrl+S asks nothing
+    dest.write_text(_doc("someone else"), encoding="utf-8")
+
+    assert a.write_project_file(path, _doc("A3"), token)["error"] == "changed on disk"
+    assert dest.read_text(encoding="utf-8") == _doc("someone else")
+
+
+def test_a_failed_first_save_asks_again(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    a = _api(tmp_path / "new.dwk")
+    path = str(a.save_file_dialog("new.dwk")["path"])
+    with monkeypatch.context() as patched:
+        _fail_disk(patched)
+        assert a.write_project_file(path, _doc("1"))["ok"] is False
+    assert _writable(a, path) == (False, "not saved here")
+    assert a.write_project_file(path, _doc("1"))["error"] == "not saved here"
+
+
+def test_releasing_the_lock_drops_an_unused_answer(tmp_path: Path) -> None:
+    dest = tmp_path / "x.dwk"
+    a = _api(dest)
+    path = _save_as(a, _doc("A"))
+    token = a.project_lock_read(path)["record"]["token"]
+    a.save_file_dialog("x.dwk")  # answered, then the page gives up
+    assert a.project_lock_release(path, token)["released"] is True
+    dest.write_text(_doc("B"), encoding="utf-8")
+    assert a.write_project_file(path, _doc("A2"))["error"] == "changed on disk"
+
+
+def test_a_change_right_after_the_write_is_not_taken_for_ours(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    dest = tmp_path / "x.dwk"
+    a = _api(dest)
+    real = bridge_mod.atomic_replace_file
+
+    def then_a_sync_program(*args: object, **kwargs: object) -> object:
+        written = real(*args, **kwargs)  # type: ignore[arg-type]
+        dest.write_text(_doc("synced in"), encoding="utf-8")
+        return written
+
+    monkeypatch.setattr(bridge_mod, "atomic_replace_file", then_a_sync_program)
+    path = _save_as(a, _doc("A"))
+    assert _writable(a, path) == (False, "changed on disk")

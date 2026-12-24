@@ -311,6 +311,7 @@ class DesktopDialogBridge:
         granted = grant_write_path(resolved)
         if granted is None:
             return {"path": None, "error": "could not grant write consent"}
+        desktop_file_identity.dialog_answered(granted)  # the person confirmed a project save
         return {"path": granted}
 
     # -- project open (P1.1 C3's "minimal read path") ------------------------
