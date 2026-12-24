@@ -23,8 +23,8 @@ walk in ``opj._columns``, unchanged.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 from numpy.typing import NDArray
@@ -34,7 +34,7 @@ from quantized.io.origin_project.opj_datasets import (
     decode_dataset,
     parse_dataset_header,
 )
-from quantized.io.origin_project.windows import _is_window_header
+from quantized.io.origin_project.opj_sheets import starts_windows
 
 _NAME_OFFSET = 0x58
 
@@ -55,8 +55,10 @@ class Problem:
     blocks that could not be placed), ``sheet`` (the data WAS imported but
     its sheet could not be identified, so its column names, units and
     designations were not applied), ``cells`` (the column WAS imported,
-    with some cells blanked), or ``notice`` (a caveat on data that was
-    imported; ``reason`` is the whole user-facing line).
+    with some cells blanked), ``masked`` / ``hidden`` (the column WAS
+    imported; its numbers outside the rows Origin displays are masked cells,
+    its text or complex cells there are blank), or ``notice`` (a caveat on
+    data that was imported; ``reason`` is the whole user-facing line).
     """
 
     category: str
@@ -82,6 +84,8 @@ class DatasetScan:
     text: TextColumns = field(default_factory=list)
     report: TextColumns = field(default_factory=list)
     imag: Columns = field(default_factory=list)
+    # values outside the displayed rows of the columns in ``numeric`` (``outside_rows``)
+    outside: Columns = field(default_factory=list)
     matrices: list[MatrixCells] = field(default_factory=list)
     problems: list[Problem] = field(default_factory=list)
     # Every dataset name in the section, decoded or not.
@@ -97,7 +101,11 @@ class DatasetScan:
 
 
 def _take(
-    scan: DatasetScan, h: DatasetHeader, data: bytes, matrix_windows: Collection[str]
+    scan: DatasetScan,
+    h: DatasetHeader,
+    data: bytes,
+    matrix_windows: Collection[str],
+    rows: tuple[int, int] | None,
 ) -> None:
     name = h.name
     scan.names.add(name)
@@ -122,11 +130,21 @@ def _take(
         # The slot of a column that holds no data yet: an empty column.
         scan.numeric.append((name, np.empty(0, dtype=np.float64)))
         return
+    if rows is not None:  # the window's say, not the header's
+        end = min(rows[1], h.total_rows)
+        h = replace(h, first_row=min(rows[0], end), used_rows=end, proven=True)
     got = decode_dataset(h, data)
     if got.problem is not None:
         scan.problems.append(Problem("column", name, got.problem))
         return
     scan.problems.extend(Problem("cells", name, note) for note in got.notes)
+    if got.outside is not None:
+        scan.outside.append((name, got.outside))
+        n = int(np.count_nonzero(np.isfinite(got.outside)))
+        scan.problems.append(Problem("masked", name, f"{n} number(s) outside its displayed rows"))
+    if got.dropped:
+        reason = f"{got.dropped} text or complex cell(s) outside its displayed rows"
+        scan.problems.append(Problem("hidden", name, reason))
     if got.numeric is not None:
         scan.numeric.append((name, got.numeric))
     if got.text is not None:
@@ -135,15 +153,6 @@ def _take(
         scan.report.append((name, got.report))
     if got.imag is not None:
         scan.imag.append((name, got.imag))
-
-
-def _starts_windows(payload: bytes) -> bool:
-    """A real window header (fixed region 195 B, stated at 0x6F) — the one
-    block that ends the section without its closing NULL. Dataset headers
-    are shorter in every CPYA version, so one cannot be taken for it."""
-    return (
-        len(payload) >= 0xC3 and payload[0x6F] == 0xC3 and _is_window_header(payload) is not None
-    )
 
 
 def _unrecognised(scan: DatasetScan, payload: bytes) -> None:
@@ -170,9 +179,13 @@ def _unrecognised(scan: DatasetScan, payload: bytes) -> None:
 
 
 def scan_datasets(
-    blocks: Sequence[tuple[int, bytes]], matrix_windows: Collection[str] = ()
+    blocks: Sequence[tuple[int, bytes]],
+    matrix_windows: Collection[str] = (),
+    rows: Mapping[str, tuple[int, int]] | None = None,
 ) -> DatasetScan:
-    """Decode the datasets section of a walked block stream.
+    """Decode the datasets section of a walked block stream. ``rows`` are the
+    columns' displayed rows by dataset name (``opj_window_rows``); a column
+    without an entry keeps its header's.
 
     Grammar (every one of the 48 real ``.opj`` files in the public corpus,
     no exception): block 0 is the file header, block 1 a NULL, and from
@@ -208,7 +221,7 @@ def scan_datasets(
             continue
         h = parsed[i]
         if h is None:
-            if closed or _starts_windows(payload):
+            if closed or starts_windows(payload):
                 break  # the windows section
             _unrecognised(scan, payload)
             if i + 2 < n and blocks[i + 2][0] == 0 and parsed[i + 1] is None:
@@ -233,7 +246,7 @@ def scan_datasets(
             # data: leave it for the next turn of the loop.
             data = b""
             i -= 1
-        _take(scan, h, data, matrix_windows)
+        _take(scan, h, data, matrix_windows, (rows or {}).get(h.name))
         i += 2
         if i < n and blocks[i][0] == 0:
             i += 1  # the dataset's terminating NULL
@@ -255,6 +268,9 @@ def summarize_problems(problems: Sequence[Problem]) -> dict[str, object] | None:
         "unknown": "unrecognised dataset(s) not imported",
         "sheet": "sheet(s) imported without column names, units or designations",
         "cells": "column(s) with implausible cells blanked",
+        "masked": "column(s) with numbers outside their displayed rows (masked cells; "
+        "an X column keeps them)",
+        "hidden": "column(s) with text or complex cells outside their displayed rows (left blank)",
     }
     omissions: list[str] = []
     for category, label in labels.items():

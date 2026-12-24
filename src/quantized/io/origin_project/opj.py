@@ -75,7 +75,7 @@ from quantized.io.origin_project.opj_books import _group as _group
 from quantized.io.origin_project.opj_books import _group_named as _group_named
 from quantized.io.origin_project.opj_books import _inventory as _inventory
 from quantized.io.origin_project.opj_books import _label_for as _label_for
-from quantized.io.origin_project.opj_lost import lost_columns_by_book
+from quantized.io.origin_project.opj_lost import lost_columns_by_book, outside_losses_by_book
 from quantized.io.origin_project.opj_matrix import matrix_books, matrix_sheets
 from quantized.io.origin_project.opj_scan import (
     DatasetScan,
@@ -87,9 +87,12 @@ from quantized.io.origin_project.opj_sheets import (
     WindowSheet,
     bind_worksheets,
     book_key,
+    drop_unbacked_columns,
     sole_sheet_books,
     window_sheets,
 )
+from quantized.io.origin_project.opj_window_rows import displayed_rows
+from quantized.io.origin_project.outside_rows import with_outside_rows
 from quantized.io.origin_project.sheet_names import add_opj_sheet_names
 from quantized.io.origin_project.windows import BookMeta, ColumnMeta, window_metadata
 
@@ -202,6 +205,9 @@ class _ParseResult:
     lost_columns: dict[str, dict[str, str]] = field(default_factory=dict)
     # Numeric channels in the file's record order (every release up to v0.46.0), not the sheet's.
     file_order: bool = False
+    # Book key -> values outside the displayed rows of its columns (`outside_rows`).
+    outside_books: OrderedDict[str, Columns] = field(default_factory=OrderedDict)
+    outside_losses: dict[str, dict[str, dict[str, object]]] = field(default_factory=dict)
 
 
 _LEGACY_NOTICE = (
@@ -226,7 +232,7 @@ def _sheet_columns(
     Each book key (``Book`` / ``Book@N``) takes the columns of the sheet
     its id is bound to (``opj_sheets``); one that cannot be bound gets none
     and is reported. Metadata for a column that names no dataset is
-    forgotten (:func:`_drop_unbacked_columns` says why) — unless a dataset
+    forgotten (:func:`drop_unbacked_columns` says why) — unless a dataset
     was lost without a name, when the missing dataset may be that one.
 
     A book key is in the second result when a column that could not be
@@ -262,24 +268,6 @@ def _sheet_columns(
     return columns, lost
 
 
-def _drop_unbacked_columns(books_meta: dict[str, BookMeta], names: set[str]) -> None:
-    """Forget window metadata for a column that names no dataset in the file.
-
-    Column ``S`` of book ``B`` is the dataset ``"B_S"`` (``windows`` module
-    docstring). Where no such dataset exists the join has failed — Origin
-    truncates a property block's short name to 11 characters while the
-    dataset keeps a disambiguating suffix (liborigin's
-    ``column-dataid-collision`` specimen: two columns, one truncated name) —
-    and metadata that joins nothing must not act: left in, a designated-X
-    entry would read as "the X column failed to decode" and replace the
-    book's real X with a row index. A column whose dataset exists but could
-    NOT be decoded stays (its name is in ``names``): that is the case the
-    row-index fallback is for.
-    """
-    for book, meta in books_meta.items():
-        meta.columns = {c: m for c, m in meta.columns.items() if f"{book}_{c}" in names}
-
-
 def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
     """Decode the project once: numeric/text/report column groups + window
     metadata. ``raw`` lets a caller that already has the file's bytes (e.g.
@@ -291,14 +279,15 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
         raise bad_header(path, b, "CPYA .opj")
     blocks = list(walk_blocks(b))
     sheets = matrix_sheets(blocks)
-    scan = scan_datasets(blocks, sheets.keys())
+    worksheets = window_sheets(blocks)
+    rows = displayed_rows(blocks, worksheets, sheets.keys())
+    scan = scan_datasets(blocks, sheets.keys(), rows)
     header_driven = scan.n_headers > 0
     sheet_columns: dict[str, dict[str, ColumnMeta]] = {}
     lost_books: set[str] = set()
     sole: dict[str, str] = {}
     if header_driven:
         columns, text_columns, report_columns = scan.numeric, scan.text, scan.report
-        worksheets = window_sheets(blocks)
         sheet_columns, lost_books = _sheet_columns(scan, worksheets)
         sole = sole_sheet_books(scan.names, worksheets)
     else:
@@ -312,15 +301,16 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
     books = _group(columns)
     text_books = _group_named(text_columns)
     report_books = _group_named(report_columns)
-    imag_books = _group(scan.imag)
+    imag_books, outside = _group(scan.imag), _group(scan.outside)
     if header_driven and sole:
         books, text_books = _rekey(books, sole), _rekey(text_books, sole)
         report_books, imag_books = _rekey(report_books, sole), _rekey(imag_books, sole)
+        outside = _rekey(outside, sole)
         sheet_columns = dict(_rekey(sheet_columns, sole))
         lost_books = {sole.get(k, k) for k in lost_books}
     books_meta = window_metadata(b)
     if header_driven:
-        _drop_unbacked_columns(books_meta, scan.names)
+        drop_unbacked_columns(books_meta, scan.names)
         add_opj_sheet_names(books_meta, scan.headers, worksheets)
     inventory = _inventory(books, books_meta, report_books)
     if header_driven:  # a book whose columns are all text is a book too
@@ -345,6 +335,8 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
         sheet_columns, lost_books, scan.unowned_losses > 0,
         {book: key.partition("@")[2] for key, book in sole.items()},
         lost_columns_by_book(scan.problems, sole),
+        outside_books=outside,
+        outside_losses=outside_losses_by_book(scan.problems, sole),
     )  # fmt: skip
 
 
@@ -392,7 +384,11 @@ def _book(parsed: _ParseResult, key: str) -> DataStruct:
         lost_columns=parsed.unowned_loss or key in parsed.lost_books,
         file_order=parsed.file_order,
     )
+    book = with_outside_rows(book, parsed.outside_books.get(key))
     if parsed.header_driven:
+        if key in parsed.outside_losses:
+            lost = {"origin_worksheet_losses": parsed.outside_losses[key]}
+            book = dataclasses.replace(book, metadata={**book.metadata, **lost})
         if key in parsed.lost_columns:  # fail closed: say the book is incomplete
             book = dataclasses.replace(
                 book, metadata={**book.metadata, "origin_columns_lost": parsed.lost_columns[key]}

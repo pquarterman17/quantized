@@ -348,6 +348,19 @@ def prop_block(
     return bytes(p)
 
 
+#: Where :func:`prop_block` and the matrix window write into the template (the rows excepted).
+_PROP_VARIES = frozenset([4, 5, 0x11, *range(0x12, 0x1E), 30, 31, 35, 36, 37, 38, 51])
+
+
+def is_template_block(payload: bytes) -> bool:
+    """Whether ``payload`` is a property block an older quantized export wrote: the template with
+    ITS row range (0..161), which says nothing about the column's own rows."""
+    return len(payload) == len(_PROP_519) and all(
+        a == b or i in _PROP_VARIES
+        for i, (a, b) in enumerate(zip(payload, _PROP_519, strict=True))
+    )
+
+
 def tail(n_windows: int, root_name: str = "Project") -> bytes:
     """The full post-stream tail: params through the global-storage section.
 

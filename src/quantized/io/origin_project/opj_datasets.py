@@ -57,6 +57,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.io.origin_project.container import ORIGIN_MISSING
+from quantized.io.origin_project.outside_rows import split_rows
 
 __all__ = [
     "DatasetHeader",
@@ -91,6 +92,9 @@ class DatasetHeader:
     elem_size: int
     unsigned: bool
     x_ref: int = 0
+    # first_row / used_rows are the window record's (``opj_window_rows``): they
+    # are the rows Origin displays, not the header's claim (``_row_range``)
+    proven: bool = False
 
     @property
     def data_size(self) -> int:
@@ -178,6 +182,10 @@ class DecodedDataset:
     text: list[str] | None = None
     report: list[str] | None = None
     imag: NDArray[np.float64] | None = None
+    # values outside the displayed rows (``outside_rows``), and how many text or
+    # complex cells there are left blank; only with a ``proven`` row range
+    outside: NDArray[np.float64] | None = None
+    dropped: int = 0
     problem: str | None = None
     notes: list[str] = field(default_factory=list)
 
@@ -199,23 +207,43 @@ def _row_range(h: DatasetHeader, blank: NDArray[np.bool_]) -> tuple[int, int]:
     remove blank cells: ``end`` is the header's used-row end (clamped to the
     allocation), pushed out to cover the last non-blank cell if that lies
     past it; ``first`` is the header's first used row, pulled in likewise.
+    (Rows the window record states are exact and used as they are.)
 
     In every specimen Origin wrote the claim is exact (no non-blank cell
     past a used-row end anywhere in the public corpus), so this changes
     nothing there. It matters for a header that is wrong: until 2026-11
     quantized's own ``.opj`` writer filled the allocated-row field and left
     0x21 at a template constant, so the files it wrote claim 161 used rows
-    whatever they hold — and real Origin loads them in full.
+    whatever they hold.
     Trusting the field would truncate those; never trusting it would bring
     the allocation padding back. A value is never dropped either way.
     """
     end = min(h.used_rows, h.total_rows)
     first = min(h.first_row, end)
+    if h.proven:  # Origin's own displayed rows: values outside them are ``outside``
+        return first, end
     filled = np.flatnonzero(~blank)
     if filled.size:
         end = max(end, int(filled[-1]) + 1)
         first = min(first, int(filled[0]))
     return first, end
+
+
+def _numbers(
+    h: DatasetHeader,
+    vals: NDArray[np.float64],
+    first: int,
+    end: int,
+    out: DecodedDataset,
+    *,
+    no_blank: bool = False,
+) -> NDArray[np.float64]:
+    """The rows of ``vals`` to return; a proven range moves the values outside
+    it to ``out.outside`` (``outside_rows.split_rows``)."""
+    if not h.proven:
+        return vals[:end]
+    shown, out.outside = split_rows(vals, first, end, no_blank=no_blank)
+    return shown
 
 
 def _legacy_inline_text(value: bytes) -> str | None:
@@ -283,9 +311,10 @@ def _decode_text_numeric(h: DatasetHeader, data: bytes, out: DecodedDataset) -> 
     all_text = bool(np.all(is_text))
     values = np.ascontiguousarray(rec[:, 2:10]).view("<f8").reshape(h.total_rows).copy()
     missing = ~is_text & (values == ORIGIN_MISSING)
-    _first, end = _row_range(h, np.where(is_text, rec[:, 2] == 0, missing))
+    first, end = _row_range(h, np.where(is_text, rec[:, 2] == 0, missing))
     values[is_text | missing] = np.nan
-    values = values[:end]
+    if not h.proven:
+        values = values[:end]
     strings: dict[int, str] = {}
     # A string longer than the record's inline slot is stored as a 4-byte
     # marker (<n> <02|7f> 7f 7f) followed by only the first part of the text
@@ -306,11 +335,15 @@ def _decode_text_numeric(h: DatasetHeader, data: bytes, out: DecodedDataset) -> 
     if all_text and any(s.startswith(_REPORT_REFERENCE) for s in strings.values()):
         out.report = [strings.get(k, "") for k in range(end)]
         return
+    if h.proven:
+        out.dropped = sum(1 for k, s in strings.items() if s and not first <= k < end)
+        strings = {k: s for k, s in strings.items() if first <= k < end}
     _checked_doubles(values, out)
+    values = _numbers(h, values, first, end, out)
     has_numbers = bool(np.any(np.isfinite(values)))
     if strings:
         out.text = [strings.get(k) or format_number(float(values[k])) for k in range(end)]
-    if has_numbers or not strings:
+    if has_numbers or out.outside is not None or not strings:
         out.numeric = values
 
 
@@ -334,14 +367,22 @@ def decode_dataset(h: DatasetHeader, data: bytes) -> DecodedDataset:
         _decode_text_numeric(h, data, out)
     elif kind == "text":
         heads = np.frombuffer(data, dtype=np.uint8).reshape(total, h.elem_size)[:, 0]
-        _first, end = _row_range(h, heads == 0)
-        out.text = [_cstr(data[k * h.elem_size : (k + 1) * h.elem_size]) for k in range(end)]
+        first, end = _row_range(h, heads == 0)
+        cells = [_cstr(data[k * h.elem_size : (k + 1) * h.elem_size]) for k in range(end)]
+        if h.proven:
+            out.dropped = int(np.count_nonzero(heads[:first]) + np.count_nonzero(heads[end:]))
+            cells[:first] = [""] * first
+        out.text = cells
     elif kind == "complex":
         pairs = np.frombuffer(data, dtype="<f8", count=2 * total).reshape(total, 2).copy()
         missing = pairs == ORIGIN_MISSING
         blank = missing[:, 0] & (missing[:, 1] | (pairs[:, 1] == 0.0))
-        _first, end = _row_range(h, blank)
+        first, end = _row_range(h, blank)
         pairs[missing] = np.nan
+        if h.proven:
+            blank |= ~pairs.any(axis=1)  # an unfilled row reads 0 + 0i
+            out.dropped = int(np.count_nonzero(~blank[:first]) + np.count_nonzero(~blank[end:]))
+            pairs[:first] = np.nan
         real = np.ascontiguousarray(pairs[:end, 0])
         imag = np.ascontiguousarray(pairs[:end, 1])
         _checked_doubles(real, out)
@@ -350,11 +391,11 @@ def decode_dataset(h: DatasetHeader, data: bytes) -> DecodedDataset:
     elif kind == "float64":
         vals = np.frombuffer(data, dtype="<f8", count=total).copy()
         missing = vals == ORIGIN_MISSING
-        _first, end = _row_range(h, missing)
+        first, end = _row_range(h, missing)
         vals[missing] = np.nan
-        vals = vals[:end]
+        vals = vals if h.proven else vals[:end]
         _checked_doubles(vals, out)
-        out.numeric = vals
+        out.numeric = _numbers(h, vals, first, end, out)
     else:
         # float32 and the integers have no blank cell: an unused row reads 0.
         # So 0 is what the row range may trim, and what a row before the
@@ -362,7 +403,7 @@ def decode_dataset(h: DatasetHeader, data: bytes) -> DecodedDataset:
         dtype = "<f4" if kind == "float32" else _INT_DTYPES[(h.elem_size, h.unsigned)]
         vals = np.frombuffer(data, dtype=dtype, count=total).astype(np.float64)
         first, end = _row_range(h, vals == 0.0)
-        vals = vals[:end]
+        vals = _numbers(h, vals, first, end, out, no_blank=True)
         vals[:first] = np.nan
         out.numeric = vals
     return out
