@@ -82,3 +82,34 @@ def test_ragged_mesh_is_not_zero_padded(tmp_path: Path) -> None:
     col = ds.values[:, ds.labels.index("Intensity")]
     assert col.size == 10 and col.min() == 4
     assert ds.metadata["map_shape"] is None
+
+
+def _rate_scan(ct: str = "") -> str:
+    return (f'<scan status="Completed"><dataPoints>{_pos("2Theta", start=10, end=11)}{ct}'
+            '<intensities unit="cps">10 20</intensities></dataPoints></scan>')
+
+
+@pytest.mark.parametrize("ct", ["", "<countingTimes>1 2</countingTimes>"])
+def test_cps_intensities_need_no_counting_time(tmp_path: Path, ct: str) -> None:
+    ds = import_xrdml(_write(tmp_path, _rate_scan(ct)))
+    assert_allclose(ds.values[:, 0], [10, 20])
+    assert ds.units == ("cps",)
+
+
+def test_cps_first_scan_without_a_counting_time(tmp_path: Path) -> None:
+    timed = _rate_scan("<commonCountingTime>2</commonCountingTime>")
+    ds = import_xrdml(_write(tmp_path, _rate_scan(), timed))
+    assert_allclose(ds.values[:, 0], [10, 20, 10, 20])
+    assert ds.units == ("cps",)
+
+
+def test_counts_from_cps_without_a_counting_time_is_an_error(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="counting time"):
+        import_xrdml(_write(tmp_path, _rate_scan()), intensity="counts")
+
+
+def test_cps_and_counts_scans_share_one_rate_axis(tmp_path: Path) -> None:
+    counted = _scan(_pos("2Theta", start=12, end=13), [20, 40])  # 2 s
+    ds = import_xrdml(_write(tmp_path, _rate_scan(), counted))
+    assert_allclose(ds.values[:, 0], [10, 20, 10, 20])
+    assert ds.units == ("cps",)

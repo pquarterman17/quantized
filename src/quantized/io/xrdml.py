@@ -154,13 +154,13 @@ def import_xrdml(filepath: str | Path, *, intensity: str = "cps") -> DataStruct:
                 f"{counts.size} counts: {path.name}"
             )
 
-        # <intensities unit="cps"> are already rates: hold them as counts so the
-        # cps division below does not divide a second time.
-        if counts_elem.get("unit") == "cps":
-            scale = counting_time if intensity == "cps" else ct
-            if not (np.isfinite(scale) and scale > 0):
+        # <intensities unit="cps"> are already rates. Only "counts" output needs
+        # this scan's counting time; cps output keeps them as they are.
+        is_rate = counts_elem.get("unit") == "cps"
+        if is_rate and intensity == "counts":
+            if not (np.isfinite(ct) and ct > 0):
                 raise ValueError(f"XRDML cps intensities without a counting time: {path.name}")
-            counts = np.asarray(counts * scale, dtype=float)
+            counts = np.asarray(counts * ct, dtype=float)
 
         tt_range, tt_list = _axis_positions(dp, "2Theta")
         if tt_range is None:
@@ -194,6 +194,7 @@ def import_xrdml(filepath: str | Path, *, intensity: str = "cps") -> DataStruct:
                 sec_value = rng3[0]
 
         new_scan = _Scan(tt_range, tt_list, counts, sec_value, sec_ranges)
+        new_scan.is_rate = is_rate
         new_scan.sec_lists = {a: v for a, v in lists.items() if a != "2Theta" and v is not None}
         if scan_att is not None and scan_att.size == counts.size:
             new_scan.att = scan_att
@@ -201,6 +202,18 @@ def import_xrdml(filepath: str | Path, *, intensity: str = "cps") -> DataStruct:
 
     if not collected:
         raise ValueError(f"no Completed scan data in {path.name}")
+
+    if intensity == "cps" and any(s.is_rate for s in collected):
+        if all(s.is_rate for s in collected):
+            intensity = "rate"  # nothing to divide, with or without a counting time
+        elif np.isfinite(counting_time) and counting_time > 0:
+            for s in collected:  # beside counts scans: the division below restores them
+                if s.is_rate:
+                    s.counts = np.asarray(s.counts * counting_time, dtype=float)
+        else:
+            raise ValueError(
+                f"XRDML mixes cps and counts scans without a counting time: {path.name}"
+            )
 
     # Mixed counting times: cps uses the first scan's value (matches MATLAB), so
     # frames measured at other counting times are scaled incorrectly. Warn, as
