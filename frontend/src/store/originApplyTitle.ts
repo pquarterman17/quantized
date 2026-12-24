@@ -22,7 +22,9 @@ export function runOriginFigureApplyTitled(...a: Args): void {
   const lost = get() === before ? null : pageLabelNotice(family, get().composition);
   if (lost) toast(lost, "info");
   // One layer of a page of several, drawn on its own, is not the page: its export fills the figure as the screen does (F-1650).
-  const alone = get() === before || get().composition ? null : withLayerAlone(get().seriesStyles, family.map((m) => m.figure));
+  // Only the styles THIS apply wrote: a page that lands elsewhere (a heat map's own window) leaves the plot that is here alone.
+  const drew = get().seriesStyles !== before.seriesStyles && !get().composition;
+  const alone = drew ? withLayerAlone(get().seriesStyles, family.map((m) => m.figure)) : null;
   if (alone) set({ seriesStyles: alone });
   // A heat-map page lands in its own map window, never in the focused plot window: none is renamed for it.
   if (mapPageTarget(get, entry, libs)) return;
