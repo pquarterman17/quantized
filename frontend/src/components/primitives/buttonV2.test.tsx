@@ -152,6 +152,20 @@ describe("Button tooltips while the button changes under the pointer", () => {
   });
 });
 
+describe("Button tooltip for a mixed label", () => {
+  it("heads the tip with the button's words and says the reason once", async () => {
+    const fmt = "png";
+    render(
+      <>
+        <TooltipLayer />
+        <Button disabledReason="Not ready to export.">Export {fmt.toUpperCase()}…</Button>
+      </>,
+    );
+    act(() => void fireEvent.click(screen.getByRole("button", { name: "Export PNG…" })));
+    expect((await screen.findByRole("tooltip")).textContent).toBe("Export PNG…Not ready to export.");
+  });
+});
+
 describe("IconButton", () => {
   it("uses one label for the name and the tooltip, and reports pressed", () => {
     render(<IconButton label="Pin window" pressed>⚲</IconButton>);
