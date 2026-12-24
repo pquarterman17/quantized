@@ -38,7 +38,14 @@ import numpy as np
 from quantized.datastruct import DataStruct
 from quantized.io._safe_xml import parse_untrusted_xml
 from quantized.io.base import CORRUPT_ARCHIVE_ERRORS
-from quantized.io.bruker_brml_map import assemble_map, measured_route, read_frame
+from quantized.io.bruker_brml_map import (
+    assemble_map,
+    datum_table,
+    detector_line,
+    detector_view,
+    measured_route,
+    read_frame,
+)
 
 __all__ = ["import_bruker_brml", "is_bruker_brml"]
 
@@ -188,26 +195,31 @@ def import_bruker_brml(filepath: str | Path) -> DataStruct:
     axis_name = _AXIS_NAMES.get(axis_name.lower(), axis_name)
     axis_unit = _UNIT_MAP.get(primary.get("Unit", ""), primary.get("Unit", "") or "")
     x_lo, x_hi = _axis_range(primary)
+    # A scan may give Start/Stop relative to <Reference> (see bruker_brml_map).
+    ref = _first(primary, "Reference")
+    offset = float(ref.text) if ref is not None and ref.text else 0.0
 
-    rows: list[list[float]] = []
-    for datum in route.findall(".//Datum"):
-        if not datum.text:
-            continue
-        try:
-            rows.append([float(v) for v in datum.text.split(",")])
-        except ValueError:
-            continue
-    if not rows:
-        raise ValueError(f"scan document has no data points: {path.name}")
-
-    n_cols = min(len(r) for r in rows)
-    data = np.array([r[:n_cols] for r in rows], dtype=float)
-
-    # The last column is the recorded counter (intensity). The abscissa is the
-    # column matching the primary axis Start->Stop range; fall back to
-    # reconstructing it from Start + i*Increment if no column matches.
-    intensity = data[:, -1]
-    x = _resolve_abscissa(data[:, :-1], x_lo, x_hi, primary, len(rows))
+    data = datum_table(route.findall(".//Datum"), path.name)
+    n_points = data.shape[0]
+    detector = detector_view(route)
+    if detector is not None:
+        # One still frame of a line detector: the counter is the whole line.
+        x, intensity, _, _ = detector_line(route, primary, data, detector, path.name)
+        x_lo, x_hi, n_points = float(x[0]), float(x[-1]), int(x.size)
+    else:
+        # The last column is the recorded counter (intensity). The abscissa is the
+        # column matching the primary axis Start->Stop range; fall back to
+        # reconstructing it from Start + i*Increment if no column matches.
+        intensity = data[:, -1]
+        cols = data[:, :-1]
+        matched = _match_column(cols, x_lo, x_hi)
+        if offset and matched is None:
+            matched = _match_column(cols, x_lo + offset, x_hi + offset)
+        x_lo, x_hi = x_lo + offset, x_hi + offset
+        x = matched if matched is not None else _rebuild_abscissa(cols, x_lo, x_hi, primary,
+                                                                  n_points)
+        if matched is not None and offset:
+            x_lo, x_hi = float(x[0]), float(x[-1])
     absorber = _absorber_note(route, data)
 
     metadata: dict[str, Any] = {
@@ -215,7 +227,7 @@ def import_bruker_brml(filepath: str | Path) -> DataStruct:
         "parser_name": "import_bruker_brml",
         "x_column_name": axis_name,
         "x_column_unit": axis_unit,
-        "num_points": len(rows),
+        "num_points": n_points,
         "start_angle": x_lo,
         "end_angle": x_hi,
         "scan_axes": [a.get("VisibleName") or a.get("AxisName") for a in axes],
@@ -317,17 +329,22 @@ def _import_map(path: Path, zf: zipfile.ZipFile, members: list[str]) -> DataStru
     return assemble_map(frames, path=path, meta=meta)
 
 
-def _resolve_abscissa(
+def _match_column(axis_cols: np.ndarray, x_lo: float, x_hi: float) -> np.ndarray | None:
+    """The Datum column whose ends match ``x_lo``/``x_hi``, else None."""
+    if not (axis_cols.size and np.isfinite(x_lo) and np.isfinite(x_hi)):
+        return None
+    # score each candidate column by how well its ends match Start/Stop
+    errs = np.abs(axis_cols[0, :] - x_lo) + np.abs(axis_cols[-1, :] - x_hi)
+    best = int(np.argmin(errs))
+    if errs[best] > max(1e-6, 0.01 * abs(x_hi - x_lo)):
+        return None
+    return np.asarray(axis_cols[:, best], dtype=float)
+
+
+def _rebuild_abscissa(
     axis_cols: np.ndarray, x_lo: float, x_hi: float, primary: ET.Element, n: int
 ) -> np.ndarray:
-    """Pick the Datum column that spans the primary axis range, else rebuild it."""
-    if axis_cols.size and np.isfinite(x_lo) and np.isfinite(x_hi):
-        # score each candidate column by how well its ends match Start/Stop
-        errs = np.abs(axis_cols[0, :] - x_lo) + np.abs(axis_cols[-1, :] - x_hi)
-        best = int(np.argmin(errs))
-        span = abs(x_hi - x_lo)
-        if errs[best] <= max(1e-6, 0.01 * span):
-            return np.asarray(axis_cols[:, best], dtype=float)
+    """The abscissa from the axis definition, when no Datum column spans it."""
     inc = _first(primary, "Increment")
     if np.isfinite(x_lo) and inc is not None and inc.text:
         return np.asarray(x_lo + np.arange(n) * float(inc.text), dtype=float)
