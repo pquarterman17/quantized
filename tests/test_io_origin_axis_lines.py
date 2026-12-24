@@ -52,9 +52,20 @@ def test_a_layer_that_is_not_the_plain_shape_reads_nothing() -> None:
     assert axis_lines_of_records(_records({3: 0})[:11]) == {}
     recs = _records({3: 0})
     r = bytearray(recs[2])
-    r[15:17] = b"\x00\x00"
+    r[15:17] = b"\x01\x00"
     recs[2] = bytes(r)
     assert axis_lines_of_records(recs) == {}
+
+
+def test_a_side_that_was_never_set_still_says_its_line() -> None:
+    """``00 00`` = the side's labels were never set (F-1172); its axis record holds the flag all the
+    same: 79 of 79 such layers of the corpus equal Origin's ``showAxes`` (F-1527)."""
+    recs = _records({5: 0, 11: 0})
+    for i in (4, 10):
+        r = bytearray(recs[i])
+        r[15:17] = b"\x00\x00"
+        recs[i] = bytes(r)
+    assert axis_lines_of_records(recs) == {"axis_sides": ["bottom", "left"]}
 
 
 def test_decimals_are_read_only_once_the_edited_bit_is_set() -> None:
@@ -90,4 +101,5 @@ def test_realdata_degree_pages_draw_the_sides_origin_reports(corpus_dir: Path) -
     got = {f["name"]: f.get("axis_sides") for f in figs}
     assert got["Graph1"] == ["left"]  # COM showAxes x 0, y 1
     assert got["Graph2"] == ["bottom", "left"]  # COM 1, 1
-    assert got["Graph124"] == ["bottom", "top", "left"]  # COM 3, 1
+    # COM 3, 1, and Y's opposite line draws the right side (F-1531): Origin's picture is boxed
+    assert got["Graph124"] is None

@@ -8,7 +8,11 @@ as literal backslash noise rather than "2θ (degrees)". This module decodes the
 display-affecting escapes so a recreated plot's labels match Origin.
 
 Handled escapes:
-  ``\\g(...)``            Symbol-font run → Greek letters (q→θ, a→α, m→μ, …)
+  ``\\g(...)``            Symbol-font run → Greek letters (q→θ, a→α, m→μ, …) and the font's
+                         signs and arrows (F-1549), typed as a byte (``\\(173)`` → ↑) or in the
+                         private range Word and Origin use for it (``\\(xF0AD)`` → ↑);
+                         ``\\f:Symbol(...)`` is the same run. Outside such a run a private
+                         character stays: Origin draws a box for it too
   ``\\(NNN)``             insert the character with decimal code NNN
   ``\\(xHHHH)``           insert the character with hex code HHHH — Origin's
                          Unicode form (how a ``.opj``-container Save-As stores
@@ -41,14 +45,28 @@ from quantized.io.origin_project.origin_latex import read_latex
 _SYMBOL_GREEK: dict[str, str] = {
     "a": "α", "b": "β", "g": "γ", "d": "δ", "e": "ε", "z": "ζ", "h": "η",
     "q": "θ", "i": "ι", "k": "κ", "l": "λ", "m": "μ", "n": "ν", "x": "ξ",
-    "o": "ο", "p": "π", "r": "ρ", "s": "σ", "t": "τ", "u": "υ", "f": "φ",
-    "c": "χ", "y": "ψ", "w": "ω", "v": "ς", "j": "ϕ",
+    "o": "ο", "p": "π", "r": "ρ", "s": "σ", "t": "τ", "u": "υ", "f": "ϕ",
+    "c": "χ", "y": "ψ", "w": "ω", "v": "ϖ", "j": "φ", "V": "ς", "J": "ϑ",
     "A": "Α", "B": "Β", "G": "Γ", "D": "Δ", "E": "Ε", "Z": "Ζ", "H": "Η",
     "Q": "Θ", "I": "Ι", "K": "Κ", "L": "Λ", "M": "Μ", "N": "Ν", "X": "Ξ",
     "O": "Ο", "P": "Π", "R": "Ρ", "S": "Σ", "T": "Τ", "U": "Υ", "F": "Φ",
     "C": "Χ", "Y": "Ψ", "W": "Ω",
 }  # fmt: skip
-_GREEK_TABLE = {ord(k): v for k, v in _SYMBOL_GREEK.items()}
+# The font's signs (Adobe's Symbol encoding, each glyph read off a page Origin drew, F-1549).
+_SYMBOL_SIGNS = {'"': "∀", "$": "∃", "'": "∋", "@": "≅", "\\": "∴", "^": "⊥", "`": "‾"}
+_SYMBOL_HIGH = (  # codes 0xA1 to 0xFE; a space: no glyph (0xF0)
+    "ϒ′≤⁄∞ƒ♣♦♥♠↔←↑→↓"
+    "°±″≥×∝∂•÷≠≡≈…│—↵"
+    "ℵℑℜ℘⊗⊕∅∩∪⊃⊇⊄⊂⊆∈∉"
+    "∠∇®©™∏√⋅¬∧∨⇔⇐⇑⇒⇓"
+    "◊⟨®©™∑⎛⎜⎝⎡⎢⎣⎧⎨⎩⎪"
+    " ⟩∫⌠⎮⌡⎞⎟⎠⎤⎥⎦⎫⎬⎭"
+)
+_SYMBOL = {ord(k): v for k, v in (_SYMBOL_GREEK | _SYMBOL_SIGNS).items()}
+_SYMBOL |= {0xA1 + i: c for i, c in enumerate(_SYMBOL_HIGH) if c != " "}
+_SYMBOL_TABLE = _SYMBOL | {
+    0xF000 + c: _SYMBOL.get(c, chr(c)) for c in range(0x20, 0xFF) if c < 0x7F or c in _SYMBOL
+}
 _SUP = str.maketrans("0123456789+-=()n", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿ")
 _SUB = str.maketrans("0123456789+-=()", "₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎")
 
@@ -118,8 +136,8 @@ def digit_escapes(s: str) -> list[int]:
 
 def _apply_run(control: str, inner: str) -> str:
     """Render a ``\\<control>(inner)`` run's already-decoded inner text."""
-    if control == "g":
-        return inner.translate(_GREEK_TABLE)
+    if control == "g" or control.lower() == "f:symbol":
+        return inner.translate(_SYMBOL_TABLE)
     if control == "+":
         return inner.translate(_SUP)
     if control == "-":

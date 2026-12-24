@@ -557,3 +557,53 @@ def test_internal_noise_filter_is_word_anchored() -> None:
     assert _clean_annotations(["blah SYSTEM blah"]) == []
     assert _clean_annotations(["OriginStorage blob"]) == []
     assert _clean_annotations(["originstorage blob"]) == []  # still case-insensitive
+
+
+def _one_note(*bodies: bytes) -> list[dict[str, Any]]:
+    """The figures of a page with one text object, followed by ``bodies`` as its blocks."""
+    head = b"CPYA 4.3380 188 W64 #\n" + _zero() + _fig_window_header("Graph1")
+    axes = _fig_layer_block(0.0, 10.0, 0.0, 100.0) + _fig_named_header("Text", 0.5, 0.25)
+    return extract_figures(head + axes + b"".join(_block(b) for b in bodies))
+
+
+def test_a_property_table_entry_is_not_a_note() -> None:
+    """``NNN="value"`` lines behind a text object are Origin's own property table (F-1542): the
+    three numbers the corpus has, and only in a block the printable-run scan reads."""
+    entry = ['146="Fitted Curve"', '127="10385 {9A9AF7C1-4B77-4E47-920A-A540CB6A445E} 0"']
+    table = b"\x00\x01".join(t.encode() for t in [*entry, '156="{31CD9C11}"']) + b"\x00\x02"
+    figs = _one_note(b"cooldown 2\x00") + _one_note(b"cooldown 2\x00", table)
+    assert [f["annotations"] for f in figs] == [["cooldown 2"]] * 2
+    assert [m["text"] for f in figs for m in f["annotation_marks"]] == ["cooldown 2"] * 2
+
+
+@pytest.mark.parametrize("note", ['300="cooldown 2"', '146="cooldown 2"', 'Key\n12="abc"'])
+def test_a_users_own_note_of_that_form_survives(note: str) -> None:
+    """A note is read with its exact length, so no line of it is a property entry; one the scan
+    finds (no closing NUL) is, only under the table's own numbers."""
+    (fig,) = _one_note(note.encode() + b"\x00")
+    assert [m["text"] for m in fig["annotation_marks"]] == [note]
+    assert fig["annotations"] == note.split("\n")
+    b = bytes(16) + _opju_text_object("Text", note.replace("\n", "\r\n"), pos=(0.5, 0.25))
+    routed = routed_figure_text(b, 0, len(b), axes=(0.0, 1.0, 0.0, 1.0))
+    assert routed is not None and routed.annotations == note.split("\n")
+    assert [m["text"] for m in routed.annotation_marks] == [note]
+
+
+def test_a_scanned_line_is_an_entry_only_under_a_known_number() -> None:
+    from quantized.io.origin_project.annotation_marks import without_property_entries
+
+    user = ['300="cooldown 2"', 'T="cold"', '5="five"', 'at 146="x"', '146="open', "146 = 2"]
+    assert without_property_entries([*user, '127="1"', ' 146="Fitted Curve"', '156=""']) == user
+
+
+@pytest.mark.realdata
+def test_realdata_the_panel_letter_stands_alone() -> None:
+    path = _TD / "hc2convert.opj"
+    if not path.is_file():
+        pytest.skip("hc2convert.opj not in the corpus")
+    figs = [f for f in extract_figures(path.read_bytes()) if f["name"] == "Graph34"]
+    assert [m["text"] for f in figs for m in f["annotation_marks"] if "(" in m["text"]] == [
+        "(a)",
+        "(b)",
+    ]
+    assert not [a for f in figs for a in f["annotations"] if '="' in a]

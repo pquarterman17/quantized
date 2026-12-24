@@ -20,8 +20,12 @@ const WORKSHEET_LOSSES: Record<string, [string, string]> = {
   over_decode_budget: ["dataset is too large to import", "datasets are too large to import"],
   complex_imaginary_omitted: ["complex column: real part only", "complex columns: real part only"],
   stale_cells_dropped: [
-    "column had cells past its last used row (dropped)",
-    "columns had cells past their last used row (dropped)",
+    "column has text or complex cells outside its displayed rows (left blank)",
+    "columns have text or complex cells outside their displayed rows (left blank)",
+  ],
+  rows_masked: [
+    "column has numbers outside its displayed rows (imported as masked cells; an X column keeps them)",
+    "columns have numbers outside their displayed rows (imported as masked cells; an X column keeps them)",
   ],
   rows_outside_saved_range: [
     "column has rows outside its saved range (imported too)",
@@ -63,7 +67,8 @@ const BOOK_LOSSES: Record<string, string> = {
   matrix_coordinates: "X/Y coordinates not recovered — the map axes are cell indices",
   unread_dataset: "Attached datasets not read",
   complex_imaginary: "Complex — imaginary part not imported",
-  stale_cells: "Cells past the last used row dropped",
+  stale_cells: "Text or complex cells outside the displayed rows left blank",
+  masked_rows: "Numbers outside the displayed rows (masked cells; an X column keeps them)",
   outside_saved_range: "Rows outside the saved range are included",
   text_unresolved: "Text cells could not be read",
   no_header: "Found without a column header",

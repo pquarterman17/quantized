@@ -25,7 +25,9 @@ from where it started. The move is a display-space translation laid over the
 label's own transform, so it survives matplotlib re-placing the label at draw
 time and ``tight_layout`` sees the moved box. An absent key keeps
 the preset's choice; ``bold``/``italic`` false keep the preset's upright,
-normal-weight title. Pure layer: mutates the given axes' label artists.
+normal-weight title. On a turned figure (horizontal bars, X and Y exchanged)
+a title keeps its look but not its ``offset``, which was given for the upright
+plot (the screen's rule, ``lib/uplotOrient.ts``). Pure layer: mutates the given axes' label artists.
 """
 
 from __future__ import annotations
@@ -36,6 +38,7 @@ from typing import Any
 
 from matplotlib.transforms import ScaledTranslation
 
+from quantized.calc.figure_orient import TransposedAxes
 from quantized.calc.figure_rich_runs import attach_runs
 from quantized.calc.rich_spans import RICH_MAX, parse_spans
 
@@ -95,6 +98,10 @@ _ANCHOR = {
 }
 
 
+#: The side a turned figure puts each title's axis on, named by the upright axis of that side.
+_TURNED = {"x": "y", "y": "x", "y2": "top", "top": "y2"}
+
+
 def read_downward(label: Any) -> None:
     """A right-hand Y title reads top to bottom, as the canvas draws it and Origin's own right title
     does (the canvas' ``defaultRot``: 270). Matplotlib's own right title reads upward. The anchor
@@ -122,18 +129,23 @@ def apply_axis_titles(fig: Any, axes: Mapping[str, Any], spec: Any) -> None:
         if not isinstance(entry, Mapping):
             continue
         label = (ax.xaxis if key == "x" else ax.yaxis).label
-        style_title_label(fig, label, key, entry)
+        style_title_label(fig, label, key, entry, turned=isinstance(ax, TransposedAxes))
     # The top X axis is built later, with the axis style (``calc.axis_top``): its title's
     # Format waits there.
     if "x" in axes:
         axes["x"]._qz_top_title = spec.get("top")
 
 
-def style_title_label(fig: Any, label: Any, key: str, entry: Mapping[str, Any]) -> None:
-    """One title's Format: family, colour, angle, size, weight, runs and drag."""
+def style_title_label(
+    fig: Any, label: Any, key: str, entry: Mapping[str, Any], *, turned: bool = False
+) -> None:
+    """One title's Format: family, colour, angle, size, weight, runs and drag (no drag
+    on a ``turned`` figure, where the title also stands on another side)."""
     if entry.get("hidden"):
         label.set_text("")  # nothing is drawn, and the layout gives the room to the plot
         return
+    if turned:
+        key = _TURNED[key]
     if entry.get("family"):
         label.set_fontfamily(entry["family"])
     if entry.get("color"):
@@ -152,7 +164,7 @@ def style_title_label(fig: Any, label: Any, key: str, entry: Mapping[str, Any]) 
     if runs and label.get_text():
         along = round(label.get_rotation()) % 180 == (90 if key != "x" else 0)
         attach_runs(label, runs, along)  # colour / size / font / underline runs
-    offset = entry.get("offset")
+    offset = None if turned else entry.get("offset")
     if offset is not None:
         dx, dy = float(offset[0]), float(offset[1])
         if dx or dy:

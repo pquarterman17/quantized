@@ -37,10 +37,6 @@ export function viewToCanvas(view: Pick<uPlot, "bbox">, x: number, y: number): {
   return { x: left + top + height - y, y: left + top + width - x };
 }
 
-/** `u` is an upright VIEW of a turned plot (`uprightView`), not the plot itself: a draw hook that must place something
- *  by canvas pixel on either asks this, then `canvasToView`. */
-export const isUprightView = (u: uPlot): boolean => (u as { upright?: boolean }).upright === true;
-
 /** An upright view of turned plot `u` for one draw hook (module notes). */
 export function uprightView(u: uPlot): uPlot {
   const { bbox, matrix } = turnedFrame(u);
@@ -58,7 +54,6 @@ export function uprightView(u: uPlot): uPlot {
     get(target, prop, receiver) {
       if (prop === "bbox") return bbox;
       if (prop === "ctx") return ctx;
-      if (prop === "upright") return true; // `isUprightView`
       if (prop === "valToPos") {
         return (v: number, key: string, canvas?: boolean) => toView(target.valToPos(v, key, canvas), key, canvas);
       }

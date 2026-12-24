@@ -100,8 +100,11 @@ X_FIELD = 35  # record offset of the X column id (u16 LE); marker at +2
 # a Numeric column (every plot-corpus specimen, Origin 2026b COM-built) and
 # ``21 50`` / ``01 50`` an X-designated column plotted as a Y (CompareRc
 # Graph2: Origin plots ``Book1_A`` against ``Book1_B``). COM-checked on the
-# real files of ORIGIN_PLOT_TYPE_PARITY_PLAN items 5-7.
-_MARKERS = ((0x01, 0x60), (0x01, 0x20), (0x01, 0x50))
+# real files of ORIGIN_PLOT_TYPE_PARITY_PLAN items 5-7. ``21 41`` / ``21 71`` are two more pairs of
+# an X-designated column plotted as a Y (F-1536; 16 corpus records): likelihood_profile Graph2
+# ``Book2_B`` stores 32 = ``A``, Fig3_e Graph3-5 ``A`` stores ``K``, rise-time Graph59 / 61
+# ``Book31_H`` stores ``G`` / ``B`` -- each the X of the points Origin draws (COM points).
+_MARKERS = ((0x01, 0x60), (0x01, 0x20), (0x01, 0x50), (0x01, 0x40), (0x01, 0x70))
 _END = X_FIELD + 4  # the marker pair ends the field
 # offset 38 (bit 0x40 set = shown): ``21`` is the only hidden form observed
 # (``21 21`` / ``30 21``), so only that exact byte reads as hidden
