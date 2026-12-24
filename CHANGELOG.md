@@ -64,7 +64,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Material presets: X-ray SLD and absorption follow formula and density (absorption was zero for several materials), and neutron values for gold (4.46 to 4.51e-6), TiO2, TiN, Si3N4, HfO2 and polyethylene follow the Sears/NIST table.
 - A fit equation holding a negative number to a fractional power, such as `(-8)^(1/3)`, is now rejected with the term named; it silently used the real part of a complex root.
 - Combine scans: the footprint correction on Q data in nm⁻¹ used the wrong incidence angle (about 10 times too large), leaving low-Q points under-corrected. Combine such scans again.
-- DREAM magnetisation-angle bands of a layer near antiparallel to the guide field (in a model with another tilted layer) could be far too wide or centred near 0°.
+- DREAM magnetisation-angle bands of a layer tilted far from the guide field, antiparallel included (in a model with another tilted layer), could be far too wide or centred near 0°.
 
 ### Changed
 

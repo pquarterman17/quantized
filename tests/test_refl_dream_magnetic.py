@@ -12,6 +12,7 @@ from test_refl_flip_domains import _START, _data, _domains
 
 pytest.importorskip("bumps")
 KEYS = {"lo95", "lo68", "median", "hi68", "hi95"}
+_P = (2.5, 16.0, 50.0, 84.0, 97.5)
 
 
 def _run(params: list[dict], truth: list[dict]) -> dict:
@@ -87,9 +88,26 @@ def test_the_angle_band_of_a_near_antiparallel_layer_does_not_straddle_the_cut()
 
 @pytest.mark.parametrize("centre", [-100.0, -60.0, 0.0, 30.0])
 def test_a_stray_draw_does_not_move_a_band_away_from_the_cut(centre: float) -> None:
+    """The stray draw itself may move by a whole turn; the percentiles of 102 draws hardly do."""
     far = centre + 200.0 if centre < -20.0 else centre - 181.0
     draws = np.r_[np.linspace(centre - 5, centre + 5, 101), far][:, None]
-    np.testing.assert_array_equal(_one_turn(draws), draws)
+    np.testing.assert_allclose(np.percentile(_one_turn(draws), _P, axis=0),
+                               np.percentile(draws, _P, axis=0), atol=0.3)
+
+
+def _wrap(a: np.ndarray) -> np.ndarray:
+    return np.asarray(180.0 - (180.0 - a) % 360.0)
+
+
+@pytest.mark.parametrize(("centre", "seed"),
+                         [(130.0, 0), (120.0, 0), *[(135.0, s) for s in range(8)]])
+def test_a_wide_cluster_short_of_antiparallel_gets_the_band_of_the_unwrapped_draws(
+    centre: float, seed: int
+) -> None:
+    """The reference is the sample before it is wrapped into (-180, 180]: no unwrapping."""
+    raw = np.random.default_rng(seed).normal(centre, 30.0, 4000)
+    got = np.percentile(_one_turn(_wrap(raw)[:, None])[:, 0], _P)
+    np.testing.assert_allclose(got, np.percentile(raw, _P), atol=0.5)
 
 
 def test_a_cluster_just_below_the_cut_keeps_its_sign() -> None:
