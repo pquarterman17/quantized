@@ -66,10 +66,12 @@ export function toolBlock(mode: ViewMode, tool: PlotTool): string | null {
   return OWN_PICTURE;
 }
 
-/** Escape with nothing left to cancel (no tool armed, nothing being drawn): back to Overlay. False = not for us. */
+/** Escape with nothing left to cancel (no tool armed, nothing being drawn): back to Overlay. False = not for us.
+ *  Not from a chart view: which chart was up is not in the history, so a stray Escape could not be taken back. */
 export function escapeToOverlay(): boolean {
   const s = useApp.getState();
-  if (s.plotTool !== "pointer" || s.drawShapeKind || viewMode(s) === "overlay") return false;
+  const mode = viewMode(s);
+  if (s.plotTool !== "pointer" || s.drawShapeKind || mode === "overlay" || mode === "chart") return false;
   setViewMode("overlay");
   return true;
 }

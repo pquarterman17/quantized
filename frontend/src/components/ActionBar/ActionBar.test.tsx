@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import { defaultPlotView, type PlotWindow } from "../../lib/plotview";
 import type { Dataset } from "../../lib/types";
-import { setPlots2Mode } from "../../lib/plots2Mode";
+import { getPlots2Mode, setPlots2Mode } from "../../lib/plots2Mode";
 import { dock, emptyLayout } from "../../lib/windowLayout/ops";
 import { useActionBar } from "../../store/actionBar";
 import { focusRef } from "../../store/windowLayoutActions";
@@ -169,6 +169,14 @@ describe("the graph set", () => {
     act(() => useApp.setState({ plotTool: "pointer" }));
     fireEvent.keyDown(document.body, { key: "Escape" });
     await waitFor(() => expect(s().statMode).toBe(false));
+  });
+
+  it("Escape leaves a chart view on screen: Undo could not bring it back", async () => {
+    render(<LayoutHost />);
+    act(() => setPlots2Mode("hexbin"));
+    fireEvent.keyDown(document.body, { key: "Escape" });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(getPlots2Mode()).toBe("hexbin");
   });
 
   it("Copy, Export and Layout are always there, labelled", () => {
