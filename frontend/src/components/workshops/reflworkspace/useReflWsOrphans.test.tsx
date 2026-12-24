@@ -92,3 +92,24 @@ describe("the bound data leave the library", () => {
     expect(view.result.current.session.problems.join(" ")).toMatch(/not in the library any more/);
   });
 });
+
+describe("the active data set was made by a fit", () => {
+  const profile = (from: string): Dataset => {
+    const d = xrrDataset("profile");
+    return { ...d, data: { ...d.data, labels: ["SLD"], values: d.data.values.map((r) => [r[0]]), units: ["1/A^2"], metadata: { reflFit: { seq: 1, sourceIds: [from] } } } } as Dataset;
+  };
+  it("binds the data that were fitted, not the depth profile (the state a project has after Send to)", async () => {
+    useApp.setState({ datasets: [...OLD, profile("old-2")], activeId: "profile" });
+    renderHook(() => useBoth());
+    await waitFor(() => expect(bound()).toEqual(["old-2"]));
+  });
+  it("binds nothing when those data are gone, and asks for data", async () => {
+    useApp.setState({ datasets: [profile("gone")], activeId: "profile" });
+    // The materials arrive late, so the message alone (it is there before the model) would not be enough to wait for.
+    vi.mocked(reflPresets).mockImplementation(() => new Promise((done) => setTimeout(() => done({ presets: TEST_PRESETS }), 60)));
+    const view = renderHook(() => useBoth());
+    await waitFor(() => expect(useReflWorkspace.getState().model).not.toBeNull());
+    await waitFor(() => expect(view.result.current.session.problems).toContain("Choose the data to fit."));
+    expect(bound()).toEqual([]);
+  });
+});

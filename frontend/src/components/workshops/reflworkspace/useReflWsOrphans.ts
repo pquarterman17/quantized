@@ -20,6 +20,14 @@ import { useReflWsLive } from "./useReflWsLive";
 /** The library as this workspace last saw it, kept while the window is closed: a project opened meanwhile shares no id with it. */
 let seen: ReadonlySet<string> = new Set();
 
+/** The measurement behind the active data set: itself, or for the curves and profiles a fit made the data set that was fitted (null when it is gone). */
+export function measuredFor(active: Dataset | null | undefined, datasets: readonly Dataset[]): Dataset | null {
+  const made = active?.data.metadata?.reflFit as { sourceIds?: unknown } | undefined;
+  if (!active || !made) return active ?? null;
+  const from = Array.isArray(made.sourceIds) ? made.sourceIds : [];
+  return datasets.find((d) => from.includes(d.id) && !d.data.metadata?.reflFit) ?? null;
+}
+
 /** The names of the data sets of the model whose data are not in the library, once each. */
 export function missingData(model: WsModel | null, datasets: readonly Dataset[]): string[] {
   const lib = new Set(datasets.map((d) => d.id));

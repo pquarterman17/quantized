@@ -41,7 +41,7 @@ import { reconcileScale, scaleMixedNote } from "./reflWsScaleSeed";
 import { applyBlockedReason } from "../reflectivity/reflFitModel";
 import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
 import { useReflWsEntry } from "./useReflWsEntry";
-import { missingData, useReflWsOrphans } from "./useReflWsOrphans";
+import { measuredFor, missingData, useReflWsOrphans } from "./useReflWsOrphans";
 import { useReflWsPreview } from "./useReflWsPreview";
 import { useReflWsRun, type ReflWsRunPlan } from "./useReflWsRun";
 import { requestTemplate } from "./reflWsTemplate";
@@ -117,9 +117,11 @@ export function useReflWsSession() {
 
   // An empty data list follows the library's active data set (a file just imported or selected).
   const empty = model !== null && model.data.length === 0;
+  // A curve or a profile that a fit made is not a measurement: the data it was fitted to are (after "Send to" it is the active one).
+  const from = measuredFor(active, datasets);
   useEffect(() => {
-    if (empty && active && presets) bindDataset(active.id);
-  }, [empty, active?.id, active?.data.labels.length, presets, bindDataset]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (empty && from && presets) bindDataset(from.id);
+  }, [empty, from?.id, from?.data.labels.length, presets, bindDataset]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The scale starts at the intensity the bound file states, on every way data get bound (import, choice, Add data set,
   // a lazy file arriving). Only an untouched scale moves: see reflWsScaleSeed.
