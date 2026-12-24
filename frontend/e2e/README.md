@@ -157,6 +157,7 @@ so a Playwright upgrade needs no workflow edit.
 | e | `graph-builder.spec.ts` — build a graph, Save As a named PlotSpec, reopen it | 100% only |
 | f | `region-tool-escape.spec.ts` — arm Integrate, drag, Esc cancels the gesture (tool stays armed); Esc with no drag reverts to Pointer | `@core` |
 | g | `keyboard-only.spec.ts` — import via the Command Palette, Shift+F10 opens a row's context menu, Enter activates an action — no mouse | 100% only |
+| a11y | `a11y-axe.spec.ts` — axe-core (WCAG 2.1 AA + 2.2 target size) over the shell, Library views, tool windows, dialogs, palette and calculator view; fails on serious/critical. `QZ_A11Y_REPORT=<file>` appends every violation as JSON lines | 100% only |
 | h | `export-roundtrip.spec.ts` — Graph Builder → Figure Builder preview → real matplotlib PDF/SVG/PNG download → saved FigureDoc reopen → identical request | 100% only |
 | i | `channel-axis-drag.spec.ts` — drag a channel chip from the Channels card onto the plot's X/Y/Y2 axis bands, re-plotting it through the same store actions the card's own checkboxes use | `@core` |
 | j | `annotation-shape-lifecycle.spec.ts` — annotation create/edit-text/move/delete (right-click menu AND the selection mini-toolbar); shape draw/Dashed-toggle/delete — no undo coverage (gated on #1) | `@core` |

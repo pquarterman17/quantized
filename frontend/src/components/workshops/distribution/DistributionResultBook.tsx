@@ -141,7 +141,7 @@ function wholeColumnSections(d: DistributionState, liveTitle: (prefix: string) =
         </div>
       )}
       <div style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 8 }}>
-        <NumberField value={d.percentileInput} onChange={(v) => d.setPercentileInput(Number(v))} unit="%ile" width={56} />
+        <NumberField aria-label="Percentile" value={d.percentileInput} onChange={(v) => d.setPercentileInput(Number(v))} unit="%ile" width={56} />
         <span className="qzk-ds-meta">{d.percentileValue == null ? "—" : fmtNum(d.percentileValue)}</span>
       </div>
     </>,

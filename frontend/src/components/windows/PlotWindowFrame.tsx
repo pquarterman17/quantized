@@ -230,7 +230,7 @@ export default function PlotWindowFrame({
         onDoubleClick={() => toggleMaximizeWindow(win.id)}
       >
         {renaming != null ? (
-          <input
+          <input aria-label="Window title"
             className="qz-input qzk-plotwin-rename"
             autoFocus
             value={renaming}

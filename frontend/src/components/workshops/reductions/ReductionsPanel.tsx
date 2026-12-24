@@ -47,7 +47,7 @@ export default function ReductionsPanel() {
   return (
     <ToolWindow id="reductions" title={TITLES[method] ?? "Reductions"} width={380} dockable onClose={() => setOpen(false)}>
       <label className="qzk-field-lbl">Method</label>
-      <Select
+      <Select aria-label="Method"
         options={METHODS}
         value={method}
         onChange={(e) => setMethod(e.target.value as ReductionsMethod)}

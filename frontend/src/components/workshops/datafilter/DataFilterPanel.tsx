@@ -131,14 +131,14 @@ export default function DataFilterPanel() {
                       />
                     )}
                     <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <NumberField
+                      <NumberField aria-label="Range minimum"
                         value={boundText(c, "min")}
                         onChange={(v) => onRange(c, "min", v)}
                         placeholder="min"
                         width={80}
                       />
                       <span style={{ color: "var(--text-faint)" }}>–</span>
-                      <NumberField
+                      <NumberField aria-label="Range maximum"
                         value={boundText(c, "max")}
                         onChange={(v) => onRange(c, "max", v)}
                         placeholder="max"

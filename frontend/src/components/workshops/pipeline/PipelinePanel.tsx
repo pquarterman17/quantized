@@ -224,11 +224,11 @@ export default function PipelinePanel() {
       <div style={{ display: "flex", gap: 6, alignItems: "flex-end", marginTop: 10 }}>
         <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
           <label className="qzk-field-lbl">new column</label>
-          <NumberField numeric={false} width={90} value={newName} onChange={setNewName} placeholder="name" />
+          <NumberField aria-label="new column" numeric={false} width={90} value={newName} onChange={setNewName} placeholder="name" />
         </span>
         <span style={{ display: "inline-flex", flexDirection: "column", gap: 2 }}>
           <label className="qzk-field-lbl">expression</label>
-          <NumberField numeric={false} width={150} value={newExpr} onChange={setNewExpr} placeholder="A / B" />
+          <NumberField aria-label="expression" numeric={false} width={150} value={newExpr} onChange={setNewExpr} placeholder="A / B" />
         </span>
         <Button
           size="sm"
