@@ -227,6 +227,19 @@ export const TRASH_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
  *  being a real ceiling against an accumulation of many mid-size deletes. */
 export const TRASH_MAX_BYTES = 128 * 1024 * 1024;
 
+// One user gesture stamps every entry it files with ONE time, however many store actions it is built from: the caps
+// never evict the newest time, so a large delete is kept whole. Set by `asOneEditStep` (store/undoStep.ts).
+let gestureAt: number | null = null;
+export function inTrashGesture<T>(fn: () => T): T {
+  const outer = gestureAt;
+  gestureAt ??= Date.now();
+  try {
+    return fn();
+  } finally {
+    gestureAt = outer;
+  }
+}
+
 /** Apply all three caps: drop anything past the age limit, keep the newest N,
  *  then drop the oldest until total `bytes` fits `maxBytes` — ALWAYS keeping
  *  at least the newest entry even when it alone exceeds the byte cap (mirrors
@@ -344,9 +357,9 @@ export function createTrashSlice(set: SliceSet, get: SliceGet): TrashSlice {
       // Another project's entry with the same id is a different object and stays.
       const docEpoch = get().docEpoch;
       const incoming = new Set(entries.map(trashEntryId));
-      const tagged = entries.map((e) => ({ ...e, docs: e.docs ?? [docEpoch] }));
+      const tagged = entries.map((e) => ({ ...e, at: gestureAt ?? e.at, docs: e.docs ?? [docEpoch] }));
       set((s) => ({
-        trash: evictTrash([...tagged, ...s.trash.filter((e) => !incoming.has(trashEntryId(e)) || e.docs?.includes(docEpoch) === false)], now),
+        trash: evictTrash([...tagged, ...s.trash.filter((e) => !incoming.has(trashEntryId(e)) || e.docs?.includes(docEpoch) === false)], gestureAt ?? now),
       }));
     },
 

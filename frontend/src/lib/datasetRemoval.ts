@@ -13,7 +13,7 @@ import { plural } from "./plural";
 import { refuseProtected } from "./sheetProtection";
 import { toast } from "../store/toasts";
 import { withAnalysisResultActions } from "../store/analysisResultLazy";
-import { removeDatasetsPruningCollapsed } from "../store/collapsedWorkbookActions";
+import { removeDatasetsPruningCollapsed, removeToTrash } from "../store/collapsedWorkbookActions";
 import { scrubDatasetsFromHistory } from "../store/removeDatasets";
 import { trashEntryId, type TrashEntry } from "../store/trash";
 import { asOneEditStep } from "../store/undoStep";
@@ -76,7 +76,10 @@ function planFor(item: LibraryDeleteItem): Plan | null {
     const folder = s.folders.find((f) => f.id === item.id);
     if (!folder) return null;
     const inside = subtreeIds(s.folders, item.id);
-    const members = s.datasets.filter((d) => d.folderId && inside.has(d.folderId)).map((d) => d.id);
+    const books = new Set(s.workbooks.filter((w) => w.folderId && inside.has(w.folderId)).map((w) => w.id));
+    const members = s.datasets
+      .filter((d) => (d.folderId && inside.has(d.folderId)) || (d.workbookId != null && books.has(d.workbookId)))
+      .map((d) => d.id);
     if (!item.withContents) {
       return { subject: folder.name, title: `Delete folder "${folder.name}"?`, warning: "Its contents move up a level.", run: (done) => (useApp.getState().deleteFolder(item.id), done()) };
     }
@@ -88,10 +91,8 @@ function planFor(item: LibraryDeleteItem): Plan | null {
       warning: impactOf(members),
       run: (done) => {
         asOneEditStep(useApp.getState, "delete folder", () => {
-          const st = useApp.getState;
-          for (const w of st().workbooks) if (w.folderId && inside.has(w.folderId)) st().deleteWorkbook(w.id);
-          removeDatasetsPruningCollapsed(members.filter((id) => st().datasets.some((d) => d.id === id)));
-          st().deleteFolder(item.id, "cascade");
+          removeToTrash(members, books);
+          useApp.getState().deleteFolder(item.id, "cascade");
         });
         useApp.setState((st) => ({ trash: st.trash.map((e) => (trashEntryId(e) === `folder:${item.id}` ? { ...e, withContents: members } as TrashEntry : e)) }));
         done();

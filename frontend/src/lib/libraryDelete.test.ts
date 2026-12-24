@@ -76,11 +76,18 @@ describe("delete to Trash", () => {
     expect(listed()).toEqual([]);
   });
 
-  it("keeps every item of one large delete", () => {
-    const many = Array.from({ length: 300 }, (_, i) => ds(`m${i}`));
-    useApp.setState({ datasets: many });
-    requestDatasetRemoval(many.map((d) => d.id));
-    expect(listed()).toHaveLength(300);
+  // Each row its own workbook, as imported files are: one gesture must still be one Trash batch.
+  it.each(["rows", "folder"] as const)("keeps every item of one large delete (%s)", (how) => {
+    let now = 1_000_000;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => now++);
+    const many = Array.from({ length: 300 }, (_, i) => ds(`m${i}`, { folderId: "f" }));
+    useApp.setState({ datasets: many, workbooks: many.map((d) => ({ id: d.workbookId!, name: d.id, folderId: "f" })) });
+    if (how === "rows") requestDatasetRemoval(many.map((d) => d.id));
+    else requestLibraryDelete({ kind: "folder", id: "f", withContents: true });
+    clock.mockRestore();
+    expect(ids()).toEqual([]);
+    expect(listed().filter((id) => id.startsWith("dataset:"))).toHaveLength(300);
+    expect(app().history).toHaveLength(1);
   });
 
   it("asks once for N items when the preference is on, and deletes nothing on Cancel", async () => {
