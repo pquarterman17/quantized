@@ -12,6 +12,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The axis popup and other object popups opened from a separate window were placed by the main window's height, so OK and Apply could lie below the edge (#2025).
 - Double-clicking a title or label of a plot in a separate window opened the text box in the main window; it now opens over the text (#2025).
 
+### Added
+
+- **Desktop app, separate windows** open again on the same screen, at the same place and size as last time, also after a restart. Turn it off in Preferences, Interaction (#NNNN).
+
 ## [0.60.0] - 2026-12-23
 
 ### Recheck results made with earlier versions
