@@ -27,7 +27,7 @@ export default function ErrorPropPanel() {
           const who = r.name || `quantity ${i + 1}`;
           return (
             <div key={r.key} style={grid}>
-              <input className="qz-input" style={fill} aria-label={`Name of quantity ${i + 1}`} value={r.name} spellCheck={false} onChange={(e) => c.setRow(i, { name: e.target.value })} />
+              <input className="qz-input" style={fill} aria-label={`Name of quantity ${i + 1}`} value={r.name} spellCheck={false} title={r.from ? `The fit's ${r.from}` : undefined} onChange={(e) => c.setRow(i, { name: e.target.value, from: undefined })} />
               <NumberField aria-label={`Value of ${who}`} value={r.value} width={92} onChange={(v) => c.setRow(i, { value: v })} />
               <NumberField aria-label={`Uncertainty of ${who}`} value={r.error} width={92} placeholder="0" onChange={(v) => c.setRow(i, { error: v })} />
               <input className="qz-input" style={fill} aria-label={`Unit of ${who}`} value={r.unit} onChange={(e) => c.setRow(i, { unit: e.target.value })} />
@@ -35,6 +35,9 @@ export default function ErrorPropPanel() {
             </div>
           );
         })}
+        {f.rows.some((r) => r.from) && (
+          <div className="qzk-ds-meta" style={{ marginTop: 4 }}>{f.rows.filter((r) => r.from).map((r) => `${r.name} = ${r.from}`).join(", ")}</div>
+        )}
         <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
           <Button type="button" size="sm" onClick={c.addRow}>+ Quantity</Button>
           {c.fitModel && (

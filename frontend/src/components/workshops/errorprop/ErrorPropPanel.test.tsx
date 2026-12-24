@@ -42,4 +42,12 @@ describe("ErrorPropPanel", () => {
     const ds = { id: "d", name: "d", data: { time: [], values: [], labels: [], units: [], metadata: {} }, fitSpec: { model: "Linear", params: [2, 3], errors: [0.1, null] } };
     expect(fitQuantities(ds, ["m", "1/τ"]).map((q) => [q.name, q.value, q.error])).toEqual([["m", "2", "0.1"], ["p2", "3", ""]]);
   });
+
+  it("gives Greek and subscripted parameters distinct usable names and keeps the originals", () => {
+    const fitSpec = { model: "Bi-exponential Decay", params: [1, 2, 3, 4, 5, 6, 7], errors: [] };
+    const ds = { id: "d", name: "d", data: { time: [], values: [], labels: [], units: [], metadata: {} }, fitSpec };
+    const rows = fitQuantities(ds, ["A₁", "τ₁", "A₂", "τ₂", "C", "σ", "sigma"]);
+    expect(rows.map((q) => q.name)).toEqual(["A1", "tau1", "A2", "tau2", "C", "sigma", "sigma_2"]);
+    expect(rows.map((q) => q.from)).toEqual(["A₁", "τ₁", "A₂", "τ₂", undefined, "σ", "sigma"]);
+  });
 });
