@@ -60585,7 +60585,7 @@
     },
     "/api/thin-film/thermal-mismatch": {
       "post": {
-        "description": "\u03b5 = (\u03b1_f\u2212\u03b1_s)\u00b7\u0394T, \u03c3 = E\u00b7\u03b5/(1\u2212\u03bd) (MPa).",
+        "description": "\u03b5 = (\u03b1_s\u2212\u03b1_f)\u00b7\u0394T, \u03c3 = E\u00b7\u03b5/(1\u2212\u03bd) (MPa).",
         "operationId": "thermal_mismatch_api_thin_film_thermal_mismatch_post",
         "requestBody": {
           "content": {

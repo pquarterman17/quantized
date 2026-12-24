@@ -165,7 +165,7 @@ def stoney_stress(req: StoneyStressRequest) -> dict[str, Any]:
 
 @router.post("/thermal-mismatch")
 def thermal_mismatch(req: ThermalMismatchRequest) -> dict[str, Any]:
-    """ε = (α_f−α_s)·ΔT, σ = E·ε/(1−ν) (MPa)."""
+    """ε = (α_s−α_f)·ΔT, σ = E·ε/(1−ν) (MPa)."""
     return _call(
         thin_film.thermal_mismatch_strain,
         req.alpha_film,

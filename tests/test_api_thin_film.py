@@ -59,3 +59,12 @@ def test_kiessig_thickness_extreme_finite_input_is_not_500(client: TestClient) -
     removed with the refraction "correction"), so the request now just computes."""
     r = client.post("/api/thin-film/kiessig-thickness", json={"delta_q": 1e308, "sld": 1.0})
     assert r.status_code == 200, r.text
+
+
+def test_thermal_mismatch_description_states_the_sign_it_computes(client: TestClient) -> None:
+    body = {"alpha_film": 17e-6, "alpha_sub": 3e-6, "delta_t": -500.0}
+    r = client.post("/api/thin-film/thermal-mismatch", json=body)
+    assert r.json()["strain"] == pytest.approx((3e-6 - 17e-6) * -500.0)
+    spec = client.get("/openapi.json").json()
+    description = spec["paths"]["/api/thin-film/thermal-mismatch"]["post"]["description"]
+    assert "α_s−α_f" in description

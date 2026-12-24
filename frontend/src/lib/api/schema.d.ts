@@ -8914,7 +8914,7 @@ export interface paths {
         put?: never;
         /**
          * Thermal Mismatch
-         * @description ε = (α_f−α_s)·ΔT, σ = E·ε/(1−ν) (MPa).
+         * @description ε = (α_s−α_f)·ΔT, σ = E·ε/(1−ν) (MPa).
          */
         post: operations["thermal_mismatch_api_thin_film_thermal_mismatch_post"];
         delete?: never;
