@@ -133,6 +133,20 @@ for (const [command, surface] of DIALOGS) {
   });
 }
 
+// The loop above uses the classic layout; the default layout frames a tool
+// window differently (title bar, dock slots).
+test("tool window in the window layout: Curve fit…", async ({ page }) => {
+  await gotoApp(page);
+  await loadData(page);
+  await runPaletteCommand(page, "Curve fit…");
+  const frame = page.getByRole("region", { name: "Curve fit", exact: true });
+  await expect(frame.getByRole("button", { name: "Fit", exact: true })).toBeVisible({ timeout: 15_000 });
+  for (const t of THEMES) {
+    await appearance(page, t, "violet", "regular");
+    await audit(page, `window layout curve fit ${t}`);
+  }
+});
+
 test("command palette and toast", async ({ page }) => {
   await gotoApp(page);
   await loadData(page);
