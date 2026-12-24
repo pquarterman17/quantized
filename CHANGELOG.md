@@ -46,6 +46,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Kiessig thickness with an SLD entered** (Thin Film) applied a refraction "correction" that could inflate the thickness several times over. It now returns 2π/ΔQ and says so; a proper correction needs the two fringe positions.
 - **Thermal-mismatch strain and stress** (Thin Film) had the wrong sign: a film that should be in tension was reported compressive.
 - **Polynomial regression on large or offset x** (years, timestamps) could fit badly without warning.
+- **Polynomials of degree 4 and above fitted with Curve Fit** could stop short of the best fit, sometimes while marked converged, even on ordinary X ranges such as 20 to 80: refit them.
 - **Paired t-test with missing values** dropped them per column, so the remaining values were paired with the wrong partners. Whole pairs are now dropped.
 - **ROC AUC with tied scores** depended on row order.
 - **Statistics on degenerate data.** Constant columns report zero spread and undefined tests say so (they returned noise p-values); ANOVA no longer reports "significant" for data with no scatter; regression and partial correlation refuse collinear or constant columns; logistic and Poisson regression refuse separated data and honour the chosen confidence level; small-df 99.9 % t intervals are corrected.
@@ -68,7 +69,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- Fit polynomials, baselines, detrending and surfaces correctly when X is far from zero (years, timestamps).
+- Fit polynomials, baselines, detrending and surfaces correctly when X is far from zero (years, timestamps), and fit polynomials of degree 4 and above correctly on ordinary ranges too.
+- Curve Fit, Equation fit and Surface fit now show when the listed parameters cannot rebuild the curve, with a centred form that can.
+- A polynomial that the X values cannot fully determine says so in Fit Y by X and Baseline, and reports no F or p.
 - A Linear fit on timestamp X now reports standard errors.
 - A fit started on a still-loading book is now dropped if you switch dataset before it arrives (standard curve, surface, ellipse, optical gap).
 - A dataset no longer stays marked out of date after your newer corrections replace a running recalculation.
