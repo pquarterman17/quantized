@@ -38,6 +38,7 @@ from quantized.calc.figure_curve_hits import curve_hits
 from quantized.calc.figure_footer import footer_band
 from quantized.calc.figure_ink_hits import marker_hits, tick_hits
 from quantized.calc.figure_legend_face import set_face
+from quantized.calc.figure_legend_keep import anchor_of, set_anchor
 from quantized.calc.figure_legend_row import find_spot, name_hits, spot_op
 from quantized.calc.figure_legend_row import outside as _outside
 from quantized.calc.figure_legend_row import reflow as _reflow
@@ -311,7 +312,7 @@ def _fit_one(run: _Run, ai: int) -> int:
         # height; not when the axes box is placed by hand or a table sits beside it); else it
         # stays where it was, on its reading face (below).
         leg0 = _leg(fig.axes[ai])
-        saved = (size, int(getattr(leg0, "_ncols", 1)), leg0._loc, leg0._bbox_to_anchor)
+        saved = (size, int(getattr(leg0, "_ncols", 1)), leg0._loc, anchor_of(leg0))
         beside = any(e[-1] for e in fig.__dict__.get("_qz_beside_tables") or ())  # not one inside
         plot_is_free = not (fig.__dict__.get("_qz_hand_margins") or beside)
         if _clear_inside(run, ai, size):
@@ -350,7 +351,7 @@ def _restore_op(
         assert leg is not None
         _reflow(leg, size, ncol)
         leg.set_loc(loc)
-        leg._bbox_to_anchor = anchor
+        set_anchor(leg, anchor)
 
     return op
 
@@ -365,7 +366,7 @@ def _outside_for_labels(run: _Run, ai: int, leg: Legend) -> bool:
         if leg.get_texts()
         else float(leg.prop.get_size_in_points())
     )
-    saved = (size, int(getattr(leg, "_ncols", 1)), leg._loc, leg._bbox_to_anchor)  # type: ignore[attr-defined]
+    saved = (size, int(getattr(leg, "_ncols", 1)), leg._loc, anchor_of(leg))  # type: ignore[attr-defined]
     if _below(run, ai, size, rend) and obstacle_hits(run.fig, run.box(ai)[0]) < 1:
         return True
     run.do(_restore_op(ai, *saved))

@@ -8,10 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
-- **Grids of curves (#2028).** Nanonis grid spectroscopy (`.3ds`), WSxM force volumes (`.gsi`) and Igor waves with a spectrum at every pixel (`.ibw`) open as one table; filter on the Point column to see or analyse one curve. The first two also list their points with position, settings or height.
-- **AFM-IR and EMSA spectra (#2028).** Anasys `.axz` files open with one dataset per infrared spectrum, and EMSA/MAS `.msa` files (EDS, EELS) open as a spectrum.
 - **Identify phases (XRD search/match).** Analyze > Identify phases matches observed peaks against the built-in phases, your CIF files and reference patterns, using intensities computed from the structure. It handles mixtures, textured films on a substrate and a sample shift, says how far the evidence goes and what else fits, and saves the result with labeled peaks.
-- **Desktop app, separate windows** open again on the same screen, at the same place and size as last time, also after a restart. Turn it off in Preferences, Interaction (#2027).
 - **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
 - **Installed app: native file dialogs and real file paths.** The installed Windows, macOS and Linux app now opens and saves through the system dialogs: Save writes in place (Ctrl+S, no download), re-import reads the original file again, relink and Pack Project work, and a project open in two windows is locked. Until now only `qz --desktop` had this. Set `QZ_NATIVE_BRIDGE=0` to switch it off. Copying a figure as a vector graphic is still `qz --desktop` only.
@@ -122,10 +119,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Math extras no longer shows another dataset's result after you switch datasets.
 - A corrections apply replaced by a newer one is no longer reported as refused or failed.
 - Re-import no longer says your changes were replaced when you had only changed corrections, which are kept.
-- **Origin `.opju` heat maps: colours as Origin draws them (#2026).** More heat maps now open with Origin's own colour levels, including few, uneven and log levels, and the colours are drawn in bands on screen and in the export. Some heat maps that already opened in colour showed the top of the scale fading to white; that is fixed. Contour plots still use the app's colours and say so.
-- **Desktop app, separate windows.** "Bring back" left an empty window on the screen, and closing Quantized after that left it running in the background (#2025).
-- The axis popup and other object popups opened from a separate window were placed by the main window's height, so OK and Apply could lie below the edge (#2025).
-- Double-clicking a title or label of a plot in a separate window opened the text box in the main window; it now opens over the text (#2025).
 - The app no longer shuts itself down while a fit, bootstrap or import job is still queued or running.
 - DREAM settings now have upper limits, and finished job results are no longer kept indefinitely (a result is dropped after an hour, or sooner when many or large ones pile up).
 - Origin template import by path uses the same allowed-folder list as other imports.
@@ -145,6 +138,22 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Editing or replacing an Origin project no longer serves its old workbooks, and a rare server error on loading a workbook is gone.
 - **`qz` no longer hands its launch link to another server on the requested port.** A server already on that port is reused only if it proves it was started with the same token; `qz --dev` serves and links the UI on `127.0.0.1:5173` (not `localhost`), releases the link only when its own Vite holds that port, and opens the browser once the API is answering. The browser no longer opens "anyway" after 30 s.
 - The app stays responsive while large imports and statistical or map figure exports are uploaded.
+- A box centroid on a phi axis that starts slightly below zero is no longer reported 360 degrees away, and cuts on sparse or single-frame maps return the nearest line, marked as such.
+- The test chooser no longer fails on two-level or tied data; backward stepwise regression with redundant predictors runs and lists the columns it excluded; outlier screening works on columns with blank cells; Dixon's Q flags an outlier when the other values are tied.
+- For a constant column the normality line reads "undefined, every value is the same", and distribution fitting says why it cannot fit.
+- Box plots no longer draw a whisker end inside the box on small samples.
+- Exported figures match the plot on reciprocal and log axes: the same range, markers at the ends of a reciprocal axis not cut by the frame, no minor grid lines or ticks the plot does not show, and the minor ticks option works on an axis with a break.
+- Text that a spreadsheet could read as a formula is prefixed on export and copy by one rule shared by every path; numbers (negative, signed, scientific) are never prefixed, and pasting the app's own output back removes the prefix.
+- Documents built from your data and served by the app (HTML reports, previews) now load under a strict, sandboxed content policy.
+
+## [0.61.0] - 2026-12-24
+
+### Fixed
+
+- **Origin `.opju` heat maps: colours as Origin draws them (#2026).** More heat maps now open with Origin's own colour levels, including few, uneven and log levels, and the colours are drawn in bands on screen and in the export. Some heat maps that already opened in colour showed the top of the scale fading to white; that is fixed. Contour plots still use the app's colours and say so.
+- **Desktop app, separate windows.** "Bring back" left an empty window on the screen, and closing Quantized after that left it running in the background (#2025).
+- The axis popup and other object popups opened from a separate window were placed by the main window's height, so OK and Apply could lie below the edge (#2025).
+- Double-clicking a title or label of a plot in a separate window opened the text box in the main window; it now opens over the text (#2025).
 - **Combine scans** reads intensity units such as counts/sec, s⁻¹, Hz, kcps and counts/min with their factor, and no longer labels R as counts/s. Some of these scans were joined with a wrong scale or error bar (#2029).
 - **Combine scans, points that were not saved (#2029).** With Overlap set to "Keep both", or when a scan measured the same x twice, the saved worksheet kept only one of the points at that x and its "Source scan" and "Points pooled" columns were out of step. Every point of the preview is now saved. **Please check again** worksheets saved this way.
 - **Combine scans, units of another kind (#2029).** A background, or a scan with a typed scale, in percent, in R, or in counts without a count time was used beside another unit without a word: 0.1 % was subtracted from R as 0.1. Percent and R are now converted; other mixtures stop and name the data set, unless its scale is fitted or you typed one to bring them together. A scale or background factor goes on top of that conversion; a 100 or 0.01 recorded in an older step still counts as the conversion itself. **Please check again** such results.
@@ -169,17 +178,41 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - With Style or a tool in its own window, these did nothing or acted on the main window: the gear in Plot objects, "Error bars" and "Review column roles", histogram brushing, dropping a file on Quick convert, and the focused range in Analysis tools (#2027).
 - Page export of a panel window standing in its own window did not use the axis ranges and grid shown on screen (#2027).
 - **Rows that are not measurements were still counted in a few places (#2028).** Excluded rows, rows the filter hides and, in a SIMS depth profile, the values only filled between an element's own depths are now left out of: Channel statistics in the Inspector, the effects of a two-level design, the waterfall plot with its 3-D view and data exports, the Combine scans preview, contour plots made from scattered points, the point count and range check before a Pawley refinement, and the companion columns offered for a hysteresis trend. The counts and the group table under box, violin, strip and bar plots now leave out filled values, and count only the plot's own rows when it is limited to a range of rows. **Please check again** any of these results made from a sheet with excluded, filtered or filled rows.
+- **Origin graphs look more like they do in Origin (#2030).** The plot box has only the sides Origin draws, layers hidden in Origin stay hidden, and more axis titles are filled in.
+- Origin graphs with several panels: symbols and lines are drawn at Origin's size for each panel, so symbols no longer cover the curves (#2030).
+- Origin `.opj` projects: empty rows at the end of a column were read as 0, which drew a line back to the origin of the plot (#2030).
+- Origin `.opj` projects: internal text such as `146="Fitted Curve"` no longer appears on a graph (#2030).
+- Figure export with a third Y axis: hiding the line of the second one no longer prints its numbers and the third's on top of each other. With X and Y exchanged, an axis moved outward leaves the box its line (#2030).
+- Chinese and Japanese text in an exported figure is drawn instead of empty boxes, except in a label with `$...$` math, where the export now says that it cannot (#2030).
+- **Origin imports with other numbers than before.** Numbers outside a column's displayed rows (Begin / End) were lost; they now come in as masked cells, left out of plots and analysis as in Origin (#2030).
+- `.opj` projects: a sheet has the rows Origin shows. Some sheets had extra rows of zeros at the end (#2030).
+- `.opju` projects: simple formula cells (arithmetic on cells of the same sheet) are calculated on import and come in as numbers, not as text. Formulas with functions stay text. This also brings back error bars that use such a column (#2030).
+- `.opju` projects: some sheets had no column names, units or comments, or used the wrong column as X (#2030).
+- Origin books are called by the title Origin shows. Many `.opju` books had only their short name, and a title of several lines was joined into one (#2030).
+- Origin graphs: plots of a sheet with a data filter (above or below a value) are drawn with the rows the filter keeps; a column drawn against itself uses its real X column; a 3D scatter is no longer drawn flat but listed as left out (#2030).
+- Export to `.opj`: Origin showed only the first 161 rows of a longer sheet. It now shows all (#2030).
+- **Origin pages with a double-Y graph whose curves come from different books (#2031).** The left curve, its coloured regions, their names and the left axis were hidden behind the right-hand layer. Both are now drawn as one graph. The joined graph keeps both layers' fills, drawn lines and X title and leaves out the rows you excluded, and a saved page reopens even when a source sheet was deleted since. Projects saved before keep their two panels: open the graph again from the Origin list to get the new one.
+- Origin pages: a panel lost its X numbers and X title when the panel below had the same X range, even with a wide gap between them. They are now shown wherever the gap has room for them; panels that touch, or stand too close, share the numbers of the panel below (#2031).
+- When one layer of an Origin page still covers another, or a page label has no place in the graph, a notice says so (#2031).
+- Origin text: arrows and signs typed in the Symbol font, such as the up and down arrows of spin states, are drawn instead of empty boxes. The Symbol letters f and j showed each other's form of phi, and \g( ) in a label you type now gives v, V and J the letters Origin gives them (#2031).
+- Export of a page: the legend was crossed by the left curve of a double-Y panel, a legend in a corner covered notes (it now moves clear of them, to a place without curves where there is one), two notes could be printed on one another, and two panels on one place lost their tick numbers, also those of a right axis. A curve of a right axis no longer runs through a note, and two identical notes on one spot stay one, on screen and in the export. A label whose end ran into the next one, such as "Py" and "Ru", now steps aside. A note the import had to move inside its frame no longer lies on its neighbour; open the graph again to get this in a saved project (#2031).
+- Export of an Origin graph at 150 dpi or more: a legend that touched something stood lower and further left than in Origin, over the axis numbers (#2031). A page's legend set outside the plot, touched by a note, could squeeze the plot to a strip, also in the PDF (#2031).
+- Double-Y export: symbols coloured or sized by a column on the right axis no longer print over a note, and a typed $\varpi$ is drawn as the letter (#2031).
+- With X and Y exchanged, an axis' own tick style, a crossing axis and the "x10" factor were drawn on the other axis (#2031).
+- With X and Y exchanged or with horizontal bars, numbers and names were cut off or printed over the axis titles, and long titles were out of order or ran off the plot (#2031).
+- On such a plot, titles keep their font, size and colour on screen as in the export. A title you moved on the upright plot starts from its usual place here, and moves again when you turn the plot back (#2031).
+- Horizontal bars with a top X axis can be exported again, and that axis no longer covers its own title on screen (#2031).
+- Export of a turned plot: the numbers on the opposite side are drawn, hidden numbers stay hidden, and the title of a second Y axis is readable (#2031).
 - **Combine scans with a count time per point.** When a point was excluded, or rows were trimmed, sorted or deleted, the count times and attenuator factors no longer matched the rows and were ignored, so the scan was joined as if every point had been counted for one second, and with attenuators its error bars came out too small. They now follow their points (#2028). **Please check again** combined scans made after such a step.
 - **Plots.** An automatic reference line label was printed over a label you had placed yourself; it now keeps off it, on screen and in the export. A Y axis of four or more unlike curves is titled with their unit alone, not "Value" (#2029).
 - **Reflectometry.** The angle strip under the SLD profile opened below the edge of the window; it now fits, on the profile's own depth scale. The plots are drawn once after a fit, not two or three times (#2029).
 - Long legend names take a second line instead of all ending in "…" at the same place. The recipe library's controls, a few captions and a few lists were cut and are now whole (#2029).
-- A box centroid on a phi axis that starts slightly below zero is no longer reported 360 degrees away, and cuts on sparse or single-frame maps return the nearest line, marked as such.
-- The test chooser no longer fails on two-level or tied data; backward stepwise regression with redundant predictors runs and lists the columns it excluded; outlier screening works on columns with blank cells; Dixon's Q flags an outlier when the other values are tied.
-- For a constant column the normality line reads "undefined, every value is the same", and distribution fitting says why it cannot fit.
-- Box plots no longer draw a whisker end inside the box on small samples.
-- Exported figures match the plot on reciprocal and log axes: the same range, markers at the ends of a reciprocal axis not cut by the frame, no minor grid lines or ticks the plot does not show, and the minor ticks option works on an axis with a break.
-- Text that a spreadsheet could read as a formula is prefixed on export and copy by one rule shared by every path; numbers (negative, signed, scientific) are never prefixed, and pasting the app's own output back removes the prefix.
-- Documents built from your data and served by the app (HTML reports, previews) now load under a strict, sandboxed content policy.
+
+### Added
+
+- **Grids of curves (#2028).** Nanonis grid spectroscopy (`.3ds`), WSxM force volumes (`.gsi`) and Igor waves with a spectrum at every pixel (`.ibw`) open as one table; filter on the Point column to see or analyse one curve. The first two also list their points with position, settings or height.
+- **AFM-IR and EMSA spectra (#2028).** Anasys `.axz` files open with one dataset per infrared spectrum, and EMSA/MAS `.msa` files (EDS, EELS) open as a spectrum.
+- **Desktop app, separate windows** open again on the same screen, at the same place and size as last time, also after a restart. Turn it off in Preferences, Interaction (#2027).
 
 ## [0.60.0] - 2026-12-23
 

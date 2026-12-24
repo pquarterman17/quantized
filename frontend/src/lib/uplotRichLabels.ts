@@ -31,6 +31,7 @@ import { drawTopTitle, drawTurned, enableTitleDrag, familyOf, fitTitleBands, rot
 import type { AxisKey, AxisLabelOffsets, AxisLabelStyle, AxisLabelStyles } from "./types";
 import { ownerDoc } from "./ownDocument";
 import { plotRatio } from "./plotRatio";
+import type { RawPixelPlugin } from "./uplotPointer";
 
 /** Drag-to-reposition the axis titles (Origin-parity, persisted in the view).
  *  `offsets` ALWAYS apply (a moved title stays moved in every tool); the drag
@@ -174,7 +175,7 @@ export function richLabelsPlugin(
   // plugin only MEASURES them (for the drag hit-box) — this keeps plain,
   // unmoved titles on uPlot's own draw (zero rendering change).
   drawn?: Partial<Record<AxisKey, boolean>>,
-): uPlot.Plugin {
+): RawPixelPlugin {
   // Axis index convention fixed by buildOpts: 0 = x, 1 = y, 2 = y2.
   // A title with colour / size / font / underline spans swaps its AST (lib/richSpans.ts) while it is the same text as the plain one.
   const byAxis: (RichNode[] | null | undefined)[] = [asts.x, asts.y, asts.y2].map((a, i) => withSpans(a, edit?.styles?.[AXIS_KEYS[i]]));
@@ -187,6 +188,7 @@ export function richLabelsPlugin(
     drag && drag.axis === axis ? drag.live : (edit?.offsets[axis] ?? [0, 0]);
 
   return {
+    rawPixels: true, // a title stands on its axis' own canvas side, on a turned plot too
     // Before uPlot lays out: a hidden title gives its band back, a turned one widens it (lib/uplotTitleLook.ts).
     opts: (_u: uPlot, o: uPlot.Options): uPlot.Options => {
       fitTitleBands(o, byAxis, edit?.styles ?? {}, drawn ?? {}, { family: style.family, weight: style.weight ?? "400" }, style.px);

@@ -46,6 +46,33 @@ def test_opj_page_size_at_35() -> None:
     assert opj_page_size(b"\x00" * 160) is None  # zeros: implausible
 
 
+@pytest.mark.parametrize(
+    ("pair", "read"), [((600, 600), True), ((203, 203), True), ((600, 300), False), ((9, 9), False)]
+)
+def test_opj_page_resolution_at_87(pair: tuple[int, int], read: bool) -> None:
+    """Page units per inch, as in an ``.opju`` header (F-1529): an equal, plausible pair or none."""
+    payload = bytearray(160)
+    struct.pack_into("<2H", payload, 35, 6432, 4923)
+    struct.pack_into("<2H", payload, 87, *pair)
+    size = {"width": 6432, "height": 4923}
+    want = {**size, "resx": pair[0], "resy": pair[1]} if read else size
+    assert opj_page_size(bytes(payload)) == want
+
+
+@pytest.mark.realdata
+def test_an_opj_page_says_its_resolution() -> None:
+    """COM ``page.width / height / resx / resy`` of PNR Graph11 and Graph45."""
+    from origin_corpus import origin_corpus_dir
+    from quantized.io.origin_project.figures import extract_figures
+
+    path = origin_corpus_dir() / "PNR.opj"
+    if not path.is_file():
+        pytest.skip("PNR.opj not in the corpus")
+    pages = {f["name"]: f["page"] for f in extract_figures(path.read_bytes())}
+    assert pages["Graph11"] == {"width": 7228, "height": 5073, "resx": 600, "resy": 600}
+    assert pages["Graph45"] == {"width": 6432, "height": 4923, "resx": 600, "resy": 600}
+
+
 def test_opju_layer_frame_marker() -> None:
     b = bytes(50) + b"\x12\x00\x20\x22" + struct.pack("<4H", 548, 239, 3321, 2153) + bytes(20)
     assert opju_layer_frame(b, 0, len(b)) == (548, 239, 3321, 2153)

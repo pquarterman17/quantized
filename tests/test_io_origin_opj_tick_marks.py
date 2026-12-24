@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from origin_corpus import origin_corpus_dir
-from quantized.io.origin_project.opj_tick_marks import opj_tick_marks
+from quantized.io.origin_project.opj_tick_marks import opj_axis_look, opj_tick_marks
 from quantized.io.origin_project.tick_marks import TICK_STYLES, tick_marks_of_records
 
 
@@ -108,3 +108,37 @@ def test_xmcd_inward_ticks_read_5_on_both_axes() -> None:
     inward = {"major": "in", "minor": "in"}
     n = sum(1 for f in payload["figures"] if f.get("tick_marks") == {"x": inward, "y": inward})
     assert n == 67
+
+
+def test_the_axis_lines_of_a_layer_are_read_from_the_same_records() -> None:
+    recs = _records(5, 5)
+    for i in (3, 9):  # the bottom and the left line drawn, the top and the right one not
+        recs[i] = recs[i][:38] + b"\x40" + recs[i][39:]
+    for i in (5, 11):
+        recs[i] = recs[i][:38] + b"\x00" + recs[i][39:]
+    blocks = [(385, b"\0" * 385), *((519, r) for r in recs)]
+    look = opj_axis_look(blocks, 0, len(blocks), b"\0" * 385)
+    assert look["axis_sides"] == ["bottom", "left"]
+
+
+@pytest.mark.realdata
+def test_an_opj_layer_draws_the_sides_origin_reports() -> None:
+    """The ``.opj`` pages of the read-back that draw fewer than four lines: 125 of 125 equal
+    (F-1527). Pinned here: every side list of the corpus is a proper part of the four."""
+    from quantized.io.origin_project.figures import extract_figures
+
+    if not sorted(origin_corpus_dir().rglob("XMCD.opj")):
+        pytest.skip("XMCD not in the corpus")
+    n = 0
+    for path in sorted(origin_corpus_dir().rglob("*.opj")):
+        if "generated" in path.parts:
+            continue
+        try:
+            figs = extract_figures(path.read_bytes())
+        except (ValueError, IndexError):
+            continue
+        for f in figs:
+            if (sides := f.get("axis_sides")) is not None:
+                assert set(sides) < {"bottom", "top", "left", "right"}
+                n += 1
+    assert n >= 100

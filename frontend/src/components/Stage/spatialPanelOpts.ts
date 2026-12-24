@@ -3,6 +3,7 @@
 // (`lib/panelBandScale.ts`): null draws the panel at the default bands, exactly as before.
 import type uPlot from "uplot";
 
+import { inheritedAxisFormat } from "../../lib/axisFormat";
 import { secondaryAxisFromPanel } from "../../lib/axisspec";
 import { buildPanelOpts } from "../../lib/insetAxes";
 import { spatialCellStyling, type SpatialPanel } from "../../lib/multipanel";
@@ -83,7 +84,7 @@ export function spatialPanelOpts(
     y2AxisLabel: p.y2AxisLabel,
     xFmt: { ...ctx.xFmt, ...p.fmt?.x } as AxisFormat, // + this layer's own "Divide by" (SpatialPanel.fmt)
     yFmt: { ...ctx.yFmt, ...p.fmt?.y } as AxisFormat,
-    y2Fmt: p.fmt?.y2 ? ({ ...ctx.yFmt, ...p.fmt.y2 } as AxisFormat) : undefined,
+    y2Fmt: p.fmt?.y2 ? ({ ...inheritedAxisFormat(ctx.yFmt), ...p.fmt.y2 } as AxisFormat) : undefined, // over what a right axis inherits, as the export
     showGrid: p.showGrid ?? ctx.showGrid,
     axisBox: ctx.axisBox,
     fontSize: ctx.fontSize,
@@ -146,7 +147,7 @@ export function spatialPanelOpts(
   // shared-x neighbor directly below it (only the run's bottom panel
   // keeps them) — same idiom the plain per-channel stack mode already
   // uses for its own bottom-panel-only x labels.
-  if (suppressedX && opts.axes?.[0]) {
+  if ((suppressedX || band?.lost?.includes(i)) && opts.axes?.[0]) {
     opts.axes[0] = { ...opts.axes[0], label: undefined, values: (_u, splits) => splits.map(() => "") };
   }
   return { opts, legendEntries, yTitle };

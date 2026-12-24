@@ -4,15 +4,23 @@
 import type uPlot from "uplot";
 import type { Box } from "./noteKeepInFrame";
 import { plotRatio } from "./plotRatio";
+import { isTurned, turnedFrame } from "./uplotTurnView";
 
 export const NOTE_HALO_PX = 4; // 3 pt: the stroke width the export gives the same note
 const MAX_POINTS = 3000; // points tested per series: a longer one is sampled (a segment still counts)
 
-/** The tick marks a plot's axes drew last, in canvas px, kept on the plot instance itself (it dies with the plot). */
+/** Canvas rectangles of turned plot `u` in the coordinates of its upright view (lib/uplotTurnView.ts): the overlays that
+ *  read the ticks back (notes, reference line labels) lay themselves out through that view, not in canvas px. */
+function inView(u: uPlot, rects: Box[]): Box[] {
+  const [, , , , e, f] = turnedFrame(u).matrix;
+  return rects.map((b) => ({ left: f - b.top - b.height, top: e - b.left - b.width, width: b.height, height: b.width }));
+}
+
+/** The tick marks a plot's axes drew last, in canvas px (view px on a turned plot), kept on the plot instance itself (it dies with the plot). */
 type Ticked = { _qzTicks?: Record<string, Box[]> };
 export const rememberTicks = (u: uPlot, key: string, rects: Box[]): void => {
   const t = u as unknown as Ticked;
-  (t._qzTicks ??= {})[key] = rects;
+  (t._qzTicks ??= {})[key] = isTurned(u) ? inView(u, rects) : rects;
   const used = labelReach.get(u);
   if (used && !sameReach(used, tickReach(u))) {
     // The reference line labels were placed before these ticks were drawn (the plugins run in turn): paint once more with them known.

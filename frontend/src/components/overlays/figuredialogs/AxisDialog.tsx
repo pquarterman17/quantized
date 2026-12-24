@@ -125,7 +125,7 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
   const why = (k: string) => (stat ? statAxisWhy(stat, current, k, draft.scale, turned) : scope && following(current) && (k === "from" || k === "to") ? `Follows panel ${following(current)}: its range is set by the link.` : scope ? panelAxisWhy(k, current, ctx) : onPage && (k === "scale" || k === "from" || k === "to" || k === "increment") ? PAGE_AXES : null);
   const set = <K extends keyof AxisDraft>(k: K, v: AxisDraft[K]) =>
     setDraft((d) => ({ ...d, [k]: v, ...(current === "y2" && editsY2Format(k, v) ? { inheritFmt: false } : {}) }));
-  const text = (k: Exclude<keyof AxisDraft, "autoRange" | "reverse" | "equal" | "includeZero" | "sameAsY" | "inheritFmt" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "topOwn" | "topLog" | "breakRows" | "breakOne">, label: string, placeholder = "auto", presets?: SizePresetKind) => (
+  const text = (k: Exclude<keyof AxisDraft, "autoRange" | "reverse" | "equal" | "includeZero" | "sameAsY" | "inheritFmt" | "linesOff" | "oppLine" | "oppTicks" | "oppLabels" | "lineShow" | "minorDir" | "gridMinorDash" | "labelShow" | "labelBold" | "specials" | "titleShow" | "titleBold" | "titleItalic" | "topBold" | "topItalic" | "topOwn" | "topLog" | "breakRows" | "breakOne">, label: string, placeholder = "auto", presets?: SizePresetKind) => (
     <Row label={label} mark={mark(k)}>
       <AxisTextInput
         label={`${AXIS_NAMES[current]} ${label}`} value={draft[k]} placeholder={placeholder} disabled={!!why(k)} title={why(k) ?? undefined}

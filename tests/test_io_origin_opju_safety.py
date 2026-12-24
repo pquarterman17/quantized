@@ -280,7 +280,8 @@ def test_used_extent_values_do_not_keep_the_allocation_alive() -> None:
         _tn("Ext_A", run_num(8, seg_fpc([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0])), total=8, used=2)
     )
     (rec,) = scan_records(blob)
-    assert rec.values is not None and rec.values.tolist() == [1.0, 2.0]
+    assert rec.values is not None and np.isnan(rec.values[2:]).all()  # masked (F-1532)
+    assert rec.values[:2].tolist() == [1.0, 2.0]
     assert rec.values.base is None
 
 

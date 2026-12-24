@@ -30,9 +30,11 @@ from __future__ import annotations
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 from quantized.calc.figure_page_layout import rect_inside
+from quantized.calc.figure_page_shared_x import plan_leaving_shared_x, shares_x_below
 from quantized.calc.figure_title_gap import min_labelpad_pt
 
 BAND_FLOOR = 0.65
@@ -83,6 +85,7 @@ class BandPlan:
     # each panel's frame (width, height) in px when the plan was made for a page whose cells are not
     # fixed rects (a mixed page, ``figure_page_mixed``); empty = read the panel's own page_rect
     frame_px: tuple[tuple[float, float], ...] = ()
+    lost: tuple[int, ...] = ()  # panels that leave their X numbers to the panel below
 
 
 def band_ratio(s: float, k: float = EXPORT_K) -> float:
@@ -459,7 +462,8 @@ def scale_page_axes(
     if plan is None:
         scale_axes(ax, 1.0, (0, None), (0, None), frame_px, markers)
     else:
-        x = (plan.x_drop[idx], plan.x_chars[idx])
+        dropped = DROP_TICKS | DROP_TITLE if idx in plan.lost else plan.x_drop[idx]
+        x = (dropped, plan.x_chars[idx])
         y = (plan.y_drop[idx], plan.y_chars[idx])
         scale_axes(ax, plan.scale, x, y, frame_px, markers)
 
@@ -487,5 +491,9 @@ def settle_page_figure(
     if measured is None:
         return fig
     frames, fixed = measured
-    plan = framed_band_plan(frames, lambda _out: fixed)
+    axes, insets = fig.qz_page_axes
+    zero, none = (0,) * len(frames), (None,) * len(frames)
+    shared, same = shares_x_below(axes, fixed, insets), BandPlan(1.0, zero, zero, none, none)
+    plan_for = partial(framed_band_plan, rects_at=lambda _: fixed)
+    plan = plan_leaving_shared_x(plan_for, frames, shared, same)
     return rebuild(bands=plan) if plan else fig
