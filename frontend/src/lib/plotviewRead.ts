@@ -21,7 +21,7 @@ import { sanitizePointLabels } from "./pointLabels";
 import { sanitizeSeriesRamp } from "./seriesRampRead";
 import { sanitizeHalfLim } from "./axisLimRead";
 import type { AxisFormat, SeriesStyle, TickMode } from "./types";
-import { sanitizeAxisExtras } from "./axisFormat";
+import { sanitizeAxisExtras } from "./axisFormatRead";
 import { sanitizeYAxes, sanitizeYAxisOf } from "./multiYRead";
 import { defaultPlotView, num, strOrDefault, type LegendPos, type PlotView } from "./plotview";
 

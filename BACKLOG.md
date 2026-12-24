@@ -6,7 +6,12 @@ The aggregated open-items dashboard, **derived from the plans in
 derived view — when they disagree, fix the plan first, then this file,
 in the same commit). Every edit here must have a matching plan edit.
 
-**Last reconciled:** 2026-12-23. The current release is **v0.59.0**. This pass
+**Last reconciled:** 2026-12-24. The latest release is **v0.61.0**, cut before
+PR #2023 merged. This pass updated the rows touched by PRs #2023 to #2038 and
+booked the follow-ups in `plans/OPEN_ITEMS.md`; other rows and dashboard cells
+were not re-verified.
+
+The 2026-12-23 pass
 archived seven finished plans, moved their owner acceptance rows to
 `plans/PRIMARY_SOFTWARE_AUDIT_PLAN.md` P0.5, booked the 2026-12-23 audit
 findings in `plans/BUGS_AND_ISSUES.md`, and removed shipped rows below. It
@@ -35,9 +40,10 @@ still make the owner switch back to Origin.
 |------|-------------|
 | **Origin feature gaps** — the 2026-12-03 option-audit gaps (items 52 to 61), wrap-up leftovers (item 51), the fit-start leftovers of item 9, and the list left open at the thirty-third checkpoint (2026-12-20). Item 47's Word paste check is owner-only. Three later fixes for reopening imported fits shipped 2026-12-23 (#2016) | `ORIGIN_FEATURE_GAP_PLAN.md` priorities table and checkpoint notes |
 | **Scientific correctness and GUI follow-ups** — SC1, SC2, SC3 and SC6 shipped 2026-12-23; SC4 (figure export after asynchronous work), SC5 (text-filter operator lost) and UX1–UX5 remain | `SCIENTIFIC_CORRECTNESS_AND_GUI_FOLLOWUP_PLAN.md` |
-| **Audit findings, 2026-12-23** — P1: BUG-036 (Tauri close without unsaved prompt), BUG-037 (auto-shutdown kills running work), BUG-040 (`fit_posterior` frozen chain) | BUGS_AND_ISSUES |
-| **Audit findings, 2026-12-23** — P2: UX-010 overlay discoverability, UX-011 prose CSV import, UX-012 histogram axes, UX-013 Library context menu, UX-015 normality n>5000, UX-021 hit targets, BUG-038 DREAM bounds, BUG-041 time-only column | BUGS_AND_ISSUES |
-| **Audit findings, 2026-12-23** — P3: UX-014, UX-016 to UX-020, BUG-039, BUG-042, BUG-043 | BUGS_AND_ISSUES |
+| **Audit findings, 2026-12-23** — P1: BUG-036 (bridge and close prompt merged; manual acceptance owed, see Owner actions), BUG-037 (no shutdown during jobs now; a sleeping tab can still trigger it) | BUGS_AND_ISSUES |
+| **Audit findings, 2026-12-23** — P2: UX-010 (a Library drop on the main stage), UX-011 (a text-only table with no number still imports), UX-013 (Library context menu; rework on an unmerged branch), BUG-047 (curve-fit engine scale sensitivity; needs a design note) | BUGS_AND_ISSUES |
+| **Audit findings, 2026-12-23** — P3: BUG-042 (E2E off Linux, one npm audit advisory), UX-017 (clipped tick label), BUG-044 (owner: leave for now) | BUGS_AND_ISSUES |
+| **Follow-ups booked 2026-12-24** — fit covariance and posterior noise level, reduced-rank warnings in batch runs, Reopen last dialog, data-cursor readout, e2e type errors, `qz --desktop` smoke test, performance re-measurement | OPEN_ITEMS "Follow-ups booked 2026-12-24" |
 | Earlier open bugs: UX-009 (Data window covers Restore), BUG-035 (flaky file-drop e2e) | BUGS_AND_ISSUES |
 | **Map ROI: one owner design call** (owner-reported 2026-08-12; every other part of that report — the drag, Delete, ✕, `x`/`y` labels and toolbar icons — is FIXED, see GUI_INTERACTION Completed). A near-miss on a resize handle (>7 px) does not fail to resize: it starts a NEW box at the click point, destroying the old one, and `mapRoi` is deliberately out of undo so it is unrecoverable. The real question is whether ONE gesture should keep both drawing and editing duty, with two sub-questions worth settling alongside it: should the box survive its tool being disarmed, and should `mapRoi` join the undo snapshot after all | GUI_INTERACTION (2026-08-12) |
 | Figure-authoring campaign, residue — F2.3i (facet editing) and F4.4 are now complete; F2.1f/g (open legacy figures canonically, retire legacy mode) stay blocked on owner gates D-1/D-3/D-4; the A1–A10 acceptance journeys are owner-run and unchecked | FIGURE_AUTHORING F2.1f/g, A1–A10 |
@@ -57,8 +63,7 @@ their order and exact scope; it does not make them complete:
 
 | Item | Plan / item |
 |------|-------------|
-| **GUI redesign (owner 2026-12-24): menus, toolbars, context menus and buttons** — eight menus with one home per command, a fixed Action bar, tools as dock tabs, one button system, one Delete with Undo; six phases, phase 1 is quick wins | GUI_REDESIGN_PLAN |
-| **PRIORITY (owner 2026-12-23): native file/project bridge for the installed Tauri app**, one shared path through the sidecar, pywebview moved onto it, unsaved-changes prompt on close; seven-PR plan | TAURI_NATIVE_BRIDGE_PLAN / PRIMARY SOFTWARE P1.1 / BUG-036 |
+| **GUI redesign (owner 2026-12-24): menus, toolbars, context menus and buttons** — merged: menu engine (#2037) and quick wins (#2038). In review: palette and model picker (#2039); buttons, Library and Delete, Action bar, tool windows, direct manipulation, labels and menus (branches, PRs not open yet). Per-step state is in the plan | GUI_REDESIGN_PLAN |
 | First-class categorical/text/metadata channels | PRIMARY SOFTWARE P1.4 |
 | Import Wizard multi-row metadata and complete error-role mapping | PRIMARY SOFTWARE P1.6 |
 | Live Stage parity for Graph Builder grouping/faceting | PRIMARY SOFTWARE P1.5 |
@@ -229,8 +234,9 @@ across 7 route modules, fixed in the ONE shared constructor),
 |------|-------------|
 | **Installed-app owner acceptance** — Windows/macOS install, native dialogs, icons, a 60–90 min real-data session, comparison images and field-issue feel-checks; no result recorded | PRIMARY SOFTWARE P0.5 |
 | **Menu feel-check** at 100/125/150% in the packaged Windows build (the overhaul merged as #543, v0.30.0) | GUI_INTERACTION 2026-10-04 / BUGS UX-008 |
-| **Desktop shell and server decisions** — native file bridge for the Tauri app; auto-shutdown policy; consent for the SQLite and Origin-template path routes | BUGS BUG-036, BUG-037, BUG-039 |
-| **Unreachable calculations** — a UI for each, or document as API/script-only | BUGS FEATURE-002 |
+| **Native bridge acceptance** — code merged (PRs #2023, #2035); run the plan's checklist on a packaged Windows release candidate, and try `qz --desktop` in a real Windows window | TAURI_NATIVE_BRIDGE_PLAN / PRIMARY SOFTWARE P1.1 / BUG-036 |
+| **Server decisions** — auto-shutdown policy for a sleeping tab; consent for the SQLite and Origin-template path routes | BUGS BUG-037, BUG-039 |
+| **Unreachable calculations** — PR #2036 (in review) covers peak tracking, relaxation fits, ties, error propagation and the posterior sample; it does not name `batch_fit` or `global_fit` | BUGS FEATURE-002 |
 | **XRD CSV label and empty-cell header row** — two questions carried from the archived silent-state plan | BUGS Owner-gated |
 | **Library/workbook L0.44 revisit** — after real cross-workbook use, confirm that folder-level placement of multi-workbook figures/analyses stays understandable (provisionally confirmed 2026-08-13; the interview's ONLY remaining owner item — everything else through L0.57 confirmed, spot-verified in the Claude session 2026-08-14) | LIBRARY_WORKBOOK_UX L0.44 |
 | **First dated timed-workflow runs** — follow `docs/timed_workflow_baselines.md` (8 journey checklists, results template at the bottom); the gesture/confusion/discoverability fields need the owner's hands. Fixtures + protocol SHIPPED 2026-07-26 | PRIMARY SOFTWARE P0.3 residue |

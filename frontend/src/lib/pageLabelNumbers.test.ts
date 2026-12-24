@@ -5,7 +5,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { clearOfNumbers, numberBoxesOf } from "./pageLabelNumbers";
+import { numberBoxesOf } from "./pageLabelNumbers";
+import { clearOfNumbers } from "./pageLabelNumbersEdit";
 import { clearLabelOfNumbers, numberBoxes } from "./pageLabelNumbersEdit";
 import type { FrameRect } from "./panelLayout";
 

@@ -95,6 +95,45 @@
   overflow-y: auto;
   padding: 6px;
 }
+/* The command palette is wider than the other .qz-cmdk users: each row carries a menu path. */
+.qz-cmdk.qz-cmdk-commands {
+  top: 12%;
+  width: min(640px, 92vw);
+  max-height: 72vh;
+}
+.qz-cmdk-commands .qz-cmdk-copy {
+  flex: 1;
+}
+.qz-cmdk-commands .qz-cmdk-label,
+.qz-cmdk-commands .qz-cmdk-desc {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qz-cmdk-commands .qz-cmdk-meta {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  white-space: nowrap;
+}
+.qz-cmdk-more {
+  padding: 6px 9px;
+  color: var(--text-faint);
+  font-size: var(--font-size-sm);
+}
+.qz-cmdk-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--border-soft);
+  color: var(--text-faint);
+  font-size: var(--font-size-sm);
+}
+.qz-cmdk-hints kbd {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
 .qz-cmdk-group {
   font-size: var(--font-size-sm);
   text-transform: uppercase;
@@ -828,3 +867,93 @@
 /* The toast stack of a window of its own: a strip below the window's content (a column, see components/overlays/popOutHost). */
 .qzk-toaster.qzk-toaster-out { position: static; transform: none; align-items: center; padding: 8px; max-height: 34vh; overflow-y: auto; }
 .qzk-toaster.qzk-toaster-out:empty, .qzk-toaster.qzk-toaster-out:not(:has(.qzk-toast)) { padding: 0; }
+
+/* ── fit-model picker (workshops/modelpicker) ── */
+.qz-model-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--row-h);
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-3);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+.qz-model-trigger:disabled {
+  opacity: 0.5;
+}
+.qz-model-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.qz-model-trigger-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qz-model-pop {
+  position: fixed;
+  z-index: var(--z-modal-popover);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.qz-model-pop > .qz-input {
+  flex: none;
+}
+.qz-model-list {
+  overflow-y: auto;
+  min-height: 0;
+}
+.qz-model-group {
+  padding: 8px 8px 2px;
+  font-size: var(--font-size-sm);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--text-faint);
+}
+.qz-model-option {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  cursor: default;
+}
+.qz-model-option.active {
+  background: var(--accent-soft);
+}
+.qz-model-option.chosen .qz-model-name {
+  color: var(--accent-text);
+}
+.qz-model-name {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.qz-model-count {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-sm);
+  color: var(--text-faint);
+}
+.qz-model-formula {
+  display: block;
+  font-size: var(--font-size-sm);
+  line-height: 1.6;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+.qz-model-none {
+  padding: 8px;
+}

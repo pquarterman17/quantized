@@ -31,6 +31,7 @@ import io
 import os
 from typing import Any
 
+from quantized import desktop_file_identity
 from quantized.desktop_bridge_common import (
     FOLDER_DIALOG_DEFAULT,
     OPEN_DIALOG_DEFAULT,
@@ -307,6 +308,7 @@ class DesktopDialogBridge:
         granted = grant_write_path(resolved)
         if granted is None:
             return {"path": None, "error": "could not grant write consent"}
+        desktop_file_identity.dialog_answered(granted)  # the person confirmed a project save
         return {"path": granted}
 
     # -- project open (P1.1 C3's "minimal read path") ------------------------
@@ -369,6 +371,7 @@ class DesktopDialogBridge:
             content = io.TextIOWrapper(io.BytesIO(data), encoding="utf-8").read()
         except (OSError, UnicodeDecodeError) as exc:
             return {"path": granted, "error": str(exc)}
+        desktop_file_identity.note_read(granted, data)
         # Before `clear_dir_grants`: `already_readable` sees the live grants.
         declare_sources_from_read(
             granted,
