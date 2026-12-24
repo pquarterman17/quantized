@@ -66,6 +66,14 @@ def _echo(raw: bytes) -> None:
         sys.stdout.flush()
 
 
+def _say(message: str) -> None:
+    """``print`` that a closed or unencodable stdout cannot raise out of."""
+    try:
+        print(message, flush=True)
+    except Exception:
+        pass
+
+
 def open_when_vite_ready(
     vite: _Child,
     url: str,
@@ -76,28 +84,38 @@ def open_when_vite_ready(
     """Echo ``vite``'s stdout and, on its ready line for ``port``, print and
     open ``url`` (which carries the token). If Vite exits first (its port was
     taken, or it crashed) nothing is printed or opened. Returns the daemon
-    reader thread, which keeps echoing until the pipe closes."""
+    reader thread, which drains the pipe until it closes, whatever echoing or
+    opening raises."""
     if opener is None:
         import webbrowser
 
         opener = webbrowser.open
+
+    open_url = opener
 
     def _pump() -> None:
         stream = vite.stdout
         if stream is None:
             return
         opened = False
+        echoing = True
         for raw in iter(stream.readline, b""):
-            _echo(raw)
+            if echoing:
+                try:
+                    _echo(raw)
+                except Exception:  # stop echoing, never stop draining
+                    echoing = False
             if not opened and is_ready_line(raw.decode("utf-8", "replace"), port):
                 opened = True
-                print(f"[qz] dev UI -> {url}", flush=True)
-                opener(url)
+                _say(f"[qz] dev UI -> {url}")
+                try:
+                    open_url(url)
+                except Exception:
+                    _say("[qz] could not open a browser; use the link above")
         if not opened:
-            print(
+            _say(
                 f"[qz] Vite stopped before it was serving port {port}; no link "
-                "printed and no browser opened.",
-                flush=True,
+                "printed and no browser opened."
             )
 
     thread = threading.Thread(target=_pump, name="qz-vite-output", daemon=True)

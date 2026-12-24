@@ -74,3 +74,36 @@ def test_port_in_use_sees_a_loopback_listener() -> None:
         port = listener.getsockname()[1]
         assert dev_vite.port_in_use(port)
     assert not dev_vite.port_in_use(port)
+
+
+class _BrokenStdout:
+    def write(self, text: str) -> int:
+        raise BrokenPipeError
+
+    def flush(self) -> None:
+        raise BrokenPipeError
+
+
+@pytest.mark.parametrize("failing", ["stdout", "opener"])
+def test_the_pipe_is_drained_whatever_echoing_or_opening_raises(
+    monkeypatch: pytest.MonkeyPatch, failing: str
+) -> None:
+    """An undrained pipe would eventually block Vite."""
+    opened: list[str] = []
+
+    def _opener(url: str) -> None:
+        opened.append(url)
+        if failing == "opener":
+            raise RuntimeError("no browser")
+
+    if failing == "stdout":
+        monkeypatch.setattr("sys.stdout", _BrokenStdout())
+    vite = _Vite(READY + b"hmr update\n" * 100)
+    thread = dev_vite.open_when_vite_ready(
+        vite, URL, 5173, opener=_opener
+    )
+    thread.join(5)
+    assert not thread.is_alive()
+    assert vite.stdout is not None
+    assert vite.stdout.read() == b""
+    assert opened == [URL]
