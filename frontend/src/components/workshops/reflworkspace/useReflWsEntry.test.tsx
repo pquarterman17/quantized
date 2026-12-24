@@ -125,6 +125,24 @@ describe("film-stack hand-off", () => {
     expect(model().layers[1].thickness.value).toBe(200);
   });
 
+  it("keeps the data bound while the question was open", async () => {
+    await mount();
+    act(() => useReflWorkspace.getState().updateLayerParam(model().layers[1].id, "thickness", { value: 321 }));
+    let answer: ((ok: boolean) => void) | null = null;
+    vi.mocked(askConfirm).mockImplementationOnce(() => new Promise<boolean>((r) => { answer = r; }));
+    act(() => useApp.getState().seedReflectivityLayer(SEED));
+    await waitFor(() => expect(answer).not.toBeNull());
+    // e.g. a lazy file arriving and binding its other cross section
+    const bound = [model().data[0], model().data[0]];
+    act(() => useReflWorkspace.setState({ model: { ...model(), data: bound } }));
+    await act(async () => {
+      answer?.(true);
+      await Promise.resolve();
+    });
+    expect(model().layers[1].thickness.value).toBe(200);
+    expect(model().data).toHaveLength(2);
+  });
+
   it("does nothing after the workspace is closed", async () => {
     const { unmount } = await mount();
     act(() => useReflWorkspace.getState().updateLayerParam(model().layers[1].id, "thickness", { value: 321 }));

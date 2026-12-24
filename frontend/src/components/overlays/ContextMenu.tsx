@@ -42,7 +42,7 @@
 // ./ContextMenuLazy.tsx, which loads it on demand and is warmed when the menu
 // bar mounts. Lazy panels import it directly.
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { edgeFocusableIndex, nextFocusableIndex, typeaheadIndex } from "../../lib/menuKeyboardNav";
@@ -110,11 +110,12 @@ function MenuList({ items, onClose, autoFocusFirst = false, onCollapse, onNaviga
       .map(Number)
       .find((k) => itemRefs.current[k] === ownerDoc(itemRefs.current[k]).activeElement) ?? -1;
 
+  // On mount, and when a hover-previewed submenu is then opened on purpose;
+  // any other re-render must not re-steal focus.
+  const focusFirst = useEffectEvent(() => focusAt(edgeFocusableIndex(items, "start")));
   useLayoutEffect(() => {
-    if (autoFocusFirst) focusAt(edgeFocusableIndex(items, "start"));
-    // Only on mount — a later re-render must not re-steal focus.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (autoFocusFirst) focusFirst();
+  }, [autoFocusFirst]);
 
   const onKeyDown = (e: React.KeyboardEvent) => {
     // A submenu owns its roving keys: they bubble through the parent list's own handler, which would
@@ -237,7 +238,7 @@ function MenuList({ items, onClose, autoFocusFirst = false, onCollapse, onNaviga
                 // here shut the submenu the user was reaching for. Enter/Space
                 // on the focused parent arrives here too and opens it with
                 // focus on its first item; ArrowLeft collapses it.
-                onClick={() => !it.disabled && setOpenSub((s) => (s?.i === i ? s : { i, via: "key" }))}
+                onClick={() => !it.disabled && setOpenSub((s) => (s?.i === i && s.via === "key" ? s : { i, via: "key" }))}
               >
                 <span>{it.label}</span>
                 <span className="qzk-ctx-arrow" aria-hidden="true">

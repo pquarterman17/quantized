@@ -148,16 +148,19 @@ def prop_block(
     size: int = 519,
     value_format: int = 9,
     object_id: int = 0,
+    rows: tuple[int, int] = (0, 0),
 ) -> bytes:
     """A column-property block: u16 object id at 0x04 (unique within the
     window; a dataset header's ``x_ref`` names it), flag byte at 0x06,
     designation at 0x11,
     short name at 0x12, the column's Format at 0x1E (9 Text & Numeric,
     0 Numeric, 1 Text, 2 Time, 3 Date, 4 Month, 5 Day of week), its two
-    type bytes at 0x25-0x26."""
+    type bytes at 0x25-0x26. ``rows``: the displayed rows (0-based begin at
+    0x07, end at 0x0B; an end of 0 says nothing)."""
     p = bytearray(size)
     struct.pack_into("<H", p, 0x04, object_id)
     p[0x06] = 0x09
+    struct.pack_into("<II", p, 0x07, *rows)
     p[0x11] = designation
     p[0x1E] = value_format
     p[0x12 : 0x12 + len(short) + 1] = short.encode("latin1") + b"\x00"

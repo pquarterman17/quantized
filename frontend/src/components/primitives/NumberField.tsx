@@ -71,7 +71,7 @@ function NumberFieldBox({
       value={shown}
       onChange={(e) => {
         const text = e.target.value;
-        if (document.activeElement === e.target) setTyped({ text, before: given });
+        if (e.target.ownerDocument.activeElement === e.target) setTyped({ text, before: given });
         onChange?.(text);
       }}
       onBlur={(e) => {

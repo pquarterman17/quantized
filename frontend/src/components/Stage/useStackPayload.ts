@@ -106,6 +106,6 @@ export function useStackPayload(params: StackPayloadParams) {
     return () => {
       cancelled = true;
     };
-  }, [spatial, facet, breakMode, active, yScale, xScale, plotted, y2Keys, xKey, defaultTrace, errKeys]); // eslint-disable-line react-hooks/exhaustive-deps -- `ensureBookData` deliberately excluded: stable store-action reference, see its param doc above (R9).
+  }, [spatial, facet, breakMode, active, yScale, xScale, plotted, y2Keys, xKey, defaultTrace, errKeys, ensureBookData]);
   return { payload, plotted, styleList, errorBarsList, labelList };
 }

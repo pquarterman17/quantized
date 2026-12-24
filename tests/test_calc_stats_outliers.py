@@ -312,3 +312,21 @@ def test_mad_outliers_too_few_points_raises() -> None:
 def test_mad_outliers_bad_threshold_raises() -> None:
     with pytest.raises(ValueError):
         mad_outliers(np.array([1.0, 2.0]), threshold=0.0)
+
+
+@pytest.mark.parametrize(
+    ("data", "n"),
+    [
+        ([1, 1, 1, 1, 1, 1, 1, 5], 8),  # r11: low subrange is 0/0
+        ([1] * 10 + [2, 9], 12),  # r21
+        ([1] * 14 + [2, 9], 16),  # r22
+    ],
+)
+def test_dixon_tied_bulk_does_not_hide_the_outlier(data: list[int], n: int) -> None:
+    """A zero subrange at the tied end was 0/0 = NaN, which won the low/high
+    comparison and reported Q=NaN, not flagged."""
+    out = dixon_q_test(np.array(data, dtype=float))
+    assert out["N"] == n
+    assert np.isfinite(out["Q"])
+    assert out["tail"] == "high"
+    assert out["flagged_indices"] == [n - 1]

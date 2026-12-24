@@ -16,6 +16,7 @@ import { noteFrame, hasFrame } from "./statNoteFrame";
 import type { StatDrawData, StatPainted } from "./statRender";
 import { sigFrame, sigMarkHit } from "./statSigHit";
 import { ownerWin } from "../../lib/ownDocument";
+import { listenEachWindow } from "../../lib/focusedDoc";
 
 interface Args {
   hostRef: RefObject<HTMLDivElement | null>;
@@ -50,8 +51,7 @@ export function useHandBracketTool({ hostRef, data, painted, enabled, onTouched 
       disarmSigBracket();
       live.current.setStatus("");
     };
-    window.addEventListener("keydown", esc);
-    return () => window.removeEventListener("keydown", esc);
+    return listenEachWindow("keydown", esc);
   }, [tool.armed]);
 
   useEffect(() => {

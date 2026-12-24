@@ -24,7 +24,7 @@ import { useCompactToolbar, useStageSize } from "./useCompactStage";
 import { useMapToolbarLabels } from "./useMapToolbarLabels";
 import { dockFits } from "./map3dDockFit";
 import { useMap3dPanelOpen } from "./useMap3dPanelOpen";
-import { isHtml, ownerDoc } from "../../lib/ownDocument";
+import { isHtml, listen, ownerDoc } from "../../lib/ownDocument";
 
 // The static 3-D view panel is a lazy chunk, fetched on first open.
 const Map3dPanel = lazyRegion(() => import("./Map3dPanel"), "3-D view");
@@ -213,8 +213,7 @@ export default function MapToolbar(props: MapToolbarProps) {
     const away = (e: PointerEvent) => {
       if (!own.current?.contains(e.target as Node)) closeMenu();
     };
-    document.addEventListener("pointerdown", away);
-    return () => document.removeEventListener("pointerdown", away);
+    return listen(ownerDoc(own.current), "pointerdown", away);
   }, [open]);
   // Closing the 3-D panel hands focus back to the button that opens it (the Map tools button when collapsed).
   const close3d = () => {

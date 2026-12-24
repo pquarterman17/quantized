@@ -80,8 +80,13 @@ def _count(x: NDArray[np.float64]) -> NDArray[np.float64]:
 
 def _row_mean(x: NDArray[np.float64], n: NDArray[np.float64]) -> NDArray[np.float64]:
     total = np.sum(np.where(np.isfinite(x), x, 0.0), axis=1)
+    lo = np.min(np.where(np.isfinite(x), x, np.inf), axis=1)
+    hi = np.max(np.where(np.isfinite(x), x, -np.inf), axis=1)
     with np.errstate(divide="ignore", invalid="ignore"):
-        return np.where(n > 0, total / n, np.nan)
+        mean = np.where(n > 0, total / n, np.nan)
+    # A constant row's mean is its value exactly, so its variance is exactly 0
+    # (see calc._constant) and the row is reported as untestable.
+    return np.asarray(np.where(lo == hi, lo, mean), dtype=float)
 
 
 def _row_var(x: NDArray[np.float64], n: NDArray[np.float64]) -> NDArray[np.float64]:

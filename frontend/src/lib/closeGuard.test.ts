@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { shellCookie } from "../test/shellImpls";
+import { shellCookie } from "../test/fakeShell";
 import { useApp } from "../store/useApp";
 import { useToasts } from "../store/toasts";
 import { CLOSE_REQUESTED, installCloseGuard, needsCloseQuestion } from "./closeGuard";
@@ -46,7 +46,6 @@ afterEach(() => {
   cleanup();
   document.body.innerHTML = "";
   document.cookie = `${shellCookie()}=; Max-Age=0`;
-  delete (globalThis as { pywebview?: unknown }).pywebview;
   globalThis.fetch = realFetch;
 });
 
@@ -83,7 +82,8 @@ function saving(effect: () => void): { calls: number } {
 }
 
 describe("arming", () => {
-  it("arms in the installed app and disarms on dispose", async () => {
+  it.each(["tauri", "pywebview"])("arms in the %s shell and disarms on dispose", async (shell) => {
+    document.cookie = `${shellCookie()}=${shell}`;
     install();
     await waitFor(() => expect(told).toEqual([["close_guard", { armed: true }]]));
     dispose?.();
@@ -92,10 +92,24 @@ describe("arming", () => {
   });
 
   it.each([
-    ["a browser tab", () => (document.cookie = `${shellCookie()}=; Max-Age=0`)],
-    ["pywebview", () => ((globalThis as { pywebview?: unknown }).pywebview = { api: {} })],
-  ])("does nothing in %s", async (_, set) => {
-    set();
+    ["a shell that cannot guard", { supported: false }, 0],
+    ["a shell that refused", {}, 1],
+  ])("tells the user about %s only if it is a failure", async (_, extra, toasts) => {
+    const reply = { ok: false, error: "no shell window", ...extra };
+    globalThis.fetch = vi.fn(async (_: RequestInfo | URL, init?: RequestInit) => {
+      told.push(["close_guard", JSON.parse(String(init?.body))]);
+      return new Response(JSON.stringify(reply), { status: 200 });
+    }) as typeof fetch;
+    install();
+    dispose?.();
+    dispose = null;
+    // The disarm is sent only once the arm has been answered and dealt with.
+    await waitFor(() => expect(told).toEqual([["close_guard", { armed: true }], ["close_guard", { armed: false }]]));
+    expect(useToasts.getState().toasts.filter((x) => x.kind === "danger")).toHaveLength(toasts);
+  });
+
+  it("does nothing in a browser tab", async () => {
+    document.cookie = `${shellCookie()}=; Max-Age=0`;
     install();
     await requestClose();
     await new Promise((r) => setTimeout(r, 0));

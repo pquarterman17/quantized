@@ -16,6 +16,7 @@
 
 import { useState } from "react";
 
+import { popoutPrefsSlot } from "../../lib/popoutPlace";
 import type { DataFollow } from "../../lib/windowLayout/types";
 import { useApp } from "../../store/useApp";
 import { NumberField } from "../primitives/NumberField";
@@ -145,6 +146,25 @@ function SmallScreenPref() {
   );
 }
 
+function RestorePlacesPref() {
+  const { restorePlaces } = popoutPrefsSlot.use();
+  return (
+    <div className="qzk-pref-row">
+      <div className="qzk-pref-lbl">
+        Open separate windows where you left them
+        <span className="hint">in the desktop app, a window of its own opens again on the same screen, at the same place and size.</span>
+      </div>
+      <div className="qzk-pref-ctl">
+        <Switch
+          aria-label="Open separate windows where you left them"
+          checked={restorePlaces}
+          onChange={(next) => popoutPrefsSlot.save({ restorePlaces: next })}
+        />
+      </div>
+    </div>
+  );
+}
+
 export function WindowLayoutPref() {
   const on = useApp((s) => s.layoutMode === "windows");
   const setLayoutMode = useApp((s) => s.setLayoutMode);
@@ -165,6 +185,7 @@ export function WindowLayoutPref() {
       </div>
       <DataFollowPref />
       <SmallScreenPref />
+      <RestorePlacesPref />
     </>
   );
 }

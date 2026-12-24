@@ -50,9 +50,9 @@ export function useGraphBrowser() {
   const perStep = useBrowseSettings((s) => s.perStep);
   const group = useBrowseSettings((s) => s.group);
   // `rebind` and `group` are the plan's inputs (planStep reads the same store): re-plan when either moves.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- planStep reads rebind's fields and group from the stores
   const column = useMemo(() => planStep("column", 1, at, perStep), [rebind, group, at, perStep]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- planStep reads rebind's fields and group from the stores
   const sheet = useMemo(() => planStep("sheet", 1, at, perStep), [rebind, group, at, perStep]);
 
   // Axis scroller: every axis scrolls in its own coordinates (linear, log10, 1/x, probit), on Y2 and the Y3+

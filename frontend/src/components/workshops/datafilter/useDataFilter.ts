@@ -79,6 +79,9 @@ const NO_FILTER: DataFilter = [];
 // checkbox list a user picks levels from must show the SAME order, so both
 // come from the one order-aware accessor rather than the plain-ascending one.
 
+/** Index of the window's own entry of a column: its range or its level set (a condition of the bar on the same column is not its to edit). */
+const ownEntry = (filter: DataFilter, col: number) => filter.findIndex((f) => f.col === col && f.kind !== "cond");
+
 /** [min, max] of the finite values in `col`, or null if none are finite. */
 const dataRange = (col: number[]): [number, number] | null => {
   let min = Infinity;
@@ -98,15 +101,12 @@ export function useDataFilter(): DataFilterState {
   const recordHistory = useApp((s) => s.recordHistory);
 
   const filter = active?.filter ?? NO_FILTER;
-  // The window's own entry of a column: its range or its level set (a condition of the bar on the same column is not its to edit).
-  const entryIndex = (col: number) => filter.findIndex((f) => f.col === col && f.kind !== "cond");
-  const currentOf = (col: number) => filter[entryIndex(col)];
 
   const columns = useMemo<FilterColumn[]>(() => {
     if (!active) return [];
     const xName = String(active.data.metadata?.["x_column_name"] ?? "x");
     const xRange = dataRange(active.data.time);
-    const xStored = currentOf(-1);
+    const xStored = filter[ownEntry(filter, -1)];
     const cols: FilterColumn[] = [
       {
         index: -1,
@@ -132,7 +132,7 @@ export function useDataFilter(): DataFilterState {
       const levels = cat ? categoryLevels(active.data, i) : [];
       const range = cat ? null : dataRange(colVals);
       const expectedKind = cat ? "set" : "range";
-      const stored = currentOf(i);
+      const stored = filter[ownEntry(filter, i)];
       cols.push({
         index: i,
         label: active.data.labels[i],
@@ -170,14 +170,6 @@ export function useDataFilter(): DataFilterState {
       });
     }
     return cols;
-    // `currentOf` deliberately excluded (R9): it's a plain closure over
-    // `filter` (already a dep) redefined fresh every render, so whenever
-    // this memo DOES recompute it always uses the CURRENT render's
-    // `currentOf` — never a stale one from a prior render. Listing it would
-    // only force a recompute on every render (a fresh closure identity each
-    // time), defeating the memo. Pinned by useDataFilter.test.ts's
-    // "currentOf freshness" test.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `currentOf` deliberately excluded, see comment above.
   }, [active, filter]);
 
   const { kept, total } = useMemo(() => {
@@ -195,7 +187,7 @@ export function useDataFilter(): DataFilterState {
 
   /** Put `pred` in the place of this column's own entry (its group and on/off state stay), add it, or take the entry out. */
   function put(col: number, pred: ColumnFilter | null): void {
-    const i = entryIndex(col);
+    const i = ownEntry(filter, col);
     if (!pred || !isActive(pred)) commit(i >= 0 ? removeEntry(filter, i) : filter);
     else commit(i >= 0 ? replaceEntry(filter, i, pred) : addEntry(filter, pred, "and"));
   }
@@ -210,7 +202,7 @@ export function useDataFilter(): DataFilterState {
   function toggleLevel(col: number, value: number): void {
     const colDesc = columns.find((c) => c.index === col);
     const levels = colDesc?.levels ?? [];
-    const cur = currentOf(col);
+    const cur = filter[ownEntry(filter, col)];
     // Start from the current allowed set; default (no predicate) = all levels.
     const allowed = new Set(cur?.kind === "set" && cur.values ? cur.values : levels);
     if (allowed.has(value)) allowed.delete(value);

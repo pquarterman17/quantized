@@ -378,8 +378,9 @@ const frameWidthPt = (f: OriginFigure): { fw?: number } =>
  *  never accumulates — so switching or re-applying figures can't stack
  *  stale marks. Figures without marks yield [], which clears the plot. */
 /** A mark's `look` (size and colour, the turn and the frame's width) and `frame`, each key only when the file states it. */
-function noteLook(m: NonNullable<OriginFigure["annotation_marks"]>[number], f: OriginFigure): Pick<Annotation, "look" | "frame"> {
-  const { look: more, frame } = originNoteExtras(m);
+function noteLook(m: NonNullable<OriginFigure["annotation_marks"]>[number], f: OriginFigure, pulled: boolean): Pick<Annotation, "look" | "frame"> {
+  const { look: extras, frame } = originNoteExtras(m);
+  const more = { ...extras, ...(pulled ? { pulled: true as const } : {}) };
   const look = { ...(m.font ? { pt: m.font, ...frameWidthPt(f), ...titlePt(f), ...tickPt(f) } : {}), ...(m.color ? { color: m.color } : {}), ...more };
   return { ...(Object.keys(look).length ? { look } : {}), ...(frame ? { frame } : {}) };
 }
@@ -398,6 +399,11 @@ export function originFigureAnnotations(
   figures.forEach((f, fi) => {
     const axisTag = axes?.[fi];
     (f.annotation_marks ?? []).forEach((m, mi) => {
+      // a centred note ("cc": a typed axis title, F-665) and a note whose corner the file proves outside the frame
+      // (`off_frame`, F-1150: a caption under the axis) stand where Origin put them: never pulled inside
+      const stays = m.anchor === "cc" || m.off_frame;
+      const x = stays ? m.x : clampIntoAxis(m.x, f.x_from, f.x_to, f.x_log, { lo: 0.02, hi: 0.02 });
+      const y = stays ? m.y : clampIntoAxis(m.y, f.y_from, f.y_to, f.y_log, cornerBottomInset(f.y_from, f.y_to));
       out.push({
         id: `figann-${key}-${fi}-${mi}`,
         // A note Origin put outside the frame (its text box hangs off the layer edge) would draw under the
@@ -405,13 +411,11 @@ export function originFigureAnnotations(
         // margin is wide at the SCREEN bottom (a line or two) and narrow at the top (F-348). x stays put unless it
         // left the frame. The decoded corner is the screen corner on a reversed axis too (the wire pair is in the
         // drawn direction), so the insets follow the screen edges, not the data order.
-        // a centred note ("cc": a typed axis title, F-665) and a note whose corner the file proves outside the frame
-        // (`off_frame`, F-1150: a caption under the axis) stand where Origin put them: never pulled inside
-        x: m.anchor === "cc" || m.off_frame ? m.x : clampIntoAxis(m.x, f.x_from, f.x_to, f.x_log, { lo: 0.02, hi: 0.02 }),
-        y: m.anchor === "cc" || m.off_frame ? m.y : clampIntoAxis(m.y, f.y_from, f.y_to, f.y_log, cornerBottomInset(f.y_from, f.y_to)),
+        x,
+        y,
         corner: m.anchor ?? (true as const),
         text: m.text,
-        ...noteLook(m, f),
+        ...noteLook(m, f, x !== m.x || y !== m.y),
         ...(axisTag === 1 ? { axis: 1 as const } : {}),
       });
     });

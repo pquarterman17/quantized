@@ -51,7 +51,7 @@ export function useAnalysisCommit(request: AnalysisOutputCommit | null, replaceB
   const newLabels = useMemo(() => {
     if (!request || !checkId || !source || source.pending) return null;
     try { return request.output(source).data.labels; } catch { return null; }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `request` (new each render): `keyForLabels` is its value
   }, [keyForLabels, checkId, source]);
   useReplaceLayoutBlock(tool, request?.sourceId, newLabels, replaceBlock);
   // The replace target is read AT COMMIT TIME (after a slow prepare too), so a
@@ -70,7 +70,7 @@ export function useAnalysisCommit(request: AnalysisOutputCommit | null, replaceB
   const rangeText = useAnalysisSelection((s) => (request
     ? JSON.stringify([liveOutputRanges(request.producer.id, [request.sourceId, ...(request.alsoFrom ?? []).map((extra) => extra.id)], s.selection), liveOutputXRange(request.producer.id, request.sourceId, s.selection)]) : ""));
   // Keyed by value so a re-render with an equal request reuses the key.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `keyInput` (`keyText` is its value); `rangeText` is an unread signal for commitKeyFor's store read
   const key = useMemo(() => (keyInput ? commitKeyFor(keyInput) : null), [keyText, rangeText]);
   const resultId = useApp((state) => findCommittedResultId(state.analysisResults, state.datasets, state.staleDatasets, key));
   const committedAs = useApp((state) => {

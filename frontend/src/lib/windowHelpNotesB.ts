@@ -77,6 +77,14 @@ export const WINDOW_NOTES_B: readonly WindowNote[] = [
       "When the file preamble repeats a metadata key, the last value in the file is used.",
   },
   {
+    id: "importwizard-binary",
+    window: "importwizard",
+    windowTitle: "Import wizard",
+    topic: "Not a text file",
+    detail:
+      "The wizard reads delimited text saved as UTF-8. A file that holds binary data, such as an instrument's own format, a spreadsheet or an image, has nothing to preview here. Use File > Import data for instrument formats, or export the data as text first.",
+  },
+  {
     id: "level-order-order",
     window: "level-order-workshop",
     windowTitle: "Reorder levels",

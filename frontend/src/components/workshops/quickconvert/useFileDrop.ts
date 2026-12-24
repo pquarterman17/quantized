@@ -2,11 +2,13 @@
 //
 // The full app listens for file drags on `document` (Shell/WindowFileDrop) and
 // would import a file dropped here into the workspace. Native capture listeners
-// on `window` run first, so a drag whose target is inside the zone is handled
+// on each `window` of the app run first, so a drag whose target is inside the zone is handled
 // here and stopped; the standalone page has no such listener, and this behaves
 // the same there. Folders are refused with a message (a browser cannot read one).
 
 import { useEffect, useState, type RefObject } from "react";
+
+import { listenEachWindow } from "../../../lib/focusedDoc";
 
 const hasFiles = (dt: DataTransfer | null): boolean => !!dt && Array.from(dt.types).includes("Files");
 
@@ -25,7 +27,7 @@ export function useFileDrop(
   const [over, setOver] = useState(false);
   useEffect(() => {
     if (!enabled) return;
-    const inside = (e: DragEvent): boolean => e.target instanceof Node && !!zone.current?.contains(e.target);
+    const inside = (e: DragEvent): boolean => !!zone.current?.contains(e.target as Node | null);
     const handle = (e: DragEvent): void => {
       if (!hasFiles(e.dataTransfer) || !inside(e)) {
         if (e.type === "dragleave" || e.type === "drop") setOver(false);
@@ -35,7 +37,7 @@ export function useFileDrop(
       e.stopPropagation(); // never reaches the app's window-wide import
       if (e.dataTransfer && e.type === "dragover") e.dataTransfer.dropEffect = "copy";
       if (e.type === "dragenter" || e.type === "dragover") setOver(true);
-      if (e.type === "dragleave" && e.relatedTarget instanceof Node && zone.current?.contains(e.relatedTarget)) return;
+      if (e.type === "dragleave" && zone.current?.contains(e.relatedTarget as Node | null)) return;
       if (e.type === "dragleave") setOver(false);
       if (e.type === "drop" && e.dataTransfer) {
         setOver(false);
@@ -46,10 +48,8 @@ export function useFileDrop(
       }
     };
     const types = ["dragenter", "dragover", "dragleave", "drop"] as const;
-    for (const t of types) window.addEventListener(t, handle, true);
-    return () => {
-      for (const t of types) window.removeEventListener(t, handle, true);
-    };
+    const offs = types.map((t) => listenEachWindow(t, handle, true)); // the tool may be in a window of its own
+    return () => offs.forEach((off) => off());
   }, [zone, onFiles, onFolders, enabled]);
   return over;
 }

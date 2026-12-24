@@ -110,19 +110,16 @@ export default function PlotWindowFrame({
     setRenaming(null);
   };
 
-  // Canvas-resize reflow: whenever the hosting canvas changes size, re-clamp
-  // this window's position so its title bar stays reachable (a browser-
-  // window shrink can otherwise strand a window's grab handle off-canvas).
+  // Canvas-resize reflow: re-clamp this window's position so its title bar stays reachable (a browser-window shrink
+  // can otherwise strand it off-canvas). Also on a position change: an undo or a loaded workspace can restore one
+  // that no longer fits. A live drag never reaches the store (`data-gesturing`), and a commit is already clamped.
+  const { x, y } = win.geometry;
+  const width = bounds?.width, height = bounds?.height;
   useEffect(() => {
-    if (!bounds || win.winState === "maximized" || frameRef.current?.hasAttribute("data-gesturing")) return;
-    const clamped = clampPlotWindowPosition(win.geometry.x, win.geometry.y, bounds);
-    if (clamped.x !== win.geometry.x || clamped.y !== win.geometry.y) {
-      moveWindow(win.id, clamped.x, clamped.y);
-    }
-    // Only re-run when the CANVAS resizes or this window's identity changes —
-    // not on every geometry tick (that would fight live dragging).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bounds?.width, bounds?.height, win.id, win.winState]);
+    if (width === undefined || height === undefined || win.winState === "maximized" || frameRef.current?.hasAttribute("data-gesturing")) return;
+    const clamped = clampPlotWindowPosition(x, y, { width, height });
+    if (clamped.x !== x || clamped.y !== y) moveWindow(win.id, clamped.x, clamped.y);
+  }, [width, height, x, y, win.id, win.winState, frameRef, moveWindow]);
 
   // Capture-phase focus raises the frame before child/uPlot handlers run —
   // except on a background magnifier inset, which edits this window in place

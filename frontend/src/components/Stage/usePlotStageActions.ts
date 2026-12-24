@@ -11,6 +11,7 @@ import { useEffect, useRef, type RefObject } from "react";
 import type uPlot from "uplot";
 
 import { suggestLogScale } from "../../lib/autoscale";
+import { listenEachDocument } from "../../lib/focusedDoc";
 import { copyImage } from "../../lib/clipboard";
 import { xExtent } from "../../lib/plotDecimate";
 import { clampPlottedRange, rowsInXRange, type PlotPayload, type PlotSeriesSpec } from "../../lib/plotdata";
@@ -262,12 +263,9 @@ export function usePlotStageActions(
         onLoadFailure,
       );
     };
-    document.addEventListener("mousedown", onPress, true);
-    document.addEventListener("dblclick", onDbl, true);
-    return () => {
-      document.removeEventListener("mousedown", onPress, true);
-      document.removeEventListener("dblclick", onDbl, true);
-    };
+    const offPress = listenEachDocument("mousedown", onPress, true);
+    const offDbl = listenEachDocument("dblclick", onDbl, true);
+    return () => (offPress(), offDbl());
   });
 
   // P2.8 residual (b): a half-open limit crossed the data, so the axis is on auto;

@@ -75,6 +75,7 @@ from quantized.calc.figure_bundled_fonts import ensure_bundled_fonts
 from quantized.calc.figure_clabel import thin_contour_labels
 from quantized.calc.figure_headroom_fit import fit_headroom
 from quantized.calc.figure_heavy_markers import rasterize_heavy_markers
+from quantized.calc.figure_interleave import seat_curves_under_notes
 from quantized.calc.figure_legend_face import see_through_legends
 from quantized.calc.figure_legend_fit import fit_legends
 from quantized.calc.figure_legend_memo import memoize_best_legends
@@ -83,6 +84,7 @@ from quantized.calc.figure_note_frame import keep_notes_in_frame
 from quantized.calc.figure_peak_labels import place_marked_peak_labels
 from quantized.calc.figure_probe import probe_of
 from quantized.calc.figure_ring_fit import fit_ring_numbers
+from quantized.calc.figure_script_fonts import add_script_fonts
 from quantized.calc.figure_svg_fonts import add_generic_family
 from quantized.calc.figure_table_beside import fit_legends_around_layers, place_beside_tables
 from quantized.calc.figure_tick_fit import fit_ticks
@@ -157,7 +159,9 @@ def render_scope(rc: Mapping[str, Any] | None = None) -> Iterator[None]:
     acquired within ``RENDER_LOCK_TIMEOUT_S`` -- routes map that to HTTP 503.
     """
     ensure_bundled_fonts()  # Arimo (the figure face) joins matplotlib's font list once
-    merged: dict[str, Any] = {**BASE_RC, **(rc or {})}
+    # text.usetex is forced off whatever the user's matplotlibrc says: labels
+    # come from imported files and must never be handed to a TeX program.
+    merged: dict[str, Any] = {**BASE_RC, **(rc or {}), "text.usetex": False}
     # (matplotlib's RcParams Literal-key type is impractical with the dynamic
     # font.<generic> key the styles use -- hence the targeted ignore.)
     # memoize_best_legends: a "best" legend is scored once per layout, not on
@@ -300,6 +304,7 @@ def savefig_bytes(
     so scoping it here is enough. Ignored for every other format (raster and
     PDF bytes are unchanged). Default ``False``: live, editable ``<text>``.
     """
+    add_script_fonts(fig)  # CJK text: a font that has it, before anything is measured
     _fit_text(fig, fmt, kwargs)
     place_beside_tables(fig)  # last: right of what the fits settled (figure_table_beside)
     fit_legends_around_layers(fig)  # and a legend off an inset or image the layout put it on
@@ -310,6 +315,7 @@ def savefig_bytes(
     if callable(settle):
         settle()
     rasterize_heavy_markers(fig, fmt, kwargs)  # over 20,000 markers: rasterized in a vector figure
+    seat_curves_under_notes(fig)  # last: a right axis' curve does not strike a note through
     pages = pdf_page_sink.get()
     if pages is not None and fmt == "pdf":
         pages.savefig(fig, **kwargs)

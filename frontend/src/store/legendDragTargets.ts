@@ -2,9 +2,10 @@
 // curves = draw order, with an insertion line) and, via `armMoveDrop`, another plot/panel window (move or copy the curve).
 // The row is also a CHANNEL_DND source (a drop on an axis band re-axes it); a drop on a row carries `data-qz-row-drop` until
 // the event has finished bubbling, which AxisDropZones reads to stand aside. The ▲/▼ buttons stay the keyboard path.
-// One undo step: `setSeriesOrder` is one. Document-level so the eager bundle holds only the drag's state (lib/legendDrag).
+// One undo step: `setSeriesOrder` is one. Document-level (every window the app is shown in) so the eager bundle holds only the drag's state (lib/legendDrag).
 
 import { armMoveDrop } from "./legendMoveDrop";
+import { listenEachDocument } from "../lib/focusedDoc";
 import { legendDrag } from "../lib/legendDrag";
 import { moveInOrder } from "../lib/legendReorder";
 import { useApp } from "./useApp";
@@ -36,7 +37,7 @@ export function armLegendDragTargets(): void {
   armMoveDrop();
   if (armed) return;
   armed = true;
-  document.addEventListener(
+  listenEachDocument<DragEvent>(
     "dragover",
     (e) => {
       const t = rowAt(e);
@@ -50,7 +51,7 @@ export function armLegendDragTargets(): void {
     },
     true,
   );
-  document.addEventListener(
+  listenEachDocument<DragEvent>(
     "drop",
     (e) => {
       const t = rowAt(e);
@@ -64,5 +65,5 @@ export function armLegendDragTargets(): void {
     },
     true,
   );
-  document.addEventListener("dragend", unmark, true);
+  listenEachDocument("dragend", unmark, true);
 }

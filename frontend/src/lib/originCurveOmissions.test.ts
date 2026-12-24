@@ -78,9 +78,9 @@ describe("omittedCurveLines", () => {
     ]);
   });
 
-  it("words a 3D surface plot as a drawing this app lacks, not as missing data", () => {
+  it("words a 3D plot as a drawing this app lacks, not as missing data", () => {
     const lines = omittedCurveLines(fig([{ book: "", x: "", y: "", recorded: "", reason: "plot_3d_not_drawn" }]));
-    expect(lines).toEqual(["A graph: Origin draws it as a 3D surface, which this app does not draw"]);
+    expect(lines).toEqual(["A graph: Origin draws it as a 3D plot, which this app does not draw"]);
   });
 
   it("is empty for a figure with nothing left out", () => {

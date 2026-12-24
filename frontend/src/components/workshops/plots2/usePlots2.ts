@@ -19,6 +19,8 @@ import type { AuxFigureFormat } from "../ternary/AuxFigureFrame";
 import { buildPlots2Request, guessPlots2Picks, type Plots2Picks } from "./plots2Request";
 import { AUX_EXPORT_FORMATS, exportFormatFor } from "../../../lib/exportPrefs";
 
+const NO_OVERRIDES: Partial<Plots2Picks> = {};
+
 export function usePlots2(kind: Plots2Kind) {
   const active = useActiveDataset();
   // The sheet plus its CSV text columns as channels, so Pareto's category and Color by can name one.
@@ -35,17 +37,15 @@ export function usePlots2(kind: Plots2Kind) {
   const [overrides, setOverrides] = useState<{ id: string; picks: Partial<Plots2Picks> }>({ id: "", picks: {} });
   const [title, setTitle] = useState("");
   const [fmt, setFmt] = useState<AuxFigureFormat>(() => exportFormatFor(AUX_EXPORT_FORMATS) as AuxFigureFormat);
-  const own = overrides.id === activeId ? overrides.picks : {};
+  const own = overrides.id === activeId ? overrides.picks : NO_OVERRIDES;
   const guess = useMemo(() => (data ? guessPlots2Picks(data, width) : null), [data, width]);
-  const picks = guess ? { ...guess, ...own } : null;
+  const picks = useMemo(() => (guess ? { ...guess, ...own } : null), [guess, own]);
   const setPick = (patch: Partial<Plots2Picks>) => setOverrides({ id: activeId, picks: { ...own, ...patch } });
 
   const stem = stemFromName(activeName);
-  const picksKey = JSON.stringify(picks);
   const built = useMemo(
     () => (data && picks ? buildPlots2Request(data, kind, picks, { title, filename: `${stem}-${kind}` }) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [data, kind, picksKey, title, stem],
+    [data, kind, picks, title, stem],
   );
   const preview = useFigurePreview("/api/export/figure", built?.spec ?? null);
 

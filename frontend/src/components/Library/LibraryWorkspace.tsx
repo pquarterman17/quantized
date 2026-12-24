@@ -8,7 +8,7 @@
 // tile is one `LibraryTile`, extracted because a per-tile hook cannot be
 // called from this `.map()`; every store read stayed here.
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { plural } from "../../lib/plural";
 
 import { requestDatasetRemoval } from "../../lib/datasetRemoval";
@@ -107,6 +107,7 @@ export default function LibraryWorkspace({ onClose }: Props) {
   const scrollRef = useRef<HTMLElement | null>(null);
   const gridRef = useRef<HTMLDivElement | null>(null);
   const virt = useTileVirtualization(items.length, scrollRef, gridRef);
+  const { ensureVisible } = virt; // stable until `virtualized` flips, which needs new items
   useEffect(() => {
     if (
       rovingKey != null
@@ -119,14 +120,12 @@ export default function LibraryWorkspace({ onClose }: Props) {
       if (survivor) {
         // E-c3: the survivor may be outside the rendered window — bring its
         // row in, then focus once it exists (rAF retry).
-        virt.ensureVisible(survivorIdx);
+        ensureVisible(survivorIdx);
         focusTileWhenRendered(survivor.key);
       }
     }
     prevItemsRef.current = items;
-    // virt.ensureVisible is stable per (virtualized, refs) — not a re-run key.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, rovingKey]);
+  }, [items, rovingKey, ensureVisible]);
   const rawSelectedKey = deriveSelectedKey(selection, selectedIds);
   const currentSelectedKey = rawSelectedKey ? leadOf.get(rawSelectedKey) ?? rawSelectedKey : null;
   const selectedInItems = items.some((node) => node.key === currentSelectedKey);
@@ -289,7 +288,7 @@ export default function LibraryWorkspace({ onClose }: Props) {
   // over from a previously-scrolled container — and it must run for SMALL
   // (unvirtualized) containers too: the browser only clamps a stale deep
   // scroll to the small container's own bottom, it never returns to the top.
-  useEffect(() => {
+  const landOnSelection = useEffectEvent(() => {
     const index = currentSelectedKey ? items.findIndex((node) => node.key === currentSelectedKey) : -1;
     if (virt.virtualized) {
       virt.ensureVisible(Math.max(0, index));
@@ -303,9 +302,9 @@ export default function LibraryWorkspace({ onClose }: Props) {
     } else {
       scrollEl.scrollTop = 0;
     }
-    // ensureVisible is stable; items/selection captured per container change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [containerKey, virt.virtualized]);
+  });
+  // Per container change only: a later selection or item change must not scroll.
+  useEffect(() => landOnSelection(), [containerKey, virt.virtualized]);
 
   return (
     <section className="qzk-library-workspace" aria-label="Library browser" ref={scrollRef}>

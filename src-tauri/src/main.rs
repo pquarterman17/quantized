@@ -29,14 +29,15 @@ mod close_flow;
 mod close_guard;
 mod mac_menu;
 mod popout;
+mod popout_place;
 mod server_proc;
 mod shell_channel;
+mod shutdown;
 #[cfg(target_os = "windows")]
 mod updater;
 
 use std::io::{Read, Write};
 use std::net::TcpStream;
-use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use tauri::menu::{Menu, MenuItem};
@@ -47,6 +48,7 @@ use close_flow::CloseGuard;
 use close_guard::{Event, Intent};
 use server_proc::{kill_server, repo_root, spawn_server, ServerProc};
 use shell_channel::Sidecar;
+use shutdown::Shutdown;
 
 const DEFAULT_PORT: u16 = 8000;
 
@@ -171,7 +173,15 @@ fn wait_for_health(timeout: Duration, port: u16) -> bool {
     false
 }
 
+/// The tray's Show (left click and menu item). Nothing to show once the
+/// server is being stopped: the window stays hidden until the app exits.
 fn show_main_window(app: &tauri::AppHandle) {
+    if app
+        .try_state::<ServerProc>()
+        .is_some_and(|server| !server.0.is_running())
+    {
+        return;
+    }
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.show();
         let _ = win.unminimize();
@@ -236,7 +246,7 @@ fn main() {
             let sidecar = Sidecar::attach(app.handle().clone(), child, move |notice| {
                 close_flow::on_notice(&guard_app, notice)
             });
-            app.manage(ServerProc(Mutex::new(Some(sidecar))));
+            app.manage(ServerProc(Shutdown::new(sidecar)));
 
             // Keep the live window/taskbar thumbnail on the same Quantized
             // artwork embedded in the packaged executable and shortcuts.
@@ -275,7 +285,9 @@ fn main() {
                     })
                     .on_menu_event(|app, event| match event.id().as_ref() {
                         "tray-show" => show_main_window(app),
-                        "tray-quit" if close_flow::request(app, Intent::Exit) => app.exit(0),
+                        "tray-quit" if close_flow::request(app, Intent::Exit) => {
+                            close_flow::shut_down(app)
+                        }
                         _ => {}
                     })
                     .build(app)?;
@@ -348,10 +360,11 @@ fn main() {
                 return;
             }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                // Held either way: an approved close ends in shut_down's exit,
+                // which must not destroy a window while the server stops.
+                api.prevent_close();
                 if close_flow::request(window.app_handle(), Intent::Exit) {
                     close_flow::shut_down(window.app_handle());
-                } else {
-                    api.prevent_close();
                 }
             }
         })

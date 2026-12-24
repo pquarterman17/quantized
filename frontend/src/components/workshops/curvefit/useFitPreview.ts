@@ -70,14 +70,15 @@ export function useFitPreview(enabled: boolean, rows: readonly FitParamRow[], in
     run: async () => (await autoGuessFor(modelName, stride(pairs!.x), stride(pairs!.y), undefined, [])).p0,
   });
 
+  const guessed = guess.current;
   const parsed = useMemo<ParsedFitParams | null>(() => {
     if (!entry || !model) return null;
-    if (needGuess && !guess.current) return null;
-    const g = needGuess ? guess.current ?? undefined : undefined;
+    if (needGuess && !guessed) return null;
+    const g = needGuess ? guessed ?? undefined : undefined;
     const r = parseFitParams(rows, model, g);
     // Every parameter held is no reason to refuse a PREVIEW (the fit would refuse; the curve is still defined).
     return r.error === ALL_HELD_ERROR ? parseFitParams(rows.map((x) => ({ ...x, fixed: false })), model, g) : r;
-  }, [entry, model, rows, needGuess, guess.current]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [entry, model, rows, needGuess, guessed]);
 
   const key = JSON.stringify([active?.id, modelName, rows, xy?.xKey]);
   const keyRef = useRef(key);

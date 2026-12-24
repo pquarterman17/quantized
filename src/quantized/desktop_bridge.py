@@ -1,4 +1,4 @@
-"""Native file-dialog bridge for the pywebview desktop shell (MAIN_PLAN #31).
+"""Native file-dialog bridge for the desktop shells (MAIN_PLAN #31).
 
 The gap this closes, quoted from ``Dataset.source``'s own doc: a real path is
 "set ONLY where a real path is actually knowable... neither the pywebview
@@ -6,24 +6,25 @@ desktop shell — no js_api bridge — nor the Tauri shell... surface one today"
 So every GUI import went through ``/upload`` (bytes, no path), which is why a
 Recent entry could not reopen by path and a re-import had to re-ask the picker.
 
-This module is that missing bridge. pywebview exposes an object as
-``window.pywebview.api`` inside the page; its methods run IN THIS PROCESS, so a
+This module is that missing bridge. Its methods run IN THE SERVER PROCESS, so a
 picked path can be handed to :mod:`quantized.desktop_consent` and imported
 through the ordinary ``/api/parsers/import`` route — no new import pathway, and
 the dataset ends up with a genuine ``source.path`` that re-import already knows
-how to use.
+how to use. Both desktop shells (the installed app and ``qz --desktop``) serve
+it to their page over ``/api/desktop/<method>`` (``routes/desktop_bridge.py``);
+they differ only in the window the dialogs come from.
 
-Browser mode has no ``window.pywebview``, so the frontend degrades to the file
-picker exactly as before. That asymmetry is deliberate and visible rather than
-papered over: a browser genuinely cannot know a path, and pretending otherwise
-would be the "false promise" the plan warns against.
+Browser mode has no bridge, so the frontend degrades to the file picker. That
+asymmetry is deliberate and visible rather than papered over: a browser
+genuinely cannot know a path, and pretending otherwise would be the "false
+promise" the plan warns against.
 
 Kept free of FastAPI/pydantic imports: this is a launch-path helper, not a
 route, and the desktop shell must stay importable without the web stack.
 
 ## Bridge contract (P1.1)
 
-``window.pywebview.api`` (``DesktopApi``, below) is the pywebview half of the
+``DesktopApi``, below, is the server half of the
 shell-agnostic frontend contract in ``frontend/src/lib/desktopBridge.ts``. The
 dialog / project-READ methods (``probe``, ``pick_files``, ``pick_directory``,
 ``pick_relink_directory``, ``revoke_relink_dir``, ``path_status``,
@@ -38,7 +39,7 @@ project-LOCK bridge (below).
 **``null`` vs. cancel, everywhere in this contract:** every dialog method
 returns a well-formed dict even on cancel or on a recoverable dialog
 failure (``{"path": None}``, optionally with an ``"error"`` string) — it
-never raises into JS. The FRONTEND is what turns that into the two distinct
+never raises into the page. The FRONTEND is what turns that into the two distinct
 outcomes callers must not conflate: a missing/broken bridge method reports
 ``null`` ("no usable bridge — fall back to the browser input/download"),
 while a well-formed cancel result reports ``[]`` (list calls) or a distinct
@@ -179,7 +180,7 @@ _MAX_CONSECUTIVE_CONTENDED_SOFT_SUCCESSES = 2
 class DesktopApi(
     DesktopDialogBridge, DesktopPackBridge, DesktopClipboardBridge, DesktopExitBridge
 ):
-    """The object pywebview exposes at ``window.pywebview.api``.
+    """The bridge object the ``/api/desktop`` routes call.
 
     Every method is callable from the page, so each one is written as if the
     caller were hostile. The protection is not in this class: opening a modal
@@ -188,7 +189,7 @@ class DesktopApi(
 
     P1.7 PR 4 adds :class:`~quantized.desktop_bridge_pack.DesktopPackBridge`
     to the base list, the same mixin shape as ``DesktopDialogBridge`` — see
-    that module's own doc for the "Pack Project" js_api methods and the
+    that module's own doc for the "Pack Project" methods and the
     full consent ruling behind them. ``DesktopClipboardBridge`` (gap-4 G14)
     adds the OS-gated native "Copy figure" clipboard write.
     """

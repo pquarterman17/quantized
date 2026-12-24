@@ -1,15 +1,15 @@
-// The installed (Tauri) app's unsaved-changes guard: the page decides, the
-// shell enforces (src-tauri/src/close_guard.rs; plans/TAURI_NATIVE_BRIDGE_PLAN.md).
-// The page has no Tauri IPC: it arms the guard and answers over
+// The desktop shells' unsaved-changes guard: the page decides, the shell
+// enforces (src-tauri/src/close_guard.rs, quantized/desktop_close_guard.py;
+// plans/TAURI_NATIVE_BRIDGE_PLAN.md). The page arms the guard and answers over
 // `POST /api/desktop/window/*`, and the shell asks by dispatching the DOM
 // event below. Lazy, installed by App.tsx only, so the splash, DiraCulator,
-// Convert files and pop-outs never arm. pywebview and browser tabs: a no-op.
+// Convert files and pop-outs never arm. Browser tabs: a no-op.
 
 import { toast } from "../store/toasts";
 import { useApp, type AppState } from "../store/useApp";
 import { autosaveBusy } from "../useWorkspaceAutosave";
 import { postJSON } from "./api/http";
-import { isTauriShell } from "./desktopBridge";
+import { hasDesktopShell } from "./desktopBridge";
 import { workflowPrefsSlot } from "./workflowPrefs";
 
 export const CLOSE_REQUESTED = "qz:close-requested";
@@ -17,11 +17,13 @@ export const CLOSE_REQUESTED = "qz:close-requested";
 // How long leaving may wait on storage before closing anyway.
 const AUTOSAVE_WAIT_MS = 10_000;
 
-type Reply = { ok: boolean; error?: string };
+type Reply = { ok: boolean; error?: string; supported?: boolean };
 
 async function ok(reply: Promise<Reply>): Promise<void> {
   const r = await reply;
-  if (!r.ok) throw new Error(r.error ?? "the desktop shell did not take the message");
+  // `supported: false`: this shell cannot hold a close back (an old
+  // pywebview), so there is no guard to arm and nothing to report.
+  if (!r.ok && r.supported !== false) throw new Error(r.error ?? "the desktop shell did not take the message");
 }
 
 const arm = (armed: boolean) => ok(postJSON<Reply>("/api/desktop/window/close_guard", { armed }));
@@ -73,7 +75,7 @@ async function save(): Promise<boolean> {
 
 /** Arm the shell's guard and answer its questions; returns the disarm. */
 export function installCloseGuard(): () => void {
-  if (!isTauriShell()) return () => {};
+  if (!hasDesktopShell()) return () => {};
   let busy = false;
   let refocus: (() => void) | null = null;
 
@@ -103,12 +105,12 @@ export function installCloseGuard(): () => void {
       .finally(() => (busy = false));
   };
 
-  window.addEventListener(CLOSE_REQUESTED, onRequest);
+  window.addEventListener(CLOSE_REQUESTED, onRequest); // own-document: main-only (the shell dispatches the close request to the main window)
   const armed = arm(true).catch((e: unknown) =>
     toast(`The unsaved-changes prompt on close is off: ${why(e)}`, "danger"),
   );
   return () => {
-    window.removeEventListener(CLOSE_REQUESTED, onRequest);
+    window.removeEventListener(CLOSE_REQUESTED, onRequest); // own-document: main-only (the shell dispatches the close request to the main window)
     void armed.then(() => arm(false)).catch(() => undefined);
   };
 }

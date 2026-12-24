@@ -104,7 +104,7 @@ export function usePresetBar<S extends object>(adapter: PresetAdapter<S>, opts: 
     // Runs once on open, reading the values at that moment: later changes to
     // the result, last used or `load` must not re-apply it (P3). The `started`
     // ref also absorbs React's dev double-mount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once on open, by design
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- adapter/opts/last/load omitted: once on open, by design
   }, []);
   // "Open in tool" from the Recipe Library: load that preset's draft (P8: never runs), unless a reopened result outranks it.
   const handoff = usePendingPreset((s) => s.pending);
@@ -118,7 +118,7 @@ export function usePresetBar<S extends object>(adapter: PresetAdapter<S>, opts: 
     load(e.settings, `preset '${e.name}'`, e.dropped, { kind: "preset", name: e.name, settings: canon(e.settings) });
     setSelected(e.id);
     // Runs when a handoff arrives; `listing` and `load` are read at that moment.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per handoff, by design
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- adapter/opts/listing/load omitted: once per handoff
   }, [handoff]);
   useEffect(() => {
     if (opts.running) setSnapshot(null);

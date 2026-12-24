@@ -42,6 +42,8 @@ _AXIS_NAME = re.compile(
 # The spine that carries an axis moves with it: the Y axis sits at the bottom.
 _SPINE = {"left": "bottom", "bottom": "left", "right": "top", "top": "right"}
 _OTHER = {"x": "y", "y": "x"}
+# The sides ``tick_params`` switches (``top=``, ``labelright=``, ...), turned like the spines.
+_SIDE_KW = {pre + a: pre + b for pre in ("", "label") for a, b in _SPINE.items()}
 
 
 def horizontal_bars(series_styles: Sequence[Mapping[str, Any] | None] | None) -> bool:
@@ -165,7 +167,13 @@ class TransposedAxes:
         return self.real.add_artist(artist)
 
     def tick_params(self, *args: Any, **kw: Any) -> Any:
-        return self.real.tick_params(*args, **_swap_axis_kw(kw))
+        kw = {_SIDE_KW.get(k, k): v for k, v in _swap_axis_kw(kw).items()}
+        return self.real.tick_params(*args, **kw)
+
+    def secondary_xaxis(self, location: Any, *args: Any, **kw: Any) -> TransposedAxes:
+        """A second X axis: the top one stands on the right of a turned plot."""
+        side = _SPINE.get(location, location)
+        return TransposedAxes(self.real.secondary_yaxis(side, *args, **kw))
 
     def grid(self, *args: Any, **kw: Any) -> Any:
         return self.real.grid(*args, **_swap_axis_kw(kw))

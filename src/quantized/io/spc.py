@@ -256,6 +256,8 @@ def _import_old(raw: bytes, path: Path) -> DataStruct:
         raise ValueError(f"truncated old-format SPC file: {path.name}")
     head = dict(zip(_OLD_HEAD_FIELDS, struct.unpack_from(_OLD_HEAD_FMT, raw, 0), strict=True))
     flags = _decode_flags(head["oftflgs"])
+    if not np.isfinite(head["onpts"]):
+        raise ValueError(f"corrupt old-format SPC file (npts={head['onpts']}): {path.name}")
     npts, oexp = int(head["onpts"]), int(head["oexp"])
     if npts <= 0:
         raise ValueError(f"empty old-format SPC file (npts={npts}): {path.name}")
@@ -353,6 +355,8 @@ def import_spc(filepath: str | Path) -> DataStruct:
         end = flogoff
     global_x: NDArray[np.float64] | None = None
     if flags["txvals"] and not flags["txyxys"]:
+        if pos + 4 * fnpts > end:
+            raise ValueError(f"truncated SPC file: the x array is cut off: {path.name}")
         global_x = np.frombuffer(raw, dtype="<f4", count=fnpts, offset=pos).astype(float)
         pos += 4 * fnpts
     elif not flags["txyxys"]:

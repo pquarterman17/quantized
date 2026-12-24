@@ -278,6 +278,11 @@ def _same_sheet(
     return exact or [c for c in cands if str(c.get("book")).split("@")[0].lower() in books]
 
 
+def _typed(drawn: Any, scale: float) -> float | None:
+    """The size typed in Origin behind a drawn one: before the layer's element scale."""
+    return None if drawn is None else float(drawn) / scale
+
+
 def compare_file(
     row: dict[str, Any], figs: dict[tuple[str, int], list[dict[str, Any]]]
 ) -> tuple[Counter[tuple[str, str]], list[dict[str, Any]], Counter[str]]:
@@ -320,12 +325,14 @@ def compare_file(
                     ] += 1
                     continue
                 curve = cands[0]
+                # Origin reads back the typed size; the wire holds the drawn one (F-1540)
+                scale = layer_figs[0].get("element_scale") or 1.0
                 want = origin_values(plot, ranks.get(plot["index"]))
                 got = {
                     "plot_type": curve.get("style"),
                     "symbol": curve.get("symbol"),
-                    "symbol_size": curve.get("symbolSize"),
-                    "line_width": curve.get("lineWidth"),
+                    "symbol_size": _typed(curve.get("symbolSize"), scale),
+                    "line_width": _typed(curve.get("lineWidth"), scale),
                     "color": curve.get("color"),
                     "dash": curve.get("lineStyle"),
                     "symbol_transparency": curve.get("markerAlpha"),

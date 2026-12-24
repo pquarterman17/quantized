@@ -127,7 +127,7 @@ export function usePageLifecycle(
     );
     setSelected(null);
     clearPageDocSeed();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- restart/setSelected omitted: a seed is consumed once, with this render's
   }, [pageDocSeed, clearPageDocSeed]);
 
   // A Library rename (or its undo) of THIS page must reach the open session:

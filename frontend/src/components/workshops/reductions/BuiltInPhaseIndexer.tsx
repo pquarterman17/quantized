@@ -25,7 +25,6 @@ import { Button } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
 import { pawleyAxisProblem, scanRange } from "./pawleyInputs";
-import PhaseSearchPanel from "./PhaseSearchPanel";
 import { addReferenceSticks } from "./referenceSticks";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
 import { useRunStamp } from "../workbench/useRunStamp";
@@ -57,6 +56,7 @@ export default function BuiltInPhaseIndexer() {
   const xKey = useApp((s) => s.xKey);
   const setStatus = useApp((s) => s.setStatus);
   const recordHistory = useApp((s) => s.recordHistory);
+  const setMethod = useApp((s) => s.setReductionsMethod);
   const [phases, setPhases] = useState<XrdPhaseChoice[] | null>(null);
   const [phase, setPhase] = useState("Silicon");
   const metaWavelength = wavelengthFromMetadata(active?.data.metadata);
@@ -83,12 +83,15 @@ export default function BuiltInPhaseIndexer() {
   // the previous dataset's result rather than showing it beside new data.
   const activeId = active?.id;
   useEffect(() => {
+    token.current++; // a reply still in flight belongs to the dataset just left
+    setBusy(false);
+    setError(null);
     setWavelength(String(wavelengthFromMetadata(active?.data.metadata) ?? CU_KA1_A));
     setPeakText(fittedPeakText(active));
     setConfirmedFor(null);
     setResult(null);
     stamp.record(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the dataset id only
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits active/stamp: reseed per dataset id only; later edits must not overwrite typed values
   }, [activeId]);
 
   const lambda = Number(wavelength);
@@ -112,22 +115,19 @@ export default function BuiltInPhaseIndexer() {
   // Lane WB7: λ, tolerance, the peak list, the phase and the scan range are the
   // run's inputs; a result whose inputs moved is marked and Label on plot withheld
   // (a dataset switch and a phase change still DROP it, as before).
-  const runKey = (p: string) => JSON.stringify([p, wavelength, tolerance, peakText, twoThetaMin, twoThetaMax]);
-  const stamp = useRunStamp(runKey(phase));
+  const stamp = useRunStamp(JSON.stringify([phase, wavelength, tolerance, peakText, twoThetaMin, twoThetaMax]));
   const stale = result !== null && stamp.stale;
 
-  // `which` is the search hand-off: index the SAME peaks against a candidate
-  // phase the search ranked (the picker moves to it in the same step).
-  async function runIndex(which: string = phase): Promise<void> {
+  async function runIndex(): Promise<void> {
     if (inputProblem || !lambdaOk || "problem" in parsed) return;
     const mine = ++token.current;
-    const launchKey = which === phase ? stamp.launchKey() : runKey(which);
+    const launchKey = stamp.launchKey();
     setBusy(true);
     setError(null);
     stamp.record(null);
     try {
       const r = await xrdIndex({
-        phase: which, peaks: parsed.peaks, wavelength: lambda, tolerance: tol,
+        phase, peaks: parsed.peaks, wavelength: lambda, tolerance: tol,
         two_theta_min: twoThetaMin, two_theta_max: Math.max(twoThetaMax, twoThetaMin + 1e-6),
       });
       if (mine === token.current) {
@@ -147,19 +147,6 @@ export default function BuiltInPhaseIndexer() {
   function labelOnPlot(): void {
     if (!result || stale || axisProblem || result.reflections.length === 0) return;
     addBuiltInSticks(result, recordHistory, setStatus);
-  }
-
-  // "Show overlay" from the match table: the candidate's reflections as labelled
-  // sticks through the same writer as Label on plot (no indexing result needed).
-  async function overlayPhase(name: string): Promise<void> {
-    if (axisProblem || inputProblem) return;
-    try {
-      const r = await xrdIndex({ phase: name, peaks: [], wavelength: lambda, tolerance: tol, two_theta_min: twoThetaMin, two_theta_max: Math.max(twoThetaMax, twoThetaMin + 1e-6) });
-      if (r.reflections.length === 0) { setError(`${name} has no reflections in the scan range.`); return; }
-      addBuiltInSticks(r, recordHistory, setStatus);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load the phase's reflections.");
-    }
   }
 
   const byCategory = useMemo(() => {
@@ -202,7 +189,7 @@ export default function BuiltInPhaseIndexer() {
           λ = {fmtNum(lambda)} Å is right for this scan (not recorded in the file; Cu Kα1 is only a suggestion)
         </Checkbox>
       )}
-      {!lambdaOk && <div className="qzk-ds-meta" style={hint}>Confirm the wavelength above to enable Index peaks and Match phases.</div>}
+      {!lambdaOk && <div className="qzk-ds-meta" style={hint}>Confirm the wavelength above to enable Index peaks.</div>}
       {inputProblem && <div className="qzk-ds-meta" style={{ ...hint, color: "var(--danger)" }}>{inputProblem}</div>}
       {error && <div className="qzk-ds-meta" style={{ ...hint, color: "var(--danger)" }}>{error}</div>}
       <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
@@ -212,17 +199,10 @@ export default function BuiltInPhaseIndexer() {
         <Button size="sm" disabled={!result || stale || !!axisProblem || result.reflections.length === 0} title={stale ? "Out of date: index the peaks again" : axisProblem ?? undefined} onClick={labelOnPlot}>
           Label on plot
         </Button>
+        <Button size="sm" title="Find which phase it is by matching the peaks against every candidate" onClick={() => setMethod("xrd-identify")}>
+          Identify phases…
+        </Button>
       </div>
-      <PhaseSearchPanel
-        key={activeId ?? ""}
-        inputs={{
-          peaks: "problem" in parsed ? [] : parsed.peaks, wavelength: lambda,
-          wavelengthFromFile: true,
-          tolerance: tol, twoThetaMin, twoThetaMax, problem: axisProblem ?? inputProblem ?? (lambdaOk ? null : "Confirm the wavelength above first."),
-        }}
-        onUse={(name) => { setPhase(name); setResult(null); void runIndex(name); }}
-        onOverlay={(name) => void overlayPhase(name)}
-      />
       {stale && <OutOfDateNote block>the wavelength, tolerance or peak list changed after this indexing. Index peaks again.</OutOfDateNote>}
       {result && !stale && (
         <>

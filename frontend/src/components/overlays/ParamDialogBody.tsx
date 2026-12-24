@@ -11,6 +11,7 @@
 
 import { useId, useRef, useState } from "react";
 
+import { isHtml } from "../../lib/ownDocument";
 import { lockedCounterpart, positiveDim, unitChangePatch } from "../../lib/pageSnap";
 import { PAGE_UNITS, type PageUnit } from "../../lib/pagesetup";
 import { coerceParams, type ParamField, type ParamValues } from "../../lib/params";
@@ -97,7 +98,7 @@ export default function ParamDialog() {
 
   const onKey = (e: React.KeyboardEvent) => {
     // In a multi-line box Enter is a newline; Ctrl/Cmd+Enter confirms.
-    const newline = e.target instanceof HTMLTextAreaElement && !e.ctrlKey && !e.metaKey;
+    const newline = isHtml(e.target, "textarea") && !e.ctrlKey && !e.metaKey;
     if (e.key === "Enter" && !newline) finish(coerceParams(values, fields));
     if (e.key === "Escape") finish(null);
     e.stopPropagation();

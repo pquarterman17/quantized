@@ -2,7 +2,7 @@
 // under them on a shared, zoom-linked Q axis and the SLD profile alongside,
 // for the live fit and for a saved one after a workspace reopen.
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { reflFit, reflPresets } from "../../../lib/api/reflectivity";
@@ -19,9 +19,10 @@ import { useReflWsLive } from "./useReflWsLive";
 import { useReflWsSettings } from "./useReflWsSettings";
 import { useReflWsLayout } from "../../../store/reflWsLayout";
 
-const { plots, MockUPlot } = vi.hoisted(() => {
+const { plots, built, MockUPlot } = vi.hoisted(() => {
   type Hook = (u: unknown, key: string) => void;
   const plots: InstanceType<typeof MockUPlot>[] = [];
+  const built: string[] = []; // the label of every plot ever built, in order
   class MockUPlot {
     scales: Record<string, { min: number; max: number }> = { x: { min: 0, max: 1 } };
     label: string;
@@ -32,6 +33,7 @@ const { plots, MockUPlot } = vi.hoisted(() => {
     ) {
       this.label = host.getAttribute("aria-label") ?? "";
       plots.push(this);
+      built.push(this.label);
     }
     setScale(key: string, lim: { min: number; max: number }) {
       this.scales[key] = { ...lim };
@@ -42,7 +44,7 @@ const { plots, MockUPlot } = vi.hoisted(() => {
       plots.splice(plots.indexOf(this), 1);
     }
   }
-  return { plots, MockUPlot };
+  return { plots, built, MockUPlot };
 });
 
 vi.mock("uplot", () => ({ default: MockUPlot }));
@@ -113,6 +115,21 @@ describe("the live fit's linked data/model/residual/SLD view", () => {
     res.setScale("x", { min: 0.02, max: 0.04 }); // zoom Q on the residual panel
     expect(top.scales.x).toEqual({ min: 0.02, max: 0.04 });
     expect(sld.scales.x).toEqual({ min: 0, max: 1 });
+  });
+});
+
+describe("the plots after a fit", () => {
+  it("are built once: neither the fitted values landing in the table nor a later render starts them over", async () => {
+    vi.mocked(reflFit).mockResolvedValueOnce(fitResponse());
+    render(<Harness />);
+    const run = await screen.findByRole("button", { name: "Run fit" });
+    await waitFor(() => expect(run).toHaveProperty("disabled", false));
+    built.length = 0;
+    fireEvent.click(run);
+    await screen.findByTestId("ws-residual-chip");
+    await act(async () => void (await new Promise((r) => setTimeout(r, 400)))); // past the background evaluation (250 ms)
+    act(() => useApp.setState({ status: "another render", datasets: [...useApp.getState().datasets] }));
+    expect([...built].sort()).toEqual(["SLD profile", "data and model", "residuals"]);
   });
 });
 

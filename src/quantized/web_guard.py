@@ -16,10 +16,17 @@ Order per request:
 3. The SPA index (``/``, ``/index.html``): ``?token=`` matching the server's
    token sets the cookie and redirects to strip it (and sets or clears the
    readable ``qz_shell_<port>`` marker of an attached native bridge); a request
-   with neither a
-   valid token nor the cookie gets a short 401 page instead of an app that
-   cannot reach its API. Static assets are served to anyone (no secrets).
-4. Every non-API response carries the Content-Security-Policy.
+   with neither a valid token nor the cookie gets a short 401 page instead of
+   an app that cannot reach its API. Static assets are served to anyone (no
+   secrets). Where the bridge belongs to one window (``qz --desktop``,
+   ``app.state.shell_window_key``), only that window is marked and served by
+   the bridge routes (:func:`in_shell_window`).
+4. Every non-API response, and every page this guard writes itself (the launch
+   bootstrap, the locked page), carries the app's Content-Security-Policy and
+   Cross-Origin-Opener-Policy. Any other API response a browser would render
+   as a document (HTML, SVG, XML: what routes build from user data) carries a
+   policy that runs and loads nothing.
+   Every response carries ``nosniff`` and ``Referrer-Policy: no-referrer``.
 """
 
 from __future__ import annotations
@@ -35,16 +42,26 @@ from quantized.auth import (
     DEV_BOOTSTRAP_PATH,
     TOKEN_HEADER,
     TOKEN_QUERY,
+    WINDOW_QUERY,
     cookie_name,
     set_cookie_value,
     set_shell_cookie_value,
+    set_window_cookie_value,
     shell_cookie_name,
     strip_token_query,
     tokens_equal,
+    window_cookie_name,
 )
 from quantized.security import host_allowed, host_port, origin_allowed
 
-__all__ = ["CSP", "DEV_BOOTSTRAP_PATH", "authorized", "origin_ok", "security_guard"]
+__all__ = [
+    "CSP",
+    "DEV_BOOTSTRAP_PATH",
+    "authorized",
+    "in_shell_window",
+    "origin_ok",
+    "security_guard",
+]
 
 # The baseline policy plus only what a full Chromium e2e run reported as a
 # securitypolicyviolation without it (docs/api_auth.md):
@@ -53,14 +70,27 @@ __all__ = ["CSP", "DEV_BOOTSTRAP_PATH", "authorized", "origin_ok", "security_gua
 #   sheets and <style> elements stay 'self'-only.
 # - img-src data: -- report/figure previews and thumbnails are data: PNGs.
 # - font-src data: -- the KaTeX stylesheet inlines a small data: font.
-# connect-src falls back to 'self', which also covers the same-origin ws: of
-# /api/ws. frontend/e2e/specs/csp-auth.spec.ts fails on any violation.
+# connect-src 'self' also covers the same-origin ws: of /api/ws. The app uses
+# no frames, and no form posts anywhere but here.
+# frontend/e2e/specs/csp-auth.spec.ts fails on any violation.
 CSP = (
     "default-src 'self'; script-src 'self'; object-src 'none'; "
     "frame-ancestors 'none'; base-uri 'self'; "
     "style-src 'self'; style-src-attr 'unsafe-inline'; "
-    "img-src 'self' data:; font-src 'self' data:"
+    "img-src 'self' data:; font-src 'self' data:; "
+    "connect-src 'self'; worker-src 'self'; frame-src 'none'; form-action 'self'"
 )
+
+# An exported figure or report opened from the app's origin: inline styles and
+# data: images (what matplotlib and the report use), and nothing that runs.
+_DOCUMENT_CSP = (
+    "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; "
+    "frame-ancestors 'none'; base-uri 'none'; form-action 'none'; sandbox"
+)
+_DOCUMENT_TYPES = frozenset(
+    {"text/html", "image/svg+xml", "application/xhtml+xml", "text/xml", "application/xml"}
+)
+_EVERY_RESPONSE = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"}
 
 _INDEX_PATHS = frozenset({"/", "/index.html", "/convert"})
 _PUBLIC_API = frozenset({"/api/health"})
@@ -77,6 +107,12 @@ _NO_STORE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
 REFUSED_BODY_DRAIN_CAP = 64 * 1024
 
 CallNext = Callable[[Request], Awaitable[Response]]
+
+
+class _OwnPage(HTMLResponse):
+    """A page written by this guard, holding no user data. Only these keep the
+    app policy under /api: the dev launch page is one, and the document
+    policy's sandbox would stop its refresh."""
 
 
 def origin_ok(conn: HTTPConnection) -> bool:
@@ -105,11 +141,28 @@ def _shell_cookie_name(conn: HTTPConnection) -> str:
     return shell_cookie_name(host_port(conn.headers.get("host"), conn.url.scheme))
 
 
-def _mark_shell(request: Request, response: Response) -> None:
+def _window_cookie_name(conn: HTTPConnection) -> str:
+    return window_cookie_name(host_port(conn.headers.get("host"), conn.url.scheme))
+
+
+def in_shell_window(conn: HTTPConnection) -> bool:
+    """False only where the bridge belongs to one window and this request does
+    not come from it. The installed app sets no window key."""
+    key: str | None = conn.app.state.shell_window_key
+    return key is None or tokens_equal(conn.cookies.get(_window_cookie_name(conn)), key)
+
+
+def _ignores_marker(request: Request) -> bool:
+    """A ``bridge=0`` page never reads the marker. Leave it alone: that window
+    may share its cookies with the window the marker belongs to."""
+    return request.query_params.get("bridge") == "0"
+
+
+def _mark_shell(request: Request, response: Response, *, mine: bool = True) -> None:
     """Set this port's shell marker from the attached bridge (never from the
-    request), or clear it when there is none, so a plain ``qz`` on a port an
-    installed app once used does not leave the page believing it has a shell."""
-    api = request.app.state.desktop_bridge
+    request), or clear it when there is none for this client (``mine``), so a
+    page does not believe it has a shell that will not serve it."""
+    api = request.app.state.desktop_bridge if mine else None
     shell = None if api is None else str(api.probe()["shell"])
     response.headers.append(
         "Set-Cookie", set_shell_cookie_value(_shell_cookie_name(request), shell)
@@ -182,13 +235,25 @@ def _bootstrap(request: Request, target: str) -> Response:
         "<!doctype html><html lang=en><meta charset=utf-8><title>Quantized</title>"
         f'<meta http-equiv="refresh" content="0; url={location}"></html>'
     )
-    response = HTMLResponse(page, headers={"Set-Cookie": cookie, **_NO_STORE})
-    _mark_shell(request, response)
+    response = _OwnPage(page, headers={"Set-Cookie": cookie, **_NO_STORE})
+    _mark_bootstrap(request, response)
     return response
 
 
-def _locked() -> HTMLResponse:
-    return HTMLResponse(_LOCKED_PAGE, status_code=401, headers=_NO_STORE)
+def _mark_bootstrap(request: Request, response: Response) -> None:
+    key: str | None = request.app.state.shell_window_key
+    if key is None:
+        _mark_shell(request, response)
+    elif tokens_equal(request.query_params.get(WINDOW_QUERY), key):
+        cookie = set_window_cookie_value(_window_cookie_name(request), key)
+        response.headers.append("Set-Cookie", cookie)
+        _mark_shell(request, response)
+    elif not _ignores_marker(request):
+        _mark_shell(request, response, mine=False)
+
+
+def _locked() -> _OwnPage:
+    return _OwnPage(_LOCKED_PAGE, status_code=401, headers=_NO_STORE)
 
 
 def _launch_token_ok(request: Request) -> bool:
@@ -203,9 +268,10 @@ async def _index(request: Request, call_next: CallNext) -> Response:
         return _locked()
     response = await call_next(request)
     # A kept QZ_API_TOKEN keeps the token cookie valid without a new
-    # bootstrap; drop a marker that outlived its shell.
-    if request.app.state.desktop_bridge is None and _shell_cookie_name(request) in request.cookies:
-        _mark_shell(request, response)
+    # bootstrap; drop a marker that outlived its shell or is not this window's.
+    if _shell_cookie_name(request) in request.cookies and not _ignores_marker(request):
+        if request.app.state.desktop_bridge is None or not in_shell_window(request):
+            _mark_shell(request, response, mine=False)
     return response
 
 
@@ -223,15 +289,25 @@ async def _api(request: Request, call_next: CallNext) -> Response:
     return await call_next(request)
 
 
+def _harden(path: str, response: Response) -> Response:
+    """The response headers of rule 4."""
+    response.headers.update(_EVERY_RESPONSE)
+    if isinstance(response, _OwnPage) or not path.startswith("/api"):
+        response.headers["Content-Security-Policy"] = CSP
+        response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    elif response.headers.get("content-type", "").split(";")[0].strip() in _DOCUMENT_TYPES:
+        response.headers["Content-Security-Policy"] = _DOCUMENT_CSP
+    return response
+
+
 async def security_guard(request: Request, call_next: CallNext) -> Response:
     """Host check (all paths, defeats DNS rebinding), then the /api or index
     rules above. CORSMiddleware alone is NOT this: it never inspects Host and
     doesn't block simple cross-site POSTs."""
-    if not host_allowed(request.headers.get("host")):
-        return await refuse(request, "unrecognized Host header")
     path = request.url.path
+    if not host_allowed(request.headers.get("host")):
+        return _harden(path, await refuse(request, "unrecognized Host header"))
     if path.startswith("/api"):
-        return await _api(request, call_next)
+        return _harden(path, await _api(request, call_next))
     response = await (_index(request, call_next) if path in _INDEX_PATHS else call_next(request))
-    response.headers["Content-Security-Policy"] = CSP
-    return response
+    return _harden(path, response)

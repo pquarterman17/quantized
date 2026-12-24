@@ -38,6 +38,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy import stats as sps
 
+from quantized.calc._constant import exact_mean
 from quantized.calc.stats_anova2 import adjust_pvalues
 
 __all__ = ["MAX_PAIRS", "response_screening"]
@@ -128,7 +129,7 @@ def _by_level(y: NDArray[np.float64], labels: list[str], alpha: float) -> dict[s
         return f"every level has a single row ({n} rows, {k} levels); no within-level variance"
     if np.ptp(y) == 0.0:
         return "the response is constant among the complete rows"
-    ss_within = float(sum(np.sum((g - g.mean()) ** 2) for g in groups))
+    ss_within = float(sum(np.sum((g - exact_mean(g)) ** 2) for g in groups))
     if ss_within == 0.0:
         return "no variation within any level (perfect separation); the test is undefined"
     ss_total = float(np.sum((y - y.mean()) ** 2))
@@ -221,7 +222,8 @@ def response_screening(
                 [
                     None
                     if v is None or (isinstance(v, float) and not math.isfinite(v))
-                    else (v if isinstance(v, str) else f"{v:g}")
+                    # repr, not %g: %g merges levels that differ past 6 digits.
+                    else (v if isinstance(v, str) else repr(float(v)).removesuffix(".0"))
                     for v in col
                 ]
             )

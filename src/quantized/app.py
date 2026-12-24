@@ -42,6 +42,7 @@ from quantized.routes import (
     curve_measure,
     database,
     datasets,
+    desktop_clipboard,
     desktop_pack,
     desktop_window,
     diffusion,
@@ -143,6 +144,7 @@ from quantized.routes import (
     vacuum,
     workbook_transfer,
     xray,
+    xrd_match,
 )
 from quantized.routes import desktop_bridge as desktop_bridge_routes
 from quantized.routes._errors import validation_error_handler
@@ -257,14 +259,15 @@ def create_app(
     launcher exports, else a fresh random token.
 
     ``desktop_bridge`` is stored at ``app.state.desktop_bridge``. It is None
-    except in a sidecar started with ``--shell-channel``
-    (``desktop_shell_server``); without it the ``/api/desktop`` routes are
-    404."""
+    except in a desktop shell's server (``desktop_shell_server``, or ``qz
+    --desktop``); without it the ``/api/desktop`` routes are 404. ``qz
+    --desktop`` also limits them to its own window (``web_guard``)."""
     allowed_dev = frozenset(dev_origins_from_env() if dev_origins is None else dev_origins)
     application = FastAPI(title="quantized", version=__version__, lifespan=_app_lifespan)
     application.state.dev_origins = allowed_dev
     application.state.api_token = resolve_token() if api_token is None else api_token
     application.state.desktop_bridge = desktop_bridge
+    application.state.shell_window_key = None  # set by ``qz --desktop``
     application.add_exception_handler(RequestValidationError, validation_error_handler)
     # CORS read access for the Vite dev origin in --dev only (empty otherwise:
     # the served SPA and the desktop shells are same-origin and need none).
@@ -359,6 +362,7 @@ def create_app(
     application.include_router(peaks_xrd.router)
     application.include_router(convert_quick.router)
     application.include_router(reductions.router)
+    application.include_router(xrd_match.router)
     application.include_router(reflectivity.router)
     application.include_router(refl_map.router)
     application.include_router(reflectivity_dream_estimate.router)
@@ -413,6 +417,7 @@ def create_app(
     application.include_router(desktop_bridge_routes.router)
     application.include_router(desktop_pack.router)
     application.include_router(desktop_window.router)
+    application.include_router(desktop_clipboard.router)
 
     # Client-presence WebSocket (registered before the SPA mount so the
     # catch-all StaticFiles route never shadows it).

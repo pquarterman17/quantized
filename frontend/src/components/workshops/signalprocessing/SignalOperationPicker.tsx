@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useEffectEvent } from "react";
 
 import { SEED_TTL_MS, useSignalOperationSeed } from "../../../store/signalOperationSeed";
 import { Select } from "../../primitives";
@@ -12,6 +12,7 @@ export type { PickerOperation } from "./signalOptions";
 export function useAppliedOperationSeed(pick: (operation: string) => void, hold = false): void {
   const op = useSignalOperationSeed((s) => s.op);
   const nonce = useSignalOperationSeed((s) => s.nonce);
+  const apply = useEffectEvent(pick);
   useEffect(() => {
     // `hold` (a commit is in flight) queues the request: it is applied when the
     // commit ends, or on the next open if the commit closes the panel.
@@ -20,9 +21,8 @@ export function useAppliedOperationSeed(pick: (operation: string) => void, hold 
       useSignalOperationSeed.getState().clear(); // stale: the panel never loaded
       return;
     }
-    if (OPERATION_OPTIONS.some((o) => o.value === op)) pick(op);
+    if (OPERATION_OPTIONS.some((o) => o.value === op)) apply(op);
     useSignalOperationSeed.getState().clear();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `pick` is a fresh closure per render; the request is keyed by nonce
   }, [op, nonce, hold]);
 }
 

@@ -16,7 +16,7 @@ import {
   PREVIEW_SOURCE_ROWS,
   ROW_INDEXED_SIDECARS,
   sidecarRowCount,
-  sliceRowSidecars,
+  sliceRowMetadata, sliceRowSidecars,
   withoutRowSidecars,
 } from "./rowSidecars";
 import { pruneExcluded } from "./rowstate";
@@ -419,5 +419,17 @@ describe("a sliced preview's category labels (review finding 2, all three measur
       },
     };
     expect(resolveCategoryLabels(pruneExcluded(preview, [1]), 0, [0, 4])).toEqual(["T0", "T4"]);
+  });
+});
+
+describe("the per-point count times and attenuator factors of a scan", () => {
+  it("follow the rows, so the error bars of the kept points stay right", () => {
+    const meta = { counting_times: [1, 2, 3, 4], attenuation_factors: [100, 100, 1, 1], counting_time: 5 };
+    const slice = (rows: number[]) => sliceRowMetadata({ time: [0, 1, 2, 3], metadata: meta }, rows);
+    expect(slice([0, 2, 3])).toEqual({ counting_times: [1, 3, 4], attenuation_factors: [100, 1, 1], counting_time: 5 });
+    expect(slice([3, 0]), "sorted").toMatchObject({ counting_times: [4, 1], attenuation_factors: [1, 100] });
+    expect(slice([0, -1, 1]), "an inserted row has none").toMatchObject({ counting_times: [1, undefined, 2] });
+    expect(slice([3, 2, 1, 0]), "every row, reversed: reordered once, not twice").toMatchObject({ counting_times: [4, 3, 2, 1] });
+    expect(meta.counting_times, "the original is untouched").toHaveLength(4);
   });
 });

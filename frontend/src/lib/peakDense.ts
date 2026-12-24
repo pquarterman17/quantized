@@ -4,12 +4,12 @@
 
 import { denseFrom, denseGrid } from "./fitDense";
 import type { DenseFit, FitOverlay } from "./fitTypes";
-import { compositeCurve, type CompositePeak, type Ka2 } from "./peakComposite";
+import { compositeCurve, type Background, type CompositePeak, type Ka2 } from "./peakComposite";
 import { peakComponents, peakParts } from "./peakComponents";
 
 /** `overlay` (the composite over `rowX`, its components in `band`) with its dense curve; itself when it keeps its rows. */
 export function withDensePeaks(
-  overlay: FitOverlay, rowX: readonly (number | null)[], model: string, peaks: readonly CompositePeak[], bg: readonly number[],
+  overlay: FitOverlay, rowX: readonly (number | null)[], model: string, peaks: readonly CompositePeak[], bg: Background,
   range: { lo: number; hi: number }, ka: Ka2 | null,
 ): FitOverlay {
   const grid = denseGrid(rowX, overlay.y);

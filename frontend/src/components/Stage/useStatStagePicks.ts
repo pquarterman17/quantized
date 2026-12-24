@@ -34,7 +34,7 @@
 //
 // NOT here: the box/strip mark toggles (`PlotView.statMarks`, per mode).
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { MODE_SEED } from "../../lib/plotTypes";
 import type { StatPicks } from "../../lib/plotviewSanitize";
@@ -44,6 +44,7 @@ import { defaultStatCols, resolveStatCols, statColRef, statColRefs, type StatCol
 import { maskStaleCategoricalPicks, type StatMode } from "../../lib/statstage";
 import type { DataStruct, Dataset } from "../../lib/types";
 import { autoParetoSum } from "./statParetoAuto";
+import { followColumn } from "../workshops/useFollowColumnPicks";
 import type { StatStageSeed } from "../../store/useApp";
 
 /** The item 20 modes' options (marginal strips and size column, ridgeline overlap / bandwidth / per-ridge scale, half / split
@@ -112,6 +113,7 @@ export interface StatStagePicks {
 // A stable empty list: `histCols` is an effect dependency of the draw compute,
 // so a fresh `[]` per render would re-fire it forever (setBusy -> render -> new []).
 const NO_HIST_COLS: number[] = [];
+const NO_LABELS: readonly string[] = [];
 
 export interface UseStatStagePicksParams {
   active: Dataset | null;
@@ -127,6 +129,26 @@ export interface UseStatStagePicksParams {
   onPicksChange?: (update: (p: StatPicks) => StatPicks, label?: string) => void;
   /** The rows the draw reads (the analysis view): the Pareto's tally check looks at the same rows the bars will. */
   rows?: DataStruct | null;
+}
+
+/** The default columns, fixed per dataset ID: a channelTypes override, a rename or an added column leaves them on the
+ *  columns they named (the staleness mask hides an overridden group; it does not move). They are worked out again only
+ *  for another dataset, or when a delete or reimport removes one of those columns. */
+function useStatDefaultCols(active: Dataset | null): StatCols {
+  const held = useRef<{ id?: string; labels: readonly string[]; cols: StatCols } | null>(null);
+  const was = held.current;
+  const labels = active?.data.labels ?? NO_LABELS;
+  if (was && was.id === active?.id && was.labels === labels) return was.cols;
+  let cols: StatCols | null = null;
+  if (was && was.id === active?.id && was.labels.length > 0) {
+    const group = was.cols.group === null ? null : followColumn(was.labels, labels, was.cols.group);
+    const value = followColumn(was.labels, labels, was.cols.value);
+    const lost = (was.cols.group !== null && group === null) || value === null;
+    if (!lost) cols = group === was.cols.group && value === was.cols.value ? was.cols : { ...was.cols, group, value };
+  }
+  cols ??= defaultStatCols(active);
+  held.current = { id: active?.id, labels, cols };
+  return cols;
 }
 
 export function useStatStagePicks(params: UseStatStagePicksParams): StatStagePicks {
@@ -150,11 +172,7 @@ export function useStatStagePicks(params: UseStatStagePicksParams): StatStagePic
     [onPicksChange],
   );
 
-  // The defaults are fixed per dataset ID, as the old reset fixed them: a
-  // channelTypes override on the same dataset must leave the default group
-  // alone for the staleness mask below to hide, not move it to another column.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const defaults = useMemo(() => defaultStatCols(active), [active?.id]);
+  const defaults = useStatDefaultCols(active);
   const cols = useMemo(() => resolveStatCols(active, picks.cols, defaults), [active, picks.cols, defaults]);
 
   // An Origin layer's saved Y range (`valueRange`) fits the bars it was saved
@@ -196,9 +214,8 @@ export function useStatStagePicks(params: UseStatStagePicksParams): StatStagePic
     };
     write((p) => ({ ...freed(p), mode: seed.mode, cols: statColRefs(active, sent) }), "send to statistics");
     onSeedConsumed();
-    // `active` only labels the sent columns: a dataset change must not re-send.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seed, onSeedConsumed, write]);
+    // `active` only labels the sent columns: the seed is consumed above, so a dataset change re-sends nothing.
+  }, [seed, onSeedConsumed, write, active]);
 
   // BUG-004 (BUGS_AND_ISSUES.md): mask a stale groupCol/group2Col pick back to
   // null once its column stops reading as categorical (a channelTypes override

@@ -199,7 +199,7 @@ describe("liveViewOverrides", () => {
       y_lim: [0.01, 100],
       grid: false,
       spines: { top: true, right: true },
-      ticks: { minor: true },
+      ticks: { minor: "log" },
     });
   });
 

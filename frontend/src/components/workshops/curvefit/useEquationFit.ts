@@ -240,9 +240,8 @@ export function useEquationFit(
       const span = codePointSpanToUtf16(equation, answer.errorStart, answer.errorEnd);
       setErrorAt(span ? { text: equation, span } : null);
     }
-    // `equation` is the key the answer is for; only a new answer applies.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [answer]);
+    // `answer` is null whenever `equation` has moved past it.
+  }, [answer, equation]);
 
   const checkError = check.error;
   useEffect(() => {

@@ -1,0 +1,244 @@
+{
+  "owner:Moke.opj": [
+    {
+      "kind": "project_omissions_changed",
+      "reason": "F-1532: numbers outside a column's displayed rows come in as masked cells (COM: equal to the cells Origin shows after the range is reset)"
+    }
+  ],
+  "owner:probes/P1_moke_copy.opj": [
+    {
+      "kind": "project_omissions_changed",
+      "reason": "F-1532: numbers outside a column's displayed rows come in as masked cells (COM: equal to the cells Origin shows after the range is reset)"
+    }
+  ],
+  "owner:probes/P2_moke_no_trailer.opj": [
+    {
+      "kind": "project_omissions_changed",
+      "reason": "F-1532: numbers outside a column's displayed rows come in as masked cells (COM: equal to the cells Origin shows after the range is reset)"
+    }
+  ],
+  "owner:probes/PT2_minus_last_byte.opj": [
+    {
+      "kind": "project_omissions_changed",
+      "reason": "F-1532: numbers outside a column's displayed rows come in as masked cells (COM: equal to the cells Origin shows after the range is reset)"
+    }
+  ],
+  "owner:PNR.opj": [
+    {
+      "kind": "book_changed",
+      "reason": "F-1530: the window record gives the rows; the header's extra rows were zeros Origin does not have (COM: 161 and 201 rows)"
+    }
+  ],
+  "public:*/origin_scientific_colors.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "Colors@108",
+      "reason": "F-1534: its column record is read now; Origin draws Colors_B@108 with these points (COM)"
+    }
+  ],
+  "public:*/Figure 3 and 4 amplitude - rise time data.opju": [
+    {
+      "kind": "curve_gained",
+      "contains": "Graph62",
+      "reason": "F-1536: histogram of Book3_B (COM plot type 219) with no X column"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "F-1536: an X column plotted as a Y takes the X its record stores (COM: equal points)"
+    },
+    {
+      "kind": "omission_added",
+      "reason": "F-1536: an X column plotted as a Y takes the X its record stores (COM: equal points)"
+    },
+    {
+      "kind": "omission_removed",
+      "reason": "F-1536: an X column plotted as a Y takes the X its record stores (COM: equal points)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "F-1536: an X column plotted as a Y takes the X its record stores (COM: equal points)"
+    }
+  ],
+  "public:*/Sample_OriginPro_ResonatorData.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "LossMat36Res1@14",
+      "reason": "F-1532: numbers outside a column's displayed rows come in as masked cells (COM: equal to the cells Origin shows after the range is reset)"
+    },
+    {
+      "kind": "book_changed",
+      "contains": "RawNbAl36Res1@11",
+      "reason": "F-1534: column records of every packing are read, so the sheet has its names (COM read-back equal)"
+    }
+  ],
+  "public:*/SOP_meas.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "figSOPvsT@7",
+      "reason": "F-1534: the sheet's records are read, so B is its X column as in Origin (COM wks.col2.type 4)"
+    },
+    {
+      "kind": "book_changed",
+      "reason": "F-1532: numbers outside a column's displayed rows come in as masked cells (COM: equal to the cells Origin shows after the range is reset)"
+    },
+    {
+      "kind": "curve_gained",
+      "contains": "Graph79",
+      "reason": "F-1536: a box plot of SOPerror_A (COM plot type 206) with no X column"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "contains": "Graph79",
+      "reason": "F-1536: a box plot of SOPerror_A (COM plot type 206) with no X column"
+    },
+    {
+      "kind": "omission_removed",
+      "contains": "Graph79",
+      "reason": "F-1536: a box plot of SOPerror_A (COM plot type 206) with no X column"
+    }
+  ],
+  "public:*/2020_cupcts.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "IV@2",
+      "reason": "F-1532: numbers outside a column's displayed rows come in as masked cells (COM: equal to the cells Origin shows after the range is reset)"
+    }
+  ],
+  "public:*/cleaned_data.opju": [
+    {
+      "kind": "figure_count_changed",
+      "reason": "F-1537: type 240 is a 3D plot, left out by name"
+    },
+    {
+      "kind": "figure_gained",
+      "reason": "F-1537: type 240 is a 3D plot, left out by name"
+    },
+    {
+      "kind": "filtered_changed",
+      "reason": "F-1537: type 240 is a 3D plot, left out by name"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "F-1537: type 240 is a 3D plot, left out by name"
+    }
+  ],
+  "public:*/histogram_of_time_to_full_infection.opju": [
+    {
+      "kind": "book_changed",
+      "contains": "Book2",
+      "reason": "F-1532: numbers outside a column's displayed rows come in as masked cells (COM: equal to the cells Origin shows after the range is reset)"
+    }
+  ],
+  "public:*/生化指标非线性.opju": [
+    {
+      "kind": "book_changed",
+      "reason": "F-1538: formula cells give the number Origin shows, so columns of formulas are data (62 cells equal over COM)"
+    }
+  ],
+  "public:*/Fig3_e_*.opju": [
+    {
+      "kind": "binding_changed",
+      "reason": "F-1536: an X column plotted as a Y takes the X its record stores (COM: equal points)"
+    },
+    {
+      "kind": "book_changed",
+      "reason": "F-1534: column records of every packing are read, so the sheet has its names (COM read-back equal)"
+    }
+  ],
+  "public:*/Fig3_fd_*.opju": [
+    {
+      "kind": "book_changed",
+      "reason": "F-1538: formula cells give the number Origin shows, so columns of formulas are data (62 cells equal over COM)"
+    }
+  ],
+  "public:*/likelihood_profile.opju": [
+    {
+      "kind": "book_changed",
+      "reason": "F-1538: formula cells give the number Origin shows, so columns of formulas are data (62 cells equal over COM)"
+    },
+    {
+      "kind": "curve_gained",
+      "reason": "F-1535: < is strict (Origin names op 04 'x < ..'); points equal to Origin's (COM GetDataPoints)"
+    },
+    {
+      "kind": "curve_lost",
+      "contains": "Graph4",
+      "reason": "F-1537: type 240 is a 3D plot, left out by name"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "F-1535: < is strict (Origin names op 04 'x < ..'); points equal to Origin's (COM GetDataPoints)"
+    },
+    {
+      "kind": "omission_added",
+      "contains": "plot_3d_not_drawn",
+      "reason": "F-1537: type 240 is a 3D plot, left out by name"
+    },
+    {
+      "kind": "omission_added",
+      "contains": "sheet_unknown",
+      "reason": "F-1537: a Z column on an XY plot is drawn, or named when its sheet is not proven"
+    },
+    {
+      "kind": "omission_reason_changed",
+      "contains": "plot_3d_not_drawn",
+      "reason": "F-1537: type 240 is a 3D plot, left out by name"
+    },
+    {
+      "kind": "omission_removed",
+      "reason": "F-1535: < is strict (Origin names op 04 'x < ..'); points equal to Origin's (COM GetDataPoints)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "F-1535: < is strict (Origin names op 04 'x < ..'); points equal to Origin's (COM GetDataPoints)"
+    },
+    {
+      "kind": "x_recorded_changed",
+      "reason": "F-1536: an X column plotted as a Y takes the X its record stores (COM: equal points)"
+    }
+  ],
+  "public:*/Figure_9.opju": [
+    {
+      "kind": "book_changed",
+      "reason": "F-1538: formula cells give the number Origin shows, so columns of formulas are data (62 cells equal over COM)"
+    },
+    {
+      "kind": "error_role_changed",
+      "reason": "F-1538: formula cells give the number Origin shows, so columns of formulas are data (62 cells equal over COM); Book1_G is the error bar column of Graph1 (COM plot type 231)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "F-1538: formula cells give the number Origin shows, so columns of formulas are data (62 cells equal over COM); Book1_G is the error bar column of Graph1 (COM plot type 231)"
+    },
+    {
+      "kind": "omission_removed",
+      "reason": "F-1538: formula cells give the number Origin shows, so columns of formulas are data (62 cells equal over COM); Book1_G is the error bar column of Graph1 (COM plot type 231)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "F-1538: formula cells give the number Origin shows, so columns of formulas are data (62 cells equal over COM); Book1_G is the error bar column of Graph1 (COM plot type 231)"
+    }
+  ],
+  "public:*/Figure_10.opju": [
+    {
+      "kind": "book_changed",
+      "reason": "F-1538: formula cells give the number Origin shows, so columns of formulas are data (62 cells equal over COM)"
+    },
+    {
+      "kind": "error_role_changed",
+      "reason": "F-1538: formula cells give the number Origin shows, so columns of formulas are data (62 cells equal over COM); Book1_G is the error bar column of Graph1 (COM plot type 231)"
+    },
+    {
+      "kind": "fidelity_omissions_changed",
+      "reason": "F-1538: formula cells give the number Origin shows, so columns of formulas are data (62 cells equal over COM); Book1_G is the error bar column of Graph1 (COM plot type 231)"
+    },
+    {
+      "kind": "omission_removed",
+      "reason": "F-1538: formula cells give the number Origin shows, so columns of formulas are data (62 cells equal over COM); Book1_G is the error bar column of Graph1 (COM plot type 231)"
+    },
+    {
+      "kind": "project_omissions_changed",
+      "reason": "F-1538: formula cells give the number Origin shows, so columns of formulas are data (62 cells equal over COM); Book1_G is the error bar column of Graph1 (COM plot type 231)"
+    }
+  ]
+}

@@ -46,6 +46,14 @@ you don't need to convert anything first.
   blank rows Origin pre-allocates. Text cells are kept beside the numbers
   (the worksheet's text columns), and a complex column's imaginary part is
   kept in the dataset's metadata.
+- **Rows outside a column's displayed range** (Begin / End in Origin). Origin
+  keeps these numbers but hides them and leaves them out of plots and
+  statistics. They come in as masked cells, so you can see them and they are
+  left out here too. The import summary says how many columns have them.
+- **Formula cells** in `.opju` projects. The file holds the formula, not its
+  result. Quantized calculates simple ones on import: numbers, `+ - * / ^`,
+  brackets, and cells or columns of the same sheet. A formula with a function
+  (such as `mean` or `sin`) or a reference to another sheet stays as text.
 - **Matrix books** (`.opj`) open in the Map view, with Origin's X/Y
   coordinate mapping.
 - **Extra sheets** in a multi-sheet workbook come in as separate
@@ -106,6 +114,10 @@ import does, including the file-length check that catches a truncated `.opj`.
 is left alone, and its book is reported "exists, not overwritten", unless you
 pass `--overwrite`. Even then nothing is ever written to one of the input
 projects, into one, or through a symlink that points at one.
+With `--overwrite` a link is written through to its target and a read-only
+file is still refused. The output is a new file (other hard links keep the old
+content), so its folder must be writable; on Windows a file open in another
+program may refuse the replace.
 `quantized.api.save_table` follows the same rule (`overwrite=False` by
 default; `protect=[...]` names files it must never replace).
 

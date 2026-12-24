@@ -12,7 +12,7 @@
 // must not describe the new inputs under it. Renders hold the server's global
 // render lock for seconds on big data, so they are debounced.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { renderMapFigure } from "../../lib/api/mapFigure";
 import type { MapFigureSpec } from "../../lib/api/mapFigure";
@@ -32,7 +32,10 @@ const dataUrl = (b: Blob): Promise<string> =>
 export function useMap3dImage(body: MapFigureSpec | null): { shot: Map3dShot | null; busy: boolean } {
   const [shot, setShot] = useState<Map3dShot | null>(null);
   const key = useMemo(() => (body ? JSON.stringify(body) : null), [body]);
+  const latest = useRef(body);
+  latest.current = body;
   useEffect(() => {
+    const body = latest.current; // `key` is its value
     if (!body || key === null) return;
     const ctl = new AbortController();
     const timer = setTimeout(() => {
@@ -48,7 +51,6 @@ export function useMap3dImage(body: MapFigureSpec | null): { shot: Map3dShot | n
       clearTimeout(timer);
       ctl.abort();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the body's value
   }, [key]);
   return { shot, busy: shot === null || shot.key !== key };
 }

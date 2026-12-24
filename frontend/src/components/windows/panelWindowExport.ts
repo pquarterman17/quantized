@@ -23,6 +23,7 @@ import { cellBaseView } from "../../lib/panelCellView";
 import { cellTitleText } from "../../lib/panelChannelCells";
 import { withPageGreyscale } from "../../lib/pageGreyscale";
 import { panelGridShape } from "../../lib/panelwindow";
+import { queryAllAnywhere } from "../../lib/focusedDoc";
 import { beginOp, endOp } from "../../store/pendingOps";
 import { toast } from "../../store/toasts";
 import type { Dataset, DefaultTrace } from "../../lib/types";
@@ -31,7 +32,7 @@ import type { CellBody } from "./PanelCell";
 /** The range the screen draws on each axis of cell `key` (null where there is no live plot): an axis with no range of its own is exported at
  *  exactly this range, or a log axis would be ranged by matplotlib's own margins (2 to 100 where the screen reads 2 to 10). */
 export function drawnRange(key: string): { x: [number, number] | null; y: [number, number] | null } {
-  const body = [...document.querySelectorAll<CellBody>("[data-cell-key]")].find((el) => el.dataset.cellKey === key);
+  const body = queryAllAnywhere<CellBody>("[data-cell-key]").find((el) => el.dataset.cellKey === key);
   const u = body?.qzPlotRef?.current;
   const get = (id: "x" | "y"): [number, number] | null => {
     const { min, max } = u?.scales[id] ?? {};
@@ -48,7 +49,7 @@ export function withDrawnRange(view: ReturnType<typeof cellPlotView>, drawn: Ret
 /** The grid the screen shows window `winId`'s cells in when it wrapped them to fit (lib/panelGridFit.ts), else null: the page is laid out as the
  *  screen shows it, not as a six-column strip the window had no room for. */
 export function shownGrid(winId: string): { rows: number; cols: number } | null {
-  const el = [...document.querySelectorAll<HTMLElement>("[data-panel-window]")].find((e) => e.dataset.panelWindow === winId);
+  const el = queryAllAnywhere("[data-panel-window]").find((e) => e.dataset.panelWindow === winId);
   const rows = Number(el?.dataset.rows), cols = Number(el?.dataset.cols);
   return el?.dataset.wrapped && rows >= 1 && cols >= 1 ? { rows, cols } : null;
 }

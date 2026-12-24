@@ -7,7 +7,7 @@ import struct
 import pytest
 
 from origin_corpus import origin_corpus_dir
-from quantized.io.origin_project.opj_tick_marks import opj_tick_extras
+from quantized.io.origin_project.opj_tick_marks import opj_axis_look
 from quantized.io.origin_project.opju_layer_record import authenticated_record
 from quantized.io.origin_project.opju_tick_labels import axis_flags
 from quantized.io.origin_project.tick_extras import tick_extras_of_records
@@ -98,7 +98,7 @@ def test_no_minor_count_without_minor_ticks_a_log_axis_or_a_zero() -> None:
 
 def test_the_opj_wrapper_reads_the_layer_block_and_its_records() -> None:
     blocks = [(519, r) for r in _records(top=True, x2=1)]
-    got = opj_tick_extras(blocks, 0, len(blocks), _layer(2, 1))
+    got = opj_axis_look(blocks, 0, len(blocks), _layer(2, 1))
     assert got == {"tick_sides": {"x": {}}, "minor_ticks": {"x": 2, "y": 1}}
 
 

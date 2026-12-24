@@ -20,6 +20,8 @@
 //   cluster-analysis      one Run of the Multivariate workshop's Clustering tab
 //                         (k-means, hierarchical, variables): the settings as run
 //                         (flat options, columns), the cluster tables and labels.
+//   phase-identification  one accepted search/match of an XRD pattern: the phases with
+//                         their confidence, every matched line, and the settings.
 //
 // Pure, no store: the result registries (freshness, snapshot key, book, freeze)
 // read it. Recipes are parsed without the live worksheet, and fail closed.
@@ -34,8 +36,9 @@ export const DOE_DESIGN_RESULT = "doe-design";
 export const DOE_EFFECTS_RESULT = "doe-effects";
 export const PROFILER_RESULT = "profiler";
 export const CLUSTER_RESULT = "cluster-analysis";
+export const PHASE_ID_RESULT = "phase-identification";
 
-export const TOOL_RESULT_PRODUCERS: readonly string[] = [TIME_SERIES_RESULT, DOE_DESIGN_RESULT, DOE_EFFECTS_RESULT, PROFILER_RESULT, CLUSTER_RESULT];
+export const TOOL_RESULT_PRODUCERS: readonly string[] = [TIME_SERIES_RESULT, DOE_DESIGN_RESULT, DOE_EFFECTS_RESULT, PROFILER_RESULT, CLUSTER_RESULT, PHASE_ID_RESULT];
 
 /** The noun a status line or diagnostic uses for each kind. */
 export const TOOL_RESULT_NOUN: Readonly<Record<string, string>> = {
@@ -44,6 +47,7 @@ export const TOOL_RESULT_NOUN: Readonly<Record<string, string>> = {
   [DOE_EFFECTS_RESULT]: "design effects analysis",
   [PROFILER_RESULT]: "profile",
   [CLUSTER_RESULT]: "clustering",
+  [PHASE_ID_RESULT]: "phase identification",
 };
 
 type Flat = Record<string, number | string | boolean | null>;
@@ -238,4 +242,9 @@ export function textHash(text: string): string {
     b ^= b >>> 15;
   }
   return `${(a >>> 0).toString(16).padStart(8, "0")}${(b >>> 0).toString(16).padStart(8, "0")}`;
+}
+
+/** A saved phase identification's settings (lib/phaseIdAnalysisResult.ts), as text; null when it is not one. */
+export function phaseIdRecipe(result: AnalysisResult): Flat | null {
+  return flat(recipeOf(result, PHASE_ID_RESULT));
 }

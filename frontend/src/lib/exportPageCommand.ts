@@ -47,6 +47,7 @@ import { toast } from "../store/toasts";
 import { collectStatPanelSpecs } from "./statPanelExport";
 import type { FigurePageSpec } from "./api/figurePage";
 import type { Dataset } from "./types";
+import { queryAllAnywhere } from "./focusedDoc";
 
 /** Plot > Export figure..., Export PDF... and Export SVG... on a multi-panel page: the page's own panels, never one overlaid
  *  plot of the dataset's columns. Every opener comes here (`lib/exportFigureCommand`, `lib/exportFigureView`), so the one
@@ -193,7 +194,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
     const windowed = windowSpatialSheets(st.composition, panels!, loaded, view);
     // a note or shape the stage does not draw (outside its panel's canvas) is not drawn on the page either (lib/spatialMarksOnCanvas)
     const { withoutOffCanvasMarks } = await import("./spatialMarksOnCanvas");
-    const cells = new Map([...document.querySelectorAll<HTMLElement & { qzPlot?: uPlot; qzIndex?: number }>(".qzk-spatial-panel .uplot")].map((el) => [el.qzIndex, el.qzPlot] as const));
+    const cells = new Map(queryAllAnywhere<HTMLElement & { qzPlot?: uPlot; qzIndex?: number }>(".qzk-spatial-panel .uplot").map((el) => [el.qzIndex, el.qzPlot] as const));
     const windowedPanels = withoutOffCanvasMarks(spatialPanelsOf(windowed.composition) ?? panels!, (i) => cells.get(i)) as SpatialPanel[];
     const pagePanels = layout
       ? (ordinal ? ordinalPage(windowedPanels, screen, layout.pageSetup.width, layout.pageSetup.height) : framedPage(windowedPanels, layout.pageSetup.width, layout.pageSetup.height))!.panels

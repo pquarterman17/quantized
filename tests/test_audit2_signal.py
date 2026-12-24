@@ -2,8 +2,10 @@
 
 Reference answers are analytic: a unit sinusoid has amplitude 1 and mean square
 0.5; a filter's gain is 1 in its pass band and 0 at the rejected frequency; a
-Butterworth band-pass/stop is |H|^2 = 0.5 at its stated edges (the standard
-low-pass to band-pass mapping, Oppenheim & Schafer ch. 7).
+Butterworth-shaped band-pass/notch maps low to band-pass (Oppenheim & Schafer
+ch. 7). Its 1/(1 + q**(2n)) shape is applied as a zero-phase AMPLITUDE gain, so
+the gain at a stated edge is 0.5: half amplitude, quarter power (-6 dB), not
+the -3 dB point of a causal/IIR Butterworth.
 """
 
 from __future__ import annotations
@@ -51,6 +53,21 @@ def test_band_edges_are_half_gain(kind: str) -> None:
     freq, h = np.asarray(out["freq"]), np.asarray(out["transfer"])
     for edge in (50.0, 70.0):
         assert h[np.argmin(np.abs(freq - edge))] == pytest.approx(0.5, abs=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("kind", "cut", "edge_hz"),
+    [("lowpass", 100, 100), ("highpass", 100, 100), ("bandpass", [100, 110], 100),
+     ("bandpass", [100, 110], 110), ("notch", 105, 100), ("notch", 105, 110)],
+)
+def test_a_tone_at_a_stated_edge_keeps_half_its_amplitude(
+    kind: str, cut: object, edge_hz: int
+) -> None:
+    """Measured on the output: RMS ratio 0.5, so power ratio 0.25 (-6 dB)."""
+    y = np.sin(2 * np.pi * edge_hz * T)
+    out = fft_filter(T, y, filter_type=kind, cutoff=cut, bandwidth=10, detrend=False)
+    ratio = np.sqrt(np.mean(np.asarray(out["yFiltered"]) ** 2) / np.mean(y**2))
+    assert ratio == pytest.approx(0.5, abs=1e-9)
 
 
 @pytest.mark.parametrize("detrend", ["mean", "linear", "none"])

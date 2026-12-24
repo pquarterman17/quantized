@@ -181,7 +181,10 @@ def convert_command(argv: list[str]) -> int:
     parser.add_argument(
         "--overwrite",
         action="store_true",
-        help="replace output files that already exist (never an input file)",
+        help="replace output files that already exist (never an input file). A link is written "
+        "through to its target; a read-only file is refused. The output is a new file (other "
+        "hard links keep the old content), so its folder must be writable; on Windows a file "
+        "open in another program may refuse the replace",
     )
     gui = parser.add_argument_group("quick-convert window (no full app)")
     gui.add_argument(

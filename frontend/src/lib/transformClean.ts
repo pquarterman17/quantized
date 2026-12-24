@@ -32,7 +32,7 @@
 
 import { isCategoricalChannel } from "./categorical";
 import { originTextColumnNames, textColumnCells } from "./originTextColumnCells";
-import { sliceRowSidecars } from "./rowSidecars";
+import { sliceRowMetadata } from "./rowSidecars";
 import type { TransformWarning } from "./transformWarnings";
 import type { DataStruct } from "./types";
 import type { JoinKey } from "./worksheetJoin";
@@ -124,7 +124,7 @@ function withRows(src: DataStruct, rows: readonly number[], op: string, name: st
     ...extra,
     time: rows.map((r) => src.time[r] ?? Number.NaN),
     values: rows.map((r) => (src.values[r] ?? []).slice()),
-    metadata: { ...(kept ? src.metadata : sliceRowSidecars(src.metadata, rows)), clean_of: name, clean_op: op },
+    metadata: { ...(kept ? src.metadata : sliceRowMetadata(src, rows)), clean_of: name, clean_op: op },
   };
 }
 

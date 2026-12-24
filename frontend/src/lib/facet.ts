@@ -26,7 +26,7 @@
 import type { ColorScatterSpec } from "./colorscatter";
 import { categoryLevels, resolveCategoryLabels } from "./barlayout";
 import { joinFilledRows } from "./measuredJoin";
-import { sliceRowSidecars } from "./rowSidecars";
+import { sliceRowMetadata } from "./rowSidecars";
 import { breakComposition, facetComposition, type Composition } from "./composition";
 import { buildColumns, defaultDenseChannels, type PlotPayload } from "./plotdata";
 import { analysisData } from "./rowstate";
@@ -94,7 +94,7 @@ export function facetSlices(data: DataStruct, facetCol: number): FacetSlice[] {
     const sliced: DataStruct = {
       ...data,
       // BUG-006: row-indexed metadata sidecars follow the same rows.
-      metadata: sliceRowSidecars(data.metadata, rows),
+      metadata: sliceRowMetadata(data, rows),
       time: rows.map((r) => data.time[r]),
       values: rows.map((r) => data.values[r]),
     };
