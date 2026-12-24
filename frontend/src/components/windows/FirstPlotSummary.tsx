@@ -14,6 +14,7 @@ import { createPortal } from "react-dom";
 
 import { Z } from "../../lib/layers";
 import { firstPlotSummary } from "../../lib/firstPlotSummary";
+import { listen, ownerDoc, ownerWin } from "../../lib/ownDocument";
 import { reviewColumnRoles } from "../../lib/reviewColumnRoles";
 import { useActiveDataset, useApp } from "../../store/useApp";
 
@@ -48,22 +49,18 @@ export default function FirstPlotSummary() {
       if (!pop.current?.contains(t) && !btn.current?.contains(t)) close(false);
     };
     const away = () => close(false);
-    document.addEventListener("keydown", onKey, true);
-    document.addEventListener("pointerdown", onDown, true);
-    window.addEventListener("resize", away);
-    return () => {
-      document.removeEventListener("keydown", onKey, true);
-      document.removeEventListener("pointerdown", onDown, true);
-      window.removeEventListener("resize", away);
-    };
+    const doc = ownerDoc(btn.current);
+    const offs = [listen(doc, "keydown", onKey, true), listen(doc, "pointerdown", onDown, true), listen(ownerWin(btn.current), "resize", away)];
+    return () => offs.forEach((off) => off());
   }, [open]);
 
   if (!sum) return null;
   const toggle = () => {
     if (open) return close(true);
     const r = btn.current!.getBoundingClientRect();
-    const w = Math.min(416, window.innerWidth - 16);
-    setAt({ left: Math.max(8, Math.min(r.left, window.innerWidth - w - 8)), top: r.bottom + 4 });
+    const vw = ownerWin(btn.current).innerWidth;
+    const w = Math.min(416, vw - 16);
+    setAt({ left: Math.max(8, Math.min(r.left, vw - w - 8)), top: r.bottom + 4 });
   };
   return (
     <>
@@ -103,7 +100,7 @@ export default function FirstPlotSummary() {
               Review column roles
             </button>
           </div>,
-          document.body,
+          ownerDoc(btn.current).body,
         )}
     </>
   );
