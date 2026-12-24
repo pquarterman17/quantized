@@ -50,8 +50,8 @@ class DrawnLocator(Locator):
         return self.fallback.tick_values(vmin, vmax)
 
     def _fits(self, lo: float, hi: float, shown: list[float]) -> bool:
-        if len(shown) < 2:
-            return False
+        if len(shown) < max(2, len(self.at) - 1):
+            return False  # a narrower range than the canvas': its own, finer ticks
         # positions along the axis: linear in the axis' own transform
         transform = self.axis.get_transform()  # type: ignore[union-attr]
         z = [float(v) for v in transform.transform([lo, *shown, hi])]

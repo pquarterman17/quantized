@@ -42,12 +42,12 @@ from matplotlib.ticker import (
     NullLocator,
 )
 
-from quantized.calc.number_pattern import decimals_for_increment
 from quantized.calc.axis_anchor import apply_anchor_ticks
 from quantized.calc.axis_break_look import read_break_look
 from quantized.calc.axis_breaks import apply_y_breaks, normalize_breaks
 from quantized.calc.axis_scales import apply_custom_ticks, apply_scale_extras
 from quantized.calc.axis_x_breaks import apply_x_breaks
+from quantized.calc.number_pattern import decimals_for_increment
 from quantized.calc.tick_multiplier import times_ten
 
 __all__ = ["apply_axis_extras", "divide_offset_text"]
@@ -98,9 +98,10 @@ class _DividedFormatter(Formatter):
         # ("2.5", "5.0"); up to 5 of them (`lib/autoTickValues.ts`).
         at = sorted(float(v) / self.divide for v in locs)
         gaps = [b - a for a, b in zip(at, at[1:], strict=False) if b > a]
-        linear = self.axis is not None and self.axis.get_scale() == "linear"
+        linear = getattr(self.axis, "get_scale", lambda: "")() == "linear"
         d = decimals_for_increment(min(gaps)) if gaps and linear else 0
-        self.decimals = d if 0 < d <= 5 else None
+        exact = all(abs(round(v, d) - v) <= 1e-9 * max(1.0, abs(v)) for v in at)  # anchored
+        self.decimals = d if 0 < d <= 5 and exact else None
 
     def get_offset(self) -> str:
         return divide_offset_text(self.divide) if self.mark else ""

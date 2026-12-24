@@ -269,7 +269,10 @@ def mask_nonpositive(ax: Any, axis: str) -> None:
             if axis == "x":  # the canvas still reads these rows as finite (``scan_of``)
                 line.__dict__[_XS] = v
             masked = np.where(v > 0, v, np.nan)
-            rows = np.flatnonzero(v <= 0)
+            # as the canvas counts: data rows with a point to hide, never an error bar's cap
+            caps = {id(c) for e in ax.containers if isinstance(e, ErrorbarContainer) for c in e[1]}
+            other = np.asarray(line.get_ydata() if axis == "x" else line.get_xdata(), dtype=float)
+            rows = np.flatnonzero((v <= 0) & np.isfinite(other)) if id(line) not in caps else v[:0]
             ax.figure.__dict__.setdefault(_HIDDEN, set()).update((id(line), int(i)) for i in rows)
             dropped += rows.size
             line.set_xdata(masked) if axis == "x" else line.set_ydata(masked)

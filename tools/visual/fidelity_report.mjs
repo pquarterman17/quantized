@@ -46,6 +46,7 @@ export function compareMarks(out, name, sTicks, eTicks) {
   const at = (ticks) => ticks.map(([v]) => Math.round(v * 1000) / 1000);
   const [s, e] = [at(sTicks), at(eTicks)];
   if (s.length !== e.length || s.some((v, i) => v !== e[i])) return out.push(`${name} tick marks screen ${JSON.stringify(s)} export ${JSON.stringify(e)}`);
+  if (sTicks.some(([, t]) => t) && !eTicks.some(([, t]) => t)) return out.push(`${name} export labels no tick`);
   const bad = sTicks.filter(([, t], i) => t && eTicks[i][1] && plain(t) !== plain(eTicks[i][1]));
   if (bad.length) out.push(`${name} tick text differs at ${JSON.stringify(bad)}`);
 }

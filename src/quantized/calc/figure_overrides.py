@@ -16,9 +16,9 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from quantized.calc.figure_bubble_pad import unclip_far_markers
 from quantized.calc.axis_breaks import is_broken_axis
 from quantized.calc.figure_axis_titles import apply_axis_titles, validate_axis_titles
+from quantized.calc.figure_bubble_pad import unclip_far_markers
 from quantized.calc.figure_decor import (
     _apply_ref_lines,
     _apply_region_shades,

@@ -40,12 +40,28 @@ describe("a fill-under on a series that also edges a fill-between", () => {
       series: [{}, { show: true, scale: "y", fill: () => "tint" }, { show: true, scale: "y" }],
       data: [[0, 1, 2, 3, 4], [5, 6, null, 7, 8], [1, 1, 1, 1, 1]],
       valToPos: (v: number) => v,
+      bands: [{ series: [1, 2] }],
     };
     const plugin = crossFillPlugins(styles, [0, 1])[0]!;
     (plugin.hooks.drawAxes as (self: unknown) => void)(u);
     expect(ctx.moveTo.mock.calls).toEqual([[0, 0], [3, 0]]);
     expect(ctx.closePath).toHaveBeenCalledTimes(2);
     expect(ctx.fillStyle).toBe("tint");
+  });
+
+  it("starts at the series' own baseline, and is left to uPlot where no band is drawn", () => {
+    const ctx = { save: vi.fn(), restore: vi.fn(), beginPath: vi.fn(), rect: vi.fn(), clip: vi.fn(), moveTo: vi.fn(), lineTo: vi.fn(), closePath: vi.fn(), fill: vi.fn(), fillStyle: "" };
+    const u = {
+      ctx, bbox: { left: 0, top: 0, width: 100, height: 100 }, scales: { y: {} },
+      series: [{}, { show: true, scale: "y", fill: "tint", fillTo: 4 }, { show: true, scale: "y" }],
+      data: [[0, 1], [5, 6], [1, 1]], valToPos: (v: number) => v, bands: [{ series: [1, 2] }],
+    };
+    const draw = crossFillPlugins(styles, [0, 1])[0]!.hooks.drawAxes as (self: unknown) => void;
+    draw(u);
+    expect(ctx.moveTo.mock.calls).toEqual([[0, 4]]);
+    ctx.moveTo.mockClear();
+    draw({ ...u, bands: [] });
+    expect(ctx.moveTo).not.toHaveBeenCalled();
   });
 });
 
@@ -55,6 +71,10 @@ describe("the x range of a log axis whose data reach zero", () => {
   it("is the positive x, rounded as the export rounds it", () => {
     expect(positiveXRange(payload([-2, 0, 0.5, 17.5]), undefined, "log")).toEqual([0.5, 100]);
     expect(positiveXRange(payload([-2, 0, 0.5, 17.5]), undefined, "reciprocal")).toEqual([0.5, 17.5]);
+  });
+
+  it("is one decade each side of a single positive x, as the export's", () => {
+    expect(positiveXRange(payload([-2, -1, 3]), undefined, "log")).toEqual([0.3, 100]);
   });
 
   it("is uPlot's own when every x is positive", () => {

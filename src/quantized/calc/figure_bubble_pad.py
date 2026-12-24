@@ -24,6 +24,7 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
+from matplotlib.transforms import Bbox, TransformedBbox
 
 from quantized.calc.figure_overlay_scale import is_overlay
 
@@ -38,6 +39,7 @@ __all__ = [
 
 _ATTR = "_qz_bubble_diam"
 _FAR = "_qz_far_end"
+_SPILL = 0.1  # axes fraction: more than any marker's radius
 
 
 def tag_bubbles(artist: Any, diam: Any) -> None:
@@ -97,12 +99,20 @@ def unclip_far_markers(ax: Any) -> None:
     axis, far = getattr(ax, _FAR, ("", 0.0))
     if not axis or far not in (ax.get_xlim() if axis == "x" else ax.get_ylim()):
         return
+    # The clip box is widened past the far end alone: no data lies there, and every other side
+    # keeps cutting what a typed limit leaves outside.
+    inverted = ax.xaxis_inverted() if axis == "x" else ax.yaxis_inverted()
+    at_low = inverted != (far != (ax.get_xlim() if axis == "x" else ax.get_ylim())[1]) 
+    span = [-_SPILL, 1.0] if at_low else [0.0, 1.0 + _SPILL]
+    x, y = (span, [0.0, 1.0]) if axis == "x" else ([0.0, 1.0], span)
+    box = TransformedBbox(Bbox([[x[0], y[0]], [x[1], y[1]]]), ax.transAxes)
     for artist in [*ax.lines, *ax.collections]:
         marked = getattr(artist, _ATTR, 0.0) or (
             hasattr(artist, "get_marker") and _marker_radius(artist) > 0
         )
         if marked and not is_overlay(artist):
-            artist.set_clip_on(False)
+            artist.set_clip_path(None)
+            artist.set_clip_box(box)
 
 
 def max_bubble_radius(axes: list[Any]) -> float:

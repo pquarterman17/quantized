@@ -98,7 +98,7 @@ def test_every_drawn_probability_tick_is_labelled(monkeypatch: pytest.MonkeyPatc
     axis = _render(monkeypatch, body)[0].axes[0].yaxis
     assert _ticks(axis) == pytest.approx(drawn)
     shown = [t.label1.get_text() for t in axis.get_major_ticks() if t.label1.get_visible()]
-    assert {"0.4", "0.5", "0.6"} <= set(shown)
+    assert set(shown) == {f"{v:g}" for v in drawn}
 
 
 def test_divided_labels_are_padded_like_the_canvas(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -151,7 +151,10 @@ def test_the_far_marker_of_a_wide_reciprocal_axis_is_not_cut(
 ) -> None:
     fig, _ = _render(monkeypatch, _wide())
     line = fig.axes[0].lines[0]
-    assert not line.get_clip_on()
+    box = line.get_clip_box()
+    frame = fig.axes[0].bbox
+    assert box.x1 > frame.x1  # only the far end is open
+    assert np.allclose([box.x0, box.y0, box.y1], [frame.x0, frame.y0, frame.y1])
     assert np.isclose(fig.axes[0].get_xlim()[1], 8200)  # the range is unchanged
 
 
@@ -163,4 +166,44 @@ def test_other_axes_still_clip_their_markers(
     monkeypatch: pytest.MonkeyPatch, extra: dict[str, Any]
 ) -> None:
     fig, _ = _render(monkeypatch, _wide(**extra))
-    assert fig.axes[0].lines[0].get_clip_on()
+    line, frame = fig.axes[0].lines[0], fig.axes[0].bbox
+    assert line.get_clip_on() and np.allclose(line.get_clip_box().extents, frame.extents)
+
+
+def test_a_typed_range_narrower_than_the_canvas_gets_its_own_ticks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lim = {"overrides": {"x_lim": [T0, T0 + 13 * DAY]}}
+    own = _ticks(_render(monkeypatch, _dates(**lim))[0].axes[0].xaxis)
+    got = _ticks(_render(monkeypatch, _dates(x_ticks_at=DRAWN, **lim))[0].axes[0].xaxis)
+    assert got == own
+
+
+def test_an_anchored_divided_axis_keeps_its_exact_labels(monkeypatch: pytest.MonkeyPatch) -> None:
+    body = {
+        "dataset": _data(list(range(21)), list(range(21))), "y_keys": [0],
+        "x_fmt": {"mode": "auto", "divide": 2, "anchor": 0.5}, "x_step": 5,
+    }
+    texts = [t.get_text() for t in _render(monkeypatch, body)[0].axes[0].get_xticklabels()]
+    assert "0.25" in texts and "2.75" in texts, texts
+
+
+def test_a_band_on_a_turned_plot_does_not_range_the_axes(monkeypatch: pytest.MonkeyPatch) -> None:
+    x = [1000.0 + i for i in range(10)]
+    body = {
+        "dataset": _data(x, [10, 20, 30, 20, 10, 20, 30, 20, 10, 20]), "y_keys": [0],
+        "series_styles": [{"error_band": True}],
+        "error_spans": [{"y": {"plus": [5] * 10, "minus": [5] * 10}}],
+        "overrides": {"exchange_xy": True},
+    }
+    ax = _render(monkeypatch, body)[0].axes[0]
+    assert ax.get_xlim()[1] < 100 and ax.get_ylim()[0] > 900
+
+
+def test_error_caps_and_blank_rows_are_not_counted(monkeypatch: pytest.MonkeyPatch) -> None:
+    body = {
+        "dataset": _data([0, 1, 2, 3, 4, 5], [-1, 0, 1, 2, 3, 4]), "y_keys": [0], "y_log": True,
+        "error_spans": [{"y": {"plus": [2] * 6, "minus": [2] * 6}}],
+    }
+    _, warnings = _render(monkeypatch, body)
+    assert "2 non-positive points hidden on the log axis" in warnings, warnings

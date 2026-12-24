@@ -41,5 +41,6 @@ test("a date axis compares tick marks, and text only where both label one", () =
   };
   assert.equal(run([[1, "a"], [2, "b"], [3, ""]]), 0);
   assert.equal(run([[1, "a"], [3, "c"]]), 1);
+  assert.equal(run([[1, ""], [2, ""], [3, ""]]), 1);
   assert.equal(run([[1, "a"], [2, ""], [3, "d"]]), 1);
 });

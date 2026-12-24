@@ -93,8 +93,9 @@ export function lostUnderFills(styles: readonly (SeriesStyle | undefined)[] | un
 /** The area from one curve down to zero (the frame's edge on a log axis), one piece per run of drawn rows. */
 function paintUnder(u: uPlot, si: number, step: SeriesStyle["step"]): void {
   const s = u.series[si], xs = u.data[0], ys = u.data[si] as ArrayLike<Num>, key = s?.scale ?? "y";
-  if (!s?.show) return;
-  const zero = u.scales[key].distr === 3 ? u.bbox.top + u.bbox.height : u.valToPos(0, key, true);
+  if (!s?.show || !(u as uPlot & { bands?: uPlot.Band[] }).bands?.some((b) => b.series[0] === si)) return; // no band drawn (a loop): uPlot filled it itself
+  const base = typeof s.fillTo === "function" ? s.fillTo(u, si, s.min!, s.max!) : s.fillTo ?? 0; // the series' own baseline (`fillBase`)
+  const zero = u.scales[key].distr === 3 && !(base > 0) ? u.bbox.top + u.bbox.height : u.valToPos(base, key, true);
   const fill = typeof s.fill === "function" ? s.fill(u, si) : s.fill;
   if (!fill) return;
   const { ctx } = u;

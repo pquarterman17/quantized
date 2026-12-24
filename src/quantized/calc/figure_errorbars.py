@@ -21,6 +21,7 @@ from numpy.typing import NDArray
 
 from quantized.calc.figure_autoscale import BAND_ATTR
 from quantized.calc.figure_bar_kinds import bar_slot, side_by_side, side_geometry
+from quantized.calc.figure_orient import TransposedAxes
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["apply_error_bars", "band_quads", "box_rects", "error_bar_style"]
@@ -231,7 +232,8 @@ def _draw_band(ax: Any, quads: Sequence[tuple[float, ...]], color: Any) -> None:
         Path(verts, codes), facecolor=color, edgecolor="none", linewidth=0,
         alpha=_BAND_ALPHA, zorder=_BAND_Z,
     )
-    setattr(band, BAND_ATTR, True)
+    # A turned (Exchange X-Y) plot does not turn a patch: it must not range those axes.
+    setattr(band, BAND_ATTR, not isinstance(ax, TransposedAxes))
     ax.add_patch(band)
 
 
