@@ -117,7 +117,7 @@ test("a wide window does not keep six tall slivers in one row", async ({ page })
       expect(h).toBeLessThanOrEqual(1.6 * w);
       expect(w).toBeLessThanOrEqual(3 * h);
     }
-  }).toPass();
+  }).toPass({ timeout: 15_000 });
   await shot(page, "wide-six");
 });
 

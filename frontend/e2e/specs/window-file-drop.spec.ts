@@ -38,7 +38,9 @@ test("a file dropped on the empty stage and then on the plot is imported with no
   // Forced order (BUG-035): the drop handler's chunk arrives only after the empty stage has painted.
   let release!: () => void;
   const held = new Promise<void>((resolve) => (release = resolve));
+  let forced = false;
   await page.route(/\/WindowFileDrop-[^/]*\.js$/, async (route) => {
+    forced = true;
     await held;
     await route.continue();
   });
@@ -46,6 +48,7 @@ test("a file dropped on the empty stage and then on the plot is imported with no
   await expect(page.locator(".qzk-empty-project")).toBeVisible(); // lazy chunk
   release();
   await windowDropReady(page);
+  expect(forced, "the handler's chunk was held (renamed?)").toBe(true);
   const url = page.url();
 
   // overlay while hovering, anywhere in the window

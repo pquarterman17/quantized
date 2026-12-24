@@ -92,6 +92,8 @@ test("facet grid: each panel keeps its own y factor and the x factor is drawn", 
     app.getState().facetByColumn(app.getState().activeId, 1);
   });
   await drawnAs(page, (panels) => {
+    // The single plot on screen before the facet grid draws the same two factors: require the grid.
+    expect(panels.length, "facet panels drawn").toBeGreaterThan(1);
     const all = panels.flatMap((p) => p.texts);
     expect(all, "x factor drawn").toContain("×10⁶");
     expect(all, "y factor drawn").toContain("×10⁵");

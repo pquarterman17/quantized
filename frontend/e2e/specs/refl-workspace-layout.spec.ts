@@ -85,7 +85,7 @@ test.describe("the plots keep their room", () => {
             await page.setViewportSize({ width: w, height: h });
             await page.waitForTimeout(600);
             // The wait lets the resize be drawn; a canvas still at the old size on a busy machine is read again, not failed.
-            await expect(() => check(page, `${label}, ${phase}, ${tab} tab, ${w}x${h}`)).toPass({ timeout: 15_000 });
+            await expect(() => check(page, `${label}, ${phase}, ${tab} tab, ${w}x${h}`)).toPass({ timeout: 5_000 });
           }
         }
       }

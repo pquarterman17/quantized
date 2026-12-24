@@ -135,7 +135,9 @@ test.describe("dragging the selected layer", () => {
     // Presses close together are one step (a 600 ms timer in the app): hold the page's clock so a busy machine cannot part them.
     await page.clock.pauseAt(Date.now() + 60_000);
     await page.keyboard.press("ArrowRight");
+    await page.clock.runFor(200);
     await page.keyboard.press("ArrowRight");
+    await page.clock.runFor(200);
     await page.keyboard.press("Shift+ArrowRight");
     await page.clock.resume();
     expect(await num(cell(page, `${NI} thickness`))).toBeGreaterThan(was + 1);

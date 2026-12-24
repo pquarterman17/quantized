@@ -113,7 +113,7 @@ async function standsOnValue(page: Page, h: Locator, axis: "y" | "y2", what: (go
     const expected = d.box.y + ((hi - v) / (hi - lo)) * d.box.h;
     const got = await centre(h);
     expect(Math.abs(got.y - expected), what(got.y, v, expected, lo, hi)).toBeLessThanOrEqual(1.6);
-  }).toPass({ timeout: 15_000 });
+  }).toPass({ timeout: 5_000 });
 }
 
 test.describe("a handle stands on its value, at every moment of a drag", () => {
