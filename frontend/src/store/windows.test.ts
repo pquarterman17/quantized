@@ -4,6 +4,7 @@
 // technique-driven axis-scale reset added on top of the existing (unchanged)
 // channel-keyed reset.
 
+import { isStickList } from "../components/workshops/peaks/peakSource";
 import { describe, expect, it } from "vitest";
 
 import { defaultDenseChannels } from "../lib/plotdata";
@@ -275,6 +276,12 @@ describe("datasetViewDefaults — a parser's peak-list trace hint", () => {
     const map = ds("xrd.rsm", hints, ["2Theta", "Omega", "Intensity", "Qx", "Qz"]);
     expect(datasetViewDefaults(map).seriesStyles).toEqual({ 0: DOT, 1: DOT, 2: DOT, 3: DOT, 4: DOT });
     expect(defaultDenseChannels(map.data)).toEqual([2]);
+  });
+
+  it("draws a grid of curves (io/_curve_grid.py) as bare markers, and it is no peak list", () => {
+    const grid = ds("generic", { default_trace: "Dots" }, ["Current", "Point"]);
+    expect(datasetViewDefaults(grid).seriesStyles).toEqual({ 0: DOT, 1: DOT });
+    expect(isStickList(grid.data.metadata)).toBe(false);
   });
 
   it("survives a same-technique memory that carries no style, and yields to one that does", () => {

@@ -137,8 +137,7 @@ export function doeEffectsAnalysisResult(
     parameters: {
       recipe: { responseLabel: recipe.responseLabel, terms: recipe.terms },
       algorithm: { id: "doe-effects-lenth", version: DOE_ALGORITHM_VERSION },
-      // The effects read every run of the worksheet (lib/doe.doeEffectsBody), not the analysis view.
-      [INPUTS_PARAM]: recordedInputs([source], { xKey: undefined, views: [source.data] }),
+      [INPUTS_PARAM]: recordedInputs([source], { xKey: undefined }), // the analysis view, as the effects read it (DoeEffects.tsx)
     },
     tables: bounded.tables, warnings: ["In a fraction an effect is the sum of its aliases.", ...bounded.warnings].slice(meta.kind === "fractional_factorial" ? 0 : 1),
     createdAt,

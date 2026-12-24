@@ -17,12 +17,14 @@ from typing import Any
 
 from quantized.datastruct import DataStruct
 from quantized.heavy_import import heavy_imports
+from quantized.io.anasys_axz import import_anasys_axz, is_anasys_axz, read_anasys_axz_books
 from quantized.io.base import looks_utf16_without_bom, read_text
 from quantized.io.bruker_brml import import_bruker_brml
 from quantized.io.bruker_force import import_bruker_force, is_bruker_force
 from quantized.io.bruker_raw import import_bruker_raw, is_bruker_raw
 from quantized.io.cif import import_cif
 from quantized.io.delimited import import_csv
+from quantized.io.emsa import import_emsa, is_emsa
 from quantized.io.hdf5_read import import_hdf5, is_hdf5, read_hdf5_books
 from quantized.io.igor_ibw import import_ibw
 from quantized.io.image_import import import_image, read_image_books
@@ -31,6 +33,7 @@ from quantized.io.import_preview import parse_import
 from quantized.io.jcamp import import_jcamp, import_jcamp_spectra
 from quantized.io.lakeshore import import_lake_shore, is_lakeshore_file
 from quantized.io.matlab_mat import import_mat, read_mat_books
+from quantized.io.nanonis_3ds import import_nanonis_3ds, is_nanonis_3ds, read_nanonis_3ds_books
 from quantized.io.nanosurf_nid import import_nanosurf_nid
 from quantized.io.ncnr import import_ncnr_dat, import_ncnr_pnr, import_ncnr_refl, is_ncnr_refl
 from quantized.io.netcdf import import_netcdf
@@ -39,12 +42,13 @@ from quantized.io.origin_project import read_origin_project
 from quantized.io.orso import import_orso
 from quantized.io.qd import import_ppms, import_qd_vsm, is_ppms_dat, is_qd_file
 from quantized.io.refl1d import import_refl1d_dat, is_refl1d_dat
-from quantized.io.registry_hints import UNSUPPORTED_HINTS, nanoscope_image_hint
+from quantized.io.registry_hints import UNSUPPORTED_HINTS, jpk_image_hint, nanoscope_image_hint
 from quantized.io.rigaku import import_rigaku_raw, is_rigaku_raw
 from quantized.io.sims import import_sims, is_sims_file
 from quantized.io.spc import import_spc, is_spc
 from quantized.io.technique import stamp_technique
 from quantized.io.wsxm_curves import import_wsxm_curves
+from quantized.io.wsxm_gsi import import_wsxm_gsi, is_wsxm_gsi, read_wsxm_gsi_books
 from quantized.io.xrd_export_read import import_xrd_export, is_xrd_export
 from quantized.io.xrdml import import_xrdml
 
@@ -114,6 +118,9 @@ _ALL_BOOKS: dict[Parser, Callable[[Path], list[DataStruct]]] = {
     import_mat: read_mat_books,
     import_image: read_image_books,
     import_jcamp: import_jcamp_spectra,
+    import_nanonis_3ds: read_nanonis_3ds_books,
+    import_wsxm_gsi: read_wsxm_gsi_books,
+    import_anasys_axz: read_anasys_axz_books,
 }
 
 
@@ -246,6 +253,10 @@ _SNIFFERS: dict[str, list[tuple[Sniffer, Parser]]] = {
     # parsed here. No catch-all: any other .spc gets the clear "no parser" error.
     ".spc": [(is_spc, import_spc)],
     ".spm": [(is_bruker_force, import_bruker_force)],  # Bruker AFM: only force curves are read
+    ".3ds": [(is_nanonis_3ds, import_nanonis_3ds)],  # Nanonis: a spectrum per grid point
+    ".gsi": [(is_wsxm_gsi, import_wsxm_gsi)],  # WSxM: a force curve per pixel
+    ".msa": [(is_emsa, import_emsa)],  # EMSA/MAS (ISO 22029) spectrum text
+    ".axz": [(is_anasys_axz, import_anasys_axz)],  # Anasys AFM-IR: only the spectra are read
     # SIMS depth profiles share .csv/.tsv/.xlsx with generic tables: sniff for the
     # SIMS layout first, else fall back to the generic delimited / Excel parser.
     # Lake Shore VSM self-identifies in its preamble (MAIN_PLAN #7 — the
@@ -424,7 +435,7 @@ def resolve_parser(path: Path) -> Parser:
         return import_opus
     if ext[1:].isdigit() and is_bruker_force(path):  # a Nanoscope force curve is numbered too
         return import_bruker_force
-    reason = UNSUPPORTED_HINTS.get(ext) or nanoscope_image_hint(path)
+    reason = jpk_image_hint(path) or UNSUPPORTED_HINTS.get(ext) or nanoscope_image_hint(path)
     if reason is not None:
         raise ValueError(f"'{path.name}': {reason}")
     raise ValueError(f"no parser registered for '{path.name}' (extension '{ext}')")

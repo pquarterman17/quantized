@@ -14,7 +14,7 @@
 //
 // LAZY: only `lib/originOverlayFigure.ts` (the lazy apply body) imports this.
 
-import { sliceRowSidecars } from "./rowSidecars";
+import { sliceRowMetadata } from "./rowSidecars";
 import { excludedSet } from "./rowstate";
 import type { Dataset, OriginCurve, OriginFigure } from "./types";
 
@@ -87,7 +87,7 @@ export function rowFilteredViews(): (ds: Dataset, f: OriginRowFilter) => Dataset
           excludedRows: undefined, // already left out; the copy's rows are renumbered
           data: {
             ...ds.data,
-            metadata: sliceRowSidecars((ds.data.metadata ?? {}) as Record<string, unknown>, keep),
+            metadata: sliceRowMetadata(ds.data, keep),
             time: keep.map((r) => ds.data.time[r]),
             values: keep.map((r) => ds.data.values[r]),
           },
