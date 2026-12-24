@@ -28,7 +28,7 @@ export default function ErrorPropPanel() {
           return (
             <div key={r.key} style={grid}>
               <input className="qz-input" style={fill} aria-label={`Name of quantity ${i + 1}`} value={r.name} spellCheck={false} title={r.from ? `The fit's ${r.from}` : undefined} onChange={(e) => c.setRow(i, { name: e.target.value, from: undefined })} />
-              <NumberField aria-label={`Value of ${who}`} value={r.value} width={92} onChange={(v) => c.setRow(i, { value: v })} />
+              <NumberField aria-label={`Value of ${who}`} value={r.value} width={92} onChange={(v) => c.setRow(i, { value: v, fit: undefined })} />
               <NumberField aria-label={`Uncertainty of ${who}`} value={r.error} width={92} placeholder="0" onChange={(v) => c.setRow(i, { error: v })} />
               <input className="qz-input" style={fill} aria-label={`Unit of ${who}`} value={r.unit} onChange={(e) => c.setRow(i, { unit: e.target.value })} />
               <Button type="button" size="sm" variant="ghost" aria-label={`Remove ${who}`} title="Remove" onClick={() => c.removeRow(i)}>✕</Button>

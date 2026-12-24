@@ -34,6 +34,32 @@ describe("ErrorPropPanel", () => {
     expect(formFromDataset(added)?.rows.map((r) => [r.name, r.value, r.error])).toEqual([["V", "10", "0.1"], ["I", "2", ""]]);
   });
 
+  it("warns when two parameters of one fit are combined, and keeps the warning on the saved result", async () => {
+    const fitSpec = { model: "Linear", params: [2, 3], errors: [0.1, 0.2] };
+    useApp.setState({ datasets: [{ id: "d", name: "d", data: { time: [], values: [], labels: [], units: [], metadata: {} }, fitSpec }], activeId: "d" });
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(
+      url.endsWith("/models") ? { models: [{ name: "Linear", paramNames: ["m", "b"] }] } : response), { status: 200 })));
+    render(<ErrorPropPanel />);
+    fireEvent.click(await screen.findByRole("button", { name: "Use Linear fit" }));
+    const run = async (expression: string) => {
+      fill("Expression", expression);
+      fireEvent.click(screen.getByRole("button", { name: "Propagate" }));
+      await screen.findByRole("status");
+      await vi.waitFor(() => expect(screen.queryByText(/^Out of date|the inputs changed/)).toBeNull());
+    };
+    await run("2 * m");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await run("m * 5 + b");
+    expect(screen.getByRole("alert").textContent).toContain("correlated");
+    fireEvent.click(screen.getByRole("button", { name: "Add to Library" }));
+    const added = useApp.getState().datasets.at(-1)!;
+    expect((added.data.metadata["errorPropagation"] as { warning?: string }).warning).toContain("correlated");
+    expect(formFromDataset(added)?.rows.map((r) => r.fit)).toEqual(["d", "d"]);
+    fill("Value of b", "4"); // typed over: no longer the fit's number
+    await run("m * 5 + b");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("validates rows and reads quantities from a saved fit", () => {
     const form = emptyForm();
     expect(toRequest(form)).toEqual({ problem: "V: enter a value." });

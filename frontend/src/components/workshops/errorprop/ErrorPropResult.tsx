@@ -4,6 +4,7 @@
 import { Button } from "../../primitives";
 import { DataTable } from "../../primitives/DataTable";
 import { OutOfDateNote } from "../workbench/WorkbenchParts";
+import { CORRELATED_WARNING, ignoresFitCorrelation } from "./errorProp";
 import type { useErrorProp } from "./useErrorProp";
 
 const show = (v: number | null | undefined, digits = 6) => (v == null ? "—" : String(Number(v.toPrecision(digits))));
@@ -19,6 +20,7 @@ export default function ErrorPropResult({ c }: { c: ReturnType<typeof useErrorPr
         <b>{form.resultName || "result"}</b> = {show(res.value, 8)} ± {show(res.error, 3)}{unit}
         <span className="qzk-ds-meta"> ({show(res.rel_error * 100, 3)} %)</span>
       </div>
+      {ignoresFitCorrelation(form) && <div role="alert" className="qzk-ds-meta" style={{ color: "var(--danger)" }}>{CORRELATED_WARNING}</div>}
       {res.ci && <div className="qzk-ds-meta">95 % interval {show(res.ci[0])} to {show(res.ci[1])}{unit} (10 000 Monte Carlo draws)</div>}
       <div role="region" aria-label="contributions" className="qzk-nowrap-table qzk-dense-table" style={{ overflowX: "auto", marginTop: 6 }}>
         <DataTable

@@ -15,7 +15,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Peak tracking** follows one peak through a series of scans and adds its position, width, height and area per scan to the Library. A linear baseline through each search window's ends is subtracted by default, and a width that stops at the window limit is flagged.
 - **Relaxation time fits** compare the Arrhenius and Vogel-Fulcher-Tammann laws on temperature and relaxation-time columns.
 - **Tied curve-fit parameters.** A parameter can be tied to others with an expression (Start values & bounds > Ties).
-- **Error propagation** combines quantities with uncertainties through an expression and shows each input's contribution.
+- **Error propagation** combines quantities with uncertainties through an expression and shows each input's contribution. Inputs are treated as independent; combining two parameters of one fit shows a warning that their correlation is ignored.
 - **Curve-fit posterior sampling** (MCMC) gives parameter intervals, traces, correlations and warnings about the chain.
 
 ### Recheck results made with earlier versions

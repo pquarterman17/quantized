@@ -13,6 +13,8 @@ export interface QuantityRow {
   unit: string;
   /** The fitted parameter's own name, when `name` had to be spelled differently. */
   from?: string;
+  /** The dataset whose saved fit supplied the value and uncertainty. */
+  fit?: string;
 }
 
 export interface Form {
@@ -80,8 +82,20 @@ export function fitQuantities(ds: Dataset | null | undefined, names: readonly st
     if (!Number.isFinite(v)) return [];
     const raw = names[i] ?? `p${i + 1}`;
     const row = quantity(identifier(raw, i, used), String(v), typeof e === "number" && Number.isFinite(e) ? String(e) : "");
-    return [row.name === raw ? row : { ...row, from: raw }];
+    return [{ ...row, fit: ds!.id, ...(row.name === raw ? {} : { from: raw }) }];
   });
+}
+
+export const CORRELATED_WARNING =
+  "Parameters from one fit are correlated; this uncertainty ignores that and can be far too large or too small.";
+
+/** Whether the expression combines two or more uncertain parameters of one
+ *  saved fit: they are propagated as independent, which they are not (a saved
+ *  fit keeps no covariance). */
+export function ignoresFitCorrelation(f: Form): boolean {
+  const used = new Set(f.expression.match(/[A-Za-z_][A-Za-z0-9_]*/g) ?? []);
+  const fits = f.rows.flatMap((r) => (r.fit && used.has(r.name.trim()) && num(r.error) > 0 ? [r.fit] : []));
+  return new Set(fits).size < fits.length;
 }
 
 /** One row holding the result; the inputs and the expression ride in the metadata, which is what reloads the form. */
@@ -101,7 +115,8 @@ export function errorPropStruct(f: Form, r: PropagateResponse): DataStruct {
         method: f.method,
         resultName: f.resultName,
         resultUnit: f.resultUnit,
-        quantities: f.rows.map(({ name: n, value, error, unit, from }) => ({ name: n, value, error, unit, ...(from ? { from } : {}) })),
+        quantities: f.rows.map(({ name: n, value, error, unit, from, fit }) => ({ name: n, value, error, unit, ...(from ? { from } : {}), ...(fit ? { fit } : {}) })),
+        ...(ignoresFitCorrelation(f) ? { warning: CORRELATED_WARNING } : {}),
         ci: r.ci,
         contributions: r.contributions,
       },
@@ -119,6 +134,6 @@ export function formFromDataset(ds: Dataset | null | undefined): Form | null {
     method: rec["method"] === "montecarlo" ? "montecarlo" : "linear",
     resultName: text(rec["resultName"]),
     resultUnit: text(rec["resultUnit"]),
-    rows: (rec["quantities"] as Record<string, unknown>[]).map((q) => ({ ...quantity(text(q?.["name"]), text(q?.["value"]), text(q?.["error"]), text(q?.["unit"])), ...(text(q?.["from"]) ? { from: text(q["from"]) } : {}) })),
+    rows: (rec["quantities"] as Record<string, unknown>[]).map((q) => ({ ...quantity(text(q?.["name"]), text(q?.["value"]), text(q?.["error"]), text(q?.["unit"])), ...(text(q?.["from"]) ? { from: text(q["from"]) } : {}), ...(text(q?.["fit"]) ? { fit: text(q["fit"]) } : {}) })),
   };
 }
