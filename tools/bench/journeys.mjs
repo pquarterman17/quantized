@@ -202,6 +202,8 @@ const journeys = {
           new Promise((resolve) => {
             const create = URL.createObjectURL.bind(URL);
             const click = HTMLAnchorElement.prototype.click;
+            delete window.showSaveFilePicker; // headless: take the download path
+            window.showSaveFilePicker = undefined;
             const t0 = performance.now();
             URL.createObjectURL = (blob) => {
               URL.createObjectURL = create;
