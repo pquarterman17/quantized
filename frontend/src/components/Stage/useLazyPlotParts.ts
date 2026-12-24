@@ -16,7 +16,7 @@
 // a startup chunk) landed rebuilds once it settles. A no-op for every plot
 // needing none of these.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   axisExtrasApplier,
@@ -101,9 +101,13 @@ export function useLazyPlotParts(
   // The canvas title drawing (lib/richLabelsLoader.ts): any plot with a label
   // rebuilds once it lands, so rich / moved / draggable titles appear.
   const needTitles = !richLabelsReady() && decor.texts.some((t) => !!t?.trim());
-  const needShapes = (!!decor.shapes && !shapesReady()) || (!!decor.annotations && !annotationsReady());
+  // One need per chunk: a second ask while the first is still pending must re-run the effect.
+  const needShapes = !!decor.shapes && !shapesReady();
+  const needNotes = !!decor.annotations && !annotationsReady();
+  const ready = useRef(onReady);
+  ready.current = onReady;
   useEffect(() => {
-    if (!needExtras && !needGadgets && !needTools && !needEscapes && !needDecor && !needTitles && !needTurn && !needShapes) return;
+    if (!needExtras && !needGadgets && !needTools && !needEscapes && !needDecor && !needTitles && !needTurn && !needShapes && !needNotes) return;
     let live = true;
     // A failed chunk load leaves that part undrawn (the plot itself is
     // complete without it); the next need retries. The startup chunks never
@@ -116,19 +120,18 @@ export function useLazyPlotParts(
       needDecor ? regionDecorSettled : null,
       needTitles ? richLabelsSettled : null,
       needTurn ? orientTurnSettled : null,
-      decor.shapes && !shapesReady() ? shapesSettled : null,
-      decor.annotations && !annotationsReady() ? annotationsSettled : null,
+      needShapes ? shapesSettled : null,
+      needNotes ? annotationsSettled : null,
     ]).then(
       () => {
-        if (live) onReady();
+        if (live) ready.current();
       },
       () => undefined,
     );
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `onReady` is a fresh closure each render; only the needs decide.
-  }, [needExtras, needGadgets, needTools, needEscapes, needDecor, needTitles, needTurn, needShapes]);
+  }, [needExtras, needGadgets, needTools, needEscapes, needDecor, needTitles, needTurn, needShapes, needNotes]);
   // The marks chunk (lib/marksLoader.ts) is its OWN effect, keyed on whether a series asks for a mark
   // (stable) rather than on "still pending": the arrival flips pending in the same commit and must not
   // cancel the rebuild it is about to ask for.
@@ -136,11 +139,10 @@ export function useLazyPlotParts(
   useEffect(() => {
     if (!wantsMarks || !marksPending()) return;
     let live = true;
-    void loadMarks().then(() => live && onReady());
+    void loadMarks().then(() => live && ready.current());
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `onReady` is a fresh closure each render.
   }, [wantsMarks]);
 }
 

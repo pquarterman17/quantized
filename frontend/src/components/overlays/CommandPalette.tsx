@@ -36,6 +36,11 @@ interface Match {
   group: string;
 }
 
+/** Give focus back to the captured opener, if it is still on screen. */
+function focusOpener(opener: { readonly current: HTMLElement | null }): void {
+  if (opener.current?.isConnected) opener.current.focus();
+}
+
 const RECENT = "Recent";
 const RESULTS = "Results";
 const RECENT_LIMIT = 5;
@@ -78,17 +83,13 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
   // acts, so a dialog it opens captures the real opener; the effect cleanup is
   // the backstop for a close from anywhere else, and only acts on a dropped focus.
   const opener = useOpenerCapture(open);
-  const restoreOpener = () => {
-    if (opener.current?.isConnected) opener.current.focus();
-  };
   useEffect(() => {
     if (!open) return;
     return () => {
       const active = document.activeElement;
-      if (active === null || active === document.body) restoreOpener();
+      if (active === null || active === document.body) focusOpener(opener);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `opener` is a ref
-  }, [open]);
+  }, [open, opener]);
   // The page behind goes inert while the palette is open (registered a
   // microtask after the commit, before paint). A failed chunk load only costs
   // that: Tab is trapped here and the backdrop takes clicks.
@@ -110,7 +111,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
   const close = () => {
     // Lift the inert first: focus() into an inert background is refused.
     modalInert?.releaseModal(dialogRef);
-    restoreOpener();
+    focusOpener(opener);
     setCmdk(false);
   };
 
@@ -168,6 +169,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
   // evaluated once per open/list change rather than per row per render.
   const unavailable = useMemo(() => {
     const out = new Map<string, string>();
+    if (!open) return out; // re-read on every open
     for (const a of allActions) {
       const off = typeof a.disabled === "function" ? a.disabled() : a.disabled === true;
       if (!off) continue;
@@ -175,7 +177,6 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
       out.set(a.id, why ?? "Unavailable right now");
     }
     return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-read on every open
   }, [allActions, open]);
 
   useEffect(() => {

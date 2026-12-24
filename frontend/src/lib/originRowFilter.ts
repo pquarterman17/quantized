@@ -2,8 +2,8 @@
 // from a book with an Origin worksheet data filter draws ONLY the rows the
 // decoded condition keeps. The backend (`opju_curve_row_filter.py`) attaches
 // the condition as `OriginCurve.rowFilter` only when its comparison is proven
-// (op `>`, strict); every unproven one (op `<`: `<` vs `<=` open) stays left
-// out with the `worksheet_filter` note.
+// (`>`, `>=`, `<`, `<=`); any other condition stays left out with the
+// `worksheet_filter` note.
 //
 // The curve is drawn through the overlay builder from a COPY of its book that
 // holds only the passing rows (`rowFilteredView`), in their original order
@@ -14,7 +14,7 @@
 //
 // LAZY: only `lib/originOverlayFigure.ts` (the lazy apply body) imports this.
 
-import { sliceRowSidecars } from "./rowSidecars";
+import { sliceRowMetadata } from "./rowSidecars";
 import { excludedSet } from "./rowstate";
 import type { Dataset, OriginCurve, OriginFigure } from "./types";
 
@@ -87,7 +87,7 @@ export function rowFilteredViews(): (ds: Dataset, f: OriginRowFilter) => Dataset
           excludedRows: undefined, // already left out; the copy's rows are renumbered
           data: {
             ...ds.data,
-            metadata: sliceRowSidecars((ds.data.metadata ?? {}) as Record<string, unknown>, keep),
+            metadata: sliceRowMetadata(ds.data, keep),
             time: keep.map((r) => ds.data.time[r]),
             values: keep.map((r) => ds.data.values[r]),
           },

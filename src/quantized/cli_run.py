@@ -132,7 +132,14 @@ def _parser() -> argparse.ArgumentParser:
         "name and unit at the recorded position, else the input fails) or position (names not "
         "compared, units still are)",
     )
-    p.add_argument("--overwrite", action="store_true", help="replace existing outputs")
+    p.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="replace existing outputs. A link is written through to its target; a read-only "
+        "file is refused. The output is a new file (other hard links keep the old content), "
+        "so its folder must be writable; on Windows a file open in another program may refuse "
+        "the replace",
+    )
     return p
 
 

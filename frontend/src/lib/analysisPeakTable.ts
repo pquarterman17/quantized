@@ -36,8 +36,9 @@ const COLUMNS: readonly [string, (p: PeakTableEntry) => number | null, ErrKey | 
 export function analysisPeakTableCsv(table: PeakTable): string {
   const withErr = (k: ErrKey | null): k is ErrKey => k !== null && table.peaks.some((p) => usable(p[k]));
   const header = ["included"];
+  const windowed = table.peaks.some((p) => p.areaWindowed);
   for (const [name, , k] of COLUMNS) header.push(name, ...(withErr(k) ? [`${name}_1sigma`] : []));
-  header.push("model", "status");
+  header.push("model", "status", ...(windowed ? ["area_over"] : []));
   // The fit as a whole (a simultaneous fit that read poor, or did not converge): the Fit quality row says so on screen.
   const prov = table.provenance;
   const verdict = prov?.solver && prov.method === "simultaneous" ? peakFitVerdict(prov) : "";
@@ -51,6 +52,7 @@ export function analysisPeakTableCsv(table: PeakTable): string {
       cells.push(vs, es);
     }
     cells.push(csvTextCell(peak.model), csvTextCell(peak.status));
+    if (windowed) cells.push(peak.areaWindowed ? "fit window" : "whole line");
     if (verdict) cells.push(csvTextCell(verdict));
     return cells.join(",");
   };

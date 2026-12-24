@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
@@ -150,3 +152,13 @@ def test_baseline_wave_and_dmt_are_accepted_and_unknown_models_refused(client: T
     )
     assert ok.status_code == 200, ok.text
     assert client.post("/api/force-curve/analyze", json=_body(baseline_wave="x")).status_code == 422
+
+
+def test_a_figure_name_outside_latin_1_still_downloads(client: TestClient) -> None:
+    r = client.post(
+        "/api/force-curve/figure",
+        json={**_body(), "fmt": "svg", "title": "t", "filename": 'Ω"\r\nx'},
+    )
+    assert r.status_code == 200, r.text
+    disposition = r.headers["content-disposition"]
+    assert re.fullmatch(r'attachment; filename="[A-Za-z0-9._-]+\.svg"', disposition)

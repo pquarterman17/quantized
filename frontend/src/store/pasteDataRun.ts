@@ -4,6 +4,7 @@
 // action, in the gesture's own task; this runs once the text is in hand.
 
 import { guessImportSettings, parseImportText } from "../lib/api";
+import { unguardText } from "../lib/csvCell";
 import { lit } from "../lib/macro";
 import { plural } from "../lib/plural";
 import { nextDatasetId } from "./idSeq";
@@ -16,8 +17,9 @@ type SliceGet = () => AppState;
 // Names successive clipboard pastes "pasted data 1", "pasted data 2", … (gap #47).
 let _pasteSeq = 0;
 
-export async function pasteDataRun(text: string, set: SliceSet, get: SliceGet): Promise<void> {
+export async function pasteDataRun(clipboard: string, set: SliceSet, get: SliceGet): Promise<void> {
   try {
+    const text = unguardText(clipboard); // the app's own copy marks would-be formulas
     const settings = await guessImportSettings(text);
     const data = await parseImportText(text, settings);
     _pasteSeq += 1;

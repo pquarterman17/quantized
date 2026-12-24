@@ -247,17 +247,20 @@ export function countGroupAxis(
   dropped: ReadonlySet<number>,
   valueCols: readonly number[],
   collect?: number[][],
+  /** The plot's row window (ends included): rows outside it are not walked. */
+  window?: { from: number; to: number } | null,
 ): GroupAxis {
   const slots: AxisSlot[] = plan.labels.map((label, i) => ({
     label, group: null, n: 0, nonFinite: 0, excluded: 0, absent: plan.absent[i], key: plan.keys[i],
   }));
   if (collect) plan.labels.forEach((_, i) => { collect[i] = []; });
-  const nRows = rows.time.length;
+  const first = window?.from ?? 0;
+  const nRows = window ? Math.min(rows.time.length, window.to + 1) : rows.time.length;
   const { groupCol, group2Col } = plan;
   if (groupCol == null) {
     plan.fallbackCols.forEach((c, i) => {
       const col = columnOf(rows, c);
-      for (let r = 0; r < nRows; r++) countRow(slots[i], dropped.has(r), Number.isFinite(col[r]), r, collect?.[i]);
+      for (let r = first; r < nRows; r++) countRow(slots[i], dropped.has(r), Number.isFinite(col[r]), r, collect?.[i]);
     });
     return { slots, hiddenAbsent: 0, unassigned: 0 };
   }
@@ -265,7 +268,7 @@ export function countGroupAxis(
   const aRows = columnOf(rows, groupCol);
   const bRows = group2Col == null ? null : columnOf(rows, group2Col);
   let unassigned = 0;
-  for (let r = 0; r < nRows; r++) {
+  for (let r = first; r < nRows; r++) {
     const i = plan.index.get(bRows ? key2(aRows[r], bRows[r]) : String(aRows[r]));
     if (i === undefined) unassigned++;
     else countRow(slots[i], dropped.has(r), vals.some((col) => Number.isFinite(col[r])), r, collect?.[i]);

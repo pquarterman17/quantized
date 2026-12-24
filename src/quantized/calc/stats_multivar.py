@@ -33,6 +33,38 @@ def _as_matrix(columns: list[NDArray[np.float64]] | NDArray[np.float64]) -> NDAr
     return np.column_stack(cols)
 
 
+_RANK_TOL = 1e-10
+
+
+def _ols(
+    x: NDArray[np.float64], y: NDArray[np.float64]
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """OLS with intercept: ``(coefficients, diag((X'X)^-1))``, intercept first.
+
+    Solved by SVD of the centred, unit-norm predictors, not the normal
+    equations: those silently returned wrong coefficients for collinear or
+    constant predictors (no ``LinAlgError`` is raised for a matrix that is
+    singular only up to rounding) and for badly scaled ones such as x, x^2.
+    """
+    singular = "regression is singular -- a predictor is constant or predictors are collinear"
+    mean = np.asarray(x.mean(axis=0), dtype=float)
+    xc = x - mean
+    norm = np.asarray(np.linalg.norm(xc, axis=0), dtype=float)
+    if np.any(np.ptp(x, axis=0) == 0) or np.any(norm == 0):
+        raise ValueError(singular)
+    u, sv, vt = np.linalg.svd(xc / norm, full_matrices=False)
+    if sv[-1] <= _RANK_TOL * sv[0]:
+        raise ValueError(singular)
+    w = vt.T / sv / norm[:, None]  # w w' = (Xc' Xc)^-1
+    slopes = w @ (u.T @ (y - y.mean()))
+    b0 = y.mean() - mean @ slopes
+    var0 = 1.0 / y.size + float(np.sum((mean @ w) ** 2))
+    return (
+        np.asarray(np.concatenate([[b0], slopes]), dtype=float),
+        np.asarray(np.concatenate([[var0], np.sum(w**2, axis=1)]), dtype=float),
+    )
+
+
 def multiple_regression(
     predictors: list[NDArray[np.float64]] | NDArray[np.float64],
     y: NDArray[np.float64],
@@ -59,13 +91,7 @@ def multiple_regression(
         raise ValueError(f"need at least {k + 2} complete rows for {k} predictors")
 
     xmat = np.column_stack([np.ones(n), xmat0])
-    xtx = xmat.T @ xmat
-    try:
-        coeffs = np.asarray(np.linalg.solve(xtx, xmat.T @ yv), dtype=float)
-    except np.linalg.LinAlgError as exc:
-        raise ValueError(
-            "regression is singular -- a predictor is constant or predictors are collinear"
-        ) from exc
+    coeffs, inv_diag = _ols(xmat0, yv)
     y_fit = np.asarray(xmat @ coeffs, dtype=float)
     residuals = np.asarray(yv - y_fit, dtype=float)
     df = n - (k + 1)
@@ -79,8 +105,7 @@ def multiple_regression(
     mse = ss_res / df
     f_stat = (ss_reg / k) / max(mse, _EPS)
 
-    cov_b = mse * np.linalg.inv(xtx)
-    se = np.asarray(np.sqrt(np.maximum(np.diag(cov_b), 0.0)), dtype=float)
+    se = np.asarray(np.sqrt(mse * inv_diag), dtype=float)
     t_stats = np.asarray(coeffs / np.maximum(se, _EPS), dtype=float)
     p_values = np.asarray(_t_p2(t_stats, df), dtype=float)
     t_crit = _t_inv(1.0 - alpha / 2.0, df)
@@ -177,7 +202,7 @@ def partial_correlation(
     """Partial correlation of every pair, controlling for ALL other columns.
 
     Computed from the precision matrix: ``r_ij·rest = -P_ij / sqrt(P_ii·P_jj)``
-    with ``P = inv(corrcoef)`` (pseudo-inverse for near-singular inputs).
+    with ``P = inv(corrcoef)``. Constant or collinear columns are refused.
     """
     data = _as_matrix(columns)
     data = data[np.all(np.isfinite(data), axis=1)]
@@ -186,12 +211,37 @@ def partial_correlation(
         raise ValueError("partial correlation needs at least 3 columns (a control variable)")
     if n < k + 2:
         raise ValueError(f"partial correlation needs at least {k + 2} complete rows")
+    if np.any(np.ptp(data, axis=0) == 0):
+        raise ValueError("partial correlation is undefined for a constant column; drop it")
     r = np.corrcoef(data, rowvar=False)
+    eig = np.linalg.eigvalsh(r)
+    if eig[0] <= _RANK_TOL**2 * eig[-1] or eig[0] <= 4 * k * np.finfo(float).eps:
+        raise ValueError(
+            "partial correlation is undefined: the columns are collinear "
+            "(one is a linear combination of the others)"
+        )
     prec = np.asarray(np.linalg.pinv(r), dtype=float)
     d = np.sqrt(np.maximum(np.outer(np.diag(prec), np.diag(prec)), _EPS))
     partial = np.asarray(-prec / d, dtype=float)
     np.fill_diagonal(partial, 1.0)
     return {"r": partial, "N": n, "controlled": k - 2}
+
+
+def _identifiable(
+    x: NDArray[np.float64], y: NDArray[np.float64]
+) -> tuple[list[int], list[int]]:
+    """``(kept, excluded)`` columns: each is kept, in order, if it can be fitted
+    together with those kept before it."""
+    kept: list[int] = []
+    excluded: list[int] = []
+    for j in range(x.shape[1]):
+        try:
+            _ols(x[:, [*kept, j]], y)
+        except ValueError:
+            excluded.append(j)
+        else:
+            kept.append(j)
+    return kept, excluded
 
 
 def _subset_criterion(
@@ -212,7 +262,11 @@ def _subset_criterion(
         sse = float(np.sum(np.asarray(fit["residuals"]) ** 2))
     else:
         sse = float(np.sum((y - np.mean(y)) ** 2))
-    sse = max(sse, _EPS)
+    # Residuals at rounding level are an exact fit: floored, so that a smaller
+    # rounding error does not count as a better model and admit a noise term.
+    sst = float(np.sum((y - np.mean(y)) ** 2))
+    round_off = n * (16.0 * np.finfo(float).eps * float(np.max(np.abs(y)))) ** 2
+    sse = max(sse, 1e-24 * sst, float(round_off), _EPS)
     p = len(idx) + 1
     penalty = 2.0 * p if criterion == "aic" else p * math.log(n)
     return n * math.log(sse / n) + penalty
@@ -247,10 +301,17 @@ def stepwise_regression(
     k = xmat.shape[1]
 
     selected = list(range(k)) if direction == "backward" else []
+    # The full model cannot be fitted with a redundant column in it: leave such
+    # columns out of the backward start, and list them among the steps.
+    excluded: list[int] = []
+    if direction == "backward" and yv.size >= k + 2:
+        selected, excluded = _identifiable(xmat, yv)
     current = _subset_criterion(xmat, yv, selected, criterion)
     history: list[dict[str, Any]] = [
-        {"action": "start", "index": None, "criterion": current}
+        {"action": "excluded (constant or collinear)", "index": j, "criterion": current}
+        for j in excluded
     ]
+    history.append({"action": "start", "index": None, "criterion": current})
 
     def best_add() -> tuple[int, float] | None:
         cands = [

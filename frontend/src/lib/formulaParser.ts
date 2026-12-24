@@ -272,7 +272,8 @@ export function compileFormula(src: string, onRef?: (name: string, tokenIndex: n
       if (!scope.includes(name) && peek()?.t === "op" && peek()?.v === "[") return requireExtension().parseIndexSuffix(name, opsFor("A[i]")); // A[i]
       return (c) => {
         const v = c[name];
-        if (v === undefined) throw new Error(`unknown variable "${name}"`);
+        // Only the row's own names: never an inherited member of the record.
+        if (v === undefined || (name in Object.prototype && !Object.hasOwn(c, name))) throw new Error(`unknown variable "${name}"`);
         return v;
       };
     }

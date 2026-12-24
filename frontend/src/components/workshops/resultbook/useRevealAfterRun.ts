@@ -12,6 +12,7 @@
 // result (an error) disarms.
 
 import { useCallback, useEffect, useRef } from "react";
+import { ownerWin } from "../../../lib/ownDocument";
 
 function scrollParent(el: HTMLElement): HTMLElement | null {
   for (let p = el.parentElement; p; p = p.parentElement) {
@@ -24,7 +25,7 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
 /** Scroll `el` into its scroll parent's view when any of it is outside; true when it scrolled. */
 export function revealIfOutOfView(el: HTMLElement): boolean {
   const parent = scrollParent(el);
-  const view = parent ? parent.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+  const view = parent ? parent.getBoundingClientRect() : { top: 0, bottom: ownerWin(el).innerHeight };
   const box = el.getBoundingClientRect();
   if (box.height === 0 && box.width === 0) return false; // not laid out (hidden, or no layout engine)
   if (box.top >= view.top && box.bottom <= view.bottom) return false;

@@ -5,7 +5,7 @@
 
 import "../../store/moreActionsWarm";
 import { useLibraryBackgroundMenu } from "./useLibraryBackgroundMenu";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { lazyRegion } from "../../lib/lazyRegion";
@@ -111,8 +111,7 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
   // clears the filter, expands every collapsed ancestor folder/workbook,
   // selects the node per the L0.25 contract, and scrolls its row into view,
   // then clears the signal. A stale/unknown target just clears silently.
-  useEffect(() => {
-    if (!revealTarget) return;
+  const reveal = useEffectEvent((revealTarget: string) => {
     const key = (revealTarget.includes(":") ? revealTarget : `worksheet:${revealTarget}`) as LibraryNodeKey;
     clearReveal();
     const node = hierarchy.byKey.get(key);
@@ -143,7 +142,9 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
       else if (++attempts < 5) requestAnimationFrame(tryScroll);
     };
     requestAnimationFrame(tryScroll);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fires only on revealTarget
+  });
+  useEffect(() => {
+    if (revealTarget) reveal(revealTarget);
   }, [revealTarget]);
 
   // MAIN #31: routes through the shared entry point so a desktop shell gets a

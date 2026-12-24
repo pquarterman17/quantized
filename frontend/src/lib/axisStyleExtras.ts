@@ -89,7 +89,7 @@ export function applyAxisLook(axis: uPlot.Axis, idx: number, fmt: AxisFormat, sc
       };
     }
   }
-  if (idx === 0 && fmt.rotate) {
+  if (idx === 0 && fmt.rotate && !ctx?.turned) { // turned numbers are drawn flat: they need no room for a turn
     const rad = (Math.abs(fmt.rotate) * Math.PI) / 180;
     axis.rotate = fmt.rotate;
     const font = typeof axis.font === "string" ? axis.font : "12px sans-serif";

@@ -60,8 +60,8 @@ describe("ElectricalTab", () => {
     expect(await screen.findByText("rho must be positive")).toBeInTheDocument();
   });
 
-  // The sweep is sent with the route's default field_unit "T"; R_H is 1e4 off for Oe data,
-  // so the card has to say which units it reads.
+  // The sweep is sent with the route's default field_unit "T"; for Oe data R_H and mobility come
+  // out 1e4 too small and n 1e4 too large, so the card has to say which units it reads.
   it("states the Hall sweep's field and resistance units", () => {
     render(<ElectricalTab />);
     expect(screen.getByText(/Paste field \(T\) \+ Hall-resistance \(Ω\) columns/)).toBeInTheDocument();

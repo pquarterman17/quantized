@@ -112,6 +112,7 @@ from typing import NamedTuple
 
 from quantized.io.origin_project.curve_style_color import apply_increment_colors, style_fields
 from quantized.io.origin_project.curve_style_drawless import drawless_reason, with_drop_lines
+from quantized.io.origin_project.opj_plot3d import plot_3d_reason, z_column_read
 from quantized.io.origin_project.opju_codec import curve_plot_style
 from quantized.io.origin_project.opju_column_fixed import fixed_column_record, record_code
 from quantized.io.origin_project.opju_column_interval import INTERVAL_UNREAD, interval_fields
@@ -190,7 +191,7 @@ class ColumnIdTable(NamedTuple):
     book_pages: frozenset[str]
     x_ids: tuple[int, ...] = ()
     yerr_ids: frozenset[int] = frozenset()  # Y-error-designated column ids
-    z_ids: Mapping[int, tuple[str, str]] = {}  # Z column id -> (book, name): box-family plots only
+    z_ids: Mapping[int, tuple[str, str]] = {}  # Z column id -> (book, name)
 
 
 def opju_pages(b: bytes) -> list[tuple[int, str]]:
@@ -359,7 +360,7 @@ def extract_curves_by_id(
         if in_style_holder(b, m.start() - 1):
             continue  # a plot-style template's column reference, not a plot
         info = table.ids.get(cid)
-        z_col = info is None and cid in table.z_ids  # a Z column: box-family plots only
+        z_col = info is None and cid in table.z_ids
         if z_col:
             info = table.z_ids[cid]
         if info is None:
@@ -387,16 +388,15 @@ def extract_curves_by_id(
         # the token IS the sparse .opj curve-anchor record; its 0x80 tag sits 3 bytes in
         stat_record = opju_style_record(rb, rp + 3)
         if not x_reason and recorded_x is None and (z_col or cid in table.x_ids):
-            # a Z or X column of a 206 plot whose X field is not written: Origin's x of it is `_A`
-            # (COM, OverallError C, fig04_box_raw_penguins A); any other plot type is untouched
+            # a 206 plot with no X field: Origin's x is `_A` (COM, OverallError C, penguins A)
             if rowless_kind(X_NOT_A_COLUMN, stat_record, b, m.start() + 3) == "box":
                 x_reason = X_NOT_A_COLUMN
         # a box / histogram plot has no X column: drawn from its Y alone
         stat = rowless_kind(x_reason, stat_record, b, m.start() + 3)
         # F-801: a row-less plot needs no sheet X (``xFree``: opju_x_free_boxes judges the box)
         reason = "" if (free := bool(stat) and reason == "sheet_x_not_found") else reason
-        if z_col and stat not in _Z_PLOTS:
-            continue  # Origin draws a Z column as an XYZ plot: not decoded here, so as before
+        if z_col and stat not in _Z_PLOTS and not z_column_read(stat_record, recorded_x):
+            continue  # a Z column of a plot type not decoded here (F-1537)
         # X id 0 on a plain XY plot = Origin's "Row Numbers" X, 1..n (COM): F-483
         rows_x = x_reason == X_NOT_A_COLUMN and not stat
         reason = stat_x_reason(stat, stat_record, reason or ("" if stat or rows_x else x_reason))
@@ -407,10 +407,11 @@ def extract_curves_by_id(
         newly = gates.newly if gates is not None else frozenset()
         if not reason and stat not in X_FREE and (cid in newly or partner in newly):
             span = (m.end(), token_starts[bisect_right(token_starts, m.start())])
-            reason = newly_proven_reason(
-                b, cid, x_col, span, (start, end), table.ids, table.x_ids
-            )
-        if not reason and _yerr_x_unproven(m, cid, partner, table, prev, (sheet or book, x_col)):
+            ids = {**table.ids, **table.z_ids}
+            reason = newly_proven_reason(b, cid, x_col, span, (start, end), ids, table.x_ids)
+        itself = x_col == y_col and partner is None and not stat and not rows_x  # never its own X
+        this = (sheet or book, x_col)
+        if not reason and (itself or _yerr_x_unproven(m, cid, partner, table, prev, this)):
             reason = "x_unproven"
         key = (book, y_col, sheet)
         plots.append(key)  # every plot of the layer, a repeat too (a band's target, F-1430)
@@ -420,8 +421,7 @@ def extract_curves_by_id(
             k = seen[key]
             again.add(k)
             if notes[k]["reason"] == HIDDEN_IN_ORIGIN and cid not in hidden:
-                # fail closed: a shown plot of the same (book, Y, sheet) under
-                # another id -- the kept curve is not "hidden" after all
+                # fail closed: another id shows the same (book, Y, sheet): not "hidden" after all
                 notes[k]["reason"] = unhidden[k]
             if k in placed and not notes[k]["reason"]:
                 notes[k]["reason"] = "plotted_twice"
@@ -440,8 +440,7 @@ def extract_curves_by_id(
             else:
                 curve.update(ivf)
         elif partner is not None and partner == recorded_x:
-            # the X is the one the curve record itself names (COM-checked
-            # decode): the frontend lets it win over nearest-preceding-X (A2)
+            # the record's own X: the frontend lets it win over nearest-preceding-X (A2)
             curve["xRecorded"] = True
         record = stat_record
         if record is not None:
@@ -451,7 +450,8 @@ def extract_curves_by_id(
             reason = range_reason(b, record, sheet or book, y_col)
         # an error-bar DataPlot is never a line: its bars go on the curve it
         # decorates where proven (opju_error_bars), else it stays left out
-        reason = error_bar_reason(record) or reason or drawless_reason(record)
+        reason = error_bar_reason(record) or plot_3d_reason(record or b"") or reason
+        reason = reason or drawless_reason(record)
         unhidden.append(reason)
         if cid in hidden:  # Origin does not draw it: no other reason applies
             reason = HIDDEN_IN_ORIGIN

@@ -251,7 +251,9 @@ def coincidence_search(
         s_area = sc["n"] * s_net["area"]
         for fc in f_cells:
             f_area = fc["n"] * f_net["area"]
-            if abs(f_area / s_area - 1.0) > 2.5 * max_strain:
+            # Cheap pre-filter; must not be tighter than the two limits below. A
+            # reduced cell (60-120 deg) changes area by < 1 per radian of angle.
+            if abs(f_area / s_area - 1.0) > 2.5 * max_strain + math.radians(max_angle):
                 continue
             for coeff, l1, l2, gam, v1 in _presentations(fc):
                 e1 = (l1 - sc["lp"]) / sc["lp"]

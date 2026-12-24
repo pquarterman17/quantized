@@ -7,7 +7,7 @@
 // markup and its OWN keyboard/sort/selection concerns; this owns the
 // windowing.
 
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useEffectEvent, useRef, type RefObject } from "react";
 
 import { focusRowWhenRendered, useListVirtualization, type ListWindow } from "./useListVirtualization";
 import type { LibraryDetailsRow } from "../../lib/libraryDetails";
@@ -53,12 +53,12 @@ export function useLibraryDetailsVirtualization(
   // somewhere else. Keyed on the stable row KEY now, so it fires when the
   // SELECTION changes.
   const selectedKey = selectedRow?.node.key ?? null;
-  useEffect(() => {
+  const showSelected = useEffectEvent(() => {
     if (!virt.virtualized || selectedKey == null) return;
     const idx = rows.findIndex((r) => r.node.key === selectedKey);
     if (idx >= 0) virt.ensureVisible(idx);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the STABLE selection key; `rows`/`ensureVisible` are read, not tracked
-  }, [selectedKey, virt.virtualized]);
+  });
+  useEffect(() => showSelected(), [selectedKey, virt.virtualized]);
 
   const focusRowAt = (index: number, fromKey?: string): void => {
     const key = rows[index]?.node.key;

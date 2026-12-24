@@ -2,6 +2,7 @@
 // one row per pair and the mean and standard deviation of each column.
 
 import { forceAnalyze, type ForceBody } from "../../../lib/api/forceCurve";
+import { csvTextCell } from "../../../lib/csvCell";
 import { fmtNum } from "../../../lib/format";
 import type { ForcePair } from "./forceGuess";
 import { forceBody, type ForceSettings } from "./forceRequest";
@@ -39,7 +40,7 @@ export function pairStats(rows: PairRow[]): { mean: (number | null)[]; sd: (numb
 }
 
 export function pairsCsv(rows: PairRow[]): string {
-  const q = (t: string | number | null): string => { const s = t === null ? "" : String(t); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const q = (t: string | number | null): string => csvTextCell(t === null ? "" : String(t));
   const { mean, sd } = pairStats(rows);
   const lines = [["pair", ...FORCE_SUMMARY_HEADERS].map(q).join(",")];
   rows.forEach((r) => lines.push([r.label, ...r.values].map(q).join(",")));

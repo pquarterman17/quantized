@@ -23,7 +23,7 @@
 // Type-ahead (lib/libraryTreeTypeahead): a printable key on a row jumps to the
 // next row whose name starts with the typed prefix, and is consumed.
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from "react";
 
 import { renameRow } from "./renameRow";
 import { deleteArtifactConfirmed, isArtifactNode } from "./artifactContextActions";
@@ -116,7 +116,7 @@ export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef
   // behavior when a focused element unmounts), land on the nearest
   // surviving row by its PREVIOUS position. Never steals focus that moved
   // somewhere else in the app for an unrelated reason.
-  useEffect(() => {
+  const recoverFocus = useEffectEvent(() => {
     const key = focusedKeyRef.current;
     if (key != null && indexOfKey(rows, key) < 0 && document.activeElement === document.body) {
       const prevIdx = indexOfKey(prevRowsRef.current, key);
@@ -125,8 +125,8 @@ export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef
       focusRow(rows[clamped], clamped);
     }
     prevRowsRef.current = rows;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- focusRow closes over virt, stable per render intent
-  }, [rows]);
+  });
+  useEffect(() => recoverFocus(), [rows]);
 
   // ORGANIC-SCROLL focus fallback (lib/scrollOutFocus). A mouse-wheel scroll
   // that unmounts the focused row orphans focus to <body> with no keystroke to
@@ -164,7 +164,7 @@ export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef
   const selectedKey = selectedRow?.node.key ?? null;
   const modelStop = (indexOfKey(rows, focusKey) >= 0 ? focusKey : null) ?? selectedKey ?? rows[0]?.node.key ?? null;
   const tabStopKey = rendered.some((r) => r.node.key === modelStop) ? modelStop : rendered[0]?.node.key ?? null;
-  useEffect(() => {
+  const showSelected = useEffectEvent(() => {
     if (recoveringRef.current) {
       recoveringRef.current = false;
       return;
@@ -172,8 +172,8 @@ export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef
     if (!virt.virtualized || selectedKey == null) return;
     const idx = indexOfKey(rows, selectedKey);
     if (idx >= 0) virt.ensureVisible(idx);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the STABLE selection key; `rows`/`ensureVisible` are read, not tracked (see the note above)
-  }, [selectedKey, virt.virtualized]);
+  });
+  useEffect(() => showSelected(), [selectedKey, virt.virtualized]); // the STABLE key: see the note above
 
   const onFocusCapture = (e: React.FocusEvent) => {
     // The scroll-out fallback holder is not a row: keep the roving key it was

@@ -73,6 +73,8 @@ export const KNOWN_STORAGE_KEYS: readonly string[] = [
   "qz.toolbarPrefs",
   "qz.toolDock", // analysis windows the user floated instead of docking (store/toolDock.ts)
   "qz.windowLayout", // the per-user last window-layout shape (lib/windowLayout/template.ts)
+  "qz.popoutPrefs", // Preferences ▸ Interaction: reopen pop-out windows in place (lib/popoutPlace.ts)
+  "qz.windowPlaces.v1", // where each pop-out window last stood (lib/popoutPlace.ts)
   "qz.workflowPrefs", // Preferences ▸ General: workflow, safety, startup (lib/workflowPrefs.ts)
   "qz.workingPaths",
 ] as const;

@@ -55,7 +55,7 @@ def ibw_bytes(
     ``wave_type`` 0 (text) and 5 (complex) write the header only; the tests use
     them to check the refusals."""
     e = ">" if big_endian else "<"
-    dx, x0 = (*dx, 1.0)[:2], (*x0, 0.0)[:2]
+    dx, x0 = (*dx, 1.0, 1.0, 1.0)[:4], (*x0, 0.0, 0.0, 0.0)[:4]
     dtype = {0: "u1", 2: "f4", 4: "f8", 5: "f8", 0x10: "i2", 0x20: "i4", 0x50: "u2"}[wave_type]
     payload = np.asarray(data).astype(e + dtype)
     body = payload.tobytes()  # C order: the last numpy axis (Igor rows, x) runs fastest
@@ -70,10 +70,10 @@ def ibw_bytes(
         struct.pack_into(e + "h", wh, 16, wave_type)
         wh[28 : 28 + len(name)] = name.encode("latin-1")
         struct.pack_into(e + "4i", wh, 68, *dims)
-        struct.pack_into(e + "4d", wh, 84, dx[0], dx[1], 1.0, 1.0)
-        struct.pack_into(e + "4d", wh, 116, x0[0], x0[1], 0.0, 0.0)
+        struct.pack_into(e + "4d", wh, 84, *dx)
+        struct.pack_into(e + "4d", wh, 116, *x0)
         wh[148 : 148 + len(data_units)] = data_units.encode("latin-1")
-        for d, unit in enumerate(dim_units[:2]):
+        for d, unit in enumerate(dim_units[:4]):
             wh[152 + 4 * d : 152 + 4 * d + len(unit)] = unit.encode("latin-1")
         wfm = len(wh) + len(body)
         binh = bytearray(64)

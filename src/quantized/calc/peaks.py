@@ -217,6 +217,22 @@ def find_peaks_robust(
     n = yv.size
     if n < 5:
         return [], yv.copy()
+    finite = np.isfinite(xv) & np.isfinite(yv)
+    if not finite.all():  # one gap row used to blank the background and list no peaks
+        options: dict[str, Any] = dict(
+            snr_threshold=snr_threshold, min_separation=min_separation, max_peaks=max_peaks,
+            max_window_deg=max_window_deg, min_width_deg=min_width_deg,
+            max_width_deg=max_width_deg, min_prominence=min_prominence,
+            sensitivity=sensitivity, bg_method=bg_method, bg_poly_degree=bg_poly_degree,
+            bg_iterative=bg_iterative, strict_prominence=strict_prominence,
+            resolve_neighbours=resolve_neighbours, noise_model=noise_model,
+            noise_prominence_floor=noise_prominence_floor, waive_count_snr=waive_count_snr,
+            edge_noise=edge_noise, dropped=dropped,
+        )
+        found, part = find_peaks_robust(xv[finite], yv[finite], **options)
+        full = np.full(n, np.nan)
+        full[finite] = part
+        return found, full
 
     if sensitivity == "high":
         snr_thr, min_prom = min(snr_threshold, 3.0), min(min_prominence, 0.005)
@@ -241,7 +257,7 @@ def find_peaks_robust(
     if noisy:
         bg = bg + noise_floor_offset(yv - bg, global_noise)
     residual = yv - bg
-    dx = float(np.median(np.diff(xv)))
+    dx = float(np.median(np.diff(xv))) or x_span / (n - 1)  # 0: mostly repeated x
     min_width_pts = max(4, _matlab_round(min_width_deg / max(dx, _EPS)))
     poisson = noise_model in ("poisson", "measured") and noisy
     scale = poisson_noise_scale(yv, 40 * min_width_pts) if poisson else np.ones(n)
@@ -288,8 +304,10 @@ def find_peaks_robust(
     if max_idx.size == 0:
         return [], bg
 
-    bg_grad = np.abs(_matlab_gradient(bg, xv))
-    nbr_span = np.abs(xv[np.minimum(n - 1, max_idx + 1)] - xv[np.maximum(0, max_idx - 1)])
+    # three rows on one x have no slope in x: space such a trace by the mean step
+    xg = xv[0] + dx * np.arange(n) if np.any(xv[2:] == xv[:-2]) else xv
+    bg_grad = np.abs(_matlab_gradient(bg, xg))
+    nbr_span = np.abs(xg[np.minimum(n - 1, max_idx + 1)] - xg[np.maximum(0, max_idx - 1)])
     slope_span = bg_grad[max_idx] * nbr_span
     keep_slope = slope_span <= residual[max_idx] * 0.3
     note(max_idx[~keep_slope], prom[~keep_slope], "rides the background slope")

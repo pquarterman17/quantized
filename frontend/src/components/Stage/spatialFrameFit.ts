@@ -16,14 +16,14 @@ import uPlot from "uplot";
 
 import { framedRects, type Outsets } from "../../lib/framedLayout";
 import { labelOutsets } from "../../lib/framedLabelOutsets";
-import { pageCutPx } from "../../lib/panelLayout";
+import { pageCutPx, suppressedXIndices } from "../../lib/panelLayout";
 import { rectsOverlap } from "../../lib/panelOverlap";
 import { stackingOrder } from "../../lib/panelPlace";
 import type { PanelFit } from "../../lib/panelFit";
 import type { SpatialPanel } from "../../lib/multipanel";
 import type { PlotBg } from "../../lib/plotview";
 import type { AxisFormat } from "../../lib/types";
-import { DROP_TITLE, framedBandPlan, panelBandInfo, scaledOuts, type BandFrame, type BandPlan } from "../../lib/panelBandScale";
+import { DROP_TICKS, DROP_TITLE, framedBandPlan, panelBandInfo, scaledOuts, type BandFrame, type BandPlan } from "../../lib/panelBandScale";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import type { PixelRect } from "../../lib/panelLayout";
 import { placeSpatialPanel } from "./spatialPanelDiv";
@@ -140,8 +140,29 @@ export function framedBandPlanFor(
   info: readonly ReturnType<typeof panelBandInfo>[],
   blankX: ReadonlySet<number> = new Set(),
 ): BandPlan | null {
-  const frames = panels.map((p, i) => ({ inset: !!p.inset, out: { ...base[i], b: blankX.has(i) && !p.stat ? 0 : base[i].b }, ...info[i] }));
-  return framedBandPlan(frames, (out) => framedRects(w, h, panels, fit, pageSetup, out)?.rects ?? null);
+  const planFor = (blank: ReadonlySet<number>) => framedBandPlan(
+    panels.map((p, i) => {
+      const off = blank.has(i) && !p.stat;
+      return { inset: !!p.inset, out: { ...base[i], b: off ? 0 : base[i].b }, ...info[i], ...(off ? { xTitleLen: 0 } : {}) };
+    }),
+    (out) => framedRects(w, h, panels, fit, pageSetup, out)?.rects ?? null,
+  );
+  // The panels that would share the X axis of the one below if the gap between them were not counted. Where the plan
+  // cannot keep such a panel's numbers, they are left to the panel below and the rest of the page is planned without
+  // them: shrinking every text would not have saved them.
+  const optional = suppressedXIndices(panels.map((p) => ({ ...p, pageRect: undefined, fmt: undefined })));
+  const lost = new Set<number>();
+  let plan = planFor(blankX);
+  for (;;) {
+    const more = [...optional].filter((i) => !blankX.has(i) && !lost.has(i) && !panels[i].stat && (plan?.xDrop[i] ?? 0) & DROP_TICKS);
+    if (!more.length) break;
+    more.forEach((i) => lost.add(i));
+    plan = planFor(new Set([...blankX, ...lost]));
+  }
+  if (!lost.size) return plan;
+  const whole = () => panels.map(() => null);
+  const rest = plan ?? { scale: 1, xDrop: panels.map(() => 0), yDrop: panels.map(() => 0), xChars: whole(), yChars: whole() };
+  return { ...rest, lost: [...lost].sort((a, b) => a - b) };
 }
 
 /** The axis formats a spatial page's panels carry of their OWN (an Origin layer's "Divide by"), as the lazy

@@ -7,15 +7,15 @@
 // reaches the document. (No `dragleave` rule: Chromium leaves its
 // `relatedTarget` null.)
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { listenEachDocument } from "../../lib/focusedDoc";
 
-/** While `active`, call `reset` when the drag ends or is cancelled. `reset` only calls state
- *  setters (stable), so the one captured when `active` turned true is always the right one. */
+/** While `active`, call the latest `reset` when the drag ends or is cancelled. */
 export function useDragEndReset(active: boolean, reset: () => void): void {
+  const latest = useRef(reset);
+  latest.current = reset;
   useEffect(() => {
     if (!active) return;
-    return listenEachDocument("dragend", reset, true); // a drag begun in a tool's own window ends in that window's document
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return listenEachDocument("dragend", () => latest.current(), true); // a drag begun in a tool's own window ends in that window's document
   }, [active]);
 }

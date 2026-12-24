@@ -181,15 +181,15 @@ def test_ellipsize_keeps_the_stated_length() -> None:
 
 
 def _two_stacked(gap: float) -> list[PagePanel]:
-    """Two framed panels one above the other, each with an x title, `gap` of the page height
-    apart."""
+    """Two framed panels one above the other, each with an x title and an X range of its own,
+    `gap` of the page height apart."""
     x = [0.0, 1.0, 2.0, 3.0]
     top = (0.2, 0.05, 0.7, 0.3)
     bottom = (0.2, 0.05 + 0.3 + gap, 0.7, 0.3)
 
     def mk(r: tuple[float, float, float, float], t: str) -> PagePanel:
         return PagePanel(
-            x,
+            x if r == bottom else [v * 2 for v in x],  # or they would share the axis below
             [("a", [1.0, 2.0, 3.0, 4.0])],
             row=0,
             col=0,

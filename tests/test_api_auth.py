@@ -10,16 +10,18 @@ from __future__ import annotations
 
 import hmac
 import html
+import json
 import re
 from pathlib import Path
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 import quantized.app as app_mod
-from quantized import auth
+from quantized import auth, web_guard
 from quantized.app import create_app
 from quantized.security import DEV_VITE_PORT_ENV
 
@@ -206,6 +208,26 @@ def test_dev_bootstrap_only_in_dev(web_dir: Path) -> None:
 # ── token source ─────────────────────────────────────────────────────
 
 
+def test_the_dev_launch_link_works_end_to_end(web_dir: Path) -> None:
+    """Token -> cookie -> redirect -> an authorized call. The launch page works
+    through a meta refresh, which a sandboxed document would not run."""
+    dev = create_app(api_token=TOKEN, dev_origins={"http://127.0.0.1:5173"})
+    c = _anon(dev)
+    page = c.get(f"/api/auth/bootstrap?token={TOKEN}", headers={"Host": "127.0.0.1:5173"})
+    assert page.status_code == 200
+    assert page.headers["content-security-policy"] == web_guard.CSP
+    assert "sandbox" not in page.headers["content-security-policy"]
+    assert _refresh_target(page.text) == "/"
+    assert "qz_token_5173" in c.cookies
+    assert c.get(PROTECTED, headers={"Host": "127.0.0.1:5173"}).status_code == 200
+
+
+def test_the_locked_page_carries_the_app_policy(app: FastAPI) -> None:
+    r = _anon(app).get("/")
+    assert r.status_code == 401
+    assert r.headers["content-security-policy"] == web_guard.CSP
+
+
 def test_token_comes_from_env(monkeypatch: pytest.MonkeyPatch, web_dir: Path) -> None:
     monkeypatch.setenv(auth.TOKEN_ENV, "e" * 40)
     assert create_app().state.api_token == "e" * 40
@@ -261,3 +283,43 @@ def test_index_and_assets_carry_the_csp(app: FastAPI) -> None:
 def test_api_responses_carry_no_csp(app: FastAPI) -> None:
     # an exported PDF opened in a tab must keep the browser's PDF viewer
     assert "content-security-policy" not in _anon(app).get("/api/health").headers
+
+
+def test_the_policy_is_pinned_and_the_tauri_shell_matches_it() -> None:
+    directives = dict(d.strip().split(" ", 1) for d in web_guard.CSP.split(";"))
+    assert directives == {
+        "default-src": "'self'",
+        "script-src": "'self'",
+        "object-src": "'none'",
+        "frame-ancestors": "'none'",
+        "base-uri": "'self'",
+        "style-src": "'self'",
+        "style-src-attr": "'unsafe-inline'",
+        "img-src": "'self' data:",
+        "font-src": "'self' data:",
+        "connect-src": "'self'",
+        "worker-src": "'self'",
+        "frame-src": "'none'",
+        "form-action": "'self'",
+    }
+    conf = Path(__file__).parents[1] / "src-tauri" / "tauri.conf.json"
+    assert json.loads(conf.read_text(encoding="utf-8"))["app"]["security"]["csp"] == web_guard.CSP
+
+
+def test_every_response_carries_the_base_headers(app: FastAPI) -> None:
+    authed = _anon(app, {COOKIE: TOKEN})
+    anon = _anon(app)
+    for res in (authed.get("/"), authed.get("/app.js"), anon.get("/"), anon.get("/api/health"),
+                anon.get("/api/fitting/models")):
+        assert res.headers["x-content-type-options"] == "nosniff"
+        assert res.headers["referrer-policy"] == "no-referrer"
+    assert authed.get("/").headers["cross-origin-opener-policy"] == "same-origin"
+
+
+def test_a_document_served_by_the_api_runs_nothing(app: FastAPI) -> None:
+    def page() -> Response:
+        return Response("<svg xmlns='http://www.w3.org/2000/svg'/>", media_type="image/svg+xml")
+
+    app.router.routes.insert(0, APIRoute("/api/test-document", page))
+    csp = _anon(app, {COOKIE: TOKEN}).get("/api/test-document").headers["content-security-policy"]
+    assert "default-src 'none'" in csp and "sandbox" in csp and "script-src" not in csp

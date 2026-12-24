@@ -23,7 +23,7 @@ export interface Recommendation {
   parametric: boolean;
   n_groups: number;
   paired: boolean;
-  checks: { alpha: number; shapiro_p: number[]; levene_p?: number };
+  checks: { alpha: number; shapiro_p: (number | null)[]; levene_p?: number | null };
   reasons: string[];
 }
 
@@ -94,10 +94,12 @@ export function completeRows(data: DataStruct, cols: readonly number[]): number[
   return out;
 }
 
-/** The two groups of a PAIRED test, or null when the picks cannot pair. Pairs
- *  come from the raw rows (the same row in columns mode; the k-th row of each
- *  level in group-by mode), and a pair with a missing value is dropped whole —
- *  filtering each group on its own would pair unrelated rows. */
+/** The two groups of a PAIRED test, row-aligned: a pair is dropped when either
+ *  value is missing. Filtering each column on its own (`groupsFromColumns`)
+ *  shifts rows, so two gaps in different rows would silently pair the wrong
+ *  subjects. Group-by mode pairs the k-th row of one level with the k-th row of
+ *  the other, so the levels must have the same number of rows. Null when the
+ *  picks cannot be paired. */
 export function pairedGroups(
   data: DataStruct,
   mode: "columns" | "groupby",
@@ -105,21 +107,26 @@ export function pairedGroups(
   valueCol: number,
   byCol: number,
 ): GroupSpec[] | null {
+  let labels: string[];
+  let a: number[];
+  let b: number[];
   if (mode === "columns") {
     if (cols.length !== 2) return null;
-    return completeRows(data, cols).map((values, i) => ({ label: columnDisplayName(data, cols[i]), values }));
+    labels = cols.map((c) => columnDisplayName(data, c));
+    [a, b] = cols.map((c) => colValues(data, c));
+  } else {
+    const by = colValues(data, byCol);
+    const val = colValues(data, valueCol);
+    const present = new Set(by.filter((v, i) => Number.isFinite(v) && Number.isFinite(val[i])));
+    const levels = categoryLevels(data, byCol).filter((level) => present.has(level));
+    if (levels.length !== 2) return null;
+    labels = categoryGroupLabels(data, byCol, levels);
+    [a, b] = levels.map((level) => val.filter((_, i) => by[i] === level));
+    if (a.length !== b.length) return null;
   }
-  const groups = groupsByCategory(data, valueCol, byCol);
-  if (groups.length !== 2) return null;
-  const by = colValues(data, byCol);
-  const val = colValues(data, valueCol);
-  // The same level order as `groupsByCategory`: levels with no finite value have no group there.
-  const [a, b] = categoryLevels(data, byCol)
-    .map((level) => val.filter((_, i) => by[i] === level))
-    .filter((rows) => rows.some(Number.isFinite));
-  if (a.length !== b.length) return null;
-  const keep = a.map((v, i) => Number.isFinite(v) && Number.isFinite(b[i]));
-  return [a, b].map((rows, k) => ({ label: groups[k].label, values: rows.filter((_, i) => keep[i]) }));
+  const keep = a.flatMap((v, i) => (Number.isFinite(v) && Number.isFinite(b[i]) ? [i] : []));
+  if (keep.length === 0) return null;
+  return [a, b].map((col, k) => ({ label: labels[k], values: keep.map((i) => col[i]) }));
 }
 
 /** Group-by mode: partition `valueCol` by the distinct levels of `byCol`

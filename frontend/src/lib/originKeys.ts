@@ -5,6 +5,7 @@
 // bytes than this one chunk.)
 
 import { useApp } from "../store/useApp";
+import { focusedDoc } from "./focusedDoc";
 import { askRename } from "./renameActive";
 import { onLoadFailure, runLazy } from "./runLazy";
 
@@ -26,7 +27,7 @@ export function originKey(key: string): void {
     const s = useApp.getState();
     const sel = s.librarySelection;
     // A dataset row outside the Tree (a smart folder) with keyboard focus still wins.
-    const focused = document.activeElement?.closest("[data-ds-id]")?.getAttribute("data-ds-id");
+    const focused = focusedDoc().activeElement?.closest("[data-ds-id]")?.getAttribute("data-ds-id");
     const hit = focused
       ? askRename({ id: focused })
       : sel && (sel.kind === "folder" || sel.kind === "workbook")

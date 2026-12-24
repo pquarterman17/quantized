@@ -167,7 +167,9 @@ def apply_axis_scale(ax: Any, axis: str, scale: str, fmt: Mapping[str, Any] | No
             bar_room(ax)  # half a slot before the first bar and after the last
         return
     if scale == "reciprocal":
+        scanned = scan_of(ax, axis)
         set_scale("function", functions=(reciprocal_forward, reciprocal_inverse))
+        shared_autoscale(ax, axis, scale, scanned=scanned)
         locator = _ReciprocalLocator()
         (ax.xaxis if axis == "x" else ax.yaxis).set_major_formatter(ReciprocalTickLabels())
         if axis == "x":

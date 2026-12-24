@@ -20,9 +20,11 @@ describe("orientAxes (an Origin horizontal bar graph turns the plot on its side)
     expect(hasHorizontalBars([undefined, { bars: "horizontal" }])).toBe(true);
     const out = orientAxes(scales, axes, [{ bars: "horizontal" }]);
     expect(out.scales).toEqual({ x: { dir: 1, ori: 1 }, y: { distr: 3, ori: 0 }, y2: { ori: 0 } });
-    expect(out.axes[0]).toMatchObject({ label: "X", side: 3, size: sizeY }); // the measured gutter
-    expect(out.axes[1]).toMatchObject({ label: "Y", side: 2, size: 50 }); // the band height
+    expect(out.axes[0]).toMatchObject({ label: "X", side: 3, size: 50 }); // its own band: buildOpts measured it for this side
+    expect(out.axes[1]).toMatchObject({ label: "Y", side: 2, size: sizeY });
     expect(out.axes[2]).toMatchObject({ scale: "y2", side: 0 });
     expect(scales.x).toEqual({ dir: 1 }); // inputs untouched
+    // the axis opposite X (its mirrored labels) goes to the right, not on top beside Y's (F-1547)
+    expect(orientAxes(scales, [...axes, { scale: "x", side: 0 }], [{ bars: "horizontal" }]).axes[3].side).toBe(1);
   });
 });

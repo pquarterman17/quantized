@@ -42,6 +42,7 @@ from quantized.calc.axis_cross import apply_cross
 from quantized.calc.axis_lines import apply_axis_lines
 from quantized.calc.axis_style_dash import DASHES, grid_linestyle
 from quantized.calc.axis_top import apply_top_axis
+from quantized.calc.figure_orient import TransposedAxes
 
 __all__ = ["DASHES", "apply_axis_style"]
 
@@ -103,6 +104,8 @@ def _apply_offset(ax: Any, side: str, offset: float) -> None:
     if spine.get_visible():
         # The frame line stays at the plot edge; only the axis moves.
         x0, x1, y0, y1 = _OUTWARD_EDGE[side]
+        if isinstance(ax, TransposedAxes):  # axes fractions do not turn with the plot
+            x0, x1, y0, y1 = y0, y1, x0, x1
         ax.add_line(
             Line2D(
                 [x0, x1],

@@ -37,6 +37,8 @@ def test_fit_single_peak_matches_matlab(load_golden: Callable[[str], dict[str, A
         assert r["success"] == ref["success"], case["model"]
         assert r["reason"] == ref["reason"], case["model"]
         for key in ("center", "fwhm", "height", "bg", "eta", "area"):
+            if case["model"] == "Split Pearson VII" and key == "area":
+                continue  # deliberate divergence: whole-line area, see below
             rv, mv = r[key], ref[key]
             if mv is None or (isinstance(mv, float) and math.isnan(mv)):
                 assert rv is None or math.isnan(rv), f"{case['model']}.{key}"
@@ -165,3 +167,31 @@ def test_multi_peak_pv_eta_clamped() -> None:
     y_over = eval_multi_peak_pv([10.0, 30.0, 0.4, 1.5, 0.0, 0.0], x, 1)
     y_one = eval_multi_peak_pv([10.0, 30.0, 0.4, 1.0, 0.0, 0.0], x, 1)
     assert_allclose(y_over, y_one, rtol=1e-12)
+
+
+def test_split_pearson_area_is_the_whole_line_whatever_the_window() -> None:
+    from scipy.integrate import quad
+
+    from quantized.calc.peakshapes import split_pearson_vii
+
+    p = [100.0, 50.0, 0.5, 0.8, 1.2, 2.0, 0.0]
+
+    def curve(t: float) -> float:
+        return float(split_pearson_vii(np.array([t]), p)[0])
+
+    true = quad(curve, -np.inf, 50.0)[0] + quad(curve, 50.0, np.inf)[0]
+    x = np.linspace(0.0, 100.0, 4001)
+    y = split_pearson_vii(x, [*p[:6], 5.0])
+    for half in (2.0, 10.0):  # a window of 2 HWHM used to lose 14 % of the area
+        r = fit_single_peak(x, y, 50.0 - half, 50.0 + half, seed_center=50.0,
+                            model="Split Pearson VII", bounded=True)
+        assert r["area"] == pytest.approx(true, rel=1e-6)
+
+
+def test_a_gap_row_in_the_window_is_left_out_of_the_fit() -> None:
+    x = np.linspace(0.0, 10.0, 501)
+    y = 100.0 / (1.0 + 4.0 * ((x - 5.0) / 0.4) ** 2) + 3.0
+    y[240] = np.nan
+    r = fit_single_peak(x, y, 4.0, 6.0, seed_center=5.0)
+    assert r["success"], r["reason"]
+    assert r["fwhm"] == pytest.approx(0.4, rel=1e-5)

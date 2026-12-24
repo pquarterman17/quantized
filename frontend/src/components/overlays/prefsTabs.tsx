@@ -21,6 +21,7 @@ import { numberPrefsSlot } from "../../lib/locale";
 import { plotStylePrefsSlot } from "../../lib/plotStylePrefsSlot";
 import { resetGeneralPrefs, setWorkflowPrefs } from "../../lib/workflowPrefsEdit";
 import type { ResetSpec } from "../../lib/prefsReset";
+import { popoutPrefsSlot } from "../../lib/popoutPlace";
 import { interactionPrefsSlot, plotPerfPrefsSlot, toolbarPrefsSlot } from "../../store/prefs";
 import PrefsAppearancePane from "./PrefsAppearancePane";
 import PrefsExportPane from "./PrefsExportPane";
@@ -101,8 +102,8 @@ export const PREFS_TABS: readonly PrefsTabDef[] = [
   {
     id: "Interaction",
     Pane: PrefsInteractionPane,
-    keywords: ["Mouse wheel", "Window layout", "Small screens", "Data window follows", "Persistent plot tool", "Recent commands in menus", "menu", "zoom", "Esc"],
-    reset: { prefs: ["wheelZoom", "layoutMode", "layoutTileBelow"], slots: [interactionPrefsSlot] },
+    keywords: ["Mouse wheel", "Window layout", "Small screens", "Data window follows", "Open separate windows where you left them", "Persistent plot tool", "Recent commands in menus", "menu", "zoom", "Esc"],
+    reset: { prefs: ["wheelZoom", "layoutMode", "layoutTileBelow"], slots: [interactionPrefsSlot, popoutPrefsSlot] },
   },
   {
     id: "Data & files",

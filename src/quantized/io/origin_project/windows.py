@@ -105,6 +105,7 @@ class BookMeta:
     long_name: str
     columns: dict[str, ColumnMeta] = field(default_factory=dict)
     sheet_names: dict[str, str] = field(default_factory=dict)  # key -> Origin's sheet name
+    comment: str = ""  # the label's lines after the first
 
 
 def _cstring(payload: bytes, start: int, limit: int = 48) -> str | None:
@@ -137,8 +138,17 @@ def _is_window_header(payload: bytes) -> str | None:
 _LABEL_OFFSET = 0xC3  # 195: where a window header's fixed region ends
 
 
-def _book_long_name(payload: bytes, short: str) -> str:
-    """The window's label (its long name / display title), else ``short``.
+def label_lines(label: str) -> tuple[str, str]:
+    """``(long name, comments)`` of a window label: its first line, and the rest.
+
+    Origin 2026b splits it so (F-1533; COM on ``hc2convert.opj``: a label of 82 characters on two
+    lines has the 42 of the first as ``page.longname$`` and the second as ``page.comments$``)."""
+    first, *rest = re.split(r"\r\n|\r|\n", label)
+    return re.sub(r"\s+", " ", first).strip(), "\n".join(rest).strip()
+
+
+def _book_label(payload: bytes, short: str) -> tuple[str, str]:
+    """The window's ``(long name, comments)``; ``short`` for a name it does not have.
 
     The header's fixed region is 195 bytes (the u16 at 0x6F states it, in
     every header of every CPYA version in the specimen corpus, 4.2656
@@ -159,15 +169,14 @@ def _book_long_name(payload: bytes, short: str) -> str:
     else:
         anchor = payload.find(b"@${")
         if anchor < 0:
-            return short
+            return short, ""
         raw = payload[payload.rfind(b"\x00", 0, anchor) + 1 : anchor]
-    # A label can be typed on several lines; a title is one line. Line
-    # breaks and tabs become single spaces rather than disqualify the label.
-    # (Nothing else about the label changes: only the breaks.)
-    raw = re.sub(rb"[\r\n\t]+", b" ", raw).strip(b" ") if re.search(rb"[\r\n\t]", raw) else raw
-    if raw and all(0x20 <= c < 0x7F or c >= 0xA0 for c in raw):
-        return raw.decode("latin1")
-    return short
+    if not raw or not all(0x20 <= c < 0x7F or c >= 0xA0 or c in b"\r\n\t" for c in raw):
+        return short, ""
+    if not re.search(rb"[\r\n\t]", raw):
+        return raw.decode("latin1"), ""
+    name, comment = label_lines(raw.decode("latin1"))
+    return name or short, comment
 
 
 def _is_column_block(payload: bytes) -> bool:
@@ -316,8 +325,9 @@ def window_metadata(b: bytes) -> dict[str, BookMeta]:
                 continue
             commit()  # structural block follows — column had no label text
         if header_name is not None:
+            title, comment = _book_label(payload, header_name)
             current = books.setdefault(
-                header_name, BookMeta(header_name, _book_long_name(payload, header_name))
+                header_name, BookMeta(header_name, title, comment=comment)
             )
             closed = False
             sheets_seen = 0
