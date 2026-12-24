@@ -26,7 +26,7 @@ from scipy.optimize import minimize
 from .peak_ka2 import Ka2Spec, doublet_eval
 from .peakshapes import AREA_G as _A_G
 from .peakshapes import AREA_L as _A_L
-from .peakshapes import split_pearson_vii, tch_pseudo_voigt
+from .peakshapes import pearson_vii_area, split_pearson_vii, tch_pseudo_voigt
 
 __all__ = [
     "MODELS",
@@ -168,7 +168,7 @@ def fit_single_peak(
             ok = np.isfinite(bgv)
             y_work[ok] = yv[ok] - bgv[ok]
 
-    in_win = (xv >= x_lo) & (xv <= x_hi)
+    in_win = (xv >= x_lo) & (xv <= x_hi) & np.isfinite(y_work)  # gap rows are not data
     if int(np.sum(in_win)) < 4:
         return _result("window-too-narrow", model, window)
     x_fit = xv[in_win]
@@ -293,9 +293,13 @@ def fit_single_peak(
     elif model in ("Pseudo-Voigt", "TCH-pV"):
         area = height * fwhm_fit * (eta_fit * _A_L + (1.0 - eta_fit) * _A_G)
     elif is_spvii:
-        x_dense = np.linspace(x_lo, x_hi, 500)
-        y_dense = split_pearson_vii(x_dense, p_fit) - float(p_fit[6])
-        area = float(np.trapezoid(y_dense, x_dense))
+        # The whole line, as every other model: half of each side's symmetric
+        # Pearson VII (wL / wR are half-widths). Diverges from fitSinglePeak.m,
+        # which integrated [x_lo, x_hi] only, so the area shrank with the window.
+        area = 0.5 * sum(
+            pearson_vii_area(height, 2.0 * float(p_fit[w]), float(p_fit[m]))
+            for w, m in ((2, 4), (3, 5))
+        )
     else:  # Lorentzian
         area = height * fwhm_fit * math.pi / 2.0
 
