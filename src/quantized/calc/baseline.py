@@ -318,14 +318,39 @@ def baseline_rolling_ball(
     return baseline, {"radius": radius, "smooth": smooth_hw}
 
 
+def _modpoly_abscissa(x: ArrayLike | None, n: int) -> NDArray[np.float64]:
+    """``x`` when it runs one way; otherwise (not given, a loop or there-and-back
+    sweep, a blank, no span) the row number, which follows acquisition order."""
+    index = np.arange(1, n + 1, dtype=float)
+    if x is None:
+        return index
+    xv = np.asarray(x, dtype=float).ravel()
+    if xv.size != n:
+        raise ValueError(f"x and y must have the same length (got {xv.size} vs {n})")
+    if not np.all(np.isfinite(xv)) or xv[0] == xv[-1]:
+        return index
+    d = np.diff(xv)
+    return xv if bool(np.all(d >= 0) or np.all(d <= 0)) else index
+
+
 def baseline_modpoly(
-    y: ArrayLike, *, order: int = 5, max_iter: int = 100, tol: float = 1e-6
+    y: ArrayLike,
+    *,
+    order: int = 5,
+    max_iter: int = 100,
+    tol: float = 1e-6,
+    x: ArrayLike | None = None,
 ) -> tuple[NDArray[np.float64], dict[str, Any]]:
     """Modified-polynomial (Lieber) baseline. Port of baselineModPoly.
 
     Iteratively fits a polynomial of ``order`` and clips the working signal to
     ``min(signal, fit)`` until the RMS change (relative to the data range) drops
     below ``tol``. Returns ``(baseline, {"order", "nIter", "converged"})``.
+
+    The polynomial is in ``x`` when a monotonic ``x`` is given (MATLAB had only
+    ``y`` and fitted against the row number, which bends a straight baseline
+    on an unevenly spaced axis); see :func:`_modpoly_abscissa`. An evenly
+    spaced ``x`` gives the same result as none.
     """
     if order <= 0:
         raise ValueError("order must be a positive integer")
@@ -335,7 +360,7 @@ def baseline_modpoly(
         return yv.copy(), {"order": order, "nIter": 0, "converged": True}
 
     poly_ord = min(order, n - 1)
-    x = np.arange(1, n + 1, dtype=float)
+    x = _modpoly_abscissa(x, n)
     xn = (x - float(np.mean(x))) / max(float(np.std(x, ddof=1)), _EPS)
     y_range = max(float(np.max(yv) - np.min(yv)), _EPS)
 

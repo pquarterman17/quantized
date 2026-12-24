@@ -13,6 +13,8 @@ import { NumberField } from "../../primitives/NumberField";
 import { Button, Select } from "../../primitives";
 import OverlayOutputsButton from "../OverlayOutputsButton";
 import { lazyRegion } from "../../../lib/lazyRegion";
+import { xUnitOf } from "../../../lib/errorRoles";
+import type { Dataset } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
 import { WorkbenchMessage, WorkbenchPreviewFrame } from "../workbench/WorkbenchParts";
 import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
@@ -64,9 +66,9 @@ const FIELDS: Record<BaselineMethod, ParamField[]> = {
     { label: "Smoothness λ", key: "lam" },
     { label: "Asymmetry p", key: "p", step: 0.001 },
   ],
-  rollingball: [{ label: "Radius", key: "radius" }],
+  rollingball: [{ label: "Radius (points)", key: "radius" }],
   modpoly: [{ label: "Poly order", key: "order" }],
-  snip: [{ label: "Window (°)", key: "maxWindowDeg", step: 0.1 }],
+  snip: [{ label: "Window (X units)", key: "maxWindowDeg", step: 0.1 }],
   region: [
     { label: "Box x-min", key: "regionXMin", allowEmpty: true, placeholder: "auto" },
     { label: "Box x-max", key: "regionXMax", allowEmpty: true, placeholder: "auto" },
@@ -85,6 +87,12 @@ const FIELDS: Record<BaselineMethod, ParamField[]> = {
   quadratic: [],
   poly: [{ label: "Poly order", key: "order" }],
 };
+
+/** SNIP's window is in the X column's own units: name them when known. */
+function windowLabel(fallback: string, active: Dataset | null, xKey: number | null): string {
+  const unit = !active ? "" : xKey === null ? xUnitOf(active.data.metadata) : (active.data.units[xKey] ?? "");
+  return unit ? `Window (${unit})` : fallback;
+}
 
 function BaselinePanelBody() {
   const setOpen = useApp((s) => s.setBaselineOpen);
@@ -133,7 +141,7 @@ function BaselinePanelBody() {
         {FIELDS[method].map((f) => (
           <span key={f.key} style={{ display: "contents" }}>
             <label className="qzk-field-lbl" style={{ margin: 0 }}>
-              {f.label}
+              {f.key === "maxWindowDeg" ? windowLabel(f.label, active, binding?.xKey ?? null) : f.label}
             </label>
             <NumberField
               value={Number.isFinite(params[f.key] as number) ? (params[f.key] as number) : ""}

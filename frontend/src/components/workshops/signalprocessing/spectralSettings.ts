@@ -85,6 +85,9 @@ export function validateSpectralSettings(
     }
     if (number(settings.xMin) >= number(settings.xMax)) return "X minimum must be less than X maximum.";
   }
+  if (operation === "filter" && settings.filterEngine !== "iir" && settings.window === "flattop") {
+    return "The flat-top window can't be undone after filtering; choose None, Hann, Hamming or Blackman.";
+  }
   if (operation === "fft") {
     if (!Number.isInteger(number(settings.zeroPad)) || number(settings.zeroPad) < 0) {
       return "Zero-padding length must be a non-negative integer.";

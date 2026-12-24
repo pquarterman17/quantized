@@ -81,11 +81,11 @@ function planFor(method: BaselineMethod, x: number[], y: number[], p: BaselinePa
       return { path: "/api/baseline/rollingball", body, only: "y", call: () => baselineRollingBall(body) };
     }
     case "modpoly": {
-      const body = { y, order: p.order };
-      return { path: "/api/baseline/modpoly", body, only: "y", call: () => baselineModPoly(body) };
+      const body = { x, y, order: p.order };
+      return { path: "/api/baseline/modpoly", body, call: () => baselineModPoly(body) };
     }
     case "snip": {
-      const body = { x, y, method: "snip" };
+      const body = { x, y, method: "snip", max_window_deg: p.maxWindowDeg };
       return { path: "/api/baseline/estimate", body, call: () => baselineEstimate(body) };
     }
     case "anchor": {
@@ -160,8 +160,8 @@ export async function callBaselinePreview(
   if (!("display_points" in lean)) return callBaseline(method, x, y, p, anchors, by);
   const plan = planFor(method, x, y, p, anchors);
   const arrays = (): Promise<LeanBaselineResult> =>
-    method === "snip" ? baselineEstimateLean({ x, y, method: "snip", ...lean })
-      : method === "modpoly" ? baselineModPolyLean({ y, order: p.order, ...lean })
+    method === "snip" ? baselineEstimateLean({ x, y, method: "snip", max_window_deg: p.maxWindowDeg, ...lean })
+      : method === "modpoly" ? baselineModPolyLean({ x, y, order: p.order, ...lean })
         : baselineLean(plan.path, { ...plan.body, ...lean });
   const res = await postBySource<LeanBaselineResult, object>(
     plan.path, { ...plan.body, ...lean }, by?.src, by?.rows ?? [], arrays, { only: plan.only });

@@ -69,7 +69,7 @@ async function peakBaseline(
     case "rollingball":
       return (await baselineRollingBall({ y, radius: b.radius })).baseline;
     case "modpoly":
-      return (await baselineModPoly({ y, order: b.order })).baseline;
+      return (await baselineModPoly({ x, y, order: b.order })).baseline;
     case "snip":
       return (await baselineEstimate({ x, y, method: "snip" })).baseline;
     case "shirley":

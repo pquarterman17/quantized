@@ -4,8 +4,8 @@ Inputs are ``x``/``y`` (or ``y``) OR a dataset handle + channels + rows, and
 every route has the opt-in lean response (``LeanBaseline``): see
 plans/LARGE_PAYLOAD_PLAN.md.
 
-Wraps ``calc.baseline`` + ``calc.backgrounds``. ALS / rolling-ball / modpoly
-operate on ``y`` alone; ``estimate`` (SNIP / polynomial), Shirley, the anchor
+Wraps ``calc.baseline`` + ``calc.backgrounds``. ALS / rolling-ball
+operate on ``y`` alone (modpoly on ``y`` and, when sent, ``x``); ``estimate`` (SNIP / polynomial), Shirley, the anchor
 baseline and the XRD low-angle model need ``x`` too. Methods with iteration
 state also return an ``info`` dict (chosen window / iteration count / coeffs).
 """
@@ -31,7 +31,13 @@ from quantized.calc.baseline import (
     fit_region_background,
 )
 from quantized.routes._arrayresults import lean_array_fields
-from quantized.routes._datasetrows import XYSource, YSource, source_xy, source_y
+from quantized.routes._datasetrows import (
+    XYSource,
+    YSource,
+    source_optional_x,
+    source_xy,
+    source_y,
+)
 from quantized.routes._errors import CALC_ERRORS, call_calc
 from quantized.routes._offloop import OffloopJSONRoute
 from quantized.routes._payload import jsonify, to_jsonable
@@ -93,6 +99,9 @@ class RollingBallRequest(LeanBaseline, YSource):
 
 
 class ModPolyRequest(LeanBaseline, YSource):
+    # Optional: the polynomial is fitted against x when given (calc docstring).
+    x: list[float] | None = None
+    x_channel: int | None = Field(default=None, ge=-1)
     order: int = 5
     max_iter: int = 100
     tol: float = 1e-6
@@ -127,6 +136,14 @@ class XrdLowAngleRequest(LeanBaseline, XYSource):
 def estimate(req: EstimateRequest, response: Response) -> dict[str, Any]:
     """SNIP / polynomial background, optionally peak-masked and refined."""
     x, y = source_xy(req, response)
+    if req.method == "snip" and len(y) > 0 and max(y) <= 0:
+        # SNIP clips in sqrt space: with no positive value the background is the
+        # trace itself and subtracting it leaves all zeros.
+        raise HTTPException(
+            status_code=422,
+            detail="SNIP needs positive (counts-like) data and this trace has no value above "
+            "zero; add an offset first, or use another baseline method",
+        )
     bg = call_calc(estimate_background,
         x,
         y,
@@ -170,8 +187,9 @@ def rollingball(req: RollingBallRequest, response: Response) -> dict[str, Any]:
 def modpoly(req: ModPolyRequest, response: Response) -> dict[str, Any]:
     """Modified-polynomial (Lieber) baseline."""
     y = source_y(req, response)
+    x = source_optional_x(req, response)
     bg, info = call_calc(baseline_modpoly,
-        y, order=req.order, max_iter=req.max_iter, tol=req.tol
+        y, order=req.order, max_iter=req.max_iter, tol=req.tol, x=x
     )
     return _baseline_body(bg, req, {"info": to_jsonable(info)})
 

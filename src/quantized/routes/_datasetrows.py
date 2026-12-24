@@ -53,7 +53,7 @@ from quantized.routes._datasetcache import CachedDatasetRequest, resolve_or_409
 from quantized.routes._errors import CALC_ERRORS
 
 __all__ = [
-    "XSource", "XYSource", "YSource", "expand_runs", "gather_xy", "json_equivalent", "source_x",
+    "XSource", "XYSource", "YSource", "expand_runs", "gather_xy", "json_equivalent", "source_optional_x", "source_x",
     "source_xy",
     "source_xyw", "source_y",
 ]
@@ -274,6 +274,19 @@ def source_y(req: YSource, response: Response) -> list[float]:
     assert req.y_channel is not None
     (y,) = _by_rows(req, response, [req.y_channel])
     return _gathered_pair(y, y)[0]
+
+
+def source_optional_x(req: Any, response: Response) -> list[float] | None:
+    """The X of a Y-only request that may name one (``x`` posted, or
+    ``x_channel`` at the same rows as ``y``); ``None`` when it names none."""
+    if req.x is not None:
+        return list(req.x)
+    if req.x_channel is None:
+        return None
+    if req.rows is None:
+        raise HTTPException(status_code=422, detail="x_channel needs a dataset row selection")
+    (x,) = _by_rows(req, response, [req.x_channel])
+    return _gathered_pair(x, x)[0]
 
 
 def source_x(req: XSource, response: Response) -> NDArray[np.float64]:

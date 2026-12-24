@@ -15,7 +15,7 @@ import { directionField, resolvePeakDirection } from "../lib/peakDirection";
 import { analysisDataFingerprint } from "../lib/analysisResultFreshness";
 import { statsDescriptive } from "../lib/api/statsDescriptive";
 import { centralDifference, sortByX } from "../lib/differentiate";
-import { fftColumnOf, fftOutputOf, fftRequestFor } from "../lib/gadgetFftColumn";
+import { fftAxisOf, fftColumnOf, fftOutputOf, fftRequestFor, fftSpacingProblem } from "../lib/gadgetFftColumn";
 import { xUnitOf } from "../lib/errorRoles";
 import { holdFitRecord } from "../lib/unlistedFitRecords";
 import { quickFitRecordInput } from "../lib/fitCurveRecordInputs";
@@ -186,6 +186,8 @@ export function createGadgetRun({ set, get, nextSeq, seq: currentSeq, dropQfitRe
       // arrive in acquisition order, which may not be monotonic (loops/swept-
       // back scans) — sort before sending (same discipline as differentiate).
       const sorted = sortByX(sel.x, sel.y);
+      const uneven = fftSpacingProblem(sorted.x);
+      if (uneven) return set({ gadgetError: uneven, gadgetBusy: false, gadgetFftPreview: null });
       // Stamp the preview with the source it was computed on (taken BEFORE the
       // request): "Add" commits through the shared contract (store/commitComputedOutput.ts),
       // which refuses once that worksheet has changed, and marks the output out of date after.
@@ -213,7 +215,7 @@ export function createGadgetRun({ set, get, nextSeq, seq: currentSeq, dropQfitRe
         labels: [col.label],
         units: [col.unit],
         // `fftOutput` (not `output`: that settings key is the commit's own) is recorded only when it is not the default magnitude spectrum.
-        metadata: { source: "fft gadget", sourceDataset: active.name, window: r.windowName, ...(output === "magnitude" ? {} : { fftOutput: output }) },
+        metadata: { ...fftAxisOf(xUnit), source: "fft gadget", sourceDataset: active.name, window: r.windowName, ...(output === "magnitude" ? {} : { fftOutput: output }) },
       };
       if (!source || source.id !== active.id) {
         const why = "FFT gadget: this spectrum was not computed on the active worksheet; move the region to compute it again before adding it";

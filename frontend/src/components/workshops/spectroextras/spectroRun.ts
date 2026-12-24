@@ -30,7 +30,7 @@ export const DEFAULT_SE_OPTIONS: SeOptions = {
 };
 
 /** One picked column against the shared X. */
-export interface SeChannel { index: number; label: string; y: number[] }
+export interface SeChannel { index: number; label: string; y: number[]; unit?: string }
 export interface SeInput { x: number[]; channels: SeChannel[]; xLabel: string; xUnit: string }
 
 export type SeResult =

@@ -371,6 +371,14 @@ def fft_filter(
     else:
         raise ValueError(f"unknown filter_type {filter_type!r}")
 
+    if window == "flattop":
+        # Its negative lobes make the divide-back below meaningless (a unit sine
+        # came out wrong by a factor of 7 in the middle of the record).
+        raise ValueError(
+            "the flat-top window is for reading amplitudes in a spectrum and cannot be "
+            "undone after filtering; use Window = none (or Hann / Hamming / Blackman)"
+        )
+
     if detrend:
         trend = np.polyval(np.polyfit(xv, yv, 1), xv)
     else:

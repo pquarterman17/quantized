@@ -46,7 +46,7 @@ afterEach(() => vi.unstubAllGlobals());
 const METHODS: [BaselineMethod, string, boolean][] = [
   ["als", "/api/baseline/als", true],
   ["rollingball", "/api/baseline/rollingball", true],
-  ["modpoly", "/api/baseline/modpoly", true],
+  ["modpoly", "/api/baseline/modpoly", false],
   ["snip", "/api/baseline/estimate", false],
   ["anchor", "/api/baseline/anchor", false],
   ["shirley", "/api/baseline/shirley", false],
