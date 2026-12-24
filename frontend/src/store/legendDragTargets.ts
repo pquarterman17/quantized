@@ -10,6 +10,7 @@ import { commitLegendPlace, legendPlaceAt } from "./legendMove";
 import { armMoveDrop } from "./legendMoveDrop";
 import { resolveAxisZone } from "../lib/dragaxis";
 import { legendDrag } from "../lib/legendDrag";
+import { ownerDoc } from "../lib/ownDocument";
 import { moveInOrder } from "../lib/legendReorder";
 import { turnedOf } from "../lib/uplotOrient";
 import { useApp } from "./useApp";
@@ -57,12 +58,13 @@ function moveAt(e: DragEvent): ReturnType<typeof legendPlaceAt> {
   return legendPlaceAt(box, e.clientX - d.grab[0], e.clientY - d.grab[1]);
 }
 
-function showOutline(rect: { left: number; top: number; width: number; height: number }): void {
+function showOutline(at: Element, rect: { left: number; top: number; width: number; height: number }): void {
   if (!outline) {
-    outline = document.createElement("div");
+    const doc = ownerDoc(at); // the window the legend is shown in
+    outline = doc.createElement("div");
     outline.className = "qzk-legend-drop-outline";
     outline.setAttribute("aria-hidden", "true");
-    document.body.appendChild(outline);
+    doc.body.appendChild(outline);
   }
   Object.assign(outline.style, { left: `${rect.left}px`, top: `${rect.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
 }
@@ -83,7 +85,7 @@ export function armLegendDragTargets(): void {
       if (to) {
         e.preventDefault();
         if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
-        showOutline(to.rect);
+        showOutline(d!.box!, to.rect);
       } else hideOutline();
       if (!t) return unmark();
       e.preventDefault();
