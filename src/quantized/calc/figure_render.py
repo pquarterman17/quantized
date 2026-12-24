@@ -76,6 +76,7 @@ from quantized.calc.figure_clabel import thin_contour_labels
 from quantized.calc.figure_headroom_fit import fit_headroom
 from quantized.calc.figure_heavy_markers import rasterize_heavy_markers
 from quantized.calc.figure_interleave import seat_curves_under_notes
+from quantized.calc.figure_legend_above import lift_above_legends
 from quantized.calc.figure_legend_face import see_through_legends
 from quantized.calc.figure_legend_fit import fit_legends
 from quantized.calc.figure_legend_memo import memoize_best_legends
@@ -313,6 +314,7 @@ def savefig_bytes(
     if callable(settle):
         settle()
     rasterize_heavy_markers(fig, fmt, kwargs)  # over 20,000 markers: rasterized in a vector figure
+    lift_above_legends(fig)  # a legend above its frame clears a top axis
     seat_curves_under_notes(fig)  # last: a right axis' curve does not strike a note through
     pages = pdf_page_sink.get()
     if pages is not None and fmt == "pdf":

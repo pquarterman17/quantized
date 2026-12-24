@@ -83,6 +83,7 @@ export function originLegendState(
   const pos = originLegendPos(fig);
   const boxes = originLegendBoxes(fig, curveChannels, originLegendFrameXY);
   const rows = originLegendOrder(fig, curveChannels); // the text's own row order (F-872)
+  const columns = fig.legend_above === undefined && fig.legend_columns;
   return {
     ...(fig.plot_title ? { plotTitle: fig.plot_title } : {}),
     showLegend: fig.show_legend !== false, // a page Origin draws no legend on (F-149) hides it; else shown, clearing a stale hide
@@ -95,8 +96,6 @@ export function originLegendState(
     legendSize: null,
     ...boxes,
     // entries Origin's text puts on one line are columns (above the frame, the place above carries them)
-    legendLook: fig.legend_columns && fig.legend_above === undefined
-      ? { ...boxes.legendLook, ...(rows ? { order: rows } : {}), columns: fig.legend_columns }
-      : rows ? { ...boxes.legendLook, order: rows } : boxes.legendLook,
+    legendLook: rows || columns ? { ...boxes.legendLook, ...(rows && { order: rows }), ...(columns && { columns }) } : boxes.legendLook,
   };
 }

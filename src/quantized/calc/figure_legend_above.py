@@ -17,7 +17,7 @@ from typing import Any
 
 from quantized.calc.figure_legend_row import reflow
 
-__all__ = ["COMPACT", "above_columns", "above_kwargs", "row_columns", "row_major"]
+__all__ = ["COMPACT", "above_columns", "above_kwargs", "lift_above_legends", "row_columns", "row_major"]
 
 # Origin sets a row tighter than matplotlib does (ems of the legend's text)
 COMPACT = {"columnspacing": 0.8, "handlelength": 1.2, "handletextpad": 0.4}
@@ -76,3 +76,35 @@ def row_major(handles: Sequence[Any], columns: int) -> list[Any]:
     """``handles`` reordered so that matplotlib, which fills a legend column by column, reads them
     row by row."""
     return [h for k in range(columns) for h in handles[k::columns]]
+
+
+def lift_above_legends(fig: Any) -> None:
+    """A legend above its frame stands over what an axis drew there too: a factor, or the tick
+    numbers and title of a top axis (X and Y exchanged). Nothing crossed, nothing moves."""
+    for ax in fig.axes:
+        legend = ax.get_legend()
+        if legend is None:
+            continue
+        renderer = fig.canvas.get_renderer()
+        box, frame = legend.get_window_extent(renderer), ax.get_window_extent(renderer)
+        if box.y0 < frame.y1 or frame.height <= 0:  # not above the frame
+            continue
+        fig.draw_without_rendering()  # the layout and the top axis' texts, where they will be
+        box, frame = legend.get_window_extent(renderer), ax.get_window_extent(renderer)
+        tops = [
+            b.y1
+            for other in fig.axes
+            for text in (
+                *other.xaxis.get_ticklabels(which="both"),
+                other.xaxis.label,
+                other.xaxis.get_offset_text(),
+                other.yaxis.get_offset_text(),
+            )
+            if text.get_visible()
+            and text.get_text()
+            and (b := text.get_window_extent(renderer)).overlaps(box)
+        ]
+        if tops:
+            at = legend.get_bbox_to_anchor().transformed(ax.transAxes.inverted())
+            rise = (max(tops) - box.y0 + 2.0) / frame.height
+            legend.set_bbox_to_anchor((at.x0, at.y0 + rise), transform=ax.transAxes)

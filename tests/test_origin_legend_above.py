@@ -114,3 +114,23 @@ def test_realdata_pnr_graph27_legend_is_one_row_above_its_panel() -> None:
     placed = {f["layer"]: (f.get("legend_above"), f.get("legend_columns")) for f in figs}
     assert placed[4] == (0.5, 4)
     assert all(above is None for layer, (above, _) in placed.items() if layer != 4)
+
+
+def test_a_legend_above_the_frame_clears_a_top_axis() -> None:
+    matplotlib = pytest.importorskip("matplotlib")
+    matplotlib.use("Agg")
+    from matplotlib import pyplot as plt
+
+    from quantized.calc.figure_legend_above import lift_above_legends
+
+    fig, ax = plt.subplots(figsize=(4, 3), dpi=100)
+    ax.plot([0, 1], [0, 1], label="a")
+    top = ax.twiny()
+    top.set_xlabel("turned right axis")
+    ax.legend(loc="lower right", bbox_to_anchor=(1, 1.02), borderaxespad=0.0)
+    lift_above_legends(fig)
+    fig.draw_without_rendering()
+    box = ax.get_legend().get_window_extent()
+    texts = [*top.xaxis.get_ticklabels(which="both"), top.xaxis.label]
+    assert not any(t.get_text() and t.get_window_extent().overlaps(box) for t in texts)
+    plt.close(fig)
