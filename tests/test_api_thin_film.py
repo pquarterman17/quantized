@@ -4,6 +4,8 @@ the math is reference-tested in test_thin_film.py."""
 
 from __future__ import annotations
 
+import math
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -68,3 +70,41 @@ def test_thermal_mismatch_description_states_the_sign_it_computes(client: TestCl
     spec = client.get("/openapi.json").json()
     description = spec["paths"]["/api/thin-film/thermal-mismatch"]["post"]["description"]
     assert "α_s−α_f" in description
+
+
+def test_kiessig_thickness_from_fringe_positions(client: TestClient) -> None:
+    qc, d = 0.03, 100.0
+    q1, q2 = (math.hypot(qc, 2 * math.pi * m / d) for m in (2, 5))
+    r = client.post(
+        "/api/thin-film/kiessig-thickness",
+        json={"q1": q1, "q2": q2, "delta_m": 3, "sld": qc**2 / (16 * math.pi)},
+    )
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["thickness"] == pytest.approx(d, rel=1e-9)
+    assert body["thickness_raw"] > body["thickness"]
+    assert body["correction"] == pytest.approx(body["thickness"] - body["thickness_raw"])
+
+
+def test_kiessig_thickness_spacing_only_response_is_unchanged(client: TestClient) -> None:
+    r = client.post("/api/thin-film/kiessig-thickness", json={"delta_q": 0.0628})
+    assert r.status_code == 200, r.text
+    assert set(r.json()) == {
+        "thickness", "thickness_nm", "deltaQ", "Qc", "thickness_raw", "note"
+    }
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"q1": 0.02, "q2": 0.1, "qc": 0.03},
+        {"q1": 0.1, "q2": 0.05, "qc": 0.03},
+        {"q1": 0.1, "q2": 0.2, "qc": 0.03, "delta_m": 0},
+        {"q1": 0.1, "q2": 0.2, "qc": 0.03, "delta_m": 1.5},
+        {},
+    ],
+)
+def test_kiessig_thickness_invalid_fringes_are_422(
+    client: TestClient, body: dict[str, float]
+) -> None:
+    assert client.post("/api/thin-film/kiessig-thickness", json=body).status_code == 422

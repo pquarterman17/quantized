@@ -86,6 +86,39 @@ describe("ThinFilmTab", () => {
     expect(await screen.findByText(/no refraction correction/)).toBeInTheDocument();
   });
 
+  it("sends Q1, Q2 and Δm instead of ΔQ and shows the refraction correction", async () => {
+    vi.mocked(thinFilmKiessig).mockResolvedValue({
+      thickness: 100,
+      thickness_nm: 10,
+      Qc: 0.03,
+      thickness_raw: 104,
+      correction: -4,
+      correction_percent: -3.85,
+      note: "",
+    });
+    render(<ThinFilmTab />);
+
+    fireEvent.change(screen.getByLabelText("SLD"), { target: { value: "1.8e-5" } });
+    fireEvent.change(screen.getByLabelText("Q1"), { target: { value: "0.1" } });
+    fireEvent.change(screen.getByLabelText("Q2"), { target: { value: "0.22" } });
+    fireEvent.change(screen.getByLabelText("Δm"), { target: { value: "2" } });
+    expect(screen.getByText(/ΔQ is not used/)).toBeInTheDocument();
+    fireEvent.click(screen.getAllByText("Calculate")[5]);
+
+    const out = await screen.findByText(/refraction-corrected/);
+    expect(out.textContent).toBe(
+      "t = 100 Å · 10 nm (refraction-corrected; uncorrected 104 Å, correction -4 Å = -3.85 %)",
+    );
+    expect(thinFilmKiessig).toHaveBeenCalledWith(undefined, 1.8e-5, undefined, {
+      q1: 0.1,
+      q2: 0.22,
+      deltaM: 2,
+    });
+
+    fireEvent.change(screen.getByLabelText("Q2"), { target: { value: "0.23" } });
+    expect(screen.queryByText(/refraction-corrected/)).not.toBeInTheDocument();
+  });
+
   it("passes ion / target symbols to the projected-range call", async () => {
     vi.mocked(thinFilmProjectedRange).mockResolvedValue({
       Rp: 120.5,
