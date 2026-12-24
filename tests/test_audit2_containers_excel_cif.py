@@ -85,3 +85,15 @@ def test_cif_latin1_aniso_loop_and_truncation(tmp_path: Path) -> None:
     path.write_text(f"data_x\n{_ATOMS}A1 .1 .2 .3\nA2 .4\n", encoding="utf-8")
     with pytest.raises(ValueError, match="truncated"):
         import_cif(path)
+
+
+def test_a_time_column_keeps_numbers_typed_as_text(tmp_path: Path) -> None:
+    rows = [["Clock", "Field", "Moment"],
+            [dt.time(10, 0), "100.0", "0.001"], [dt.time(10, 1), "200.0", "0.002"]]
+    path = _xlsx(tmp_path / "a.xlsx", rows)
+    ds = import_excel(path)
+    assert ds.labels == ("Field", "Moment")
+    np.testing.assert_allclose(ds.values, [[100, 0.001], [200, 0.002]])
+    by_field = import_excel(path, time_column="Field")
+    assert by_field.labels == ("Clock", "Moment")
+    np.testing.assert_allclose(by_field.time, [100, 200])

@@ -309,12 +309,12 @@ def import_grid(
     if lead:
         grid = [row[lead:] for row in grid]
         n_cols -= lead
-    time_cols = times_to_seconds(grid)
-
     # Numbers typed in as text count only when the sheet has no real number.
+    # Asked before time cells become seconds: a clock column is not a number.
     text_numbers = not any(
         not isinstance(v, bool) and isinstance(v, (int, float)) for row in grid for v in row
     )
+    time_cols = times_to_seconds(grid)
     num_mat = np.array(
         [[_cell_to_float(v, text_numbers) for v in row] for row in grid], dtype=float
     )
