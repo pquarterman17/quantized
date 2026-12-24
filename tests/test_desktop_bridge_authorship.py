@@ -482,3 +482,58 @@ def test_a_write_under_a_relink_folder_grant_remembers_only_probed_files(desk: D
     desk.open(desk.file("b.dwk", _workspace()))
     desk.read(project)
     assert desk.granted(probed, unprobed) == _real(probed)
+
+
+# -- a source spelled through a symlinked directory --------------------------
+
+
+def _linked(desk: Desk, name: str = "run.csv") -> tuple[Path, Path]:
+    """A file, and the same file named through a symlinked directory."""
+    real = desk.file(f"real/{name}")
+    link = desk.root / "link"
+    if not link.is_symlink():
+        try:
+            link.symlink_to(real.parent, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            pytest.skip("symlinks not supported here")
+    return real, link / name
+
+
+@pytest.mark.parametrize("how", ["declared", "probed"])
+def test_an_eligible_source_under_a_symlinked_directory_survives_reopen(
+    desk: Desk, how: str
+) -> None:
+    real, spelled = _linked(desk)
+    if how == "declared":
+        desk.open(desk.file("t.dwk", _workspace(spelled)))
+    else:
+        desk.window.result = [str(real.parent)]
+        assert desk.api.pick_relink_directory()["path"] is not None
+        assert desk.api.probe_source(str(spelled))["state"] == "ok"
+        desk.api.revoke_relink_dir()
+    saved = desk.save_as(desk.root / "w.dwk", _workspace(spelled))
+    desk.open(desk.file("o.dwk", _workspace()))
+    desk.read(saved)  # no live read grant: only the write-time record holds it
+    assert desk.granted(spelled) == _real(real)
+
+
+def test_a_spelling_never_makes_an_ineligible_source_eligible(desk: Desk) -> None:
+    real, spelled = _linked(desk, "other.csv")
+    desk.open(desk.file("t.dwk", _workspace()))
+    saved = desk.save_as(desk.root / "w.dwk", _workspace(spelled))
+    desk.open(desk.file("o.dwk", _workspace()))
+    desk.read(saved)
+    _not_readable(desk, real)
+
+
+def test_a_retargeted_directory_link_does_not_carry_eligibility(desk: Desk) -> None:
+    _, spelled = _linked(desk)
+    other = desk.file("elsewhere/run.csv")
+    desk.open(desk.file("t.dwk", _workspace(spelled)))
+    link = spelled.parent
+    link.unlink()
+    link.symlink_to(other.parent, target_is_directory=True)
+    saved = desk.save_as(desk.root / "w.dwk", _workspace(spelled))
+    desk.open(desk.file("o.dwk", _workspace()))
+    desk.read(saved)
+    _not_readable(desk, other)

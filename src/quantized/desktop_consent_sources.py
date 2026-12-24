@@ -19,8 +19,13 @@ reopened after another one, and only restores what held at the write.
 names were eligible just before it, from grants and state alone (the payload
 being written contributes nothing). A live folder grant does not count here:
 only files actually probed under one do, so a file that merely sits in the
-folder is not carried past the grant. Matching is by exact path string, with no
-filesystem call on a source, so an offline share cannot stall a save. A read
+folder is not carried past the grant. A save makes no filesystem call on a
+source, so an offline share cannot stall it. The stores are keyed by resolved
+(``realpath``) path, so a name the content spells otherwise (through a
+symlinked directory, say) is matched through the spelling this process already
+resolved when it declared or probed it; a spelling it never resolved is matched
+as written. Either way the record only ever holds paths that passed the test,
+and a read compares each name's resolved form against them. A read
 uses the record for its path when the bytes are the ones last written there,
 else the record for those exact bytes (a moved or copied file), else none. A
 later write REPLACES a record and never unions with it. Records are capped at
@@ -90,6 +95,13 @@ _digest_records: OrderedDict[bytes, frozenset[str]] = OrderedDict()
 _MAX_INSPECTED = 4096
 _inspected: OrderedDict[str, None] = OrderedDict()
 
+# Spelling as a project or probe named it -> the resolved path it had then, so
+# a save can compare in the stores' key space without touching the source. A
+# lookup only chooses which path is TESTED; it never makes one eligible.
+# Eviction only narrows.
+_MAX_ALIASES = 4096
+_aliases: OrderedDict[str, str] = OrderedDict()
+
 # Copies Pack Project made of sources that were eligible at pack time.
 _packed_copies: set[str] = set()
 
@@ -101,8 +113,20 @@ def _resolve(path: str) -> str | None:
         return None
 
 
+def _remember_aliases(pairs: Iterable[tuple[str, str]]) -> None:
+    """Caller holds ``_lock``."""
+    for named, resolved in pairs:
+        _aliases.pop(named, None)
+        _aliases[named] = resolved
+    while len(_aliases) > _MAX_ALIASES:
+        _aliases.popitem(last=False)
+
+
 def _resolve_all(paths: Iterable[str]) -> set[str]:
-    return {r for p in paths if (r := _resolve(p)) is not None}
+    pairs = [(p, r) for p in paths if (r := _resolve(p)) is not None]
+    with _lock:
+        _remember_aliases(pairs)
+    return {r for _, r in pairs}
 
 
 def set_declared_sources(paths: Iterable[str]) -> None:
@@ -129,11 +153,12 @@ def record_page_write(
     ``already_readable`` answers from the live per-file read grants."""
     resolved = _resolve(path) or path
     digest = hashlib.sha256(data).digest()
-    named = {os.path.abspath(p) for p in source_paths if "\x00" not in p}
+    named = {p for p in source_paths if "\x00" not in p}
     with _lock:
+        keys = {_aliases.get(p) or os.path.abspath(p) for p in named}
         eligible = frozenset(
             p
-            for p in named
+            for p in keys
             if p in _declared_sources
             or p in _inspected
             or p in _packed_copies
@@ -159,9 +184,11 @@ def _remembered(project_path: str, digest: bytes) -> frozenset[str]:
     return _digest_records.get(digest, frozenset())
 
 
-def record_inspected_source(resolved_path: str) -> None:
-    """Note a file probed under a live relink folder grant."""
+def record_inspected_source(resolved_path: str, named: str) -> None:
+    """Note a file probed under a live relink folder grant; ``named`` is the
+    spelling the probe asked for."""
     with _lock:
+        _remember_aliases([(named, resolved_path)])
         _inspected.pop(resolved_path, None)
         _inspected[resolved_path] = None
         while len(_inspected) > _MAX_INSPECTED:
@@ -257,3 +284,4 @@ def clear_source_state() -> None:
         _digest_records.clear()
         _inspected.clear()
         _packed_copies.clear()
+        _aliases.clear()

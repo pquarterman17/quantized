@@ -239,7 +239,7 @@ class DesktopDialogBridge:
         consented = is_consented(resolved) or under_folder
         probed = probe_source_path(resolved, compute_checksum=consented)
         if under_folder and probed["state"] == "ok":
-            record_inspected_source(resolved)  # survives the panel closing
+            record_inspected_source(resolved, path)  # survives the panel closing
         return probed
 
     def grant_source_paths(self, paths: list[str]) -> dict[str, Any]:
