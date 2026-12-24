@@ -40,6 +40,13 @@ export default tseslint.config(
     extends: [tseslint.configs.disableTypeChecked],
   },
   {
+    // Plain browser scripts served as-is from public/ (outside tsconfig's
+    // `include: ["src"]`), so projectService can't type-check them. These run
+    // before the app boots: syntax-level rules only.
+    files: ["public/*.js"],
+    extends: [tseslint.configs.disableTypeChecked],
+  },
+  {
     files: ["src/**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
     rules: {
