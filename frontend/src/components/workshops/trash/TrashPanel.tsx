@@ -3,10 +3,11 @@
 // open project's items only, is kept for this session, and says so.
 
 import { useMemo } from "react";
+import { useShallow } from "zustand/react/shallow";
 
 import { purgeForever } from "../../../lib/datasetRemoval";
 import { purgePreviewLine, trashSummary } from "../../../lib/trashSummary";
-import { visibleTrash } from "../../../lib/trashVisible";
+import { trashSlices, visibleTrash } from "../../../lib/trashVisible";
 import { TRASH_MAX_AGE_MS, TRASH_MAX_BYTES, TRASH_MAX_BATCHES, trashEntryId, type TrashEntry } from "../../../store/trash";
 import { useApp } from "../../../store/useApp";
 import { askConfirm } from "../../overlays/ConfirmDialog";
@@ -16,9 +17,9 @@ import TrashRow from "./TrashRow";
 
 export default function TrashPanel() {
   const setOpen = useApp((s) => s.setTrashOpen);
-  const state = useApp((s) => s);
+  const slices = useApp(useShallow(trashSlices));
   const setStatus = useApp((s) => s.setStatus);
-  const trash: TrashEntry[] = useMemo(() => visibleTrash(state), [state]);
+  const trash: TrashEntry[] = useMemo(() => visibleTrash(slices), [slices]);
   const now = Date.now();
   const summary = trashSummary(trash, now);
   const days = Math.round(TRASH_MAX_AGE_MS / 86_400_000);

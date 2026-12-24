@@ -5,11 +5,13 @@
 // frictionless and the irreversible ones should not.
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Profiler } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import TrashPanel from "./TrashPanel";
 import { askConfirm } from "../../overlays/ConfirmDialog";
 import { byteSize, createTrashSlice, type DatasetTrashEntry } from "../../../store/trash";
+import { visibleTrash } from "../../../lib/trashVisible";
 import { useApp } from "../../../store/useApp";
 import type { Dataset } from "../../../lib/types";
 
@@ -153,5 +155,22 @@ describe("TrashPanel restore is an undo step", () => {
     expect(screen.getByText("a.dat")).toBeInTheDocument(); // the panel lists it again
     act(() => useApp.getState().redo());
     expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["a"]);
+  });
+});
+
+describe("TrashPanel cost", () => {
+  it("does not re-render for a store change the list does not depend on", () => {
+    useApp.setState({ trash: [dsEntry("a")] });
+    const commits = vi.fn();
+    render(<Profiler id="trash" onRender={commits}><TrashPanel /></Profiler>);
+    const mounted = commits.mock.calls.length;
+    act(() => useApp.setState({ status: "something else" }));
+    expect(commits.mock.calls.length).toBe(mounted);
+  });
+
+  it("an empty Trash costs no walk of the library", () => {
+    const state = { ...useApp.getState(), trash: [] };
+    Object.defineProperty(state, "datasets", { get: () => { throw new Error("walked"); } });
+    expect(visibleTrash(state)).toEqual([]);
   });
 });

@@ -9,7 +9,13 @@ export const inOpenProject = (s: Pick<AppState, "docEpoch">, e: TrashEntry): boo
 
 type LiveState = Pick<AppState, "trash" | "docEpoch" | "datasets" | "editableFigures" | "figureDocs" | "pages" | "reports" | "analysisResults" | "folders">;
 
+/** Exactly the state `visibleTrash` reads: a view selects these (shallow-compared), so nothing else re-renders it. */
+export const trashSlices = ({ trash, docEpoch, datasets, editableFigures, figureDocs, pages, reports, analysisResults, folders }: LiveState): LiveState => ({
+  trash, docEpoch, datasets, editableFigures, figureDocs, pages, reports, analysisResults, folders,
+});
+
 export function visibleTrash(s: LiveState): TrashEntry[] {
+  if (!s.trash.length) return s.trash;
   const live = new Set([
     ...s.datasets.map((x) => `dataset:${x.id}`),
     ...s.editableFigures.map((x) => `editableFigure:${x.id}`),
