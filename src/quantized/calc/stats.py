@@ -209,8 +209,9 @@ def lin_regress(
     f_pvalue = _f_sf(f_stat, order, df)
 
     se = np.sqrt(np.maximum(mse * fit.variances(), 0.0))
-    if fit.rank_deficient:  # the terms are not separately determined: no errors
-        se = np.full(k, np.nan)
+    if fit.rank_deficient:  # the terms are not separately determined: no errors,
+        se = np.full(k, np.nan)  # and no F test, whose dof count the lost terms
+        f_stat = f_pvalue = float("nan")
     t_stats = coeffs / np.maximum(se, _EPS)
     p_values = _t_p2(t_stats, df)
 

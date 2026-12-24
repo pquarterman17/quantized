@@ -92,7 +92,7 @@ function BaselinePanelBody() {
   const {
     active, method, params, baseline, busy, error, anchors, binding,
     setMethod, setParams, compute, subtract, subtractDisabledReason, clear, pickRegion, clearAnchors, applyAnchors,
-    applyToSelected, selectedCount, batchOutputIds, replacing, estimateStale, estimating, fromResult,
+    applyToSelected, selectedCount, batchOutputIds, replacing, estimateStale, estimating, fromResult, warning,
   } = useBaseline();
 
   const close = () => {
@@ -231,6 +231,11 @@ function BaselinePanelBody() {
       <WorkbenchMessage error={error} />
       {baseline && !error && (
         <div style={{ marginTop: 10 }}>
+          {warning && (
+            <div className="qzk-ds-meta" role="status" style={{ marginBottom: 6, color: "var(--warn)" }}>
+              {warning}
+            </div>
+          )}
           <WorkbenchPreviewFrame stale={estimateStale} loading={estimating}>
             <div className="qzk-ds-meta" style={{ color: "var(--text-faint)", whiteSpace: "normal" }}>
               {method === "anchor"

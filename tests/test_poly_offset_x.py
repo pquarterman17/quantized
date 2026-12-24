@@ -178,6 +178,7 @@ def test_reduced_rank_fit_says_so_and_has_no_errors() -> None:
     regressed = lin_regress(x, y, order=5)
     assert "reduced-rank" in regressed["warnings"][0]
     assert np.all(np.isnan(regressed["se"]))
+    assert np.isnan(regressed["fStat"]) and np.isnan(regressed["fPvalue"])
     band = polynomial_confidence_band(x, y, x, order=5)
     assert np.all(np.isnan(band["ciHi"])) and band["warnings"]
     assert fit_region_background(x, y, 0.0, 1e7, order=5)["warnings"]

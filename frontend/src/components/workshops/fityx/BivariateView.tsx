@@ -42,6 +42,8 @@ export default function BivariateView({
   const yFit = (regression.yFit as number[] | undefined) ?? [];
 
   const scaled = scaledFormNeeded(x, regression);
+  // The fit's and the band's own warnings (a reduced-rank fit says it on both).
+  const warnings = [...new Set([...((regression.warnings as string[] | undefined) ?? []), ...(band?.warnings ?? [])])];
 
   const drawBand = showBand && !!band && band.x.length > 0;
 
@@ -107,7 +109,7 @@ export default function BivariateView({
         ))}
         {linePath && <path d={linePath} stroke="var(--accent)" strokeWidth={1.5} fill="none" />}
       </svg>
-      {drawBand && band && (
+      {bandPath && band && (
         <div className="qzk-ds-meta" style={{ marginTop: 4, color: "var(--text-faint)" }}>
           {band.interval === "prediction"
             ? `${(1 - band.alpha) * 100}% prediction band — range for a single new observation`
@@ -134,6 +136,11 @@ export default function BivariateView({
           higher-order coefficients: {coeffs.slice(2).map((c) => fmtNum(c)).join(", ")}
         </div>
       )}
+      {warnings.map((w) => (
+        <div key={w} className="qzk-ds-meta" role="status" style={{ marginTop: 6, color: "var(--warn)" }}>
+          {w}
+        </div>
+      ))}
       {scaled && (
         <div className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--warn)", userSelect: "text", overflowWrap: "anywhere" }}>
           <div>Powers of x cannot rebuild this curve. Use the centred form:</div>
