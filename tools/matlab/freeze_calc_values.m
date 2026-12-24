@@ -527,10 +527,9 @@ function freeze_calc_values()
     plLayers = fitting.profileToLayers(zpr, sldpr);
     writeJson(struct('input', struct('z', zpr.', 'sld', sldpr.'), 'output', plLayers), ...
         fullfile(goldenDir, 'calc_profiletolayers.json'));
-    prFid = fopen(fullfile(repoRoot, 'src', 'quantized', 'calc', 'refl_sld_presets.json'), 'w');
-    fwrite(prFid, jsonencode(fitting.reflSLDPresets()));
-    fclose(prFid);
-    fprintf('wrote refl_sld_presets.json\n');
+    % calc/refl_sld_presets.json is no longer written from fitting.reflSLDPresets():
+    % several MATLAB values do not follow from their own formula and density.
+    % It is maintained by hand and checked by tests/test_calc_sld_presets.py.
 
     % ── peak shapes on a 2-theta grid ─────────────────────────────────────
     xp = linspace(28, 32, 50);
