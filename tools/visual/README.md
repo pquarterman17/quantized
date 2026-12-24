@@ -232,3 +232,31 @@ Known blind spots: ambiguous pages (more than one PNG) and `.opj` projects
 without a COM export are not covered; a saved preview can be stale (an empty
 template graph Origin never refreshed), and a figure whose decoded axis ranges AND curves
 are both wrong in the same way still looks consistent.
+
+## Screen-versus-export fidelity audit (`fidelity_audit.mjs`)
+
+For each case in `fidelity_cases.mjs` it sets the state in the running app
+(Playwright, `?harness`), records what uPlot drew, presses Export and replays
+that request to record what matplotlib drew.
+
+```bash
+cd frontend && npm run build && cd ..
+QZ_AUTO_SHUTDOWN=0 uv run qz --no-browser --port 8765        # copy the printed URL
+export QZ_URL='http://127.0.0.1:8765/?token=…'
+node tools/visual/fidelity_audit.mjs OUT [case-regex]
+uv run python tools/visual/fidelity_facts.py OUT
+node tools/visual/fidelity_audit.mjs --report OUT
+uv run python tools/visual/fidelity_sheet.py OUT plain logy  # OUT/sheet.png, side by side
+```
+
+`QZ_ROUNDTRIP=1` also saves each case as a workspace, reopens it and names
+every export-request field that changed. `QZ_SCHEME=dark` runs the dark theme.
+
+The report compares, for single-panel plots: axis ranges, tick label strings,
+axis titles, legend entries and series line colours. Everything else (markers,
+widths, fills, error bars, decorations, placement) is judged from the sheets.
+Expected differences: widths and font sizes are points in the export and pixels
+on screen (so marker room, tick density and automatic legend placement can
+differ), and hidden series stay listed, greyed, in the screen legend only.
+Series drawn as bars or colour-mapped points report "not found as an exported
+line". The `excluded` case stops at the app's "excluded rows" question.
