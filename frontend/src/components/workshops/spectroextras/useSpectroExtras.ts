@@ -20,6 +20,7 @@ import { spectroErrorNote } from "./spectroErrors";
 import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import { useActiveDataset } from "../../../store/useApp";
 import { useAnalysisInputs } from "../analysisselection/useAnalysisInputs";
+import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import { seFigures, seOutputs, type SeFigure } from "./spectroOutputs";
 import { DEFAULT_SE_OPTIONS, runSpectro, seOptionsOf, seProblem, seRunKey, type SeInput, type SeOptions, type SeResult, type SeTab } from "./spectroRun";
 import { EXTENSION } from "../../../lib/nameTail";
@@ -72,8 +73,12 @@ export function useSpectroExtras(): SpectroExtrasState {
     seq.current++;
     setPicked(continuousColumns(active));
     setRanBy({}); setError(null); setDone(null); setBusy(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `active`: reset per sheet only; column changes are followed below
   }, [active?.id]);
+  useFollowColumnPicks(active, (follow) => {
+    const next = picked.map(follow).filter((c): c is number => c !== null);
+    if (next.join() !== picked.join()) setPicked(next);
+  });
 
   const inputs = useAnalysisInputs({ xKey: null, yKeys: picked, policy: ROW_POLICY.analysisView });
   const input = useMemo<SeInput | null>(() => {

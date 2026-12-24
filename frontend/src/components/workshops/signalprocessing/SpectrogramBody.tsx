@@ -4,7 +4,7 @@
 // commit contract. Rendered by SignalProcessingPanel in place of the
 // recipe-based operations. Form model: spectrogramModel.ts; run: useSpectrogramRun.ts.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import { analysisData, droppedRows } from "../../../lib/rowstate";
 import { xUnitOf } from "../../../lib/transformResample";
@@ -74,22 +74,23 @@ export default function SpectrogramBody({ active, onPick, onClose }: {
     try { return [signalRangeParse(reopened?.settings.fitRange), ""]; } catch (e) { return [undefined, `The saved result's ${e instanceof Error ? e.message.replace(/^The recorded /, "") : "range is not valid"}`]; }
   }, [reopened]);
   const restored = useRef(false);
+  const { ready, restore } = sr;
   useEffect(() => {
-    if (saved && sr.ready && !restored.current) { restored.current = true; sr.restore(saved); }
-  }, [saved, sr.ready]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (saved && ready && !restored.current) { restored.current = true; restore(saved); }
+  }, [saved, ready, restore]);
   const source = sr.ranged?.input ?? analysisData(active) ?? active.data;
   // Seed the range from the data extent when the worksheet changes, or while the range is off;
   // never overwrite a range the user has ticked on when only the data's identity changed.
   const seededFor = useRef<string | null>(null);
-  useEffect(() => {
+  const seedRange = useEffectEvent(() => {
     const extent = xExtent(active.data.time);
     if (!extent) return;
     if (holdSeed()) { seededFor.current = active.id; return; } // a reopen's recorded range, not the data extent
     const changed = seededFor.current !== active.id;
     seededFor.current = active.id;
     setForm((f) => (changed || !f.useRange ? { ...f, ...extent } : f));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- holdSeed reads a ref; the effect is keyed by the worksheet
-  }, [active.id, active.data.time]);
+  });
+  useEffect(() => seedRange(), [active.id, active.data.time]);
   const params = useMemo(
     () => spectrogramParams(form, channel, source.time.length, source.time, channel === null ? undefined : source.values.map((row) => row[channel])),
     [form, channel, source],

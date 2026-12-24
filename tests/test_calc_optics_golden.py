@@ -4,7 +4,8 @@ DIRACULATOR_AUDIT P1 evidence. Fixtures were frozen on 2026-08-21 by
 tools/matlab/freeze_diraculator_values.m against
 quantized_matlab@aee70d12ddd13024a33ac8d29fafbd3245442c7e.
 
-Classification: class (a) for all seven ops -- calc/optics.py is a direct,
+Classification: class (a) for all seven ops (one deliberate departure since:
+absLength of penetrationDepth, see its tests) -- calc/optics.py is a direct,
 verbatim port of the seven +calc/+optics/*.m files (confirmed by source
 comparison: formulas match term-for-term, including the k=0 -> Inf branch
 in penetrationDepth.m and the n2>=n1 -> NaN branch in criticalAngle.m).
@@ -16,6 +17,7 @@ only exposes Rs/Rp/Ts/Tp for the same reason.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from typing import Any
 
@@ -99,16 +101,32 @@ def test_brewster_angle_matches_matlab(
 
 
 @pytest.mark.golden
-def test_penetration_depth_matches_matlab(
+def test_penetration_depth_python_snapshot(
     load_golden: Callable[[str], dict[str, Any]],
     compare_calc: Callable[..., None],
 ) -> None:
-    """calc.optics.penetrationDepth(5.6, 0.39, 400) -> depth/absCoeff/absLength (Si @ 400nm)."""
+    """Regression snapshot, not MATLAB parity: absLength departs from
+    penetrationDepth.m (which returns 1/(2 alpha)), so the Python code wrote
+    this fixture. The independent reference is the analytic test below."""
     g = load_golden("calc_dira_optics_penetration_depth.json")
     out = penetration_depth(5.6, 0.39, 400.0)
     compare_calc(out["depth"], g["output"]["depth"])
     compare_calc(out["abs_coeff"], g["output"]["absCoeff"])
     compare_calc(out["abs_length"], g["output"]["absLength"])
+
+
+@pytest.mark.golden
+def test_penetration_depth_golden_agrees_with_beer_lambert(
+    load_golden: Callable[[str], dict[str, Any]],
+    compare_calc: Callable[..., None],
+) -> None:
+    """Independent reference: alpha = 4 pi k / lambda and the absorption length
+    is 1/alpha (Hecht, Optics, section 4.8), with k = 0.39, lambda = 400 nm."""
+    out = load_golden("calc_dira_optics_penetration_depth.json")["output"]
+    alpha = 4 * math.pi * 0.39 / 400.0
+    compare_calc(out["absCoeff"], alpha)
+    compare_calc(out["absLength"], 1.0 / alpha)
+    compare_calc(out["depth"], 1.0 / alpha)
 
 
 @pytest.mark.golden

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { buildParams, looksLikeBackground, type Row } from "../components/workshops/combinescans/combineModel";
 import { seamSummary } from "../components/workshops/combinescans/combinePlot";
 import type { CombineCurve } from "./api/combineScans";
-import { DEFAULT_COMBINE_OPTIONS, combineParamsOf, commonColumns, fileAttenuation, fileExposure, footprintMissing, footprintReady, isRateUnit, wireOptions } from "./transformCombine";
+import { DEFAULT_COMBINE_OPTIONS, combineParamsOf, commonColumns, fileAttenuation, fileExposure, footprintMissing, footprintReady, readColumn, wireOptions } from "./transformCombine";
 import type { DataStruct } from "./types";
 
 const row = (id: string, over: Partial<Row> = {}): Row => ({ id, name: `${id}.xrdml`, role: "scan", exposure: "", scale: "", fit: true, bg: "none", ...over });
@@ -18,14 +18,28 @@ describe("count time and attenuation from the file's metadata", () => {
     expect(fileExposure({}, 3)).toBeNull();
   });
   it("keeps attenuator factors only when there is one per point", () => {
-    expect(fileAttenuation({ attenuation_factors: [1, 100] }, 2)).toEqual([1, 100]);
-    expect(fileAttenuation({ attenuation_factors: [1, 100] }, 3)).toBe(1);
-    expect(fileAttenuation({}, 3)).toBe(1);
+    expect(fileAttenuation({ attenuation_factors: [1, 100] }, 2, [0, 1])).toEqual([1, 100]);
+    expect(fileAttenuation({ attenuation_factors: [1, 100, null] }, 3, [1])).toEqual([100]);
+    expect(fileAttenuation({}, 3, [0, 1, 2])).toBe(1);
+    // A list that no longer fits the rows is unknown, not "no attenuator": the error bars would be too small.
+    expect(fileAttenuation({ attenuation_factors: [1, 100] }, 3, [0, 1])).toBeNull();
+    expect(fileAttenuation({ attenuation_factors: [1, 0] }, 2, [0, 1])).toBeNull();
+    // Blank is a point added by hand: its value was typed in, with no attenuator factor in it.
+    expect(fileAttenuation({ attenuation_factors: [100, null] }, 2, [0, 1])).toEqual([100, 1]);
   });
   it("tells counts from rates by the unit", () => {
-    expect(isRateUnit("counts/s")).toBe(true);
-    expect(isRateUnit("cps")).toBe(true);
-    expect(isRateUnit("counts")).toBe(false);
+    const read = (unit: string, measured = false, typed = false, known = true) =>
+      readColumn({ name: "a", data: { time: [1], values: [[1]], labels: ["Intensity"], units: [unit], metadata: {} } }, 0, measured, { typed, known });
+    for (const u of ["counts/s", "cps", "counts/sec", "s^-1", "Hz"]) expect(read(u)).toEqual({ yUnit: "rate", factor: 1, out: "counts/s" });
+    expect(read("kcps")).toEqual({ yUnit: "rate", factor: 1000, out: "counts/s" });
+    expect(read("counts/min").factor).toBeCloseTo(1 / 60, 12);
+    expect(read("counts")).toEqual({ yUnit: "counts", factor: 1, out: "counts/s" });
+    expect(read("")).toEqual({ yUnit: "counts", factor: 1, out: "counts/s" });
+    // Reflectivity with its own errors stays as it is; without them its error cannot be made from counts.
+    expect(read("R", true)).toEqual({ yUnit: "rate", factor: 1, out: "R" });
+    expect(() => read("R")).toThrow(/error column/);
+    expect(read("arb. units", true)).toEqual({ yUnit: "rate", factor: 1, out: "arb. units" });
+    expect(read("arb. units").note).toMatch(/read as counts/);
   });
 });
 

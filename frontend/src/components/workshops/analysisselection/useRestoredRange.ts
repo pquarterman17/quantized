@@ -28,7 +28,7 @@ export function useRestoredRange(
     const verdict = analysisRangeReplay(active, recorded, xKey, words);
     if (verdict.ok) useAnalysisSelection.getState().updateItem(active.id, verdict.patch, toolId);
     else useRangeReplayBlock.getState().block(toolId, key, verdict.reason);
-  }, [mounted, recorded, active, item]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mounted, recorded, active, item, xKey, words, key, toolId]); // `restored` makes it once
   // Another range answers the refusal for good: going back to the whole data later does not bring it back.
   useEffect(() => {
     if (blocked && blocked.key !== key) useRangeReplayBlock.getState().release(toolId);

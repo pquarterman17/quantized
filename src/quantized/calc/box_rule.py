@@ -125,4 +125,8 @@ def whiskers(
         return mean - half, mean + half
     iqr = q3 - q1
     below, above = v[v >= q1 - k * iqr], v[v <= q3 + k * iqr]
-    return (float(below.min()) if below.size else q1), (float(above.max()) if above.size else q3)
+    # Never inside the box (matplotlib's clamp; ``boxRule.ts`` does the same).
+    return (
+        min(float(below.min()), q1) if below.size else q1,
+        max(float(above.max()), q3) if above.size else q3,
+    )

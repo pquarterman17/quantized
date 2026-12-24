@@ -45,7 +45,7 @@
 import { keptRefusal } from "../lib/columnFormulas";
 import { categoricalLevels } from "../lib/categorical";
 import { withEditTexts } from "../lib/cellText";
-import { insertRowIndexes, sidecarRowCount, sliceRowSidecars } from "../lib/rowSidecars";
+import { insertRowIndexes, sidecarRowCount, sliceRowMetadata } from "../lib/rowSidecars";
 import { sliceRowStyle } from "../lib/rowStyle";
 import { resolvePendingEdit } from "./pendingEdit";
 import { plural } from "../lib/plural";
@@ -197,7 +197,7 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
               // Origin book imports as `time: []` with a full `text_columns`),
               // and an index list that stops at `time.length` deletes the
               // excess outright. See the truncation note in rowSidecars.ts.
-              metadata: sliceRowSidecars(d.data.metadata, insertRowIndexes(span, at, count)),
+              metadata: sliceRowMetadata(d.data, insertRowIndexes(span, at, count)),
             },
             ...(excluded ? { excludedRows: excluded } : {}),
             ...sliceRowStyle(d, insertRowIndexes(span, at, count), time.length, d.data.time.length), // G24
@@ -260,7 +260,7 @@ export function createCellEditSlice(set: SliceSet, get: SliceGet): CellEditSlice
               ...d.data,
               time,
               values: dropRows(d.data.values, deleted),
-              metadata: sliceRowSidecars(d.data.metadata, kept),
+              metadata: sliceRowMetadata(d.data, kept),
             },
             ...(excluded ? { excludedRows: excluded } : {}),
             ...sliceRowStyle(d, kept, time.length, d.data.time.length), // G24

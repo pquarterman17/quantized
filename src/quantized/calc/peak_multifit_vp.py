@@ -32,9 +32,21 @@ from scipy.optimize import lsq_linear
 from quantized.calc._bounded_lsq import solve_bounded
 from quantized.calc.peak_ka2 import Ka2Spec, ka2_center
 
-__all__ = ["vp_fit"]
+__all__ = ["rebase_polynomial", "vp_fit"]
 
 _EPS = float(np.finfo(float).eps)
+
+
+def rebase_polynomial(
+    coef: NDArray[np.float64], frame: tuple[float, float], to: tuple[float, float] = (0.0, 1.0),
+) -> NDArray[np.float64]:
+    """Coefficients (lowest first) in ``(x - to[0]) / to[1]`` of the polynomial whose
+    coefficients in ``(x - frame[0]) / frame[1]`` are ``coef``; ``(0, 1)`` is raw x."""
+    lin = Polynomial([(to[0] - frame[0]) / frame[1], to[1] / frame[1]])
+    out = Polynomial([0.0])
+    for j, c in enumerate(coef):
+        out = out + float(c) * lin**j
+    return np.asarray(np.pad(out.coef, (0, coef.size - out.coef.size)), dtype=float)
 
 
 def _columns(
@@ -112,8 +124,11 @@ def vp_fit(
     ka2: Ka2Spec | None,
     deadline_s: float | None,
     max_nfev: int = 200,
+    frame: tuple[float, float] = (0.0, 1.0),
 ) -> tuple[NDArray[np.float64], float, bool]:
     """``(free vector, cost, converged)`` of the reduced problem, from the seed ``p_free0``.
+
+    Background entries of the returned vector are in ``(x - frame[0]) / frame[1]``.
 
     ``model_shape(x, height, centre, fwhm, eta)`` is one peak (``peak_multifit._shape``),
     ``emap`` the free -> full parameter map (shared FWHM / eta included), ``lo`` / ``hi`` the
@@ -201,13 +216,7 @@ def vp_fit(
     )
     st = state(sol.x)
     n_pk = n_peaks
-    bg = Polynomial(st.coef[n_pk:], domain=[-1, 1], window=[-1, 1])
-    bg = Polynomial(bg.coef)  # in t = (x - xm) / xs
-    lin_x = Polynomial([-xm / xs, 1.0 / xs])  # t as a polynomial in x
-    comp = Polynomial([0.0])
-    for j, cj in enumerate(bg.coef):
-        comp = comp + cj * lin_x**j
-    bgx = np.pad(comp.coef, (0, n_bg - comp.coef.size))
+    bgx = rebase_polynomial(st.coef[n_pk:], (xm, xs), frame)
     p_full = e_nl @ sol.x
     for k in range(n_peaks):
         p_full[k * n_per_peak] = st.coef[k]

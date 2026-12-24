@@ -336,3 +336,21 @@ def test_reflections_carry_their_textbook_index(cell: dict, first: list) -> None
     tt = np.linspace(30, 90, 600)
     res = pawley_refine(tt, np.ones_like(tt), cell, refine_cell=False)
     assert [p["hkl"] for p in res["peaks"]][: len(first)] == first
+
+
+@pytest.mark.parametrize("split", [1e-6, 1e-5, 1e-4])
+def test_nearly_degenerate_reflections_do_not_blow_up_the_model(split: float) -> None:
+    """A pseudo-cubic tetragonal cell puts (100) and (001) a small fraction of a
+    peak width apart. Clamping the unconstrained solve left one half of a huge
+    +/- pair in the model: R_wp ~2e5 and intensities of 1e9 at split=1e-6."""
+    a, c = 4.0, 4.0 * (1.0 + split)
+    tt = np.arange(20.0, 90.0, 0.02)
+    lines = plane_spacings(a, c=c, max_hkl=3)["two_theta"]
+    y = 10.0 + sum(1000.0 * np.exp(-0.5 * ((tt - t) / 0.03) ** 2) for t in lines if 20 < t < 90)
+    out = pawley_refine(
+        tt, y, {"a": a, "b": a, "c": c, "symmetry": "P", "tie": "ab", "hklMax": 3},
+        refine_cell=False, max_two_theta=90.0,
+    )
+    assert out["rwp"] < 0.5
+    assert max(p["intensity"] for p in out["peaks"]) < 1e4
+    assert min(p["intensity"] for p in out["peaks"]) >= 0.0

@@ -22,6 +22,7 @@
 //     every caller shape (fire-and-forget UI trigger, await-one, await-many,
 //     await-all-pending-before-save).
 
+import { clipboardHere } from "../lib/focusedDoc";
 import { installBookData, takeBookInstall } from "../lib/bookData";
 import type { BookSource, Dataset } from "../lib/types";
 import { toast } from "./toasts";
@@ -187,7 +188,7 @@ export function createDataIntakeSlice(set: SliceSet, get: SliceGet): DataIntakeS
     pasteDataFromClipboard: async () => {
       let text: string;
       try {
-        text = await navigator.clipboard.readText();
+        text = await clipboardHere().readText();
       } catch {
         const msg = "clipboard read failed — check browser permissions";
         get().setStatus(msg);

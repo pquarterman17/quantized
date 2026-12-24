@@ -52,7 +52,7 @@ import type { ExportSeriesStyle } from "./exportStyles";
 import { marks } from "./marksLoader";
 import { padRowStateWire } from "./rowStyleExport";
 import { activeRowIndices } from "./rowstate";
-import { sliceRowSidecars } from "./rowSidecars";
+import { sliceRowMetadata } from "./rowSidecars";
 import type { DataStruct } from "./types";
 import type { ExcludedDisplay } from "../store/useApp";
 
@@ -148,7 +148,7 @@ export function withExcludedGhosts(
     values,
     labels: [...spec.dataset.labels, ...keys.map((k) => `${spec.dataset.labels[k] ?? `col ${k}`} (left out)`)],
     units: [...spec.dataset.units, ...keys.map((k) => spec.dataset.units[k] ?? "")],
-    metadata: sliceRowSidecars(data.metadata, order),
+    metadata: sliceRowMetadata(data, order),
   };
   const styles = (spec.series_styles ?? keys.map(() => null)).map((s) => { const g = padRowStateWire(s, lost.length); return marks()?.padMarkerTextWire(g, lost.length) ?? g; }); // G24, item 24, item 24
   const ghostStyles = keys.map((_k, j) => {

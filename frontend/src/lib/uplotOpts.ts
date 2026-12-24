@@ -1,6 +1,8 @@
 // Build uPlot options from live design tokens, so the plot restyles for free
 // when theme/accent change. The plot canvas stays dark in both themes.
 
+import { reciprocalTransform } from "./reciprocal";
+export { reciprocalTransform };
 import { bareSecondsUnit } from "./dateAxisUnit";
 import type { ShapePluginArgs } from "./uplotShapePlugins";
 import { thinnedStep } from "./thinFixedStep";
@@ -35,7 +37,7 @@ export { logMajorTickFilter };
 import { decimalsForIncrement, pow10 } from "./ticks";
 import { zeroOffAxes } from "./barZeroOff";
 import { padMarkerScales } from "./bubblePad";
-import { ERROR_CAP_HALF_PX, emptyLogRange, errorRange, errorReach, fullYExtents, withXBarRows } from "./uplotErrorRange";
+import { ERROR_CAP_HALF_PX, emptyLogRange, errorRange, errorReach, fullYExtents, positiveRule, withXBarRows } from "./uplotErrorRange";
 import { marks } from "./marksLoader";
 import { categoryPadRange } from "./categoryXRange";
 import { fixedXScale, fixedYScale, fullXExtents, scannedXRange, xIsAscending, xSortedFast } from "./uplotXRange";
@@ -360,18 +362,6 @@ export function fixedLogAxisSplits(min: number, max: number, step?: number | nul
 // exactly the desired Arrhenius-plot effect (tick density piles up at one
 // end). This is why `scale.min`/`scale.max` stay plain data-space extents,
 // same as any other axis: no separate "reciprocal range" convention needed.
-
-/** The reciprocal transform: `fwd` AND `bwd` for a uPlot `distr: 100` scale
- *  (self-inverse). Non-positive input degrades gracefully to `NaN` (uPlot /
- *  the browser canvas simply skip a NaN pixel position) rather than `Infinity`
- *  — the SAME domain restriction the log scale already has (see
- *  `fullXExtents`/`fullYExtents`'s `log && v <= 0` guard, reused verbatim for
- *  `reciprocal`): physically this covers the Arrhenius case (T in Kelvin is
- *  always positive) without needing to reason about a pole-in-range sign
- *  flip for data that legitimately straddles zero. */
-export function reciprocalTransform(v: number): number {
-  return v > 0 ? 1 / v : NaN;
-}
 
 /** Reciprocal-axis tick positions for a `[min, max]` data-space range: pick
  *  "nice" round values EVENLY SPACED IN 1/x SPACE (mirroring
@@ -891,9 +881,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   if (decorMod && payload.series.some((s) => s.dense)) plugins.push(decorMod.denseFitPlugin()); // smooth fit curves (lib/fitDense.ts); a no-op where none is valid
   if (args.colorByColumns && args.colorByColumns.size > 0) plugins.push(colorScatterPlugin(args.colorByColumns));
   plugins.push(...(marks()?.marksPlugins(args.seriesStyles, args.colorByColumns, !!xLim, args.waterfallFill ? payload : undefined, args.plotted) ?? [])); // N5/N6 (lazy; buildSeriesDefs asks for the load)
-  if (args.axisBox) {
-    plugins.push(axisBoxPlugin(inkDimColor, xFmt?.top?.color));
-  }
+  const box = args.axisBox && axisBoxPlugin(inkDimColor, xFmt?.top?.color);
+  if (box) plugins.push(box);
   // View history is pushed BEFORE wheel-zoom so its `wheel` listener on `u.over`
   // is registered first and therefore fires first: at the event target,
   // listeners run in registration order. It must capture the PRE-zoom bounds
@@ -950,15 +939,15 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // A row window over an ascending x ranges as any ascending plot does (the export holds only its rows): uPlot's own
   // autoscale rule (`exact`) over the drawn rows only (uPlot cannot scan past the blank first x); its x is the window's rows, unpadded.
   const windowAscending = !!payload.rowWindow && xIsAscending((payload.data[0] as (number | null)[]).filter((v) => v != null && Number.isFinite(v)));
-  const loopY = (!xAscending || windowAscending) && !yLim ? fullYExtents(payload, args.hidden, 0, isPositiveOnlyScale(yScale), reach, windowAscending) : null;
-  const loopY2 = !xAscending || windowAscending ? fullYExtents(payload, args.hidden, 1, isPositiveOnlyScale(y2ScaleEff), reach, windowAscending) : null;
+  const loopY = (!xAscending || windowAscending || yScale === "reciprocal") && !yLim ? fullYExtents(payload, args.hidden, 0, positiveRule(yScale), reach, windowAscending) : null;
+  const loopY2 = !xAscending || windowAscending || y2ScaleEff === "reciprocal" ? fullYExtents(payload, args.hidden, 1, positiveRule(y2ScaleEff), reach, windowAscending) : null;
   // …and its x auto-range collapses to a sliver for the same reason — scan the
   // x column for the true sweep width. uPlot calls X's range on a zoom too: `scannedXRange` keeps it.
   // A waterfall X-offset layout always scans (its drawn points, `fullXExtents`), as does an x
   // column whose end rows no series draws (uPlot ranges over the whole column, the export the points).
   const blank = (r: number) => payload.data.every((c, k) => !k || c[r] == null);
   const loopX = (!xAscending || payload.blockRows || blank(0) || blank(payload.data[0].length - 1)) && !xLim
-    ? fullXExtents(withXBarRows(payload, reach, args.hidden), args.hidden, isPositiveOnlyScale(xScale), windowAscending)
+    ? fullXExtents(withXBarRows(payload, reach, args.hidden), args.hidden, positiveRule(xScale), windowAscending)
     : null;
   const scales: uPlot.Scales = {
     x: {
@@ -972,10 +961,11 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       ...(yLim ? fixedYScale(yLim) : loopY ? { range: () => loopY } : errorRange(reach, 0, isPositiveOnlyScale(yScale))),
     },
   };
+  const turned = isTurned(args.seriesStyles, args.exchangeXY); // an axis' band is sized for the side it will stand on
   // A categorical x-axis (gap #20) overrides a numeric xFmt: the plotted
   // x values are ordinal positions, not physical quantities, so a fixed/sci
   // number format would show "1.0"/"2.0" instead of the real category names.
-  const xCat = payload.xCategories ? categoricalXAxis(payload.xCategories, payload.xCategoryBase ?? 0, tickPx, false, isTurned(args.seriesStyles, args.exchangeXY) ? height - 80 : 0) : clockAxis()?.(xFmt, xScale, args.xStep, tickPx); // a clock X: lib/clockTicks.ts
+  const xCat = payload.xCategories ? categoricalXAxis(payload.xCategories, payload.xCategoryBase ?? 0, tickPx, false, turned ? height - 80 : 0) : clockAxis()?.(xFmt, xScale, args.xStep, tickPx); // a clock X: lib/clockTicks.ts
   const xValues = xCat ? xCat.values : tickFormatter(xFmt, xScale);
   const yCat = payload.yCategories ? categoricalXAxis(payload.yCategories, 0, tickPx, true) : null; // P6: a category Y
   const yValues = yCat ? yCat.values : tickFormatter(yDate, yScale); // a time-of-day Y reads as a clock through the axis extras (lib/axisExtras.ts)
@@ -1037,7 +1027,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const axes: uPlot.Axis[] = [
     {
       ...axis,
-      size: xCat && "extra" in xCat && xCat.extra ? (u: uPlot) => xAxisSize + xCat.extra!(u) : xAxisSize,
+      size: turned ? yAxisSize : xCat && "extra" in xCat && xCat.extra ? (u: uPlot) => xAxisSize + xCat.extra!(u) : xAxisSize,
       ...(xCat && "rotate" in xCat && xCat.rotate ? { rotate: xCat.rotate } : {}),
       // Blank uPlot's own draw only when the plugin draws this title (rich or
       // moved); the labelSize band stays reserved either way.
@@ -1050,7 +1040,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     },
     {
       ...axis,
-      size: yAxisSize,
+      size: turned ? xAxisSize : yAxisSize,
       label: yDrawn ? "" : clipAxisTitle(yLabelText),
       ...(yValues ? { values: yValues } : {}),
       ...(ySplits ? { splits: ySplits } : {}),
@@ -1071,7 +1061,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
       ...axis,
       scale: "y2",
       side: 1,
-      size: yAxisSize,
+      size: turned ? xAxisSize : yAxisSize,
       label: y2Drawn ? "" : clipAxisTitle(y2LabelText),
       grid: { show: false },
       ...(y2Values ? { values: y2Values } : {}),
@@ -1089,16 +1079,17 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   // inherits yFmt exactly as its tick formatter above does. The per-axis
   // lists follow `axes` (`look`, above: Y3+ append theirs).
   // The module loads on demand (axisExtrasHook.ts): absent = none drawn yet.
-  const extrasPlugin = axisExtrasApplier()?.(axes, look[0] as AxisFormat[], look[1] as AxisScale[], axisColor, { scales, payload, typed: look[2] as boolean[], steps: look[3] as (number | null | undefined)[], scan: !xAscending, y2Own: !!y2Fmt || !hasY2, hidden: args.hidden, extent: args.yBreakExtent, breakMarks: args.yBreakMarks, errorBars: args.errorBars, errorSpans: args.errorSpans, cutParts: args.yBreakParts, styles: args.seriesStyles, box: args.axisBox });
+  const extrasPlugin = axisExtrasApplier()?.(axes, look[0] as AxisFormat[], look[1] as AxisScale[], axisColor, { turned, scales, payload, typed: look[2] as boolean[], steps: look[3] as (number | null | undefined)[], scan: !xAscending, y2Own: !!y2Fmt || !hasY2, hidden: args.hidden, extent: args.yBreakExtent, breakMarks: args.yBreakMarks, errorBars: args.errorBars, errorSpans: args.errorSpans, cutParts: args.yBreakParts, styles: args.seriesStyles, box });
   if (extrasPlugin) plugins.push(extrasPlugin);
   fitSlots?.(); // after the extras: a grown (offset) Y2 still takes one slot
-  richLabels()?.planAxisTitles(axes, width, height, [sty.x?.size, sty.y?.size, sty.y2?.size].map((v) => v != null), args.titleRooms); // a title longer than its axis: wrapped, then smaller
+  const oriented = orientAxes(scales, axes, args.seriesStyles, args.exchangeXY); // horizontal bars: uplotOrient
+  richLabels()?.planAxisTitles(oriented.axes, width, height, [sty.x?.size, sty.y?.size, sty.y2?.size].map((v) => v != null), args.titleRooms); // a title longer than its axis: wrapped, then smaller
 
   // The same colour read a live repaint uses (seriesColorsFor), so the two agree.
   const { series: seriesArr, bands } = buildSeriesDefs(payload, args, labels, xAscending, seriesColorsFor(args.bg));
 
   if (t && (tool === "pointer" || tool === "cursor")) plugins.push(t.hoverPlugin(tool, payload.yShift, payload)); // last: the hover tip / the snapped Data cursor guides
-  padMarkerScales(scales, { x: !!xLim, y: !!yLim, y2: !!args.y2Lim }, seriesArr); // an autoscaled axis leaves room for the marker radius at each extreme (lib/bubblePad.ts)
+  padMarkerScales(oriented.scales, { x: !!xLim, y: !!yLim, y2: !!args.y2Lim }, seriesArr); // an autoscaled axis leaves room for the marker radius at each extreme (lib/bubblePad.ts)
   return {
     width,
     height,
@@ -1142,8 +1133,8 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     // exact (it follows DST per timestamp) and far cheaper than uPlot.tzDate,
     // which builds an Intl formatter per call.
     ...(Object.values(scales).some((sc) => sc.time) ? { tzDate: utcTzDate } : {}),
-    ...orientAxes(scales, axes, args.seriesStyles, args.exchangeXY), // horizontal bars: uplotOrient
-    padding: [autoFactorTopPad(null, factorAxes), hasY2 || args.yAxes?.length ? null : xLabelRightPad(tickPx), null, null],
+    ...oriented,
+    padding: [autoFactorTopPad(null, factorAxes), hasY2 || args.yAxes?.length || (turned && oriented.axes.some((a) => (a.side as number) === 1)) ? null : xLabelRightPad(tickPx), null, null],
     series: seriesArr,
     ...(bands.length > 0 ? { bands } : {}),
   };

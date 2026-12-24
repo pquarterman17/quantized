@@ -17,6 +17,7 @@ import type { Dataset } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { recordedPickExtra, reflectivityFftSeed } from "../../../lib/reductionsReopenSeed";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
+import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import { useReopenSeed, useSeedHold } from "../resultcommit/useReopenSession";
 import { useLatestRef } from "../../../lib/previewKey";
 import { afterCommit } from "../workbench/afterCommit";
@@ -130,8 +131,13 @@ export function useReflectivityFft(): ReflectivityFftState {
     setError(null);
     setCol(defaultReductionColumn(columns)?.index ?? 0);
     setIsNeutron(xIsQ(active?.data));
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-default per dataset, not per edit
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits active.data/columns/holdSeed/stamp: re-default per dataset id only, not per edit
   }, [active?.id]);
+
+  useFollowColumnPicks(active, (follow) => {
+    const next = follow(col);
+    if (next !== col) setCol(next ?? defaultReductionColumn(columns)?.index ?? 0);
+  });
 
   async function compute(): Promise<void> {
     if (!active) return;

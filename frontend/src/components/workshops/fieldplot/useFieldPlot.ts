@@ -11,6 +11,7 @@ import { stemFromName } from "../../../lib/exportActive";
 import { measuredAnalysisData } from "../../../lib/measuredCut";
 import { rowsLeftOutNote } from "../../../lib/rowsLeftOutLine";
 import { useActiveDataset } from "../../../store/useApp";
+import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import { columnOptions, defaultPicks, picksByName, type AuxColumn } from "../ternary/auxColumns";
 import { exportAuxFigure } from "../ternary/auxFigureExport";
 import { useWindowedActive, useWindowNote } from "../ternary/auxRowWindow";
@@ -59,10 +60,13 @@ export function useFieldPlot(): FieldPlotState {
     const [x, y, u, v] = picksByName(data, ["x", "y", "u", "v"]) ?? defaultPicks(data, 4);
     setPicks({ x, y, u, v });
     setTitle(activeName);
-    // The dataset's identity and name are the reset triggers; a row-state
-    // edit re-reads `data` but must not reset the picks.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `data` omitted: a row-state edit must not reset the picks
   }, [activeId, activeName]);
+  // A column added/removed under a pick follows it by label; a lost one takes the default for its place.
+  useFollowColumnPicks(active, (follow) => setPicks((p) => {
+    const at = (col: number, place: number) => follow(col) ?? (data ? defaultPicks(data, 4)[place]! : -1);
+    return { x: at(p.x, 0), y: at(p.y, 1), u: at(p.u, 2), v: at(p.v, 3) };
+  }));
 
   const stem = stemFromName(activeName);
   const built = useMemo(

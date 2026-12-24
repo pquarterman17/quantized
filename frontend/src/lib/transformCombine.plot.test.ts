@@ -55,3 +55,32 @@ describe("the plot and the saved worksheet are the same numbers", () => {
     expect(r.curves[0].curve.scanCurves[1].y).toEqual([4, 1]);
   });
 });
+
+describe("units", () => {
+  it("brings kcps to counts per second before the error bars are made, and saves counts/s", async () => {
+    const { combineScans } = await import("./api/combineScans");
+    const sent = vi.mocked(combineScans);
+    sent.mockClear();
+    const r = await computeCombine(params({}), [{ ...input, data: { ...input.data, units: ["kcps"] } }]);
+    expect(sent.mock.calls[0][0].scans[0]).toMatchObject({ y: [1000, 2000, 3000], yUnit: "rate" });
+    expect(r.data.units.slice(0, 2)).toEqual(["counts/s", "counts/s"]);
+    expect(r.curves[0].yTitle).toBe("Intensity (counts/s)");
+  });
+  it("does not divide counts/sec by the count time again", async () => {
+    const { combineScans } = await import("./api/combineScans");
+    const sent = vi.mocked(combineScans);
+    sent.mockClear();
+    await computeCombine({ ...params({}), specs: [{ exposure: 10, scale: null, bg: [] }] }, [{ ...input, data: { ...input.data, units: ["counts/sec"] } }]);
+    expect(sent.mock.calls[0][0].scans[0]).toMatchObject({ y: [1, 2, 3], yUnit: "rate", exposure: 10 });
+  });
+  it("keeps the unit of reduced data: reflectivity is not relabelled counts/s", async () => {
+    const reduced = { ...input, data: { ...input.data, values: [[1, 0.1], [0.4, 0.05], [0.1, 0.01]], labels: ["R", "dR"], units: ["", ""] }, errorRoles: [{ channel: 1, target: 0, axis: "y" as const, side: "both" as const }] };
+    const r = await computeCombine({ ...params({}), channels: ["R"], specs: [{ exposure: null, scale: null, bg: [] }] }, [reduced]);
+    expect(r.data.units.slice(0, 2)).toEqual(["", ""]);
+    expect(r.curves[0].yTitle).toBe("R");
+  });
+  it("refuses counts whose attenuator factors no longer fit the rows", async () => {
+    const off = { ...input, data: { ...input.data, metadata: { attenuation_factors: [1, 100] } } };
+    await expect(computeCombine(params({}), [off])).rejects.toThrow(/attenuator factors/);
+  });
+});

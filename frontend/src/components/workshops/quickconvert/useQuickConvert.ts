@@ -103,7 +103,8 @@ export function useQuickConvert(prefill: boolean) {
   // Re-guess whenever the inputs or the choices change (debounced; a newer request
   // aborts the older one, so a slow parse can never overwrite a fresher answer).
   useEffect(() => {
-    const paths = ready.map((f) => f.path);
+    // Read back from `readyKey`, the value identity of (paths, folder, format).
+    const [paths, dir, fmt] = JSON.parse(readyKey) as [string[], string, string];
     if (!paths.length) {
       setPreviews([]);
       setPreviewPaths([]);
@@ -113,7 +114,7 @@ export function useQuickConvert(prefill: boolean) {
     const ac = new AbortController();
     setPreviewing(true);
     const t = setTimeout(() => {
-      convertPreview({ paths, out_dir: outDir.trim() || null, format }, ac.signal)
+      convertPreview({ paths, out_dir: dir || null, format: fmt }, ac.signal)
         .then((r) => {
           setPreviews(r.files);
           setPreviewPaths(paths);
@@ -132,8 +133,6 @@ export function useQuickConvert(prefill: boolean) {
       clearTimeout(t);
       ac.abort();
     };
-    // `readyKey` is the value-identity of everything read above.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readyKey]);
 
   const previewOf = useMemo(() => (path: string): FilePreview | undefined => previewByPath.get(path), [previewByPath]);
@@ -175,8 +174,7 @@ export function useQuickConvert(prefill: boolean) {
       return;
     }
     reset();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [outDir, format, overwrite, metadata, report]);
+  }, [outDir, format, overwrite, metadata, report, reset]);
 
   return {
     config, configError, files, ready, convertible, skipped, previewOf, previewing, previewError, outStatus,

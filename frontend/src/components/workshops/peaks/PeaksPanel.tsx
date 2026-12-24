@@ -193,7 +193,7 @@ export default function PeaksPanel() {
       ...dCell(p.center),
       <PeakValueCell key="h" value={p.height} field="height" entry={errOf} />,
       <PeakValueCell key="w" value={p.fwhm} field="fwhm" entry={errOf} />,
-      <PeakValueCell key="a" value={p.area} field="area" entry={errOf} />,
+      <PeakValueCell key="a" value={p.area} field="area" entry={errOf} windowed={p.areaWindowed} />,
       entry ? (
         <input
           type="checkbox"

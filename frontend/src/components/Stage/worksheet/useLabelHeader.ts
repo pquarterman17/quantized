@@ -25,14 +25,14 @@ export interface LabelHeaderProps {
 }
 
 export function useLabelHeader(ds: Dataset): LabelHeaderProps {
-  const { data, columnProps, labelRows, colFormulas } = ds;
+  const { data, columnProps, labelRows, colFormulas, channelTypes } = ds;
   const labelView = useMemo(
     () => (labelRows ? drawnLabelRows({ data, columnProps, labelRows, colFormulas }, data.labels.map((_, c) => c)) : undefined),
     [data, columnProps, labelRows, colFormulas],
   );
   const spark = labelView?.rows.some((r) => r.key === "spark") === true;
   const [excluded, filter] = rowStateIdentity(ds); // what the dropped rows read: a new reference on any change (lib/rowstate.ts)
-  const drop = useMemo(() => (spark ? droppedRows(ds) : undefined), [spark, excluded, filter, data]); // eslint-disable-line react-hooks/exhaustive-deps -- ds changes on every edit; the dropped rows read only these
+  const drop = useMemo(() => (spark ? droppedRows(ds) : undefined), [spark, excluded, filter, data, channelTypes]); // eslint-disable-line react-hooks/exhaustive-deps -- ds changes on every edit; the dropped rows read only these (channelTypes: which filter entries apply)
   const id = ds.id;
   const readOnly = isRederived(ds) ? editRefusalNotice(ds) : null;
   return {

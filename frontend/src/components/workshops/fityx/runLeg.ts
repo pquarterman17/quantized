@@ -200,11 +200,25 @@ export async function runLeg(
       if (ri === undefined || ci === undefined) continue;
       table[ri][ci] += 1;
     }
-    const chiSquare = await statsChiSquareIndependence(table);
+    // A level with no complete (x, y) pair is not part of the table: its all-zero
+    // row or column would add degrees of freedom and leave expected counts of 0.
+    const usedRows = table.map((row) => row.some((v) => v > 0));
+    const usedCols = yLevels.map((_, j) => table.some((row) => row[j] > 0));
+    const counts = table.filter((_, i) => usedRows[i]).map((row) => row.filter((_, j) => usedCols[j]));
+    if (counts.length < 2 || counts[0].length < 2) {
+      throw new InsufficientDataError("need at least 2 levels in both columns for a contingency table");
+    }
+    const chiSquare = await statsChiSquareIndependence(counts);
     const failed: SubtestFailures<"fisher"> = {};
     const fisher =
-      xLevels.length === 2 && yLevels.length === 2 ? await optional(failed, "fisher", statsFisherExact(table)) : null;
-    return { contingency: { rowLabels, colLabels, table, chiSquare, fisher, ...withFailures(failed) } };
+      counts.length === 2 && counts[0].length === 2 ? await optional(failed, "fisher", statsFisherExact(counts)) : null;
+    return {
+      contingency: {
+        rowLabels: rowLabels.filter((_, i) => usedRows[i]),
+        colLabels: colLabels.filter((_, j) => usedCols[j]),
+        table: counts, chiSquare, fisher, ...withFailures(failed),
+      },
+    };
   }
 
   return {};

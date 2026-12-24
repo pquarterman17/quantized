@@ -42,12 +42,15 @@ export function useReflFitFreshness(args: {
   const stamp = useRunStamp(liveKey);
   const [ranData, setRanData] = useState<Record<string, string> | null>(null);
   const rebasing = useRef(false);
+  const [, setAsked] = useState(0);
   useEffect(() => {
     if (!rebasing.current) return;
     rebasing.current = false;
     stamp.record(liveKey);
   });
-  const stale = hasResult && (stamp.stale || ranDataStale(ranData, datasets));
+  // The render the fitted values land in is already the result's own: calling it out of date for one frame took the fit off the plots
+  // and put it back.
+  const stale = hasResult && ((stamp.stale && !rebasing.current) || ranDataStale(ranData, datasets));
   useEffect(() => {
     if (stale && ownOverlay.current && overlay === ownOverlay.current) setOverlay(null);
   }, [stale, overlay, ownOverlay, setOverlay]);
@@ -56,6 +59,7 @@ export function useReflFitFreshness(args: {
     launch: (ch, st, p, g) => ({ key: reflFitKey(ch, st, p, g), data: boundDataTokens(ch, latestDatasets.current) }),
     record: (l) => { stamp.record(l.key); setRanData(l.data); },
     forget: () => { stamp.record(null); setRanData(null); },
-    rebase: () => { rebasing.current = true; },
+    // The render is asked for: with nothing to change there is none, and the user's next edit would be taken for the result's values.
+    rebase: () => { rebasing.current = true; setAsked((n) => n + 1); },
   };
 }

@@ -461,6 +461,8 @@ def test_realdata_every_framed_label_and_note_is_a_shown_object_with_origins_tex
 
         with monkeypatch.context() as m:
             m.setattr(figures_opju, "with_framed_text", spy)
+            # one figure per call: the layers Origin hides are read too (F-1526)
+            m.setattr(figures_opju, "opju_layer_hidden", lambda *_: False)
             figs = figures_opju.extract_figures_opju(path.read_bytes())
         assert len(calls) == len(figs), rel
         pages = {p.get("name"): p for p in entry["pages"] if "layers" in p}

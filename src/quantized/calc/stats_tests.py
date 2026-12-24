@@ -17,6 +17,8 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy import stats as sps
 
+from quantized.calc._constant import is_constant
+
 _ALTERNATIVES = ("two-sided", "less", "greater")
 
 
@@ -29,6 +31,22 @@ def _check_alternative(alternative: str) -> str:
 def _clean(x: NDArray[np.float64]) -> NDArray[np.float64]:
     x = np.asarray(x, dtype=float).ravel()
     return x[np.isfinite(x)]
+
+
+def _differences(
+    x: NDArray[np.float64], y: NDArray[np.float64] | None, mu: float, test: str
+) -> NDArray[np.float64]:
+    """Finite ``x - y`` (or ``x - mu``). Pairs are formed BEFORE dropping
+    missing values, so a gap in one column never shifts the other's rows."""
+    a = np.asarray(x, dtype=float).ravel()
+    if y is not None:
+        b = np.asarray(y, dtype=float).ravel()
+        if b.size != a.size:
+            raise ValueError(f"{test}: x and y must be the same length")
+        d = a - b
+    else:
+        d = a - mu
+    return np.asarray(d[np.isfinite(d)], dtype=float)
 
 
 def mann_whitney(
@@ -68,16 +86,8 @@ def wilcoxon_signed_rank(
     Zero differences are dropped (Wilcoxon's original treatment). Exact
     p-value for small samples without ties. Reference: Conover ch. 5.7.
     """
-    x = _clean(x)
     _check_alternative(alternative)
-    if y is not None:
-        y = np.asarray(y, dtype=float).ravel()
-        if y.size != x.size:
-            raise ValueError("wilcoxon_signed_rank: x and y must be the same length")
-        d = x - y
-    else:
-        d = x - mu
-    d = d[np.isfinite(d)]
+    d = _differences(x, y, mu, "wilcoxon_signed_rank")
     if not np.any(d != 0.0):
         raise ValueError("wilcoxon_signed_rank: all differences are zero")
     res = sps.wilcoxon(d, alternative=alternative, zero_method="wilcox", method="auto")
@@ -101,6 +111,8 @@ def kruskal_wallis(groups: list[NDArray[np.float64]]) -> dict[str, Any]:
         raise ValueError("kruskal_wallis needs at least 2 groups")
     if any(g.size < 1 for g in cleaned):
         raise ValueError("kruskal_wallis: every group needs at least one observation")
+    if is_constant(np.concatenate(cleaned)):
+        raise ValueError("kruskal_wallis: all observations are identical; ranks are undefined")
     res = sps.kruskal(*cleaned)
     return {
         "H": float(res.statistic),
@@ -131,6 +143,8 @@ def friedman(groups: list[NDArray[np.float64]]) -> dict[str, Any]:
     n = arrs[0].size
     if n < 2:
         raise ValueError("friedman: fewer than 2 blocks have a finite value in every treatment")
+    if all(is_constant(block) for block in np.column_stack(arrs)):
+        raise ValueError("friedman: every block is completely tied; ranks are undefined")
     res = sps.friedmanchisquare(*arrs)
     return {
         "chi2": float(res.statistic),
@@ -154,16 +168,9 @@ def sign_test(
     ``alternative='greater'`` tests median > mu (i.e. an excess of positive
     differences). Reference: Conover ch. 3.4.
     """
-    x = _clean(x)
     _check_alternative(alternative)
-    if y is not None:
-        y = np.asarray(y, dtype=float).ravel()
-        if y.size != x.size:
-            raise ValueError("sign_test: x and y must be the same length")
-        d = x - y
-    else:
-        d = x - mu
-    d = d[np.isfinite(d) & (d != 0.0)]
+    d = _differences(x, y, mu, "sign_test")
+    d = d[d != 0.0]
     if d.size == 0:
         raise ValueError("sign_test: no nonzero differences")
     n_pos = int(np.count_nonzero(d > 0))
@@ -189,6 +196,8 @@ def shapiro_wilk(x: NDArray[np.float64]) -> dict[str, Any]:
         raise ValueError("shapiro_wilk needs at least 3 observations")
     if x.size > 5000:
         raise ValueError("shapiro_wilk p-value unreliable above n=5000; subsample first")
+    if is_constant(x):
+        raise ValueError("shapiro_wilk: all values are identical; normality is undefined")
     res = sps.shapiro(x)
     return {
         "W": float(res.statistic),
@@ -208,6 +217,8 @@ def anderson_darling(x: NDArray[np.float64]) -> dict[str, Any]:
     x = _clean(x)
     if x.size < 3:
         raise ValueError("anderson_darling needs at least 3 observations")
+    if is_constant(x):
+        raise ValueError("anderson_darling: all values are identical; normality is undefined")
     # keep the classic critical-value-table behavior (scipy >= 1.17 warns
     # pending a p-value API migration; revisit when we require that API)
     with warnings.catch_warnings():
@@ -238,7 +249,11 @@ def levene(groups: list[NDArray[np.float64]], center: str = "median") -> dict[st
     cleaned = [_clean(g) for g in groups]
     if len(cleaned) < 2 or any(g.size < 2 for g in cleaned):
         raise ValueError("levene needs >=2 groups with >=2 observations each")
+    if all(is_constant(g) for g in cleaned):
+        raise ValueError("levene: every group is constant; there is no spread to compare")
     res = sps.levene(*cleaned, center=center)
+    if not np.isfinite(res.statistic):
+        raise ValueError("levene is undefined: the deviations do not vary within the groups")
     return {
         "W": float(res.statistic),
         "p": float(res.pvalue),
@@ -266,7 +281,7 @@ def ks_normal(
     estimated = loc is None or scale is None
     loc_v = float(np.mean(x)) if loc is None else float(loc)
     scale_v = float(np.std(x, ddof=1)) if scale is None else float(scale)
-    if scale_v <= 0:
+    if scale_v <= 0 or (scale is None and is_constant(x)):
         raise ValueError("ks_normal: scale must be positive")
     # frozen-cdf form: the string form ("norm" + args) trips a broken
     # ndtr fast path in some scipy releases
@@ -319,14 +334,18 @@ def recommend_test(
     """
     if not groups:
         raise ValueError("recommend_test needs at least one group")
-    cleaned = [_clean(g) for g in groups]
+    if paired:
+        if len(groups) != 2:
+            raise ValueError("paired analysis needs exactly 2 groups")
+        a, b = (np.asarray(g, dtype=float).ravel() for g in groups)
+        if a.size != b.size:
+            raise ValueError("paired groups must have the same length")
+        keep = np.isfinite(a) & np.isfinite(b)  # whole pairs, never per column
+        cleaned = [a[keep], b[keep]]
+    else:
+        cleaned = [_clean(g) for g in groups]
     if any(g.size < 3 for g in cleaned):
         raise ValueError("every group needs at least 3 observations")
-    if paired:
-        if len(cleaned) != 2:
-            raise ValueError("paired analysis needs exactly 2 groups")
-        if cleaned[0].size != cleaned[1].size:
-            raise ValueError("paired groups must have the same length")
 
     reasons: list[str] = []
     checks: dict[str, Any] = {"alpha": alpha}
@@ -339,28 +358,41 @@ def recommend_test(
         targets = cleaned
         labels = [f"group {i}" for i in range(len(cleaned))]
     norm_ps: list[float] = []
+    constant: list[str] = []
     for lab, t in zip(labels, targets, strict=True):
-        p = shapiro_wilk(t)["p"] if t.size <= 5000 else float("nan")
-        norm_ps.append(p)
-        if np.isnan(p):
+        p = float("nan")
+        if is_constant(t):
+            constant.append(lab)
+            reasons.append(f"{lab}: all values identical, not treated as normal")
+        elif t.size > 5000:
             reasons.append(f"{lab}: n>5000, Shapiro skipped (assumed normal by CLT)")
+        else:
+            p = shapiro_wilk(t)["p"]
+        norm_ps.append(p)
     checks["shapiro_p"] = norm_ps
-    all_normal = all(np.isnan(p) or p >= alpha for p in norm_ps)
-    if not all_normal:
-        bad = [labels[i] for i, p in enumerate(norm_ps) if not np.isnan(p) and p < alpha]
+    bad = [labels[i] for i, p in enumerate(norm_ps) if not np.isnan(p) and p < alpha]
+    all_normal = not bad and not constant
+    if bad:
         reasons.append(f"non-normal at alpha={alpha}: {', '.join(bad)}")
-    else:
+    elif all_normal:
         reasons.append("normality not rejected for any group (Shapiro-Wilk)")
 
     equal_var = True
     if not paired and len(cleaned) >= 2:
-        lev = levene(cleaned)
-        checks["levene_p"] = lev["p"]
-        equal_var = lev["p"] >= alpha
-        reasons.append(
-            f"equal variances {'not rejected' if equal_var else 'REJECTED'} "
-            f"(Brown-Forsythe p={lev['p']:.3g})"
-        )
+        try:
+            lev = levene(cleaned)
+        except ValueError as exc:
+            # The chooser still answers; an unchecked assumption is not assumed to hold.
+            equal_var = False
+            checks["levene_p"] = None
+            reasons.append(f"equal variances not checked, so not assumed ({exc})")
+        else:
+            checks["levene_p"] = lev["p"]
+            equal_var = lev["p"] >= alpha
+            reasons.append(
+                f"equal variances {'not rejected' if equal_var else 'REJECTED'} "
+                f"(Brown-Forsythe p={lev['p']:.3g})"
+            )
 
     k = len(cleaned)
     if k == 1:

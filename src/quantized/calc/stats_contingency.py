@@ -63,6 +63,8 @@ def chi_square_independence(table: Any) -> dict[str, Any]:
     ch. 3; Fisher's 1935 tea-tasting table is the pinned worked example.
     """
     arr = _check_table(table)
+    if arr.sum() == 0:
+        raise ValueError("the contingency table has no observations")
     chi2, p, dof, expected = sps.chi2_contingency(arr, correction=False)
     n = float(arr.sum())
     r, c = arr.shape
@@ -122,6 +124,8 @@ def chi_square_gof(
         raise ValueError("chi_square_gof needs at least 2 categories")
     if np.any(obs < 0.0) or not np.all(np.isfinite(obs)):
         raise ValueError("observed counts must be finite and non-negative")
+    if obs.sum() == 0:
+        raise ValueError("there are no observations (every count is 0)")
     exp_arr: NDArray[np.float64] | None = None
     if expected is not None:
         exp_arr = np.asarray(expected, dtype=float).ravel()

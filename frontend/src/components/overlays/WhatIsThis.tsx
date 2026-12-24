@@ -57,6 +57,6 @@ export default function WhatIsThis() {
         Done <kbd>Esc</kbd>
       </button>
     </div>,
-    document.body,
+    document.body, // own-document: main-only (one badge, in the main window)
   );
 }

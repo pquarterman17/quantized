@@ -144,3 +144,15 @@ def test_route() -> None:
         "/api/epitaxy/coincidence", json={"film": FE, "substrate": MGO, "max_area": 1}
     )
     assert bad.status_code == 422
+
+
+def test_an_angle_only_mismatch_within_max_angle_is_not_prefiltered_out() -> None:
+    """Zero strain on both axes and 2.99 deg of angle: dropped by the area
+    pre-filter, which allowed only 2.5 x max_strain."""
+    film = {"a": 5, "b": 5, "c": 5, "beta": 115, "hkl": [0, 1, 0]}
+    sub = {**film, "beta": 112}
+    matches = coincidence_search(film, sub, max_strain=0.005, max_angle=5, max_area=30)["matches"]
+    first = matches[0]
+    assert first["substrate_index"] == 1
+    assert max(abs(first["f_u"]), abs(first["f_v"])) < 1e-9
+    assert abs(first["delta_gamma"]) == pytest.approx(3.0, abs=0.01)

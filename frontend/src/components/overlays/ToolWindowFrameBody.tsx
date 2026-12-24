@@ -16,7 +16,7 @@
 // never end up with its grab handle unreachable. The title bar is also a Tab
 // stop whose arrow keys move the window and Shift+arrows resize it (R3).
 
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 
 import { isModalOpen } from "../../lib/appShortcuts";
 import { useEscapeSurface } from "../../lib/escapeStack";
@@ -133,19 +133,19 @@ export default function FrameBody({
 
   // Re-clamp on viewport resize (monitor unplug — the classic loss scenario) and once on mount (a
   // window whose position predates a later resize; a restored .dwk is already clamped by
-  // sanitizeToolWindowLayout, but this stays correct without it). Reads/writes the store directly
-  // (not the `layout` closure) so it always acts on the latest value.
+  // sanitizeToolWindowLayout, but this stays correct without it). Reads the store directly, and is
+  // an effect event, so the listener sees today's default (a panel may widen after it opened).
+  const reclamp = useEffectEvent(() => {
+    if (popOutOf(id)) return; // out: the window is the OS's to size
+    const current = useApp.getState().toolWindowLayout[id] ?? fallback;
+    const f = fit(current);
+    if (f.x !== current.x || f.y !== current.y || f.width !== current.width || f.height !== current.height) setLayout(id, f);
+  });
   useEffect(() => {
-    const reclamp = () => {
-      if (popOutOf(id)) return; // out: the window is the OS's to size
-      const current = useApp.getState().toolWindowLayout[id] ?? fallback;
-      const f = fit(current);
-      if (f.x !== current.x || f.y !== current.y || f.width !== current.width || f.height !== current.height) setLayout(id, f);
-    };
-    reclamp();
-    window.addEventListener("resize", reclamp); // own-document: main-only (a floating frame is clamped in the main window; out, the OS sizes it)
-    return () => window.removeEventListener("resize", reclamp); // own-document: main-only (as above)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const onResize = () => reclamp();
+    onResize();
+    window.addEventListener("resize", onResize); // own-document: main-only (a floating frame is clamped in the main window; out, the OS sizes it)
+    return () => window.removeEventListener("resize", onResize); // own-document: main-only (as above)
   }, [id]);
 
   // Give focus back when the panel closes (round 2, review finding 1). The

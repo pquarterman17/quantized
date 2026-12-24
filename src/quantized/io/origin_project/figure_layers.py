@@ -36,7 +36,9 @@ from quantized.io.origin_project.annotation_marks import (
     opj_text_rotation,
     opj_turned_note_centre,
     page_point_fractions,
+    without_property_entries,
 )
+from quantized.io.origin_project.element_scale import opj_element_scale
 from quantized.io.origin_project.figure_geometry import opj_layer_frame
 from quantized.io.origin_project.figure_text import (
     _LEGEND_RE,
@@ -51,7 +53,7 @@ from quantized.io.origin_project.opj_object_header import is_object_header_size
 from quantized.io.origin_project.opj_shapes import SHAPE_TYPE, build_region_shade
 from quantized.io.origin_project.opj_tick_divide import opj_tick_divide
 from quantized.io.origin_project.opj_tick_labels import opj_hidden_label_axes
-from quantized.io.origin_project.opj_tick_marks import opj_tick_extras, opj_tick_marks
+from quantized.io.origin_project.opj_tick_marks import opj_axis_look
 from quantized.io.origin_project.opj_title_hidden import TitleVisibility
 from quantized.io.origin_project.opju_scale_type import LOG_TYPES, layer_scale_types_of
 from quantized.io.origin_project.origin_richtext import display_richtext
@@ -379,8 +381,10 @@ def _build_layer(
             if exact is not None:
                 found = [line for line in exact.split("\n") if line.strip()]
             else:
-                found = _texts_in(payload)
+                found = without_property_entries(_texts_in(payload))
             all_texts.extend(found)
+            if bucket.endswith("_title"):
+                visibility.text(bucket, _object_text(payload))
             if bucket in bucket_texts:
                 bucket_texts[bucket].extend(found)
             if mark_active:
@@ -397,6 +401,10 @@ def _build_layer(
     legend_ns = [int(n) for t in all_texts for n in _LEGEND_RE.findall(t)]
     omitted: list[tuple[int, dict[str, str]]] = []  # error-bar plots (opj_curves)
     hidden_axes = visibility.hidden()
+
+    def titled(axis: str) -> str:  # the text, else the automatic title's code (F-1528)
+        return _first_title(bucket_texts[f"{axis}_title"]) or visibility.auto(axis)
+
     return {
         "name": name,
         "layer": layer_no,
@@ -428,13 +436,15 @@ def _build_layer(
         # Filled region-shape objects (Rect* bands) in data coords (item 41).
         "region_shades": shades,
         # A title object Origin hides reads no text and is said hidden (F-1065).
-        "x_title": "" if "x" in hidden_axes else _first_title(bucket_texts["x_title"]),
-        "y_title": "" if "y" in hidden_axes else _first_title(bucket_texts["y_title"]),
-        "y2_title": "" if "y2" in hidden_axes else _first_title(bucket_texts["y2_title"]),
+        "x_title": "" if "x" in hidden_axes else titled("x"),
+        "y_title": "" if "y" in hidden_axes else titled("y"),
+        "y2_title": "" if "y2" in hidden_axes else titled("y2"),
         **{f"{a}_title_hidden": True for a in sorted(hidden_axes)},
         **opj_hidden_label_axes(blocks, start, end),  # axes Origin draws no numbers on (F-1066)
-        **opj_tick_marks(blocks, start, end),  # tick marks that are not both out (F-1067)
-        **opj_tick_extras(blocks, start, end, layer_payload),  # opposite side, minor count (F-1110)
+        # tick marks not both out (F-1067), opposite side and minor count (F-1110), the sides Origin
+        # draws when not all four (F-1527, F-1531)
+        **opj_axis_look(blocks, start, end, layer_payload),
+        **opj_element_scale(layer_payload, frame, page),  # drawn size of symbols and lines (F-1540)
         "legend_labels": _parse_legend_labels(bucket_texts["legend"]),
         # Legend TITLE: DELIBERATELY not emitted for `.opj` (decode #52). The
         # `.opj` legend bucket is filled by `_texts_in`'s HEURISTIC printable

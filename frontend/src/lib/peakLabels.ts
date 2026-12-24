@@ -20,6 +20,8 @@ export interface LabelSourcePeak {
   height: number;
   fwhm: number;
   area: number | null;
+  /** The area covers the fit window only (lib/peakFitReview). */
+  areaWindowed?: boolean;
   /** The matched XRD reference reflection's (hkl) and phase (lib/
    *  peakPhaseMatch.ts); absent = no reference stick within tolerance. */
   hkl?: string;
@@ -65,7 +67,7 @@ export function renderLabelTemplate(
       case "fwhm":
         return fmt(peak.fwhm);
       case "area":
-        return fmt(peak.area);
+        return fmt(peak.area) + (peak.areaWindowed ? " (window)" : "");
       case "index":
         return String(index + 1);
       case "hkl":

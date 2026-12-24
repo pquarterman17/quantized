@@ -13,6 +13,7 @@ import { breakPanelsOf, facetPanelsOf, spatialPanelsOf, type Composition } from 
 import { sanitizeLayers, type GraphLayer } from "../../lib/graphLayers";
 import { leftOutNote, planLayers, type ViewPanels } from "../../lib/layerPanels";
 import { effectiveChannels } from "../../lib/plotdata";
+import { useStableByValue } from "../../lib/useStableValue";
 import { useActiveDataset, useApp } from "../../store/useApp";
 import GraphLayerBox from "./GraphLayerBox";
 
@@ -37,27 +38,27 @@ export function usePanelView(composition: Composition | null, facetCount: number
   const brk = breakPanels?.length ?? 0;
   const breakSpansOf = breakPanels?.map((p) => p.xRange[1] - p.xRange[0]);
   const fct = facetPanelsOf(composition)?.length ?? 0;
-  const key = JSON.stringify([spatial ? spatial.map((p) => [p.datasetId, p.yKeys, p.row, p.col, !!p.stat, !!p.pageRect, datasets.some((d) => d.id === p.datasetId)]) : null, brk, breakSpansOf, facetCount ?? fct, stack && active ? [active.id, xKey, yKeys, order, hidden] : null]);
-  return useMemo(() => {
+  // The view is rebuilt on every render and held by VALUE: every input it is made from is in it (a channel role or a
+  // deleted column changes a stack's channels without changing any store field named here).
+  const built = useStableByValue(((): { view: ViewPanels | null; slots: number[] | null } => {
     if (spatial) {
       const live = spatial.filter((p) => datasets.some((d) => d.id === p.datasetId));
       let n = 0;
       const slots = live.map((p) => (p.stat ? -1 : n++));
       return {
-        view: { kind: "grid", panels: live.map((p) => ({ datasetId: p.datasetId, yKeys: p.yKeys, row: p.row, col: p.col })), free: live.some((p) => !!p.pageRect) } as ViewPanels,
-        plotOf: (i: number) => slots[i] ?? -1,
+        view: { kind: "grid", panels: live.map((p) => ({ datasetId: p.datasetId, yKeys: p.yKeys, row: p.row, col: p.col })), free: live.some((p) => !!p.pageRect) },
+        slots,
       };
     }
-    const ident = (i: number) => i;
-    if (brk) return { view: { kind: "break", count: brk, spans: breakSpansOf } as ViewPanels, plotOf: ident };
-    if (fct || facetCount) return { view: { kind: "facet", count: facetCount ?? fct } as ViewPanels, plotOf: ident };
+    if (brk) return { view: { kind: "break", count: brk, spans: breakSpansOf! }, slots: null };
+    if (fct || facetCount) return { view: { kind: "facet", count: facetCount ?? fct }, slots: null };
     if (stack && active) {
       const channels = effectiveChannels(active.data, yKeys, xKey, roles, order).filter((c) => !hidden.includes(c));
-      return { view: { kind: "stack", datasetId: active.id, channels } as ViewPanels, plotOf: ident };
+      return { view: { kind: "stack", datasetId: active.id, channels }, slots: null };
     }
-    return { view: null, plotOf: ident };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` carries every input the view is made from
-  }, [key]);
+    return { view: null, slots: null };
+  })(), (b) => JSON.stringify(b));
+  return useMemo(() => ({ view: built.view, plotOf: (i: number) => (built.slots ? (built.slots[i] ?? -1) : i) }), [built]);
 }
 
 export default function PanelLayers({ plots, composition, facetCount, onNote }: {
@@ -70,11 +71,9 @@ export default function PanelLayers({ plots, composition, facetCount, onNote }: 
   onNote: (note: string | null) => void;
 }) {
   const live = useApp((s) => s.layers);
-  const marks: [number, string][] = [
-    [useApp((s) => s.annotations.length), "note"],
-    [useApp((s) => s.shapes.length), "shape"],
-    [useApp((s) => s.regionShades.length), "shaded region"],
-  ];
+  const notes = useApp((s) => s.annotations.length);
+  const shapes = useApp((s) => s.shapes.length);
+  const shades = useApp((s) => s.regionShades.length);
   const datasets = useApp((s) => s.datasets);
   const bg = useApp((s) => s.plotWindows.find((w) => w.id === s.focusedWindowId)?.bg);
   const layers = useMemo(() => sanitizeLayers(live), [live]);
@@ -88,8 +87,10 @@ export default function PanelLayers({ plots, composition, facetCount, onNote }: 
       leftOut: [...p.leftOut, ...p.placed.filter((x) => plotOf(x.panel) < 0).map(({ index, layer }) => ({ index, layer, why: "a statistics panel draws no layers" }))],
     };
   }, [layers, view, plotOf, datasets]);
-  const markKey = marks.map((m) => m[0]).join(",");
-  const note = useMemo(() => (view ? leftOutNote(plan, marks) : null), [view, plan, markKey]); // eslint-disable-line react-hooks/exhaustive-deps -- `markKey` is the marks
+  const note = useMemo(
+    () => (view ? leftOutNote(plan, [[notes, "note"], [shapes, "shape"], [shades, "shaded region"]]) : null),
+    [view, plan, notes, shapes, shades],
+  );
   useEffect(() => onNote(note), [note, onNote]);
   useEffect(() => () => onNote(null), [onNote]);
   const latest = useRef(plots);

@@ -81,38 +81,50 @@ export function useForceCurve(): ForceState {
   const retract = picks.layout === "columns" && picks.retract !== null ? validPick(columns, picks.retract, 0) : null;
   const label = (i: number | null): string => (i === null ? "" : columns.find((c) => c.index === i)?.label ?? "");
 
-  // A new worksheet: guess the picks, units and the header's calibration afresh.
+  // A new worksheet: guess the picks and units afresh.
   useEffect(() => {
     if (!active) return;
     const g = guessForcePicks(pickColumns(active));
     setPicksRaw(g);
     setStored(null);
     setError(null);
-    setHeader(null);
     setS((prev) => ({
       ...DEFAULT_SETTINGS,
       layout: g.layout,
       zUnit: knownUnit(pickUnit(active.data, g.z), Z_UNITS) || "nm",
       deflUnit: knownUnit(pickUnit(active.data, g.defl), DEFL_UNITS) || prev.deflUnit,
     }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `active` omitted: only a worksheet switch resets the user's settings
+  }, [active?.id]);
+
+  // The file header's calibration, re-read when a re-import brings other metadata. A typed value stays.
+  const metadata = active?.data.metadata;
+  const headerKey = useMemo(() => JSON.stringify(metadata ?? {}), [metadata]);
+  useEffect(() => {
+    if (!active) return;
+    setHeader(null);
     let live = true;
     forceHeader(active.data.metadata ?? {}).then((h) => {
       if (!live) return;
       setHeader(h);
-      setS((p) => ({
-        ...p,
-        spring: h.spring_constant ? { text: String(h.spring_constant.value), source: "file", from: h.spring_constant.source } : p.spring,
-        sens: h.sensitivity ? { text: String(h.sensitivity.value), source: "file", from: h.sensitivity.source } : p.sens,
-      }));
+      const next = (old: ForceSettings["spring"], found: ForceHeader["spring_constant"]): ForceSettings["spring"] => {
+        if (old.source !== "file" && old.text !== "") return old;
+        return found ? { text: String(found.value), source: "file", from: found.source } : DEFAULT_SETTINGS.spring;
+      };
+      setS((p) => ({ ...p, spring: next(p.spring, h.spring_constant), sens: next(p.sens, h.sensitivity) }));
     }, () => undefined);
     return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `active` omitted: headerKey is the metadata it sends
+  }, [active?.id, headerKey]);
 
   const settingsKey = JSON.stringify([active?.id, fingerprint, z, defl, retract, s]);
   useEffect(() => {
-    if (!active || active.pending || columns.length < 2) return;
-    const mine = ++ticket.current;
+    const mine = ++ticket.current; // also retires a run still in flight when nothing new can be run
+    if (!active || active.pending || columns.length < 2) {
+      setBusy(false);
+      setError(null);
+      return;
+    }
     const handle = setTimeout(() => {
       setBusy(true);
       void (async () => {
@@ -131,7 +143,7 @@ export function useForceCurve(): ForceState {
       })();
     }, 250);
     return () => clearTimeout(handle);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- settingsKey covers active, columns, picks and s; load is stable
   }, [settingsKey]);
 
   const result = stored && stored.key === settingsKey ? stored.res : null;
