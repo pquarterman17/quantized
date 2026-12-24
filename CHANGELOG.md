@@ -181,6 +181,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Exported figures match the plot on reciprocal and log axes: the same range, markers at the ends of a reciprocal axis not cut by the frame, no minor grid lines or ticks the plot does not show, and the minor ticks option works on an axis with a break.
 - Text that a spreadsheet could read as a formula is prefixed on export and copy by one rule shared by every path; numbers (negative, signed, scientific) are never prefixed, and pasting the app's own output back removes the prefix.
 - Documents built from your data and served by the app (HTML reports, previews) now load under a strict, sandboxed content policy.
+- The inseparable-parameters warning says how many to hold and lists independent groups separately, and a fit that ran off with two huge cancelling parameters is no longer reported as converged.
+- Straight-line and other fits against large-offset x (epoch seconds, for example) report ordinary parameter errors.
 
 ## [0.60.0] - 2026-12-23
 
