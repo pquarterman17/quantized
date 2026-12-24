@@ -1,0 +1,58 @@
+// What the axe scan (a11y-axe.spec.ts) cannot see: where an enlarged hit area
+// lands, and styles that only the computed cascade shows.
+import { expect, test, type Page } from "@playwright/test";
+
+import { dropFileOnto } from "../utils/dnd";
+import { fixturePath } from "../utils/fixtures";
+import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
+
+async function loadData(page: Page): Promise<void> {
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("two-peaks.csv"));
+  await waitForDatasetCount(page, 1);
+}
+
+test("a tag's remove target covers none of the tag's label", async ({ page }) => {
+  await classicLayout(page);
+  await gotoApp(page);
+  await loadData(page);
+  await page.evaluate(() => {
+    type S = { datasets: { id: string }[]; addDatasetTag: (id: string, t: string) => void };
+    const s = (window as unknown as { __qz: { useApp: { getState: () => S } } }).__qz.useApp.getState();
+    for (const t of ["sampleA", "cooldown", "x"]) s.addDatasetTag(s.datasets[0]!.id, t);
+  });
+  const chips = page.locator(".qzk-tag:has(.qzk-tag-x)");
+  await expect(chips).toHaveCount(3);
+  const bad = await chips.evaluateAll((els) =>
+    els.flatMap((chip) => {
+      const x = chip.querySelector(".qzk-tag-x")!;
+      const range = document.createRange();
+      range.selectNode(chip.firstChild!);
+      const label = range.getBoundingClientRect();
+      const out: string[] = [];
+      // a px short of the edge: hit testing rounds a point to a whole pixel
+      for (let px = label.left + 0.5; px <= label.right - 1; px++)
+        for (let py = label.top + 0.5; py < label.bottom; py++)
+          if (document.elementFromPoint(px, py) !== chip) out.push(`${chip.textContent}: label point ${px},${py} is covered`);
+      // and the remove target is still 24x24 around the drawn glyph
+      const r = x.getBoundingClientRect();
+      const cx = label.right + 1;
+      const cy = r.top + r.height / 2;
+      for (const [px, py] of [[cx, cy], [cx + 22.5, cy], [cx + 12, cy - 11.5], [cx + 12, cy + 11.5]] as const)
+        if (document.elementFromPoint(px, py) !== x) out.push(`${chip.textContent}: ${px},${py} is not the remove button`);
+      return out.slice(0, 3);
+    }),
+  );
+  expect(bad).toEqual([]);
+
+  // The last letter of the label filters; it does not remove.
+  const box = await chips.first().evaluate((chip) => {
+    const range = document.createRange();
+    range.selectNode(chip.firstChild!);
+    const r = range.getBoundingClientRect();
+    return { x: r.right - 2, y: r.top + r.height / 2 };
+  });
+  await page.mouse.click(box.x, box.y);
+  await expect(page.locator(".qzk-library input").first()).toHaveValue("sampleA");
+  const tags = await page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { datasets: { tags?: string[] }[] } } } }).__qz.useApp.getState().datasets[0]!.tags);
+  expect(tags).toEqual(["sampleA", "cooldown", "x"]);
+});
