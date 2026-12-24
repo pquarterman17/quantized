@@ -43,8 +43,11 @@ def _vft_rss(
 ) -> float:
     """VFT sum-of-squared residuals with the MATLAB penalty walls."""
     lntau0, ea, t0 = float(p[0]), float(p[1]), float(p[2])
-    if t0 >= tmin - 0.5:
-        return 1e12 * (1.0 + abs(t0 - tmin + 0.5))
+    # 0.5 K wall, shrunk for low-temperature data (a fixed 0.5 K wall forced
+    # T0 < 0 whenever the coldest point was below ~1 K).
+    wall = tmin - min(0.5, 0.05 * tmin)
+    if t0 >= wall:
+        return 1e12 * (1.0 + abs(t0 - wall))
     denom = _KB * (t - t0)
     if np.any(denom <= 0):
         return 1e12
@@ -95,7 +98,7 @@ def compare_relaxation(
         options={"maxiter": 20000, "maxfev": 50000, "xatol": 1e-10, "fatol": 1e-12},
     )
     p_vft = np.asarray(res.x, dtype=float)
-    t0_vft = min(float(p_vft[2]), tmin - 1.0)
+    t0_vft = min(float(p_vft[2]), tmin - min(1.0, 0.1 * tmin))
     ea_vft = float(p_vft[1])
     lntau_vft_fit = p_vft[0] + ea_vft / (_KB * np.maximum(t - t0_vft, _EPS))
     aic_v, bic_v, r2_v = _compute_metrics(lntau, lntau - lntau_vft_fit, 3)
