@@ -42,6 +42,18 @@ def _analyze(rsm: dict[str, Any]) -> dict[str, Any]:
 _TRUE_ANGLES = ((34.00, 70.00), (34.45, 70.70))
 
 
+# Gaussian sigmas (omega, 2theta) and amplitude of the frozen map's substrate.
+_SUB_SIGMA = (0.12, 0.25)
+
+
+def _true_fwhm_q(fwhm_omega: float, fwhm_tth: float) -> tuple[float, float]:
+    """FWHM along Qx / Qz of a peak with these angle widths on the linear grids."""
+    return (
+        math.hypot(0.012 * fwhm_tth, 0.004 * fwhm_omega),
+        math.hypot(0.020 * fwhm_tth, 0.001 * fwhm_omega),
+    )
+
+
 def _true_q(omega: float, tth: float) -> tuple[float, float]:
     return (
         -0.05 + 0.012 * (tth - 70.0) + 0.004 * (omega - 34.0),
@@ -56,7 +68,10 @@ def test_rsm_analyze_matches_matlab(rsm: dict[str, Any]) -> None:
     Deliberate departures (the frozen values are wrong there): MATLAB's simplex
     stayed on the substrate's starting PIXEL (2theta 69.959 for a peak at 70),
     and its axis-aligned refit in (Qx, Qz) missed the centres by up to 0.0075
-    1/A. Both are now asserted against the map's own construction.
+    1/A. Both are now asserted against the map's own construction, as are the
+    Q widths (MATLAB's: 0.067 1/A in Qx for a peak built 0.0072 wide). The
+    substrate's angle widths, height and background stay within what that
+    one-pixel error moves them of MATLAB's.
     """
     r = _analyze(rsm)
     ref = rsm["analyze"]
@@ -73,6 +88,16 @@ def test_rsm_analyze_matches_matlab(rsm: dict[str, Any]) -> None:
         assert_allclose(film[fld], exp[fld], rtol=1e-6, atol=1e-6, err_msg=fld)
     assert film["amplitude"] == pytest.approx(exp["amplitude"], rel=1e-6)
     assert film["background"] == pytest.approx(exp["background"], rel=1e-6)
+
+    sub, exp = r["peaks"][0], ref["peaks"][0]
+    assert_allclose(sub["fwhm_angle"], exp["fwhm_angle"], rtol=0.02)
+    assert sub["amplitude"] == pytest.approx(exp["amplitude"], rel=0.02)
+    assert sub["background"] == pytest.approx(exp["background"], rel=0.06)
+    k = 2.0 * math.sqrt(2.0 * math.log(2.0))
+    assert_allclose(sub["fwhm_Q"], _true_fwhm_q(k * _SUB_SIGMA[0], k * _SUB_SIGMA[1]), rtol=0.02)
+    # The film sits on the substrate's tail, so its reference is MATLAB's own
+    # angle widths carried through the grids' coefficients.
+    assert_allclose(film["fwhm_Q"], _true_fwhm_q(*ref["peaks"][1]["fwhm_angle"]), rtol=0.01)
 
 
 @pytest.mark.golden

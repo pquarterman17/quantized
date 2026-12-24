@@ -10,7 +10,9 @@ Pipeline (matches the MATLAB method):
   2. 3x3 non-max suppression above ``threshold * max`` with a greedy
      min-separation filter, brightest first.
   3. Per peak: extract a ``fit_window`` patch and fit it with
-     the ``calc/surface_models`` peak shape (angle grids; refit on the Q grids when present).
+     the ``calc/surface_models`` peak shape on the angle grids; when Q grids are
+     present, also refit there with a rotated peak (``_rsm_qfit``) and report the
+     Q values of the better of the two.
   4. FWHM from the fit (Gaussian sigma -> 2.355 sigma; Lorentzian w -> 2w;
      Pseudo-Voigt -> eta-weighted blend).
 
@@ -28,6 +30,7 @@ from scipy.optimize import least_squares
 from scipy.signal import convolve2d
 
 from quantized.calc._rsm_grid import grid_alignment
+from quantized.calc._rsm_qfit import fit_q_peak
 from quantized.calc.surface_models import get_surface_model
 from quantized.datastruct import DataStruct
 
@@ -126,7 +129,7 @@ def _try_fit(
     params = np.asarray(sol.x, dtype=float)
     params[1] += x0
     params[3] += y0
-    return {"params": params}
+    return {"params": params, "ssr": float(np.sum(np.asarray(sol.fun) ** 2)) * z_span**2}
 
 
 _FWHM_K = 2 * np.sqrt(2 * np.log(2))  # sigma -> FWHM
@@ -149,24 +152,49 @@ def _unpack_fit(fit: dict[str, Any], model: str) -> tuple[float, float, float, f
 
 
 def _to_q(
-    q: NDArray[np.float64],
-    dx: NDArray[np.float64],
-    dy: NDArray[np.float64],
-    fwx: float,
-    fwy: float,
-) -> tuple[float, float]:
-    """(centre, FWHM) of one Q component from the angle-space fit.
+    q: NDArray[np.float64], dx: NDArray[np.float64], dy: NDArray[np.float64]
+) -> tuple[float, float, float]:
+    """(centre, dQ/d2theta, dQ/domega) of one Q component at the fitted angles.
 
     Q is a smooth exact function of the two angles, so a local quadratic over
-    the patch evaluates it at the fitted centre (``dx = dy = 0``), and its
-    slopes carry the widths across in quadrature. MATLAB instead refits an
-    AXIS-ALIGNED peak on the (Qx, Qz) points, where the peak is sheared: that
-    put centres off by several 0.001 Ang^-1 and widths on their bounds.
+    the patch evaluates it and its slopes at the fitted centre (``dx = dy = 0``).
     """
     x, y = dx.ravel(), dy.ravel()
     design = np.column_stack([np.ones_like(x), x, y, x * x, x * y, y * y])
     c, *_ = np.linalg.lstsq(design, q.ravel(), rcond=None)
-    return float(c[0]), float(np.hypot(c[1] * fwx, c[2] * fwy))
+    return float(c[0]), float(c[1]), float(c[2])
+
+
+def _q_peak(
+    model: str,
+    qx: NDArray[np.float64],
+    qz: NDArray[np.float64],
+    z: NDArray[np.float64],
+    dx: NDArray[np.float64],
+    dy: NDArray[np.float64],
+    fit: dict[str, Any],
+    *,
+    refit_in_q: bool,
+) -> tuple[list[float], list[float]]:
+    """(centre_Q, fwhm_Q), from whichever representation explains the patch better.
+
+    The angle-space fit carried through the local Jacobian J (centre Q(angles),
+    Sigma_Q = J Sigma J^T; the only one without ``refit_in_q``) is exact for a
+    peak aligned in (2theta, omega); a
+    rotated-peak fit in (Qx, Qz) (``_rsm_qfit``) is exact for one aligned or
+    tilted in Q. The one with the smaller residual is reported.
+    """
+    p = fit["params"]
+    qx0, ax, ay = _to_q(qx, dx, dy)
+    qz0, bx, by = _to_q(qz, dx, dy)
+    jac = np.array([[ax, ay], [bx, by]])
+    cov = jac @ np.diag([float(p[2]) ** 2, float(p[4]) ** 2]) @ jac.T
+    refit = fit_q_peak(model, qx, qz, z, (qx0, qz0), cov, float(p[0]), float(p[5])) if (
+        refit_in_q) else None
+    if refit is not None and refit[2] < fit["ssr"]:
+        return list(refit[0]), list(refit[1])
+    _, _, fwx, fwy, _, _ = _unpack_fit(fit, model)
+    return [qx0, qz0], [float(np.hypot(jac[i, 0] * fwx, jac[i, 1] * fwy)) for i in (0, 1)]
 
 
 def _classify(rank: int, n_requested: int) -> str:
@@ -236,9 +264,14 @@ def rsm_analyze(
         centre_q = [float("nan"), float("nan")]
         fwhm_q = [float("nan"), float("nan")]
         if has_q and qx_g is not None and qz_g is not None:
-            dx, dy = tth_grid - cx, omega_grid - cy
-            centre_q[0], fwhm_q[0] = _to_q(qx_g[ix], dx, dy, fwx, fwy)
-            centre_q[1], fwhm_q[1] = _to_q(qz_g[ix], dx, dy, fwx, fwy)
+            # A peak cut off by the map's edge leaves the rotated Q fit free to
+            # extrapolate (5x6 snapshot frame: FWHM 0.085 for a half-max region 0.026).
+            top_r, top_c = np.unravel_index(int(np.argmax(z_patch)), z_patch.shape)
+            cut = prows[top_r] in (0, img.shape[0] - 1) or pcols[top_c] in (0, img.shape[1] - 1)
+            centre_q, fwhm_q = _q_peak(
+                fit_model, qx_g[ix], qz_g[ix], z_patch, tth_grid - cx, omega_grid - cy, fit_a,
+                refit_in_q=not cut,
+            )
 
         rank = len(peaks) + 1
         peaks.append(

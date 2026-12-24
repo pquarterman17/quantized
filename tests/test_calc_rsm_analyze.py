@@ -122,3 +122,59 @@ def test_an_off_pixel_peak_is_not_left_on_its_pixel(tth0: float, om0: float, wid
     np.testing.assert_allclose(peak["centre_angle"], [om0, tth0], atol=1e-5)
     true_qx, true_qz = compute_qspace(tth0, om0, 1.5406)
     np.testing.assert_allclose(peak["centre_Q"], [true_qx, true_qz], atol=2e-6)
+
+
+_K = 2.0 * np.sqrt(2.0 * np.log(2.0))
+
+
+@pytest.mark.parametrize("fwhm", [(0.003, 0.010), (0.004, 0.004), (0.010, 0.003)])
+@pytest.mark.parametrize("model", ["2D Gaussian", "2D Lorentzian"])
+def test_q_widths_of_a_peak_aligned_in_q(fwhm: tuple[float, float], model: str) -> None:
+    """The normal film case: aligned with Qx / Qz, so sheared in (2theta, omega).
+    Carrying the axis-aligned angle widths through the Jacobian read (0.003,
+    0.010) as (0.0062, 0.0053)."""
+    tt, om = np.linspace(75.0, 79.0, 161), np.linspace(36.0, 41.0, 201)
+    omg, ttg = np.meshgrid(om, tt, indexing="ij")
+    qx, qz = compute_qspace(ttg, omg, 1.5406)
+    qx0, qz0 = compute_qspace(77.0123, 38.5217, 1.5406)
+    if model == "2D Gaussian":
+        sx, sz = fwhm[0] / _K, fwhm[1] / _K
+        img = 1000.0 * np.exp(-0.5 * (((qx - qx0) / sx) ** 2 + ((qz - qz0) / sz) ** 2)) + 5.0
+    else:
+        u, v = (qx - qx0) / (fwhm[0] / 2), (qz - qz0) / (fwhm[1] / 2)
+        img = 1000.0 / (1.0 + u**2 + v**2) + 5.0
+    peak = rsm_analyze(img, om, tt, qx=qx, qz=qz, n_peaks=1, fit_model=model)["peaks"][0]
+    np.testing.assert_allclose(peak["fwhm_Q"], fwhm, rtol=0.02)
+    np.testing.assert_allclose(peak["centre_Q"], [qx0, qz0], atol=1e-6)
+
+
+@pytest.mark.parametrize("tth0,om0,width", [(76.4111, 65.4333, 0.1), (77.0123, 66.0217, 0.15)])
+def test_q_widths_of_a_peak_aligned_in_angle_space(tth0: float, om0: float, width: float) -> None:
+    """The other orientation: widths are the angle Gaussian's covariance carried
+    through the Jacobian of (2theta, omega) -> (Qx, Qz)."""
+    tt, om = np.linspace(75.0, 79.0, 161), np.linspace(64.0, 68.0, 81)
+    omg, ttg = np.meshgrid(om, tt, indexing="ij")
+    img = 1000.0 * np.exp(-(((ttg - tth0) / width) ** 2) - ((omg - om0) / width) ** 2) + 5.0
+    qx, qz = compute_qspace(ttg, omg, 1.5406)
+    peak = rsm_analyze(img, om, tt, qx=qx, qz=qz, n_peaks=1)["peaks"][0]
+    h = 1e-5
+
+    def q(t: float, o: float) -> np.ndarray:
+        return np.array(compute_qspace(t, o, 1.5406))
+
+    d_tth = q(tth0 + h, om0) - q(tth0 - h, om0)
+    d_om = q(tth0, om0 + h) - q(tth0, om0 - h)
+    true = _K * width / np.sqrt(2.0) * np.hypot(d_tth, d_om) / (2 * h)
+    np.testing.assert_allclose(peak["fwhm_Q"], true, rtol=1e-3)
+
+
+def test_a_peak_cut_off_by_the_map_edge_keeps_the_mapped_angle_widths(fixtures_dir: Path) -> None:
+    """The 5x6 snapshot frame's peak runs off its last omega row. A rotated fit
+    in Q extrapolated it to FWHM 0.085 in Qz; its half-maximum pixels span 0.026."""
+    grids = rsm_grids_from_datastruct(
+        import_xrdml(fixtures_dir / "xrdml_snapshot_synthetic.xrdml"))
+    peak = rsm_analyze(
+        grids["intensity"], grids["axis1"], grids["axis2"], qx=grids["qx"], qz=grids["qz"],
+        n_peaks=1,
+    )["peaks"][0]
+    assert peak["fwhm_Q"][1] < 0.035
