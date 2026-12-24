@@ -166,9 +166,10 @@ test.describe("the plots follow the table after a fit", () => {
     await open(page, "xrr-film.refl");
     await selectTab(page, "Sample");
     await chooseIn(page, "Nickel thickness", "Fit");
-    let answer: { curves: { model: (number | null)[]; residual?: number[] }[]; reduced_chi2: number | null } | null = null;
+    type Answer = { curves: { model: (number | null)[]; residual?: number[] }[]; reduced_chi2: number | null };
+    let answer = null as Answer | null;
     page.on("response", async (r) => {
-      if (r.url().endsWith("/api/reflectivity/evaluate") && r.request().method() === "POST") answer = (await r.json().catch(() => null)) as typeof answer;
+      if (r.url().endsWith("/api/reflectivity/evaluate") && r.request().method() === "POST") answer = (await r.json().catch(() => null)) as Answer | null;
     });
     await page.getByRole("button", { name: "Run fit", exact: true }).click();
     const chip = page.getByTestId("ws-status-chip");
@@ -182,7 +183,7 @@ test.describe("the plots follow the table after a fit", () => {
     await box.press("Enter");
     await expect(chip).toHaveAttribute("data-state", "stale");
     await expect.poll(() => answer !== null, { timeout: 20_000 }).toBe(true);
-    const a = answer as unknown as NonNullable<typeof answer>;
+    const a = answer as unknown as Answer;
     expect(a.curves[0].residual?.length, "the residuals come with the live model").toBeGreaterThan(5);
     const chiEdited = await page.getByTestId("ws-chi").innerText();
     expect(chiEdited, "the header shows the table's chi-squared, not the old fit's").not.toBe(chiFit);

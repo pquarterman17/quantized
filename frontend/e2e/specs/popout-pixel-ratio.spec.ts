@@ -71,7 +71,7 @@ for (const [mainDpr, ratios] of [[1, [1, 1.5, 2, 1]], [2, [1, 2, 1]]] as const) 
       const base = out[0]!;
       for (const o of out.slice(1)) {
         const tag = `ratio ${o.r} vs ${base.r}`;
-        expectSamePicture(base.s, o.s, o.r, tag);
+        expectSamePicture(base.s, o.s, tag);
         expect(o.h.idx, `${tag}: the cursor finds the same point`).toBe(base.h.idx);
         expect(Math.abs(o.h.left - base.h.left), `${tag}: cursor x in CSS px`).toBeLessThanOrEqual(1);
         expect(Math.abs(o.h.top - base.h.top), `${tag}: cursor y in CSS px`).toBeLessThanOrEqual(1);

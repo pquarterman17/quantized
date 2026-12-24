@@ -84,7 +84,7 @@ export interface FitCapture {
 /** Run the fit and hand back what was sent and what the engine answered (its own free count, objective and values). */
 export async function runCaptured(page: Page): Promise<FitCapture> {
   let request: FitCapture["request"] = [];
-  let result: { n_free: number; reduced_chi2: number; parameters: { name: string; value: number; stderr: number | null }[] } | null = null;
+  let result = null as { n_free: number; reduced_chi2: number; parameters: { name: string; value: number; stderr: number | null }[] } | null;
   const onReq = (r: { url(): string; method(): string; postData(): string | null }): void => {
     if (r.method() === "POST" && r.url().endsWith("/api/reflectivity/fit/job")) request = (JSON.parse(r.postData() ?? "{}") as { parameters: FitCapture["request"] }).parameters;
   };
