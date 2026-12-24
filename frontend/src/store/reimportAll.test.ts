@@ -27,6 +27,7 @@ vi.mock("../lib/desktopBridge", () => ({
   hasDesktopShell: vi.fn(() => false),
   pathState: vi.fn(async () => "unknown"),
   probeSource: vi.fn(async () => null),
+  grantSourceReadPaths: vi.fn(async (paths: string[]) => paths),
 }));
 
 const raw: DataStruct = {
@@ -955,5 +956,26 @@ describe("G8: a report set() after withHistoryBatch never clobbers a newer, alre
     // ...but the stale commit's own report-closing set() must not have
     // clobbered d2's now-current, newer report.
     expect(useApp.getState().reimportAllRows?.map((r) => r.datasetId)).toEqual(["d2"]);
+  });
+});
+
+describe("reimport all — desktop read access for a project's own sources", () => {
+  it("asks for each source before reading it", async () => {
+    const { grantSourceReadPaths } = await import("../lib/desktopBridge");
+    vi.mocked(hasDesktopShell).mockReturnValue(true);
+    vi.mocked(pathState).mockResolvedValue("ok");
+    vi.mocked(probeSource).mockResolvedValue({ state: "ok", size: 1, mtime: 1 } as SourceProbe);
+    const granted = new Set<string>();
+    vi.mocked(grantSourceReadPaths).mockImplementation(async (paths) => {
+      paths.forEach((p) => granted.add(p));
+      return paths;
+    });
+    vi.mocked(importFile).mockImplementation(async (p) => {
+      if (!granted.has(p)) throw new Error("path is outside the allowed roots");
+      return fresh;
+    });
+    useApp.setState({ datasets: [ds("d1", "E:/a"), ds("d2", "E:/b")] });
+    await useApp.getState().stageReimportAll(["d1", "d2"]);
+    expect(useApp.getState().reimportAllRows?.map((r) => r.outcome)).toEqual(["staged", "staged"]);
   });
 });

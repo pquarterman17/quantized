@@ -454,7 +454,7 @@ describe("the kept file belongs to one document", () => {
 });
 
 describe("a failed native write on desktop", () => {
-  it("never reaches the browser picker or marks the project clean", async () => {
+  it("never reaches the browser picker, downloads nothing and leaves the project unsaved", async () => {
     const picker = installPicker([new FakeFile(), "no.dwk"]);
     setShell({
       save_file_dialog: () => Promise.resolve({ path: "/p/x.dwk" }),
@@ -467,7 +467,8 @@ describe("a failed native write on desktop", () => {
       setShell(null);
     }
     expect(picker).not.toHaveBeenCalled(); // the pre-lane-O behaviour: a plain download
-    expect(saveBlob).toHaveBeenCalledTimes(1);
+    expect(saveBlob).not.toHaveBeenCalled(); // a copy elsewhere is not the file the user picked
+    expect(useApp.getState().status).toMatch(/save failed.*unchanged/);
     expect(useApp.getState().projectDirty).toBe(true);
   });
 });

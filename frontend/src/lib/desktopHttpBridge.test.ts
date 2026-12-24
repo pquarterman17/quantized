@@ -107,7 +107,7 @@ describe("request shapes", () => {
     ["pick_pack_destination", [], { directory: "" }],
   ];
   const MULTIPART: [keyof typeof httpDesktopBridge, Args, Record<string, unknown>][] = [
-    ["write_project_file", ["/p.dwk", "{µ}\r\n", "tok"], { path: "/p.dwk", lock_token: "tok" }],
+    ["write_project_file", ["/p.dwk", "{µ}\r\n", "tok", true], { path: "/p.dwk", lock_token: "tok", quick: true }],
     ["pack_preview", ["{µ}\r\n", "proj", "/dest"], { project_name: "proj", destination_parent: "/dest" }],
     ["pack_start", ["tok", "{µ}\r\n", true], { token: "tok", include_flagged: true }],
   ];

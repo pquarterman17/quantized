@@ -12,6 +12,7 @@ import { useProjectLock } from "./projectLock";
 import { noteProjectLockRelease } from "./projectLockLifecycle";
 import { useToasts } from "./toasts";
 import { useApp } from "./useApp";
+import { setShell } from "../test/fakeShell";
 
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn().mockResolvedValue(true) }));
 
@@ -193,5 +194,27 @@ describe("Undo and the Trash", () => {
     await undoClick();
     expect(ids()).toEqual(["a"]);
     expect(useApp.getState().trash.some((e) => e.kind === "dataset" && e.dataset.id === "a")).toBe(false);
+  });
+});
+
+describe("Undo back to a project this process only opened", () => {
+  const stale = { token: "", instanceId: "crashed", pid: 1, acquiredAt: 1, heartbeatAt: 1 };
+
+  it.each([
+    ["an abandoned lock", stale],
+    ["no lock", null],
+  ])("makes no claim about another instance (%s)", async (_, record) => {
+    await removeAll();
+    const read = vi.fn(async () => ({ record, writable: false }));
+    setShell({ project_lock_read: read });
+    const tryAcquire = vi.spyOn(useProjectLock.getState().provider, "tryAcquire");
+    try {
+      await undoClick();
+      await waitFor(() => expect(useProjectLock.getState()).toMatchObject({ path: A.path, status: "unlocked", needsSaveDialog: true }));
+      expect(tryAcquire).not.toHaveBeenCalled();
+      expect(useToasts.getState().toasts.filter((t) => /another|Take Over/.test(t.msg))).toEqual([]);
+    } finally {
+      setShell(null);
+    }
   });
 });

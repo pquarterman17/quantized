@@ -16,7 +16,7 @@
 
 import { hasDesktopShell, pathState, probeSource, type SourceProbe } from "../lib/desktopBridge";
 import { plural } from "../lib/plural";
-import { importFile } from "../lib/api";
+import { importSource } from "../lib/sourceAccess";
 import { resolveFreshData } from "../lib/reimport";
 import { applyReimportMerge, computeReimportMerge } from "./reimport";
 import { computeDependencyImpact, formatDependencyImpact, hasDependencyImpact } from "../lib/dependencyImpact";
@@ -163,7 +163,7 @@ async function stageOneSource(
 
     let fetchPromise = importCache.get(ds.source.path);
     if (!fetchPromise) {
-      fetchPromise = importFile(ds.source.path);
+      fetchPromise = importSource(ds.source.path);
       importCache.set(ds.source.path, fetchPromise);
     }
     const fresh: DataStruct = await fetchPromise;
