@@ -21,7 +21,7 @@ import type { Dataset } from "../../../lib/types";
 import type { AnalysisBatchOutcome } from "../analysisselection/AnalysisBatchControls";
 import { type CurieWeissBasisChoice, curieWeissProblem, responseBasis } from "./curieWeissData";
 
-export const CURIE_WEISS_BATCH_HEADERS = ["θ_CW (K)", "C (cm³·K/mol)", "μ_eff (μB)", "R²", "n fit"] as const;
+export const CURIE_WEISS_BATCH_HEADERS = ["θ_CW (K)", "C (cm³·K/mol)", "μ_eff (μB)", "R²", "n fit", "χ₀ (cm³/mol)"] as const;
 
 /** Why the panel's current basis cannot be batched, or null. */
 export function curieWeissBatchBlockReason(choice: CurieWeissBasisChoice, unit: string): string | null {
@@ -68,5 +68,7 @@ export async function curieWeissBatchItem(
   if (includeChi0 && !r.chi0_used) warnings.push(r.curvature_note || "The fit with chi0 did not converge; the plain fit is shown.");
   if (r.excluded_nonpositive) warnings.push(`${r.excluded_nonpositive} non-positive susceptibility rows were excluded.`);
   const f = (v: number | null): number | null => (v !== null && Number.isFinite(v) ? v : null);
-  return { values: [f(r.theta_cw), f(r.C), f(r.mu_eff), f(r.r2), r.n_fit], warnings };
+  // chi0 is blank for a row that shows the plain fit, so the two models can be told apart.
+  const chi0 = r.chi0_used ? f(r.chi0 ?? null) : null;
+  return { values: [f(r.theta_cw), f(r.C), f(r.mu_eff), f(r.r2), r.n_fit, chi0], warnings };
 }

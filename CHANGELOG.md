@@ -67,6 +67,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Hysteresis background subtraction could remove a wrong slope when one field end held only a single point, or readings all at one field.
 - Curie-Weiss: switching files could leave the previous file's sample mass or molar mass in the form, and a mass you typed could be replaced by the file header's after a fit.
 - Curie-Weiss batch ignored "Also fit χ₀" and reported the plain fit.
+- Curie-Weiss with "Also fit χ₀": the R² shown was that of the plain 1/χ line, not of the fit reported beside it.
 - Magnetometry Units: a unit declared for a column with no unit stayed selected on the next worksheet.
 
 ### Changed

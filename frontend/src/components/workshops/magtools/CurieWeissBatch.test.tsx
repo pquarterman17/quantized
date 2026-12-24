@@ -112,13 +112,17 @@ describe("Curie-Weiss batch on a multi-X sheet", () => {
   });
 
   it("fits chi0 when the panel does, so a batch row agrees with the single run", async () => {
-    const { curieWeissBatchItem } = await import("./curieWeissBatchItems");
+    const { CURIE_WEISS_BATCH_HEADERS, curieWeissBatchItem } = await import("./curieWeissBatchItems");
     const data: DataStruct = {
       time: [100, 200, 300, 400], values: [[0.04], [0.02], [0.013], [0.01]], labels: ["Chi"], units: ["cm3/mol"],
       metadata: { x_column_name: "Temperature", x_column_unit: "K" },
     };
     vi.mocked(magneticCurieWeissDataFit).mockClear();
-    await curieWeissBatchItem({ id: "x", name: "x.dat", data }, "Chi", "auto", 100, 500, true);
+    vi.mocked(magneticCurieWeissDataFit).mockResolvedValueOnce({ ...fitResult, chi0_used: true, chi0: 1e-3 });
+    const used = await curieWeissBatchItem({ id: "x", name: "x.dat", data }, "Chi", "auto", 100, 500, true);
     expect(vi.mocked(magneticCurieWeissDataFit).mock.calls[0]![0]).toMatchObject({ include_chi0: true });
+    expect([CURIE_WEISS_BATCH_HEADERS[5], used.values[5]]).toEqual(["χ₀ (cm³/mol)", 1e-3]);
+    const plain = await curieWeissBatchItem({ id: "x", name: "x.dat", data }, "Chi", "auto", 100, 500, true);
+    expect(plain.values[5]).toBeNull(); // the chi0 fit was not used
   });
 });
