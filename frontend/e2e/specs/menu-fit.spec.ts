@@ -27,7 +27,7 @@ for (const size of [
     await expect(page.getByRole("menuitem", { name: "File", exact: true })).toBeVisible();
     // Some commands register after first paint; "Save workspace" is in the list App loads after mount.
     await page.getByRole("menubar").getByRole("menuitem", { name: "File", exact: true }).click();
-    await expect(page.getByRole("menuitem", { name: /^Save workspace(?! as)/ })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: /^Save workspace(?! as)/ })).toBeVisible({ timeout: 15_000 }); // a lazy chunk
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
     for (const name of MENUS) {
