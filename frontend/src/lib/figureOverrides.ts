@@ -215,7 +215,7 @@ export const LEGEND_LOCS = [
 
 /** The screen's corner-preset legend position (`ne`/`nw`/`se`/`sw`) as a
  *  matplotlib `loc` string — MAIN #18's export-parity mapping for the
- *  non-free-position case (a free `legendXY` uses `loc: "custom"` +
+ *  non-free-position case (a free `legendXY` uses `loc: "hand"` +
  *  `anchor` instead, matching `calc.figure_overrides`' existing #14
  *  drag-to-place handling verbatim). */
 export function legendPosToLoc(pos: LegendPos): string {

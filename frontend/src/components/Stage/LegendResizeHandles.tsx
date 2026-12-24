@@ -1,5 +1,6 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 
+import { handPlace } from "../../lib/legendHand";
 import { commitLegendBounds, fitLegendToContents } from "../../store/legendResize";
 import { useApp } from "../../store/useApp";
 
@@ -120,11 +121,12 @@ export default function LegendResizeHandles({ boxRef }: Props) {
     cancelPreview();
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     if (commit && gesture.latest) {
-      if (boxRef.current) Object.assign(boxRef.current.style, { transform: gesture.original.transform, margin: gesture.original.margin });
-      commitLegendBounds(
-        [gesture.latest.left / gesture.bounds.width, gesture.latest.top / gesture.bounds.height],
-        [gesture.latest.width, gesture.latest.height],
-      );
+      const stage = boxRef.current?.parentElement;
+      if (!stage) return;
+      // The preview's px styles go first: React then writes only what the new placement changes.
+      Object.assign(boxRef.current!.style, gesture.original);
+      const origin = stage.getBoundingClientRect(), { left, top, width, height } = gesture.latest;
+      commitLegendBounds(handPlace(origin.left + left, origin.top + top, width, height, stage), [width, height]);
     } else if (boxRef.current) Object.assign(boxRef.current.style, gesture.original);
   };
 

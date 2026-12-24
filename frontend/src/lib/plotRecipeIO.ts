@@ -15,7 +15,7 @@
 import { sanitizeYAxes } from "./multiYRead";
 
 import {
-  legendXYOrNull,
+  legendPlaceOrNull,
   sanitizeAnnotations,
   sanitizeShapes,
   LEGEND_POS,
@@ -295,7 +295,7 @@ function sanitizeVisual(v: unknown): RecipeVisual {
     refLines: sanitizeRecipeRefLines(o.refLines),
     showLegend: typeof o.showLegend === "boolean" ? o.showLegend : fb.showLegend,
     legendPos: (LEGEND_POS as readonly string[]).includes(o.legendPos as string) ? (o.legendPos as LegendPos) : fb.legendPos,
-    legendXY: legendXYOrNull(o.legendXY),
+    legendXY: legendPlaceOrNull(o.legendXY),
     legendSize: sanitizeLegendSize(o.legendSize),
     legendTitle: typeof o.legendTitle === "string" ? o.legendTitle : null,
     legendStatic: typeof o.legendStatic === "boolean" ? o.legendStatic : fb.legendStatic,

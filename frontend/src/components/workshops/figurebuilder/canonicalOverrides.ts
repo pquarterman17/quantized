@@ -57,6 +57,13 @@ export function publicationOverridesDelta(
       writeSet[key] = next[key];
     }
   }
+  // A hand-placed legend is the VIEW's (the document keeps it as `legendXY`): an edit of the legend's frame, title or switch
+  // copies none of its place into the delta, which merges over the view's on every render.
+  const legend = writeSet.legend as (Record<string, unknown> & { loc?: string }) | undefined;
+  if (legend?.loc === "hand") {
+    const { loc: _loc, anchor: _anchor, pin: _pin, ...rest } = legend;
+    writeSet.legend = rest;
+  }
   return compactOverrides({ ...currentPublication, ...(writeSet as FigureOverrides) });
 }
 

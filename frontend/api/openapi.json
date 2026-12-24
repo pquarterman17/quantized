@@ -26543,7 +26543,7 @@
           },
           "loc": {
             "default": "auto",
-            "description": "A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left), `custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle.",
+            "description": "A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left), `custom` (anchor = a fraction of the figure), `hand` (dragged: `anchor` + `pin`) or `auto`: outside, right of the circle.",
             "enum": [
               "auto",
               "upper right",
@@ -26551,10 +26551,33 @@
               "lower right",
               "lower left",
               "axes",
-              "custom"
+              "custom",
+              "hand"
             ],
             "title": "Loc",
             "type": "string"
+          },
+          "pin": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "`hand`: the pinned edges.",
+            "title": "Pin"
           },
           "show": {
             "default": true,

@@ -171,7 +171,7 @@ describe("PlotLegend free position (MAIN #18 — pointer-mode drag)", () => {
     fireEvent.mouseDown(el, { clientX: 50, clientY: 50, button: 0 });
     fireEvent.mouseMove(document, { clientX: 100, clientY: 80 });
     fireEvent.mouseUp(document, { clientX: 100, clientY: 80 });
-    expect(useApp.getState().legendXY).toEqual([0.5, 0.8]);
+    expect(useApp.getState().legendXY).toEqual([0.8, expect.closeTo(1.2), 1, 1]); // the box's pinned edges (lib/legendHand)
   });
 
   it("moves an enlarged legend from empty space in its content body", () => {
@@ -183,7 +183,7 @@ describe("PlotLegend free position (MAIN #18 — pointer-mode drag)", () => {
     fireEvent.mouseDown(content, { clientX: 80, clientY: 60, button: 0 });
     fireEvent.mouseMove(document, { clientX: 200, clientY: 100 });
     fireEvent.mouseUp(document, { clientX: 200, clientY: 100 });
-    expect(useApp.getState().legendXY).toEqual([0.5, 0.5]);
+    expect(useApp.getState().legendXY).toEqual([0.65, 0.7, 1, 1]);
   });
 
   it("keeps the grip: the box moves by the pointer's travel, its corner does not jump to the cursor", () => {
@@ -194,7 +194,7 @@ describe("PlotLegend free position (MAIN #18 — pointer-mode drag)", () => {
     fireEvent.mouseDown(el, { clientX: 70, clientY: 50, button: 0 }); // grabbed 30 right / 20 below its corner
     fireEvent.mouseMove(document, { clientX: 110, clientY: 80 }); // travelled (+40, +30)
     fireEvent.mouseUp(document, { clientX: 110, clientY: 80 });
-    expect(useApp.getState().legendXY).toEqual([0.4, 0.6]); // corner now (80, 60) of 200 x 100
+    expect(useApp.getState().legendXY).toEqual([0.7, 1, 1, 1]); // corner now (80, 60) of 200 x 100
   });
 
   it("clamps the dragged fraction to [0, 1]", () => {
@@ -204,7 +204,7 @@ describe("PlotLegend free position (MAIN #18 — pointer-mode drag)", () => {
     fireEvent.mouseDown(el, { clientX: 0, clientY: 0, button: 0 });
     fireEvent.mouseMove(document, { clientX: 999, clientY: -50 });
     fireEvent.mouseUp(document, { clientX: 999, clientY: -50 });
-    expect(useApp.getState().legendXY).toEqual([1, 0]);
+    expect(useApp.getState().legendXY).toEqual([1, 0, 0, 1]);
   });
 
   it("does not start a drag outside pointer mode", () => {
@@ -344,7 +344,7 @@ describe("PlotLegend edge and corner resize", () => {
     await waitFor(() => expect(legend.style.width).toBe("170px"));
     expect(legend.style.height).toBe("130px");
     fireEvent.pointerUp(handle, { pointerId: 7, clientX: 220, clientY: 150 });
-    expect(useApp.getState().legendXY).toEqual([0.125, 20 / 300]);
+    expect(useApp.getState().legendXY).toEqual([0.125, 20 / 300, 0, 0]);
     expect(useApp.getState().legendSize).toEqual([170, 130]);
     expect(history).toHaveBeenCalledTimes(1);
     expect(history).toHaveBeenCalledWith("resize legend");
@@ -457,7 +457,7 @@ describe("PlotLegend frame anchor (decode #52 — faithful in-frame placement)",
     fireEvent.mouseDown(el, { clientX: 50, clientY: 50, button: 0 });
     fireEvent.mouseMove(document, { clientX: 100, clientY: 80 });
     fireEvent.mouseUp(document, { clientX: 100, clientY: 80 });
-    expect(useApp.getState().legendXY).toEqual([0.5, 0.8]);
+    expect(useApp.getState().legendXY).toEqual([0.8, expect.closeTo(1.2), 1, 1]);
     expect(useApp.getState().legendFrameXY).toBeNull();
   });
 });
@@ -529,7 +529,7 @@ describe("PlotLegend static mode (decode #52 — applied Origin figure)", () => 
     fireEvent.mouseDown(el, { clientX: 50, clientY: 50, button: 0 });
     fireEvent.mouseMove(document, { clientX: 100, clientY: 80 });
     fireEvent.mouseUp(document, { clientX: 100, clientY: 80 });
-    expect(useApp.getState().legendXY).toEqual([0.5, 0.8]);
+    expect(useApp.getState().legendXY).toEqual([0.8, expect.closeTo(1.2), 1, 1]);
     vi.unstubAllGlobals();
   });
 });

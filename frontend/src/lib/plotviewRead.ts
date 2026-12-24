@@ -8,7 +8,7 @@ import { sanitizePageSetup } from "./pagesetup";
 import { boolViewFields, sanitizeLegendSize, sanitizeRegionShades, sanitizeStatMarksByMode, sanitizeStatPicks, uniqueIds } from "./plotviewSanitize";
 import { axisScaleOrDefault, y2ScaleOrDefault } from "./plotviewAxis";
 import { frameOf } from "./panelFrame";
-import { LEGEND_POS, fontStyleOrNull, isRange, legendXYOrNull, sanitizeAnnotations, sanitizeRefLines, sanitizeShapes } from "./plotviewDecor";
+import { LEGEND_POS, fontStyleOrNull, isRange, legendPlaceOrNull, legendXYOrNull, sanitizeAnnotations, sanitizeRefLines, sanitizeShapes } from "./plotviewDecor";
 import { axisLabelOffsetsOrDefault, axisLabelStylesOrDefault, sanitizeInset } from "./plotviewDecorRead";
 import type { LegendLook } from "./legendLookRead";
 import type { MoreLegend } from "./moreLegends";
@@ -57,7 +57,7 @@ export function sanitizePlotView(v: unknown): PlotView {
     ...boolViewFields(o, fb),
     statMarks: sanitizeStatMarksByMode(o.statMarks), statPicks: sanitizeStatPicks(o.statPicks),
     legendPos: LEGEND_POS.includes(o.legendPos as LegendPos) ? (o.legendPos as LegendPos) : fb.legendPos,
-    legendXY: legendXYOrNull(o.legendXY),
+    legendXY: legendPlaceOrNull(o.legendXY),
     legendSize: sanitizeLegendSize(o.legendSize),
     // Same fraction shape + clamp-not-drop convention as `legendXY` (decode #52).
     legendFrameXY: legendXYOrNull(o.legendFrameXY, true),

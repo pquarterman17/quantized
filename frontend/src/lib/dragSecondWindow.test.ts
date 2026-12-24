@@ -31,7 +31,7 @@ describe("drags in a second window", () => {
     const w = otherWindow();
     const target = w.document.getElementById("host") as HTMLElement;
     useApp.setState({ legendStatic: true });
-    const seen: [number, number][] = [];
+    const seen: unknown[] = [];
     gripRow({ button: 0, clientX: 0, clientY: 0, target }, null, (x, y) => [x, y], (xy) => seen.push(xy));
     w.document.dispatchEvent(new w.MouseEvent("mousemove", { clientX: 40, clientY: 40 }));
     expect(seen.length).toBeGreaterThan(0);

@@ -1,5 +1,6 @@
 import { useRef, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 
+import { handPlace, type LegendXY } from "../../lib/legendHand";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { frameAnchorStyle } from "../../lib/uplotFrameVars";
 import { openFigureDialog } from "../../store/figureDialogs";
@@ -20,10 +21,13 @@ export function useLegendBox(tool: PlotTool) {
   const boxRef = useRef<HTMLDivElement>(null);
   const rafRef = useRef<number | null>(null);
 
-  const fractionAt = (clientX: number, clientY: number): [number, number] | null => {
-    const rect = boxRef.current?.parentElement?.getBoundingClientRect();
-    if (!rect || rect.width === 0 || rect.height === 0) return null;
-    return [clamp((clientX - rect.left) / rect.width, 0, 1), clamp((clientY - rect.top) / rect.height, 0, 1)];
+  // The placement of the box with its top-left corner at the client point (held on the stage).
+  const placeAt = (clientX: number, clientY: number): LegendXY | null => {
+    const stage = boxRef.current?.parentElement;
+    const rect = stage?.getBoundingClientRect();
+    if (!stage || !rect || rect.width === 0 || rect.height === 0) return null;
+    const { width, height } = boxRef.current!.getBoundingClientRect();
+    return handPlace(clamp(clientX, rect.left, rect.right), clamp(clientY, rect.top, rect.bottom), width, height, stage);
   };
 
   // The box background: the box itself or the content wrapper's empty space
@@ -34,7 +38,7 @@ export function useLegendBox(tool: PlotTool) {
   const onBoxMouseDown = (e: ReactMouseEvent) => {
     // An applied Origin page's legend has static rows (no handlers): a drag that starts ON a row's text moves the box too, as a user
     // grabs the text, not the few pixels of frame. Loaded on that press only (./legendRowGrip); a live legend keeps its rows for channel DnD.
-    if (tool === "pointer" && !isBoxSurface(e)) void runLazy("Moving the legend…", () => import("../../lib/legendRowGrip")).then((m) => m.gripRow(e, boxRef.current, fractionAt, setLegendXY), onLoadFailure);
+    if (tool === "pointer" && !isBoxSurface(e)) void runLazy("Moving the legend…", () => import("../../lib/legendRowGrip")).then((m) => m.gripRow(e, boxRef.current, placeAt, setLegendXY), onLoadFailure);
     if (tool !== "pointer" || e.button !== 0 || !isBoxSurface(e)) return;
     e.preventDefault();
     let recorded = false;
@@ -48,7 +52,7 @@ export function useLegendBox(tool: PlotTool) {
       // A click with a little hand jitter is not a drag: it must neither move
       // the box nor spoil the double-click that opens legend formatting.
       if (!recorded && Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_THRESHOLD_PX) return;
-      const xy = fractionAt(ev.clientX - gx, ev.clientY - gy);
+      const xy = placeAt(ev.clientX - gx, ev.clientY - gy);
       if (!xy) return;
       if (!recorded) {
         useApp.getState().recordHistory("move legend");
@@ -80,18 +84,31 @@ export function useLegendBox(tool: PlotTool) {
   };
 }
 
-/** The legend box's inline placement — frame anchor > free fraction > (none:
+/** A free position's CSS: a hand placement pins the box's recorded edge to the plot frame (the stage where there is none). */
+function freeStyle([x, y, px, py]: LegendXY): CSSProperties {
+  if (px === undefined) return { left: `${x * 100}%`, top: `${y * 100}%`, right: "auto", bottom: "auto" };
+  const style: Record<string, string> = { left: "auto", right: "auto", top: "auto", bottom: "auto" };
+  const at = (near: string, far: string, size: string, f: number, p: number) => {
+    const v = `calc(var(--qz-frame-${near}, 0px) + var(--qz-frame-${size}, 100%) * ${f})`;
+    style[p ? far : near] = p ? `calc(100% - ${v})` : v;
+  };
+  at("left", "right", "width", x, px);
+  at("top", "bottom", "height", y, py!);
+  return style;
+}
+
+/** The legend box's inline placement — frame anchor > free position > (none:
  *  the corner class places it) — plus a saved size. Shared with the
  *  unfocused window's read-only legend (gap audit 2 #3). */
 export function legendBoxStyle(
   frameXY: [number, number] | null,
-  xy: [number, number] | null,
+  xy: LegendXY | null,
   size: [number, number] | null,
 ): CSSProperties | undefined {
   const base: CSSProperties | undefined = frameXY
     ? frameAnchorStyle(frameXY)
     : xy
-      ? { left: `${xy[0] * 100}%`, top: `${xy[1] * 100}%`, right: "auto", bottom: "auto" }
+      ? freeStyle(xy)
       : undefined;
   return size ? { ...base, width: size[0], height: size[1] } : base;
 }

@@ -51,6 +51,7 @@
 // id. A copy never touches its source; a user wanting move semantics
 // deletes the source afterward.
 
+import type { LegendXY } from "./legendHand";
 import { textFacetName } from "./plotRecipeTextFacet";
 import type { HalfLim } from "./axisLim";
 import { inferErrorBindings, type ErrorBinding } from "./errorRoles";
@@ -283,7 +284,7 @@ export function captureRecipe(
       refLines: view.refLines.map((r) => ({ ...r })),
       showLegend: view.showLegend,
       legendPos: view.legendPos,
-      legendXY: view.legendXY ? [view.legendXY[0], view.legendXY[1]] : null,
+      legendXY: view.legendXY ? (view.legendXY.slice() as LegendXY) : null,
       legendSize: view.legendSize ? [view.legendSize[0], view.legendSize[1]] : null,
       legendTitle: view.legendTitle,
       legendStatic: view.legendStatic,

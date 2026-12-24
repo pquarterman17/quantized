@@ -2,6 +2,7 @@
 // PlotView, moved verbatim out of lib/plotview.ts (module-size ratchet) and
 // re-exported from there, so no importer changed. Pure; never throws.
 
+import type { LegendXY } from "./legendHand";
 import type { LegendPos } from "./plotview";
 import { isMeasureKind, MEASURE_KINDS, measureFields } from "./shapeMeasureFields";
 import type { Annotation, AxisLabelStyle, ReferenceStick, RefLine, Shape } from "./types";
@@ -33,6 +34,14 @@ export function isRange(v: unknown): v is [number, number] {
  *  #12's `decor.legend` block, `lib/plotspec2.ts`) reuses the SAME list
  *  rather than redeclaring it. */
 export const LEGEND_POS: readonly LegendPos[] = ["auto", "ne", "nw", "se", "sw"];
+
+/** `PlotView.legendXY`: a fraction pair, or a hand placement (`lib/legendHand`: the point may stand
+ *  outside the frame; the two pins are 0 or 1). */
+export function legendPlaceOrNull(v: unknown): LegendXY | null {
+  if (!Array.isArray(v) || v.length !== 4) return legendXYOrNull(v);
+  const [x, y, px, py] = v as number[];
+  return isRange([x, y]) && (px === 0 || px === 1) && (py === 0 || py === 1) ? [x, y, px, py] : null;
+}
 
 /** A `legendXY` fraction pair: a finite 2-tuple, each component clamped to
  *  [0, 1] — a hand-edited or stale `.dwk` can't smuggle in an off-canvas

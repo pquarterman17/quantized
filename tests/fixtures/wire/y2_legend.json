@@ -1022,10 +1022,14 @@
         "overrides": {
           "legend": {
             "show": true,
-            "loc": "custom",
+            "loc": "hand",
             "anchor": [
               0.3,
               0.4
+            ],
+            "pin": [
+              0,
+              0
             ]
           },
           "grid": true,

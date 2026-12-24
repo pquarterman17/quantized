@@ -166,7 +166,7 @@ describe("FigureDocument FigureSpec adapter", () => {
         { color: "#123456", width: 3, marker: true, marker_size: 7, legend: "left trace" },
       ],
       overrides: {
-        legend: { show: true, loc: "custom", anchor: [0.2, 0.8], title: "Signals" },
+        legend: { show: true, loc: "hand", anchor: [0.2, 0.8], pin: [0, 0], title: "Signals" },
         annotations: [{ x: 1, y: 2, text: "peak", size: 10.5, frame: { pad: 3 } }], // 14 canvas px = 10.5 pt
         shapes: [{ kind: "rect", x1: 0, y1: 1, x2: 2, y2: 3, stroke: "#f00" }],
         ref_lines: [{ axis: "x", value: 5 }],
@@ -230,7 +230,7 @@ describe("FigureDocument FigureSpec adapter", () => {
       },
     ]);
     expect(spec.overrides).toMatchObject({
-      legend: { show: true, loc: "custom", anchor: [0.2, 0.8], title: "Signals" },
+      legend: { show: true, loc: "hand", anchor: [0.2, 0.8], pin: [0, 0], title: "Signals" },
       annotations: [{ text: "peak", frame: { pad: 3 } }],
       shapes: [{ kind: "rect", stroke: "#f00" }],
       // Export-fidelity gap (2026-08-11): confirms refLines/regionShades
@@ -338,7 +338,7 @@ describe("FigureDocument FigureSpec adapter", () => {
     const spec = buildFigureSpecFromDocument(publication, dataset, "publication");
     expect(spec.overrides).toMatchObject({
       font_size: 11,
-      legend: { show: true, loc: "custom", anchor: [0.2, 0.8], title: "Publication legend" },
+      legend: { show: true, loc: "hand", anchor: [0.2, 0.8], pin: [0, 0], title: "Publication legend" },
       // The publication's own axes-box margins and the page's outer padding are separate keys.
       margins: { left: 0.33 },
       page_pad: { left: 0.1, right: 0.2, top: 0.1, bottom: 0.3 },

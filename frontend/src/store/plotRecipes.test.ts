@@ -1079,7 +1079,7 @@ describe("recipe-applied figure workflow parity (P1.3)", () => {
     expect(stageSpec.overrides).toMatchObject({
       x_lim: [10, 30],
       y_lim: [100, 300],
-      legend: { show: true, title: "Scan", loc: "custom", anchor: [0.72, 0.18] },
+      legend: { show: true, title: "Scan", loc: "hand", anchor: [0.72, 0.18], pin: [0, 0] },
       annotations: [{ x: 20, y: 200, text: "(002)" }],
       shapes: [{ kind: "line", x1: 15, y1: 120, x2: 25, y2: 240 }],
       region_shades: [{ x1: 18, x2: 22, y1: 100, y2: 300, fill: "#999999" }],

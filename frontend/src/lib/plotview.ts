@@ -15,6 +15,7 @@
 // decisions" #2), and global Preferences-dialog defaults (defaultTrace,
 // wheelZoom, excludedDisplay, sigFigs, … — app-wide, not per-window).
 
+import type { LegendXY } from "./legendHand";
 import type { PanelFit } from "./panelFit";
 import type { PageSetup } from "./pagesetup";
 import type { PanelLayout } from "./panelWindowModel";
@@ -37,7 +38,8 @@ import { plotStyle } from "./plotStylePrefs";
 
 // Moved-out siblings (module-size ratchet), re-exported so no importer changed.
 export { cycleAxisScale, cycleTickMode, isAxisScale, scaleFromLog } from "./plotviewAxis";
-export { LEGEND_POS, legendXYOrNull, nearestLegendCorner, sanitizeAnnotations, sanitizeRefLines, sanitizeShapes } from "./plotviewDecor";
+export type { LegendXY } from "./legendHand";
+export { LEGEND_POS, legendPlaceOrNull, legendXYOrNull, nearestLegendCorner, sanitizeAnnotations, sanitizeRefLines, sanitizeShapes } from "./plotviewDecor";
 export type { InsetView } from "./plotviewDecor";
 export { cascadeGeometry, cascadeLayout, cycleWindow, dedupeWindowTitle, displayedWindowTitle, dropGeometry, nextLinkGroup, nextPlotBg, tileLayout, zOrderIds } from "./plotWindows";
 
@@ -63,7 +65,7 @@ export interface PlotView {
    *  of the plot area, overriding `legendPos` when set. null (the default)
    *  keeps the corner-preset behaviour untouched — an Origin-imported
    *  position stays a `legendPos` corner, never this. */
-  legendXY: [number, number] | null;
+  legendXY: LegendXY | null;
   legendSize: [number, number] | null;
   /** Frame-anchored legend position (decode #52): the legend box TOP-LEFT as
    *  FRACTIONS of the plot FRAME (uPlot's plotting area, `u.over`), NOT of the
