@@ -14,10 +14,10 @@ import { refuseProtected } from "./sheetProtection";
 import { toast } from "../store/toasts";
 import { withAnalysisResultActions } from "../store/analysisResultLazy";
 import { removeDatasetsPruningCollapsed, removeToTrash } from "../store/collapsedWorkbookActions";
-import { scrubDatasetsFromHistory } from "../store/removeDatasets";
 import { takeTrashNotice, trashEntryId, type TrashEntry } from "../store/trash";
 import { captureFolderDeletion } from "../store/folderDelete";
 import { folderBooks } from "../store/trashEverything";
+import { scrubPurgedFromHistory } from "../store/trashPurge";
 import { asOneEditStep } from "../store/undoStep";
 import { useApp } from "../store/useApp";
 import { workbookDeleteBlockers } from "../store/workbookActions";
@@ -154,13 +154,8 @@ export function requestLibraryDelete(item: LibraryDeleteItem): void {
 
 export const requestDatasetRemoval = (ids: readonly string[]): void => requestLibraryDelete({ kind: "datasets", ids });
 
-/** The Trash's "Delete permanently": the entries leave the Trash, and deleted datasets leave undo history too,
- *  so Ctrl+Z cannot bring back what the confirm said was gone. */
+/** The Trash's "Delete permanently": the entries leave the Trash, and what they held leaves undo history too. */
 export function purgeForever(entries: readonly TrashEntry[]): void {
   const gone = new Set(entries);
-  const datasets = entries.flatMap((e) => (e.kind === "dataset" ? [e.dataset.id] : []));
-  useApp.setState((s) => ({
-    trash: s.trash.filter((e) => !gone.has(e)),
-    ...(datasets.length ? scrubDatasetsFromHistory(s, datasets) : {}),
-  }));
+  useApp.setState((s) => ({ trash: s.trash.filter((e) => !gone.has(e)), ...scrubPurgedFromHistory(s, entries) }));
 }

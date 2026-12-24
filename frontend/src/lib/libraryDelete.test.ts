@@ -210,6 +210,34 @@ describe("delete to Trash", () => {
     expect(ids()).not.toContain("a");
   });
 
+  it("Ctrl+Z after Delete permanently brings back no empty folder or workbook", () => {
+    requestLibraryDelete({ kind: "folder", id: "f", withContents: true });
+    purgeForever(visibleTrash(app()));
+    app().undo();
+    expect(ids()).toEqual(["a", "c"]);
+    expect(app().folders).toEqual([]);
+    expect(app().workbooks.map((w) => w.id)).toEqual(["w-a", "w-c"]);
+  });
+
+  it("Delete permanently takes a figure page and report out of undo history too", () => {
+    useApp.setState({ reports: [{ id: "r", name: "R", datasetId: null } as never] });
+    requestLibraryDelete({ kind: "artifact", type: "report", id: "r", name: "R" });
+    return vi.waitFor(() => expect(listed()).toEqual(["report:r"])).then(() => {
+      purgeForever(visibleTrash(app()));
+      app().undo();
+      expect(app().reports).toEqual([]);
+    });
+  });
+
+  it("undoing a restore after a purge does not bring the purged item back to the Trash", async () => {
+    requestDatasetRemoval(["a"]);
+    requestDatasetRemoval(["c"]);
+    await app().restoreFromTrash("dataset:c");
+    purgeForever(visibleTrash(app()));
+    app().undo();
+    expect(listed()).toEqual(["dataset:c"]);
+  });
+
   it("Delete all files everything in the Trash, and undo brings it back", () => {
     const after = trashEverything();
     app().clearAll();
