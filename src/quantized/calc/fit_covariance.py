@@ -29,10 +29,41 @@ from collections.abc import Callable, Sequence
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["COVARIANCE_METHODS", "hessian_covariance", "jtj_covariance", "residual_jacobian"]
+__all__ = [
+    "COVARIANCE_METHODS",
+    "RANK_TOL",
+    "UNDETERMINED_WARNING",
+    "hessian_covariance",
+    "jtj_covariance",
+    "rank_deficient",
+    "residual_jacobian",
+]
 
 COVARIANCE_METHODS = ("jtj", "hessian")
 _EPS = float(np.finfo(float).eps)
+
+#: Smallest / largest singular value of the column-normalised Jacobian at or
+#: below which the data do not determine the parameters. Well above the
+#: round-off of the differences on an exact degeneracy, far below an ordinary
+#: ill-conditioned fit (a line against time stamps is ~1e-7).
+RANK_TOL = 1e-10
+UNDETERMINED_WARNING = (
+    "the parameters are not determined by the data (some can change together without "
+    "changing the fit) -- try another start value, bounds or a simpler model"
+)
+
+
+def rank_deficient(jac: NDArray[np.float64]) -> bool:
+    """True when ``jac``'s columns, each scaled to unit length, are linearly
+    dependent to within ``RANK_TOL`` (an all-zero column included). A
+    non-finite Jacobian says nothing either way and is False."""
+    if jac.ndim != 2 or jac.shape[1] == 0 or not np.all(np.isfinite(jac)):
+        return False
+    norms = np.linalg.norm(jac, axis=0)
+    if jac.shape[0] < jac.shape[1] or not np.all(norms > 0):
+        return True
+    sv = np.linalg.svd(jac / norms, compute_uv=False)
+    return bool(sv[-1] <= RANK_TOL * sv[0])
 
 
 # A step grows until its effect stands this far above the round-off of the data
