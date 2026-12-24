@@ -4,6 +4,7 @@
 import { useState } from "react";
 
 import { namedHistoryLabel } from "../../lib/historyLabel";
+import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { useCommands } from "../../store/commands";
 import { useCursorPosition } from "../../store/cursorPosition";
 import { useLearningDialogs } from "../../store/learningDialogs";
@@ -18,7 +19,7 @@ export function StatusLastAction() {
   return (
     <span className="qzk-status-last" title={`Last edit: ${label}`}>
       <span>{label}</span>
-      <button type="button" className="qzk-status-link" aria-label="Undo last edit" title={`Undo ${label}`} onClick={() => void import("../../store/commandsRun").then((m) => m.runAction(undo))}>
+      <button type="button" className="qzk-status-link" aria-label="Undo last edit" title={`Undo ${label}`} onClick={() => void runLazy("Loading Undo…", () => import("../../store/commandsRun")).then((m) => m.runAction(undo), onLoadFailure)}>
         Undo
       </button>
     </span>

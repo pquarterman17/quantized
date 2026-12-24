@@ -93,7 +93,7 @@ export default function DockButtons({ refId, slot, title, marker = true }: { ref
       >
         <span aria-hidden="true">⋯</span>
       </button>
-      {at && <ContextMenu x={at.x} y={at.y} items={items()} ariaLabel={`${title} window menu`} returnFocus={btn.current ?? (ownerDoc(null).activeElement as HTMLElement | null)} onClose={() => setAt(null)} />}
+      {at && <ContextMenu x={at.x} y={at.y} items={items()} ariaLabel={`${title} window menu`} help={{ label: "windows", query: "graph window" }} returnFocus={btn.current ?? (ownerDoc(null).activeElement as HTMLElement | null)} onClose={() => setAt(null)} />}
     </span>
   );
 }

@@ -25,8 +25,8 @@ const GAP = 2;
 
 describe("PlotStage — the plot starts below its dock", () => {
   it("insets the plot host so the top tick label clears the dock", () => {
-    const m = plotStageSrc.match(/insetTop=\{(\d+)\}/);
-    expect(m, "PlotStage passes a literal insetTop").not.toBeNull();
+    const m = plotStageSrc.match(/insetTop = useInBar\(\) \? undefined : (\d+);/);
+    expect(m, "PlotStage sets a literal insetTop where the dock floats over the plot").not.toBeNull();
     const insetTop = Number(m![1]);
     expect(insetTop + UPLOT_TOP_PAD - HALF_TICK).toBeGreaterThanOrEqual(DOCK_BOTTOM + GAP);
   });

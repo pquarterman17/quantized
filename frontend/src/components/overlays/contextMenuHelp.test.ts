@@ -40,6 +40,8 @@ const EXEMPT: Readonly<Record<string, string>> = {
   // that don't fit the window, verbatim) — same shape as PlotToolbar's own
   // "Toolbar Options" flyout above, not an object context menu over data.
   "../Stage/worksheet/WorksheetToolbar.tsx": "toolbar overflow menu",
+  // The Action bar's menus list toolbar controls and commands, like the toolbar flyouts above.
+  "../ActionBar/BarControls.tsx": "toolbar menus",
   // UX menus audit lane B: the tool window's title-bar menu already lists
   // "Help for <panel>" as an item (the title bar's `?`), and the Stage view
   // tabs' menu is a two-item "show this view" navigation menu, not an object menu.
