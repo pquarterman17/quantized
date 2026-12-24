@@ -99,3 +99,26 @@ def test_truncated_netcdf_is_a_value_error(tmp_path: Path, keep: int) -> None:
     bad.write_bytes(good.read_bytes()[:keep])
     with pytest.raises(ValueError):
         import_netcdf(bad)
+
+
+@pytest.mark.parametrize("size", [2, 3])
+def test_short_auxiliary_arrays_do_not_outvote_the_data(tmp_path: Path, size: int) -> None:
+    aux = {f"cal_{k}": (list(range(1, size + 1)), "d", {}) for k in "abc"}
+    ds = import_netcdf(_nc3(tmp_path / "a.nc", {
+        "time": (np.arange(100.0), "d", {"units": "s"}),
+        "signal": (np.sin(np.arange(100.0)), "d", {}),
+        **aux,
+    }))
+    assert (ds.metadata["x_column_name"], ds.metadata["x_column_unit"]) == ("Time", "s")
+    assert (ds.labels, ds.time.size) == (("Signal",), 100)
+    assert all(name in ds.metadata["notes"][0] for name in aux)
+
+
+def test_non_monotonic_data_beats_monotonic_auxiliaries(tmp_path: Path) -> None:
+    loop = np.cos(np.arange(100.0) / 10)
+    ds = import_netcdf(_nc3(tmp_path / "a.nc", {
+        "field": (loop, "d", {}), "moment": (loop * 2, "d", {}),
+        "cal_a": ([1, 2, 3], "d", {}), "cal_b": ([1, 2, 3], "d", {}),
+        "cal_c": ([1, 2, 3], "d", {}),
+    }))
+    assert (ds.metadata["x_column_name"], ds.labels, ds.time.size) == ("Field", ("Moment",), 100)

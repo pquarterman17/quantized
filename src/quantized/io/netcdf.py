@@ -249,10 +249,11 @@ def import_netcdf(filepath: str | Path) -> DataStruct:
     if not numeric:
         raise ValueError(f"no 1-D numeric variables to import: {path.name}")
 
-    # x must come from the length most variables share: a short bounds / level
-    # array listed first must not leave every data column without a partner.
+    # x comes from the longest length that two or more variables share: a data
+    # trace outweighs any number of short bounds / calibration arrays, and a
+    # lone array (of any length) has nothing to be plotted against.
     sizes = [v.data.size for v in numeric.values()]
-    n = max(set(sizes), key=lambda size: (sizes.count(size), size))
+    n = max(sizes, key=lambda size: (sizes.count(size) > 1, size))
     names = [name for name, v in numeric.items() if v.data.size == n]
     monotonic = [name for name in names if _is_monotonic(numeric[name].data)]
     coords = [name for name in monotonic if numeric[name].coordinate]
