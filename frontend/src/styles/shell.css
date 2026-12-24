@@ -518,7 +518,10 @@ body {
 .qzk-tag-x:hover { opacity: 1; }
 /* The 24px hit area starts where the label ends (3px gap + 6px margin): it must never cover the label, whose click filters. */
 .qzk-tag-x::after { content: ""; position: absolute; inset: -6px -8px -6px -9px; }
-.qzk-tag-add { background: transparent; color: var(--text-faint); border: 1px dashed var(--border); }
+/* 24x24 hit areas (WCAG 2.5.8); the drawn chip stays 18px tall. */
+.qzk-tag-add { position: relative; justify-content: center; min-width: 24px; height: 24px; margin: -3px 0; background: transparent; color: var(--text-faint); }
+.qzk-tag-add::before { content: ""; position: absolute; inset: 3px 0; border: 1px dashed var(--border); border-radius: 9px; pointer-events: none; }
+.qzk-ds.selected .qzk-tag-add { color: var(--text-dim); } /* faint on the selected tint is under 4.5:1 */
 .qzk-tag-input { height: 18px; width: 76px; padding: 0 4px; font-size: var(--type-nano); }
 .qzk-origin-kind { display: inline-flex; flex: 0 0 auto; align-items: center; height: 16px; padding: 0 4px; border: 1px solid var(--border); border-radius: 3px; color: var(--text-faint); font-size: var(--type-nano); line-height: 1; white-space: nowrap; }
 /* Collapsible sidebar sections (Figures, Reports, Book families, …) — also
@@ -666,12 +669,13 @@ body {
    with the drag handle above: hidden at rest, revealed on row hover/focus
    (same reveal rule), so right-click is never the ONLY way to discover a
    row's actions. Opens the identical menu the row's own right-click does. */
-.qzk-menu-btn { flex-shrink: 0; width: 16px; height: 16px; padding: 0; display: grid; place-items: center; border: none; border-radius: 2px; background: transparent; color: var(--text-faint); opacity: 0; cursor: default; font-size: 12px; line-height: 1; }
+/* A real 24x24 box (WCAG 2.5.8; axe cannot see the UX-021 ::after) on the UX-021 geometry: 3px left, 5px right of the drawn 16x16. */
+.qzk-menu-btn { flex-shrink: 0; width: 24px; height: 24px; margin: -4px -5px -4px -3px; padding: 4px 5px 4px 3px; background-clip: content-box; display: grid; place-items: center; border: none; border-radius: 2px; background-color: transparent; color: var(--text-faint); opacity: 0; cursor: default; font-size: 12px; line-height: 1; }
 .qzk-ds:hover .qzk-menu-btn,
 .qzk-folder-head:hover .qzk-menu-btn,
 .qzk-menu-btn:hover,
-.qzk-menu-btn:focus-visible { opacity: 1; }
-.qzk-menu-btn:hover { background: var(--surface-3); color: var(--text); }
+.qzk-menu-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.qzk-menu-btn:hover { background-color: var(--surface-3); color: var(--text); }
 .qzk-menu-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 
 /* UX-021: 24x24 CSS px click targets for the Library's small controls, as
@@ -690,7 +694,6 @@ body {
 .qzk-lib-view-option::after { right: -1px; }
 .qzk-lib-view-option:last-child::after { right: 0; }
 .qzk-tile-grip::after { left: -3px; }
-.qzk-menu-btn::after { left: -3px; right: -5px; }
 .qzk-group-caret[role="button"]::after { left: -1px; right: -13px; }
 .qzk-details-caret::after { right: -10px; }
 
