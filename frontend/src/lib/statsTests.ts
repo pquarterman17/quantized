@@ -15,7 +15,9 @@
 import { resolveCategoryLabels } from "./barlayout";
 import { categoryLevels } from "./categorical";
 import type { StatsTestId, StatsTestRequest } from "./api/statsTests";
-import { columnDisplayName, groupsByCategory, groupsFromColumns } from "./statschooser";
+import { columnDisplayName, completeRows, groupsByCategory, groupsFromColumns } from "./statschooser";
+
+export { completeRows };
 import { DEFAULT_LIFE, LIFE_IDS, LIFE_TESTS, buildLifeRequest, lifeColumns, type LifeParams } from "./statsTestsLife";
 import { DEFAULT_SCREEN, SCREEN_IDS, SCREEN_TESTS, buildScreenRequest, screenColumns, type ScreenParams } from "./statsTestsScreen";
 import { DEFAULT_ROWT, ROWS_IDS, ROWS_TESTS, buildRowsRequest, rowsColumns, type RowTParams } from "./statsTestsRows";
@@ -174,18 +176,6 @@ const colValues = (data: DataStruct, index: number): number[] =>
 const finite = (xs: number[]): number[] => xs.filter((v) => Number.isFinite(v));
 
 const fail = (error: string): BuildOutcome => ({ ok: false, error });
-
-/** Column-major values of `cols`, keeping only rows where every one is finite. */
-export function completeRows(data: DataStruct, cols: readonly number[]): number[][] {
-  const src = cols.map((c) => colValues(data, c));
-  const n = Math.min(...src.map((s) => s.length));
-  const out: number[][] = cols.map(() => []);
-  for (let i = 0; i < n; i++) {
-    if (!src.every((s) => Number.isFinite(s[i]))) continue;
-    src.forEach((s, k) => out[k].push(s[i]));
-  }
-  return out;
-}
 
 /** Each code of `col`'s rows mapped to its display level name. */
 function levelNamer(data: DataStruct, col: number): (code: number) => string {

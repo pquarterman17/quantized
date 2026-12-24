@@ -82,6 +82,46 @@ export function groupsFromColumns(data: DataStruct, cols: readonly number[]): Gr
   }));
 }
 
+/** Column-major values of `cols`, keeping only rows where every one is finite. */
+export function completeRows(data: DataStruct, cols: readonly number[]): number[][] {
+  const src = cols.map((c) => colValues(data, c));
+  const n = Math.min(...src.map((s) => s.length));
+  const out: number[][] = cols.map(() => []);
+  for (let i = 0; i < n; i++) {
+    if (!src.every((s) => Number.isFinite(s[i]))) continue;
+    src.forEach((s, k) => out[k].push(s[i]));
+  }
+  return out;
+}
+
+/** The two groups of a PAIRED test, or null when the picks cannot pair. Pairs
+ *  come from the raw rows (the same row in columns mode; the k-th row of each
+ *  level in group-by mode), and a pair with a missing value is dropped whole —
+ *  filtering each group on its own would pair unrelated rows. */
+export function pairedGroups(
+  data: DataStruct,
+  mode: "columns" | "groupby",
+  cols: readonly number[],
+  valueCol: number,
+  byCol: number,
+): GroupSpec[] | null {
+  if (mode === "columns") {
+    if (cols.length !== 2) return null;
+    return completeRows(data, cols).map((values, i) => ({ label: columnDisplayName(data, cols[i]), values }));
+  }
+  const groups = groupsByCategory(data, valueCol, byCol);
+  if (groups.length !== 2) return null;
+  const by = colValues(data, byCol);
+  const val = colValues(data, valueCol);
+  // The same level order as `groupsByCategory`: levels with no finite value have no group there.
+  const [a, b] = categoryLevels(data, byCol)
+    .map((level) => val.filter((_, i) => by[i] === level))
+    .filter((rows) => rows.some(Number.isFinite));
+  if (a.length !== b.length) return null;
+  const keep = a.map((v, i) => Number.isFinite(v) && Number.isFinite(b[i]));
+  return [a, b].map((rows, k) => ({ label: groups[k].label, values: rows.filter((_, i) => keep[i]) }));
+}
+
 /** Group-by mode: partition `valueCol` by the distinct levels of `byCol`
  *  (finite pairs only), one group per level in the level's DISPLAY order.
  *
