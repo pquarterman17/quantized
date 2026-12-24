@@ -1,8 +1,8 @@
 // A dragged legend can stand in the plot frame or in the margin round it.
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { legendPlaceAt, nudgeLegend } from "./legendMove";
+import { dragLegend, legendPlaceAt, nudgeLegend } from "./legendMove";
 import { useApp } from "./useApp";
 
 const rect = (left: number, top: number, width: number, height: number) => () => ({ left, top, width, height, right: left + width, bottom: top + height }) as DOMRect;
@@ -39,5 +39,23 @@ describe("legendPlaceAt", () => {
   it("previews a north corner below the floating toolbar", () => {
     expect(legendPlaceAt(stage(300, 200, true), 545, 46)?.rect.top).toBe(72);
     expect(legendPlaceAt(stage(300, 200), 545, 46)?.rect.top).toBe(48);
+  });
+});
+
+describe("a drag that changes the layout under the box", () => {
+  it("still ends where the pointer let go, after a single move", () => {
+    vi.useFakeTimers();
+    // A narrow box in the outside column of a 600 px frame; free, it is wider and the frame is 700 px.
+    const box = stage(660, 40);
+    const el = box.parentElement!;
+    const free = () => !!(useApp.getState().legendXY || useApp.getState().legendFrameXY);
+    el.querySelector(".u-over")!.getBoundingClientRect = () => rect(50, 40, free() ? 700 : 600, 400)();
+    box.getBoundingClientRect = () => rect(660, 40, free() ? 140 : 90, 50)();
+    dragLegend({ x: 665, y: 45 }, box);
+    document.dispatchEvent(new MouseEvent("mousemove", { clientX: 305, clientY: 205 }));
+    document.dispatchEvent(new MouseEvent("mouseup"));
+    vi.advanceTimersByTime(500);
+    expect(useApp.getState().legendFrameXY).toEqual([(300 - 50) / 700, (200 - 40) / 400]);
+    vi.useRealTimers();
   });
 });

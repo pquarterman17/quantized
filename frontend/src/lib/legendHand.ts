@@ -7,7 +7,8 @@ export type LegendXY = [number, number] | [number, number, 0 | 1, 0 | 1];
 
 /** One direction, frame fractions: a box wholly outside the frame pins the edge that faces it, so it grows away from the frame. */
 const pin = (a: number, len: number): [number, 0 | 1] => {
-  const p = a + len <= 1e-3 || (a < 0.999 && 1 - a - len < a) ? 1 : 0; // on the frame line = outside
+  // on the frame line = outside; a box longer than the frame pins its top (left), so smaller export text does not move it
+  const p = a + len <= 1e-3 || (len < 1 && a < 0.999 && 1 - a - len < a) ? 1 : 0;
   return [a + p * len, p];
 };
 

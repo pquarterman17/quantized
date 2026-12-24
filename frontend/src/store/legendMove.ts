@@ -50,6 +50,20 @@ export function commitLegendPlace(next: Place, before: Place = current()): void 
   useApp.setState(next);
 }
 
+let settling = 0;
+
+/** The first placement of a drag can re-lay the plot out (the box leaves the outside column), which changes the frame and
+ *  the box it was worked out from. Place again for a few frames, so the box ends where the pointer holds it, also after a
+ *  one-move flick that is already let go. */
+function settle(box: HTMLElement, left: number, top: number, passes = 8): void {
+  cancelAnimationFrame(settling);
+  settling = requestAnimationFrame(() => {
+    const at = legendPlaceAt(box, left, top);
+    if (at && JSON.stringify(at.patch) !== JSON.stringify(current())) useApp.setState(at.patch);
+    if (passes) settle(box, left, top, passes - 1);
+  });
+}
+
 /** The drag of the box itself, from a press at `(x, y)`. */
 export function dragLegend(press: { x: number; y: number }, box: HTMLElement): void {
   const doc = ownerDoc(box); // the window the box is shown in
@@ -64,6 +78,7 @@ export function dragLegend(press: { x: number; y: number }, box: HTMLElement): v
     if (!at) return;
     next = at.patch;
     useApp.setState(next);
+    settle(box, e.clientX - gx, e.clientY - gy);
   };
   const stop = () => {
     doc.removeEventListener("mousemove", move);
@@ -77,6 +92,7 @@ export function dragLegend(press: { x: number; y: number }, box: HTMLElement): v
   doc.addEventListener("mousemove", move);
   doc.addEventListener("mouseup", up);
   setActiveGestureCancel(() => {
+    cancelAnimationFrame(settling);
     stop();
     useApp.setState(before);
   });

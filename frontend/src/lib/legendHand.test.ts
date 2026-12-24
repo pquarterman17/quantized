@@ -30,6 +30,12 @@ describe("handPlace", () => {
   });
 });
 
+describe("handPlace, a box longer than the frame", () => {
+  it("pins its top, not the bottom it overhangs by", () => {
+    expect(handPlace(FRAME.left + 40, FRAME.top + 30, 100, 450, stageAt())).toEqual([0.1, 0.1, 0, 0]);
+  });
+});
+
 describe("the wire", () => {
   it("sends a hand placement as loc hand", () => {
     expect(freeLegendWire([0.95, 0.05, 1, 0])).toEqual({ loc: "hand", anchor: [0.95, 0.05], pin: [1, 0] });
