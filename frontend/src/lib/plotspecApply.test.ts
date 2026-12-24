@@ -530,11 +530,12 @@ describe("applySpecBlocks — decor block ('part C')", () => {
     expect(fns.setLegendFrameXY).toHaveBeenCalledWith([0.4, 0.3]);
   });
 
-  it("touches only the fields present on decor.legend (pos-only never calls setLegendXY)", () => {
+  it("a corner alone clears a hand placement, which would otherwise win over it", () => {
     const { s, fns } = makeFakeStore();
     applySpecBlocks(baseSpec({ decor: { legend: { pos: "sw" } } }), s);
     expect(fns.setLegendPos).toHaveBeenCalledWith("sw");
-    expect(fns.setLegendXY).not.toHaveBeenCalled();
+    expect(fns.setLegendXY).toHaveBeenCalledWith(null); // setLegendXY clears the frame anchor too
+    expect(fns.setLegendFrameXY).not.toHaveBeenCalled();
   });
 
   it("makes zero decor-related calls when decor is absent, even with display/axes present", () => {
