@@ -31,7 +31,8 @@ export interface ModelComboboxProps {
  *  listed twice. A search runs over the categories as they are. */
 function withRecentGroup(groups: readonly ModelGroup[], recents: string): ModelGroup[] {
   const all = new Map(groups.flatMap((g) => g.options).map((o) => [o.value, o] as const));
-  const options = recents.split("\n").flatMap((v): ModelOption[] => (all.has(v) ? [all.get(v)!] : []));
+  // No recents is "", not one recent named "" (a picker may offer an empty value).
+  const options = (recents === "" ? [] : recents.split("\n")).flatMap((v): ModelOption[] => (all.has(v) ? [all.get(v)!] : []));
   if (options.length === 0) return [...groups];
   const moved = new Set(options.map((o) => o.value));
   const rest = groups.map((g) => ({ group: g.group, options: g.options.filter((o) => !moved.has(o.value)) })).filter((g) => g.options.length > 0);

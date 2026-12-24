@@ -132,3 +132,13 @@ describe("ModelCombobox", () => {
     expect(onChange).toHaveBeenCalledWith("Sine");
   });
 });
+
+describe("no recent models", () => {
+  it('keeps an empty-valued option under its own heading, with no "Recent" group', () => {
+    const groups = [{ group: "This fit", options: [{ value: "", label: "Same model (Linear)" }] }, ...GROUPS];
+    render(<ModelCombobox label="Model for series" groups={groups} value="" onChange={() => {}} />);
+    fireEvent.click(screen.getByLabelText("Model for series"));
+    expect(screen.queryByText("Recent")).toBeNull();
+    expect(screen.getByText("This fit")).toBeInTheDocument();
+  });
+});
