@@ -26,4 +26,12 @@ describe("the empty-view card", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(useApp.getState().xLim).toBeNull();
   });
+
+  it("offers no Back once a typed range replaced the recorded view (it would skip a view)", () => {
+    useApp.getState().recordView({ xLim: null, yLim: null }, { xLim: [5, 6], yLim: null });
+    useApp.getState().setXLim([1e6, null]); // the Inspector's axis field records no view
+    render(<NothingInView detail="" onShowAll={() => {}} />);
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Show all data" })).toBeInTheDocument();
+  });
 });

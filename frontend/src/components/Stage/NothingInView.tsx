@@ -1,5 +1,6 @@
 // The card for a view with no point in it (RangeHiddenNotice, PanelRangeNotice): what happened, and the two ways out.
-// "Back" is the previous view, offered only for the live plot when there is one to go back to.
+// "Back" is the previous view, offered only for the live plot when the last recorded view change is
+// the one on screen: a typed range or a dataset switch records none, so Back would skip past it.
 
 import { useApp } from "../../store/useApp";
 
@@ -14,7 +15,11 @@ interface Props {
 
 export default function NothingInView({ detail, onShowAll, live = true }: Props) {
   const backView = useApp((s) => s.backView);
-  const canGoBack = useApp((s) => live && s.viewHistory.length > 0);
+  const canGoBack = useApp((s) => {
+    const after = live ? s.viewHistory.at(-1)?.after : undefined;
+    return after !== undefined && String(after.xLim) === String(s.xLim) && String(after.yLim) === String(s.yLim)
+      && (after.y2Lim === undefined || String(after.y2Lim) === String(s.y2Lim));
+  });
   return (
     <div
       role="status"
