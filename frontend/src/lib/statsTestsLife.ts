@@ -19,6 +19,7 @@
 
 import type { StatsTestRequest } from "./api/statsTests";
 import type { LifeDist, LifeTransform } from "./api/statsTestsLife";
+import { outcomeColumn, predictorColumn } from "./statsCodedColumns";
 import { columnDisplayName } from "./statschooser";
 import type { DataStruct } from "./types";
 import type { BuildOutcome, TestDef, TestParams, TestSelection } from "./statsTests";
@@ -134,9 +135,19 @@ export function buildLifeRequest(id: string, data: DataStruct | null, sel: TestS
   const src = cols.map((c) => col(data, c));
   const keep: number[] = [];
   for (let i = 0; i < Math.min(...src.map((s) => s.length)); i++) if (src.every((s) => Number.isFinite(s[i]))) keep.push(i);
-  const [time, censor, x] = src.map((s) => keep.map((i) => s[i]));
+  const [time, coded, stress] = src.map((s) => keep.map((i) => s[i]));
   if (!time || time.length === 0) return fail(`${name(sel.x)} and ${name(sel.y)} have no complete rows.`);
   if (time.some((v) => v < 0)) return fail(`${name(sel.x)} has negative times; life times cannot be negative.`);
+  const outcome = outcomeColumn(data, sel.y, coded, name(sel.y));
+  if (!outcome.ok) return fail(outcome.error);
+  const censor = outcome.values;
+  let x = stress;
+  if (id === "life-by-x") {
+    const got = predictorColumn(data, sel.byCol, stress ?? [], name(sel.byCol));
+    if (!got.ok) return fail(got.error);
+    if (got.note) return fail(`${name(sel.byCol)} is a text column; the stress variable must be numeric.`);
+    x = got.values;
+  }
   if (censor.some((v) => v !== 0 && v !== 1)) return fail(`${name(sel.y)} must hold only 0 (failed) and 1 (censored).`);
   const percents = parseNumberList(p.quantilesText);
   if (typeof percents === "string") return fail(`B-life percentages: ${percents}`);

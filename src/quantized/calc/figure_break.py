@@ -65,7 +65,11 @@ from quantized.calc.figure_legend_order import (
 )
 from quantized.calc.figure_marks import BREAK_MARKS_NOT_DRAWN, warn_marks_not_drawn
 from quantized.calc.figure_overlay_scale import tag_overlay
-from quantized.calc.figure_overrides import apply_axis_shape_overrides, legend_kwargs
+from quantized.calc.figure_overrides import (
+    apply_axis_shape_overrides,
+    grid_as_canvas,
+    legend_kwargs,
+)
 from quantized.calc.figure_panel_layers import draw_panel_layers
 from quantized.calc.figure_render import in_render_scope, new_figure, savefig_bytes
 from quantized.calc.figure_scale import apply_axis_scale, resolve_axis_scale
@@ -278,8 +282,7 @@ def render_breaks_impl(
         if not st.box_on:
             ax.spines["top"].set_visible(False)
         if st.grid_alpha > 0:
-            ax.grid(True, which="major", alpha=st.grid_alpha)
-            ax.grid(True, which="minor", alpha=st.grid_alpha * 0.4)
+            grid_as_canvas(ax, st.grid_alpha, st.grid_alpha * 0.4)
 
     specs = [series_styles[i] if series_styles and i < len(series_styles) else None
              for i in range(len(series))]

@@ -299,6 +299,12 @@ describe("File ▸ Export consolidated CSV cancel (P3.4)", () => {
     expect(usePendingOps.getState().ops).toEqual([]);
   });
 
+  it("reports completion, with the file name, on the status line (UX-020)", async () => {
+    await runExportConsolidated(useApp.getState, vi.fn(() => Promise.resolve()));
+    expect(useApp.getState().status).toBe("exported 2 datasets to consolidated.csv");
+    expect(useToasts.getState().toasts.map((t) => t.msg)).toEqual(["exported 2 datasets to consolidated.csv"]);
+  });
+
   it("still reports a real failure as a failure", async () => {
     const fn = vi.fn(() => Promise.reject(new Error("disk full")));
     await runExportConsolidated(useApp.getState, fn);

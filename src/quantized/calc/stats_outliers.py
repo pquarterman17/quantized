@@ -298,25 +298,20 @@ def _dixon_ratio_name(n: int) -> str:
     return "r22"  # 14 <= n <= 30, range enforced by the caller
 
 
+def _gap_over_range(gap: float, span: float) -> float:
+    """``gap / span``; 0 when the subrange is zero. The gap lies inside the subrange,
+    so a zero span means tied values with no gap: that end is not suspect (and must
+    not turn into a NaN that hides the other end)."""
+    return float(gap / span) if span > 0 else 0.0
+
+
 def _dixon_q_stat(s: NDArray[np.float64], ratio: str) -> tuple[float, float]:
     """(Q_low, Q_high) subrange ratios for sorted ``s`` under ``ratio``'s scheme."""
-    if ratio == "r10":
-        denom = s[-1] - s[0]
-        return float((s[1] - s[0]) / denom), float((s[-1] - s[-2]) / denom)
-    if ratio == "r11":
-        return (
-            float((s[1] - s[0]) / (s[-2] - s[0])),
-            float((s[-1] - s[-2]) / (s[-1] - s[1])),
-        )
-    if ratio == "r21":
-        return (
-            float((s[2] - s[0]) / (s[-2] - s[0])),
-            float((s[-1] - s[-3]) / (s[-1] - s[1])),
-        )
-    # r22
+    # (values skipped in the gap, values trimmed from the far end of the range)
+    step, trim = {"r10": (1, 0), "r11": (1, 1), "r21": (2, 1), "r22": (2, 2)}[ratio]
     return (
-        float((s[2] - s[0]) / (s[-3] - s[0])),
-        float((s[-1] - s[-3]) / (s[-1] - s[2])),
+        _gap_over_range(s[step] - s[0], s[-1 - trim] - s[0]),
+        _gap_over_range(s[-1] - s[-1 - step], s[-1] - s[trim]),
     )
 
 

@@ -574,6 +574,8 @@
    around three lines became an ellipse crowding the text. */
 .qzk-toast.rect {
   white-space: pre-line; /* a Details toast lists one failure per line */
+  max-width: 100%;
+  overflow-wrap: anywhere; /* a long file name has no space to break at: it ran out of the box */
   position: relative;
   border-radius: var(--radius-md);
   padding: 8px 30px 8px 12px;

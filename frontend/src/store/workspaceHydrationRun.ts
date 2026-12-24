@@ -226,6 +226,8 @@ export function createWorkspaceHydrationRun(set: SliceSet, get: SliceGet): Works
           status: `loaded workspace — ${datasets.length} dataset${datasets.length === 1 ? "" : "s"}${migrationNotice}`,
         };
       });
+      // The load above counted as a change; "unchanged since restored" starts here.
+      set((s) => ({ restoredRevision: s.dirtyRevision }));
       adoptFitModels(ws, set, get);
       relinkLoadedGraphs(ws.datasets);
       // Gap audits 5 C / 6 K: the focused figure's saved overlays back on its

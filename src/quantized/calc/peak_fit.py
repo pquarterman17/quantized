@@ -26,7 +26,7 @@ from scipy.optimize import minimize
 from .peak_ka2 import Ka2Spec, doublet_eval
 from .peakshapes import AREA_G as _A_G
 from .peakshapes import AREA_L as _A_L
-from .peakshapes import split_pearson_vii, tch_pseudo_voigt
+from .peakshapes import pearson_vii_area, split_pearson_vii, tch_pseudo_voigt
 
 __all__ = [
     "MODELS",
@@ -63,8 +63,31 @@ def _result(reason: str, model: str, window: list[float]) -> dict[str, Any]:
     return {
         "success": False, "reason": reason, "center": nan, "fwhm": nan, "height": nan,
         "bg": nan, "eta": nan, "area": nan, "params": [], "model": model, "window": window,
-        "converged": False, "center_at_bound": False,
+        "converged": False, "center_at_bound": False, "area_windowed": False,
     }
+
+
+# The whole-line Split Pearson VII area diverges as an exponent nears 0.5, where the
+# bounded fit's box ends and the optimiser often parks. It is not reported when an
+# exponent is that close, or when it is this many times what the window holds.
+_HEAVY_TAIL_M = 0.55
+_MAX_TAIL_RATIO = 3.0
+
+
+def _split_pearson_area(p: NDArray[np.float64], x_lo: float, x_hi: float) -> tuple[float, bool]:
+    """``(area, windowed)``: the whole-line area, or, when the tails are too heavy
+    for it to mean anything, the fitted profile's integral over the fit window."""
+    height = float(p[0])
+    # Half of each side's symmetric Pearson VII (wL / wR are half-widths).
+    whole = 0.5 * sum(
+        pearson_vii_area(height, 2.0 * float(p[w]), float(p[m])) for w, m in ((2, 4), (3, 5))
+    )
+    x = np.linspace(x_lo, x_hi, 500)  # fitSinglePeak.m's window integral
+    window = float(np.trapezoid(split_pearson_vii(x, p) - float(p[6]), x))
+    if (math.isfinite(whole) and min(float(p[4]), float(p[5])) > _HEAVY_TAIL_M
+            and abs(whole) <= _MAX_TAIL_RATIO * abs(window)):
+        return whole, False
+    return window, True
 
 
 #: A centre within this fraction of the window width of a window edge counts as
@@ -150,7 +173,9 @@ def fit_single_peak(
     (``seed_fwhm`` NaN → derived from the window). ``snip_bg`` (optional, aligned
     with ``x``) is subtracted at finite positions before fitting. Returns a dict
     with ``success``/``reason`` and, on success, ``center``/``fwhm``/``height``/
-    ``bg``/``eta``/``area``/``params``. ``reason`` ∈ {``too-few-points``,
+    ``bg``/``eta``/``area``/``params`` (``area_windowed``: a Split Pearson VII whose
+    area covers ``[x_lo, x_hi]`` only, its tails being too heavy to integrate).
+    ``reason`` ∈ {``too-few-points``,
     ``window-too-narrow``, ``center-drift``, ``fwhm-too-wide``, ``fminsearch-error``}.
     """
     xv = np.asarray(x, dtype=float).ravel()
@@ -168,7 +193,7 @@ def fit_single_peak(
             ok = np.isfinite(bgv)
             y_work[ok] = yv[ok] - bgv[ok]
 
-    in_win = (xv >= x_lo) & (xv <= x_hi)
+    in_win = (xv >= x_lo) & (xv <= x_hi) & np.isfinite(y_work)  # gap rows are not data
     if int(np.sum(in_win)) < 4:
         return _result("window-too-narrow", model, window)
     x_fit = xv[in_win]
@@ -288,14 +313,15 @@ def fit_single_peak(
         return _result("no-peak", model, window)
 
     height = float(p_fit[0])
+    windowed = False
     if model == "Gaussian":
         area = height * fwhm_fit * math.sqrt(math.pi / _LN2) / 2.0
     elif model in ("Pseudo-Voigt", "TCH-pV"):
         area = height * fwhm_fit * (eta_fit * _A_L + (1.0 - eta_fit) * _A_G)
     elif is_spvii:
-        x_dense = np.linspace(x_lo, x_hi, 500)
-        y_dense = split_pearson_vii(x_dense, p_fit) - float(p_fit[6])
-        area = float(np.trapezoid(y_dense, x_dense))
+        # The whole line, as every other model (fitSinglePeak.m integrated the
+        # window only, so the area shrank with it); see _split_pearson_area.
+        area, windowed = _split_pearson_area(p_fit, x_lo, x_hi)
     else:  # Lorentzian
         area = height * fwhm_fit * math.pi / 2.0
 
@@ -303,7 +329,7 @@ def fit_single_peak(
         "success": True, "reason": "", "center": float(p_fit[1]), "fwhm": fwhm_fit,
         "height": height, "bg": bg_fit, "eta": eta_fit, "area": area,
         "params": [float(v) for v in p_fit], "model": model, "window": window,
-        "converged": bool(res.success), "doublet": ka2 is not None,
+        "converged": bool(res.success), "doublet": ka2 is not None, "area_windowed": windowed,
         "center_at_bound": bool(
             bounded and min(p_fit[1] - x_lo, x_hi - p_fit[1]) <= _AT_BOUND_FRAC * (x_hi - x_lo)
         ),

@@ -214,17 +214,21 @@ Integral: trapezoid over the samples inside the region, not extrapolated to its 
 
 Each worksheet uses its published included peaks and recorded wavelength, with the K factor and instrument broadening shown in the chips. When a 2θ window is set, only peaks inside it are fitted, and a worksheet left with fewer than 2 peaks is refused.
 
-### Built-in phase and match
+### Built-in phase
 
-The built-in phase, and this section's λ, tolerance and peaks, are not saved in presets. Match ranks the built-in phases and the reference patterns on the plot against the peaks (positions, and intensities where a pattern has them).
+The built-in phase, and this section's λ, tolerance and peaks, are not saved in presets. To find out which phase it is, use Identify phases.
 
 ### Reference pattern import
 
 Import only a trusted 2θ/intensity stick pattern (CSV, TSV, XY or text). Importing it does not change the raw data.
 
-### Phase match figure of merit
+### Identify phases: films, substrates and shifts
 
-FOM = peaks explained × strong lines observed × mean of position (and intensity) agreement; the definition is provisional. Built-in phases carry no intensities; a pattern without λ is assumed to share the scan's.
+Textured film matches each phase on one family of planes at a time, so missing lines of other planes are not held against it; such a match measures one lattice spacing and is never more than tentative; a phase with two orientations is listed once for each. The peaks of the chosen substrate and their Kα2, Kβ and tungsten copies are set aside. Tolerance is widened for a peak with a large fitted position error. A shift is refined only when at least three lines match, and is the same for every phase.
+
+### Identify phases: figure of merit and confidence
+
+FOM (0 to 1) = peaks explained × strong reference lines seen × position agreement; intensities can lower it by at most 15 %, because texture makes them unreliable. The definition is provisional. Supported means at least three lines, no rival and no likely coincidence; Ambiguous means other candidates also account for the same peaks within the tolerance. A phase that is not among the candidates cannot be found, and the FOM is not an amount.
 
 ## Fit Model
 
@@ -434,6 +438,10 @@ A leverage plot shows one effect of the model. The solid line is the fitted effe
 
 A sub-test such as Tukey HSD or Levene does not run when a group has fewer observations than it needs. Every group needs at least the stated number of observations, and one group has fewer (see n in the group table). Exclude or merge that level to run the test.
 
+### Powers of x cannot rebuild this curve
+
+When X is far from zero (years, timestamps), a polynomial written in powers of x needs coefficients so large that they cancel almost exactly, and rounding makes the equation useless even though the fitted curve is right. The fit is solved in a centred, scaled variable u = (x - x0) / s instead, and the window gives the equation in u with full-precision coefficients. Use that form to reproduce the curve elsewhere.
+
 ## Graph browser
 
 ### Stepping columns and sheets
@@ -463,6 +471,10 @@ If the refinement stops before converging, treat the result with care. When the 
 ### Repeated metadata keys
 
 When the file preamble repeats a metadata key, the last value in the file is used.
+
+### Not a text file
+
+The wizard reads delimited text saved as UTF-8. A file that holds binary data, such as an instrument's own format, a spreadsheet or an image, has nothing to preview here. Use File > Import data for instrument formats, or export the data as text first.
 
 ## Reorder levels
 

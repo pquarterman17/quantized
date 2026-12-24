@@ -138,7 +138,7 @@ export function useSurfaceFit(): SurfaceFitState {
     if (holdSeed()) return; // a reopen's recorded picks, not the defaults
     setPicks(defaults(columns, active));
     setError(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits active/columns/holdSeed: defaults per sheet only; column changes are followed below
   }, [active?.id]);
   useFollowColumnPicks(active, (follow) => {
     const d = defaults(columns, active);
@@ -180,7 +180,7 @@ export function useSurfaceFit(): SurfaceFitState {
       setUpper(model.param_names.map(() => ""));
       resetGuess();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `model`/`resetGuess` (new each render): re-guess on a new quantity only, never on a row edit
   }, [model?.name, active?.id, xCol, yCol, zCol, hasData]);
 
   function setBound(kind: "p0" | "lower" | "upper", i: number, v: string): void {

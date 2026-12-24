@@ -157,7 +157,8 @@ Every non-API response, including the SPA index, carries this header:
 default-src 'self'; script-src 'self'; object-src 'none';
 frame-ancestors 'none'; base-uri 'self';
 style-src 'self'; style-src-attr 'unsafe-inline';
-img-src 'self' data:; font-src 'self' data:
+img-src 'self' data:; font-src 'self' data:;
+connect-src 'self'; worker-src 'self'; frame-src 'none'; form-action 'self'
 ```
 
 The first line is the baseline. Each later directive was added because a
@@ -173,8 +174,23 @@ without it:
 - `font-src data:`: The KaTeX stylesheet inlines a small font as a `data:`
   URI.
 
-`connect-src` falls back to `'self'`, which also covers the same-origin
-`ws:` of `/api/ws`. `frontend/e2e/specs/csp-auth.spec.ts` loads the app,
+`connect-src 'self'` also covers the same-origin `ws:` of `/api/ws`. The app
+embeds no frames, and no form posts anywhere but its own origin.
+
+Every response also carries `X-Content-Type-Options: nosniff` and
+`Referrer-Policy: no-referrer`; non-API responses add
+`Cross-Origin-Opener-Policy: same-origin`. An API response of a type a browser
+renders as a document (HTML, SVG, XML: exported figures and reports, built
+from user data) carries `default-src 'none'` with `sandbox`, so nothing in it
+runs. The two pages the request guard writes itself (the `qz --dev` launch
+page and the locked page) hold no user data and keep the app policy; the
+launch page's refresh would not run in a sandboxed document. PDFs and data
+responses carry no CSP, so the browser's PDF viewer keeps working.
+
+The Vite server of `qz --dev` serves its own HTML without this policy (hot
+reload needs inline script); it is a developer mode only.
+
+`frontend/e2e/specs/csp-auth.spec.ts` loads the app,
 imports, plots and typesets an equation, and fails on any violation.
 
 `src-tauri/tauri.conf.json` sets the same policy for the assets the shell
@@ -249,6 +265,14 @@ a `content` file part (send it with a filename).
 
 Not served: `attach` (launcher wiring), `clipboard_probe` and
 `copy_figure_clipboard` (pywebview only).
+
+`POST /api/desktop/window/close_guard`, `close_ack` and `close_decision` are the
+page's half of the unsaved-changes question on close. They pass the same gate,
+forward one notice to the shell over the private pipe, and answer
+`{"ok": false}` when there is no shell window. The shell honours a decision only
+while it is holding a close the user asked for, so a script in the page cannot
+close the app; it could disarm the question, or delay a close until the
+"not responding" box.
 
 **Declared sources.** `grant_source_paths` and Pack Project may read the
 dataset sources a project file names. The paths in a request are only checked

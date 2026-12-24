@@ -76,7 +76,6 @@ export default function CombineScansPanel() {
       {!m.fresh && !m.error && <span className="qzk-ds-meta" role="status">Updating…</span>}
     </div>
   );
-  const num = (v: string, f: (n: number) => void): void => { if (v !== "" && Number.isFinite(Number(v))) f(Number(v)); };
   return (
     <ToolWindow id="combinescans" title="Combine scans" width={900} y={44} header={actions} onClose={() => close(false)} helpTopic="Combine scans">
       <div ref={ref} style={{ fontSize: 12 }}>
@@ -90,12 +89,12 @@ export default function CombineScansPanel() {
           <Select aria-label="Overlap" options={OVERLAP} value={o.overlap} onChange={(e) => m.setOptions({ overlap: e.target.value as typeof o.overlap })} />
           <Checkbox checked={o.normalize} disabled={divideOn} onChange={(c) => m.setOptions({ normalize: c })} title="Divide by the plateau below the critical edge">Normalise to 1</Checkbox>
           <label className="qzk-field-lbl" title="Divides the curve by the direct beam, so it becomes reflectivity.">Direct beam</label>
-          <NumberField aria-label="Direct beam" title="Divides the curve by the direct beam, so it becomes reflectivity." disabled={o.normalize} value={o.divideBy ?? ""} unit="cps" width={80} onChange={(v) => m.setOptions({ divideBy: v === "" || !(Number(v) > 0) ? null : Number(v) })} />
+          <NumberField aria-label="Direct beam" title="Divides the curve by the direct beam, so it becomes reflectivity." disabled={o.normalize} value={m.typed.directBeam} unit="cps" width={80} onChange={(v) => m.setTyped({ directBeam: v })} />
           <Checkbox checked={bars} onChange={setBars}>Error bars</Checkbox>
           {bgs.length > 0 && (
             <>
               <label className="qzk-field-lbl">Background x</label>
-              <NumberField aria-label="Background factor" value={o.bgFactor} width={56} onChange={(v) => num(v, (n) => m.setOptions({ bgFactor: n }))} />
+              <NumberField aria-label="Background factor" value={m.typed.bgFactor} width={56} onChange={(v) => m.setTyped({ bgFactor: v })} />
               <Checkbox checked={o.outsideBg === "hold"} onChange={(c) => m.setOptions({ outsideBg: c ? "hold" : "drop" })} title="Outside the background's range, use its end value instead of leaving those points out">Extend background</Checkbox>
             </>
           )}

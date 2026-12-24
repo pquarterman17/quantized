@@ -334,7 +334,9 @@ def fft_filter(
     (bandpass); it defaults to Nyquist/4. Returns the filtered signal plus the
     transfer function and one-/two-sided power spectra.
 
-    The transfer is real (zero phase) and 0.5 at each stated cutoff. Band-pass
+    The transfer is a real (zero phase) amplitude gain, 0.5 at each stated
+    cutoff or band edge: half amplitude, quarter power (-6 dB, not the -3 dB
+    of the IIR filters). Band-pass
     is the Butterworth low-to-band-pass mapping ``1/(1 + q**(2*order))`` with
     ``q = (f**2 - f1*f2) / (f*(f2 - f1))`` (gain 1 at ``sqrt(f1*f2)``); notch is
     its complement (gain 0 there). ``detrend`` removes a linear fit first; it is

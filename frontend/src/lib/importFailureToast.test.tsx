@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Toaster from "../components/overlays/Toaster";
 import { useToasts } from "../store/toasts";
 import { useApp } from "../store/useApp";
+import { wizardCanRead } from "./importFailureHint";
 import { importFailureHeadline, toastImportFailure, useWizardHandoff } from "./importFailureToast";
 
 const NO_PARSER = "garbage.dat: no parser registered for 'garbage.dat' (extension '.dat')";
@@ -186,5 +187,16 @@ describe("several failures (UX audit 8 #9)", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("a file Quantized knows and sends elsewhere", () => {
+  it("shows that advice, and does not offer the wizard", () => {
+    const why = "a Gatan DigitalMicrograph file. Quantized does not read electron-microscopy files; open it in FermiViewer.";
+    const message = `scan.dm4: 'scan.dm4': ${why}`;
+    expect(importFailureHeadline("scan.dm4", message)).toBe(`Couldn't read scan.dm4 — ${why}`);
+    expect(wizardCanRead("scan.dm4", message)).toBe(false);
+    expect(wizardCanRead("data.zip", "data.zip: 'data.zip': a ZIP archive. Unpack it first, then import the data files inside.")).toBe(false);
+    expect(wizardCanRead("scan.dat", "scan.dat: no numbers")).toBe(true);
   });
 });

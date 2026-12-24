@@ -35,7 +35,7 @@ import { carriedExclusions, nextPeakId, xChannelIdentity } from "../../../lib/pe
 import type { Dataset } from "../../../lib/types";
 import { wavelengthFromMetadata } from "../../../lib/xrdWavelength";
 import { derivedErrorReason, paramErrorReason, type DerivedKey } from "./modelFitReasons";
-import { NO_AREA_SHAPES } from "./peakModelParams";
+import { NO_AREA_SHAPES, backgroundLabel } from "./peakModelParams";
 
 /** What a publish reads: a live fit's result (its curves are not needed). */
 export type PublishableFit = Pick<
@@ -222,7 +222,7 @@ export function peakTableFromModelFit(
       objective: m.objective,
       ssr: m.ssr,
       chi2: m.objective === "chi2" ? m.chi2 : null,
-      background: `${kind} background` + (ctx.baseline !== "none" ? ` after ${ctx.baseline} baseline` : ""),
+      background: backgroundLabel(kind) + (ctx.baseline !== "none" ? ` after ${ctx.baseline} baseline` : ""),
       warnings: [...res.warnings],
     },
   };

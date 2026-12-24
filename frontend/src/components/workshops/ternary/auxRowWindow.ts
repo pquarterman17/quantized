@@ -20,8 +20,10 @@ import { useApp } from "../../../store/useApp";
 export function useWindowedActive<T extends Dataset | null | undefined>(active: T): { sheet: T; windowProblem: string | null } {
   const range = useApp((s) => s.rowRange);
   const { from, to, refused } = range ?? {}; // by value: a window's view is a fresh object
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const sheet = useMemo(() => windowedDataset(active, range), [active, from, to, refused]);
+  const sheet = useMemo(
+    () => windowedDataset(active, from === undefined || to === undefined ? null : { from, to, refused }),
+    [active, from, to, refused],
+  );
   return { sheet, windowProblem: range?.refused !== undefined ? `Plot row range: ${range.refused}.` : null };
 }
 

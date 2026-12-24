@@ -43,6 +43,7 @@ from quantized.routes import (
     database,
     datasets,
     desktop_pack,
+    desktop_window,
     diffusion,
     doe,
     electrical,
@@ -142,6 +143,7 @@ from quantized.routes import (
     vacuum,
     workbook_transfer,
     xray,
+    xrd_match,
 )
 from quantized.routes import desktop_bridge as desktop_bridge_routes
 from quantized.routes._errors import validation_error_handler
@@ -358,6 +360,7 @@ def create_app(
     application.include_router(peaks_xrd.router)
     application.include_router(convert_quick.router)
     application.include_router(reductions.router)
+    application.include_router(xrd_match.router)
     application.include_router(reflectivity.router)
     application.include_router(refl_map.router)
     application.include_router(reflectivity_dream_estimate.router)
@@ -411,6 +414,7 @@ def create_app(
     application.include_router(workbook_transfer.router)
     application.include_router(desktop_bridge_routes.router)
     application.include_router(desktop_pack.router)
+    application.include_router(desktop_window.router)
 
     # Client-presence WebSocket (registered before the SPA mount so the
     # catch-all StaticFiles route never shadows it).

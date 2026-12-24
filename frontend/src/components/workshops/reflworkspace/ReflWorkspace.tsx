@@ -67,7 +67,7 @@ export default function ReflWorkspace({ onClose, hosted = false }: { onClose: ()
     wasBusy.current = run.busy;
   }, [run.busy]);
   const why = s.problems[0] ?? null;
-  const strips = useReflWsStrip(s.model, s.showingLive && !run.stale ? run.result : null, s.showingLive ? null : run.history.selected, chosen);
+  const strips = useReflWsStrip(s.model, s.drawn.live, s.drawn.saved, chosen);
   const shown = (s.showingLive ? (run.history.records.find((r) => r.id === run.liveRecord?.id) ?? run.liveRecord) : run.history.selected) ?? null;
   const estimate = useDreamEstimate({ enabled: optionsOpen && run.dreamAfter, plan: s.plan, weighting: s.weighting, datasets: s.datasets, resolve: s.resolveDataset, settings: run.dream.settings });
   const onKey = (e: KeyboardEvent): void => {

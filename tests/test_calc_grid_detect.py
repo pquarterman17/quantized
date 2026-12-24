@@ -254,3 +254,11 @@ def test_grid_to_zarray_keeps_first_occurrence_on_collision() -> None:
     )
     zg = grid_to_zarray(layout, z)
     assert zg[0, 0] == pytest.approx(1.0)  # not 999.0
+
+
+def test_interleaved_grid_lines_are_not_merged_into_one() -> None:
+    """Columns at k and k+0.08 were taken for jitter: half the points vanished
+    and a linear ramp came back 0.4 off."""
+    base = np.arange(10.0)
+    xx, yy = np.meshgrid(np.concatenate([base, base + 0.08]), base)
+    assert detect_regular_grid(xx.ravel(), yy.ravel()) is None

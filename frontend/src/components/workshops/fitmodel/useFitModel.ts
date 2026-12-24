@@ -98,7 +98,7 @@ export function useFitModel(): FitModelState {
     setResponseCol(defaultResponse(active));
     setTerms([]);
     setKindOverrides({});
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new dataset's columns are unrelated
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `active` omitted: only a new dataset resets; a data edit keeps the model
   }, [active?.id]);
   const labelOf = useCallback(
     (col: number) => columns.find((c) => c.index === col)?.label ?? (col < 0 ? xName : `col ${col}`),
@@ -135,9 +135,9 @@ export function useFitModel(): FitModelState {
   const problem = active ? modelProblem(recipe, active.data.labels.length, textCols.length) : null;
   const body = useMemo(() => {
     if (!data || problem) return null;
-    const text = new Map(textCols.filter((c) => used.includes(c.key)).map((c) => [c.key, textFactorValues(c, rowIds)]));
+    const cols = modelColumns(recipe.terms);
+    const text = new Map(textCols.filter((c) => cols.includes(c.key)).map((c) => [c.key, textFactorValues(c, rowIds)]));
     return buildFitModelBody(data, recipe, labelOf, text);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `used` is derived from recipe.terms
   }, [data, labelOf, problem, recipe, rowIds, textCols]);
 
   const [busy, setBusy] = useState(false);

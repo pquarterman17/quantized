@@ -54,19 +54,19 @@ export function stateBadge(state: PathState): { text: string; tone: string } | n
  *  claiming otherwise would be a false signal. */
 function useRecentStates(recent: RecentFile[]): Record<string, PathState> {
   const [states, setStates] = useState<Record<string, PathState>>({});
-  const key = recent.map((r) => r.path ?? "").join("|");
+  // Re-probe when the set of paths changes, not on every render.
+  const key = JSON.stringify(recent.flatMap((r) => (r.path ? [r.path] : [])));
   useEffect(() => {
     let cancelled = false;
     void Promise.all(
-      recent.filter((r) => r.path).map(async (r) => [recentKey(r), await pathState(r.path!)] as const),
+      (JSON.parse(key) as string[]).map(async (path) => [recentKey({ name: "", path }), await pathState(path)] as const),
     ).then((pairs) => {
       if (!cancelled) setStates(Object.fromEntries(pairs));
     });
     return () => {
       cancelled = true;
     };
-    // Re-probe when the set of paths changes, not on every render.
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key]);
   return states;
 }
 

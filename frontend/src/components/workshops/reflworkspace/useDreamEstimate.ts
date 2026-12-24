@@ -2,7 +2,7 @@
 // run from the request's own cost (POST /dream/estimate), so the number includes every curve and layer the fit will send.
 // Asked only while someone is looking at it (`enabled`), after a short pause, and dropped when anything it depends on moves.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { reflDreamEstimate, type ReflDreamEstimate, type ReflDreamRequest } from "../../../lib/api/reflectivity";
 import type { Dataset } from "../../../lib/types";
@@ -29,9 +29,18 @@ export function useDreamEstimate(args: {
 }): DreamEstimate {
   const { enabled, plan, weighting, datasets, resolve, settings } = args;
   const [out, setOut] = useState<DreamEstimate>({ estimate: null, why: null });
+  // The server sizes the run from the points sent, so an edit of a bound sheet (rows left out, a column corrected) is an input too.
+  const bound = datasets.filter((d) => plan?.bindings.some((b) => b.datasetId === d.id));
+  const boundRef = useRef(bound);
+  if (bound.length !== boundRef.current.length || bound.some((d, i) => d !== boundRef.current[i])) boundRef.current = bound;
+  const boundNow = boundRef.current;
   const key = enabled && plan && !plan.blocked ? JSON.stringify([plan.request, plan.bindings, plan.settings, weighting, settings]) : "";
+  // What the effect reads; it re-runs only on `key` and `boundNow`.
+  const live = useRef({ plan, weighting, datasets, resolve, settings });
+  live.current = { plan, weighting, datasets, resolve, settings };
 
   useEffect(() => {
+    const { plan, weighting, datasets, resolve, settings } = live.current;
     if (!key || !plan) {
       setOut({ estimate: null, why: null });
       return;
@@ -65,7 +74,6 @@ export function useDreamEstimate(args: {
       ctl.abort();
       clearTimeout(timer);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the content of every input
-  }, [key]);
+  }, [key, boundNow]);
   return out;
 }

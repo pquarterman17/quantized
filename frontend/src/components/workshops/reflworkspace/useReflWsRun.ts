@@ -148,15 +148,20 @@ export function useReflWsRun(
   useEffect(() => {
     const launched = useReflWsLive.getState().launched;
     if (launched && useReflWsLive.getState().result) fresh.record(launched);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `fresh` (new each render): stamp once on mount; later renders must not restamp
   }, []);
   const stale = result !== null && fresh.stale;
   // Undo and Reset put a fit back only when it was current, and say so when they do (reflWsUndo).
   setFitCurrent(() => result !== null && !stale);
   const restored = useReflUndo((s) => s.restored);
+  const restoredSeen = useRef(restored); // one put back before this window opened is stamped by the effect above
   useEffect(() => {
-    if (restored > 0 && useReflWsLive.getState().result) fresh.rebase();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when a fit is put back
+    if (restored === restoredSeen.current) return;
+    restoredSeen.current = restored;
+    const { launched, result: back } = useReflWsLive.getState();
+    // The settings now (once the presets are there) are the fit's own; the data are the ones it ran on, not those of a fit in between.
+    if (back && launched) fresh.record({ key: planRef.current ? liveKeyRef.current : launched.key, data: launched.data });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `fresh` (new each render): only a newly put-back fit restamps
   }, [restored]);
   const planRef = useRef(plan);
   planRef.current = plan;
@@ -194,7 +199,7 @@ export function useReflWsRun(
   const liveGone = liveRecord != null && recordGone(liveRecord, datasets);
   useEffect(() => {
     if (liveGone) clearResult();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clearResult reads nothing that changes the outcome; re-run on the flag only
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `clearResult` (new each render, calls only stable setters): re-run on the flag only
   }, [liveGone]);
 
   async function run(): Promise<void> {
@@ -220,7 +225,8 @@ export function useReflWsRun(
         ...(maxNfev !== DEFAULT_MAX_NFEV ? { max_nfev: maxNfev } : {}),
       };
       const res = await reflFit(body, controller.signal, (f, m, st) => (st === "pending" ? op.queued() : op.progress(f, m)));
-      if (id !== runIdRef.current) return;
+      // Stopped while the answer was on its way: its data may have left the library.
+      if (id !== runIdRef.current || controller.signal.aborted) return;
       fresh.record(launched);
       const ws = plan.workspace;
       const keepSet = ws ? needsWorkspaceRecord(ws.compiled) : false;

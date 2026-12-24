@@ -34,7 +34,6 @@ grid; ``metadata.mesh_kind`` records the layout:
 from __future__ import annotations
 
 import warnings
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -55,6 +54,18 @@ from quantized.io._xrdml_scan import (
     _classify_pole,
     _Scan,
 )
+from quantized.io._xrdml_xml import (
+    _attenuation_factors,
+    _attenuator_meta,
+    _axis_positions,
+    _find_all,
+    _find_first,
+    _float_list,
+    _ka2_meta,
+    _text_float,
+    _tube_meta,
+    _wavelength,
+)
 
 __all__ = ["import_xrdml"]
 
@@ -62,131 +73,6 @@ __all__ = ["import_xrdml"]
 # pole-figure tilt axis using that naming shows up in each scan's sec_ranges
 # for _classify_pole to see -- see the mesh_kind="pole" note above.
 _SECONDARY_AXES = ("Omega", "Chi", "Phi", "Psi")
-
-
-def _local(tag: str) -> str:
-    """Strip the XML namespace: '{uri}counts' -> 'counts'."""
-    return tag.rsplit("}", 1)[-1]
-
-
-def _find_all(elem: ET.Element, name: str) -> list[ET.Element]:
-    return [e for e in elem.iter() if _local(e.tag) == name]
-
-
-def _find_first(elem: ET.Element, name: str) -> ET.Element | None:
-    for e in elem.iter():
-        if _local(e.tag) == name:
-            return e
-    return None
-
-
-def _text_float(elem: ET.Element | None) -> float:
-    if elem is None or elem.text is None:
-        return float("nan")
-    try:
-        return float(elem.text.strip())
-    except ValueError:
-        raise ValueError(
-            f"XRDML <{_local(elem.tag)}> is not a number: '{elem.text.strip()[:40]}'"
-        ) from None
-
-
-def _float_list(elem: ET.Element, text: str) -> list[float]:
-    """The whitespace-separated numbers of ``elem``; a bad one names the element."""
-    try:
-        return [float(v) for v in text.split()]
-    except ValueError as exc:
-        bad = str(exc).rpartition(": ")[2]
-        raise ValueError(f"XRDML <{_local(elem.tag)}> holds a non-numeric value {bad}") from None
-
-
-def _wavelength(root: ET.Element) -> float:
-    """K-Alpha1 wavelength in Angstrom (NaN when absent)."""
-    return _text_float(_find_first(root, "kAlpha1"))
-
-
-def _ka2_meta(root: ET.Element) -> dict[str, Any]:
-    """``<usedWavelength>`` K-alpha2 line (``alpha2``, A, the key
-    ``io/bruker_raw.py`` uses) and its intensity ratio to K-alpha1
-    (``ka2_ratio``); absent or implausible fields are omitted."""
-    out: dict[str, Any] = {}
-    for tag, key in (("kAlpha2", "alpha2"), ("ratioKAlpha2KAlpha1", "ka2_ratio")):
-        try:
-            v = _text_float(_find_first(root, tag))
-        except ValueError:
-            continue
-        if np.isfinite(v) and v > 0:
-            out[key] = v
-    return out
-
-
-def _axis_positions(
-    dp: ET.Element, axis: str
-) -> tuple[tuple[float, float] | None, NDArray[np.float64] | None]:
-    """For ``<positions axis="...">`` return ``(range, list)``.
-
-    ``range`` is ``(start, end)`` from start/end positions, ``(c, c)`` from a
-    commonPosition, or ``(first, last)`` from listPositions; ``None`` if the axis
-    is absent. ``list`` is the explicit listPositions array (or ``None``). Mirrors
-    MATLAB ``rxPositions``.
-    """
-    for pos in _find_all(dp, "positions"):
-        if pos.get("axis") != axis:
-            continue
-        lp = _find_first(pos, "listPositions")
-        if lp is not None and lp.text:
-            arr = np.asarray(_float_list(lp, lp.text), dtype=float)
-            return (float(arr[0]), float(arr[-1])), arr
-        sp = _find_first(pos, "startPosition")
-        ep = _find_first(pos, "endPosition")
-        if sp is not None and ep is not None:
-            return (_text_float(sp), _text_float(ep)), None
-        cp = _find_first(pos, "commonPosition")
-        if cp is not None:
-            c = _text_float(cp)
-            return (c, c), None
-    return None, None
-
-
-def _attenuation_factors(dp: ET.Element) -> NDArray[np.float64] | None:
-    """Per-pixel ``<beamAttenuationFactors>`` for a dataPoints block (or None)."""
-    el = _find_first(dp, "beamAttenuationFactors")
-    if el is None or el.text is None:
-        return None
-    return np.asarray(_float_list(el, el.text), dtype=float)
-
-
-def _attenuator_meta(root: ET.Element) -> tuple[float, str, float]:
-    """Instrument ``<beamAttenuator>`` (factor, material, activateLevel)."""
-    att = _find_first(root, "beamAttenuator")
-    if att is None:
-        return float("nan"), "", float("nan")
-    mat = _find_first(att, "material")
-    material = mat.text.strip() if (mat is not None and mat.text) else ""
-    return (
-        _text_float(_find_first(att, "factor")),
-        material,
-        _text_float(_find_first(att, "activateLevel")),
-    )
-
-
-def _tube_meta(root: ET.Element) -> dict[str, Any]:
-    """``<xRayTube>`` anode / tension (kV) / current (mA); absent fields omitted."""
-    tube = _find_first(root, "xRayTube")
-    if tube is None:
-        return {}
-    out: dict[str, Any] = {}
-    anode = _find_first(tube, "anodeMaterial")
-    if anode is not None and anode.text and anode.text.strip():
-        out["anode_material"] = anode.text.strip()
-    for tag, key in (("tension", "tension_kV"), ("current", "current_mA")):
-        try:
-            v = _text_float(_find_first(tube, tag))
-        except ValueError:
-            continue
-        if np.isfinite(v):
-            out[key] = v
-    return out
 
 
 def import_xrdml(filepath: str | Path, *, intensity: str = "cps") -> DataStruct:
@@ -262,6 +148,20 @@ def import_xrdml(filepath: str | Path, *, intensity: str = "cps") -> DataStruct:
                 n_att_corrected += 1
                 counts = np.asarray(counts * float(baf[0]), dtype=float)
 
+        if baf is not None and baf.size not in (1, counts.size):
+            raise ValueError(
+                f"XRDML <beamAttenuationFactors> has {baf.size} values for "
+                f"{counts.size} counts: {path.name}"
+            )
+
+        # <intensities unit="cps"> are already rates. Only "counts" output needs
+        # this scan's counting time; cps output keeps them as they are.
+        is_rate = counts_elem.get("unit") == "cps"
+        if is_rate and intensity == "counts":
+            if not (np.isfinite(ct) and ct > 0):
+                raise ValueError(f"XRDML cps intensities without a counting time: {path.name}")
+            counts = np.asarray(counts * ct, dtype=float)
+
         tt_range, tt_list = _axis_positions(dp, "2Theta")
         if tt_range is None:
             continue
@@ -270,10 +170,17 @@ def import_xrdml(filepath: str | Path, *, intensity: str = "cps") -> DataStruct:
         # classification. sec_name keeps the MATLAB-compatible behaviour
         # (first axis found fixed within a scan) for the classic-mesh path.
         sec_ranges: dict[str, tuple[float, float]] = {}
+        lists = {"2Theta": tt_list}
         for axis in _SECONDARY_AXES:
-            rng, _ = _axis_positions(dp, axis)
+            rng, lists[axis] = _axis_positions(dp, axis)
             if rng is not None:
                 sec_ranges[axis] = rng
+        for axis, lst in lists.items():
+            if lst is not None and lst.size != counts.size:
+                raise ValueError(
+                    f"XRDML {axis} listPositions has {lst.size} values for "
+                    f"{counts.size} counts: {path.name}"
+                )
         if sec_name is None:
             for axis in _SECONDARY_AXES:
                 rng2 = sec_ranges.get(axis)
@@ -287,12 +194,26 @@ def import_xrdml(filepath: str | Path, *, intensity: str = "cps") -> DataStruct:
                 sec_value = rng3[0]
 
         new_scan = _Scan(tt_range, tt_list, counts, sec_value, sec_ranges)
+        new_scan.is_rate = is_rate
+        new_scan.sec_lists = {a: v for a, v in lists.items() if a != "2Theta" and v is not None}
         if scan_att is not None and scan_att.size == counts.size:
             new_scan.att = scan_att
         collected.append(new_scan)
 
     if not collected:
         raise ValueError(f"no Completed scan data in {path.name}")
+
+    if intensity == "cps" and any(s.is_rate for s in collected):
+        if all(s.is_rate for s in collected):
+            intensity = "rate"  # nothing to divide, with or without a counting time
+        elif np.isfinite(counting_time) and counting_time > 0:
+            for s in collected:  # beside counts scans: the division below restores them
+                if s.is_rate:
+                    s.counts = np.asarray(s.counts * counting_time, dtype=float)
+        else:
+            raise ValueError(
+                f"XRDML mixes cps and counts scans without a counting time: {path.name}"
+            )
 
     # Mixed counting times: cps uses the first scan's value (matches MATLAB), so
     # frames measured at other counting times are scaled incorrectly. Warn, as
@@ -325,6 +246,10 @@ def import_xrdml(filepath: str | Path, *, intensity: str = "cps") -> DataStruct:
     map_att = {**att, **instrument_meta(root)}  # detector / slits: maps only
     if _is_2d(collected, sec_name):
         assert sec_name is not None  # guaranteed by _is_2d
+        if len({s.counts.size for s in collected}) > 1:
+            # Ragged lines have no shared 2theta grid; padding them would invent data.
+            return _build_2d_cloud(collected, sec_name, "mesh", path, intensity,
+                                   counting_time, wavelength, intensity_tag, map_att)
         return _build_2d(collected, sec_name, path, intensity, counting_time,
                          wavelength, intensity_tag, map_att)
     cloud = _classify_cloud(collected)
@@ -385,8 +310,7 @@ def _build_1d(
     x_parts: list[NDArray[np.float64]] = []
     counts_parts: list[NDArray[np.float64]] = []
     for s in scans:
-        start, end = s.tt_range if swept is None else s.sec_ranges[swept]
-        x_parts.append(np.linspace(start, end, s.counts.size))
+        x_parts.append(s.two_theta() if swept is None else s.axis_vector(swept))
         counts_parts.append(s.counts)
     x = np.concatenate(x_parts)
     counts = np.concatenate(counts_parts)
@@ -440,11 +364,7 @@ def _build_2d(
     else:
         two_theta_vec = np.linspace(first.tt_range[0], first.tt_range[1], n_pix)
 
-    intensity_map = np.zeros((len(scans), n_pix), dtype=float)
-    for row, i in enumerate(order):
-        vals = scans[i].counts
-        m = min(vals.size, n_pix)
-        intensity_map[row, :m] = vals[:m]
+    intensity_map = np.vstack([scans[i].counts for i in order])
 
     map_values, unit = _apply_intensity(intensity_map, intensity, counting_time)
 

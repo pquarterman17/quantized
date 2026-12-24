@@ -8,12 +8,13 @@
 // path import (desktop) opens the wizard empty. A binary container's own error
 // already carries format-specific advice, so it gets Details/Copy only.
 
+import { clipboardHere } from "./focusedDoc";
 import { create } from "zustand";
 
 import { importFailureFamily } from "../store/importFailureFamily";
 import { toast, TOAST_ACTION_TTL } from "../store/toasts";
 import { useApp } from "../store/useApp";
-import { connectionHint, failureKind, isBinaryName, wizardCanRead } from "./importFailureHint";
+import { connectionHint, failureKind, saysWhatToDo, wizardCanRead } from "./importFailureHint";
 
 /** The file the wizard should open on, set by a failed import's toast action
  *  and consumed (cleared) by the wizard on mount / on change. */
@@ -29,7 +30,7 @@ export function importFailureHeadline(name: string, technical: string): string {
     case "unrecognised": return `Couldn't read ${name} — the format wasn't recognised.`;
     default:
       // A binary container's own message is the format-specific advice: keep it visible.
-      return isBinaryName(name)
+      return saysWhatToDo(name, technical)
         ? `Couldn't read ${name} — ${technical.replace(`${name}: `, "").replace(`'${name}': `, "")}`
         : `Couldn't read ${name} — ${parseReason(technical)}.`;
   }
@@ -84,7 +85,7 @@ export function toastImportFailure(
       keep: true,
       onClick: () => {
         // navigator directly: importing lib/clipboard here re-homed its TSV code into the eager chunk.
-        void (navigator.clipboard?.writeText(details) ?? Promise.reject(new Error("no clipboard"))).then(
+        void (clipboardHere()?.writeText(details) ?? Promise.reject(new Error("no clipboard"))).then(
           () => useApp.getState().setStatus("copied import details"),
           () => useApp.getState().setStatus("couldn't copy — the clipboard is unavailable"),
         );

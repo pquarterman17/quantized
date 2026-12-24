@@ -21,7 +21,7 @@
 // is the column roster, `comments`/`source` are file-level. Adding a row-indexed
 // sidecar to a parser means adding it here too.
 
-import type { Dataset } from "./types";
+import type { DataStruct, Dataset } from "./types";
 
 /** `text_columns` and `origin_text_columns` are the two spellings of the
  *  inline-text sidecar (`lib/columnmeta.ts` reads `text_columns ??
@@ -76,16 +76,20 @@ function sliceCells(
   return out;
 }
 
+/** A plain `{key: value}` object: not null, not a list. */
+export const isRecord = (raw: unknown): raw is Record<string, unknown> => !!raw && typeof raw === "object" && !Array.isArray(raw);
+
 /** Slice one `{column: [cell per row]}` sidecar to `rowIndexes`.
  *
  *  A non-`{name: array}` value is a corrupted sidecar and is returned
  *  UNTOUCHED: without the `Array.isArray` rejection `Object.entries` walks an
  *  array's indices and hands back an object, silently reshaping data we failed
  *  to understand instead of leaving it alone. */
-function sliceOneSidecar(raw: unknown, rowIndexes: readonly number[], blank: "" | null): unknown {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+function sliceOneSidecar(raw: unknown, rowIndexes: readonly number[], blank: "" | null, rows?: number): unknown {
+  if (Array.isArray(raw) && raw.length === rows) return rowIndexes.map((r) => raw[r]); // one plain list per point (sliceRowMetadata)
+  if (!isRecord(raw)) return raw;
   const out: Record<string, unknown> = {};
-  for (const [name, cells] of Object.entries(raw as Record<string, unknown>)) {
+  for (const [name, cells] of Object.entries(raw)) {
     if (!Array.isArray(cells)) {
       out[name] = cells;
       continue;
@@ -157,11 +161,10 @@ export const SOURCE_ROWS_KEY = "__quantized_source_rows";
 /** Keep the entries of a sparse `{row: value}` record that `rowIndexes` selects, renumbered; `null` when
  *  `raw` is not a record. `ok` decides which values are real (the rest are dropped, never carried). */
 function sliceSparse(raw: unknown, rowIndexes: readonly number[], ok: (v: unknown) => boolean): Record<string, unknown> | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const source = raw as Record<string, unknown>;
+  if (!isRecord(raw)) return null;
   const out: Record<string, unknown> = {};
   for (let next = 0; next < rowIndexes.length; next += 1) {
-    const v = source[String(rowIndexes[next])];
+    const v = raw[rowIndexes[next]];
     if (ok(v)) out[String(next)] = v;
   }
   return out;
@@ -271,22 +274,14 @@ export function asPreviewSourceRows(
  *  `asPreviewSourceRows` is reused for its ENTRY checks; its LENGTH check is
  *  satisfied trivially on purpose, by passing the map's own length, because a
  *  slice is not told the preview's row count. The load-bearing check is the
- *  `undefined` test in the loop — every index being sliced must land inside the
- *  map — which is the stronger statement anyway. */
+ *  output's entry check: an index outside the map reads `undefined`, which is
+ *  not a whole number, so every index being sliced must land inside the map. */
 function composePreviewSourceRows(
   raw: unknown,
   rowIndexes: readonly number[],
 ): number[] | null {
-  if (!Array.isArray(raw)) return null;
-  const map = asPreviewSourceRows(raw, raw.length);
-  if (map === null) return null;
-  const composed: number[] = [];
-  for (const r of rowIndexes) {
-    const src = map[r];
-    if (src === undefined) return null;
-    composed.push(src);
-  }
-  return asPreviewSourceRows(composed, composed.length);
+  const map = asPreviewSourceRows(raw, Object(raw).length);
+  return map && asPreviewSourceRows(rowIndexes.map((r) => map[r]), rowIndexes.length);
 }
 
 /** A copy of `metadata` with every row-indexed sidecar sliced to `rowIndexes`
@@ -314,12 +309,12 @@ function composePreviewSourceRows(
 export function sliceRowSidecars(
   metadata: Record<string, unknown>,
   rowIndexes: readonly number[],
+  rows?: number,
 ): Record<string, unknown> {
   let out: Record<string, unknown> = { ...metadata };
+  const put = (key: string, v: unknown): void => void (v === null ? delete out[key] : (out[key] = v)); // null: nothing left to keep
   if (FIT_ROW_IDENTITIES in out) {
-    const identities = sliceSparse(out[FIT_ROW_IDENTITIES], rowIndexes, (v) => typeof v === "string" && /^r1:[0-9a-z]{1,10}$/.test(v));
-    if (identities === null) delete out[FIT_ROW_IDENTITIES];
-    else out[FIT_ROW_IDENTITIES] = identities;
+    put(FIT_ROW_IDENTITIES, sliceSparse(out[FIT_ROW_IDENTITIES], rowIndexes, (v) => typeof v === "string" && /^r1:[0-9a-z]{1,10}$/.test(v)));
   }
   for (const key of [CELL_NOTES_KEY, CELL_LOOKS_KEY, CELL_MERGES_KEY, CELL_GRAPHS_KEY]) {
     if (!(key in out)) continue;
@@ -338,20 +333,23 @@ export function sliceRowSidecars(
     // The link of the kept rows; a link left with none is dropped (a malformed one too).
     const link = Object(out[SOURCE_ROWS_KEY]);
     const kept = sliceSparse(link.rows, rowIndexes, (v) => typeof v === "string");
-    if (kept && Object.keys(kept).length) out[SOURCE_ROWS_KEY] = { ...link, rows: kept };
-    else delete out[SOURCE_ROWS_KEY];
+    put(SOURCE_ROWS_KEY, kept && Object.keys(kept).length ? { ...link, rows: kept } : null);
   }
   if (PREVIEW_SOURCE_ROWS in out) {
-    const composed = composePreviewSourceRows(out[PREVIEW_SOURCE_ROWS], rowIndexes);
-    if (composed === null) delete out[PREVIEW_SOURCE_ROWS];
-    else out[PREVIEW_SOURCE_ROWS] = composed;
+    put(PREVIEW_SOURCE_ROWS, composePreviewSourceRows(out[PREVIEW_SOURCE_ROWS], rowIndexes));
     return out;
   }
-  for (const key of ROW_INDEXED_SIDECARS) {
-    if (key in out) out[key] = sliceOneSidecar(out[key], rowIndexes, sidecarBlank(key));
+  for (const key of [...ROW_INDEXED_SIDECARS, "counting_times", "attenuation_factors"]) {
+    if (key in out) out[key] = sliceOneSidecar(out[key], rowIndexes, sidecarBlank(key), rows);
   }
   return out;
 }
+
+/** The metadata of the rows `rowIndexes` of `data`: the sidecars above, and what an importer recorded once per measured point as a plain
+ *  list (the count times, and the attenuator factors already in the counts). Combine scans divides by those, so they follow their points
+ *  through an exclusion, a sort or a delete. A list that is not as long as the sheet fits no row already, and stays as it is. */
+export const sliceRowMetadata = (data: Pick<DataStruct, "time" | "metadata">, rowIndexes: readonly number[]): Record<string, unknown> =>
+  sliceRowSidecars(data.metadata, rowIndexes, data.time.length);
 
 /** May a row-indexed sidecar be indexed against this dataset's numbers at all?
  *  True when those numbers are a SAMPLE, so a row index does not name a real row.

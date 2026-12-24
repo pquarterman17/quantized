@@ -7,13 +7,16 @@ pins the shared numbers (the spec's px clearances) and both read ``PAD_EM``. Pur
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from matplotlib.colors import to_rgba
 from matplotlib.patheffects import withStroke
+from matplotlib.text import Text
 
-__all__ = ["PAD_EM", "ROW_GAP_PT", "halo", "inward_reach_pt", "offset_pt", "refresh_halo"]
+__all__ = [
+    "PAD_EM", "ROW_GAP_PT", "halo", "inward_reach_pt", "label_boxes", "offset_pt", "refresh_halo",
+]
 
 #: The halo's reach round the text, in font heights (the canvas draws the same share).
 PAD_EM = 0.15
@@ -69,6 +72,17 @@ def refresh_halo(note: Any) -> None:
     """Give the label's halo the plot's colour as it is while the figure is drawn: a transparent
     export clears the plot's own colour only for the save, and the halo goes with it."""
     note.set_path_effects(_halo(note.axes, note.get_fontsize()))
+
+
+def label_boxes(notes: Sequence[Any], renderer: Any) -> list[Any]:
+    """The boxes of labels placed before this one (text and halo, window px), each put in its place
+    first: the figure may not have drawn them yet."""
+    k = renderer.points_to_pixels(1.0)
+    out = []
+    for note in notes:
+        note.update_positions(renderer)
+        out.append(Text.get_window_extent(note, renderer).padded(PAD_EM * note.get_fontsize() * k))
+    return out
 
 
 def offset_pt(sp: Mapping[str, Any], fontsize: float, reach: float) -> tuple[float, float]:

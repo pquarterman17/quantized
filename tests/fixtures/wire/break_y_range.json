@@ -482,7 +482,7 @@
             "right": true
           },
           "ticks": {
-            "minor": true
+            "minor": "log"
           },
           "x_breaks": [
             [
@@ -672,7 +672,7 @@
             "right": true
           },
           "ticks": {
-            "minor": true
+            "minor": "log"
           },
           "x_breaks": [
             [

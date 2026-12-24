@@ -9,6 +9,7 @@
 // dash-with-a-reason the Peak analyzer's results table shows.
 
 import { fmtNum } from "../../../lib/format";
+import { WINDOW_AREA_NOTE } from "../../../lib/peakFitReview";
 import { valueErrCells } from "../../../lib/valueErrCells";
 import { ERR_COLUMNS, type PeakErrField, type PeakTableEntry } from "../../../lib/peakTable";
 
@@ -19,9 +20,20 @@ interface Props {
   field: PeakErrField;
   /** The durable row, when the table carries errors; omitted = bare value. */
   entry?: PeakTableEntry;
+  /** The value is an area over the fit window only (lib/peakFitReview). */
+  windowed?: boolean;
 }
 
-export default function PeakValueCell({ value, field, entry }: Props) {
+export default function PeakValueCell({ windowed, ...props }: Props) {
+  if (!windowed) return <Value {...props} />;
+  return (
+    <span title={WINDOW_AREA_NOTE}>
+      <Value {...props} /> <span style={faint}>(window)</span>
+    </span>
+  );
+}
+
+function Value({ value, field, entry }: Omit<Props, "windowed">) {
   if (!entry) return <>{fmtNum(value)}</>;
   const err = entry[ERR_COLUMNS[field]] ?? null;
   // Curve Fit's value ± error rounding, as every peak table (lib/valueErrCells).

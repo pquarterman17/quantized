@@ -190,10 +190,16 @@ export async function runExportConsolidated(
       await exportConsolidatedFn({
         datasets: resolved.map((d) => ({ dataset: withLiveErrorRoles(d), name: d.name })),
       }, signal);
+      return resolved.length;
     });
-    if (!done) s().setStatus("export cancelled");
+    if (!done) return s().setStatus("export cancelled");
+    const msg = `exported ${done.value} dataset${done.value === 1 ? "" : "s"} to consolidated.csv`;
+    s().setStatus(msg);
+    toast(msg, "ok");
   } catch (e: unknown) {
-    s().setStatus(`export failed: ${e instanceof Error ? e.message : "error"}`, "danger");
+    const msg = `export failed: ${e instanceof Error ? e.message : "error"}`;
+    s().setStatus(msg, "danger");
+    toast(msg, "danger");
   }
 }
 

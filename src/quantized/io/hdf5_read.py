@@ -214,9 +214,17 @@ def read_hdf5_books(path: str | Path) -> list[DataStruct]:
     return books
 
 
+#: Groups under ``/Experiments/<name>`` of a HyperSpy file that hold no data. Without
+#: this a file whose only array is 4-D opened as a three-row table of its clock time.
+_HYPERSPY_NOTES = frozenset({"metadata", "original_metadata", "learning_results"})
+
+
 def _tree_books(h5py: Any, h: Any, path: Path, budget: Budget) -> list[DataStruct]:
     books: list[DataStruct] = []
+    hyperspy = attr_str(h, "file_format").lower() == "hyperspy"
     for gpath, group in walk_groups(h5py, h, budget):
+        if hyperspy and _HYPERSPY_NOTES & set(gpath.split("/")[3:4]):
+            continue  # settings and fit results of the experiment, not measured data
         if len(books) >= MAX_BOOKS:
             break
         if is_cansas_group(group):  # canSAS / NXcanSAS: Q, errors, resolution (io/_cansas.py)
