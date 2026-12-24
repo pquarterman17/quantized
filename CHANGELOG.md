@@ -65,7 +65,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The peak wizard states convergence in plain words (the solver's own text is under "Solver message"), says "no background", and names every step.
 - The Library's view switch, row menu, drag grip and collapse arrow have 24 px click targets, and the row's add button reads "+ tag".
 - **Analysis tools act on the plotted dataset.** Opening a tool from the menu or toolbar while another Library row is highlighted no longer moves the plot to that row and analyses it.
-- Greyed-out buttons now tell you why when you hover, focus or click them, selected options look selected instead of looking like the main action, and button tooltips all use the same style.
+- Many greyed-out buttons now tell you why when you hover, focus or click them, selected options look selected instead of looking like the main action, and button tooltips all use the same style.
 - Delete and other destructive buttons now look destructive before you hover them, every button shows the same keyboard focus ring, and the title-bar and legend-swatch tooltips match the control's name.
 - Confirm and settings dialogs now end with Cancel followed by the action button on the right, and pressing Enter while Cancel is focused cancels instead of confirming.
 
