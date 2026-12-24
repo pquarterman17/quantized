@@ -83,6 +83,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- The data-cursor readout no longer disappears when the plot is redrawn under a resting pointer (after a window resize, for example).
 - Fixed a memory leak that kept every closed or rebuilt plot alive, so memory no longer climbs as plots are opened and closed.
 - A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
 - The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.
