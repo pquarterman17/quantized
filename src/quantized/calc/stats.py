@@ -160,9 +160,10 @@ def lin_regress(
 
     Returns coefficients (low→high power), standard errors, t-stats and p-values,
     R^2 / adjusted R^2, the F-statistic and its p-value, RMSE, residuals and the
-    fitted curve. The MATLAB ``confBand``/``predBand`` function handles
-    themselves are not ported here (this function's own contract is
-    unchanged, so existing callers keep a byte-identical response) --
+    fitted curve. To evaluate the polynomial elsewhere use ``coeffsScaled`` in
+    ``u = (x - xCenter) / xScale`` (additive to the MATLAB result): ``coeffs``
+    are for display and lose accuracy for large or offset x. The MATLAB
+    ``confBand``/``predBand`` function handles themselves are not ported here --
     ``polynomial_confidence_band`` below implements the confidence-band half
     as a standalone opt-in helper (JMP_GAP_PLAN J3 residual) for callers that
     want one.
@@ -217,6 +218,11 @@ def lin_regress(
         "yFit": y_fit,
         "N": n,
         "df": df,
+        # The same polynomial in u = (x - xCenter) / xScale, low to high power.
+        # Evaluate THIS form: the x-basis ``coeffs`` cancel badly for offset x.
+        "xCenter": fit.centre,
+        "xScale": fit.half,
+        "coeffsScaled": fit.coeffs_u,
     }
 
 

@@ -9,6 +9,7 @@ import { maxOf, minOf } from "../../../lib/arrayExtent";
 import { useState } from "react";
 
 import { fmtNum } from "../../../lib/format";
+import { scaledFormNeeded } from "../../../lib/polyEval";
 import { Checkbox } from "../../primitives/Checkbox";
 import { DataTable } from "../../primitives/DataTable";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
@@ -39,6 +40,8 @@ export default function BivariateView({
   const [showBand, setShowBand] = useState(true);
   const coeffs = (regression.coeffs as number[] | undefined) ?? [];
   const yFit = (regression.yFit as number[] | undefined) ?? [];
+
+  const scaled = scaledFormNeeded(x, regression);
 
   const drawBand = showBand && !!band && band.x.length > 0;
 
@@ -129,6 +132,12 @@ export default function BivariateView({
       {order > 1 && coeffs.length > 2 && (
         <div className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--text-faint)" }}>
           higher-order coefficients: {coeffs.slice(2).map((c) => fmtNum(c)).join(", ")}
+        </div>
+      )}
+      {scaled && (
+        <div className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--warn)", userSelect: "text", overflowWrap: "anywhere" }}>
+          X is too far from zero for the powers-of-x coefficients to rebuild this curve. Use y ={" "}
+          {scaled.coeffs.map((c, i) => `(${String(c)})${i ? `*u^${i}` : ""}`).join(" + ")}, with u = (x - {String(scaled.centre)}) / {String(scaled.scale)}.
         </div>
       )}
     </>

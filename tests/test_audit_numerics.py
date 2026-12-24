@@ -119,3 +119,34 @@ def test_pipe_table_with_us_grouped_numbers_reads_them_as_numbers(tmp_path: Path
     assert_allclose(ds.time, [1.0, 2.0, 3.0])
     assert_allclose(ds.values[:, 0], [1234.5, 2345.5, 3456.5])
     assert not ds.cat_levels
+
+
+def _horner_u(r: dict[str, Any], x: np.ndarray) -> np.ndarray:
+    u = (x - r["xCenter"]) / r["xScale"]
+    out = np.zeros_like(u)
+    for c in r["coeffsScaled"][::-1]:
+        out = out * u + c
+    return out
+
+
+@pytest.mark.parametrize(
+    ("x", "order"),
+    [
+        (np.arange(2000.0, 2011.0), 5),
+        (1.7e9 + np.linspace(0.0, 86400.0, 200), 3),
+        (1.7e9 + np.linspace(0.0, 86400.0, 200), 5),
+    ],
+)
+def test_lin_regress_scaled_coefficients_reproduce_the_fit(x: np.ndarray, order: int) -> None:
+    t = (x - x.mean()) / np.ptp(x)
+    y = np.sin(3.0 * t) + 2.0
+    r = lin_regress(x, y, order=order)
+    assert_allclose(_horner_u(r, x), r["yFit"], rtol=1e-9)
+
+
+def test_lin_regress_x_basis_coefficients_match_polyfit_when_well_conditioned() -> None:
+    x = np.linspace(-2.0, 3.0, 30)
+    y = 1.0 - 2.0 * x + 0.5 * x**3 + 0.01 * np.cos(7.0 * x)
+    r = lin_regress(x, y, order=3)
+    assert_allclose(r["coeffs"], np.polyfit(x, y, 3)[::-1], rtol=1e-10)
+    assert_allclose(_horner_u(r, x), r["yFit"], rtol=1e-12)

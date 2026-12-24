@@ -92,6 +92,36 @@ describe("fitYByXAnalysisResult", () => {
     expect(sanitizeAnalysisResults(JSON.parse(JSON.stringify([overflow])))).toEqual([overflow]);
   });
 
+  // y = (x - 2005)^5 on years: the powers-of-x coefficients cancel (c0 is about 3e16).
+  const years = Array.from({ length: 11 }, (_, i) => 2000 + i);
+  const offsetFit = {
+    N: 11, R2: 1, fPvalue: 0, se: [0, 0, 0, 0, 0, 0],
+    coeffs: [1, 5, 10, 10, 5, 1].map((binomial, power) => binomial * (-2005) ** (5 - power)),
+    yFit: years.map((x) => (x - 2005) ** 5),
+  };
+  const offsetResult = (regression: Record<string, unknown>) => fitYByXAnalysisResult("years", source, recipe, {
+    mode: "bivariate", xLabel: "year", yLabel: "y", byLabel: null, levels: [], totalLevels: 0,
+    bivariate: { x: years, y: offsetFit.yFit, order: 5, regression, band: null },
+  });
+
+  it("saves a curve equal to yFit for offset X, with the coefficients that rebuild it", () => {
+    const result = offsetResult({ ...offsetFit, xCenter: 2005, xScale: 5, coeffsScaled: [0, 0, 0, 0, 0, 3125] });
+    const curve = result.tables?.find((table) => table.title === "Fitted curve")?.rows ?? [];
+    years.forEach((year) => {
+      const row = curve.find((r) => r[1] === year) ?? curve.reduce((a, b) => (Math.abs(Number(a[1]) - year) < Math.abs(Number(b[1]) - year) ? a : b));
+      expect(Number(row[2])).toBeCloseTo((Number(row[1]) - 2005) ** 5, 6);
+    });
+    expect(result.tables?.find((table) => table.title === "Coefficients in u = (x - x0) / s")?.rows)
+      .toEqual(expect.arrayContaining([["All", "x0", 2005], ["All", "s", 5], ["All", "u^5", 3125]]));
+    expect(result.warnings?.join(" ")).toMatch(/powers-of-x coefficients cannot rebuild/);
+  });
+
+  it("does not save a curve whose coefficients cannot reproduce the fit", () => {
+    const result = offsetResult(offsetFit);
+    expect(result.tables?.some((table) => table.title === "Fitted curve")).toBe(false);
+    expect(result.warnings?.join(" ")).toMatch(/do not reproduce the fit/);
+  });
+
   it("bounds a large Tukey table with an explicit row-count warning", () => {
     const manyGroups = Array.from({ length: 30 }, (_, index) => ({ label: `g${index}`, values: [index, index + 1] }));
     const pairs = manyGroups.flatMap((_, i) => manyGroups.slice(i + 1).map((__, offset) => ({
