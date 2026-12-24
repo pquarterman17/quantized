@@ -8,10 +8,21 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
 - **Installed app: native file dialogs and real file paths.** The installed Windows, macOS and Linux app now opens and saves through the system dialogs: Save writes in place (Ctrl+S, no download), re-import reads the original file again, relink and Pack Project work, and a project open in two windows is locked. Until now only `qz --desktop` had this. Set `QZ_NATIVE_BRIDGE=0` to switch it off. Copying a figure as a vector graphic is still `qz --desktop` only.
 
 ### Recheck results made with earlier versions
 
+- The Hall sweep card now states field in T and R_xy in ohm. Recheck any result made from Oe data: R_H and mobility were 1e4 too large and n 1e4 too small.
+- FFT notch filter previously removed only about a third of the target line at the default width: recheck any hum-removed data.
+- FFT band-pass attenuated the passband (a 10 percent wide band kept 36 percent of the amplitude): recheck amplitudes measured after band-pass.
+- FFT high-pass and band-pass added the DC offset and linear drift back to the output: recheck baselines and integrals from high-passed data.
+- Converting between Hz or rpm and rad/s (or deg/s) now includes 2 pi (60 rpm = 6.283 rad/s, was 1), and rad/s to photon energy uses h-bar: recheck any such conversion.
+- Ion projected range and straggle (Thin Film calculator) were wrong by many orders of magnitude (2e-5 nm instead of about 100 nm for 100 keV Ar in Si): recheck any Rp, straggle or peak concentration derived from them.
+- Hall sweep without a film thickness no longer reports R_H or mobility (they silently assumed 1 cm) and reports sheet carrier density instead: recheck any R_H or mobility taken with the thickness blank.
+- Vogel-Fulcher fits of data reaching below about 10 K had T0 limits that were too tight, and below 1 K forced T0 negative: refit low-temperature relaxation data.
+- NbN preset thermodynamic critical field corrected from 80 kOe to 2.33 kOe: recheck any NbN Hc or depairing-current result (about 34x too high).
+- Critical fields with your own Tc on a preset material now use it for Hc1 and Hc2: recheck those values.
 - **Field converted to tesla or millitesla in Corrections.** Oe or A/m to T or mT came out 1000 times too large (1000 Oe gave 100 T). Re-apply any correction that converted the field to T or mT.
 - **Depairing current density** (Superconductor) was about 7.96 times too high.
 - **Single-point Hall** (Electrical): the Hall coefficient was 10⁴ too small and the carrier density 10⁴ too large. The field-sweep Hall analysis was already right.
@@ -27,6 +38,22 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Calculator history for Langevin and domain wall showed the wrong units (mu_B/T, SI); the inputs were always emu/Oe and erg, so results are unchanged.
+- A Hall sweep without thickness shows the sheet density, with R_H and n blank.
+- Undefined results (critical fields, critical angle, sputter yield, mismatch stress) now read as not available.
+- FFT spectra with an odd zero-padded length read the highest-frequency bin at half its amplitude or power.
+- Silver anode K-beta wavelength corrected to K-beta1, 0.497069 A (was 0.497685); only K-beta satellite flagging for Ag-source scans is affected.
+- Optical abs_length was half the absorption length 1/alpha; it now equals the penetration depth.
+- The mobility model refuses non-Si materials instead of returning silicon values.
+- Fresnel rejects angles above 90 degrees; dielectric-to-refractive rejects negative eps2.
+- YBCO and MgB2 no longer report Hc = 0 Oe or Jd = 0; the preset has no Hc0, so enter one.
+- Depairing current uses your Hc0 and lambda0 when a material is also named (API).
+- A kappa below 0.707 entered directly is now labelled type I.
+- An interrupted qz convert or qz run overwrite no longer leaves a truncated output file.
+- Cancelled or failed uploads no longer leave temporary files behind, and damaged cache files no longer stop the upload cache or workbook paste.
+- The Python .dwk reader now reports partly unreadable category levels and repeated dataset ids, reads files with a byte order mark, and rejects oversized numbers with a clear error.
+- Project save and Pack Project keep normal file permissions; received bundles cannot reference files outside their own folder; damaged project or bundle files are reported cleanly.
+- A project could stay read-only permanently after a crash or full disk while its lock file was being created.
 - **Paired tests in the test chooser drop a whole pair when either value is missing**, instead of shifting one column against the other (paired t-test, signed-rank, and the recommendation).
 - **Saved Fit Y by X polynomial curves are correct for X far from zero** (years, timestamps); you are warned when the powers-of-x coefficients cannot reproduce the curve, and the coefficients are then also given in a centred, scaled variable.
 - **A save that finishes after you open another project no longer changes that project**, and Ctrl+S can no longer write a newly opened project into the old project's file.
