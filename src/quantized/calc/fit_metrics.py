@@ -33,7 +33,20 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike
 
-__all__ = ["fit_metrics", "information_criteria"]
+__all__ = ["fit_metrics", "information_criteria", "negligible_ss"]
+
+
+def negligible_ss(values: ArrayLike) -> float:
+    """Largest sum of squares that is only floating-point round-off of ``values``.
+
+    The threshold for "the data are constant" / "the fit is exact", scaled to
+    the data. It replaces an absolute ``eps``, under which every data set of
+    small magnitude (moments of 1e-7 emu: sums of squares ~1e-16) read as
+    constant, giving a wrong R² and an AIC of -inf.
+    """
+    v = np.asarray(values, dtype=float)
+    peak = float(np.max(np.abs(v))) if v.size else 0.0
+    return v.size * (16 * float(np.finfo(float).eps) * peak) ** 2
 
 
 def information_criteria(chi_sq: float, n: int, k: int, sum_log_w: float = 0.0) -> dict[str, float]:

@@ -27,7 +27,15 @@ from collections.abc import Callable, Sequence
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["function_tolerance", "initial_simplex", "nudge_inside", "stalled_parameters"]
+__all__ = [
+    "function_tolerance",
+    "initial_simplex",
+    "nudge_inside",
+    "settled_at_float_limit",
+    "solver_scales",
+    "stalled_parameters",
+    "tolerance_factor",
+]
 
 # scipy ``_minimize_neldermead`` / MATLAB ``fminsearch`` defaults.
 _NONZDELT = 0.05
@@ -63,6 +71,47 @@ def initial_simplex(x0: NDArray[np.float64], transformed: Sequence[bool]) -> NDA
     return sim
 
 
+# Magnitudes inside these ranges are solved exactly as before (golden parity).
+_UNIT_LO, _UNIT_HI = 1e-3, 1e3
+_SMALL_SPREAD = 1e-3
+
+
+def solver_scales(x0: NDArray[np.float64], transformed: Sequence[bool]) -> NDArray[np.float64]:
+    """Per-coordinate unit the optimiser works in: ``|x0|`` for an unbounded
+    parameter far from 1 (outside 1e-3..1e3), else 1.
+
+    ``xatol`` (and the numerical Hessian's step floor) are absolute, so a
+    parameter of 1e-10 "converged" on its first simplex and one of 1e12 never
+    did. Nelder-Mead's path is invariant under this diagonal scaling; only the
+    stopping test changes. Transformed (log / logit) coordinates are already
+    scale-free.
+    """
+    x = np.abs(np.asarray(x0, dtype=float).ravel())
+    scales = np.ones(x.size)
+    for k in range(x.size):
+        if not transformed[k] and x[k] > 0 and not _UNIT_LO <= x[k] <= _UNIT_HI:
+            scales[k] = x[k]
+    return scales
+
+
+def tolerance_factor(y: NDArray[np.float64], w: NDArray[np.float64]) -> float:
+    """Factor on ``tol_fun`` for data whose weighted spread is tiny.
+
+    ``fatol`` is absolute: with moments of 1e-7 emu the whole cost is below
+    1e-12, so the fit stopped at its start values and reported success. Below a
+    weighted sum of squares about the mean of 1e-3 the tolerance shrinks in
+    proportion; above it nothing changes.
+    """
+    used = w > 0
+    if not bool(np.any(used)):
+        return 1.0
+    yv, wv = y[used], w[used]
+    spread = float(np.sum(wv * (yv - np.sum(wv * yv) / np.sum(wv)) ** 2))
+    if not spread > 0:  # constant data: its own size is the only scale
+        spread = float(np.sum(wv * yv**2))
+    return spread if 0 < spread < _SMALL_SPREAD else 1.0
+
+
 def function_tolerance(tol_fun: float, cost0: float) -> float:
     """Nelder-Mead ``fatol`` with MATLAB ``fminsearch``'s floor.
 
@@ -81,6 +130,21 @@ def function_tolerance(tol_fun: float, cost0: float) -> float:
     return max(tol_fun, 10 * float(np.spacing(abs(cost0))))
 
 
+def settled_at_float_limit(
+    final_simplex: tuple[NDArray[np.float64], NDArray[np.float64]], fatol: float, xatol: float
+) -> bool:
+    """True when the last simplex met ``fatol`` and is as small as floats allow.
+
+    A run that exhausted its budget only because ``xatol`` is below the float
+    spacing of a large parameter is at its minimum, not unconverged. A simplex
+    still wide in x (a degenerate valley) is not.
+    """
+    sim, f = (np.asarray(v, dtype=float) for v in final_simplex)
+    if not np.all(np.isfinite(f)) or np.max(np.abs(f - f[0])) > fatol:
+        return False
+    return bool(np.all(np.abs(sim - sim[0]) <= np.maximum(xatol, 64 * np.spacing(np.abs(sim[0])))))
+
+
 def nudge_inside(
     p0: NDArray[np.float64],
     lower: NDArray[np.float64],
@@ -95,8 +159,10 @@ def nudge_inside(
     success (review item 3: an offset started on its upper bound stayed there
     with R² = -2.7 and exitFlag 1). The start is moved in by 0.1 % of the
     bound interval (two-sided) or of ``max(|bound|, 1)`` (one-sided), which
-    is ~-7 in the free space -- an ordinary coordinate. Starts already
-    further in than that are untouched, so nothing else changes.
+    is ~-7 in the free space -- an ordinary coordinate. "A hair" is 1e-12 of
+    the interval (two-sided), 1e-12 of ``|bound|`` or 1e-15 (one-sided): a
+    start further in is a real value, however small (a 1e-9 s time constant
+    above 0), and is left alone.
     """
     out = np.asarray(p0, dtype=float).copy()
     for k in free_idx:
@@ -105,11 +171,14 @@ def nudge_inside(
             if hi <= lo:
                 continue
             step = 1e-3 * (hi - lo)
+            hair_lo = hair_hi = 1e-12 * (hi - lo)
         else:
             step = 1e-3 * max(abs(lo) if np.isfinite(lo) else abs(hi), 1.0)
-        if np.isfinite(lo) and out[k] - lo < step:
+            hair_lo = max(1e-12 * abs(lo), 1e-15) if np.isfinite(lo) else 0.0
+            hair_hi = max(1e-12 * abs(hi), 1e-15) if np.isfinite(hi) else 0.0
+        if np.isfinite(lo) and out[k] - lo <= hair_lo:
             out[k] = lo + step
-        elif np.isfinite(hi) and hi - out[k] < step:
+        elif np.isfinite(hi) and hi - out[k] <= hair_hi:
             out[k] = hi - step
     return out
 
@@ -146,7 +215,8 @@ def stalled_parameters(
         if abs(pk - p0k) > 1e-12 * max(abs(p0k), 1.0):
             continue
         best = c0
-        for step in (1e-3 * scale, -1e-3 * scale):
+        own = 1e-3 * abs(pk)  # a parameter far below 1 needs a move of its own size
+        for step in (1e-3 * scale, -1e-3 * scale, own, -own):
             moved = p_opt.copy()
             moved[k] = min(max(pk + step, lower[k]), upper[k])
             if moved[k] == pk:
