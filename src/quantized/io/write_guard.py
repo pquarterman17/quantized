@@ -6,6 +6,8 @@ the headless writers that take a caller's output path -- ``qz convert``,
 
 * An existing path (a dangling symlink included) is refused unless
   ``overwrite`` is set.
+* With ``overwrite``, a read-only file or anything that is not a regular file
+  is still refused, and a symlink is written through to its target.
 * Even with ``overwrite``, a path that resolves to one of ``protected`` (the
   inputs), or inside one of them, is refused -- symlinks followed, compared
   case-insensitively where the file system is (``os.path.normcase``). So
@@ -15,7 +17,10 @@ the headless writers that take a caller's output path -- ``qz convert``,
 guard first, then the bytes into a hidden temp file beside the target, then a
 rename, so a failure part-way (a reader crash, a full disk) never leaves a
 partial output behind, and an output that appeared meanwhile is never
-replaced.
+replaced. Because an overwrite is a rename, the output is a new file: other
+hard links to the old one keep the old content, its owner and ACLs are not
+carried over, its folder must be writable, and on Windows a program holding
+the file open can block the replace (nothing is changed then).
 """
 
 from __future__ import annotations
@@ -71,6 +76,12 @@ def check_target(
             raise WriteRefused(f"{target}: is an input (or inside one), never written")
     if (target.exists() or target.is_symlink()) and not overwrite:
         raise WriteRefused(f"{target}: exists, not overwritten")
+    if target.exists():
+        # The rename would replace these without a word; writing in place did not.
+        if not target.is_file():
+            raise WriteRefused(f"{target}: not a regular file, not overwritten")
+        if not target.stat().st_mode & 0o222 or not os.access(target, os.W_OK):
+            raise WriteRefused(f"{target}: read-only, not overwritten")
 
 
 def _give_output_mode(tmp: Path, target: Path) -> None:
@@ -108,16 +119,21 @@ def atomic_write(
     """
     protected = list(protected)
     check_target(target, overwrite=overwrite, protected=protected)
+    dest = target
+    if target.is_symlink():  # write through the link, never replace it
+        dest = Path(os.path.realpath(target))
+        if dest.is_symlink():
+            raise WriteRefused(f"{target}: a loop of links, not overwritten")
     fd, tmp_name = tempfile.mkstemp(
-        prefix=f".{target.stem[:40]}.", suffix=f".part{target.suffix}", dir=target.parent
+        prefix=f".{target.stem[:40]}.", suffix=f".part{target.suffix}", dir=dest.parent
     )
     os.close(fd)
     tmp = Path(tmp_name)
     try:
         produce(tmp)
-        _give_output_mode(tmp, target)
+        _give_output_mode(tmp, dest)
         if overwrite:
-            os.replace(tmp, target)
+            os.replace(tmp, dest)
             return target
         try:
             os.link(tmp, target)
