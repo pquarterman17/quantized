@@ -176,8 +176,8 @@ def curve_fit(
     warned), or a redundancy at the minimum, which stays converged with a warning
     naming the parameters (``param_names``) the data cannot separate; their
     standard errors are NaN. ``classify_redundancy=False`` skips that question
-    (for inner loops that read only ``params``): a rank-deficient fit is then
-    reported not determined.
+    (for inner loops that read only ``params``): ``exitFlag``/``warnings`` then
+    say nothing reliable about a rank-deficient fit.
 
     Fewer observations than free parameters is refused (ValueError); exactly as
     many fits, with a warning and ``chiSqRed``/``MSE``/``obsVar``/AIC/BIC/logLik NaN.

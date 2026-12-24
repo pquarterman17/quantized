@@ -313,8 +313,10 @@ def _structural(
     for q in points:
         try:
             jac = residual_jacobian(generic, q, free, lower, upper, y_scale)
-        except (ArithmeticError, np.linalg.LinAlgError):
-            continue
+        except _Capped:
+            raise
+        except (ValueError, ArithmeticError, np.linalg.LinAlgError):
+            continue  # a model undefined there says nothing
         if not np.all(np.isfinite(jac)) or np.any(np.linalg.norm(jac, axis=0) == 0):
             continue
         _, s, _, _, _ = _svd(jac)
