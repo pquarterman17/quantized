@@ -13,8 +13,9 @@ Two selection paths (Resolved decisions, RSM_CUTS_PLAN: "Box = exact on
 angular grids, mask+bin in Q / scattered"):
 
 - **Grid path** -- ``space="angular"`` on a dataset with ``metadata.map_shape``
-  and no rotation/periodic axis (``angle=0``, ``wrap=None``): the angular
-  grid is axis-aligned (rows are constant-<axis1>, columns are
+  whose grid lines hold their angle fixed (``_rsm_grid.grid_alignment``; a
+  snapshot or coupled map does not) and no rotation/periodic axis
+  (``angle=0``, ``wrap=None``): the angular grid is axis-aligned (rows are constant-<axis1>, columns are
   constant-2Theta -- the SAME fact ``linecut.line_cut`` exploits), so the box
   selects whole grid lines with a boolean mask -- EXACT, zero interpolation,
   using ``line_cut``'s own ``sel`` convention (``sel_y = mean(sec, axis=1)``,
@@ -370,6 +371,8 @@ def box_cut(
         and wrap is None
         and bool(ds.metadata.get("is2D"))
         and bool(ds.metadata.get("map_shape"))
+        and (g := full_grids(ds))["tt_by_column"]
+        and g["sec_by_row"]
     )
     if use_grid:
         x, values, x_name, x_unit, unit, n_lines = _grid_box(
