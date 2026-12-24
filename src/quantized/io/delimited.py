@@ -324,7 +324,7 @@ def import_csv(
     if not data_idx and not categorical_idx:
         raise ValueError(f"no valid data columns in {path.name}")
     if data_columns is None and not data_idx:
-        reject_numberless(path, matrix, data_tokens)
+        reject_numberless(path, data_tokens)
     labels: list[str] = []
     units: list[str] = []
     for c in data_idx:

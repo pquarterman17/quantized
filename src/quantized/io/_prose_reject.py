@@ -48,18 +48,18 @@ def reject_prose(
 def _is_value(cell: str) -> bool:
     text = cell.strip()
     return (
-        layout._is_numeric(text)
+        layout._is_numeric(text.replace(",", ".", 1))  # "9,2" is a number too
         or layout._datetime_epoch(text) is not None
         or parse_time_of_day(text) is not None
     )
 
 
-def reject_numberless(path: Path, matrix: np.ndarray, rows: Sequence[Sequence[str]]) -> None:
+def reject_numberless(path: Path, rows: Sequence[Sequence[str]]) -> None:
     """UX-011: a ``.csv`` with no number, date or time anywhere in its data rows
     (prose, junk, a list of words) is refused. One such cell keeps the file, so
     a sparse number column or a header the layout missed still imports. Only
     ``.csv``: a ``.txt`` table of words still opens as categories."""
-    if path.suffix.lower() != ".csv" or np.isfinite(matrix).any():  # (decimal commas)
+    if path.suffix.lower() != ".csv":
         return
     if not any(_is_value(cell) for row in rows for cell in row):
         raise ValueError(
