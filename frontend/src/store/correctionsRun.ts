@@ -13,6 +13,7 @@
 // value-import this module (architecture.test.ts's SEAMS list).
 
 import type { applyCorrections as applyCorrectionsFn, CorrectionsRequest } from "../lib/api";
+import { committedOutputIds } from "../lib/committedOutputGraph";
 import { baseColumns } from "../lib/formula";
 import { recomputeFromBaseOrEmpty } from "../lib/formulaInputs";
 import { lit } from "../lib/macro";
@@ -148,6 +149,11 @@ export async function runApplyCorrections(
           // whose centers are all off by the offset just applied.
           return { ...d, ...patch, raw, corrections: params, bgRef, peakTable: undefined, ...guard.datasetPatch };
         }),
+        // Just re-derived from its current inputs, so no longer out of date (a pass this apply took over from leaves
+        // the mark). It stays for a committed tool output, or when the background itself is still out of date.
+        ...(!committedOutputIds(s.analysisResults).has(id) && !(bgRef && s.staleDatasets.includes(bgRef.datasetId))
+          ? { staleDatasets: s.staleDatasets.filter((x) => x !== id) }
+          : {}),
         ...guard.statePatch,
       };
     });
