@@ -18,6 +18,8 @@ import { useRangeDrag } from "../../../store/rangeDragLive";
 import { lastEdgeMove, undoRangeEdgeMove, useRangeEdgeUndo } from "../../../store/rangeEdgeMove";
 import { columnName } from "./plotXGuard";
 import { useAnalysisRange, type RangeOptions } from "./useAnalysisRange";
+import { listenEachDocument } from "../../../lib/focusedDoc";
+import { isElement } from "../../../lib/ownDocument";
 
 const box = { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 4 } as const;
 const note = { color: "var(--text-faint)", fontSize: "var(--font-size-sm)" } as const;
@@ -101,14 +103,11 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
     focus();
     const inside = (e: Event) => {
       // The classic frame carries data-tool-window, the windowed layout's frame data-wl-window="tool:<id>".
-      if (e.target instanceof Element && e.target.closest(`[data-tool-window="${CSS.escape(toolId)}"], [data-wl-window="${CSS.escape(`tool:${toolId}`)}"]`)) focus();
+      if (isElement(e.target) && e.target.closest(`[data-tool-window="${CSS.escape(toolId)}"], [data-wl-window="${CSS.escape(`tool:${toolId}`)}"]`)) focus();
     };
-    document.addEventListener("mousedown", inside, true);
-    document.addEventListener("focusin", inside);
-    return () => {
-      document.removeEventListener("mousedown", inside, true);
-      document.removeEventListener("focusin", inside);
-    };
+    const offDown = listenEachDocument("mousedown", inside, true); // the tool may be in a window of its own
+    const offFocus = listenEachDocument("focusin", inside);
+    return () => (offDown(), offFocus());
   }, [toolId]); // eslint-disable-line react-hooks/exhaustive-deps
   // A drag of the plot's range handles shows in the boxes as it goes, and they go back to the stored range when it ends (Esc leaves it as it was).
   const live = useRangeDrag((state) => (state.live?.toolId === toolId ? state.live : null));

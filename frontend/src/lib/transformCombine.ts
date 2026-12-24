@@ -70,15 +70,18 @@ export const DEFAULT_COMBINE_OPTIONS: CombineOptions = {
 
 const stem = (name: string): string => name.replace(EXTENSION, "");
 
-/** Count time the file recorded: one number, or one per point; null when it did not. */
+/** One positive number per row. A row added by hand has no entry (blank): that is no reason to forget the others. */
+const perPoint = (list: unknown, rows: number): list is number[] =>
+  Array.isArray(list) && list.length === rows && list.some((v) => v != null) && list.every((v) => v == null || (typeof v === "number" && v > 0));
+
+/** Count time the file recorded: one number, or one per point (blank for an added row); null when it did not. */
 export function fileExposure(meta: Record<string, unknown>, rows: number): number | number[] | null {
   for (const key of ["counting_time", "time_per_step"]) {
     const v = meta[key];
     if (typeof v === "number" && Number.isFinite(v) && v > 0) return v;
   }
   const many = meta["counting_times"];
-  if (Array.isArray(many) && many.length === rows && many.every((v) => typeof v === "number" && v > 0)) return many as number[];
-  return null;
+  return perPoint(many, rows) ? many : null;
 }
 
 /** The attenuator factors the importer multiplied into the counts, for the `used` rows of a sheet of `rows`: 1 when the file has
@@ -86,7 +89,8 @@ export function fileExposure(meta: Record<string, unknown>, rows: number): numbe
 export function fileAttenuation(meta: Record<string, unknown>, rows: number, used: readonly number[]): number | number[] | null {
   const a = meta["attenuation_factors"];
   if (!Array.isArray(a)) return 1;
-  return a.length === rows && used.every((i) => typeof a[i] === "number" && a[i] > 0) ? used.map((i) => a[i] as number) : null;
+  const part = a.length === rows ? used.map((i): unknown => a[i] ?? 1) : []; // blank: a point added by hand, its value typed in
+  return part.length === used.length && part.every((v): v is number => typeof v === "number" && v > 0) ? part : null;
 }
 
 /** How a scan's column is read: whether it still has to be divided by the count time, what brings it to counts (per second), the
@@ -143,7 +147,12 @@ function wireScan(inp: CombineInput, label: string, spec: CombineScanSpec): { wi
   }
   const res = (inp.errorRoles ?? []).find((b) => b.axis === "x" && b.target === -1);
   const dx = res && rows.every((i) => Number.isFinite(d.values[i][res.channel])) ? rows.map((i) => d.values[i][res.channel]) : null;
-  const pick = <T,>(v: T | T[]): T | T[] => (Array.isArray(v) ? rows.map((i) => v[i]) : v);
+  const exposed = (v: number | number[]): number | number[] => {
+    if (!Array.isArray(v)) return v;
+    const times = rows.map((i) => v[i]);
+    if (times.some((t) => t == null)) throw new Error(`${inp.name}: a point added by hand has no count time; type one count time for the scan, or exclude the point`);
+    return times;
+  };
   const exposure = spec.exposure ?? fileExposure(d.metadata, d.time.length);
   // A unit the file does not state is read as raw counts, and the window shows it.
   const read = readColumn(inp, ch, !!bind, { typed: spec.exposure != null, known: exposure != null });
@@ -154,7 +163,7 @@ function wireScan(inp: CombineInput, label: string, spec: CombineScanSpec): { wi
     x: rows.map((i) => d.time[i]),
     y: rows.map((i) => d.values[i][ch] * read.factor),
     yUnit: read.yUnit,
-    exposure: exposure == null ? null : pick(exposure),
+    exposure: exposure == null ? null : exposed(exposure),
     err: bind ? rows.map((i) => d.values[i][bind.channel] * read.factor) : null,
     attenuation: attenuation ?? 1,
     ...(dx ? { dx } : {}),

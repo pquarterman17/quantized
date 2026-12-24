@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 
 import { statsDescriptive } from "../../lib/api/statsDescriptive";
 import { fmtDispStat } from "../../lib/locale";
+import { measuredAnalysisData } from "../../lib/measuredCut";
 import { useFormatEpoch } from "../../lib/useFormatEpoch";
 import type { CalcResult, Dataset } from "../../lib/types";
 import { MetaRow } from "../primitives/MetaRow";
@@ -32,8 +33,8 @@ export default function StatsCard({ active }: { active: Dataset | null }) {
     if (!active) return;
     // Finite values only: a NaN gap serializes as JSON null, which the route
     // rejects (422) — the calc drops NaN anyway, so N counts finite values.
-    const y = active.data.values.map((row) => row[0]).filter(Number.isFinite);
-    statsDescriptive(y)
+    // The rows an analysis reads: excluded and filtered rows out, a SIMS element's filled cells blank.
+    statsDescriptive((measuredAnalysisData(active)?.values ?? []).map((row) => row[0]).filter(Number.isFinite))
       .then((s) => {
         if (!cancelled) setStats(s);
       })
@@ -54,7 +55,7 @@ export default function StatsCard({ active }: { active: Dataset | null }) {
       {active && !error && (
         <>
           <div className="qzk-helptext" style={{ color: "var(--text-faint)", marginBottom: 4 }}>
-            Summary of the first channel's values.
+            Summary of the first channel's measured values, without the rows left out.
           </div>
           <MetaRow label="Channel" value={channel} title={channel} />
           {ROWS.map(([label, key]) => (

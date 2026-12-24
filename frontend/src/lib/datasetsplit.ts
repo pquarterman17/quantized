@@ -61,7 +61,7 @@
 
 import { categoryLevels, resolveCategoryLabelsOrNull } from "./barlayout";
 import { fmtNum } from "./format";
-import { sliceRowSidecars } from "./rowSidecars";
+import { sliceRowMetadata } from "./rowSidecars";
 import { channelModelingType, isCategorical } from "./modeling";
 import type { DataStruct, Dataset } from "./types";
 
@@ -460,7 +460,7 @@ export function sliceDataStruct(data: DataStruct, rowIndexes: readonly number[])
     values: rowIndexes.map((i) => [...data.values[i]]),
     labels: [...data.labels],
     units: [...data.units],
-    metadata: sliceRowSidecars(data.metadata, rowIndexes),
+    metadata: sliceRowMetadata(data, rowIndexes),
     ...(data.cat_levels ? { cat_levels: data.cat_levels } : {}),
     // Group O-2 review, HIGH 2. `level_order` is channel-indexed exactly like
     // `cat_levels`, so a ROW slice leaves it entirely valid — and dropping it

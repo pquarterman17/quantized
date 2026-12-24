@@ -12,14 +12,33 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Desktop app, separate windows.** "Bring back" left an empty window on the screen, and closing Quantized after that left it running in the background (#2025).
 - The axis popup and other object popups opened from a separate window were placed by the main window's height, so OK and Apply could lie below the edge (#2025).
 - Double-clicking a title or label of a plot in a separate window opened the text box in the main window; it now opens over the text (#2025).
-- **Combine scans.** The preview now leaves out excluded and filtered rows, as the saved curve always did (#NNNN).
-- Combine scans reads intensity units such as counts/sec, s⁻¹, Hz, kcps and counts/min with their factor, and no longer labels R as counts/s. Some of these scans were joined with a wrong scale or error bar (#NNNN).
-- Combine scans and Detector map to reflectivity name a typed value that cannot be used and wait, instead of quietly using another value (#NNNN).
-- Excluding, deleting or sorting rows of a scan keeps each point's count time and attenuator. Before, the attenuators were dropped for the whole scan and its error bars came out too small (#NNNN).
-- **Reflectometry.** Opening another project or deleting the fitted data no longer leaves the old data, fit and Undo in the window; the new data are loaded (#NNNN).
-- Reflectometry starts the scale at the level of the plateau, and fits it, for data in counts or counts per second; data in percent start at 100. It started at 1, fixed (#NNNN).
-- A saved reflectivity fit keeps the names of the layers; after reopening a project they were Layer 1, Layer 2 (#NNNN).
-- After a fit's curves are sent to a figure page, opening Reflectometry again loads the measured data, not the fit's depth profile (#NNNN).
+- **Combine scans** reads intensity units such as counts/sec, s⁻¹, Hz, kcps and counts/min with their factor, and no longer labels R as counts/s. Some of these scans were joined with a wrong scale or error bar (#2029).
+- Combine scans and Detector map to reflectivity name a typed value that cannot be used and wait, instead of quietly using another value (#2029).
+- **Reflectometry.** Opening another project or deleting the fitted data no longer leaves the old data, fit and Undo in the window; the new data are loaded (#2029).
+- Reflectometry starts the scale at the level of the plateau, and fits it, for data in counts or counts per second; data in percent start at 100. It started at 1, fixed (#2029).
+- A saved reflectivity fit keeps the names of the layers; after reopening a project they were Layer 1, Layer 2 (#2029).
+- After a fit's curves are sent to a figure page, opening Reflectometry again loads the measured data, not the fit's depth profile (#2029).
+- Text files that hold prose (a readme, a lab note) or only the settings of a PiFM scan opened as a table of word codes; they are now refused with the reason. A HyperSpy file with only 4-D data opened as a table of its clock time; it now says what it holds (#2028).
+- An import message with a long file name ran out of its box (#2028).
+- Files that Quantized does not read say what they are and where they belong: microscope and EDS files, ZIP archives, NT-MDT files, and `.raw` and `.spc` files of other programs. A JPK scan image is no longer called a force map (#2028).
+- "Show formulas" given right after a worksheet appeared was refused with "isn't ready yet" (#2027).
+- Row numbers of a sheet with 1,000 or more rows were cut off ("20…") (#2027).
+- In a Data window of its own, the arrow keys, typing, Delete, copy and paste did nothing, and a long sheet showed only its first rows (#2027).
+- Copy buttons and copy keys in any separate window reported that the clipboard was unavailable (#2027).
+- In a plot window of its own, clicking did not select a curve, double-clicking a curve did not open Plot details, and a legend row could not be dragged to reorder or to another plot (#2027).
+- In a separate map window, the Map tools menu did not close on a press outside it, Escape did not return to the 3D button, and Undo could drop a turn of the 3-D view that had not settled yet (#2027).
+- In a separate window, Escape did not cancel a significance bracket, and a results table dragged from Curve fit landed away from the pointer (#2027).
+- Number boxes in a separate window could rewrite what you were typing, and Enter in a many-line box closed the dialog (#2027).
+- With Style or a tool in its own window, these did nothing or acted on the main window: the gear in Plot objects, "Error bars" and "Review column roles", histogram brushing, dropping a file on Quick convert, and the focused range in Analysis tools (#2027).
+- Page export of a panel window standing in its own window did not use the axis ranges and grid shown on screen (#2027).
+- **Rows that are not measurements were still counted in a few places (#2028).** Excluded rows, rows the filter hides and, in a SIMS depth profile, the values only filled between an element's own depths are now left out of: Channel statistics in the Inspector, the effects of a two-level design, the waterfall plot with its 3-D view and data exports, the Combine scans preview, contour plots made from scattered points, the point count and range check before a Pawley refinement, and the companion columns offered for a hysteresis trend. The counts and the group table under box, violin, strip and bar plots now leave out filled values, and count only the plot's own rows when it is limited to a range of rows. **Please check again** any of these results made from a sheet with excluded, filtered or filled rows.
+- **Combine scans with a count time per point.** When a point was excluded, or rows were trimmed, sorted or deleted, the count times and attenuator factors no longer matched the rows and were ignored, so the scan was joined as if every point had been counted for one second, and with attenuators its error bars came out too small. They now follow their points (#2028). **Please check again** combined scans made after such a step.
+
+### Added
+
+- **Grids of curves (#2028).** Nanonis grid spectroscopy (`.3ds`), WSxM force volumes (`.gsi`) and Igor waves with a spectrum at every pixel (`.ibw`) open as one table; filter on the Point column to see or analyse one curve. The first two also list their points with position, settings or height.
+- **AFM-IR and EMSA spectra (#2028).** Anasys `.axz` files open with one dataset per infrared spectrum, and EMSA/MAS `.msa` files (EDS, EELS) open as a spectrum.
+- **Desktop app, separate windows** open again on the same screen, at the same place and size as last time, also after a restart. Turn it off in Preferences, Interaction (#2027).
 
 ## [0.60.0] - 2026-12-23
 

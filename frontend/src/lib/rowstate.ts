@@ -10,7 +10,7 @@
 // component mask.
 
 import { applicableFilter, filteredOutRows } from "./datafilter";
-import { sliceRowSidecars } from "./rowSidecars";
+import { sliceRowMetadata } from "./rowSidecars";
 import type { DataStruct, Dataset } from "./types";
 
 type HasExcluded = Pick<Dataset, "excludedRows"> | null | undefined;
@@ -70,7 +70,7 @@ export function pruneExcluded(data: DataStruct, excluded: Iterable<number>): Dat
     // BUG-006: `metadata` is NOT wholly structural — its row-indexed sidecars
     // must follow the same rows, or the analysis view reads every text cell
     // against a different measurement than the one it belongs to.
-    metadata: sliceRowSidecars(data.metadata, keep),
+    metadata: sliceRowMetadata(data, keep),
     time: keep.map((r) => data.time[r]),
     values: keep.map((r) => data.values[r]),
   };

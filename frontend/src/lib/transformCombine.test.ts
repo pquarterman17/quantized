@@ -23,7 +23,9 @@ describe("count time and attenuation from the file's metadata", () => {
     expect(fileAttenuation({}, 3, [0, 1, 2])).toBe(1);
     // A list that no longer fits the rows is unknown, not "no attenuator": the error bars would be too small.
     expect(fileAttenuation({ attenuation_factors: [1, 100] }, 3, [0, 1])).toBeNull();
-    expect(fileAttenuation({ attenuation_factors: [1, null] }, 2, [0, 1])).toBeNull();
+    expect(fileAttenuation({ attenuation_factors: [1, 0] }, 2, [0, 1])).toBeNull();
+    // Blank is a point added by hand: its value was typed in, with no attenuator factor in it.
+    expect(fileAttenuation({ attenuation_factors: [100, null] }, 2, [0, 1])).toEqual([100, 1]);
   });
   it("tells counts from rates by the unit", () => {
     const read = (unit: string, measured = false, typed = false, known = true) =>

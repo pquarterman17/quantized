@@ -473,7 +473,7 @@ def apply_corrections(
     metadata = (
         dict(data.metadata)
         if kept_rows is None
-        else slice_row_sidecars(data.metadata, kept_rows)
+        else slice_row_sidecars(data.metadata, kept_rows, int(data.time.size))
     )
     metadata = correlated_mark(metadata, labels, propagated=propagated, dropped=dropped)
     return DataStruct.create(

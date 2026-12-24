@@ -100,7 +100,7 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   // points are actually drawn. Two separate `analysisData`/`analysisRowIds`
   // calls used to re-derive the same exclusion ∪ filter Set twice per
   // `active` change regardless of mode; this computes it once.
-  const { data: rawData, rowIds } = useStatRows(active, params.rowRange); // + the plot's row window
+  const { data: rawData, rowIds, window: rowWindow } = useStatRows(active, params.rowRange); // + the plot's row window
 
   const columns = useMemo<StatColumn[]>(() => (active ? active.data.labels.map((lab, i) => ({ index: i, label: lab })) : []), [active]);
   // X joins the list only while a saved pick groups by it (`withPickedXGroup`).
@@ -409,9 +409,9 @@ export function useStatStage(params: UseStatStageParams): StatStageState {
   // n captions) and build the notice — decoration only, see statStageLevels.
   // The axes depend on the data + picks alone, so they are memoized apart.
   const axes = useMemo(() => levelAxes({
-    active, data, mode, groupCol: effectiveGroupCol, group2Col: nestCol, valueCol, plotted, barValueChannels, slices,
+    active, data, window: rowWindow, mode, groupCol: effectiveGroupCol, group2Col: nestCol, valueCol, plotted, barValueChannels, slices,
     facetCol: marksMode ? effectiveFacetCol : null,
-  }), [active, data, mode, marksMode, effectiveGroupCol, nestCol, valueCol, plotted, barValueChannels, effectiveFacetCol, slices]);
+  }), [active, data, rowWindow, mode, marksMode, effectiveGroupCol, nestCol, valueCol, plotted, barValueChannels, effectiveFacetCol, slices]);
   const levels = useMemo(
     // grouped by X (an Origin column chart's rows): a row with no Y is no category
     () => applyLevels(axes, { hideEmpty: hideEmpty || effectiveGroupCol === -1, showN, color }, drawData, drawFacets, { draw: freshDraw, facets: freshFacets }),
