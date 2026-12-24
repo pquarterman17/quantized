@@ -60,11 +60,10 @@ path and grants either kind; a route may only ask for a dialog
 cross-process half of the single-writer lock the audit found missing —
 ``frontend/src/store/projectLock.ts``'s default provider is an in-memory
 process-local ``Map``, which cannot protect two separate ``qz --desktop``
-processes. Every method here is a THIN adapter: resolve the path, require
-``consented_write_path`` (the SAME gate ``write_project_file`` already uses
-— locking a path this process cannot even write to is refused, so the lock
-bridge cannot be turned into an oracle for arbitrary-path existence/mtime
-probing the way an ungated version would be), then delegate to the pure
+processes. Each is a THIN adapter: resolve the path, require
+``consented_write_path`` (the gate ``write_project_file`` uses, so the bridge
+cannot probe arbitrary paths; ``project_lock_read`` alone also answers for a
+path only opened, read consent, without the token), then delegate to the pure
 :mod:`quantized.desktop_project_lock` CAS primitives. See that module's own
 doc for the actual compare-and-swap mechanics.
 
