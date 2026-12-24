@@ -18,6 +18,7 @@ from quantized.calc.fit_equation import EquationSyntaxError, equation_model, par
 from quantized.calc.fit_models import evaluate
 from quantized.calc.fit_models_ode import ode_fit
 from quantized.calc.fit_stats import fit_compare, residual_diagnostics
+from quantized.calc.fitting import curve_fit
 from quantized.calc.surface_fit import surface_fit
 
 Arr = NDArray[np.float64]
@@ -43,6 +44,15 @@ def test_fit_compare_is_weighted_like_the_fit() -> None:
     res = y - np.polyval(np.polyfit(x, y, 1, w=1 / dy), x)
     flat = y - np.sum(w * y) / np.sum(w)
     cmp = fit_compare(y, res, 2, resid_ref=flat, n_params_ref=1, weights=w)
+
+    def model(xx: Arr, p: Arr) -> Arr:
+        return np.asarray(p[0] * xx + p[1], dtype=float)
+
+    # The panel's R2 / AIC are the fit's own (ordinary-scale data; BUG-047).
+    line = curve_fit(x, y, model, [1, 0], weights=w)
+    own = fit_compare(y, line["residuals"], 2, weights=w)
+    assert_allclose(own["R2"], line["R2"], rtol=1e-12)
+    assert_allclose(own["aic"], line["AIC"], rtol=1e-12)
     chi, ref = np.sum(w * res**2), np.sum(w * flat**2)
     assert_allclose(cmp["R2"], 1 - chi / ref, rtol=1e-12)
     f_stat = (ref - chi) / (chi / 28)
