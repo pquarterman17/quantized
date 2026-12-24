@@ -22,13 +22,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Number boxes in a separate window could rewrite what you were typing, and Enter in a many-line box closed the dialog (#2027).
 - With Style or a tool in its own window, these did nothing or acted on the main window: the gear in Plot objects, "Error bars" and "Review column roles", histogram brushing, dropping a file on Quick convert, and the focused range in Analysis tools (#2027).
 - Page export of a panel window standing in its own window did not use the axis ranges and grid shown on screen (#2027).
-- **Origin imports with other numbers than before.** Numbers outside a column's displayed rows (Begin / End) were lost; they now come in as masked cells, left out of plots and analysis as in Origin (#NNNN).
-- `.opj` projects: a sheet has the rows Origin shows. Some sheets had extra rows of zeros at the end (#NNNN).
-- `.opju` projects: formula cells come in as the number Origin calculated, not as text. This also brings back error bars that use such a column (#NNNN).
-- `.opju` projects: some sheets had no column names, units or comments, or used the wrong column as X (#NNNN).
-- Origin books are called by the title Origin shows. Many `.opju` books had only their short name, and a title of several lines was joined into one (#NNNN).
-- Origin graphs: plots of a sheet with a data filter (above or below a value) are drawn with the rows the filter keeps; a column drawn against itself uses its real X column; a 3D scatter is no longer drawn flat but listed as left out (#NNNN).
-- Export to `.opj`: Origin showed only the first 161 rows of a longer sheet. It now shows all (#NNNN).
+- **Origin imports with other numbers than before.** Numbers outside a column's displayed rows (Begin / End) were lost; they now come in as masked cells, left out of plots and analysis as in Origin (#2030).
+- `.opj` projects: a sheet has the rows Origin shows. Some sheets had extra rows of zeros at the end (#2030).
+- `.opju` projects: simple formula cells (arithmetic on cells of the same sheet) are calculated on import and come in as numbers, not as text. Formulas with functions stay text. This also brings back error bars that use such a column (#2030).
+- `.opju` projects: some sheets had no column names, units or comments, or used the wrong column as X (#2030).
+- Origin books are called by the title Origin shows. Many `.opju` books had only their short name, and a title of several lines was joined into one (#2030).
+- Origin graphs: plots of a sheet with a data filter (above or below a value) are drawn with the rows the filter keeps; a column drawn against itself uses its real X column; a 3D scatter is no longer drawn flat but listed as left out (#2030).
+- Export to `.opj`: Origin showed only the first 161 rows of a longer sheet. It now shows all (#2030).
 
 ### Added
 
