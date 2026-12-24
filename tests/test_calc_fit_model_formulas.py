@@ -24,7 +24,11 @@ _SCALE = {"Einstein": 10.0, "VFT": 1e-3}
 
 
 def _eval(name: str, x: np.ndarray, params: list[float]) -> np.ndarray:
-    text = FORMULAS[name].replace("^", "**")
+    # "expr,  u = def": substitute the definition.
+    text, _, u_def = FORMULAS[name].partition(",  u = ")
+    if u_def:
+        text = re.sub(r"(?<![\w])u(?![\w])", f"({u_def})", text)
+    text = text.replace("^", "**")
     names = FIT_MODELS[name]["paramNames"]
     for i in sorted(range(len(names)), key=lambda k: -len(names[k])):
         text = re.sub(rf"(?<![\w]){re.escape(names[i])}(?![\w])", f"p{i}_", text)
@@ -57,3 +61,10 @@ def test_formula_matches_model(name: str) -> None:
         compared += int(ok.sum())
         np.testing.assert_allclose(got[ok], want[ok], rtol=1e-6, atol=1e-9, err_msg=name)
     assert compared > 0, f"{name}: no finite point compared"
+
+
+def test_formulas_call_the_x_column_x() -> None:
+    """Debye wrote "T" for x, which reads as a parameter (Brillouin has one named T)."""
+    for name, text in FORMULAS.items():
+        if "T" not in FIT_MODELS[name]["paramNames"] and name != "SawtoothWave":
+            assert not re.search(r"(?<![\w])T(?![\w])", text), name

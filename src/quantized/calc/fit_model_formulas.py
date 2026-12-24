@@ -59,9 +59,9 @@ FORMULAS: dict[str, str] = {
     "Langevin": "A*(coth(x/B) - B/x)",
     "Brillouin": "Ms*B_J(g*μB*J*x/(kB*T))",
     "Stoner-Wohlfarth": "Ms*tanh((x - sign(x)*Hc)/Hk)",
-    "Debye": "gamma*T + 1000*n*9R*(T/thetaD)^3 * ∫₀^(thetaD/T) t^4 e^t/(e^t-1)^2 dt",
+    "Debye": "gamma*x + 1000*n*9R*(x/thetaD)^3 * ∫₀^(thetaD/x) t^4 e^t/(e^t-1)^2 dt",
     "Einstein": "gamma*x + 1000*n*3*8.314*(thetaE/x)^2*exp(-thetaE/x)/(1-exp(-thetaE/x))^2",
-    "Debye+Einstein": "gamma*T + 1000*(n_D*C_Debye(thetaD) + n_E*C_Einstein(thetaE))",
+    "Debye+Einstein": "gamma*x + 1000*(n_D*C_Debye(thetaD) + n_E*C_Einstein(thetaE))",
     "Tanh Hysteresis": "Ms*tanh((x - Hc)/Hw)",
     "Two-Component (F+P)": "Ms*tanh((x - Hc)/Hw) + χ*x",
     "Linear Background": "χ*x + offset",
@@ -95,7 +95,9 @@ FORMULAS: dict[str, str] = {
              ",  u = (x-xc)/w1"),
     "Extreme": "y0 + A*exp(-exp(-(x-xc)/w) - (x-xc)/w + 1)",
     "Weibull3": "y0 + A*c^((1-w2)/w2)*s^(w2-1)*exp(c - s^w2),  s = (x-xc)/w1 + c^(1/w2)",
-    "ECS": "y0 + A/(w*sqrt(2*pi))*exp(-u^2/2)*(1 + a3, a4 series),  u = (x-xc)/w",
+    # u^4 - 6*u^3 is what the model computes (GCAS has the Hermite u^2 term).
+    "ECS": ("y0 + A/(w*sqrt(2*pi))*exp(-u^2/2)*(1 + a3/6*u*(u^2-3) + a4/24*(u^4-6*u^3+3)"
+            " + 10*a3^2/720*(u^6-15*u^4+45*u^2-15)),  u = (x-xc)/w"),
     "GCAS": ("y0 + A/(w*sqrt(2*pi))*exp(-u^2/2)*(1 + a3/6*(u^3-3*u) + a4/24*(u^4-6*u^2+3))"
              ",  u = (x-xc)/w"),
     "PearsonVII": "y0 + A*height(w, m)*(1 + 4*(2^(1/m)-1)*(x-xc)^2/w^2)^(-m)",
@@ -264,7 +266,7 @@ FORMULAS: dict[str, str] = {
 DESCRIPTIVE: frozenset[str] = frozenset({
     "Brillouin", "Stoner-Wohlfarth", "Debye", "Debye+Einstein", "SANS sphere",
     "SANS spherical shell", "SANS cylinder", "Voigt", "AsymmetricGaussian", "Bigaussian",
-    "GaussMod", "Giddings", "Beta", "Weibull3", "ECS", "GCAS", "PearsonVII", "SchulzFlory",
+    "GaussMod", "Giddings", "Beta", "Weibull3", "GCAS", "PearsonVII", "SchulzFlory",
     "ExponentialCDF", "ExpAssoc2", "ExpAssocDelay1", "ExpAssocDelay2", "ExpGrowDec",
     "ExpGrow3Dec2", "Pulse", "Pulse1", "Power2", "SRichards1", "MWChang", "SawtoothWave",
 })
