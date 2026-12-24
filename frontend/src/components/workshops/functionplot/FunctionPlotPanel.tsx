@@ -75,7 +75,7 @@ export default function FunctionPlotPanel() {
         </div>
       )}
       <div style={{ marginTop: 8 }}>
-        <Button variant="primary" disabled={m.problem !== null} onClick={m.add}>
+        <Button variant="primary" disabled={m.problem !== null} disabledReason={m.problem} onClick={m.add}>
           {editing ? "Add as new curve" : "Add to graph"}
         </Button>
       </div>

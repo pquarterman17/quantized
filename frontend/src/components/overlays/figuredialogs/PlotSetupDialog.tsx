@@ -15,6 +15,7 @@ import { ROW_NUMBER_LABEL, rowNumberChannel } from "../../../lib/rowNumberColumn
 import { useApp } from "../../../store/useApp";
 import PlotListTab from "./PlotListTab";
 import PopupTabs from "./PopupTabs";
+import { Button } from "../../primitives/ButtonSelect";
 
 const SETUP_TABS = ["roles", "plots"] as const;
 
@@ -103,11 +104,10 @@ export default function PlotSetupDialog({ seed, onClose }: { seed?: PlotSetupSee
             </ul>
           )}
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
-            <button type="button" className="qz-btn" onClick={onClose}>Cancel</button>
-            <button
-              type="button"
-              className="qz-btn qz-primary"
-              disabled={!result.plan}
+            <Button type="button" onClick={onClose}>Cancel</Button>
+            <Button
+              type="button" variant="primary"
+              disabled={!result.plan} disabledReason={!result.plan && "Fix the column choices first."}
               aria-describedby={result.problems.length > 0 ? problemsId : undefined}
               onClick={() => {
                 if (!result.plan) return;
@@ -117,7 +117,7 @@ export default function PlotSetupDialog({ seed, onClose }: { seed?: PlotSetupSee
               }}
             >
               Apply
-            </button>
+            </Button>
           </div>
         </>
       )}

@@ -46,7 +46,7 @@ for (const windows of [false, true]) {
 
       for (const how of ["Ctrl+B", "toggle"] as const) {
         if (how === "Ctrl+B") await page.keyboard.press("Control+b");
-        else await page.getByRole("button", { name: "Library", exact: true }).first().click();
+        else await page.getByRole("button", { name: "Library panel", exact: true }).first().click();
         // Wait on state: the strip column appears at 36 px and the Library itself is hidden.
         await expect.poll(() => width(page, ".qzk-strip-left"), { message: `Library never collapsed (${how})` }).toBe(36);
         await expect(page.locator(".qzk-library")).toBeHidden();
@@ -56,7 +56,7 @@ for (const windows of [false, true]) {
         else expect(await width(page, ".qzk-wl-toolbar"), "toolbar squeezed").toBe(size.width - 36);
 
         if (how === "Ctrl+B") await page.keyboard.press("Control+b");
-        else await page.getByRole("button", { name: "Library", exact: true }).first().click();
+        else await page.getByRole("button", { name: "Library panel", exact: true }).first().click();
         await expect.poll(() => left(page, surface), { message: `Library never re-opened (${how})` }).toBe(open);
         expect(await right(page, surface)).toBe(rightEdge);
       }

@@ -5,9 +5,11 @@
 // Thin — the logic is in useMapStackFit.
 
 import ToolWindow from "../../overlays/ToolWindow";
-import { Button, Select } from "../../primitives";
+import ModelCombobox from "../modelpicker/ModelCombobox";
+import { Button } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
+import { CUSTOM_GROUP, groupFitModels } from "../../../lib/fitModelCatalog";
 import { useAnalysisExtras } from "../../../store/analysisExtras";
 import { LayerRows, ParamRows } from "./StackFields";
 import WeightRows from "./WeightRows";
@@ -32,11 +34,11 @@ export default function MapStackFitPanel() {
           <label className="qzk-field-lbl" style={gap}>Variable name</label>
           <NumberField aria-label="Variable name" numeric={false} width={120} placeholder="e.g. T (K)" value={m.form.xLabel} onChange={(v) => m.setForm({ xLabel: v })} />
           <label className="qzk-field-lbl" style={gap}>Model</label>
-          <Select
-            aria-label="Model"
-            options={[...m.models.map((x) => ({ value: x.name, label: `${x.category}: ${x.name}` })), { value: EQUATION_MODEL, label: "Custom: your own equation…" }, ...savedOptions(m.savedModels)]}
+          <ModelCombobox
+            label="Model"
+            groups={[...groupFitModels(m.models), { group: CUSTOM_GROUP, options: [{ value: EQUATION_MODEL, label: "Custom: your own equation…" }, ...savedOptions(m.savedModels)] }]}
             value={m.form.model === EQUATION_MODEL && m.savedName !== null ? SAVED_PREFIX + m.savedName : m.form.model}
-            onChange={(e) => m.setModel(e.target.value)}
+            onChange={m.setModel}
           />
           {m.form.model === EQUATION_MODEL && (
             <>
@@ -51,7 +53,7 @@ export default function MapStackFitPanel() {
           <div style={gap}>
             <Checkbox checked={m.form.keepUnconverged} onChange={(v) => m.setForm({ keepUnconverged: v })}>Keep fits that did not converge (flagged 0)</Checkbox>
           </div>
-          <Button variant="primary" size="sm" disabled={m.busy || !m.model} onClick={() => void m.run()} style={{ marginTop: 12, width: "100%" }}>
+          <Button variant="primary" size="sm" disabled={m.busy || !m.model} disabledReason={m.busy ? "Still working; wait for it to finish." : !m.model && "Choose a fit model."} onClick={() => void m.run()} style={{ marginTop: 12, width: "100%" }}>
             {m.busy ? `Fitting… ${Math.round(m.progress * 100)}%` : "Fit every pixel → new maps"}
           </Button>
           {m.busy && (

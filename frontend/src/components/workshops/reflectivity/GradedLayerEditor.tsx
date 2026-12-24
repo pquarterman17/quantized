@@ -102,8 +102,8 @@ export default function GradedLayerEditor({ layer, graded, onChange }: EditorPro
         invalid="Enter positions as numbers from 0 to 1."
       >
         <IconButton
-          aria-label={`Layer ${layer} evenly spaced`}
-          title="Space the knots evenly."
+          label={`Layer ${layer} evenly spaced`}
+          description="Space the knots evenly."
           disabled={graded.positions == null}
           onClick={() => onChange(withList(graded, "positions", undefined))}
         >

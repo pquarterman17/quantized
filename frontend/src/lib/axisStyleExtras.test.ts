@@ -7,7 +7,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { axisDraft, axisDraftErrors, axisPatch, type AxisView } from "./axisDialogModel";
 import { loadAxisExtras } from "./axisExtrasHook";
-import { inheritedAxisFormat, sanitizeAxisExtras, type AxisFormat } from "./axisFormat";
+import { inheritedAxisFormat, type AxisFormat } from "./axisFormat";
+import { sanitizeAxisExtras } from "./axisFormatRead";
 import { gridDash } from "./axisStyleExtras";
 import { topTicks } from "./axisTop";
 import { buildOpts } from "./uplotOpts";

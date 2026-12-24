@@ -19,6 +19,7 @@ import { Select } from "../primitives";
 import Card from "../primitives/Card";
 import { openFigureDialog, type AxisId } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
+import { Button } from "../primitives/ButtonSelect";
 
 /** One launcher per axis popup, so it opens without selecting the axis first. */
 function AxisLaunchers() {
@@ -27,28 +28,27 @@ function AxisLaunchers() {
   const open = (axis: AxisId) => () => openFigureDialog({ kind: "axis", axis });
   return (
     <div className="qzk-sel-row" role="group" aria-label="Axis settings">
-      <button type="button" className="qz-btn" onClick={open("x")}>
+      <Button type="button" onClick={open("x")}>
         X axis…
-      </button>
-      <button type="button" className="qz-btn" onClick={open("y")}>
+      </Button>
+      <Button type="button" onClick={open("y")}>
         Y axis…
-      </button>
+      </Button>
       {hasY2 && (
-        <button type="button" className="qz-btn" onClick={open("y2")}>
+        <Button type="button" onClick={open("y2")}>
           Y2 axis…
-        </button>
+        </Button>
       )}
       {hasY3 && (
-        <button
+        <Button
           type="button"
-          className="qz-btn"
           title="The extra right-hand axes (Y3 and up)"
           onClick={() =>
             void runLazy("Opening the Y axes…", () => import("../../lib/multiYCommands")).then((m) => m.editExtraYAxes(useApp.getState), onLoadFailure)
           }
         >
           Y3+ axes…
-        </button>
+        </Button>
       )}
     </div>
   );

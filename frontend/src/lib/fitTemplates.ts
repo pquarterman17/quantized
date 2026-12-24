@@ -54,7 +54,7 @@ function rowOf(v: unknown): FitParamRow | null {
   if (typeof v !== "object" || v === null) return null;
   const o = v as Record<string, unknown>;
   if (!text(o.name) || !o.name || !text(o.start) || !text(o.min) || !text(o.max) || typeof o.fixed !== "boolean") return null;
-  return { name: o.name, start: o.start, min: o.min, max: o.max, fixed: o.fixed };
+  return { name: o.name, start: o.start, min: o.min, max: o.max, fixed: o.fixed, ...(text(o.tie) && o.tie ? { tie: o.tie as string } : {}) };
 }
 
 /** Validate an untrusted settings bag; null when it is not a v1 fit template. */
@@ -131,7 +131,7 @@ export function describeFitTemplate(t: FitTemplateSettings): string {
     parts.push(`starts ${t.rows.map((r) => {
       const start = r.start.trim() ? r.start : "auto";
       const bounds = [r.min.trim() ? `≥ ${r.min}` : "", r.max.trim() ? `≤ ${r.max}` : ""].filter(Boolean).join(", ");
-      return `${r.name} = ${start}${r.fixed ? " (held)" : ""}${bounds ? ` [${bounds}]` : ""}`;
+      return `${r.name} = ${start}${r.fixed ? " (held)" : ""}${r.tie ? ` (tied to ${r.tie})` : ""}${bounds ? ` [${bounds}]` : ""}`;
     }).join("; ")}`);
   } else {
     parts.push("all starts auto");

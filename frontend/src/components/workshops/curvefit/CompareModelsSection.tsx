@@ -3,8 +3,10 @@
 // (calc.fit_model_compare via useCompareModels): k, adjusted R², ΔAICc, ΔBIC
 // and the nested F-test p-value against the simplest candidate.
 
-import { Button, Select } from "../../primitives";
+import { Button } from "../../primitives";
 import { IconButton } from "../../primitives/IconButton";
+import ModelCombobox from "../modelpicker/ModelCombobox";
+import { restrictGroups, type ModelGroup } from "../../../lib/fitModelCatalog";
 import type { CustomFitModel } from "../../../lib/fitmodels";
 import { fmtNum as fmt } from "../../../lib/format";
 import { OutOfDateNote, WorkbenchMessage } from "../workbench/WorkbenchParts";
@@ -13,12 +15,14 @@ import { CUSTOM_PREFIX, useCompareModels } from "./useCompareModels";
 interface Props {
   /** Picker options (registry models and saved custom equations). */
   options: { value: string; label: string }[];
+  /** The registry models by category, for the picker's headings. */
+  groups?: readonly ModelGroup[];
   /** The workshop's current model, pre-picked. */
   current: string;
   customModels: readonly CustomFitModel[];
 }
 
-export default function CompareModelsSection({ options, current, customModels }: Props) {
+export default function CompareModelsSection({ options, groups = [], current, customModels }: Props) {
   const s = useCompareModels([current], customModels);
   const labelOf = (v: string) => options.find((o) => o.value === v)?.label ?? v;
   const addable = options.filter((o) => o.value !== CUSTOM_PREFIX && !s.picked.includes(o.value));
@@ -27,17 +31,12 @@ export default function CompareModelsSection({ options, current, customModels }:
   return (
     <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--border-soft)" }}>
       <label className="qzk-field-lbl">Compare models</label>
-      <Select
-        aria-label="Add a model to compare"
-        options={[{ value: "", label: "Add a model…" }, ...addable]}
-        value=""
-        onChange={(e) => s.add(e.target.value)}
-      />
+      <ModelCombobox label="Add a model to compare" placeholder="Add a model…" value="" groups={restrictGroups(groups, addable)} onChange={s.add} />
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
         {s.picked.map((v) => (
           <span key={v} className="qzk-ds-meta" style={{ display: "inline-flex", gap: 4, alignItems: "center" }}>
             {labelOf(v)}
-            <IconButton type="button" aria-label={`Remove ${labelOf(v)}`} onClick={() => s.remove(v)}>
+            <IconButton label={`Remove ${labelOf(v)}`} onClick={() => s.remove(v)}>
               ×
             </IconButton>
           </span>

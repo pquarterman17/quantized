@@ -4,7 +4,7 @@
 // Number rules live in lib/fitValueFormat.ts, shared with the graph table layer.
 
 import { tsvCell } from "./csvCell";
-import { illDetermined, illDeterminedMessage } from "./fitIllDetermined";
+import { illDetermined, illDeterminedMessage, heldOrTied } from "./fitIllDetermined";
 import { paramUnit } from "./fitParamUnits";
 import { fmtLimits, fmtR2, fmtValueErr, isExactFit, limitParts, roundToError, sigFigs } from "./fitValueFormat";
 import type { CalcResult } from "./types";
@@ -45,7 +45,7 @@ export function fitResultView(i: FitResultInput): FitResultView {
   const dof = fitDof(i.result);
   const exact = isExactFit(i.result.R2);
   const undetermined: string[] = [];
-  const ill = illDetermined(params, errors, i.result.covar, i.fixed, i.yspan ?? null);
+  const ill = illDetermined(params, errors, i.result.covar, heldOrTied(i.fixed, i.result.constraints), i.yspan ?? null);
   const paramRows = params.map((v, k) => {
     const name = i.names[k] ?? `p${k}`;
     const e = errors[k];
@@ -56,6 +56,7 @@ export function fitResultView(i: FitResultInput): FitResultView {
     if (held) return [name, `${sigFigs(v, 4)} (fixed)`, "—", unit];
     if (!usable) return [name, `${sigFigs(v, 4)} (no error)`, "—", unit];
     const flag = ill.undetermined.includes(k) ? " (undetermined)" : "";
+    if (Array.isArray(i.result.constraints) && i.result.constraints[k]) return [`${name} (tied)`, fmtValueErr(v, e), "—", unit];
     return [name, `${fmtValueErr(v, e)}${flag}`, exact ? "—" : fmtLimits(v, e, dof), unit];
   });
   const notes: string[] = [];

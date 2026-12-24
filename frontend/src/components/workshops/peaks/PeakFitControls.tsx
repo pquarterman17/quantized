@@ -63,7 +63,7 @@ export default function PeakFitControls({ disabled, fitting, opts, onOpts, onFit
     <div style={{ marginTop: 10, borderTop: "1px solid var(--border)", paddingTop: 8 }}>
       <div style={row}>
         <span style={label}>Model</span>
-        <Select
+        <Select aria-label="Model"
           options={MODEL_OPTIONS}
           value={model}
           onChange={(e) => setModel(e.target.value)}
@@ -93,7 +93,7 @@ export default function PeakFitControls({ disabled, fitting, opts, onOpts, onFit
       </div>
       <div style={row}>
         <span style={label}>Linked widths</span>
-        <Select
+        <Select aria-label="Linked widths"
           options={LINK_OPTIONS}
           value={linkMode}
           onChange={(e) => setLinkMode(e.target.value)}

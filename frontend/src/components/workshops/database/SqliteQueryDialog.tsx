@@ -61,13 +61,13 @@ export default function SqliteQueryDialog() {
           <label className="qzk-field-lbl" htmlFor="sqlite-x">X column</label>
           <input id="sqlite-x" className="qz-input" value={xColumn} onChange={(event) => setXColumn(event.target.value)} placeholder="blank = row number" style={{ width: 180 }} />
           <label className="qzk-field-lbl">Maximum rows</label>
-          <NumberField value={String(maxRows)} width={90} onChange={(value) => setMaxRows(Math.max(1, Math.min(1_000_000, Number(value) || 1)))} />
+          <NumberField aria-label="Maximum rows" value={String(maxRows)} width={90} onChange={(value) => setMaxRows(Math.max(1, Math.min(1_000_000, Number(value) || 1)))} />
         </div>
         <div className="qz-hint">Read-only, SELECT/CTE only, 5-second timeout, path limited to allowed roots; the database is never modified.</div>
         {error && <div role="alert" style={{ color: "var(--danger)" }}>{error}</div>}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
           <Button onClick={close}>Cancel</Button>
-          <Button variant="primary" disabled={busy || !path.trim() || !query.trim()} onClick={() => void run()}>{busy ? "Running…" : "Run query"}</Button>
+          <Button variant="primary" disabled={busy || !path.trim() || !query.trim()} disabledReason={busy ? "Still working; wait for it to finish." : !path.trim() ? "Choose a database file." : !query.trim() && "Write a query."} onClick={() => void run()}>{busy ? "Running…" : "Run query"}</Button>
         </div>
       </div>
     </ToolWindow>

@@ -4,6 +4,7 @@
 // the toolbar mounts it when `cutSpace != null`. Pure presentation.
 
 import type { MapToolbarProps } from "./MapToolbar";
+import { Button } from "../primitives/ButtonSelect";
 
 type CutToolsProps = Pick<
   MapToolbarProps,
@@ -19,7 +20,7 @@ export default function MapToolbarCutTools({
     <>
       <span className="qzk-tool-sep" />
       {gridable && (
-        <button
+        <Button variant="bare"
           aria-label="H-cut"
           aria-pressed={cutMode === "h"}
           className={`qzk-tool-btn${cutMode === "h" ? " active" : ""}`}
@@ -27,10 +28,10 @@ export default function MapToolbarCutTools({
           onClick={() => onSetCutMode(cutMode === "h" ? "off" : "h")}
         >
           ─
-        </button>
+        </Button>
       )}
       {gridable && (
-        <button
+        <Button variant="bare"
           aria-label="V-cut"
           aria-pressed={cutMode === "v"}
           className={`qzk-tool-btn${cutMode === "v" ? " active" : ""}`}
@@ -38,9 +39,9 @@ export default function MapToolbarCutTools({
           onClick={() => onSetCutMode(cutMode === "v" ? "off" : "v")}
         >
           │
-        </button>
+        </Button>
       )}
-      <button
+      <Button variant="bare"
         aria-label="Segment cut"
         aria-pressed={cutMode === "seg"}
         className={`qzk-tool-btn${cutMode === "seg" ? " active" : ""}`}
@@ -48,7 +49,7 @@ export default function MapToolbarCutTools({
         onClick={() => onSetCutMode(cutMode === "seg" ? "off" : "seg")}
       >
         ∕
-      </button>
+      </Button>
       {/* ▣ / ▨ rather than the ▭ / ▱ these carried until 2026-08-12
           ("the controls were confusing, the icon wasn't super clear",
           owner, from a real release test). Two problems, one fix:
@@ -60,7 +61,7 @@ export default function MapToolbarCutTools({
           selected; ▨'s diagonal fill reads as the rotated swath the ruler
           actually is. The titles lead with what the tool PRODUCES, not
           with its shape. */}
-      <button
+      <Button variant="bare"
         aria-label="Integration box"
         aria-pressed={roiMode === "roi"}
         className={`qzk-tool-btn${roiMode === "roi" ? " active" : ""}`}
@@ -68,8 +69,8 @@ export default function MapToolbarCutTools({
         onClick={onToggleRoi}
       >
         ▣
-      </button>
-      <button
+      </Button>
+      <Button variant="bare"
         aria-label="Angled cut"
         aria-pressed={rulerMode === "ruler"}
         className={`qzk-tool-btn${rulerMode === "ruler" ? " active" : ""}`}
@@ -77,42 +78,38 @@ export default function MapToolbarCutTools({
         onClick={onToggleRuler}
       >
         ▨
-      </button>
+      </Button>
       {qAvailable && (
-        <button
+        <Button variant="bare"
           aria-label="Sector wedge"
           aria-pressed={wedgeMode === "sector"}
           className={`qzk-tool-btn${wedgeMode === "sector" ? " active" : ""}`}
-          disabled={cutSpace !== "q"}
-          title={
-            cutSpace !== "q"
-              ? "Sector wedge needs the Q-space view — switch to Q first"
-              : "Sector wedge: drag the q/φ handles to resize, drag inside to rotate — Radial/Azimuthal commit from the floating bar; the panel's Sector card is still the exact-value entry point"
-          }
+          disabledReason={cutSpace !== "q" && "Sector wedge needs the Q-space view — switch to Q first"}
+          title="Sector wedge: drag the q/φ handles to resize, drag inside to rotate — Radial/Azimuthal commit from the floating bar; the panel's Sector card is still the exact-value entry point"
           onClick={onToggleWedge}
         >
           ◔
-        </button>
+        </Button>
       )}
       {gridable && (
-        <button
+        <Button variant="bare"
           aria-label="Project onto the horizontal axis"
           className="qzk-tool-btn"
           title="Project the whole map onto the horizontal axis (Σ over frames; in Q space the mean per bin)"
           onClick={() => onProjection("pixels")}
         >
           Σx
-        </button>
+        </Button>
       )}
       {gridable && (
-        <button
+        <Button variant="bare"
           aria-label="Project onto the vertical axis"
           className="qzk-tool-btn"
           title="Project the whole map onto the vertical axis as a rocking-curve profile (Σ over pixels; in Q space the mean per bin)"
           onClick={() => onProjection("frames")}
         >
           Σy
-        </button>
+        </Button>
       )}
       {cutMode !== "off" && (
         <label style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11 }} title={cutWidthTooltip}>

@@ -56,7 +56,7 @@ export default function TransitionPane() {
         </div>
       )}
       <div style={{ marginTop: 12 }}>
-        <Button variant="primary" size="sm" disabled={t.busy || t.problem !== null} onClick={() => void t.run()}>
+        <Button variant="primary" size="sm" disabled={t.busy || t.problem !== null} disabledReason={t.problem ?? (t.busy && "Still working; wait for it to finish.")} onClick={() => void t.run()}>
           {t.busy ? "Working…" : "Find the transition →"}
         </Button>
       </div>

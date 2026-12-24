@@ -2,6 +2,7 @@
 // "Open in Curve Fit" button, then the Curve Fit panel it opens (model + start table).
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { modelsListed } from "../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../lib/api";
@@ -94,8 +95,8 @@ describe("imported Origin fits", () => {
     expect(s.yKeys).toEqual([0]);
 
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Line" });
-    expect((screen.getByRole("combobox", { name: /model/i }) as HTMLSelectElement).value).toBe("Line");
+    await modelsListed("Line");
+    expect(screen.getByRole("combobox", { name: "Model" })).toHaveAttribute("data-value", "Line");
     fireEvent.click(await screen.findByText(/Start values & bounds/));
     expect(await screen.findByDisplayValue("9.5")).toBeTruthy();
     expect(screen.getByDisplayValue("-1.5")).toBeTruthy();
@@ -113,7 +114,7 @@ describe("imported Origin fits", () => {
     expect(useApp.getState().datasets[0]!.excludedRows).toEqual([3, 7]);
 
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Line" });
+    await modelsListed("Line");
     await waitFor(() => {
       expect(useAnalysisSelection.getState().selection?.items[0]?.rowRange).toEqual({ from: 1, to: 5 });
     });
