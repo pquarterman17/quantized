@@ -9,7 +9,8 @@ requests.
 Order per request:
 
 1. Host (every path) -- the DNS-rebinding guard; 403.
-2. ``/api/*`` and the schema pages (``/openapi.json``, ``/docs``, ``/redoc``): Origin (the CSRF guard; 403), then the API token (401), except
+2. ``/api/*`` and the schema pages (``/openapi.json``, ``/docs``,
+   ``/redoc``): Origin (the CSRF guard; 403), then the API token (401), except
    ``/api/health`` (launch and e2e readiness probes) and CORS preflights,
    which never carry cookies. Under ``qz --dev`` only,
    ``/api/auth/bootstrap?token=...`` sets the cookie on the Vite origin.
