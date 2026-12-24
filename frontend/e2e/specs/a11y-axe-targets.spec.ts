@@ -79,3 +79,12 @@ test("reflectometry workspace fields draw an outline on keyboard focus", async (
   await check("input.qzk-ws-name-input");
   await check("table input.qzk-ws-num");
 });
+
+test("the row menu button's hover fill stays 16x16 inside its 24x24 target", async ({ page }) => {
+  await classicLayout(page);
+  await gotoApp(page);
+  await loadData(page);
+  await expect(page.locator(".qzk-menu-btn").first()).toHaveCSS("background-clip", "content-box");
+  await expect(page.locator(".qzk-menu-btn").first()).toHaveCSS("width", "24px");
+  await expect(page.locator(".qzk-menu-btn").first()).toHaveCSS("padding", "4px");
+});

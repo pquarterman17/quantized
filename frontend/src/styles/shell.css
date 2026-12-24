@@ -665,7 +665,7 @@ body {
    with the drag handle above: hidden at rest, revealed on row hover/focus
    (same reveal rule), so right-click is never the ONLY way to discover a
    row's actions. Opens the identical menu the row's own right-click does. */
-.qzk-menu-btn { flex-shrink: 0; width: 24px; height: 24px; margin: -4px; padding: 4px; background-clip: content-box; display: grid; place-items: center; border: none; border-radius: 2px; background: transparent; color: var(--text-faint); opacity: 0; cursor: default; font-size: 12px; line-height: 1; }
+.qzk-menu-btn { flex-shrink: 0; width: 24px; height: 24px; margin: -4px; padding: 4px; background-clip: content-box; display: grid; place-items: center; border: none; border-radius: 2px; background-color: transparent; color: var(--text-faint); opacity: 0; cursor: default; font-size: 12px; line-height: 1; }
 .qzk-ds:hover .qzk-menu-btn,
 .qzk-folder-head:hover .qzk-menu-btn,
 .qzk-menu-btn:hover,
