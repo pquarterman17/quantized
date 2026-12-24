@@ -59,6 +59,12 @@ export function unguardCell(text: string): string {
   return text.startsWith("'") && marked(text.slice(1)) ? text.slice(1) : text;
 }
 
+/** Clipboard text with every TAB- or line-separated cell unguarded, for an
+ *  intake that hands the text on whole. Separators are kept as they are. */
+export function unguardText(text: string): string {
+  return text.split(/(\t|\r\n|\r|\n)/).map(unguardCell).join("");
+}
+
 /** `text` with a UTF-8 BOM in front when it holds a non-ASCII character, so
  *  Excel on Windows reads Å/⁻¹/µ right (the twin of csv_safe.with_excel_bom).
  *  ASCII stays byte-identical; a BOM already there is not doubled. */
