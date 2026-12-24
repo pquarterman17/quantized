@@ -6,7 +6,9 @@
 //   a query    ranked "Results" (lib/paletteRank)
 //
 // Commands that cannot run now are left out, counted, and listed last under
-// "Unavailable" when asked for.
+// "Unavailable" when asked for. Except the best match for a query: it stays
+// on top, shown disabled with its reason, so type-and-Enter never runs a
+// different command than the one the query names.
 
 import { menuHome } from "../Shell/appMenuPlacement";
 import type { Action } from "../../store/commands";
@@ -57,9 +59,12 @@ function result(rows: PaletteRow[], off: PaletteRow[], show: boolean): CommandRo
 export function commandRows({ actions, query, usage, now, suggested, isOff, showUnavailable }: CommandRowsInput): CommandRows {
   if (query) {
     const ranked = rankActions(actions, query, usage, now);
+    const on = ranked.filter((r) => !isOff(r.a.id));
+    // An enabled match that scores as well (the same name) takes its place instead.
+    const named = ranked.length && isOff(ranked[0].a.id) && !(on[0] && on[0].score >= ranked[0].score) ? ranked[0] : undefined;
     return result(
-      ranked.filter((r) => !isOff(r.a.id)).map((r) => row(r.a, RESULTS, r.hits)),
-      ranked.filter((r) => isOff(r.a.id)).map((r) => row(r.a, UNAVAILABLE, r.hits)),
+      [...(named ? [named] : []), ...on].map((r) => row(r.a, RESULTS, r.hits)),
+      ranked.filter((r) => r !== named && isOff(r.a.id)).map((r) => row(r.a, UNAVAILABLE, r.hits)),
       showUnavailable,
     );
   }

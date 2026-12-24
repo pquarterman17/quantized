@@ -267,17 +267,37 @@ describe("CommandPalette ranked search and recents", () => {
 describe("CommandPalette disabled commands", () => {
   const blocked = { ...action, id: "blocked", label: "Blocked tool…", disabled: () => true, disabledReason: () => "Needs 2 or more worksheets" };
 
-  it("hides them behind a footer row, then lists them with the reason; neither Enter nor a click runs them", async () => {
+  it("the best match stays on top with its reason: Enter and a click do nothing, and nothing else runs", async () => {
     useApp.setState({ datasets: [], activeId: null });
-    render(<CommandPalette actions={[blocked]} />);
+    const del = { id: "edit-delete", group: "Edit", label: "Delete", disabled: true, disabledReason: "Nothing to delete", run: vi.fn() };
+    const detrend = { id: "signal-detrend", group: "Analyze", label: "Detrend…", description: "Remove a baseline trend.", run: vi.fn() };
+    render(<CommandPalette actions={[detrend, del]} />);
+    const input = screen.getByRole("combobox");
+    fireEvent.change(input, { target: { value: "remove" } });
+    const option = screen.getAllByRole("option")[0];
+    expect(option).toHaveAccessibleName("Delete");
+    expect(option).toHaveAttribute("aria-disabled", "true");
+    expect(option).toHaveTextContent("Nothing to delete");
+    fireEvent.keyDown(input, { key: "Enter" });
+    fireEvent.mouseDown(option);
+    expect(del.run).not.toHaveBeenCalled();
+    expect(detrend.run).not.toHaveBeenCalled();
+    expect(useApp.getState().cmdkOpen).toBe(true);
+  });
+
+  it("hides lower-ranked ones behind a footer row, then lists them with the reason; neither Enter nor a click runs them", async () => {
+    useApp.setState({ datasets: [], activeId: null });
+    const usable = { ...action, id: "usable", label: "Blocked nowhere", run: vi.fn() };
+    render(<CommandPalette actions={[usable, { ...blocked, label: "Another blocked tool…" }]} />);
     const input = screen.getByPlaceholderText("Type a command…");
     await waitFor(() => expect(input).toHaveFocus());
     fireEvent.change(input, { target: { value: "blocked" } });
-    expect(screen.queryByRole("option", { name: "Blocked tool…" })).toBeNull();
+    expect(screen.queryByRole("option", { name: "Another blocked tool…" })).toBeNull();
+    fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "Enter" }); // the footer row: reveals
     expect(screen.getByRole("option", { name: "1 unavailable — hide" })).toBeInTheDocument();
     expect(useApp.getState().cmdkOpen).toBe(true);
-    const option = screen.getByRole("option", { name: "Blocked tool…" });
+    const option = screen.getByRole("option", { name: "Another blocked tool…" });
     expect(option).toHaveAttribute("aria-disabled", "true");
     expect(option).toHaveTextContent("Needs 2 or more worksheets");
     fireEvent.keyDown(input, { key: "Enter" });
