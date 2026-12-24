@@ -57,6 +57,7 @@ export function divideLabelSpot(
 /** Device px a Y / Y2 factor must rise to clear the top X axis (axis side 0)
  *  the plot draws, 0 without one: both would otherwise sit in the same band. */
 export function topAxisLift(u: uPlot, pr: number): number {
+  u.root?.setAttribute("data-qz-factor", ""); // a legend above the frame stands over the factor's row (shell.css)
   let lift = 0;
   for (const axis of u.axes) {
     if ((axis?.side as number | undefined) !== 0 || axis.show === false || (axis as { _show?: boolean })._show === false) continue;

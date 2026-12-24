@@ -1207,6 +1207,11 @@ body {
 /* over the frame there is nothing to hide: no card face, and tight rows, so the box keeps clear of the panel above */
 .qzk-legend.qzk-spatial-legend[style*="--lg-a"] { padding-block: 0; row-gap: 0; line-height: 1.1; background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; }
 :is(.qzk-stage, .qzk-bg-stage):has(> .qzk-legend[style*="--lg-a"]) > div:has(> .uplot) { top: calc(var(--qz-dock-clear, 8px) + var(--qz-out-h, 32px) + 4px) !important; }
+/* a "x10^n" factor has the row just above the frame: the legend stands over it */
+:has(> div > .uplot[data-qz-factor]) > .qzk-legend[style*="--lg-a"] { margin-top: -20px; }
+:is(.qzk-stage, .qzk-bg-stage):has(> .qzk-legend[style*="--lg-a"]) > div:has(> .uplot[data-qz-factor]) {
+  top: calc(var(--qz-dock-clear, 8px) + var(--qz-out-h, 32px) + 24px) !important;
+}
 .qzk-spatial-legend-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .qzk-spatial-legend { pointer-events: none; max-width: calc(100% - 16px); }
 .qzk-panel-cell-body .qzk-spatial-legend { background: color-mix(in srgb, var(--glass) 78%, transparent); } /* a panel window's cell legend sits over its own curves and error bars: a see-through face let them cross the text */
