@@ -43,7 +43,7 @@ export const TIPS: readonly Tip[] = [
   { id: "pipeline", command: "pipeline", path: "Data ▸ Recalculate ▸ Pipeline…", title: "See and rerun your processing steps", body: "Pipeline lists the transformation and analysis steps behind your data, so you can edit one and rerun the chain." },
   { id: "calculators", command: "calculators", path: "Analyze ▸ Utilities ▸ Calculators…", title: "Materials-science calculators", body: "Calculators covers crystal, scattering length density, transport, optics and superconductivity helpers, for the numbers you would otherwise look up." },
   { id: "shortcuts", command: "shortcuts", path: "Help ▸ Keyboard shortcuts", title: "Learn the keyboard shortcuts", body: "Keyboard shortcuts lists every keyboard and mouse shortcut in one sheet. Press ? outside a text field to open it." },
-  { id: "hints", command: "recent-hints", path: "Help ▸ Recent hints", title: "Reread a message that vanished", body: "Recent hints keeps the last status messages and notifications since the app started, with their time and the name of any button they offered. It is cleared when you quit." },
+  { id: "hints", command: "recent-hints", path: "View ▸ Notifications", title: "Reread a message that vanished", body: "Notifications keeps the last status messages and notifications since the app started, with their time and the name of any button they offered. It is cleared when you quit." },
   { id: "gallery", command: "sample-gallery", path: "Help ▸ Sample data…", title: "Open a sample graph with its data", body: "Sample data opens a ready-made graph together with its worksheet, so you can see how a plot type is built and then edit it." },
 ];
 

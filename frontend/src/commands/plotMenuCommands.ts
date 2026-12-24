@@ -11,6 +11,7 @@ import type { PlotTool } from "../lib/uplotOpts";
 import type { Action } from "../store/commands";
 import { openFigureDialog } from "../store/figureDialogs";
 import { inspectorShown, toggleInspector } from "../store/inspectorToggle";
+import { toolbarPrefsSlot } from "../store/prefs";
 import { toast } from "../store/toasts";
 import { useApp } from "../store/useApp";
 
@@ -84,6 +85,16 @@ export const plotMenuCommands: Action[] = [
   ...ELEMENTS.map(([id, label, card, description]): Action => ({
     id, group: "Plot", label, description, keywords: "insert add graph element", run: () => openCard(card),
   })),
+  {
+    // View ▸ Toolbar labels: the same preference as Preferences ▸ Plot.
+    id: "toolbar-labels",
+    group: "View",
+    label: "Toolbar labels",
+    description: "Show a short caption beside each plot toolbar icon.",
+    keywords: "toolbar button captions text icons",
+    checked: () => Boolean(toolbarPrefsSlot.load().showButtonLabels),
+    run: () => toolbarPrefsSlot.save({ ...toolbarPrefsSlot.load(), showButtonLabels: !toolbarPrefsSlot.load().showButtonLabels }),
+  },
   {
     id: "format-curves",
     group: "Plot",

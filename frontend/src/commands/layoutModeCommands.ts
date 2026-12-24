@@ -30,7 +30,7 @@ export function buildLayoutModeCommands(s: StoreGet): Action[] {
       label: "Switch to the classic layout",
       description: "Leave the window layout and go back to the classic stage and Format panel; the window layout is kept for next time.",
       keywords: "classic layout back leave undock windows preview",
-      paletteOnly: true,
+      checked: () => s().layoutMode !== "windows",
       disabled: () => s().layoutMode !== "windows",
       disabledReason: "The classic layout is already in use.",
       run: () => void s().setLayoutMode("classic"),

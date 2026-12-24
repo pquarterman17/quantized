@@ -414,6 +414,39 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
       items: ["calculators", "digitizer", "macro-recorder"],
     },
   ],
+  View: [
+    { id: "left", as: "Library" },
+    "right",
+    "layout-toggle-data",
+    "layout-toggle-analysis",
+    "-",
+    {
+      flyout: "Layout",
+      items: [
+        { id: "window-layout-preview", as: "Docked windows" },
+        { id: "window-layout-classic", as: "Classic single stage" },
+        "-",
+        "panels-auto",
+        "layout-reset",
+      ],
+    },
+    {
+      flyout: "Appearance",
+      items: [
+        { header: "Theme" },
+        { id: "theme-dark", as: "Dark" },
+        { id: "theme-light", as: "Light" },
+        { header: "Density" },
+        "density",
+        "-",
+        "look-classic",
+      ],
+    },
+    "-",
+    "toolbar-labels",
+    "toggle-excluded-rows",
+    "recent-hints",
+  ],
 };
 
 /** Ids the tree lists in two places on purpose (section 4 prints both). */

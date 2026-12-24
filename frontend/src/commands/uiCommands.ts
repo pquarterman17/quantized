@@ -20,7 +20,7 @@ import { showInteractionHints } from "../components/overlays/InteractionHints";
 export function buildUiCommands(s: StoreGet): Action[] {
   return [
     {
-      id: "theme",
+      id: "theme", paletteOnly: true,
       group: "View",
       section: "Appearance",
       label: "Toggle theme",
@@ -49,7 +49,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
       },
     },
     {
-      id: "accent",
+      id: "accent", paletteOnly: true,
       group: "View",
       section: "Appearance",
       label: "Cycle accent color",
@@ -62,7 +62,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
       id: "toggle-excluded-rows",
       group: "View",
       section: "Appearance",
-      label: "Grayed excluded rows",
+      label: "Gray excluded rows",
       checked: () => s().excludedDisplay === "grey",
       run: () => s().setPref("excludedDisplay", s().excludedDisplay === "grey" ? "hide" : "grey"),
     },
@@ -87,7 +87,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
       id: "panels-auto",
       group: "View",
       section: "Panels & layout",
-      label: "Panels: automatic",
+      label: "Hide panels on small windows",
       // On while neither panel holds a choice of the user's: the window width and the selection decide.
       checked: () => panelPrefsSlot.load().left === "auto" && panelPrefsSlot.load().right === "auto",
       run: resetPanelChoices,
@@ -96,7 +96,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
       id: "look-classic",
       group: "View",
       section: "Appearance",
-      label: "Classic look",
+      label: "Origin-style look",
       checked: () => panelPrefsSlot.load().look === "classic",
       run: () => setPanelLook(panelPrefsSlot.load().look === "classic" ? "quiet" : "classic"),
     },
@@ -110,7 +110,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
       run: () => s().setColumnSwitcherOpen(true),
     },
     {
-      id: "worksheet",
+      id: "worksheet", paletteOnly: true,
       group: "View",
       label: "Show worksheet",
       checked: () => !!s().activeId && s().stageTab === "worksheet",
@@ -119,7 +119,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
       run: () => s().setStageTab("worksheet"),
     },
     {
-      id: "workflow",
+      id: "workflow", paletteOnly: true,
       group: "View",
       section: "Panels & layout",
       label: "Show workflow",
@@ -133,14 +133,14 @@ export function buildUiCommands(s: StoreGet): Action[] {
     // position/size, uncollapsed — the recovery path for a window dragged
     // off-screen or left collapsed/tiny after a monitor change.
     {
-      id: "reset-tool-windows",
+      id: "reset-tool-windows", paletteOnly: true,
       group: "View",
       section: "Panels & layout",
       label: "Reset window positions",
       run: () => s().resetToolWindowPositions(),
     },
     {
-      id: "plot",
+      id: "plot", paletteOnly: true,
       group: "View",
       label: "Show plot",
       checked: () => !!s().activeId && s().stageTab === "plot",

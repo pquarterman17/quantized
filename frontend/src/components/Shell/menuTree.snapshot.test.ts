@@ -310,6 +310,34 @@ describe("menu trees", () => {
     `);
   });
 
+  it("View", () => {
+    expect(tree("View")).toMatchInlineSnapshot(`
+      "Library
+      Format panel
+      Data panel
+      Analysis panel
+      ---
+      Layout >
+        Docked windows
+        Classic single stage
+        ---
+        Hide panels on small windows
+        Reset layout…
+      Appearance >
+        [Theme]
+        Dark
+        Light
+        [Density]
+        Cycle density (now regular)
+        ---
+        Origin-style look
+      ---
+      Toolbar labels
+      Gray excluded rows
+      Notifications"
+    `);
+  });
+
   it("File", () => {
     expect(tree("File")).toMatchInlineSnapshot(`
       "New >

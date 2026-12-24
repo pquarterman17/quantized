@@ -36,9 +36,8 @@ describe("Window layout toggle", () => {
     expect(useApp.getState().windowLayout).toBe(kept);
   });
 
-  it("⌘K offers 'Switch to the classic layout' only while the layout is on (palette-only)", async () => {
+  it("'Switch to the classic layout' is available only while the layout is on", async () => {
     const classic = () => buildLayoutModeCommands(useApp.getState).find((a) => a.id === "window-layout-classic")!;
-    expect(classic().paletteOnly).toBe(true);
     expect((classic().disabled as () => boolean)()).toBe(true);
     toggle().run();
     await expect.poll(() => useApp.getState().layoutMode).toBe("windows");

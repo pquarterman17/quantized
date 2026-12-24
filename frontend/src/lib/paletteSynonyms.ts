@@ -36,7 +36,7 @@ export const PALETTE_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   colour: ["color"],
   centre: ["center"],
   grey: ["gray"],
-  greyed: ["grayed"],
+  greyed: ["gray"],
   normalization: ["normalize"],
   spectrum: ["fft"],
   fourier: ["fft"],
