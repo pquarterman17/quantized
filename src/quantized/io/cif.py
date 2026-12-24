@@ -95,6 +95,16 @@ def _parse_tag_value(lines: list[str], i: int, n: int) -> tuple[str, str, int]:
     return tag, value, i
 
 
+def _closing_quote(line: str, quote: str, start: int) -> int:
+    """CIF 1.1: a quote closes only before white space ('O'Neill' is one value).
+    A sloppy file with no such quote closes at the first matching one."""
+    for k in range(start, len(line)):
+        if line[k] == quote and line[k + 1 : k + 2] in ("", " ", "\t"):
+            return k
+    first = line.find(quote, start)
+    return first if first >= 0 else len(line)
+
+
 def _tokenise_cif_line(line: str) -> list[str]:
     """Split a CIF data line into tokens, respecting single/double quotes."""
     tokens: list[str] = []
@@ -106,13 +116,10 @@ def _tokenise_cif_line(line: str) -> list[str]:
             k += 1
             continue
         if ch in ("'", '"'):
-            quote = ch
-            k += 1
-            start = k
-            while k < n and line[k] != quote:
-                k += 1
-            tokens.append(line[start:k])
-            k += 1
+            start = k = k + 1
+            end = _closing_quote(line, ch, start)
+            tokens.append(line[start:end])
+            k = end + 1
         else:
             start = k
             while k < n and line[k] not in (" ", "\t"):
@@ -166,13 +173,15 @@ def _parse_loop(lines: list[str], i: int, n: int) -> tuple[dict[str, Any], int]:
         i += 1
 
     n_rows, extra = divmod(len(tokens), n_cols)
-    if extra:
-        raise ValueError(
-            f"CIF loop {loop_tags[0]} has {len(tokens)} values for {n_cols} columns "
-            "(a truncated or damaged file)"
-        )
     data = [[tokens[r * n_cols + c] for c in range(n_cols)] for r in range(n_rows)]
-    return {"tags": loop_tags, "data": data}, i
+    loop: dict[str, Any] = {"tags": loop_tags, "data": data}
+    if extra:
+        problem = f"CIF loop {loop_tags[0]} has {len(tokens)} values for {n_cols} columns"
+        # Atoms are imported, so a short row there would silently drop one.
+        if any(t.startswith("_atom_site_") for t in loop_tags):
+            raise ValueError(f"{problem} (a truncated or damaged file)")
+        loop["problem"] = f"{problem}; the incomplete last row was ignored."
+    return loop, i
 
 
 def _find_col(tags: list[str], name: str) -> int:
@@ -251,14 +260,16 @@ def import_cif(file_path: str | Path) -> dict[str, Any]:
 
     Returns ``blockName``, ``tags`` (lowercased tag -> value string), ``loops``,
     ``cellParams`` (a/b/c/alpha/beta/gamma, NaN if absent), ``spaceGroup``,
-    ``formula``, and ``atomSites`` (label/symbol/x/y/z/occupancy).
+    ``formula``, and ``atomSites`` (label/symbol/x/y/z/occupancy); ``notes``
+    only when a loop that is not imported was damaged.
     """
     raw_bytes = Path(file_path).read_bytes()
     try:
         text = raw_bytes.decode("utf-8-sig")
     except UnicodeDecodeError:  # older files: an accented author name, a degree sign
         text = raw_bytes.decode("latin-1")
-    block = _structure_block(_parse_blocks(text.splitlines()))
+    blocks = _parse_blocks(text.splitlines())
+    block = _structure_block(blocks)
     result: dict[str, Any] = {
         "blockName": block["name"],
         "tags": block["tags"],
@@ -282,8 +293,15 @@ def import_cif(file_path: str | Path) -> dict[str, Any]:
         if sg in tags:
             result["spaceGroup"] = tags[sg].strip()
             break
-    if "_chemical_formula_sum" in tags:
-        result["formula"] = tags["_chemical_formula_sum"].strip()
+    # The formula may sit in a shared block (data_global) that has no cell;
+    # never take it from another structure.
+    for source in (block, *(b for b in blocks if "_cell_length_a" not in b["tags"])):
+        if "_chemical_formula_sum" in source["tags"]:
+            result["formula"] = source["tags"]["_chemical_formula_sum"].strip()
+            break
+    notes = [p for lp in result["loops"] if (p := lp.pop("problem", ""))]
+    if notes:
+        result["notes"] = notes
 
     result["atomSites"] = _extract_atom_sites(result["loops"])
     return result

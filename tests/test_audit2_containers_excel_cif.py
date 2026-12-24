@@ -159,3 +159,28 @@ def test_a_saved_empty_string_result_is_not_a_lost_formula(tmp_path: Path, resul
             f'<c r="B{row}" t="str"><f>IF(A{row}&gt;100,"big","")</f>{result}</c>',
         )
     assert "notes" not in import_excel(path).metadata
+
+
+def test_cif_quote_closes_only_before_white_space(tmp_path: Path) -> None:
+    path = tmp_path / "a.cif"
+    path.write_text(
+        "data_global\n_chemical_formula_sum 'O3 Sr Ti'\n"
+        "loop_\n_publ_author_name\n_publ_author_footnote\n"
+        "'O'Neill, H. St.C.' ?\n'Smith, J.' ?\n"
+        f"data_I\n_cell_length_a 3.905\n{_ATOMS}Sr 0 0 0\nTi .5 .5 .5\nO .5 .5 0\n"
+    )
+    out = import_cif(path)
+    assert out["loops"] and len(out["atomSites"]) == 3
+    assert (out["formula"], out["cellParams"]["a"]) == ("O3 Sr Ti", 3.905)
+    assert "notes" not in out
+
+
+def test_cif_damaged_unused_loop_is_a_note(tmp_path: Path) -> None:
+    path = tmp_path / "a.cif"
+    path.write_text(
+        f"data_x\n_cell_length_a 3\n{_ATOMS}A1 .1 .2 .3\n"
+        "loop_\n_refln_index_h\n_refln_index_k\n1 0\n2\n"
+    )
+    out = import_cif(path)
+    assert [s["label"] for s in out["atomSites"]] == ["A1"]
+    assert "_refln_index_h" in out["notes"][0]
