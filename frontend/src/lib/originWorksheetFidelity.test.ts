@@ -48,7 +48,7 @@ describe("worksheet fidelity wording", () => {
         losses: [{ code: "rows_masked", count: 2, examples: [] }],
       }),
     ).toBe(
-      "Worksheets: 5 columns imported; 2 columns have numbers outside their displayed rows (imported as masked cells)",
+      "Worksheets: 5 columns imported; 2 columns have numbers outside their displayed rows (imported as masked cells; an X column keeps them)",
     );
     const [row] = bookLosses({ masked_rows: { count: 1, columns: ["B"] } });
     expect(row.label).toBe("Numbers outside the displayed rows (masked cells; an X column keeps them)");

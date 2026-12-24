@@ -24,8 +24,8 @@ const WORKSHEET_LOSSES: Record<string, [string, string]> = {
     "columns have text or complex cells outside their displayed rows (left blank)",
   ],
   rows_masked: [
-    "column has numbers outside its displayed rows (imported as masked cells)",
-    "columns have numbers outside their displayed rows (imported as masked cells)",
+    "column has numbers outside its displayed rows (imported as masked cells; an X column keeps them)",
+    "columns have numbers outside their displayed rows (imported as masked cells; an X column keeps them)",
   ],
   rows_outside_saved_range: [
     "column has rows outside its saved range (imported too)",

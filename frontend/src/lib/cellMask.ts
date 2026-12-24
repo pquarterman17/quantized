@@ -58,8 +58,8 @@ export function maskedValue(data: Pick<DataStruct, "values" | "metadata">, row: 
   const cells = (data.metadata?.[CELL_MASK_KEY] as Record<string, unknown> | undefined)?.[col];
   const v = Array.isArray(cells) ? cells[row] : undefined;
   if (typeof v !== "number" || !Number.isFinite(v)) return undefined;
-  const cell = data.values[row]?.[col];
-  return cell === undefined || Number.isNaN(cell) ? v : undefined;
+  const cell: number | null | undefined = data.values[row]?.[col]; // null: a blank as a fresh import sends it
+  return cell == null || Number.isNaN(cell) ? v : undefined;
 }
 
 /** Every masked cell of `data` (stale entries, whose cell holds a number again, are not counted). */

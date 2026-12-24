@@ -37,8 +37,8 @@ export function cellTextAt(data: Pick<DataStruct, "values" | "metadata">, row: n
   const cells = (data.metadata?.[CELL_MASK_KEY] as Record<string, unknown> | undefined)?.[col];
   const v = Array.isArray(cells) ? cells[row] : undefined;
   if (typeof v !== "string" || v === "") return undefined;
-  const n = data.values[row]?.[col];
-  return n === undefined || Number.isNaN(n) ? v : undefined;
+  const n: number | null | undefined = data.values[row]?.[col];
+  return n == null || Number.isNaN(n) ? v : undefined;
 }
 
 /** How many cells of column `col` hold text right now. */
