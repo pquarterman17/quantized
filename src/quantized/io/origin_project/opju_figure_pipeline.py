@@ -44,6 +44,7 @@ from quantized.io.origin_project.opju_pareto_dash import apply_pareto_dash
 from quantized.io.origin_project.opju_pareto_text import apply_pareto_text
 from quantized.io.origin_project.opju_qq import apply_qq
 from quantized.io.origin_project.opju_ridgeline_style import apply_ridgeline_style
+from quantized.io.origin_project.opju_second_axis import split_second_axis
 from quantized.io.origin_project.opju_stat_box_settings import apply_stat_box_settings
 from quantized.io.origin_project.opju_stat_label_apply import apply_stat_labels
 from quantized.io.origin_project.opju_stat_plots import apply_stat_kinds
@@ -147,4 +148,6 @@ def opju_figures(
     raw_figs, preview_diagnostics = attach_opju_graph_previews(raw_figs, raw)
     # an unresolved-plot note stays only on a page that draws nothing (F-910)
     raw_figs = settle_unresolved(raw_figs)
+    # a layer with curves on its second Y axis: one layer per scale (F-1600)
+    raw_figs = split_second_axis(raw_figs)
     return raw_figs, preview_diagnostics
