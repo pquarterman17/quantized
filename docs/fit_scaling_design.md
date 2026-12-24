@@ -217,12 +217,11 @@ No guard is removed or relaxed.
   shared global) stop 7 to 9 standard errors away with flag 1, as they always did; at
   1e6, where units apply, none do. Lowering the upper limit of the ordinary range
   would extend that to y above 1e3, at the price of changing such fits;
-* **narrow features and weakly seen parameters on an axis that starts near zero** (a line
-  0.3 wide at 99500 on 99000 to 1e5, a Richards shape read over 5 to 300): their errors can
-  still be off, by a factor of 2 in the first and up to 60 in the second, as before.
-  Running the curvature check on every finely sampled axis corrected these, but it
-  reached models with kinks and jumps and each repair brought another case. It is left
-  for a change of its own;
+* **narrow features on an axis that starts near zero** (a line 0.3 wide at 99500 on 99000
+  to 1e5): the position error can still be off by a factor of 2, as before. Running the
+  curvature check on every finely sampled axis corrected these, but it reached models
+  with kinks and jumps and each repair brought another case. It is left for a change of
+  its own;
 * **evaluations on small data.** Below the ordinary range the old tolerances were loose
   (1e-10 absolute on a parameter of 1e-6), so fits stopped early; they now meet the
   same relative tolerance as data of order 1 and cost what those cost. Against the
