@@ -18,8 +18,10 @@ import {
   type WaterfallOptions,
   type WaterfallSeries,
 } from "../../../lib/waterfall";
-import type { Dataset } from "../../../lib/types";
+import type { DataStruct, Dataset } from "../../../lib/types";
+import { measuredCut } from "../../../lib/measuredCut";
 import { nameSlots } from "../../../lib/measurementSlots";
+import { analysisData } from "../../../lib/rowstate";
 import { withUnit } from "../../../lib/unitDisplay";
 import { useApp } from "../../../store/useApp";
 import { noCommonChannelNote, unstackableReason } from "./waterfallSheets";
@@ -58,10 +60,17 @@ export interface WaterfallState {
   exportCSV: (baked: boolean) => Promise<void>;
 }
 
+/** The rows the plot draws `channel` from: excluded and filtered rows out, and a SIMS element's own measured rows only. */
+function drawnRows(d: Dataset, channel: string): DataStruct {
+  const view = analysisData(d) ?? d.data;
+  const c = d.data.labels.indexOf(channel);
+  return c < 0 ? view : measuredCut(d, view, [c]).data;
+}
+
 /** One series per dataset; the files of one measurement (refl1d .datA to .datD) share a slot, so they share a step, on screen and in the baked CSV. */
 function stackSeries(sets: readonly Dataset[], channel: string): WaterfallSeries[] {
   const slots = nameSlots(sets.map((d) => ({ name: d.name, pol: typeof d.data.metadata?.polarization === "string" ? d.data.metadata.polarization : undefined })));
-  return sets.map((d, i) => ({ ...extractSeries(d.data, d.id, d.name, channel), slot: slots[i] }));
+  return sets.map((d, i) => ({ ...extractSeries(drawnRows(d, channel), d.id, d.name, channel), slot: slots[i] }));
 }
 
 export function useWaterfall(): WaterfallState {

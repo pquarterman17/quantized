@@ -8,6 +8,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **Grids of curves (#2028).** Nanonis grid spectroscopy (`.3ds`), WSxM force volumes (`.gsi`) and Igor waves with a spectrum at every pixel (`.ibw`) open as one table; filter on the Point column to see or analyse one curve. The first two also list their points with position, settings or height.
+- **AFM-IR and EMSA spectra (#2028).** Anasys `.axz` files open with one dataset per infrared spectrum, and EMSA/MAS `.msa` files (EDS, EELS) open as a spectrum.
 - **Identify phases (XRD search/match).** Analyze > Identify phases matches observed peaks against the built-in phases, your CIF files and reference patterns, using intensities computed from the structure. It handles mixtures, textured films on a substrate and a sample shift, says how far the evidence goes and what else fits, and saves the result with labeled peaks.
 - **Desktop app, separate windows** open again on the same screen, at the same place and size as last time, also after a restart. Turn it off in Preferences, Interaction (#2027).
 - **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
@@ -108,6 +110,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Editing or replacing an Origin project no longer serves its old workbooks, and a rare server error on loading a workbook is gone.
 - **`qz` no longer hands its launch link to another server on the requested port.** A server already on that port is reused only if it proves it was started with the same token; `qz --dev` serves and links the UI on `127.0.0.1:5173` (not `localhost`), releases the link only when its own Vite holds that port, and opens the browser once the API is answering. The browser no longer opens "anyway" after 30 s.
 - The app stays responsive while large imports and statistical or map figure exports are uploaded.
+- Text files that hold prose (a readme, a lab note) or only the settings of a PiFM scan opened as a table of word codes; they are now refused with the reason. A HyperSpy file with only 4-D data opened as a table of its clock time; it now says what it holds (#2028).
+- An import message with a long file name ran out of its box (#2028).
+- Files that Quantized does not read say what they are and where they belong: microscope and EDS files, ZIP archives, NT-MDT files, and `.raw` and `.spc` files of other programs. A JPK scan image is no longer called a force map (#2028).
 - "Show formulas" given right after a worksheet appeared was refused with "isn't ready yet" (#2027).
 - Row numbers of a sheet with 1,000 or more rows were cut off ("20…") (#2027).
 - In a Data window of its own, the arrow keys, typing, Delete, copy and paste did nothing, and a long sheet showed only its first rows (#2027).
@@ -118,6 +123,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Number boxes in a separate window could rewrite what you were typing, and Enter in a many-line box closed the dialog (#2027).
 - With Style or a tool in its own window, these did nothing or acted on the main window: the gear in Plot objects, "Error bars" and "Review column roles", histogram brushing, dropping a file on Quick convert, and the focused range in Analysis tools (#2027).
 - Page export of a panel window standing in its own window did not use the axis ranges and grid shown on screen (#2027).
+- **Rows that are not measurements were still counted in a few places (#2028).** Excluded rows, rows the filter hides and, in a SIMS depth profile, the values only filled between an element's own depths are now left out of: Channel statistics in the Inspector, the effects of a two-level design, the waterfall plot with its 3-D view and data exports, the Combine scans preview, contour plots made from scattered points, the point count and range check before a Pawley refinement, and the companion columns offered for a hysteresis trend. The counts and the group table under box, violin, strip and bar plots now leave out filled values, and count only the plot's own rows when it is limited to a range of rows. **Please check again** any of these results made from a sheet with excluded, filtered or filled rows.
+- **Combine scans with a count time per point.** When a point was excluded, or rows were trimmed, sorted or deleted, the count times and attenuator factors no longer matched the rows and were ignored, so the scan was joined as if every point had been counted for one second. They now follow their points (#2028). **Please check again** combined scans made after such a step.
 
 ## [0.60.0] - 2026-12-23
 

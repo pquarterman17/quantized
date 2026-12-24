@@ -21,7 +21,7 @@
 // is the column roster, `comments`/`source` are file-level. Adding a row-indexed
 // sidecar to a parser means adding it here too.
 
-import type { Dataset } from "./types";
+import type { DataStruct, Dataset } from "./types";
 
 /** `text_columns` and `origin_text_columns` are the two spellings of the
  *  inline-text sidecar (`lib/columnmeta.ts` reads `text_columns ??
@@ -76,16 +76,20 @@ function sliceCells(
   return out;
 }
 
+/** A plain `{key: value}` object: not null, not a list. */
+export const isRecord = (raw: unknown): raw is Record<string, unknown> => !!raw && typeof raw === "object" && !Array.isArray(raw);
+
 /** Slice one `{column: [cell per row]}` sidecar to `rowIndexes`.
  *
  *  A non-`{name: array}` value is a corrupted sidecar and is returned
  *  UNTOUCHED: without the `Array.isArray` rejection `Object.entries` walks an
  *  array's indices and hands back an object, silently reshaping data we failed
  *  to understand instead of leaving it alone. */
-function sliceOneSidecar(raw: unknown, rowIndexes: readonly number[], blank: "" | null): unknown {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
+function sliceOneSidecar(raw: unknown, rowIndexes: readonly number[], blank: "" | null, rows?: number): unknown {
+  if (Array.isArray(raw) && raw.length === rows) return rowIndexes.map((r) => raw[r]); // one plain list per point (sliceRowMetadata)
+  if (!isRecord(raw)) return raw;
   const out: Record<string, unknown> = {};
-  for (const [name, cells] of Object.entries(raw as Record<string, unknown>)) {
+  for (const [name, cells] of Object.entries(raw)) {
     if (!Array.isArray(cells)) {
       out[name] = cells;
       continue;
@@ -157,11 +161,10 @@ export const SOURCE_ROWS_KEY = "__quantized_source_rows";
 /** Keep the entries of a sparse `{row: value}` record that `rowIndexes` selects, renumbered; `null` when
  *  `raw` is not a record. `ok` decides which values are real (the rest are dropped, never carried). */
 function sliceSparse(raw: unknown, rowIndexes: readonly number[], ok: (v: unknown) => boolean): Record<string, unknown> | null {
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const source = raw as Record<string, unknown>;
+  if (!isRecord(raw)) return null;
   const out: Record<string, unknown> = {};
   for (let next = 0; next < rowIndexes.length; next += 1) {
-    const v = source[String(rowIndexes[next])];
+    const v = raw[rowIndexes[next]];
     if (ok(v)) out[String(next)] = v;
   }
   return out;
@@ -314,6 +317,7 @@ function composePreviewSourceRows(
 export function sliceRowSidecars(
   metadata: Record<string, unknown>,
   rowIndexes: readonly number[],
+  rows?: number,
 ): Record<string, unknown> {
   let out: Record<string, unknown> = { ...metadata };
   if (FIT_ROW_IDENTITIES in out) {
@@ -347,11 +351,17 @@ export function sliceRowSidecars(
     else out[PREVIEW_SOURCE_ROWS] = composed;
     return out;
   }
-  for (const key of ROW_INDEXED_SIDECARS) {
-    if (key in out) out[key] = sliceOneSidecar(out[key], rowIndexes, sidecarBlank(key));
+  for (const key of [...ROW_INDEXED_SIDECARS, "counting_times", "attenuation_factors"]) {
+    if (key in out) out[key] = sliceOneSidecar(out[key], rowIndexes, sidecarBlank(key), rows);
   }
   return out;
 }
+
+/** The metadata of the rows `rowIndexes` of `data`: the sidecars above, and what an importer recorded once per measured point as a plain
+ *  list (the count times, and the attenuator factors already in the counts). Combine scans divides by those, so they follow their points
+ *  through an exclusion, a sort or a delete. A list that is not as long as the sheet fits no row already, and stays as it is. */
+export const sliceRowMetadata = (data: Pick<DataStruct, "time" | "metadata">, rowIndexes: readonly number[]): Record<string, unknown> =>
+  sliceRowSidecars(data.metadata, rowIndexes, data.time.length);
 
 /** May a row-indexed sidecar be indexed against this dataset's numbers at all?
  *  True when those numbers are a SAMPLE, so a row index does not name a real row.

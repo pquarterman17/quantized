@@ -313,7 +313,14 @@ def _slice_one(raw: Any, row_indexes: list[int], blank: str | None = "") -> Any:
     return out
 
 
-def slice_row_sidecars(metadata: Mapping[str, Any], row_indexes: Iterable[Any]) -> dict[str, Any]:
+#: Recorded once per measured point as a plain list (TS ``sliceRowMetadata``): count times and the
+#: attenuator factors already in the counts. They follow their points like a sidecar.
+_PER_POINT_KEYS = ("counting_times", "attenuation_factors")
+
+
+def slice_row_sidecars(
+    metadata: Mapping[str, Any], row_indexes: Iterable[Any], n_rows: int | None = None
+) -> dict[str, Any]:
     """A copy of ``metadata`` with every row-indexed sidecar sliced to
     ``row_indexes`` (the surviving source row numbers, in output order) and
     everything else carried through unchanged.
@@ -322,12 +329,19 @@ def slice_row_sidecars(metadata: Mapping[str, Any], row_indexes: Iterable[Any]) 
     identity -- a trim, a mask, a row filter. When rows are instead REPLACED
     (interpolation, aggregation) there is no mapping to slice to and
     :func:`drop_row_sidecars` is the honest answer.
+
+    ``n_rows`` is the sheet's row count before the cut: a per-point list of exactly that
+    length is sliced too; any other length already fits no row and is left alone.
     """
     # NOT `int(i)`: coercing here is what made a non-integer index return a real
     # cell instead of a blank (see `_cell`). Indexes pass through as given and the
     # position checks judge them.
     rows = list(row_indexes)
     out = dict(metadata)
+    for key in _PER_POINT_KEYS:
+        points = out.get(key)
+        if isinstance(points, list) and len(points) == n_rows:
+            out[key] = [points[r] for r in rows]
     for key in ROW_INDEXED_SIDECARS:
         if key in out:
             out[key] = _slice_one(out[key], rows, sidecar_blank(key))
