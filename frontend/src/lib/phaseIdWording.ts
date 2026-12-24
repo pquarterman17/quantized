@@ -26,6 +26,10 @@ export const candidateName = (c: Pick<XrdMatchCandidate, "name" | "source">): st
 export const phaseTitle = (c: Pick<XrdMatchCandidate, "name" | "source" | "orientation">): string =>
   (c.orientation ? `${candidateName(c)}, ${c.orientation} planes only` : candidateName(c));
 
+/** "Gold (111)" for a single-orientation match: tells two orientations of one phase apart. */
+export const shortTitle = (p: Pick<XrdMatchCandidate, "name" | "orientation">): string =>
+  (p.orientation ? `${p.name} ${p.orientation}` : p.name);
+
 /** A peak label: the phase and the (hkl), with "?" while other candidates fit as well. */
 export const phaseLabel = (p: Pick<XrdIdentifiedPhase, "name" | "confidence">, hkl: string): string =>
   `${p.name}${p.confidence === "ambiguous" || p.confidence === "cannot_discriminate" ? "?" : ""}${hkl ? ` ${hkl}` : ""}`;

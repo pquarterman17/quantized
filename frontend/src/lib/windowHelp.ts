@@ -385,7 +385,7 @@ const OWN_NOTES: readonly WindowNote[] = [
     windowTitle: "XRD reductions",
     topic: "Identify phases: films, substrates and shifts",
     detail:
-      "Textured film matches each phase on one family of planes at a time, so missing lines of other planes are not held against it; such a match measures one lattice spacing and is never more than tentative. The peaks of the chosen substrate and their Kα2, Kβ and tungsten copies are set aside. Tolerance is widened for a peak with a large fitted position error. A shift is refined only when at least three lines match, and is the same for every phase.",
+      "Textured film matches each phase on one family of planes at a time, so missing lines of other planes are not held against it; such a match measures one lattice spacing and is never more than tentative; a phase with two orientations is listed once for each. The peaks of the chosen substrate and their Kα2, Kβ and tungsten copies are set aside. Tolerance is widened for a peak with a large fitted position error. A shift is refined only when at least three lines match, and is the same for every phase.",
   },
   {
     id: "reductions-fom",

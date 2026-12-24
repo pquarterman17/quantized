@@ -160,7 +160,7 @@ export function usePhaseIdentify() {
       stamp.record(keyOf(list, out));
       setAnswer({
         result, savedId: null,
-        wider: second?.phases.length ? { tolerance: doubled, names: second.phases.map((p) => p.name) } : null,
+        wider: second?.phases.length ? { tolerance: doubled, names: [...new Set(second.phases.map((p) => p.name))] } : null,
         recipe: {
           peakSource: `${plural(usedPeaks(list, out), "peak")} ${source === "fitted" ? "from the fitted peak table" : source === "plot" ? "found in the plotted pattern" : "typed in"}`,
           wavelengthA: body.wavelength, toleranceDeg: body.tolerance,

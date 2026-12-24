@@ -8,7 +8,7 @@ module implements them.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Sequence, Set
 from dataclasses import dataclass
 from typing import Any
 
@@ -283,8 +283,13 @@ def score_candidate(
     hidden: Sequence[float],
     cfg: Settings,
     fixed_shift: float | None = None,
+    skip: Set[int] = frozenset(),
 ) -> dict[str, Any] | None:
-    """The candidate's score on these peaks, or None when it explains none of them."""
+    """The candidate's score on these peaks, or None when it explains none of them.
+
+    In single-orientation mode ``skip`` names the plane families already assigned, and
+    the result carries the index of its own under ``"family"`` and the candidate's other
+    matching families under ``"others"``."""
     head = {k: v for k, v in cand.items() if k != "lines"}
     if not cfg.textured:
         lines = [
@@ -296,10 +301,13 @@ def score_candidate(
         return None if best is None else {**head, "orientation": None, **best}
     fams = _families(cand["lines"])
     scored = [
-        {**s, "orientation": name, "trials": s["trials"] * len(fams)}
-        for name, rows in fams
-        if (s := _score_lines(rows, peaks, hidden, cfg, fixed_shift)) is not None
+        {**s, "orientation": name, "family": k, "trials": s["trials"] * len(fams)}
+        for k, (name, rows) in enumerate(fams)
+        if k not in skip
+        and (s := _score_lines(rows, peaks, hidden, cfg, fixed_shift)) is not None
     ]
     if not scored:
         return None
-    return {**head, **min(scored, key=lambda s: (*_rank_key(s), s["orientation"]))}
+    best = min(scored, key=lambda s: (*_rank_key(s), s["orientation"]))
+    # The other families may account for another phase's peaks: rivals are found among them.
+    return {**head, **best, "others": [{**head, **s} for s in scored if s is not best]}

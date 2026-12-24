@@ -30,6 +30,14 @@ describe("saved phase identification", () => {
     expect(r.warnings).toContain("A: Fewer than three lines match.");
   });
 
+  it("tells two orientations of one phase apart", () => {
+    const two = [phase("Gold", { orientation: "(111)", reasons: ["One spacing."] }), phase("Gold", { step: 2, orientation: "(100)" })];
+    const r = saved({ phases: two, texture: "single_family" });
+    expect(r.scalarValues?.Phases).toBe("Gold, (111) planes only + Gold, (100) planes only");
+    expect(new Set(r.tables?.[1]?.rows.map((row) => row[0]))).toEqual(new Set(["Gold (111)", "Gold (100)"]));
+    expect(r.warnings).toContain("Gold (111): One spacing.");
+  });
+
   it("is a snapshot result: it survives a project round trip and goes out of date with its data", () => {
     const back = sanitizeAnalysisResults(JSON.parse(JSON.stringify([saved()])));
     expect(back).toHaveLength(1);

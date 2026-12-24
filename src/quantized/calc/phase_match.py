@@ -45,7 +45,9 @@ TEXTURED FILMS (``texture="single_family"``). Each phase is judged on ONE family
 planes at a time, e.g. only (00l), and reports its best as ``orientation``. The other
 lines are not expected, so their absence says nothing. This is weak evidence: orders of
 one family measure ONE spacing, which unrelated phases can share. Confidence is
-therefore never above "tentative".
+therefore never above "tentative". In a mixture an accepted phase gives up only that
+family: the same phase can be accepted again for a second orientation. Every family
+of another phase counts as a possible rival, not only the family it scores best with.
 
 SUBSTRATE. Lines of named substrates, their K-beta/tungsten copies, K-alpha2 copies and
 user-marked peaks are set aside (``excluded``), not scored. A reference line under one of
@@ -218,7 +220,9 @@ def _rivals(top: Scored, others: Sequence[Scored]) -> tuple[list[str], list[str]
     ties: list[str] = []
     alternatives: list[str] = []
     duplicates: list[str] = []
-    for o in others:
+    for o in (f for c in others for f in (c, *c.get("others", ()))):
+        if o["name"] in alternatives or o["name"] in duplicates:
+            continue  # named already, through its better family
         theirs = _peak_set(o)
         # A line inside the window is a match: how far inside it sits (a calibration
         # offset looks exactly like that) must not be what removes a rival.
@@ -352,7 +356,7 @@ def match_phases(
         for order, c in enumerate(cands):
             if order in used:
                 continue
-            s = score_candidate(c, now, hidden, cfg, fixed)
+            s = score_candidate(c, now, hidden, cfg, fixed, retired.get(order, set()))
             if s is not None:
                 s["chance"] = min(1.0, s["chance"] * s.pop("trials") * len(cands))
                 out.append((order, s))
@@ -365,7 +369,8 @@ def match_phases(
             s["_order"] = order
         return [s for _o, s in out]
 
-    used: set[int] = set()
+    used: set[int] = set()  # phases taken (powder mode)
+    retired: dict[int, set[int]] = {}  # plane families taken (single-orientation mode)
     hidden = [tts[i] for i in in_range if i in excluded]
     remaining = [i for i in in_range if i not in excluded]
     n_scored = len(remaining)
@@ -385,11 +390,19 @@ def match_phases(
         if pick is None:
             break
         top = dict(scored[pick])
-        used.add(int(top["_order"]))
+        top.pop("others", None)
+        if cfg.textured:  # the same phase may still explain peaks with another orientation
+            retired.setdefault(int(top["_order"]), set()).add(int(top.pop("family")))
+        else:
+            used.add(int(top["_order"]))
         ties, alternatives, duplicates = _rivals(top, [s for s in scored if s is not scored[pick]])
         top |= {"step": step + 1, "ties": ties, "alternatives": alternatives,
                 "duplicates": duplicates}  # fmt: skip
-        rivals = [s["mean_abs_delta"] for s in scored if s["name"] in alternatives]
+        rivals = [
+            f["mean_abs_delta"] for s in scored for f in (s, *s.get("others", ()))
+            if s is not scored[pick] and f["name"] in alternatives
+            and _peak_set(f) & _peak_set(top)
+        ]  # fmt: skip
         # The rivals sit clearly further off: the window is what lets them in.
         top["finer"] = bool(rivals) and min(rivals) > 2.0 * top["mean_abs_delta"] + 0.01
         top["confidence"], top["reasons"] = _confidence(top)
@@ -402,6 +415,8 @@ def match_phases(
         remaining = [i for i in remaining if i not in got]
     for s in (*first, *accepted):
         s.pop("_order", None)
+        s.pop("family", None)
+        s.pop("others", None)
     return {
         "wavelength": wl,
         "tolerance": tol,

@@ -372,3 +372,28 @@ def test_a_calibration_offset_inside_the_window_cannot_hide_the_rival(
     top = _match(_powder(true, zero=offset))["phases"][0]
     assert {true, rival} <= {top["name"], *top["alternatives"]}
     assert top["confidence"] == "ambiguous"
+
+
+@pytest.mark.parametrize(
+    "name,first,second,families",
+    [("Gold", 4.0782 / math.sqrt(3), 4.0782 / 2, {"(111)", "(100)"}),
+     ("SrTiO3", 3.905, 3.905 / math.sqrt(2), {"(100)", "(110)"})],
+)  # fmt: skip
+def test_a_second_orientation_of_one_phase_is_assigned_to_it(
+    name: str, first: float, second: float, families: set[str]
+) -> None:
+    peaks = _orders(first, [1, 2], 1000) + _orders(second, [1, 2], 300)
+    r = _match(peaks, texture="single_family", two_theta_max=110.0, sigmas=None)
+    assert [p["name"] for p in r["phases"]] == [name, name]
+    assert {p["orientation"] for p in r["phases"]} == families
+    assert r["unexplained"] == []
+
+
+def test_a_rival_is_found_in_a_family_it_does_not_score_best_with() -> None:
+    """Cr (110) and Au (100) share a spacing; gold scores best with its (111) peaks."""
+    peaks = _orders(4.0786 / math.sqrt(3), [1, 2], 1000) + _orders(4.0786 / 2, [1, 2], 300)
+    r = _match(peaks, texture="single_family", two_theta_max=110.0)
+    by = {p["name"]: p for p in r["phases"]}
+    assert set(by) == {"Chromium", "Gold"}
+    assert "Gold" in by["Chromium"]["alternatives"]
+    assert by["Chromium"]["confidence"] == "ambiguous"
