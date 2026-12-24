@@ -13,7 +13,7 @@
 // for events not on the host itself, and with Ctrl/Meta/Alt held (Alt+arrows are
 // the global view back/forward).
 
-import { useCallback, useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 
 import { isEditingTarget } from "../../lib/editingTarget";
 import { describePlot } from "../../lib/plotDescription";
@@ -59,6 +59,9 @@ export function usePlotKeyboard({ plotRef, payload, hidden, onViewChange, onRead
     void load().then((m) => m.handleKey(ctx.current, key, shiftKey), () => {});
   };
 
+  // Walks every point: only on new data or a series toggle, not per cursor step.
+  const description = useMemo(() => describePlot(payload, hidden), [payload, hidden]);
+
   const name = `Plot: ${yLabel || payload?.series.find((s) => !s.muted)?.label || "y"} vs ${xLabel || payload?.xLabel || "x"}`;
   return {
     hostProps: {
@@ -66,7 +69,7 @@ export function usePlotKeyboard({ plotRef, payload, hidden, onViewChange, onRead
       role: "application",
       "aria-roledescription": "2-D plot",
       "aria-label": `${name}. Arrows: cursor, +/-: zoom`,
-      "aria-description": describePlot(payload, hidden),
+      "aria-description": description,
       onKeyDown,
       onFocus: (e: FocusEvent<HTMLElement>) => { if (e.target === e.currentTarget) void load().catch(() => {}); },
       onBlur: clear,

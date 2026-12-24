@@ -92,6 +92,18 @@ describe("usePlotKeyboard", () => {
     expect(host.getAttribute("aria-label")).toMatch(/^Plot: Moment vs Field\. Arrows/);
   });
 
+  it("builds the text description once per payload, not on every cursor step", async () => {
+    let built = 0; // only describePlot reads xUnit
+    const counted: PlotPayload = { ...LOOP, get xUnit() { built++; return "Oe"; } };
+    render(<Harness payload={counted} />);
+    const host = screen.getByTestId("host");
+    const once = built;
+    expect(once).toBeGreaterThan(0);
+    for (let n = 0; n < 3; n++) await key(host, "ArrowRight");
+    expect(screen.getByTestId("live").textContent).not.toBe("");
+    expect(built).toBe(once);
+  });
+
   it("walks points in DATA order on a non-ascending x and announces them", async () => {
     render(<Harness />);
     const host = screen.getByTestId("host");
