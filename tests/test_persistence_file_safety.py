@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from quantized import desktop_project_file as projectfile
-from quantized.io.write_guard import WriteRefused, atomic_write
+from quantized.io.write_guard import WriteRefused, atomic_write, check_target
 from quantized.portable.layout import BUNDLE_FORMAT, MANIFEST_FILENAME
 from quantized.portable.manifest import build_dry_run_manifest
 from quantized.portable.project_rewrite import resolve_bundle_source
@@ -157,3 +157,30 @@ def test_overwrite_refuses_inside_a_protected_directory_by_identity(
 
     with pytest.raises(WriteRefused):
         write_guard.check_target(data / "a.dat", overwrite=True, protected=[data])
+
+
+def test_a_file_system_without_file_indexes_still_allows_new_outputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Some Windows, network and FUSE volumes report st_ino 0 for everything,
+    so identity would call every pair of files the same one."""
+    raw = tmp_path / "raw"
+    out = tmp_path / "out"
+    raw.mkdir()
+    out.mkdir()
+    (raw / "sample.opj").write_bytes(b"raw")
+    real_stat = os.stat
+
+    def no_index(path: object, *args: object, **kwargs: object) -> os.stat_result:
+        st = real_stat(path, *args, **kwargs)  # type: ignore[call-overload]
+        return os.stat_result((st.st_mode, 0, *st[2:10]))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "stat", no_index)
+        atomic_write(
+            out / "x.csv", lambda t: t.write_text("x"), protected=[raw / "sample.opj", raw]
+        )
+        with pytest.raises(WriteRefused):  # the path comparison still guards
+            check_target(raw / "sample.opj", overwrite=True, protected=[raw / "sample.opj"])
+
+    assert (out / "x.csv").read_text() == "x"

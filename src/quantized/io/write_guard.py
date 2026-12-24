@@ -40,11 +40,20 @@ def _key(path: Path) -> str:
 
 def _same_file_or_within(target: Path, item: Path) -> bool:
     """By file identity: a second hard link, or a spelling the string compare
-    cannot match (case or Unicode form on some file systems)."""
+    cannot match (case or Unicode form on some file systems). A file system
+    that reports no file index (``st_ino`` 0) makes every pair look equal, so
+    identity says nothing there and the path comparison is the only guard."""
+    try:
+        wanted = os.stat(item)
+    except OSError:
+        return False
+    if wanted.st_ino == 0:
+        return False
     resolved = target.resolve()
     for candidate in (resolved, *resolved.parents):
         with contextlib.suppress(OSError):
-            if os.path.samefile(candidate, item):
+            held = os.stat(candidate)
+            if held.st_ino != 0 and os.path.samestat(held, wanted):
                 return True
     return False
 
