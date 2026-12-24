@@ -1,6 +1,6 @@
 // Drive the Action bar in jsdom: its menus open on a click and their rows are menu items.
 
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 
 export const bar = (): HTMLElement => screen.getByRole("toolbar", { name: /^Actions for / });
 
@@ -28,17 +28,22 @@ export function layoutChecked(label: string): boolean {
   return on;
 }
 
-/** A row that needs the curated command list, which loads after the first render. */
-export async function pickLayoutLater(label: string | RegExp): Promise<void> {
-  await waitFor(() => {
+/** A Layout row that needs the curated command list, which loads after the first render; the menu is left open.
+ *  Not `waitFor`: opening the menu inside it mutates the DOM, which re-runs the callback at once from a microtask,
+ *  so the chunk being waited for never gets a turn to load and the run spins forever. */
+export async function findLayoutRow(label: string | RegExp): Promise<HTMLElement> {
+  for (let tries = 0; ; tries++) {
     openBarMenu("Layout");
     const found = screen.queryByRole("menuitem", { name: label });
-    if (!found) {
-      fireEvent.keyDown(bar(), { key: "Escape" });
-      throw new Error(`no row ${String(label)} yet`);
-    }
-    fireEvent.click(found);
-  });
+    if (found) return found;
+    fireEvent.keyDown(bar(), { key: "Escape" });
+    if (tries === 250) throw new Error(`no row ${String(label)} after 5 s`);
+    await act(() => new Promise((r) => setTimeout(r, 20)));
+  }
+}
+
+export async function pickLayoutLater(label: string | RegExp): Promise<void> {
+  fireEvent.click(await findLayoutRow(label));
 }
 
 /** Open the window menu in a layout window's title bar. */

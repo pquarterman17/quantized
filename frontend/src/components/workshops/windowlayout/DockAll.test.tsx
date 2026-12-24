@@ -3,7 +3,7 @@
 // the real toolbar, the real store and the real .dwk serializer. The layout is working state, never an
 // undo step (store/windowLayout.test.ts), so Float all and Dock all share that rule: undo leaves them be.
 
-import { render, waitFor } from "@testing-library/react";
+import { render } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { defaultPlotView, type PlotWindow } from "../../../lib/plotview";
@@ -12,7 +12,7 @@ import type { WindowLayoutV1 } from "../../../lib/windowLayout/types";
 import { parseWorkspace, serializeWorkspace, type WorkspaceState } from "../../../lib/workspace";
 import { checkInvariants } from "../../../test/windowLayoutInvariants";
 import { useApp } from "../../../store/useApp";
-import { openBarMenu, pickLayout, row } from "../../ActionBar/barTestkit";
+import { findLayoutRow, pickLayout, row } from "../../ActionBar/barTestkit";
 import LayoutHost from "./LayoutHost";
 
 vi.mock("../../Stage/PlotStage", () => ({ default: () => <div data-testid="plot-stage" /> }));
@@ -88,10 +88,7 @@ describe("Float all then Dock all", () => {
 describe("the Layout menu", () => {
   it("holds what the old Window row held", async () => {
     render(<LayoutHost />);
-    await waitFor(() => {
-      openBarMenu("Layout");
-      row("Switch to the classic layout"); // the curated commands load after the first render
-    });
+    await findLayoutRow("Switch to the classic layout"); // the curated commands load after the first render
     for (const label of ["Plot | Data side by side", "Tile all", "Dock all", "Float all", "Style window", "Data window", "Analysis window", "Switch to the classic layout"]) expect(row(label)).toBeTruthy();
   });
 });
