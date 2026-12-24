@@ -5,6 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
+import { runPaletteCommand } from "../utils/palette";
 
 async function loadData(page: Page): Promise<void> {
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("two-peaks.csv"));
@@ -55,4 +56,26 @@ test("a tag's remove target covers none of the tag's label", async ({ page }) =>
   await expect(page.locator(".qzk-library input").first()).toHaveValue("sampleA");
   const tags = await page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { datasets: { tags?: string[] }[] } } } }).__qz.useApp.getState().datasets[0]!.tags);
   expect(tags).toEqual(["sampleA", "cooldown", "x"]);
+});
+
+test("reflectometry workspace fields draw an outline on keyboard focus", async ({ page }) => {
+  await classicLayout(page);
+  await gotoApp(page);
+  await loadData(page);
+  await runPaletteCommand(page, "Reflectometry workspace…");
+  // One number field of the Data tab, then the layer table's on the Sample tab.
+  // Focus, then Tab away and back, so the keyboard is what put the focus there.
+  const check = async (field: string): Promise<void> => {
+    const input = page.locator(`${field}:visible`).first();
+    await input.focus();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect(input).toBeFocused();
+    await expect(input).toHaveCSS("outline-style", "solid");
+    await expect(input).toHaveCSS("outline-width", "2px");
+  };
+  await check("input.qzk-ws-num");
+  await page.getByRole("tab", { name: "Sample" }).click();
+  await check("input.qzk-ws-name-input");
+  await check("table input.qzk-ws-num");
 });

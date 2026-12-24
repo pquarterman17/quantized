@@ -2,11 +2,10 @@
    not rest on a tint, and the OS contrast modes. Imported last. */
 
 /* A border-colour change was the only focus cue (about 1.2:1 against the
-   resting border). */
+   resting border). A lazy stylesheet loads after this one, so none may set
+   `outline: none` on a field at higher or equal specificity. */
 .qz-input:focus-visible,
-.qz-select:focus-visible,
-.qz-input.qzk-ws-name-input:focus-visible,
-.qz-input.qzk-ws-num:focus-visible {
+.qz-select:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: -1px;
 }
