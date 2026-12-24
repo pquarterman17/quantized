@@ -129,8 +129,10 @@ export function attachTooltips(
     if (el) schedule(el, false, true);
   };
   const onFocusIn = (e: FocusEvent) => {
-    const el = (e.target as HTMLElement | null)?.closest<HTMLElement>(TIPPED);
-    if (el) schedule(el);
+    const target = e.target as HTMLElement | null;
+    const el = target?.closest<HTMLElement>(TIPPED);
+    // Keyboard focus only: a clicked button must not put its tip up over what it just did.
+    if (el && target?.matches(":focus-visible")) schedule(el);
   };
   // A click on a disabled-with-reason button says why, at once.
   const onNow = (e: Event) => schedule(e.target as HTMLElement, true);

@@ -85,15 +85,28 @@ describe("TooltipLayer", () => {
 
   it("shows on keyboard focus, not just hover", async () => {
     const el = renderTarget({ "data-tip": "Pan", "data-tip-desc": "Drag to pan the view" });
-    fireEvent.focusIn(el);
+    act(() => el.focus()); // jsdom: focus() counts as :focus-visible
     await advance(400);
     expect(screen.getByRole("tooltip")).toBeInTheDocument();
     expect(screen.getByText("Pan")).toBeInTheDocument();
   });
 
+  it("shows no tip for the focus a mouse click gives", async () => {
+    const el = renderTarget({ title: "Explains" });
+    // jsdom cannot tell the two kinds of focus apart: answer as a browser does after a click.
+    const matches = el.matches.bind(el);
+    vi.spyOn(el, "matches").mockImplementation((q: string) => q !== ":focus-visible" && matches(q));
+    fireEvent.mouseDown(el);
+    act(() => el.focus());
+    fireEvent.click(el);
+    await advance(700);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    expect(el).toHaveAttribute("title", "Explains");
+  });
+
   it("hides on blur (focusout)", async () => {
     const el = renderTarget({ "data-tip": "Pan" });
-    fireEvent.focusIn(el);
+    act(() => el.focus()); // jsdom: focus() counts as :focus-visible
     await advance(400);
     expect(screen.getByRole("tooltip")).toBeInTheDocument();
     act(() => {
