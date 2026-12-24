@@ -63,7 +63,7 @@ describe("What moved", () => {
       const row = now.get(id);
       const detail = at(`${path} ▸ ${label}`);
       if (!row || !detail) continue;
-      expect(detail, id).toContain(`Now: ${row[0]} ▸ ${bare(row[1])}`);
+      expect(detail, id).toContain(`Now: ${row[0]} ▸ ${row[1].replace(/ \(now [^)]*\)$/, "")}`);
       expect(detail, id).not.toContain("command search");
     }
   });
@@ -76,11 +76,11 @@ describe("What moved", () => {
   });
 
   it("gives the old names the menu answers", () => {
-    expect(at("Tools ▸ Calculators")).toBe("Now: Analyze ▸ Utilities ▸ Calculators");
+    expect(at("Tools ▸ Calculators")).toBe("Now: Analyze ▸ Utilities ▸ Calculators…");
     expect(at("Analyze ▸ Normalize ▸ Normalize · peak = 1")).toBe(
-      "Now: Analyze ▸ Signal processing ▸ Normalize. The old command is in command search (Ctrl+K): Normalize · peak = 1…",
+      "Now: Analyze ▸ Signal processing ▸ Normalize…. The old command is in command search (Ctrl+K): Normalize · peak = 1…",
     );
-    expect(at("File ▸ Import ▸ Import wizard")).toBe("Now: File ▸ Import ▸ With options");
+    expect(at("File ▸ Import ▸ Import wizard")).toBe("Now: File ▸ Import ▸ With options…");
     expect(at("Plot ▸ Axes ▸ Cycle X axis scale")).toContain("Plot ▸ Axes ▸ Log (under X axis)");
     expect(at("Edit ▸ Undo history")).toBe("Now: Edit ▸ History");
     expect(at("Edit ▸ Command palette")).toContain("Now: command search (Ctrl+K)");

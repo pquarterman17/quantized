@@ -68,7 +68,7 @@ export function movedHelpItems(
   const uses = new Map<string, number>();
   for (const r of rows.values()) uses.set(`${r.path} ▸ ${r.label}`, (uses.get(`${r.path} ▸ ${r.label}`) ?? 0) + 1);
   const place = (r: MenuRow): string => {
-    const full = `${r.path} ▸ ${plain(r.label)}`;
+    const full = `${r.path} ▸ ${r.label}`;
     return r.header && (uses.get(`${r.path} ▸ ${r.label}`) ?? 0) > 1 ? `${full} (under ${r.header})` : full;
   };
   const moved = MENU_BASELINE.flatMap(([id, path, label]) => {

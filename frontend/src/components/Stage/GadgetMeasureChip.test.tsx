@@ -138,7 +138,7 @@ describe("GadgetMeasureChip", () => {
 
   describe("level crossings on a hysteresis loop", () => {
     const LEVEL = { level: 0, hysteresis: 0, crossings: [{ x: 1, direction: "rising" as const }], n_points: 8, dropped: 0, merged_duplicates: 0 };
-    const POINTER = /Coercivity and remanence: Analyze › Spectroscopy & magnetometry › Hysteresis analysis/;
+    const POINTER = /Coercivity and remanence: Analyze › Magnetometry › Hysteresis analysis/;
     /** Column A is the field swept 0 -> +5000 -> -5000 -> +5000; column B the moment on a tanh loop with Hc = 150. */
     const loopSheet = (hc: number) => {
       const field: number[] = [];

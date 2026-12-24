@@ -27,7 +27,7 @@ import { JMP_TIPS, tipToHelpItem as jmpTipToHelpItem } from "../../lib/jmpTips";
 import { LIBRARY_HELP_ITEMS } from "../../lib/libraryHelp";
 import { WINDOW_HELP_ITEMS } from "../../lib/windowHelp";
 import { movedHelpItems } from "../../lib/whatMoved";
-import { TREE_PATHS, menuPath, menuRows } from "../Shell/menuPaths";
+import { TREE_PATHS, menuRows } from "../Shell/menuPaths";
 import { isMacPlatform, shortcutGroupsFor } from "../../lib/shortcuts";
 import { Button } from "../primitives";
 import { useHelp, type HelpSection } from "../../store/help";

@@ -3,7 +3,6 @@
 import { describe, expect, it } from "vitest";
 
 import type { Action } from "../../store/commands";
-import { useApp } from "../../store/useApp";
 import { LISTED_TWICE, TREE_PATHS } from "./menuPaths";
 import { menuOf, outline, registry } from "./menuTestKit.testkit";
 import { MENU_TREE, type MenuEntry } from "./menuTree";

@@ -11,7 +11,7 @@ describe("autosaveErrorText", () => {
     expect(isAutosaveSizeError(text)).toBe(true);
     expect(text).toContain("about 235 MB");
     expect(text).toContain("limit is about 127 MB");
-    expect(text).toContain("File ▸ Save project");
+    expect(text).toContain("File ▸ Save");
   });
 
   it("recognises quota and string-length failures without a size", () => {

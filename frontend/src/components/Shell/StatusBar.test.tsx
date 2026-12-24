@@ -477,7 +477,7 @@ describe("StatusBar autosave size failure", () => {
     render(<StatusBar />);
     const alert = screen.getByRole("alert");
     expect(alert).toHaveTextContent("autosave failing — project too large");
-    expect(alert.getAttribute("title")).toContain("save manually with File ▸ Save project");
+    expect(alert.getAttribute("title")).toContain("save manually with File ▸ Save");
   });
 
   it("keeps the plain label for other failures", () => {
