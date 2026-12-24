@@ -156,11 +156,15 @@ def log_derivative(
     if xv.size != mat.shape[0]:
         raise ValueError(f"x length ({xv.size}) must match y rows ({mat.shape[0]})")
     out = np.full(mat.shape, np.nan)
+    gid = reading_groups(xv)  # repeated readings at one x: as in ``derivative``
     for c in range(mat.shape[1]):
         col = mat[:, c]
-        dydx = _matlab_gradient(col, xv)
-        valid = (xv > 0) & (col > 0)
-        out[valid, c] = (xv[valid] / col[valid]) * dydx[valid]
+        xm, ym = (xv, col) if gid is None else (group_means(xv, gid), group_means(col, gid))
+        dydx = _matlab_gradient(ym, xm)
+        valid = (xm > 0) & (ym > 0)
+        ratio = np.full(xm.size, np.nan)
+        ratio[valid] = (xm[valid] / ym[valid]) * dydx[valid]
+        out[:, c] = ratio if gid is None else ratio[gid]
     return out.ravel() if was_1d else out
 
 

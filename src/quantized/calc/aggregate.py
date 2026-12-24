@@ -109,7 +109,7 @@ def _product_unit(a: str, b: str) -> str:
     """``V`` x ``V`` is ``V²`` (the MATLAB port's rule); unlike units multiply (``V*s``), and a
     unitless factor leaves the other's unit (it used to read ``²``)."""
     a, b = a.strip(), b.strip()
-    if a and a == b:
+    if a and a == b and not any(c in a for c in "/*^·"):  # "V/s²" would read as V/s^2
         return f"{a}²"
     return unit_product(a, b)
 
