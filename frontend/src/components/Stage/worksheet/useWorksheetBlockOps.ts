@@ -86,7 +86,7 @@ export interface BlockOpsApi {
   /** Delete the selected rows (MAIN_PLAN #34). */
   deleteRows: () => void;
   /** Mask Cells over the selected block (W25; ./cellMaskOps.ts). */
-  mask?: MaskOps;
+  mask?: () => MaskOps;
   /** Matrix from the selected block (its SOURCE rows, ascending) and from three XYZ columns (plan item 58). */
   mapRange?: () => void;
   xyzToMatrix?: () => void;
@@ -415,10 +415,9 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
     hasDates: ds != null && cols.some((c) => columnTimeKind(ds, c)?.kind === "date"),
     insertRows,
     deleteRows,
-    // Built when a menu asks: `viewRows` walks every row, too much for each render.
-    get mask() {
-      return maskOps(ds, viewRows(), cols);
-    },
+    // A function, not a getter: `viewRows` walks every row, and the cell cursor
+    // spreads this object on each render (a spread reads getters).
+    mask: () => maskOps(ds, viewRows(), cols),
     mapRange: () => void asking().then((m) => m.mapFromRangeAsking(src.datasetId, rows, cols), onLoadFailure),
     xyzToMatrix: () => void asking().then((m) => m.xyzToMatrixAsking(src.datasetId), onLoadFailure),
     hasBlock,
