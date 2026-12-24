@@ -24,7 +24,7 @@
 // Recent Projects entry — see lib/recentProjects.ts's module doc for why a browser download, which
 // has no path, never does.
 
-import { CANCELLED, DIALOG_FAILED, hasDesktopShell, isNotOurs, isSaveRefused, LOCK_LOST, pickSaveDestination, saveErrorStatus, saveProjectTo, type PathCheck, type SaveProjectResult } from "../lib/desktopBridge";
+import { CANCELLED, DIALOG_FAILED, hasDesktopShell, isNotOurs, isSaveFailed, isSaveRefused, LOCK_LOST, pickSaveDestination, saveErrorStatus, saveProjectTo, type PathCheck, type SaveProjectResult } from "../lib/desktopBridge";
 import { baseName, parentDirectory } from "../lib/importEntry";
 import { projectSaveName } from "../lib/projectSaveName";
 import { canRelease, classifyLock } from "../lib/lockState";
@@ -34,6 +34,7 @@ import type { ProjectIdentity } from "./project";
 import { acquireDestinationLock } from "./saveDestinationLock";
 import { downloadCopyAfterDialogFailure } from "./saveDialogFailed";
 import { checkProjectDrive, driveProblem, forgetLockOfGoneFolder, saveDialogFolder } from "./saveDriveCheck";
+import { askWhereMessage, destinationLockMessage, writeFailedMessage } from "./saveFailureText";
 import { readOnlySaveReason, unboundLockRefusal } from "./saveLockGate";
 import { saveOnce } from "./saveOnce";
 import { prepareWorkspaceState } from "./workspacePrepare";
@@ -149,6 +150,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): 
     destination !== null ? { projectDir: parentDirectory(destination) || undefined } : undefined,
   );
   let native: SaveProjectResult | null = null;
+  let cause: string | null = null; // why the write failed, when the bridge could say
   if (destination !== null) {
     // P1.2 box 4: a fast, friendly PRE-check — the desktop bridge itself
     // (desktop_bridge.py's `write_project_file`/`save_file_dialog`, backed
@@ -177,16 +179,13 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): 
     const own = lock.path === destination && lock.status === "held-by-me" ? lock.record : null;
     const acquired = own ? { ok: true as const, record: own } : await acquireDestinationLock(lock.provider, lock.instanceId, destination);
     if (!acquired.ok) {
-      const msg =
-        acquired.status === "held-by-other-live"
-          ? `save refused — "${baseName(destination)}" is open for editing in another instance`
-          : `save refused — "${baseName(destination)}" is currently locked by another instance`;
+      const msg = destinationLockMessage(destination, acquired.status, acquired.cannotCreate === true);
       get().setStatus(msg);
       toast(msg, "danger");
       return; // a deliberate refusal, not a failure — no download fallback either
     }
     const write = await saveProjectTo(destination, content, acquired.record.token);
-    if (write !== null && write !== LOCK_LOST && !isSaveRefused(write)) {
+    if (write !== null && write !== LOCK_LOST && !isSaveRefused(write) && !isSaveFailed(write)) {
       native = write;
       if (superseded(get, snap)) {
         // Another project was opened during the write: the locks are now ITS. Give back the
@@ -234,6 +233,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): 
         toast(msg, "danger");
         return;
       }
+      if (isSaveFailed(write)) cause = write.failed;
     }
   }
   if (native !== null) {
@@ -250,7 +250,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): 
 
   if (destination !== null) {
     // A file was picked and not written. Say so: a download elsewhere is not that file.
-    const msg = `save failed — could not write to ${destination}; the file on disk is unchanged (try Save As to another folder)`;
+    const msg = writeFailedMessage(destination, cause, true);
     get().setStatus(msg);
     toast(msg, "danger");
     return;
@@ -285,7 +285,7 @@ const browserReport = (get: SliceGet, snap: () => Written | undefined) => ({
 
 /** Save As instead of a quick save, saying `why` first (or that someone else changed the file). */
 function askWhereToSave(get: SliceGet, name: string, reason: string | undefined, drive: PathCheck, why?: string): Promise<void> {
-  const msg = why ?? (reason === "changed on disk" ? `${name} was changed by another window or program since this window opened or saved it. Choose where to save.` : null);
+  const msg = why ?? askWhereMessage(name, reason);
   if (msg !== null) {
     get().setStatus(msg);
     toast(msg, "info", { ttlMs: 10_000 }); // read behind a native dialog
@@ -447,9 +447,9 @@ async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<voi
     toast(msg, "danger");
     return;
   }
-  if (result === null) {
+  if (result === null || isSaveFailed(result)) {
     // Say what the person is anxious about: the save did not half-write over their project.
-    const msg = `save failed — could not write to ${project.path}; the file on disk is unchanged (try Save As)`;
+    const msg = writeFailedMessage(project.path, isSaveFailed(result) ? result.failed : null, false);
     get().setStatus(msg);
     toast(msg, "danger");
     return;

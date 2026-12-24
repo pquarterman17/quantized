@@ -1,0 +1,192 @@
+// A desktop save that fails says why, in the bridge's own cause, and never
+// blames another window or a change that did not happen. Through the real
+// HTTP bridge and the real desktop lock provider (test/fakeShell).
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { setShell } from "../test/fakeShell";
+
+import { createDesktopLockProvider } from "../lib/desktopLockProvider";
+import { saveBlob } from "../lib/download";
+import type { DataStruct } from "../lib/types";
+import { useProjectLock } from "./projectLock";
+import { useRecentProjects } from "./recentProjects";
+import { useToasts } from "./toasts";
+import { useApp } from "./useApp";
+import { useWorkingPaths } from "./workingPaths";
+
+vi.mock("../lib/download", () => ({ saveBlob: vi.fn() }));
+
+const data: DataStruct = { time: [0, 1], values: [[1], [2]], labels: ["y"], units: [""], metadata: {} };
+const P = { name: "run.dwk", path: "/work/proj/run.dwk" };
+const TOKEN = "mine";
+
+const status = () => useApp.getState().status;
+const toasts = () => useToasts.getState().toasts;
+
+function holding(): void {
+  useApp.getState().setCurrentProject(P);
+  useProjectLock.setState({
+    path: P.path,
+    status: "held-by-me",
+    openedAsCopy: false,
+    needsSaveDialog: false,
+    record: { instanceId: useProjectLock.getState().instanceId, token: TOKEN, acquiredAt: Date.now(), heartbeatAt: Date.now() },
+  });
+  useApp.getState().markProjectDirty();
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  setShell(null);
+  localStorage.clear();
+  useWorkingPaths.setState({ paths: [], current: "" });
+  useRecentProjects.setState({ recentProjects: [] });
+  useToasts.setState({ toasts: [] });
+  useProjectLock.setState({
+    status: "unlocked",
+    record: null,
+    path: null,
+    openedAsCopy: false,
+    needsSaveDialog: false,
+    unverifiableHeartbeats: 0,
+    provider: createDesktopLockProvider(),
+  });
+  useApp.setState({
+    datasets: [{ id: "a", name: "a.dat", data }],
+    activeId: "a",
+    plotWindows: [],
+    focusedWindowId: null,
+    currentProject: null,
+    projectDirty: false,
+    status: "",
+  });
+});
+
+afterEach(() => setShell(null));
+
+const CAUSES: [string, RegExp][] = [
+  ["read only", /^save failed — \/work\/proj\/run\.dwk is marked read-only; the file on disk is unchanged/],
+  ["no access", /could not be replaced: another program has it open, or its folder allows no changes\. The file on disk is unchanged/],
+  ["in use", /^save failed — another program has \/work\/proj\/run\.dwk open; the file on disk is unchanged/],
+  ["disk full", /^save failed — the drive holding \/work\/proj\/run\.dwk is full; the file on disk is unchanged \(free some space/],
+  ["path too long", /^save failed — the path is too long for this system: \/work\/proj\/run\.dwk\. Nothing was written/],
+  ["folder missing", /^save failed — the folder for \/work\/proj\/run\.dwk is gone\. Nothing was written/],
+];
+
+describe("Ctrl+S when the write fails", () => {
+  it.each(CAUSES)("says the cause (%s), keeps the project unsaved, asks and downloads nothing", async (cause, text) => {
+    const ask = vi.fn();
+    setShell({
+      save_file_dialog: ask,
+      write_project_file: async () => ({ ok: false, error: "[WinError 5] Access is denied: 'C:\\\\x\\\\.qz-write-ab12'", cause }),
+    });
+    holding();
+    await useApp.getState().saveWorkspace();
+
+    expect(status()).toMatch(text);
+    expect(status()).not.toMatch(/WinError|qz-write/); // never the raw error
+    expect(toasts().map((t) => t.kind)).toEqual(["danger"]);
+    expect(useApp.getState().projectDirty).toBe(true);
+    expect(useApp.getState().currentProject).toEqual(P);
+    expect(useProjectLock.getState()).toMatchObject({ path: P.path, status: "held-by-me" }); // still ours: a retry writes
+    expect(ask).not.toHaveBeenCalled();
+    expect(saveBlob).not.toHaveBeenCalled();
+  });
+
+  it("keeps the plain words when the bridge names no cause", async () => {
+    setShell({ write_project_file: async () => ({ ok: false, error: "[Errno 5] Input/output error" }) });
+    holding();
+    await useApp.getState().saveWorkspace();
+    expect(status()).toBe(`save failed — could not write to ${P.path}; the file on disk is unchanged (try Save As)`);
+  });
+});
+
+describe("Save As when the write to the chosen file fails", () => {
+  it("says the cause and points at another folder", async () => {
+    setShell({
+      save_file_dialog: async () => ({ path: "/usb/run.dwk" }),
+      project_lock_read: async () => ({ record: null }),
+      project_lock_acquire: async () => ({ acquired: true, record: { version: 1, token: "t", instanceId: "i", hostname: "h", pid: 1, acquiredAt: Date.now(), heartbeatAt: Date.now() } }),
+      project_lock_release: async () => ({ released: true }),
+      write_project_file: async () => ({ ok: false, error: "[Errno 28] No space left on device", cause: "disk full" }),
+    });
+    useApp.getState().markProjectDirty();
+    await useApp.getState().saveWorkspaceToFile();
+    expect(status()).toBe("save failed — the drive holding /usb/run.dwk is full; the file on disk is unchanged (free some space, or use Save As to another drive)");
+    expect(useApp.getState().currentProject).toBeNull();
+    expect(useApp.getState().projectDirty).toBe(true);
+    expect(saveBlob).not.toHaveBeenCalled();
+  });
+});
+
+describe("a file that cannot be read is not said to have been changed", () => {
+  it("when the write finds it unreadable: says so, then asks where to save", async () => {
+    const ask = vi.fn(async () => ({ path: null }));
+    setShell({ save_file_dialog: ask, write_project_file: async () => ({ ok: false, error: "cannot be read" }) });
+    holding();
+    await useApp.getState().saveWorkspace();
+
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(status()).toBe("run.dwk cannot be read right now: another program may have it open. Choose where to save, or close it there and save again.");
+    expect(toasts().some((t) => /was changed by another window/.test(t.msg))).toBe(false);
+    expect(useApp.getState().projectDirty).toBe(true);
+  });
+
+  it("when the look before the save finds it unreadable", async () => {
+    const ask = vi.fn(async () => ({ path: null }));
+    const write = vi.fn();
+    setShell({
+      save_file_dialog: ask,
+      write_project_file: write,
+      project_lock_read: async () => ({ record: null, writable: false, reason: "cannot be read" }),
+    });
+    holding();
+    await useApp.getState().saveWorkspace();
+    expect(write).not.toHaveBeenCalled();
+    expect(status()).toMatch(/^run\.dwk cannot be read right now/);
+  });
+
+  it("a file that WAS changed is still said to be changed", async () => {
+    setShell({ save_file_dialog: async () => ({ path: null }), write_project_file: async () => ({ ok: false, error: "changed on disk" }) });
+    holding();
+    await useApp.getState().saveWorkspace();
+    expect(status()).toMatch(/^run\.dwk was changed by another window or program/);
+  });
+});
+
+describe("Save As into a folder that takes no new files", () => {
+  function folder(acquire: Record<string, unknown>) {
+    const api = {
+      save_file_dialog: vi.fn(async () => ({ path: "/readonly/run.dwk" })),
+      project_lock_read: vi.fn(async () => ({ record: null })),
+      project_lock_acquire: vi.fn(async () => acquire),
+      write_project_file: vi.fn(async (path: string) => ({ ok: true, path })),
+    };
+    setShell(api);
+    useApp.getState().markProjectDirty();
+    return api;
+  }
+
+  it("says files cannot be created there, not that another instance has the project", async () => {
+    const api = folder({ acquired: false, record: null, unverifiable: true, error: "[Errno 13] Permission denied: '/readonly/run.dwk.lock'", cause: "cannot create" });
+    await useApp.getState().saveWorkspaceToFile();
+
+    expect(status()).toBe(
+      "save failed — nothing can be saved in /readonly: files cannot be created there (the folder or drive may be read-only, or the path too long). Choose another folder.",
+    );
+    expect(toasts().some((t) => /another instance/.test(t.msg))).toBe(false);
+    expect(api.write_project_file).not.toHaveBeenCalled();
+    expect(saveBlob).not.toHaveBeenCalled();
+    expect(useApp.getState().projectDirty).toBe(true);
+    expect(useApp.getState().currentProject).toBeNull();
+    expect(useProjectLock.getState().path).toBeNull();
+  });
+
+  it("still refuses as held when the lock merely could not be verified", async () => {
+    const api = folder({ acquired: false, record: null, unverifiable: true, error: "corrupt lock file" });
+    await useApp.getState().saveWorkspaceToFile();
+    expect(status()).toBe('save refused — "run.dwk" is open for editing in another instance');
+    expect(api.write_project_file).not.toHaveBeenCalled();
+  });
+});

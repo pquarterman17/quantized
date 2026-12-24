@@ -48,6 +48,11 @@ export interface LockWireOutcome {
   record: LockWireRecord | null;
   unverifiable: boolean;
   contended?: boolean;
+  /** An acquire that could not be verified because NO lock file is there and
+   *  none could be made (desktop_save_errors.py's "cannot create"): the folder
+   *  takes no new files. Still unverifiable, never "free"; it only changes
+   *  what the person is told. */
+  cannotCreate?: boolean;
 }
 
 /** R4 (post-sprint independent review): guards against a MALFORMED
@@ -125,6 +130,7 @@ function parseCasOutcome(out: Record<string, unknown>, okField: "acquired" | "re
     record,
     unverifiable: bool(out.unverifiable) || unparseable,
     contended: bool(out.contended),
+    ...(out.cause === "cannot create" ? { cannotCreate: true } : {}),
   };
 }
 

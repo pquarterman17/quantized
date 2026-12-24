@@ -74,7 +74,7 @@ function toLockRecord(wire: LockWireRecord | null): LockRecord | null {
  *  shape — that would have silently dropped every real soft-success.) */
 function toCasResult(out: LockWireOutcome | null): LockCasResult {
   if (out === null) return { acquired: false, record: null, unverifiable: true };
-  if (out.unverifiable) return { acquired: false, record: null, unverifiable: true };
+  if (out.unverifiable) return { acquired: false, record: null, unverifiable: true, ...(out.cannotCreate ? { cannotCreate: true } : {}) };
   return { acquired: out.ok, record: toLockRecord(out.record), contended: out.contended };
 }
 

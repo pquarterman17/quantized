@@ -163,6 +163,8 @@ from quantized.desktop_project_file import (
     parse_workspace_payload,
     payload_declares_source,
 )
+from quantized.desktop_save_errors import failed_write
+from quantized.desktop_save_errors import lock_result as _lock_result
 from quantized.portable.publish import atomic_replace_file
 
 __all__ = ["DesktopApi"]
@@ -347,7 +349,7 @@ class DesktopApi(
             else:
                 _replace()
         except OSError as exc:
-            return {"ok": False, "error": str(exc)}
+            return failed_write(exc, granted)
         return {"ok": True, "path": granted}
 
     # -- PR I2: filesystem project lock --------------------------------------
@@ -365,7 +367,7 @@ class DesktopApi(
         self._remember(granted, ok, record)  # cache ONLY on an ok:True win — see `_remember`
         if not ok:
             identity.dialog_unused(granted)
-        return _lock_result(record, outcome_key="acquired", outcome_value=ok)
+        return _lock_result(record, outcome_key="acquired", outcome_value=ok, path=granted)
 
     def project_lock_read(self, path: str) -> dict[str, Any]:
         """The lock record for `path`, with no side effect. Never feeds `_remember`:
@@ -463,38 +465,3 @@ class DesktopApi(
         if ok and isinstance(record, lockmod.LockRecord):
             self._last_known_lock_record[granted] = record
 
-
-def _lock_result(record: object, *, outcome_key: str, outcome_value: bool | None) -> dict[str, Any]:
-    """Shared JSON shape for every lock bridge method above: the outcome
-    under `outcome_key` (`None` for `project_lock_read`, which has no
-    success/failure of its own — it only reports what's on disk), plus
-    whatever record/reason is known. A `LockRecord` serializes to its
-    fields; an `UnverifiableLock` OR a `Contended` (the OS lock is busy
-    RIGHT NOW — see that class's doc) both serialize to
-    `{"unverifiable": True, "error": ...}` — the SAME wire flag, since the
-    frontend already treats it identically and conservatively either way
-    ("cannot verify right now — read-only, never assume free"); the two
-    are kept as DISTINCT Python types purely so this module and
-    `desktop_project_lock.py` can reason about them precisely (e.g.
-    `project_lock_refresh`'s bespoke "soft success" mapping for
-    `Contended`, which intercepts it BEFORE it ever reaches this shared
-    helper). Anything else serializes to `"record": None`."""
-    out: dict[str, Any] = {outcome_key: outcome_value}
-    if isinstance(record, lockmod.LockRecord):
-        out["record"] = {
-            "version": record.version,
-            "token": record.token,
-            "instanceId": record.instance_id,
-            "hostname": record.hostname,
-            "pid": record.pid,
-            # The page reads these as epoch ms (lib/lockState.ts); the file holds seconds.
-            "acquiredAt": record.acquired_at * 1000,
-            "heartbeatAt": record.heartbeat_at * 1000,
-        }
-    elif isinstance(record, (lockmod.UnverifiableLock, lockmod.Contended)):
-        out["record"] = None
-        out["unverifiable"] = True
-        out["error"] = record.reason
-    else:
-        out["record"] = None
-    return out

@@ -36,6 +36,9 @@ __all__ = [
 
 NOT_SAVED_HERE = "not saved here"
 CHANGED_ON_DISK = "changed on disk"
+# The file is there and could not be read (another program has it open, or no
+# permission): not known to be changed, and not safe to overwrite unasked.
+UNREADABLE = "cannot be read"
 
 # path -> (digest last read or written, whether this process wrote that content)
 _known: dict[str, tuple[str, bool]] = {}
@@ -115,8 +118,9 @@ def note_written(path: str, data: bytes) -> None:
 
 def save_state(path: str, *, quick: bool = False) -> str | None:
     """``None`` when ``path`` may be saved without asking, else why not. A file
-    that cannot be read counts as changed. ``quick`` is the
-    look before a save: an unchanged time and size is enough for it."""
+    that cannot be read is asked about too, and said to be unreadable, not
+    changed. ``quick`` is the look before a save: an unchanged time and size is
+    enough for it."""
     key = os.path.normcase(path)
     entry = _known.get(key)
     if entry is None or not entry[1]:
@@ -128,7 +132,7 @@ def save_state(path: str, *, quick: bool = False) -> str | None:
     except FileNotFoundError:
         return None  # deleted: nothing there to overwrite, the save writes it anew
     except OSError:
-        return CHANGED_ON_DISK
+        return UNREADABLE
 
 
 def check_write(path: str) -> None:

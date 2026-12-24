@@ -95,7 +95,19 @@ export function saveErrorStatus(error: string): string {
 
 /** The write's own "ask first" refusals (desktop_file_identity.py). */
 export function isNotOurs(error: string): boolean {
-  return error === "changed on disk" || error === "not saved here";
+  return error === "changed on disk" || error === "not saved here" || error === "cannot be read";
+}
+
+/** A write that failed for a cause the bridge could name
+ *  (desktop_save_errors.py: "read only", "no access", "in use", "disk full",
+ *  "path too long", "folder missing"). A failure with no known cause stays
+ *  `null`, as before. */
+export interface SaveFailed {
+  readonly failed: string;
+}
+
+export function isSaveFailed(v: unknown): v is SaveFailed {
+  return typeof v === "object" && v !== null && "failed" in v;
 }
 
 function isRefusal(error: string): boolean {
@@ -150,7 +162,7 @@ export async function saveProjectAs(
   if (destination === DIALOG_FAILED) return null;
   if (destination === null || destination === CANCELLED || isSaveRefused(destination)) return destination;
   const written = await saveProjectTo(destination, contents);
-  return written === LOCK_LOST ? null : written; // no token was supplied, so LOCK_LOST cannot occur
+  return written === LOCK_LOST || isSaveFailed(written) ? null : written; // no token was supplied, so LOCK_LOST cannot occur
 }
 
 /** Write `contents` directly to an already-known project `path` — no dialog.
@@ -173,7 +185,7 @@ export async function saveProjectTo(
   contents: string,
   lockToken?: string,
   quick = false,
-): Promise<SaveProjectResult | LockLost | SaveRefused | null> {
+): Promise<SaveProjectResult | LockLost | SaveRefused | SaveFailed | null> {
   const bridge = api();
   if (!bridge?.write_project_file) return null;
   try {
@@ -186,7 +198,10 @@ export async function saveProjectTo(
     // A refusal must reach the caller as one, never as a generic `null`
     // that Save As would turn into a browser download with an OK toast.
     if (error !== null && (isRefusal(error) || isNotOurs(error))) return { refused: error };
-    if (!bool(out.ok)) return null;
+    if (!bool(out.ok)) {
+      const cause = str(out.cause);
+      return cause === null ? null : { failed: cause };
+    }
     return { path: str(out.path) ?? path };
   } catch {
     return null;
