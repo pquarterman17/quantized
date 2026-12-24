@@ -46,7 +46,6 @@ test("application menus and their flyouts stay compact and inside scaled viewpor
     expect(rootBox.y).toBeGreaterThanOrEqual(0);
     expect(rootBox.x + rootBox.width).toBeLessThanOrEqual(size.width);
     expect(rootBox.y + rootBox.height).toBeLessThanOrEqual(size.height);
-    expect(rootBox.height, "root menu should be grouped rather than a scrolling command wall").toBeLessThan(360);
 
     await root.getByRole("menuitem", { name: "XRD & reflectivity", exact: true }).hover();
     const flyout = page.getByRole("menu").last();
@@ -402,7 +401,8 @@ test("a tool window wider than the window is capped to it", async ({ page }) => 
 });
 
 // The menu overhaul replaces the old 720-780px command walls with compact
-// roots and one-level task flyouts. Keep all three historically tall roots
+// roots and one-level task flyouts (their row caps are unit-tested:
+// components/Shell/menuCaps.test.ts). Keep all three historically tall roots
 // inside a short window and semantic-keyboard reachable.
 test("the historically tall application menus stay compact and inside a short window", async ({ page }) => {
   await loadPlot(page);
@@ -414,7 +414,6 @@ test("the historically tall application menus stay compact and inside a short wi
     const pop = menu.locator("xpath=..");
     const r = await rectOf(pop);
     expect(r.bottom, `${name} menu bottom`).toBeLessThanOrEqual(700);
-    expect(r.height, `${name} should not regress to a command wall`).toBeLessThan(360);
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
   }

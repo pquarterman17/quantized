@@ -62,7 +62,15 @@ export function PopupBox({
 
 /** Submenu popup: anchored to its row, then flipped/shifted at viewport edges. Inside a scrolling root it portals to
  *  <body> (position: fixed from the row's rect) so the root's overflow cannot clip it; it follows the root's scroll. */
-export function FlyoutBox({ children }: { children: React.ReactNode }) {
+export function FlyoutBox({
+  children,
+  boxRef,
+  onPointerEnter,
+}: {
+  children: React.ReactNode;
+  boxRef?: React.MutableRefObject<HTMLDivElement | null>;
+  onPointerEnter?: () => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLSpanElement>(null);
   const scrolling = useContext(ScrollingRoot);
@@ -70,11 +78,14 @@ export function FlyoutBox({ children }: { children: React.ReactNode }) {
   const [side, setSide] = useState<"right" | "left">("right");
   const [shiftY, setShiftY] = useState(0);
   const [fixed, setFixed] = useState<{ left: number; top: number } | null>(null);
+  // Taller than the window: it scrolls (rows never shrink), and its own flyouts portal out so it cannot clip them.
+  const [tall, setTall] = useState(false);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const pad = 8;
     const win = ownerWin(el);
+    if (Math.max(el.scrollHeight, el.getBoundingClientRect().height) > win.innerHeight - 2 * pad) setTall(true);
     if (scrolling) {
       const anchor = marker.current?.parentElement;
       if (!anchor) return;
@@ -94,13 +105,18 @@ export function FlyoutBox({ children }: { children: React.ReactNode }) {
     if (r.width === 0 && r.height === 0) return;
     if (r.right > win.innerWidth - pad) setSide("left");
     const overflowY = r.bottom - (win.innerHeight - pad);
-    if (overflowY > 0) setShiftY(-overflowY);
+    // Never past the top edge either.
+    if (overflowY > 0) setShiftY(-Math.min(overflowY, r.top - pad));
   }, [scrolling]);
   const sidePos = side === "right" ? { left: "calc(100% - 3px)" } : { right: "calc(100% - 3px)" };
   const box = (
     <div
-      ref={ref}
-      className={`qzk-menu-pop qzk-ctx${scrolling ? " qzk-ctx-fly" : ""}`}
+      ref={(node) => {
+        ref.current = node;
+        if (boxRef) boxRef.current = node;
+      }}
+      onMouseEnter={onPointerEnter}
+      className={`qzk-menu-pop qzk-ctx${scrolling ? " qzk-ctx-fly" : ""}${tall ? " scroll" : ""}`}
       data-qz-flyout={scrolling ? "" : undefined}
       style={
         scrolling
@@ -109,7 +125,7 @@ export function FlyoutBox({ children }: { children: React.ReactNode }) {
       }
       onContextMenu={(event) => event.preventDefault()}
     >
-      <ScrollingRoot.Provider value={false}>{children}</ScrollingRoot.Provider>
+      <ScrollingRoot.Provider value={tall}>{children}</ScrollingRoot.Provider>
     </div>
   );
   if (!scrolling) return box;

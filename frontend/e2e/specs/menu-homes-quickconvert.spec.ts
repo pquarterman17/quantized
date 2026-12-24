@@ -22,12 +22,10 @@ test("Export PDF / SVG / PNG, Log scale and Normalize are reachable from the men
     ["Analyze", "Normalize", ["Normalize · peak = 1", "Normalize · 0–1", "Normalize · Z-score"]],
   ] as const) {
     await page.getByRole("menuitem", { name: menu, exact: true }).click();
-    const root = page.getByRole("menu").first();
-    const box = (await root.locator("xpath=..").boundingBox())!;
-    expect(box.height, `${menu} root stays compact`).toBeLessThan(360);
     await page.getByRole("menuitem", { name: flyout, exact: true }).hover();
     for (const name of items) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
-    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape"); // the flyout
+    await page.keyboard.press("Escape"); // the menu
     await expect(page.getByRole("menu")).toHaveCount(0);
   }
 
