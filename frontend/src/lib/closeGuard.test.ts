@@ -112,7 +112,7 @@ describe("what needs asking", () => {
     expect(needsCloseQuestion()).toBe(true);
   });
 
-  it("an unnamed workspace only when changed since it was restored", () => {
+  it("an unnamed project only when changed since it was restored", () => {
     const text = serializeWorkspace({ ...useApp.getState(), datasets: [dataset] });
     useApp.getState().markProjectDirty(); // the load below counts as a change too
     act(() => useApp.getState().loadWorkspace(parseWorkspace(text)));
@@ -124,7 +124,7 @@ describe("what needs asking", () => {
     expect(needsCloseQuestion()).toBe(true);
   });
 
-  it("never an empty unnamed workspace, and not with the warning turned off", () => {
+  it("never an empty unnamed project, and not with the warning turned off", () => {
     useApp.getState().markProjectDirty();
     expect(needsCloseQuestion()).toBe(false);
     dirtyNamed();
@@ -134,7 +134,7 @@ describe("what needs asking", () => {
 });
 
 describe("answering a close request", () => {
-  it("closes a clean workspace without asking, after acknowledging", async () => {
+  it("closes a clean project without asking, after acknowledging", async () => {
     install();
     await requestClose();
     await decided(true);
@@ -183,12 +183,12 @@ describe("answering a close request", () => {
     expect(told.at(-1)?.[0]).toBe("close_ack");
   });
 
-  it("asks about a changed unnamed workspace", async () => {
+  it("asks about a changed unnamed project", async () => {
     useApp.setState({ datasets: [dataset] });
     useApp.getState().markProjectDirty();
     install();
     await requestClose();
-    expect((await dialog()).textContent).toContain("Save changes to this workspace?");
+    expect((await dialog()).textContent).toContain("Save changes to this project?");
   });
 
   it("Save, then closes", async () => {

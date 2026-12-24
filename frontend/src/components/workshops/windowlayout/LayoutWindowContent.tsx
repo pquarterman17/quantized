@@ -39,7 +39,7 @@ const PanelPlotWindow = lazyRegion(() => import("../../windows/PanelPlotWindow")
 const SnapshotPlotWindow = lazyRegion(() => import("../../windows/SnapshotPlotWindow"), "Window");
 const FrozenStatisticalFigureStage = lazyRegion(() => import("../../windows/FrozenStatisticalFigureStage"), "Plot");
 // The Inspector chunk classic mode already loads; its width grip is hidden here (windowlayout.css).
-const StyleBody = lazyRegion(() => import("../../Inspector/Inspector"), "Style");
+const StyleBody = lazyRegion(() => import("../../Inspector/Inspector"), "Format");
 // The Analysis guide and tool list: a chunk of its own; the layout reaches it only through `host`.
 const AnalysisWindowBody = lazyRegion(() => import("./AnalysisWindow"), "Analysis");
 
@@ -61,7 +61,7 @@ function AnalysisBody() {
   const dataShows = data.kind === "dataset" ? data.datasetId : null;
   const host = useMemo<AnalysisHost>(() => {
     const openData = (datasetId: string): string | null => {
-      if (dataShows !== datasetId) return "The Data window shows another dataset (its pin, the Library selection or the focused plot); focus this dataset's plot or unpin Data first.";
+      if (dataShows !== datasetId) return "The Data window shows another dataset (its pin, the Library selection or the focused graph); focus this dataset's plot or unpin Data first.";
       reopenRef("data");
       return null;
     };
@@ -85,7 +85,7 @@ export function windowTitle(
   datasets: readonly Dataset[],
   tools?: ReadonlyMap<string, Pick<LayoutToolEntry, "title">>,
 ): string {
-  if (ref === "style") return "Style";
+  if (ref === "style") return "Format";
   if (ref === "data") return "Data";
   if (ref === "analysis") return "Analysis";
   const id = plotIdOf(ref);

@@ -146,7 +146,7 @@ export const TECHNIQUE_WORKFLOWS: Record<Technique, TechniqueWorkflow> = {
     label: "General data",
     summary: "Quantized could not identify a technique, so it will not guess a scientific workflow.",
     stages: [
-      { title: "Choose the plot", description: "Assign columns explicitly, or use Quick Plot only when the structure is recognized.", actions: ["configure-figure", "quick-plot", "graph-builder"] },
+      { title: "Choose the graph", description: "Assign columns explicitly, or use Quick Plot only when the structure is recognized.", actions: ["configure-figure", "quick-plot", "graph-builder"] },
       { title: "Prepare and analyze", description: "Process signals, filter rows, or choose a general fit or statistical test.", actions: ["signal-processing", "data-filter", "curvefit", "stats-chooser"] },
       { title: "Reuse", description: "Inspect recorded steps and save a reusable plot recipe.", actions: ["pipeline", "plot-recipe-manager"] },
     ],

@@ -143,7 +143,7 @@ describe("Plot details: Draw as histogram", () => {
     tab("Fill and bars");
     fireEvent.click(screen.getByRole("checkbox", { name: "Draw all plotted curves as histograms" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Draw as histogram" }));
-    expect(screen.getByRole("alert")).toHaveTextContent(/shares a plot only with other histograms/);
+    expect(screen.getByRole("alert")).toHaveTextContent(/shares a graph only with other histograms/);
     expect(screen.queryByRole("textbox", { name: "histogram series bin width" })).toBeNull();
     apply();
     expect(styles()[0]?.hist).toBeUndefined();

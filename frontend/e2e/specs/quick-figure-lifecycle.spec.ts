@@ -223,7 +223,7 @@ test("Quick Figure survives create -> edit -> save/close -> reopen -> project sa
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByText("Save workspace as…", { exact: true }).click(),
+    page.getByText("Save project as…", { exact: true }).click(),
   ]);
   // UX9-I: the suggested name follows the loaded dataset, not a generic "workspace".
   expect(download.suggestedFilename()).toBe("six-channel.dwk");
@@ -234,7 +234,7 @@ test("Quick Figure survives create -> edit -> save/close -> reopen -> project sa
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await chooseFiles(
     page,
-    () => page.getByRole("menuitem", { name: "Open workspace…", exact: true }).click(),
+    () => page.getByRole("menuitem", { name: "Open project…", exact: true }).click(),
     savedPath!,
   );
   // Replacing a non-empty workspace confirms first (hasWorkspaceContent).

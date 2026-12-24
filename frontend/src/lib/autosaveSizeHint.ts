@@ -39,5 +39,5 @@ export function autosaveErrorText(e: unknown, snapshotChars = 0): string {
     : snapshotChars > 0
       ? ` (this snapshot is about ${mb(snapshotChars)} MB; the browser's limit is about ${mb(IDB_VALUE_LIMIT_BYTES)} MB)`
       : "";
-  return `${SIZE_ERROR_PREFIX}${size}. Remove or unlink very large datasets and overlay graphs (a graph repeats its sources' rows), or save manually with File ▸ Save workspace.`;
+  return `${SIZE_ERROR_PREFIX}${size}. Remove or unlink very large datasets and overlay graphs (a graph repeats its sources' rows), or save manually with File ▸ Save project.`;
 }

@@ -65,7 +65,7 @@ const OWN_NOTES: readonly WindowNote[] = [
     windowTitle: "Small-angle scattering",
     topic: "Result conditions",
     detail:
-      "The result shows the Q unit it was read in and how it was smeared. \"Smeared: dQ\": the model is averaged over the Gaussian resolution of each point (the dQ column). \"Smeared: dQl\": it is averaged over the slit length of USANS data, so the result is for the sample; the plot is the slit-smeared curve, not a desmeared one, and the slit width is not used. \"Not smeared\": no resolution column was picked, so the model is compared with the data as if the instrument were perfect. The power law and the model fit are smeared; Guinier and the derived plots use the data as measured. When no errors were given, the ± comes from the scatter of the points about the line (chip \"± from scatter\"). The same models in Curve fit (category SANS) are smeared by the X uncertainty bound to the data, or by a column named dQl.",
+      "The result shows the Q unit it was read in and how it was smeared. \"Smeared: dQ\": the model is averaged over the Gaussian resolution of each point (the dQ column). \"Smeared: dQl\": it is averaged over the slit length of USANS data, so the result is for the sample; the graph is the slit-smeared curve, not a desmeared one, and the slit width is not used. \"Not smeared\": no resolution column was picked, so the model is compared with the data as if the instrument were perfect. The power law and the model fit are smeared; Guinier and the derived plots use the data as measured. When no errors were given, the ± comes from the scatter of the points about the line (chip \"± from scatter\"). The same models in Curve fit (category SANS) are smeared by the X uncertainty bound to the data, or by a column named dQl.",
   },
   {
     id: "sans-q-unit",
@@ -153,7 +153,7 @@ const OWN_NOTES: readonly WindowNote[] = [
     windowTitle: "Curve fit",
     topic: "Weighting",
     detail:
-      "With weighting \"None\" the fit uses equal weights and ignores a Y uncertainty column on the plot; choose \"Y error column\" to weight by it. When the column cannot weight the fit, the reason is shown and equal weights are used.",
+      "With weighting \"None\" the fit uses equal weights and ignores a Y uncertainty column on the graph; choose \"Y error column\" to weight by it. When the column cannot weight the fit, the reason is shown and equal weights are used.",
   },
   {
     id: "curvefit-convergence",
@@ -209,7 +209,7 @@ const OWN_NOTES: readonly WindowNote[] = [
     windowTitle: "XRD reductions",
     topic: "Built-in phase and match",
     detail:
-      "The built-in phase, and this section's λ, tolerance and peaks, are not saved in presets. Match ranks the built-in phases and the reference patterns on the plot against the peaks (positions, and intensities where a pattern has them).",
+      "The built-in phase, and this section's λ, tolerance and peaks, are not saved in presets. Match ranks the built-in phases and the reference patterns on the graph against the peaks (positions, and intensities where a pattern has them).",
   },
   {
     id: "reductions-reference",
@@ -289,7 +289,7 @@ const OWN_NOTES: readonly WindowNote[] = [
     windowTitle: "Optical gap",
     topic: "Signal and fit range",
     detail:
-      "The gap does not depend on the scale of α, so absorbance works as is; give a thickness to put α in 1/cm. For transmittance α = −ln(T) / d; use a reflection-corrected T when reflection is not negligible. Leave the fit range empty to detect the straight section of the edge; for the best gap, choose the window by eye on the plot.",
+      "The gap does not depend on the scale of α, so absorbance works as is; give a thickness to put α in 1/cm. For transmittance α = −ln(T) / d; use a reflection-corrected T when reflection is not negligible. Leave the fit range empty to detect the straight section of the edge; for the best gap, choose the window by eye on the graph.",
   },
   {
     id: "optgap-batch",
@@ -313,7 +313,7 @@ const OWN_NOTES: readonly WindowNote[] = [
     windowTitle: "Find peaks",
     topic: "Editing peaks",
     detail:
-      "While editing, click the plot to add a peak and click a peak marker to remove it. Press Esc to stop.",
+      "While editing, click the graph to add a peak and click a peak marker to remove it. Press Esc to stop.",
   },
   {
     id: "search-scope",

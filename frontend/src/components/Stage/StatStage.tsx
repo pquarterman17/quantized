@@ -327,7 +327,7 @@ export default function StatStage() {
           </Checkbox>
         )}
         {categorical && (
-          <Checkbox checked={showGroupN} onChange={setStatShowGroupN} title="Annotate each group's n above the plot">
+          <Checkbox checked={showGroupN} onChange={setStatShowGroupN} title="Annotate each group's n above the graph">
             n
           </Checkbox>
         )}
@@ -351,7 +351,7 @@ export default function StatStage() {
           title={
             st.drawFacets
               ? "Export this facet grid: opens the Export figure dialog (format, style, DPI)"
-              : "Export this plot: opens the Export figure dialog (format, style, DPI)"
+              : "Export this graph: opens the Export figure dialog (format, style, DPI)"
           }
         >
           ⤓ Export

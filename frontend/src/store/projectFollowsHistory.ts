@@ -36,14 +36,14 @@ import { BROWSER_AUTOSAVE_LOCK_PATH, readOnlyOpenReason } from "./projectLockPat
 import { toast } from "./toasts";
 import { useApp } from "./useApp";
 
-const SWAP_LABELS: ReadonlySet<string> = new Set(["remove all", "open workspace", "open workspace without layout"]);
+const SWAP_LABELS: ReadonlySet<string> = new Set(["remove all", "open project", "open project without layout"]);
 
-const OPEN_LABELS: ReadonlySet<string> = new Set(["open workspace", "open workspace without layout"]);
+const OPEN_LABELS: ReadonlySet<string> = new Set(["open project", "open project without layout"]);
 
 /** UX9-I: undoing an open swaps the whole project back, never silently -- the
  *  toast names it and offers Redo (refused once anything else moved the stack). */
 function undidOpenToast(seq: number): void {
-  toast("Undid open workspace — the previous workspace is back", "info", {
+  toast("Undid open project — the previous project is back", "info", {
     action: {
       label: "Redo",
       onClick: () => {

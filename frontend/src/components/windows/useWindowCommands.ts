@@ -91,7 +91,7 @@ function saveFocusedFigureAs(): void {
  *  PlotViewport (SnapshotPlotWindow), which cannot represent those canvases. */
 export const SNAPSHOT_ALT_MODE_REASON =
   "Snapshot to New Window only freezes a single XY plot, not a polar, stats, stacked, faceted or broken-axis view.";
-const SNAPSHOT_EMPTY_REASON = "Nothing to snapshot: show a plot on the Plot tab first.";
+const SNAPSHOT_EMPTY_REASON = "Nothing to snapshot: show a graph on the Plot tab first.";
 
 /** Snapshot to New Window (item 11): freeze the focused window's CURRENT
  *  composed display payload — read from the PlotStage seam

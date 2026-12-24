@@ -21,7 +21,7 @@ const VIEWS: readonly { id: View; label: string }[] = [
   { id: "recent", label: "Recent" },
   { id: "favorites", label: "Favorites" },
   { id: "all", label: "All tools" },
-  { id: "statistics", label: "Statistics workspace" },
+  { id: "statistics", label: "Statistics" },
   { id: "results", label: "Existing results" },
 ];
 

@@ -170,7 +170,7 @@ test("an open dialog takes the background out of focus, Tab, pointer and the acc
   const box = (await tiles.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(tiles).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByLabel("Library workspace")).toHaveCount(0);
+  await expect(page.getByLabel("Library browser")).toHaveCount(0);
   // Accessibility tree: the background control is gone, the status bar's
   // live region is not.
   await expectInAxTree(page, /^Tiles$/, "button", false);

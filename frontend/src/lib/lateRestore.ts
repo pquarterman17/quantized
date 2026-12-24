@@ -62,15 +62,15 @@ function setHeld(next: Held | null, crashed?: boolean): void {
   });
 }
 
-const PENDING = "The previous session's autosave is waiting: choose Append, Replace or Discard (click to choose again)";
-const KEPT = "The previous session was appended; its full copy is kept until you Replace or Discard it (click to choose)";
-const PROMPT = "Recovered previous session";
+const PENDING = "The previous project's autosave is waiting: choose Append, Replace or Discard (click to choose again)";
+const KEPT = "The previous project was appended; its full copy is kept until you Replace or Discard it (click to choose)";
+const PROMPT = "Recovered previous project";
 const report = () => reportAutosaveHealth(autosaveHealth());
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
 // Review F6: a replace while a recovery is pending never discards it.
 onWorkspaceReplace(() => {
-  if (held) toast("The previous session's autosave is still kept — choose Replace or Discard from the status bar", "info");
+  if (held) toast("The previous project's autosave is still kept — choose Replace or Discard from the status bar", "info");
 });
 
 /** Hold `picked` and ask. The pin stays until Discard or a Replace. */
@@ -81,7 +81,7 @@ export function offerLateRestore(picked: Held): void {
   reofferLateRestore();
 }
 
-const WELCOME_PENDING = "The previous session was not reopened: restore it from the welcome screen, or click to choose Append, Replace or Discard";
+const WELCOME_PENDING = "The previous project was not reopened: restore it from the welcome screen, or click to choose Append, Replace or Discard";
 
 /** Hold `picked` for the WELCOME SCREEN (Preferences ▸ General ▸ On startup,
  *  owner decision 2026-11-26): no toast, no load. The card there calls
@@ -120,7 +120,7 @@ export async function replaceRecovered(): Promise<boolean> {
   if (!mine) return false;
   const s = useApp.getState;
   if (needsReplaceConfirm(s)) {
-    const ok = await askConfirm("Replace the current workspace?", replaceConfirmMessage(s().datasets.length), "Replace", true);
+    const ok = await askConfirm("Replace the current project?", replaceConfirmMessage(s().datasets.length), "Replace", true);
     if (!ok || held !== mine) return false;
   }
   setHeld(null); // before the replace, which announces itself (the F6 notice)
@@ -130,7 +130,7 @@ export async function replaceRecovered(): Promise<boolean> {
   }
   autosaveRestoreSettled();
   report();
-  toast("Replaced the workspace with the recovered previous session (Ctrl+Z undoes it)", "info");
+  toast("Replaced the project with the recovered previous project (Ctrl+Z undoes it)", "info");
   return true;
 }
 
@@ -140,7 +140,7 @@ export async function discardRecovered(): Promise<boolean> {
   const mine = held;
   if (!mine) return false;
   const ok = await askConfirm(
-    "Discard the previous session?",
+    "Discard the previous project?",
     "Its autosave stops being kept and is replaced by newer autosaves. This cannot be undone.",
     "Discard",
     true,
@@ -149,7 +149,7 @@ export async function discardRecovered(): Promise<boolean> {
   setHeld(null);
   autosaveRestoreSettled();
   report();
-  toast("Discarded the recovered previous session", "info");
+  toast("Discarded the recovered previous project", "info");
   return true;
 }
 
@@ -169,7 +169,7 @@ export async function appendRecovered(): Promise<boolean> {
     ok = await s().appendWorkspace(ws);
   } catch (e) {
     if (held !== mine) return false;
-    autosaveRestorePending(`Couldn't append the previous session (${e instanceof Error ? e.message : "load failed"}) — it is kept; click to choose again`);
+    autosaveRestorePending(`Couldn't append the previous project (${e instanceof Error ? e.message : "load failed"}) — it is kept; click to choose again`);
     report();
     return false;
   }
@@ -202,7 +202,7 @@ export async function appendRecovered(): Promise<boolean> {
   report();
   const project = st.currentProject ? ` — added to ${st.currentProject.name}; save to keep it there` : "";
   toast(
-    `Appended the previous session: ${plural(ws.datasets.length, "dataset")}` +
+    `Appended the previous project: ${plural(ws.datasets.length, "dataset")}` +
       (added ? ` and ${plural(added, "other library item")}` : "") +
       (left ? `; ${plural(left, "item")} could not join (ids in use) — Replace restores everything` : "") +
       `${project}. The full copy stays available until you Discard it.`,

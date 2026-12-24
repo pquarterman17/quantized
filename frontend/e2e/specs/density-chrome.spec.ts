@@ -14,7 +14,7 @@ const csv = (i: number): { name: string; mimeType: string; buffer: Buffer } => (
   buffer: Buffer.from(`H,M\n${[0, 1, 2, 3, 4, 5].map((k) => `${k},${k * (i + 1)}`).join("\n")}\n`),
 });
 
-test("sheet rows are one line in the Library and the plot dock is one Tab stop", async ({ page }) => {
+test("sheet rows are one line in the Library and the graph dock is one Tab stop", async ({ page }) => {
   await gotoApp(page);
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Import data" }).first().click();

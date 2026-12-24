@@ -89,8 +89,8 @@ export default function InspectorSelection({ active }: { active: Dataset }) {
   const hintShort = onCanvas ? (popup ? "Click a curve, axis or legend, then Edit…" : "Click a curve, axis or legend.") : "Nothing to select in this view.";
   const hintLong = onCanvas
     ? popup
-      ? "Click a curve, axis or legend on the plot (Pointer tool), then Edit… (or double-click it)."
-      : "Click a curve, axis or legend on the plot (Pointer tool) to edit it here."
+      ? "Click a curve, axis or legend on the graph (Pointer tool), then Edit… (or double-click it)."
+      : "Click a curve, axis or legend on the graph (Pointer tool) to edit it here."
     : "This view has no on-plot selection; its settings are in the cards below.";
 
   return (
@@ -123,7 +123,7 @@ export default function InspectorSelection({ active }: { active: Dataset }) {
         </p>
       )}
       {popup && popupOf && (
-        <button type="button" className="qz-btn" title={`Edit ${name} (or double-click it on the plot)`} onClick={() => openFigureDialog(popupOf)}>
+        <button type="button" className="qz-btn" title={`Edit ${name} (or double-click it on the graph)`} onClick={() => openFigureDialog(popupOf)}>
           Edit…
         </button>
       )}

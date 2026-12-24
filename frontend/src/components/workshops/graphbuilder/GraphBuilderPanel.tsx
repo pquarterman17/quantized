@@ -5,7 +5,7 @@
 // Color / Symbol / Label encoding wells (./EncodingWells) — (or
 // click-to-assign for keyboard/AT); the mark morphs as columns land (scatter
 // ⇄ line ⇄ step ⇄ box ⇄ violin ⇄ bar); a live preview updates; explicit Create
-// New Plot / Apply to Current Plot actions commit the spec; Export applies it
+// New Plot / Apply to graph actions commit the spec; Export applies it
 // to the current plot, then exports through the
 // existing figure-export path. line/step marks also expose a "Markers"
 // toggle (Origin's "Line + Symbol") and step exposes its pre/post/mid
@@ -109,7 +109,7 @@ export default function GraphBuilderPanel() {
                 assigned={g.chips("facet")}
                 note={
                   <span style={faint}>
-                    a numeric or categorical column with at most 24 levels (text columns are not offered yet): previews as small multiples below; a plot
+                    a numeric or categorical column with at most 24 levels (text columns are not offered yet): previews as small multiples below; a graph
                     action carries it to the main plot&apos;s facet grid (box/violin/bar: the stat stage&apos;s).
                   </span>
                 }
@@ -189,7 +189,7 @@ export default function GraphBuilderPanel() {
               title={g.canApplyToCurrent ? "Apply this data mapping to the focused editable plot" : "Focus an editable plot first"}
               style={{ flex: 1 }}
             >
-              Apply to Current Plot
+              Apply to graph
             </Button>
           </div>
           <div className="qzk-graph-actions">
@@ -210,12 +210,12 @@ export default function GraphBuilderPanel() {
               size="sm"
               disabled={!g.canApplyToCurrent}
               onClick={() => void g.exportPlot()}
-              title="Apply to the current plot, then open the export view"
+              title="Apply to the current graph, then open the export view"
             >
               Export
             </Button>
             <Button size="sm" onClick={g.reset}>
-              Reset
+              Reset to defaults
             </Button>
           </div>
         </div>

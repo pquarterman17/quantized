@@ -28,11 +28,11 @@ describe("ExcludedRowsToggle (F4.2c (a))", () => {
 
   // Audit item 4: the stat, polar, Graph Builder and QFB previews ignore the
   // preference, so the tooltip must not claim "every plot".
-  it("tooltip claims only the XY plot windows that honour it, in one sentence", () => {
+  it("tooltip claims only the XY graph windows that honour it, in one sentence", () => {
     render(<ExcludedRowsToggle />);
     const title = screen.getByRole("button", { name: "Gray excluded rows" }).getAttribute("title") ?? "";
     expect(title).not.toMatch(/every plot/);
-    expect(title).toMatch(/XY plot windows/);
+    expect(title).toMatch(/XY graph windows/);
     expect(title.match(/\.(\s|$)/g)).toHaveLength(1);
   });
 

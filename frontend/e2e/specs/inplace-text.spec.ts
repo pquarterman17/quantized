@@ -112,7 +112,7 @@ test("Alt+double-click, right-click > Properties… and More… open the popup",
   await expect(dialog).toBeHidden();
 
   await page.mouse.click(yTitle.x, yTitle.y, { button: "right" });
-  await page.getByRole("menuitem", { name: "Properties…" }).click();
+  await page.getByRole("menuitem", { name: "Format axis…" }).click();
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();

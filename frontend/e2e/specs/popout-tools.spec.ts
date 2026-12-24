@@ -134,13 +134,13 @@ test("Style goes out from its window; the layout keeps its place (saved, autosav
   expect(before.slot, "Style starts docked").not.toBeNull();
   const [popup] = await Promise.all([context.waitForEvent("page"), style.getByRole("button", { name: /to its own window/ }).click()]);
   await popup.waitForSelector(".qzk-win-popped");
-  expect(await popup.title()).toBe("Style");
+  expect(await popup.title()).toBe("Format");
   // out: the dock draws nothing, and the layout (what a save, the autosave and Undo read) still has Style docked where it was
   await expect(page.locator('[data-wl-window="style"]')).toHaveCount(0);
   expect(JSON.parse(await placement()), "the layout is untouched while Style is out").toEqual(before);
   expect(JSON.parse(await saved())).toEqual(before);
   // the X out there closes Style and its window, and the tooltip says so
-  expect(await popup.locator(".qzk-win-close").getAttribute("title")).toBe("Close Style and this window.");
+  expect(await popup.locator(".qzk-win-close").getAttribute("title")).toBe("Close Format and this window.");
   if (SHOTS) await popup.screenshot({ path: `${SHOTS}/style-out.png` });
   await clickToClose(popup, popup.getByRole("button", { name: /back/ }));
   await expect(page.locator('[data-wl-window="style"]')).toBeVisible();

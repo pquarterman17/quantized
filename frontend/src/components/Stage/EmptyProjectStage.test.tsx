@@ -28,7 +28,7 @@ describe("EmptyProjectStage", () => {
     expect(imp).toHaveAttribute("aria-keyshortcuts", expect.stringMatching(/^(Control|Meta)\+O$/));
     expect(imp).toHaveTextContent(/(Ctrl\+|⌘)O/); // shown visibly (UX-Q: "Ctrl+O" off macOS)
     expect(screen.getByRole("button", { name: "Paste from clipboard" })).toHaveAttribute("aria-keyshortcuts");
-    expect(screen.getByRole("button", { name: "Open workspace (.dwk)…" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open project…" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add demo dataset" })).toBeInTheDocument();
   });
 
@@ -39,7 +39,7 @@ describe("EmptyProjectStage", () => {
 
   it("Open runs the open-workspace command's body", () => {
     render(<EmptyProjectStage />);
-    fireEvent.click(screen.getByRole("button", { name: "Open workspace (.dwk)…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open project…" }));
     expect(runOpen).toHaveBeenCalledTimes(1);
   });
 

@@ -128,7 +128,7 @@ describe("2 -- a legacy fit with no recorded X is reachable from the results pan
     expect(opened).not.toBeNull();
     expect(useApp.getState().fitOverlay).toBeNull();
     expect(useApp.getState().yKeys).toEqual([0]);
-    expect(useApp.getState().status).toContain("opened the plot without the fit: the saved fit never recorded its X");
+    expect(useApp.getState().status).toContain("opened the graph without the fit: the saved fit never recorded its X");
   });
 });
 

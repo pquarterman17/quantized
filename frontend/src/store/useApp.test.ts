@@ -95,7 +95,7 @@ describe("useApp plot tool default (MAIN #18)", () => {
 });
 
 describe("useApp axis-box default", () => {
-  it("defaults showAxisBox on — a plot is framed on all four sides (x, y, right-y, top)", () => {
+  it("defaults showAxisBox on — a graph is framed on all four sides (x, y, right-y, top)", () => {
     expect(useApp.getState().showAxisBox).toBe(true);
   });
 
@@ -335,7 +335,7 @@ describe("activateFromLibrary (WORKSHEET_PLAN item 15 — origin book click open
 
   // Figures audit B1: a Library open never rebinds a window carrying user
   // edits (here a chosen X column) — the data opens in a fresh window.
-  it("a plot-intent open leaves an EDITED focused window alone and opens a new window", () => {
+  it("a graph-intent open leaves an EDITED focused window alone and opens a new window", () => {
     useApp.setState({ originBookClickOpens: "plot", history: [] });
     useApp.getState().activateFromLibrary("b1");
     const s = useApp.getState();
@@ -4120,7 +4120,7 @@ describe("useApp loadWorkspace", () => {
     expect(s.status).toContain("2 datasets");
   });
 
-  it("handles an empty workspace (no active dataset)", () => {
+  it("handles an empty project (no active dataset)", () => {
     useApp.setState({ datasets: [{ id: "old", name: "x", data: raw }], activeId: "old" });
     useApp.getState().loadWorkspace({ datasets: [] });
     expect(useApp.getState().datasets).toEqual([]);
@@ -4233,7 +4233,7 @@ describe("useApp loadWorkspace", () => {
     expect(s.datasets[0].workbookId).toBe("wb1");
   });
 
-  it("re-loading an already-migrated workspace does not duplicate the folder", () => {
+  it("re-loading an already-migrated project does not duplicate the folder", () => {
     useApp.getState().loadWorkspace({
       datasets: [{ id: "w1", name: "a", data: raw, group: "Batch A" }],
     });
@@ -4250,7 +4250,7 @@ describe("useApp loadWorkspace", () => {
   });
 });
 
-describe("useApp appendWorkspace (MAIN_PLAN #16 — Append workspace)", () => {
+describe("useApp appendWorkspace (MAIN_PLAN #16 — Append project)", () => {
   // A minimal LoadedWorkspace wrapper — appendWorkspace only ever reads
   // `.datasets` off it (see lib/workspace.mergeWorkspace's doc).
   function asLoaded(datasets: Dataset[]): LoadedWorkspace {
@@ -4329,7 +4329,7 @@ describe("useApp appendWorkspace (MAIN_PLAN #16 — Append workspace)", () => {
     expect(s.status).toBe("appended 1 dataset (1 renamed)");
   });
 
-  it("is a no-op (no history entry, no status change) for a workspace with no datasets", async () => {
+  it("is a no-op (no history entry, no status change) for a project with no datasets", async () => {
     useApp.setState({ datasets: [{ id: "d1", name: "a", data: raw }], history: [], status: "" });
 
     await useApp.getState().appendWorkspace(asLoaded([]));
@@ -5163,7 +5163,7 @@ describe("useApp smart folders (org #9)", () => {
   });
 });
 
-describe("useApp plot windows (MULTI_PLOT_PLAN #2 — the focused-window facade)", () => {
+describe("useApp graph windows (MULTI_PLOT_PLAN #2 — the focused-window facade)", () => {
   const win = (over: Partial<PlotWindow> = {}): PlotWindow => ({
     id: "w1",
     kind: "plot",
@@ -5471,7 +5471,7 @@ describe("useApp plot windows (MULTI_PLOT_PLAN #2 — the focused-window facade)
   });
 });
 
-describe("useApp plot windows — item 4 focused-window routing", () => {
+describe("useApp graph windows — item 4 focused-window routing", () => {
   const win = (over: Partial<PlotWindow> = {}): PlotWindow => ({
     id: "w1",
     kind: "plot",
@@ -5588,7 +5588,7 @@ describe("useApp plot windows — item 4 focused-window routing", () => {
   });
 });
 
-describe("useApp plot windows — item 6 (Tile/Cascade + canvas bounds)", () => {
+describe("useApp graph windows — item 6 (Tile/Cascade + canvas bounds)", () => {
   const win = (over: Partial<PlotWindow> = {}): PlotWindow => ({
     id: "w1",
     kind: "plot",
@@ -5680,7 +5680,7 @@ describe("useApp plot windows — item 6 (Tile/Cascade + canvas bounds)", () => 
   });
 });
 
-describe("useApp plot windows — item 7 (.dwk + autosave persistence)", () => {
+describe("useApp graph windows — item 7 (.dwk + autosave persistence)", () => {
   const win = (over: Partial<PlotWindow> = {}): PlotWindow => ({
     id: "w1",
     kind: "plot",
@@ -5819,7 +5819,7 @@ describe("useApp plot windows — item 7 (.dwk + autosave persistence)", () => {
   });
 });
 
-describe("useApp plot windows — item 8 (minimize/maximize/restore)", () => {
+describe("useApp graph windows — item 8 (minimize/maximize/restore)", () => {
   const win = (over: Partial<PlotWindow> = {}): PlotWindow => ({
     id: "w1",
     kind: "plot",
@@ -5906,7 +5906,7 @@ describe("useApp plot windows — item 8 (minimize/maximize/restore)", () => {
   });
 });
 
-describe("useApp plot windows — item 9 (Origin figures / figure docs into new windows)", () => {
+describe("useApp graph windows — item 9 (Origin figures / figure docs into new windows)", () => {
   const figureEntry = {
     id: "fig-1",
     stem: "XRD",
@@ -6144,7 +6144,7 @@ describe("useApp plot windows — item 9 (Origin figures / figure docs into new 
   });
 });
 
-describe("useApp plot windows — item 10 (default titles, dedupe, rename)", () => {
+describe("useApp graph windows — item 10 (default titles, dedupe, rename)", () => {
   const win = (over: Partial<PlotWindow> = {}): PlotWindow => ({
     id: "w1",
     kind: "plot",
@@ -6210,7 +6210,7 @@ describe("useApp plot windows — item 10 (default titles, dedupe, rename)", () 
   });
 });
 
-describe("useApp plot windows — item 11 (snapshot-as-window)", () => {
+describe("useApp graph windows — item 11 (snapshot-as-window)", () => {
   const win = (over: Partial<PlotWindow> = {}): PlotWindow => ({
     id: "w1",
     kind: "plot",
@@ -6339,7 +6339,7 @@ describe("useApp plot windows — item 11 (snapshot-as-window)", () => {
     expect(s.plotTitle).toBe("live title");
   });
 
-  it("minimizing the focused plot window skips a visible snapshot when handing off focus", () => {
+  it("minimizing the focused graph window skips a visible snapshot when handing off focus", () => {
     useApp.setState({
       plotWindows: [win({ id: "w1" }), win({ id: "s1", kind: "snapshot", datasetId: null, snapshot: bundle() })],
       focusedWindowId: "w1",
@@ -6397,7 +6397,7 @@ describe("useApp plot windows — item 11 (snapshot-as-window)", () => {
   });
 });
 
-describe("useApp plot windows — item 14 (drag-drop rebind + per-window pin)", () => {
+describe("useApp graph windows — item 14 (drag-drop rebind + per-window pin)", () => {
   const win = (over: Partial<PlotWindow> = {}): PlotWindow => ({
     id: "w1",
     kind: "plot",
@@ -6791,7 +6791,7 @@ describe("useApp plot windows — item 14 (drag-drop rebind + per-window pin)", 
   });
 });
 
-describe("useApp plot windows — item 17 (worksheet/map document windows, full MDI)", () => {
+describe("useApp graph windows — item 17 (worksheet/map document windows, full MDI)", () => {
   const win = (over: Partial<PlotWindow> = {}): PlotWindow => ({
     id: "w1",
     kind: "plot",
@@ -6935,7 +6935,7 @@ describe("useApp plot windows — item 17 (worksheet/map document windows, full 
     expect(useApp.getState().plotWindows.find((w) => w.id === "s1")?.datasetId).toBeNull();
   });
 
-  it("a pinned focused window's PASSIVE rebind never retargets a document window — it creates a fresh plot window", () => {
+  it("a pinned focused window's PASSIVE rebind never retargets a document window — it creates a fresh graph window", () => {
     useApp.setState({
       datasets: [
         { id: "d1", name: "alpha", data: raw },
@@ -6959,7 +6959,7 @@ describe("useApp plot windows — item 17 (worksheet/map document windows, full 
     expect(s.plotWindows.find((w) => w.id === "ws1")?.datasetId).toBe("d1"); // the document untouched
   });
 
-  it("minimizing the focused plot window skips a visible document window when handing off focus", () => {
+  it("minimizing the focused graph window skips a visible document window when handing off focus", () => {
     seed();
     useApp.setState({
       plotWindows: [win({ id: "w1" }), win({ id: "ws1", kind: "worksheet" })],
@@ -7090,7 +7090,7 @@ describe("openFromLibrary: one meaning for the Library's open (re-audit #11)", (
     expect(s.activeId).toBe("mx");
   });
 
-  it("a plain activation (click, right-click, sheet tab) still leaves the plot alone", () => {
+  it("a plain activation (click, right-click, sheet tab) still leaves the graph alone", () => {
     useApp.getState().activateFromLibrary("ob");
     expect(useApp.getState().activeId).toBe("c");
   });

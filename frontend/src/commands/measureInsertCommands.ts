@@ -10,7 +10,7 @@ import { useApp } from "../store/useApp";
 
 // Their own help copy (not in commandDocs.ts, which is the table for the CORE commands only).
 const DOCS: Record<string, { description: string; keywords: string }> = {
-  slope: { description: "Drag a line on the plot to read its slope; on log axes it reads the power-law exponent.", keywords: "exponent power law measure triangle" },
+  slope: { description: "Drag a line on the graph to read its slope; on log axes it reads the power-law exponent.", keywords: "exponent power law measure triangle" },
   distance: { description: "Drag between two points to read their distance with its X and Y components.", keywords: "measure length delta" },
   angle: { description: "Draw two arms from a vertex and read the angle between them in degrees.", keywords: "measure degrees" },
   scalebar: { description: "Draw a horizontal or vertical bar of a set length in data units, labelled.", keywords: "scale bar micrograph map length" },

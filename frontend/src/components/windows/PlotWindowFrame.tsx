@@ -225,7 +225,7 @@ export default function PlotWindowFrame({
     >
       <div
         className="qzk-plotwin-titlebar"
-        title="Drag to move · double-click to maximize · drop a dataset here to rebind (on the plot: add its curves)"
+        title="Drag to move · double-click to maximize · drop a dataset here to rebind (on the graph: add its curves)"
         onPointerDown={beginDrag("move")}
         onDoubleClick={() => toggleMaximizeWindow(win.id)}
       >

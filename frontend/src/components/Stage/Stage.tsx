@@ -42,7 +42,7 @@ import PageOpeningSign from "./PageOpeningSign";
 
 const StageTabMenu = lazyRegion(() => import("./StageTabMenu"), "Tab menu");
 const ScatterMapButton = lazyRegion(() => import("./ScatterMapButton"), "Scattered map");
-const EmptyProjectStage = lazyRegion(() => import("./EmptyProjectStage"), "Empty workspace");
+const EmptyProjectStage = lazyRegion(() => import("./EmptyProjectStage"), "Empty project");
 const MapStage = lazyRegion(() => import("./MapStage"), "Map");
 const Worksheet = lazyRegion(() => import("./Worksheet"), "Worksheet");
 const WindowWorkspaceControls = lazyRegion(

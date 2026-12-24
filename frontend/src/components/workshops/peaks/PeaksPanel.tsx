@@ -366,7 +366,7 @@ export default function PeaksPanel() {
               disabled={fittedSelection.selected.size === 0}
               onClick={() => void removeSelectedPeaks()}
             >
-              Remove selected
+              Remove selected peaks
             </Button>
             <Button size="sm" disabled={reporting || fitOutOfDate} title={fitOutOfDate ? "Fit again: the find settings changed after this fit." : undefined} onClick={() => void toReport()}>
               {reporting ? "Adding…" : "Add to report"}

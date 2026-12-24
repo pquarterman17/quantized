@@ -55,7 +55,7 @@ export const PALETTE_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   sigma: ["error bars"],
   logarithmic: ["log"],
   // Daily-job vocabulary (UX audit 8 #6)
-  save: ["save workspace"],
+  save: ["save project"],
   linear: ["curve fit"],
   gaussian: ["curve fit", "find peaks"],
   lorentzian: ["curve fit", "find peaks"],
@@ -109,6 +109,7 @@ export const PALETTE_ALIASES: Readonly<Record<string, readonly string[]>> = {
   options: ["preferences"],
   config: ["preferences"],
   configuration: ["preferences"],
+  "axis range": ["axis-dialog"],
   dark: ["theme-dark"],
   light: ["theme-light"],
   "dark mode": ["theme-dark"],

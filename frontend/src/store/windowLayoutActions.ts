@@ -124,7 +124,7 @@ export const dockRef = (ref: WindowRef, slot: Slot) => applyLayout((l) => docked
 export const floatRef = (ref: WindowRef) => applyLayout((l) => float(l, ref));
 
 /** Why the last plot window cannot be closed (the store keeps one, as classic does). */
-export const LAST_PLOT_REASON = "The last plot window cannot be closed; open another plot window first.";
+export const LAST_PLOT_REASON = "The last graph window cannot be closed; open another graph window first.";
 
 /** Is `ref` the only plot window left (`kind: "plot"`; snapshots and the like do not count)? */
 export function isLastPlotWindow(ref: WindowRef, plotWindows: readonly PlotWindow[] = useApp.getState().plotWindows): boolean {

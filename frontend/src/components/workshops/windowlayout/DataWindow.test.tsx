@@ -109,22 +109,22 @@ const pinBtn = () => within(dataFrame()).getByRole("button", { name: /^Pin the D
 
 beforeEach(() => seed());
 
-describe("the Data window follows the focused plot", () => {
-  it("shows the focused plot's dataset in the worksheet grid, and says it is following", async () => {
+describe("the Data window follows the focused graph", () => {
+  it("shows the focused graph's dataset in the worksheet grid, and says it is following", async () => {
     render(<LayoutHost />);
     await showsColumn("FieldOne");
-    expect(sourceText()).toBe("Sample one · following the plot");
+    expect(sourceText()).toBe("Sample one · following the graph");
     expect(pinBtn().getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("follows a focus change to another plot window", async () => {
+  it("follows a focus change to another graph window", async () => {
     render(<LayoutHost />);
     await showsColumn("FieldOne");
     act(() => s().focusWindow("w2"));
     expect(s().activeId).toBe("d2");
     await showsColumn("MomentTwo");
     expect(labelCount("FieldOne")).toBe(0);
-    expect(sourceText()).toBe("Sample two · following the plot");
+    expect(sourceText()).toBe("Sample two · following the graph");
   });
 
   it("the pin freezes it on the current dataset until it is unpinned", async () => {
@@ -141,7 +141,7 @@ describe("the Data window follows the focused plot", () => {
     await showsColumn("MomentTwo");
   });
 
-  it("an unbound focused plot shows a reason, and there is nothing to pin", () => {
+  it("an unbound focused graph shows a reason, and there is nothing to pin", () => {
     useApp.setState({ activeId: null, plotWindows: [{ ...win("w1", "d1", 3), datasetId: null }, win("w2", "d2", 2), win("w3", "g", 1)] });
     render(<LayoutHost />);
     expect(within(dataFrame()).getByRole("status").textContent).toMatch(/shows no dataset/);
@@ -158,12 +158,12 @@ describe("following the Library selection (Preferences)", () => {
     useApp.setState({ layoutMode: "windows" });
     render(<WindowLayoutPref />);
     const group = screen.getByRole("radiogroup", { name: "Data window follows" });
-    expect(within(group).getByRole("radio", { name: "Focused plot" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(group).getByRole("radio", { name: "Focused graph" }).getAttribute("aria-checked")).toBe("true");
     fireEvent.click(within(group).getByRole("radio", { name: "Library selection" }));
     expect(L().data.follow).toBe("library");
   });
 
-  it("shows the Library's dataset, not the focused plot's", async () => {
+  it("shows the Library's dataset, not the focused graph's", async () => {
     seed(true, { pinned: null, follow: "library" });
     useApp.setState({ worksheetId: "d2", selectedIds: ["d2"] }); // an Origin-book-style worksheet click; the plot keeps d1
     render(<LayoutHost />);
@@ -183,7 +183,7 @@ describe("a multi-dataset plot (D14)", () => {
     await showsColumn("GraphCol");
     fireEvent.change(pick, { target: { value: "d2" } });
     await showsColumn("MomentTwo");
-    expect(sourceText()).toBe("Sample two · following the plot");
+    expect(sourceText()).toBe("Sample two · following the graph");
     // A one-dataset plot has no switcher.
     act(() => s().focusWindow("w1"));
     expect(within(dataFrame()).queryByRole("combobox", { name: "Plot input" })).toBeNull();
@@ -192,12 +192,12 @@ describe("a multi-dataset plot (D14)", () => {
     const g2 = { ...G, id: "g2", name: "Second graph" };
     act(() => useApp.setState((st) => ({ datasets: [...st.datasets, g2], plotWindows: [...st.plotWindows, win("w4", "g2", 0)] })));
     act(() => s().focusWindow("w4"));
-    expect(sourceText()).toBe("Second graph · following the plot");
+    expect(sourceText()).toBe("Second graph · following the graph");
   });
 });
 
-describe("selection is linked both ways with the plot", () => {
-  it("a row picked in the Data window is the plot's selection, and a plot selection shows on the rows", async () => {
+describe("selection is linked both ways with the graph", () => {
+  it("a row picked in the Data window is the graph's selection, and a graph selection shows on the rows", async () => {
     render(<LayoutHost />);
     const frame = dataFrame();
     await showsColumn("FieldOne");
@@ -209,7 +209,7 @@ describe("selection is linked both ways with the plot", () => {
     expect(within(frame).getByText("2 selected")).toBeTruthy();
   });
 
-  it("a window pinned to the plot's own dataset is not linked either (only following the plot links)", async () => {
+  it("a window pinned to the graph's own dataset is not linked either (only following the graph links)", async () => {
     seed(true, { pinned: "d1", follow: "plot" });
     render(<LayoutHost />);
     const frame = dataFrame();
@@ -221,7 +221,7 @@ describe("selection is linked both ways with the plot", () => {
     expect(s().worksheetSelections["layout-data"]).toBeTruthy();
   });
 
-  it("a pinned dataset the plot does not show keeps its own selection", async () => {
+  it("a pinned dataset the graph does not show keeps its own selection", async () => {
     seed(true, { pinned: "d2", follow: "plot" });
     render(<LayoutHost />);
     const frame = dataFrame();
@@ -234,7 +234,7 @@ describe("selection is linked both ways with the plot", () => {
 });
 
 describe("Plot | Data side by side", () => {
-  it("opens Data and tiles it beside the focused plot in the centre, leaving the rest", () => {
+  it("opens Data and tiles it beside the focused graph in the centre, leaving the rest", () => {
     seed(false);
     render(<LayoutHost />);
     expect(screen.queryByRole("region", { name: "Data" })).toBeNull();
@@ -250,7 +250,7 @@ describe("Plot | Data side by side", () => {
     seed(false);
     render(<LayoutHost />);
     const cmd = useCommands.getState().menuCommands.find((a) => a.id === "layout-plot-data")!;
-    expect(cmd.disabledReason).toMatch(/No plot window is focused/);
+    expect(cmd.disabledReason).toMatch(/No graph window is focused/);
     act(() => cmd.run());
     expect(L().placements.data).toMatchObject({ open: true, slot: "centre" });
     act(() => useApp.setState({ focusedWindowId: null }));
@@ -269,7 +269,7 @@ describe("Plot | Data side by side", () => {
     expect(L().centre).toBe("row");
   });
 
-  it("Ctrl+Alt+D with no focused plot changes nothing", () => {
+  it("Ctrl+Alt+D with no focused graph changes nothing", () => {
     seed(false);
     render(<LayoutHost />);
     act(() => useApp.setState({ focusedWindowId: null }));
@@ -289,7 +289,7 @@ describe("Plot | Data side by side", () => {
 });
 
 describe("a pinned Data window whose dataset is removed fails closed", () => {
-  it("shows the reason and Unpin, never a stale grid; Unpin follows the plot again", async () => {
+  it("shows the reason and Unpin, never a stale grid; Unpin follows the graph again", async () => {
     seed(true, { pinned: "d2", follow: "plot" });
     render(<LayoutHost />);
     await showsColumn("MomentTwo");
@@ -311,13 +311,13 @@ describe("a floating Data window", () => {
     expect(L().placements.data!.slot).toBeNull();
     const floating = await screen.findByRole("dialog", { name: "Data" });
     expect(floating.getAttribute("data-tool-window")).toBe("data");
-    expect(within(floating).getByTestId("data-source").textContent).toBe("Sample one · following the plot");
+    expect(within(floating).getByTestId("data-source").textContent).toBe("Sample one · following the graph");
     expect(within(floating).getByRole("button", { name: /^Pin the Data window/  })).toBeTruthy();
     await showsColumn("FieldOne", () => floating);
     // Floated together, Data does not land on top of Style.
-    fireEvent.click(screen.getByRole("button", { name: "Style" })); // opens Style (docked right)
+    fireEvent.click(screen.getByRole("button", { name: "Format" })); // opens Style (docked right)
     fireEvent.click(screen.getByRole("button", { name: "Float all" }));
-    const style = await screen.findByRole("dialog", { name: "Style" });
+    const style = await screen.findByRole("dialog", { name: "Format" });
     expect(floating.style.left).not.toBe(style.style.left);
   });
 });

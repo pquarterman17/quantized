@@ -113,7 +113,7 @@ test("replace-workspace confirm: Cancel keeps it; off in Preferences opens witho
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByText("Save workspace as…", { exact: true }).click(),
+    page.getByText("Save project as…", { exact: true }).click(),
   ]);
   const saved = (await download.path())!;
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("three-channel.csv"));
@@ -121,24 +121,24 @@ test("replace-workspace confirm: Cancel keeps it; off in Preferences opens witho
 
   const open = async () => {
     await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-    await chooseFiles(page, () => page.getByRole("menuitem", { name: "Open workspace…", exact: true }).click(), saved);
+    await chooseFiles(page, () => page.getByRole("menuitem", { name: "Open project…", exact: true }).click(), saved);
   };
   // ON by default: the confirm appears; Cancel changes nothing.
   await open();
-  const confirm = page.getByRole("alertdialog").or(page.getByRole("dialog", { name: "Replace the current workspace?" }));
-  await expect(confirm.getByText("Replace the current workspace?")).toBeVisible();
+  const confirm = page.getByRole("alertdialog").or(page.getByRole("dialog", { name: "Replace the current project?" }));
+  await expect(confirm.getByText("Replace the current project?")).toBeVisible();
   await confirm.getByRole("button", { name: "Cancel" }).click();
   await waitForDatasetCount(page, 2);
 
   // Off: the same Open replaces straight away (2 datasets -> the saved 1).
   await openGeneral(page);
   const dlg = page.getByRole("dialog", { name: "Preferences" });
-  await dlg.getByRole("switch", { name: "Confirm before replacing the workspace" }).click();
+  await dlg.getByRole("switch", { name: "Confirm before replacing the project" }).click();
   await expect.poll(() => slot(page)).toMatchObject({ confirmReplaceWorkspace: false });
   await page.evaluate(() => (window as unknown as { __qz: { useApp: Store } }).__qz.useApp.getState().setPrefsOpen(false));
   await open();
   await waitForDatasetCount(page, 1);
-  await expect(page.getByText("Replace the current workspace?")).toHaveCount(0);
+  await expect(page.getByText("Replace the current project?")).toHaveCount(0);
 });
 
 test("unsaved-changes guard: absent under ?harness; armed outside it only while there is unsaved work and the pref is on", async ({ page, browser, baseURL }) => {

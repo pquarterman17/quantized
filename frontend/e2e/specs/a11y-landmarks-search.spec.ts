@@ -34,9 +34,9 @@ test.describe("accessibility structure (UX9-H)", () => {
     await expect(sep).not.toHaveAttribute("aria-valuenow", String(before - 16));
   });
 
-  test("Inspector splitter: keyboard resize widens leftwards, resets, persists", async ({ page }) => {
+  test("Format panel splitter: keyboard resize widens leftwards, resets, persists", async ({ page }) => {
     await gotoApp(page);
-    const sep = page.getByRole("separator", { name: "Resize Inspector panel" });
+    const sep = page.getByRole("separator", { name: "Resize Format panel" });
     const aside = page.locator(".qzk-inspector");
     await sep.focus();
     const before = Number(await sep.getAttribute("aria-valuenow"));
@@ -44,11 +44,11 @@ test.describe("accessibility structure (UX9-H)", () => {
     await expect(sep).toHaveAttribute("aria-valuenow", String(before + 16));
     await expect.poll(async () => (await aside.boundingBox())?.width).toBe(before + 16);
     await page.reload();
-    await expect(page.getByRole("separator", { name: "Resize Inspector panel" })).toHaveAttribute(
+    await expect(page.getByRole("separator", { name: "Resize Format panel" })).toHaveAttribute(
       "aria-valuenow",
       String(before + 16),
     );
-    await page.getByRole("separator", { name: "Resize Inspector panel" }).dblclick();
+    await page.getByRole("separator", { name: "Resize Format panel" }).dblclick();
     await expect(sep).toHaveAttribute("aria-valuenow", String(before));
   });
 

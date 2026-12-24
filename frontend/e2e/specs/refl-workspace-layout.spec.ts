@@ -69,7 +69,7 @@ async function fit(page: Page): Promise<void> {
   await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", /good|poor|not-converged/, { timeout: 150_000 });
 }
 
-test.describe("the plots keep their room", () => {
+test.describe("the graphs keep their room", () => {
   test.setTimeout(400_000);
 
   for (const [file, label] of [["xrr-film.refl", "one data set"], ["pnr-four-fields.refl", "four data sets"]] as const) {

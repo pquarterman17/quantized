@@ -72,7 +72,7 @@ export const JMP_TIPS: readonly JmpTip[] = [
     id: "graph-builder",
     jmp: "Analyze > Graph Builder (interactive plot construction by dragging columns into roles)",
     quantized:
-      "Plot ▸ Charts ▸ Graph builder… builds a plot by dragging data channels into X, Y, Group, and Facet roles. The mark type (scatter, line, box, etc.) morphs as you change the column structure.",
+      "Plot ▸ Charts ▸ Graph builder… builds a graph by dragging data channels into X, Y, Group, and Facet roles. The mark type (scatter, line, box, etc.) morphs as you change the column structure.",
     keywords: "graph builder plot chart drag group facet x y",
   },
   {

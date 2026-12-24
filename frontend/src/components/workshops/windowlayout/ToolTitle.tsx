@@ -22,7 +22,7 @@ export default function ToolTitle({ id }: { id: string }) {
   const name = useSeenName(shown, live) ?? "a removed dataset";
   if (!tool) return null;
   const refusal = pinRefusal(id, tool.title);
-  const mode = pinned ? `pinned to ${name}` : tool.autoPin ? `pinned to ${name} while it runs` : "following the plot";
+  const mode = pinned ? `pinned to ${name}` : tool.autoPin ? `pinned to ${name} while it runs` : "following the graph";
   // Pressed means pinned (by you or for a run); pressing a pressed pin releases it (a run keeps
   // its input until it ends, and says so).
   const press = () => announce(shown !== null ? unpinTool(id) : pinTool(id));
@@ -39,7 +39,7 @@ export default function ToolTitle({ id }: { id: string }) {
         aria-label={`Pin ${tool.title} (${mode})`}
         aria-pressed={shown !== null}
         aria-disabled={refusal ? true : undefined}
-        title={refusal ?? (shown !== null ? "Pinned to this dataset; press to follow the focused plot again." : "Following the focused plot; press to keep this tool on its current dataset.")}
+        title={refusal ?? (shown !== null ? "Pinned to this dataset; press to follow the focused graph again." : "Following the focused graph; press to keep this tool on its current dataset.")}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={press}
       >

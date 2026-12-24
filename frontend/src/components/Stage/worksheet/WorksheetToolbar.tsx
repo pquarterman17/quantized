@@ -242,7 +242,7 @@ export default function WorksheetToolbar({
             Fill ↓
           </button>
           <button className="qz-btn" onClick={blockOps.clearBlock} title="Blank every selected cell (undoable)">
-            Clear
+            Clear cells
           </button>
         </>
       ),
@@ -297,7 +297,7 @@ export default function WorksheetToolbar({
           <button className="qz-btn" onClick={onPlotSelection} title="Plot the selected columns (designation-aware — replaces the current Y set)">
             Plot selection
           </button>
-          <button className="qz-btn" onClick={onAddSelectionToPlot} title="Add the selected columns to the current plot">
+          <button className="qz-btn" onClick={onAddSelectionToPlot} title="Add the selected columns to the current graph">
             Add to plot
           </button>
           <button className="qz-btn" onClick={onOpenInGraphBuilder} title="Open the selected columns in the Graph Builder (prefills the X/Y wells)">

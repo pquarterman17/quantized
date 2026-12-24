@@ -53,7 +53,7 @@ for (const layout of ["windows", "classic"] as const) for (const height of HEIGH
     // a taller page: free placement, a 2 x 2 grid, every slot filled (the options column and the slot grid both grow)
     await win.getByLabel("Placement").selectOption("free");
     const src = win.locator('[title="Drag onto a slot, or click to assign"]');
-    for (let i = 0; i < 3; i += 1) await win.getByRole("button", { name: "Add this plot again" }).click();
+    for (let i = 0; i < 3; i += 1) await win.getByRole("button", { name: "Add this graph again" }).click();
     await expect(src.first()).toBeVisible();
     await page.screenshot({ path: test.info().outputPath(`u12-page-${layout}-${height}-tall.png`) });
     const box2 = (await win.boundingBox())!;

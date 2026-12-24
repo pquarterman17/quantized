@@ -33,7 +33,7 @@ test("the empty-project card is vertically centred in the stage", async ({ page 
   expect(gaps.top).toBeGreaterThan(40);
 });
 
-test("a file dropped on the empty stage and then on the plot is imported with no navigation @core", async ({ page }) => {
+test("a file dropped on the empty stage and then on the graph is imported with no navigation @core", async ({ page }) => {
   await gotoApp(page);
   await expect(page.locator(".qzk-empty-project")).toBeVisible(); // lazy chunk
   const url = page.url();

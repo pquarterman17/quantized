@@ -55,7 +55,7 @@ export function shownGrid(winId: string): { rows: number; cols: number } | null 
 
 /** Why a window cannot be exported as a page, or null. */
 export function panelWindowExportRefusal(layout: string | undefined, cells: number): string | null {
-  if (layout === "overlay") return "an overlay window draws every dataset on one set of axes, not as panels: export it from a plot window";
+  if (layout === "overlay") return "an overlay window draws every dataset on one set of axes, not as panels: export it from a graph window";
   return cells === 0 ? "this window has no datasets" : null;
 }
 

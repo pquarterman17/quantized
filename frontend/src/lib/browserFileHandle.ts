@@ -177,7 +177,7 @@ export async function checkHandle(): Promise<Extract<BrowserSave, { kind: "stale
   };
   // A different document (Open, restore, Remove all, or an undo across one): never write it
   // into this file. Undoing back to the saved document makes the epochs match again.
-  if (cur.epoch !== useApp.getState().docEpoch) return drop(`the workspace changed since ${handle.name} was chosen`, false);
+  if (cur.epoch !== useApp.getState().docEpoch) return drop(`the project changed since ${handle.name} was chosen`, false);
   try {
     let perm = (await handle.queryPermission?.({ mode: "readwrite" })) ?? "granted";
     if (perm !== "granted") perm = (await handle.requestPermission?.({ mode: "readwrite" })) ?? "denied";

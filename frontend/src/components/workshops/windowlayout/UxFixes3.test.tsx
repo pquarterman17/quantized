@@ -122,7 +122,7 @@ describe("M2 the mode gives way before the dataset name", () => {
     expect(css).toMatch(/\.qzk-wl-data-mode \{ flex: 0 100 auto; min-width: 0;/);
     setup(dock(dock(emptyLayout(), "plot:w1", "centre"), "analysis", "right"));
     render(<LayoutHost />);
-    expect(screen.getByTestId("analysis-source").getAttribute("title")).toBe("two-peaks.csv · following the plot");
+    expect(screen.getByTestId("analysis-source").getAttribute("title")).toBe("two-peaks.csv · following the graph");
   });
 });
 
@@ -171,7 +171,7 @@ describe("M5 Escape in a floating Style window", () => {
   it("does not close it (a docked one never did)", async () => {
     setup(float(float(emptyLayout(), "plot:w1"), "style"));
     render(<LayoutHost />);
-    const frame = await screen.findByRole("dialog", { name: "Style" });
+    const frame = await screen.findByRole("dialog", { name: "Format" });
     const bar = frame.querySelector(".qzk-win-title") as HTMLElement;
     bar.focus();
     fireEvent.keyDown(bar, { key: "Escape" });
@@ -224,7 +224,7 @@ describe("m-3 focus after a dock button", () => {
   it("the window's title bar takes focus where it lands", async () => {
     setup(dock(dock(emptyLayout(), "plot:w1", "centre"), "style", "right"));
     render(<LayoutHost />);
-    fireEvent.click(within(screen.getByRole("region", { name: "Style" })).getByRole("button", { name: "Dock left" }));
+    fireEvent.click(within(screen.getByRole("region", { name: "Format" })).getByRole("button", { name: "Dock left" }));
     await expect.poll(() => document.activeElement?.closest('[data-wl-window="style"]') !== null).toBe(true);
     expect(L().placements.style!.slot).toBe("left");
   });
@@ -253,7 +253,7 @@ describe("m-4 / m-9 floating chrome and captions", () => {
     expect(css).toMatch(/font-size: max\(var\(--type-nano\), 10px\);/);
   });
 
-  it("the singleton windows and tools first float below a plot's title bar", () => {
+  it("the singleton windows and tools first float below a graph's title bar", () => {
     const layer = readFileSync(join(here, "FloatLayer.tsx"), "utf8");
     const tool = readFileSync(join(here, "FloatingTool.tsx"), "utf8");
     expect(layer).toContain("y={deskTop + PLOT_BAR_CLEAR}");

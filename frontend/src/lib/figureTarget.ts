@@ -45,11 +45,11 @@ export type FigureTarget =
   /** Nothing to export, with the reason to show. */
   | { kind: "none"; reason: string };
 
-export const NO_FIGURE_WINDOW = "No figure window is active: click a plot or map window first.";
-const WORKSHEET_FRONT = "A worksheet is the active window, not a figure: click a plot or map window first.";
-const SNAPSHOT_FRONT = "A frozen snapshot window can't be exported from here: click a plot or map window instead.";
-const PANEL_FRONT = "A panel window copies and sends nowhere as one figure: use the Export page button in its first cell or File > Export > Multi-panel export…, or click a plot or map window.";
-const UNBOUND_MAP = "The active map window has no dataset: drag one onto it, or click a plot window.";
+export const NO_FIGURE_WINDOW = "No figure window is active: click a graph or map window first.";
+const WORKSHEET_FRONT = "A worksheet is the active window, not a figure: click a graph or map window first.";
+const SNAPSHOT_FRONT = "A frozen snapshot window can't be exported from here: click a graph or map window instead.";
+const PANEL_FRONT = "A panel window copies and sends nowhere as one figure: use the Export page button in its first cell or File > Export > Multi-panel export…, or click a graph or map window.";
+const UNBOUND_MAP = "The active map window has no dataset: drag one onto it, or click a graph window.";
 export const MAP_NOT_READY = "The map isn't ready to export yet: wait for it to finish drawing, then try again.";
 const TAB_NOT_FIGURE = "The Worksheet and Workflow views are not figures: switch to the Plot or Map view first.";
 

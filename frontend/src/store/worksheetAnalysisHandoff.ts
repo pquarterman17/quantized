@@ -46,8 +46,8 @@ export function openWorksheetRowRange(datasetId: string, rows: Iterable<number>,
  *  focused plot shows: its range is positions on THAT sheet. */
 function plotOnlyRows(datasetId: string, range: RowRange): void {
   const app = useApp.getState();
-  if (app.activeId !== datasetId) return app.setStatus("Plot only these rows: the focused plot shows another worksheet. Plot this one first.");
+  if (app.activeId !== datasetId) return app.setStatus("Plot only these rows: the focused graph shows another worksheet. Plot this one first.");
   setPlotRowRange(range);
   app.setStageTab("plot");
-  useApp.getState().setStatus(`The plot draws only ${rowRangeLabel(range)} of this worksheet (clear it from the chip on the plot)`);
+  useApp.getState().setStatus(`The graph draws only ${rowRangeLabel(range)} of this worksheet (clear it from the chip on the graph)`);
 }

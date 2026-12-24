@@ -197,7 +197,7 @@ function CandidateRow({ c, result, onUse, onOverlay }: {
         {builtin && (
           <>
             <Button size="sm" aria-label={`Index with ${c.name}`} onClick={() => onUse(c.name)}>Index</Button>{" "}
-            <Button size="sm" aria-label={`Show overlay of ${c.name}`} title="Show this phase's reflections on the plot" onClick={() => onOverlay(c.name)}>Overlay</Button>
+            <Button size="sm" aria-label={`Show overlay of ${c.name}`} title="Show this phase's reflections on the graph" onClick={() => onOverlay(c.name)}>Overlay</Button>
           </>
         )}
       </td>

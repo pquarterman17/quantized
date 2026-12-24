@@ -234,7 +234,7 @@ export const WINDOW_NOTES_A: readonly WindowNote[] = [
     windowTitle: "Figure builder",
     topic: "Grouped reference lines",
     detail:
-      "A grouped stick pattern is edited in the live plot Inspector, not in this panel.",
+      "A grouped stick pattern is edited in the graph's Format panel, not in this panel.",
   },
   {
     id: "figurepage-save-and-draft",

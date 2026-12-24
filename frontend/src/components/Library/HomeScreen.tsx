@@ -269,7 +269,7 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
       <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
         {health.error ? (
           <span role="alert" style={{ color: "var(--danger, #d33)" }}>
-            ⚠ autosave is failing — use File ▸ Save workspace
+            ⚠ autosave is failing — use File ▸ Save project
           </span>
         ) : health.savedAt != null ? (
           <>
@@ -277,7 +277,7 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
             {plural(health.count)}
           </>
         ) : (
-          "Nothing autosaved yet this session"
+          "Nothing autosaved yet since the app started"
         )}
       </div>
     </div>

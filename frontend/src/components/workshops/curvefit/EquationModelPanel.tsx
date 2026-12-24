@@ -111,7 +111,7 @@ export default function EquationModelPanel({ initial }: Props) {
         </Button>
         {eq.result && (
           <Button size="sm" onClick={eq.clear}>
-            Clear
+            Clear result
           </Button>
         )}
       </div>

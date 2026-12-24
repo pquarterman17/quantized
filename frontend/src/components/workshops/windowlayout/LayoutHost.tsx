@@ -54,7 +54,7 @@ import { isSingleWindow } from "../../../store/popouts";
 import { useOutIds } from "./useOutIds";
 import PlotsOutNote from "./PlotsOutNote";
 
-const EmptyProjectStage = lazyRegion(() => import("../../Stage/EmptyProjectStage"), "Empty workspace");
+const EmptyProjectStage = lazyRegion(() => import("../../Stage/EmptyProjectStage"), "Empty project");
 
 
 type Box = { width: number; height: number };

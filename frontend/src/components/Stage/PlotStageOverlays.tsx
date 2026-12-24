@@ -123,7 +123,7 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
   }, [p.displayPayload, p.plotted, xScale, yScale, y2Scale, y2Keys]);
   const readoutsReady = useRegionLoaded(PlotReadouts, true, () => {
     // Reported once per mount (the hook's effect does not re-run on a fresh closure).
-    const msg = "Could not load the plot readouts. Reload to try again.";
+    const msg = "Could not load the graph readouts. Reload to try again.";
     setStatus(msg);
     toast(msg, "danger");
   });

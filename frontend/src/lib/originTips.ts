@@ -32,14 +32,14 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
     id: "worksheet",
     origin: "Work with worksheet columns",
     quantized:
-      "Show worksheet (View menu) opens the grid. Each column is a channel; set what it plots from the Channels card in the Inspector.",
+      "Show worksheet (View menu) opens the grid. Each column is a channel; set what it plots from the Channels card in the Format panel.",
     keywords: "worksheet column grid channel data",
   },
   {
     id: "set-x-y",
-    origin: "Set a column as X or Y for a plot",
+    origin: "Set a column as X or Y for a graph",
     quantized:
-      "Drag a channel chip onto the plot's X / Y / Y2 edge, or use the Graph builder to drop columns into the X / Y / Group / Facet wells (plus Y error / X error wells for XY marks — unambiguous error columns prefill automatically).",
+      "Drag a channel chip onto the graph's X / Y / Y2 edge, or use the Graph builder to drop columns into the X / Y / Group / Facet wells (plus Y error / X error wells for XY marks — unambiguous error columns prefill automatically).",
     keywords: "designation x y axis plot assign drag graph builder error bars wells",
   },
   {
@@ -94,7 +94,7 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
     id: "figure-documents",
     origin: "Graph windows saved in the project",
     quantized:
-      "Every plot window is a figure document — Save / Save As keeps it under the Library's Editable figures and it reopens with errors, y2, styles, and annotations intact. The Editable button on a Publication figure promotes a copy. A dataset isn't limited to one window either: right-click it in the Library (or the command palette) and choose Plot in new window to view it several ways side by side.",
+      "Every graph window is a figure document — Save / Save As keeps it under the Library's Editable figures and it reopens with errors, y2, styles, and annotations intact. The Editable button on a Publication figure promotes a copy. A dataset isn't limited to one window either: right-click it in the Library (or the command palette) and choose Plot in new window to view it several ways side by side.",
     keywords: "save figure editable document reopen rename duplicate library graph window publication copy promote plot in new window multiple windows side by side compare",
   },
   {
@@ -108,21 +108,21 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
     id: "inset-layers",
     origin: "Add an inset graph, picture or table to a graph (or Merge Graph layers)",
     quantized:
-      "Insert ▸ Inset graph… / Image… / Table… places a layer on the focused plot: an inset of any datasets' curves on its own axes, a PNG/JPEG/SVG, or a table. Drag to move, use the corner grip to resize; the vector export draws the same layers.",
+      "Insert ▸ Inset graph… / Image… / Table… places a layer on the focused graph: an inset of any datasets' curves on its own axes, a PNG/JPEG/SVG, or a table. Drag to move, use the corner grip to resize; the vector export draws the same layers.",
     keywords: "inset layer merge graph picture image table add layer",
   },
   {
     id: "layer-contents",
     origin: "Layer Contents (add, remove, reorder plots in a layer)",
     quantized:
-      "Plot ▸ Layer contents… (also on the plot's right-click menu) lists the graph's curves to remove, reorder, re-bind or add from any dataset; Plot ▸ Add curve from… adds one curve. Dropping a dataset from the Library onto a graph adds its Y columns.",
+      "Plot ▸ Layer contents… (also on the graph's right-click menu) lists the graph's curves to remove, reorder, re-bind or add from any dataset; Plot ▸ Add curve from… adds one curve. Dropping a dataset from the Library onto a graph adds its Y columns.",
     keywords: "layer contents add plot remove curve reorder rebind dataset",
   },
   {
     id: "copy-page",
     origin: "Copy Page (paste a graph into Word / PowerPoint)",
     quantized:
-      "Right-click the plot ▸ Copy figure. The message says what reached the clipboard: vector SVG + PNG where the browser allows it, otherwise a 300-DPI PNG. There is no EMF. On Windows, qz --desktop with QZ_WIN_CLIPBOARD=1 can write the clipboard natively (docs/desktop.md).",
+      "Right-click the graph ▸ Copy figure. The message says what reached the clipboard: vector SVG + PNG where the browser allows it, otherwise a 300-DPI PNG. There is no EMF. On Windows, qz --desktop with QZ_WIN_CLIPBOARD=1 can write the clipboard natively (docs/desktop.md).",
     keywords: "copy page clipboard word powerpoint paste emf vector copy graph",
   },
   {
@@ -157,14 +157,14 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
     id: "multiple-y",
     origin: "Multiple Y axes (Y3, Y4, …)",
     quantized:
-      "Assign a series to Y3 and up from the Inspector's Channels card or Plot Details, then set each axis from Plot ▸ Y axis settings… or by double-clicking it.",
+      "Assign a series to Y3 and up from the Format panel's Channels card or Format curve, then set each axis from Plot ▸ Extra Y axes… or by double-clicking it.",
     keywords: "multiple y axes y3 y4 triple y axis offset right",
   },
   {
     id: "workspace",
     origin: "Save the whole project",
     quantized:
-      "Save workspace (.dwk) saves every dataset, folder, figure, and setting; Open / Append workspace restores or merges one.",
+      "Save project (.dwk) saves every dataset, folder, figure, and setting; Open / Append project restores or merges one.",
     keywords: "save project workspace dwk session open append",
   },
 ];

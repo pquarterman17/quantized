@@ -60,7 +60,7 @@ export function useDataSource(): Resolved {
   return { ...src, plotDatasetId };
 }
 
-const MODE: Record<DataSource["mode"], string> = { plot: "following the plot", library: "following the Library", pinned: "pinned" };
+const MODE: Record<DataSource["mode"], string> = { plot: "following the graph", library: "following the Library", pinned: "pinned" };
 
 /** Say what the grid now shows when it changes (a focus move, a pin, an input switch):
  *  the grid swaps silently otherwise. The first render and a re-dock remount stay silent. */
@@ -92,7 +92,7 @@ export function DataTitle() {
         <span className="qzk-wl-data-mode"> · {mode}</span>
       </span>
       {linked && (
-        <span className="qzk-wl-linked" data-testid="data-linked" title="Rows selected here are selected on the plot too, and the other way round.">
+        <span className="qzk-wl-linked" data-testid="data-linked" title="Rows selected here are selected on the graph too, and the other way round.">
           linked
         </span>
       )}
@@ -102,7 +102,7 @@ export function DataTitle() {
         aria-label={`Pin the Data window (${mode})`}
         aria-pressed={pinned}
         disabled={!pinned && src.kind !== "dataset"}
-        title={pinned ? "Pinned to this dataset; press to follow the plot again." : `Now ${mode}; press to keep this dataset whatever plot is focused.`}
+        title={pinned ? "Pinned to this dataset; press to follow the graph again." : `Now ${mode}; press to keep this dataset whatever plot is focused.`}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => (pinned ? unpinDataWindow() : src.kind === "dataset" && pinDataWindow(src.datasetId))}
       >
@@ -120,7 +120,7 @@ function InputSwitcher({ inputs, value }: { inputs: string[]; value: string }) {
     <div className="qzk-wl-data-switch">
       <label>
         Input{" "}
-        <select className="qz-select" aria-label="Plot input" title="Choose which of the plot's datasets the grid shows." value={value} onChange={(e) => setDataChoice({ plot, id: e.target.value })}>
+        <select className="qz-select" aria-label="Plot input" title="Choose which of the graph's datasets the grid shows." value={value} onChange={(e) => setDataChoice({ plot, id: e.target.value })}>
           {inputs.map((id, i) => (
             <option key={id} value={id}>
               {(datasets.find((d) => d.id === id)?.name ?? id) + (i === 0 ? " (all curves)" : "")}
@@ -145,7 +145,7 @@ export default function DataWindowBody() {
       <div className="qzk-wl-empty" role="status">
         <div>
           <p>{src.reason}</p>
-          <button type="button" className="qzk-wl-tbtn" title="Follow the focused plot or the Library again." onClick={unpinDataWindow}>
+          <button type="button" className="qzk-wl-tbtn" title="Follow the focused graph or the Library again." onClick={unpinDataWindow}>
             Unpin
           </button>
         </div>

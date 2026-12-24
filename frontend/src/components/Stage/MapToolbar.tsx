@@ -271,7 +271,7 @@ export default function MapToolbar(props: MapToolbarProps) {
         aria-label="Contours"
         aria-pressed={contourOn}
         className={`qzk-tool-btn${contourOn ? " active" : ""}`}
-        title="Contour lines (level count + lin/log spacing live in the Inspector's 2-D map card)"
+        title="Contour lines (level count + lin/log spacing live in the Format panel's 2-D map card)"
         onClick={onToggleContour}
       >
         ∿

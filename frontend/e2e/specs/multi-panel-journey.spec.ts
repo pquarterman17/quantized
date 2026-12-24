@@ -371,7 +371,7 @@ test("build a 2×2 page from four saved figures, link then unlink axes, rearrang
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByText("Save workspace as…", { exact: true }).click(),
+    page.getByText("Save project as…", { exact: true }).click(),
   ]);
   const savedPath = await download.path();
   expect(savedPath, "the .dwk download completed").toBeTruthy();
@@ -379,7 +379,7 @@ test("build a 2×2 page from four saved figures, link then unlink axes, rearrang
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await chooseFiles(
     page,
-    () => page.getByRole("menuitem", { name: "Open workspace…", exact: true }).click(),
+    () => page.getByRole("menuitem", { name: "Open project…", exact: true }).click(),
     savedPath!,
   );
   await page.getByRole("button", { name: "Replace", exact: true }).click(); // replacing non-empty content confirms first

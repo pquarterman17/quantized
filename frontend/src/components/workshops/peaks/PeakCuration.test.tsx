@@ -39,7 +39,7 @@ describe("PeaksPanel — detected peak curation", () => {
     render(<PeaksPanel />);
     await waitFor(() => expect(rows()).toHaveLength(2));
     fireEvent.click(rows()[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Remove selected" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove selected peaks" }));
     expect(rows()).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Label all 1 detected peak…" })).toBeInTheDocument();
   });
@@ -53,7 +53,7 @@ describe("PeaksPanel — detected peak curation", () => {
     expect(useApp.getState().peakOverlay?.y.filter((v) => v !== null)).toHaveLength(3);
   });
 
-  it("edits directly on the plot through the shared marker bridge", async () => {
+  it("edits directly on the graph through the shared marker bridge", async () => {
     render(<PeaksPanel />);
     await waitFor(() => expect(rows()).toHaveLength(2));
     fireEvent.click(screen.getByRole("button", { name: "Edit peaks on plot" }));

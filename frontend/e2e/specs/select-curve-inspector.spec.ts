@@ -77,7 +77,7 @@ test.describe("Click a curve, edit it through Edit… @core", () => {
     await expect(page.locator(".qzk-selection-halo")).toHaveAttribute("data-selection", /^series:/);
     expect(await page.evaluate(() => (window as unknown as Qz).__qz.useApp.getState().hiddenChannels)).toEqual([]);
   });
-  test("a click on the curve survives the plot being rebuilt by the font arriving after the hover (forced)", async ({ page }) => {
+  test("a click on the curve survives the graph being rebuilt by the font arriving after the hover (forced)", async ({ page }) => {
     // Hold the font file until the mouse is over the plot, then let it in: the rebuild lands between hover and click, the
     // ordering a loaded machine produced by chance. Without the retry the cursor point has no box ("geometry unavailable").
     let release: () => void = () => undefined;

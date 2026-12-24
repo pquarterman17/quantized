@@ -69,7 +69,7 @@ peaks on a slowly varying diffraction background (see the module docstring).
 
 Bragg's law (`docs/theory/xrd.md`), applied via the same function the Axis
 dialog's top-axis feature uses (`calc/axis_top.py::top_forward`, so this
-is the identical transform a $d$-spacing top axis would draw on the plot):
+is the identical transform a $d$-spacing top axis would draw on the graph):
 
 ```python
 from quantized.calc.axis_top import top_forward
@@ -94,7 +94,7 @@ for p in peaks:
 
 In the app, turning on the Axis dialog's top axis (`kind="dspacing"`, same
 wavelength) draws this exact conversion as a second axis along the top of
-the plot — screen and export agree because both run `calc/axis_top.py` (see
+the graph — screen and export agree because both run `calc/axis_top.py` (see
 `docs/theory/analysis.md`).
 
 ---
@@ -102,7 +102,7 @@ the plot — screen and export agree because both run `calc/axis_top.py` (see
 ## 3. Label peaks with `{hkl}`/`{phase}` (UI step)
 
 If a reference pattern (e.g. a known phase's stick pattern) is loaded onto
-the plot via the XRD reference-pattern workshop, the peak-labeling tool's
+the graph via the XRD reference-pattern workshop, the peak-labeling tool's
 `{hkl}` and `{phase}` template tokens resolve against it:
 `lib/peakPhaseMatch.ts::matchReflection` takes each detected peak's center
 and the **nearest** reference stick within `0.2°` 2θ (the default
@@ -134,7 +134,7 @@ than throwing, so a stale template degrades visibly.)
 Raw intensity in counts (or cps scaled back to counts — see
 `docs/theory/xrd.md`'s "Uncertainty" section for the cps caveat) follows
 Poisson statistics, so $\sigma=\sqrt{Y}$ is the physically right error bar.
-In the Inspector's Error columns card, the "Computed" row's **√Y** choice
+In the Format panel's Error columns card, the "Computed" row's **√Y** choice
 adds exactly this as a linked worksheet column and binds it as the series'
 Y error (`store/computedErrorRun.ts::errorExpr`):
 
@@ -183,7 +183,7 @@ exporting them all.
   See `docs/theory/xrd.md`'s "Uncertainty" section.
 - **Expecting `{hkl}`/`{phase}` to identify phases on their own.** The
   matcher only matches against reference sticks you have already loaded on
-  the plot (nearest within `0.2°`); it is not a phase-identification
+  the graph (nearest within `0.2°`); it is not a phase-identification
   search over the built-in phase database (`calc/phase_database.py`) — see
   the parity-gap note in `peakPhaseMatch.ts`.
 - **A zero- or near-zero-count point under √Y weighting.** Without the

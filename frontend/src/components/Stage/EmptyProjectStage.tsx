@@ -25,7 +25,7 @@ export default function EmptyProjectStage() {
   const actions: { label: string; keys: string; run: () => void; primary?: boolean }[] = [
     { label: "Import data…", keys: "⌘O", run: () => runCommand("import"), primary: true },
     { label: "Paste from clipboard", keys: "⌘V", run: () => void pasteData() },
-    { label: "Open workspace…", keys: "", run: () => runCommand("open-workspace") },
+    { label: "Open project…", keys: "", run: () => runCommand("open-workspace") },
     { label: "Add demo dataset", keys: "", run: () => runCommand("demo") },
   ];
   return (

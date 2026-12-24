@@ -108,10 +108,10 @@ const stepItem = (name: string) => step(name).closest("li")!;
 const technique = () => frame().querySelector(".qzk-wl-an-technique")!.textContent;
 const tool = (id: string) => within(frame()).getByTestId(`an-tool-${id}`);
 
-describe("the guide for the focused plot's dataset", () => {
+describe("the guide for the focused graph's dataset", () => {
   it("shows the technique, the five steps with status, and the next one highlighted", async () => {
     await mount();
-    expect(source()).toBe("Pattern one · following the plot");
+    expect(source()).toBe("Pattern one · following the graph");
     expect(technique()).toBe("Powder XRD (recorded at import)");
     const items = within(frame()).getAllByRole("listitem").filter((li) => li.classList.contains("qzk-wl-an-step"));
     expect(items.map((li) => li.querySelector(".qzk-wl-an-steplabel")!.textContent)).toEqual(["Inspect", "Clean", "Plot", "Analyze", "Report"]);
@@ -211,20 +211,20 @@ describe("technique override, saved on the dataset", () => {
   });
 });
 
-describe("follows the focused plot, with a pin", () => {
+describe("follows the focused graph, with a pin", () => {
   const pin = () => within(frame()).getByRole("button", { name: /^Pin the Analysis window/ });
 
   it("follows a focus change; the pin keeps it; tools then refuse to run on the unfocused dataset", async () => {
     await mount();
     act(() => s().focusWindow("w2"));
-    expect(source()).toBe("Loop two · following the plot");
+    expect(source()).toBe("Loop two · following the graph");
     fireEvent.click(pin());
     expect(L().pins).toEqual({ analysis: "d2" });
     act(() => s().focusWindow("w1"));
     expect(source()).toBe("Loop two · pinned");
-    expect(tool("curvefit").textContent).toContain("focus a plot of Loop two to run them on it");
+    expect(tool("curvefit").textContent).toContain("focus a graph of Loop two to run them on it");
     fireEvent.click(pin());
-    expect(source()).toBe("Pattern one · following the plot");
+    expect(source()).toBe("Pattern one · following the graph");
   });
 
   it("a pin to a removed dataset fails closed and offers Unpin", async () => {

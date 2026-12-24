@@ -101,7 +101,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
         ? `export page: ${st.pageSetup ? "a layer has no page position, or stands so far off this page that its y axis or over half its plot would be cut" : "this page's size did not decode, so no panel has a page position (the frames did)"}: use Export figure, which lays them out as the screen does`
         : isOrdinalPage(panels)
           ? "export page: this page's layout was not stored in the Origin file, so it has no page to draw: use Export figure, which lays it out as the screen does"
-          : "export page: needs a decoded page and every panel's page position: use Export figure, which exports the plot as the screen shows it";
+          : "export page: needs a decoded page and every panel's page position: use Export figure, which exports the graph as the screen shows it";
     st.setStatus(msg);
     toast(msg, "danger");
     return;

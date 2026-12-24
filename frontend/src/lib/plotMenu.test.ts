@@ -125,24 +125,24 @@ describe("buildPlotMenu — sections by cursor context", () => {
     expect(ctx.moveSeries).toHaveBeenCalledWith(2, -1);
   });
 
-  it("offers Axis settings… on every axis menu, opening that axis (M6)", () => {
+  it("offers Format x axis… on every axis menu, opening that axis (M6)", () => {
     const axisSettings = vi.fn();
     for (const zone of ["x", "y", "y2"] as const) {
       const items = buildPlotMenu(makeCtx({ zone, hasY2: true, axisSettings }));
-      const name = zone === "y2" ? "Y2 axis settings…" : `${zone.toUpperCase()} axis settings…`;
+      const name = `Format ${zone.toUpperCase()} axis…`;
       const item = find(items, name)!;
       if ("run" in item) item.run();
       expect(axisSettings).toHaveBeenLastCalledWith(zone);
     }
     // In the plot body each axis submenu carries it too.
-    expect(find(submenuOf(buildPlotMenu(makeCtx({ axisSettings })), "X axis"), "X axis settings…")).toBeTruthy();
+    expect(find(submenuOf(buildPlotMenu(makeCtx({ axisSettings })), "X axis"), "Format X axis…")).toBeTruthy();
   });
 
   it("keeps the curve block short: top-level rows, with styles folded into submenus (M7)", () => {
     const items = buildPlotMenu(makeCtx({ series: series(), openDetails: vi.fn() }));
     const top = items.filter((i) => !("separator" in i)).length;
     expect(top).toBeLessThanOrEqual(28); // was ~35 before the Style / Draw order submenus
-    expect(labels(items)).toEqual(expect.arrayContaining(["Style", "Draw order", "Hide series", "Rename…", "Plot Details…"]));
+    expect(labels(items)).toEqual(expect.arrayContaining(["Style", "Draw order", "Hide series", "Rename…", "Format curve…"]));
     expect(labels(items)).not.toContain("Width");
   });
 
@@ -166,7 +166,7 @@ describe("buildPlotMenu — sections by cursor context", () => {
 // UX-R6 manual annotation: an obvious context-menu entry point, offered only
 // where a data-anchored placement makes sense (inside the plot body).
 describe("buildPlotMenu — 'Add text here…' (UX-R6 manual annotation entry)", () => {
-  it("offers the entry in the plot zone and dispatches ctx.addTextHere", () => {
+  it("offers the entry in the graph zone and dispatches ctx.addTextHere", () => {
     const ctx = makeCtx({ zone: "plot" });
     const items = buildPlotMenu(ctx);
     const item = find(items, "Add text here…")!;
@@ -197,16 +197,16 @@ describe("buildPlotMenu — Legend formatting… (audit 6 M)", () => {
 
   it("is in the Legend submenu, dispatches ctx.legendFormat, and stays enabled while the legend is hidden (the dialog can show it)", () => {
     const ctx = makeCtx({ legendFormat: vi.fn() });
-    const item = find(submenuOf(buildPlotMenu(ctx), "Legend"), "Legend formatting…")!;
+    const item = find(submenuOf(buildPlotMenu(ctx), "Legend"), "Format legend…")!;
     expect(item).toBeTruthy();
     if ("run" in item) item.run();
     expect(ctx.legendFormat).toHaveBeenCalledTimes(1);
-    const hidden = find(submenuOf(buildPlotMenu(makeCtx({ legendFormat: vi.fn(), showLegend: false })), "Legend"), "Legend formatting…")!;
+    const hidden = find(submenuOf(buildPlotMenu(makeCtx({ legendFormat: vi.fn(), showLegend: false })), "Legend"), "Format legend…")!;
     expect("disabled" in hidden && hidden.disabled).toBeFalsy();
   });
 
   it("is absent when there is no active graph to format", () => {
-    expect(find(submenuOf(buildPlotMenu(makeCtx()), "Legend"), "Legend formatting…")).toBeUndefined();
+    expect(find(submenuOf(buildPlotMenu(makeCtx()), "Legend"), "Format legend…")).toBeUndefined();
   });
 });
 

@@ -164,7 +164,7 @@ describe("CurveFitPanel: Global fit with a model per series", () => {
     expect(req.model).toBe("Linear");
   });
 
-  it("reports each series' model and reopens it from the saved workspace", async () => {
+  it("reports each series' model and reopens it from the saved project", async () => {
     vi.mocked(reportEmit).mockImplementation(async (req) => {
       const records = req.records as Record<string, unknown>[];
       const columns = Object.keys(records[0]!);

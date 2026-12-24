@@ -190,12 +190,12 @@ test("Recalculate gives the new joined curve in the same worksheet, also after s
 
   // Save the workspace, open it in a fresh page: the recipe survived, Recalculate works there too.
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save workspace as…", { exact: true }).click()]);
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save project as…", { exact: true }).click()]);
   const path = await saved.path();
   const fresh = await (await browser.newContext()).newPage();
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace…", exact: true }).click(), path!);
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open project…", exact: true }).click(), path!);
   await waitForDatasetCount(fresh, 4);
   const reopened = await output(fresh);
   expect(reopened.v).toEqual(second.v);

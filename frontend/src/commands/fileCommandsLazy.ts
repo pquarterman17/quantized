@@ -213,10 +213,10 @@ export async function runRemoveAll(s: StoreGet): Promise<void> {
   const subject =
     n > 0
       ? `all ${n} dataset${n === 1 ? "" : "s"}, plus every folder, report, and imported figure`
-      : "every folder, workbook, report, page, and saved figure in this dataset-free session";
+      : "every folder, workbook, report, page, and saved figure in this dataset-free project";
   const ok = await askConfirm(
     "Remove everything?",
-    `This removes ${subject}. You can undo this during the current session.`,
+    `This removes ${subject}. You can undo this until you close the app.`,
     "Remove all",
     true,
   );
@@ -270,9 +270,9 @@ export async function runLoadSample(s: StoreGet): Promise<void> {
 /** "Clear autosaved workspace…". */
 export async function runClearAutosave(s: StoreGet): Promise<void> {
   const failed = await clearAutosave();
-  if (failed === null) return s().setStatus("autosaved workspace cleared (current library unchanged)");
-  s().setStatus(`couldn't clear the autosaved workspace — ${failed}`, "danger");
-  toast(`couldn't clear the autosaved workspace — ${failed}`, "danger");
+  if (failed === null) return s().setStatus("autosaved project cleared (current library unchanged)");
+  s().setStatus(`couldn't clear the autosaved project — ${failed}`, "danger");
+  toast(`couldn't clear the autosaved project — ${failed}`, "danger");
 }
 
 type Native = Parameters<typeof replaceWorkspace>[2];
@@ -280,7 +280,7 @@ type Native = Parameters<typeof replaceWorkspace>[2];
 /** "Open workspace (.dwk)…" once the file has parsed: replace-and-confirm. */
 export async function confirmReplaceWorkspace(s: StoreGet, ws: LoadedWorkspace, native?: Native): Promise<void> {
   if (!needsReplaceConfirm(s)) return void replaceWorkspace(s, ws, native);
-  void askConfirm("Replace the current workspace?", replaceConfirmMessage(s().datasets.length), "Replace", true).then(
+  void askConfirm("Replace the current project?", replaceConfirmMessage(s().datasets.length), "Replace", true).then(
     (ok) => ok && replaceWorkspace(s, ws, native),
   );
 }
@@ -289,7 +289,7 @@ export async function confirmReplaceWorkspace(s: StoreGet, ws: LoadedWorkspace, 
 export async function confirmReplaceWorkspaceSafely(s: StoreGet, ws: LoadedWorkspace, native?: Native): Promise<void> {
   if (!needsReplaceConfirm(s)) return void replaceWorkspaceSafely(s, ws, native);
   const extra = skipLayoutNote(s().layoutMode === "windows");
-  void askConfirm("Replace the current workspace?", replaceConfirmMessage(s().datasets.length, extra), "Replace", true).then(
+  void askConfirm("Replace the current project?", replaceConfirmMessage(s().datasets.length, extra), "Replace", true).then(
     (ok) => ok && replaceWorkspaceSafely(s, ws, native),
   );
 }

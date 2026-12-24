@@ -26,7 +26,7 @@ export function notActiveReason(datasetId: string): string | null {
   const s = useApp.getState();
   if (s.activeId === datasetId) return null;
   const name = s.datasets.find((d) => d.id === datasetId)?.name ?? "the pinned dataset";
-  return `Tools run on the focused plot's dataset; focus a plot of ${name} to run them on it.`;
+  return `Tools run on the focused graph's dataset; focus a graph of ${name} to run them on it.`;
 }
 
 const withMeta = (data: DataStruct, technique: Technique | null): DataStruct => {

@@ -53,7 +53,7 @@ export function useReflWsEntry(model: WsModel | null, presets: SldPreset[] | nul
       if (seed.stack) {
         const ok = !touched(model, presets) || (await askConfirm(
           "Replace the reflectivity model?",
-          `Seeding from the film stack builds a new ${seed.stack.length + 1}-row model and replaces the ${model.layers.length}-row model in the workspace. Layers, constraints and unfitted edits are not kept.`,
+          `Seeding from the film stack builds a new ${seed.stack.length + 1}-row model and replaces the ${model.layers.length}-row model in the project. Layers, constraints and unfitted edits are not kept.`,
           "Replace",
         ));
         if (token.current !== mine) return;

@@ -52,7 +52,7 @@ interactive anchor points; Parratt reflectivity; RSM strain analysis;
 Williamson-Hall, FFT film thickness, and reflectivity-FFT reductions;
 hysteresis, relaxation, and a full statistics suite.
 
-**Publish** — every plot window is a durable **figure document**: save,
+**Publish** — every graph window is a durable **figure document**: save,
 reopen, rename, and duplicate figures without losing errors, secondary
 axes, styles, or annotations. **Publication Preview** edits that same
 document at output size — tweak fonts, ticks, margins, axis breaks, and
@@ -65,7 +65,7 @@ and a multi-panel figure composer for Fig. 1(a)–(d)-style pages.
 
 **Stay reproducible** — every correction is a replayable pipeline step
 with a recalculation DAG, the recorded pipeline exports as a runnable Python
-script, workspaces save to a single `.dwk` file, and everything is
+script, projects save to a single `.dwk` file, and everything is
 scriptable through the public Python API (`import quantized.api as qz`:
 load, fit, convert Origin projects, save tables), the HTTP API and a plugin
 system.

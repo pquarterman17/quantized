@@ -157,7 +157,7 @@ export function guideSteps(input: GuideInput): GuideStep[] {
         : { id: "clean", label: STEP_LABELS.clean, status: "not-started", detail: "No corrections, exclusions or filters yet; skip this if the data is clean." },
     input.figures > 0
       ? { id: "plot", label: STEP_LABELS.plot, status: "done", detail: `${input.figures} saved figure${input.figures === 1 ? "" : "s"} of this dataset.` }
-      : { id: "plot", label: STEP_LABELS.plot, status: "not-started", detail: "No saved figure yet; configure one from the plot." },
+      : { id: "plot", label: STEP_LABELS.plot, status: "not-started", detail: "No saved figure yet; configure one from the graph." },
     analyzeStale
       ? { id: "analyze", label: STEP_LABELS.analyze, status: "out-of-date", detail: "The data changed after an analysis; run it again before using its values." }
       : analyzed

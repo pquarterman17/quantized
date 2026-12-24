@@ -50,7 +50,7 @@ export const WINDOW_NOTES_C: readonly WindowNote[] = [
     windowTitle: "Pipeline studio",
     topic: "Transform steps",
     detail:
-      "A transform step derives a new dataset from the current one, and later steps continue on it. A second input is the recorded dataset, matched by id: the step fails if that dataset is no longer in this workspace.",
+      "A transform step derives a new dataset from the current one, and later steps continue on it. A second input is the recorded dataset, matched by id: the step fails if that dataset is no longer in this project.",
   },
   {
     id: "quick-convert-output-names",
@@ -98,7 +98,7 @@ export const WINDOW_NOTES_C: readonly WindowNote[] = [
     windowTitle: "Relink sources",
     topic: "Sources not checksum-verified",
     detail:
-      "A source that could not be checksum-verified this session is excluded from Relink. Use \"Use anyway\" on a row to include it, or reopen with content-read consent granted.",
+      "A source that could not be checksum-verified since the app started is excluded from Relink. Use \"Use anyway\" on a row to include it, or reopen with content-read consent granted.",
   },
   {
     id: "relink-sources-typed-folder",

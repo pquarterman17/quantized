@@ -69,7 +69,7 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
     expect(screen.getByText(/Worksheet · 3 × 2/)).toBeInTheDocument();
   });
 
-  it("single-click selects a child without changing the active plot; double-click opens it", () => {
+  it("single-click selects a child without changing the active graph; double-click opens it", () => {
     useApp.setState({
       workbooks: [{ id: "w1", name: "Run" }],
       datasets: [worksheet("a", "w1")],
@@ -97,7 +97,7 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
     });
     render(<LibraryWorkspace onClose={onClose} />);
 
-    await pressEscape(screen.getByLabelText("Library workspace"));
+    await pressEscape(screen.getByLabelText("Library browser"));
     expect(onClose).toHaveBeenCalledOnce();
     expect(useApp.getState().revealTarget).toBe("worksheet:a");
     expect(useApp.getState().activeId).toBe("a");
@@ -108,7 +108,7 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
   // otherwise the open happens invisibly behind the tiles. Overlay opens
   // (pages/reports/publication figures) keep the workspace open, and plain
   // browsing (folders) never closes it.
-  it("opening a worksheet tile returns to the plot (stage-target open)", () => {
+  it("opening a worksheet tile returns to the graph (stage-target open)", () => {
     const onClose = vi.fn();
     useApp.setState({
       workbooks: [{ id: "w1", name: "Run" }],
@@ -124,7 +124,7 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
     expect(useApp.getState().revealTarget).toBe("worksheet:a"); // revealed in the tree
   });
 
-  it("Enter on a workbook tile resolves its remembered child and returns to the plot", () => {
+  it("Enter on a workbook tile resolves its remembered child and returns to the graph", () => {
     const onClose = vi.fn();
     useApp.setState({
       workbooks: [{ id: "w1", name: "Run" }],
@@ -138,7 +138,7 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("opening an overlay-target tile (figure page) keeps the workspace open", () => {
+  it("opening an overlay-target tile (figure page) keeps the project open", () => {
     const onClose = vi.fn();
     useApp.setState({
       pages: [createPageDocument({ id: "pg1", name: "Summary Page", rows: 1, cols: 1 })],
@@ -204,7 +204,7 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
     expect(screen.getByRole("menuitem", { name: "Delete" })).toBeEnabled();
   });
 
-  it("browsing never closes the workspace: folder open is a disclosure toggle, not a stage target", () => {
+  it("browsing never closes the project: folder open is a disclosure toggle, not a stage target", () => {
     const onClose = vi.fn();
     useApp.setState({
       folders: [{ id: "f1", name: "Growth", parentId: null, order: 0 }],
@@ -303,7 +303,7 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
     expect(document.activeElement).toBe(screen.getByRole("listitem", { name: "a.csv, Worksheet" }));
   });
 
-  it("Escape while editing (input/textarea/select/contenteditable) never closes the workspace", async () => {
+  it("Escape while editing (input/textarea/select/contenteditable) never closes the project", async () => {
     const onClose = vi.fn();
     useApp.setState({
       workbooks: [{ id: "w1", name: "Run" }],
@@ -520,7 +520,7 @@ describe("LibraryWorkspace + workshop Escape ladder (P3.3 round 3)", () => {
     await pressEscape(frame!);
     expect(container.querySelector(".qzk-win")).toBeNull(); // the workshop went…
     expect(closeTiles).not.toHaveBeenCalled(); // …and the workspace stayed
-    expect(screen.getByLabelText("Library workspace")).toBeInTheDocument();
+    expect(screen.getByLabelText("Library browser")).toBeInTheDocument();
 
     await pressEscape(document.activeElement ?? document);
     expect(closeTiles).toHaveBeenCalledOnce(); // now the workspace
@@ -536,13 +536,13 @@ describe("LibraryWorkspace + workshop Escape ladder (P3.3 round 3)", () => {
     });
     const { container } = render(<TilesWithWorkshop closeTiles={closeTiles} />);
 
-    await pressEscape(screen.getByLabelText("Library workspace"));
+    await pressEscape(screen.getByLabelText("Library browser"));
 
     expect(closeTiles).toHaveBeenCalledOnce();
     expect(container.querySelector(".qzk-win")).not.toBeNull(); // panel untouched
   });
 
-  it("with Tiles open, Escape dismisses the workspace and leaves the armed tool armed", async () => {
+  it("with Tiles open, Escape dismisses the project and leaves the armed tool armed", async () => {
     // The app-layer fallback (useGlobalShortcuts' revert-to-Pointer) is the
     // LAST rung of the ladder, so an open surface is always dismissed first.
     const closeTiles = vi.fn();
@@ -554,7 +554,7 @@ describe("LibraryWorkspace + workshop Escape ladder (P3.3 round 3)", () => {
     renderHook(() => useGlobalShortcuts());
     render(<LibraryWorkspace onClose={closeTiles} />);
 
-    await pressEscape(screen.getByLabelText("Library workspace"));
+    await pressEscape(screen.getByLabelText("Library browser"));
 
     expect(closeTiles).toHaveBeenCalledOnce();
     expect(useApp.getState().plotTool).toBe("zoom");
@@ -582,7 +582,7 @@ describe("LibraryWorkspace Escape vs the Stage's own tiers (P3.3 round 4)", () =
     renderHook(() => useGlobalShortcuts());
     render(<LibraryWorkspace onClose={closeTiles} />);
 
-    await pressEscape(screen.getByLabelText("Library workspace"));
+    await pressEscape(screen.getByLabelText("Library browser"));
 
     expect(closeTiles).toHaveBeenCalledOnce();
     expect(useApp.getState().qfitRoi).toEqual([1, 2]); // the ROI survives
@@ -619,7 +619,7 @@ describe("LibraryWorkspace Escape vs the Stage's own tiers (P3.3 round 4)", () =
     }
     render(<TilesHost />);
 
-    await pressEscape(screen.getByLabelText("Library workspace"));
+    await pressEscape(screen.getByLabelText("Library browser"));
     expect(closeTiles).toHaveBeenCalledOnce();
     expect(useApp.getState().selectedShapeId).toBe("s1"); // NOT also deselected
 

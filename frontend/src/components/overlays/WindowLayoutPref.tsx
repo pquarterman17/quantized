@@ -23,7 +23,7 @@ import { SegmentedControl } from "../primitives/SegmentedControl";
 import { Switch } from "../primitives/Switch";
 
 const FOLLOW_OPTIONS: { value: DataFollow["follow"]; label: string }[] = [
-  { value: "plot", label: "Focused plot" },
+  { value: "plot", label: "Focused graph" },
   { value: "library", label: "Library selection" },
 ];
 
@@ -153,7 +153,7 @@ export function WindowLayoutPref() {
       <div className="qzk-pref-row">
         <div className="qzk-pref-lbl">
           Window layout
-          <span className="hint">the plot, Data and Style are windows you dock to an edge or the center, or float. Turn it off for the classic layout.</span>
+          <span className="hint">the graph, Data and Format are windows you dock to an edge or the center, or float. Turn it off for the classic layout.</span>
         </div>
         <div className="qzk-pref-ctl">
           <Switch

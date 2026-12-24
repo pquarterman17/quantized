@@ -10,7 +10,7 @@ export const legendFormatCommand: Action = {
   id: "legend-format",
   group: "Plot",
   section: "Layout",
-  label: "Legend…",
+  label: "Format legend…",
   run: () => openFigureDialog({ kind: "legend" }),
 };
 

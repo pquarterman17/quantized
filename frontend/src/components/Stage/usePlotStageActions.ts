@@ -139,7 +139,7 @@ export function usePlotStageActions(
     if (!displayPayload) return;
     // The whole copy is click-only code (lib/copyPlotData): it fetches a display
     // fit / lean baseline in full first, and reports its own status.
-    void runLazy("Preparing the plot data…", () => import("../../lib/copyPlotData")).then(
+    void runLazy("Preparing the graph data…", () => import("../../lib/copyPlotData")).then(
       (m) => m.copyPlotData(displayPayload, () => latestPayload.current),
       onLoadFailure,
     );

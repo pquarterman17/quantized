@@ -118,7 +118,7 @@ test("a fitted figure keeps its fit: export title, window switch, autosave reloa
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   const [saved] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByText("Save workspace as…", { exact: true }).click(),
+    page.getByText("Save project as…", { exact: true }).click(),
   ]);
   const savedPath = await saved.path();
   expect(savedPath, "the .dwk download completed").toBeTruthy();
@@ -128,7 +128,7 @@ test("a fitted figure keeps its fit: export title, window switch, autosave reloa
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   // The menu ITEM: an empty fresh context also shows the first-run screen's
   // own "Open workspace…" button (#719), so the bare text is ambiguous.
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace…", exact: true }).click(), savedPath!);
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open project…", exact: true }).click(), savedPath!);
   await waitForDatasetCount(fresh, 2);
   await expect.poll(async () => (await snap(fresh)).fitFor, { timeout: 15_000 }).not.toBeNull();
   expect((await snap(fresh)).band).toBeGreaterThan(0);

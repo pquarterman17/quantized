@@ -112,7 +112,7 @@ test.describe("Peak analyzer — Fit this range + direct add", () => {
     expect(Math.abs(hi - 46)).toBeLessThan(0.15);
   });
 
-  test("delete a peak from the model table, add it back by clicking the plot, and fit both", async ({ page }) => {
+  test("delete a peak from the model table, add it back by clicking the graph, and fit both", async ({ page }) => {
     const lim: [number, number] = [42, 52];
     await loadPinned(page, lim);
     await runPaletteCommand(page, "Peak analyzer");
@@ -131,7 +131,7 @@ test.describe("Peak analyzer — Fit this range + direct add", () => {
 
     // ② click the plot just off the 44-deg apex: a data-seeded peak
     await panel.locator(".qzk-wizard-step", { hasText: "Find peaks" }).click();
-    await expect(panel.getByText(/Click the plot to add a peak/)).toBeVisible();
+    await expect(panel.getByText(/Click the graph to add a peak/)).toBeVisible();
     const at = await pixelAt(page, lim, 44.08, 0.85);
     await page.mouse.click(at.x, at.y);
     await expect(panel.getByRole("checkbox")).toHaveCount(2);

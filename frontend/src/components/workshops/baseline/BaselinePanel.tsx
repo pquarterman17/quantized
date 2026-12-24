@@ -174,7 +174,7 @@ function BaselinePanelBody() {
             onChange={(e) => setParams({ anchorMethod: e.target.value })}
           />
           <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--text-faint)" }}>
-            ◇ Click the plot to place anchors ({anchors.length} placed); drag a
+            ◇ Click the graph to place anchors ({anchors.length} placed); drag a
             marker to move it, click it to remove it.
           </div>
           <Button

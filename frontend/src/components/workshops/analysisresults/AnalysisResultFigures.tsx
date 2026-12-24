@@ -146,7 +146,7 @@ export default function AnalysisResultFigures({ result, disabled = false, disabl
       ? "These actions plot the recorded source curve; the fitted curve is not stored (the peak table and CSV keep fitted values)."
       : fitted
         ? "Open plot and Add to report redraw the fitted curve; Build source figure starts a draft that keeps it."
-      : `Figures use the result’s recorded ${result.outputs.length ? "output" : "source"} and channels; Build figure opens a draft, Add to report captures the plot.`}</p>
+      : `Figures use the result’s recorded ${result.outputs.length ? "output" : "source"} and channels; Build figure opens a draft, Add to report captures the graph.`}</p>
     {bindings.map((binding, index) => <FigureCard key={`${binding.datasetId}-${index}`} result={result} index={index} savedBinding={binding} onOpen={onOpen} onBuild={onBuild} onReport={onReport} onRefit={onRefit} />)}</>}
   </div>;
 }

@@ -73,7 +73,7 @@ test("two plots, the worksheet and the reflectometry workspace out together", as
   expect(errors).toEqual([]);
 });
 
-test("a plot in a window on a monitor of another scaling is drawn sharp there, and again when the window moves", async ({ page, context }) => {
+test("a graph in a window on a monitor of another scaling is drawn sharp there, and again when the window moves", async ({ page, context }) => {
   // Headless Chrome fires no resolution change for a real monitor move, so the window gets a controllable devicePixelRatio and
   // resolution queries (what a window moved to a monitor of another scaling does), in every window of the context.
   await context.addInitScript(() => {
@@ -116,7 +116,7 @@ test("a plot in a window on a monitor of another scaling is drawn sharp there, a
   if (SHOTS) await moveTo(2).then(() => popup.waitForTimeout(400)).then(() => popup.screenshot({ path: `${SHOTS}/plot-at-2x.png` }));
 });
 
-test("the desk says where a plot went, and brings it back", async ({ page, context }) => {
+test("the desk says where a graph went, and brings it back", async ({ page, context }) => {
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("decay-err.csv"));
   await waitForDatasetCount(page, 1);

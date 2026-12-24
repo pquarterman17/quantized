@@ -394,7 +394,7 @@ describe("saveWorkspaceToFile — desktop shell", () => {
     // fell through to a browser download announced with an OK toast.
     const write = vi.fn(async () => ({
       ok: false,
-      error: "refusing to write — that path is a data source of this workspace",
+      error: "refusing to write — that path is a data source of this project",
     }));
     setShell({
       save_file_dialog: async () => ({ path: "/data/sub/../raw.csv" }),
@@ -405,7 +405,7 @@ describe("saveWorkspaceToFile — desktop shell", () => {
 
     expect(write).toHaveBeenCalledTimes(1);
     expect(saveBlob).not.toHaveBeenCalled();
-    expect(useApp.getState().status).toBe("save refused — that path is a data source of this workspace");
+    expect(useApp.getState().status).toBe("save refused — that path is a data source of this project");
     expect(useToasts.getState().toasts.at(-1)).toMatchObject({ kind: "danger" });
     expect(useApp.getState().currentProject).toBeNull();
     expect(useRecentProjects.getState().recentProjects).toHaveLength(0);
@@ -679,7 +679,7 @@ describe("saveWorkspace — a write-time declared-source refusal is reported as 
     setShell({
       write_project_file: async () => ({
         ok: false,
-        error: "refusing to write — that path is a data source of this workspace",
+        error: "refusing to write — that path is a data source of this project",
       }),
     });
     openedProject({ name: "workspace.dwk", path: "/proj/workspace.dwk" });
@@ -687,7 +687,7 @@ describe("saveWorkspace — a write-time declared-source refusal is reported as 
     await useApp.getState().saveWorkspace();
 
     expect(saveBlob).not.toHaveBeenCalled();
-    expect(useApp.getState().status).toBe("save refused — that path is a data source of this workspace");
+    expect(useApp.getState().status).toBe("save refused — that path is a data source of this project");
     expect(useToasts.getState().toasts.at(-1)).toMatchObject({ kind: "danger" });
   });
 });

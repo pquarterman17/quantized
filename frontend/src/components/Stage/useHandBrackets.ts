@@ -37,7 +37,7 @@ export function useHandBrackets(auto: StatComparisonsState, p: StatComparisonsPa
     const grown = Number.isFinite(marks.top) && marks.top > hi;
     const view = grown && d.mode !== "bar" ? { view: { ...d.view, y: [lo, marks.top] as [number, number] } } : {};
     const draw = { ...d, comparisons: marks, ...view } as StatDrawData;
-    const why = skipped ? `${skipped} hand bracket${skipped === 1 ? "" : "s"} not drawn: a group ${skipped === 1 ? "it names is" : "they name are"} not on the plot` : null;
+    const why = skipped ? `${skipped} hand bracket${skipped === 1 ? "" : "s"} not drawn: a group ${skipped === 1 ? "it names is" : "they name are"} not on the graph` : null;
     return { ...auto, draw, error: auto.error ?? why, note: auto.note };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auto, rawKey, lookKey, refusal]);

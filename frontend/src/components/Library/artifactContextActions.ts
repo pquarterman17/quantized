@@ -189,7 +189,7 @@ const artifactActions: MenuEntry<ArtifactTarget>[] = [
       if (target.node.kind === "analysis-result") {
         return { title: `Delete "${target.node.name}"?`, message: "The result record will be removed, but its linked worksheets and scientific data are kept. Undo can restore it.", confirmLabel: "Delete" };
       }
-      return { title: `Delete "${target.node.name}"?`, message: "This artifact cannot be recovered unless it exists in a workspace you saved.", confirmLabel: "Delete" };
+      return { title: `Delete "${target.node.name}"?`, message: "This artifact cannot be recovered unless it exists in a project you saved.", confirmLabel: "Delete" };
     },
     run: (target) => {
       const state = useApp.getState();

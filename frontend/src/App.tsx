@@ -48,7 +48,7 @@ import {
 // while the chunk loads; the cards fill in immediately after first paint.
 const Inspector = lazyRegion(
   () => import("./components/Inspector/Inspector"),
-  "Inspector",
+  "Format panel",
   <aside className="qzk-inspector" />,
 );
 

@@ -61,7 +61,7 @@ function Row({ label, title, children }: { label: string; title?: string; childr
 }
 
 const SHARED = ["begin", "end", "width", "lastBin"] as const;
-const WHY_NOT_ALONE = "A histogram shares a plot only with other histograms: tick \"Draw all plotted curves as histograms\", or make the other curves histograms first";
+const WHY_NOT_ALONE = "A histogram shares a graph only with other histograms: tick \"Draw all plotted curves as histograms\", or make the other curves histograms first";
 
 export default function HistogramBlock({ channel, style, setSeriesStyle }: Pick<CurveTabProps, "channel" | "style" | "setSeriesStyle">) {
   const values = useApp((s) => s.datasets.find((d) => d.id === s.activeId)?.data.values);
@@ -102,7 +102,7 @@ export default function HistogramBlock({ channel, style, setSeriesStyle }: Pick<
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 8 }}>
       <Checkbox
-        checked={!!h} title="Bin this series' own Y values and draw the counts as bars (every series on the plot must then be a histogram)"
+        checked={!!h} title="Bin this series' own Y values and draw the counts as bars (every series on the graph must then be a histogram)"
         onChange={(on) => (on ? turnOn() : turnOff())}
       >
         Draw as histogram

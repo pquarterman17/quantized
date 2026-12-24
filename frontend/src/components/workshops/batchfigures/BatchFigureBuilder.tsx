@@ -283,7 +283,7 @@ export default function BatchFigureBuilder({ seedDatasetIds, onClose }: { seedDa
           }))}
         />
       </label>
-      {choices.length === 0 && <div style={{ color: "var(--danger)" }}>No Plot Recipes are available. Save one from a plot first.</div>}
+      {choices.length === 0 && <div style={{ color: "var(--danger)" }}>No Plot Recipes are available. Save one from a graph first.</div>}
 
       <div className="qzk-win-section">Datasets</div>
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(180px, 0.7fr)", gap: 8 }}>

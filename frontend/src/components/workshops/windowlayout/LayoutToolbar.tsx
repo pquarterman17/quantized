@@ -110,10 +110,10 @@ export default function LayoutToolbar({ layout, moving }: { layout: WindowLayout
             className="qzk-wl-pill"
             data-wl-toggle="style"
             aria-pressed={styleOpen}
-            title={styleOpen ? "Close the Style window." : "Reopen the Style window where it was."}
+            title={styleOpen ? "Close the Format window." : "Reopen the Format window where it was."}
             onClick={() => (styleOpen ? closeFromChrome("style") : reopenRef("style"))}
           >
-            Style
+            Format
           </button>
           <button
             type="button"
@@ -130,7 +130,7 @@ export default function LayoutToolbar({ layout, moving }: { layout: WindowLayout
             className="qzk-wl-pill"
             data-wl-toggle="analysis"
             aria-pressed={analysisOpen}
-            title={analysisOpen ? "Close the Analysis window." : "Reopen the Analysis window: the guide and every analysis tool for the focused plot."}
+            title={analysisOpen ? "Close the Analysis window." : "Reopen the Analysis window: the guide and every analysis tool for the focused graph."}
             onClick={() => (analysisOpen ? closeFromChrome("analysis") : reopenRef("analysis"))}
           >
             Analysis

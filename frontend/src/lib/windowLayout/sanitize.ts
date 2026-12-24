@@ -120,7 +120,7 @@ export function sanitizeWindowLayout(raw: unknown, ctx: SanitizeContext = {}): S
     const ref = parseRef(key);
     const label = JSON.stringify(key.length > 60 ? `${key.slice(0, 60)}…` : key);
     if (!ref) { dropped.push(`${label}: not a window this version knows`); continue; }
-    if (ref.kind === "plot" && ctx.plotIds && !ctx.plotIds.has(ref.id!)) { dropped.push(`${label}: that plot window is not in the project`); continue; }
+    if (ref.kind === "plot" && ctx.plotIds && !ctx.plotIds.has(ref.id!)) { dropped.push(`${label}: that graph window is not in the project`); continue; }
     if (ref.kind === "tool" && ctx.toolIds && !ctx.toolIds.has(ref.id!)) { dropped.push(`${label}: not a tool this version has`); continue; }
     const p = placement(raw.placements[key]);
     if (typeof p === "string") { dropped.push(`${label}: ${p}`); continue; }

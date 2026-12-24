@@ -72,11 +72,11 @@ export default function ToolWindowTitleButtons({
           type="button"
           className="qzk-win-dock"
           aria-label={docked ? `Float ${panelName}` : `Dock ${panelName} in the side panel`}
-          data-tip={docked ? "Float over the plot" : "Dock in the side panel"}
+          data-tip={docked ? "Float over the graph" : "Dock in the side panel"}
           data-tip-desc={
             docked
-              ? "Undock this panel into a movable window; the Inspector comes back. Dragging the title bar does the same."
-              : "Put this panel in the side column, in place of the Inspector, so it never covers the plot."
+              ? "Undock this panel into a movable window; the Format panel comes back. Dragging the title bar does the same."
+              : "Put this panel in the side column, in place of the Format panel, so it never covers the graph."
           }
           onPointerDown={stop}
           onClick={docked ? onFloat : onDock}

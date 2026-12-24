@@ -221,9 +221,9 @@ const VIEW_SECTIONS: Record<string, string> = {
   density: "Appearance",
   accent: "Appearance",
   "toggle-excluded-rows": "Appearance",
-  "column-switcher": "Panels & workspace",
-  workflow: "Panels & workspace",
-  "reset-tool-windows": "Panels & workspace",
+  "column-switcher": "Panels & layout",
+  workflow: "Panels & layout",
+  "reset-tool-windows": "Panels & layout",
 };
 
 function value<T>(input: Dynamic<T> | undefined): T | undefined {

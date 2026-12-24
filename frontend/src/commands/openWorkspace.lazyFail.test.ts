@@ -67,7 +67,7 @@ afterEach(() => {
   vi.resetModules();
 });
 
-describe("open/append workspace: the replace half will not load", () => {
+describe("open/append project: the replace half will not load", () => {
   it("reports open failed, asks nothing and keeps the library", async () => {
     failHalf();
     vi.mocked(askConfirm).mockResolvedValue(true);
@@ -112,6 +112,6 @@ describe("open/append workspace: the replace half will not load", () => {
 
     await vi.waitFor(() => expect(useApp.getState().datasets).toEqual([]));
     expect(askConfirm).toHaveBeenCalledOnce();
-    expect(useApp.getState().history.at(-1)?.label).toBe("open workspace");
+    expect(useApp.getState().history.at(-1)?.label).toBe("open project");
   });
 });

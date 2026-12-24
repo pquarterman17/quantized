@@ -22,7 +22,7 @@ beforeEach(() => {
   useToasts.setState({ toasts: [] });
 });
 
-describe("Undo straight after Open workspace", () => {
+describe("Undo straight after Open project", () => {
   it("an open into an empty session is not undoable: Ctrl+Z leaves the project there", () => {
     replaceWorkspace(useApp.getState, opened());
     expect(useApp.getState().history).toHaveLength(0);
@@ -30,7 +30,7 @@ describe("Undo straight after Open workspace", () => {
     expect(ids()).toEqual(["opened"]);
   });
 
-  it("drops a stale redo stack, which belongs to the workspace that is gone", () => {
+  it("drops a stale redo stack, which belongs to the project that is gone", () => {
     useApp.getState().recordHistory("add");
     useApp.setState({ datasets: [ds("x")] });
     useApp.getState().undo(); // empty again, with "add" on the redo stack
@@ -43,11 +43,11 @@ describe("Undo straight after Open workspace", () => {
   it("an open over real work stays undoable, and the Undo toasts a working Redo", () => {
     useApp.setState({ datasets: [ds("mine")], activeId: "mine" });
     replaceWorkspace(useApp.getState, opened());
-    expect(useApp.getState().history.at(-1)?.label).toBe("open workspace");
+    expect(useApp.getState().history.at(-1)?.label).toBe("open project");
     useApp.getState().undo();
     expect(ids()).toEqual(["mine"]);
     const t = lastToast();
-    expect(t?.msg).toMatch(/Undid open workspace/);
+    expect(t?.msg).toMatch(/Undid open project/);
     expect(t?.action?.label).toBe("Redo");
     t!.action!.onClick();
     expect(ids()).toEqual(["opened"]);

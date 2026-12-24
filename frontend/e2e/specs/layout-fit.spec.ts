@@ -109,7 +109,7 @@ function overlaps(a: DOMRect | null, b: DOMRect | null): boolean {
   return !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
 }
 
-test("the plot dock keeps every tool reachable and the default legend clears it @core", async ({ page }) => {
+test("the graph dock keeps every tool reachable and the default legend clears it @core", async ({ page }) => {
   test.setTimeout(60_000);
   await loadPlot(page);
   for (const size of SIZES) {
@@ -377,7 +377,7 @@ test("tooltips at the window's right edge stay inside it", async ({ page }) => {
 
 // Round-4 chrome audit: reopened from Help over a plot, the 310px hints card
 // stuck 30px out of the 296px Inspector column, over the x-axis ticks and title.
-test("the interaction-hints card stays in the side column, clear of the plot", async ({ page }) => {
+test("the interaction-hints card stays in the side column, clear of the graph", async ({ page }) => {
   await loadPlot(page);
   await page.evaluate(() => window.dispatchEvent(new Event("qz:show-interaction-hints")));
   const card = page.getByRole("complementary", { name: "Interaction hints" });
@@ -464,7 +464,7 @@ test("an import toast never covers the plot stage", async ({ page }) => {
 
 // Round-4 chrome audit: the plot's right-click menu is ~640px tall; in a
 // 600px-high window its export and Help rows sat below the window edge.
-test("the plot's right-click menu fits a 600px-high window", async ({ page }) => {
+test("the graph's right-click menu fits a 600px-high window", async ({ page }) => {
   await plotFile(page, "linear-ramp.csv");
   await page.setViewportSize({ width: 800, height: 600 });
   // The frame centre lies on the diagonal ramp, so this opens the (taller) series menu.

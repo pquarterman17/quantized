@@ -66,7 +66,7 @@ export default function ReflWsHeader({
               Undo
             </button>
             <button type="button" className="qz-btn" disabled={!base || run.busy} onClick={() => reset()} title={base ? "Back to the values before your first fit. Undo brings the fit back." : "Available after the first fit."}>
-              Reset
+              Reset to start values
             </button>
             <span className="qzk-wsw-runsplit">
               <RunButton run={run} canRun={canRun} whyNot={why} />

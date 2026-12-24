@@ -50,7 +50,7 @@ describe("an unsaved Figure Page draft in the project file", () => {
     expect(save()).toContain("Draft of fig 3"); // and it keeps surviving further saves
   });
 
-  it("drops a plot-window source the file no longer has, and says so", () => {
+  it("drops a graph-window source the file no longer has, and says so", () => {
     const draft = createPageDocument({ id: "d", name: "D", rows: 1, cols: 1 });
     useApp.setState({ pageSession: { key: "k", draft, slots: [{ source: { kind: "window", id: "gone", name: "Graph 9" }, label: "(a)", title: null }] } });
     const parsed = parseWorkspace(save(), VIEWPORT);

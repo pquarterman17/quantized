@@ -145,7 +145,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "save-workspace",
       group: "File",
-      label: "Save workspace as…",
+      label: "Save project as…",
       shortcut: "⌘⇧S",
       // Resolving pending lazy books (#38) before serializing lives in the
       // store (saveWorkspaceToFile) — not here, so this stays a thin command
@@ -183,7 +183,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "open-workspace",
       group: "File",
-      label: "Open workspace…",
+      label: "Open project…",
       // `loadWorkspace` REPLACES the entire library — confirm + undo-record
       // here (not inside `loadWorkspace`, which also has two legitimate
       // non-interactive callers: `clearAll`, and the startup autosave
@@ -203,7 +203,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "append-workspace",
       group: "File",
-      label: "Append workspace…",
+      label: "Append project…",
       // P3.4 slice 4: no stageWorkspaceRestore call here — appendWorkspace
       // only merges `datasets` (store/useApp.ts), never `plotWindows`, so an
       // append can't trigger the multi-window mount storm loadWorkspace can.
@@ -219,7 +219,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "clear-autosave",
       group: "File",
-      label: "Clear autosaved workspace",
+      label: "Clear autosaved project",
       run: () => void runLazy("Loading autosave tools…", () => import("./fileCommandsLazy")).then((m) => m.runClearAutosave(s), onLoadFailure),
     },
     {

@@ -328,7 +328,7 @@ async function computeTransformRaw(
  *  merge path), in order, failing by NAME on the first one that is gone. */
 async function resolveRefs(s: StoreGet, refs: readonly DatasetRef[]): Promise<Dataset[]> {
   const missing = refs.find((r) => !s().datasets.some((d) => d.id === r.id));
-  if (missing) throw new Error(`the recorded input "${missing.name}" is not in this workspace`);
+  if (missing) throw new Error(`the recorded input "${missing.name}" is not in this project`);
   const got = await s().resolveDatasets(refs.map((r) => r.id));
   return refs.map((r) => {
     const ds = got.find((d) => d.id === r.id);

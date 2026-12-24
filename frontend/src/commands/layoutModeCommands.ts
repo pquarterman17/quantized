@@ -14,9 +14,9 @@ export function buildLayoutModeCommands(s: StoreGet): Action[] {
     {
       id: "window-layout-preview",
       group: "View",
-      section: "Panels & workspace",
+      section: "Panels & layout",
       label: "Window layout",
-      description: "Toggle the window layout (the default), where the plot and Style are windows you can dock to an edge, the center, or float; off gives the classic stage and Inspector, and on lets you put the worksheet beside the plot.",
+      description: "Toggle the window layout (the default), where the graph and Format are windows you can dock to an edge, the center, or float; off gives the classic stage and Format panel, and on lets you put the worksheet beside the graph.",
       keywords: "dock float tile windows panels layout classic worksheet beside plot split view arrange windows plot and data side by side",
       checked: () => s().layoutMode === "windows",
       run: () => void s().setLayoutMode(s().layoutMode === "windows" ? "classic" : "windows"),
@@ -26,9 +26,9 @@ export function buildLayoutModeCommands(s: StoreGet): Action[] {
       // menu's checked toggle above already leaves the layout).
       id: "window-layout-classic",
       group: "View",
-      section: "Panels & workspace",
+      section: "Panels & layout",
       label: "Switch to the classic layout",
-      description: "Leave the window layout and go back to the classic stage and Inspector; the window layout is kept for next time.",
+      description: "Leave the window layout and go back to the classic stage and Format panel; the window layout is kept for next time.",
       keywords: "classic layout back leave undock windows preview",
       paletteOnly: true,
       disabled: () => s().layoutMode !== "windows",

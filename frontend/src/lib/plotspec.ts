@@ -566,7 +566,7 @@ export function buildXY(
  *  stage). See the module docstring for the full render contract. */
 export function specToRender(spec: PlotSpec, datasets: readonly Dataset[]): SpecRender {
   const dsId = specDatasetId(spec);
-  if (dsId === null) return hint("Drop a channel into the X and Y wells to build a plot.");
+  if (dsId === null) return hint("Drop a channel into the X and Y wells to build a graph.");
   const ds = datasets.find((d) => d.id === dsId);
   if (!ds) return note("The spec's dataset is not loaded.");
   const data = measuredAnalysisData(ds); // a SIMS element's filled cells are blank: no value of a box or bar, no point of a line

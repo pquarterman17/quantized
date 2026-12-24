@@ -73,7 +73,7 @@ describe("DataFilterPanel — dual-thumb range slider (#53 item 7a)", () => {
   it("the slider and NumberField stay in sync when the filter is cleared", () => {
     render(<DataFilterPanel />);
     fireEvent.change(screen.getByLabelText("val minimum"), { target: { value: "20" } });
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear filter" }));
     expect(filterOf()).toBeUndefined();
     expect(screen.getByLabelText("val minimum")).toHaveValue("10"); // back to the column's data min
   });
@@ -133,7 +133,7 @@ describe("DataFilterPanel — incompatible saved rules (BUG-003)", () => {
     expect(notes[0]).toContain("1 saved filter rule is paused because the column type changed");
     expect(notes.join(" ")).toMatch(/not used: the column is continuous now.*set its type back to Category/); // and its chip says so too
     expect(screen.getByText("showing 4 of 4 rows")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Clear" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Clear filter" })).toBeEnabled();
   });
 });
 

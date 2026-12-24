@@ -13,7 +13,7 @@ function help(id: string, label: string, which: LearningDialog, description: str
 
 export function buildLearningCommands(): Action[] {
   return [
-    help("recent-hints", "Recent hints", "hints", "Reread the last status messages and notifications of this session, with their time and any button they offered.", "history log messages toasts notifications status smart hint log review"),
+    help("recent-hints", "Recent hints", "hints", "Reread the last status messages and notifications since the app started, with their time and any button they offered.", "history log messages toasts notifications status smart hint log review"),
     help("sample-gallery", "Sample gallery…", "gallery", "Open a ready-made sample graph together with its worksheet: error bars, violins, a heat map, a fit with residuals, a ternary diagram or a 3-D surface.", "examples samples learning center templates tutorial demo graphs"),
     help("tip-of-the-day", "Tip of the day", "tips", "Read a short tip about one feature and the menu path that leads to it; Show at start turns on a tip at every launch.", "tips tricks learn hint startup"),
   ];

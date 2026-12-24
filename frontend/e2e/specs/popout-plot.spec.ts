@@ -12,7 +12,7 @@ type Seam = {
   popoutPlot: (w: Window) => Promise<{ plotRef: { current: { width: number; scales: { x: { min: number; max: number } } } | null } }>;
 };
 
-test("a plot in a second window draws, zooms and resizes there", async ({ page, context }) => {
+test("a graph in a second window draws, zooms and resizes there", async ({ page, context }) => {
   const errors: string[] = [];
   const watch = (p: Page, who: string) => {
     p.on("console", (m) => { if (m.type() === "error") errors.push(`${who}: ${m.text()}`); });

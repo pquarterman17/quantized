@@ -69,7 +69,7 @@ function setup(layout = dock(dock(dock(dock(emptyLayout(), "plot:w1", "centre"),
 const dataFrame = () => screen.getByRole("region", { name: "Data" });
 
 describe("M1 a window never opens out of sight on a small screen", () => {
-  it("turning the layout on at 1024 px floats the plot and starts Style closed (D6, U2), and leaves classic's geometry and maximize exactly as they were, also after switching back", async () => {
+  it("turning the layout on at 1024 px floats the graph and starts Style closed (D6, U2), and leaves classic's geometry and maximize exactly as they were, also after switching back", async () => {
     const before = { geometry: { x: 40, y: 40, w: 480, h: 360 }, winState: "maximized" as const };
     setup(undefined, [win("w1", "d1", before)]);
     useApp.setState({ windowLayout: null, layoutMode: "classic" });
@@ -118,9 +118,9 @@ describe("M2 the Data title bar keeps its mode text", () => {
     render(<LayoutHost />);
     const frame = dataFrame();
     expect(frame.querySelector(".qzk-wl-where")).toBeNull();
-    expect(within(frame).getByTestId("data-source").textContent).toBe("sample-d1 · following the plot");
-    const pin = within(frame).getByRole("button", { name: "Pin the Data window (following the plot)" });
-    expect(pin.getAttribute("title")).toMatch(/following the plot/);
+    expect(within(frame).getByTestId("data-source").textContent).toBe("sample-d1 · following the graph");
+    const pin = within(frame).getByRole("button", { name: "Pin the Data window (following the graph)" });
+    expect(pin.getAttribute("title")).toMatch(/following the graph/);
     fireEvent.click(pin);
     const pinned = within(frame).getByRole("button", { name: "Pin the Data window (pinned)" });
     expect(pinned.getAttribute("title")).toMatch(/^Pinned to this dataset/);
@@ -129,7 +129,7 @@ describe("M2 the Data title bar keeps its mode text", () => {
   it("other windows keep their placement caption", () => {
     setup();
     render(<LayoutHost />);
-    expect(within(screen.getByRole("region", { name: "Style" })).getByText("docked left")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Format" })).getByText("docked left")).toBeTruthy();
   });
 
   it("a 200 px dock lets the title shrink so Close stays inside the bar", () => {
@@ -150,7 +150,7 @@ describe("m-1 title-bar buttons never shrink", () => {
 });
 
 describe("m-2 the linked chip", () => {
-  it("shows while the Data window follows the plot's own dataset, and not when pinned or following the Library", () => {
+  it("shows while the Data window follows the graph's own dataset, and not when pinned or following the Library", () => {
     setup();
     render(<LayoutHost />);
     expect(within(dataFrame()).getByTestId("data-linked").textContent).toBe("linked");
@@ -207,7 +207,7 @@ describe("m-5 the Data source is announced", () => {
     render(<LayoutHost />);
     expect(live()).toBe("");
     act(() => s().focusWindow("w2"));
-    expect(live()).toBe("Data shows sample-d2, following the plot");
+    expect(live()).toBe("Data shows sample-d2, following the graph");
     fireEvent.click(within(dataFrame()).getByRole("button", { name: /^Pin the Data window/ }));
     expect(live()).toBe("Data shows sample-d2, pinned");
   });
@@ -217,18 +217,18 @@ describe("m-6 splitters name what they resize and say their value", () => {
   it("an edge splitter names its dock and windows and reads its size in px; a stack splitter its split", () => {
     setup(dock(dock(dock(emptyLayout(), "plot:w1", "centre"), "style", "right"), "data", "right"), [win("w1", "d1")]);
     render(<LayoutHost />);
-    const edge = screen.getByRole("separator", { name: "Resize the right dock (Style, Data)" });
+    const edge = screen.getByRole("separator", { name: "Resize the right dock (Format, Data)" });
     expect(Number(edge.getAttribute("aria-valuenow"))).toBeGreaterThan(0);
     expect(Number(edge.getAttribute("aria-valuemin"))).toBe(200); // no plot docked here: the plain edge minimum
     expect(Number(edge.getAttribute("aria-valuemax"))).toBeGreaterThanOrEqual(Number(edge.getAttribute("aria-valuenow")));
     expect(edge.getAttribute("aria-valuetext")).toBe(`${edge.getAttribute("aria-valuenow")} px`);
-    const inner = screen.getByRole("separator", { name: "Resize Style and Data" });
+    const inner = screen.getByRole("separator", { name: "Resize Format and Data" });
     expect(inner.getAttribute("aria-valuenow")).toBe("50");
-    expect(inner.getAttribute("aria-valuetext")).toBe("Style 50%, Data 50%");
+    expect(inner.getAttribute("aria-valuetext")).toBe("Format 50%, Data 50%");
     expect(inner.getAttribute("aria-valuemin")).toBe("0");
     expect(inner.getAttribute("aria-valuemax")).toBe("100");
     fireEvent.keyDown(inner, { key: "ArrowDown" });
-    expect(Number(screen.getByRole("separator", { name: "Resize Style and Data" }).getAttribute("aria-valuenow"))).toBeGreaterThanOrEqual(50);
+    expect(Number(screen.getByRole("separator", { name: "Resize Format and Data" }).getAttribute("aria-valuenow"))).toBeGreaterThanOrEqual(50);
   });
 });
 

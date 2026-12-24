@@ -201,7 +201,7 @@ export function createFigureLifecycleRun(set: SliceSet, get: SliceGet): FigureLi
           // reopen) instead of leaving only a status line to explain why
           // Apply keeps silently failing.
           toast(
-            "the plot changed while previewing — Cancel and reopen Publication Preview to pick up the changes",
+            "the graph changed while previewing — Cancel and reopen Publication Preview to pick up the changes",
             "danger",
           );
           set({

@@ -110,7 +110,7 @@ export function buildAnalysisCommands(s: StoreGet): Action[] {
     analyze("calculators", "Tools", "Calculators…", "Open materials-science calculators for crystal, SLD, transport, optics, superconductivity, and more.", "diraculator calculator units constants semiconductor superconductor magnetic crystal sld optics transport thermal vacuum electrical electrochemistry diffusion substrates thinfilm periodic table elements xray d-spacing d spacing interplanar bragg plane spacing scherrer crystallite size", () => s().setCalculatorsOpen(true)),
     analyze("rsm", "XRD & reflectivity", "RSM analysis…", "Locate substrate and film peaks in a reciprocal-space map and calculate strain and relaxation.", "reciprocal space map strain relaxation epitaxy q", () => s().setRsmOpen(true)),
     analyze("roi-cuts", "XRD & reflectivity", "ROI cuts…", "Integrate a box or annulus/azimuth region of a 2-D map into a 1-D cut, numerically — no drawing required.", "reciprocal space map box sector annulus azimuth chi profile roi integrate", () => s().setRoiCutsOpen(true)),
-    analyze("digitizer", "Tools", "Graph digitizer…", "Calibrate a plot image, trace a curve, and create a numeric dataset from the selected points.", "digitize trace image extract points plot picture", () => s().setDigitizerOpen(true)),
+    analyze("digitizer", "Tools", "Graph digitizer…", "Calibrate a graph image, trace a curve, and create a numeric dataset from the selected points.", "digitize trace image extract points plot picture", () => s().setDigitizerOpen(true)),
     // Reductions (MAIN_PLAN #11): one ToolWindow, pre-set to the picked method.
     analyze("reductions-wh", "XRD & reflectivity", "Williamson-Hall…", "Estimate crystallite size and microstrain from diffraction peak widths across 2θ.", "crystallite size microstrain broadening williamson hall xrd scherrer peak table fwhm", () => s().openReductions("williamson-hall")),
     analyze("reductions-pawley", "XRD & reflectivity", "Pawley refinement…", "Refine a powder XRD unit cell from the whole pattern.", "pawley unit cell powder xrd index peaks indexing lattice parameters", () => s().openReductions("pawley")),
@@ -137,7 +137,7 @@ export function buildAnalysisCommands(s: StoreGet): Action[] {
       group: "Plot",
       section: "Charts",
       label: "Graph builder…",
-      description: "Build a plot by dragging data channels into X, Y, Group, and Facet roles.",
+      description: "Build a graph by dragging data channels into X, Y, Group, and Facet roles.",
       keywords: "jmp plot spec scatter line box violin bar mark morph drop zone well facet drag wells x y group builder origin",
       run: () => s().setGraphBuilderOpen(true),
     },

@@ -231,7 +231,7 @@ describe("tools open as layout windows", () => {
 
   // UX pass 3 M5 (PROVISIONAL, owner to confirm): Escape never closes a tool window. It used to, and the
   // workshop's typed state went with it without a word. Body -> title bar -> focused plot; Close closes.
-  it("Escape in a docked tool never closes it: it steps back to the title bar, then to the plot", async () => {
+  it("Escape in a docked tool never closes it: it steps back to the title bar, then to the graph", async () => {
     render(<><LayoutHost /><Workshop /></>);
     await mounted("peaks");
     const btn = within(frame("Curve Fit")).getByRole("button", { name: "count 0" });
@@ -289,7 +289,7 @@ describe("tools open as layout windows", () => {
   });
 });
 
-describe("tool windows follow the focused plot, with a pin", () => {
+describe("tool windows follow the focused graph, with a pin", () => {
   const pinBtn = (name = "Curve Fit") => within(frame(name)).getByRole("button", { name: new RegExp(`^Pin ${name}`) });
 
   it("the pin freezes the tool's input on its dataset (a non-live handoff); unpin follows again", async () => {
@@ -332,13 +332,13 @@ describe("tool windows follow the focused plot, with a pin", () => {
     expect(L().pins).toEqual({ "tool:peaks": "d1" });
   });
 
-  it("a tool that reads the plot directly cannot be pinned, and says why", async () => {
+  it("a tool that reads the graph directly cannot be pinned, and says why", async () => {
     render(<><LayoutHost /><Workshop id="baseline" title="Baseline" /></>);
     await mounted("baseline");
     expect(pinBtn("Baseline").getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(pinBtn("Baseline"));
     expect(L().pins ?? {}).toEqual({});
-    expect(live()).toBe("Baseline reads the focused plot directly, so it follows the plot and cannot be pinned yet.");
+    expect(live()).toBe("Baseline reads the focused graph directly, so it follows the graph and cannot be pinned yet.");
   });
 
   it("a run pins a following tool for its duration, and says so both ways", async () => {
@@ -353,7 +353,7 @@ describe("tool windows follow the focused plot, with a pin", () => {
     rerender(<><LayoutHost /><Workshop busy={false} /></>);
     await expect.poll(() => layoutTool("peaks")?.autoPin).toBeNull();
     expect(useAnalysisSelection.getState().selection).toMatchObject({ source: "tool-default", items: [{ datasetId: "d2" }] });
-    expect(live()).toBe("Curve Fit finished and follows the focused plot again");
+    expect(live()).toBe("Curve Fit finished and follows the focused graph again");
   });
 
   it("a pin lost to another tool taking the shared selection is dropped, and said", async () => {

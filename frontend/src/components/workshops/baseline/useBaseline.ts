@@ -216,7 +216,7 @@ export function useBaseline(): BaselineState {
   async function compute(): Promise<void> {
     if (!active) return;
     if (method === "anchor" && anchors.length < 2) {
-      setHint("place at least 2 anchors on the plot");
+      setHint("place at least 2 anchors on the graph");
       return;
     }
     setError(null);

@@ -382,8 +382,8 @@ export function inputRuleSentence(
     ? facts.rowsNarrowed ? "Only the selected rows are used." : rule.offered ? "Selected rows are used only when taken in the range section." : "Selected rows narrow the input when present."
     : "Selected rows are not used.";
   const range = rule.range === "narrow"
-    ? facts.rangeSet ? "Limited to the X range." : "The plot X range narrows the input when set."
-    : rule.range === "fit" ? "The plot X range is not applied; the fit range is." : "The plot X range is not applied.";
+    ? facts.rangeSet ? "Limited to the X range." : "The graph X range narrows the input when set."
+    : rule.range === "fit" ? "The graph X range is not applied; the fit range is." : "The graph X range is not applied.";
   // A fourth clause only when a row range is set: a range exists only when a user sets one.
   // (A tool that does not apply a range set on the worksheet says so, never silently.)
   const limit = facts.rowRange ? ` Limited to ${rowRangeLabel(facts.rowRange)}.`

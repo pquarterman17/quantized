@@ -51,7 +51,7 @@ afterEach(() => {
   useApp.setState({ polarMode: false });
 });
 
-const XY_ONLY = ["Toggle legend", "Toggle grid lines", "Log Y scale", "X axis settings…", "Autoscale"];
+const XY_ONLY = ["Toggle legend", "Toggle grid lines", "Log Y scale", "Format axes…", "Autoscale"];
 const EXPORTS = ["Export PDF…", "Export SVG…", "Export PNG…", "Export figure…", "Quick export figure…"];
 
 describe("M1: aux-figure views disable the XY-only commands", () => {
@@ -190,7 +190,7 @@ describe("N4: Plot > Axes and Display grouping", () => {
       else if ("label" in i) groups[groups.length - 1]!.push(i.label);
     }
     expect(groups.map((g) => g.length)).toEqual([4, 4, 1, 4]);
-    expect(groups[0]!.every((l) => /X /.test(l))).toBe(true);
+    expect(groups[0]!.every((l) => /X |^Format axes/.test(l))).toBe(true);
     expect(groups[1]!.every((l) => /Y /.test(l))).toBe(true);
     const root = rows(menu("Plot")).map((r) => r.label);
     expect(root).toEqual(expect.arrayContaining(["Back to previous view", "Forward to next view"]));
@@ -200,7 +200,7 @@ describe("N4: Plot > Axes and Display grouping", () => {
   it("templates and the format painter have their own flyout; the view toggles joined Curves & legend", () => {
     expect(flyout("Plot", "Templates & format")).toEqual(expect.arrayContaining(["Save graph template…", "Copy format", "Paste format"]));
     expect(menu("Plot").some((i) => "label" in i && i.label === "Display")).toBe(false); // a 3-item flyout cost a root row
-    expect(flyout("Plot", "Curves & legend")).toEqual(expect.arrayContaining(["Toggle statistics view", "Magnifier inset", "Plot type…", "Legend…"]));
+    expect(flyout("Plot", "Curves & legend")).toEqual(expect.arrayContaining(["Toggle statistics view", "Magnifier inset", "Plot type…", "Format legend…"]));
   });
 });
 

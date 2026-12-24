@@ -53,7 +53,7 @@ const STATES: Record<string, Setup> = {
 const SIZES = [[1360, 900], [1280, 720]] as const;
 for (const layout of ["windows", "classic"] as const) for (const [w, h] of SIZES) for (const [name, setup] of Object.entries(STATES)) {
   if (layout === "classic" && name !== "one plot") continue;
-  test(`a toast stays off the plot's axis text (${layout}, ${w}x${h}, ${name})`, async ({ page }) => {
+  test(`a toast stays off the graph's axis text (${layout}, ${w}x${h}, ${name})`, async ({ page }) => {
     await page.setViewportSize({ width: w, height: h });
     if (layout === "classic") await classicLayout(page);
     await gotoApp(page);

@@ -55,7 +55,7 @@ const two = () => [win({ id: "w1", title: "Graph A", z: 1 }), win({ id: "w2", ti
 beforeEach(() => seed(two()));
 
 describe("Float all then Dock all", () => {
-  it("leaves no floating window, keeps the focused plot, and a .dwk round trip stays docked", () => {
+  it("leaves no floating window, keeps the focused graph, and a .dwk round trip stays docked", () => {
     render(<LayoutHost />);
     click("Float all");
     expect(floatingRefs(L()).sort()).toEqual(["plot:w1", "plot:w2", "style"]);
@@ -89,7 +89,7 @@ describe("window-row button accessible names", () => {
   it("each begins with its visible label, the longer help staying in the title", () => {
     render(<LayoutHost />);
     const bar = screen.getByRole("toolbar", { name: "Window layout" });
-    for (const label of ["Plot | Data side by side", "Tile all", "Dock all", "Float all", "Classic layout", "Style", "Data", "Analysis"]) {
+    for (const label of ["Plot | Data side by side", "Tile all", "Dock all", "Float all", "Classic layout", "Format", "Data", "Analysis"]) {
       const b = within(bar).getByRole("button", { name: label });
       expect((b.textContent ?? "").replace(/^[^\w]+/, "").trim()).toBe(label);
       if (label.endsWith("all")) expect(b.getAttribute("title")!.length).toBeGreaterThan(label.length);

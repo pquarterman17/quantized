@@ -66,7 +66,7 @@ function AlignPeaksBody({ seedPeaks, point = "auto", onClose }: {
         <span style={faint}>–</span>
         <BufferedNumberField aria-label="peak window high" value={val(a.hi)} width={80} disabled={a.busy}
           onValue={(v) => a.setHi(v ?? Number.NaN)} />
-        <Button size="sm" disabled={a.busy || !a.roi} title="The plot's ROI band." onClick={() => a.roi && (a.setLo(a.roi[0]), a.setHi(a.roi[1]))}>
+        <Button size="sm" disabled={a.busy || !a.roi} title="The graph's ROI band." onClick={() => a.roi && (a.setLo(a.roi[0]), a.setHi(a.roi[1]))}>
           From ROI
         </Button>
       </div>

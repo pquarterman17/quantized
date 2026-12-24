@@ -129,10 +129,10 @@ export const PREFS_TABS: readonly PrefsTabDef[] = [
     keywords: [
       "On startup",
       "Welcome screen",
-      "Reopen last session",
+      "Reopen last project",
       "Warn before closing with unsaved changes",
       "Start tools with their last-used settings",
-      "Confirm before replacing the workspace",
+      "Confirm before replacing the project",
       "Autosave delay",
       "Recovery copies kept",
       "Recovery copy retention",

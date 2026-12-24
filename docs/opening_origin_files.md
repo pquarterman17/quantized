@@ -38,7 +38,7 @@ you don't need to convert anything first.
 - **Notes and the results log.** Free-form notes pages and Origin's
   analysis log (the record of every fit/subtract/smooth operation you ran,
   with parameters) are attached as import metadata, visible in the
-  Inspector's Metadata card.
+  Format panel's Metadata card.
 - **Every column type, in projects as old as Origin 7** (`.opj`).
   Numeric columns stored as double, float, short, long, byte or complex,
   Text columns, and the default Text & Numeric columns are each read as
@@ -55,7 +55,7 @@ you don't need to convert anything first.
 ## Converting many projects at once (no Origin, no app)
 
 `qz convert` turns an archive of projects into CSV, Excel or Quantized
-workspaces from the command line, every book and every sheet:
+projects from the command line, every book and every sheet:
 
 ```bash
 qz convert "archive/**/*.opj" "archive/**/*.opju" --to xlsx --out converted/
@@ -65,7 +65,7 @@ qz convert "archive/**/*.opj" "archive/**/*.opju" --to xlsx --out converted/
   `<file>__<Book>__<sheet name>.csv` for sheet 2 onwards (`__sheet<k>` when the
   name could not be read).
 - `--to xlsx`: one workbook per Origin book, `<file>__<Book>.xlsx`, a tab per sheet.
-- `--to dwk`: one workspace per project, `<file>.dwk`: the same Library an
+- `--to dwk`: one `.dwk` file per Origin project, `<file>.dwk`: the same Library an
   import of the project in quantized gives (names, folders, workbooks,
   error-bar roles, the primary book active, figures and the fidelity summary);
   open it with File ▸ Open.
@@ -132,7 +132,7 @@ Import is thorough but not lossless. In particular:
   numbers.** Origin's auto-generated FitLinear/NLFit "Notes"/"Summary"/
   ANOVA columns store variable-length reference strings (e.g.
   `"cell://Parameters.Slope.Value"`). quantized decodes those strings in
-  both `.opj` and `.opju` and shows them in the Inspector's Origin card
+  both `.opj` and `.opju` and shows them in the Format panel's Origin card
   ("Report-sheet columns"; `origin_report_sheets` metadata), but they are
   kept OUT of the numeric worksheet/plot data, and the fit's own computed
   value behind each reference is not recovered. Everything else in the

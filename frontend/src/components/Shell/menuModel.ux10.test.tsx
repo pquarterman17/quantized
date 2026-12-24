@@ -100,10 +100,10 @@ describe("UX10-B menu model", () => {
 
   it("File: Preferences is a top-level item with its shortcut, Save and Save as are separate", () => {
     expect(rows(menu("File", all)).find((r) => r.label === "Preferences…")?.shortcutLabel).toBe("Ctrl+,");
-    expect(find("File", all, "Save workspace")?.shortcutLabel).toBe("Ctrl+S");
-    expect(find("File", all, "Save workspace as…")?.shortcutLabel).toBe("Ctrl+Shift+S");
+    expect(find("File", all, "Save project")?.shortcutLabel).toBe("Ctrl+S");
+    expect(find("File", all, "Save project as…")?.shortcutLabel).toBe("Ctrl+Shift+S");
     const top = rows(menu("File", all)).map((r) => r.label);
-    expect(top.indexOf("Open workspace (.dwk)…")).toBeLessThan(top.indexOf("Save workspace"));
+    expect(top.indexOf("Open project (.dwk)…")).toBeLessThan(top.indexOf("Save project"));
   });
 
   it("Edit lists Undo and Redo first", () => {

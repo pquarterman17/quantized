@@ -73,14 +73,14 @@ describe("omittedCurveLines", () => {
       ]),
     );
     expect(lines).toEqual([
-      "A plot: the column it plots could not be identified in the project",
+      "A graph: the column it plots could not be identified in the project",
       "Ghost column Q: no X column could be inferred for its workbook",
     ]);
   });
 
   it("words a 3D surface plot as a drawing this app lacks, not as missing data", () => {
     const lines = omittedCurveLines(fig([{ book: "", x: "", y: "", recorded: "", reason: "plot_3d_not_drawn" }]));
-    expect(lines).toEqual(["A plot: Origin draws it as a 3D surface, which this app does not draw"]);
+    expect(lines).toEqual(["A graph: Origin draws it as a 3D surface, which this app does not draw"]);
   });
 
   it("is empty for a figure with nothing left out", () => {

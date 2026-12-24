@@ -32,7 +32,7 @@ import { useCalculators, type CalcTab } from "./useCalculators";
 // tab can render the same grouped index without the two drifting apart.
 export const TAB_GROUPS: { group: string; tabs: { value: CalcTab; label: string }[] }[] = [
   {
-    group: "Session",
+    group: "History",
     tabs: [
       { value: "home", label: "Home" },
       { value: "history", label: "History" },

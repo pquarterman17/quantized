@@ -39,7 +39,7 @@ export function rowSelectionGroup(p: RowSelectionGroupProps): { label: string; n
         <button className="qz-btn" onClick={() => onUseAsRowRange()} disabled={rowRangeReason !== null} title={rowRangeReason ? `Use as row range: ${rowRangeReason}` : "Limit an analysis to these rows (a contiguous block)"}>
           Use as row range
         </button>
-        <button className="qz-btn" onClick={() => onUseAsRowRange("plot")} disabled={rowRangeReason !== null} title={rowRangeReason ? `Plot only these rows: ${rowRangeReason}` : "Draw only these rows on the plot (a contiguous block); clear it from the chip on the plot"}>
+        <button className="qz-btn" onClick={() => onUseAsRowRange("plot")} disabled={rowRangeReason !== null} title={rowRangeReason ? `Plot only these rows: ${rowRangeReason}` : "Draw only these rows on the graph (a contiguous block); clear it from the chip on the graph"}>
           Plot only these rows
         </button>
         <button className="qz-btn" onClick={onExtractSelected} title="Copy the selected rows into a new worksheet that remembers its source rows">

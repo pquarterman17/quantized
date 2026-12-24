@@ -176,14 +176,14 @@ test.describe("the path a user takes", () => {
 
     // Save the project, open it in a fresh browser, restore the fit's setup: the same numbers, the same groups.
     await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-    const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save workspace as…", { exact: true }).click()]);
+    const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save project as…", { exact: true }).click()]);
     const path = await saved.path();
     const context = await browser.newContext();
     const fresh = await context.newPage();
     await fresh.setViewportSize({ width: 1440, height: 900 });
     await gotoApp(fresh);
     await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-    await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace…", exact: true }).click(), path!);
+    await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open project…", exact: true }).click(), path!);
     await waitForDatasetCount(fresh, 1);
     await runPaletteCommand(fresh, "Reflectometry workspace…");
     await expect(fresh.getByTestId("ws-r-plot")).toBeVisible();

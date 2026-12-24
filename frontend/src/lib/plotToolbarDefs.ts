@@ -138,7 +138,7 @@ export const INSET_MODE: ActionDef = {
   id: "inset",
   glyph: GLYPHS.actionInset,
   name: "Magnifier inset",
-  desc: "Show a zoomed inset over the plot",
+  desc: "Show a zoomed inset over the graph",
 };
 export const POLAR_MODE: ActionDef = {
   id: "polar",
@@ -158,7 +158,7 @@ export const SAVE_PNG: ActionDef = {
   id: "savePng",
   glyph: GLYPHS.actionSavePng,
   name: "Export PNG",
-  desc: "Export the plot as a PNG image",
+  desc: "Export the graph as a PNG image",
 };
 export const COPY_DATA: ActionDef = {
   id: "copyData",
@@ -176,5 +176,5 @@ export const SNAPSHOT_WINDOW: ActionDef = {
   id: "snapshotWindow",
   glyph: GLYPHS.newWindow,
   name: "Snapshot window",
-  desc: "Freeze the plot into a new compare window",
+  desc: "Freeze the graph into a new compare window",
 };

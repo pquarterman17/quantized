@@ -52,7 +52,7 @@ describe.each(fx.cases)("the rule: $name", (c) => {
   });
 });
 
-describe("the plot rule and the note", () => {
+describe("the graph rule and the note", () => {
   it.each(fx.plots)("$name", (p) => {
     expect(histReasons(p.series.map((s) => s.values), p.series.map((s) => s.hist))).toEqual(p.reasons);
   });

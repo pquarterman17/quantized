@@ -122,7 +122,7 @@ for (const size of [
       // At 1024x700 the default-placed floating Data window sits over the
       // card's button, so the shared helper's pointer click is intercepted:
       // activate it from the keyboard instead.
-      const restore = page.getByRole("button", { name: /Restore last session/ });
+      const restore = page.getByRole("button", { name: /Restore last project/ });
       await restore.focus();
       await page.keyboard.press("Enter");
       await expect(page.locator(".qzk-library")).toBeVisible();

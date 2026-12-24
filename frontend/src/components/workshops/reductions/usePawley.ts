@@ -372,8 +372,8 @@ export function usePawley(): PawleyState {
       }));
     }
     setStatus(grouped.length
-      ? `added ${grouped.length} calculated reflection position${grouped.length === 1 ? "" : "s"} to the plot`
-      : "calculated reflection positions are already on the plot");
+      ? `added ${grouped.length} calculated reflection position${grouped.length === 1 ? "" : "s"} to the graph`
+      : "calculated reflection positions are already on the graph");
   }
 
   const referenceLinesBlockedReason = result && fitInput

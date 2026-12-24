@@ -25,7 +25,7 @@ export function toolTableMenu(book: ToolResultBook, title: string, say: Say): Co
 /** Plots in a tool are live charts, not saved figures: a per-figure report
  *  handoff would create a hidden figure (owner question, fail closed,
  *  provisional). The note says where the visible path is. */
-export const PLOT_REPORT_NOTE = "To add this plot to a report: Save result, Open saved result, then Create editable figure; its window has Add to report.";
+export const PLOT_REPORT_NOTE = "To add this graph to a report: Save result, Open saved result, then Create editable figure; its window has Add to report.";
 
 export function ToolTableActions({ book, title }: { book: ToolResultBook; title: string }) {
   const reportBlocked = book.reportBlocked(title);

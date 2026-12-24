@@ -106,7 +106,7 @@ export default function WindowTitleButtons({ win }: { win: PlotWindow }) {
         <ContextMenu
           x={rebindMenu.x}
           y={rebindMenu.y}
-          help={{ label: "window data", query: "plot window" }}
+          help={{ label: "window data", query: "graph window" }}
           onClose={() => setRebindMenu(null)}
           items={datasets.map((d) => ({
             label: d.name,

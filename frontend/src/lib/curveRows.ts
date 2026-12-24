@@ -142,7 +142,7 @@ export function analysisCurveRows(input: CurveRowsInput, datasetId: string, yKey
   const bad = spans.find((s) => s.refusal);
   if (bad) return { span: null, refusal: bad.refusal };
   if (!spans.every((s) => sameSpan(s, first))) {
-    return { span: null, refusal: "The response columns draw different rows in the plot (" + spans.map((s) => s.label).join(" / ") + "): analyse them one at a time, or give them the same rows" };
+    return { span: null, refusal: "The response columns draw different rows in the graph (" + spans.map((s) => s.label).join(" / ") + "): analyse them one at a time, or give them the same rows" };
   }
   return { span: first, refusal: null };
 }

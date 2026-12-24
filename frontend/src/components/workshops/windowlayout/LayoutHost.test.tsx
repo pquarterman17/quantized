@@ -83,11 +83,11 @@ const dockBtn = (scope: HTMLElement, label: string) => within(scope).getByRole("
 beforeEach(() => seed(desk(), twoWindows()));
 
 describe("LayoutHost renders the regions of a layout", () => {
-  it("docked windows are named regions in their slot; a floating plot window is a classic frame", async () => {
+  it("docked windows are named regions in their slot; a floating graph window is a classic frame", async () => {
     const { container } = render(<LayoutHost />);
     const a = frame("Graph A");
     expect(a.closest("[data-slot]")?.getAttribute("data-slot")).toBe("centre");
-    expect(frame("Style").closest("[data-slot]")?.getAttribute("data-slot")).toBe("right");
+    expect(frame("Format").closest("[data-slot]")?.getAttribute("data-slot")).toBe("right");
     expect(await within(a).findByTestId("plot-stage")).toBeTruthy();
     const floating = container.querySelector(".qzk-wl-float .qzk-plotwin");
     expect(floating?.textContent).toContain("Graph B");
@@ -115,20 +115,20 @@ describe("LayoutHost renders the regions of a layout", () => {
 describe("title-bar dock buttons", () => {
   it("are real buttons with names, and only the current slot shows pressed", () => {
     render(<LayoutHost />);
-    const style = frame("Style");
+    const style = frame("Format");
     expect(dockBtn(style, "Dock right").getAttribute("aria-pressed")).toBe("true");
     for (const name of ["Dock left", "Dock bottom", "Dock center"]) expect(dockBtn(style, name).getAttribute("aria-pressed")).toBe("false");
-    expect(within(style).getByRole("button", { name: "Close Style" })).toBeTruthy();
+    expect(within(style).getByRole("button", { name: "Close Format" })).toBeTruthy();
   });
 
   it("docks to another slot, and pressing the pressed button again floats the window", async () => {
     const { container } = render(<LayoutHost />);
-    fireEvent.click(dockBtn(frame("Style"), "Dock left"));
+    fireEvent.click(dockBtn(frame("Format"), "Dock left"));
     expect(L().placements.style!.slot).toBe("left");
-    expect(frame("Style").closest("[data-slot]")?.getAttribute("data-slot")).toBe("left");
+    expect(frame("Format").closest("[data-slot]")?.getAttribute("data-slot")).toBe("left");
     checkInvariants(L());
 
-    fireEvent.click(dockBtn(frame("Style"), "Dock left"));
+    fireEvent.click(dockBtn(frame("Format"), "Dock left"));
     expect(L().placements.style).toMatchObject({ slot: null, lastSlot: "left", open: true });
     expect(L().z.at(-1)).toBe("style");
     // Floating Style is a tool window (the existing move/resize frame).
@@ -136,7 +136,7 @@ describe("title-bar dock buttons", () => {
     expect(container.querySelector('[data-slot="left"]')).toBeNull();
   });
 
-  it("a floating plot window carries the dock buttons too, and docking a maximized one is safe to float back", () => {
+  it("a floating graph window carries the dock buttons too, and docking a maximized one is safe to float back", () => {
     render(<LayoutHost />);
     const floating = document.querySelector<HTMLElement>(".qzk-wl-float .qzk-plotwin")!;
     fireEvent.click(dockBtn(floating, "Dock bottom"));
@@ -151,14 +151,14 @@ describe("title-bar dock buttons", () => {
 
   it("Close keeps a singleton's placement, and the toolbar pill reopens it where it was", () => {
     render(<LayoutHost />);
-    fireEvent.click(within(frame("Style")).getByRole("button", { name: "Close Style" }));
+    fireEvent.click(within(frame("Format")).getByRole("button", { name: "Close Format" }));
     expect(L().placements.style).toMatchObject({ open: false, slot: "right" });
-    expect(screen.queryByRole("region", { name: "Style" })).toBeNull();
-    const pill = screen.getByRole("button", { name: "Style" });
+    expect(screen.queryByRole("region", { name: "Format" })).toBeNull();
+    const pill = screen.getByRole("button", { name: "Format" });
     expect(pill.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(pill);
     expect(L().placements.style).toMatchObject({ open: true, slot: "right" });
-    expect(frame("Style")).toBeTruthy();
+    expect(frame("Format")).toBeTruthy();
   });
 });
 
@@ -176,7 +176,7 @@ describe("toolbar arrange commands", () => {
     expect(document.querySelectorAll(".qzk-wl-float .qzk-plotwin")).toHaveLength(2);
   });
 
-  it("Dock all puts the focused plot in the center and Style on the right", () => {
+  it("Dock all puts the focused graph in the center and Style on the right", () => {
     seed(float(float(emptyLayout(), "plot:w1"), "style"), twoWindows());
     render(<LayoutHost />);
     fireEvent.click(screen.getByRole("button", { name: "Dock all" }));
@@ -198,7 +198,7 @@ describe("toolbar arrange commands", () => {
     checkInvariants(L());
   });
 
-  it("Plot | Data is enabled while a plot window is focused (P3; DataWindow.test.tsx covers what it does)", () => {
+  it("Plot | Data is enabled while a graph window is focused (P3; DataWindow.test.tsx covers what it does)", () => {
     render(<LayoutHost />);
     const btn = screen.getByRole("button", { name: "Plot | Data side by side" });
     expect(btn.getAttribute("aria-disabled")).toBeNull();
@@ -240,7 +240,7 @@ describe("fail-closed edges of the preview", () => {
     expect(document.querySelector('[data-tool-window="other-panel"]')?.hasAttribute("data-docked")).toBe(false);
   });
 
-  it("⌘] and the Inspector toggle act on the Style window while the host is mounted", () => {
+  it("⌘] and the Format panel toggle act on the Style window while the host is mounted", () => {
     const { unmount } = render(<LayoutHost />);
     expect(inspectorShown()).toBe(true);
     act(() => toggleInspector());
@@ -264,7 +264,7 @@ describe("fail-closed edges of the preview", () => {
     // (A Map request opens a map window, plan P5, MapWindow.test.tsx; the intent itself: worksheetOpen.test.tsx.)
   });
 
-  it("a floated plot window comes in front of the floating ones, and Dock all ends a Tile all grid", () => {
+  it("a floated graph window comes in front of the floating ones, and Dock all ends a Tile all grid", () => {
     render(<LayoutHost />);
     fireEvent.click(dockBtn(frame("Graph A"), "Dock center"));
     const z = (id: string) => s().plotWindows.find((w) => w.id === id)!.z;
@@ -304,10 +304,10 @@ describe("layout upkeep", () => {
     render(<LayoutHost />);
     await waitFor(() => expect(s().windowLayout).not.toBeNull());
     expect(L().placements["plot:w1"]!.slot).toBe("centre");
-    expect(await screen.findByRole("region", { name: "Style" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Format" })).toBeTruthy();
   });
 
-  it("a new plot window docks to the center; a removed one loses its placement", () => {
+  it("a new graph window docks to the center; a removed one loses its placement", () => {
     render(<LayoutHost />);
     act(() => useApp.setState({ plotWindows: [...s().plotWindows, win({ id: "w3", title: "Graph C" })] }));
     expect(L().placements["plot:w3"]).toMatchObject({ slot: "centre", open: true });

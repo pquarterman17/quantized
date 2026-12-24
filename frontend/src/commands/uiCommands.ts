@@ -77,7 +77,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
     {
       id: "right",
       group: "View",
-      label: "Inspector panel",
+      label: "Format panel",
       // A docked analysis window replaces the Inspector (store/toolDock.ts).
       checked: () => inspectorShown(),
       shortcut: "⌘]",
@@ -86,7 +86,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
     {
       id: "panels-auto",
       group: "View",
-      section: "Panels & workspace",
+      section: "Panels & layout",
       label: "Panels: automatic",
       // On while neither panel holds a choice of the user's: the window width and the selection decide.
       checked: () => panelPrefsSlot.load().left === "auto" && panelPrefsSlot.load().right === "auto",
@@ -103,7 +103,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
     {
       id: "column-switcher",
       group: "View",
-      section: "Panels & workspace",
+      section: "Panels & layout",
       label: "Column switcher…",
       disabled: () => !s().activeId,
       disabledReason: "Import or select a dataset first",
@@ -121,7 +121,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
     {
       id: "workflow",
       group: "View",
-      section: "Panels & workspace",
+      section: "Panels & layout",
       label: "Show workflow",
       checked: () => !!s().activeId && (s().stageTab === "technique" || s().stageTab === "analysis"),
       disabled: () => !s().activeId,
@@ -135,7 +135,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
     {
       id: "reset-tool-windows",
       group: "View",
-      section: "Panels & workspace",
+      section: "Panels & layout",
       label: "Reset window positions",
       run: () => s().resetToolWindowPositions(),
     },

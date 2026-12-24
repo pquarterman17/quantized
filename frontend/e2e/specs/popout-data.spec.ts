@@ -14,7 +14,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 type Q = { __qz: { useApp: { getState: () => { datasets: { id: string; name: string; excludedRows?: number[] }[]; activeId: string | null; windowLayout: { placements: Record<string, unknown> } } } } };
 const state = (page: Page) => page.evaluate(() => { const s = (window as unknown as Q).__qz.useApp.getState(); return { names: s.datasets.map((d) => d.name), active: s.activeId, excluded: s.datasets.map((d) => d.excludedRows ?? []), data: JSON.stringify(s.windowLayout.placements.data) }; });
 
-test("the Data window out beside its plot: a row excluded there shows in the plot window, the layout keeps its place", async ({ page, context }) => {
+test("the Data window out beside its plot: a row excluded there shows in the graph window, the layout keeps its place", async ({ page, context }) => {
   const errors: string[] = [];
   const watch = (p: Page, who: string) => {
     p.on("console", (m) => { if (m.type() === "error") errors.push(`${who}: ${m.text()}`); });

@@ -66,7 +66,7 @@ export function deleteTarget(s: State): DeleteTarget {
       if (noteId) return { kind: "note", id: noteId };
       if (shapeId) return { kind: "shape", id: shapeId };
       const { sel, onCanvas } = usePlotSelection.getState();
-      if (sel && onCanvas) return { kind: "refused", what: sel.kind === "series" ? "a curve" : sel.kind === "legend" ? "the legend" : "an axis", hint: "it cannot be deleted; hide it from the Inspector instead" };
+      if (sel && onCanvas) return { kind: "refused", what: sel.kind === "series" ? "a curve" : sel.kind === "legend" ? "the legend" : "an axis", hint: "it cannot be deleted; hide it from the Format panel instead" };
     } else if (noteId || shapeId) {
       // The selection is not drawn while another tool is active, so it is not what the user sees: never read as "the dataset".
       return { kind: "refused", what: noteId ? "a note" : "a shape", hint: "the Pointer tool is not active; switch to it to delete it" };

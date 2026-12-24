@@ -32,7 +32,7 @@ export default function AxisBreakTable({ axis, draft, set, why, name }: Props) {
   const panels = useApp((s) => s.stackMode || s.facetKey !== null || !!s.composition || !!focusedXBreaks(s)?.length);
   // Horizontal bars turn the plot: its X is the vertical category axis, which a break does not cut.
   const turned = useApp((s) => Object.values(s.seriesStyles).some((v) => v?.bars === "horizontal"));
-  const oneWhy = why ?? (panels ? "Not on a multi-panel layout (Plot ▸ Layout)." : turned ? "Not with horizontal bars (the plot is turned)." : null);
+  const oneWhy = why ?? (panels ? "Not on a multi-panel layout (Plot ▸ Layout)." : turned ? "Not with horizontal bars (the graph is turned)." : null);
   const lookWhy = why ?? (panels ? "not on a multi-panel layout (Plot ▸ Layout) yet." : null);
   const rows = draft.breakRows;
   const edit = (i: number, key: keyof BreakRowDraft, v: string) => set("breakRows", rows.map((r, j) => (j === i ? { ...r, [key]: v } : r)));

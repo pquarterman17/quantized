@@ -48,28 +48,28 @@ test("a fresh start shows the welcome screen, and Restore brings the session bac
   // Welcome screen: nothing loaded, the usual start actions, and the restore action naming the session.
   await expect(page.getByRole("heading", { name: "No data loaded" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Import data…" })).toBeVisible();
-  const restore = page.getByRole("button", { name: /Restore last session \(mh-vsm-300K/ });
+  const restore = page.getByRole("button", { name: /Restore last project \(mh-vsm-300K/ });
   await expect(restore).toBeVisible();
   await expect(page.locator("[data-ds-id]")).toHaveCount(0);
-  await expect(page.getByText("⚠ previous session not restored")).toBeVisible(); // status bar keeps it visible
+  await expect(page.getByText("⚠ previous project not restored")).toBeVisible(); // status bar keeps it visible
   expect(await generations(page)).toBeGreaterThan(0); // nothing deleted
 
   // A second launch without answering still finds it (the pin keeps it out of the rotation).
   await page.reload();
-  await expect(page.getByRole("button", { name: /Restore last session/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Restore last project/ })).toBeVisible();
 
   await restoreLastSession(page);
   await waitForDatasetCount(page, 1);
   await expect(page.locator("[data-ds-id]").first()).toContainText("mh-vsm-300K");
-  await expect(page.getByRole("button", { name: /Restore last session/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Restore last project/ })).toHaveCount(0);
 });
 
-test("On startup = Reopen last session restores without the welcome screen", async ({ page }) => {
+test("On startup = Reopen last project restores without the welcome screen", async ({ page }) => {
   await seedSession(page);
   await page.evaluate(() => localStorage.setItem("qz.workflowPrefs", JSON.stringify({ onStartup: "reopen" })));
   await page.reload();
   await waitForDatasetCount(page, 1);
-  await expect(page.getByRole("button", { name: /Restore last session/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Restore last project/ })).toHaveCount(0);
 });
 
 test("Preferences ▸ General ▸ On startup writes the pref", async ({ page }) => {
@@ -78,7 +78,7 @@ test("Preferences ▸ General ▸ On startup writes the pref", async ({ page }) 
   const dlg = page.getByRole("dialog", { name: "Preferences" });
   await dlg.getByRole("tab", { name: "General" }).click();
   await expect(dlg.getByRole("radio", { name: "Welcome screen" })).toHaveAttribute("aria-checked", "true");
-  await dlg.getByRole("radio", { name: "Reopen last session" }).click();
+  await dlg.getByRole("radio", { name: "Reopen last project" }).click();
   await expect
     .poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem("qz.workflowPrefs") ?? "{}") as { onStartup?: string }).onStartup))
     .toBe("reopen");

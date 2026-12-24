@@ -2,7 +2,7 @@
 // EXACT-text locator on the Save-As command's label to trigger a real
 // browser download — the realest available path for a project save/reload
 // round trip (see that spec's own header). A silent label rename here
-// (exactly what happened: "Save workspace (.dwk)…" -> "Save workspace as
+// (exactly what happened: "Save project (.dwk)…" -> "Save project as
 // (.dwk)…", when the quick-save sibling command that motivated the "as"
 // distinction was later removed for bundle-size reasons, leaving the
 // rename with no remaining purpose) leaves the e2e locator matching

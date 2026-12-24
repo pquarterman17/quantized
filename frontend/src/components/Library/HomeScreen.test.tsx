@@ -280,6 +280,6 @@ describe("HomeScreen", () => {
 
   it("says so plainly when nothing is autosaved yet", () => {
     render(<HomeScreen onImport={noop} />);
-    expect(screen.getByText("Nothing autosaved yet this session")).toBeInTheDocument();
+    expect(screen.getByText("Nothing autosaved yet since the app started")).toBeInTheDocument();
   });
 });

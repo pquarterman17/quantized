@@ -12,10 +12,10 @@ export default function WorkspaceFailure({ onRetry }: { onRetry: () => void }) {
   return (
     <main className="qzk-workspace-failure" role="alert">
       <div>
-        <h2>The workspace view hit a problem</h2>
+        <h2>The main view hit a problem</h2>
         <p>The menus are still available. Retry the view, or use File to open or import your data again.</p>
         <button className="qz-btn" type="button" onClick={onRetry}>
-          Retry workspace view
+          Retry view
         </button>
       </div>
     </main>

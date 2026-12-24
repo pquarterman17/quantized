@@ -32,8 +32,8 @@ export default function RecentHintsDialog({ onClose }: { onClose: () => void }) 
   const clear = useHintLog((s) => s.clear);
   const rows = [...entries].reverse();
   return (
-    <LearningModal title="Recent hints" onClose={onClose} wide footer={<Button onClick={clear} disabled={!rows.length}>Clear</Button>}>
-      <p className="qzk-helptext">Status messages and notifications from this session, kept in memory only. They are gone when you quit.</p>
+    <LearningModal title="Recent hints" onClose={onClose} wide footer={<Button onClick={clear} disabled={!rows.length}>Clear hints</Button>}>
+      <p className="qzk-helptext">Status messages and notifications since the app started, kept in memory only. They are gone when you quit.</p>
       {rows.length === 0 ? (
         <p className="qzk-helptext" role="status">Nothing yet. Messages appear here as the app shows them.</p>
       ) : (

@@ -226,7 +226,7 @@ export async function sendAnalysisResultPlotToReport(id: string, bindingIndex: n
   const requirement = fit
     ? (spec: FigureSpec | null, built: Dataset) => {
         const now = useApp.getState();
-        if (built.id !== dataset.id || now.fitOverlay !== fit) return "the plot changed while sending; send it again";
+        if (built.id !== dataset.id || now.fitOverlay !== fit) return "the graph changed while sending; send it again";
         if (!spec) return "a stat figure cannot carry the fit";
         return specCarriesFit(spec, built) ? null : overlaysNotCarriedReason();
       }

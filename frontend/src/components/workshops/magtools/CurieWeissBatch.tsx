@@ -21,7 +21,7 @@ export default function CurieWeissBatch({ active, yKey, plotXKey, basisChoice, f
   const channel = active?.data.labels[yKey] || null;
   const blocked = !active ? "Select a dataset first."
     : !channel ? "The selected response has no name, so other worksheets cannot be matched to it."
-      : plotXKey !== null ? "The batch reads each worksheet's own temperature axis; set the plot X to the worksheet's X axis first."
+      : plotXKey !== null ? "The batch reads each worksheet's own temperature axis; set the graph X to the worksheet's X axis first."
         : curieWeissBatchBlockReason(basisChoice, active.data.units[yKey] ?? "")
           ?? (Number.isFinite(fitMin) && Number.isFinite(fitMax) && fitMin < fitMax ? null : "Enter a finite fit range with minimum < maximum.");
   const runItem = useCallback(async (dataset: Dataset) => {

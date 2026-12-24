@@ -381,14 +381,14 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "axis-dialog",
       group: "Plot",
       section: "Axes",
-      label: "X axis settings…",
+      label: "Format axes…",
       run: () => openFigureDialog({ kind: "axis", axis: "x" }),
     },
     {
       id: "y-axis-settings", // gap audit 4 G11: Y3, Y4, ... (lib/multiYCommands.ts)
       group: "Plot",
       section: "Axes",
-      label: "Y axis settings…",
+      label: "Extra Y axes…",
       run: () => graphFormatCommand(s, (m) => m.editExtraYAxes), // rides the graph-format chunk (eager budget)
     },
     {

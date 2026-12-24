@@ -213,7 +213,7 @@ describe("m-2 closing a window", () => {
 });
 
 describe("m-4 a docked map window's title bar carries the map chip", () => {
-  it("shows '▩ map' on the map window and not on a plot window", async () => {
+  it("shows '▩ map' on the map window and not on a graph window", async () => {
     render(<LayoutHost />);
     act(() => s().setStageTab("map"));
     await waitFor(() => expect(mapWindows()).toHaveLength(1));
@@ -224,7 +224,7 @@ describe("m-4 a docked map window's title bar carries the map chip", () => {
 });
 
 describe("m-5 Ctrl+Shift+W on a map window", () => {
-  it("closes the map window the keyboard is in, and not the plot that is focused behind it", async () => {
+  it("closes the map window the keyboard is in, and not the graph that is focused behind it", async () => {
     render(<LayoutHost />);
     act(() => s().setStageTab("map"));
     await waitFor(() => expect(mapWindows()).toHaveLength(1));
@@ -236,7 +236,7 @@ describe("m-5 Ctrl+Shift+W on a map window", () => {
     expect(s().plotWindows.map((w) => w.id)).toEqual(["w1"]);
   });
 
-  it("from a plot window it leaves the key to the Window menu's handler", async () => {
+  it("from a graph window it leaves the key to the Window menu's handler", async () => {
     render(<LayoutHost />);
     const frame = await screen.findByRole("region", { name: "Graph A" });
     const bar = frame.querySelector<HTMLElement>("[data-wl-focus]")!;
@@ -259,7 +259,7 @@ describe("m-10 the run's status line goes when the run ends", () => {
     register();
     expect(toolBusyChanged("peaks", true)).toBe("Peaks is pinned to line.csv while it runs.");
     expect(s().status).toBe("Peaks is pinned to line.csv while it runs.");
-    expect(toolBusyChanged("peaks", false)).toBe("Peaks finished and follows the focused plot again");
+    expect(toolBusyChanged("peaks", false)).toBe("Peaks finished and follows the focused graph again");
     expect(s().status).toBe("");
     expect(layoutTool("peaks")?.autoPin).toBeNull();
 
@@ -271,7 +271,7 @@ describe("m-10 the run's status line goes when the run ends", () => {
 });
 
 describe("m-11 floating chrome targets", () => {
-  it("a floated plot window's title-bar buttons are 24 px (classic's frame is untouched: the rules are scoped to the float layer)", () => {
+  it("a floated graph window's title-bar buttons are 24 px (classic's frame is untouched: the rules are scoped to the float layer)", () => {
     const rule = (sel: string) => css.split("\n").find((l) => l.includes(`${sel},`) || l.includes(`${sel} {`)) ?? "";
     for (const part of ["close", "maximize", "bg", "pin", "rebind", "save"]) expect(rule(`.qzk-wl-float .qzk-plotwin-${part}`), part).toMatch(/width: 24px; height: 24px/);
     expect(rule(".qzk-wl-float .qzk-plotwin-link")).toMatch(/height: 24px; min-width: 24px/);

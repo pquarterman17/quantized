@@ -24,9 +24,9 @@ When Apply is unavailable, Restore setup loads the layer model this fit ran on.
 
 The second stack covers the share mix.fraction of the beam footprint and the first stack the rest. Parameters starting with B. belong to the second stack; its substrate and incident medium are tied to the first stack's until you delete the constraint that ties them. The second stack takes flat layers only: graded layers are not offered here, and a graded layer of the first stack is copied as a flat layer.
 
-### Workspace
+### Project
 
-Switch data sets and cross sections on and off in Data, edit the layers in Sample, press Run fit, which writes the fitted values into the table at once, and read the plots on the right; Undo goes back one step and Reset to before your first fit.
+Switch data sets and cross sections on and off in Data, edit the layers in Sample, press Run fit, which writes the fitted values into the table at once, and read the graphs on the right; Undo goes back one step and Reset to before your first fit.
 
 ### Plots
 
@@ -84,7 +84,7 @@ Each data set is drawn a decade below the last; derived parameters follow an exp
 
 ### Result conditions
 
-The result shows the Q unit it was read in and how it was smeared. "Smeared: dQ": the model is averaged over the Gaussian resolution of each point (the dQ column). "Smeared: dQl": it is averaged over the slit length of USANS data, so the result is for the sample; the plot is the slit-smeared curve, not a desmeared one, and the slit width is not used. "Not smeared": no resolution column was picked, so the model is compared with the data as if the instrument were perfect. The power law and the model fit are smeared; Guinier and the derived plots use the data as measured. When no errors were given, the ± comes from the scatter of the points about the line (chip "± from scatter"). The same models in Curve fit (category SANS) are smeared by the X uncertainty bound to the data, or by a column named dQl.
+The result shows the Q unit it was read in and how it was smeared. "Smeared: dQ": the model is averaged over the Gaussian resolution of each point (the dQ column). "Smeared: dQl": it is averaged over the slit length of USANS data, so the result is for the sample; the graph is the slit-smeared curve, not a desmeared one, and the slit width is not used. "Not smeared": no resolution column was picked, so the model is compared with the data as if the instrument were perfect. The power law and the model fit are smeared; Guinier and the derived plots use the data as measured. When no errors were given, the ± comes from the scatter of the points about the line (chip "± from scatter"). The same models in Curve fit (category SANS) are smeared by the X uncertainty bound to the data, or by a column named dQl.
 
 ### Q unit assumed
 
@@ -142,7 +142,7 @@ Parameters ± errors go in a table on the current graph (move or resize it there
 
 ### Weighting
 
-With weighting "None" the fit uses equal weights and ignores a Y uncertainty column on the plot; choose "Y error column" to weight by it. When the column cannot weight the fit, the reason is shown and equal weights are used.
+With weighting "None" the fit uses equal weights and ignores a Y uncertainty column on the graph; choose "Y error column" to weight by it. When the column cannot weight the fit, the reason is shown and equal weights are used.
 
 ### Fit did not converge
 
@@ -216,7 +216,7 @@ Each worksheet uses its published included peaks and recorded wavelength, with t
 
 ### Built-in phase and match
 
-The built-in phase, and this section's λ, tolerance and peaks, are not saved in presets. Match ranks the built-in phases and the reference patterns on the plot against the peaks (positions, and intensities where a pattern has them).
+The built-in phase, and this section's λ, tolerance and peaks, are not saved in presets. Match ranks the built-in phases and the reference patterns on the graph against the peaks (positions, and intensities where a pattern has them).
 
 ### Reference pattern import
 
@@ -272,7 +272,7 @@ A surface fit needs a dataset with at least three columns: the X axis plus two c
 
 ### Signal and fit range
 
-The gap does not depend on the scale of α, so absorbance works as is; give a thickness to put α in 1/cm. For transmittance α = −ln(T) / d; use a reflection-corrected T when reflection is not negligible. Leave the fit range empty to detect the straight section of the edge; for the best gap, choose the window by eye on the plot.
+The gap does not depend on the scale of α, so absorbance works as is; give a thickness to put α in 1/cm. For transmittance α = −ln(T) / d; use a reflection-corrected T when reflection is not negligible. Leave the fit range empty to detect the straight section of the edge; for the best gap, choose the window by eye on the graph.
 
 ### Batch
 
@@ -288,7 +288,7 @@ Blank min/max means open: widths stay positive and η stays in [0, 1].
 
 ### Editing peaks
 
-While editing, click the plot to add a peak and click a peak marker to remove it. Press Esc to stop.
+While editing, click the graph to add a peak and click a peak marker to remove it. Press Esc to stop.
 
 ## Find in project
 
@@ -410,7 +410,7 @@ When editing a saved figure, Apply updates it (or creates and saves a new editab
 
 ### Grouped reference lines
 
-A grouped stick pattern is edited in the live plot Inspector, not in this panel.
+A grouped stick pattern is edited in the graph's Format panel, not in this panel.
 
 ## Multi-panel export
 
@@ -616,7 +616,7 @@ Select cells in a worksheet and type a name in the Name box. Then use the name i
 
 ### Transform steps
 
-A transform step derives a new dataset from the current one, and later steps continue on it. A second input is the recorded dataset, matched by id: the step fails if that dataset is no longer in this workspace.
+A transform step derives a new dataset from the current one, and later steps continue on it. A second input is the recorded dataset, matched by id: the step fails if that dataset is no longer in this project.
 
 ## Quick convert
 
@@ -646,7 +646,7 @@ A source whose content changed since import is excluded from Relink. Import it a
 
 ### Sources not checksum-verified
 
-A source that could not be checksum-verified this session is excluded from Relink. Use "Use anyway" on a row to include it, or reopen with content-read consent granted.
+A source that could not be checksum-verified since the app started is excluded from Relink. Use "Use anyway" on a row to include it, or reopen with content-read consent granted.
 
 ### Typed new folder
 
@@ -710,7 +710,7 @@ The workflow follows the technique recorded when the worksheet was imported. A w
 
 ## Combine scans
 
-Data > Combine scans (also in the palette, and in the Library row menu for a selection; the Library's "Combine into workbook" button is a different thing: it puts worksheets in one workbook). Joins scans taken at different count times into one curve with error bars, and subtracts background scans. It works for any data; the footprint line shows only for angle or Q data. The plot takes the room: scans in their own colours (the dot in the table), the joined curve on top, error bars on request, and under it the ratio of each seam, with a line at 1.
+Data > Combine scans (also in the palette, and in the Library row menu for a selection; the Library's "Combine into workbook" button is a different thing: it puts worksheets in one workbook). Joins scans taken at different count times into one curve with error bars, and subtracts background scans. It works for any data; the footprint line shows only for angle or Q data. The graph takes the room: scans in their own colours (the dot in the table), the joined curve on top, error bars on request, and under it the ratio of each seam, with a line at 1.
 
 **What it does, in order**
 

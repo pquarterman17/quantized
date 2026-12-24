@@ -63,7 +63,7 @@ export function switchLayoutMode(set: SliceSet, get: SliceGet, mode: LayoutMode)
     get().setPref("layoutMode", mode);
     // Once per switch on (never at a reload): say how to get back, with a button for it.
     if (mode === "windows") {
-      toast("Window layout is on. Switch back any time with the Classic layout button on its toolbar, or View > Panels & workspace > Window layout.", "info", {
+      toast("Window layout is on. Switch back any time with the Classic layout button on its toolbar, or View > Panels & layout > Window layout.", "info", {
         // Long enough to read and decide (pass 2, m-4); the toast already waits while hovered or focused (store/toasts hold).
         ttlMs: WINDOW_LAYOUT_TOAST_MS,
         action: { label: "Switch back now", onClick: () => void get().setLayoutMode("classic") },

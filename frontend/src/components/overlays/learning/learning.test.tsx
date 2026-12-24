@@ -43,7 +43,7 @@ describe("Recent hints", () => {
     expect(screen.getByRole("dialog", { name: "Recent hints" })).toBeTruthy();
     expect(screen.getByText(/Imported 2 files/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Undo: Imported 2 files" })).toBeTruthy(); // the toast's own action
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear hints" }));
     expect(screen.getByText(/Nothing yet/)).toBeTruthy();
   });
 
@@ -157,7 +157,7 @@ describe("Recent hints: a toast's action is clickable", () => {
   it("a question toast (several choices) stays text: answering a stale question could lose data", () => {
     const choose = vi.fn();
     render(<LearningHost />);
-    act(() => toast("Restore the last session?", "info", { actions: [{ label: "Append", onClick: choose }, { label: "Replace", onClick: choose }] }));
+    act(() => toast("Restore the last project?", "info", { actions: [{ label: "Append", onClick: choose }, { label: "Replace", onClick: choose }] }));
     act(() => command("recent-hints").run());
     expect(screen.queryByRole("button", { name: /Replace/ })).toBeNull();
     expect(screen.getByText(/offered: Replace/)).toBeTruthy();
