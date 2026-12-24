@@ -11,8 +11,9 @@ import type { BarGroup } from "./barTypes";
 
 const PANELS = [["style", "Style window"], ["data", "Data window"], ["analysis", "Analysis window"]] as const;
 
-/** The Layout menu's group. `graph`: the bar acts on a graph with data, so its own options are listed too. */
-export function useLayoutGroup(cmd: BarCommands, graph: boolean): BarGroup {
+/** The Layout menu's group. `graph`: the bar acts on a graph with data, so its own options are listed too. `off`:
+ *  why there is no desk to arrange. */
+export function useLayoutGroup(cmd: BarCommands, graph: boolean, off: string | null = null): BarGroup {
   const placements = useApp((s) => s.windowLayout?.placements);
   const windows = useApp((s) => s.plotWindows);
   const datasets = useApp((s) => s.datasets);
@@ -48,7 +49,7 @@ export function useLayoutGroup(cmd: BarCommands, graph: boolean): BarGroup {
   };
   return {
     id: "layout", label: "Layout",
-    controls: [{ type: "menu", id: "layout", name: "Layout", text: "Layout", desc: "Arrange the windows, and open or close Style, Data and Analysis", items }],
+    controls: [{ type: "menu", id: "layout", name: "Layout", text: "Layout", desc: "Arrange the windows, and open or close Style, Data and Analysis", off, items }],
   };
 }
 

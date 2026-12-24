@@ -51,7 +51,7 @@ function drawBlock(mode: ViewMode, statPicks: StatPicksLike | undefined, kind: D
   return why && `${why[0].toUpperCase()}${why.slice(1)}`;
 }
 
-export default function GraphBar({ kind, title }: { kind: BarKind; title: string }) {
+export default function GraphBar({ kind, title, idle = null }: { kind: BarKind; title: string; idle?: string | null }) {
   const cmd = useBarCommands();
   useApp(commandState);
   useSyncExternalStore(subscribePlots2Mode, getPlots2Mode);
@@ -66,12 +66,12 @@ export default function GraphBar({ kind, title }: { kind: BarKind; title: string
   const dataset = useActiveDataset();
   const hasData = useApp((s) => s.activeId !== null);
   const setDrawShapeKind = useApp((s) => s.setDrawShapeKind);
-  const layout = useLayoutGroup(cmd, kind === "plot" && hasData);
+  const layout = useLayoutGroup(cmd, kind === "plot" && hasData, idle);
   const curves = useApp((s) => s.yKeys?.length ?? (dataset?.data.labels.length ?? 0));
   const [lastDraw, setLastDraw] = useState<ShapeDef>(DRAWS[0]);
 
-  // Why nothing on the bar applies: no graph in front, or a graph with no data.
-  const none = kind === "plot" ? (hasData ? null : NEEDS_DATASET) : (NO_GRAPH[kind] ?? (hasData ? "Click a graph window first" : NEEDS_DATASET));
+  // Why nothing on the bar applies: no windows on screen, no graph in front, or a graph with no data.
+  const none = idle ?? (kind === "plot" ? (hasData ? null : NEEDS_DATASET) : (NO_GRAPH[kind] ?? (hasData ? "Click a graph window first" : NEEDS_DATASET)));
   const ownPicture = mode === "chart" || (mode === "polar" && polarMap);
   const flatOnly = none ?? (mode === "overlay" || mode === "stacked" ? null : "This view has its own axes: choose View as Overlay first");
 

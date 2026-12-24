@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import type { WindowLayoutV1 } from "../../lib/windowLayout/types";
-import { barTargetOf, useActionBar } from "../../store/actionBar";
+import { barTargetOf, NO_TARGET, useActionBar } from "../../store/actionBar";
 import { useApp } from "../../store/useApp";
 import { takeFocusAfterClose } from "../workshops/windowlayout/chromeActions";
 import { useOutIds } from "../workshops/windowlayout/useOutIds";
@@ -19,14 +19,23 @@ import { useBarTitle } from "./useBarTitle";
 import { useOverlayEscape } from "./useOverlayEscape";
 import "./actionbar.css";
 
-/** Keep the store's target on the window in front. */
-function useTarget() {
+/** Keep the store's target on the window in front. With no windows on screen (`idle`) there is none, and the store
+ *  keeps the last one for the host's return. */
+function useTarget(idle: boolean) {
   const dataOver = useActionBar((s) => s.dataOver);
   const kind = useApp((s) => barTargetOf(s, dataOver).kind);
   const ref = useApp((s) => barTargetOf(s, dataOver).ref);
-  useEffect(() => useActionBar.setState({ target: { kind, ref } }), [kind, ref]);
-  return { kind, ref };
+  useEffect(() => {
+    if (!idle) useActionBar.setState({ target: { kind, ref } });
+  }, [idle, kind, ref]);
+  return idle ? NO_TARGET : { kind, ref };
 }
+
+/** Why nothing on the bar works while another view stands where the windows were. */
+const useIdleReason = (idle: boolean): string | null => {
+  const builder = useApp((s) => s.quickFigureBuilderDatasetId !== null);
+  return idle ? `Close the ${builder ? "Quick Figure Builder" : "Library tiles"} to work on a graph` : null;
+};
 
 function Notice({ view, onDismiss }: { view: string; onDismiss: () => void }) {
   const setLayoutMode = useApp((s) => s.setLayoutMode);
@@ -45,7 +54,8 @@ function Notice({ view, onDismiss }: { view: string; onDismiss: () => void }) {
 
 export default function ActionBar({ layout }: { layout: WindowLayoutV1 | null }) {
   const bar = useRef<HTMLDivElement>(null);
-  const target = useTarget();
+  const target = useTarget(layout === null);
+  const idle = useIdleReason(layout === null);
   const title = useBarTitle(target.ref);
   const moving = useActionBar((s) => s.moving);
   const notice = useActionBar((s) => s.notice);
@@ -72,7 +82,7 @@ export default function ActionBar({ layout }: { layout: WindowLayoutV1 | null })
       )}
       <div className="qzk-actionbar-sets" style={takeover ? { display: "none" } : undefined}>
         <div className="qzk-actionbar-slot" ref={(slot) => { if (slot !== useActionBar.getState().slot) useActionBar.setState({ slot }); }} />
-        {!(paneOwned && claimed === target.ref) && <GraphBar kind={target.kind} title={title} />}
+        {!(paneOwned && claimed === target.ref) && <GraphBar kind={target.kind} title={title} idle={idle} />}
       </div>
     </div>
   );

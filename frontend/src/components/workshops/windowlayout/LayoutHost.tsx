@@ -189,8 +189,12 @@ function Desk({ layout, titleOf }: { layout: WindowLayoutV1; titleOf: (ref: Wind
 // host's chunk (and its tool registry) instead of splitting a chunk the entry bundle would have to name.
 export { default as LayoutToolWindow } from "./LayoutToolWindow";
 
-/** The bar with no windows behind it (Library tiles, the Quick Figure Builder): App shows it in the same row. */
-export const IdleActionBar = () => <ActionBar layout={null} />;
+/** The bar with no windows behind it (Library tiles, the Quick Figure Builder): App shows it in the same row. Neither
+ *  Stage nor this host is mounted then, so it carries Undo and Redo itself. */
+export function IdleActionBar() {
+  useHistoryCommands();
+  return <ActionBar layout={null} />;
+}
 
 const showNotice = (view: string) => useActionBar.setState({ notice: view });
 
