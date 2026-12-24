@@ -91,6 +91,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Desktop window (`qz --desktop`): Save As no longer overwrites a project that another window has saved and still has open. A fresh lock was read as abandoned because its time was sent in seconds. A window that only opened a project does not hold it. (#2040)
+- Desktop window: a project is saved without asking only if this window wrote it and the file has not changed since. Before, undoing back to a project could let Ctrl+S overwrite what another window had saved there. (#2040)
+- Desktop window (`qz --desktop`): a save that could not write the file you chose now says so. Before, it could report "saved workspace" after writing only a download. (#2040)
+- Desktop window (`qz --desktop`): Save As onto the project you already have open writes it. Before, it was refused as locked by another instance. (#2040)
+- Desktop window (`qz --desktop`): Ctrl+S on a project you opened now asks for the file in the Save dialog and writes it. Before, it refused and said another instance had the project open. (#2040)
+- Desktop window (`qz --desktop`): re-import works after you reopen a project. Before, a file outside your home folder was refused. (#2040)
 - Fixed a memory leak that kept every closed or rebuilt plot alive, so memory no longer climbs as plots are opened and closed.
 - A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
 - The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.
