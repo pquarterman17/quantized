@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { shellCookie } from "../test/fakeShell";
+import { setShell, shellCookie } from "../test/fakeShell";
 import { useApp } from "../store/useApp";
 import { useToasts } from "../store/toasts";
 import { CLOSE_REQUESTED, installCloseGuard, needsCloseQuestion } from "./closeGuard";
@@ -273,17 +273,15 @@ describe("the close prompt's Save when the file cannot be written", () => {
       install();
       await requestClose();
       await dialog();
-      // The bridge arrives only now: the guard above was armed as the installed app.
-    (globalThis as { pywebview?: unknown }).pywebview = {
-      api: { save_file_dialog: async () => ({ path: "/p/a.dwk" }), write_project_file: write },
-    };
+      // Over this file's fetch stub, which still answers the window routes.
+      setShell({ save_file_dialog: async () => ({ path: "/p/a.dwk" }), write_project_file: write });
       await press("Save");
       await decided(false);
       expect(write).toHaveBeenCalledTimes(1);
       expect(useApp.getState().projectDirty).toBe(true);
       expect(useApp.getState().status).toMatch(/save failed.*unchanged/);
     } finally {
-      delete (globalThis as { pywebview?: unknown }).pywebview;
+      setShell(null);
     }
   });
 });
