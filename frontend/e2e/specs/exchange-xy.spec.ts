@@ -215,12 +215,14 @@ test("Exchange X-Y axes is blocked by a saved x-break in the window's document, 
   test.skip(!hasDocument, "the focused window has no document yet in this build");
   // Not exchanged: the command is refused (disabled) beside the saved break.
   await page.getByRole("menuitem", { name: "Plot" }).click().catch(() => undefined);
-  // The palette lists it but inert (aria-disabled, reason shown): it cannot be clicked, so look, don't run.
+  // The palette hides it behind "N unavailable — show"; revealed, it is inert (aria-disabled, reason shown).
   await page.keyboard.press("Escape");
   await page.keyboard.press("Control+k");
   await page.getByPlaceholder("Type a command…").fill("Exchange X–Y axes");
+  await page.getByRole("option", { name: /unavailable — show/ }).click();
   const blocked = page.locator(".qz-cmdk-item", { hasText: "Exchange X–Y axes" }).first();
   await expect(blocked).toHaveAttribute("aria-disabled", "true");
+  await blocked.hover();
   await page.keyboard.press("Enter");
   expect(await exchanged(page)).toBe(false);
   await page.keyboard.press("Escape");

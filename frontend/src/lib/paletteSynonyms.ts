@@ -104,6 +104,33 @@ export function synonymPhrases(term: string): string[] {
  *  Provisional, owner to confirm: the mapping is a UX judgement, one line each.
  *  A key that names a command absent from the palette changes nothing. */
 export const PALETTE_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  // "remove" is what people call Delete; "Remove all…" still wins "remove all".
+  remove: ["edit-delete"],
+  "save as png": ["export-png"],
+  "save png": ["export-png"],
+  "save as pdf": ["export-pdf"],
+  "save pdf": ["export-pdf"],
+  "save as svg": ["export-svg"],
+  "save svg": ["export-svg"],
+  "save image": ["export-figure"],
+  "save as image": ["export-figure"],
+  "reset zoom": ["autoscale"],
+  "zoom out": ["autoscale"],
+  "fit to window": ["autoscale"],
+  hotkeys: ["shortcuts"],
+  keybindings: ["shortcuts"],
+  // Technique nicknames.
+  vsm: ["hysteresis"],
+  "mh loop": ["hysteresis"],
+  "m h loop": ["hysteresis"],
+  coercivity: ["hysteresis"],
+  xrr: ["reflectivity"],
+  "neutron reflectivity": ["reflectivity"],
+  parratt: ["reflectivity"],
+  saxs: ["sans"],
+  scherrer: ["reductions-wh"],
+  "w h plot": ["reductions-wh"],
+  afm: ["force-curve"],
   settings: ["preferences"],
   setting: ["preferences"],
   options: ["preferences"],

@@ -95,6 +95,45 @@
   overflow-y: auto;
   padding: 6px;
 }
+/* The command palette is wider than the other .qz-cmdk users: each row carries a menu path. */
+.qz-cmdk.qz-cmdk-commands {
+  top: 12%;
+  width: min(640px, 92vw);
+  max-height: 72vh;
+}
+.qz-cmdk-commands .qz-cmdk-copy {
+  flex: 1;
+}
+.qz-cmdk-commands .qz-cmdk-label,
+.qz-cmdk-commands .qz-cmdk-desc {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qz-cmdk-commands .qz-cmdk-meta {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  white-space: nowrap;
+}
+.qz-cmdk-more {
+  padding: 6px 9px;
+  color: var(--text-faint);
+  font-size: var(--font-size-sm);
+}
+.qz-cmdk-hints {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--border-soft);
+  color: var(--text-faint);
+  font-size: var(--font-size-sm);
+}
+.qz-cmdk-hints kbd {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
 .qz-cmdk-group {
   font-size: var(--font-size-sm);
   text-transform: uppercase;

@@ -1,0 +1,93 @@
+// The palette's command rows for one query. Pure, so the grouping and the
+// hiding of unavailable commands are testable without the dialog.
+//
+//   no query   "Recent" (run lately) then "Suggested" (lib/paletteSuggest);
+//              with neither, every command under its menu
+//   a query    ranked "Results" (lib/paletteRank)
+//
+// Commands that cannot run now are left out, counted, and listed last under
+// "Unavailable" when asked for.
+
+import { menuHome } from "../Shell/appMenuPlacement";
+import type { Action } from "../../store/commands";
+import { rankActions } from "../../lib/paletteRank";
+import { SUGGESTED_LIMIT } from "../../lib/paletteSuggest";
+import { recentIds, type UsageMap } from "../../lib/paletteUsage";
+
+export interface PaletteRow {
+  a: Action;
+  /** Indices into `a.label` to highlight. */
+  hits: number[];
+  group: string;
+}
+
+export const RECENT = "Recent";
+export const SUGGESTED = "Suggested";
+export const RESULTS = "Results";
+export const UNAVAILABLE = "Unavailable";
+export const RECENT_LIMIT = 5;
+/** Rows rendered at most; a longer list asks for more typing. */
+export const ROW_LIMIT = 100;
+
+export interface CommandRows {
+  rows: PaletteRow[];
+  /** Commands matched but not runnable now (listed when `showUnavailable`). */
+  unavailable: number;
+  /** Matches left out by ROW_LIMIT. */
+  truncated: number;
+}
+
+export interface CommandRowsInput {
+  actions: readonly Action[];
+  query: string;
+  usage: UsageMap;
+  now: number;
+  suggested: readonly string[];
+  isOff: (id: string) => boolean;
+  showUnavailable: boolean;
+}
+
+const row = (a: Action, group: string, hits: number[] = []): PaletteRow => ({ a, hits, group });
+
+function result(rows: PaletteRow[], off: PaletteRow[], show: boolean): CommandRows {
+  const all = show ? [...rows, ...off] : rows;
+  return { rows: all.slice(0, ROW_LIMIT), unavailable: off.length, truncated: Math.max(0, all.length - ROW_LIMIT) };
+}
+
+export function commandRows({ actions, query, usage, now, suggested, isOff, showUnavailable }: CommandRowsInput): CommandRows {
+  if (query) {
+    const ranked = rankActions(actions, query, usage, now);
+    return result(
+      ranked.filter((r) => !isOff(r.a.id)).map((r) => row(r.a, RESULTS, r.hits)),
+      ranked.filter((r) => isOff(r.a.id)).map((r) => row(r.a, UNAVAILABLE, r.hits)),
+      showUnavailable,
+    );
+  }
+  const byId = new Map(actions.map((a) => [a.id, a]));
+  const pick = (ids: readonly string[]) =>
+    ids.flatMap((id) => {
+      const a = byId.get(id);
+      return a && !isOff(id) ? [a] : [];
+    });
+  // A destructive command is never offered as "repeat last": Ctrl+K, Enter would be one key from it.
+  const recent = pick(recentIds(usage, Number.MAX_SAFE_INTEGER))
+    .filter((a) => !a.perEntity && !a.danger)
+    .slice(0, RECENT_LIMIT);
+  const seen = new Set(recent.map((a) => a.id));
+  const next = pick(suggested).filter((a) => !seen.has(a.id)).slice(0, SUGGESTED_LIMIT);
+  if (recent.length || next.length) {
+    return result([...recent.map((a) => row(a, RECENT)), ...next.map((a) => row(a, SUGGESTED))], [], false);
+  }
+  // Nothing recent or suggested: everything, each menu's commands together.
+  const homes = new Map<string, PaletteRow[]>();
+  for (const a of actions) {
+    if (isOff(a.id)) continue;
+    const home = menuHome(a.id, a.group);
+    homes.set(home, [...(homes.get(home) ?? []), row(a, home)]);
+  }
+  return result(
+    [...homes.values()].flat(),
+    actions.filter((a) => isOff(a.id)).map((a) => row(a, UNAVAILABLE)),
+    showUnavailable,
+  );
+}

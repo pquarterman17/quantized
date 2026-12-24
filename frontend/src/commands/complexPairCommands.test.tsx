@@ -74,6 +74,9 @@ describe("the command palette", () => {
 
   it("is off, with its reason, on a worksheet that has no pair", async () => {
     const input = palette("argand plot");
+    // Unavailable commands are hidden until asked for.
+    expect(screen.queryByRole("option", { name: ARGAND })).toBeNull();
+    fireEvent.mouseDown(await screen.findByRole("option", { name: /unavailable — show/ }));
     const row = await screen.findByRole("option", { name: ARGAND });
     expect(row).toHaveAttribute("aria-disabled", "true");
     expect(within(row).getByText(/Needs a real \/ imaginary column pair/)).toBeInTheDocument();
