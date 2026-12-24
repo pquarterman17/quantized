@@ -169,7 +169,7 @@ from quantized.io.origin_project.opj_curves import (
 )
 from quantized.io.origin_project.opj_layer_hidden import layer_hidden
 from quantized.io.origin_project.opj_ordinal_ids import with_ordinal_ids
-from quantized.io.origin_project.opj_page_marks import place_window_marks
+from quantized.io.origin_project.opj_page_marks import pin_outside_marks, place_window_marks
 from quantized.io.origin_project.opju_curve_sheets import without_captions
 from quantized.io.origin_project.opju_scale_wire import with_scale_types
 from quantized.io.origin_project.windows import _is_window_header
@@ -259,6 +259,7 @@ def extract_figures(b: bytes) -> list[dict[str, Any]]:
         # a layer Origin hides (``layer.show`` = 0) draws nothing, whatever it holds (F-1031);
         # dropped last so every other layer keeps its own place and number
         shown = [not layer_hidden(blocks[k][1]) for k in layer_starts]
+        pin_outside_marks(window_figs, shown)  # panel letters beside their panels
         figures.extend(f for f, ok in zip(window_figs, shown, strict=True) if ok)
         i = win_end
     return figures
