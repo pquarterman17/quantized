@@ -243,6 +243,14 @@ bootstrap carrying the key sets the marker (others clear it, except a `bridge=0`
 page, which ignores it), and the bridge routes answer 403 without that cookie.
 The installed app uses no window key: its port and token are its own.
 
+The window key tells cookie stores apart, not windows. A second `qz --desktop`
+that reuses the server (a shared `QZ_API_TOKEN`) uses the same webview storage
+folder, so where the webview shares cookies through it, that window can carry
+the first one's `qz_window_<port>` cookie, and the server would serve it. It
+stays off the bridge because its URL says `bridge=0`, which its own page
+honours; the server does not enforce that. It is the same user running the same
+app.
+
 The marker is not a secret, is readable by the page (no `HttpOnly`) and grants
 nothing: it only selects which client the page uses. Its value comes from the
 server, never from the URL. A server with no bridge clears it, so a plain `qz`
@@ -270,7 +278,7 @@ a `content` file part (send it with a filename).
 
 | Attacker | Result |
 |---|---|
-| Another client of a `qz --desktop` server, with the token | No window key: 403 on every bridge route |
+| A client of a `qz --desktop` server with its own cookie store (a browser tab, another program), with the token | No window key: 403 on every bridge route |
 | Script injected in the page | The same bridge methods the page has; it can ask for a dialog but not answer it, and project content it writes cannot gain read access that was never established (below) |
 | DNS rebinding | Refused by the Host check; no cookie |
 | Another local page or port | Foreign Origin: 403 |

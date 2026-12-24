@@ -127,6 +127,19 @@ def test_only_the_shell_window_is_marked_and_served() -> None:
         assert other.post(url, json=body).status_code == 403, url
 
 
+def test_the_window_key_tells_cookie_stores_apart_not_windows() -> None:
+    """The limit docs/api_auth.md states: a ``bridge=0`` window that shares the
+    shell window's cookies is kept off the bridge by its page, not the server."""
+    app = _window_app()
+    window = _client(app)
+    window.get(f"/?window_key={KEY}&token={TOKEN}")
+    second = window.get(f"/?bridge=0&token={TOKEN}")  # same cookie jar
+    cookies = second.headers.get_list("set-cookie")
+    assert not _shell(cookies)  # the shared marker is left for the first window
+    for url, body in BRIDGE_CALLS:
+        assert window.post(url, json=body).status_code == 200, url
+
+
 def test_a_marker_the_client_has_no_window_key_for_is_cleared() -> None:
     client = _client(_window_app())
     client.cookies.set("qz_token_8000", TOKEN)
