@@ -151,3 +151,9 @@ def test_anova2_additive_data_without_replicates_also_says_why() -> None:
     cells = [[[1.0], [2.0]], [[3.0], [4.0]]]
     with pytest.raises(ValueError, match="error variance is zero"):
         anova2(cells)
+
+
+def test_identical_replicates_are_refused_despite_rounding():
+    cells = [[[0.1] * 3, [0.7] * 3], [[0.2] * 3, [1.3] * 3]]
+    with pytest.raises(ValueError, match="error variance is zero"):
+        anova2(cells)

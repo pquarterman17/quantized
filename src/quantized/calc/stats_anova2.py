@@ -24,6 +24,16 @@ from quantized.calc.stats_effect_sizes import anova_effect_sizes
 __all__ = ["anova2", "dunnett_test", "tukey_hsd"]
 
 
+def _snap(ss: float, y: NDArray[np.float64]) -> float:
+    """A sum of squares no larger than the rounding noise of ``y`` is zero.
+
+    Identical values rarely subtract to exactly 0 from their computed mean, and
+    the leftover 1e-30 turned an undefined F into a huge "significant" one.
+    """
+    noise = y.size * (16.0 * np.finfo(float).eps * float(np.max(np.abs(y)))) ** 2
+    return 0.0 if ss <= noise else ss
+
+
 def anova2(cells: list[list[list[float]]], *, alpha: float = 0.05) -> dict[str, Any]:
     """Balanced two-way factorial ANOVA with interaction.
 
@@ -57,6 +67,7 @@ def anova2(cells: list[list[list[float]]], *, alpha: float = 0.05) -> dict[str, 
         n * np.sum((cell_means - a_means[:, None] - b_means[None, :] + grand) ** 2)
     )
     ss_e = float(np.sum((y - cell_means[:, :, None]) ** 2))
+    ss_e = _snap(ss_e, y)
     ss_t = float(np.sum((y - grand) ** 2))
 
     df_a, df_b, df_ab = a - 1, b - 1, (a - 1) * (b - 1)
