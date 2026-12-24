@@ -227,3 +227,61 @@ def test_a_shrunk_step_gives_an_accurate_column() -> None:
     exact = y * (x - p[1]) / p[2] ** 2
     assert got.reduced
     assert np.max(np.abs(got.jac[:, 1] - exact)) < 2e-8 * np.max(np.abs(exact))
+
+
+@pytest.mark.parametrize("scale", [1e-9, 1e-6, 1e7])
+def test_a_parameter_on_its_bound(scale: float) -> None:
+    # As a logarithm it has no scale: the Hessian's steps along the covariance axes
+    # overflowed exp and took the whole fit down.
+    x = np.linspace(0, 10, 60)
+    for seed in range(6):
+        y = 3 * np.exp(-x / 2) - 0.05 + 0.02 * _noise(60, seed)
+
+        def decay(xx: Arr, p: Arr) -> Arr:
+            return np.asarray(p[0] * np.exp(-xx / p[1]) + p[2], dtype=float)
+
+        raw = np.array([scale, 1.0, scale])
+        ref = curve_fit(x, y, decay, [2, 3, 0.1], lower=[0, 0, 0])
+        out = curve_fit(x, scale * y, decay, list(raw * [2, 3, 0.1]), lower=[0, 0, 0])
+        joint = global_curve_fit.global_curve_fit(
+            [(x, scale * y)], decay, ["a", "t", "c"], [], lower=[0, 0, 0],
+            init_guess=[list(raw * [2, 3, 0.1])])
+        assert out["exitFlag"] == joint["exitFlag"] == 1
+        assert_allclose(out["params"][:2] / raw[:2], ref["params"][:2], rtol=1e-4)
+        assert_allclose(joint["params"][0][:2], out["params"][:2], rtol=1e-4)
+        # A box: the Hessian may be undefined, never hundreds of times too small.
+        box = curve_fit(x, scale * y, decay, list(raw * [2, 3, 0.1]), lower=[0, 0, 0],
+                        upper=list(raw * [2.5, 10, 1]), covariance="hessian")
+        ratio = box["errorsHessian"][1] / box["errorsJtj"][1]
+        assert np.isnan(ratio) or ratio > 0.1
+
+
+def test_a_narrow_peak_beside_a_floor_on_ordinary_data() -> None:
+    x = np.linspace(1540, 1560, 400)
+    y = _gauss(x, np.array([20, 1550.02, 0.1])) - 0.2 + 0.3 * _noise(400)
+
+    def peak(xx: Arr, p: Arr) -> Arr:
+        return _gauss(xx, p) + p[3]
+
+    args = (x, y, peak, [18, 1550, 0.12, 0.1])
+    lower = [-np.inf, -np.inf, 0, 0]
+    out, old = (f(*args, lower=lower) for f in (curve_fit, old_curve_fit))
+    assert np.array_equal(out["params"], old["params"]) and out["exitFlag"] == old["exitFlag"]
+
+
+def test_the_reason_for_not_converging_quotes_the_callers_units() -> None:
+    x = np.linspace(0, 10, 40) * 1e-9
+    y = _line(x, np.array([2e9, 1])) + 0.02 * _noise(40)
+    out = global_curve_fit.global_curve_fit(
+        [(x, y)], _line, ["m", "b"], [], init_guess=[[1e9, 0.9]], upper=[1.5e9, np.inf],
+        max_iter=60)
+    assert out["exitFlag"] == 0
+    assert any("parameter m" in w and "upper bound 1.5e+09" in w for w in out["warnings"])
+
+
+def test_limits_lost_to_round_off_are_blank_for_predictions_too() -> None:
+    u = np.linspace(0, 1, 50)
+    y = 3 + 2 * u + 0.02 * _noise(50)
+    out = curve_fit(1.7e9 + u, y, _line, [2.05, 3 - 2.05 * 1.7e9])
+    band = fit_bands(1.7e9 + u, _line, out["params"], out["covar"], 50, 2, mse=out["MSE"])
+    assert np.isnan(band["ciHi"]).all() and np.isnan(band["piHi"]).all()

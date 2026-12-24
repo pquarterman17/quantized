@@ -160,14 +160,18 @@ def careful_jacobian(
 
 
 def whitened_hessian_covariance(
-    cost: Callable[[Arr], float], x0: Arr, cov: Arr, s2: float, step: float = 0.05
+    cost: Callable[[Arr], float], x0: Arr, cov: Arr, s2: float,
+    logarithmic: Sequence[bool], step: float = 0.05
 ) -> Arr | None:
     """``hessian_covariance`` from second differences along the axes of ``cov`` (the
     Gauss-Newton covariance at ``x0``, same coordinates), a fraction ``step`` of a
-    standard deviation each: well conditioned where the parameters are not."""
+    standard deviation each: well conditioned where the parameters are not. ``None``
+    where a ``logarithmic`` (bounded) coordinate has no finite scale of its own."""
     norm = np.sqrt(np.diag(cov))
     if not bool(np.all(np.isfinite(cov))) or not bool(np.all(norm > 0)):
         return None
+    if bool(np.any(norm[np.asarray(logarithmic)] > 1)):
+        return None  # on its bound, a parameter is unlimited as a logarithm
     lam, vec = np.linalg.eigh(cov / np.outer(norm, norm))
     if not bool(np.all(lam > 0)):
         return None

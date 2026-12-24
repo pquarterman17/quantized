@@ -30,6 +30,7 @@ _ORDINARY_Y = (2.0**-14, 2.0**17)  # spreads of y solved exactly as before
 _ORDINARY_X = (2.0**-7, 2.0**17)  # ... and largest |x|
 _OFFSET = 2.0**13  # |x| / span beyond which x is far from zero
 _START_BAND = (2.0**-10, 2.0**10)  # a start of this size needs no unit
+_TINY_START = 2.0**-20  # a start this far above a one-sided bound at 0 gets a unit on any data
 _MIN_MEAN_SQUARE = 2.0**-28  # below it the absolute cost tolerance is too coarse
 _EFFECT = (1e-6, 1e-2)  # wanted effect of a probe step, relative to the curve
 _PROBES = 12
@@ -161,8 +162,8 @@ def solver_units(
     """Units for a solve from ``start`` (clipped into its bounds).
 
     ``resid`` is the weighted residual in the caller's parameters, the data sets
-    ``(x, y, w)`` one after another. Ordinary data evaluate nothing and give units
-    of 1.
+    ``(x, y, w)`` one after another. Ordinary data give units of 1 and evaluate
+    nothing, unless a one-sided bound has a start below 1e-6 beside it.
     """
     unit = np.ones(start.size)
     norms = [centred_norm(y, w) for _, y, w in data]
@@ -170,12 +171,15 @@ def solver_units(
     q = sum(v * v for v in norms) / max(n, 1)
     gain = _power_of_two(1 / math.sqrt(q)) if 0 < q < _MIN_MEAN_SQUARE else 1.0
     plain = plain_units(start.size, gain)
-    if all(is_ordinary(*d) for d in data):
-        return plain
     band_lo, band_hi = _START_BAND
     boxed = (lower > -math.inf) | (upper < math.inf)
     in_band = (np.abs(start) >= band_lo) & (np.abs(start) <= band_hi)
-    probe = [k for k in free if not (boxed[k] and in_band[k])]
+    if all(is_ordinary(*d) for d in data):
+        # A moment of 1e-23 J/T on an axis of order 1: nudge_inside would move it to 1e-3.
+        one_sided = np.isfinite(lower) != np.isfinite(upper)
+        probe = [k for k in free if one_sided[k] and 0 < abs(start[k]) < _TINY_START]
+    else:
+        probe = [k for k in free if not (boxed[k] and in_band[k])]
     if not probe:
         return plain
     try:

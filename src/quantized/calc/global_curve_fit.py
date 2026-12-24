@@ -336,7 +336,9 @@ def global_curve_fit(
         if covariance == "hessian" or n_free <= 20:
             bjac = np.array([_bound_jacobian(float(pf_opt[j]), super_lb[s], super_ub[s])
                              for j, s in enumerate(slots)])
-            cov_h = free_hessian_covariance(cost, pf_opt, s2, bjac, cov_j if whiten else None)
+            bounded = [bool(super_lb[s] > -math.inf or super_ub[s] < math.inf) for s in slots]
+            cov_h = free_hessian_covariance(
+                cost, pf_opt, s2, bjac, cov_j if whiten else None, bounded)
         both = np.outer(unit[slots], unit[slots])
         cov_j, cov_h = (None if c is None else c * both for c in (cov_j, cov_h))
         if cov_j is not None:

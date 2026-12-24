@@ -460,7 +460,8 @@ def _hessian_errors(
     bjac = np.array([_bound_jacobian(float(x_opt[j]), lb[k], ub[k])
                      for j, k in enumerate(free_idx)])
     axes = None if whiten is None else whiten[np.ix_(free_idx, free_idx)]
-    cov_free = free_hessian_covariance(cost, x_opt, s2, bjac, axes)
+    bounded = [bool(lb[k] > -math.inf or ub[k] < math.inf) for k in free_idx]
+    cov_free = free_hessian_covariance(cost, x_opt, s2, bjac, axes, bounded)
     if cov_free is None:
         return errors, None
     covar = np.zeros((m, m))
@@ -475,11 +476,13 @@ def free_hessian_covariance(
     s2: float,
     bjac: NDArray[np.float64],
     axes: NDArray[np.float64] | None,
+    bounded: list[bool],
 ) -> NDArray[np.float64] | None:
-    """Hessian covariance of the free parameters; along ``axes`` when given."""
+    """Hessian covariance of the free parameters; along ``axes`` when given and
+    no ``bounded`` parameter sits on its bound."""
     if axes is not None and bool(np.all(bjac > 0)):
         both = np.outer(bjac, bjac)
-        cov = whitened_hessian_covariance(cost, x_opt, axes / both, s2)
+        cov = whitened_hessian_covariance(cost, x_opt, axes / both, s2, bounded)
         if cov is not None:
             return np.asarray(cov * both, dtype=float)
     return hessian_covariance(_numerical_hessian(cost, x_opt), s2, bjac)

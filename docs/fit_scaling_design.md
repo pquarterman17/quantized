@@ -116,8 +116,10 @@ evaluated, the caller's model is called directly, and each multiplication by 1.0
 is exact, so **every returned bit and the number of model evaluations are those
 of the previous engine**. A global fit is ordinary when every data set is.
 
-A consequence, on purpose: on ordinary data an odd start (a time constant of 1e-9
-on an axis of order 1) behaves exactly as before.
+One exception: a start below `2^-20` (1e-6) beside a one-sided bound gets a unit on
+ordinary data too, if the probe says that is its scale. A magnetic moment of 1e-23 J/T
+bounded at 0 was moved to 1e-3 (BUG-047, case 3); an offset that merely starts at
+1e-17 is probed as order 1 and treated as before.
 
 ## 4. Covariance steps (independent of `S` and `G`)
 
@@ -146,7 +148,9 @@ Parameters and flag are never affected; only errors, covariance and bands.
 * **Hessian** (`errorsHessian`): on non-ordinary or large-offset data, or when a
   Jacobian step was reduced, the second differences are taken along the axes of the
   Jacobian covariance, 0.05 standard deviations each, because the parameters
-  themselves can be nearly dependent there. Elsewhere it is the previous code.
+  themselves can be nearly dependent there. A bounded parameter known to worse than
+  a factor e (one on its bound) has no such scale: the previous code is used, as it
+  is everywhere else.
 
 A step outside the model's domain (NaN or an exception) is never used; every search
 for a step ends after 24 tries.
@@ -163,7 +167,8 @@ nearly dependent. Limits that round-off could move by more than 5 % of the varia
 are NaN: single points on a large offset, where the covariance itself is good; the
 whole band otherwise. This has no gate: on ordinary data it blanks bands that were
 up to 1000 times too wide (`ExpDecay1`, whose x0 and amplitude are inseparable).
-Prediction limits are kept where the scatter of the data dominates the round-off.
+On a large offset, prediction limits are kept where the scatter of the data dominates
+the round-off.
 
 ## 5. Guards that stay as they are
 
@@ -251,3 +256,8 @@ trial step outside a strict model's domain raising out of the fit and of the ban
 `errorsHessian` 1000 times too small for a frequency far from zero, isolated band
 points of nearly dependent parameters, and the evaluation cost on small data. All
 fixed or listed in section 6; each has a test in `tests/test_calc_fit_scale_edges.py`.
+
+Round 2: `exp` overflowing in the new Hessian steps when a parameter sits on a
+one-sided bound, taking the fit down; tiny bounded parameters on ordinary axes still
+moved to 1e-3. Both fixed. 5700 random ordinary fits: no unexplained difference; all
+215 errors that changed moved towards the analytic value.
