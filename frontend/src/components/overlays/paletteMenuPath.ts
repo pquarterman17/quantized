@@ -31,7 +31,8 @@ export function menuPaths(actions: readonly Action[]): Map<string, string> {
   const out = new Map<string, string>();
   for (const a of actions) {
     const home = a.id.startsWith("ctx.") ? a.group : menuHome(a.id, a.group);
-    out.set(a.id, trails.get(a.id)?.join(SEP) ?? (a.section && !a.perEntity ? `${home}${SEP}${a.section}` : home));
+    // Not in the menus (palette-only): name the menu alone, never a path that does not exist.
+    out.set(a.id, trails.get(a.id)?.join(SEP) ?? home);
   }
   return out;
 }
