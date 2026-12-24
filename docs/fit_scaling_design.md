@@ -1,7 +1,8 @@
 # Scale independence of the general curve-fit engine (BUG-047): design
 
 Covers `curve_fit`, `global_curve_fit`, their covariance and `fit_bands`.
-Status: design, reviewed before implementation (review log at the end).
+Status: implemented in `calc/fit_scaling.py` (units) and `calc/fit_difference.py`
+(difference steps). Review log at the end.
 
 ## 1. What was measured first
 
@@ -47,21 +48,31 @@ problem has the same minima as the original.
 
 `ordinary` data (section 3) get `S = 1`, `G = 1`. Otherwise:
 
-* `S_k = 1` for a held parameter and for a non-zero `|p0_k|` in `[2^-10, 2^10]`.
+* `S_k = 1` for a held parameter, and for a bounded one whose start is in
+  `[2^-10, 2^10]`.
 * **The probe**, for the others. `P_k` is the change of `p_k` that would move the
   curve by the spread of the data, extrapolated from the effect of one small
   change at the start. The size of that change is searched for, by powers of two,
   until its effect lies between 1e-6 and 1e-2 of `max(rms f(p0), spread)`. No list
-  of plausible sizes and no linearity test: both picked wrong units in review.
-  A trial outside the bounds, undefined or raising counts as too large. Normally
-  one or two evaluations, at most 12; if no size qualifies, `S_k = 1`.
+  of plausible sizes and no halving test: both picked wrong units in review.
+  A trial outside the bounds, undefined or raising counts as too large. Usually
+  one or two evaluations, at most 12; if no size qualifies, `S_k = 1`. One more
+  evaluation, a large change, tells whether the model is **linear** in `p_k`.
 * `p0_k = 0`: `S_k = P_k`.
-* `p0_k` outside the band, `U_k` the power of two with `|p0_k| / U_k` in `[2, 4)`:
-  `S_k = P_k` clamped between `min(1, U_k)` and `max(1, U_k)`. **The start alone never
-  sets the unit.** `xatol` is `1e-10 S`, so a unit taken from a start 1e8 above the
-  optimum would stop the simplex early and call it converged, and one taken from
-  a start far below would put `xatol` under the float spacing and burn the budget.
-* If the start is more than `2^20` units from its nearest bound (a width of 1e-9
+* unbounded and linear (an amplitude, a slope, an offset): `S_k = P_k`, wherever
+  the start is; the extrapolation is exact.
+* otherwise, with `U_k` the power of two with `|p0_k| / U_k` in `[2, 4)`: `P_k` clamped
+  between `min(1, U_k)` and `max(1, U_k)`, or 1 when the start is in the band. **The
+  start alone never sets the unit.** `xatol` is `1e-10 S`, so a unit taken from a start
+  1e8 above the optimum would stop the simplex early and call it converged, and one
+  taken from a start far below would put `xatol` under the float spacing and burn
+  the budget.
+* never below `2^-16 U_k` for an unbounded parameter: a finer unit puts `xatol` below
+  the float spacing of the start itself (an offset of 1e9 under a signal of 1).
+* A bounded parameter is solved as a logarithm, whose tolerance is already
+  relative. Its `P_k` is measured against the curve at the start instead of the data,
+  so a wrong amplitude does not shrink the unit of a width.
+* If a start is more than `2^10` units from its nearest bound (a width of 1e-9
   with a lower bound of -1), the log coordinate cannot resolve that unit. The
   whole fit then uses `S = 1`, i.e. today's behaviour, rather than a partial one.
 * `G`: 1 while the weighted mean square of `y` about its mean, `q`, is at least
@@ -96,7 +107,9 @@ Decided from the data alone (never from the start or the outcome), over points
 with non-zero weight: `spread` = rms of y about its mean, `X = max|x|`.
 
 > ordinary = spread and X both in `[2^-10, 2^17]` (about 1e-3 to 1.3e5); a zero or
-> non-finite value counts as inside.
+> non-finite value counts as inside. x further than `2^13` spans from zero (epoch
+seconds) does not make data non-ordinary by itself: there the solve is limited by the
+model's own round-off, which no unit helps, and stays as it was.
 
 Then `S = 1`, `G = 1` (unless tiny weights put `q` below `2^-20`), no probe is
 evaluated, the caller's model is called directly, and each multiplication by 1.0
@@ -134,7 +147,7 @@ Parameters and flag are never affected; only errors, covariance and bands.
   whose Jacobian step was reduced is ten times that reduced step.
 
 `fit_bands` keeps its forward step `max(1e-7 |p|, 1e-10)` and switches to the
-Jacobian above when that step is seen to be too wide (same curvature test, armed on
+Jacobian above when that step is seen to be too wide (the same test, at `2^-9`, armed on
 a finely spaced or far-offset grid) or when a parameter and its standard error are
 both below 1e-7. If that Jacobian is not finite (the band has no bounds to stay
 inside) the forward step stands. On a large offset `J cov Jᵀ` cancels terms of size
@@ -164,15 +177,23 @@ No guard is removed or relaxed.
 * a collapsed fit that ordinary data report as converged (R² of 0 or above) is
   still reported so, now at every scale alike;
 * **a start of order 1 on data of 1e-9 or 1e9** (a catalogue start used on such
-  data) keeps `S = 1`: the fit does what it does today. The scale claims are for
-  starts expressed in the data's own scale, or zero;
+  data): only parameters the model is linear in get a unit. A position or width
+  started at 1 on an axis of 1e-9 does what it does today;
 * **an unweighted global fit mixing data sets of very different size**: the small
   set is below the round-off of the pooled cost, so its parameters are not
   determined by it. Its R² now says so; weights are the remedy;
 * a small peak on a steep slope sampled coarsely (the slope is the data's spread);
 * `surface_fit`, `peak_fit` and `auto_guess`, which do not use this engine;
-* reparametrising a fit on offset x. A position started exactly 5 % away steps
-  outside a narrow feature at 1.7e9; such a fit fails as it does today.
+* **a fit on x far from zero.** Its parameters and flag are what they were, and the
+  flag can be 0 at the right answer: with x = 1.7e9 the model is good to 1e-7, the
+  tolerance on the cost is finer. Only the missing errors are repaired. A peak much
+  narrower than 5 % of its position can also stop near, not at, the optimum;
+* **random starts decades from the optimum.** The simplex takes a different path in
+  other units, so which of them succeed changes. Measured over 14 models, 49
+  scale pairs and starts 0.5 to 9 decades off (2713 fits): 292 fits that failed now
+  reach the optimum, 46 that reached it no longer do, and wrong fits reported as
+  converged fall from 325 to 194 (173 for the same starts on the old engine
+  at unit scale).
 
 ## 7. What will be proved
 
@@ -201,3 +222,7 @@ Two independent reviews before any engine code. Changes they forced:
 | 1e-9 rank threshold rejected a peak on a slope | applied after projection |
 | Bands: 0 width by cancellation at 1.7e9, NaN outside a domain | NaN on cancellation; forward-step fallback |
 | Mixed-size global fits; unit starts on tiny data | listed as not solved |
+
+Found while implementing: an in-band start of a linear parameter also needs the
+probe (a slope started at 2e-3 on data of 1e-9); units on offset x only reshuffle
+which fits meet the tolerance, so they are not applied there.

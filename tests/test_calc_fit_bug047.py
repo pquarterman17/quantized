@@ -17,7 +17,7 @@ from scipy.optimize import curve_fit as scipy_fit
 
 from _frozen_fit_engine.fitting import curve_fit as old_curve_fit
 from quantized.calc.fit_models import FIT_MODELS
-from quantized.calc.fit_scaling import solver_units
+from quantized.calc.fit_scaling import Units, solver_units
 from quantized.calc.fit_stats import fit_bands, fit_compare
 from quantized.calc.fitting import curve_fit
 from quantized.calc.global_curve_fit import global_curve_fit
@@ -235,6 +235,25 @@ def test_case_12_a_stalled_tiny_parameter_is_caught(monkeypatch: pytest.MonkeyPa
     out = curve_fit(x, y, _decay, [2, 2e-9, 0])
     assert abs(out["params"][1] - 2e-9) < 1e-20 and out["exitFlag"] == 0
     assert any("parameter 2 never moved from its start value 2e-09" in w for w in out["warnings"])
+
+
+def test_the_stall_check_also_runs_in_the_callers_units(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Were a unit ever far too small, the scaled check would only try moves of 1e-15.
+    import quantized.calc.fitting as module
+
+    true_simplex = module.initial_simplex
+
+    def frozen(x0: Arr, transformed: Sequence[bool]) -> Arr:
+        sim = true_simplex(x0, transformed)
+        sim[:, 1] = x0[1]
+        return sim
+
+    monkeypatch.setattr(module, "initial_simplex", frozen)
+    monkeypatch.setattr(module, "solver_units",
+                        lambda *_a: Units(np.array([1.0, 2.0**-40]), 1.0))
+    x = np.linspace(0, 1e6, 50)
+    out = curve_fit(x, 1 + 4e-6 * x, _line, [4e-6, 1e-12])
+    assert out["exitFlag"] == 0 and "parameter 2 never moved" in out["warnings"][0]
 
 
 def test_a_stall_seen_today_is_still_seen_in_scaled_units() -> None:
