@@ -46,7 +46,7 @@ from quantized.io._origin_ascii_header import (
     origin_ascii_ambiguous,
     origin_ascii_rows,
 )
-from quantized.io._prose_reject import reject_prose
+from quantized.io._prose_reject import reject_numberless, reject_prose
 from quantized.io._space_header import regroup_space_header
 from quantized.io._text_header import text_x_note
 from quantized.io._text_lines import is_markdown_rule, normalize_pipe_line
@@ -323,7 +323,8 @@ def import_csv(
             categorical_idx = sorted({time_idx, *categorical_idx})
     if not data_idx and not categorical_idx:
         raise ValueError(f"no valid data columns in {path.name}")
-
+    if data_columns is None and not data_idx:
+        reject_numberless(path, has_numeric_x=time_idx >= 0 and not time_promoted)
     labels: list[str] = []
     units: list[str] = []
     for c in data_idx:

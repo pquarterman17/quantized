@@ -9,10 +9,11 @@ from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
 
-__all__ = ["reject_prose"]
+__all__ = ["reject_numberless", "reject_prose"]
 
 _ANFATEC = ";ANFATEC Parameterfile"
 #: Share of rows with the commonest number of words below which rows are sentences.
@@ -39,3 +40,13 @@ def reject_prose(
     total = sum(words.values())
     if total >= 3 and max(words.values()) < _ALIGNED * total:
         raise ValueError(f"{name} reads as plain text, not as a table of numbers; not imported")
+
+
+def reject_numberless(path: Path, *, has_numeric_x: bool) -> None:
+    """UX-011: a ``.csv`` in which no column holds numbers (prose, junk, a list
+    of words) is refused. A numeric, date or clock X column counts. Only ``.csv``:
+    a ``.txt`` table of words still opens as categories."""
+    if not has_numeric_x and path.suffix.lower() == ".csv":
+        raise ValueError(
+            f"{path.name}: no column holds numbers, so there is nothing to plot; not imported"
+        )
