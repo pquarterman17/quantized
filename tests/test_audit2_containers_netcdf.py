@@ -122,3 +122,27 @@ def test_non_monotonic_data_beats_monotonic_auxiliaries(tmp_path: Path) -> None:
         "cal_c": ([1, 2, 3], "d", {}),
     }))
     assert (ds.metadata["x_column_name"], ds.labels, ds.time.size) == ("Field", ("Moment",), 100)
+
+
+@pytest.mark.parametrize("fill", [9.969209968386869e36, 0.0])
+def test_andi_unwritten_retention_is_not_the_time_axis(tmp_path: Path, fill: float) -> None:
+    ds = import_netcdf(_nc3(
+        tmp_path / "a.cdf",
+        {"ordinate_values": ([1, 2, 3], "d", {}),
+         "raw_data_retention": ([fill] * 3, "d", {})},
+        {"actual_sampling_interval": 0.5, "actual_delay_time": 1.0},
+    ))
+    np.testing.assert_allclose(ds.time, [1.0, 1.5, 2.0])
+    assert "raw_data_retention" in ds.metadata["notes"][0]
+
+
+def test_andi_scalar_variables(tmp_path: Path) -> None:
+    path = tmp_path / "a.cdf"
+    with netcdf_file(path, "w") as f:
+        f.createDimension("point_number", 3)
+        f.createVariable("ordinate_values", "d", ("point_number",))[:] = [1, 2, 3]
+        for name, value in (("actual_sampling_interval", 0.5), ("actual_delay_time", 1.0)):
+            f.createVariable(name, "f", ())[...] = value
+    ds = import_netcdf(path)
+    np.testing.assert_allclose(ds.time, [1.0, 1.5, 2.0])
+    assert ds.metadata["x_column_name"] == "Retention Time"

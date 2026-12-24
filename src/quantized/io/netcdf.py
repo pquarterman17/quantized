@@ -101,7 +101,7 @@ def _read_netcdf3(path: Path) -> _NcData:
         try:
             variables = {}
             for name, var in f.variables.items():
-                data = np.asarray(var[:])
+                data = np.asarray(var[...])  # [:] fails on a scalar variable
                 if data.dtype.kind in "fiu":
                     data = cf_decode(data, var._attributes, netcdf=True)  # noqa: SLF001
                 variables[name] = _Var(
@@ -182,6 +182,14 @@ def _is_monotonic(a: np.ndarray) -> bool:
     return bool(np.all(d > 0) or np.all(d < 0))
 
 
+def _is_time_axis(t: np.ndarray, shape: tuple[int, ...]) -> bool:
+    """One finite, never-decreasing, advancing time per point: a variable that
+    was declared but never written (fill values, zeros) is none."""
+    if t.shape != shape or not np.all(np.isfinite(t)):
+        return False
+    return t.size < 2 or bool(np.all(np.diff(t) >= 0) and t[-1] > t[0])
+
+
 def _andi_axes(
     nc: _NcData,
 ) -> tuple[np.ndarray, np.ndarray, str, str, str, str] | None:
@@ -198,7 +206,7 @@ def _andi_axes(
         y = np.asarray(v["ordinate_values"].data, float)
         y_unit = v["ordinate_values"].units or _as_str(nc.attrs.get("detector_unit", ""))
         times = v.get("raw_data_retention")  # explicit times (non-uniform sampling)
-        if times is not None and times.data.shape == y.shape:
+        if times is not None and _is_time_axis(times.data, y.shape):
             x = np.asarray(times.data, float)
             return x, y, "Retention Time", time_unit, "Signal", y_unit
         interval = _attr_float(nc, "actual_sampling_interval")
@@ -243,7 +251,17 @@ def import_netcdf(filepath: str | Path) -> DataStruct:
     andi = _andi_axes(nc)
     if andi is not None:
         x, y, x_name, x_unit, y_label, y_unit = andi
-        return _build(path, x, y[:, None], [y_label], [y_unit], x_name, x_unit, nc, "ANDI")
+        ds = _build(path, x, y[:, None], [y_label], [y_unit], x_name, x_unit, nc, "ANDI")
+        times = nc.variables.get("raw_data_retention")
+        if "total_intensity" in nc.variables or times is None:
+            return ds
+        if _is_time_axis(times.data, y.shape):
+            return ds
+        note = (
+            "raw_data_retention was not used as the time axis: it does not hold one "
+            "increasing time per point."
+        )
+        return dataclasses.replace(ds, metadata={**ds.metadata, "notes": [note]})
 
     numeric = _numeric_1d(nc)
     if not numeric:
