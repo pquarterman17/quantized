@@ -200,3 +200,18 @@ def test_held_parameter_has_no_error_on_the_exact_solve(held: int) -> None:
     for key in ("errors", "errorsJtj", "errorsHessian"):
         assert np.isnan(result[key][held]), key
         assert np.all(np.isfinite(np.delete(result[key], held))), key
+
+
+@pytest.mark.parametrize("covariance", ["jtj", "hessian"])
+def test_linear_model_on_timestamps_matches_a_scaled_reference(covariance: str) -> None:
+    t = 1.7e9 + np.linspace(0.0, 86400.0, 41)
+    s = t - t.mean()
+    y = 3.0 + 4e-5 * s + 0.03 * np.random.default_rng(0).standard_normal(t.size)
+    (m, c), cov = np.polyfit(s, y, 1, cov=True)
+    fcn = lambda a, p: evaluate("Linear", a, p)  # noqa: E731
+    result = curve_fit(t, y, fcn, [1.0, 0.0], covariance=covariance)
+    np.testing.assert_allclose(result["params"], [m, c - m * t.mean()], rtol=1e-6)
+    want = [np.sqrt(cov[0, 0]), np.sqrt(cov[1, 1] + t.mean() ** 2 * cov[0, 0])]
+    np.testing.assert_allclose(result["errors"], want, rtol=1e-6)
+    np.testing.assert_allclose(result["yFit"], c + m * s, rtol=1e-9)
+    assert result["exitFlag"] == 1 and not result["warnings"]

@@ -4,7 +4,9 @@ Pure calc layer. ``curve_fit``'s Nelder-Mead search cannot find a polynomial's
 coefficients when x is far from zero (years, timestamps): they are large and
 cancel, so it settles far from the data. A polynomial is linear in its
 parameters, so this solves it directly in ``u = (x - centre) / half_range``.
-The result replaces the simplex's only when that is materially worse, which
+The result replaces the simplex's only when that is materially worse, or when
+no standard errors can be estimated at the simplex's answer (a straight line on
+timestamps: near-optimal, but its numeric Jacobian is rank deficient). That
 leaves every well-conditioned fit exactly as it was.
 """
 
@@ -72,10 +74,12 @@ def solve_polynomial_model(
     fixed: NDArray[np.bool_],
     lb: _Arr,
     ub: _Arr,
+    resolves: Callable[[], bool],
 ) -> PolySolution | None:
     """The exact weighted fit, if ``model_fcn`` is a polynomial and ``params``
-    (the simplex's answer) is materially worse than it. ``None`` otherwise,
-    including when the exact fit would break a bound."""
+    (the simplex's answer) is materially worse than it, or ``resolves()`` (can
+    errors be estimated at ``params``?) is False. ``None`` otherwise, including
+    when the exact fit would break a bound."""
     used = w > 0
     if not (np.all(np.isfinite(x)) and np.all(np.isfinite(y[used]))):
         return None
@@ -118,7 +122,7 @@ def solve_polynomial_model(
         cost = float(np.sum(w[used] * (y - now)[used] ** 2))
         best = float(np.sum(w[used] * (y - y_fit)[used] ** 2))
         total = float(np.sum(w[used] * (y[used] - np.average(y[used], weights=w[used])) ** 2))
-        if np.isfinite(cost) and cost - best <= _MATERIAL * total:
+        if np.isfinite(cost) and cost - best <= _MATERIAL * total and resolves():
             return None
         again = np.asarray(model_fcn(x, out), dtype=float)
     unit_cov = np.zeros((params.size, params.size))

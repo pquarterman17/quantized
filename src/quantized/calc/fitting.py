@@ -263,7 +263,17 @@ def curve_fit(
     p_opt = from_free(x_opt)
     y_fit = np.asarray(model_fcn(xv, p_opt), dtype=float)
     # A polynomial on offset x is beyond the simplex: solve it exactly instead.
-    exact = solve_polynomial_model(model_fcn, xv, yv, w, p_opt, fixed_mask, lb, ub)
+    y_scale = float(np.linalg.norm(yv * sqrt_w))
+
+    def resolves() -> bool:  # can errors be estimated at p_opt?
+        if not calc_errors or n_free == 0 or n_used <= n_free:
+            return True
+        errs = _jtj_errors(resid_bound, p_opt, free_idx, lb, ub, m, 1.0, True, y_scale)[0]
+        if covariance == "hessian":  # the selected method must resolve too
+            errs = errs + _hessian_errors(cost, x_opt, free_idx, lb, ub, m, 1.0, True)[0]
+        return bool(np.all(np.isfinite(errs[free_idx])))
+
+    exact = solve_polynomial_model(model_fcn, xv, yv, w, p_opt, fixed_mask, lb, ub, resolves)
     if exact is not None:
         p_opt, y_fit, exit_flag = exact.params, exact.y_fit, 1
     residuals = yv - y_fit
@@ -280,7 +290,6 @@ def curve_fit(
     scaled = scale_errors or weights is None
     s2 = chi_sq_red if scaled else 1.0
     est = calc_errors and n_free > 0 and dof > 0
-    y_scale = float(np.linalg.norm(yv * sqrt_w))
     err_jtj, cov_jtj = _jtj_errors(resid_bound, p_opt, free_idx, lb, ub, m, s2, est, y_scale)
     # The Hessian costs O(n_free^2) model evaluations: always run when it is
     # the selected method, otherwise only as a cheap side-by-side (<= 20 free).
