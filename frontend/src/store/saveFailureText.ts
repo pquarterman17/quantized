@@ -15,7 +15,7 @@ export function writeFailedMessage(path: string, cause: string | null, asked: bo
     case "read only":
       return `save failed — ${path} is marked read-only; the file on disk is unchanged (clear the mark, or use ${saveAs})`;
     case "no access":
-      return `save failed — ${path} could not be replaced: another program has it open, or its folder allows no changes. The file on disk is unchanged (close it there, or use ${saveAs})`;
+      return `save failed — ${path} is open in another program, or its folder allows no changes; the file on disk is unchanged (try ${saveAs})`;
     case "in use":
       return `save failed — another program has ${path} open; the file on disk is unchanged (close it there and save again, or use ${saveAs})`;
     case "disk full":
@@ -34,7 +34,7 @@ export function writeFailedMessage(path: string, cause: string | null, asked: bo
 export function destinationLockMessage(destination: string, status: LockStatus, cannotCreate: boolean): string {
   if (cannotCreate) {
     const folder = parentDirectory(destination) || "that folder";
-    return `save failed — nothing can be saved in ${folder}: files cannot be created there (the folder or drive may be read-only, or the path too long). Choose another folder.`;
+    return `save failed — files cannot be created in ${folder} (it may be read-only). Choose another folder.`;
   }
   return status === "held-by-other-live"
     ? `save refused — "${baseName(destination)}" is open for editing in another instance`

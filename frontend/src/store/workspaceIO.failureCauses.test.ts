@@ -67,7 +67,7 @@ afterEach(() => setShell(null));
 
 const CAUSES: [string, RegExp][] = [
   ["read only", /^save failed — \/work\/proj\/run\.dwk is marked read-only; the file on disk is unchanged/],
-  ["no access", /could not be replaced: another program has it open, or its folder allows no changes\. The file on disk is unchanged/],
+  ["no access", /^save failed — \/work\/proj\/run\.dwk is open in another program, or its folder allows no changes; the file on disk is unchanged/],
   ["in use", /^save failed — another program has \/work\/proj\/run\.dwk open; the file on disk is unchanged/],
   ["disk full", /^save failed — the drive holding \/work\/proj\/run\.dwk is full; the file on disk is unchanged \(free some space/],
   ["path too long", /^save failed — the path is too long for this system: \/work\/proj\/run\.dwk\. Nothing was written/],
@@ -87,6 +87,7 @@ describe("Ctrl+S when the write fails", () => {
     expect(status()).toMatch(text);
     expect(status()).not.toMatch(/WinError|qz-write/); // never the raw error
     expect(toasts().map((t) => t.kind)).toEqual(["danger"]);
+    expect(useApp.getState().statusDanger).toBe(status()); // the status dot is red, not green
     expect(useApp.getState().projectDirty).toBe(true);
     expect(useApp.getState().currentProject).toEqual(P);
     expect(useProjectLock.getState()).toMatchObject({ path: P.path, status: "held-by-me" }); // still ours: a retry writes
@@ -172,9 +173,7 @@ describe("Save As into a folder that takes no new files", () => {
     const api = folder({ acquired: false, record: null, unverifiable: true, error: "[Errno 13] Permission denied: '/readonly/run.dwk.lock'", cause: "cannot create" });
     await useApp.getState().saveWorkspaceToFile();
 
-    expect(status()).toBe(
-      "save failed — nothing can be saved in /readonly: files cannot be created there (the folder or drive may be read-only, or the path too long). Choose another folder.",
-    );
+    expect(status()).toBe("save failed — files cannot be created in /readonly (it may be read-only). Choose another folder.");
     expect(toasts().some((t) => /another instance/.test(t.msg))).toBe(false);
     expect(api.write_project_file).not.toHaveBeenCalled();
     expect(saveBlob).not.toHaveBeenCalled();
