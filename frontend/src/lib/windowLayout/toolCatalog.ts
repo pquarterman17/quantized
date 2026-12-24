@@ -19,6 +19,7 @@ export const LAYOUT_TOOLS: Readonly<Record<string, readonly string[]>> = {
   "optical-gap": ["optical-gap"],
   "ellipse-fit": ["ellipse-fit"],
   sans: ["sans"],
+  "error-propagation": ["error-propagation"],
   relaxation: ["relaxation"],
   "peak-track": ["peak-track"],
   "curve-measure": ["curve-measure"],

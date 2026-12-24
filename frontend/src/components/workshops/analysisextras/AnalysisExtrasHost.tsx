@@ -7,6 +7,7 @@ import { useAnalysisExtras } from "../../../store/analysisExtras";
 
 const PeakTrackPanel = lazyRegion(() => import("../peaktrack/PeakTrackPanel"), "Peak tracking");
 const RelaxationPanel = lazyRegion(() => import("../relaxation/RelaxationPanel"), "Relaxation fits");
+const ErrorPropPanel = lazyRegion(() => import("../errorprop/ErrorPropPanel"), "Error propagation");
 const SurfaceFitPanel = lazyRegion(() => import("../surfacefit/SurfaceFitPanel"), "Surface fit");
 const OpticalGapPanel = lazyRegion(() => import("../opticalgap/OpticalGapPanel"), "Optical gap");
 const EllipseFitPanel = lazyRegion(() => import("../implicitfit/EllipseFitPanel"), "Ellipse fit");
@@ -46,6 +47,7 @@ export default function AnalysisExtrasHost() {
       {open.includes("sans") && <SansPanel />}
       {open.includes("peak-track") && <PeakTrackPanel />}
       {open.includes("relaxation") && <RelaxationPanel />}
+      {open.includes("error-propagation") && <ErrorPropPanel />}
     </>
   );
 }

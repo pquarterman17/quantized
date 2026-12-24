@@ -27476,6 +27476,54 @@
         "title": "ProjectionRequest",
         "type": "object"
       },
+      "PropagateRequest": {
+        "properties": {
+          "confidence": {
+            "default": 0.95,
+            "exclusiveMaximum": 1.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "expression": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Expression",
+            "type": "string"
+          },
+          "method": {
+            "default": "linear",
+            "enum": [
+              "linear",
+              "montecarlo"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "n_samples": {
+            "default": 10000,
+            "maximum": 100000.0,
+            "minimum": 100.0,
+            "title": "N Samples",
+            "type": "integer"
+          },
+          "quantities": {
+            "items": {
+              "$ref": "#/components/schemas/Quantity"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Quantities",
+            "type": "array"
+          }
+        },
+        "required": [
+          "expression",
+          "quantities"
+        ],
+        "title": "PropagateRequest",
+        "type": "object"
+      },
       "PumpDownRequest": {
         "properties": {
           "p0": {
@@ -27751,6 +27799,31 @@
           "y"
         ],
         "title": "QuantileFitRequest",
+        "type": "object"
+      },
+      "Quantity": {
+        "properties": {
+          "error": {
+            "minimum": 0.0,
+            "title": "Error",
+            "type": "number"
+          },
+          "name": {
+            "maxLength": 64,
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "error"
+        ],
+        "title": "Quantity",
         "type": "object"
       },
       "QuantityIn": {
@@ -45821,6 +45894,50 @@
         "summary": "Plane Net",
         "tags": [
           "epitaxy"
+        ]
+      }
+    },
+    "/api/errors/propagate": {
+      "post": {
+        "description": "Value, propagated 1-sigma, each input's share of the variance and (Monte\nCarlo) a confidence interval.",
+        "operationId": "propagate_api_errors_propagate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PropagateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Propagate Api Errors Propagate Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Propagate",
+        "tags": [
+          "errors"
         ]
       }
     },

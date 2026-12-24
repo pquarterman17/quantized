@@ -1657,6 +1657,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/errors/propagate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propagate
+         * @description Value, propagated 1-sigma, each input's share of the variance and (Monte
+         *     Carlo) a confidence interval.
+         */
+        post: operations["propagate_api_errors_propagate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/export/categorical-figure": {
         parameters: {
             query?: never;
@@ -19550,6 +19571,29 @@ export interface components {
              */
             space?: string;
         };
+        /** PropagateRequest */
+        PropagateRequest: {
+            /**
+             * Confidence
+             * @default 0.95
+             */
+            confidence?: number;
+            /** Expression */
+            expression: string;
+            /**
+             * Method
+             * @default linear
+             * @enum {string}
+             */
+            method?: "linear" | "montecarlo";
+            /**
+             * N Samples
+             * @default 10000
+             */
+            n_samples?: number;
+            /** Quantities */
+            quantities: components["schemas"]["Quantity"][];
+        };
         /** PumpDownRequest */
         PumpDownRequest: {
             /** P0 */
@@ -19651,6 +19695,15 @@ export interface components {
             x: number[];
             /** Y */
             y: number[];
+        };
+        /** Quantity */
+        Quantity: {
+            /** Error */
+            error: number;
+            /** Name */
+            name: string;
+            /** Value */
+            value: number;
         };
         /**
          * QuantityIn
@@ -27737,6 +27790,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PlaneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propagate_api_errors_propagate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropagateRequest"];
             };
         };
         responses: {

@@ -48,6 +48,7 @@ from quantized.routes import (
     electrical,
     electrochemistry,
     epitaxy,
+    error_propagation,
     export,
     export_figure_animation,
     export_figure_batch,
@@ -305,6 +306,7 @@ def create_app(
     application.include_router(fitting_global.router)
     application.include_router(fitting_posterior.router)
     application.include_router(series_analysis.router)
+    application.include_router(error_propagation.router)
     application.include_router(fitting_stats.router)
     application.include_router(fitting_standard_curve.router)
     application.include_router(fitting_report.router)
