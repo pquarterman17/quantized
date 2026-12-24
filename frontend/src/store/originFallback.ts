@@ -6,7 +6,7 @@ import {
   resolveOriginFigureSources,
   resolveOriginSourceManually,
 } from "../lib/originSources";
-import { figureLayerFamily } from "../lib/originFigures";
+import { figureLayerFamily, otherHalf } from "../lib/originFigures";
 import { plural } from "../lib/plural";
 import { ORIGIN_OVERLAY_VERSION } from "../lib/originOverlay";
 import { pairColumns } from "../lib/originPanelPairs";
@@ -140,7 +140,7 @@ export function createOriginFallbackSlice(set: SliceSet, get: SliceGet): OriginF
         : null;
       const layerResolution = manualSource
         ? { sources: [manualSource], unresolved: [] }
-        : resolveOriginFigureSources(entry, [entry], get().datasets);
+        : resolveOriginFigureSources(entry, [entry, ...[otherHalf(entry, get().originFigures)].flatMap((half) => half ?? [])] /* a split layer is one */, get().datasets);
       if (layerResolution.sources.length === 0) {
         toast(`No decoded curve bindings; use the raw Origin hint ${entry.figure.source_hint || "unknown"}`, "info");
         return false;

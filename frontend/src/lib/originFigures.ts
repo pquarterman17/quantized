@@ -65,6 +65,14 @@ export function figureLayerFamily(
     .sort((a, b) => (a.figure.layer ?? 1) - (b.figure.layer ?? 1));
 }
 
+/** The other half of a layer the importer split over its two Y scales (`second_y_pair`, F-1604): marked, same page, same
+ *  frame. To the app the two are ONE Origin layer, so anything that acts on one layer asks here. */
+export function otherHalf(entry: OriginFigureEntry, all: OriginFigureEntry[]): OriginFigureEntry | null {
+  if (!entry.figure.second_y_pair) return null;
+  const at = JSON.stringify(entry.figure.frame);
+  return figureLayerFamily(entry, all).find((e) => e.id !== entry.id && e.figure.second_y_pair && JSON.stringify(e.figure.frame) === at) ?? null;
+}
+
 /** Origin substitution codes (`%(?X)`, `%(1)`, `$(...)`): text Origin fills in
  *  when it draws, never meant to be read raw. */
 const ORIGIN_TEMPLATE = /[%$]\(/;

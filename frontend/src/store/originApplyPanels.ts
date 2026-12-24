@@ -9,7 +9,7 @@
 
 import { spatialComposition } from "../lib/composition";
 import { coveredLegendPanels } from "../lib/originLegendCovered";
-import { figureLabel, type OriginFigureEntry } from "../lib/originFigures";
+import { figureLabel, figureLayerFamily, otherHalf, type OriginFigureEntry } from "../lib/originFigures";
 import { buildOverlayDataset, originOverlayDataset, overlayY2Columns, topAxisPatch } from "../lib/originOverlayFigure";
 import { originDividePatch } from "../lib/originTickDivide";
 import { coveredLayerNotice, crossBookPairs } from "../lib/originPanelPairs";
@@ -95,6 +95,30 @@ export function layerOverlays(
     return { ...member, datasetId: ds.id };
   });
   return staged.length && !refused ? { family: mapped, datasets: staged } : null;
+}
+
+/** The layers an apply of `entry` works on: its page's, or only the two halves of a split layer (`otherHalf`) when the
+ *  page cannot be drawn as panels. As a two-layer window they keep every curve, each on its own X and its own Y axis. */
+export function applyFamily(
+  entry: OriginFigureEntry,
+  all: OriginFigureEntry[],
+  prepare: (member: OriginFigureEntry) => OriginFigureEntry,
+  siblings: Dataset[],
+  datasets: Dataset[],
+  libs: OriginApplyLibs,
+): OriginFigureEntry[] {
+  const page = figureLayerFamily(entry, all);
+  const half = page.length > 2 ? otherHalf(entry, page) : null;
+  if (!half) return page;
+  const members = page.map(prepare);
+  const staged = layerOverlays(members, siblings, datasets);
+  const ids = new Set(staged?.datasets.map((d) => d.id));
+  const drawn = staged && libs.resolveSpatialPanels(staged.family, [...datasets.filter((d) => !ids.has(d.id)), ...staged.datasets]);
+  if (drawn && drawn.layout !== "ordinal" && !drawn.droppedOverlays) return page;
+  const oneX = new Set([entry, half].flatMap((e) => (e.figure.curves ?? []).map((c) => `${c.book}|${c.x}`))).size === 1;
+  if (oneX && !page.some((m) => m.figure.row_range) && libs.resolveSpatialPanels(members, datasets)) return page;
+  toast("multi-panel layout: not every layer resolved a dataset — showing this layer only", "info");
+  return [entry, half].sort((a, b) => (a.figure.layer ?? 1) - (b.figure.layer ?? 1));
 }
 
 /** Apply `family` (>= 2 resolved layers) as spatial panels; false when any

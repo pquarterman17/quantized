@@ -13,12 +13,13 @@ import type { DataStruct, OriginFigure } from "./types";
 
 type PanelPart = Pick<SpatialPanel, "shapes" | "yLim" | "yLog">;
 
-const books = (f: OriginFigure): string[] => (f.curves ?? []).map((c) => c.book);
+/** The (book, X column) blocks of a layer: a panel has ONE dataset and ONE X, so a pair with more needs an overlay. */
+const blocks = (f: OriginFigure): string[] => (f.curves ?? []).map((c) => `${c.book}|${c.x}`);
 /** A layer that is no plain XY plot (a map, a violin, a pie, bars over text categories): it draws by its own reading. */
 const special = (f: OriginFigure): boolean => !!(f.map ?? f.ternary ?? f.coordinates ?? f.stat_layer ?? f.pie ?? f.bar_categories);
 const turned = (f: OriginFigure): boolean => !!(f as OriginFigure & { axes_exchanged?: boolean }).axes_exchanged;
 
-/** `[lower, upper]` pairs of `family` that one panel can draw but no single book holds: the two-layer rule (one frame, one X
+/** `[lower, upper]` pairs of `family` that one panel can draw but no single book and X column holds: the two-layer rule (one frame, one X
  *  range, two Y ranges, curves in both) with the X scale and direction of both axes alike, and no third layer on that frame. */
 export function crossBookPairs(family: readonly OriginFigureEntry[]): [OriginFigureEntry, OriginFigureEntry][] {
   const out: [OriginFigureEntry, OriginFigureEntry][] = [];
@@ -29,7 +30,7 @@ export function crossBookPairs(family: readonly OriginFigureEntry[]): [OriginFig
     if (!pair) continue;
     const [a, b] = [pair[0].figure, pair[1].figure];
     if (special(a) || special(b) || a.x_log !== b.x_log || turned(a) !== turned(b)) continue;
-    if (new Set([...books(a), ...books(b)]).size > 1) out.push(pair);
+    if (new Set([...blocks(a), ...blocks(b)]).size > 1) out.push(pair);
   }
   return out;
 }

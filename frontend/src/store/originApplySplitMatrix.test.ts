@@ -1,0 +1,121 @@
+// A layer split over its two Y scales is ONE layer to the app (F-1604). For every way its halves can hold their data, on
+// pages of one, two and three layers, composed or not, opened from either half: every curve is drawn once, with its own
+// X values, on its own Y axis with that axis's limits, on screen and in the export request.
+
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createFigureDocument } from "../lib/figureDocument";
+import { buildFigureSpecFromDocument } from "../lib/figureSpec";
+import type { OriginFigureEntry } from "../lib/originFigures";
+import { defaultPageSetup } from "../lib/pageGeometry";
+import { defaultPlotView, snapshotView } from "../lib/plotview";
+import { buildSpatialPageRequest } from "../lib/spatialPageExport";
+import type { Dataset, OriginCurve, OriginFigure } from "../lib/types";
+import { loadOriginApplyLibs } from "./originApplyLibs";
+import { useToasts } from "./toasts";
+import { useApp } from "./useApp";
+
+vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
+
+beforeAll(async () => {
+  await loadOriginApplyLibs();
+});
+
+// every column has values of its own, so a drawn point names its curve
+const book = (name: string, base: number): Dataset => ({
+  id: name, name: `S:${name}`,
+  data: {
+    time: [0, 1, 2, 3], // column A
+    values: [0, 1, 2, 3].map((i) => [base + i, base + 10 + i, 100 + base + i, (base + i + 1) / 1000]), // B, C (an X), D, E
+    labels: ["B", "C", "D", "E"], units: ["", "", "", ""],
+    metadata: { origin_book: name, x_column_name: "A", origin_column_names: ["B", "C", "D", "E"], column_designations: { A: "X", B: "Y", C: "X", D: "Y", E: "Y" } },
+  },
+});
+const books = [book("Book1", 1), book("Book2", 40)];
+const curve = (bookName: string, x: "A" | "C", y: "B" | "D" | "E"): OriginCurve => ({ book: bookName, x, y, xRecorded: true });
+/** The points Origin plots for a curve. */
+const points = (c: OriginCurve): [number, number][] => {
+  const { data } = books.find((b) => b.name === `S:${c.book}`)!;
+  const column = (letter: string): number[] => (letter === "A" ? data.time : data.values.map((r) => r[data.labels.indexOf(letter)]));
+  return column(c.x!).map((x, i) => [x, column(c.y)[i]]);
+};
+
+const SHAPES: Record<string, [OriginCurve[], OriginCurve[]]> = {
+  "one X": [[curve("Book1", "A", "B")], [curve("Book1", "A", "E")]],
+  "two X columns": [[curve("Book1", "A", "B")], [curve("Book1", "C", "E")]],
+  "two X columns in one half": [[curve("Book1", "A", "B"), curve("Book1", "C", "D")], [curve("Book1", "A", "E")]],
+  "two books": [[curve("Book1", "A", "B")], [curve("Book2", "A", "E")]],
+  "a half over two books": [[curve("Book1", "A", "B"), curve("Book2", "A", "D")], [curve("Book1", "A", "E")]],
+};
+
+const PAGE = { width: 300, height: 100 };
+const at = (col: number) => ({ left: col * 100 + 5, top: 5, right: col * 100 + 95, bottom: 95 });
+const X = { x_from: 0, x_to: 50, x_log: false, y_log: false };
+const entry = (id: string, layer: number, curves: OriginCurve[], over: Partial<OriginFigure>): OriginFigureEntry => ({
+  id, stem: "S", datasetId: curves[0].book === "Gone" ? null : curves[0].book, siblingIds: ["Book1", "Book2"],
+  figure: { name: "G", layer, frame: at(0), page: PAGE, n_curves: curves.length, annotations: [], curves, ...X, y_from: 0, y_to: 200, ...over } as OriginFigure,
+});
+/** `[host half, other half, ...other layers]`; a page that does not compose has a layer with no frame and no data. */
+const page = (shape: string, layers: number, composes: boolean): OriginFigureEntry[] => {
+  const [host, other] = SHAPES[shape];
+  const rest = Array.from({ length: layers - 1 }, (_, i) =>
+    entry(`rest${i}`, 2 + i, [composes || i > 0 ? curve("Book1", "A", "B") : curve("Gone", "A", "B")], { frame: composes || i > 0 ? at(1 + i) : undefined }));
+  return [entry("host", 1, host, { second_y_pair: true }), entry("other", layers + 1, other, { second_y_pair: true, y_to: 0.05 }), ...rest];
+};
+
+interface Drawn { dataset: Dataset; xKey: number | null; yKeys: number[]; y2Keys: number[]; yLim: unknown; y2Lim: unknown; spec: Record<string, unknown> }
+
+/** What the stage draws: each panel of a page, or the one plot; with the request its export sends. */
+function drawn(): Drawn[] {
+  const s = useApp.getState();
+  const dataset = (id: string | null) => s.datasets.find((d) => d.id === id)!;
+  if (s.composition?.kind === "spatial") {
+    const panels = s.composition.panels;
+    const request = buildSpatialPageRequest(panels, new Map(s.datasets.map((d) => [d.id, d.data])), defaultPageSetup())!;
+    return panels.map((p, i) => ({ dataset: dataset(p.datasetId), xKey: p.xKey, yKeys: p.yKeys!, y2Keys: p.y2Keys ?? [], yLim: p.yLim, y2Lim: p.y2Lim, spec: request.panels[i].figure as unknown as Record<string, unknown> }));
+  }
+  const ds = dataset(s.activeId);
+  const spec = buildFigureSpecFromDocument(createFigureDocument({ id: "w", name: "W", datasetId: ds.id, view: snapshotView(s) }), ds, "x", { fmt: "png" });
+  return [{ dataset: ds, xKey: s.xKey, yKeys: s.yKeys!, y2Keys: s.y2Keys ?? [], yLim: s.yLim, y2Lim: s.y2Lim, spec: spec as unknown as Record<string, unknown> }];
+}
+
+const finite = (d: Dataset, xKey: number | null, ch: number): string =>
+  JSON.stringify(d.data.time.map((t, i) => [xKey == null ? t : d.data.values[i][xKey], d.data.values[i][ch]]).filter((p) => p.every((v) => typeof v === "number" && Number.isFinite(v))));
+
+const CASES = Object.keys(SHAPES).flatMap((shape) =>
+  [1, 2, 3].flatMap((layers) => (layers === 1 ? [true] : [true, false]).flatMap((composes) => ["host", "other"].map((open) => ({ shape, layers, composes, open })))));
+
+describe("a split layer is one layer to the app", () => {
+  beforeEach(() => {
+    useToasts.setState({ toasts: [] });
+    useApp.setState({ ...defaultPlotView(), datasets: books, activeId: null, composition: null, history: [], future: [], macroSteps: [] });
+  });
+
+  it.each(CASES)("$shape, $layers layers, composes $composes, opened from the $open half", ({ shape, layers, composes, open }) => {
+    useApp.setState({ originFigures: page(shape, layers, composes) });
+    useApp.getState().applyOriginFigure(open);
+    const all = drawn();
+    const [host, other] = SHAPES[shape];
+    // the panels that hold the split layer: the ones drawing an attached (right-axis) curve
+    const panel = all.filter((p) => p.y2Keys.length);
+    expect(panel).toHaveLength(1);
+    const p = panel[0];
+    const got = p.yKeys.map((k) => [finite(p.dataset, p.xKey, k), p.y2Keys.includes(k)]);
+    const want = [...host.map((c) => [JSON.stringify(points(c)), false]), ...other.map((c) => [JSON.stringify(points(c)), true])];
+    expect([...got].sort()).toEqual([...want].sort());
+    expect([p.yLim, p.y2Lim]).toEqual([[0, 200], [0, 0.05]]);
+    // the export request asks for the same columns, axes and limits
+    expect([p.spec.x_key ?? null, p.spec.y_keys, p.spec.y2_keys]).toEqual([p.xKey, p.yKeys, p.y2Keys]);
+    const limits = p.spec.overrides as Record<string, unknown>;
+    expect([limits.y_lim, limits.y2_lim]).toEqual([[0, 200], [0, 0.05]]);
+  });
+});
+
+describe("Remake in Graph Builder on a split layer", () => {
+  it("seeds the curves of both halves", async () => {
+    useApp.setState({ ...defaultPlotView(), datasets: books, activeId: null, composition: null, originFigures: page("one X", 1, true) });
+    await useApp.getState().remakeOriginFigure("host");
+    const wells = JSON.parse(JSON.stringify(useApp.getState().graphBuilderSeed)) as { zones: { y: { channel: number }[] } };
+    expect(wells.zones.y.map((w) => w.channel)).toEqual([0, 3]);
+  });
+});

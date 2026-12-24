@@ -53,7 +53,7 @@ import type { AxisLabelStyles, Dataset, OriginFigure } from "../lib/types";
 import { nextDatasetId } from "./idSeq";
 import type { OriginApplyLibs } from "./originApplyLibs";
 import { applyMapPage } from "./originApplyMapPage";
-import { applySpatialPanels, layerOverlays } from "./originApplyPanels";
+import { applyFamily, applySpatialPanels, layerOverlays } from "./originApplyPanels";
 import { stageCategoryDataset } from "./originApplyCategories";
 import { stageStatTextDataset } from "./originApplyStatText";
 import { figureWindow, pairWindow } from "./originApplyWindow";
@@ -182,7 +182,7 @@ export function runOriginFigureApply(
   // the clicked layer id or display name), so every layer and entry point
   // rebuilds the same overlay without colliding across imports.
   const allFigures = get().originFigures;
-  const layerFamily = figureLayerFamily(entry, allFigures);
+  const layerFamily = applyFamily(entry, allFigures, prepare, siblings, get().datasets, libs);
   const familyIds = new Set(layerFamily.map((member) => member.id));
   // Read BEFORE anything below changes the stage: the user's own objects stay only over the page the window already shows
   // (lib/originSamePage); over any other page or plot the apply starts from the page's own, as it always did for notes.
@@ -320,10 +320,8 @@ export function runOriginFigureApply(
   // primary Y axis, layer-2 curves on the secondary (y2) axis — instead
   // of just the clicked layer's own curves. Axis range/log come from the
   // LOWER layer number (Origin draws layer 1's axis as the "main" one).
-  const mappedFigures = get().originFigures.map(prepare);
-  const partner = libs.doubleYPartner(resolvedEntry, mappedFigures, (f) => libs.resolveSpatialPanels(f, get().datasets));
+  const partner = libs.doubleYPartner(resolvedEntry, layerFamily.map(prepare));
   const dsForPartner = partner ? get().datasets.find((d) => d.id === entry.datasetId) : null;
-  if (dsForPartner && layerFamily.length > 2) toast("multi-panel layout: not every layer resolved a dataset — showing this layer only", "info");
   if (partner && dsForPartner) {
     const resolvedPartner = prepare(partner);
     const lower = (resolvedEntry.figure.layer ?? 1) <= (resolvedPartner.figure.layer ?? 1)
@@ -396,7 +394,7 @@ export function runOriginFigureApply(
   // to a dataset + plotted channels (all-or-nothing). Falls through to the
   // clicked layer's own single-layer apply below, with a status note, when
   // any layer doesn't resolve.
-  const family = figureLayerFamily(entry, get().originFigures).map(prepare);
+  const family = layerFamily.map(prepare);
   // F-480: a layer with a plot range draws only through its own overlay (`layerOverlays`); plain panels have no window
   if (family.length >= 2 && family.some((member) => member.figure.row_range)) {
     toast(`${fig.name}: a layer's plot range cannot be drawn on the panels here — showing this layer only`, "info");

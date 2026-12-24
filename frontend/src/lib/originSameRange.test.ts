@@ -1,3 +1,4 @@
+import { hostedLayerGroup } from "./originHostedLayers";
 import { describe, expect, it } from "vitest";
 
 import { overlayDoubleYPair, overlayTopXPair } from "./originOverlayFigure";
@@ -47,5 +48,19 @@ describe("the pairs that use it", () => {
     expect(overlayDoubleYPair([layer(1, {}), layer(2, { y_to: 5e-7, x_to: 5e-7 })])).toBeNull();
     expect(overlayTopXPair([layer(1, {}), layer(2, { x_to: 5e-7 })])).not.toBeNull();
     expect(overlayTopXPair([layer(1, {}), layer(2, {})])).toBeNull();
+  });
+});
+
+describe("the hosted-layer group (F-1173) reads X ranges by the same rule", () => {
+  const layer = (n: number, xTo: number): { figure: OriginFigure } => ({
+    figure: {
+      layer: n, frame: { left: 0, top: 0, right: 10, bottom: 10 }, x_from: 0, x_to: xTo, x_log: false, y_from: 0, y_to: n, y_log: false,
+      curves: [{ book: "B", x: "A", y: "B" }], ...(n > 1 ? { tick_labels_hidden: ["y"] } : {}),
+    } as OriginFigure,
+  });
+
+  it("small X ranges five times apart are not one axis", () => {
+    expect(hostedLayerGroup([layer(1, 1e-7), layer(2, 5e-7), layer(3, 5e-7)])).toBeNull();
+    expect(hostedLayerGroup([layer(1, 1e-7), layer(2, 1e-7), layer(3, 1e-7)])).not.toBeNull();
   });
 });
