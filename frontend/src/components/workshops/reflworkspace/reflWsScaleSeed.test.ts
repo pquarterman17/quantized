@@ -5,7 +5,7 @@ import { useReflWorkspace } from "../../../store/reflWorkspace";
 import { xrrDataset } from "../reflectivity/reflFit.testkit";
 import { applyFitted } from "./reflWsModelOps";
 import { fromLegacy } from "./reflWsFromLegacy";
-import { fileIntensity, reconcileScale, SCALE_ESTIMATED_NOTE, SCALE_FROM_FILE_NOTE, SCALE_MIXED_NOTE, scaleFromFile, scaleMixedNote, scaleSeed } from "./reflWsScaleSeed";
+import { fileIntensity, plateauLevel, reconcileScale, SCALE_ESTIMATED_NOTE, SCALE_FROM_FILE_NOTE, SCALE_MIXED_NOTE, scaleFromFile, scaleMixedNote, scaleSeed } from "./reflWsScaleSeed";
 import { patchSetValue } from "./reflWsSetValues";
 import { setSetFree } from "../../../lib/reflWsSetSharing";
 import type { WsModel } from "./reflWsTypes";
@@ -149,4 +149,31 @@ it("fits a scale that was only estimated from the data, until the user says othe
     expect(flipped.globals.scaleSource).toBe(from.globals.scaleSource);
     expect(reconcileScale(flipped, [set])).toBe(flipped);
   }
+});
+
+describe("a curve that is not divided by the beam", () => {
+  const curve = (id: string, unit: string, level: number, over: Partial<Dataset> = {}): Dataset =>
+    ({ id, name: id, data: { time: [1, 2, 3, 4, 5], values: [0.9, 1, 0.95, 0.1, 0.001].map((r) => [r * level, 1, 1]), labels: ["I", "dI", "dQ"], units: [unit, unit, ""], metadata: {} }, ...over }) as unknown as Dataset;
+  it("starts at its plateau, fitted: a joined or raw scan in counts per second, or counts", () => {
+    for (const unit of ["counts/s", "cps", "kcps", "counts"]) {
+      const m = reconcileScale(bound(fresh(), "a"), [curve("a", unit, 3e6)]);
+      expect(m.globals.scale.value, unit).toBeCloseTo(0.95 * 3e6, 0);
+      expect(m.globals.scale.vary).toBe(true);
+      expect(scaleFromFile(m)).toBe(SCALE_ESTIMATED_NOTE);
+    }
+  });
+  it("R in percent starts at 100, not fitted; R itself and an unknown unit stay at 1", () => {
+    const pct = reconcileScale(bound(fresh(), "a"), [curve("a", "%", 100)]);
+    expect(pct.globals.scale).toMatchObject({ value: 100, vary: false });
+    for (const unit of ["", "R", "arb. units"]) expect(reconcileScale(bound(fresh(), "a"), [curve("a", unit, 3e6)]).globals.scale.value).toBe(1);
+  });
+  it("leaves excluded points out, and a scale the user typed alone", () => {
+    expect(plateauLevel(curve("a", "cps", 100, { excludedRows: [0, 1, 2] }), 0)).toBeCloseTo(10, 9);
+    const typed = user(bound(fresh(), "a"), 7);
+    expect(reconcileScale(typed, [curve("a", "cps", 3e6)])).toBe(typed);
+  });
+  it("several curves of one beam share a start; a level far off is said, not averaged", () => {
+    expect(scaleSeed(bound(fresh(), "a", "b"), [curve("a", "cps", 1000), curve("b", "cps", 1100)])).toMatchObject({ kind: "value", estimate: true });
+    expect(scaleSeed(bound(fresh(), "a", "b"), [curve("a", "cps", 1000), curve("b", "cps", 9000)]).kind).toBe("mixed");
+  });
 });
