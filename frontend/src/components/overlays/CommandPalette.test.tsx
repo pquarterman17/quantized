@@ -212,9 +212,19 @@ describe("CommandPalette ranked search and recents", () => {
     localStorage.setItem("qz.paletteUsage", JSON.stringify({ grid: { n: 1, t: 5 }, curvefit: { n: 4, t: 9 }, gone: { n: 1, t: 99 } }));
     const open = { id: "import", group: "File", label: "Import data…", run: vi.fn() };
     render(<CommandPalette actions={[fft, fit, other, open]} />);
-    expect(labels()).toEqual(["Curve fit…", "Toggle grid lines", "Import data…"]);
+    expect(labels()).toEqual(["Curve fit…", "Toggle grid lines", "Import data…", "All commands — show"]);
     expect(within(screen.getByRole("group", { name: "Recent" })).getAllByRole("option")).toHaveLength(2);
     expect(within(screen.getByRole("group", { name: "Suggested" })).getAllByRole("option")).toHaveLength(1);
+  });
+
+  it('"All commands — show" lists the rest by menu, with the unavailable ones counted', () => {
+    const open = { id: "import", group: "File", label: "Import data…", run: vi.fn() };
+    const off = { id: "merge", group: "Data", label: "Merge…", disabled: true, run: vi.fn() };
+    render(<CommandPalette actions={[fft, fit, other, open, off]} />);
+    fireEvent.mouseDown(screen.getByRole("option", { name: "All commands — show" }));
+    expect(labels()).toEqual(["Import data…", "Film thickness (FFT)…", "Curve fit…", "Toggle grid lines", "1 unavailable — show"]);
+    expect(open.run).not.toHaveBeenCalled();
+    expect(useApp.getState().cmdkOpen).toBe(true);
   });
 
   it("with nothing recent or suggested, an empty query is the plain grouped list", () => {

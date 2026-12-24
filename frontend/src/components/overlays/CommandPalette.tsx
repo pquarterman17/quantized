@@ -39,6 +39,9 @@ export type { Action };
 
 /** The footer option that reveals or hides the unavailable matches. */
 const TOGGLE_ID = "palette.unavailable";
+/** The row that lists every command under an empty query. */
+const ALL_ID = "palette.all";
+const isFooter = (id: string) => id === TOGGLE_ID || id === ALL_ID;
 const PAGE = 8;
 
 // The background-`inert` registry every other modal uses (lib/modalInert.ts,
@@ -53,6 +56,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const [showUnavailable, setShowUnavailable] = useState(false);
+  const [showAll, setShowAll] = useState(false);
   const [menuCmds, setMenuCmds] = useState<Action[]>([]);
   // Per-open snapshot: run counts, the clock the ranking boost decays by (fixed,
   // so equal scores never reorder while typing) and the context's suggestions.
@@ -114,6 +118,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
     setQuery("");
     setCursor(0);
     setShowUnavailable(false);
+    setShowAll(false);
     const menu = useCommands.getState().menuCommands;
     setMenuCmds(menu);
     setSession({ usage: loadUsage(), now: Date.now(), suggested: suggestedIds(opener.current) });
@@ -171,8 +176,10 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
         suggested: session.suggested,
         isOff: (id) => unavailable.has(id),
         showUnavailable,
+        showAll,
       });
       const list: PaletteRow[] = [...found.rows];
+      if (found.more) list.push({ a: { id: ALL_ID, group: "More", label: "All commands — show", run: () => setShowAll(true) }, hits: [], group: "More" });
       if (found.unavailable > 0) {
         const label = `${found.unavailable} unavailable — ${showUnavailable ? "hide" : "show"}`;
         const toggle: Action = { id: TOGGLE_ID, group: UNAVAILABLE, label, run: () => setShowUnavailable((v) => !v) };
@@ -189,7 +196,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
     for (const r of found) groups.set(r.group, [...(groups.get(r.group) ?? []), r]);
     const list = [...groups.values()].flat();
     return { rows: list.slice(0, ROW_LIMIT), hidden: 0, truncated: Math.max(0, list.length - ROW_LIMIT) };
-  }, [mode, text, allActions, session, unavailable, showUnavailable, entities, helpRows]);
+  }, [mode, text, allActions, session, unavailable, showUnavailable, showAll, entities, helpRows]);
 
   const at = Math.min(cursor, Math.max(0, rows.length - 1));
   const activeRow = rows[at];
@@ -200,7 +207,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
   if (!open) return null;
 
   const run = (a: Action, keepOpen: boolean) => {
-    if (a.id === TOGGLE_ID) return a.run();
+    if (isFooter(a.id)) return a.run();
     if (unavailable.has(a.id)) return;
     if (!keepOpen) close();
     else {
@@ -258,7 +265,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
     if (x.group !== rows[i - 1]?.group) runs.push([]);
     runs[runs.length - 1].push({ ...x, i });
   });
-  const count = rows.filter((r) => r.a.id !== TOGGLE_ID).length;
+  const count = rows.filter((r) => !isFooter(r.a.id)).length;
 
   return (
     <DialogSurface>
@@ -316,7 +323,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
                   id={`${listId}-${i}`}
                   a={a}
                   hits={hits}
-                  path={mode === "command" && a.id !== TOGGLE_ID ? paths.get(a.id) : undefined}
+                  path={mode === "command" && !isFooter(a.id) ? paths.get(a.id) : undefined}
                   reason={unavailable.get(a.id)}
                   active={i === at}
                   onHover={() => setCursor(i)}

@@ -2,7 +2,7 @@
 // hiding of unavailable commands are testable without the dialog.
 //
 //   no query   "Recent" (run lately) then "Suggested" (lib/paletteSuggest);
-//              with neither, every command under its menu
+//              with neither, or when asked for all, every command under its menu
 //   a query    ranked "Results" (lib/paletteRank)
 //
 // Commands that cannot run now are left out, counted, and listed last under
@@ -35,8 +35,10 @@ export interface CommandRows {
   rows: PaletteRow[];
   /** Commands matched but not runnable now (listed when `showUnavailable`). */
   unavailable: number;
-  /** Matches left out by ROW_LIMIT. */
+  /** Matches left out by ROW_LIMIT (browsing all commands is not limited). */
   truncated: number;
+  /** An empty query with Recent / Suggested only: the rest can be asked for. */
+  more: boolean;
 }
 
 export interface CommandRowsInput {
@@ -47,16 +49,17 @@ export interface CommandRowsInput {
   suggested: readonly string[];
   isOff: (id: string) => boolean;
   showUnavailable: boolean;
+  showAll?: boolean;
 }
 
 const row = (a: Action, group: string, hits: number[] = []): PaletteRow => ({ a, hits, group });
 
-function result(rows: PaletteRow[], off: PaletteRow[], show: boolean): CommandRows {
+function result(rows: PaletteRow[], off: PaletteRow[], show: boolean, limit = ROW_LIMIT): CommandRows {
   const all = show ? [...rows, ...off] : rows;
-  return { rows: all.slice(0, ROW_LIMIT), unavailable: off.length, truncated: Math.max(0, all.length - ROW_LIMIT) };
+  return { rows: all.slice(0, limit), unavailable: off.length, truncated: Math.max(0, all.length - limit), more: false };
 }
 
-export function commandRows({ actions, query, usage, now, suggested, isOff, showUnavailable }: CommandRowsInput): CommandRows {
+export function commandRows({ actions, query, usage, now, suggested, isOff, showUnavailable, showAll = false }: CommandRowsInput): CommandRows {
   if (query) {
     const ranked = rankActions(actions, query, usage, now);
     const on = ranked.filter((r) => !isOff(r.a.id));
@@ -80,19 +83,22 @@ export function commandRows({ actions, query, usage, now, suggested, isOff, show
     .slice(0, RECENT_LIMIT);
   const seen = new Set(recent.map((a) => a.id));
   const next = pick(suggested).filter((a) => !seen.has(a.id)).slice(0, SUGGESTED_LIMIT);
-  if (recent.length || next.length) {
-    return result([...recent.map((a) => row(a, RECENT)), ...next.map((a) => row(a, SUGGESTED))], [], false);
+  const short = [...recent.map((a) => row(a, RECENT)), ...next.map((a) => row(a, SUGGESTED))];
+  const shown = new Set(short.map((r) => r.a.id));
+  if (short.length && !showAll) {
+    return { rows: short, unavailable: 0, truncated: 0, more: actions.some((a) => !shown.has(a.id)) };
   }
-  // Nothing recent or suggested: everything, each menu's commands together.
+  // Everything else, each menu's commands together.
   const homes = new Map<string, PaletteRow[]>();
   for (const a of actions) {
-    if (isOff(a.id)) continue;
+    if (isOff(a.id) || shown.has(a.id)) continue;
     const home = menuHome(a.id, a.group);
     homes.set(home, [...(homes.get(home) ?? []), row(a, home)]);
   }
   return result(
-    [...homes.values()].flat(),
+    [...short, ...[...homes.values()].flat()],
     actions.filter((a) => isOff(a.id)).map((a) => row(a, UNAVAILABLE)),
     showUnavailable,
+    actions.length,
   );
 }
