@@ -473,7 +473,7 @@ body {
 .qzk-ds-tags-resting:focus-within { opacity: 1; }
 /* The hover "+" overlays the row's right edge: keep a long name's ellipsis clear of it. */
 .qzk-ds:hover:has(.qzk-ds-tags-resting) .qzk-ds-compact-row > .qzk-ds-name,
-.qzk-ds:focus-within:has(.qzk-ds-tags-resting) .qzk-ds-compact-row > .qzk-ds-name { padding-right: 26px; }
+.qzk-ds:focus-within:has(.qzk-ds-tags-resting) .qzk-ds-compact-row > .qzk-ds-name { padding-right: 44px; }
 /* The preview toggle is the last item on the name's line, at the row's right
    edge -- the same spot the "+" would take. Park the "+" just LEFT of the toggle
    (26px wide + the row gap + its own 4px margin) so the two never overlap; it

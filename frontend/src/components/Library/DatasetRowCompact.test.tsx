@@ -73,6 +73,15 @@ describe("DatasetRow — Tree (treeMode) compact worksheet row (UX-001)", () => 
     expect(container.querySelector(".qzk-tag-input")).toBeInTheDocument();
   });
 
+  it("names every glyph control, and the add-tag one says 'tag' (UX-016)", () => {
+    render(<DatasetRow dataset={ds} {...baseProps} treeMode />);
+    const add = screen.getByRole("button", { name: "Add tag" });
+    expect(add).toHaveTextContent("＋ tag"); // a bare "+" read as "add to plot"
+    expect(add).toHaveAttribute("title", "Add tag");
+    expect(screen.getByRole("button", { name: "Show preview" })).toHaveAttribute("title", "Show preview");
+    expect(screen.getByRole("button", { name: "Drag to move" })).toHaveAttribute("title", "Drag to move");
+  });
+
   it("carries an explicit, tooltipped Worksheet type glyph", () => {
     const { container } = render(<DatasetRow dataset={ds} {...baseProps} treeMode />);
     expect(screen.getByTitle("Worksheet")).toBeInTheDocument();
