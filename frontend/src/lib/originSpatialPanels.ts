@@ -116,12 +116,13 @@ export function resolveFigurePanels(
 }
 
 /** The panel's format overrides. A layer that stands over an earlier layer's frame draws its panel on top of that layer's: its
- *  own hidden bottom numbers (Origin draws the base layer's) are not applied, or the opaque panel would cover the base's (F-1173). */
-function panelFmt(family: OriginFigureEntry[], fi: number): ReturnType<typeof originPanelFmt> {
+ *  own hidden bottom numbers (Origin draws the base layer's) are not applied, or the opaque panel would cover the base's (F-1173).
+ *  `upper`: the layer merged into the panel as its right axis. */
+function panelFmt(family: OriginFigureEntry[], fi: number, upper?: OriginFigure): ReturnType<typeof originPanelFmt> {
   const fig = family[fi].figure;
   const over = !!fig.frame && family.slice(0, fi).some((e) => !!e.figure.frame && framesCoincide(e.figure.frame, fig.frame!));
   const hidden = (fig as OriginFigure & { tick_labels_hidden?: string[] }).tick_labels_hidden;
-  return originPanelFmt(over && hidden?.includes("x") ? ({ ...fig, tick_labels_hidden: hidden.filter((a) => a !== "x") } as OriginFigure) : fig);
+  return originPanelFmt(over && hidden?.includes("x") ? ({ ...fig, tick_labels_hidden: hidden.filter((a) => a !== "x") } as OriginFigure) : fig, upper);
 }
 
 /** What an empty cell says: the layer's own left-out lines (a pie layer: why it is not drawn), else the general note. */
@@ -275,11 +276,14 @@ function mergePanelWithY2(
   host: Omit<SpatialPanel, "row" | "col">,
   y2: Omit<SpatialPanel, "row" | "col">,
   y2Figure: OriginFigure,
+  fmt: SpatialPanel["fmt"],
 ): Omit<SpatialPanel, "row" | "col"> {
   const legendTitle = host.legendTitle ?? y2.legendTitle;
   const legendFrameXY = host.legendFrameXY ?? y2.legendFrameXY;
+  const { fmt: _alone, ...rest } = host; // the host's sides alone: the pair's are in `fmt`
   return {
-    ...host,
+    ...rest,
+    ...(fmt ? { fmt } : {}),
     sourceFigureIds: [...(host.sourceFigureIds ?? []), ...(y2.sourceFigureIds ?? [])],
     yKeys: [...host.yKeys, ...y2.yKeys.filter((k) => !host.yKeys.includes(k))],
     seriesStyles: { ...host.seriesStyles, ...y2.seriesStyles },
@@ -291,7 +295,6 @@ function mergePanelWithY2(
     y2Log: y2.yLog,
     y2Step: y2.yStep,
     y2AxisLabel: rightTitleLabel(y2Figure),
-    ...(withY2PanelFmt(host.fmt, y2Figure) ? { fmt: withY2PanelFmt(host.fmt, y2Figure) } : {}),
     annotations: [
       ...(host.annotations ?? []),
       ...(y2.annotations ?? []).map((a) => ({ ...a, axis: 1 as const })),
@@ -356,7 +359,9 @@ export function resolveSpatialPanels(
       reducedPanels.push(resolved[hostIndex]);
       continue;
     }
-    const merged = mergePanelWithY2(resolved[hostIndex], resolved[y2Index], family[y2Index].figure);
+    const upper = family[y2Index].figure;
+    const fmt = withY2PanelFmt(panelFmt(family, hostIndex, upper), upper, family[hostIndex].figure);
+    const merged = mergePanelWithY2(resolved[hostIndex], resolved[y2Index], upper, fmt);
     if (dropped.length === 0) {
       reducedPanels.push(merged);
       continue;
