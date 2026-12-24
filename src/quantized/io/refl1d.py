@@ -34,6 +34,14 @@ _Q_COL_RE = re.compile(r"\bq\b")
 _R_COL_RE = re.compile(r"\br\b")
 
 
+def _names_axis(comment: str) -> bool:
+    """Does this comment look like the column line of a refl1d export?"""
+    low = comment.lower()
+    if _RHO_RE.search(low) or _Z_COL_RE.search(low) or low.startswith("thickness"):
+        return True
+    return bool(_Q_COL_RE.search(low) and _R_COL_RE.search(low))
+
+
 def is_refl1d_dat(path: Path) -> bool:
     """Sniff a ``.dat`` as refl1d output: a ``#``-comment column header naming a
     profile (``z``/``rho``) or reflectivity (``Q``/``R``) axis, and not a QD
@@ -96,8 +104,10 @@ def import_refl1d_dat(filepath: str | Path) -> DataStruct:
     width = modal_width(rows)
     # The column line is the comment naming one column per value; else the
     # last comment (a trailing remark used to relabel and truncate the table).
-    named = [c for c in comments if len(_TOKEN_RE.findall(c)) == width]
-    column_line = (named or comments or [""])[-1]
+    # A comment naming a profile / reflectivity axis beats any prose remark.
+    headers = [c for c in comments if _names_axis(c)] or comments
+    named = [c for c in headers if len(_TOKEN_RE.findall(c)) == width]
+    column_line = (named or headers or [""])[-1]
 
     labels_all: list[str] = []
     units_all: list[str] = []
