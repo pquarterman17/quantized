@@ -138,7 +138,7 @@ describe("readers of the analysis view and how they keep filled SIMS rows out", 
 
   it("the readers that took the raw sheet now name the door", () => {
     for (const path of [
-      "./components/Inspector/StatsCard.tsx", "./components/Stage/useMapColumnPicks.ts", "./components/workshops/combinescans/useCombineScans.ts",
+      "./components/Inspector/StatsCard.tsx", "./components/Stage/useMapColumnPicks.ts", "./components/workshops/combinescans/combineModel.ts",
       "./components/Stage/statStageLevels.ts", "./components/Stage/statGroupSummary.ts",
     ]) expect(modules[path], path).toMatch(DOORS);
   });

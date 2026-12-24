@@ -9,11 +9,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 
 import type { CombineCurve } from "../../../lib/api/combineScans";
-import { measuredAnalysisData } from "../../../lib/measuredCut";
-import { commonColumns, computeCombine, footprintMissing, type CombineInput, type CombineOptions } from "../../../lib/transformCombine";
+import { commonColumns, computeCombine, footprintMissing, type CombineOptions } from "../../../lib/transformCombine";
 import { commitTransformOutput } from "../../../store/commitTransformOutput";
 import { useApp } from "../../../store/useApp";
-import { buildParams, defaultChannels, defaultOptions, initialRows, type Row } from "./combineModel";
+import { buildParams, combineInput, defaultChannels, defaultOptions, initialRows, NOTHING_TYPED, typedProblem, withTyped, type Row, type Typed } from "./combineModel";
 
 export interface CombineState {
   rows: Row[];
@@ -34,6 +33,9 @@ export interface CombineState {
   xUnit: string;
   setRow: (id: string, patch: Partial<Row>) => void;
   setOptions: (patch: Partial<CombineOptions>) => void;
+  /** The direct beam and the background factor as typed. */
+  typed: Typed;
+  setTyped: (patch: Partial<Typed>) => void;
   setChannels: (c: string[]) => void;
   setShown: (i: number) => void;
   save: (sendToReflectometry: boolean) => Promise<void>;
@@ -52,9 +54,14 @@ export function useCombineScans(): CombineState {
     return ids.flatMap((id) => datasets.filter((d) => d.id === id));
   });
   const [rows, setRows] = useState<Row[]>(() => initialRows(picked));
-  const [options, setOpts] = useState<CombineOptions>(() => defaultOptions(picked[0]));
+  const [opts, setOpts] = useState<CombineOptions>(() => defaultOptions(picked[0]));
+  const [typed, setTypedText] = useState<Typed>(NOTHING_TYPED);
+  const options = useMemo(() => withTyped(opts, typed), [opts, typed]);
+  const problem = useMemo(() => typedProblem(rows, typed, opts.normalize), [rows, typed, opts.normalize]);
+  // The source worksheets as they are now: a correction, Undo, re-import or row exclusion while the window is open must recombine.
+  const now = useApp(useShallow((s) => picked.map((p) => s.datasets.find((d) => d.id === p.id))));
   const columns = useMemo(
-    () => commonColumns(picked.map((d): CombineInput => ({ name: d.name, data: d.data, errorRoles: d.errorRoles }))),
+    () => commonColumns(picked.map(combineInput)),
     [picked],
   );
   const [channels, setChannels] = useState<string[]>(() => defaultChannels(picked, columns));
@@ -62,21 +69,18 @@ export function useCombineScans(): CombineState {
   const [shown, setShown] = useState(0);
   const [notes, setNotes] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<{ key: string; sources: unknown[] } | null>(null);
+  // The request (`key`) and the source worksheets (`now`) the curve on show was made from.
+  const [done, setDone] = useState<{ key: string; of: unknown } | null>(null);
   const [saving, setSaving] = useState(false);
   const built = useMemo(() => buildParams(rows, options, channels), [rows, options, channels]);
   const key = useMemo(() => JSON.stringify(built), [built]);
-  // What the combine reads from the source worksheets: a correction, Undo or re-import must recombine too.
-  const sources = useApp(useShallow((s) => (built ? [built.primaryId, ...built.params.with.map((r) => r.id)] : []).flatMap((id) => {
-    const d = s.datasets.find((x) => x.id === id);
-    return [d?.data, d?.errorRoles, d?.name];
-  })));
-  const fresh = built !== null && done?.key === key && done.sources === sources;
+  const fresh = built !== null && problem === null && done?.key === key && done.of === now;
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => {
     abort.current?.abort();
     if (!built) { setCurves([]); setError("Mark at least one dataset as a scan."); return; }
+    if (problem) { setCurves([]); setNotes([]); setDone(null); setError(problem); return; }
     const ctl = new AbortController();
     abort.current = ctl;
     const timer = setTimeout(() => {
@@ -87,11 +91,11 @@ export function useCombineScans(): CombineState {
           const inputs = ids.map((id) => {
             const d = got.find((g) => g.id === id);
             if (!d) throw new Error("a dataset is not available");
-            return { name: d.name, data: measuredAnalysisData(d) ?? d.data, errorRoles: d.errorRoles }; // the rows the commit reads (transformRun.rowsOf)
+            return combineInput(d);
           });
           const r = await computeCombine(built.params, inputs, { signal: ctl.signal });
           if (ctl.signal.aborted) return;
-          setCurves(r.curves); setNotes(r.warnings.map((w) => w.text)); setError(null); setDone({ key, sources });
+          setCurves(r.curves); setNotes(r.warnings.map((w) => w.text)); setError(null); setDone({ key, of: now });
         } catch (e) {
           if (ctl.signal.aborted) return;
           setCurves([]); setNotes([]); setDone(null);
@@ -101,7 +105,7 @@ export function useCombineScans(): CombineState {
     }, 300);
     return () => { clearTimeout(timer); ctl.abort(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `built`; resolveDatasets is a stable store action
-  }, [key, sources]);
+  }, [key, problem, now]);
 
   async function save(send: boolean): Promise<void> {
     if (!built || !fresh) return;
@@ -127,6 +131,7 @@ export function useCombineScans(): CombineState {
     xUnit: String(first?.data.metadata["x_column_unit"] ?? ""),
     setRow: (id, patch) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r))),
     setOptions: (patch) => setOpts((o) => ({ ...o, ...patch })),
+    typed, setTyped: (patch) => setTypedText((t) => ({ ...t, ...patch })),
     setChannels, setShown, save,
   };
 }
