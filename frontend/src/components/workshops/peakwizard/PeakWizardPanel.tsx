@@ -108,9 +108,12 @@ export default function PeakWizardPanel() {
         </div>
       ) : (
         <>
-          <AnalysisRangeSection toolId={PEAK_WIZARD_WINDOW_ID} active={w.active} noun="Peak range" testId="peakwizard-range" narrowedBy={stepWindow(w.recipe.range)}
-            xName={w.binding ? columnName(w.active, w.binding.xKey) : undefined}
-            dragDisabled={w.binding ? plotXMismatch(w.active, w.binding.xKey, plotX) : undefined} />
+          {/* On the find step, Enter in a range field only sets the range: it must not move on past the old peaks. */}
+          <div data-enter={w.step === 1 ? "own" : undefined}>
+            <AnalysisRangeSection toolId={PEAK_WIZARD_WINDOW_ID} active={w.active} noun="Peak range" testId="peakwizard-range" narrowedBy={stepWindow(w.recipe.range)}
+              xName={w.binding ? columnName(w.active, w.binding.xKey) : undefined}
+              dragDisabled={w.binding ? plotXMismatch(w.active, w.binding.xKey, plotX) : undefined} />
+          </div>
           {w.inputLine && <WizardInputLine line={w.inputLine} />}
           {/* Step chips: click to jump (state persists across steps). One
               line (UX-F): an inactive chip shows only its number (shell.css);

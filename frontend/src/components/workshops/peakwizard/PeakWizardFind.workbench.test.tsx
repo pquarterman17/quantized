@@ -120,3 +120,17 @@ describe("Enter in a find setting", () => {
     expect(screen.getByLabelText("SNR ≥")).toBeInTheDocument();
   });
 });
+
+describe("Enter in a find-step input above the list", () => {
+  it("stays on the step from the Peaks point and the range fields", async () => {
+    render(<PeakWizardPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /Find peaks/ }));
+    await waitFor(() => expect(screen.getByText("25")).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId("peakwizard-range")); // open the range section
+    const fields = [screen.getByLabelText("Peaks point"), ...screen.getByRole("region", { name: "Peak range" }).querySelectorAll("input")];
+    expect(fields.length).toBeGreaterThan(1);
+    for (const field of fields) fireEvent.keyDown(field, { key: "Enter" });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(screen.getByLabelText("SNR ≥")).toBeInTheDocument();
+  });
+});
