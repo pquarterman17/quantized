@@ -250,6 +250,14 @@ a `content` file part (send it with a filename).
 Not served: `attach` (launcher wiring), `clipboard_probe` and
 `copy_figure_clipboard` (pywebview only).
 
+`POST /api/desktop/window/close_guard`, `close_ack` and `close_decision` are the
+page's half of the unsaved-changes question on close. They pass the same gate,
+forward one notice to the shell over the private pipe, and answer
+`{"ok": false}` when there is no shell window. The shell honours a decision only
+while it is holding a close the user asked for, so a script in the page cannot
+close the app; it could disarm the question, or delay a close until the
+"not responding" box.
+
 **Declared sources.** `grant_source_paths` and Pack Project may read the
 dataset sources a project file names. The paths in a request are only checked
 against that set. The invariant, in both shells: **content the page authored in
