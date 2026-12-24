@@ -452,10 +452,10 @@ export function createWindowsSlice(set: SliceSet, get: SliceGet): WindowsSlice {
       set((s) => ({
         plotWindows: s.plotWindows.map((w) => (w.id === id ? { ...w, bg } : w)),
       }))),
-    cycleWindowLinkGroup: (id) => (get().recordHistory("change window link"),
+    cycleWindowLinkGroup: (id, to) => (get().recordHistory("change window link"),
       set((s) => ({
         plotWindows: s.plotWindows.map((w) =>
-          w.id === id ? { ...w, linkGroup: nextLinkGroup(w.linkGroup) } : w,
+          w.id === id ? { ...w, linkGroup: to === undefined ? nextLinkGroup(w.linkGroup) : to } : w,
         ),
       }))),
     toggleWindowPin: (id) => (get().recordHistory("toggle window pin"),

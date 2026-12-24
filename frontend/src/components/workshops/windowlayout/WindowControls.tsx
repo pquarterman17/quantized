@@ -30,12 +30,22 @@ export function UnsavedMark({ refId }: { refId: WindowRef }) {
   ) : null;
 }
 
+/** A linked graph says which group it is in without a menu being opened. */
+function LinkMark({ refId }: { refId: WindowRef }) {
+  const group = useApp((s) => s.plotWindows.find((w) => `plot:${w.id}` === refId && w.kind === "plot")?.linkGroup ?? null);
+  const name = `link group ${group}`;
+  return group === null ? null : (
+    <span className="qzk-wl-link" role="img" aria-label={name} title={`In ${name}: X range and crosshair follow its other graphs.`}>⧟{group}</span>
+  );
+}
+
 export default function WindowControls({ refId, slot, title, marker }: { refId: WindowRef; slot: Slot | null; title: string; marker?: boolean }) {
   const lastPlot = useApp((s) => isLastPlotWindow(refId, s.plotWindows));
   const maximized = useIsMaximized(refId);
   const verb = maximized ? "Restore" : "Maximize";
   return (
     <>
+      <LinkMark refId={refId} />
       <DockButtons refId={refId} slot={slot} title={title} marker={marker} />
       {canMaximize(refId, slot !== null) && (
         <button type="button" className="qzk-wl-close" {...own} aria-label={`${verb} ${title}`} title={maximized ? "Put the window back in its place (or double-click the title bar)." : "Fill the desk with this window (or double-click the title bar)."} onClick={() => toggleMaximizeRef(refId)}>
