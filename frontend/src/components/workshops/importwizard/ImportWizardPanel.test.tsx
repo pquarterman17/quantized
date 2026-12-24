@@ -95,6 +95,14 @@ describe("ImportWizardPanel", () => {
     expect(screen.getByText(/Pick a delimited text file/)).toBeInTheDocument();
   });
 
+  it("says a binary file is not text instead of previewing garbage (UX-019)", async () => {
+    render(<ImportWizardPanel />);
+    pickFile("\u0089PNG\r\n\u001a\n\u0000\u0000\u0000\rIHDR");
+    expect(await screen.findByRole("alert")).toHaveTextContent("does not look like a text file");
+    expect(screen.queryByRole("button", { name: "Import" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/IHDR/)).not.toBeInTheDocument();
+  });
+
   it("previews a picked file and shows editable column headers", async () => {
     render(<ImportWizardPanel />);
     pickFile();

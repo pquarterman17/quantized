@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { countLines, guessDelimiter, highlightDelimiter, inWizard, lineIndex, rawLines } from "./importRawLines";
+import { countLines, guessDelimiter, highlightDelimiter, inWizard, lineIndex, rawLines, looksBinary } from "./importRawLines";
 
 describe("importRawLines", () => {
   it("splits any line ending, drops a trailing newline, caps at the limit", () => {
@@ -47,5 +47,18 @@ describe("importRawLines", () => {
     expect(inWizard("pick the decimal separator (Point or Comma) in the Import Wizard.")).toBe(
       "pick the decimal separator (Point or Comma) above.",
     );
+  });
+});
+
+describe("looksBinary (UX-019)", () => {
+  it("flags a NUL byte or mostly undecodable text", () => {
+    expect(looksBinary("abc\u0000def")).toBe(true);
+    expect(looksBinary("\ufffd\ufffd\u0001x,y")).toBe(true);
+  });
+
+  it("passes ordinary text, including tabs, CRLF and a stray Latin-1 byte", () => {
+    expect(looksBinary("")).toBe(false);
+    expect(looksBinary("T\tM\r\n1\t2\r\n")).toBe(false);
+    expect(looksBinary("Field (Oe),Moment (\ufffdemu)\n1,2\n3,4\n")).toBe(false);
   });
 });
