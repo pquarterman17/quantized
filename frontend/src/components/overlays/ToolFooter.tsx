@@ -5,8 +5,10 @@
 // primary. A run shows elapsed time, cannot be submitted twice, and offers
 // Cancel when the work can be cancelled. Sticky at the bottom of the window.
 
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
+import { ownerDoc } from "../../lib/ownDocument";
+import { SurfaceDoc } from "../../lib/surfaceDoc";
 import { Button } from "../primitives";
 import { setFooterCancel } from "./toolFooterRegistry";
 import "./toolFooter.css";
@@ -64,6 +66,9 @@ export default function ToolFooter({ primary, reset, live = false, status, child
     latest.current = primary;
   });
   const hadFocus = useRef(false);
+  // The pop-out window this tool is shown in (null = the main window). The tool's
+  // nodes move between documents without a remount, so the listener follows this.
+  const surface = useContext(SurfaceDoc);
 
   const run = (p: ToolPrimary | undefined) => {
     if (!p || p.busy || p.disabledReason) return;
@@ -86,8 +91,14 @@ export default function ToolFooter({ primary, reset, live = false, status, child
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const unregister = setFooterCancel(el, () => (latest.current?.busy ? latest.current.cancel : undefined));
-    const doc = el.ownerDocument;
+    return setFooterCancel(el, () => (latest.current?.busy ? latest.current.cancel : undefined));
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // Not el.ownerDocument: on the way back from a pop-out the node is adopted a commit later.
+    const doc = surface ?? ownerDoc();
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Enter" || e.defaultPrevented || e.repeat || e.isComposing || e.altKey || e.shiftKey) return;
       const at = e.target as Element | null;
@@ -100,11 +111,8 @@ export default function ToolFooter({ primary, reset, live = false, status, child
       setTimeout(() => runRef.current(latest.current), 0);
     };
     doc.addEventListener("keydown", onKey);
-    return () => {
-      unregister();
-      doc.removeEventListener("keydown", onKey);
-    };
-  }, []);
+    return () => doc.removeEventListener("keydown", onKey);
+  }, [surface]);
 
   return (
     <div ref={ref} className="qz-tool-footer" data-tool-footer="">

@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ToolFooter, { type ToolPrimary } from "./ToolFooter";
+import { SurfaceDoc } from "../../lib/surfaceDoc";
 import { cancelRunningIn } from "./toolFooterRegistry";
 
 function Tool({ primary, reset }: { primary: ToolPrimary; reset?: () => void }) {
@@ -81,6 +82,34 @@ describe("ToolFooter", () => {
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(cancelRunningIn(container)).toBe(true);
     expect(cancel).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps running on Enter after its window moves to another document and back", () => {
+    const run = vi.fn();
+    const frame = document.body.appendChild(document.createElement("iframe"));
+    const other = frame.contentDocument!;
+    const view = (doc: Document | null) => (
+      <SurfaceDoc.Provider value={doc}>
+        <Tool primary={{ label: "Fit", run }} />
+      </SurfaceDoc.Provider>
+    );
+    const { container, rerender } = render(view(null));
+    const tool = container.firstElementChild as HTMLElement;
+    const input = tool.querySelector("input")!;
+    const press = (init: Record<string, unknown> = {}) => {
+      fireEvent.keyDown(input, { key: "Enter", ...init });
+      vi.runOnlyPendingTimers();
+    };
+    other.body.appendChild(tool); // the pop-out adopts the same node
+    rerender(view(other));
+    press();
+    press({ ctrlKey: true });
+    expect(run).toHaveBeenCalledTimes(2);
+    rerender(view(null)); // coming back: the node is still in the other document for this commit
+    container.appendChild(tool);
+    press();
+    expect(run).toHaveBeenCalledTimes(3);
+    frame.remove();
   });
 
   it("puts Reset first and the primary last", () => {
