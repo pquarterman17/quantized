@@ -199,7 +199,7 @@ export default function BuiltInPhaseIndexer() {
         <Button size="sm" disabled={!result || stale || !!axisProblem || result.reflections.length === 0} title={stale ? "Out of date: index the peaks again" : axisProblem ?? undefined} onClick={labelOnPlot}>
           Label on plot
         </Button>
-        <Button size="sm" title="Which phase is it? Match the peaks against every candidate" onClick={() => setMethod("xrd-identify")}>
+        <Button size="sm" title="Find which phase it is by matching the peaks against every candidate" onClick={() => setMethod("xrd-identify")}>
           Identify phases…
         </Button>
       </div>
