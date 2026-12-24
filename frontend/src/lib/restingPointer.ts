@@ -1,6 +1,6 @@
 // A new uPlot knows nothing about a pointer that is already resting on it: its
 // cursor starts off the plot, so a rebuild (a window resize that steps the text
-// size, a new payload, a late chunk) cleared the data-cursor readout until the
+// size, a new payload) cleared the data-cursor readout until the
 // mouse moved. The last pointer position is remembered per document, and a
 // freshly built plot under it is given that cursor back.
 
@@ -25,8 +25,11 @@ export function restoreRestingCursor(u: uPlot): void {
   watchPointer(doc); // a plot in a window of its own starts its window's watch
   const p = last.get(doc);
   if (!p) return;
-  const hit = doc.elementFromPoint?.(p.x, p.y);
-  if (!hit || !over.contains(hit)) return;
-  const r = over.getBoundingClientRect();
-  u.setCursor({ left: p.x - r.left, top: p.y - r.top });
+  // After the other panels of the same figure: they share one readout, and each one's first paint clears it.
+  queueMicrotask(() => {
+    const hit = doc.elementFromPoint?.(p.x, p.y);
+    if (!hit || !over.contains(hit)) return; // covered, or destroyed meanwhile
+    const r = over.getBoundingClientRect();
+    u.setCursor({ left: p.x - r.left, top: p.y - r.top });
+  });
 }

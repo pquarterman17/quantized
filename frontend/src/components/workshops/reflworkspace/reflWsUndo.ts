@@ -119,7 +119,8 @@ export function silently<T>(fn: () => T): T {
 /** Take the step for the change that follows and keep it one step until `HOLD_MS` of quiet (a typed value, keys). */
 export function record(label: string): void {
   if (!open) push(capture(label));
-  hold(HOLD_MS);
+  // A key pressed while a pointer is held joins its step and does not put a quiet limit on it.
+  hold(open && wait === Infinity ? Infinity : HOLD_MS);
 }
 
 /** `record` for a pointer held down: the step stays open until `end`, which the caller owes on every way out. */

@@ -151,6 +151,11 @@ describe("the keyboard", () => {
 });
 
 describe("a pointer that rests mid-gesture", () => {
+  const edit = (): void => {
+    const m = model();
+    const layers = m.layers.map((l, i) => (i === 1 ? { ...l, thickness: { ...l.thickness, value: l.thickness.value + 1 } } : l));
+    useReflWorkspace.setState({ model: { ...m, layers } });
+  };
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
   const pause = (): void => void vi.advanceTimersByTime(HOLD_MS * 3);
@@ -198,4 +203,38 @@ describe("a pointer that rests mid-gesture", () => {
     useReflWorkspace.getState().setModel({ ...model() });
     expect(steps()).toBe(2);
   });
+
+  it("is ended by a new press on a slider, or by its window going away", () => {
+    for (const lose of [() => document.body.dispatchEvent(ptr("pointerdown", 0, 0)), () => window.dispatchEvent(new Event("pagehide"))]) {
+      for (const start of [() => (slideDown(document.body), slide("Slide", edit, "a")), () => (beginDrag({ clientX: 100, clientY: 0 }, document.body, args()), move(120))]) {
+        resetUndoForTests();
+        start();
+        lose();
+        edit();
+        expect(steps()).toBe(2);
+      }
+    }
+  });
+
+  it("is ended by a move with no button held, for a drag and for a slide", () => {
+    const hover = (): void => void document.dispatchEvent(Object.assign(ptr("pointermove", 300, 0), { buttons: 0 }));
+    for (const start of [() => (slideDown(document.body), slide("Slide", edit, "a")), () => (beginDrag({ clientX: 100, clientY: 0 }, document.body, args()), move(120))]) {
+      resetUndoForTests();
+      start();
+      hover();
+      edit();
+      expect(steps()).toBe(2);
+    }
+  });
+
+  it("is not given a time limit by a key step taken during it", () => {
+    beginDrag({ clientX: 100, clientY: 0 }, document.body, args());
+    move(120);
+    nudge(args(), 1, false);
+    pause();
+    move(140);
+    up();
+    expect(steps()).toBe(1);
+  });
 });
+

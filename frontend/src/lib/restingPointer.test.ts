@@ -11,7 +11,10 @@ function plot() {
   const setCursor = vi.fn();
   return { over, setCursor, u: { over, setCursor } as unknown as uPlot };
 }
-const ready = (u: uPlot) => (readoutPlugin(() => {}).hooks.ready as (u: uPlot) => void)(u);
+const ready = async (u: uPlot) => {
+  (readoutPlugin(() => {}).hooks.ready as (u: uPlot) => void)(u);
+  await Promise.resolve();
+};
 const under = (el: Element | null) => void (document.elementFromPoint = () => el);
 const move = (x: number, y: number) => document.body.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientX: x, clientY: y }));
 
@@ -21,27 +24,41 @@ afterEach(() => {
 });
 
 describe("the data cursor after a plot rebuild", () => {
-  it("is put back under a resting pointer", () => {
-    ready(plot().u); // the first plot starts the watch
+  it("is put back under a resting pointer", async () => {
+    await ready(plot().u); // the first plot starts the watch
     move(130, 90);
     const next = plot(); // rebuilt: no mouse event reaches it
     under(next.over);
-    ready(next.u);
+    await ready(next.u);
     expect(next.setCursor).toHaveBeenCalledExactlyOnceWith({ left: 30, top: 40 });
   });
 
-  it("is left alone when something else covers the point, or the pointer left the window", () => {
-    ready(plot().u);
+  it("is left alone when something else covers the point, or the pointer left the window", async () => {
+    await ready(plot().u);
     move(130, 90);
     const covered = plot();
     under(document.body);
-    ready(covered.u);
+    await ready(covered.u);
     expect(covered.setCursor).not.toHaveBeenCalled();
 
     const gone = plot();
     under(gone.over);
     document.documentElement.dispatchEvent(new MouseEvent("mouseleave"));
-    ready(gone.u);
+    await ready(gone.u);
     expect(gone.setCursor).not.toHaveBeenCalled();
+  });
+
+  it("is put back after the sibling panels built after it have cleared the shared readout", async () => {
+    await ready(plot().u);
+    move(130, 90);
+    let readout: string | null = null;
+    const under1 = plot();
+    under1.setCursor.mockImplementation(() => (readout = "shown"));
+    under(under1.over);
+    queueMicrotask(() => (readout = null)); // the next panel's first paint, queued when it was built: before this one's runs
+    (readoutPlugin(() => {}).hooks.ready as (u: uPlot) => void)(under1.u);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(readout).toBe("shown");
   });
 });

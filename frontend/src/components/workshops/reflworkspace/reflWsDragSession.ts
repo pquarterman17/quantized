@@ -73,6 +73,7 @@ export function beginDrag(e: { clientX: number; clientY: number; target?: EventT
   };
   offs.push(
     listen(doc, "pointermove", (ev: PointerEvent) => {
+      if (ev.buttons === 0) return finish(true); // the release was lost
       const dx = ev.clientX - start.x;
       const dy = ev.clientY - start.y;
       if (!began) {

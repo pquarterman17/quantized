@@ -40,6 +40,9 @@ export function slideDown(el: Element): void {
   gesture = g;
   offs.push(
     listen(doc, "pointerup", () => g.finish(true)),
+    listen(doc, "pointermove", (ev: PointerEvent) => {
+      if (ev.buttons === 0) g.finish(true); // the release was lost
+    }),
     listen(doc, "pointercancel", () => g.finish(false)),
     listen(doc, "pointerdown", () => g.finish(true), true),
     ...(doc.defaultView ? [listen(doc.defaultView, "pagehide", () => g.finish(true))] : []),
