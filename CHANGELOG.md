@@ -20,6 +20,20 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 - **Grids of curves (#NNNN).** Nanonis grid spectroscopy (`.3ds`), WSxM force volumes (`.gsi`) and Igor waves with a spectrum at every pixel (`.ibw`) open as one table; filter on the Point column to see or analyse one curve. The first two also list their points with position, settings or height.
 - **AFM-IR and EMSA spectra (#NNNN).** Anasys `.axz` files open with one dataset per infrared spectrum, and EMSA/MAS `.msa` files (EDS, EELS) open as a spectrum.
+- "Show formulas" given right after a worksheet appeared was refused with "isn't ready yet" (#2027).
+- Row numbers of a sheet with 1,000 or more rows were cut off ("20…") (#2027).
+- In a Data window of its own, the arrow keys, typing, Delete, copy and paste did nothing, and a long sheet showed only its first rows (#2027).
+- Copy buttons and copy keys in any separate window reported that the clipboard was unavailable (#2027).
+- In a plot window of its own, clicking did not select a curve, double-clicking a curve did not open Plot details, and a legend row could not be dragged to reorder or to another plot (#2027).
+- In a separate map window, the Map tools menu did not close on a press outside it, Escape did not return to the 3D button, and Undo could drop a turn of the 3-D view that had not settled yet (#2027).
+- In a separate window, Escape did not cancel a significance bracket, and a results table dragged from Curve fit landed away from the pointer (#2027).
+- Number boxes in a separate window could rewrite what you were typing, and Enter in a many-line box closed the dialog (#2027).
+- With Style or a tool in its own window, these did nothing or acted on the main window: the gear in Plot objects, "Error bars" and "Review column roles", histogram brushing, dropping a file on Quick convert, and the focused range in Analysis tools (#2027).
+- Page export of a panel window standing in its own window did not use the axis ranges and grid shown on screen (#2027).
+
+### Added
+
+- **Desktop app, separate windows** open again on the same screen, at the same place and size as last time, also after a restart. Turn it off in Preferences, Interaction (#2027).
 
 ## [0.60.0] - 2026-12-23
 

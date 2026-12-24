@@ -29,6 +29,7 @@ import { MAP3D_LABELS, view3dOptions } from "../map3dRequest";
 import Map3dCanvas from "./Map3dCanvas";
 import { extCaption } from "./renderExt3d";
 import { sceneFromBody } from "./scene3d";
+import { ownerDoc } from "../../../lib/ownDocument";
 
 const Map3dPreview = lazyRegion(() => import("../Map3dPreview"), "3-D export preview");
 
@@ -112,7 +113,8 @@ export default function Map3dStageView(props: Map3dStageViewProps) {
       onKeyDown={(e) => {
         if (e.key !== "Escape" || e.defaultPrevented || !panelOpen) return;
         setPanelOpen(false);
-        (document.querySelector<HTMLElement>("[data-map3d-btn]") ?? document.querySelector<HTMLElement>("[data-map-menu]"))?.focus();
+        const doc = ownerDoc(e.currentTarget);
+        (doc.querySelector<HTMLElement>("[data-map3d-btn]") ?? doc.querySelector<HTMLElement>("[data-map-menu]"))?.focus();
       }}
       style={{ position: "absolute", inset: 8, top, ...(docked ? { right: 8 + DOCK_INSET } : {}), zIndex: 2, background: "var(--surface-1)", overflow: "hidden" }}>
       {mode === "static" ? (
