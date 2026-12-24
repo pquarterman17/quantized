@@ -10,13 +10,13 @@ import { rankActions } from "../../lib/paletteRank";
 import { SHORTCUT_GROUPS } from "../../lib/shortcuts";
 import { useCommands, type Action } from "../../store/commands";
 import { useApp } from "../../store/useApp";
-import { menuPath } from "./menuTree";
+import { menuPath } from "./menuPaths";
 import { findRow as find, fmt, menuOf as menu, MENUS, registry, rows, walk } from "./menuTestKit.testkit";
 
 // Proper nouns, product names and acronyms that keep their capitals mid-label.
 const EXCEPTIONS = new Set([
   "Origin", "Excel", "SQLite", "DiraCulator", "Analysis", "Center", "Curie–Weiss", "Williamson-Hall", "Pawley", "Tauc",
-  "Quantized", "Z-score", "Curie-Weiss", "Data", "PDF", "Dunnett", "Fit", "Y", "X", "Z", "Builder", "Group",
+  "Quantized", "Z-score", "Curie-Weiss", "Data", "PDF", "SANS", "SIMS", "AFM", "XRD", "Dunnett", "Fit", "Y", "X", "Z", "Builder", "Group",
 ]);
 function badWords(label: string): string[] {
   const words = label.replace(/[()…·→/,:;“”"—]/g, " ").split(/\s+/).filter(Boolean).slice(1);

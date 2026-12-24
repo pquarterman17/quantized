@@ -1,7 +1,7 @@
 // The layout's arrange commands in the Window menu and the ⌘K palette
 // (WORKSPACE_LAYOUT_PLAN D4), published while the host is mounted (windows
 // mode only) through the shared command registry, the useWindowCommands
-// pattern. "Plot | Data side by side" is bound to Ctrl+Alt+D (Cmd+Option+D on
+// pattern. "Graph and worksheet side by side" is bound to Ctrl+Alt+D (Cmd+Option+D on
 // macOS; owner decision 2026-11-24, D13): the plan's Ctrl+Shift+D is already
 // Duplicate Window. The key is handled in useLayoutKeyboard.
 
@@ -65,7 +65,7 @@ export function layoutCommands(): Action[] {
       id: "layout-plot-data",
       group: "Window",
       section: "Arrange",
-      label: "Plot | Data side by side",
+      label: "Graph and worksheet side by side",
       shortcut: "⌘⌥D",
       description: PLOT_DATA_HINT,
       keywords: "worksheet beside plot split view data next to plot",

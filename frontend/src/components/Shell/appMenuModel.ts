@@ -14,7 +14,8 @@ import { loadMenuRecents } from "../../lib/menuRecents";
 import { loadInteractionPrefs } from "../../store/prefs";
 import { displayedWindowTitle } from "../../lib/plotWindows";
 import { ALSO_LISTED, BREAK_BEFORE, FLYOUT_ALIAS, FLYOUT_GROUPS, LISTED_UNDER_FILE, PLACEMENT, ROOT_ORDER, SECTION_ORDER } from "./appMenuPlacement";
-import { LISTED_TWICE, MENU_TREE, TREE_PATHS } from "./menuTree";
+import { LISTED_TWICE, TREE_PATHS } from "./menuPaths";
+import { MENU_TREE } from "./menuTree";
 import { buildTreeMenu, leaf, menuLeaf, type LeafItem } from "./menuTreeBuild";
 
 // File's Recent / Manage recent flyouts, moved verbatim out of MenuBar.tsx
@@ -310,7 +311,7 @@ export function buildAppMenuItems(
 ): ContextMenuItem[] {
   const tree = MENU_TREE[group];
   if (tree) {
-    const { items, listed } = buildTreeMenu(group, tree, withHookDocs(actions), formatShortcut, { openRecent: openRecentRows, history: undoHistoryMenuItems, analyzeRecent: (all) => analyzeRecentRows(all, formatShortcut) });
+    const { items, listed } = buildTreeMenu(group, tree, withHookDocs(actions), formatShortcut, { openRecent: openRecentRows, history: undoHistoryMenuItems, analyzeRecent: (all) => analyzeRecentRows(all, formatShortcut), windows: windowListItems });
     return [...items, ...recentCommandItems(group, listed, formatShortcut)];
   }
   const common = COMMON_IDS[group] ?? new Set<string>();

@@ -338,65 +338,36 @@ describe("menu trees", () => {
     `);
   });
 
-  it("File", () => {
-    expect(tree("File")).toMatchInlineSnapshot(`
-      "New >
-        Workbook
-        Graph window
-        Note
-        Folder
-      Open project…
+  it("Window", () => {
+    expect(tree("Window")).toMatchInlineSnapshot(`
+      "New graph window
+      Duplicate window
+      Close window
       ---
-      Save
-      Save as…
-      ---
-      Import data…
-      Import >
-        With options…
-        As sheets of one workbook…
-        Append as one dataset…
+      Open in window >
+        Worksheet
+        Map
+        Snapshot of this graph
+      Arrange >
+        Tile
+        Cascade
+        Graph and worksheet side by side
+        Dock all
+        Float all
+      This window >
+        Pin window
+        [Link group]
+        Link window group (now off)
+        [Background]
+        Window background (now theme)
         ---
-        Origin template…
-        From SQLite database…
-        ---
-        Sample data…
+        Pop out to desktop window
       ---
-      Export figure…
-      Export data >
-        XRD CSV
-        HDF5
-        Worksheet…
-        Consolidated CSV
-        Waterfall data…
-      Export >
-        [Figure]
-        Multi-panel figure…
-        Animation…
-        Add figure to report…
-        Page setup…
-        [Origin]
-        Origin script (.ogs)
-        Origin project (.opj)
-        Send to Origin…
-        [Other]
-        Imported Origin page…
-        Convert files…
+      Next window
+      Previous window
       ---
-      Project >
-        Properties…
-        Append project…
-        Open without window layout…
-        Relink sources…
-        Pack project…
-        ---
-        [Recovery]
-        Delete recovery copy
-        Trash…
-        Take over editing
-        Open as copy
-      Preferences…
-      ---
-      Remove all…"
+      [Open windows]
+      Untitled graph"
     `);
   });
 });

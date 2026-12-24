@@ -6,7 +6,8 @@ import { hasDesktopShell } from "../../lib/desktopBridge";
 import { recordMenuUse } from "../../lib/menuRecents";
 import { runAction, type Action } from "../../store/commands";
 import { BROWSER_RESERVED, EXTRA_SHORTCUT } from "./appMenuPlacement";
-import { TREE_PATHS, type MenuEntry } from "./menuTree";
+import { TREE_PATHS } from "./menuPaths";
+import { type MenuEntry } from "./menuTree";
 
 export type LeafItem = Extract<ContextMenuItem, { run: () => void }>;
 
@@ -73,7 +74,7 @@ export function buildTreeMenu(
   entries: readonly MenuEntry[],
   actions: readonly Action[],
   formatShortcut: (shortcut: string) => string,
-  generated: Readonly<Record<"openRecent" | "history" | "analyzeRecent", (actions: readonly Action[]) => ContextMenuItem[]>>,
+  generated: Readonly<Record<"openRecent" | "history" | "analyzeRecent" | "windows", (actions: readonly Action[]) => ContextMenuItem[]>>,
 ): { items: ContextMenuItem[]; listed: Map<string, Action> } {
   const byId = new Map(actions.map((a) => [a.id, a]));
   const listed = new Map<string, Action>(); // what this menu lists (its recent commands draw from it)

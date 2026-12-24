@@ -1,7 +1,5 @@
 // Where every command sits in the menu bar, as data. Split from appMenuPlacement.ts
 // (module size); the builder is menuTreeBuild.ts.
-import { menuHome } from "./appMenuPlacement";
-
 // ── The menu tree (GUI_REDESIGN_PLAN section 4) ──
 // Each menu as the user reads it: command ids in order, separators, headers and
 // flyouts. Structure is data: menuTree.test.ts pins the row caps and that every
@@ -17,7 +15,7 @@ export type MenuEntry =
   | { header: string }
   | { flyout: string; items: readonly MenuEntry[] }
   /** Rows the app generates: see menuTreeBuild.ts. */
-  | { rows: "openRecent" | "history" | "analyzeRecent" };
+  | { rows: "openRecent" | "history" | "analyzeRecent" | "windows" };
 
 export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
   File: [
@@ -447,28 +445,45 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     "toggle-excluded-rows",
     "recent-hints",
   ],
+  Window: [
+    "window-new",
+    "window-duplicate",
+    "window-close",
+    "-",
+    {
+      flyout: "Open in window",
+      items: [
+        { id: "window-worksheet", as: "Worksheet" },
+        { id: "window-map", as: "Map" },
+        { id: "window-snapshot", as: "Snapshot of this graph" },
+      ],
+    },
+    {
+      flyout: "Arrange",
+      items: [
+        { any: ["layout-tile-all", "window-tile"], as: "Tile" },
+        { id: "window-cascade", as: "Cascade" },
+        "layout-plot-data",
+        "layout-dock-all",
+        "layout-float-all",
+      ],
+    },
+    {
+      flyout: "This window",
+      items: [
+        "window-pin",
+        { header: "Link group" },
+        "window-link-cycle",
+        { header: "Background" },
+        "window-bg-cycle",
+        "-",
+        "window-popout",
+      ],
+    },
+    "-",
+    "window-focus-next",
+    "window-focus-prev",
+    "-",
+    { rows: "windows" },
+  ],
 };
-
-/** Ids the tree lists in two places on purpose (section 4 prints both). */
-export const LISTED_TWICE: ReadonlySet<string> = new Set(["window-new", "sample-gallery"]);
-
-function entryIds(entries: readonly MenuEntry[], path: string, out: [string, string][]): [string, string][] {
-  for (const e of entries) {
-    if (typeof e === "string") {
-      if (e !== "-") out.push([e, path]);
-    } else if ("id" in e) out.push([e.id, path]);
-    else if ("any" in e) for (const id of e.any) out.push([id, path]);
-    else if ("flyout" in e) entryIds(e.items, `${path} ▸ ${e.flyout}`, out);
-  }
-  return out;
-}
-
-/** Every id the tree lists, with where ("File ▸ Export"); the first listing wins. */
-export const TREE_PATHS: ReadonlyMap<string, string> = new Map(
-  Object.entries(MENU_TREE).flatMap(([menu, entries]) => entryIds(entries, menu, [])).reverse(),
-);
-
-/** Where a command is, for the palette and Help: its menu path, or its group when no menu lists it. */
-export function menuPath(id: string, group: string): string {
-  return TREE_PATHS.get(id) ?? (id.startsWith("recent-project-") ? "File ▸ Open recent" : menuHome(id, group));
-}

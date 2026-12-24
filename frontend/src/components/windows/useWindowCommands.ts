@@ -322,7 +322,7 @@ export function useWindowCommands(): void {
       {
         id: "window-focus-next",
         group: "Window",
-        label: "Focus next window",
+        label: "Next window",
         shortcut: "⌃Tab",
         ...FOCUS_NEEDS,
         run: () => cycleFocus(1),
@@ -330,7 +330,7 @@ export function useWindowCommands(): void {
       {
         id: "window-focus-prev",
         group: "Window",
-        label: "Focus previous window",
+        label: "Previous window",
         shortcut: "⌃⇧Tab",
         ...FOCUS_NEEDS,
         run: () => cycleFocus(-1),

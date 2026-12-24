@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import { buildAppActions } from "../../appCommands";
 import { useApp } from "../../store/useApp";
-import { LISTED_TWICE, MENU_TREE, type MenuEntry } from "./menuTree";
+import { LISTED_TWICE } from "./menuPaths";
+import { MENU_TREE, type MenuEntry } from "./menuTree";
 
 const ROOT_CAP = 16;
 const FLYOUT_CAP = 14;
