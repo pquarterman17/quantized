@@ -608,11 +608,12 @@ def test_realdata_xrd_axis_titles_and_legend_labels() -> None:
     extras oracle (``ground_truth/XRD/graph_extras.json``, 2026-07-06):
     every graph carries a literal escaped X title (``2\\g(q)`` -> "2θ";
     Pt311Phi ``\\g(j)`` -> "ϕ"), exactly two carry a literal Y title, the
-    other seven use Origin's auto template ``%(?Y)`` which must stay empty
+    other seven use Origin's auto template ``%(?Y)`` which must not ship
     (the frontend falls back to the column long-name, mirroring Origin's own
     auto-resolution), and the four legend-bearing graphs keep their
     ``\\l(n) %(n)`` entries verbatim."""
     from quantized.io.origin_project.figures import extract_figures
+    from quantized.routes.parsers import _import_with_books
 
     xrd = extract_figures((_CORPUS / "XRD.opj").read_bytes())
     by_name = {f["name"]: f for f in xrd}
@@ -621,8 +622,11 @@ def test_realdata_xrd_axis_titles_and_legend_labels() -> None:
     assert all(f["x_title"] != "" for f in xrd)
     assert by_name["Si-YIG-Co"]["y_title"] == "Intensity (arb. units)"
     assert by_name["Graph3"]["y_title"] == "Intensity (arb. units)"
-    # %(?Y) auto-titles stay empty — never leaked as literal template text
-    assert by_name["Graph1"]["y_title"] == ""
+    # An auto title leaves the extractor as its code (F-1528); the import names it from the first
+    # plot's column or leaves it empty, and never ships the code
+    assert by_name["Graph1"]["y_title"] == "%(?Y)"
+    shipped = _import_with_books(_CORPUS / "XRD.opj")[0]["figures"]
+    assert not [f["name"] for f in shipped if "%(" in f["x_title"] + f["y_title"]]
     assert by_name["Graph1"]["legend_labels"] == ["%(1)", "%(2)"]
     # oracle: Si-YIG-Py's legend has a dangling third swatch with no caption
     assert by_name["Si-YIG-Py"]["legend_labels"] == ["%(1)", "%(2)", ""]
