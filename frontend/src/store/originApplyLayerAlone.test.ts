@@ -133,6 +133,37 @@ describe("a layer of a page of several, drawn on its own", () => {
   });
 });
 
+describe("a single plot opened where a page of panels was", () => {
+  const panels = () => [layer(1, TOP_RIGHT, [curve("One")]), layer(2, TOP_LEFT, [curve("Two")])];
+  /** Another graph window of the same project: one layer, a page of another shape. */
+  const other = () => ({
+    ...layer(1, { left: 600, top: 300, right: 2400, bottom: 2700 }, [curve("One")]), id: "S1",
+    figure: { ...layer(1, { left: 600, top: 300, right: 2400, bottom: 2700 }, [curve("One")]).figure, name: "Graph2", page: { width: 3000, height: 3000, resx: 600, resy: 600 } },
+  });
+
+  it("does not keep the panels' page: the export has the plot's own page size and shape", () => {
+    const first = open([...panels(), other()], "L1");
+    expect(first.composition).not.toBeNull();
+    expect(first.pageSetup).toMatchObject({ aspectDerived: true, width: 6 }); // the panels' page, 4134 : 2901
+    useApp.getState().applyOriginFigure("S1");
+    const s = useApp.getState();
+    expect(s.composition).toBeNull();
+    expect(s.pageSetup).toBeNull();
+    const spec = requestOf(s);
+    expect([spec.width_in, spec.height_in]).toEqual([5, 5]); // 3000 units at 600 per inch, square: not 6 x 4.21
+    expect(spec.origin_page).toMatchObject({ ref_width_in: 5, frame: [0.2, 0.1, 0.8, 0.9] });
+  });
+
+  it("keeps a page size the user typed", () => {
+    open([...panels(), other()], "L1");
+    const typed = { width: 3.5, height: 2.5, unit: "in" as const, margins: { left: 0, right: 0, top: 0, bottom: 0 }, aspectDerived: false };
+    useApp.getState().setPageSetup(typed);
+    useApp.getState().applyOriginFigure("S1");
+    expect(useApp.getState().pageSetup).toEqual(typed);
+    expect(requestOf().width_in).toBe(3.5);
+  });
+});
+
 describe("the whole page keeps the page layout", () => {
   it("a page of one layer sends its size and its frame, as before", () => {
     const s = open([layer(1, TOP_RIGHT, [curve("One")])], "L1");
