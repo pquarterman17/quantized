@@ -172,6 +172,29 @@ describe("MenuButton and SplitButton", () => {
     expect(run).toHaveBeenCalledOnce();
   });
 
+  it("closes on a second click of its button, and opens with the arrow keys", async () => {
+    render(<MenuButton items={[{ label: "Log", run: vi.fn() }]}>Scale</MenuButton>);
+    const button = screen.getByRole("button", { name: "Scale" });
+    const press = () => {
+      fireEvent.mouseDown(button);
+      fireEvent.mouseUp(button);
+      fireEvent.click(button);
+    };
+    press();
+    await screen.findByRole("menu");
+    press();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    fireEvent.keyDown(button, { key: "ArrowDown" });
+    expect(await screen.findByRole("menu")).toBeInTheDocument();
+  });
+
+  it("does not open from the arrow keys while blocked", () => {
+    render(<MenuButton disabledReason="why" items={[{ label: "Log", run: vi.fn() }]}>Scale</MenuButton>);
+    fireEvent.keyDown(screen.getByRole("button", { name: "Scale" }), { key: "ArrowDown" });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
   it("runs the main action and offers the alternatives beside it", async () => {
     const main = vi.fn();
     render(<SplitButton onClick={main} menuLabel="Export options" items={[{ label: "As SVG", run: vi.fn() }]}>Export</SplitButton>);
