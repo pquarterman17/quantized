@@ -117,3 +117,19 @@ def test_integrate_errors() -> None:
         integrate_peaks(x, x, [(5.0, 6.0)])
     with pytest.raises(ValueError, match="at least one region"):
         integrate_peaks(x, x, [])
+
+
+def test_centroid_is_not_pulled_to_the_window_centre_by_noise() -> None:
+    # peak at 3 in a 0..10 window, noise 2 % of its height: |net| weighting read 3.48
+    x = np.linspace(0.0, 10.0, 1001)
+    y = 100.0 * np.exp(-4.0 * math.log(2.0) * ((x - 3.0) / 0.5) ** 2)
+    y = y + np.random.default_rng(0).normal(0.0, 2.0, x.size)
+    peak = integrate_peaks(x, y, [(0.0, 10.0)], baseline="none")["peaks"][0]
+    assert peak["centroid"] == pytest.approx(3.0, abs=0.1)
+
+
+def test_centroid_of_cancelling_lobes_is_nan() -> None:
+    x = np.linspace(-1.0, 1.0, 201)
+    y = x + 1e-3  # area ~0: the first moment lands far outside the window
+    peak = integrate_peaks(x, y, [(-1.0, 1.0)], baseline="none")["peaks"][0]
+    assert math.isnan(peak["centroid"])

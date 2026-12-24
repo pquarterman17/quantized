@@ -70,8 +70,11 @@ def _integrate_window(
         base = np.zeros_like(ym)
     net = ym - base
     area = float(np.trapezoid(net, xm))
-    weight = float(np.trapezoid(np.abs(net), xm))
-    centroid = float(np.trapezoid(xm * np.abs(net), xm) / weight) if weight > 0 else float("nan")
+    # First moment of the SIGNED net signal: noise averages out. (Weighting by |net|
+    # rectified it and pulled the centroid towards the middle of the window.)
+    centroid = float(np.trapezoid(xm * net, xm) / area) if area != 0 else float("nan")
+    if not xm[0] <= centroid <= xm[-1]:
+        centroid = float("nan")  # positive and negative lobes cancel: no centroid
     i_max = int(np.argmax(net))
     height = float(net[i_max])
     return {
@@ -100,7 +103,8 @@ def integrate_peaks(
     to the data on both flanks of the peak (calc.peak_tangent: the lower
     convex hull edge spanning the apex; a window without an interior apex is
     refused). Per region: net area (trapezoid),
-    intensity-weighted centroid, net height + its position, FWHM of the net
+    centroid (first moment of the signed net signal over the area; NaN when
+    that falls outside the region), net height + its position, FWHM of the net
     signal, and the percent of the summed area (the deconvolution table).
     """
     if not regions:
