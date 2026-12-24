@@ -67,8 +67,15 @@ def _tokenize(line: str) -> list[tuple[str, float]]:
             tokens.append((_ABS, float(cur)))
         cur, cur_letter = "", ""
 
-    for ch in line:
-        if ch in " \t,":
+    for i, ch in enumerate(line):
+        # "1.5E+3": an AFFN exponent. A squeezed E is never followed by a sign
+        # and then a digit inside one number.
+        if (
+            ch in "eE" and not cur_letter and cur[-1:] in tuple("0123456789.")
+            and line[i + 1 : i + 2] in ("+", "-") and line[i + 2 : i + 3].isdigit()
+        ):
+            cur += ch
+        elif ch in " \t,":
             flush()
         elif ch in _SQZ or ch in _DIF or ch in _DUP:
             flush()
@@ -76,7 +83,7 @@ def _tokenize(line: str) -> list[tuple[str, float]]:
         elif ch in "+-" and cur[-1:] not in ("e", "E"):
             flush()
             cur = ch
-        elif ch.isdigit() or ch in ".eE":
+        elif ch.isdigit() or ch in ".eE+-":  # "+-" here: an exponent's sign
             cur += ch
         # any other char (stray) ends the current token
         elif ch:

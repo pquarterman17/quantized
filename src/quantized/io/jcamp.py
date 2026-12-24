@@ -74,6 +74,7 @@ class _Record:
 
     kind: str
     block: dict[str, str]
+    form: str = ""  # the label's own value, e.g. "(X++(Y..Y))" or "(XY..XY)"
     lines: list[str] = field(default_factory=list)
 
 
@@ -100,7 +101,8 @@ def _parse_records(text: str) -> tuple[dict[str, str], list[_Record], int]:
                 title_count += 1
                 block = {}  # a new block starts; collect its labels separately
             if nlabel in _DATA_LABELS:
-                records.append(_Record(nlabel, block))  # the block keeps filling until it ends
+                # the block dict keeps filling until the block ends
+                records.append(_Record(nlabel, block, value.replace(" ", "").upper()))
                 in_data = True
             elif nlabel != "END":
                 block.setdefault(nlabel, value.strip())
@@ -113,16 +115,22 @@ def _parse_records(text: str) -> tuple[dict[str, str], list[_Record], int]:
 
 
 def _num(header: dict[str, str], key: str, default: float) -> float:
-    try:
-        return float(header[key])
-    except (KeyError, ValueError):
+    """A numeric label; ``default`` when absent. One that is present but not a
+    number (``1,0E-4``) fails: the default would silently mis-scale the data."""
+    text = header.get(key, "").strip()
+    if not text:
         return default
+    try:
+        return float(text)
+    except ValueError:
+        raise ValueError(f"JCAMP ##{key}= '{text}' is not a number") from None
 
 
-def _decode_pairs(data_lines: list[str], xfactor: float, yfactor: float) -> tuple[
-    np.ndarray, np.ndarray
-]:
-    """Decode ``(XY..XY)`` explicit pairs (XYPOINTS / PEAK TABLE)."""
+def _decode_pairs(
+    data_lines: list[str], xfactor: float, yfactor: float, width: int = 2
+) -> tuple[np.ndarray, np.ndarray]:
+    """Decode ``(XY..XY)`` explicit pairs, or ``(XYW..XYW)`` triples
+    (``width=3``; the peak width is dropped)."""
     nums: list[float] = []
     for n, line in enumerate(data_lines, 1):
         for tok in line.replace(";", " ").replace(",", " ").split():
@@ -135,9 +143,11 @@ def _decode_pairs(data_lines: list[str], xfactor: float, yfactor: float) -> tupl
                     f"malformed JCAMP (XY..XY) data: '{tok}' is not a number "
                     f"(data line {n}: '{line[:60]}')"
                 ) from None
-    if len(nums) % 2:
-        nums = nums[:-1]
-    arr = np.asarray(nums, dtype=float).reshape(-1, 2)
+    if len(nums) % width:
+        raise ValueError(
+            f"truncated JCAMP data: {len(nums)} numbers do not make whole groups of {width}"
+        )
+    arr = np.asarray(nums, dtype=float).reshape(-1, width)
     return arr[:, 0] * xfactor, arr[:, 1] * yfactor
 
 
@@ -153,7 +163,8 @@ def _decode_assignments(
     xs: list[float] = []
     ys: list[float] = []
     assignments: list[str] = []
-    for tup in re.findall(r"\(([^)]*)\)", " ".join(data_lines)):
+    # an assignment's <...> text may itself hold parentheses
+    for tup in re.findall(r"\(((?:<[^>]*>|[^()<>])*)\)", " ".join(data_lines)):
         note = re.search(r"<([^>]*)>", tup)
         fields = re.sub(r"<[^>]*>", "", tup).split(",")
         nums: list[float] = []
@@ -271,7 +282,9 @@ def _decode(
     yfactor = _num(header, "YFACTOR", 1.0)
     assignments: list[str] = []
 
-    if data_kind == "XYDATA":
+    if data_kind == "XYDATA" and not record.form.startswith("(XY.."):
+        if not header.get("FIRSTX", "").strip() or not header.get("LASTX", "").strip():
+            raise ValueError(f"XYDATA needs ##FIRSTX and ##LASTX for its x axis: {path.name}")
         # ##NPOINTS bounds the DUP run-length expansion (security audit 2026-10-01).
         declared = _num(header, "NPOINTS", -1.0)
         cap = int(declared) if np.isfinite(declared) and declared >= 0 else None
@@ -296,10 +309,16 @@ def _decode(
         x, y, assignments = _decode_assignments(data_lines, xfactor, yfactor)
         if not len(x):
             raise ValueError(f"no data points in {data_kind} block: {path.name}")
-    else:  # XYPOINTS / PEAK TABLE
-        x, y = _decode_pairs(data_lines, xfactor, yfactor)
+    else:  # XYPOINTS / PEAK TABLE / XYDATA written as (XY..XY)
+        width = 3 if record.form.startswith("(XYW..") else 2
+        x, y = _decode_pairs(data_lines, xfactor, yfactor, width)
         if not len(x):
             raise ValueError(f"no data points in {data_kind} block: {path.name}")
+        if len(x) < _num(header, "NPOINTS", 0.0):
+            raise ValueError(
+                f"truncated {data_kind}: {len(x)} points but ##NPOINTS="
+                f"{header['NPOINTS']}: {path.name}"
+            )
 
     xunits = header.get("XUNITS", "")
     yunits = header.get("YUNITS", "") or "Intensity"
