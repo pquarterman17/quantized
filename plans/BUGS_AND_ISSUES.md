@@ -146,18 +146,18 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | UX-020 | P3 | CSV export | CSV exports give no completion message | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
 | UX-021 | P2 | Accessibility | Several hit targets are under 24 px | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
 | BUG-036 | P1 | Desktop shell (Tauri) | No native file bridge, and the window closes with no unsaved-changes prompt | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| BUG-037 | P1 | `qz` auto-shutdown | Auto-shutdown can kill a running job or a session whose tab is asleep | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| BUG-038 | P2 | Job limits | DREAM `samples`/`burn`/`pop` are unbounded and finished results linger | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| BUG-039 | P3 | Path allowlist and consent | The template route keeps its own roots list; consent coverage for some path routes is undecided | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| BUG-040 | P1 | `fit_posterior` | The posterior chain can freeze and report a zero-width interval with no error | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| BUG-041 | P2 | CSV auto-import | A time-only first column becomes categorical with a row-index x | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
+| BUG-037 | P1 | `qz` auto-shutdown | Auto-shutdown can kill a running job or a session whose tab is asleep | — | **Partly fixed** 2026-12-24: no shutdown while a job is queued or running; a sleeping tab can still trigger it |
+| BUG-038 | P2 | Job limits | DREAM `samples`/`burn`/`pop` are unbounded and finished results linger | — | **Fixed** 2026-12-24: DREAM limits and bounded job-result retention |
+| BUG-039 | P3 | Path allowlist and consent | The template route keeps its own roots list; consent coverage for some path routes is undecided | — | **Fixed** 2026-12-24 for the roots copy; consent coverage for SQLite/template routes is still an owner decision |
+| BUG-040 | P1 | `fit_posterior` | The posterior chain can freeze and report a zero-width interval with no error | — | **Fixed** 2026-12-24: covariance-scaled proposals, mixing warning |
+| BUG-041 | P2 | CSV auto-import | A time-only first column becomes categorical with a row-index x | — | **Already fixed**; regression test added 2026-12-24 |
 | BUG-042 | P3 | CI and repo hygiene | Gaps in CI coverage, linting, dependency metadata and setup docs | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
 | BUG-043 | P3 | React hooks | About 50 `react-hooks/exhaustive-deps` disables are unaudited | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
 | FEATURE-002 | P3 | Unreachable capability | Some ported and ticked calculations have no route or UI | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
 | FEATURE-003 | P3 | Thin Film | Kiessig thickness has no refraction correction: since 2026-12-23 it returns 2π/ΔQ with a note when an SLD is entered. A real correction needs the two fringe positions and the fringe count as new inputs on the function, route and card | — | **Open** 2026-12-23. Owner: not now |
 | BUG-044 | P3 | Corrections (magnetometry) | Dividing by mass or volume scales every numeric column, so a temperature column is labelled `K/g`; `emu/g` with no mass entered is a silent no-op; the conversion assumes Oe and emu input | — | **Open** 2026-12-23. Owner: leave as is for now |
-| BUG-045 | P3 | Save As | Opening another project while a slow Save As is still writing leaves the current project pointing at the saved path | — | **Open** 2026-12-23. Seen while fixing the save-dirty race |
-| BUG-046 | P3 | Peaks / e2e | `peak-dips.spec.ts` "Up searches the same data for peaks" failed twice in one CI run and passed on re-run with the same app build | — | **Open** 2026-12-24. Cause not established |
+| BUG-045 | P3 | Save As | Opening another project while a slow Save As is still writing leaves the current project pointing at the saved path | — | **Fixed** 2026-12-24: a save landing after a project switch leaves the open project alone |
+| BUG-046 | P3 | Peaks / e2e | `peak-dips.spec.ts` "Up searches the same data for peaks" failed twice in one CI run and passed on re-run with the same app build | — | **Fixed** 2026-12-24: the test raced, the app was correct; the spec now holds the first search and waits on state |
 
 ---
 

@@ -27,6 +27,14 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **Paired tests in the test chooser drop a whole pair when either value is missing**, instead of shifting one column against the other (paired t-test, signed-rank, and the recommendation).
+- **Saved Fit Y by X polynomial curves are correct for X far from zero** (years, timestamps); you are warned when the powers-of-x coefficients cannot reproduce the curve, and the coefficients are then also given in a centred, scaled variable.
+- **A save that finishes after you open another project no longer changes that project**, and Ctrl+S can no longer write a newly opened project into the old project's file.
+- Switching datasets while a book is still loading no longer starts a fit on the wrong dataset (ODR, robust, model scan, compare, custom equation).
+- A hysteresis background subtraction is no longer lost if you switch datasets while it runs.
+- Math extras no longer shows another dataset's result after you switch datasets.
+- A corrections apply replaced by a newer one is no longer reported as refused or failed.
+- Re-import no longer says your changes were replaced when you had only changed corrections, which are kept.
 - **Origin `.opju` heat maps: colours as Origin draws them (#2026).** More heat maps now open with Origin's own colour levels, including few, uneven and log levels, and the colours are drawn in bands on screen and in the export. Some heat maps that already opened in colour showed the top of the scale fading to white; that is fixed. Contour plots still use the app's colours and say so.
 - **Desktop app, separate windows.** "Bring back" left an empty window on the screen, and closing Quantized after that left it running in the background (#2025).
 - The axis popup and other object popups opened from a separate window were placed by the main window's height, so OK and Apply could lie below the edge (#2025).
