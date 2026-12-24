@@ -57,6 +57,10 @@ describe("what the bound files say", () => {
     expect(scaleSeed(bound(m, "b", "c"), four)).toEqual({ kind: "value", value: 1 });
     expect(scaleSeed(bound(m, "a", "b", "e"), [...four, file("e", 0.9)]).kind).toBe("mixed");
   });
+  it("1 beside a start that is only the unit's or the data's is a second opinion: mixed", () => {
+    const other = (unit: string): Dataset => ({ ...file("u"), data: { ...file("u").data, values: [[3e6, 1, 1], [3e6, 1, 1]], units: [unit, unit, ""] } }) as Dataset;
+    for (const unit of ["%", "cps", "counts"]) expect(scaleSeed(bound(m, "b", "u"), [file("b", 1), other(unit)]).kind, unit).toBe("mixed");
+  });
   it("no file states one, or nothing is bound: none; a file still loading: wait", () => {
     expect(scaleSeed(bound(m, "a"), [file("a")]).kind).toBe("none");
     expect(scaleSeed(m, [file("a", 0.8)]).kind).toBe("none");
@@ -149,6 +153,15 @@ it("fits a scale that was only estimated from the data, until the user says othe
     expect(flipped.globals.scaleSource).toBe(from.globals.scaleSource);
     expect(reconcileScale(flipped, [set])).toBe(flipped);
   }
+});
+
+it("a held estimate stays when the data move or disagree; a file that states its intensity still sets it", () => {
+  const cps = (id: string, level: number): Dataset => ({ ...file(id), data: { ...file(id).data, values: [[level, 1, 1], [level, 1, 1]], units: ["cps", "cps", ""] } }) as Dataset;
+  const held = setSetFree(reconcileScale(bound(base(), "a"), [cps("a", 1000)]), "scale", false);
+  expect(reconcileScale(held, [cps("a", 900)])).toBe(held);
+  const two = { ...held, data: bound(held, "a", "b").data };
+  expect(reconcileScale(two, [cps("a", 1000), cps("b", 9e6)])).toBe(two);
+  expect(reconcileScale(held, [file("a", 0.8)]).globals.scale).toMatchObject({ value: 0.8, vary: false });
 });
 
 describe("a curve that is not divided by the beam", () => {

@@ -39,13 +39,13 @@ export function plateauLevel(ds: Dataset, rCol: number): number | null {
 }
 
 /** Where the scale of one bound curve starts: what its file states, else what its unit says; null when neither does. */
-function startOf(ds: Dataset, rCol: number): { value: number; estimate: boolean } | null {
+function startOf(ds: Dataset, rCol: number): { value: number; estimate: boolean; stated: boolean } | null {
   const stated = fileIntensity(ds);
-  if (stated !== null) return { value: stated, estimate: ds.data.metadata?.intensity_estimate === true };
+  if (stated !== null) return { value: stated, estimate: ds.data.metadata?.intensity_estimate === true, stated: true };
   const kind = intensityUnit(ds.data.units[rCol] ?? "").kind;
-  if (kind === "percent") return { value: 100, estimate: false };
-  const level = kind === "counts" || kind === "rate" ? plateauLevel(ds, rCol) : null;
-  return level === null ? null : { value: level, estimate: true };
+  if (kind === "percent") return { value: 100, estimate: false, stated: false };
+  const level = kind === "counts" || kind === "rate" || kind === "ratePer" ? plateauLevel(ds, rCol) : null;
+  return level === null ? null : { value: level, estimate: true, stated: false };
 }
 
 const same = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-6 * Math.max(Math.abs(a), Math.abs(b));
@@ -66,8 +66,8 @@ export function scaleSeed(model: WsModel, datasets: readonly Dataset[]): ScaleSe
   const all = known.map((v) => v.value);
   if (all.length === 0) return { kind: "none" };
   // Exactly 1 is what refl1d writes for a cross section whose intensity was never fitted (the spin-flip files of a set whose
-  // ++ and -- files carry the fitted one): it is not a second opinion about the beam, so a fitted value beside it is used.
-  const fitted = all.filter((v) => v !== 1);
+  // ++ and -- files carry the fitted one): it is not a second opinion about the beam, so a fitted value beside it is used. Beside a start that only a unit gives, 1 is.
+  const fitted = known.every((v) => v.stated) ? all.filter((v) => v !== 1) : all;
   const some = fitted.length ? fitted : all;
   if (all.length < stated.length || !some.every((v) => same(v, some[0]))) return { kind: "mixed" };
   const estimate = known.some((v) => v.estimate);
@@ -86,6 +86,8 @@ export function reconcileScale(model: WsModel, datasets: readonly Dataset[]): Ws
   const [value, source] = seed.kind === "value" ? [seed.value, seed.estimate ? ("estimate" as const) : ("file" as const)] : [1, "default" as const];
   // Unchanged: leave it alone, including whether the user chose to fit it.
   if (g.scale.value === value && g.scaleSource === source) return model;
+  // An estimate the user holds (Fit off) is the user's: points left out, or a curve that disagrees, do not move it.
+  if (g.scaleSource === "estimate" && !g.scale.vary && (source === "estimate" || seed.kind === "mixed")) return model;
   // An estimate is only a start, so it begins fitted; the user may still fix it.
   const vary = source === "estimate" ? true : g.scaleSource === "estimate" ? false : g.scale.vary;
   return { ...model, globals: { ...g, scale: { ...g.scale, value, vary }, scaleSource: source } };

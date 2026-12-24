@@ -17,8 +17,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Combine scans, units of another kind (#2029).** A background, or a scan with a typed scale, in percent, in R, or in counts without a count time was used beside another unit without a word: 0.1 % was subtracted from R as 0.1. Percent and R are now converted; other mixtures stop and name the data set. **Please check again** such results.
 - After two scans were appended and one was taken out again by a split or by excluding rows, Combine scans used the first scan's count times and attenuator factors for the second. Each part now keeps its own (#2029).
 - Combine scans and Detector map to reflectivity name a typed value that cannot be used and wait, instead of quietly using another value (#2029).
-- **Reflectometry.** Opening another project or deleting the fitted data no longer leaves the old data, fit and Undo in the window; the new data are loaded (#2029).
-- Reflectometry starts the scale at the level of the plateau, and fits it, for data in counts or counts per second; data in percent start at 100. It started at 1, fixed (#2029).
+- **Reflectometry.** Opening another project no longer leaves the old data, fit and Undo in the window. When the fitted data are deleted, the layers stay and the next file is loaded with them. Undo of the opening or the deletion brings the whole setup back (#2029).
+- Reflectometry starts the scale at the level of the plateau, and fits it, for data in counts or counts per second; data in percent start at 100. It started at 1, fixed. A scale you hold with Fit off stays (#2029).
 - A saved reflectivity fit keeps the names of the layers; after reopening a project they were Layer 1, Layer 2 (#2029).
 - After a fit's curves are sent to a figure page, opening Reflectometry again loads the measured data, not the fit's depth profile (#2029).
 - Text files that hold prose (a readme, a lab note) or only the settings of a PiFM scan opened as a table of word codes; they are now refused with the reason. A HyperSpy file with only 4-D data opened as a table of its clock time; it now says what it holds (#2028).
