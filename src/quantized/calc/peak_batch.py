@@ -21,9 +21,19 @@ from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.peak_dips import Direction, integrate_directed
 from quantized.calc.peak_integrate import integrate_windows
+from quantized.calc.peak_noise import estimate_noise
 from quantized.calc.spectral import cross_correlation
 
 __all__ = ["batch_integrate_peaks"]
+
+#: The largest shift alignment will apply, as a fraction of the trace length.
+MAX_LAG_FRACTION = 0.25
+# A lag is believed only if the correlation there (1) stands this many noise sigmas
+# above zero (noise alone reaches ~4 over all lags) and (2) is at least this share
+# of the two signals' norms (noise alone ~0.1; a peak at twice the noise ~0.27).
+_MIN_MATCH_SNR = 6.0
+_MIN_MATCH_R = 0.2
+_NOT_ALIGNED = "not aligned: no feature matching the reference was found within the shift limit"
 
 
 def _shift_samples(y: NDArray[np.float64], s: int) -> NDArray[np.float64]:
@@ -62,10 +72,24 @@ def _peak_signal(y: NDArray[np.float64]) -> NDArray[np.float64]:
     return np.asarray(v - (y0 + slope * (idx - x0)), dtype=float)
 
 
-def _lag(reference: NDArray[np.float64], y: NDArray[np.float64]) -> int:
-    """Samples by which ``y`` trails ``reference`` (most POSITIVE correlation)."""
-    cc = cross_correlation(_peak_signal(reference), _peak_signal(y))
-    return int(cc["lags"][int(np.argmax(cc["xcorr"]))])
+def _lag(reference: NDArray[np.float64], y: NDArray[np.float64]) -> int | None:
+    """Samples by which ``y`` trails ``reference`` (most POSITIVE correlation
+    within ``MAX_LAG_FRACTION`` of the trace), or None when the evidence is too
+    weak: without a shared feature the maximum is an arbitrary lag of noise."""
+    a, b = _peak_signal(reference), _peak_signal(y)
+    cc = cross_correlation(a, b, normalize="none")
+    limit = max(1, int(MAX_LAG_FRACTION * a.size))
+    near = np.abs(cc["lags"]) <= limit
+    lags, xc = cc["lags"][near], cc["xcorr"][near]
+    i = int(np.argmax(xc))
+    best, lag = float(xc[i]), int(lags[i])
+    norm = float(np.linalg.norm(a) * np.linalg.norm(b))
+    noise = float(np.linalg.norm(a)) * estimate_noise(b)
+    # A maximum ON the limit is still rising beyond it.
+    if not (norm > 0 and abs(lag) < limit and best >= _MIN_MATCH_R * norm
+            and best >= _MIN_MATCH_SNR * noise):
+        return None
+    return lag
 
 
 def batch_integrate_peaks(
@@ -91,7 +115,12 @@ def batch_integrate_peaks(
     With ``align=True`` each spectrum is cross-correlated against the
     ``reference`` spectrum (both with their end-to-end baseline removed) and
     shifted by the integer sample lag so a common feature lines up before
-    integrating (regions are defined in the reference frame). Returns
+    integrating (regions are defined in the reference frame). The shift is at
+    most ``MAX_LAG_FRACTION`` of the trace, and a spectrum whose correlation is
+    too weak to fix it (no peak, buried in noise, further away than the limit)
+    is integrated UNSHIFTED with ``aligned: false`` and an ``align_note``; rows
+    carry ``aligned`` only when ``align`` was asked for. A strongly curved
+    background shared with the reference can still dominate the match. Returns
     per-spectrum results and area/centroid/FWHM matrices
     ``(n_spectra, n_regions)``; a spectrum that fails integration gets an
     ``error`` and an all-NaN row rather than aborting the batch; within a
@@ -139,11 +168,17 @@ def batch_integrate_peaks(
         try:
             shift = 0
             yi = y
+            if align:
+                row["aligned"] = True
             if align and i != reference:
                 # shift y back by the lag it trails ref by, onto the reference.
-                shift = _lag(ref, y)
-                yi = _shift_samples(y, -shift)
-                row["shift_samples"], row["shift_x"] = shift, shift * dx
+                found = _lag(ref, y)
+                if found is None:
+                    row["aligned"], row["align_note"] = False, _NOT_ALIGNED
+                else:
+                    shift = found
+                    yi = _shift_samples(y, -shift)
+                    row["shift_samples"], row["shift_x"] = shift, shift * dx
             integ = integrate_directed(
                 integrate_windows, grids[i], yi, regions, baseline=baseline, direction=direction)
             # Each window stands alone: an empty one is flagged in its own
