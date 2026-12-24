@@ -18,6 +18,7 @@ from collections.abc import Mapping
 from typing import Any, Literal
 
 from quantized.datastruct import DataStruct
+from quantized.io.origin_project.element_scale import apply_element_scale
 from quantized.io.origin_project.fidelity import (
     OriginFidelityManifest,
     assess_origin_figures,
@@ -98,8 +99,8 @@ def origin_figures_and_fidelity(
                 lambda spliced: opju_figures(spliced, books, primary, _attached(progress))[0],
             )
         figs, fidelity = assess_origin_figures(
-            # an empty layer is not imported, its axes are drawn (F-1531)
-            lend_box_sides(raw_figs),
+            # an empty layer is not imported, its axes are drawn (F-1531); sizes as drawn (F-1532)
+            apply_element_scale(lend_box_sides(raw_figs)),
             container=container,
             source_names=book_source_names(books),
             preview_diagnostics=preview_diagnostics,

@@ -37,6 +37,7 @@ from quantized.io.origin_project.annotation_marks import (
     opj_turned_note_centre,
     page_point_fractions,
 )
+from quantized.io.origin_project.element_scale import opj_element_scale
 from quantized.io.origin_project.figure_geometry import opj_layer_frame
 from quantized.io.origin_project.figure_text import (
     _LEGEND_RE,
@@ -442,6 +443,7 @@ def _build_layer(
         # tick marks not both out (F-1067), opposite side and minor count (F-1110), the sides Origin
         # draws when not all four (F-1527, F-1531)
         **opj_axis_look(blocks, start, end, layer_payload),
+        **opj_element_scale(layer_payload, frame, page),  # drawn size of symbols and lines (F-1532)
         "legend_labels": _parse_legend_labels(bucket_texts["legend"]),
         # Legend TITLE: DELIBERATELY not emitted for `.opj` (decode #52). The
         # `.opj` legend bucket is filled by `_texts_in`'s HEURISTIC printable
