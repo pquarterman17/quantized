@@ -43,7 +43,7 @@ export function mergeEqualNeighbours(id: string, col: number): number {
       // Equal means the same shown value: a level's name, else the stored number (a blank cell never merges).
       const text = (r: number): string => {
         const v = col < 0 ? ds.data.time[r] : ds.data.values[r]?.[col];
-        if (v === undefined || Number.isNaN(v)) return "";
+        if (v == null || Number.isNaN(v)) return "";
         return levels ? (labelForCode(levels, v) ?? "") : String(v);
       };
       return withEqualNeighbours(m, col, ds.data.time.map((_, r) => text(r)));

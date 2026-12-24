@@ -379,8 +379,8 @@ colours mix, which is not Origin's stack. They stay left out.
 Pie: `layer.plot1` pie properties on RSOS_SC_CIR (doughnut on, hole 40 %)
 and on `soil deep` Graph3 (doughnut off), and the start angle / direction.
 Group overlap: `layer.plotN` group gap / overlap on `TEA_ExcelGraphs`
-Graph9 (expect overlap 100) and Graph13. Vector: `DataPlot::GetModifiers`
-on `30流场` Graph6 L2 (expect C as X end, D as Y end). Floating column:
+Graph9 (expect overlap 100) and Graph13. Vector: settled
+2026-12-23 (see below). Floating column:
 the same on `Degree of impact` Graph511 (expect E as the width) and Graph26.
 
 ### Visual check and corpus delta (Lane P3)
@@ -450,8 +450,13 @@ in the local corpora, so the rules are deliberately narrow (the exact
 modifier shapes, exactly two floating plots, exactly one vector plot) and
 everything else is left out. Owner COM checks: `DataPlot::GetModifiers` and
 the plot group of `Degree of impact` Graph511 / 512 / 26 (expect 39 = width,
-a head and a member) and of `30流场` Graph6 L2 (expect 13 / 14 = C / D); the
+a head and a member); the
 floating column's fill colour and the arrowhead size for the Details dialog.
+
+Vector, settled 2026-12-23 over COM: `GetModifiers` is empty for this plot type,
+but the plot's format tree (`DataPlot::GetFormat`) holds `Vector/XEndPoint` and
+`YEndPoint` = column 2 and 3 (0-based: C and D) on `30流场` Graph6 and `50流场`
+Graph10, the columns drawn here. The arrowhead is 60 long, 30 degrees, closed.
 
 Regress (`origin_regress.py check --base origin/main`, public + owner): 3,782
 figures, 9,113 curves either way; 13 changes in 3 public projects, all in

@@ -50,13 +50,22 @@ function rangesMatch(a: readonly [number, number], b: readonly [number, number],
 /** The subset of a `SpatialPanel` this module's geometry needs — kept
  *  narrow (`Pick`) so tests can build plain fixtures without the rest of the
  *  panel's plot-selection fields. */
-export type PanelPos = Pick<SpatialPanel, "row" | "col" | "xLim" | "inset"> & Partial<Pick<SpatialPanel, "pageRect" | "placed">>;
+export type PanelPos = Pick<SpatialPanel, "row" | "col" | "xLim" | "inset"> & Partial<Pick<SpatialPanel, "pageRect" | "placed" | "fmt">>;
+
+/** The import's own stack. One X axis is shared only where the lower frame meets the upper one: across a gap Origin shows
+ *  each layer's own numbers and title. A layer whose file hides the numbers, or draws no X axis on either side, stays
+ *  without them. Frames that are not known count as meeting. */
+function unplacedFlush(a: PanelPos, b: PanelPos): boolean {
+  const x = a.fmt?.x?.lines;
+  if (x?.labels?.show === false || (x?.line?.show === false && x.opposite?.line === false)) return true;
+  return !a.pageRect || !b.pageRect || b.pageRect.top - (a.pageRect.top + a.pageRect.height) <= FLUSH_TOL;
+}
 
 /** Two panels the user placed (or one of them) still touch as a flush stack: the lower one's top meets the upper one's bottom and
  *  they stand one over the other with the same left and width. A frame that leaves the run is drawn with its own X axis. */
 const FLUSH_TOL = 0.004;
 function stillFlush(a: PanelPos, b: PanelPos): boolean {
-  if (!a.placed && !b.placed) return true; // the import's own stack: as before
+  if (!a.placed && !b.placed) return unplacedFlush(a, b);
   const p = a.pageRect;
   const q = b.pageRect;
   return !!p && !!q && Math.abs(p.top + p.height - q.top) <= FLUSH_TOL && Math.abs(p.left - q.left) <= FLUSH_TOL && Math.abs(p.width - q.width) <= FLUSH_TOL;

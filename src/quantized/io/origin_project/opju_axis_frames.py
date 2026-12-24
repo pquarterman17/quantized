@@ -40,7 +40,7 @@ value, reads none either.
 - a backslash that does not open an escape the sanitiser knows (``\\mu``, ``\\log``,
   a lone ``\\``);
 - a ``\\g(...)`` run holding a character outside printable ASCII (Origin maps it
-  through the Symbol font, which the sanitiser does not know), or a rendered
+  through the Symbol font; typed raw, no ``.opju`` case has been compared), or a rendered
   title with a backslash left in it, a control or an unassigned character.
 
 The text goes through ``clean_richtext``, the sanitiser every other title uses.
@@ -189,6 +189,22 @@ def framed_axis_titles(b: bytes, start: int, end: int) -> dict[str, str]:
     return {_BUCKET[name]: texts[0] for name, texts in objs.items() if len(texts) == 1 and texts[0]}
 
 
+def _recorded(b: bytes, start: int, end: int) -> dict[str, str]:
+    """``{field: raw text}`` of the title objects that occur once in the window, are not hidden and
+    whose own record (``opju_text_records``) holds a text (F-1528). It does not depend on the text
+    frame of the file's version, so it reads the titles the routed scan drops: an automatic one
+    (``%(?Y)``) of the older direct frame, and one in a font named in another script."""
+    seen: dict[str, list[Any]] = {}
+    for r in text_records(b, start, end):
+        if r.name in _BUCKET:
+            seen.setdefault(r.name, []).append(r)
+    return {
+        _BUCKET[n]: rs[0].text
+        for n, rs in seen.items()
+        if len(rs) == 1 and not rs[0].hidden and rs[0].text is not None
+    }
+
+
 def axis_title_fields(
     b: bytes, start: int, end: int, routed: tuple[str, str, str] | None
 ) -> dict[str, Any]:
@@ -196,7 +212,9 @@ def axis_title_fields(
     the routed scan decodes wins over the ``85`` frame, F-210) and ``x_title_hidden`` /
     ``y_title_hidden`` / ``y2_title_hidden``, present and ``True`` only for an axis whose title
     object is proven hidden (F-330) or does not exist in a layer that has other title objects
-    (F-1320). A hidden axis has no title text: Origin draws nothing there.
+    (F-1320). A hidden axis has no title text: Origin draws nothing there. A title neither scan
+    reads comes from the object's own record (``_recorded``); one that is only spaces draws nothing
+    in Origin, so its axis is said hidden too (F-1528).
     """
     framed = framed_axis_titles(b, start, end)
     hidden = hidden_axis_titles(b, start, end)
@@ -206,6 +224,11 @@ def axis_title_fields(
             "" if ax in hidden else (routed[i] if routed else "") or framed.get(f"{ax}_title", "")
         )
     gone = {ax for ax in absent_axis_titles(b, start, end) if not out[f"{ax}_title"]}
+    for field, raw in _recorded(b, start, end).items():
+        ax = field.removesuffix("_title")
+        if not out[field] and ax not in hidden | gone:
+            out[field] = _display(raw)
+            gone |= set() if raw.strip() else {ax}
     return {**out, **{f"{ax}_title_hidden": True for ax in sorted(hidden | gone)}}
 
 

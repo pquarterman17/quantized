@@ -162,7 +162,7 @@ def fully_masked_rows(ds: DataStruct, masks: Mapping[str, list[int]]) -> list[in
     least one), the only rows a whole-row exclusion leaves exactly as Origin
     masked them; ``[]`` when the book recorded a worksheet loss."""
     md = ds.metadata
-    if md.get("origin_worksheet_losses"):
+    if set(md.get("origin_worksheet_losses") or {}) - {"masked_rows"}:  # those cells are here
         return []
     n = len(ds.time)
     columns: list[tuple[str, list[object]]] = []
