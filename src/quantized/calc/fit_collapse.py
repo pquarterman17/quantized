@@ -25,6 +25,8 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike
 
+from quantized.calc.fit_covariance import UNDETERMINED_WARNING
+
 from .fit_models_origin_dsl import SPECS
 
 __all__ = ["SYSTEMATIC", "TIED", "flag_pole_collapse"]
@@ -55,7 +57,9 @@ def flag_pole_collapse(
 ) -> dict[str, Any]:
     """``result`` with ``exitFlag`` 0 and a warning when its poles collapsed."""
     spec = SPECS.get(model)
-    if spec is None or result["exitFlag"] == 0:
+    if spec is None or (
+        result["exitFlag"] == 0 and UNDETERMINED_WARNING not in result["warnings"]
+    ):
         return result
     slots = [i for i, p in enumerate(spec.params) if spec.kinds.get(p) in _POLE_KINDS]
     if len(slots) < 2 or not _systematic(result, x, y):

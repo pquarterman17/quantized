@@ -249,12 +249,13 @@ def test_stalled_parameter_is_flagged() -> None:
 def test_stalled_fit_is_not_reported_converged(monkeypatch: pytest.MonkeyPatch) -> None:
     """Safety net: with the PRE-FIX simplex (scipy's default, 5 % of a ~2e-16
     coordinate) the start-at-lo+1 fit freezes; it must not claim success."""
+    import quantized.calc.fit_simplex as simplex_mod
     import quantized.calc.fitting as fitting_mod
 
     def scipy_default(x0: NDArray[np.float64], transformed: list[bool]) -> NDArray[np.float64]:
         return initial_simplex(x0, [False] * len(transformed))
 
-    monkeypatch.setattr(fitting_mod, "initial_simplex", scipy_default)
+    monkeypatch.setattr(simplex_mod, "initial_simplex", scipy_default)
     # The Gauss-Newton finish (fit_polish) would rescue this fit: switch it off
     # to reach the stall detector behind it.
     monkeypatch.setattr(fitting_mod, "polish", lambda _resid, p, *_args: p)

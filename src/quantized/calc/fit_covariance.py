@@ -49,7 +49,7 @@ _EPS = float(np.finfo(float).eps)
 RANK_TOL = 1e-10
 UNDETERMINED_WARNING = (
     "the parameters are not determined by the data (some can change together without "
-    "changing the fit) -- try another start value, bounds or a simpler model"
+    "changing the fit) -- hold one of them, or try another start value or a simpler model"
 )
 
 
