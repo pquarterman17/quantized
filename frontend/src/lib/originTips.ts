@@ -25,7 +25,7 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
     id: "open-project",
     origin: "Open an Origin project (.opj / .opju)",
     quantized:
-      "File ▸ Import data… reads .opj and .opju directly (a clean-room reader — no Origin install needed). Or import an Origin template with File ▸ Import Origin template (.otp/.otpu).",
+      "File ▸ Import data… reads .opj and .opju directly (a clean-room reader — no Origin install needed). Or import an Origin template with File ▸ Import ▸ Origin template… (.otp/.otpu).",
     keywords: "opj opju project template otp open file",
   },
   {
@@ -46,7 +46,7 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
     id: "set-column-values",
     origin: "Set Column Values (a column formula)",
     quantized:
-      "Right-click a worksheet column header ▸ Set column values… for the formula dialog (function and column browsers, a row range, a live preview); combine two datasets with Data ▸ Dataset math… Recalc mode controls when formulas re-run (Auto / Manual / None).",
+      "Right-click a worksheet column header ▸ Set column values… for the formula dialog (function and column browsers, a row range, a live preview); combine two datasets with Data ▸ Combine ▸ Dataset math… Recalc mode controls when formulas re-run (Auto / Manual / None).",
     keywords: "formula set column values compute derived math recalculate",
   },
   {
@@ -80,7 +80,7 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
     id: "multi-panel",
     origin: "Stacked / multi-layer graphs",
     quantized:
-      "Panel: side-by-side / stacked / grid (Data menu) arrange several datasets; Facet by column makes small multiples. Imported Origin multi-panel figures keep their layout.",
+      "Panels side by side / stacked / grid (Plot ▸ Panels and overlays) arrange several datasets; Facet by column makes small multiples. Imported Origin multi-panel figures keep their layout.",
     keywords: "layer panel stack multi facet small multiples layout",
   },
   {
@@ -108,14 +108,14 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
     id: "inset-layers",
     origin: "Add an inset graph, picture or table to a graph (or Merge Graph layers)",
     quantized:
-      "Insert ▸ Inset graph… / Image… / Table… places a layer on the focused graph: an inset of any datasets' curves on its own axes, a PNG/JPEG/SVG, or a table. Drag to move, use the corner grip to resize; the vector export draws the same layers.",
+      "Plot ▸ Insert ▸ Inset graph… / Image… / Table… places a layer on the focused graph: an inset of any datasets' curves on its own axes, a PNG/JPEG/SVG, or a table. Drag to move, use the corner grip to resize; the vector export draws the same layers.",
     keywords: "inset layer merge graph picture image table add layer",
   },
   {
     id: "layer-contents",
     origin: "Layer Contents (add, remove, reorder plots in a layer)",
     quantized:
-      "Plot ▸ Layer contents… (also on the graph's right-click menu) lists the graph's curves to remove, reorder, re-bind or add from any dataset; Plot ▸ Add curve from… adds one curve. Dropping a dataset from the Library onto a graph adds its Y columns.",
+      "Plot ▸ Graph data… (also on the graph's right-click menu) lists the graph's curves to remove, reorder, re-bind or add from any dataset; Add curve from… in command search adds one curve. Dropping a dataset from the Library onto a graph adds its Y columns.",
     keywords: "layer contents add plot remove curve reorder rebind dataset",
   },
   {
@@ -143,7 +143,7 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
     id: "function-plot",
     origin: "Plot a function (Create 2D Function Plot) or a contour from XYZ",
     quantized:
-      "Plot ▸ Function plot… draws a live curve with parameters on the focused graph. Plot ▸ Contour from scattered XYZ… interpolates scattered points into a labelled map.",
+      "Plot ▸ New plot ▸ Function plot… draws a live curve with parameters on the focused graph. Plot ▸ More plot types ▸ Contour from XYZ… interpolates scattered points into a labelled map.",
     keywords: "function plot 2d function graph contour xyz scattered triangulation",
   },
   {
@@ -157,7 +157,7 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
     id: "multiple-y",
     origin: "Multiple Y axes (Y3, Y4, …)",
     quantized:
-      "Assign a series to Y3 and up from the Format panel's Channels card or Format curve, then set each axis from Plot ▸ Extra Y axes… or by double-clicking it.",
+      "Assign a series to Y3 and up from the Format panel's Channels card or Format curve, then set each axis from Plot ▸ Axes ▸ Extra Y axes… or by double-clicking it.",
     keywords: "multiple y axes y3 y4 triple y axis offset right",
   },
   {

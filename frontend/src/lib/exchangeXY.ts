@@ -74,7 +74,7 @@ export function exchangeBlocker(s: ExchangeState): string | undefined {
  *  view: the error to show (and Apply refuses), or "". */
 export function exchangeAxisClash(on: boolean, axis: string, d: Pick<AxisDraft, "breakRows" | "breakOne" | "topKind">): string {
   const adds = axis === "x" ? d.topKind !== "none" || d.breakOne : d.breakRows.some((r) => r.from.trim() !== "" || r.to.trim() !== "");
-  return on && adds ? "A break or a top axis can't be set while X and Y are exchanged (Plot ▸ Exchange X–Y axes)." : "";
+  return on && adds ? "A break or a top axis can't be set while X and Y are exchanged (Plot ▸ Axes ▸ Exchange X and Y axes)." : "";
 }
 
 /** A LOADED view (or figure document's view) holding an exchange of X and Y

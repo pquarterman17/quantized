@@ -21,7 +21,7 @@ export async function referenceForPeaks(
   range: readonly [number, number],
 ): Promise<PeakReference[] | { problem: string }> {
   const patterns = patternsFromRefLines(refLines);
-  if (patterns.length === 0) return { problem: "{hkl}/{phase} need an XRD reference pattern on the graph — add one from Analyze → XRD reference pattern." };
+  if (patterns.length === 0) return { problem: "{hkl}/{phase} need an XRD reference pattern on the graph — add one from Analyze → XRD → Reference pattern." };
   const wavelength = scanWavelength ?? patterns.find((p) => p.wavelength)?.wavelength ?? null;
   if (wavelength == null) return { problem: "{hkl}/{phase} need the X-ray wavelength: this file records none and the reference pattern does not state one." };
   const lo = Math.max(0, Math.min(range[0], ...centers) - 1e-6);

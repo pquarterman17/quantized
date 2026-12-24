@@ -105,7 +105,7 @@ export function plotTypeUnavailable(id: PlotTypeId, dataset: Dataset | null): st
     // The grid gate is lazy (lib/mapdata.ts): before it has run, "no" means
     // "not known yet", never "unavailable" (the gallery warms it and re-renders).
     if (!mapGateResolved(dataset.data)) return MAP_GATE_CHECKING;
-    return "Needs X, Y, Z on a grid; else Plot > Contour from scattered XYZ.";
+    return "Needs X, Y, Z on a grid; else Plot > More plot types > Contour from XYZ.";
   }
   const columns = dataset.data.labels.length;
   if ((id === "doubleY" || id === "waterfall" || id === "stacked" || id === "floatColumn") && columns < 2) return "Needs at least two Y columns.";

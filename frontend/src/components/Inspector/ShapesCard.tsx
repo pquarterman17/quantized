@@ -2,7 +2,7 @@
 // on the plot. Overview list (kind glyph + stroke color chip + anchor tag +
 // delete) + "Delete all shapes" — matches the RefLines/Annotations card conventions
 // for the list/delete half. Unlike those cards, there's no inline "add"
-// form here: a shape is created via the plot's dock flyout / Insert menu
+// form here: a shape is created via the plot's dock flyout / Plot ▸ Insert
 // (drag-to-draw needs a live canvas, not a text field), so this card is
 // purely the overview + bulk-delete surface.
 //
@@ -54,7 +54,7 @@ export default function ShapesCard() {
     <Card title="Shapes" count={shapes.length || undefined} defaultOpen={false}>
       {shapes.length === 0 && (
         <div className="qz-hint" style={{ color: "var(--text-dim)", fontSize: 11 }}>
-          Draw one from the graph's ▱ dock button or the Insert menu.
+          Draw one from the graph's ▱ dock button or Plot ▸ Insert.
         </div>
       )}
       {/* tabIndex=-1: an invisible, programmatic-only focus anchor — see

@@ -710,7 +710,7 @@ The workflow follows the technique recorded when the worksheet was imported. A w
 
 ## Combine scans
 
-Data > Combine scans (also in the palette, and in the Library row menu for a selection; the Library's "Combine into workbook" button is a different thing: it puts worksheets in one workbook). Joins scans taken at different count times into one curve with error bars, and subtracts background scans. It works for any data; the footprint line shows only for angle or Q data. The graph takes the room: scans in their own colours (the dot in the table), the joined curve on top, error bars on request, and under it the ratio of each seam, with a line at 1.
+Data > Combine > Combine scans (also in the palette, and in the Library row menu for a selection; the Library's "Combine into workbook" button is a different thing: it puts worksheets in one workbook). Joins scans taken at different count times into one curve with error bars, and subtracts background scans. It works for any data; the footprint line shows only for angle or Q data. The graph takes the room: scans in their own colours (the dot in the table), the joined curve on top, error bars on request, and under it the ratio of each seam, with a line at 1.
 
 **What it does, in order**
 

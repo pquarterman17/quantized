@@ -163,7 +163,7 @@ percent/constant alternatives in the same dialog.
 
 With peaks labeled and error bars bound, export the figure vector (the
 default, per the project's "vector publication export" convention):
-**File → Export → Figure**, pick PDF or SVG (or EPS, new alongside the Axis
+**File → Export figure…**, pick PDF or SVG (or EPS, new alongside the Axis
 dialog's other publication features), and the export renders
 server-side via matplotlib with the exact same axis — including any
 $d$-spacing top axis from Step 2 and the peak labels from Step 3 — as the

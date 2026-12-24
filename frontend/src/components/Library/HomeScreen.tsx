@@ -269,7 +269,7 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
       <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
         {health.error ? (
           <span role="alert" style={{ color: "var(--danger, #d33)" }}>
-            ⚠ autosave is failing — use File ▸ Save project
+            ⚠ autosave is failing — use File ▸ Save
           </span>
         ) : health.savedAt != null ? (
           <>

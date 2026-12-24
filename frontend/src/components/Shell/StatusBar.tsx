@@ -155,7 +155,7 @@ export default function StatusBar() {
           role="alert"
           data-live-region=""
           style={{ color: "var(--danger, #d33)" }}
-          title={isAutosaveSizeError(health.error) ? `Autosave is failing: ${health.error}` : `Autosave is failing: ${health.error}. Use File ▸ Save project to save manually.`}
+          title={isAutosaveSizeError(health.error) ? `Autosave is failing: ${health.error}` : `Autosave is failing: ${health.error}. Use File ▸ Save to save manually.`}
         >
           {isAutosaveSizeError(health.error) ? "⚠ autosave failing — project too large" : "⚠ autosave failing"}
         </span>

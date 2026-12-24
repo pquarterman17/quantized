@@ -154,7 +154,7 @@ export default function LayerContentsDialog({ onClose }: { onClose: () => void }
 
       {largeRows !== null && (
         <p className="qzk-helptext" role="note" style={{ margin: 0, color: "var(--warn)" }}>
-          ⚠ This layer would hold about {largeRows.toLocaleString("en-US")} rows: autosave may fail for this project (File ▸ Save project still works).
+          ⚠ This layer would hold about {largeRows.toLocaleString("en-US")} rows: autosave may fail for this project (File ▸ Save still works).
         </p>
       )}
       {problems.length > 0 && (

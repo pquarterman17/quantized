@@ -51,7 +51,7 @@ export const JMP_TIPS: readonly JmpTip[] = [
     id: "split-by-group",
     jmp: "Rows > Split (separate data by factor levels) or Analyze > By (run a platform separately for each level)",
     quantized:
-      "Distribution and Fit Y by X have a native By column (optional select) that runs the analysis once per level and sections the results, no data duplication. Other tools still need Data ▸ Split by column value… (creates one derived dataset per distinct value) to run an analysis once per group.",
+      "Distribution and Fit Y by X have a native By column (optional select) that runs the analysis once per level and sections the results, no data duplication. Other tools still need Data ▸ Reshape ▸ Split by column value… (creates one derived dataset per distinct value) to run an analysis once per group.",
     keywords: "split by group by column factor level group by separate",
   },
   {
@@ -72,7 +72,7 @@ export const JMP_TIPS: readonly JmpTip[] = [
     id: "graph-builder",
     jmp: "Analyze > Graph Builder (interactive plot construction by dragging columns into roles)",
     quantized:
-      "Plot ▸ Charts ▸ Graph builder… builds a graph by dragging data channels into X, Y, Group, and Facet roles. The mark type (scatter, line, box, etc.) morphs as you change the column structure.",
+      "Plot ▸ New plot ▸ Graph builder… builds a graph by dragging data channels into X, Y, Group, and Facet roles. The mark type (scatter, line, box, etc.) morphs as you change the column structure.",
     keywords: "graph builder plot chart drag group facet x y",
   },
   {

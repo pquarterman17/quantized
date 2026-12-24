@@ -68,7 +68,7 @@ qz convert "archive/**/*.opj" "archive/**/*.opju" --to xlsx --out converted/
 - `--to dwk`: one `.dwk` file per Origin project, `<file>.dwk`: the same Library an
   import of the project in quantized gives (names, folders, workbooks,
   error-bar roles, the primary book active, figures and the fidelity summary);
-  open it with File ▸ Open.
+  open it with File ▸ Open project….
 
 Tables keep the Long Name and Units header rows, so they re-import with the
 same names. A matrix is written as its X, Y, Z columns; a text-only sheet
@@ -157,8 +157,8 @@ Import is thorough but not lossless. In particular:
   (workbook), `.ogg` (graph), `.ogm` (matrix) windows and `.otw`/`.otm`
   templates can't be opened directly — save the project as `.opj` in
   Origin, or export the worksheet to CSV from the free Origin Viewer.
-  Graph templates (`.otp`/`.otpu`) are applied with File ▸ Import Origin
-  template.
+  Graph templates (`.otp`/`.otpu`) are applied with
+  File ▸ Import ▸ Origin template….
 - **Log-scale axis detection is a heuristic when the exact flag isn't
   recoverable.** Where the on-disk lin/log bit is confirmed, quantized
   reports it exactly; otherwise it infers log scale from the axis range

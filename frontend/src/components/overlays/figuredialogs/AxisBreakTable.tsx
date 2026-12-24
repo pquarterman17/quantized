@@ -32,8 +32,8 @@ export default function AxisBreakTable({ axis, draft, set, why, name }: Props) {
   const panels = useApp((s) => s.stackMode || s.facetKey !== null || !!s.composition || !!focusedXBreaks(s)?.length);
   // Horizontal bars turn the plot: its X is the vertical category axis, which a break does not cut.
   const turned = useApp((s) => Object.values(s.seriesStyles).some((v) => v?.bars === "horizontal"));
-  const oneWhy = why ?? (panels ? "Not on a multi-panel layout (Plot ▸ Layout)." : turned ? "Not with horizontal bars (the graph is turned)." : null);
-  const lookWhy = why ?? (panels ? "not on a multi-panel layout (Plot ▸ Layout) yet." : null);
+  const oneWhy = why ?? (panels ? "Not on a multi-panel layout (Plot ▸ Panels and overlays)." : turned ? "Not with horizontal bars (the graph is turned)." : null);
+  const lookWhy = why ?? (panels ? "not on a multi-panel layout (Plot ▸ Panels and overlays) yet." : null);
   const rows = draft.breakRows;
   const edit = (i: number, key: keyof BreakRowDraft, v: string) => set("breakRows", rows.map((r, j) => (j === i ? { ...r, [key]: v } : r)));
   const x = axis === "x";
@@ -46,7 +46,7 @@ export default function AxisBreakTable({ axis, draft, set, why, name }: Props) {
           <span>Break as one axis</span>
         </label>
       )}
-      {x && !draft.breakOne && <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>Side-by-side panels: Plot ▸ Layout ▸ Break x-axis at gaps…</div>}
+      {x && !draft.breakOne && <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>Side-by-side panels: Plot ▸ Axes ▸ Break x-axis at gaps…</div>}
       {(!x || draft.breakOne) && (
         <table aria-label={`${name} breaks`} style={{ borderCollapse: "collapse" }}>
           <thead>
