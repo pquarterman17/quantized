@@ -494,7 +494,14 @@ legend drags; map and statistics gestures; Style, Analysis and tool windows; pag
 windows without mounting again, so a listener bound at mount uses `listenEachDocument` / `listenEachWindow`, or reads
 `SurfaceDoc` to bind again. Every clipboard call asks the window in use (`clipboardHere`). Not run on a real desktop.
 
-Open: a pop-out opens on the main screen every time (its place is not remembered). The remaining pins in
+**Remembered places, run on the two screens (2026-12-23, debug shell):** a window reopens at the same physical position and
+size on the 150 % screen, also after a restart, five times in a row without drift, and after its X; a maximised one comes back
+maximised there and restores to its old rectangle; one lying across both screens keeps its place; a place on a screen that is
+gone opens centred on the main window's screen; the setting off opens as before. Click to filled window: 0.4 to 0.7 s.
+Not seen on real screens: two windows given the same place (unit tests only), an unplugged screen (a stored place off every
+screen stood in for it).
+
+Open: the remaining pins in
 `ownDocument.ratchet.test.ts` are the main window's own surfaces (shell, library, layout host, session), and these
 known gaps: a file dropped on a pop-out elsewhere than Quick convert is not imported; the server's plot thinning is
 sized by the main window's width, so a much wider pop-out gets fewer points than it could show; the statistics tool
@@ -511,7 +518,4 @@ tray folds by the main window's height when it first opens.
   minimised main window pauses main-realm `requestAnimationFrame` for a pop-out.
 - Monitor unplug; dragging a title bar across screens with the real mouse
   (windows were moved by the Windows API).
-- Remembered geometry on a real screen (step 7 part): only unit tests ran. Not proven: that WebView2
-  reports a position for `left=0,top=0` (without it the window shows on the main screen for a moment, then
-  moves), that the `qz-place` title and `eval` reach a new `about:blank` window, the outer position round trip
-  across 100 % and 150 %, and restore of a maximised window.
+- Remembered geometry on macOS and Linux.
