@@ -7,7 +7,7 @@ import { useMemo } from "react";
 import { purgeForever } from "../../../lib/datasetRemoval";
 import { purgePreviewLine, trashSummary } from "../../../lib/trashSummary";
 import { visibleTrash } from "../../../lib/trashVisible";
-import { TRASH_MAX_AGE_MS, TRASH_MAX_BYTES, TRASH_MAX_ENTRIES, trashEntryId, type TrashEntry } from "../../../store/trash";
+import { TRASH_MAX_AGE_MS, TRASH_MAX_BYTES, TRASH_MAX_BATCHES, trashEntryId, type TrashEntry } from "../../../store/trash";
 import { useApp } from "../../../store/useApp";
 import { askConfirm } from "../../overlays/ConfirmDialog";
 import ToolWindow from "../../overlays/ToolWindow";
@@ -57,7 +57,7 @@ export default function TrashPanel() {
           ))}
           <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--text-faint)" }}>
             <div>Emptied when you close the project. Source files are never touched.</div>
-            <div>Keeps {TRASH_MAX_ENTRIES} items, {days} days, {maxMiB} MiB at most.</div>
+            <div>Keeps the last {TRASH_MAX_BATCHES} deletes, {days} days, {maxMiB} MiB at most.</div>
           </div>
         </>
       )}

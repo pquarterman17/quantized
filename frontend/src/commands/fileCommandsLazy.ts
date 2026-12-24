@@ -60,6 +60,7 @@ import { useImportBatch } from "../store/importBatch";
 import { runCancellable } from "../store/pendingOpActions";
 import { beginOp, endOp, updateOp } from "../store/pendingOps";
 import { followProjectHistory, removeAllUndoBlock } from "../store/projectFollowsHistory";
+import { takeTrashNotice } from "../store/trash";
 import { trashEverything } from "../store/trashEverything";
 import { closeProjectLockAwaitable } from "../store/projectLockLifecycle";
 import { toast } from "../store/toasts";
@@ -230,7 +231,8 @@ export async function runRemoveAll(s: StoreGet): Promise<void> {
   s().clearAll();
   trashAll();
   void closeProjectLockAwaitable(); // after the clear: a throwing clear keeps the loaded project's lock
-  toastWithUndo("Deleted everything", "ok", historyTop(), removeAllUndoBlock);
+  const lost = takeTrashNotice();
+  toastWithUndo(lost ? `Deleted everything. ${lost}` : "Deleted everything", "ok", historyTop(), removeAllUndoBlock);
 }
 
 /** File ▸ Import & append as one dataset… — marks the import batch running

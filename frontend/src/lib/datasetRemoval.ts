@@ -15,7 +15,7 @@ import { toast } from "../store/toasts";
 import { withAnalysisResultActions } from "../store/analysisResultLazy";
 import { removeDatasetsPruningCollapsed, removeToTrash } from "../store/collapsedWorkbookActions";
 import { scrubDatasetsFromHistory } from "../store/removeDatasets";
-import { trashEntryId, type TrashEntry } from "../store/trash";
+import { takeTrashNotice, trashEntryId, type TrashEntry } from "../store/trash";
 import { asOneEditStep } from "../store/undoStep";
 import { useApp } from "../store/useApp";
 import { workbookDeleteBlockers } from "../store/workbookActions";
@@ -34,6 +34,8 @@ export function toastRemoved(msg: string, since: number | undefined): void {
   const h = useApp.getState().history;
   const t = h.at(-1);
   const top = t && t.seq !== since ? { seq: t.seq, label: t.label, depth: h.length } : undefined;
+  const lost = takeTrashNotice();
+  if (lost) msg = `${msg}. ${lost}`;
   void import("./undoToast").then((m) => m.toastWithUndo(msg, "info", top), () => toast(msg, "info"));
 }
 

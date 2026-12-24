@@ -56,6 +56,8 @@ import type { DataStruct, Dataset, FolderNode } from "../lib/types";
 import type { WorkbookNode } from "../lib/workbooks";
 import type { PageDocument } from "../lib/pageDocument";
 import type { ReportEntry } from "../lib/report";
+import { visibleTrash } from "../lib/trashVisible";
+import { toast } from "./toasts";
 import type { AppState } from "./useApp";
 
 /** One serialized byte count, computed once at the moment an object is
@@ -215,11 +217,12 @@ export function trashEntryId(entry: TrashEntry): string {
   return `${entry.kind}:${objectId}`;
 }
 
-/** Most a user plausibly wants to reach back through. */
-export const TRASH_MAX_ENTRIES = 200;
+/** Most DELETES a user plausibly wants to reach back through. One delete gesture is one batch (its entries share `at`),
+ *  however many items it held, and a batch is evicted whole or not at all. */
+export const TRASH_MAX_BATCHES = 200;
 /** Entries older than this are dropped on the next trash operation. */
 export const TRASH_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
-/** Total trash size cap. P0.4 measured (2026-07-26, `be40a69`) a `.dwk` with
+/** Total trash size cap (the oldest batches go first; the newest batch stays even when it alone is over). P0.4 measured (2026-07-26, `be40a69`) a `.dwk` with
  *  a single 1M-row member at 188 MB — ONE such dataset already exceeds this
  *  cap, which is deliberate: `evictTrash` always keeps the newest entry even
  *  when it alone is over budget (below), so a big-data user still gets one
@@ -242,33 +245,51 @@ export function inTrashGesture<T>(fn: () => T): T {
   }
 }
 
-/** Apply all three caps: drop anything past the age limit, keep the newest N,
- *  then drop the oldest until total `bytes` fits `maxBytes` — ALWAYS keeping
- *  at least the newest entry even when it alone exceeds the byte cap (mirrors
- *  `lib/autosaveGenerations.ts`'s `capBySize`: a user is better served by one
- *  slot that might not fit everything than by trash refusing to hold their
- *  most recent delete at all). Pure — `now` is passed in so tests never
- *  depend on the clock. */
+/** Apply all three caps, oldest first and by WHOLE batch (entries of one delete share `at`): drop what is past the age
+ *  limit, keep the newest `maxBatches` deletes, and stop before the batch that would pass `maxBytes`. The newest batch is
+ *  always kept, even when it alone exceeds the byte cap (mirrors `lib/autosaveGenerations.ts`'s `capBySize`). Pure —
+ *  `now` is passed in so tests never depend on the clock. */
 export function evictTrash(
   entries: readonly TrashEntry[],
   now: number,
-  maxEntries = TRASH_MAX_ENTRIES,
+  maxBatches = TRASH_MAX_BATCHES,
   maxAgeMs = TRASH_MAX_AGE_MS,
   maxBytes = TRASH_MAX_BYTES,
 ): TrashEntry[] {
-  const byAgeAndCount = entries
-    .filter((e) => now - e.at <= maxAgeMs)
-    .sort((a, b) => b.at - a.at);
-  // The newest delete is always kept whole: deleting N items must leave N items to restore.
-  const newest = byAgeAndCount[0]?.at;
+  const batches = new Map<number, TrashEntry[]>();
+  for (const e of entries.filter((e) => now - e.at <= maxAgeMs).sort((a, b) => b.at - a.at)) {
+    const batch = batches.get(e.at);
+    if (batch) batch.push(e);
+    else batches.set(e.at, [e]);
+  }
   const kept: TrashEntry[] = [];
   let used = 0;
-  for (const entry of byAgeAndCount) {
-    if (entry.at !== newest && (kept.length >= maxEntries || used + entry.bytes > maxBytes)) break;
-    kept.push(entry);
-    used += entry.bytes;
+  let count = 0;
+  for (const batch of batches.values()) {
+    const bytes = batch.reduce((n, e) => n + e.bytes, 0);
+    if (count > 0 && (count >= maxBatches || used + bytes > maxBytes)) break;
+    for (const e of batch) kept.push(e);
+    used += bytes;
+    count += 1;
   }
   return kept;
+}
+
+// Items a delete has just pushed out of the Trash, for good. The delete's own toast says so (`takeTrashNotice`); a delete
+// that shows none gets a toast of its own a moment later.
+let lost = 0;
+export function takeTrashNotice(): string | null {
+  const n = lost;
+  lost = 0;
+  return n === 0 ? null : `${n} older item${n === 1 ? "" : "s"} left the Trash for good`;
+}
+function noteLost(n: number): void {
+  if (n === 0) return;
+  if (lost === 0) setTimeout(() => {
+    const msg = takeTrashNotice();
+    if (msg) toast(msg, "info");
+  }, 0);
+  lost += n;
 }
 
 export interface TrashSlice {
@@ -362,9 +383,12 @@ export function createTrashSlice(set: SliceSet, get: SliceGet): TrashSlice {
       const docEpoch = get().docEpoch;
       const incoming = new Set(entries.map(trashEntryId));
       const tagged = entries.map((e) => ({ ...e, at: gestureAt ?? e.at, docs: e.docs ?? [docEpoch] }));
+      const listed = visibleTrash(get()); // what the user could see and restore before this
       set((s) => ({
         trash: evictTrash([...tagged, ...s.trash.filter((e) => !incoming.has(trashEntryId(e)) || e.docs?.includes(docEpoch) === false)], gestureAt ?? now),
       }));
+      const kept = new Set(get().trash);
+      noteLost(listed.filter((e) => !kept.has(e) && !incoming.has(trashEntryId(e))).length);
     },
 
     restoreFromTrash: async (entryId) => {

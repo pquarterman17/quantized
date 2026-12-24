@@ -41,7 +41,7 @@ import { createPageDocument } from "../lib/pageDocumentActions";
 import { defaultPlotView } from "../lib/plotview";
 import type { ReportEntry } from "../lib/report";
 import type { Dataset } from "../lib/types";
-import { byteSize, dataStructByteEstimate, datasetByteEstimate, evictTrash, trashEntryId, TRASH_MAX_AGE_MS, TRASH_MAX_ENTRIES, type DatasetTrashEntry, type TrashEntry } from "./trash";
+import { byteSize, dataStructByteEstimate, datasetByteEstimate, evictTrash, trashEntryId, TRASH_MAX_AGE_MS, TRASH_MAX_BATCHES, type DatasetTrashEntry, type TrashEntry } from "./trash";
 import { editableFigureByteEstimate } from "./trashFigures";
 import { useApp } from "./useApp";
 
@@ -70,10 +70,10 @@ describe("evictTrash", () => {
   });
 
   it("keeps the newest N when the count cap bites", () => {
-    const many = Array.from({ length: TRASH_MAX_ENTRIES + 5 }, (_, i) => dsEntry(`d${i}`, i));
-    const kept = evictTrash(many, TRASH_MAX_ENTRIES + 5);
-    expect(kept).toHaveLength(TRASH_MAX_ENTRIES);
-    expect((kept[0] as DatasetTrashEntry).dataset.id).toBe(`d${TRASH_MAX_ENTRIES + 4}`); // newest first
+    const many = Array.from({ length: TRASH_MAX_BATCHES + 5 }, (_, i) => dsEntry(`d${i}`, i));
+    const kept = evictTrash(many, TRASH_MAX_BATCHES + 5);
+    expect(kept).toHaveLength(TRASH_MAX_BATCHES);
+    expect((kept[0] as DatasetTrashEntry).dataset.id).toBe(`d${TRASH_MAX_BATCHES + 4}`); // newest first
   });
 
   it("returns newest-first regardless of input order", () => {
@@ -88,13 +88,13 @@ describe("evictTrash", () => {
   it("caps total bytes, dropping the oldest first to fit", () => {
     const entries = [dsEntry("a", 1, 50), dsEntry("b", 2, 50), dsEntry("c", 3, 50)];
     // newest-first: c(50) fits, +b(50)=100 fits exactly, +a would be 150 > 100
-    const kept = evictTrash(entries, 3, TRASH_MAX_ENTRIES, TRASH_MAX_AGE_MS, 100);
+    const kept = evictTrash(entries, 3, TRASH_MAX_BATCHES, TRASH_MAX_AGE_MS, 100);
     expect(kept.map((e) => (e as DatasetTrashEntry).dataset.id)).toEqual(["c", "b"]);
   });
 
   it("ALWAYS keeps the newest entry even when it alone exceeds the byte cap", () => {
     const entries = [dsEntry("a", 1, 50), dsEntry("b", 2, 50), dsEntry("c", 3, 500)];
-    const kept = evictTrash(entries, 3, TRASH_MAX_ENTRIES, TRASH_MAX_AGE_MS, 100);
+    const kept = evictTrash(entries, 3, TRASH_MAX_BATCHES, TRASH_MAX_AGE_MS, 100);
     expect(kept.map((e) => (e as DatasetTrashEntry).dataset.id)).toEqual(["c"]);
   });
 });
