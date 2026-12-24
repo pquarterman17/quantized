@@ -12,7 +12,13 @@ Pure layer: mutates the given figure's notes.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 from typing import Any
+
+from matplotlib.transforms import Bbox
+
+from quantized.calc.figure_curve_hits import curve_hits
+from quantized.calc.figure_ink_hits import marker_hits
 
 __all__ = [
     "MIN_PX",
@@ -75,13 +81,18 @@ def _hits(a: Box, b: Box) -> bool:
 
 
 def settle_box(
-    box: Box, edge: Box, obstacles: list[Box], pad: float = 0.0
+    box: Box,
+    edge: Box,
+    obstacles: list[Box],
+    pad: float = 0.0,
+    cost: Callable[[tuple[float, float]], int] | None = None,
 ) -> tuple[float, float] | None:
     """Where ``box`` (already moved into ``edge``) stands when it must also keep clear of
     ``obstacles`` (a legend, other notes): itself when it meets none; else the nearest place beside
     the obstacle it meets (left, right, above, below) that is inside the frame less ``pad`` and
     clear of all of them, or, when there is none, beside any obstacle (a note that already moved
-    to the legend's side); else ``None``. A move never creates a new overlap."""
+    to the legend's side); else ``None``. A move never creates a new overlap. With ``cost``, a
+    place of a lower cost wins over a nearer one."""
     hit = [o for o in obstacles if _hits(box, o)]
     if not hit:
         return (box[0], box[1])
@@ -110,7 +121,10 @@ def settle_box(
             if free(t)
         ]
         if ok:
-            return min(ok, key=lambda t: math.hypot(t[0] - box[0], t[1] - box[1]))
+            return min(
+                ok,
+                key=lambda t: (cost(t) if cost else 0, math.hypot(t[0] - box[0], t[1] - box[1])),
+            )
     return None
 
 
@@ -166,7 +180,12 @@ def _clear_cornered_legend(
     notes = still + [d[3] for d in done]
     box = _top_down(legend.get_window_extent(renderer), frame)
     edge: Box = (float(frame.x0), 0.0, float(frame.width), float(frame.height))
-    at = settle_box(box, edge, notes, pad)
+    def ink(t: tuple[float, float]) -> int:  # the curves and symbols the legend would cover
+        y1 = frame.y1 - t[1]
+        there = Bbox.from_extents(t[0], y1 - box[3], t[0] + box[2], y1)
+        return curve_hits(ax.figure, there) + marker_hits(ax.figure, there)
+
+    at = settle_box(box, edge, notes, pad, ink)
     if at is None or at == (box[0], box[1]):
         return 0
     _stand_legend(ax, frame, at, box[3])

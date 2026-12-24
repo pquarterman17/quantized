@@ -173,3 +173,21 @@ def test_a_note_the_import_pulled_inside_stands_beside_the_note_it_lies_on(
     ((a,), (b,)) = _boxes(fig, "SiO2"), _boxes(fig, "(h)")
     # notes Origin itself put on one another are left so
     assert bool(_overlap(a, b)) == (not pulled)
+
+
+def test_a_cornered_legend_takes_the_place_that_covers_no_curve(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    note = {"x": 8.7, "y": 1.45, "text": "T = 300 K", "corner": True}
+    ys = [0 * _X + 0.85, 0 * _X + 0.7, 0 * _X + 0.55]
+    figure = _figure(ys, [note], {"show": True, "loc": "upper right"})
+    fig, _ = _page(
+        monkeypatch, [figure], [[0.12, 0.12, 0.8, 0.8]], fmt="png", dpi=150, height_in=4.0
+    )
+    ax = fig.axes[0]
+    legend = ax.get_legend().get_window_extent(fig.canvas.get_renderer())
+    text = ax.texts[0].get_window_extent(fig.canvas.get_renderer())
+    assert not legend.overlaps(text)
+    for line in ax.lines:
+        level = ax.transData.transform((0.0, line.get_ydata()[0]))[1]
+        assert not legend.y0 < level < legend.y1, "the legend covers a curve"
