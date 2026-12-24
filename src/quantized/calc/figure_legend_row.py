@@ -18,6 +18,7 @@ from matplotlib.path import Path
 from matplotlib.transforms import Bbox
 
 from quantized.calc.figure_ink_hits import marker_hits
+from quantized.calc.figure_legend_above import restore_rows, row_major
 from quantized.calc.figure_note_hits import obstacle_hits
 
 __all__ = [
@@ -81,6 +82,10 @@ def reflow(leg: Legend, size: float, ncol: int) -> None:
     legend keeps its owner, its frame and whatever draws it)."""
     labels = [t.get_text() for t in leg.get_texts()]
     handles = list(leg.legend_handles)
+    if getattr(leg, "_qz_by_row", False):  # a row-by-row legend: the given order, for ``ncol``
+        was = int(leg._ncols)  # type: ignore[attr-defined]
+        handles = row_major(restore_rows(handles, was), ncol)
+        labels = row_major(restore_rows(labels, was), ncol)
     old = float(leg._fontsize)  # type: ignore[attr-defined]
     title = leg.get_title()
     tsize = float(title.get_fontsize()) * size / old

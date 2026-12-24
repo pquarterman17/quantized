@@ -56,6 +56,7 @@ import { renderFacetGrid, resizeFacetGrid } from "./facetGridRender";
 import { useStackPayload } from "./useStackPayload";
 import { panelHostStyle } from "./panelHostStyle";
 import { placeSpatialPanel } from "./spatialPanelDiv";
+import { reserveAbove } from "../../lib/legendAboveRoom";
 import { framedBandPlanFor, placeFramedPanels, plotOutsets, spatialPanelFmts, STAT_BAND_K, STAT_OUTSETS } from "./spatialFrameFit";
 import { DROP_TITLE, panelBandInfo, samePlan, type BandPlan } from "../../lib/panelBandScale";
 import { panelSeriesStyles } from "./spatialPanelStyles";
@@ -293,7 +294,8 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
             const target = document.createElement("div");
             target.className = "qzk-spatial-legend-layer";
             div.appendChild(target);
-            target.style.setProperty("--lg-fs", `${spatialLegendPx({ fontSize, width: rect.width, height: rect.height, rows: legendEntries.length + (p.legendTitle ? 1 : 0), bandScale: next?.scale, text: p.originText })}px`); // one text rule with the panel's axes
+            const fs = spatialLegendPx({ fontSize, width: rect.width, height: rect.height, rows: legendEntries.length + (p.legendTitle ? 1 : 0), bandScale: next?.scale, text: p.originText }); // one text rule with the panel's axes
+            target.style.setProperty("--lg-fs", `${fs}px`); reserveAbove(div, p, legendEntries, fs, rect.width); // room above the frame for a legend there
             legends.push({
               key: `${p.datasetId}-${p.sourceFigureIds?.join("-") ?? i}`,
               target,

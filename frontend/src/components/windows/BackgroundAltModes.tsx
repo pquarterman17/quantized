@@ -277,7 +277,7 @@ export function BackgroundStackWindow({ dataset, view, bg, composition = null, e
       {view.showLegend
         ? spatialLegends.map((legend) =>
             createPortal(
-              <SpatialPanelLegend entries={legend.entries} title={legend.title} frameXY={legend.frameXY} isDarkBg={isDark} inkColor={inkColor} />,
+              <SpatialPanelLegend entries={legend.entries} title={legend.title} frameXY={legend.frameXY} columns={legend.columns} isDarkBg={isDark} inkColor={inkColor} />,
               legend.target,
               legend.key,
             ),

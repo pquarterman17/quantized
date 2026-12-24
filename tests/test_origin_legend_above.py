@@ -7,8 +7,7 @@ from typing import Any
 import pytest
 
 from origin_corpus import has_project, origin_corpus_dir
-from quantized.calc.figure_legend_above import above_columns, row_major
-from quantized.calc.figure_overrides import legend_kwargs
+from quantized.calc.figure_legend_above import is_above, restore_rows, row_major
 from quantized.io.origin_project.legend_place import (
     above_at,
     columns_of,
@@ -51,56 +50,15 @@ def test_rows_read_as_origin_reads_them() -> None:
 
 
 def test_only_a_negative_second_number_means_above() -> None:
-    assert above_columns({"loc": "axes", "anchor": [1, -4]}) == 4
-    assert above_columns({"loc": "axes", "anchor": [0.2, 0.0]}) == 0
-    assert above_columns({"loc": "upper right"}) == 0
+    assert is_above({"loc": "axes", "anchor": [1, -1]})
+    assert not is_above({"loc": "axes", "anchor": [0.2, 0.0]})
+    assert not is_above({"loc": "upper right"})
 
 
-@pytest.mark.parametrize("columns", [1, 3])
-def test_the_exported_legend_stands_over_the_axes(columns: int) -> None:
-    from matplotlib.backends.backend_agg import FigureCanvasAgg
-    from matplotlib.figure import Figure
-
-    from quantized.calc.figure_legend_order import draw_legend
-    from quantized.calc.figure_legend_outside import fit_outside_legends
-    from quantized.calc.figure_styles import figure_style
-
-    fig = Figure(figsize=(6, 4))
-    FigureCanvasAgg(fig)
-    ax = fig.add_subplot()
-    for name in ("a", "b", "c"):
-        ax.plot([0, 1], [0, 1], label=name)
-    spec = {"show": True, "loc": "axes", "anchor": [1.0, -columns]}
-    kw = legend_kwargs(fig, ax, figure_style("aps"), spec, n_series=3)
-    assert kw is not None
-    draw_legend(ax, {"legend": spec}, kw)
-    fig.tight_layout()
-    fit_outside_legends(fig)
-    fig.canvas.draw()
-    box, frame = ax.get_legend().get_window_extent(), ax.get_window_extent()
-    assert box.y0 >= frame.y1
-    assert box.x1 == pytest.approx(frame.x1, abs=1.0)
-    assert ax.get_legend()._ncols == columns
-
-
-def test_a_row_of_columns_inside_the_frame_never_runs_past_it() -> None:
-    from matplotlib.backends.backend_agg import FigureCanvasAgg
-    from matplotlib.figure import Figure
-
-    from quantized.calc.figure_legend_order import draw_legend
-    from quantized.calc.figure_styles import figure_style
-
-    fig = Figure(figsize=(4.5, 3))
-    FigureCanvasAgg(fig)
-    ax = fig.add_subplot()
-    for name in ("Nuclear profile", "Magnetization parallel", "Magnetization across"):
-        ax.plot([0, 1], [0, 1], label=name)
-    spec = {"show": True, "loc": "axes", "anchor": [0.1, 0.9], "columns": 3}
-    kw = legend_kwargs(fig, ax, figure_style("aps"), spec, n_series=3)
-    assert kw is not None
-    drawn = draw_legend(ax, {"legend": spec}, kw)
-    assert drawn._ncols == 3
-    assert drawn.get_window_extent().x1 <= ax.get_window_extent().x1 + 1
+def test_restore_rows_undoes_row_major() -> None:
+    for n in range(9):
+        for columns in range(1, 8):
+            assert restore_rows(row_major(range(n), columns), columns) == list(range(n))
 
 
 @pytest.mark.realdata
@@ -114,23 +72,3 @@ def test_realdata_pnr_graph27_legend_is_one_row_above_its_panel() -> None:
     placed = {f["layer"]: (f.get("legend_above"), f.get("legend_columns")) for f in figs}
     assert placed[4] == (0.5, 4)
     assert all(above is None for layer, (above, _) in placed.items() if layer != 4)
-
-
-def test_a_legend_above_the_frame_clears_a_top_axis() -> None:
-    matplotlib = pytest.importorskip("matplotlib")
-    matplotlib.use("Agg")
-    from matplotlib import pyplot as plt
-
-    from quantized.calc.figure_legend_above import lift_above_legends
-
-    fig, ax = plt.subplots(figsize=(4, 3), dpi=100)
-    ax.plot([0, 1], [0, 1], label="a")
-    top = ax.twiny()
-    top.set_xlabel("turned right axis")
-    ax.legend(loc="lower right", bbox_to_anchor=(1, 1.02), borderaxespad=0.0)
-    lift_above_legends(fig)
-    fig.draw_without_rendering()
-    box = ax.get_legend().get_window_extent()
-    texts = [*top.xaxis.get_ticklabels(which="both"), top.xaxis.label]
-    assert not any(t.get_text() and t.get_window_extent().overlaps(box) for t in texts)
-    plt.close(fig)

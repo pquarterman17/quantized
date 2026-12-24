@@ -15,6 +15,7 @@
 // re-renders for either. The tool readout's frame corner rides along as
 // `data-rc` (`pickReadoutCorner`), and the row-window chip's as `data-wc`.
 
+import { seatAbove } from "./legendAbove";
 import type uPlot from "uplot";
 
 import { centerCounts, pickCenter } from "./legendCenterPlace";
@@ -241,12 +242,7 @@ export function placeLegend(u: uPlot, stage: HTMLElement): void {
   const pts = drawnPoints(u);
   pts.push(...notePoints(u), ...barPoints(u));
   if (aside) stage.style.setProperty("--qz-out-w", `${aside.offsetWidth}px`);
-  // A legend above the frame (`legend_above`): the plot gives up its height at the top (shell.css `--qz-plot-top`).
-  const over = stage.querySelector<HTMLElement>(':scope > .qzk-legend[style*="--lg-a"]');
-  if (over) {
-    stage.style.setProperty("--qz-out-h", `${over.offsetHeight}px`);
-    over.style.marginTop = `-${u.over.offsetTop}px`; // over what stands above the frame: an axis factor, a turned layer's top axis
-  }
+  seatAbove(u, stage); // a legend above the frame (`legend_above`)
   // Any in-frame legend: a fixed corner keeps `data-lc` current for a later switch to auto.
   const box = stage.querySelector<HTMLElement>(":scope > .qzk-legend:not(.out)");
   // The readout may not be showing yet (it appears on hover): size it from its rows.

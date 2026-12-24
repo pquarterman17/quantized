@@ -172,7 +172,6 @@ function panelOverrides(
           loc: panel.legendFrameXY ? "axes" : "upper right",
           ...(panel.legendFrameXY ? { anchor: panel.legendFrameXY } : {}),
           ...(panel.legendTitle ? { title: panel.legendTitle } : {}),
-          ...(panel.legendColumns ? { columns: panel.legendColumns } : {}),
         }
       : { show: false },
     annotations,
@@ -316,7 +315,7 @@ function spatialPanelFigure(
         legends,
       ) ?? undefined,
     // a panel's legend sits on a background, so a row over a curve of its own colour stays readable (`legendFace`)
-    ...((Object.keys(panel.seriesLabels ?? {}).length > 0 || panel.legendTitle) && panel.showLegend !== false ? { text_fonts: { legend: legendFace(appearance?.legendLook) } } : {}),
+    ...((Object.keys(panel.seriesLabels ?? {}).length > 0 || panel.legendTitle) && panel.showLegend !== false ? { text_fonts: { legend: { ...legendFace(appearance?.legendLook), ...(panel.legendColumns ? { columns: panel.legendColumns, by_row: true } : {}) } } } : {}),
     // The bars the cell canvas draws (`spatialPanelFetch`): Origin's
     // asymmetric / X spans and the symmetric `errKeys` whiskers.
     ...(errors.length ? { error_spans: exportErrorSpans(dataset, plotted, errors) } : {}),

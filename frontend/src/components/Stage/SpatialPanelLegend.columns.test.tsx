@@ -11,10 +11,11 @@ describe("a legend row too wide for its panel", () => {
   it("takes fewer columns until no entry breaks onto two lines", () => {
     // jsdom lays nothing out: an entry is two lines tall while the legend has more than two columns
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (this: HTMLElement) {
-      return Number(this.parentElement?.style.getPropertyValue("--lg-n")) > 2 ? 30 : 12;
+      return Number((this.parentElement as HTMLElement | null)?.style.getPropertyValue("--lg-n")) > 2 ? 30 : 12;
     });
     vi.spyOn(window, "getComputedStyle").mockReturnValue({ fontSize: "10px" } as CSSStyleDeclaration);
-    const view = render(<SpatialPanelLegend entries={entries} frameXY={[0.5, -4]} />);
-    expect(view.getByLabelText("Plot legend").style.getPropertyValue("--lg-n")).toBe("2");
+    const view = render(<SpatialPanelLegend entries={entries} frameXY={[0.5, -1]} columns={4} />);
+    expect(view.container.querySelector<HTMLElement>(".qzk-legend-grid")!.style.getPropertyValue("--lg-n")).toBe("2");
+    expect([...view.container.querySelectorAll(".it")].map((e) => e.textContent)).toEqual(entries.map((e) => e.label)); // in the given order
   });
 });

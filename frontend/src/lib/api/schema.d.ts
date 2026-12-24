@@ -17067,6 +17067,11 @@ export interface components {
              * @description `bg` is the app's default face, not the user's: the export may fit it.
              */
             bg_auto?: boolean | null;
+            /**
+             * By Row
+             * @description Columns read row by row, as an imported Origin legend's.
+             */
+            by_row?: boolean | null;
             /** Color */
             color?: string | null;
             /** Columns */
@@ -23631,6 +23636,11 @@ export interface components {
             bg_auto?: boolean | null;
             /** Bold */
             bold?: boolean | null;
+            /**
+             * By Row
+             * @description Columns read row by row, as an imported Origin legend's.
+             */
+            by_row?: boolean | null;
             /**
              * Color
              * @description Title colour `#rrggbb`; absent keeps the axis ink.

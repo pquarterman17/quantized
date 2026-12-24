@@ -34,7 +34,7 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 from quantized.calc.figure_bar_look import AREA_SWATCH_ATTR, area_swatch
-from quantized.calc.figure_legend_above import above_columns, fit_columns, row_columns, row_major
+from quantized.calc.figure_legend_above import is_above, row_major
 from quantized.calc.figure_legend_look import legend_look, look_kwargs, select_rows
 from quantized.calc.figure_legend_marker_room import fit_kwargs
 from quantized.calc.figure_legend_more import draw_more_legends
@@ -43,6 +43,7 @@ from quantized.calc.figure_legend_swatch import swatch_kwargs
 from quantized.calc.figure_stick_swatch import STICK_ATTR, stick_swatch
 from quantized.calc.figure_symbol_look import LOOK_ATTR, look_swatch
 from quantized.calc.figure_text_symbols import TEXT_SWATCH_ATTR, text_swatch
+from quantized.heavy_import import heavy_imports
 
 __all__ = [
     "LEGEND_TOP_FIRST",
@@ -211,16 +212,18 @@ def _draw_first(
     found: list[Any] = (
         list(handles) if handles is not None else list(ax.get_legend_handles_labels()[0])
     )
-    columns = row_columns(ov.get("legend"))  # an imported layout: rows as Origin reads them
+    above = is_above(ov.get("legend"))
+    by_row = bool(look.get("by_row"))  # an imported layout: rows as Origin reads them
     swatched = any(_own_swatch(h) for h in (found if explicit else getattr(host, "lines", ())))
     mixed = any(_is_bar(h) for h in found) and not all(_is_bar(h) for h in found)
     kept = any(name_kept(h) for h in found)  # a name matplotlib would drop: names handed over
     special = explicit or swatched or rows >= 2 or chosen is not None or mixed or skip or kept
-    if not (special or columns > 1):
+    if not (special or by_row):
         merged = {**kw, **look_kwargs(look, len(found))}
-        return _legend(
+        drawn = _legend(
             ax, found, **{**merged, **fit_kwargs(found, merged), **swatch_kwargs(found)}
         )
+        return _placed(ax, drawn, above=above, by_row=False)
     listed = (
         [area_swatch(look_swatch(text_swatch(stick_swatch(h)))) for h in found]
         if swatched
@@ -240,14 +243,27 @@ def _draw_first(
         listed = [h for h in listed if getattr(h, _SLOT_ATTR, None) not in skip]
         if not listed and not kw.get("title"):
             return None  # every row is left out: no box, as on the canvas
-    if columns > 1:
-        listed = row_major(listed, columns)
     merged = {**kw, **look_kwargs(look, len(listed))}
+    if by_row:
+        listed = row_major(listed, int(merged.get("ncols", 1)))
     drawn = ax.legend(
         listed,
         [legend_name(h) for h in listed],
         **{**merged, **fit_kwargs(listed, merged), **swatch_kwargs(listed)},
     )
-    if columns > 1 and not above_columns(ov.get("legend")):
-        fit_columns(ax, drawn)
-    return drawn
+    return _placed(ax, drawn, above=above, by_row=by_row)
+
+
+def _placed(ax: Any, legend: Any, *, above: bool, by_row: bool) -> Any:
+    """What an imported layout needs of a drawn legend: a row-by-row one is marked so a refit
+    keeps the order, one above its frame is seated later, one inside it is fitted now."""
+    if legend is None or not (above or by_row):
+        return legend
+    with heavy_imports("quantized.calc.figure_legend_seat"):  # loads matplotlib: not at startup
+        from quantized.calc.figure_legend_seat import fit_columns, mark_above
+    legend._qz_by_row = by_row
+    if above:
+        mark_above(legend)
+    elif legend._ncols > 1:
+        fit_columns(ax, legend)
+    return legend

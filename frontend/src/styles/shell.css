@@ -1220,21 +1220,24 @@ body {
    positions stay faithful through resize/zoom instead of drifting against
    the full multi-panel page. */
 .qzk-spatial-panel { overflow: visible; }
-/* An imported legend's columns (`--lg-n`, `legend_columns`), filled row by row as Origin fills them. */
-.qzk-legend[style*="--lg-n"]:not(.qzk-spatial-legend) .qzk-legend-content, .qzk-spatial-legend[style*="--lg-n"] { display: grid; grid-template-columns: repeat(var(--lg-n), auto); column-gap: 1em; }
-.qzk-legend[style*="--lg-n"] .qzk-legend-title { grid-column: 1 / -1; }
-.qzk-legend[style*="--lg-n"] { width: max-content; }
-/* A legend above the frame (`--lg-a`, `frameAnchorStyle`): a single plot makes room for it. */
-.qzk-legend[style*="--lg-a"] { transform: translate(calc(var(--lg-a) * -100%), -100%); }
-/* over the frame there is nothing to hide: no card face, and tight rows, so the box keeps clear of the panel above */
-.qzk-legend.qzk-spatial-legend[style*="--lg-a"] { padding-block: 0; row-gap: 0; line-height: 1.1; background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; }
-:is(.qzk-stage, .qzk-bg-stage):has(> .qzk-legend[style*="--lg-a"]) > div:has(> .uplot) { top: calc(var(--qz-dock-clear, 8px) + var(--qz-out-h, 32px) + 4px) !important; }
+/* An imported legend's rows read row by row (`PlotView.legendLook.byRow`): a grid keeps their order whatever the column count. */
+.qzk-legend-grid { display: grid; grid-template-columns: repeat(var(--lg-n), max-content); gap: var(--lg-gap, 4px) 1em; }
+.qzk-legend:has(.qzk-legend-grid) { width: max-content; }
+/* A legend above the frame (`--lg-a`, `frameAnchorStyle`): a single plot makes room for it, under its title (lib/legendAbove). */
+.qzk-legend[style*="--lg-a"] { width: max-content; max-width: none; margin-top: calc(-1 * var(--qz-lg-lift, 0px)); transform: translate(calc(var(--lg-a) * -100%), -100%); }
+.qzk-legend[style*="--lg-a"] .qzk-legend-grid { grid-template-columns: repeat(var(--qz-lg-n, var(--lg-n)), max-content); }
+.qzk-legend[style*="--lg-a"] .it { white-space: nowrap; font-size: calc(var(--lg-fs, var(--qz-legend-px, 15px)) * var(--qz-lg-k, 1) * var(--qz-lg-fit, 1)); }
+.qzk-legend.qzk-spatial-legend[style*="--lg-a"] { margin-top: calc(-1 * var(--qz-frame-top, 0px)); padding-block: 0; row-gap: 0; line-height: 1.1; background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; }
+:is(.qzk-stage, .qzk-bg-stage):not([data-lg-in]):has(> .qzk-legend[style*="--lg-a"]) > div:has(> .uplot) { top: calc(var(--qz-dock-clear, 8px) + var(--qz-out-h, 32px) + 4px) !important; }
+:is(.qzk-stage, .qzk-bg-stage):not([data-lg-in]):has(> .qzk-legend[style*="--lg-a"]) .u-title { transform: translateY(calc(-4px - var(--qz-out-h, 32px))); }
+/* No room above: inside the frame's top. */
+[data-lg-in] > .qzk-legend[style*="--lg-a"], .qzk-legend.qzk-spatial-legend[data-lg-in][style*="--lg-a"] { margin-top: 0; top: calc(var(--qz-frame-top, 0px) + 4px) !important; transform: translateX(calc(var(--lg-a) * -100%)); }
 .qzk-spatial-legend-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .qzk-spatial-legend { pointer-events: none; max-width: calc(100% - 16px); }
 .qzk-panel-cell-body .qzk-spatial-legend { background: color-mix(in srgb, var(--glass) 78%, transparent); } /* a panel window's cell legend sits over its own curves and error bars: a see-through face let them cross the text */
 /* The legend of a panel of an imported page: padding, row gap, swatch and the gap after it follow its text size (--lg-fs, set per panel), as the export's legend box does (matplotlib: borderpad and spacings in font-size units); at 15px they are the 6px 10px, 4px, 24px and 7px of any legend. */
 .qzk-legend.qzk-spatial-legend { padding: calc(var(--lg-fs, 15px) * 0.4) calc(var(--lg-fs, 15px) * 0.6667); gap: calc(var(--lg-fs, 15px) * 0.2667); }
-.qzk-spatial-legend .qzk-legend-content, .qzk-spatial-legend .qzk-legend-col { gap: var(--lg-gap, calc(var(--lg-fs, 15px) * 0.2667)); }
+.qzk-spatial-legend .qzk-legend-content, .qzk-spatial-legend .qzk-legend-col, .qzk-spatial-legend .qzk-legend-grid { gap: var(--lg-gap, calc(var(--lg-fs, 15px) * 0.2667)); }
 .qzk-spatial-legend .it, .qzk-spatial-legend .qzk-legend-toggle { gap: calc(var(--lg-fs, 15px) * 0.4667); }
 .qzk-spatial-legend .qzk-legend-sample { width: var(--lg-sw, calc(var(--lg-fs, 15px) * 1.6)); height: var(--lg-sh, calc(var(--lg-fs, 15px) * 0.8)); flex-basis: var(--lg-sw, calc(var(--lg-fs, 15px) * 1.6)); }
 /* Colorbar chip (MAIN #14, color-mapped scatter): a minimal inline legend
@@ -1925,7 +1928,7 @@ html[data-qz-drag="fit-table"] .qzk-graph-drop-add::after { content: "+ Put the 
 
 /* An auto legend that could not clear a results table in its first size (lib/tableLegendFit, set by Stage/tableLegendLive): two columns.
    `--qz-lg-k` (its text share) is read by `.it` above; derived on the stage, never saved. */
-:is(.qzk-stage, .qzk-bg-stage)[data-lg-cols="2"] > .qzk-legend.auto .qzk-legend-content:not(:has(.qzk-legend-cols)) { display: block; column-count: 2; column-gap: 1.2em; }
+:is(.qzk-stage, .qzk-bg-stage)[data-lg-cols="2"] > .qzk-legend.auto .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)) { display: block; column-count: 2; column-gap: 1.2em; }
 :is(.qzk-stage, .qzk-bg-stage)[data-lg-cols="2"] > .qzk-legend.auto .qzk-legend-content .it { break-inside: avoid; }
 
 /* A tool frame in a desktop window of its own (components/overlays/usePopOutFrame): it fills the window and has no

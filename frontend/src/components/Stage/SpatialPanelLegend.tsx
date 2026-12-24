@@ -7,6 +7,8 @@ import { useLayoutEffect, useRef, type CSSProperties } from "react";
 
 import { NOTE_PAD_PX, shiftInto } from "../../lib/noteKeepInFrame";
 import { resolveDrawColor } from "../../lib/contrastColor";
+import { inGrid } from "../../lib/legendColumns";
+import { fitPanelLegend } from "../../lib/legendAboveRoom";
 import type { SeriesStyle } from "../../lib/types";
 import { frameAnchorStyle } from "../../lib/uplotFrameVars";
 import { RichText } from "../primitives";
@@ -40,15 +42,6 @@ function swatchColor(
   return resolveDrawColor(override, isDarkBg, inkColor);
 }
 
-/** A row too wide for its panel takes fewer columns, as the export's does: an entry never breaks inside a word. */
-function fitColumns(el: HTMLElement, columns: number): void {
-  const wraps = () => [...el.querySelectorAll<HTMLElement>(".it")].some((it) => it.offsetHeight > 1.7 * parseFloat(getComputedStyle(it).fontSize));
-  for (let n = columns; n > 0; n--) {
-    el.style.setProperty("--lg-n", String(n));
-    if (!wraps()) return;
-  }
-}
-
 export default function SpatialPanelLegend({
   entries: allEntries,
   title,
@@ -59,13 +52,13 @@ export default function SpatialPanelLegend({
 }: SpatialPanelLegendProps) {
   // An empty label has no row, as in PlotLegend and the export's legend.
   const entries = allEntries.filter((entry) => entry.label !== "");
+  const above = !!frameXY && frameXY[1] < 0;
   const ref = useRef<HTMLDivElement>(null);
   const seen = useRef("");
   useLayoutEffect(() => {
     const el = ref.current;
-    const n = frameXY && frameXY[1] < 0 ? -frameXY[1] : columns; // above the frame the place carries the columns
-    if (!el || !n) return;
-    const run = () => fitColumns(el, n);
+    if (!el || (!columns && !above)) return;
+    const run = () => fitPanelLegend(el, columns ?? 1, above);
     run();
     const ro = observeResize([el], run); // the panel may be laid out, and the legend narrowed, after this
     return () => ro();
@@ -96,11 +89,17 @@ export default function SpatialPanelLegend({
     return () => ro();
   });
   if (!title && entries.length === 0) return null;
+  const rows = entries.map((entry, i) => (
+    <div className="it" key={`${entry.displayIndex}-${entry.label}-${i}`} data-display={entry.displayIndex}>
+      <LegendSample color={swatchColor(entry, isDarkBg, inkColor)} style={entry.style} />
+      <span className="qzk-legend-label" title={entry.label}><RichText text={entry.label} /></span>
+    </div>
+  ));
   return (
     <div
       ref={ref}
       className={`qzk-glass qzk-legend qzk-spatial-legend ${frameXY ? "" : "ne"}`}
-      style={{ ...(columns && { "--lg-n": columns }), ...(frameXY && frameAnchorStyle(frameXY)) } as CSSProperties}
+      style={(frameXY && frameAnchorStyle(frameXY)) as CSSProperties | undefined}
       aria-label="Plot legend"
     >
       {title ? (
@@ -108,12 +107,7 @@ export default function SpatialPanelLegend({
           <RichText text={title} />
         </div>
       ) : null}
-      {entries.map((entry, i) => (
-        <div className="it" key={`${entry.displayIndex}-${entry.label}-${i}`} data-display={entry.displayIndex}>
-          <LegendSample color={swatchColor(entry, isDarkBg, inkColor)} style={entry.style} />
-          <span className="qzk-legend-label" title={entry.label}><RichText text={entry.label} /></span>
-        </div>
-      ))}
+      {columns && columns > 1 ? inGrid(rows, columns) : rows}
     </div>
   );
 }

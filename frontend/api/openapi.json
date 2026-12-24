@@ -21168,6 +21168,18 @@
             "description": "`bg` is the app's default face, not the user's: the export may fit it.",
             "title": "Bg Auto"
           },
+          "by_row": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Columns read row by row, as an imported Origin legend's.",
+            "title": "By Row"
+          },
           "color": {
             "anyOf": [
               {
@@ -38597,6 +38609,18 @@
               }
             ],
             "title": "Bold"
+          },
+          "by_row": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Columns read row by row, as an imported Origin legend's.",
+            "title": "By Row"
           },
           "color": {
             "anyOf": [

@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from quantized.calc.figure_legend_row import reflow
+from quantized.calc.figure_legend_seat import seat_above_legend
 from quantized.calc.figure_title_fit import MIN_PT
 from quantized.calc.figure_warnings import note_figure_warning
 from quantized.heavy_import import heavy_imports
@@ -38,6 +39,9 @@ def fit_outside_legends(fig: Any, *, placed: bool = False) -> None:
     for ax in fig.axes:
         leg = ax.get_legend()
         if leg is None or not leg.get_visible() or leg._bbox_to_anchor is None:
+            continue
+        if getattr(leg, "_qz_above", None) is not None:
+            seat_above_legend(fig, leg)  # before the layout, which then leaves it room
             continue
         at = leg.get_bbox_to_anchor().transformed(ax.transAxes.inverted())
         if leg._loc == _CENTER_LEFT and at.x0 >= 1.0:

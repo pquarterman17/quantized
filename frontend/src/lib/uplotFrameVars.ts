@@ -60,12 +60,11 @@ export function frameAnchorStyle([fx, fy]: [number, number]): {
   top: string;
   right: "auto";
   bottom: "auto";
-  "--lg-n"?: number;
   "--lg-a"?: number;
 } {
-  // `fy < 0`: a legend ABOVE the frame (`legend_above`): -fy columns, its left edge, centre or right edge (fx 0, 0.5, 1) on the frame's.
+  // `fy < 0`: a legend ABOVE the frame (`legend_above`): its left edge, centre or right edge (fx 0, 0.5, 1) on the frame's.
   return {
-    ...(fy < 0 && { "--lg-n": -fy, "--lg-a": fx }), // shell.css stands the box over the frame
+    ...(fy < 0 && { "--lg-a": fx }), // shell.css stands the box over the frame
     // FRAME_VARS' names written out: this module is eager, and the literals are shorter in the bundle.
     left: `calc(var(--qz-frame-left, 0px) + var(--qz-frame-width, 100%) * ${fx})`,
     top: `calc(var(--qz-frame-top, 0px) + var(--qz-frame-height, 100%) * ${Math.max(fy, 0)})`,

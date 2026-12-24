@@ -42,7 +42,7 @@ interface Gesture {
   y: number;
   start: LegendRect;
   bounds: { width: number; height: number };
-  original: { left: string; top: string; right: string; bottom: string; width: string; height: string };
+  original: { left: string; top: string; right: string; bottom: string; width: string; height: string; transform: string; margin: string };
   latest: LegendRect | null;
 }
 
@@ -82,6 +82,7 @@ export default function LegendResizeHandles({ boxRef }: Props) {
       original: {
         left: box.style.left, top: box.style.top, right: box.style.right,
         bottom: box.style.bottom, width: box.style.width, height: box.style.height,
+        transform: box.style.transform, margin: box.style.margin,
       },
     };
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -107,6 +108,7 @@ export default function LegendResizeHandles({ boxRef }: Props) {
       Object.assign(boxRef.current.style, {
         left: `${latest.left}px`, top: `${latest.top}px`, right: "auto", bottom: "auto",
         width: `${latest.width}px`, height: `${latest.height}px`,
+        transform: "none", margin: "0", // the measured box: a legend above its frame is shifted by the stylesheet
       });
     });
   };
@@ -118,6 +120,7 @@ export default function LegendResizeHandles({ boxRef }: Props) {
     cancelPreview();
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     if (commit && gesture.latest) {
+      if (boxRef.current) Object.assign(boxRef.current.style, { transform: gesture.original.transform, margin: gesture.original.margin });
       commitLegendBounds(
         [gesture.latest.left / gesture.bounds.width, gesture.latest.top / gesture.bounds.height],
         [gesture.latest.width, gesture.latest.height],
