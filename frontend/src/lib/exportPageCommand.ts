@@ -23,6 +23,7 @@
 // anywhere behind it (including a Cancel control drawn under the backdrop)
 // ever reaches that control.
 
+import { FORMAT_LABELS, VECTOR_FORMAT } from "./exportFields";
 import { askParams } from "../components/overlays/ParamDialog";
 import { exportFigurePage } from "./api";
 import { spatialPanelsOf } from "./composition";
@@ -123,11 +124,13 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
       type: "select",
       default: opts.fmt ?? "pdf",
       options: ["pdf", "svg", "eps", "png", "tiff"],
+      optionLabels: FORMAT_LABELS,
       hint: "PDF / SVG / EPS are vector; PNG / TIFF are raster",
     },
     {
       key: "dpi",
       label: "DPI (raster)",
+      disabledIf: VECTOR_FORMAT,
       type: "number",
       default: 300,
       hint: "Resolution for PNG / TIFF (50-1200); ignored by vector",

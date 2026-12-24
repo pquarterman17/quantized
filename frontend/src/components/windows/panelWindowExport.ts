@@ -7,6 +7,7 @@
 // exported at the range the screen draws. An overlay window is one merged set of axes, not panels, and is refused.
 // Lazy: the window's Export button imports it on first click.
 
+import { FORMAT_LABELS, VECTOR_FORMAT } from "../../lib/exportFields";
 import { askParams } from "../overlays/ParamDialog";
 import { pagePanelSpec } from "../workshops/figurepage/panelResolve";
 import { exportFigurePage } from "../../lib/api";
@@ -91,8 +92,8 @@ export async function runExportPanelWindowCommand(s: StoreGet, winId: string): P
     return;
   }
   const params = await askParams("Export page", [
-    { key: "fmt", label: "Format", type: "select", default: "pdf", options: ["pdf", "svg", "eps", "png", "tiff"], hint: "PDF / SVG / EPS are vector; PNG / TIFF are raster" },
-    { key: "dpi", label: "DPI (raster)", type: "number", default: 300, hint: "Resolution for PNG / TIFF (50-1200); ignored by vector" },
+    { key: "fmt", label: "Format", type: "select", default: "pdf", options: ["pdf", "svg", "eps", "png", "tiff"], optionLabels: FORMAT_LABELS, hint: "PDF / SVG / EPS are vector; PNG / TIFF are raster" },
+    { key: "dpi", label: "DPI (raster)", disabledIf: VECTOR_FORMAT, type: "number", default: 300, hint: "Resolution for PNG / TIFF (50-1200); ignored by vector" },
     GREYSCALE_FIELD,
   ], { confirmLabel: "Export" });
   if (!params) return;

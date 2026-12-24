@@ -80,21 +80,21 @@ describe("PlotToolbar — overflow menu (GUI audit P1)", () => {
   });
 
   it("collapses the groups that do not fit and keeps each button reachable from the ⋯ menu", () => {
-    // 500 - 24 margin = 476: Navigate..Annotate fit (461), View does not.
-    stubLayout(500);
+    // 640 - 24 margin = 616: Navigate..Annotate fit beside Export (613), View does not.
+    stubLayout(640);
     render(<PlotToolbar {...props} />);
     expect(screen.getByRole("group", { name: "Annotate" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "View" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Export PNG" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Export PNG" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Toolbar options" }));
     const menu = screen.getByRole("menu");
     // Toggles render as menuitemcheckbox, plain actions as menuitem: match text.
-    for (const name of ["Autoscale", "Smart autoscale", "Stack channels", "Magnifier inset", "Polar plot", "Statistics view", "Export PNG", "Copy data", "Copy figure", "Snapshot window"]) {
+    for (const name of ["Autoscale", "Smart autoscale", "Stack channels", "Magnifier inset", "Polar plot", "Statistics view"]) {
       expect(within(menu).getByText(new RegExp(name))).toBeInTheDocument();
     }
-    fireEvent.click(within(menu).getByText(/Export PNG/));
-    expect(calls).toContain("png");
+    fireEvent.click(within(menu).getByText("Smart autoscale"));
+    expect(calls).toContain("smart");
   });
 
   it("carries a hidden button's disabled state into its menu item", () => {
@@ -116,5 +116,18 @@ describe("PlotToolbar — overflow menu (GUI audit P1)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Toolbar options" }));
     fireEvent.click(screen.getByText(/Draw Ellipse/));
     expect(useApp.getState().drawShapeKind).toBe("ellipse");
+  });
+
+  it("never puts the Export group in the overflow, however narrow the stage", () => {
+    stubLayout(300);
+    render(<PlotToolbar {...props} />);
+    const exportGroup = screen.getByRole("group", { name: "Export" });
+    expect(within(exportGroup).getByRole("button", { name: "Export PNG" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Toolbar options" }));
+    const menu = screen.getByRole("menu");
+    expect(within(menu).queryByText("Export PNG")).toBeNull();
+    expect(within(menu).queryByText("Copy data")).toBeNull();
+    // the overflow rows carry the bar's own icons
+    expect(within(menu).getByText("Data cursor").querySelector(".qzk-menu-icon svg")).not.toBeNull();
   });
 });

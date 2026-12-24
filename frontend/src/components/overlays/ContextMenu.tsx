@@ -286,7 +286,10 @@ function MenuList({ items, onClose, autoFocusFirst = false, onCollapse, onNaviga
               it.run();
             }}
           >
-            <span>{it.label}</span>
+            <span>
+              {it.icon && <span className="qzk-menu-icon" aria-hidden="true">{it.icon}</span>}
+              {it.label}
+            </span>
             <span className="qzk-menu-item-end">
               {it.shortcutLabel && (
                 <span className="qz-shortcut" aria-hidden="true">

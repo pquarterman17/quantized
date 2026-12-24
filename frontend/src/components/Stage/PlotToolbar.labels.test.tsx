@@ -130,11 +130,12 @@ describe("PlotToolbar — overflow with labels", () => {
     // icon-only: groups are 40 wide each, so all six fit
     expect(screen.getByRole("group", { name: "Export" })).toBeInTheDocument();
     act(() => toolbarPrefsSlot.save({ showGroupLabels: true, showButtonLabels: true }));
-    await waitFor(() => expect(screen.queryByRole("group", { name: "Export" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("group", { name: "View" })).toBeNull());
     expect(screen.getByRole("group", { name: "Navigate" })).toBeInTheDocument();
     // a collapsed group's buttons are still reachable from the overflow menu
     act(() => screen.getByRole("button", { name: "Toolbar options" }).click());
-    expect(within(screen.getByRole("menu")).getByText(/Export PNG/)).toBeInTheDocument();
+    expect(within(screen.getByRole("menu")).getByText("Statistics view")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Export" })).toBeInTheDocument();
   });
 });
 

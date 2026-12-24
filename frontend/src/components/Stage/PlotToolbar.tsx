@@ -24,8 +24,8 @@
 // publication-copy command would be unable to write its PNG fallback).
 //
 // GUI audit P1: when the stage is narrower than the dock (125% scaling, a
-// default Graph Window, a narrow window) the trailing groups collapse into the
-// "⋯" menu instead of being clipped (plotToolbarOverflow.ts).
+// default Graph Window, a narrow window) the groups before Export collapse into
+// the "⋯" menu, last first, instead of being clipped (plotToolbarOverflow.ts).
 
 import ToolbarIcon from "./ToolbarIcons";
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -237,14 +237,16 @@ export default function PlotToolbar({
     setLastShapeKind(kind);
     setDrawShapeKind(kind);
   };
-  const shapeItems: ContextMenuItem[] = SHAPE_TOOLS.map((t) => ({
-    label: `${t.glyph}  Draw ${t.label}`,
+  const shapeItem = (t: (typeof SHAPE_TOOLS)[number], label: string): ContextMenuItem => ({
+    label,
+    icon: <ToolbarIcon glyph={t.glyph} />,
     checked: drawShapeKind === t.kind,
     run: () => pickShape(t.kind),
-  }));
+  });
+  const shapeItems: ContextMenuItem[] = SHAPE_TOOLS.map((t) => shapeItem(t, `Draw ${t.label}`));
 
   // Order matters: groups collapse into "⋯" from the END, so Navigate (the
-  // most-used tools) is the last to go and never actually does.
+  // most-used tools) never does. Export, the last group, is pinned on the bar.
   const groups: { label: string; buttons?: BtnSpec[]; custom?: ReactNode; items?: ContextMenuItem[] }[] = [
     { label: "Navigate", buttons: NAVIGATE_TOOLS.map(toolBtn) },
     { label: "Inspect", buttons: INSPECT_TOOLS.map(toolBtn) },
@@ -285,14 +287,17 @@ export default function PlotToolbar({
     },
   ];
 
-  const visible = useToolGroupFit(barRef, groups.length, `${showGroupLabels}${labelsOn}`);
+  const visible = useToolGroupFit(barRef, groups.length, `${showGroupLabels}${labelsOn}`, 1);
+  const shown = (i: number) => i < visible || i === groups.length - 1;
+  const collapsed = visible < groups.length - 1;
   const roving = useRovingToolbar(barRef); // one Tab stop, arrows within (UX8-I)
   usePublishDockClearance(barRef); // the plot host starts below the dock (figures audit #15)
-  const overflowItems: ContextMenuItem[] = groups.slice(visible).flatMap((g) => [
+  const overflowItems: ContextMenuItem[] = groups.filter((_, i) => !shown(i)).flatMap((g) => [
     { header: g.label },
     ...(g.items ??
       (g.buttons ?? []).map((b) => ({
-        label: `${b.glyph}  ${b.name}`,
+        label: b.name,
+        icon: <ToolbarIcon glyph={b.glyph} />,
         checked: b.active,
         disabled: b.disabled,
         title: b.disabled ? b.disabledReason : undefined,
@@ -316,21 +321,17 @@ export default function PlotToolbar({
     >
       {groups.map((g, i) => (
         <Fragment key={g.label}>
-          <PlotToolbarGroup label={g.label} showLabel={showGroupLabels} collapsed={i >= visible}>
+          <PlotToolbarGroup label={g.label} showLabel={showGroupLabels} collapsed={!shown(i)}>
             {g.custom ?? g.buttons?.map((b) => <ToolButton key={b.name} {...b} />)}
           </PlotToolbarGroup>
-          {i < visible - 1 && <span className="qzk-tool-sep" />}
+          {shown(i) && i < groups.length - 1 && <span className="qzk-tool-sep" />}
         </Fragment>
       ))}
       {shapeFlyout && (
         <ContextMenu
           x={shapeFlyout.x}
           y={shapeFlyout.y}
-          items={SHAPE_TOOLS.map((t) => ({
-            label: `${t.glyph}  ${t.label}`,
-            checked: drawShapeKind === t.kind,
-            run: () => pickShape(t.kind),
-          }))}
+          items={SHAPE_TOOLS.map((t) => shapeItem(t, t.label))}
           onClose={() => setShapeFlyout(null)}
         />
       )}
@@ -340,9 +341,9 @@ export default function PlotToolbar({
         className="qzk-tool-btn"
         aria-label="Toolbar options"
         data-tool-opts=""
-        data-tip={visible < groups.length ? "More tools" : "Toolbar options"}
+        data-tip={collapsed ? "More tools" : "Toolbar options"}
         data-tip-desc={
-          visible < groups.length ? "Tools that don't fit this window, plus group captions" : "Show or hide the group captions"
+          collapsed ? "Tools that don't fit this window, plus group captions" : "Show or hide the group captions"
         }
         onClick={() => {
           const r = optsBtnRef.current?.getBoundingClientRect();

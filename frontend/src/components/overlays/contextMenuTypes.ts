@@ -4,6 +4,8 @@
 // re-exports both types, so every existing `from "…/ContextMenu"` import keeps
 // working. See ContextMenu.tsx's header for what each variant renders as.
 
+import type { ReactNode } from "react";
+
 /** One swatch in a `{ swatches }` colour row. */
 export interface Swatch {
   key: string;
@@ -19,4 +21,4 @@ export type ContextMenuItem =
   | { header: string }
   | { swatches: Swatch[] }
   | { label: string; submenu: ContextMenuItem[]; disabled?: boolean; title?: string }
-  | { label: string; run: () => void; disabled?: boolean; danger?: boolean; checked?: boolean; title?: string; shortcutLabel?: string }; // title: disabled-reason tooltip (L0.36)
+  | { label: string; icon?: ReactNode; run: () => void; disabled?: boolean; danger?: boolean; checked?: boolean; title?: string; shortcutLabel?: string }; // title: disabled-reason tooltip (L0.36)
