@@ -328,7 +328,7 @@ function askWhereToSave(get: SliceGet, name: string, reason: string | undefined)
   if (reason === "changed on disk") {
     const msg = `${name} was changed by another window or program since this window opened or saved it. Choose where to save.`;
     get().setStatus(msg);
-    toast(msg, "info");
+    toast(msg, "info", { ttlMs: 10_000 }); // read behind a native dialog
   }
   return runSaveWorkspaceToFile(get);
 }
