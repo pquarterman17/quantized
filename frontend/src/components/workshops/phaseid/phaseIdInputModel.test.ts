@@ -5,7 +5,7 @@ import type { StructurePreset } from "../../../store/crystalStructures";
 import {
   axisIsUnnamed, buildRequest, DEFAULT_SETTINGS, fittedProblem, fittedRows, foundRows, parseElements, settingsProblem, structureNote, structureOf, typedRows,
   type PhaseIdSettings,
-} from "./phaseIdInputs";
+} from "./phaseIdInputModel";
 
 const peak = (center: number, over: Partial<PeakTableEntry> = {}): PeakTableEntry => ({
   id: `p${center}`, center, centerErr: 0.004, fwhm: 0.1, fwhmErr: null, height: 10, heightErr: null, area: 2, bg: 0, eta: null,

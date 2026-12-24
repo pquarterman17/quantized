@@ -5,7 +5,7 @@
 // - A changed input marks the result out of date (useRunStamp); Accept is then withheld.
 // - Fail closed: a 2θ axis and a wavelength the file recorded or the user confirmed.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
 
 import { findXrdPeaks } from "../../../lib/api/peaks";
 import { xrdMatch } from "../../../lib/api/reductions";
@@ -26,7 +26,7 @@ import { useRunStamp } from "../workbench/useRunStamp";
 import {
   axisIsUnnamed, buildRequest, DEFAULT_SETTINGS, fittedProblem, fittedRows, foundRows, MAX_PEAKS, settingsProblem, structureNote, structureOf,
   typedRows, usedPeaks, type PeakRow, type PeakSourceKind, type PhaseIdSettings,
-} from "./phaseIdInputs";
+} from "./phaseIdInputModel";
 
 const NONE: ReadonlySet<number> = new Set();
 
@@ -79,15 +79,21 @@ export function usePhaseIdentify() {
   const patch = useCallback((p: Partial<PhaseIdSettings>) => setSettings((s) => ({ ...s, ...p })), []);
 
   // Another worksheet: its own wavelength, peaks and answer; the sample settings stay.
-  useEffect(() => {
+  const onWorksheet = useEffectEvent(() => {
     setChosen(null); setTyped(""); setFound(null); setOff(NONE); setConfirmedFor(null); setAxisSaid(false); setAnswer(null); setError(null); setBusy(null);
     patch({ wavelength: String(wavelengthFromMetadata(active?.data.metadata) ?? CU_KA1_A) });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the dataset id only
+  });
+  useEffect(() => {
+    onWorksheet();
   }, [id]);
   // Peaks found in the plotted pattern belong to its data and wavelength.
-  useEffect(() => { setFound(null); if (source === "plot") setOff(NONE); },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `source` only says whose exclusions to clear
-    [active?.data, plotView, yKeys, settings.wavelength]);
+  const onPattern = useEffectEvent(() => {
+    setFound(null);
+    if (source === "plot") setOff(NONE); // `source` only says whose exclusions to clear
+  });
+  useEffect(() => {
+    onPattern();
+  }, [active?.data, plotView, yKeys, settings.wavelength]);
 
   const typedParsed = useMemo(() => typedRows(typed), [typed]);
   const rows: readonly PeakRow[] = source === "fitted" ? fitted : source === "typed" ? typedParsed.rows : found ?? [];

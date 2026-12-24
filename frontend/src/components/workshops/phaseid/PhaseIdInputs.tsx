@@ -11,7 +11,7 @@ import { Button, Select } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
 import { SegmentedControl } from "../../primitives/SegmentedControl";
-import { usedPeaks, type PeakSourceKind, type ShiftKind } from "./phaseIdInputs";
+import { usedPeaks, type PeakSourceKind, type ShiftKind } from "./phaseIdInputModel";
 import type { PhaseIdentify } from "./usePhaseIdentify";
 
 export function PeakSourceInputs({ p }: { p: PhaseIdentify }) {
