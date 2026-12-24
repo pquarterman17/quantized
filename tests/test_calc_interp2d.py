@@ -643,3 +643,20 @@ def test_dedupe_gridded_output_matches_pre_dedupe_reference() -> None:
 
     _, _, got = regrid2d(x, y, z, nx=nx, ny=ny, method="linear")
     assert np.array_equal(got, reference, equal_nan=True)
+
+
+@pytest.mark.parametrize(
+    ("span", "offset"), [(1.0, 1e6), (100.0, 1.7e9), (1e-10, 0.0)], ids=["far", "epoch", "tiny"]
+)
+def test_natural_reproduces_a_plane_far_from_the_origin_or_in_tiny_units(
+    span: float, offset: float
+) -> None:
+    """Linear precision. The errors were 0.34, 2.6 and 0.7 on values of order 1."""
+    rng = np.random.default_rng(0)
+    u, v = rng.random(200), rng.random(200)
+    uq, vq = 0.2 + 0.6 * rng.random(100), 0.2 + 0.6 * rng.random(100)
+    zq = interpolate2d(
+        offset + span * u, offset + span * v, 2 * u - 3 * v + 1,
+        offset + span * uq, offset + span * vq, method="natural",
+    )["zq"]
+    np.testing.assert_allclose(zq, 2 * uq - 3 * vq + 1, atol=1e-5)
