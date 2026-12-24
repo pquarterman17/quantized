@@ -341,6 +341,11 @@ export function useMagTools(): MagToolsState {
             "No high-field background found (too few saturated-tail points, or the field span is degenerate) — the moment is unchanged. Lower the high-field fraction to widen the tails.",
           );
           status = "no high-field background found (too few tail points)";
+        } else if (res.slope === 0) {
+          warnings.push(
+            "No high-field slope found: only the vertical offset was removed. Lower the high-field fraction to widen the tails.",
+          );
+          status = `re-centered the loop, no background slope found (offset ${res.offset.toExponential(2)})`;
         } else if (res.offset === 0) {
           // The MINOR-LOOP branch (`calc/magnetometry.py`): high field on only
           // one side, so a symmetric centre is undefined and the routine

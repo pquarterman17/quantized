@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 
 from quantized.calc.magnetometry import hysteresis_analysis, subtract_hysteresis_background
+from quantized.calc.magnetometry_background import subtract_hysteresis_background_rows
 
 MS, HC, WIDTH, CHI = 1e-3, 200.0, 100.0, 1e-7
 
@@ -144,3 +145,22 @@ def test_a_noisy_initial_curve_toward_negative_field_is_still_found() -> None:
         r = hysteresis_analysis(*_noisy_start("initial", 200.0, 0.02, 2.0, 2.0, seed))
         assert math.isnan(r["HcMean"]), seed
         assert any("initial (virgin) curve" in w for w in r["warnings"]), seed
+
+
+def test_tails_with_no_field_spread_still_centre_the_loop() -> None:
+    # 2500 Oe steps: each tail holds only the doubled end reading, so no slope can be fitted.
+    d = np.arange(5000.0, -5001.0, -2500.0)
+    h = np.r_[d, d[::-1]]
+    m = np.r_[MS * np.tanh((d + HC) / WIDTH), MS * np.tanh((d[::-1] - HC) / WIDTH)] + 4e-4
+    corrected, slope, offset, warning = subtract_hysteresis_background_rows(h, m)
+    assert slope == 0.0
+    assert offset == pytest.approx(4e-4, rel=1e-9)
+    assert corrected[0] == pytest.approx(MS, rel=1e-9)
+    assert "only the vertical offset" in warning
+
+
+def test_tails_with_no_spread_at_unequal_fields_are_left_alone() -> None:
+    h = np.r_[5000.0, 5000.0, 0.0, -4000.0, -4000.0]
+    m = MS * np.sign(h) + CHI * h + 4e-4
+    _, slope, offset = subtract_hysteresis_background(h, m)
+    assert (slope, offset) == (0.0, 0.0)

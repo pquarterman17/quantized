@@ -92,7 +92,8 @@ def subtract_hysteresis_background(
     over-subtracts and shears a well-saturated loop toward the origin. Per-tail
     slopes see only the constant ``+Ms`` or ``-Ms`` within one tail, so they
     recover the true background. A tail with no field spread gives no slope; the
-    other tail's is then used.
+    other tail's is then used. When neither gives one but both tails sit at the same
+    ``|H|``, the loop is still centred (``chi = 0``).
 
     Improves on MATLAB ``bosonPlotter.hysteresis.subtractLinearBG`` (single
     both-tails fit, slope-only, offset kept — which left the loop vertically
@@ -134,9 +135,12 @@ def subtract_hysteresis_background(
     # Both saturated tails present: per-tail slope + vertical centring.
     if n_pos >= 2 and n_neg >= 2 and (n_pos + n_neg) >= min_points:
         slopes = [v for v in (slope_of(pos), slope_of(neg)) if v is not None]
-        if not slopes:
+        # No slope: the tail means still give the offset if the tails sit at matching |H|
+        # (at unequal fields an unknown chi would bias it).
+        mismatch = abs(float(np.mean(hv[pos]) + np.mean(hv[neg])))
+        if not slopes and mismatch > _MIN_TAIL_SPAN * (h_max - thresh):
             return mv.copy(), 0.0, 0.0
-        slope = sum(slopes) / len(slopes)
+        slope = sum(slopes) / len(slopes) if slopes else 0.0
         corrected = np.asarray(mv - slope * hv, dtype=float)
         offset = 0.5 * (float(np.mean(corrected[pos])) + float(np.mean(corrected[neg])))
         if not np.isfinite(offset):
