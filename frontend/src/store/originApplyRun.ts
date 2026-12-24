@@ -321,8 +321,9 @@ export function runOriginFigureApply(
   // of just the clicked layer's own curves. Axis range/log come from the
   // LOWER layer number (Origin draws layer 1's axis as the "main" one).
   const mappedFigures = get().originFigures.map(prepare);
-  const partner = libs.doubleYPartner(resolvedEntry, mappedFigures);
+  const partner = libs.doubleYPartner(resolvedEntry, mappedFigures, (f) => libs.resolveSpatialPanels(f, get().datasets));
   const dsForPartner = partner ? get().datasets.find((d) => d.id === entry.datasetId) : null;
+  if (dsForPartner && layerFamily.length > 2) toast("multi-panel layout: not every layer resolved a dataset — showing this layer only", "info");
   if (partner && dsForPartner) {
     const resolvedPartner = prepare(partner);
     const lower = (resolvedEntry.figure.layer ?? 1) <= (resolvedPartner.figure.layer ?? 1)
@@ -339,7 +340,7 @@ export function runOriginFigureApply(
       set({
         ...ORIGIN_FIGURE_MODE_RESET,
         ...ORIGIN_FIGURE_AXIS,
-        ...(y2Pair ? { rowRange: bookWin.rowRange } : {}), // F-480: a split layer keeps its plot range
+        ...(fig.second_y_pair ? { rowRange: bookWin.rowRange } : {}), // F-480: a split layer keeps its plot range
         ...withOriginScales(lower.figure, upper.figure, originDirection(lower.figure, upper.figure, originDividePatch(get(), figureDivides(lower.figure, upper.figure), topAxisPatch(get().xFmt).xFmt))),
         xKey: baseSel.xKey,
         // The plotted-channel list derives from yKeys ALONE (y2Keys only tags
@@ -357,7 +358,7 @@ export function runOriginFigureApply(
           libs.figureCurveErrKeys(upper.figure, dsForPartner),
         ),
         y2Keys: partnerSel.yKeys,
-        ...(y2Pair && bookWin.refusal ? { yKeys: [], y2Keys: [] } : {}), // a range the sheet cannot hold: empty, told above
+        ...(fig.second_y_pair && bookWin.refusal ? { yKeys: [], y2Keys: [] } : {}), // a range the sheet cannot hold: empty, told above
         // Layer 2's own axis state -> the secondary axis (13.2 #6): range,
         // scale (withOriginScales), and title (falls back to auto when undecoded).
         y2AxisLabel: rightTitleLabel(upper.figure, false),

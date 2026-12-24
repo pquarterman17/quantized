@@ -33,7 +33,8 @@ REFUSE = "refuses the split"
 _BY_TREATMENT: dict[str, str] = {
     SHARED: """name frame page off_page x_from x_to x_log x_step x_title x_title_hidden x_title_auto
         x_scale_type axis_sides tick_sides tick_marks tick_labels_hidden element_scale source_hint
-        saved_preview fidelity layer_stacked stack_percent xy_text_bars show_legend row_range""",
+        saved_preview second_y_pair
+        fidelity layer_stacked stack_percent xy_text_bars show_legend row_range""",
     SCALE: "y_from y_to y_step y_log",
     TITLE: """y_title y2_title y_title_hidden y2_title_hidden y_title_auto y2_title_auto""",
     PRIMARY_Y: "minor_ticks tick_decimals tick_number_format tick_names",
@@ -186,9 +187,11 @@ def halves(fig: dict[str, Any], scale: dict[str, Any]) -> list[dict[str, Any]]:
     if all(c.get("secondY") for c in curves):
         return [_half(fig, scale, True, host=True, alone=True)]
     host_second = bool(scale.get("left"))
+    # the mark lets the app keep the two together where their page cannot be drawn as panels
+    pair = {**fig, "second_y_pair": True}
     return [
-        _half(fig, scale, host_second, host=True),
-        _half(fig, scale, not host_second, host=False),
+        _half(pair, scale, host_second, host=True),
+        _half(pair, scale, not host_second, host=False),
     ]
 
 
