@@ -21,7 +21,9 @@ import { checkInvariants } from "../../../test/windowLayoutInvariants";
 import { clearSelectionForTool, seedAnalysisSelection, useAnalysisSelection } from "../../../store/analysisSelection";
 import { isToolMounted, layoutTool, resetLayoutToolsForTests, setLayoutHostMounted } from "../../../store/layoutTools";
 import { resetToolDockForTests, toolDockSnapshot } from "../../../store/toolDock";
+import { useCommands } from "../../../store/commands";
 import { popOutOf, setPopOut } from "../../../store/popouts";
+import { floatAllWindows } from "../../../store/windowLayoutActions";
 import { useApp } from "../../../store/useApp";
 import ToolWindow from "../../overlays/ToolWindow";
 import { useToolAnalysisSelection } from "../analysisselection/useToolAnalysisSelection";
@@ -233,6 +235,24 @@ describe("tools open as layout windows", () => {
 
   // One rule for every tool (GUI redesign step 2.5): Escape closes. Only from a
   // field does it first step out to the title bar, so a typed value is not lost.
+  it("lists every open tool as a command, and drops it on close", async () => {
+    const listed = () => useCommands.getState().menuCommands.filter((c) => c.id.startsWith("layout-show-tool-")).map((c) => c.label);
+    const { unmount } = render(<><LayoutHost /><Workshop /><Workshop id="baseline" title="Baseline" /></>);
+    await mounted("baseline");
+    await expect.poll(() => listed().sort()).toEqual(["Baseline", "Curve Fit"]);
+    unmount();
+    expect(listed()).toEqual([]);
+  });
+
+  it("Float all cascades tools that have no saved place", async () => {
+    render(<><LayoutHost /><Workshop /><Workshop id="baseline" title="Baseline" /></>);
+    await mounted("baseline");
+    useApp.setState({ toolWindowLayout: {} });
+    act(() => floatAllWindows());
+    const rects = ["peaks", "baseline"].map((id) => s().toolWindowLayout[id]!);
+    expect(Math.abs(rects[0].y - rects[1].y)).toBe(24);
+  });
+
   it("Escape closes a docked tool", async () => {
     render(<><LayoutHost /><Workshop /></>);
     await mounted("peaks");

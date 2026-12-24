@@ -112,6 +112,11 @@ describe("ToolFooter", () => {
     frame.remove();
   });
 
+  it("says Live for a tool with no primary", () => {
+    render(<ToolFooter live />);
+    expect(screen.getByText("Live")).toBeInTheDocument();
+  });
+
   it("puts Reset first and the primary last", () => {
     render(<Tool primary={{ label: "Fit", run: () => {} }} reset={() => {}} />);
     const names = screen.getAllByRole("button").map((b) => b.textContent);
