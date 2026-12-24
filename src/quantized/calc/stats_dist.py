@@ -21,6 +21,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy import stats as sps
 
+from quantized.calc._constant import is_constant
 from quantized.calc.stats_power import t_power
 
 __all__ = ["fit_distribution", "fit_distributions", "required_n", "t_test_power"]
@@ -51,9 +52,15 @@ def fit_distribution(x: NDArray[np.float64], dist: str = "normal") -> dict[str, 
     xv = xv[np.isfinite(xv)]
     if xv.size < 5:
         raise ValueError("fit_distribution needs at least 5 finite observations")
+    if float(np.ptp(xv)) == 0.0:
+        # A zero-width sample has no maximum-likelihood fit (the likelihood is unbounded):
+        # scipy returns sigma 0 / NaN AIC or a spike that would "win" the comparison.
+        raise ValueError("fit_distribution needs data that vary (every value is the same)")
     family, fit_kw, n_params, positive = _FAMILIES[dist]
     if positive and np.any(xv <= 0):
         raise ValueError(f"{dist} requires strictly positive data")
+    if n_params > 1 and is_constant(xv):
+        raise ValueError(f"all values are identical; a {dist} distribution cannot be fitted")
 
     fitted = family.fit(xv, **fit_kw)
     loglike = float(np.sum(family.logpdf(xv, *fitted)))
