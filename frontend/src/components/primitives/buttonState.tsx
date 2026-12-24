@@ -1,13 +1,14 @@
 // The behaviour Button and IconButton share (plan 2.3): busy and "disabled with
 // a reason".
 
-import { useId, type ButtonHTMLAttributes, type MouseEvent } from "react";
+import { useId, type ButtonHTMLAttributes, type KeyboardEvent, type MouseEvent } from "react";
 
 /** TooltipLayer shows the target's tip at once on this event. */
 export const TIP_NOW = "qz-tip-now";
 
 export interface ButtonBehaviour {
-  /** Busy: `aria-busy`, a spinner over the label (width unchanged), clicks ignored. */
+  /** Busy: `aria-busy`, a spinner over the label (width unchanged). Blocked like `disabledReason`: no press,
+   *  double-click, context-menu or key handler of the caller's runs (Tab and Escape keys still do). */
   loading?: boolean;
   /** Why the button cannot be used. With a reason the button stays focusable
    *  (`aria-disabled`), shows the reason on hover, focus and click, and links
@@ -35,6 +36,16 @@ export function useButtonState(props: Native & ButtonBehaviour) {
   // native bubble. With a reason, the reason is the tooltip.
   const name = rest["data-tip"] ?? rest["aria-label"] ?? (typeof children === "string" ? children : undefined);
 
+  // A native `disabled` button fires none of these; a focusable blocked one must not either.
+  const keys = (h?: (e: KeyboardEvent<HTMLButtonElement>) => void) =>
+    h && ((e: KeyboardEvent<HTMLButtonElement>) => void ((e.key === "Tab" || e.key === "Escape") && h(e)));
+  const inert = blocked
+    ? {
+        onMouseDown: undefined, onMouseUp: undefined, onPointerDown: undefined, onPointerUp: undefined,
+        onDoubleClick: undefined, onContextMenu: undefined, onKeyDown: keys(rest.onKeyDown), onKeyUp: keys(rest.onKeyUp),
+      }
+    : undefined;
+
   const native: Native = {
     ...rest,
     title: reason ?? title,
@@ -52,6 +63,7 @@ export function useButtonState(props: Native & ButtonBehaviour) {
           if (reason !== null) e.currentTarget.dispatchEvent(new CustomEvent(TIP_NOW, { bubbles: true }));
         }
       : onClick,
+    ...inert,
   };
 
   // Named by attribute, not by text, so a reason also printed beside the button is not found twice.

@@ -48,6 +48,23 @@ describe("Button disabledReason", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Select a dataset first");
   });
 
+  it.each([{ disabledReason: "why" }, { loading: true }])("runs no activation handler while blocked (%o)", (how) => {
+    const fired: string[] = [];
+    const log = (name: string) => () => void fired.push(name);
+    render(
+      <Button {...how} onClick={log("click")} onMouseDown={log("down")} onPointerDown={log("pointer")} onDoubleClick={log("double")}
+        onContextMenu={log("menu")} onKeyDown={(e) => void fired.push(`key ${e.key}`)} onKeyUp={log("keyup")} onFocus={log("focus")}>
+        Go
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Go" });
+    for (const fire of [fireEvent.mouseDown, fireEvent.pointerDown, fireEvent.doubleClick, fireEvent.contextMenu, fireEvent.click]) fire(button);
+    for (const key of ["Enter", " ", "ArrowDown", "Escape"]) fireEvent.keyDown(button, { key });
+    fireEvent.keyUp(button, { key: " " });
+    fireEvent.focus(button);
+    expect(fired).toEqual(["key Escape", "focus"]);
+  });
+
   it("does nothing while disabled is explicitly false", () => {
     const onClick = vi.fn();
     render(<Button disabled={false} disabledReason="why" onClick={onClick}>Go</Button>);
