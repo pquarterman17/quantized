@@ -69,4 +69,12 @@ describe("paste intake", () => {
     expect(data.time[0]).toBe(1);
     expect(data.values.map((r) => r[0])).toEqual(ys);
   });
+
+  it.each([
+    ["a fully quoted CSV", '"x","y"\n"1","2"\n"3","4"'],
+    ["Fortran D exponents", "x\ty\n1.5D-3\t2.5D-3"],
+  ])("hands %s to the parser as pasted", async (_name, text) => {
+    await run(text);
+    expect(parseImportText).toHaveBeenCalledWith(text, {});
+  });
 });
