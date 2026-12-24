@@ -1,8 +1,8 @@
 """Page labels clear every panel's tick numbers (the export half of one rule).
 
-The screen's twin is ``clearOfNumbers`` (``frontend/src/lib/pageLabelNumbersEdit.ts``), pinned
-with it by the ``numbers`` cases of ``tests/fixtures/wire/page_labels.json``. A label whose box touches a
-tick number of ANY panel (its own or a neighbour's) moves to the nearest place that touches no tick
+The screen's twin is ``clearOfNumbers`` (``frontend/src/lib/pageLabelNumbersEdit.ts``), pinned by
+the ``numbers`` cases of ``tests/fixtures/wire/page_labels.json``. A label whose box touches a tick
+number of ANY panel (its own or a neighbour's) moves to the nearest place that touches no tick
 number and no axis title: over, under, left or right of what it touched, ``gap`` clear, whichever
 moves it least (ties: up, down, left, right).
 """
