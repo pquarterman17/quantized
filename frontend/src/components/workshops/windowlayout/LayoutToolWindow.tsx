@@ -28,6 +28,7 @@ import { isLayoutTool } from "../../../lib/windowLayout/toolCatalog";
 import { patchLayoutTool, registerLayoutTool, useLayoutHostMounted } from "../../../store/layoutTools";
 import type { ToolWindowProps } from "../../overlays/ToolWindowFrame";
 import ToolSlot from "./ToolSlot";
+import { useFieldStepOut } from "./useFieldStepOut";
 import { popOutOf, usePopOut } from "../../../store/popouts";
 import { useApp } from "../../../store/useApp";
 import { SurfaceDoc } from "../../../lib/surfaceDoc";
@@ -109,8 +110,10 @@ function ToolLayoutWindow({ id, title, x, y, width = 360, onClose, helpTopic, he
     patchLayoutTool(id, { title: text, onClose: hasClose ? close : undefined, helpTopic, width, x, y, head: hasHead ? head : null, busy });
   }, [id, text, hasClose, close, helpTopic, width, x, y, hasHead, head, busy]);
 
-  // Escape: cancel a running job first; one with no Cancel keeps the tool open. From a field it only steps out to the window's title bar (a
-  // typed value is never dropped by one keystroke); from anywhere else in the window it closes the tool.
+  // Escape from a field only steps out to the window's title bar (a typed value is never dropped by one
+  // keystroke). From anywhere else it cancels a running job, keeps the tool open over one it cannot cancel,
+  // and otherwise closes the tool.
+  useFieldStepOut([head, body], () => focusTitleBar(toolRef(id)), !popped);
   useEscapeSurface("window", (e) => {
     const at = e.target;
     if (!isElement(at)) return false;
@@ -119,10 +122,6 @@ function ToolLayoutWindow({ id, title, x, y, width = 360, onClose, helpTopic, he
     const job = escapeRunIn(frame);
     if (job === "cancelled") return true;
     if (popped) return false; // Escape never closes a tool that is out (as the classic frame)
-    if (!at.closest(".qzk-wl-title, .qzk-win-title") && at.matches("input, select, textarea, [contenteditable=true]")) {
-      focusTitleBar(toolRef(id));
-      return true;
-    }
     if (!closeRef.current) return false;
     if (job === "running" || busy) setStatus(`${text} is still running, so it stays open.`);
     else closeRef.current();

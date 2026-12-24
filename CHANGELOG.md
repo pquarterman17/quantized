@@ -60,7 +60,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
-- Tool windows share one title bar (Close is on the right) and close with Escape.
+- Tool windows share one title bar (Close is on the right) and close with Escape. From a field of a docked tool the first Escape steps out to the title bar, and a tool stays open while it runs a job that has no Cancel.
 - Each tool's main button is bottom right and runs on Enter: Curve fit (Refit once fitted), Find peaks then Fit peaks, Baseline (Estimate then Subtract baseline, saying why when it is off), Statistical tests, Surface fit, Optical gap, Small-angle scattering, Curve measurements and Math extras. Signal processing, RSM analysis and the test chooser put theirs there too.
 - Signal processing and Math extras show Cancel only while running.
 - Peak analyzer: Back, Next, Fit and Add to report are in one footer; the peak table button reads Save to peak table.

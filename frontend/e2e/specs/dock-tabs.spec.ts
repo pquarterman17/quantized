@@ -98,3 +98,17 @@ test("a reload restores the docked tools, their order and the front tab", async 
   await expect.poll(names).toEqual(["Style", "Curve fit", "Peaks"]);
   await expect(tab(page, "Curve fit")).toHaveAttribute("aria-selected", "true");
 });
+
+test("Escape from a docked tool's field steps out to the title bar, then closes", async ({ page }) => {
+  await load(page, "two-peaks.csv");
+  await runPaletteCommand(page, "Find peaks…");
+  const peaks = page.getByRole("region", { name: "Peaks", exact: true });
+  await peaks.locator("summary", { hasText: "Advanced" }).click();
+  const field = peaks.getByRole("spinbutton", { name: "SNR threshold" });
+  await field.click();
+  await page.keyboard.press("Escape");
+  await expect(field).not.toBeFocused();
+  await expect(tab(page, "Peaks")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(tab(page, "Peaks")).toHaveCount(0);
+});
