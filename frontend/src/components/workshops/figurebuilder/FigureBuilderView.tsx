@@ -75,7 +75,9 @@ export default function FigureBuilderView() {
   // Once per open: a window remembered at the old thumbnail width reopens
   // wide enough for the preview (ToolWindow's default only applies when no
   // layout was ever stored).
+  const [openLayout] = useState(storedLayout);
   useEffect(() => {
+    const storedLayout = openLayout;
     const short = storedLayout?.height != null && storedLayout.height < MIN_HEIGHT;
     if (storedLayout && (storedLayout.width < LEGACY_WIDTH || short) && setLayout) {
       const width = storedLayout.width < LEGACY_WIDTH ? defaultWidth() : storedLayout.width;
@@ -84,8 +86,7 @@ export default function FigureBuilderView() {
       const pos = clampToolWindowPos(storedLayout.x, storedLayout.y, width, TITLE_BAR_HEIGHT, { width: window.innerWidth, height: window.innerHeight });
       setLayout(WINDOW_ID, { ...storedLayout, ...pos, width, height: short ? null : storedLayout.height });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [openLayout, setLayout]);
 
   return (
     <ToolWindow id={WINDOW_ID} title={title} width={defaultWidth()} onClose={onClose}>

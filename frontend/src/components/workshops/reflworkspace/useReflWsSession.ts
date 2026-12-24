@@ -77,7 +77,7 @@ export function useReflWsSession() {
     if (presets && !useReflWorkspace.getState().model) {
       setModel(starterModel(presets, probeRadiation(active?.data.metadata) ?? "xray"));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the presets arrive
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `active`/`setModel`: seed once when presets arrive, from the sheet active then
   }, [presets]);
 
   const bindDataset = useCallback(
@@ -116,9 +116,11 @@ export function useReflWsSession() {
 
   // An empty data list follows the library's active data set (a file just imported or selected).
   const empty = model !== null && model.data.length === 0;
+  const activeId = active?.id;
+  const activeColumns = active?.data.labels.length; // a lazy file's columns arriving binds again
   useEffect(() => {
-    if (empty && active && presets) bindDataset(active.id);
-  }, [empty, active?.id, active?.data.labels.length, presets, bindDataset]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (empty && activeId && presets) bindDataset(activeId);
+  }, [empty, activeId, activeColumns, presets, bindDataset]);
 
   // The scale starts at the intensity the bound file states, on every way data get bound (import, choice, Add data set,
   // a lazy file arriving). Only an untouched scale moves: see reflWsScaleSeed.

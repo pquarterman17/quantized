@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from "react";
 
 import DetailsHeaderRow from "./DetailsHeaderRow";
 import DetailsRow, { isTextEditorTarget, type DetailsRenameState } from "./DetailsRow";
@@ -151,14 +151,14 @@ export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary
   // LibraryTree.tsx): when the row that held focus is gone after a re-render
   // and the DOM orphaned focus to <body>, land on the nearest surviving row
   // by its PREVIOUS position — never steal focus that moved elsewhere.
-  useEffect(() => {
+  const recoverFocus = useEffectEvent(() => {
     if (focusKey != null && keyIndex(focusKey) < 0 && document.activeElement === document.body) {
       const prevIdx = prevRowsRef.current.findIndex((r) => r.node.key === focusKey);
       focusRowAt(Math.min(Math.max(prevIdx, 0), rows.length - 1));
     }
     prevRowsRef.current = rows;
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed off the row list only
-  }, [rows]);
+  });
+  useEffect(() => recoverFocus(), [rows]); // keyed off the row list only
 
   // ORGANIC-SCROLL focus fallback (lib/scrollOutFocus). A mouse-wheel scroll
   // that unmounts the focused <tr> orphans focus to <body> with no keystroke

@@ -118,6 +118,15 @@ describe("PanelOverlayWindow — cheap re-render gate (no per-render row scan)",
     rerender(<PanelOverlayWindow datasets={[aExcluded, b]} />);
     await waitFor(() => expect(droppedRowsSpy.mock.calls.length).toBeGreaterThan(callsAfterFirstRender));
   });
+
+  it("rebuilds when a column's type changes (it decides which filter entries apply)", async () => {
+    const a = dataset("a", "Alpha", [0, 1, 2]);
+    const { rerender } = render(<PanelOverlayWindow datasets={[a]} />);
+    await waitFor(() => expect(created.length).toBe(1));
+    const calls = droppedRowsSpy.mock.calls.length;
+    rerender(<PanelOverlayWindow datasets={[{ ...a, channelTypes: { 0: "nominal" } }]} />);
+    expect(droppedRowsSpy.mock.calls.length).toBeGreaterThan(calls);
+  });
 });
 
 // Regression: exercised via the real store elsewhere (PanelPlotWindow.test.tsx

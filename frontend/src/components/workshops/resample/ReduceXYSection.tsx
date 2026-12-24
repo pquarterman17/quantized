@@ -39,7 +39,10 @@ export default function ReduceXYSection({ onClose }: { onClose: () => void }) {
   const channels = picked ? picked.filter((c) => available.includes(c)) : available;
   // The window's subset range (the section above the tabs): Reduce rows reads X-Y rows, so it reads the same range.
   const item = useAnalysisSelection((s) => toolSelectionOf(s, RESAMPLE_TOOL)?.items.find((entry) => entry.datasetId === activeId) ?? null);
-  const range = useMemo(() => signalRangeOf(item), [item?.range, item?.rowRange, item?.rowIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const xRange = item?.range ?? null;
+  const rowRange = item?.rowRange ?? null;
+  const rowIds = item?.rowIds ?? null;
+  const range = useMemo(() => signalRangeOf({ range: xRange, rowRange, rowIds }), [xRange, rowRange, rowIds]);
   const params = useMemo(() => {
     const made = sigopParamsFromForm(method, form, channels);
     return typeof made === "string" || !range ? made : { ...made, fitRange: range };

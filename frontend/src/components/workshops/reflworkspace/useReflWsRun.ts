@@ -148,15 +148,19 @@ export function useReflWsRun(
   useEffect(() => {
     const launched = useReflWsLive.getState().launched;
     if (launched && useReflWsLive.getState().result) fresh.record(launched);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `fresh` (new each render): stamp once on mount; later renders must not restamp
   }, []);
   const stale = result !== null && fresh.stale;
   // Undo and Reset put a fit back only when it was current, and say so when they do (reflWsUndo).
   setFitCurrent(() => result !== null && !stale);
   const restored = useReflUndo((s) => s.restored);
+  // Only a put-back made while mounted counts: the counter outlives the workspace, and an earlier one must not restamp on return.
+  const seenRestored = useRef(restored);
   useEffect(() => {
-    if (restored > 0 && useReflWsLive.getState().result) fresh.rebase();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when a fit is put back
+    if (restored === seenRestored.current) return;
+    seenRestored.current = restored;
+    if (useReflWsLive.getState().result) fresh.rebase();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `fresh` (new each render): only a newly put-back fit restamps
   }, [restored]);
   const planRef = useRef(plan);
   planRef.current = plan;
@@ -194,7 +198,7 @@ export function useReflWsRun(
   const liveGone = liveRecord != null && recordGone(liveRecord, datasets);
   useEffect(() => {
     if (liveGone) clearResult();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- clearResult reads nothing that changes the outcome; re-run on the flag only
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `clearResult` (new each render, calls only stable setters): re-run on the flag only
   }, [liveGone]);
 
   async function run(): Promise<void> {

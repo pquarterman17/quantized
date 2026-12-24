@@ -83,12 +83,15 @@ export default function BuiltInPhaseIndexer() {
   // the previous dataset's result rather than showing it beside new data.
   const activeId = active?.id;
   useEffect(() => {
+    token.current++; // a reply still in flight belongs to the dataset just left
+    setBusy(false);
+    setError(null);
     setWavelength(String(wavelengthFromMetadata(active?.data.metadata) ?? CU_KA1_A));
     setPeakText(fittedPeakText(active));
     setConfirmedFor(null);
     setResult(null);
     stamp.record(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the dataset id only
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits active/stamp: reseed per dataset id only; later edits must not overwrite typed values
   }, [activeId]);
 
   const lambda = Number(wavelength);

@@ -18,10 +18,10 @@ export const trayStartsOpen = (): boolean => typeof window === "undefined" || wi
 
 export default function StatTrayToggle({ open, onToggle, onShortStage }: { open: boolean; onToggle: () => void; onShortStage: () => void }) {
   const ref = useRef<HTMLSpanElement>(null);
+  const fold = useRef(onShortStage); // the mount's own callback: measured once, when the tray mounts
   useLayoutEffect(() => {
     const h = ref.current?.closest(".qzk-stage")?.clientHeight ?? 0; // 0 = not laid out (a test DOM): leave the tray as it started
-    if (h > 0 && h < STAGE_FOLD_BELOW) onShortStage();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the tray mounts
+    if (h > 0 && h < STAGE_FOLD_BELOW) fold.current();
   }, []);
   return (
     <span ref={ref} style={{ display: "contents" }}>

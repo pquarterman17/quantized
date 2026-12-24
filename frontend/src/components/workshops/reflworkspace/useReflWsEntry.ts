@@ -59,20 +59,23 @@ export function useReflWsEntry(model: WsModel | null, presets: SldPreset[] | nul
         if (token.current !== mine) return;
         if (!ok) return setStatus("film stack hand-off cancelled: reflectivity model kept");
         clearBase();
-        setModel({ ...fromStackSeed(seed, model.radiation, presets), data: model.data });
+        // Data can finish binding while the question is open (a lazy file arriving): keep what is bound NOW.
+        const now = useReflWorkspace.getState().model ?? model;
+        setModel({ ...fromStackSeed(seed, now.radiation, presets), data: now.data });
         setStatus(`seeded the reflectivity model from ${seed.label ?? "the film stack"} (${model.radiation} SLDs)`);
         return;
       }
       setModel(withSldLayer(model, seed.sld));
       setStatus(`added ${seed.label ?? "the SLD layer"} to the reflectivity model`);
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the seed is the trigger
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits model/presets/setters: the seed (or their first arrival) is the trigger
   }, [seed, model === null, presets === null]);
 
   // A saved fit opened from Analysis Results: its model, samples, constraints and data come back; the
   // history (useReflFitHistory) then selects the record, because the workspace is bound to its data.
+  const hasModel = model !== null;
   useEffect(() => {
-    if (!recordId || !presets || !model || doneRecord.current === recordId) return;
+    if (!recordId || !presets || !hasModel || doneRecord.current === recordId) return;
     const hit = datasets.flatMap((d) => recordsFor(d)).find((r) => r.id === recordId);
     if (!hit) return;
     doneRecord.current = recordId;
@@ -88,5 +91,5 @@ export function useReflWsEntry(model: WsModel | null, presets: SldPreset[] | nul
     setModel(got.model);
     useReflWsSettings.getState().reset(hit.request.settings);
     if (got.skipped.length) setStatus(`restored without: ${got.skipped.join("; ")}`, "warn");
-  }, [recordId, presets, model === null, datasets]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [recordId, presets, hasModel, datasets, bindDataset, setModel, setStatus]);
 }

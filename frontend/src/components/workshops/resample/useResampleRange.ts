@@ -30,14 +30,18 @@ export function useResampleRange(targets: readonly Dataset[], recorded: unknown)
     try { return [signalRangeParse(recorded, "resample range"), ""]; } catch (e) { return [undefined, `The saved result's range cannot be replayed. ${e instanceof Error ? e.message : ""}`.trim()]; }
   }, [recorded]);
   const restored = useRef(false);
+  const itemId = item?.datasetId;
   useEffect(() => {
-    if (saved && item && !restored.current) {
+    if (saved && itemId !== undefined && !restored.current) {
       restored.current = true;
-      update(item.datasetId, rangeAsItem(saved), RESAMPLE_TOOL);
+      update(itemId, rangeAsItem(saved), RESAMPLE_TOOL);
     }
-  }, [saved, item?.datasetId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [saved, itemId, update]);
   const anySet = !!selection?.items.some((entry) => signalRangeSet(signalRangeOf(entry)));
-  const range = useMemo(() => signalRangeOf(item), [item?.range, item?.rowRange, item?.rowIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const xRange = item?.range ?? null;
+  const rowRange = item?.rowRange ?? null;
+  const rowIds = item?.rowIds ?? null;
+  const range = useMemo(() => signalRangeOf({ range: xRange, rowRange, rowIds }), [xRange, rowRange, rowIds]);
   const problem = savedError || (targets.length > 1 && anySet
     ? "A subset range reads one worksheet: row numbers mean different points on two. Clear the range or tick one dataset."
     : "");

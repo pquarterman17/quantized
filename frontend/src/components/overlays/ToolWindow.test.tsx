@@ -703,3 +703,24 @@ describe("ToolWindow safe landing with no Library container (P3.3 round 3)", () 
     expect(screen.getByTestId("app-root")).toHaveFocus();
   });
 });
+
+describe("ToolWindow viewport re-clamp after the panel changed width", () => {
+  it("a window that widened after opening is clamped at its new width on the next browser resize", () => {
+    const before = window.innerWidth;
+    const at = (width: number) => (
+      <ToolWindow id="widens" title="Test" x={100} y={90} width={width}>
+        body
+      </ToolWindow>
+    );
+    const { container, rerender } = render(at(200));
+    rerender(at(600)); // e.g. Resample switching to Reduce rows
+    try {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 500 });
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(winEl(container).style.width).toBe("500px");
+      expect(winEl(container).style.left).toBe("0px");
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: before });
+    }
+  });
+});

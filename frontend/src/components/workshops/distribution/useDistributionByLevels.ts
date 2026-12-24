@@ -136,7 +136,7 @@ export function useDistributionByLevels(
   const { byCol, setByCol } = byPartition;
   useEffect(() => {
     if (byCol === col) setByCol(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- byCol/setByCol omitted: By's options exclude `col`, only a `col` change collides
   }, [col]);
 
   // One histogram/descriptive/Shapiro fetch per By level, the SAME trio the
