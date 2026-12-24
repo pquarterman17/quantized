@@ -2,6 +2,7 @@
 // weights), and when on, each ticked map needs an error map before anything is sent.
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { modelsListed } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildAnalysisCommands } from "../../../commands/analysisCommands";
@@ -49,7 +50,7 @@ async function open() {
   const cmd = buildAnalysisCommands(useApp.getState).find((c) => c.id === "map-stack-fit")!;
   act(() => cmd.run());
   await screen.findByLabelText("Maps of the stack");
-  await screen.findByRole("option", { name: "Decay: Exponential Decay" });
+  await modelsListed("Exponential Decay");
   // the stack is the three maps ticked by hand (all six share one grid)
   for (const n of errs) fireEvent.click(screen.getByLabelText(n));
 }

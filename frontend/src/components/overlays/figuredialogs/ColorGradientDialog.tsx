@@ -27,6 +27,7 @@ import { SegmentedControl } from "../../primitives/SegmentedControl";
 import { Select } from "../../primitives";
 import ApplyButtons from "./ApplyButtons";
 import { useApplySession } from "../../../lib/useApplySession";
+import { Button } from "../../primitives/ButtonSelect";
 
 const LABELS: Record<RampMap, string> = {
   viridis: "Viridis", plasma: "Plasma", magma: "Magma", cividis: "Cividis (CVD-safe)", coolwarm: "Cool–warm (diverging)", turbo: "Turbo (rainbow)",
@@ -135,9 +136,9 @@ export default function ColorGradientDialog({ onClose }: { onClose: () => void }
       </>}
       <CurveListsEditor draft={draft} onChange={patch} empty={EMPTY} gradient={mode === "gradient"} />
       <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-        <button type="button" className="qz-btn" title="Keep these lists for new graphs: they are offered by Use my list" onClick={() => setSaved(saveMyLists({ colors: draft.colors, dashes: draft.dashes, symbols: draft.symbols }))}>Save as my list</button>
-        <button type="button" className="qz-btn" disabled={loadMyLists() === null} onClick={() => patch({ ...loadMyLists(), ...(mode === "gradient" ? { colors: undefined } : {}) })}>Use my list</button>
-        <button type="button" className="qz-btn qz-ghost" title="Empty all three lists (the built-in cycle again)" onClick={() => patch({ colors: undefined, dashes: undefined, symbols: undefined })}>Reset lists</button>
+        <Button type="button" title="Keep these lists for new graphs: they are offered by Use my list" onClick={() => setSaved(saveMyLists({ colors: draft.colors, dashes: draft.dashes, symbols: draft.symbols }))}>Save as my list</Button>
+        <Button type="button" disabled={loadMyLists() === null} disabledReason={loadMyLists() === null && "You have no saved colour list yet."} onClick={() => patch({ ...loadMyLists(), ...(mode === "gradient" ? { colors: undefined } : {}) })}>Use my list</Button>
+        <Button type="button" variant="ghost" title="Empty all three lists (the built-in cycle again)" onClick={() => patch({ colors: undefined, dashes: undefined, symbols: undefined })}>Reset lists</Button>
         {saved !== null && <span className="qzk-helptext" role="status">{saved ? "Saved as your list." : "Your list could not be saved here."}</span>}
       </div>
       <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
@@ -161,7 +162,7 @@ export default function ColorGradientDialog({ onClose }: { onClose: () => void }
         </div>
       )}
       <div style={{ display: "flex", gap: 6, justifyContent: "flex-end", marginTop: 4 }}>
-        {stored && <button type="button" className="qz-btn qz-ghost" onClick={() => apply(null)}>Remove gradient</button>}
+        {stored && <Button type="button" variant="ghost" onClick={() => apply(null)}>Remove gradient</Button>}
         <ApplyButtons onOk={() => apply(draft)} onApply={() => write(draft)} onCancel={onClose} disabled={!active} />
       </div>
     </div>

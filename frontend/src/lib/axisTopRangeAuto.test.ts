@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
 import uPlot from "uplot";
 
 import { axisDraft, axisDraftErrors, axisPatch } from "./axisDialogModel";
-import { sanitizeAxisExtras, type AxisFormat, type TopAxis } from "./axisFormat";
+import type { AxisFormat, TopAxis } from "./axisFormat";
+import { sanitizeAxisExtras } from "./axisFormatRead";
 import { topTicks } from "./axisTop";
 import { topRangeFit } from "./axisTopDraft";
 import { hasTopRange, topAtRange } from "./axisTopRange";

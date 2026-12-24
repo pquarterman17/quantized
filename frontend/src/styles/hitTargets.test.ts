@@ -14,6 +14,12 @@ describe("Library hit targets (UX-021)", () => {
     },
   );
 
+  it("reveals the row menu button on row hover, its own hover and keyboard focus", () => {
+    const reveal = css.match(/\.qzk-ds:hover \.qzk-menu-btn,[^{}]*\{[^}]*\}/)?.[0];
+    for (const selector of [".qzk-folder-head:hover .qzk-menu-btn", ".qzk-menu-btn:hover", ".qzk-menu-btn:focus-visible"]) expect(reveal).toContain(selector);
+    expect(reveal).toMatch(/\{\s*opacity: 1;\s*\}/);
+  });
+
   it("does not clip the view switch's targets", () => {
     expect(css.match(/^\.qzk-lib-view-switch \{ display: grid;[^}]*\}/m)?.[0]).not.toContain("overflow");
   });

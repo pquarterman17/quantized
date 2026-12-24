@@ -44,6 +44,8 @@ const EXEMPT: Readonly<Record<string, string>> = {
   // "Help for <panel>" as an item (the title bar's `?`), and the Stage view
   // tabs' menu is a two-item "show this view" navigation menu, not an object menu.
   "./ToolWindowTitleMenu.tsx": "its own Help item",
+  // The generic button-with-a-menu primitive: a chooser popover off its button.
+  "../primitives/MenuButton.tsx": "chooser popover",
   "../Stage/StageTabMenu.tsx": "view-tab navigation menu",
 };
 

@@ -101,7 +101,7 @@ function SurfaceFitPanelBody() {
           )}
 
           <div style={{ marginTop: 10, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <Button variant="primary" size="sm" disabled={f.busy || f.guessing || !f.model} title={f.guessing ? "Estimating start values…" : undefined} onClick={() => void f.fit()}>
+            <Button variant="primary" size="sm" disabled={f.busy || f.guessing || !f.model} disabledReason={f.busy || f.guessing ? "Still working; wait for it to finish." : !f.model && "Choose a surface model."} title={f.guessing ? "Estimating start values…" : undefined} onClick={() => void f.fit()}>
               {f.busy ? "Fitting…" : "Fit"}
             </Button>
             <Button size="sm" disabled={f.busy || !f.model} title="Re-estimate the start values from the data" onClick={f.resetGuess}>

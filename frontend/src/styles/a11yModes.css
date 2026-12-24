@@ -1,0 +1,66 @@
+/* Accessibility layer (WCAG 2.1 AA): focus rings on fields, state cues that do
+   not rest on a tint, and the OS contrast modes. Imported last. */
+
+/* A border-colour change was the only focus cue (about 1.2:1 against the
+   resting border). A lazy stylesheet loads after this one, so none may set
+   `outline: none` on a field at higher or equal specificity. */
+.qz-input:focus-visible,
+.qz-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.qzk-lib-resizer:focus-visible,
+.qzk-insp-resizer:focus-visible {
+  opacity: 1;
+}
+
+/* Active / selected states: a bar as well as the tint (1.4.1, 1.4.11). */
+.qz-seg-btn.qz-active,
+.qzk-roi-axis-toggle button.active,
+.qzk-tool-btn.active {
+  box-shadow: inset 0 -2px 0 currentColor;
+}
+.qzk-prefs-tab.active,
+.qz-iconsel-opt.active,
+.qz-cmdk-item.active {
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+@media (prefers-contrast: more) {
+  html[data-theme] {
+    --border: var(--border-strong);
+    --border-soft: var(--border-strong);
+    --text-faint: var(--text-dim);
+  }
+}
+
+/* Windows High Contrast drops backgrounds and box shadows: redraw the states
+   that are made of them with system colours. */
+@media (forced-colors: active) {
+  .qz-switch,
+  .qz-switch::after {
+    forced-color-adjust: none;
+    border-color: ButtonText;
+  }
+  .qz-switch { background: ButtonFace; }
+  .qz-switch::after { background: ButtonText; }
+  .qz-switch.qz-on { background: Highlight; border-color: Highlight; }
+  .qz-switch.qz-on::after { background: HighlightText; }
+  .qz-seg-btn.qz-active,
+  .qzk-prefs-tab.active,
+  .qzk-tool-btn.active,
+  .qz-btn[aria-pressed="true"],
+  .qz-icon-btn.qz-active,
+  .qzk-lib-view-option[aria-pressed="true"],
+  .qz-cmdk-item.active,
+  .qz-iconsel-opt.active,
+  .qzk-ds.selected,
+  .qzk-details-table tbody tr.selected {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .qzk-lib-resizer:focus-visible,
+  .qzk-insp-resizer:focus-visible {
+    outline: 2px solid Highlight;
+  }
+}

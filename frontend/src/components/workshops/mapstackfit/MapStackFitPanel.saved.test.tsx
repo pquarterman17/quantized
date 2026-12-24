@@ -2,6 +2,7 @@
 // the equation, seeds Start / bounds with what it was saved with, and runs like a typed equation.
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { chooseModel, modelPicker, modelsListed, openModelPicker } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildAnalysisCommands } from "../../../commands/analysisCommands";
@@ -53,16 +54,17 @@ async function open() {
   const cmd = buildAnalysisCommands(useApp.getState).find((c) => c.id === "map-stack-fit")!;
   act(() => cmd.run());
   await screen.findByLabelText("Maps of the stack");
-  await screen.findByRole("option", { name: "Decay: Exponential Decay" });
+  await modelsListed("Exponential Decay");
 }
 
 describe("Map stack fit: Curve Fit's saved equations", () => {
   it("offers a saved equation, fills the equation and the rows, and runs it unchanged", async () => {
     await open();
+    openModelPicker(modelPicker());
     expect(screen.getByRole("option", { name: OPTION })).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "__saved__:my decay" } });
+    await chooseModel("__saved__:my decay");
     expect((screen.getByLabelText("Equation") as HTMLInputElement).value).toBe("y = a*exp(-x/tau)+c");
-    expect((screen.getByLabelText("Model") as HTMLSelectElement).value).toBe("__saved__:my decay");
+    expect(modelPicker()).toHaveAttribute("data-value", "__saved__:my decay");
     await screen.findByLabelText("tau start");
     // starts and bounds as saved; a blank saved start stays blank (automatic)
     await waitFor(() => expect((screen.getByLabelText("a start") as HTMLInputElement).value).toBe("5"));
@@ -84,17 +86,18 @@ describe("Map stack fit: Curve Fit's saved equations", () => {
   it("is read-only: Curve Fit's saved list is untouched, and editing the text detaches the pick", async () => {
     await open();
     const before = JSON.stringify(loadCustomModels());
-    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "__saved__:my decay" } });
+    await chooseModel("__saved__:my decay");
     await screen.findByLabelText("tau start");
     fireEvent.change(screen.getByLabelText("Equation"), { target: { value: "m*x+b" } });
     await screen.findByLabelText("m start");
-    expect((screen.getByLabelText("Model") as HTMLSelectElement).value).toBe("__equation__");
+    expect(modelPicker()).toHaveAttribute("data-value", "__equation__");
     expect((screen.getByLabelText("m start") as HTMLInputElement).value).toBe("");
     expect(JSON.stringify(loadCustomModels())).toBe(before);
   });
 
   it("follows the library: a deleted equation is no longer offered", async () => {
     await open();
+    openModelPicker(modelPicker());
     expect(screen.getByRole("option", { name: OPTION })).toBeInTheDocument();
     act(() => { deleteCustomModel("my decay"); });
     await waitFor(() => expect(screen.queryByRole("option", { name: OPTION })).toBeNull());

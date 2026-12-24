@@ -112,13 +112,13 @@ export default function PlotSpecBar({
                 {p.name}
               </button>
               <span className="qzk-plotspec-actions">
-                <IconButton title="Duplicate" aria-label={`Duplicate ${p.name}`} onClick={() => onDuplicate(p.id)}>
+                <IconButton description="Duplicate" label={`Duplicate ${p.name}`} onClick={() => onDuplicate(p.id)}>
                   ⧉
                 </IconButton>
-                <IconButton title="Rename" aria-label={`Rename ${p.name}`} onClick={() => void handleRename(p)}>
+                <IconButton description="Rename" label={`Rename ${p.name}`} onClick={() => void handleRename(p)}>
                   ✎
                 </IconButton>
-                <IconButton title="Delete" aria-label={`Delete ${p.name}`} onClick={() => void handleDelete(p)}>
+                <IconButton description="Delete" label={`Delete ${p.name}`} onClick={() => void handleDelete(p)}>
                   ✕
                 </IconButton>
               </span>

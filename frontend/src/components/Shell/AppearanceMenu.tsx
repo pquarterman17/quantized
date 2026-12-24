@@ -62,7 +62,8 @@ export default function AppearanceMenu() {
       <button
         aria-label="Appearance"
         className={`qz-icon-btn${open ? " active" : ""}`}
-        title="Appearance (theme · accent · density · palette)"
+        data-tip="Appearance"
+        data-tip-desc="Theme, accent, density and series palette"
         onClick={() => setOpen((o) => !o)}
       >
         ⚙

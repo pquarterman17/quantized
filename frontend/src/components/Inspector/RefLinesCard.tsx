@@ -135,7 +135,7 @@ export default function RefLinesCard() {
               {typeof r.label === "string" && r.label ? `${r.label} · ` : ""}{r.axis.toUpperCase()} = <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{fmtNum(r.value)}</span>
             </span>
             <Button size="sm" variant="ghost" aria-label={`Format line ${r.axis.toUpperCase()} = ${fmtNum(r.value)}`} onClick={() => openFigureDialog({ kind: "refLine", id: r.id })}>Format…</Button>
-            <IconButton aria-label={`Remove line ${r.axis.toUpperCase()} = ${fmtNum(r.value)}`} title="Remove" onClick={() => removeRowSafely(containerRef.current, () => removeRefLine(r.id, true))}
+            <IconButton label={`Remove line ${r.axis.toUpperCase()} = ${fmtNum(r.value)}`} description="Remove" onClick={() => removeRowSafely(containerRef.current, () => removeRefLine(r.id, true))}
               onKeyDown={absorbStrayDeleteOnContainer}>
               ✕
             </IconButton>

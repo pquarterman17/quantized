@@ -27,6 +27,7 @@ import ToolWindow from "../../overlays/ToolWindow";
 import { NumberField } from "../../primitives/NumberField";
 import CellHitList from "./CellHitList";
 import { useCellSearch, type CellHit } from "./useCellSearch";
+import { Button } from "../../primitives/ButtonSelect";
 
 const FolderSearch = lazyRegion(() => import("./FolderSearch"), "Folder search");
 
@@ -119,8 +120,8 @@ export default function SearchPanel() {
         onChange={setQuery}
       />
       <div role="group" aria-label="Search scope" style={{ display: "flex", gap: 6, marginTop: 6 }}>
-        <button className="qz-btn" aria-pressed={scope === "project"} onClick={() => setScope("project")}>In project</button>
-        <button className="qz-btn" aria-pressed={scope === "folder"} onClick={() => setScope("folder")}>In folder</button>
+        <Button aria-pressed={scope === "project"} onClick={() => setScope("project")}>In project</Button>
+        <Button aria-pressed={scope === "folder"} onClick={() => setScope("folder")}>In folder</Button>
       </div>
       {scope === "folder" ? (
         <FolderSearch query={query} />

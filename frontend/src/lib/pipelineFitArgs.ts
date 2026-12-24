@@ -6,7 +6,7 @@ export function fitStartArgs(p: Record<string, unknown>, toPy: (value: unknown) 
   if (!Array.isArray(p.p0)) return "";
   const auto = Array.isArray(p.autoStart) ? p.autoStart : [];
   const p0 = p.p0.map((v, i) => (auto.includes(i) ? null : v));
-  return ["p0", "lower", "upper", "fixed"]
+  return ["p0", "lower", "upper", "fixed", "constraints"]
     .filter((k) => Array.isArray(p[k]))
     .map((k) => `, ${k}=${toPy(k === "p0" ? p0 : p[k])}`)
     .join("");

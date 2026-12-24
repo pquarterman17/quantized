@@ -84,7 +84,7 @@ export default function CurieWeissPane() {
         {" "}Also fit a temperature-independent term (χ₀)
       </label>
       <div style={{ marginTop: 12 }}>
-        <Button variant="primary" size="sm" disabled={c.busy || c.problem !== null} onClick={() => void c.fit()}>
+        <Button variant="primary" size="sm" disabled={c.busy || c.problem !== null} disabledReason={c.problem ?? (c.busy && "Still working; wait for it to finish.")} onClick={() => void c.fit()}>
           {c.busy ? "Fitting…" : "Create Curie–Weiss fit →"}
         </Button>
       </div>

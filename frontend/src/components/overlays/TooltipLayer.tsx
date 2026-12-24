@@ -28,12 +28,12 @@ export interface Tip {
 
 const TooltipBubble = lazyRegion(() => import("./TooltipBubble"), "Tooltip");
 
-const DWELL_MS = 400;
+type Delegate = typeof import("./tooltipDelegate");
+let delegate: Delegate | undefined;
 
-function readTip(el: HTMLElement): { name: string; desc: string | null; hint: string | null } | null {
-  const name = el.getAttribute("data-tip");
-  if (!name) return null;
-  return { name, desc: el.getAttribute("data-tip-desc"), hint: el.getAttribute("data-tip-key") };
+/** Fetch the delegate's chunk. Once it is here, a layer attaches as it mounts (tests await this first). */
+export async function loadTooltips(): Promise<Delegate> {
+  return (delegate ??= await import("./tooltipDelegate"));
 }
 
 /** `doc` is the document this delegate listens in and shows its tips in. The main window mounts one on its own
@@ -47,57 +47,17 @@ export default function TooltipLayer({ doc = document }: { doc?: Document }) {
   whatIsThisRef.current = whatIsThis;
 
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const clear = () => {
-      if (timer) clearTimeout(timer);
-      timer = undefined;
+    let detach: (() => void) | undefined;
+    let gone = false;
+    const attach = (m: Delegate) => {
+      if (!gone) detach = m.attachTooltips(doc, setTip, () => whatIsThisRef.current);
     };
-    const schedule = (el: HTMLElement) => {
-      const body = readTip(el);
-      if (!body) return;
-      const rect = el.getBoundingClientRect();
-      clear();
-      const show = () => {
-        const below = rect.top < 90; // flip below near the top edge
-        setTip({
-          ...body,
-          x: rect.left + rect.width / 2,
-          y: below ? rect.bottom + 8 : rect.top - 8,
-          below,
-        });
-      };
-      if (whatIsThisRef.current) show();
-      else timer = setTimeout(show, DWELL_MS);
-    };
-    const dismiss = () => {
-      clear();
-      setTip(null);
-    };
-    const onOver = (e: MouseEvent) => {
-      const el = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-tip]");
-      if (el) schedule(el);
-    };
-    const onFocusIn = (e: FocusEvent) => {
-      const el = (e.target as HTMLElement | null)?.closest<HTMLElement>("[data-tip]");
-      if (el) schedule(el);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") dismiss();
-    };
-    doc.addEventListener("mouseover", onOver);
-    doc.addEventListener("mouseout", dismiss);
-    doc.addEventListener("mousedown", dismiss);
-    doc.addEventListener("focusin", onFocusIn);
-    doc.addEventListener("focusout", dismiss);
-    doc.addEventListener("keydown", onKey);
+    if (delegate) attach(delegate);
+    // A failed fetch leaves no tooltips until the next mount; it must not be an unhandled rejection.
+    else void loadTooltips().then(attach, () => undefined);
     return () => {
-      clear();
-      doc.removeEventListener("mouseover", onOver);
-      doc.removeEventListener("mouseout", dismiss);
-      doc.removeEventListener("mousedown", dismiss);
-      doc.removeEventListener("focusin", onFocusIn);
-      doc.removeEventListener("focusout", dismiss);
-      doc.removeEventListener("keydown", onKey);
+      gone = true;
+      detach?.();
     };
   }, [doc]);
 

@@ -54,10 +54,10 @@ describe("Plot setup dialog", () => {
 
   it("Apply stays disabled, with the reason shown, until an X and a Y are chosen", () => {
     render(<PlotSetupDialog seed={{ datasetId: "d1", cols: [1], mode: "replace" }} onClose={() => undefined} />);
-    expect((screen.getByRole("button", { name: "Apply" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
     expect(screen.getByText("Choose an X column (or the sheet's own X).")).toBeTruthy();
     pick("X2: X");
-    expect((screen.getByRole("button", { name: "Apply" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole("button", { name: "Apply" })).toBeEnabled();
   });
 
   it("the plot list shows each plot's columns and its row window", () => {

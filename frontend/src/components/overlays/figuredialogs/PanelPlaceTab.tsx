@@ -10,6 +10,7 @@ import { clearPanelPlace, setPanelPlace } from "../../../store/panelArrange";
 import { useApp } from "../../../store/useApp";
 import { usePanelsTabHandle, type PanelsTabProps } from "./panelsTabHandle";
 import { usePanelScope } from "./usePanelScope";
+import { Button } from "../../primitives/ButtonSelect";
 
 const NAMES = ["Left", "Top", "Width", "Height"] as const;
 const round = (v: number): string => String(Math.round(v * 1e4) / 1e4);
@@ -76,7 +77,7 @@ function PlaceForm({ panel, ctx, session: inSession, handle }: PanelsTabProps & 
       <div className="qzk-helptext" role="note">Measured from the top left of the page. A panel may overlap another or stand partly past the page's right or bottom edge (at least half of it stays on the page); the one lower on the page, then further right, is on top.</div>
       {issue && <p className="qzk-analysis-input-issue warning" role="alert">{issue}</p>}
       <div>
-        <button className="qz-btn" disabled={ctx.own?.place === undefined} title="Put this panel back where Origin has it; its other settings stay" onClick={() => { inSession(() => clearPanelPlace(panel)); setText(null); }}>Origin’s place</button>
+        <Button disabled={ctx.own?.place === undefined} title="Put this panel back where Origin has it; its other settings stay" onClick={() => { inSession(() => clearPanelPlace(panel)); setText(null); }}>Origin’s place</Button>
       </div>
     </div>
   );

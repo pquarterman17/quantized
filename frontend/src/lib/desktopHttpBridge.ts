@@ -73,8 +73,8 @@ export const httpDesktopBridge: Required<DesktopBridgeApi> = {
   path_status: (path) => json("path_status", { path }),
   save_file_dialog: (suggestedName = "", directory = "") =>
     dialog("save_file_dialog", { suggested_name: suggestedName, directory }, { path: null }),
-  write_project_file: (path, content, lockToken = "") =>
-    multipart("write_project_file", { path, lock_token: lockToken }, content),
+  write_project_file: (path, content, lockToken = "", quick = false) =>
+    multipart("write_project_file", { path, lock_token: lockToken, quick }, content),
   open_project_file: (directory = "") => dialog("open_project_file", { directory }, { path: null }, true),
   read_project_file: (path) => json("read_project_file", { path }),
   probe_source: (path) => json("probe_source", { path }),

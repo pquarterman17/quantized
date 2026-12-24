@@ -2,6 +2,7 @@
 // a typed start always registers, even when it equals the model's registry default.
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import { modelsListed } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -48,7 +49,7 @@ beforeEach(() => {
 
 async function openStarts() {
   render(<CurveFitPanel />);
-  await screen.findByRole("option", { name: "Linear" });
+  await modelsListed("Linear");
   fireEvent.click(screen.getByRole("tab", { name: /Setup/ }));
   fireEvent.click(screen.getByRole("button", { name: /Start values & bounds/ }));
 }

@@ -4,6 +4,7 @@
 // all the data. The curve is drawn over the fitted range only, and across all the data on request.
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { modelsListed } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -62,7 +63,7 @@ const spec = (): FitSpec => useApp.getState().datasets[0]!.fitSpec!;
 
 async function fitOver(kind: "x" | "rows") {
   const view = render(<CurveFitPanel />);
-  await screen.findAllByRole("option", { name: "Linear" });
+  await modelsListed("Linear");
   fireEvent.click(header());
   if (kind === "rows") {
     fireEvent.click(screen.getByRole("button", { name: "Rows" }));
@@ -85,7 +86,7 @@ describe("the range rides with the saved fit", () => {
     // "Edit / rerun…" opens Curve Fit on the source sheet with a fresh selection
     useAnalysisSelection.getState().clear();
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     expect(await screen.findByTestId("cf-fit-range")).toHaveTextContent("Fit range: X 3 – 7");
     vi.mocked(fitModel).mockClear();
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Fit" })); });
