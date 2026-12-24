@@ -115,6 +115,7 @@ export function applyAxisExtras(
   ctx?: AxisExtrasContext,
 ): uPlot.Plugin | null {
   const extras: Extra[] = [];
+  const xBand = ctx?.turned ? axes[0]?.size : undefined; // a turned top axis is a side axis: measured, like X's own
   // The axis on the right, if the plot has one: Y2's format (an inherited one has no line of its own), or null for a Y3+,
   // whose line is its own. Asked here, before a mirrored Y axis (`oppositeAxis`) stands there too: it has no say in the box.
   const right = Number(axes[2]?.side) === 1 ? (axes[2].scale === "y2" && fmts[2] ? lookFormat(fmts[2], 2, ctx) : null) : undefined;
@@ -156,7 +157,7 @@ export function applyAxisExtras(
     // Labels drawn here turn themselves: uPlot's own rotation (bottom X only) is left off.
     const labels = cross ? null : labelPlan(own.lines, own.rotate, idx, !!pen?.opposite?.labels);
     const look = applyAxisLook(axis, idx, { ...own, ...(cross ? { offset: undefined } : {}), ...(labels ? { rotate: undefined } : {}) }, scale, ink, ctx);
-    if (labels) applyLabelsToAxis(axis, labels, idx, idx === 0);
+    if (labels) applyLabelsToAxis(axis, labels, idx, (idx === 0) !== !!ctx?.turned);
     // A value drawn inside a Y break's elided stretch is named once, over the outer Y axis (`lib/axisBreakNote.ts`).
     const refused = !breaks && idx === 0 && fmt.breakLook?.one === true && fmt.breaks?.length ? xBreakRefusal(scale, ctx) : null; // asked for, not drawn: say why
     const note = breaks && ctx && idx < 3 && ctx.breakMarks !== false ? (idx ? lineCutNote(ctx.cutParts ?? [ctx], breaks, idx === 2 ? 1 : 0) : xCutNote(ctx, breaks)) : refused ? `X break not drawn: ${refused}.` : null;
@@ -177,7 +178,7 @@ export function applyAxisExtras(
   }
   if (typeof ctx?.box === "object") limitFrame(ctx.box, hiddenFrameSides(fmts[0], fmts[1], right));
   const top = fmts[0]?.top;
-  if (top && axes[0]) axes.push(topAxis(top, axes[0]));
+  if (top && axes[0]) axes.push({ ...topAxis(top, axes[0]), ...(xBand ? { size: xBand } : {}) });
   const base = extras.length ? axisExtrasPlugin(extras, ink) : null;
   // Plan item 24: 1 X unit = 1 Y unit, on linear X and Y only (`lib/axisEqualAspect.ts`).
   if (!fmts[1]?.equal || scales[0] !== "linear" || scales[1] !== "linear") return base;
