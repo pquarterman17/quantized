@@ -8,7 +8,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { defaultPlotView, type PlotWindow } from "../../lib/plotview";
 import type { Dataset } from "../../lib/types";
 import { getPlots2Mode, setPlots2Mode } from "../../lib/plots2Mode";
-import { dock, emptyLayout } from "../../lib/windowLayout/ops";
+import { dock, emptyLayout, float } from "../../lib/windowLayout/ops";
 import { useActionBar } from "../../store/actionBar";
 import { focusRef } from "../../store/windowLayoutActions";
 import { useApp } from "../../store/useApp";
@@ -71,6 +71,16 @@ describe("the window it acts on", () => {
     await waitFor(() => expect(target()).toBe("Data"));
     expect(screen.getAllByRole("textbox", { name: "Formula" })).toHaveLength(1); // one bar, one set
     act(() => focusRef("plot:a"));
+    expect(target()).toBe("Graph a");
+    expect(btn("Pan")).toBeTruthy();
+  });
+
+  it("a press on the floating graph already focused takes the bar back from the Data window", async () => {
+    useApp.setState((st) => ({ windowLayout: float(st.windowLayout!, "plot:a") }));
+    render(<LayoutHost />);
+    act(() => focusRef("data"));
+    await waitFor(() => expect(target()).toBe("Data"));
+    fireEvent.pointerDown(document.querySelector('[data-qz-window="a"] .qzk-plotwin-body')!);
     expect(target()).toBe("Graph a");
     expect(btn("Pan")).toBeTruthy();
   });

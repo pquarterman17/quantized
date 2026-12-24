@@ -22,7 +22,7 @@ import type { WindowLayoutV1, WindowRef } from "../../../lib/windowLayout/types"
 import { useActionBar } from "../../../store/actionBar";
 import { useApp } from "../../../store/useApp";
 import { EDGE_GAP, PLOT_BAR_CLEAR, TOOL_W } from "../../../lib/windowLayout/visibility";
-import { floatKeyOf, focusRef, plotIdOf } from "../../../store/windowLayoutActions";
+import { floatKeyOf, focusRef, noteBarPress, plotIdOf } from "../../../store/windowLayoutActions";
 import { closeFromChrome } from "./chromeActions";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import PlotWindowFrame from "../../windows/PlotWindowFrame";
@@ -139,6 +139,8 @@ export default function FloatLayer({
   const [epoch, setEpoch] = useState(0);
   const watch = (ref: WindowRef) => (e: React.PointerEvent) => {
     const id = plotIdOf(ref);
+    // The frame focuses or raises itself, which says nothing to the Action bar when it already is in front.
+    if (id !== null) noteBarPress(ref);
     if (id !== null && plotWindows.find((w) => w.id === id)?.winState === "maximized") return;
     dragFromPointerDown(e, { ref, title: titleOf(ref), docked: false, onCancel: () => setEpoch((n) => n + 1) });
   };

@@ -221,6 +221,9 @@ function slotIsHidden(l: WindowLayoutV1, slot: Slot): boolean {
   return slotHidden(slotBox(slot, px, desk), [...plots, ...frames]);
 }
 
+/** A press that focuses or raises itself (a floating plot frame): the Action bar still has to hear it. */
+export const noteBarPress = (ref: WindowRef) => noteBarFocus(ref, useApp.getState());
+
 /** A pointer or keyboard landing in a window: a plot window takes the app's
  *  focus (only `kind: "plot"` can, as in classic), a floating one comes forward. */
 export function focusRef(ref: WindowRef): void {
