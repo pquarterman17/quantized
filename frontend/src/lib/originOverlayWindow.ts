@@ -5,6 +5,7 @@
 //
 // Lazy with its only importer, `lib/originOverlayFigure`.
 
+import { excludedSet } from "./rowstate";
 import type { DataStruct } from "./types";
 import type { OverlayBound } from "./originOverlay";
 
@@ -29,7 +30,7 @@ export function windowOverlay(overlay: DataStruct, bound: readonly OverlayBound[
   return { ...overlay, time, values };
 }
 
-/** The overlay rows of the rows excluded in the source books (`Dataset.excludedRows`), by the same blocks. */
+/** The overlay rows of the rows excluded in the source books, by the same blocks. */
 export function excludedOverlayRows(bound: readonly OverlayBound[]): number[] {
   const seen = new Set<string>();
   const out: number[] = [];
@@ -38,7 +39,7 @@ export function excludedOverlayRows(bound: readonly OverlayBound[]): number[] {
     const key = `${b.ds.id}#${b.xText ? `t:${b.xText}` : b.xCh}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    for (const r of b.ds.excludedRows ?? []) out.push(start + r);
+    for (const r of excludedSet(b.ds)) out.push(start + r);
     start += b.ds.data.time.length;
   }
   return out;
