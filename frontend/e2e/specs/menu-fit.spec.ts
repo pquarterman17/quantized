@@ -25,6 +25,11 @@ for (const size of [
     await page.setViewportSize(size);
     await gotoApp(page);
     await expect(page.getByRole("menuitem", { name: "File", exact: true })).toBeVisible();
+    // Some commands register after first paint; "Save workspace" is in the list App loads after mount.
+    await page.getByRole("menubar").getByRole("menuitem", { name: "File", exact: true }).click();
+    await expect(page.getByRole("menuitem", { name: /^Save workspace(?! as)/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
     for (const name of MENUS) {
       await page.getByRole("menubar").getByRole("menuitem", { name, exact: true }).click();
       const root = page.getByRole("menu", { name, exact: true });
@@ -32,6 +37,7 @@ for (const size of [
       const parents = root.locator(":scope > .qzk-ctx-subwrap > button:not([aria-disabled])");
       for (let i = 0; i < (await parents.count()); i++) {
         await parents.nth(i).click();
+        await expect(page.getByRole("menu")).toHaveCount(2); // the flyout is up before it is measured
         const flyout = page.getByRole("menu").last();
         await fits(flyout, size, `${name} > ${await parents.nth(i).innerText()}`);
         const last = flyout.locator(":scope > button").last();

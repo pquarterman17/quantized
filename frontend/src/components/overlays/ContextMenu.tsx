@@ -105,6 +105,14 @@ function MenuList({ items, onClose, autoFocusFirst = false, startAtEnd = false, 
   const reason = bannerReason(items);
   const banner = reason === undefined ? undefined : { reason, id: bannerId };
   let headerId: string | undefined;
+  // Rows are keyed by label and occurrence (two radio groups repeat labels), never by index: a row arriving
+  // above (a late-registered command) must not remount an open flyout or the focused row.
+  const seen = new Map<string, number>();
+  const keyOf = (label: string) => {
+    const n = seen.get(label) ?? 0;
+    seen.set(label, n + 1);
+    return `${label}#${n}`;
+  };
   const gutter = items.some((it) => "checked" in it && it.checked !== undefined);
   const itemRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const containerRef = useRef<HTMLDivElement>(null);
@@ -263,7 +271,7 @@ function MenuList({ items, onClose, autoFocusFirst = false, startAtEnd = false, 
         if ("submenu" in it) {
           const expanded = openSub?.row === it.label;
           return (
-            <div key={`${i}:${it.label}`} className="qzk-ctx-subwrap" onMouseEnter={(e) => hover.enter(it.disabled ? null : it.label, e)}>
+            <div key={keyOf(it.label)} className="qzk-ctx-subwrap" onMouseEnter={(e) => hover.enter(it.disabled ? null : it.label, e)}>
               <ContextMenuRow
                 item={it}
                 gutter={gutter}
@@ -298,7 +306,7 @@ function MenuList({ items, onClose, autoFocusFirst = false, startAtEnd = false, 
         }
         return (
           <ContextMenuRow
-            key={`${i}:${it.label}`} // two radio groups in one list repeat labels
+            key={keyOf(it.label)}
             item={it}
             group={group}
             gutter={gutter}

@@ -185,6 +185,16 @@ describe("state and disabled rows", () => {
 });
 
 describe("row keys", () => {
+  it("a row arriving above keeps the open flyout and the focused row mounted", () => {
+    const { rerender } = render(<ContextMenu x={0} y={0} onClose={vi.fn()} items={items} />);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Two" }));
+    const inside = screen.getByRole("menuitem", { name: "In two" });
+    expect(document.activeElement).toBe(inside);
+    rerender(<ContextMenu x={0} y={0} onClose={vi.fn()} items={[{ label: "Late", run: vi.fn() }, ...items]} />);
+    expect(screen.getByRole("menuitem", { name: "In two" })).toBe(inside);
+    expect(document.activeElement).toBe(inside);
+  });
+
   it("the real Plot > Axes list, with its repeated radio labels, renders without a duplicate-key warning", () => {
     const error = vi.spyOn(console, "error");
     const axes = buildAppMenuItems("Plot", buildAppActions(useApp.getState), (s) => s).find((i) => "label" in i && i.label === "Axes");
