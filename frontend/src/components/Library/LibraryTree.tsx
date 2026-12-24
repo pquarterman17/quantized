@@ -25,6 +25,7 @@
 
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
+import { renameRow } from "./renameRow";
 import { deleteArtifactConfirmed, isArtifactNode } from "./artifactContextActions";
 import ArtifactMenuView from "./ArtifactMenuView";
 import { useArtifactMenuState } from "./useArtifactMenuState";
@@ -326,13 +327,11 @@ export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef
         deleteArtifactConfirmed(node);
         return;
       }
-      // Every remaining row kind consumes the key (P1 review fix): a
-      // mismatched-selection row has no dataset selection of its own, so
-      // falling through would hand Delete to the global handler against an
-      // UNRELATED dataset.
+      // Every other row kind consumes the key (P1 review fix), so it never reaches the global handler.
       e.preventDefault();
       return;
     }
+    if (e.key === "F2" && !e.shiftKey && !e.altKey) return (e.preventDefault(), renameRow(rows[idx].node)); // the FOCUSED row
     if (e.key === "Enter") {
       e.preventDefault();
       openLibraryNode(rows[idx].node);

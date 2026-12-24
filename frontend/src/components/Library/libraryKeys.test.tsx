@@ -1,0 +1,108 @@
+// Library keyboard and popup behaviour (GUI_REDESIGN_PLAN 1.3): F2 and New folder, the filter's Escape, the
+// Columns popup, numeric sorting, and Ctrl-click on a tile.
+
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { deleteTarget } from "../../lib/deleteSelection";
+import { sortLibraryDetailsRows, type LibraryDetailsRow } from "../../lib/libraryDetails";
+import { useApp } from "../../store/useApp";
+import Library from "./Library";
+import LibraryDetailsColumnsMenu from "./LibraryDetailsColumnsMenu";
+
+const data = { time: [1, 2], values: [[1], [2]], labels: ["m"], units: [""], metadata: {} };
+
+beforeEach(() => {
+  useApp.setState({
+    datasets: [{ id: "a", name: "a.csv", data }],
+    folders: [{ id: "f", name: "Old", parentId: null, order: 0 }],
+    workbooks: [],
+    trash: [],
+    history: [],
+    activeId: "a",
+    selectedIds: ["a"],
+    librarySelection: null,
+  });
+});
+afterEach(cleanup);
+
+const folderRow = (id: string) => waitFor(() => {
+  const el = document.querySelector<HTMLElement>(`[data-lib-row="folder:${id}"]`);
+  expect(el).not.toBeNull();
+  return el!;
+});
+
+describe("rename", () => {
+  it("F2 on a focused folder renames the folder, not the dataset", async () => {
+    render(<Library />);
+    const row = await folderRow("f");
+    row.focus();
+    fireEvent.keyDown(row, { key: "F2" });
+    expect(await screen.findByDisplayValue("Old")).toBeTruthy();
+    expect(screen.queryByDisplayValue("a.csv")).toBeNull();
+  });
+
+  it("New folder opens in rename mode, and Escape takes the folder away again", async () => {
+    render(<Library />);
+    await folderRow("f");
+    fireEvent.click(screen.getByRole("button", { name: "New folder" }));
+    const input = await screen.findByDisplayValue("New Folder");
+    expect(useApp.getState().folders).toHaveLength(2);
+    fireEvent.keyDown(input, { key: "Escape" });
+    await waitFor(() => expect(useApp.getState().folders).toHaveLength(1));
+  });
+});
+
+it("Escape in the filter clears it, then leaves the box", async () => {
+  render(<Library />);
+  const box = screen.getByRole("textbox", { name: "Filter library" });
+  box.focus();
+  fireEvent.change(box, { target: { value: "zzz" } });
+  fireEvent.keyDown(box, { key: "Escape" });
+  expect((box as HTMLInputElement).value).toBe("");
+  expect(document.activeElement).toBe(box);
+  fireEvent.keyDown(box, { key: "Escape" });
+  expect(document.activeElement).not.toBe(box);
+});
+
+describe("Columns popup", () => {
+  const popup = () => {
+    const toggle = vi.fn();
+    render(<LibraryDetailsColumnsMenu open visibleColumns={new Set()} onToggleOpen={toggle} onToggleColumn={() => {}} />);
+    return toggle;
+  };
+  it("closes on Escape with focus back on its button", () => {
+    const toggle = popup();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    expect(toggle).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /Columns/ }));
+  });
+  it("closes on a press outside, not inside", () => {
+    const toggle = popup();
+    fireEvent.pointerDown(screen.getByRole("menu"));
+    expect(toggle).not.toHaveBeenCalled();
+    fireEvent.pointerDown(document.body);
+    expect(toggle).toHaveBeenCalledTimes(1);
+  });
+});
+
+it("Rows × cols sorts by the numbers", () => {
+  const row = (rows: number, i: number): LibraryDetailsRow =>
+    ({ manualIndex: i, dimensions: `${rows.toLocaleString("en-US")} × 1`, node: { kind: "worksheet", name: `n${rows}`, entity: { data: { time: { length: rows }, labels: ["m"] } } } }) as unknown as LibraryDetailsRow;
+  const sorted = sortLibraryDetailsRows([row(8000, 0), row(10, 1), row(900, 2)], "dimensions", "asc");
+  expect(sorted.map((r) => r.node.name)).toEqual(["n10", "n900", "n8000"]);
+});
+
+describe("Delete key target", () => {
+  it("is nothing while a control outside the Library has focus", () => {
+    const button = document.body.appendChild(document.createElement("button"));
+    button.focus();
+    expect(deleteTarget(useApp.getState(), true)).toEqual({ kind: "none" });
+    button.remove();
+    expect(deleteTarget(useApp.getState(), true)).toEqual({ kind: "datasets", ids: ["a"] });
+  });
+  it("is the selected folder, never the plotted dataset behind it", () => {
+    useApp.setState({ librarySelection: { kind: "folder", id: "f" }, selectedIds: [] });
+    expect(deleteTarget(useApp.getState(), true)).toEqual({ kind: "container", item: "folder", id: "f" });
+  });
+});

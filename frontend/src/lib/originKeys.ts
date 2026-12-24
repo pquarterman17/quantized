@@ -1,12 +1,11 @@
 // Bodies of the Origin keyboard habits that open a lazy feature (audit-6 lane O):
-// Ctrl+N = New workbook, Ctrl+J = Copy figure, F2 = rename the selected (else
-// active) dataset. Key detection lives eagerly in useGlobalShortcuts.ts; this
+// Ctrl+N = New workbook, Ctrl+J = Copy figure, F2 = rename the selected Library item. Key detection lives eagerly in useGlobalShortcuts.ts; this
 // lazy chunk keeps the bodies, and the loads they trigger, off the eager bundle.
 // (Measured: routing these through new palette commands instead cost more eager
 // bytes than this one chunk.)
 
 import { useApp } from "../store/useApp";
-import { RENAME_ACTIVE_EVENT } from "./renameActive";
+import { askRename } from "./renameActive";
 import { onLoadFailure, runLazy } from "./runLazy";
 
 export function originKey(key: string): void {
@@ -20,15 +19,19 @@ export function originKey(key: string): void {
     if (by) void runLazy("Loading graph browsing…", () => import("../store/browseGraphApply")).then((m) => void m.browseGraph(by as "column" | "sheet", delta === "1" ? 1 : -1), onLoadFailure);
   } else if (key === "delete") {
     // Delete / Backspace: the one resolver Edit > Delete shares (a selected note beats the Library's row).
-    void runLazy("Loading…", () => import("./deleteSelection")).then((m) => m.deleteSelection(useApp.getState()), onLoadFailure);
+    void runLazy("Loading…", () => import("./deleteSelection")).then((m) => m.deleteSelection(useApp.getState(), true), onLoadFailure);
   } else if (key === "f2") {
-    // Library rows answer the event; the one whose dataset id matches claims it (once),
-    // so a dataset listed twice (tree + smart folder) opens a single rename box.
+    // F2 away from any row (a focused Library row handles its own): the selected folder or workbook, else the
+    // single selected dataset, else the active one.
     const s = useApp.getState();
-    // A Library row with keyboard focus wins, then the single selected row, then the active one.
+    const sel = s.librarySelection;
+    // A dataset row outside the Tree (a smart folder) with keyboard focus still wins.
     const focused = document.activeElement?.closest("[data-ds-id]")?.getAttribute("data-ds-id");
-    const ask = { id: focused ?? (s.selectedIds.length === 1 ? s.selectedIds[0] : s.activeId), hit: false };
-    window.dispatchEvent(new CustomEvent(RENAME_ACTIVE_EVENT, { detail: ask }));
-    if (!ask.hit) s.setStatus("F2: show the dataset in the Library to rename it");
+    const hit = focused
+      ? askRename({ id: focused })
+      : sel && (sel.kind === "folder" || sel.kind === "workbook")
+      ? askRename({ id: null, key: `${sel.kind}:${sel.id}` })
+      : askRename({ id: s.selectedIds.length === 1 ? s.selectedIds[0] : s.activeId });
+    if (!hit) s.setStatus("F2: show the item in the Library to rename it");
   }
 }

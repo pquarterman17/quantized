@@ -1926,3 +1926,8 @@ html[data-qz-drag="fit-table"] .qzk-graph-drop-add::after { content: "+ Put the 
 .qzk-win-popped .qzk-wl-tool-float:has(.qzk-wsw) { flex: 1 1 0; height: auto; min-height: 0; }
 /* A plot window out in a window of its own: its body fills the frame, the plot is drawn to it. */
 .qzk-win-popped .qzk-wl-plot-out { flex: 1 1 0; min-height: 0; }
+
+/* The Library's Trash row: pinned to the bottom of the scrolling panel. */
+.qzk-lib-trash { display: flex; flex: none; align-items: center; gap: 6px; margin-top: auto; position: sticky; bottom: calc(-1 * var(--pad)); z-index: 3; min-height: 28px; padding: 4px 7px; border: 0; border-top: 1px solid var(--border-soft); background: var(--surface-1); color: var(--text-dim); font: inherit; font-size: var(--font-size-sm); text-align: left; cursor: default; }
+.qzk-lib-trash:hover, .qzk-lib-trash:focus-visible { background: var(--surface-2); color: var(--text); }
+.qzk-lib-trash-count { margin-left: auto; font-family: var(--font-mono); }

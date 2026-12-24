@@ -17,7 +17,8 @@ import type { MapViewMap, MapViewState } from "../lib/mapView";
 import type { NamedRange } from "../lib/namedRanges";
 import type { Dataset } from "../lib/types";
 import { deriveWorkbooks, type WorkbookNode } from "../lib/workbooks";
-import { trashEntryId, type DatasetTrashEntry, type FolderTrashMember, type RestoreResult, type TrashEntry } from "./trash";
+import { inOpenProject } from "../lib/trashVisible";
+import { trashEntryId, type DatasetHome, type DatasetTrashEntry, type FolderTrashMember, type RestoreResult, type TrashEntry } from "./trash";
 import type { AppState } from "./useApp";
 import { refreshRestoredReaders, restoreNamedRanges } from "./trashNamedRanges";
 import { nextWorkbookId } from "./workbookIds";
@@ -43,6 +44,7 @@ export function restoreDatasetInto(
   mapView?: MapViewState,
   /** The named ranges captured with it (`DatasetTrashEntry.namedRanges`): back under their own ids (store/trashNamedRanges.ts). */
   namedRanges?: readonly NamedRange[],
+  home?: DatasetHome,
 ): {
   dataset: Dataset;
   datasets: Dataset[];
@@ -53,10 +55,18 @@ export function restoreDatasetInto(
   /** What the restore says about the named ranges, if the sheet had any. */
   rangeNote?: string;
 } {
-  let restored = dataset;
+  const folderLive = (id: string | undefined): string | undefined => (s.folders.some((f) => f.id === id) ? id : undefined);
+  let restored = dataset.folderId && !folderLive(dataset.folderId) ? { ...dataset, folderId: undefined } : dataset;
   let workbooks = s.workbooks;
   let expandedWorkbookIds = s.expandedWorkbookIds;
-  const hasLiveWorkbook = restored.workbookId != null && s.workbooks.some((w) => w.id === restored.workbookId);
+  const gone = home?.workbook;
+  if (gone && gone.id === restored.workbookId && !workbooks.some((w) => w.id === gone.id)) {
+    // The delete took the workbook with it: the same one goes back, in its folder (or the root) and position.
+    const at = home.wbIndex;
+    workbooks = [...workbooks.slice(0, at), { ...gone, folderId: folderLive(gone.folderId) }, ...workbooks.slice(at)];
+    expandedWorkbookIds = [...new Set([...expandedWorkbookIds, gone.id])];
+  }
+  const hasLiveWorkbook = restored.workbookId != null && workbooks.some((w) => w.id === restored.workbookId);
   if (!hasLiveWorkbook) {
     // P1 fix, carried over unchanged: deleteWorkbook removes the
     // WorkbookNode once every member dataset is trashed, so restoring one
@@ -64,7 +74,7 @@ export function restoreDatasetInto(
     // nothing. Self-heal the SAME way (deriveWorkbooks), in-store, the
     // instant it comes back — mirrors importDatasets.ts's single-file path.
     const derived = deriveWorkbooks([restored], s.folders, nextWorkbookId);
-    workbooks = [...s.workbooks, ...derived.workbooks];
+    workbooks = [...workbooks, ...derived.workbooks];
     restored = { ...restored, workbookId: derived.membership[restored.id] };
     // The fresh workbook starts expanded (import-time creation's own rule) —
     // a restored row hidden behind a collapsed disclosure would look like a
@@ -73,7 +83,10 @@ export function restoreDatasetInto(
   }
   const mapViews =
     mapView && !(dataset.id in s.mapViews) ? { ...s.mapViews, [dataset.id]: mapView } : s.mapViews;
-  const withSheet = [...s.datasets, restored];
+  // After the nearest dataset that preceded it and is still here, else first; no record = last.
+  const prev = home && [...home.after].reverse().find((id) => s.datasets.some((d) => d.id === id));
+  const at = !home ? s.datasets.length : prev ? s.datasets.findIndex((d) => d.id === prev) + 1 : 0;
+  const withSheet = [...s.datasets.slice(0, at), restored, ...s.datasets.slice(at)];
   const ranges = restoreNamedRanges(s.namedRanges, namedRanges, restored, withSheet, workbooks);
   // The formulas of OTHER sheets that errored when these ranges went read them again, in this same transaction.
   const readers = refreshRestoredReaders(withSheet, ranges.namedRanges, ranges.restoredIds, restored.id);
@@ -105,7 +118,7 @@ function resolveDatasetDependency<T>(
     (e): e is DatasetTrashEntry => e.kind === "dataset" && e.dataset.id === boundDatasetId,
   );
   if (dsEntry) {
-    const r = restoreDatasetInto(s, dsEntry.dataset, dsEntry.mapView, dsEntry.namedRanges);
+    const r = restoreDatasetInto(s, dsEntry.dataset, dsEntry.mapView, dsEntry.namedRanges, dsEntry.home);
     return {
       restored: payload,
       extraPatch: {
@@ -158,7 +171,7 @@ export function computeRestore(
       if (s.datasets.some((d) => d.id === entry.dataset.id)) {
         return { patch: { trash: withoutEntry() }, result: { ok: true } };
       }
-      const r = restoreDatasetInto(s, entry.dataset, entry.mapView, entry.namedRanges);
+      const r = restoreDatasetInto(s, entry.dataset, entry.mapView, entry.namedRanges, entry.home);
       return {
         patch: {
           datasets: r.datasets,
@@ -231,6 +244,10 @@ export function computeRestore(
       }
       return { patch: { reports: [...s.reports, entry.report], trash: withoutEntry() }, result: { ok: true } };
     }
+    case "analysisResult": {
+      const live = s.analysisResults.some((r) => r.id === entry.result.id);
+      return { patch: { ...(live ? {} : { analysisResults: [...s.analysisResults, entry.result] }), trash: withoutEntry() }, result: { ok: true } };
+    }
     case "folder": {
       const liveFolderIds = new Set(s.folders.map((f) => f.id));
       // Skip any captured node whose id is live again (the same "came back
@@ -275,8 +292,24 @@ export function computeRestore(
       const datasets = reattach(s.datasets, entry.datasets);
       const workbooks = reattach(s.workbooks, entry.workbooks);
 
+      // "Delete folder and its datasets" comes back as one: the sheets still in the Trash return with it.
+      let next: AppState = { ...s, folders, datasets, workbooks };
+      const back: string[] = [];
+      for (const e of [...s.trash].reverse()) {
+        if (e.kind !== "dataset" || !entry.withContents?.includes(e.dataset.id) || !inOpenProject(s, e)) continue;
+        if (next.datasets.some((d) => d.id === e.dataset.id)) continue;
+        const r = restoreDatasetInto(next, e.dataset, e.mapView, e.namedRanges, e.home);
+        next = { ...next, datasets: r.datasets, workbooks: r.workbooks, expandedWorkbookIds: r.expandedWorkbookIds, mapViews: r.mapViews, namedRanges: r.namedRanges };
+        back.push(trashEntryId(e));
+      }
       return {
-        patch: { folders, datasets, workbooks, trash: withoutEntry() },
+        patch: {
+          folders,
+          datasets: next.datasets,
+          workbooks: next.workbooks,
+          ...(back.length ? { expandedWorkbookIds: next.expandedWorkbookIds, mapViews: next.mapViews, namedRanges: next.namedRanges, activeId: s.activeId ?? next.datasets[0]?.id ?? null } : {}),
+          trash: withoutEntry(back),
+        },
         result: {
           ok: true,
           note:
@@ -306,7 +339,7 @@ export function applyRestore(
   entryId: string,
 ): RestoreResult {
   const s = get();
-  const entry = s.trash.find((e) => trashEntryId(e) === entryId);
+  const entry = s.trash.find((e) => trashEntryId(e) === entryId && inOpenProject(s, e));
   if (!entry) return { ok: false, reason: "that entry is no longer in the trash" };
   const withoutEntry = (extraIds: readonly string[] = []) =>
     s.trash.filter((e) => {

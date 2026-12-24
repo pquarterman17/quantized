@@ -248,7 +248,7 @@ describe("restoreFromTrash — workbook self-heal (P1 fix: dangling workbookId)"
     });
   });
 
-  it("restoring a dataset whose workbook no longer exists re-derives a fresh LIVE workbook (no dangling id)", async () => {
+  it("restoring a dataset whose workbook no longer exists brings that workbook back (no dangling id)", async () => {
     useApp.setState({
       datasets: [wbDs("a", "wb1")],
       workbooks: [{ id: "wb1", name: "Book" }],
@@ -260,7 +260,7 @@ describe("restoreFromTrash — workbook self-heal (P1 fix: dangling workbookId)"
     await expect(useApp.getState().restoreFromTrash("dataset:a")).resolves.toEqual({ ok: true });
     const restored = useApp.getState().datasets.find((d) => d.id === "a")!;
     expect(restored.workbookId).toBeTruthy();
-    expect(restored.workbookId).not.toBe("wb1"); // the deleted id never comes back
+    expect(restored.workbookId).toBe("wb1"); // the same workbook, as it stood when the sheet was deleted
     const live = useApp.getState().workbooks.find((w) => w.id === restored.workbookId);
     expect(live).toBeDefined(); // no dangling reference
     expect(useApp.getState().expandedWorkbookIds).toContain(restored.workbookId);

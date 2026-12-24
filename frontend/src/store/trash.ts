@@ -51,7 +51,9 @@ import type { FigureDocument } from "../lib/figureDocument";
 import type { FigureDoc } from "../lib/figuredoc";
 import type { MapViewState } from "../lib/mapView";
 import type { NamedRange } from "../lib/namedRanges";
+import type { AnalysisResult } from "../lib/analysisResult";
 import type { DataStruct, Dataset, FolderNode } from "../lib/types";
+import type { WorkbookNode } from "../lib/workbooks";
 import type { PageDocument } from "../lib/pageDocument";
 import type { ReportEntry } from "../lib/report";
 import type { AppState } from "./useApp";
@@ -103,6 +105,17 @@ interface TrashEntryBase {
   at: number;
   /** `byteSize` of this entry's own payload, computed once at capture time. */
   bytes: number;
+  /** The documents (`docEpoch`) this entry belongs to: the Trash shows only the open project's (lib/trashVisible.ts),
+   *  and undoing a project open brings the old project's entries back. Absent = any. */
+  docs?: number[];
+}
+/** Where a trashed dataset sat, so Restore can put it back. */
+export interface DatasetHome {
+  /** Ids of the datasets just before it, nearest last. */
+  after: string[];
+  /** Its workbook as it stood (recreated when the delete removed it), and its position among workbooks. */
+  workbook?: WorkbookNode;
+  wbIndex: number;
 }
 
 export interface DatasetTrashEntry extends TrashEntryBase {
@@ -123,6 +136,11 @@ export interface DatasetTrashEntry extends TrashEntryBase {
    *  them with the sheet). Restore puts them back under the same ids, so the sheet's own `rng()` formulas read them
    *  again (store/trashNamedRanges.ts). Empty when the sheet had none. */
   namedRanges?: NamedRange[];
+  home?: DatasetHome;
+}
+export interface AnalysisResultTrashEntry extends TrashEntryBase {
+  kind: "analysisResult";
+  result: AnalysisResult;
 }
 export interface EditableFigureTrashEntry extends TrashEntryBase {
   kind: "editableFigure";
@@ -168,6 +186,8 @@ export interface FolderTrashEntry extends TrashEntryBase {
    *  `dest` — restore re-parents them back under `folders[0]`. Empty for
    *  "cascade", where children are part of `folders` itself. */
   childFolders: FolderTrashMember[];
+  /** "Delete folder and its datasets": restoring the folder brings these back too. */
+  withContents?: string[];
 }
 
 export type TrashEntry =
@@ -176,6 +196,7 @@ export type TrashEntry =
   | FigureDocTrashEntry
   | PageTrashEntry
   | ReportTrashEntry
+  | AnalysisResultTrashEntry
   | FolderTrashEntry;
 
 /** Stable key for a trash entry: `${kind}:${objectId}` — lets the panel key
@@ -187,12 +208,13 @@ export function trashEntryId(entry: TrashEntry): string {
     : entry.kind === "figureDoc" ? entry.doc.id
     : entry.kind === "page" ? entry.page.id
     : entry.kind === "report" ? entry.report.id
+    : entry.kind === "analysisResult" ? entry.result.id
     : entry.folders[0].id;
   return `${entry.kind}:${objectId}`;
 }
 
 /** Most a user plausibly wants to reach back through. */
-export const TRASH_MAX_ENTRIES = 25;
+export const TRASH_MAX_ENTRIES = 200;
 /** Entries older than this are dropped on the next trash operation. */
 export const TRASH_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 /** Total trash size cap. P0.4 measured (2026-07-26, `be40a69`) a `.dwk` with
@@ -221,12 +243,13 @@ export function evictTrash(
 ): TrashEntry[] {
   const byAgeAndCount = entries
     .filter((e) => now - e.at <= maxAgeMs)
-    .sort((a, b) => b.at - a.at)
-    .slice(0, Math.max(0, maxEntries));
+    .sort((a, b) => b.at - a.at);
+  // The newest delete is always kept whole: deleting N items must leave N items to restore.
+  const newest = byAgeAndCount[0]?.at;
   const kept: TrashEntry[] = [];
   let used = 0;
   for (const entry of byAgeAndCount) {
-    if (kept.length > 0 && used + entry.bytes > maxBytes) break;
+    if (entry.at !== newest && (kept.length >= maxEntries || used + entry.bytes > maxBytes)) break;
     kept.push(entry);
     used += entry.bytes;
   }
@@ -292,10 +315,12 @@ export function createTrashSlice(set: SliceSet, get: SliceGet): TrashSlice {
       // 1): this is the one chokepoint every send-to-Trash path goes through
       // (`removeDatasets`, `deleteWorkbook`, the Delete key), and the removal
       // patch that runs straight after it drops the live entry.
-      const views = get().mapViews;
+      const { mapViews: views, datasets: all, workbooks } = get();
       get().sendEntriesToTrash(
         datasets.map((dataset): TrashEntry => {
           const mapView = views[dataset.id];
+          const i = all.indexOf(dataset);
+          const wbIndex = workbooks.findIndex((w) => w.id === dataset.workbookId);
           return {
             kind: "dataset",
             at: now,
@@ -303,6 +328,7 @@ export function createTrashSlice(set: SliceSet, get: SliceGet): TrashSlice {
             dataset,
             ...(mapView ? { mapView } : {}),
             namedRanges: get().namedRanges.filter((r) => r.target.datasetId === dataset.id),
+            home: { after: all.slice(Math.max(0, i - 50), Math.max(0, i)).map((d) => d.id), workbook: workbooks[wbIndex], wbIndex },
           };
         }),
         now,
@@ -315,9 +341,12 @@ export function createTrashSlice(set: SliceSet, get: SliceGet): TrashSlice {
       // entries with the same `trashEntryId` (duplicate React keys, a big
       // dataset counted twice against the byte cap, an evicted bystander).
       // The newer capture replaces the older one (self-review on #292).
+      // Another project's entry with the same id is a different object and stays.
+      const docEpoch = get().docEpoch;
       const incoming = new Set(entries.map(trashEntryId));
+      const tagged = entries.map((e) => ({ ...e, docs: e.docs ?? [docEpoch] }));
       set((s) => ({
-        trash: evictTrash([...entries, ...s.trash.filter((e) => !incoming.has(trashEntryId(e)))], now),
+        trash: evictTrash([...tagged, ...s.trash.filter((e) => !incoming.has(trashEntryId(e)) || e.docs?.includes(docEpoch) === false)], now),
       }));
     },
 

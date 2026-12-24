@@ -12,7 +12,7 @@
 // eager bundle carries only the one call that reaches it.
 
 import { usePlotSelection } from "../store/plotSelection";
-import { requestDatasetRemoval } from "./datasetRemoval";
+import { requestDatasetRemoval, requestLibraryDelete } from "./datasetRemoval";
 import { sheetBlockOps } from "./editTargets";
 import type { StoreGet } from "./exportActive";
 import { onLoadFailure, runLazy } from "./runLazy";
@@ -25,6 +25,7 @@ export type DeleteTarget =
   | { kind: "shape"; id: string }
   | { kind: "refused"; what: string; hint: string }
   | { kind: "datasets"; ids: string[] }
+  | { kind: "container"; item: "folder" | "workbook"; id: string }
   | { kind: "none" };
 
 type State = ReturnType<StoreGet>;
@@ -56,7 +57,16 @@ function inLibrary(): boolean {
   return libraryLast;
 }
 
-export function deleteTarget(s: State): DeleteTarget {
+/** Focus sits on a control outside the Library, or a dialog is up: the Delete key is not about the Library. */
+function onForeignControl(): boolean {
+  const doc = focusedDoc();
+  const a = doc.activeElement;
+  if (isElement(a) && a.closest('[role="dialog"],[role="alertdialog"]')) return true;
+  return isElement(a) && a !== doc.body && !a.closest(LIBRARY) && !a.closest(TRANSIENT)
+    && a.matches('button, a[href], input, select, summary, [role="button"], [role="menuitem"], [role="tab"], [role="checkbox"], [role="radio"], [role="slider"], [role="switch"], [role="option"], [role="combobox"]');
+}
+
+export function deleteTarget(s: State, fromKey = false): DeleteTarget {
   if (sheetBlockOps()) return { kind: "cells" };
   const ids = s.selectedIds.length ? s.selectedIds : s.activeId ? [s.activeId] : [];
   if (!inLibrary()) {
@@ -72,6 +82,10 @@ export function deleteTarget(s: State): DeleteTarget {
       return { kind: "refused", what: noteId ? "a note" : "a shape", hint: "the Pointer tool is not active; switch to it to delete it" };
     }
   }
+  if (fromKey && onForeignControl()) return { kind: "none" };
+  // A folder, workbook or result selected in the Library is what Delete is about, never the plotted dataset behind it.
+  const sel = s.librarySelection;
+  if (sel) return sel.kind === "folder" || sel.kind === "workbook" ? { kind: "container", item: sel.kind, id: sel.id } : { kind: "none" };
   return ids.length ? { kind: "datasets", ids } : { kind: "none" };
 }
 
@@ -82,6 +96,7 @@ export function deleteLabel(t: DeleteTarget): string {
   if (t.kind === "note" || t.kind === "shape") return `Delete selected ${t.kind}`;
   if (t.kind === "refused") return `Delete ${t.what} (not available)`;
   if (t.kind === "none") return "Delete";
+  if (t.kind === "container") return `Delete ${t.item}`;
   return t.ids.length === 1 ? "Delete 1 dataset" : `Delete ${t.ids.length} datasets`;
 }
 
@@ -91,8 +106,8 @@ export function deleteDisabledReason(t: DeleteTarget): string | undefined {
 }
 
 /** Run the Delete the user asked for. */
-export function deleteSelection(s: State): void {
-  const t = deleteTarget(s);
+export function deleteSelection(s: State, fromKey = false): void {
+  const t = deleteTarget(s, fromKey);
   if (t.kind === "cells") return sheetBlockOps()?.clearBlock();
   if (t.kind === "note" || t.kind === "shape") {
     void runLazy("Loading…", () => import("../components/Stage/annotationShapeActions")).then((m) => {
@@ -103,4 +118,5 @@ export function deleteSelection(s: State): void {
   }
   if (t.kind === "refused") return s.setStatus(refusal(t.what, t.hint));
   if (t.kind === "datasets") requestDatasetRemoval(t.ids);
+  if (t.kind === "container") requestLibraryDelete({ kind: t.item, id: t.id });
 }

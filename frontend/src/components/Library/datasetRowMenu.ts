@@ -18,7 +18,7 @@
 // (matching the EXACT non-reactive read the original inline code used —
 // this is evaluated once per DatasetRow render, not a subscribed hook).
 
-import { buildMenuItems, runContextAction, type DatasetActionTarget } from "../../lib/contextActions";
+import { buildMenuItems, type DatasetActionTarget } from "../../lib/contextActions";
 import {
   datasetCoreActions,
   datasetCorrectionsActions,
@@ -27,6 +27,8 @@ import {
   datasetNewFolderAction,
   datasetRemoveActions,
 } from "../../lib/datasetContextActions";
+import { addToCurrentGraph, addToGraphBlock } from "../../lib/addToGraph";
+import { exportSelection, moveSelectionDialog, tagSelectionDialog } from "../../lib/bulkLibraryActions";
 import { datasetCombineSeparateActions } from "../../lib/combineSeparateActions";
 import { datasetDerivedWorksheetActions } from "../../lib/derivedWorksheetActions";
 import { datasetSourceRowsActions } from "../../lib/sourceRowsAction";
@@ -41,8 +43,14 @@ import {
   collapsedWorkbookGroups,
 } from "./collapsedWorkbook";
 import { joinGroups, submenuItem } from "./rowMenuGroups";
+import { askParams } from "../overlays/ParamDialog";
 import { useApp } from "../../store/useApp";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
+
+const addToGraphItem = (ids: readonly string[]): ContextMenuItem => {
+  const why = addToGraphBlock(ids);
+  return { label: ids.length > 1 ? `Add ${ids.length} to current graph` : "Add to current graph", run: () => addToCurrentGraph(ids), disabled: why !== null, title: why ?? undefined };
+};
 
 export function buildDatasetRowMenu(
   d: Dataset,
@@ -121,8 +129,24 @@ export function buildDatasetRowMenu(
     [...(wb?.combine ?? []), ...buildMenuItems(datasetCombineSeparateActions, target)],
   ));
 
-  // Merge / panel / overlay quick picks for the multi-selection (item 19).
-  const selectedMenu = multi ? submenuItem(`${selectedCount} selected`, buildMenuItems(datasetMultiSelectActions, target)) : [];
+  // A multi-selection gets its own short menu: only commands that act on all of it.
+  if (multi) {
+    const bulk = (ids: string[]) => buildMenuItems(datasetMultiSelectActions.filter((a) => ids.includes(a.id)), target);
+    return joinGroups(
+      [
+        ...bulk(["dataset.plotSelectedTogether"]),
+        ...submenuItem("Panels", bulk(["dataset.panelRow", "dataset.panelColumn", "dataset.panelGrid", "dataset.overlay"])),
+        addToGraphItem(selectedIds),
+      ],
+      [...bulk(["dataset.mergeSelected"]), ...buildMenuItems(datasetCombineSeparateActions, target), ...(d.corrections ? buildMenuItems(datasetCorrectionsActions.filter((a) => a.id === "dataset.applyCorrectionsSelected"), target) : [])],
+      [
+        { label: "Tag…", run: () => void tagSelectionDialog(askParams, selectedIds) },
+        ...submenuItem(`Move ${selectedCount} to`, folderItems.length ? folderItems : [{ label: "Move…", run: () => void moveSelectionDialog(askParams, selectedIds) }]),
+        { label: `Export ${selectedCount} items…`, run: () => exportSelection(selectedIds) },
+      ],
+      buildMenuItems(datasetRemoveActions, target),
+    );
+  }
 
   return joinGroups(
     // withQuickPlot (lib/quickPlotActions.ts): L0.38's ordering splices Quick
@@ -130,7 +154,9 @@ export function buildDatasetRowMenu(
     // so the two menu surfaces can't drift apart. The less common ways of
     // opening a sheet sit in "Open".
     [
-      ...pick(["dataset.plot", "dataset.plotInNewWindow", "dataset.quickPlot"]),
+      ...pick(["dataset.plot"]),
+      addToGraphItem([d.id]),
+      ...pick(["dataset.plotInNewWindow", "dataset.quickPlot"]),
       ...submenuItem("Open", joinGroups(
         pick(["dataset.openMap", "dataset.reflMap", "dataset.openWorksheetWindow", "dataset.techniqueWorkspace"]),
         pick(["dataset.configureQuickPlot", "dataset.quickPlotWith"]),
@@ -139,7 +165,7 @@ export function buildDatasetRowMenu(
       )),
     ],
     [
-      ...(wb ? [...wb.rename, ...(multi ? [] : wb.addSheet)] : pick(["dataset.rename", "dataset.addSheet"])),
+      ...(wb ? [...wb.rename, ...wb.addSheet] : pick(["dataset.rename", "dataset.addSheet"])),
       ...pick(["dataset.addTag"]),
       ...(wb ? wb.copyDuplicate : pick(["dataset.duplicate"])),
     ],
@@ -148,38 +174,9 @@ export function buildDatasetRowMenu(
       ...submenuItem("Source", [...pick(["dataset.reimport", "dataset.autoUpdate", "dataset.autoUpdateNow"]), ...(wb?.source ?? [])]),
       ...moveMenu,
       ...deriveMenu,
-      ...selectedMenu,
       ...(wb?.properties ?? []),
     ],
-    // A lone collapsed row deletes the WORKBOOK (grouping + sheet, one Undo);
-    // inside a multi-selection the dataset registry's "Remove N selected" owns it.
-    workbook && !multi ? collapsedDeleteItems(workbook) : buildMenuItems(datasetRemoveActions, target),
+    // A lone collapsed row deletes the WORKBOOK (grouping + sheet, one Undo).
+    workbook ? collapsedDeleteItems(workbook) : buildMenuItems(datasetRemoveActions, target),
   );
-}
-
-/** Remove a dataset through the SAME registry action the row's context menu
- *  uses, so the shared confirm step cannot be bypassed.
- *
- *  GUI_INTERACTION #17: the row's footer "✕" icon button used to call
- *  `removeDataset(d.id)` straight on the store. That made TWO paths to one
- *  irreversible deletion — the menu entry (`dataset.remove`, `destructive:
- *  true`, confirmed with the dataset's name) and a bare icon whose only
- *  affordance was a hover title. Routing the button here fixes the mechanism
- *  rather than the instance: there is one definition of "remove a dataset"
- *  and the confirm is structural. Looked up BY ID, never by array index, so
- *  reordering the registry can't silently re-open the hole. */
-export function removeDatasetConfirmed(d: Dataset): void {
-  const action = datasetRemoveActions.find((a) => a.id === "dataset.remove");
-  if (!action) throw new Error("dataset.remove missing from the context-action registry");
-  const { selectedIds } = useApp.getState();
-  runContextAction(action, {
-    dataset: d,
-    active: false,
-    selected: false,
-    selectedIds,
-    canMoveUp: false,
-    canMoveDown: false,
-    onRename: () => {},
-    onAddTag: () => {},
-  });
 }

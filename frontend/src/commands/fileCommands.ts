@@ -225,13 +225,13 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "remove-all",
       group: "File",
-      label: "Remove all…",
+      label: "Delete all…",
       danger: true,
       // Body lives in lazily-imported commands/fileCommandsLazy.ts (bundle-
       // size ratchet); the import-running refusal stays here so it is instant.
       run: () => {
         if (rejectIfImportRunning()) return;
-        void runLazy("Loading Remove all…", () => import("./fileCommandsLazy"))
+        void runLazy("Loading Delete all…", () => import("./fileCommandsLazy"))
           .then((m) => m.runRemoveAll(s), onLoadFailure);
       },
     },

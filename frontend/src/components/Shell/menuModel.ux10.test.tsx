@@ -145,7 +145,7 @@ describe("UX10-B menu model", () => {
     expectOff("File", "Save editable figure");
     expectOff("File", "Pack project…");
     expectOff("File", "Take over editing");
-    expectOff("File", "Remove all…");
+    expectOff("File", "Delete all…");
     expectOff("Insert", "Arrow");
     expectOff("Insert", "Table…");
     expectOff("Data", "Merge selected datasets");

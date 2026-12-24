@@ -60,6 +60,7 @@ import { LIBRARY_NODE_GLYPH, libraryNodeLabel } from "./nodeIcons";
 import { renameLibraryNode } from "../../lib/libraryRename";
 import { useDetailsDragDrop, type DetailsDragDropContext } from "./useDetailsDragDrop";
 import { isContextMenuKeyEvent } from "../../lib/contextActions";
+import { useRenameRequest } from "../../lib/renameActive";
 import { requestDatasetRemoval } from "../../lib/datasetRemoval";
 import type { LibraryDetailsRow } from "../../lib/libraryDetails";
 import type { LibraryNode } from "../../lib/libraryHierarchy";
@@ -144,6 +145,7 @@ export default function DetailsRow({
   const selected = isSelected(node, selectedIdSet, selection) && !page?.expanded;
   const isRoving = node.key === rovingKey;
 
+  useRenameRequest(node.key, () => onRenameChange({ key: node.key, draft: node.name }));
   const commitRename = (): void => {
     const next = renameDraft?.trim();
     onRenameChange(null);
@@ -191,6 +193,11 @@ export default function DetailsRow({
       selectForMenu();
       const rect = event.currentTarget.getBoundingClientRect();
       openMenuAt(rect.left + 8, rect.bottom);
+      return;
+    }
+    if (event.key === "F2" && node.kind !== "origin-figure" && node.kind !== "origin-group") {
+      event.preventDefault();
+      onRenameChange({ key: node.key, draft: node.name });
       return;
     }
     // Right opens and Left closes a page (the one disclosure this flat table has); not while a search lists layers.

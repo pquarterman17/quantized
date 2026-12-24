@@ -217,14 +217,3 @@ export async function runTemplateOnFolder(folder: FolderNode): Promise<void> {
     useApp.getState().setPipelineRunning(false);
   }
 }
-
-/** DANGER: remove the folder subtree AND every dataset in it. The plain
- *  "Delete folder" only re-homes contents; this one destroys them (figure/
- *  report reference pruning rides the store's removeDatasets). */
-export function removeFolderWithDatasets(folder: FolderNode): void {
-  const s = useApp.getState();
-  const ids = folderContents(folder.id).map((d) => d.id);
-  s.removeDatasets(ids);
-  s.deleteFolder(folder.id, "cascade");
-  toast(`deleted "${folder.name}" and ${ids.length} dataset(s)`);
-}
