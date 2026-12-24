@@ -13,9 +13,14 @@
 // build time, so the predicates read live state.
 
 import { AUX_VIEW_HAS_OWN_EXPORT, AUX_VIEW_IS_NOT_XY, auxFigureViewShown } from "../lib/auxFigureView";
+import { planBrowse, type BrowseBy } from "../lib/browseGraph";
 import type { StoreGet } from "../lib/exportActive";
+import { loadGraphTemplates } from "../lib/figuredoc";
+import { formatCopied } from "../lib/formatCopied";
+import { canRepeat, lastDialogCommand, lastOpenedDialog } from "../lib/lastAction";
 import { panelCellCount } from "../lib/panelChannelCells";
 import { NEEDS_DATASET } from "../lib/menuReasons";
+import { formulaView, resolveWorksheetTarget } from "../lib/worksheetTarget";
 import type { Action } from "../store/commands";
 
 export { NEEDS_DATASET };
@@ -34,6 +39,31 @@ const fewSelected: Rule = { off: (s) => s().selectedIds.length < 2, why: NEEDS_T
 const fewDatasets: Rule = { off: (s) => s().datasets.length < 2, why: NEEDS_TWO_DATASETS };
 // Same condition, same words as "noActive" (UX menus audit N2): one phrase for "nothing to act on".
 const noDatasets: Rule = { off: (s) => s().datasets.length === 0, why: NEEDS_DATASET };
+
+const NO_PAGE = "Needs an imported multi-panel page";
+const noPage: Rule = { off: (s) => s().composition?.kind !== "spatial", why: NO_PAGE };
+
+/** Stepping the graph's curve: off with the reason the step itself would give (lib/browseGraph). */
+const browse = (by: BrowseBy, delta: 1 | -1): Rule => {
+  const plan = (s: StoreGet) => (s().activeId ? planBrowse(s(), by, delta) : null);
+  return {
+    off: (s) => plan(s)?.ok !== true,
+    why: (s) => {
+      const p = plan(s);
+      return p && !p.ok ? p.why : NEEDS_DATASET;
+    },
+  };
+};
+
+/** Why the front worksheet cannot show formulas (null: it can). */
+const formulasBlocked = (s: StoreGet): string | null => {
+  const t = resolveWorksheetTarget(s());
+  return t.kind === "none" ? t.reason : (formulaView(t.key)?.why ?? null);
+};
+
+const noCopiedFormat: Rule = { off: () => !formatCopied.current, why: "Copy a graph's format first" };
+const noTemplates: Rule = { off: () => loadGraphTemplates().length === 0, why: "Save a graph template first" };
+const nothingToRepeat: Rule = { off: () => !canRepeat(), why: "Nothing to repeat yet: run a data transform first" };
 
 /** Ids that act on the active dataset or its plot. */
 const NEEDS_ACTIVE: readonly string[] = [
@@ -57,6 +87,8 @@ const NEEDS_ACTIVE: readonly string[] = [
   "insert-table",
   // Edit
   "rename-dataset",
+  "signal-normalize-peak", "signal-normalize-range", "signal-normalize-zscore", "signal-normalize-area", "signal-normalize-reference",
+  "graph-browser", "pick-points",
   // Analyze: the direct SPC / life launchers open a test that reads columns
   "quality-control-chart", "quality-capability", "quality-life-distribution",
 ];
@@ -66,6 +98,33 @@ const RULES: Record<string, Rule> = {
   "exchange-xy": noActive,
   "inset-mode": noActive,
   "recalc-now": noDatasets,
+  resample: noDatasets,
+  "combine-scans": noDatasets,
+  "meta-factors": noDatasets,
+  "named-ranges": noDatasets,
+  "find-in-project": noDatasets,
+  "export-animation": noDatasets,
+  "save-workspace": noDatasets,
+  "save-workspace-quick": noDatasets,
+  "insert-sheet-graph": {
+    off: (s) => !s().activeId || !(s().editableFigures.length > 0 || s().plotWindows.some((w) => w.kind === "plot")),
+    why: (s) => (s().activeId ? "Open or save a graph first" : NEEDS_DATASET),
+  },
+  "browse-column-next": browse("column", 1),
+  "browse-column-prev": browse("column", -1),
+  "browse-sheet-next": browse("sheet", 1),
+  "browse-sheet-prev": browse("sheet", -1),
+  "arrange-panels": { off: (s) => !s().activeId || noPage.off(s), why: (s) => (s().activeId ? NO_PAGE : NEEDS_DATASET) },
+  "arrange-panels-grid": noPage,
+  "show-formulas": { off: (s) => formulasBlocked(s) !== null, why: (s) => formulasBlocked(s) ?? "" },
+  "repeat-last-action": nothingToRepeat,
+  "repeat-last-reversed": nothingToRepeat,
+  "reopen-last-dialog": { off: () => !lastOpenedDialog() && !lastDialogCommand(), why: "No dialog has been opened yet" },
+  "paste-format": noCopiedFormat,
+  "paste-format-parts": noCopiedFormat,
+  "paste-format-many": noCopiedFormat,
+  "graph-template-apply": noTemplates,
+  "graph-template-apply-many": noTemplates,
   merge: fewSelected,
   "plot-selected-together": fewSelected,
   "panel-row": fewCells,
@@ -121,6 +180,7 @@ const own = <T,>(v: T | (() => T) | undefined): T | undefined => (typeof v === "
 export function withMenuAvailability(actions: Action[], s: StoreGet): Action[] {
   return actions.map((action) => {
     const rule = RULES[action.id];
+    const needsData = NEEDS_ACTIVE.includes(action.id);
     const aux = AUX_REASON.get(action.id);
     if (!rule && !aux) return action;
     // Order of reasons: the command's own, then "this view is not XY" (it is on screen, so the
@@ -128,9 +188,9 @@ export function withMenuAvailability(actions: Action[], s: StoreGet): Action[] {
     const auxOff = () => aux !== undefined && auxFigureViewShown(s());
     return {
       ...action,
-      disabled: () => own(action.disabled) === true || auxOff() || (rule?.off(s) ?? false),
+      disabled: () => own(action.disabled) === true || auxOff() || (needsData && !s().activeId) || (rule?.off(s) ?? false),
       disabledReason: () =>
-        own(action.disabled) === true ? own(action.disabledReason) : auxOff() ? aux : rule ? text(rule.why, s) : undefined,
+        own(action.disabled) === true ? own(action.disabledReason) : auxOff() ? aux : needsData && !s().activeId ? NEEDS_DATASET : rule ? text(rule.why, s) : undefined,
     };
   });
 }

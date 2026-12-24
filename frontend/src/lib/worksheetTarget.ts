@@ -31,15 +31,20 @@ export function resolveWorksheetTarget(st: FigureTargetState): WorksheetTarget {
 /** A toggle returns the reason it did nothing, or null once it has toggled. */
 const toggles = new Map<string, Array<() => string | null>>();
 
-const views = new Map<string, () => boolean>();
+/** A worksheet's Show formulas view: on or off, and why it cannot be turned on (null: it can). */
+export interface FormulaViewState {
+  on: boolean;
+  why: string | null;
+}
+const views = new Map<string, () => FormulaViewState>();
 
-/** Is the worksheet under `key` showing formulas? (The menu's check mark.) */
-export const formulaViewOn = (key: string): boolean =>
-  (views.get(key) ?? (key === DATA_PANE_KEY ? views.get(STAGE_SHEET_KEY) : undefined))?.() ?? false;
+/** The view under `key`, for the menu's check mark and enablement; undefined while it is not mounted. */
+export const formulaView = (key: string): FormulaViewState | undefined =>
+  (views.get(key) ?? (key === DATA_PANE_KEY ? views.get(STAGE_SHEET_KEY) : undefined))?.();
 
 /** Register a worksheet's Show formulas toggle (and its state) under `key`; the returned function unregisters it. */
-export function registerFormulaToggle(key: string, run: () => string | null, on?: () => boolean): () => void {
-  if (on) views.set(key, on);
+export function registerFormulaToggle(key: string, run: () => string | null, view?: () => FormulaViewState): () => void {
+  if (view) views.set(key, view);
   toggles.set(key, [...(toggles.get(key) ?? []), run]);
   return () => {
     const left = (toggles.get(key) ?? []).filter((fn) => fn !== run);

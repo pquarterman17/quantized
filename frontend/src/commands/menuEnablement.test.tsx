@@ -1,0 +1,89 @@
+// "Enabled means it works now" (GUI_REDESIGN_PLAN principle 3): the commands
+// the review found enabled but failing after the click are off with a reason,
+// on again once they can act, and platform-impossible rows are left out.
+
+import { renderHook } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { buildAppActions } from "../appCommands";
+import { buildAppMenuItems } from "../components/Shell/appMenuModel";
+import type { ContextMenuItem } from "../components/overlays/ContextMenu";
+import { layoutCommands } from "../components/workshops/windowlayout/useLayoutCommands";
+import { formatCopied } from "../lib/formatCopied";
+import type { Dataset } from "../lib/types";
+import { useCommands, type Action } from "../store/commands";
+import { useProjectLock } from "../store/projectLock";
+import { useApp } from "../store/useApp";
+import { useProjectLockCommands } from "./projectLockCommands";
+import { useRelinkCommands } from "./relinkCommands";
+
+const ds = { id: "d1", name: "a.csv", data: { time: [0, 1, 2], values: [[1, 4], [2, 5], [3, 6]], labels: ["A", "B"], units: ["", ""], metadata: {} } } as unknown as Dataset;
+const value = <T,>(v: T | (() => T) | undefined): T | undefined => (typeof v === "function" ? (v as () => T)() : v);
+
+function all(): Action[] {
+  renderHook(() => {
+    useRelinkCommands();
+    useProjectLockCommands();
+  });
+  return [...buildAppActions(useApp.getState), ...useCommands.getState().menuCommands, ...layoutCommands()];
+}
+const byId = (id: string) => all().find((a) => a.id === id)!;
+const off = (id: string) => value(byId(id).disabled) === true;
+
+/** The ids that failed or did nothing after the click, with nothing loaded. */
+const NEEDS_SOMETHING = [
+  "signal-normalize-peak", "signal-normalize-reference", "browse-column-next", "browse-column-prev", "browse-sheet-next", "browse-sheet-prev",
+  "arrange-panels", "arrange-panels-grid", "show-formulas", "resample", "combine-scans", "meta-factors", "named-ranges", "insert-sheet-graph",
+  "layout-dock-all", "layout-float-all", "layout-tile-all", "relink-sources", "save-workspace", "save-workspace-quick", "find-in-project",
+  "export-animation", "graph-browser", "pick-points", "reopen-last-dialog", "repeat-last-action", "paste-format",
+];
+
+beforeEach(() => useApp.setState({ datasets: [], activeId: null, plotWindows: [], editableFigures: [] }));
+afterEach(() => {
+  formatCopied.current = false;
+  useProjectLock.setState({ status: "unlocked" } as never);
+});
+
+describe("enabled means it works now", () => {
+  it.each(NEEDS_SOMETHING)("%s is off, with a reason, with nothing loaded", (id) => {
+    expect(off(id)).toBe(true);
+    expect(value(byId(id).disabledReason)).toBeTruthy();
+  });
+
+  it("comes on once there is something to act on", () => {
+    useApp.setState({ datasets: [ds], activeId: "d1" });
+    for (const id of ["signal-normalize-peak", "resample", "named-ranges", "find-in-project", "save-workspace", "graph-browser", "browse-column-next"]) {
+      expect(off(id), id).toBe(false);
+    }
+    // One sheet: there is no other sheet to step to, and the row says so.
+    expect(value(byId("browse-sheet-next").disabledReason)).toContain("No other sheet");
+  });
+
+  it("paste format waits for a copy", () => {
+    useApp.setState({ datasets: [ds], activeId: "d1" });
+    expect(value(byId("paste-format").disabledReason)).toBe("Copy a graph's format first");
+    formatCopied.current = true;
+    expect(off("paste-format")).toBe(false);
+  });
+
+  it("relink comes on for a dataset that records its source file", () => {
+    useApp.setState({ datasets: [{ ...ds, source: { path: "/x/a.csv" } } as unknown as Dataset], activeId: "d1" });
+    expect(off("relink-sources")).toBe(false);
+  });
+});
+
+describe("rows the platform can never serve are left out of the menus", () => {
+  const labels = (items: ContextMenuItem[]): string[] => items.flatMap((i) => ("label" in i ? [i.label, ...("submenu" in i ? labels(i.submenu) : [])] : []));
+  const file = () => labels(buildAppMenuItems("File", all(), (s) => s));
+
+  it("in a browser with no lock: no Pack project, Take over, Open as copy or Send to Origin", () => {
+    const shown = file();
+    for (const l of ["Pack project…", "Take over editing", "Open as copy", "Send to Origin (COM)…"]) expect(shown).not.toContain(l);
+    expect(shown).toContain("Relink sources…");
+  });
+
+  it("shows the lock commands while another instance holds the lock", () => {
+    useProjectLock.setState({ status: "held-by-other-live" } as never);
+    expect(file()).toEqual(expect.arrayContaining(["Take over editing", "Open as copy"]));
+  });
+});

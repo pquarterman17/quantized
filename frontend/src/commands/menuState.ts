@@ -12,7 +12,7 @@ import type { ContextMenuItem } from "../components/overlays/contextMenuTypes";
 import type { StoreGet } from "../lib/exportActive";
 import { MAX_LINK_GROUP } from "../lib/plotWindows";
 import { plotGridOn } from "../lib/statGridSwitch";
-import { formulaViewOn, resolveWorksheetTarget } from "../lib/worksheetTarget";
+import { formulaView, resolveWorksheetTarget } from "../lib/worksheetTarget";
 import type { Action } from "../store/commands";
 import { stackLayoutOn } from "../store/plotViewSettings";
 import { useApp } from "../store/useApp";
@@ -33,7 +33,7 @@ const CHECKS: Readonly<Partial<Record<string, { label: string; on: (s: State) =>
     label: "Show formulas",
     on: (s) => {
       const t = resolveWorksheetTarget(s);
-      return t.kind === "worksheet" && formulaViewOn(t.key);
+      return t.kind === "worksheet" && !!formulaView(t.key)?.on;
     },
   },
 };

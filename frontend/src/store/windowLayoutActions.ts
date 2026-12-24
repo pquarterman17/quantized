@@ -11,6 +11,7 @@
 //   floating window's is cascaded (the "cascade for a window that never
 //   floated" rule), so Float all never stacks frames invisibly.
 
+import { NEEDS_DATASET } from "../lib/menuReasons";
 import { weightPageShares } from "../lib/windowLayout/pageTile";
 import { markNotRemembered } from "../lib/windowLayout/template";
 import { pinData, unpinData } from "../lib/windowLayout/dataSource";
@@ -290,6 +291,23 @@ export const unpinAnalysis = () => applyLayout((l) => clearPin(l, "analysis"));
 export function canPlotBesideData(): boolean {
   const l = useApp.getState().windowLayout;
   return l !== null && focusedPlotRef(l) !== null;
+}
+
+/** Why Dock all / Float all / Tile all can do nothing right now (null: it can). */
+export function arrangeBlocker(how: "dock" | "float" | "tile"): string | null {
+  if (useApp.getState().datasets.length === 0) return NEEDS_DATASET;
+  if (canArrange(how)) return null;
+  return how === "dock" ? "No window is floating" : how === "float" ? "No window is docked" : "Open 2 or more windows to tile them";
+}
+
+/** Would Dock all / Float all / Tile all change anything on screen? */
+function canArrange(how: "dock" | "float" | "tile"): boolean {
+  const l = useApp.getState().windowLayout;
+  if (!l) return false;
+  if (how === "dock") return l.z.some((r) => isShown(l, r));
+  const docked = (["left", "centre", "right", "bottom"] as const).flatMap((s) => stackOf(l, s)).filter((r) => isShown(l, r));
+  if (how === "float") return docked.length > 0;
+  return [...docked, ...l.z.filter((r) => isShown(l, r))].filter((r) => r !== "style").length > 1;
 }
 
 /** "Plot | Data side by side" (D4): the focused plot, then Data, at the head

@@ -341,7 +341,7 @@ export function buildAppMenuItems(
   const listed = new Map<string, Action>(); // what this menu lists (its recent commands draw from it)
 
   for (const action of withHookDocs(actions)) {
-    if (action.paletteOnly) continue;
+    if (action.paletteOnly || value(action.hidden)) continue;
     const place = PLACEMENT[action.id];
     const home = place?.menu ?? action.group;
     const guest = home !== group ? crossListed[action.id] : undefined;
