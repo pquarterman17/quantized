@@ -112,7 +112,8 @@ def fit_distributions(
         except Exception as exc:  # noqa: BLE001 — scipy fit convergence failures
             skipped.append({"dist": name, "reason": f"fit failed: {exc}"})
     if not fits:
-        raise ValueError("no distribution family could be fitted")
+        reasons = "; ".join(dict.fromkeys(s["reason"] for s in skipped))
+        raise ValueError(f"no distribution family could be fitted: {reasons}")
     fits.sort(key=lambda f: f["aic"])
     return {"fits": fits, "best": fits[0]["dist"], "skipped": skipped}
 
