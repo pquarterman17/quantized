@@ -8,7 +8,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import FigureDialogs from "./FigureDialogs";
 import { axisDraft, axisDraftErrors, axisPatch, joinLabels, otherAxisKind, splitLabels } from "../../../lib/axisDialogModel";
-import { axisFmtParam, hasAxisExtras, inheritedAxisFormat, sanitizeAxisExtras, type AxisFormat } from "../../../lib/axisFormat";
+import { axisFmtParam, hasAxisExtras, inheritedAxisFormat, type AxisFormat } from "../../../lib/axisFormat";
+import { sanitizeAxisExtras } from "../../../lib/axisFormatRead";
 import { captureGraphFormat, graphFormatPatch, sanitizeGraphFormat } from "../../../lib/graphFormat";
 import { defaultPlotView } from "../../../lib/plotview";
 import { sanitizePlotView } from "../../../lib/plotviewRead";

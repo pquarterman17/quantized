@@ -2,6 +2,8 @@
 .qzk-ws-model { display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: var(--font-size-sm); }
 .qzk-ws-head { display: flex; align-items: center; gap: 6px; }
 .qzk-ws-head h2, .qzk-ws-head h3 { margin: 0; font-size: var(--font-size-sm); font-weight: 600; flex: 1; }
+/* The head is flush with the pane's edges: the help button's sideways pull (components.css) would put it outside. */
+.qzk-ws-head .qz-card-help { margin-inline: 0; }
 .qzk-ws-section { display: flex; flex-direction: column; gap: 6px; }
 .qzk-ws-samples { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .qzk-ws-sample-name { flex: 1; min-width: 80px; }

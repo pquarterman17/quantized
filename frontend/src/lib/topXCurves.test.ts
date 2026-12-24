@@ -3,7 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 
-import { sanitizeAxisExtras, type AxisFormat } from "./axisFormat";
+import type { AxisFormat } from "./axisFormat";
+import { sanitizeAxisExtras } from "./axisFormatRead";
 import { curveEntry, curveOffsetWire } from "./curveOffsets";
 import type { CurveOpts } from "./curveStage";
 import { topXAff, type TopXView } from "./topXCurves";
