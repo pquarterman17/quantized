@@ -20,7 +20,7 @@ export function useCascade(id: string, base: { x: number; y: number }, width: nu
   const placed = useRef<{ x: number; y: number } | null>(null);
   if (!placed.current && wanted && typeof window !== "undefined") {
     const others = [...standing].filter(([other]) => other !== id).map(([, p]) => p);
-    placed.current = cascadePosition(base, others, { width: window.innerWidth, height: window.innerHeight }, width);
+    placed.current = cascadePosition(base, others, { width: window.innerWidth, height: window.innerHeight }, width); // own-document: main-only (a window with no saved place opens in the main window)
     standing.set(id, placed.current); // claimed now: a second window may render before this one's effect
   }
   return placed.current ?? base;

@@ -7,6 +7,7 @@ import { getJSON } from "../../lib/api/http";
 import { buildMismatch, type AboutInfo } from "../../lib/buildAgreement";
 import { APP_VERSION, BUILD_SHA } from "../../lib/buildInfo";
 import { useEscapeSurface } from "../../lib/escapeStack";
+import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { setAboutOpen, useAboutDialog } from "../../store/aboutDialog";
 import { Button } from "../primitives";
 import { DialogSurface } from "./DialogSurface";
@@ -76,7 +77,7 @@ export default function AboutDialog() {
             <a style={{ color: "var(--accent)" }} href={`${REPO}/blob/main/CHANGELOG.md`} target="_blank" rel="noopener noreferrer">Changelog</a>
           </p>
           <div className="qz-btn-row">
-            <Button onClick={() => void import("../../commands/aboutDiagnostics").then((m) => m.copyAboutDiagnostics())}>
+            <Button onClick={() => void runLazy("Loading diagnostics…", () => import("../../commands/aboutDiagnostics")).then((m) => m.copyAboutDiagnostics(), onLoadFailure)}>
               Copy diagnostics
             </Button>
             <Button variant="primary" onClick={() => setAboutOpen(false)}>
