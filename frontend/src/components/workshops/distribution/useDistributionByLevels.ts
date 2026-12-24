@@ -20,8 +20,11 @@
 
 import { useEffect, useState } from "react";
 
+import { statsAnderson } from "../../../lib/api/statsAnderson";
 import { statsDescriptive } from "../../../lib/api/statsDescriptive";
 import { statsHistogram, statsShapiro } from "../../../lib/api";
+import { SHAPIRO_MAX_N } from "../../../lib/api/stats";
+import { fmtNum } from "../../../lib/format";
 import type { CalcResult, Dataset, DataStruct } from "../../../lib/types";
 import { type ByColumnOption, type ByLevel, useByPartition } from "../useByPartition";
 
@@ -86,8 +89,27 @@ export const numArr = (v: unknown): number[] =>
  *  un-partitioned view and each By level so the wording can't drift. */
 export function normalityNote(n: number): string {
   if (n < 3) return "need ≥ 3 values";
-  if (n > 5000) return "n > 5000 (Shapiro limit)";
+  if (n > SHAPIRO_MAX_N) return `n > ${SHAPIRO_MAX_N} is over the Shapiro–Wilk limit`;
   return "normality test unavailable";
+}
+
+/** The normality line when there is no Shapiro-Wilk result. Above its limit
+ *  the Anderson-Darling test runs instead (no p-value: A² against the 5%
+ *  critical value), and the line says which test this is and why. */
+export async function normalityFallback(values: number[]): Promise<string> {
+  const n = values.length;
+  if (n <= SHAPIRO_MAX_N) return normalityNote(n);
+  try {
+    const r = await statsAnderson(values);
+    const levels = numArr(r.significance_levels_pct);
+    const critical = numArr(r.critical_values)[levels.indexOf(5)];
+    const a2 = Number(r.A2);
+    if (!Number.isFinite(a2) || !Number.isFinite(critical)) return normalityNote(n);
+    const verdict = r.reject_at_5pct ? "not normal" : "consistent with normal";
+    return `${verdict} · Anderson–Darling A²=${fmtNum(a2)}, 5% critical value ${fmtNum(critical)} (Shapiro–Wilk stops at n = ${SHAPIRO_MAX_N})`;
+  } catch {
+    return `${normalityNote(n)}, and the Anderson–Darling test failed`;
+  }
 }
 
 /** `columns` is the caller's own `{index, label}[]` picker list, ALREADY
@@ -151,7 +173,7 @@ export function useDistributionByLevels(
           hist: levelHist,
           desc: d.status === "fulfilled" ? d.value : null,
           norm: levelNorm,
-          normNote: levelNorm ? null : normalityNote(vals.length),
+          normNote: levelNorm ? null : await normalityFallback(vals),
           error: levelHist ? null : `not enough data (n=${vals.length})`,
         };
       }),
