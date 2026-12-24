@@ -40,7 +40,8 @@ def has_extra_axes(fig: Any) -> bool:
 
 
 def _right_axes(fig: Any) -> tuple[Any, list[Any]]:
-    """The primary axes and the right-hand twins in order (Y2 first, then each Y3+)."""
+    """The primary axes and the right-hand twins in order (Y2 first, then each Y3+). A twin whose
+    line is hidden still has its numbers, so it keeps its slot."""
     extras = [a for a in fig.axes if getattr(a, EXTRA_ATTR, False)]
     main = next(a for a in fig.axes if a not in extras and not a.get_label() == "<colorbar>")
     twins = [
@@ -48,7 +49,6 @@ def _right_axes(fig: Any) -> tuple[Any, list[Any]]:
         for a in fig.axes
         if a is not main
         and a.axison
-        and a.spines["right"].get_visible()
         and main.get_shared_x_axes().joined(main, a)
     ]
     return main, twins

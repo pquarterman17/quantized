@@ -65,6 +65,7 @@ from quantized.calc.figure_overrides import legend_kwargs, minor_ticks_on
 from quantized.calc.figure_paint_order import CurveOrder
 from quantized.calc.figure_scale import apply_axis_scale, drawable_lim, resolve_axis_scale
 from quantized.calc.figure_scale_bars import defer_bars
+from quantized.calc.figure_side_owner import hidden_sides, own_sides
 from quantized.calc.figure_styles import FigureStyle
 from quantized.calc.figure_text_fonts import apply_text_fonts
 from quantized.calc.figure_ticks import apply_tick_formats, apply_tick_steps
@@ -221,7 +222,8 @@ def draw_secondary_axes(
     )
     if y_label:
         ax2.set_ylabel(y_label)
-        read_downward(ax2.yaxis.label)  # as the canvas draws a right title, and Origin
+        if not isinstance(ax2, TransposedAxes):  # turned, it lies along the top
+            read_downward(ax2.yaxis.label)  # as the canvas draws a right title, and Origin
     # Mirrors calc.figure_overrides._apply_overrides's `if ticks.get("minor"):
     # ax.minorticks_on()` for the primary axes -- the secondary axes gets
     # NO other override, per this function's own "NO overrides sweep" doc.
@@ -388,6 +390,8 @@ def render_with_secondary_axis(
         st=st, first_pt=slot_pt(y2_fmt) if y2_series else 0.0,
         color_offset=len(primary) + len(y2_series), minor_ticks=minor_ticks,
     )
+    off = hidden_sides(x_fmt, y_fmt, y2_fmt, has_y2=bool(y2_series))
+    own_sides(ax, ax2, [twin for twin, _ in extras], off, has_y2=bool(y2_series))
     if ov.get("x_lim") is None:  # half a slot before the first and after the last bar
         bar_room(ax, ax2, *(twin for twin, _ in extras))
     twins = {1: ax2} if y2_series else {}

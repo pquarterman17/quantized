@@ -105,6 +105,8 @@ export interface BandPlan {
   /** Per panel, what its x axis (bottom) and y axis (left) drop: `DROP_TICKS` and/or `DROP_TITLE`. */
   xDrop: number[];
   yDrop: number[];
+  /** Panels whose X numbers have no room and whose X range is the panel below's: drawn as sharing its axis. */
+  lost?: number[];
   /** Per panel, the most characters (ellipsis included) its x / y title may keep; null = the whole title. */
   xChars: (number | null)[];
   yChars: (number | null)[];
@@ -272,7 +274,7 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
 }
 
 export function samePlan(a: BandPlan | null, b: BandPlan | null): boolean {
-  const key = (p: BandPlan) => [p.scale, p.xDrop.join(), p.yDrop.join(), p.xChars.join(), p.yChars.join()].join("|");
+  const key = (p: BandPlan) => [p.scale, p.xDrop.join(), p.yDrop.join(), p.xChars.join(), p.yChars.join(), p.lost?.join()].join("|");
   return a === b || (!!a && !!b && key(a) === key(b));
 }
 

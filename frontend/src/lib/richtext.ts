@@ -102,6 +102,7 @@ const GREEK: Record<string, [string, boolean]> = {
   upsilon: ["υ", true],
   phi: ["ϕ", true],
   varphi: ["φ", true],
+  varpi: ["ϖ", true],
   chi: ["χ", true],
   psi: ["ψ", true],
   omega: ["ω", true],

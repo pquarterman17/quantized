@@ -36,7 +36,7 @@ __all__ = ["Attribution", "attribute_losses", "book_notes", "book_problems"]
 #: ``origin_worksheet_losses`` kinds that mean data of THIS book is missing or
 #: unsure (``io/origin_project/opju_worksheet.py``). Only a note:
 #: ``grammar_only`` (read from an older format without a length check) and
-#: ``stale_cells`` (cells past Origin's own last used row, never data).
+#: ``stale_cells`` / ``masked_rows`` (cells outside the rows Origin displays).
 _BLOCKING_LOSSES = {
     "undecoded": "column(s) not decoded",
     "checksum_failed": "column(s) failed their checksum (values may be corrupt)",
@@ -49,7 +49,9 @@ _BLOCKING_LOSSES = {
 _NOTED_LOSSES = {
     "outside_saved_range": "column(s) include rows outside their saved range",
     "grammar_only": "column(s) read from an older Origin format without a length check",
-    "stale_cells": "column(s) with cells past Origin's last used row dropped",
+    "stale_cells": "column(s) with cells outside Origin's displayed rows left out",
+    "masked_rows": "column(s) with numbers outside Origin's displayed rows "
+    "(left out of the output; an X column's are kept)",
 }
 #: ``.opju`` project loss code -> the per-book loss kind that files it.
 #: ``None``: never filed under a book. Absent codes are not data losses
@@ -63,6 +65,7 @@ _OPJU_CODES: dict[str, str | None] = {
     "text_unresolved": "text_unresolved",
     "columns_without_header": "no_header",
     "rows_outside_saved_range": "outside_saved_range",
+    "rows_masked": "masked_rows",
     "matrices_not_imported": None,
     "records_without_header": None,
 }
@@ -172,6 +175,8 @@ def _opj(
         if not isinstance(item, Mapping):
             continue
         category, name, reason = (str(item.get(k, "")) for k in ("category", "dataset", "reason"))
+        if category in ("masked", "hidden"):
+            continue  # a note of the book itself (``origin_worksheet_losses``)
         if category in ("column", "cells", "sheet"):
             owner = _owner(name, keys) if category != "sheet" else (name if name in keys else None)
             if owner is None:
