@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import os
 import socket
 import sys
@@ -259,6 +260,45 @@ def test_no_browser_prints_the_launch_url(capsys: pytest.CaptureFixture[str]) ->
     with patch("quantized.cli.uvicorn.run"):
         cli.main(["--no-browser"])
     assert f"http://127.0.0.1:8000/?token={TOKEN}" in capsys.readouterr().out
+
+
+def test_the_launch_link_is_written_out_before_the_server_runs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Output redirected to a file is block-buffered: the link must not wait
+    there until the server exits."""
+    raw = io.BytesIO()
+    piped = io.TextIOWrapper(raw, encoding="utf-8", write_through=False)
+    monkeypatch.setattr(sys, "stdout", piped)
+    seen: list[str] = []
+    with patch(
+        "quantized.cli.uvicorn.run",
+        side_effect=lambda *a, **k: seen.append(raw.getvalue().decode("utf-8")),
+    ):
+        cli.main(["--no-browser"])
+    assert f"http://127.0.0.1:8000/?token={TOKEN}" in seen[0]
+
+
+def test_launcher_lines_are_never_held_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every line the launcher prints before a long-running server ("port
+    busy", "no native file features") shows at once, not only the link."""
+    raw = io.BytesIO()
+    piped = io.TextIOWrapper(raw, encoding="utf-8")
+    monkeypatch.setattr(sys, "stdout", piped)
+
+    def run(*_a: object, **_k: object) -> None:
+        print("[qz] said while the server runs")
+        assert b"said while the server runs" in raw.getvalue()
+
+    with patch("quantized.cli.uvicorn.run", side_effect=run):
+        cli.main(["--no-browser"])
+
+
+def test_a_launch_without_a_console_still_starts(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "stderr", None)  # a windowed build has no streams
+    with patch("quantized.cli.uvicorn.run") as run:
+        cli.main(["--no-browser"])
+    run.assert_called_once()
 
 
 def test_weak_env_token_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:

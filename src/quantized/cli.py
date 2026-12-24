@@ -105,8 +105,23 @@ def main_calc(argv: list[str] | None = None) -> None:
     main(["--calc", *args])
 
 
+def _line_buffer_output() -> None:
+    """Show each printed line at once. Output sent to a file or a pipe is
+    block-buffered, so a line printed before the server starts (the launch
+    link, "port busy", "no native file features") would appear only at exit."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)  # None: no console at all
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(line_buffering=True)
+        except (OSError, ValueError):  # a closed or replaced stream: leave it
+            pass
+
+
 def _serve(argv: list[str]) -> None:
     """Parse serve args, (optionally) schedule the browser, and run the server."""
+    _line_buffer_output()
     parser = argparse.ArgumentParser(prog="qz", description="Launch the quantized app.")
     parser.add_argument(
         "--version",
@@ -217,7 +232,8 @@ def _serve(argv: list[str]) -> None:
     if not _WEB_DIR.is_dir():
         print(
             f"[qz] UI not built ({_WEB_DIR} missing). "
-            "Run: cd frontend && npm run build  (or use the run launcher)."
+            "Run: cd frontend && npm run build  (or use the run launcher).",
+            flush=True,
         )
 
     if not args.no_browser:
@@ -231,7 +247,8 @@ def _serve(argv: list[str]) -> None:
         # numpy/scipy/matplotlib import); daemon thread, so Ctrl+C still exits.
         _open_when_healthy(url, args.host, port)
 
-    print(f"[qz] quantized -> {url}   (press Ctrl+C to stop)")
+    # Flushed: redirected output is block-buffered, and the link is the only way in.
+    print(f"[qz] quantized -> {url}   (press Ctrl+C to stop)", flush=True)
     uvicorn.run("quantized.app:app", host=args.host, port=port, log_level="warning")
 
 
