@@ -29,6 +29,9 @@ export interface Action {
   checked?: boolean | (() => boolean);
   disabled?: boolean | (() => boolean);
   disabledReason?: string | (() => string | undefined);
+  /** Left out of the menus while it can never work here (the platform lacks it).
+   *  The palette still lists it, with its reason. */
+  hidden?: boolean | (() => boolean);
   /** A search-only entry (a deep link into a dialog's operation, e.g.
    *  "Normalize · peak = 1"): reachable from ⌘K and Help, deliberately left
    *  out of the menus, which already list its parent command. */

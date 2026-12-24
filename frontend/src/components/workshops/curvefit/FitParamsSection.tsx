@@ -19,6 +19,7 @@ import { Button } from "../../primitives";
 import FitPreviewControls from "./FitPreviewControls";
 import type { FitPreviewInput } from "./useFitPreview";
 import { useFitPreview } from "./useFitPreview";
+import TieFields from "./TieFields";
 
 export interface FitParamsSectionProps {
   rows: FitParamRow[];
@@ -61,7 +62,9 @@ export default function FitParamsSection({ rows, setRow, reset, preview, note }:
             <span style={{ width: 72 }}>max</span>
             <span style={{ width: 40 }}>hold</span>
           </div>
-          {rows.map((row, i) => (
+          {rows.map((row, i) => {
+            const tied = !!row.tie?.trim();
+            return (
             <div
               key={row.name}
               style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 2 }}
@@ -70,24 +73,27 @@ export default function FitParamsSection({ rows, setRow, reset, preview, note }:
                 {row.name}
               </span>
               <NumberField
-                value={row.start}
+                value={tied ? "" : row.start}
                 width={72}
-                placeholder={row.fixed ? "default" : "auto"}
+                disabled={tied}
+                placeholder={tied ? "tied" : row.fixed ? "default" : "auto"}
                 aria-label={`Start value of ${row.name}`}
                 title="Starting value; blank is automatic, a guess made from your data (the model default when held)"
                 onChange={(v) => setRow(i, { start: v })}
               />
               <NumberField
-                value={row.min}
+                value={tied ? "" : row.min}
                 width={72}
+                disabled={tied}
                 placeholder="−∞"
                 aria-label={`Lower bound of ${row.name}`}
                 title="Lower bound — blank is unbounded"
                 onChange={(v) => setRow(i, { min: v })}
               />
               <NumberField
-                value={row.max}
+                value={tied ? "" : row.max}
                 width={72}
+                disabled={tied}
                 placeholder="∞"
                 aria-label={`Upper bound of ${row.name}`}
                 title="Upper bound — blank is unbounded"
@@ -95,14 +101,17 @@ export default function FitParamsSection({ rows, setRow, reset, preview, note }:
               />
               <input
                 type="checkbox"
-                checked={row.fixed}
+                checked={!tied && row.fixed}
+                disabled={tied}
                 style={{ width: 40 }}
                 aria-label={`Hold ${row.name} fixed`}
                 title="Hold this parameter at its start value instead of fitting it"
                 onChange={(e) => setRow(i, { fixed: e.target.checked })}
               />
             </div>
-          ))}
+            );
+          })}
+          <TieFields rows={rows} setRow={setRow} />
           <div style={{ marginTop: 6 }}>
             <Button size="sm" variant="ghost" onClick={reset} title="Back to the model's defaults">
               Reset to defaults

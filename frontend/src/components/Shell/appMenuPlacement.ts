@@ -87,6 +87,7 @@ export const PLACEMENT: Readonly<Record<string, Placement>> = {
   "reductions-reflfft": { section: "XRD & reflectivity" },
   "optical-gap": { section: "Spectroscopy & magnetometry" },
   "force-curve": { section: "Spectroscopy & magnetometry" },
+  relaxation: { section: "Spectroscopy & magnetometry" },
   sans: { section: "XRD & reflectivity" },
   sims: { section: "Spectroscopy & magnetometry" },
   // The two Magnetometry tools share that flyout: two 2-item flyouts cost two root rows, and Analyze's
@@ -127,13 +128,13 @@ export function menuHome(id: string, group: string): string {
 export const ROOT_ORDER: Readonly<Record<string, readonly string[]>> = {
   File: ["new-workbook", "import", "open-workspace", "save-workspace-quick", "save-workspace", "preferences"],
   Plot: ["autoscale", "view-back", "view-forward", "grid", "legend", "plot-in-new-window"],
-  Edit: ["history-undo", "history-redo", "edit-cut", "edit-copy", "paste-data", "select-all-datasets", "find-in-project", "rename-dataset", "copy-figure", "repeat-last-action", "repeat-last-reversed", "reopen-last-dialog", "palette"],
+  Edit: ["history-undo", "history-redo", "edit-cut", "edit-copy", "paste-data", "select-all-datasets", "find-in-project", "rename-dataset", "copy-figure", "repeat-last-action", "repeat-last-reversed", "reopen-last-dialog"],
 };
 
 /** A separator goes before these ids when they are listed at the top level. */
 export const BREAK_BEFORE: Readonly<Record<string, ReadonlySet<string>>> = {
   File: new Set(["open-workspace", "preferences"]),
-  Edit: new Set(["edit-cut", "select-all-datasets", "palette"]),
+  Edit: new Set(["edit-cut", "select-all-datasets"]),
 };
 
 /** Flyout order within a menu: listed first, the rest in registry order. */
@@ -150,7 +151,8 @@ export const SECTION_ORDER: Readonly<Record<string, readonly string[]>> = {
 /** Menu flyouts grouped by separators, keyed "Menu/Flyout": listed ids come first in this order with a
  *  separator between groups; an unlisted id trails after a final separator. File > Export (UX audit 11,
  *  N4): data, Origin, figure, publication and page, then recipes and templates (provisional, owner to
- *  confirm: Origin is its own group). Plot > Axes (UX menus audit N4): X, Y, then both. */
+ *  confirm: Origin is its own group). Plot > Axes: the X scale, the Y
+ *  scale, the settings, then exchange. */
 export const FLYOUT_GROUPS: Readonly<Record<string, readonly (readonly string[])[]>> = {
   "File/Export": [
     ["quick-convert", "export-csv", "export-hdf5", "export-worksheet", "export-consolidated"],
@@ -160,10 +162,10 @@ export const FLYOUT_GROUPS: Readonly<Record<string, readonly (readonly string[])
     ["figure-save", "figure-save-as", "figure-save-recipe", "plot-recipe-manager"],
   ],
   "Plot/Axes": [
-    ["xLog", "xTickFormat", "axis-dialog", "link-x-axis"],
-    ["yLog", "yTickFormat", "y-axis-settings", "link-y-axis"],
+    ["xLog"],
+    ["yLog"],
+    ["xTickFormat", "axis-dialog", "link-x-axis", "y-axis-settings", "link-y-axis"],
     ["exchange-xy"],
-    ["scale-x-log", "scale-x-linear", "scale-y-log", "scale-y-linear"],
   ],
   // Creation first, then (after the separator an unlisted id gets) the chart types that merged in.
   "Plot/Create": [["function-plot", "contour-scattered", "plot-selected-together", "panel-row", "panel-column", "panel-grid", "panel-overlay"]],
@@ -173,10 +175,11 @@ export const FLYOUT_GROUPS: Readonly<Record<string, readonly (readonly string[])
   ],
 };
 
-/** Shortcuts the browser owns: a page cannot intercept them, so the hint says so. New workbook's
+/** Shortcuts the browser owns: a page cannot intercept them, so a browser tab shows no chord and the
+ *  tooltip says why. New workbook's
  *  Ctrl+N opens a new browser window and never reaches the page (UX menus audit M9); a different chord
  *  is a provisional owner decision, so for now the menu says "desktop app" like the window chords. */
 export const BROWSER_RESERVED: ReadonlySet<string> = new Set(["new-workbook", "window-new", "window-close", "window-focus-next", "window-focus-prev"]);
 
-/** A second chord for the same command, shown after the first. */
-export const EXTRA_SHORTCUT: Readonly<Record<string, string>> = { autoscale: "⌘R", left: "⌘B", right: "⌘⌥B", "history-redo": "⌘Y" };
+/** One chord per row: these commands show this one instead of their first. */
+export const MENU_SHORTCUT: Readonly<Record<string, string>> = { left: "⌘B", right: "⌘⌥B" };

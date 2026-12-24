@@ -99,7 +99,7 @@ Tray Quit and Update & Restart go through the same guard. `close_guard.rs` is a 
 - [x] **PR 4** Rust channel + dialogs, graceful shutdown, capability-absence test, frozen-sidecar smoke in `release.yml`.
 - [x] **PR 5** Shell cookie, HTTP adapter, fake-shell Playwright e2e, `QZ_NATIVE_BRIDGE=0` off switch, docs. **Bridge goes live**; cut an rc.
 - [x] **PR 6** Close guard (Rust + page).
-- [ ] **PR 7** pywebview onto the same routes; drop `js_api`; same close guard. Disable the bridge in `_run_desktop`'s reuse-a-running-server branch.
+- [x] **PR 7** pywebview onto the same routes; drop `js_api`; same close guard. Disable the bridge in `_run_desktop`'s reuse-a-running-server branch.
 
 Tests that must exist: every public `DesktopApi` method has a route or an explicit
 exclusion; a path in a request body never changes any grant count; 404 without a bridge;
@@ -147,6 +147,30 @@ JS IPC, OS file associations / single instance, native file-drop paths.
 - RELEASE.md says the shell reuses a dev server on :8000; `main.rs` never does.
 
 ## Completed
+
+- 2026-12-24 **PR 7** (`qz --desktop` on the routes, `js_api` removed, Python
+  close guard `desktop_close_guard.py` + `desktop_pywebview.py`,
+  `routes/desktop_clipboard.py`; Linux shutdown fix `src-tauri/src/shutdown.rs`).
+  Deviations: the reused-server window is opened with `?bridge=0` (the other
+  process's cookie must not reach it, and clearing it would hit that process's
+  window); no bridge when `--host` is not loopback; `QZ_NATIVE_BRIDGE=0` also
+  turns it off here; on exit this shell now releases its locks and drops all
+  consent; the Python guard has no update intent; its "not responding" box has
+  OK/Cancel buttons; a page reload is not reported to it (no navigation-start
+  event), so a page that never re-arms gets the "not responding" box.
+  Dialogs run on the same kind of worker thread `js_api` used; GTK, Cocoa and Qt
+  marshal themselves, WinForms shows on the calling thread as before.
+  Also fixed on the way: pywebview drops downloads by default, so they are now
+  allowed (checked on GTK; unverified on WebView2 and WKWebView); the floor is
+  `pywebview>=5.4` for `run_js`.
+  Verified on Linux only: one real `qz --desktop` window (GTK/WebKit2 under
+  xvfb, dialog function replaced in the driver process) picked and imported a
+  file, asked on close, stayed on Cancel and closed on Don't save.
+  **Unverified until run on real Windows and macOS:** dialogs (threading,
+  parenting), the close button, Cmd+Q and logoff, the "not responding" box, the
+  clipboard write through the route, how long WKWebView lets a dialog request
+  stay open (it may cut it at 60 s; `js_api` had no limit), and the shell cookie
+  there. Also unverified: the Linux Tauri shutdown on a real desktop.
 
 - 2026-12-23 **PR 6** (close guard: `close_guard.rs`, `close_flow.rs`,
   `routes/desktop_window.py`, `lib/closeGuard.ts`). Deviations: the routes are

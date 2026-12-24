@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { plural } from "../../../lib/plural";
 import { useEscapeSurface } from "../../../lib/escapeStack";
 import { quickPlotAvailability } from "../../../lib/quickPlot";
 import { techniqueOf } from "../../../lib/techniqueDefaults";
@@ -136,7 +137,7 @@ function TechniqueWorkspaceContent({ onClose, onAnalysis }: { onClose: () => voi
       <div className="qzk-technique-dataset" aria-label="Active worksheet summary">
         <div>
           <strong>{dataset.name}</strong>
-          <span>{fmtInt(rowCount(dataset))} rows · {dataset.data.labels.length} columns</span>
+          <span>{fmtInt(rowCount(dataset))} row{plural(rowCount(dataset))} · {dataset.data.labels.length} column{plural(dataset.data.labels.length)}</span>
         </div>
         <dl>
           <div><dt>Technique</dt><dd>{workflow.label}{technique === "generic" ? " (not identified)" : ""}</dd></div>

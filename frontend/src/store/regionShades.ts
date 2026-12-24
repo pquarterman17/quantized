@@ -16,6 +16,7 @@
 // initialized in useApp.ts itself. This slice adds the missing create/edit/
 // remove half `Inspector/RegionShadesCard.tsx` needs.
 
+import { announceDeleted } from "./deleteNotice";
 import type { RegionShade } from "../lib/types";
 import { nextPlotObjectId } from "./idSeq";
 import type { AppState } from "./useApp";
@@ -31,7 +32,7 @@ export interface RegionShadesSlice {
   /** Commit an edit (coordinate/fill/axis field) to one shade by id. No-op
    *  for an unknown id. */
   updateRegionShade: (id: string, patch: Partial<Omit<RegionShade, "id">>) => void;
-  removeRegionShade: (id: string) => void;
+  removeRegionShade: (id: string, announce?: boolean) => void;
 }
 
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
@@ -52,9 +53,10 @@ export function createRegionShadesSlice(set: SliceSet, get: SliceGet): RegionSha
         regionShades: s.regionShades.map((sh) => (sh.id === id ? { ...sh, ...patch } : sh)),
       }));
     },
-    removeRegionShade: (id) => {
+    removeRegionShade: (id, announce) => {
       get().recordHistory("delete region shade");
       set((s) => ({ regionShades: s.regionShades.filter((sh) => sh.id !== id) }));
+      if (announce) announceDeleted(get().history, "shaded region");
     },
   };
 }

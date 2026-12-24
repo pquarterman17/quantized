@@ -13,7 +13,7 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 
 use crate::close_guard::{step, Action, Event, Intent, State, ACK_TIMEOUT};
 use crate::popout::{self, MAIN_LABEL};
-use crate::server_proc::kill_server;
+use crate::server_proc::quit;
 use crate::shell_channel::Notice;
 
 const ASK_SCRIPT: &str = "window.dispatchEvent(new CustomEvent('qz:close-requested'))";
@@ -82,10 +82,11 @@ pub fn request_install(app: &AppHandle, install: impl FnOnce() + Send + 'static)
     }
 }
 
-/// What closing the main window does: pop-outs first, then the server.
+/// What closing the main window does: pop-outs first, then the server, then
+/// the app exits.
 pub fn shut_down(app: &AppHandle) {
     popout::close_popouts(app);
-    kill_server(app);
+    quit(app);
 }
 
 fn approve(app: &AppHandle, intent: Intent) {
@@ -94,10 +95,7 @@ fn approve(app: &AppHandle, intent: Intent) {
     std::thread::spawn(move || match intent {
         Intent::Exit => {
             let main = app.clone();
-            let _ = app.run_on_main_thread(move || {
-                shut_down(&main);
-                main.exit(0);
-            });
+            let _ = app.run_on_main_thread(move || shut_down(&main));
         }
         Intent::Update => {
             let install = app

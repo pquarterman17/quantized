@@ -4,6 +4,7 @@
 // writes nothing; a bad field is refused before anything is sent.
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { modelsListed } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildAnalysisCommands } from "../../../commands/analysisCommands";
@@ -56,7 +57,7 @@ async function openFromCommand() {
   const cmd = buildAnalysisCommands(useApp.getState).find((c) => c.id === "map-stack-fit")!;
   act(() => cmd.run());
   await screen.findByLabelText("Maps of the stack");
-  await screen.findByRole("option", { name: "Decay: Exponential Decay" });
+  await modelsListed("Exponential Decay");
 }
 
 describe("Map stack fit", () => {

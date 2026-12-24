@@ -33,7 +33,8 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
+from itertools import islice
 
 import numpy as np
 
@@ -99,11 +100,12 @@ def _filled(cell: str) -> bool:
     return bool(cell) and cell.lower() not in layout._MISSING_TOKENS
 
 
-def _column_kind(cells: Sequence[str]) -> str | None:
+def _column_kind(cells: Iterable[str]) -> str | None:
     """``"clock"``/``"duration"`` when at least 80% of the filled cells are
     time-only cells, ``"date"`` when the column reads as dates (direct import's own date
     rule), else ``None`` (direct import's 80% date rule)."""
-    filled = [c for c in cells if _filled(c)][:_SAMPLE]
+    # Stop at the sample: `cells` may be a whole million-row column.
+    filled = list(islice((c for c in cells if _filled(c)), _SAMPLE))
     if not filled:
         return None
     parsed = [parse_time_of_day(c) for c in filled]
@@ -116,7 +118,7 @@ def _column_kind(cells: Sequence[str]) -> str | None:
 def time_column_kinds(data_tokens: Sequence[Sequence[str]], n_cols: int) -> list[str | None]:
     """Per raw column: ``"clock"``, ``"duration"`` or ``None`` (not time-only)."""
     return [
-        _column_kind([r[k].strip() if k < len(r) else "" for r in data_tokens])
+        _column_kind(r[k].strip() if k < len(r) else "" for r in data_tokens)
         for k in range(n_cols)
     ]
 

@@ -103,7 +103,7 @@ def baseline_als(
     y>z else (1-p), until the weights converge.
     """
     if lam <= 0:
-        raise ValueError("lam must be positive")
+        raise ValueError("Smoothness lambda must be greater than 0")
     if not 0 < p < 1:
         raise ValueError("p must be in (0, 1)")
     yv = np.asarray(y, dtype=float).ravel()

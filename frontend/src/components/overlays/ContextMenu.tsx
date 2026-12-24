@@ -10,7 +10,8 @@
 //   { separator }            — a divider rule
 //   { header }               — a non-interactive section label
 //   { swatches }             — a compact horizontal colour-swatch row
-//   { label, run, checked? } — a normal action (optional trailing ✓ for toggles)
+//   { label, run }           — a normal action
+//   { ..., checked, radio? } — a check or radio row (leading gutter)
 //   { label, submenu }       — a nested flyout (opens on hover to the right;
 //                              rendered as a DOM child so the root's
 //                              outside-click guard still contains it)
@@ -27,11 +28,12 @@
 // `menuitemcheckbox` + `aria-disabled`; ArrowUp/Down cycle (wrapping),
 // Home/End jump, a letter type-ahead-jumps; ArrowRight opens a submenu +
 // focuses its first item, ArrowLeft collapses back to the trigger. A disabled
-// item is `aria-disabled` (focusable, inert; its `title` is the reason). Menus
+// item is `aria-disabled` (focusable; its `title` is the reason, drawn under the label and
+// toasted on activation). Tab closes the menu. Hover opens are delayed and aimed (useSubmenuHover). Menus
 // are named (`ariaLabel`) and a too-tall root scrolls at a 22 px row floor. Enter/
 // Space are mostly FREE (real `<button>`s already fire `onClick`) — the
 // index math for the rest lives in lib/menuKeyboardNav.ts (pure, unit-
-// tested). Esc still closes the WHOLE menu (unchanged) and now ALSO returns
+// tested). Esc closes ONE level (flyout, then the menu) and returns
 // focus to whatever was focused when the menu opened. The FIRST menuitem
 // takes focus on open (the container is `display: contents`, which cannot be
 // focused in a real browser, so jsdom tests must assert on activeElement). Swatch grids stay mouse-first
@@ -42,13 +44,15 @@
 // ./ContextMenuLazy.tsx, which loads it on demand and is warmed when the menu
 // bar mounts. Lazy panels import it directly.
 
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { edgeFocusableIndex, nextFocusableIndex, typeaheadIndex } from "../../lib/menuKeyboardNav";
 import { focusedDoc } from "../../lib/focusedDoc";
 import { isElement, ownerDoc, ownerWin } from "../../lib/ownDocument";
 import { FlyoutBox, MenuDoc, PopupBox } from "./ContextMenuBoxes";
+import ContextMenuRow, { bannerReason } from "./ContextMenuRow";
+import { useSubmenuHover } from "./useSubmenuHover";
 import { appendContextHelp, type ContextMenuHelp } from "./contextMenuHelp";
 import type { ContextMenuItem } from "./contextMenuTypes";
 
@@ -63,13 +67,12 @@ interface Props {
   help?: ContextMenuHelp;
   onNavigateRoot?: (direction: -1 | 1) => void;
   returnFocus?: HTMLElement | null;
+  /** Presses inside this element are not "outside": the menu bar passes its titles, so a second click toggles. */
+  owner?: HTMLElement | null;
+  /** Put the keyboard on the last item on open (ArrowUp on a menu title). */
+  startAtEnd?: boolean;
   /** Accessible name of the root `role="menu"` (the menu bar passes "File", "Edit", ...). */
   ariaLabel?: string;
-}
-
-/** `aria-keyshortcuts` from a display label ("Ctrl+Shift+Z" -> "Control+Shift+Z"); undefined for Mac glyphs / prose. */
-function keyShortcutsOf(label?: string): string | undefined {
-  return label && /^[A-Za-z0-9+]+$/.test(label) ? label.replace(/^Ctrl\b/, "Control").replace(/\+Ctrl\b/, "+Control") : undefined;
 }
 
 type MenuReturnItem = HTMLElement & { qzMenuReturn?: HTMLElement };
@@ -82,6 +85,7 @@ interface MenuListProps {
    *  menuitem does), a submenu on an explicit open (ArrowRight/click/Enter),
    *  never for a hover-preview open. */
   autoFocusFirst?: boolean;
+  startAtEnd?: boolean;
   /** Submenu-only: ArrowLeft calls this to close the flyout and refocus the
    *  item that opened it. Absent at the root (nothing further out). */
   onCollapse?: () => void;
@@ -94,8 +98,22 @@ interface MenuListProps {
 
 /** Renders one item list (root or a submenu). Owns which submenu is currently
  *  hovered/opened. `onClose` closes the WHOLE menu after any leaf action runs. */
-function MenuList({ items, onClose, autoFocusFirst = false, onCollapse, onNavigateRoot, returnTo, label }: MenuListProps) {
-  const [openSub, setOpenSub] = useState<{ i: number; via: "mouse" | "key" } | null>(null);
+function MenuList({ items, onClose, autoFocusFirst = false, startAtEnd = false, onCollapse, onNavigateRoot, returnTo, label }: MenuListProps) {
+  const hover = useSubmenuHover();
+  const { openSub } = hover;
+  const bannerId = useId();
+  const reason = bannerReason(items);
+  const banner = reason === undefined ? undefined : { reason, id: bannerId };
+  let headerId: string | undefined;
+  // Rows are keyed by label and occurrence (two radio groups repeat labels), never by index: a row arriving
+  // above (a late-registered command) must not remount an open flyout or the focused row.
+  const seen = new Map<string, number>();
+  const keyOf = (label: string) => {
+    const n = seen.get(label) ?? 0;
+    seen.set(label, n + 1);
+    return `${label}#${n}`;
+  };
+  const gutter = items.some((it) => "checked" in it && it.checked !== undefined);
   const itemRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -112,7 +130,7 @@ function MenuList({ items, onClose, autoFocusFirst = false, onCollapse, onNaviga
 
   // On mount, and when a hover-previewed submenu is then opened on purpose;
   // any other re-render must not re-steal focus.
-  const focusFirst = useEffectEvent(() => focusAt(edgeFocusableIndex(items, "start")));
+  const focusFirst = useEffectEvent(() => focusAt(edgeFocusableIndex(items, startAtEnd ? "end" : "start")));
   useLayoutEffect(() => {
     if (autoFocusFirst) focusFirst();
   }, [autoFocusFirst]);
@@ -124,7 +142,25 @@ function MenuList({ items, onClose, autoFocusFirst = false, onCollapse, onNaviga
       e.preventDefault();
       if (onCollapse) e.stopPropagation();
     };
+    hover.hold();
     switch (e.key) {
+      case "Escape":
+        // One level at a time; at the root with no flyout the document listener closes the menu.
+        if (openSub || onCollapse) {
+          e.preventDefault();
+          e.stopPropagation();
+          if (openSub) {
+            itemRefs.current[items.findIndex((it) => "label" in it && it.label === openSub.row)]?.focus();
+            hover.close();
+          } else onCollapse!();
+        }
+        return;
+      case "Tab":
+        // Hand focus back first, so the browser's own Tab moves on from the menu's opener.
+        e.stopPropagation();
+        returnTo?.focus();
+        onClose();
+        return;
       case "ArrowDown":
         keep();
         focusAt(nextFocusableIndex(items, curFocused(), 1));
@@ -147,8 +183,8 @@ function MenuList({ items, onClose, autoFocusFirst = false, onCollapse, onNaviga
         if (it && "submenu" in it && !it.disabled) {
           e.preventDefault();
           e.stopPropagation();
-          setOpenSub({ i: idx, via: "key" });
-        } else if (!onCollapse && onNavigateRoot) {
+          hover.open(it.label);
+        } else if (onNavigateRoot) {
           e.preventDefault();
           e.stopPropagation();
           onNavigateRoot(1);
@@ -182,12 +218,26 @@ function MenuList({ items, onClose, autoFocusFirst = false, onCollapse, onNaviga
       tabIndex={-1}
       style={{ display: "contents" }}
       onKeyDown={onKeyDown}
+      onMouseMove={(e) => {
+        e.stopPropagation(); // a flyout's moves are its own list's
+        hover.move(e);
+      }}
+      // Off the menu altogether nothing is pending: what is open stays open.
+      onMouseLeave={hover.hold}
     >
+      {banner && (
+        <div className="qzk-ctx-banner" id={banner.id} role="presentation">
+          {banner.reason}
+        </div>
+      )}
       {items.map((it, i) => {
+        if ("header" in it) headerId = `${bannerId}h${i}`;
+        else if ("separator" in it) headerId = undefined;
+        const group = "radio" in it && it.radio ? headerId : undefined; // the header a radio row answers to
         if ("separator" in it) return <div key={`sep-${i}`} className="qzk-ctx-sep" role="separator" />;
         if ("header" in it)
           return (
-            <div key={`h-${i}`} className="qzk-ctx-header" role="presentation">
+            <div key={`h-${i}`} id={headerId} className="qzk-ctx-header" role="presentation">
               {it.header}
             </div>
           );
@@ -198,7 +248,7 @@ function MenuList({ items, onClose, autoFocusFirst = false, onCollapse, onNaviga
               className="qzk-ctx-swatches"
               role="group"
               aria-label="Colors"
-              onMouseEnter={() => setOpenSub(null)}
+              onMouseEnter={(e) => hover.enter(null, e)}
             >
               {it.swatches.map((sw) => (
                 <button
@@ -215,46 +265,37 @@ function MenuList({ items, onClose, autoFocusFirst = false, onCollapse, onNaviga
               ))}
             </div>
           );
-        if ("submenu" in it)
+        const ref = (el: HTMLButtonElement | null) => {
+          itemRefs.current[i] = el;
+        };
+        if ("submenu" in it) {
+          const expanded = openSub?.row === it.label;
           return (
-            <div
-              key={it.label}
-              className="qzk-ctx-subwrap"
-              onMouseEnter={() => !it.disabled && setOpenSub({ i, via: "mouse" })}
-              onMouseLeave={() => setOpenSub((s) => (s?.i === i ? null : s))}
-            >
-              <button
-                ref={(el) => {
-                  itemRefs.current[i] = el;
-                }}
-                className="qzk-menu-item qzk-ctx-hassub"
-                role="menuitem"
-                aria-haspopup="true"
-                aria-expanded={openSub?.i === i}
-                aria-disabled={it.disabled || undefined}
-                title={it.title}
+            <div key={keyOf(it.label)} className="qzk-ctx-subwrap" onMouseEnter={(e) => hover.enter(it.disabled ? null : it.label, e)}>
+              <ContextMenuRow
+                item={it}
+                gutter={gutter}
+                banner={banner}
+                buttonRef={ref}
+                expanded={expanded}
                 // A click OPENS the flyout and never closes it: a mouse has
                 // already hover-opened it by the time it clicks, so a toggle
                 // here shut the submenu the user was reaching for. Enter/Space
                 // on the focused parent arrives here too and opens it with
                 // focus on its first item; ArrowLeft collapses it.
-                onClick={() => !it.disabled && setOpenSub((s) => (s?.i === i && s.via === "key" ? s : { i, via: "key" }))}
-              >
-                <span>{it.label}</span>
-                <span className="qzk-ctx-arrow" aria-hidden="true">
-                  ›
-                </span>
-              </button>
-              {openSub?.i === i && (
-                <FlyoutBox>
+                onActivate={() => hover.open(it.label)}
+              />
+              {expanded && (
+                <FlyoutBox boxRef={hover.flyout} onPointerEnter={hover.hold}>
                   <MenuList
                     items={it.submenu}
                     label={it.label}
                     onClose={onClose}
+                    onNavigateRoot={onNavigateRoot}
                     returnTo={returnTo}
                     autoFocusFirst={openSub.via === "key"}
                     onCollapse={() => {
-                      setOpenSub(null);
+                      hover.close();
                       itemRefs.current[i]?.focus();
                     }}
                   />
@@ -262,22 +303,17 @@ function MenuList({ items, onClose, autoFocusFirst = false, onCollapse, onNaviga
               )}
             </div>
           );
+        }
         return (
-          <button
-            key={it.label}
-            ref={(el) => {
-              itemRefs.current[i] = el;
-            }}
-            className={`qzk-menu-item${it.danger ? " danger" : ""}`}
-            title={it.title}
-            role={it.checked === undefined ? "menuitem" : "menuitemcheckbox"}
-            aria-checked={it.checked === undefined ? undefined : it.checked}
-            aria-disabled={it.disabled || undefined}
-            aria-keyshortcuts={keyShortcutsOf(it.shortcutLabel)}
-            onMouseEnter={() => setOpenSub(null)}
-            onClick={(e) => {
-              // N2: a disabled row is focusable (it carries its reason) but inert.
-              if (it.disabled) return;
+          <ContextMenuRow
+            key={keyOf(it.label)}
+            item={it}
+            group={group}
+            gutter={gutter}
+            banner={banner}
+            buttonRef={ref}
+            onMouseEnter={(e) => hover.enter(null, e)}
+            onActivate={(e) => {
               // The item unmounts with the menu; leave a forwarding address for
               // useDialogFocus (see restoreFocusTo). A property, not a shared
               // module: a leaf imported by two lazy chunks is hoisted into the
@@ -286,28 +322,14 @@ function MenuList({ items, onClose, autoFocusFirst = false, onCollapse, onNaviga
               onClose();
               it.run();
             }}
-          >
-            <span>{it.label}</span>
-            <span className="qzk-menu-item-end">
-              {it.shortcutLabel && (
-                <span className="qz-shortcut" aria-hidden="true">
-                  {it.shortcutLabel}
-                </span>
-              )}
-              {it.checked && (
-                <span className="qzk-ctx-check" aria-hidden="true">
-                  ✓
-                </span>
-              )}
-            </span>
-          </button>
+          />
         );
       })}
     </div>
   );
 }
 
-export default function ContextMenu({ x, y, items, onClose, help, onNavigateRoot, returnFocus, ariaLabel }: Props) {
+export default function ContextMenu({ x, y, items, onClose, help, onNavigateRoot, returnFocus, ariaLabel, owner, startAtEnd }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   // The window the menu opens in: the one focused when it was asked for (the right-click came from there).
   const [doc] = useState(focusedDoc);
@@ -324,7 +346,7 @@ export default function ContextMenu({ x, y, items, onClose, help, onNavigateRoot
       // covers the whole (possibly nested) menu tree.
       const t = e.target as Element;
       // A flyout portaled out of a scrolling root (M7) is not a DOM descendant of the root box.
-      if (rootRef.current && !rootRef.current.contains(t) && !t.closest?.("[data-qz-flyout]")) onClose();
+      if (rootRef.current && !rootRef.current.contains(t) && !owner?.contains(t) && !t.closest?.("[data-qz-flyout]")) onClose();
     };
     const onKey = (e: KeyboardEvent) => {
       // GUI_INTERACTION #9: an open menu OWNS Escape — stop it here so it
@@ -353,7 +375,7 @@ export default function ContextMenu({ x, y, items, onClose, help, onNavigateRoot
       win.removeEventListener("scroll", onScroll, true);
       win.removeEventListener("resize", onClose);
     };
-  }, [onClose, prevFocus, doc]);
+  }, [onClose, prevFocus, doc, owner]);
 
   // The Help footer hands focus back to `prevFocus` before Help opens, so
   // closing Help lands on the object the menu was opened from.
@@ -368,6 +390,7 @@ export default function ContextMenu({ x, y, items, onClose, help, onNavigateRoot
         onNavigateRoot={onNavigateRoot}
         returnTo={prevFocus}
         autoFocusFirst
+        startAtEnd={startAtEnd}
       />
     </PopupBox>
     </MenuDoc.Provider>,

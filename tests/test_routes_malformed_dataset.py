@@ -166,6 +166,18 @@ def _compare_body(ds: dict[str, Any]) -> dict[str, Any]:
 # sanity half sends — GOOD_DATASET unless the route demands a richer shape.
 CASES = [
     (
+        "/api/fitting/posterior",
+        lambda ds: {"model": "Linear", "p0": [1.0, 0.0], "num_steps": 100, "burn_in": 10,
+                    "dataset": ds, "x_channel": -1, "y_channel": 0, "rows": [[0, 5]]},
+        COMPARE_GOOD,
+    ),
+    (
+        "/api/fitting/posterior/job",
+        lambda ds: {"model": "Linear", "p0": [1.0, 0.0], "num_steps": 100, "burn_in": 10,
+                    "dataset": ds, "x_channel": -1, "y_channel": 0, "rows": [[0, 5]]},
+        COMPARE_GOOD,
+    ),
+    (
         "/api/fitting/fit",
         lambda ds: {"model": "Linear", "dataset": ds, "x_channel": -1, "y_channel": 0,
                     "rows": [[0, 5]]},

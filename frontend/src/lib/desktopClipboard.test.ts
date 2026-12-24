@@ -1,4 +1,5 @@
-// gap-4 G14: the native "Copy figure" bridge wire. pywebview is mocked — CI
+// @vitest-environment jsdom
+// gap-4 G14: the native "Copy figure" bridge wire. The bridge is faked — CI
 // never touches a real Windows clipboard (the Python half is mock-tested in
 // tests/test_desktop_bridge_clipboard.py).
 
@@ -7,16 +8,14 @@ import { resolve } from "node:path";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { setShell } from "../test/fakeShell";
 import { copyFigureNative, describeCopiedFormats, nativeClipboardReady, primeNativeClipboard } from "./desktopClipboard";
 
-const g = globalThis as { pywebview?: unknown };
-
-function install(api: Record<string, unknown>) {
-  g.pywebview = { api };
-}
+/** `qz --desktop`: the only shell with a native clipboard. */
+const install = (api: Record<string, unknown>) => setShell(api, "pywebview");
 
 afterEach(async () => {
-  delete g.pywebview;
+  setShell(null);
   await primeNativeClipboard();
 });
 
@@ -60,8 +59,17 @@ describe("startup probe cache (primeNativeClipboard / nativeClipboardReady)", ()
   it("a cached true is dropped if the bridge disappears", async () => {
     install({ clipboard_probe: async () => ({ available: true }), copy_figure_clipboard: async () => ({}) });
     await primeNativeClipboard();
-    delete g.pywebview;
+    setShell(null);
     expect(nativeClipboardReady()).toBe(false);
+  });
+
+  it("the installed app is never asked, and is never ready", async () => {
+    let probes = 0;
+    const probe = async () => ((probes += 1), { available: true });
+    setShell({ clipboard_probe: probe, copy_figure_clipboard: async () => ({}) }, "tauri");
+    expect(await primeNativeClipboard()).toBe(false);
+    expect(nativeClipboardReady()).toBe(false);
+    expect(probes).toBe(0);
   });
 
   it("App primes it once at startup in the desktop shell", () => {

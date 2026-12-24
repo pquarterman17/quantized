@@ -6,6 +6,7 @@
 // as the shared WorkbenchMessage.
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { modelsListed } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -52,7 +53,7 @@ beforeEach(() => {
 
 async function fitOnce(): Promise<void> {
   render(<CurveFitPanel />);
-  await screen.findByRole("option", { name: "Linear" });
+  await modelsListed("Linear");
   fireEvent.click(await screen.findByRole("button", { name: "Fit" }));
   await screen.findByText("0.98000");
 }

@@ -2,7 +2,7 @@
 // quantized/desktop_bridge_clipboard.py's `DesktopClipboardBridge`.
 //
 // Under `qz --desktop` on Windows (with QZ_WIN_CLIPBOARD=1 and pywin32) the
-// bridge writes the Windows clipboard itself: the text-as-paths SVG as the
+// bridge (routes/desktop_clipboard.py) writes the Windows clipboard itself: the text-as-paths SVG as the
 // registered "image/svg+xml" format (Microsoft 365 Word/PowerPoint paste it as
 // a scalable, editable graphic), the 300-DPI PNG as "PNG", and a CF_DIB. No
 // EMF: there is no permissive SVG/matplotlib-to-EMF converter (see the Python
@@ -23,17 +23,15 @@
 //
 // Lazy-only: imported by copy commands and App.tsx's dynamic import.
 
+import { api, shellKind, type DesktopBridgeApi } from "./desktopBridge";
+
 /** The formats the bridge reports writing: "svg" | "png" | "dib". */
 export type NativeClipboardFormat = string;
 
-interface ClipboardBridgeApi {
-  clipboard_probe?: () => Promise<Record<string, unknown>>;
-  copy_figure_clipboard?: (pngB64: string, svgB64: string) => Promise<Record<string, unknown>>;
-}
-
-function bridge(): ClipboardBridgeApi | null {
-  const w = globalThis as { pywebview?: { api?: ClipboardBridgeApi } };
-  return w.pywebview?.api ?? null;
+/** The bridge of a shell that can have a native clipboard: `qz --desktop`.
+ *  The installed app serves no clipboard routes, so it is never asked. */
+function bridge(): DesktopBridgeApi | null {
+  return shellKind() === "pywebview" ? api() : null;
 }
 
 let nativeReady = false;
@@ -41,13 +39,13 @@ let nativeReady = false;
 /** Probe the bridge once and cache the answer (startup). Never throws; a
  *  missing or failing bridge caches `false`. */
 export async function primeNativeClipboard(): Promise<boolean> {
-  const api = bridge();
-  if (typeof api?.clipboard_probe !== "function" || typeof api.copy_figure_clipboard !== "function") {
+  const shell = bridge();
+  if (!shell?.clipboard_probe || !shell.copy_figure_clipboard) {
     nativeReady = false;
     return false;
   }
   try {
-    nativeReady = (await api.clipboard_probe())?.available === true;
+    nativeReady = (await shell.clipboard_probe())?.available === true;
   } catch {
     nativeReady = false;
   }
@@ -56,7 +54,7 @@ export async function primeNativeClipboard(): Promise<boolean> {
 
 /** Synchronous: did the startup probe say the native path can run? */
 export function nativeClipboardReady(): boolean {
-  return nativeReady && typeof bridge()?.copy_figure_clipboard === "function";
+  return nativeReady && bridge() !== null;
 }
 
 async function toBase64(blob: Blob): Promise<string> {
@@ -86,8 +84,8 @@ export async function copyFigureNative(
   signal?: AbortSignal,
   opts: NativeCopyOptions = {},
 ): Promise<NativeClipboardFormat[]> {
-  const api = bridge();
-  if (typeof api?.copy_figure_clipboard !== "function") throw new Error("desktop clipboard bridge unavailable");
+  const shell = bridge();
+  if (!shell?.copy_figure_clipboard) throw new Error("desktop clipboard bridge unavailable");
   const svgSettled = svg
     ? svg.then(
         (b) => ({ blob: b, error: b ? null : "the SVG render was empty" }),
@@ -100,7 +98,7 @@ export async function copyFigureNative(
   if (opts.requireSvg && !svgOut.blob) throw new Error(`vector render failed: ${svgOut.error}`);
   const [pngB64, svgB64] = await Promise.all([toBase64(pngBlob), svgOut.blob ? toBase64(svgOut.blob) : ""]);
   signal?.throwIfAborted();
-  const result = await api.copy_figure_clipboard(pngB64, svgB64);
+  const result = await shell.copy_figure_clipboard(pngB64, svgB64);
   if (result?.ok !== true) {
     throw new Error(typeof result?.error === "string" && result.error ? result.error : "clipboard write refused");
   }
