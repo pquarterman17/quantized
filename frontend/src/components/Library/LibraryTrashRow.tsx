@@ -6,14 +6,15 @@ import { useShallow } from "zustand/react/shallow";
 
 import { useApp } from "../../store/useApp";
 import { trashSlices, visibleTrash } from "../../lib/trashVisible";
+import { Button } from "../primitives/ButtonSelect";
 
 export default function LibraryTrashRow() {
   const slices = useApp(useShallow(trashSlices));
   const n = useMemo(() => visibleTrash(slices).length, [slices]);
   const open = useApp((s) => s.setTrashOpen);
   return (
-    <button type="button" className="qzk-lib-trash" onClick={() => open(true)} title="Deleted items, kept until you close the project">
+    <Button type="button" variant="bare" className="qzk-lib-trash" onClick={() => open(true)} title="Deleted items, kept until you close the project">
       <span aria-hidden="true">⌫</span> Trash <span className="qzk-lib-trash-count">{n}</span>
-    </button>
+    </Button>
   );
 }

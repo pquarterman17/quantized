@@ -82,7 +82,8 @@ export function updateAnalysisResultNotes(id: string, notes: string): void {
   }));
 }
 
-export function removeAnalysisResult(id: string): void {
+/** `announce`: the caller shows no notice of its own (the Library delete path does). */
+export function removeAnalysisResult(id: string, announce?: boolean): void {
   const gone = useApp.getState().analysisResults.find((result) => result.id === id);
   if (!gone) return;
   useApp.getState().recordHistory("delete analysis result");
@@ -94,7 +95,7 @@ export function removeAnalysisResult(id: string): void {
       ? null
       : state.librarySelection,
   }));
-  announceDeleted(useApp.getState().history, "analysis result");
+  if (announce) announceDeleted(useApp.getState().history, "analysis result");
 }
 
 /** Duplicate a snapshot result directly, or a single-output result together
