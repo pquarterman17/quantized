@@ -1,7 +1,7 @@
 // The tab strip of an edge dock: Delete and a middle click close a tab, Ctrl+Tab cycles from inside
 // the panel, and the title-bar button takes a window out of the tabs.
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { activeTab, dock, emptyLayout, tabsOf } from "../../../lib/windowLayout/ops";
@@ -25,6 +25,18 @@ beforeEach(() => useApp.setState({ windowLayout: dock(dock(dock(emptyLayout(), "
 const tab = (name: string) => screen.getByRole("tab", { name });
 
 describe("dock tabs", () => {
+  it("Delete leaves a tab that was just clicked, and closes it once reached by keyboard again", () => {
+    render(<Strip />);
+    fireEvent.pointerDown(tab("c"), { button: 0 });
+    tab("c").focus();
+    fireEvent.keyDown(tab("c"), { key: "Delete" });
+    expect(screen.queryByRole("tab", { name: "c" })).not.toBeNull();
+    act(() => tab("c").blur());
+    act(() => tab("c").focus());
+    fireEvent.keyDown(tab("c"), { key: "Delete" });
+    expect(screen.queryByRole("tab", { name: "c" })).toBeNull();
+  });
+
   it("says how to close a tab, and closes it by Delete or a middle click", () => {
     render(<Strip />);
     expect(tab("a")).toHaveAttribute("aria-keyshortcuts", "Delete");

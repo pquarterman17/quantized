@@ -1,6 +1,7 @@
 // The tabs of an edge dock that holds several windows (GUI redesign step 4.4):
 // Style, Data, Analysis, the tools and results share one slot instead of
-// stacking. The tab strip is one Tab stop (arrows, Home, End; Delete or a middle click closes),
+// stacking. The tab strip is one Tab stop (arrows, Home, End; a middle click closes, and Delete does on
+// a tab reached by keyboard -- never on one just clicked, where Delete means the selected thing),
 // Ctrl+Tab cycles while the focus is in the dock, and a tab dragged out floats
 // or docks on another edge like a title bar. Every panel stays mounted (hidden
 // behind the front one), so switching tabs never remounts a tool.
@@ -27,6 +28,7 @@ export default function DockTabs({ slot, refs, active, titleOf }: {
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const state = useRef({ refs, active });
+  const clicked = useRef<WindowRef | null>(null); // focused by the pointer, until focus leaves it
   useEffect(() => {
     state.current = { refs, active };
   });
@@ -64,17 +66,21 @@ export default function DockTabs({ slot, refs, active, titleOf }: {
               tabIndex={ref === active ? 0 : -1}
               aria-keyshortcuts="Delete"
               aria-description="Delete closes this tab."
-              title={`${titleOf(ref)}: drag to float or dock elsewhere; Delete closes`}
+              title={`${titleOf(ref)}: drag to float or dock elsewhere; middle-click closes`}
               onClick={() => focusRef(ref)}
               onMouseDown={(e) => e.button === 1 && e.preventDefault()} // no autoscroll on middle press
               onAuxClick={(e) => e.button === 1 && closeFromChrome(ref)}
               onKeyDown={(e) => {
-                if (e.key !== "Delete") return;
+                if (e.key !== "Delete" || clicked.current === ref) return;
                 e.preventDefault();
                 e.stopPropagation();
                 closeFromChrome(ref);
               }}
-              onPointerDown={(e) => dragFromPointerDown(e, { ref, title: titleOf(ref), docked: true })}
+              onPointerDown={(e) => {
+                clicked.current = ref;
+                dragFromPointerDown(e, { ref, title: titleOf(ref), docked: true });
+              }}
+              onBlur={() => (clicked.current = null)}
             >
               <span className="qzk-wl-tab-name">{name}</span>
               <span
