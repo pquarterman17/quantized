@@ -16,13 +16,17 @@ __all__ = ["import_cif"]
 
 def _comment_pos(line: str) -> int:
     """Index of the first '#' not inside a quoted string, or -1."""
-    in_single = in_double = False
+    # CIF 1.1: a quote opens only at the start of a token and closes only
+    # before white space, so C1' is a label, and a# is not a comment.
+    quote = ""
     for k, ch in enumerate(line):
-        if ch == "'" and not in_double:
-            in_single = not in_single
-        elif ch == '"' and not in_single:
-            in_double = not in_double
-        elif ch == "#" and not in_single and not in_double:
+        starts = k == 0 or line[k - 1] in " \t"
+        if quote:
+            if ch == quote and (k + 1 == len(line) or line[k + 1] in " \t"):
+                quote = ""
+        elif ch in "'\"" and starts:
+            quote = ch
+        elif ch == "#" and starts:
             return k
     return -1
 
@@ -161,7 +165,12 @@ def _parse_loop(lines: list[str], i: int, n: int) -> tuple[dict[str, Any], int]:
         tokens.extend(_tokenise_cif_line(trimmed))
         i += 1
 
-    n_rows = len(tokens) // n_cols
+    n_rows, extra = divmod(len(tokens), n_cols)
+    if extra:
+        raise ValueError(
+            f"CIF loop {loop_tags[0]} has {len(tokens)} values for {n_cols} columns "
+            "(a truncated or damaged file)"
+        )
     data = [[tokens[r * n_cols + c] for c in range(n_cols)] for r in range(n_rows)]
     return {"tags": loop_tags, "data": data}, i
 
@@ -176,7 +185,8 @@ def _get_cell(row: list[str], col: int) -> str:
 
 def _extract_atom_sites(loops: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Build the atom-site list from the first _atom_site_* loop."""
-    for lp in loops:
+    # The coordinate loop, not e.g. _atom_site_aniso_* listed before it.
+    for lp in sorted(loops, key=lambda lp: "_atom_site_fract_x" not in lp["tags"]):
         tags = lp["tags"]
         if not tags or not any(t.startswith("_atom_site_") for t in tags):
             continue
@@ -202,26 +212,10 @@ def _extract_atom_sites(loops: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return []
 
 
-def import_cif(file_path: str | Path) -> dict[str, Any]:
-    """Parse a CIF file into a crystal-structure dict. Port of calc.importCIF.
-
-    Returns ``blockName``, ``tags`` (lowercased tag -> value string), ``loops``,
-    ``cellParams`` (a/b/c/alpha/beta/gamma, NaN if absent), ``spaceGroup``,
-    ``formula``, and ``atomSites`` (label/symbol/x/y/z/occupancy).
-    """
-    lines = Path(file_path).read_text(encoding="utf-8").splitlines()
+def _parse_blocks(lines: list[str]) -> list[dict[str, Any]]:
+    """Each ``data_`` block's name, tags and loops, in file order."""
     n = len(lines)
-    result: dict[str, Any] = {
-        "blockName": "",
-        "tags": {},
-        "loops": [],
-        "cellParams": {k: float("nan") for k in ("a", "b", "c", "alpha", "beta", "gamma")},
-        "spaceGroup": "",
-        "formula": "",
-        "atomSites": [],
-    }
-    tags: dict[str, str] = result["tags"]
-
+    blocks: list[dict[str, Any]] = [{"name": "", "tags": {}, "loops": []}]
     i = 0
     while i < n:
         raw = lines[i]
@@ -229,23 +223,52 @@ def import_cif(file_path: str | Path) -> dict[str, Any]:
         if cp >= 0:
             raw = raw[:cp]
         line = raw.strip()
-        if not line or line[0] == "#":
+        if not line:
             i += 1
-            continue
-        if line[:5].lower() == "data_":
-            result["blockName"] = line[5:].strip()
+        elif line[:5].lower() == "data_":
+            blocks.append({"name": line[5:].strip(), "tags": {}, "loops": []})
             i += 1
-            continue
-        if line.lower() == "loop_":
+        elif line.lower() == "loop_":
             loop_struct, i = _parse_loop(lines, i + 1, n)
-            result["loops"].append(loop_struct)
-            continue
-        if line[0] == "_":
+            blocks[-1]["loops"].append(loop_struct)
+        elif line[0] == "_":
             tag, value, i = _parse_tag_value(lines, i, n)
-            tags[tag] = value
+            blocks[-1]["tags"][tag] = value
             i += 1
-            continue
-        i += 1
+        else:
+            i += 1
+    return blocks
+
+
+def _structure_block(blocks: list[dict[str, Any]]) -> dict[str, Any]:
+    """The first block with a unit cell (one structure is imported, never the
+    cell of one block with the atoms of another); else the last block."""
+    return next((b for b in blocks if "_cell_length_a" in b["tags"]), blocks[-1])
+
+
+def import_cif(file_path: str | Path) -> dict[str, Any]:
+    """Parse a CIF file into a crystal-structure dict. Port of calc.importCIF.
+
+    Returns ``blockName``, ``tags`` (lowercased tag -> value string), ``loops``,
+    ``cellParams`` (a/b/c/alpha/beta/gamma, NaN if absent), ``spaceGroup``,
+    ``formula``, and ``atomSites`` (label/symbol/x/y/z/occupancy).
+    """
+    raw_bytes = Path(file_path).read_bytes()
+    try:
+        text = raw_bytes.decode("utf-8-sig")
+    except UnicodeDecodeError:  # older files: an accented author name, a degree sign
+        text = raw_bytes.decode("latin-1")
+    block = _structure_block(_parse_blocks(text.splitlines()))
+    result: dict[str, Any] = {
+        "blockName": block["name"],
+        "tags": block["tags"],
+        "loops": block["loops"],
+        "cellParams": {k: float("nan") for k in ("a", "b", "c", "alpha", "beta", "gamma")},
+        "spaceGroup": "",
+        "formula": "",
+        "atomSites": [],
+    }
+    tags: dict[str, str] = block["tags"]
 
     cell_map = {
         "_cell_length_a": "a", "_cell_length_b": "b", "_cell_length_c": "c",
