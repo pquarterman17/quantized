@@ -50,7 +50,7 @@ export default function CurveFitAdvanced(p: CurveFitAdvancedProps) {
       />
 
       {/* Fit 2+ models to this selection and compare them. */}
-      <CompareModelsSection options={p.modelOptions} current={p.modelName} customModels={p.customModels} />
+      <CompareModelsSection options={p.modelOptions} groups={p.modelGroups} current={p.modelName} customModels={p.customModels} />
 
       {/* Errors in x and y: offered only with an X-error column. */}
       {xErrorChannel(p.active) != null && <OdrSection />}

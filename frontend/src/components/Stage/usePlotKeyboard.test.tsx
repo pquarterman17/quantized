@@ -68,6 +68,9 @@ const key = async (el: Element, k: string, init: KeyboardEventInit = {}) => {
   });
 };
 
+// The text description's builder is a lazy chunk too.
+const described = () => act(async () => { await vi.dynamicImportSettled(); });
+
 beforeEach(() => {
   vi.useFakeTimers();
   u = fakePlot();
@@ -90,6 +93,19 @@ describe("usePlotKeyboard", () => {
     expect(host.tabIndex).toBe(0);
     expect(host.getAttribute("role")).toBe("application");
     expect(host.getAttribute("aria-label")).toMatch(/^Plot: Moment vs Field\. Arrows/);
+  });
+
+  it("builds the text description once per payload, not on every cursor step", async () => {
+    let built = 0; // only describePlot reads xUnit
+    const counted: PlotPayload = { ...LOOP, get xUnit() { built++; return "Oe"; } };
+    render(<Harness payload={counted} />);
+    const host = screen.getByTestId("host");
+    await described();
+    const once = built;
+    expect(once).toBeGreaterThan(0);
+    for (let n = 0; n < 3; n++) await key(host, "ArrowRight");
+    expect(screen.getByTestId("live").textContent).not.toBe("");
+    expect(built).toBe(once);
   });
 
   it("walks points in DATA order on a non-ascending x and announces them", async () => {
@@ -224,4 +240,11 @@ describe("usePlotKeyboard", () => {
     expect(useApp.getState().viewHistory).toHaveLength(2);
     expect(vi.getTimerCount()).toBe(0);
   });
+});
+
+it("describes the drawn series and their ranges as the plot's text alternative", async () => {
+  u = fakePlot();
+  render(<Harness />);
+  await described();
+  expect(screen.getByTestId("host").getAttribute("aria-description")).toContain("2 series over 5 points. X from 0 to 4 Oe. up, 1 to 5; down, 1 to 5.");
 });

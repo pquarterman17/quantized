@@ -166,6 +166,9 @@
    classic frame's own 12/16/18 px close, collapse and help stay for classic mode (no dock group there). */
 .qzk-win-title:has(.qzk-wl-dock) .qzk-win-close { width: 24px; height: 24px; min-width: 24px; }
 .qzk-win-title:has(.qzk-wl-dock) .qzk-win-collapse, .qzk-win-title:has(.qzk-wl-dock) .qz-card-help { width: 24px; height: 24px; min-width: 24px; min-height: 24px; }
+/* The help button's base rule draws an 18px ring inside a 24px target (margin -3px); here the ring is the full 24px. */
+.qzk-win-title:has(.qzk-wl-dock) .qz-card-help { margin: 0; }
+.qzk-win-title:has(.qzk-wl-dock) .qz-card-help::before { inset: 0; }
 .qzk-win-title:has(.qzk-wl-dock) { padding: 2px 6px 2px 10px; }
 
 /* A plot window the layout floats gets 24 px title-bar targets too (UX pass 4 m-11); the classic frame's 14/18 px
