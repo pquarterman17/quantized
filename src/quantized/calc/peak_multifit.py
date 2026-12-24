@@ -34,7 +34,7 @@ from quantized.calc.peak_multifit_polish import (
 )
 from quantized.calc.peak_multifit_vp import vp_fit
 from quantized.calc.peak_noise import estimate_noise, noise_floor
-from quantized.calc.peakshapes import pseudo_voigt_area
+from quantized.calc.peakshapes import pearson_vii_area, pseudo_voigt_area
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["build_linked_packer", "compute_peak_area", "fit_multi_peak"]
@@ -93,12 +93,17 @@ def _shape(
 
 
 def compute_peak_area(model: str, height: float, fwhm: float, eta: float) -> float:
-    """Integrated peak area from fitted params. Port of computeArea (SPVII/TCH use
-    the Lorentzian form, matching MATLAB's ``otherwise`` branch)."""
+    """Integral of the profile :func:`_shape` fits (all areas are linear in height
+    and FWHM). Diverges from MATLAB's computeArea, which gave Split Pearson VII
+    and TCH-pV the Lorentzian area, ~20 % more than their curves enclose."""
     if model == "Gaussian":
         return pseudo_voigt_area(height, fwhm, 0.0)
     if model == "Pseudo-Voigt":
         return pseudo_voigt_area(height, fwhm, 0.5 if math.isnan(eta) else eta)
+    if model == "Split Pearson VII":
+        return pearson_vii_area(height, fwhm, 1.5)
+    if model == "TCH-pV":
+        return pseudo_voigt_area(height, fwhm, 0.5)
     return pseudo_voigt_area(height, fwhm, 1.0)
 
 
