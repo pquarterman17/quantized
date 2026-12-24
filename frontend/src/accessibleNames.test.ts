@@ -14,6 +14,7 @@
 import { describe, expect, it } from "vitest";
 
 import { childText, findUnnamedControls, isWordLikeName } from "./test/accessibleNameScan";
+import { findUnnamedFields } from "./test/formNameScan";
 
 const modules = import.meta.glob("./**/*.tsx", {
   query: "?raw",
@@ -75,5 +76,30 @@ describe("accessible-name ratchet (U6, Library V1)", () => {
       scan(),
       'add a short aria-label (one or two words, matching the title) — e.g. <button aria-label="Library" title="Toggle library">▤</button>',
     ).toEqual([]);
+  });
+});
+
+// A field named by the caller's <label>, so the component's own JSX shows none.
+const NAMED_BY_CALLER = ["./components/workshops/importwizard/LineField.tsx"];
+
+describe("form field names (WCAG 1.3.1, 4.1.2)", () => {
+  it("flags a field beside an unconnected label, and passes a wrapped or labelled one", () => {
+    expect(findUnnamedFields(`const a = <><label>Model</label><Select options={o} /></>;`)).toHaveLength(1);
+    expect(findUnnamedFields(`const a = <><label>Model<Select options={o} /></label><input aria-label="x" /></>;`)).toEqual([]);
+    expect(findUnnamedFields(`const a = <input placeholder="min" />;`)).toHaveLength(1);
+  });
+
+  it("counts an id only when a htmlFor in the same file points at it", () => {
+    expect(findUnnamedFields(`const a = <input id="x" />;`)).toHaveLength(1);
+    expect(findUnnamedFields(`const a = <><label htmlFor="y">Y</label><input id="x" /></>;`)).toHaveLength(1);
+    expect(findUnnamedFields(`const a = <><label htmlFor="x">X</label><input id={"x"} /></>;`)).toEqual([]);
+    expect(findUnnamedFields(`const a = <><label htmlFor={uid}>X</label><input id={uid} /></>;`)).toEqual([]);
+  });
+
+  it("every select, input and number field in the source has a label, a naming attribute or a spread", () => {
+    const hits = Object.entries(modules)
+      .filter(([p]) => !/\.test\.tsx$/.test(p) && !NAMED_BY_CALLER.includes(p))
+      .flatMap(([p, src]) => findUnnamedFields(src).map((h) => `${p}:${h.line} <${h.tag}>`));
+    expect(hits, "wrap it in a <label>, or give it an aria-label matching the visible text").toEqual([]);
   });
 });

@@ -35,14 +35,17 @@ export function historyTop(): HistoryTop | undefined {
  *  argument, never re-read here: a caller that loads this module lazily must
  *  have captured it synchronously; `undefined` means nothing was recorded, so
  *  no Undo is offered). `block` is asked BEFORE anything is restored and may
- *  refuse with a reason. The toast stays long enough to read and decide. */
-export function toastWithUndo(msg: string, kind: ToastKind, top: HistoryTop | undefined, block?: () => string | null): void {
+ *  refuse with a reason. The toast stays long enough to read and decide.
+ *  `family`: a newer notice of the same family takes this one down, so a run
+ *  of deletes does not stack Undo buttons that would refuse. */
+export function toastWithUndo(msg: string, kind: ToastKind, top: HistoryTop | undefined, block?: () => string | null, family?: string): void {
   if (top === undefined) {
     toast(msg, kind); // nothing recorded, so nothing an Undo could restore
     return;
   }
   toast(`${msg} — Undo, or ${formatShortcut("⌘Z", isMacPlatform())}`, kind, {
     ttlMs: TOAST_ACTION_TTL * 2,
+    replaces: family,
     action: {
       label: "Undo",
       onClick: () => {

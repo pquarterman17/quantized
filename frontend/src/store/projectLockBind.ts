@@ -1,0 +1,41 @@
+// "This project is now the current one": the one place its lock is taken, or,
+// for a project this window only opened, only looked at. Every way a project
+// becomes current calls it (File > Open and recents through
+// lib/openWorkspaceReplace.ts, Undo/Redo through ./projectFollowsHistory.ts).
+
+import { hasDesktopShell } from "../lib/desktopBridge";
+import { classifyLock } from "../lib/lockState";
+import type { ProjectIdentity } from "./project";
+import { useProjectLock } from "./projectLock";
+import { DETACHED_LOCK } from "./projectLockEpoch";
+import { readOnlyOpenReason } from "./projectLockPaths";
+import { toast } from "./toasts";
+
+/** `stillCurrent` is asked after every wait: a later open, close or undo must
+ *  never have this project's answer written over it. */
+export async function bindProjectLock({ name, path }: ProjectIdentity, stillCurrent: () => boolean): Promise<void> {
+  if (!stillCurrent()) return;
+  // No shell, no extra turn of the event loop before the lock is taken.
+  if (hasDesktopShell()) {
+    const { projectWriteAccess } = await import("../lib/desktopLockBridge");
+    if (!stillCurrent()) return;
+    const { writable, holder } = await projectWriteAccess(path);
+    if (!stillCurrent()) return;
+    if (!writable) {
+      const held = useProjectLock.getState();
+      if (held.path === path && held.status === "held-by-me") {
+        useProjectLock.setState({ needsSaveDialog: true }); // ours already: keep it, ask at Ctrl+S
+        return;
+      }
+      // Opened, not saved here: nothing to lock. Name another window only when its lock is live.
+      // A stale one is left out: the Save dialog's own acquire takes it over.
+      const mine = useProjectLock.getState().instanceId;
+      const live = holder !== null && classifyLock({ ...holder, pid: String(holder.pid) }, mine, Date.now()) === "held-by-other-live";
+      useProjectLock.setState({ ...DETACHED_LOCK, path, status: live ? "held-by-other-live" : "unlocked", needsSaveDialog: true });
+      if (live) toast(`"${name}": ${readOnlyOpenReason("held-by-other-live")}`, "info");
+      return;
+    }
+  }
+  const result = await useProjectLock.getState().openProject(path);
+  if (result.readOnly) toast(`"${name}": ${readOnlyOpenReason(result.status)}`, "info");
+}

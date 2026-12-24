@@ -115,7 +115,7 @@ export async function exportDatasets(ids: string[], filename: string, label: str
     }
     const msg = `exported ${done.value} dataset(s)${label}`;
     useApp.getState().setStatus(msg);
-    toast(msg);
+    toast(msg, "info", { replaces: "file-saved" });
   } catch (e) {
     const msg = `export failed: ${e instanceof Error ? e.message : "error"}`;
     useApp.getState().setStatus(msg);

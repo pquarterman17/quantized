@@ -52,7 +52,7 @@ describe("modeling type from the header", () => {
   it("the context-menu submenu writes channelTypes in one undo step", () => {
     render(<WorksheetPane datasetId="w" />);
     fireEvent.contextMenu(header(2));
-    fireEvent.mouseEnter(screen.getByRole("menuitem", { name: /Modeling type/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Modeling type/ }));
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Nominal" }));
     expect(ds().channelTypes).toEqual({ 2: "nominal" });
     expect(st().history).toHaveLength(1);
@@ -65,7 +65,7 @@ describe("modeling type from the header", () => {
     fireEvent.click(header(1));
     fireEvent.click(header(3), { shiftKey: true });
     fireEvent.contextMenu(header(2));
-    fireEvent.mouseEnter(screen.getByRole("menuitem", { name: /Modeling type \(3 columns\)/ }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /Modeling type \(3 columns\)/ }));
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Ordinal" }));
     expect(ds().channelTypes).toEqual({ 1: "ordinal", 2: "ordinal", 3: "ordinal" });
     expect(st().history).toHaveLength(1);

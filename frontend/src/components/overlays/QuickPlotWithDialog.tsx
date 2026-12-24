@@ -137,11 +137,10 @@ export default function QuickPlotWithDialog() {
                   onBlur={() => commitRename(template.id)}
                 />
               ) : (
-                <button
+                <Button
                   type="button"
-                  className="qz-btn"
                   style={{ flex: 1, textAlign: "left" }}
-                  disabled={!resolution.ok}
+                  disabled={!resolution.ok} disabledReason={!resolution.ok && "This template does not match the dataset's columns."}
                   title={resolution.ok ? "" : resolution.reason}
                   onClick={() => {
                     if (dataset && applyTemplate(template.id, dataset.id)) close();
@@ -149,7 +148,7 @@ export default function QuickPlotWithDialog() {
                 >
                   {template.name}
                   {!resolution.ok && <span className="qzk-ds-meta"> — {resolution.reason}</span>}
-                </button>
+                </Button>
               )}
               <Button
                 size="sm"

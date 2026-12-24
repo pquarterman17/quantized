@@ -26,6 +26,7 @@ import { toast } from "../../store/toasts";
 import { buildPageSpecFromDocument } from "../workshops/figurepage/panelResolve";
 import { askConfirm } from "../overlays/ConfirmDialog";
 import type { PageDocument } from "../../lib/pageDocument";
+import { Button } from "../primitives/ButtonSelect";
 
 async function exportSavedPage(page: PageDocument): Promise<void> {
   const s = useApp.getState();
@@ -103,8 +104,7 @@ export default function PagesSection() {
               {page.rows}×{page.cols}
             </span>
           </button>
-          <button
-            className="qz-btn qz-ghost qz-sm"
+          <Button variant="ghost" size="sm"
             style={{ minHeight: 24, minWidth: 24 }}
             aria-label="Rename page"
             title="rename saved page"
@@ -121,27 +121,24 @@ export default function PagesSection() {
             }}
           >
             ✎
-          </button>
-          <button
-            className="qz-btn qz-ghost qz-sm"
+          </Button>
+          <Button variant="ghost" size="sm"
             style={{ minHeight: 24, minWidth: 24 }}
             aria-label="Duplicate page"
             title="duplicate saved page"
             onClick={() => duplicate(page.id)}
           >
             ⧉
-          </button>
-          <button
-            className="qz-btn qz-ghost qz-sm"
+          </Button>
+          <Button variant="ghost" size="sm"
             style={{ minHeight: 24, minWidth: 24 }}
             aria-label="Export page"
             title={`export "${page.name}" without reopening it`}
             onClick={() => void exportSavedPage(page)}
           >
             ⤓
-          </button>
-          <button
-            className="qz-btn qz-ghost qz-sm"
+          </Button>
+          <Button variant="ghost" size="sm"
             style={{ minHeight: 24, minWidth: 24, marginLeft: 6 }}
             aria-label="Delete page"
             title="delete saved page (undo available)"
@@ -157,7 +154,7 @@ export default function PagesSection() {
             }}
           >
             ×
-          </button>
+          </Button>
         </div>
       ))}
     </div>

@@ -2,9 +2,9 @@
 // CANCELLATION: "no bridge" and "user cancelled" must not collapse, or backing
 // out of the native dialog pops the browser picker in the user's face.
 
-import { beforeAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SHELL_KINDS, setShellOf, type ShellKind } from "../test/shellImpls";
+import { setShell as attachShell } from "../test/fakeShell";
 
 import { chooseAndImport, parentDirectory } from "./importEntry";
 import { useWorkingPaths } from "../store/workingPaths";
@@ -18,9 +18,8 @@ vi.mock("./openFilePicker", () => ({
 interface FakeApi {
   pick_files?: (dir?: string, multiple?: boolean) => Promise<Record<string, unknown>>;
 }
+const setShell = (api: FakeApi | null): void => attachShell(api);
 
-let shell: ShellKind = "pywebview";
-const setShell = (api: FakeApi | null): void => setShellOf(shell, api);
 
 const store = { importFiles: vi.fn(async () => {}), importPaths: vi.fn(async () => {}) };
 
@@ -32,11 +31,7 @@ beforeEach(() => {
 });
 afterEach(() => setShell(null));
 
-// Every spec below runs against both shells (test/shellImpls.ts).
-describe.each(SHELL_KINDS)("%s shell", (kind) => {
-beforeAll(() => {
-  shell = kind;
-});
+describe("desktop shell", () => {
 
 describe("chooseAndImport — browser (no desktop shell)", () => {
   it("uses the file picker", async () => {

@@ -3,6 +3,7 @@
 // that does not have those rows. A version-1 template (no row range) still loads.
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { modelsListed } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -53,7 +54,7 @@ const xs = () => vi.mocked(fitModel).mock.calls.map(([req]) => (req as unknown a
 
 async function saveRowsPreset(): Promise<void> {
   render(<CurveFitPanel />);
-  await screen.findAllByRole("option", { name: "Linear" });
+  await modelsListed("Linear");
   fireEvent.click(header());
   press("Rows");
   fireEvent.change(screen.getByLabelText("Row from"), { target: { value: "4" } });

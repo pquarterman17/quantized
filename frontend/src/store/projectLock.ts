@@ -143,6 +143,10 @@ interface ProjectLockState {
   /** True after an explicit "Open as Copy" — the session is writable, but
    *  deliberately holds NO lock on the original path (see `openAsCopy`). */
   openedAsCopy: boolean;
+  /** This window does not hold the current project's lock (only opened it, was
+   *  refused, or lost it), or the file is no longer what it wrote: Ctrl+S goes
+   *  to the Save dialog until a save or an acquire succeeds. */
+  needsSaveDialog: boolean;
   /** R4: consecutive `heartbeat()` ticks in a row that came back
    *  UNVERIFIABLE (never a definite CAS loss, which demotes immediately —
    *  see `heartbeat()`'s doc). Reset to 0 by any successful verification;
@@ -211,6 +215,7 @@ export const useProjectLock = create<ProjectLockState>((set, get) => ({
   record: null,
   path: null,
   openedAsCopy: false,
+  needsSaveDialog: false,
   unverifiableHeartbeats: 0,
   instanceId: INSTANCE_ID,
   provider: createInMemoryLockProvider(INSTANCE_ID),
@@ -225,7 +230,7 @@ export const useProjectLock = create<ProjectLockState>((set, get) => ({
     // path's leftover count must not keep the heartbeat alive against a record that isn't ours).
     const failClosed = (status: LockStatus, record: LockRecord | null): OpenResult => {
       if (!isCurrentProjectLockOperation(myEpoch)) return SUPERSEDED_OPEN;
-      set({ ...DETACHED_LOCK, status, record, path });
+      set({ ...DETACHED_LOCK, status, record, path, needsSaveDialog: status !== "held-by-me" });
       return { status, readOnly: isReadOnly(status) };
     };
     let current: LockRecord | null;
@@ -259,6 +264,7 @@ export const useProjectLock = create<ProjectLockState>((set, get) => ({
       record: result.record,
       path,
       openedAsCopy: false,
+      needsSaveDialog: false,
       unverifiableHeartbeats: 0, // F3: a fresh acquire starts a clean streak, never a PRIOR path's
       instanceId: result.record?.instanceId ?? instanceId, // identity adoption — see INSTANCE_ID's doc
     });
@@ -284,7 +290,7 @@ export const useProjectLock = create<ProjectLockState>((set, get) => ({
       // No longer stale by the time the CAS actually ran (the original
       // holder heartbeat, or a third instance already took over) — report
       // the CURRENT truth, never pretend the takeover happened.
-      set({ status: statusFromRefusal(result, instanceId, Date.now()), record: result.record, unverifiableHeartbeats: 0 });
+      set({ status: statusFromRefusal(result, instanceId, Date.now()), record: result.record, needsSaveDialog: true, unverifiableHeartbeats: 0 });
       return false;
     }
     // F3: same reset as openProject's success branch — a won takeover is
@@ -292,6 +298,7 @@ export const useProjectLock = create<ProjectLockState>((set, get) => ({
     set({
       status: "held-by-me",
       record: result.record,
+      needsSaveDialog: false,
       unverifiableHeartbeats: 0,
       instanceId: result.record?.instanceId ?? instanceId,
     });
@@ -371,7 +378,7 @@ export const useProjectLock = create<ProjectLockState>((set, get) => ({
         // nulled): this is a demotion pending RECOVERY, not a loss — the
         // success branch below promotes straight back using the SAME
         // token the moment a later tick verifies again.
-        set({ status: "held-by-other-live", unverifiableHeartbeats: streak });
+        set({ status: "held-by-other-live", needsSaveDialog: true, unverifiableHeartbeats: streak });
       } else {
         set({ unverifiableHeartbeats: streak });
       }
@@ -382,13 +389,13 @@ export const useProjectLock = create<ProjectLockState>((set, get) => ({
       // else (or nothing) is on record now, real information rather than a
       // guess. Demote immediately (the false-positive safety net,
       // lib/lockState.ts's module doc) and reset the unverifiable streak.
-      set({ status: statusFromRefusal(result, live.instanceId, Date.now()), record: result.record, unverifiableHeartbeats: 0 });
+      set({ status: statusFromRefusal(result, live.instanceId, Date.now()), record: result.record, needsSaveDialog: true, unverifiableHeartbeats: 0 });
       return false;
     }
     // Success — RECOVERY included: unconditionally restores
     // `status: "held-by-me"` so a session demoted by the branch above
     // promotes back, rather than assuming its pre-demotion state.
-    set({ record: result.record, status: "held-by-me", unverifiableHeartbeats: 0 });
+    set({ record: result.record, status: "held-by-me", needsSaveDialog: false, unverifiableHeartbeats: 0 });
     return true;
   },
 

@@ -45,6 +45,22 @@ import { fileURLToPath } from "node:url";
 
 /** Eager JS budget in bytes: entry + modulepreloads.
  *
+ *  2026-12-24 (bundle diet slice 43, `plans/BUNDLE_HEADROOM.md`) - pin LOWERED
+ *  817,905 -> 816,042, back to where it stood before the raise below. The
+ *  reader of stored axis formats (`lib/axisFormatRead.ts`) and the page-label
+ *  mover load on demand now: menu engine + quick wins + desktop-save repair
+ *  measure 813,578 B, 2,464 B under the pin.
+ *
+ *  2026-12-24 (stacked merge of the GUI menu engine and the quick-wins batch) -
+ *  pin RAISED 816,042 -> 817,905 (`measured + 1,024`). Each branch fit alone;
+ *  together they measure 816,881 B (menu engine alone: 815,974 B, +907 B for
+ *  the quick wins). The 907 B is many small synchronous pieces, none with a
+ *  panel or module behind it to defer: the delete-with-Undo notices in four
+ *  store slices (`store/deleteNotice.ts` already loads the toast code on
+ *  demand), the "Downloaded <file>" and export-failure toasts in
+ *  `lib/download.ts` / `lib/plotExport.ts`, and the About command and its
+ *  open flag. The dialog, diagnostics and paste bodies are already lazy.
+ *
  *  2026-10-02 (bundle diet slice 20, `plans/BUNDLE_HEADROOM.md`) - pin
  *  LOWERED 847,002 -> 844,997 (`measured + 1,000`). Batches 22-25 had taken
  *  the tree 221 B OVER the pin. Five halves of eager modules that only lazy
@@ -2012,6 +2028,19 @@ const eagerRefs = [
   ...html.matchAll(/<script[^>]+type="module"[^>]+src="([^"]+\.js)"/g),
   ...html.matchAll(/<link[^>]+rel="modulepreload"[^>]+href="([^"]+\.js)"/g),
 ].map((m) => m[1]);
+
+// The stamp `qz` and About read to say a build is stale (vite.config.ts
+// buildStamp): a build that stops writing it must fail here.
+let stamp = {};
+try {
+  stamp = JSON.parse(readFileSync(join(distDir, "build-stamp.json"), "utf8"));
+} catch {
+  /* reported below */
+}
+if (!stamp.built || !stamp.commit) {
+  console.error("bundle-size: the build wrote no usable build-stamp.json (vite.config.ts buildStamp).");
+  process.exit(1);
+}
 
 if (eagerRefs.length === 0) {
   console.error("bundle-size: parsed index.html but found no eager JS — has Vite's output format changed?");

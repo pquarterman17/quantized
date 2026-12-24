@@ -4,6 +4,7 @@
 // Real store, real panels (library fit, own equation, global fit).
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { modelsListed, pickModel } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -85,7 +86,7 @@ const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 15
 /** Set Curve Fit's range to 5..20, run `fit` (its own action), then bring Peaks up on 10..25 and focus it. */
 async function withPeaksFocused(fit: () => Promise<void>, library = false) {
   render(<><CurveFitPanel /><PeaksPanel /></>);
-  await screen.findAllByRole("option", { name: "Linear" });
+  await modelsListed("Linear", "Model", within(win("curvefit"))); // Peaks has a "Model" field too
   fireEvent.mouseDown(win("curvefit"));
   fireEvent.click(within(win("curvefit")).getByTestId("cf-fit-range"));
   type(win("curvefit"), "X from", "5");
@@ -97,6 +98,8 @@ async function withPeaksFocused(fit: () => Promise<void>, library = false) {
   for (const section of library ? ["Manage presets", "Output to worksheet"] : []) {
     await waitFor(() => expect(win("curvefit").textContent).toContain(section), { timeout: 10000 });
   }
+  // The residual plots settle on their own request, for the same reason.
+  await waitFor(() => expect(win("curvefit").textContent).not.toContain("loading plots"), { timeout: 10000 });
   await settle();
   const before = { text: win("curvefit").textContent, counts: counts() };
   fireEvent.mouseDown(win("peaks"));
@@ -137,7 +140,7 @@ describe("focusing Peaks leaves an open Curve Fit window as it was", () => {
 
   it("own equation", async () => {
     const before = await withPeaksFocused(async () => {
-      fireEvent.change(within(win("curvefit")).getByRole("combobox", { name: /model/i }), { target: { value: "custom:" } });
+      pickModel("custom:", within(win("curvefit")).getByRole("combobox", { name: "Model" }));
       fireEvent.change(await screen.findByPlaceholderText("y = a*exp(-x/t) + c"), { target: { value: "m*x + b" } });
       await screen.findByLabelText("guess m");
       await act(async () => { fireEvent.click(within(win("curvefit")).getByRole("button", { name: "Fit" })); });

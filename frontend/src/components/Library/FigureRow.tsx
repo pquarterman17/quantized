@@ -22,6 +22,8 @@ import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import { innerTabIndex, spaceActivates, type TreeItemProps } from "../../lib/libraryTreeNav";
 import * as GLYPHS from "../../lib/glyphs";
 import { lazyRegion } from "../../lib/lazyRegion";
+import { IconButton } from "../primitives/IconButton";
+import { Button } from "../primitives/ButtonSelect";
 
 /** The saved-preview ToolWindow renders only after the "▣" button is clicked,
  *  and nothing else in the entry graph imported it — so a static import here
@@ -180,22 +182,19 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
           role={treeItem ? undefined : "group"}
           aria-label={treeItem ? undefined : "Recovered graph actions"}
         >
-          {resolved && <button
-              className="qz-icon-btn"
+          {resolved && <IconButton
               tabIndex={inner}
-              title="Open in a new graph window"
-              aria-label="Open in a new graph window"
+              label="Open in a new graph window"
               onClick={() => openAndRemember({ newWindow: true })}
             >
               {GLYPHS.newWindow}
-            </button>}
+            </IconButton>}
           {resolved && sourceResolution.sources.map((source) => (
-            <button
+            <IconButton
               key={source.datasetId}
-              className="qz-icon-btn"
               tabIndex={inner}
-              title={`Open source workbook ${source.book}; select X/Y/error columns`}
-              aria-label={`Open source workbook ${source.book}`}
+              description={`Open source workbook ${source.book}; select X/Y/error columns`}
+              label={`Open source workbook ${source.book}`}
               onClick={() => void openOriginFigureSource(entry.id, source.datasetId)}
             >
               {/* This command NAMES a node kind ("open the source workbook"), so
@@ -203,37 +202,33 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
                *  It used to wear ▦ — which meant Folder in the very same tree
                *  (UX-004). */}
               {LIBRARY_NODE_GLYPH.workbook}
-            </button>
+            </IconButton>
           ))}
           {/* Unresolved with nothing to recover (no decoded bindings): G stays,
               so its toast still surfaces the raw Origin source hint. */}
-          {(resolved || sourceResolution.unresolved.length === 0) && <button
-            className="qz-icon-btn"
+          {(resolved || sourceResolution.unresolved.length === 0) && <IconButton
             tabIndex={inner}
-            title={sourceResolution.sources.length
+            description={sourceResolution.sources.length
               ? `Remake in Graph Builder${sourceResolution.unresolved.length ? ` (${sourceResolution.unresolved.length} unresolved binding${plural(sourceResolution.unresolved.length)})` : ""}`
               : `No decoded bindings; Origin hint: ${entry.figure.source_hint || "unknown"}`}
-            aria-label="Remake in Graph Builder"
+            label="Remake in Graph Builder"
             disabled={sourceResolution.sources.length === 0}
             onClick={() => void remakeOriginFigure(entry.id)}
           >
             G
-          </button>}
+          </IconButton>}
           {savedPreviewSrc && (
-            <button
-              className="qz-icon-btn"
+            <IconButton
               tabIndex={inner}
-              title={previewActionLabel}
-              aria-label={previewActionLabel}
+              label={previewActionLabel}
               aria-pressed={showSavedPreview}
               onClick={() => setShowSavedPreview((shown) => !shown)}
             >
               ▣
-            </button>
+            </IconButton>
           )}
           {needsReview > 0 && (
-            <button
-              className="qz-btn qz-btn-sm qz-btn-primary qzk-origin-recover-btn"
+            <Button size="sm" className="qzk-origin-recover-btn"
               tabIndex={inner}
               aria-label={sourceResolution.unresolved.length
                 ? `Recover unresolved Origin bindings for ${label}`
@@ -248,7 +243,7 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
               onClick={() => setShowRecovery(true)}
             >
               Recover…
-            </button>
+            </Button>
           )}
         </div>
       </div>

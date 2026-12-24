@@ -4,7 +4,8 @@ multipart body helpers.
 
 The routes exist in every server but answer 404 unless a
 :class:`~quantized.desktop_bridge.DesktopApi` is at ``app.state.desktop_bridge``
-(only ``--shell-channel stdio`` puts one there). On top of the general Host,
+(``--shell-channel stdio`` and
+``qz --desktop`` put one there). On top of the general Host,
 Origin and token guard (``web_guard``), a bridge request must carry an
 ``Origin`` naming this server itself (``security.is_own_origin``). See
 docs/api_auth.md, "Desktop bridge over HTTP".
@@ -25,6 +26,7 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 from starlette.responses import Response
 
 from quantized.security import is_own_origin
+from quantized.web_guard import in_shell_window
 
 if TYPE_CHECKING:
     from quantized.desktop_bridge import DesktopApi
@@ -49,7 +51,8 @@ _dialog_lock = threading.Lock()
 
 def require_bridge(request: Request) -> DesktopApi:
     """The attached bridge; 404 without one, 403 unless the request's
-    ``Origin`` is present and is this server's own."""
+    ``Origin`` is present and is this server's own and, where the bridge belongs
+    to one window, the request comes from it."""
     api: DesktopApi | None = request.app.state.desktop_bridge
     if api is None:
         raise HTTPException(status_code=404, detail="Not Found")
@@ -61,6 +64,8 @@ def require_bridge(request: Request) -> DesktopApi:
         server_port=server[1] if server else None,
     ):
         raise HTTPException(status_code=403, detail="desktop bridge: origin not allowed")
+    if not in_shell_window(request):
+        raise HTTPException(status_code=403, detail="desktop bridge: not the shell's window")
     return api
 
 

@@ -11,6 +11,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, restoreLastSession, waitForDatasetCount } from "../utils/harness";
+import { pickModel } from "../utils/pickModel";
 import { runPaletteCommand } from "../utils/palette";
 import { exportFromView } from "../utils/exportView";
 
@@ -73,7 +74,7 @@ test("a fitted figure keeps its fit: export title, window switch, autosave reloa
   // ── Fit with a band ──
   await runPaletteCommand(page, "Curve fit…");
   const panel = page.locator(".qzk-win").filter({ has: page.getByText("Curve fit", { exact: true }) });
-  await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Exponential Decay" });
+  await pickModel(panel, "Exponential Decay");
   await panel.getByRole("button", { name: "Fit", exact: true }).click();
   await expect(panel.getByRole("cell", { name: "reduced χ²", exact: true })).toBeVisible({ timeout: 15_000 });
   await panel.getByText("Bands", { exact: true }).click();

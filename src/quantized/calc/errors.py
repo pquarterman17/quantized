@@ -7,18 +7,23 @@ driver (first-order Taylor + Monte Carlo). Pure functions.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from .fit_equation import EquationSyntaxError, parse_equation
+
 __all__ = [
+    "compile_expression",
     "error_add",
     "error_div",
     "error_func",
     "error_mul",
     "error_prop",
+    "propagate_expression",
 ]
 
 _EPS = 2.220446049250313e-16  # MATLAB eps
@@ -244,3 +249,95 @@ def _unwrap(a: NDArray[np.float64]) -> float | NDArray[np.float64]:
     """0-d array → python float; otherwise return the array unchanged."""
     arr = np.asarray(a, dtype=float)
     return float(arr) if arr.ndim == 0 else arr
+
+
+# ── A typed expression of named quantities ─────────────────────────────────
+
+
+def compile_expression(
+    expression: str, names: Sequence[str]
+) -> Callable[..., float]:
+    """``f(*values)`` for ``expression`` over the quantities ``names``.
+
+    A declared quantity wins over a constant or the fit variable of the same
+    name (``x``, ``e``); a name followed by ``(`` is still the function. Parsed
+    with the safe equation parser (no ``eval``). Raises ``ValueError`` for a bad
+    or repeated name, a syntax error, or a name that was not declared.
+    """
+    for n in names:
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", n):
+            raise ValueError(
+                f'"{n}" is not a usable name: start with a letter, then letters, digits or _')
+    if len(set(names)) != len(names):
+        raise ValueError("each quantity needs its own name")
+    index = {n: i for i, n in enumerate(names)}
+
+    def token(m: re.Match[str]) -> str:
+        return f"qzp{index[m.group(0)]}" if m.group(0) in index else m.group(0)
+
+    # ``qzp<i>`` is the rewrite's own placeholder: typed by hand it would pass for a quantity.
+    typed = [t for t in re.findall(r"(?<![A-Za-z0-9_])qzp\d+", expression) if t not in index]
+    if typed:
+        raise ValueError(
+            f'the expression uses "{typed[0]}", which is not one of the quantities '
+            f"({', '.join(names)})")
+    # Not after a letter, digit or "." (so the e of 1e5 stays a number).
+    rewritten = re.sub(r"(?<![A-Za-z0-9_.])[A-Za-z][A-Za-z0-9_]*(?![A-Za-z0-9_]|\s*\()",
+                       token, expression)
+    if re.search(r"(?<![A-Za-z0-9_.])x(?![A-Za-z0-9_])", rewritten):
+        raise ValueError('"x" is used in the expression but is not one of the quantities')
+    try:
+        fcn, used = parse_equation(rewritten)
+    except EquationSyntaxError as exc:
+        raise ValueError(f"expression: {exc.detail}") from exc
+    unknown = [u for u in used if not re.fullmatch(r"qzp\d+", u)]
+    if unknown:
+        raise ValueError(
+            f'the expression uses "{unknown[0]}", which is not one of the quantities '
+            f"({', '.join(names)})")
+    slots = [int(u[3:]) for u in used]
+
+    def func(*values: float) -> float:
+        p = np.asarray([values[i] for i in slots], dtype=float)
+        return float(np.asarray(fcn(0.0, p), dtype=float).ravel()[0])
+
+    return func
+
+
+def propagate_expression(
+    expression: str,
+    names: Sequence[str],
+    values: Sequence[float],
+    errors: Sequence[float],
+    *,
+    method: str = "linear",
+    n_samples: int = 10000,
+    confidence: float = 0.95,
+) -> dict[str, Any]:
+    """:func:`error_prop` for a typed expression of named quantities.
+
+    Adds ``contributions``: each input's share of the FIRST-ORDER variance,
+    ``(df/dx_i * sigma_i)^2 / sum`` (NaN when the sum is zero), and
+    ``partials`` (``df/dx_i``), with either method.
+    """
+    if not names:
+        raise ValueError("enter at least one quantity")
+    if len(values) != len(names) or len(errors) != len(names):
+        raise ValueError("each quantity needs one value and one uncertainty")
+    if any(e < 0 for e in errors):
+        raise ValueError("an uncertainty cannot be negative")
+    func = compile_expression(expression, names)
+    vals, errs = [float(v) for v in values], [float(e) for e in errors]
+    with np.errstate(all="ignore"):
+        linear = error_prop(func, vals, errs, method="linear")
+        out = linear if method == "linear" else error_prop(
+            func, vals, errs, method=method, n_samples=n_samples, confidence=confidence)
+    if not (math.isfinite(out["value"]) and math.isfinite(out["error"])):
+        raise ValueError(
+            "the expression is undefined at (or right beside) these values; "
+            "check for division by zero or a logarithm or root of a negative number")
+    partials = np.asarray(linear["partials"], dtype=float)
+    var = (partials * np.asarray(errs)) ** 2
+    total = float(np.sum(var))
+    share = var / total if total > 0 else np.full(len(names), np.nan)
+    return {**out, "partials": partials, "contributions": share}

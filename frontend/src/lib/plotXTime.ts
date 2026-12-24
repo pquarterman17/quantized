@@ -21,16 +21,16 @@ type Flags = { is: true | "date" | "clock"; pattern?: string } | null;
 
 /** What column `col` is as an axis: `is` as `xIsDate` says (`true` dates with a time of day, "date" all midnight, "clock"), and
  *  the column's own display pattern (a closed list) when the user chose one; a column with none keeps the automatic look. */
-function flagsOf(ds: DataStruct, props: Cols, col: number, values: Iterable<number | null | undefined>): Flags {
+function flagsOf(ds: DataStruct, props: Cols, col: number, values: () => Iterable<number | null | undefined>): Flags {
   const kind = timeKindAt(ds, props, col);
   const f = props?.[col]?.format;
   const pattern = f && kind && f.kind === kind && isKnownPattern(kind, f.pattern) ? f.pattern : undefined;
-  const is = kind === "date" ? (isDateOnly(values) ? "date" : true) : kind === "time" ? "clock" : null;
+  const is = kind === "date" ? (isDateOnly(values()) ? "date" : true) : kind === "time" ? "clock" : null;
   return is ? { is, pattern } : null;
 }
 
 export function xTimeFlags(ds: DataStruct, xKey: number | null, columnProps?: Cols): Pick<PlotPayload, "xIsDate" | "xTimePattern"> {
-  const f = flagsOf(ds, columnProps, xKey ?? -1, xKey == null ? ds.time : ds.values.map((row) => row[xKey]));
+  const f = flagsOf(ds, columnProps, xKey ?? -1, () => (xKey == null ? ds.time : ds.values.map((row) => row[xKey])));
   return f ? { xIsDate: f.is, xTimePattern: f.pattern } : {};
 }
 
@@ -41,7 +41,7 @@ export type AxisTime = { is: true | "date" | "clock"; pattern?: string };
  *  or with numbers, stays numeric (`setYKeys` refuses to make one). One kind is enough; the date-only look and a pattern need
  *  every curve to agree (`yTimeSpec` and the server say the same). The ONE rule for Y1, Y2 and Y3+. */
 export function yAxisTime(ds: DataStruct, keys: readonly number[], columnProps?: Cols): AxisTime | null {
-  const own = keys.map((c) => flagsOf(ds, columnProps, c, ds.values.map((row) => row[c])));
+  const own = keys.map((c) => flagsOf(ds, columnProps, c, () => ds.values.map((row) => row[c])));
   const f = own[0];
   if (!f || own.some((o) => !o || (o.is === "clock") !== (f.is === "clock"))) return null;
   return { is: own.every((o) => o?.is === f.is) ? f.is : true, pattern: own.every((o) => o?.pattern === f.pattern) ? f.pattern : undefined };

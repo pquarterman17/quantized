@@ -59,6 +59,7 @@ import { useApp } from "../../store/useApp";
 const newFolder = () => void runLazy("Loading folder actions…", () => import("../../lib/libraryNewFolder")).then((m) => m.newLibraryFolder(), onLoadFailure);
 import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import { askParams } from "../overlays/ParamDialog";
+import { IconButton } from "../primitives/IconButton";
 
 
 interface LibraryProps {
@@ -260,20 +261,18 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
         <LibraryViewSelector mode={viewMode} onChange={changeViewMode} />
         <div style={{ display: "flex", gap: 4 }}>
           <PanelPinButton panel="left" />
-          <button
-            className="qz-icon-btn"
-            aria-label="New folder"
-            title="New folder"
+          <IconButton
+            label="New folder"
             onClick={newFolder}
           >
             {/* UX-004 (the ONLY change this file takes: this command names a
              *  node kind, so it wears that kind's mark from `nodeIcons.ts`
              *  instead of a literal ▦ that no longer means "folder"). */}
             {LIBRARY_NODE_GLYPH.folder}
-          </button>
-          <button className="qz-icon-btn" aria-label="Import data" title="Import data…" onClick={onImport}>
+          </IconButton>
+          <IconButton label="Import data" description="Import data…" onClick={onImport}>
             ⊞
-          </button>
+          </IconButton>
         </div>
       </div>
 
@@ -295,10 +294,9 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
           onChange={(e) => setQuery(e.target.value)}
         />
         {query.trim() !== "" && (
-          <button
-            className="qz-icon-btn"
-            aria-label="Save smart folder"
-            title="Save this filter as a smart folder…"
+          <IconButton
+            label="Save smart folder"
+            description="Save this filter as a smart folder…"
             onClick={() => {
               void askParams("Save filter as smart folder", [
                 { key: "name", label: "Name", type: "text", default: query.trim() },
@@ -308,17 +306,16 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
             }}
           >
             ☆
-          </button>
+          </IconButton>
         )}
         {/* PR L (L0.48/L0.49/L0.56): "a configured filter can be saved as a
          *  virtual Collection" — the SAME query grammar/box as the smart-
          *  folder save above, saved into the new hierarchy-scoped store
          *  instead (see lib/collections.ts / CollectionsSection.tsx). */}
         {query.trim() !== "" && (
-          <button
-            className="qz-icon-btn"
-            aria-label="Save collection"
-            title="Save this filter as a Collection…"
+          <IconButton
+            label="Save collection"
+            description="Save this filter as a Collection…"
             onClick={() => {
               void askParams("Save filter as Collection", [
                 { key: "name", label: "Name", type: "text", default: query.trim() },
@@ -328,7 +325,7 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
             }}
           >
             ⊙
-          </button>
+          </IconButton>
         )}
       </div>
 

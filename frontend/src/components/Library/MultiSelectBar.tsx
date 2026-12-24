@@ -25,6 +25,7 @@ import { plotSelectedTogether } from "../../lib/plotSelectedTogether";
 import { askParams } from "../overlays/ParamDialog";
 import { useApp } from "../../store/useApp";
 import { openCombineDialog } from "../../store/combineDialog";
+import { Button } from "../primitives/ButtonSelect";
 
 export default function MultiSelectBar() {
   const selectedIds = useApp((s) => s.selectedIds);
@@ -47,30 +48,30 @@ export default function MultiSelectBar() {
   return (
     <div className="qzk-multiselect-bar">
       <span className="qzk-multiselect-count">{n} selected</span>
-      <button className="qz-btn" onClick={onPlot} title="Overlay the selection in one graph, with a legend">
+      <Button onClick={onPlot} title="Overlay the selection in one graph, with a legend">
         Plot
-      </button>
-      <button className="qz-btn" onClick={() => addToCurrentGraph(selectedIds)} title="Add the selection's curves to the focused graph">
+      </Button>
+      <Button onClick={() => addToCurrentGraph(selectedIds)} title="Add the selection's curves to the focused graph">
         Add to graph
-      </button>
-      <button className="qz-btn" onClick={onMove}>
+      </Button>
+      <Button onClick={onMove}>
         Move
-      </button>
-      <button className="qz-btn" onClick={onTag}>
+      </Button>
+      <Button onClick={onTag}>
         Tag
-      </button>
-      <button className="qz-btn" onClick={onExport}>
+      </Button>
+      <Button onClick={onExport}>
         Export
-      </button>
-      <button className="qz-btn" onClick={onCombine} title="Put the selected worksheets together in one new workbook">
+      </Button>
+      <Button onClick={onCombine} title="Put the selected worksheets together in one new workbook">
         Combine into workbook
-      </button>
-      <button className="qz-btn" onClick={() => requestDatasetRemoval(selectedIds)} title="Delete the selected items (to the Trash)">
+      </Button>
+      <Button onClick={() => requestDatasetRemoval(selectedIds)} title="Delete the selected items (to the Trash)">
         Delete
-      </button>
-      <button className="qz-btn" onClick={onClear}>
+      </Button>
+      <Button onClick={onClear}>
         Clear
-      </button>
+      </Button>
     </div>
   );
 }
