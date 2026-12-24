@@ -52,6 +52,20 @@ describe("rename", () => {
     fireEvent.keyDown(input, { key: "Escape" });
     await waitFor(() => expect(useApp.getState().folders).toHaveLength(1));
   });
+
+  it("Escape in a later rename of a kept new folder leaves the folder", async () => {
+    render(<Library />);
+    await folderRow("f");
+    fireEvent.click(screen.getByRole("button", { name: "New folder" }));
+    fireEvent.keyDown(await screen.findByDisplayValue("New Folder"), { key: "Enter" });
+    fireEvent.doubleClick(screen.getByText("New Folder"));
+    const input = screen.getByDisplayValue("New Folder");
+    fireEvent.change(input, { target: { value: "Runs" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(useApp.getState().folders).toHaveLength(2);
+    expect(useApp.getState().history).toHaveLength(1);
+  });
 });
 
 it("Escape in the filter clears it, then leaves the box", async () => {

@@ -126,6 +126,7 @@ export default function FolderRow({ folder, depth, count, expanded, hintNode, on
   const selected = selection?.kind === "folder" && selection.id === folder.id;
   const commit = () => {
     if (rename != null) renameFolder(folder.id, rename);
+    fresh.current = undefined; // only the box that opened on a just-made folder may undo it
     setRename(null);
   };
   // F2 and "New folder" (lib/renameActive.ts). Escape on a just-made folder undoes it.
@@ -138,6 +139,7 @@ export default function FolderRow({ folder, depth, count, expanded, hintNode, on
     setRename(null);
     const s = useApp.getState();
     if (fresh.current !== undefined && s.history.at(-1)?.seq === fresh.current) s.undo();
+    fresh.current = undefined;
   };
   const expand = () => {
     if (!expanded) toggle(folder.id);
