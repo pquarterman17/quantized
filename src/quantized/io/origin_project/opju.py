@@ -60,6 +60,7 @@ from quantized.io.origin_project.opju_book_checks import (
     text_x_reason,
     x_unconfirmed,
 )
+from quantized.io.origin_project.opju_book_title import add_opju_book_titles
 from quantized.io.origin_project.opju_codec import scan_marked_columns, shared_fpc_decodes
 from quantized.io.origin_project.opju_data_only import DATA_ONLY_KEY, plotted_loose_keys
 from quantized.io.origin_project.opju_figure_curves import column_id_table, opju_pages
@@ -121,6 +122,7 @@ class _ParseResult:
     imag_books: OrderedDict[str, Columns] = dataclasses.field(default_factory=OrderedDict)
     # values outside the displayed rows of each book's columns (``outside_rows``)
     outside_books: OrderedDict[str, Columns] = dataclasses.field(default_factory=OrderedDict)
+    titles: dict[str, str] = dataclasses.field(default_factory=dict)  # window -> long name
 
 
 def _undecoded_census(fidelity: dict[str, object]) -> str:
@@ -281,6 +283,8 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
         known += [c for c, _ in tcols if c not in known]
     with stage(0.52, 0.97):
         books_meta = _window_metadata(b, [(n, v) for _, n, v in marked], columns_by_book)
+        named = [*columns_by_book, *report_books, *placeholders]
+        titles = add_opju_book_titles(books_meta, b, named)
         add_opju_sheet_names(books_meta, b)
     text_only = OrderedDict((k, v) for k, v in text_books.items() if k not in books)
     side_books = OrderedDict(report_books)
@@ -290,7 +294,7 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
     inventory += [
         {
             "name": m.name,
-            "long_name": m.name,
+            "long_name": titles.get(m.name, m.name),
             "ncols": m.geometry.cols,
             "nrows": m.geometry.rows,
             "matrix": True,
@@ -325,6 +329,7 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
         data_only=data_only,
         imag_books=_group(scan.imaginary),
         outside_books=_group(scan.outside),
+        titles=titles,
     )
 
 
@@ -417,8 +422,9 @@ def _matrix_book(parsed: _ParseResult, m: MatrixBook, *, primary: bool = False) 
     y1, y2 = geo.y_range if geo.y_range else (None, None)
     sheet = MatrixSheet(m.name, geo.rows, geo.cols, x1, x2, y1, y2)
     imag = m.imag.reshape(-1) if m.imag is not None else None
+    title = parsed.titles.get(m.name, m.name)
     ds = build_matrix_book(
-        m.name, m.name, sheet, m.values.reshape(-1), imag, parsed.inventory
+        m.name, title, sheet, m.values.reshape(-1), imag, parsed.inventory
     )
     losses = dict(parsed.losses.get(m.name, {}))
     if not ds.metadata["origin_matrix"]["coordinates_recovered"]:
