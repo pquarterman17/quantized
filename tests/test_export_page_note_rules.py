@@ -1,0 +1,111 @@
+"""Notes and legends of an exported page: outside legends, curves over notes, notes on one spot."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import matplotlib.figure
+import numpy as np
+import pytest
+
+from quantized.routes.export_page import FigurePageRequest, export_figure_page
+
+_X = np.linspace(0.0, 10.0, 201)
+
+
+def _figure(
+    ys: list[Any],
+    notes: list[dict[str, Any]] | None = None,
+    legend: dict[str, Any] | None = None,
+    y2: list[int] | None = None,
+    ylim: tuple[float, float] = (-1.5, 1.5),
+) -> dict[str, Any]:
+    values = np.column_stack([np.broadcast_to(y, _X.shape) for y in ys]).tolist()
+    spec: dict[str, Any] = {
+        "dataset": {
+            "time": _X.tolist(),
+            "values": values,
+            "labels": [f"curve {i}" for i in range(len(ys))],
+            "units": [""] * len(ys),
+            "metadata": {},
+        },
+        "y_keys": list(range(len(ys))),
+        "x_label": "X",
+        "y_label": "Y",
+        "overrides": {
+            "annotations": notes or [],
+            "legend": legend or {"show": False},
+            "x_lim": [0.0, 10.0],
+            "y_lim": list(ylim),
+        },
+    }
+    if y2 is not None:
+        spec["y2_keys"], spec["y2_label"] = y2, "R"
+        spec["overrides"]["y2_lim"] = list(ylim)
+    return spec
+
+
+def _page(
+    monkeypatch: pytest.MonkeyPatch,
+    figures: list[dict[str, Any]],
+    rects: list[list[float]] | None = None,
+    **request: Any,
+) -> tuple[Any, bytes]:
+    """The page export of ``figures`` (one below the other): its drawn figure and its file."""
+    seen: list[Any] = []
+    savefig = matplotlib.figure.Figure.savefig
+
+    def keep(fig: Any, *args: Any, **kwargs: Any) -> Any:
+        out = savefig(fig, *args, **kwargs)
+        seen.append(fig)
+        return out
+
+    monkeypatch.setattr(matplotlib.figure.Figure, "savefig", keep)
+    panels: list[dict[str, Any]] = [
+        {"figure": f, "row": i, "col": 0} for i, f in enumerate(figures)
+    ]
+    for panel, rect in zip(panels, rects or [], strict=False):
+        panel["page_rect"] = rect
+    body = {
+        "rows": len(figures),
+        "cols": 1,
+        "panels": panels,
+        "label_format": "none",
+        "width_in": 6.0,
+        "height_in": 6.0,
+        "filename": "page",
+        **request,
+    }
+    response = export_figure_page(FigurePageRequest(**json.loads(json.dumps(body))))
+    return seen[-1], bytes(response.body)
+
+
+def _points(fig: Any, artist: Any) -> tuple[float, float, float, float]:
+    box = artist.get_window_extent(fig.canvas.get_renderer())
+    s = 72.0 / fig.dpi
+    return (box.x0 * s, box.y0 * s, box.x1 * s, box.y1 * s)
+
+
+@pytest.mark.parametrize(("fmt", "dpi"), [("pdf", None), ("png", 100), ("png", 300)])
+@pytest.mark.parametrize("loc", ["outside top", "outside right"])
+def test_an_outside_legend_keeps_its_place_when_a_note_touches_it(
+    monkeypatch: pytest.MonkeyPatch, loc: str, fmt: str, dpi: int | None
+) -> None:
+    note = (
+        {"x": 4.2, "y": 1.42, "text": "peak at 5 K", "dot": False}
+        if loc == "outside top"
+        else {"x": 9.3, "y": 0.0, "text": "tail of the scan", "dot": False}
+    )
+    upper = _figure([np.sin(_X), np.cos(_X)], [note], {"show": True, "loc": loc})
+    options: dict[str, Any] = {"fmt": fmt} if dpi is None else {"fmt": fmt, "dpi": dpi}
+    fig, _ = _page(monkeypatch, [upper, _figure([np.sin(_X)])], **options)
+    ax = fig.axes[0]
+    frame = _points(fig, ax)
+    legend = _points(fig, ax.get_legend())
+    if loc == "outside top":
+        assert frame[3] - frame[1] > 140.0  # the plot keeps its height
+        assert legend[1] >= frame[3] - 1.0  # the legend stands above it
+    else:
+        assert frame[2] - frame[0] > 280.0
+        assert legend[0] >= frame[2] - 1.0

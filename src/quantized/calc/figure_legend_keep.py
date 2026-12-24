@@ -24,7 +24,12 @@ def anchor_of(legend: Any) -> tuple[Any, str]:
     stayed at that figure's pixels and an export at another dpi drew the legend elsewhere."""
     at = legend._bbox_to_anchor
     transform = getattr(at, "_transform", None)
-    if transform is not None and transform is legend.axes.transAxes:
+    # "outside top" / "outside right" are given without a transform: matplotlib then keeps the
+    # box as a fraction of the axes' own pixel box, which the copy's axes does not share
+    if transform is not None and (
+        transform is legend.axes.transAxes
+        or getattr(transform, "_boxout", None) is legend.axes.bbox
+    ):
         return at._bbox, "axes"
     if transform is not None and transform is legend.axes.figure.transFigure:
         return at._bbox, "figure"
