@@ -262,7 +262,7 @@ function MenuList({ items, onClose, autoFocusFirst = false, startAtEnd = false, 
         if ("submenu" in it) {
           const expanded = openSub?.row === it.label;
           return (
-            <div key={it.label} className="qzk-ctx-subwrap" onMouseEnter={(e) => hover.enter(it.disabled ? null : it.label, e)}>
+            <div key={`${i}:${it.label}`} className="qzk-ctx-subwrap" onMouseEnter={(e) => hover.enter(it.disabled ? null : it.label, e)}>
               <ContextMenuRow
                 item={it}
                 gutter={gutter}
@@ -297,7 +297,7 @@ function MenuList({ items, onClose, autoFocusFirst = false, startAtEnd = false, 
         }
         return (
           <ContextMenuRow
-            key={it.label}
+            key={`${i}:${it.label}`} // two radio groups in one list repeat labels
             item={it}
             group={group}
             gutter={gutter}

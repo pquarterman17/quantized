@@ -5,7 +5,10 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buildAppActions } from "../../appCommands";
 import { useToasts } from "../../store/toasts";
+import { useApp } from "../../store/useApp";
+import { buildAppMenuItems } from "../Shell/appMenuModel";
 import ContextMenu, { type ContextMenuItem } from "./ContextMenu";
 import { AIM_GRACE_MS, OPEN_DELAY_MS } from "./useSubmenuHover";
 
@@ -178,5 +181,17 @@ describe("state and disabled rows", () => {
     expect(document.querySelectorAll(".qzk-ctx-banner")).toHaveLength(1);
     expect(document.querySelector(".qzk-ctx-reason")).toBeNull();
     expect(screen.getByRole("menuitem", { name: "B" })).toHaveAccessibleDescription("Needs data");
+  });
+});
+
+describe("row keys", () => {
+  it("the real Plot > Axes list, with its repeated radio labels, renders without a duplicate-key warning", () => {
+    const error = vi.spyOn(console, "error");
+    const axes = buildAppMenuItems("Plot", buildAppActions(useApp.getState), (s) => s).find((i) => "label" in i && i.label === "Axes");
+    const list = (axes as { submenu: ContextMenuItem[] }).submenu;
+    expect(list.filter((i) => "label" in i && i.label === "Log").length).toBeGreaterThan(1);
+    render(<ContextMenu x={0} y={0} items={list} onClose={() => {}} />);
+    expect(error.mock.calls.filter((c) => String(c[0]).includes("same key"))).toEqual([]);
+    error.mockRestore();
   });
 });
