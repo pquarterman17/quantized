@@ -9,6 +9,7 @@ import { trashEntryId } from "../store/trash";
 import { useToasts } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { purgeForever, requestDatasetRemoval, requestLibraryDelete } from "./datasetRemoval";
+import * as dependencyImpact from "./dependencyImpact";
 import { visibleTrash } from "./trashVisible";
 import type { Dataset } from "./types";
 
@@ -178,6 +179,22 @@ describe("delete to Trash", () => {
     await vi.waitFor(() => expect(ids()).toEqual(["b"]));
     expect(askParams).toHaveBeenCalledTimes(2);
     expect(vi.mocked(askParams).mock.calls[1][0]).toBe("Delete 2 items?");
+  });
+
+  it("walks the dependencies only when it asks, and names them in the question", async () => {
+    const impact = vi.spyOn(dependencyImpact, "computeDependencyImpact");
+    useApp.setState({ datasets: [ds("a"), ds("c", { derivedFrom: { datasetId: "a", pipeline: "p" } })] });
+    requestDatasetRemoval(["a"]);
+    expect(impact).not.toHaveBeenCalled();
+    expect(app().status).toBe("Deleted a.csv");
+    app().undo();
+    useApp.setState({ confirmRemove: true });
+    vi.mocked(askParams).mockResolvedValueOnce({});
+    requestDatasetRemoval(["a"]);
+    expect(vi.mocked(askParams).mock.calls[0][2]?.message).toContain("c.csv");
+    await vi.waitFor(() => expect(ids()).toEqual(["c"]));
+    expect(impact).toHaveBeenCalledTimes(1);
+    impact.mockRestore();
   });
 
   it("lists only the open project's items", () => {

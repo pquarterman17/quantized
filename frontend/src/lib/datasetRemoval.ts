@@ -47,6 +47,9 @@ interface Plan {
   /** The confirm's title and extra consequence text. */
   title: string;
   warning?: string;
+  /** The sheets whose dependents the confirm names. Walked only when the question is asked: with many formula
+   *  sheets the walk takes seconds. */
+  removes?: readonly string[];
   run: (done: () => void) => void;
 }
 
@@ -62,7 +65,7 @@ function planFor(item: LibraryDeleteItem): Plan | null {
     const live = item.ids.filter((id) => s.datasets.some((d) => d.id === id));
     if (live.length === 0 || refuseProtected(s, live)) return null;
     const subject = live.length === 1 ? s.datasets.find((d) => d.id === live[0])!.name : `${live.length} items`;
-    return { subject, title: `Delete ${live.length === 1 ? `"${subject}"` : subject}?`, warning: impactOf(live), run: (done) => (removeDatasetsPruningCollapsed(live), done()) };
+    return { subject, title: `Delete ${live.length === 1 ? `"${subject}"` : subject}?`, removes: live, run: (done) => (removeDatasetsPruningCollapsed(live), done()) };
   }
   if (item.kind === "workbook") {
     const book = s.workbooks.find((w) => w.id === item.id);
@@ -72,7 +75,8 @@ function planFor(item: LibraryDeleteItem): Plan | null {
     return {
       subject: book.name,
       title: `Delete "${book.name}"?`,
-      warning: [sheets.trim(), impactOf(members)].filter(Boolean).join(" ") || undefined,
+      warning: sheets.trim() || undefined,
+      removes: members,
       run: (done) => (useApp.getState().deleteWorkbook(item.id), done()),
     };
   }
@@ -92,7 +96,7 @@ function planFor(item: LibraryDeleteItem): Plan | null {
     return {
       subject,
       title: `Delete "${folder.name}" and its ${members.length} dataset${plural(members.length)}?`,
-      warning: impactOf(members),
+      removes: members,
       run: (done) => {
         // Captured before anything goes: where each item sat, and the workbooks no dataset would bring back.
         const now = useApp.getState();
@@ -140,7 +144,8 @@ export function requestLibraryDelete(item: LibraryDeleteItem): void {
     });
   };
   if (!useApp.getState().confirmRemove) return go(first);
-  void askParams(first.title, [], { confirmLabel: "Delete", ...(first.warning ? { message: first.warning } : {}) }).then((ok) => {
+  const message = [first.warning, first.removes && impactOf(first.removes)].filter(Boolean).join(" ");
+  void askParams(first.title, [], { confirmLabel: "Delete", ...(message ? { message } : {}) }).then((ok) => {
     // Planned again: the library may have changed while the question was open.
     const plan = ok ? planFor(item) : null;
     if (plan) go(plan);
