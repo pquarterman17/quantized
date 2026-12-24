@@ -8,6 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **Gestures on the plot's axes.** Drag an axis to pan it, drag its end to stretch it, and use the mouse wheel over it to zoom. Each axis can also be focused and driven with the arrow keys, +, - and Home.
 - **Identify phases (XRD search/match).** Analyze > Identify phases matches observed peaks against the built-in phases, your CIF files and reference patterns, using intensities computed from the structure. It handles mixtures, textured films on a substrate and a sample shift, says how far the evidence goes and what else fits, and saves the result with labeled peaks.
 - **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
@@ -58,6 +59,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- Drag the legend from anywhere on it, including its rows, to move it; drag a row onto another to reorder. From the keyboard the legend is one tab stop. A graph without a title offers "Add title".
 - Projected ion range shows its accuracy caveat beside the result and says when an input is outside the range it was checked for (light ions, light targets, energies outside 10 to 200 keV), where it can be wrong by several times.
 - `qz convert`, `qz run` and table export with overwrite write through a link to its target and refuse to replace a read-only file.
 - The Distribution histogram has titled, ticked count and value axes.

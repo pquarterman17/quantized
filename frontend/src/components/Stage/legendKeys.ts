@@ -3,7 +3,7 @@
 
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
-import { nudgeLegend } from "../../store/legendMove";
+import { withLegendMove } from "../../lib/legendMoveLoader";
 
 const STEP_PX = 16;
 const ARROW: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -41,7 +41,7 @@ export function useLegendKeys(rows: readonly number[]) {
         moved.current = { channel, box, until: Date.now() + 1500 };
         actions.reorder(arrow[1] as -1 | 1);
       } else if (e.shiftKey && arrow) {
-        nudgeLegend(box, arrow[0] * STEP_PX, arrow[1] * STEP_PX);
+        withLegendMove((m) => m.nudgeLegend(box, arrow[0] * STEP_PX, arrow[1] * STEP_PX));
       } else if (arrow || e.key === "Home" || e.key === "End") {
         const all = [...box.querySelectorAll<HTMLElement>(TOGGLES)];
         const i = all.indexOf(e.currentTarget);
