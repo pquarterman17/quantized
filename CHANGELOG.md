@@ -6,6 +6,14 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Origin import: a legend that Origin draws above the plot stays above it (#@@PR@@).** It was moved into a corner of the plot, where it could cover curves and labels. A legend that Origin writes in several columns now keeps them.
+- **Origin `.opj` pages: panel letters outside a plot stay beside their own panel (#@@PR@@).** Some appeared inside a neighbouring panel.
+- An exported Origin page keeps a panel letter that would have fallen off its edge (#@@PR@@).
+- On a multi-panel page in a narrow window, a panel no longer loses its Y axis numbers while there is room for them (#@@PR@@).
+- In an exported graph with two Y axes, a shaded region of the right axis no longer covers the curves of the left one (#@@PR@@).
+
 ## [0.61.0] - 2026-12-24
 
 ### Fixed
