@@ -20,10 +20,11 @@ export const validJitter = (v: unknown): v is number => typeof v === "number" &&
 /** A symbol edge width: a number 0..20 points (0 draws no edge); anything else reads as unset. */
 export const validEdgeWidth = (v: unknown): v is number => typeof v === "number" && v >= 0 && v <= 20;
 
-/** The edge thickness is still Origin's own (an imported curve whose size and edge are the imported ones): Origin draws the edge INSIDE
- *  the symbol's size (F-1539, F-1800), so the symbol is as wide as its size says, on screen as in the export. */
+/** The edge thickness is still Origin's own (an imported curve whose size and edge are the imported ones, on a page whose size is
+ *  decoded): Origin draws the edge INSIDE the symbol's size (F-1539, F-1800), so the symbol is as wide as its size says, on screen as in
+ *  the export. Without the page the export has no page scale and draws the edge outside (`calc.figure_symbols`): the screen does the same. */
 export const originEdged = (s: SeriesStyle | undefined): boolean =>
-  !!s?.originPt && validEdgeWidth(s.markerEdgeWidth) && s.markerEdgeWidth === s.originPt.markerEdgeWidth && s.markerSize === s.originPt.markerSize;
+  !!s?.originPt?.page && validEdgeWidth(s.markerEdgeWidth) && s.markerEdgeWidth === s.originPt.markerEdgeWidth && s.markerSize === s.originPt.markerSize;
 
 /** The look of a text symbol (item 55): a #rrggbb colour, bold, one of three generic font families. */
 export const validTextColor = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);

@@ -239,3 +239,45 @@ def test_sop_meas_a_one_layer_stacked_histogram_under_a_line_draws_its_bars() ->
         assert fig.get("hist_stacked") is True and fig.get("hist_bins")
         reasons = [o["reason"] for o in fig["curve_sheet_omitted"]]
         assert reasons == [hist_mixed.CURVE_OVER_HISTOGRAM_NOT_DRAWN]
+
+
+def _apply_one_layer(
+    monkeypatch: pytest.MonkeyPatch, n_hist: int, **fig_extra: Any
+) -> dict[str, Any]:
+    """``apply_stat_kinds`` on a one-layer page of ``n_hist`` histograms and one line, the bin
+    proof standing (the page bytes are not built here)."""
+    from quantized.io.origin_project import opju_stat_plots as stat_plots
+
+    books, curves, _ = _layer(_cumulative([COL_N]) / 2.0)
+    curves = curves[:n_hist] + curves[2:]
+    monkeypatch.setattr(hist_mixed, "layer_hist_bins", lambda *a, **k: (BINS, None))
+    fig = {"name": "G", "layer": 1, "legend_labels": [], "curves": curves, **fig_extra}
+    (out,) = stat_plots.apply_stat_kinds([fig], b"", books)
+    return out
+
+
+def test_the_histograms_of_a_one_layer_page_are_drawn_and_the_line_noted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    out = _apply_one_layer(monkeypatch, 1)
+    assert [(c["y"], c["plotType"]) for c in out["curves"]] == [("N", "histogram")]
+    assert [o["reason"] for o in out["curve_sheet_omitted"]] == [
+        hist_mixed.CURVE_OVER_HISTOGRAM_NOT_DRAWN
+    ]
+
+
+def test_histograms_that_fail_a_later_gate_leave_the_layer_as_it_was(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Several columns on a page that names no histogram template, or a second Y axis: the Stat
+    Stage does not draw them, so the XY line must stay drawn (never an empty page)."""
+    for n_hist, extra in ((2, {}), (1, {"y2_title": "Percent"})):
+        out = _apply_one_layer(monkeypatch, n_hist, **extra)
+        assert [(c["y"], c["plotType"]) for c in out["curves"]] == [("D", "step_pre")]
+        reasons = [o["reason"] for o in out["curve_sheet_omitted"]]
+        assert reasons == ["x_not_a_column"] * n_hist
+
+
+def test_a_height_that_is_not_a_count_is_not_taken(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``opju_hist_page_bins`` gives a page its bins for a count height only (F-805)."""
+    assert _one_layer(monkeypatch, _cumulative([COL_N]), {**BINS, "norm": "density"}) is None

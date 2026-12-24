@@ -541,8 +541,9 @@ split (lane origin-axis2).
 **A histogram under a line on a one-layer page (F-1804).** `SOP_meas` Graph43 / Graph44: stacked
 histograms of several columns and a step line of a bin table. Every histogram was left out
 (`x_not_a_column`) and the page drew the line alone. The Stat Stage cannot hold an XY curve, so the
-layer keeps its histograms when the page's own bin record proves (`opju_layer_hist_bins`), and each
-other curve is left out with a reason: `histogram_cumulative_line_not_drawn` where it is proven to
+layer keeps its histograms when the page's own bin record proves with a count height
+(`opju_layer_hist_bins`) AND the histograms pass every other gate of a histogram page (else the
+layer stays as it was, its line drawn), and each other curve is left out with a reason: `histogram_cumulative_line_not_drawn` where it is proven to
 be the cumulative percent of those bins, else `curve_over_histogram_not_drawn` (Graph43's line is
 the bin table of ANOTHER binning: bins of 20 from -30 against the page's 10 from -14). Origin's
 picture of Graph43: three stacked bars over -14 to 16 and the step line at 100; the app draws the

@@ -148,3 +148,13 @@ def test_realdata_the_dot_centre_page_is_open_with_a_dot() -> None:
     dots = [c for c in _curves(DOTS, "SE_Figure") if c.get("markerInterior") == "smalldot"]
     assert len(dots) >= 3
     assert all(c["markerFill"] == "solid" and c["markerFillColor"] == "#FFFFFF" for c in dots)
+
+
+def test_a_sphere_keeps_its_opacity_whatever_its_interior() -> None:
+    """The shaded sphere ignores the interior (F-715): its opacity is a solid symbol's. An open,
+    dot-centre or hollow symbol of another shape states none (not proven for them)."""
+    for interior in (0, 1, 2, 3):
+        out = style_fields(record(kind=20, interior=interior, alpha_byte=128))
+        assert out["markerAlpha"] == pytest.approx(0.498, abs=0.001), interior
+    for interior in (1, 2, 3):
+        assert "markerAlpha" not in style_fields(record(interior=interior, alpha_byte=128))

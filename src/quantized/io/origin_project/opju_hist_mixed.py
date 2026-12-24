@@ -22,7 +22,8 @@ Any other mixed layer keeps the page's reason and draws as before (the line alon
 F-1804) had no such rule: every histogram was left out as ``x_not_a_column`` and the page drew the
 line alone, a step from 0 to 100 with no bars. The Stat Stage draws a histogram page and cannot
 hold an XY curve, so of such a layer :func:`one_layer_mixed` keeps the HISTOGRAMS, when the page's
-own bin record proves (``opju_layer_hist_bins``: the bars are then Origin's bins), and leaves every
+own bin record proves with a COUNT height (``opju_layer_hist_bins``; the page then gets those bins
+from ``opju_hist_page_bins``, so the bars are Origin's), and leaves every
 other curve out with a stated reason: the cumulative percent where it is proven to be that, else
 ``curve_over_histogram_not_drawn`` (Graph43's line is the bin table of another binning: Origin
 draws it over the bars, the app says it is left out).
@@ -131,8 +132,8 @@ def one_layer_mixed(
     cache: dict[str, Any] = {"layers": {name: [(int(fig.get("layer") or 0), len(hist_at))]}}
     hists = [curves[i] for i in hist_at]
     bins, _why = layer_hist_bins(b, name, [fig], fig, hists, books, cache)
-    if bins is None:
-        return None
+    if bins is None or bins.get("norm") != "count":
+        return None  # ``opju_hist_page_bins`` gives a page its bins only for a count height (F-805)
     other = [i for i in range(len(curves)) if i not in set(hist_at)]
     notes = list(fig.get("curve_sheet_omitted") or [])
     for i in other:

@@ -180,10 +180,12 @@ def apply_stat_kinds(
             continue
         found = {str(curves[i]["plotType"]) for i in rowless}
         alone = layers[str(fig.get("name") or "")] == 1 and bool(fig.get("name"))
+        mixed: tuple[dict[str, Any], list[Any], list[int]] | None = None
         if alone and len(rowless) < len(curves) and found == {"histogram"}:
             # histograms under XY curves on a one-layer page: the histograms are drawn (F-1804)
             lone = one_layer_mixed(b, fig, curves, rowless, books)
             if lone is not None:
+                mixed = (fig, curves, rowless)  # taken back when the histograms fail a gate below
                 fig, curves = lone, list(lone["curves"])
                 rowless = list(range(len(curves)))
         kind: str | None = found.pop() if len(found) == 1 else None
@@ -277,6 +279,11 @@ def apply_stat_kinds(
                     continue
             elif len(rowless) == len(curves):
                 reason = why or reason
+        if kind is None and mixed is not None:
+            # the histograms are not drawn after all (a second Y axis, several books, a layout not
+            # read): the layer stays as it was, its XY curves drawn and the histograms noted
+            fig, curves, rowless = mixed
+            reason, right_y, right_range = _X_NOT_A_COLUMN, None, None
         if kind is not None:
             note = HISTOGRAM_BINS_NOT_DECODED if kind == "histogram" else BOX_MARKS_NOT_DECODED
             drawn_fig = {**fig, "curves": [{**c, "plotType": kind} for c in curves], note: kind}

@@ -88,3 +88,6 @@ See [plot_kinds.md](plot_kinds.md) "Lane origin-marks".
 - The line colour of a group that steps it (`cleaned_data` Graph3: 129 members keep black).
 - Origin's bar colours on the Stat Stage histogram of F-1804.
 - The dot's size under an edge thickness of its own was not measured (drawn 8 % of the size).
+- The opacity of an open, dot-centre or hollow symbol is not read (F-433 proved it for solid ones).
+- On a page whose size is not decoded the edge is drawn outside the size, on screen and in the
+  export alike (the export has no page scale there).

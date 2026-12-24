@@ -42,7 +42,9 @@ describe("an imported open symbol", () => {
 });
 
 describe("Origin's own edge thickness", () => {
-  const edged = originCurveSeriesStyle({ ...open, markerEdgeWidth: 2 })!;
+  const plain = originCurveSeriesStyle({ ...open, markerEdgeWidth: 2 })!;
+  // the page's size is decoded (`lib/originPageInfo.ts` puts it on the style at the import): the export scales by it
+  const edged: SeriesStyle = { ...plain, originPt: { ...plain.originPt, page: { w: 6, h: 4 } as never } };
 
   it("is the style's edge width and scales with the page like the size", () => {
     expect(edged.markerEdgeWidth).toBe(2);
@@ -60,6 +62,11 @@ describe("Origin's own edge thickness", () => {
     expect(originEdged(typed)).toBe(false);
     expect(points(typed).qzPaint).toBeUndefined(); // a width the user typed keeps the app's rule
     expect(needsPainter({ marker: true, markerEdgeWidth: 2 })).toBe(false);
+  });
+
+  it("without a decoded page the edge is outside the size on screen, as the export draws it then", () => {
+    expect(originEdged(plain)).toBe(false);
+    expect(points(plain).qzPaint).toBeUndefined();
   });
 
   it("a bad or absent thickness is not passed on", () => {
