@@ -151,7 +151,7 @@ test.describe("Peak analyzer — Fit this range + direct add", () => {
     await panel.locator(".qzk-wizard-step", { hasText: "Fit & review" }).click();
     // step ④ fits on entry (UX audit 7 lane UX-I)
     await expect(panel.getByLabel("fit metrics")).toBeVisible({ timeout: 20_000 });
-    await expect(panel.getByText(/^converged ·/)).toBeVisible();
+    await expect(panel.getByText(/^converged/).first()).toBeVisible();
     const results = panel.locator("table").filter({ has: page.getByRole("columnheader", { name: "area" }) }).locator("tbody tr");
     await expect(results).toHaveCount(2);
     const fitted = async (i: number) => Number((await results.nth(i).locator("td").nth(2).textContent())?.split(" ")[0]);

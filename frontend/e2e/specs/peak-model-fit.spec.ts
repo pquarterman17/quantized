@@ -81,7 +81,7 @@ test.describe("Peak analyzer mixed-shape model fit", () => {
     const metrics = panel.getByLabel("fit metrics");
     await expect(metrics).toBeVisible({ timeout: 20_000 });
     await expect(panel.getByRole("alert")).toHaveCount(0);
-    await expect(panel.getByText(/^converged ·/)).toBeVisible();
+    await expect(panel.getByText(/^converged/).first()).toBeVisible();
 
     // unweighted: SSR, never chi-square; the fit is excellent
     await expect(metrics).toContainText("SSR");

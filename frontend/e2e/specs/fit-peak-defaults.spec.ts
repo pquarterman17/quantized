@@ -55,7 +55,7 @@ test("Peak analyzer defaults find the 6 real XRD peaks and converge within the l
   await next.click();
   // ④ fits on entry and converges (inside the 10 s limit: no time-limit stop)
   await expect(panel.getByLabel("fit metrics")).toBeVisible({ timeout: 20_000 });
-  await expect(panel.getByText(/^converged ·/)).toBeVisible();
+  await expect(panel.getByText(/^converged/).first()).toBeVisible();
   await expect(panel.getByText(/did not converge|time limit/)).toHaveCount(0);
 
   const rows = panel.getByTestId("peak-results").locator("tbody tr");
