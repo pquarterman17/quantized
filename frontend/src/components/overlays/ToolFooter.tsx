@@ -5,7 +5,7 @@
 // primary. A run shows elapsed time, cannot be submitted twice, and offers
 // Cancel when the work can be cancelled. Sticky at the bottom of the window.
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { Button } from "../primitives";
 import { setFooterCancel } from "./toolFooterRegistry";
@@ -57,19 +57,18 @@ export default function ToolFooter({ primary, reset, live = false, status, child
   const why = busy ? null : primary?.disabledReason || null;
   const seconds = useElapsed(busy);
   const latest = useRef(primary);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = primary;
   });
   const hadFocus = useRef(false);
 
-  const run = () => {
-    const p = latest.current;
+  const run = (p: ToolPrimary | undefined) => {
     if (!p || p.busy || p.disabledReason) return;
     hadFocus.current = !!ref.current?.contains(ref.current.ownerDocument.activeElement);
     p.run();
   };
   const runRef = useRef(run);
-  useEffect(() => {
+  useLayoutEffect(() => {
     runRef.current = run;
   });
 
@@ -95,7 +94,7 @@ export default function ToolFooter({ primary, reset, live = false, status, child
       if (!(e.ctrlKey || e.metaKey) && (at.closest(OWN_ENTER) || !at.matches("input, select"))) return;
       e.preventDefault();
       // After the field's own Enter handling has committed its value.
-      setTimeout(() => runRef.current(), 0);
+      setTimeout(() => runRef.current(latest.current), 0);
     };
     doc.addEventListener("keydown", onKey);
     return () => {
@@ -129,7 +128,7 @@ export default function ToolFooter({ primary, reset, live = false, status, child
             aria-busy={busy || undefined}
             disabled={busy || Boolean(why)}
             title={why ?? primary.title}
-            onClick={run}
+            onClick={() => run(primary)}
           >
             {busy && <span className="qz-tool-spin" aria-hidden="true" />}
             {busy ? (primary.busyLabel ?? `${primary.label}…`) : primary.label}

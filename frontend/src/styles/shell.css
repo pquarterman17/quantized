@@ -1432,11 +1432,7 @@ body {
 .qzk-win-head { flex: none; display: flex; flex-direction: column; gap: 6px; padding: var(--pad) var(--pad-lg) 0; border-bottom: 1px solid var(--border-soft); }
 /* Curve Fit's header (CurveFitHeader.tsx): the Fit button is the one primary
    action, so it is full height and weight beside a quiet Auto-guess. */
-.qz-cf-fitbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
-.qz-btn.qz-cf-fit { min-width: 76px; font-weight: var(--weight-semibold); color: var(--primary-fg); background: var(--primary-bg); }
-.qz-btn.qz-cf-fit:hover { color: var(--primary-fg); }
 /* UX10 P2-15: a ghost Auto-guess read as plain text beside Fit; give it a control edge. */
-.qz-cf-fitbar .qz-btn.qz-ghost { border: 1px solid var(--border-strong); }
 /* ... and the input-review action row's button wraps inside a narrow dock instead of clipping. */
 .qzk-analysis-input-review-actions > span { flex: 1 1 12em; min-width: 0; }
 .qzk-analysis-input-review-actions .qz-btn { max-width: 100%; white-space: normal; height: auto; min-height: var(--row-h); }

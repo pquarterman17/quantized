@@ -67,7 +67,7 @@ const type = (name: string, value: string) => fireEvent.change(screen.getByLabel
 
 async function fit(): Promise<void> {
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+    fireEvent.click(screen.getByRole("button", { name: /^(Fit|Refit)$/ }));
   });
 }
 async function ready() {

@@ -72,7 +72,7 @@ async function fitOver(kind: "x" | "rows") {
     type("X from", "3");
     type("X to", "7");
   }
-  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Fit" })); });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: /^(Fit|Refit)$/ })); });
   return view;
 }
 
@@ -88,7 +88,7 @@ describe("the range rides with the saved fit", () => {
     await screen.findAllByRole("option", { name: "Linear" });
     expect(await screen.findByTestId("cf-fit-range")).toHaveTextContent("Fit range: X 3 – 7");
     vi.mocked(fitModel).mockClear();
-    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Fit" })); });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /^(Fit|Refit)$/ })); });
     expect(xs()).toEqual([[3, 4, 5, 6, 7]]);
   });
 
