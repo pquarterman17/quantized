@@ -23,8 +23,10 @@ def _with_destination_mode(fd: int, tmp_path: str, dest_path: str) -> int:
         os.close(fd)
         os.remove(tmp_path)
         return os.open(tmp_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o666)
+    fchmod = getattr(os, "fchmod", None)  # absent on Windows before Python 3.13
     try:
-        os.fchmod(fd, mode)
+        if fchmod is not None:
+            fchmod(fd, mode)
     except OSError:
         pass  # a filesystem without modes keeps its own
     return fd

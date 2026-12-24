@@ -37,6 +37,17 @@ def test_replacing_a_file_keeps_its_permissions(tmp_path: Path) -> None:
 
 
 @posix_only
+def test_replacing_a_file_works_where_there_is_no_fchmod(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Windows before Python 3.13 has no ``os.fchmod``."""
+    monkeypatch.delattr(os, "fchmod", raising=False)
+    target = tmp_path / "p.dwk"
+    target.write_bytes(b"old")
+    atomic_replace_file(str(tmp_path), str(target), "new", temp_prefix=".t-")
+    assert target.read_bytes() == b"new"
+
+
 def test_a_new_file_gets_ordinary_permissions(tmp_path: Path) -> None:
     ordinary = tmp_path / "ordinary"
     ordinary.write_text("x")
