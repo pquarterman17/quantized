@@ -246,16 +246,22 @@ def _draw_first(
     merged = {**kw, **look_kwargs(look, len(listed))}
     if by_row:
         listed = row_major(listed, int(merged.get("ncols", 1)))
+    loc = (ov.get("legend") or {}).get("loc")
+    # hung beside or over the plot ("outside right", "outside top", auto): the layout's to fit
+    outside = kw.get("bbox_to_anchor") is not None and loc not in ("axes", "custom")
     drawn = ax.legend(
         listed,
         [legend_name(h) for h in listed],
         **{**merged, **fit_kwargs(listed, merged), **swatch_kwargs(listed)},
     )
-    dragged = (ov.get("legend") or {}).get("loc") == "custom"
-    return _placed(ax, drawn, above=above, by_row=by_row, dragged=dragged)
+    return _placed(
+        ax, drawn, above=above, by_row=by_row, dragged=loc == "custom", outside=outside
+    )
 
 
-def _placed(ax: Any, legend: Any, *, above: bool, by_row: bool, dragged: bool) -> Any:
+def _placed(
+    ax: Any, legend: Any, *, above: bool, by_row: bool, dragged: bool, outside: bool = False
+) -> Any:
     """What an imported layout needs of a drawn legend: a row-by-row one is marked so a refit
     keeps the order, one above its frame is seated later, one inside it is fitted now."""
     if legend is None or not (above or by_row):
@@ -268,6 +274,6 @@ def _placed(ax: Any, legend: Any, *, above: bool, by_row: bool, dragged: bool) -
         legend.set_in_layout(False)  # a row hung past the page edge must not squeeze the plot
     if above:
         mark_above(legend)
-    elif legend._ncols > 1:
+    elif legend._ncols > 1 and not outside:
         fit_columns(ax, legend)
     return legend

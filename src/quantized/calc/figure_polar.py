@@ -59,6 +59,7 @@ from quantized.calc.figure_legend_outside import (
 )
 from quantized.calc.figure_marks import warn_marks_not_drawn
 from quantized.calc.figure_overrides import legend_kwargs
+from quantized.calc.figure_legend_seat import seat_above_legend
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_ring_fit import RIM_GID
 from quantized.calc.figure_skip_rows import drop_skipped_rows
@@ -190,7 +191,7 @@ def _draw_legend(
         return
     if legend.get("loc", "auto") == "auto":
         kw.update(loc="upper left", bbox_to_anchor=(1.05, 1.0))
-    draw_legend(ax, {"text_fonts": text_fonts}, kw)
+    draw_legend(ax, {"text_fonts": text_fonts, "legend": legend}, kw)
     apply_text_fonts(ax, text_fonts)
 
 
@@ -317,7 +318,11 @@ def render_polar_figure(
         # the caption's (X) and the radial title's (Y) look
         apply_axis_titles(fig, {"x": ax, "y": ax}, axis_titles)
         leg = ax.get_legend()
-        beside = getattr(leg, "_bbox_to_anchor", None) is not None  # right of the circle
+        above = getattr(leg, "_qz_above", None) is not None
+        if above:
+            seat_above_legend(fig, leg)  # before the layout, which then leaves it room
+        # right of the circle
+        beside = not above and getattr(leg, "_bbox_to_anchor", None) is not None
         if beside:
             fit_outside_legend(fig, leg)
         fig.tight_layout()

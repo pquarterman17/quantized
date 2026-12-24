@@ -41,7 +41,7 @@ def fit_outside_legends(fig: Any, *, placed: bool = False) -> None:
         if leg is None or not leg.get_visible() or leg._bbox_to_anchor is None:
             continue
         if getattr(leg, "_qz_above", None) is not None:
-            seat_above_legend(fig, leg)  # before the layout, which then leaves it room
+            seat_above_legend(fig, leg, placed=placed)  # before the layout: room, or inside
             continue
         at = leg.get_bbox_to_anchor().transformed(ax.transAxes.inverted())
         if leg._loc == _CENTER_LEFT and at.x0 >= 1.0:

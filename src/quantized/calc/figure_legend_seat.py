@@ -1,10 +1,12 @@
 """Where a legend that stands above its axes ends up, and a row of columns inside them.
 
 From the frame up: the layer's own top-axis texts and factor (and its twins', on the same frame),
-then the legend, then the axes title. Nothing of another panel lifts it. The legend is measured
-before the layout, so that the layout leaves it room, and once more at save time: a legend with no
-room there (the page edge, another panel, a text) takes fewer columns, then smaller text (to
-70 %), and then stands inside the frame.
+then the legend, then the axes titles. Nothing of another panel lifts it. A legend stands above
+only if it takes at most 30 % of its slot's height and leaves the plot 60 % of the height it has
+with the legend inside, and if it and the raised titles stay on the page and on no text. Else it
+takes fewer columns, then smaller text (to 70 %), and then stands inside the frame. That is decided
+before the layout, so that the layout leaves it room, and checked again on the finished figure
+(before page letters are placed, and at save time).
 
 Only the legends this feature draws are moved (``_qz_above``, :func:`mark_above`): "outside top"
 and a legend the user placed keep their place. Pure layer: mutates the passed matplotlib figure.
@@ -21,6 +23,8 @@ __all__ = ["fit_columns", "mark_above", "seat_above_legend", "seat_above_legends
 
 _SCALES = (1.0, 0.9, 0.8, 0.7)
 _GAP = 2.0  # pixels kept between the legend and what it stands over or under
+_SHARE = 0.3  # of its slot's height, the most a legend above the frame takes (the screen's share)
+_KEEP = 0.65  # of the plot's height with the legend inside, what it keeps above (estimate: 60 %)
 
 
 def mark_above(legend: Any) -> None:
@@ -99,20 +103,45 @@ def _anchor(ax: Any, legend: Any, rise: float) -> None:
     legend.set_bbox_to_anchor((legend._qz_at, 1.02), transform=ax.transAxes + shift)
 
 
+def _titles(ax: Any) -> list[Any]:
+    """The centre, left and right titles that hold a text (an "outside" page letter is one)."""
+    return [t for t in (ax.title, ax._left_title, ax._right_title) if t.get_text()]
+
+
+def _room(fig: Any, ax: Any, legend: Any, rend: Any, placed: bool) -> float:
+    """The most pixels of height a legend above ``ax`` may have."""
+    spec = ax.get_subplotspec()
+    slot = len(spec.rowspan) / spec.get_gridspec().nrows if spec is not None else 1.0
+    room = _SHARE * slot * fig.bbox.height
+    if spec is None or placed:  # the frame stands where it was put: the legend takes none of it
+        return float(room)
+    pad = legend.__dict__.get("_qz_title_pad")
+    if pad is not None:
+        ax._set_title_offset_trans(pad)
+    fig.draw_without_rendering()
+    others = [a for a in ax.get_default_bbox_extra_artists() if a is not legend]
+    outer = ax.get_tightbbox(rend, bbox_extra_artists=others)
+    around = outer.height - ax.get_window_extent(rend).height + 2 * 1.08 * rend.points_to_pixels(
+        float(legend._qz_above[2]))  # the ticks and titles, and the layout's pad
+    return float(min(room, (1 - _KEEP) * max(0.0, slot * fig.bbox.height - around)))
+
+
 def _title_over(ax: Any, legend: Any, rend: Any) -> None:
-    """The axes title stands over the legend."""
-    title = ax.title
-    if not title.get_text():
+    """The axes titles stand over the legend."""
+    if not _titles(ax):
         return
     pad = legend.__dict__.setdefault("_qz_title_pad", float(ax.titleOffsetTrans._t[1]) * 72.0)
     over = legend.get_window_extent(rend).y1 + _GAP - ax.get_window_extent(rend).y1
     ax._set_title_offset_trans(pad + max(0.0, over) * 72.0 / ax.figure.dpi)
+    ax._update_title_position(rend)  # matplotlib's own lift over a twin's labels, at this pad
 
 
 def _clear(fig: Any, ax: Any, legend: Any, rend: Any) -> bool:
     """Whether the legend is whole on the page and on no other panel or figure text."""
     box, page = legend.get_window_extent(rend), fig.bbox
     if box.x0 < -0.5 or box.y0 < -0.5 or box.x1 > page.width + 0.5 or box.y1 > page.height + 0.5:
+        return False
+    if any(t.get_window_extent(rend).y1 > page.height + 0.5 for t in _titles(ax)):
         return False
     own = _twins(fig, ax)
     for other in fig.axes:
@@ -151,26 +180,30 @@ def _inside(ax: Any, legend: Any, rend: Any) -> None:
     legend.set_loc(loc)
 
 
-def seat_above_legend(fig: Any, legend: Any, *, final: bool = False) -> None:
-    """Seat one marked legend. Before the layout (``final`` False) only the page's width limits
-    it: the layout makes the room above. At save time every limit holds."""
+def seat_above_legend(
+    fig: Any, legend: Any, *, final: bool = False, placed: bool = False
+) -> None:
+    """Seat one marked legend. Before the layout (``final`` False) its width and height limit it,
+    and the layout then makes the room. On the finished figure it must also be clear of the page
+    edge and of texts. ``placed``: no layout follows, the frame is where it will be."""
     ax = legend.axes
     fig.draw_without_rendering()
     rend = fig.canvas.get_renderer()
     loc, cols, size = legend._qz_above
     n = len(legend.get_texts())
     cols = max(1, min(cols, n))
+    room = _room(fig, ax, legend, rend, placed)
     for scale in _SCALES:
         for ncol in range(cols, 0, -1):
             if float(legend._fontsize) != size * scale or legend._ncols != ncol:
                 reflow(legend, size * scale, ncol)
-                legend.set_loc(loc)
+            legend.set_loc(loc)  # every candidate: an earlier pass may have left it inside
             _anchor(ax, legend, 0.0)
             rise = _own_top(fig, ax, rend, legend.get_window_extent(rend))
             _anchor(ax, legend, rise + _GAP if rise else 0.0)
             _title_over(ax, legend, rend)
             box = legend.get_window_extent(rend)
-            if box.width > fig.bbox.width:
+            if box.width > fig.bbox.width or box.height > room:
                 continue
             if not final or _clear(fig, ax, legend, rend):
                 return
@@ -201,7 +234,7 @@ def _keep_on_page(fig: Any, legend: Any) -> None:
 
 
 def seat_above_legends(fig: Any) -> None:
-    """The last look, on the figure as it is saved."""
+    """The look at the finished figure: before page letters are placed, and as it is saved."""
     for ax in fig.axes:
         legend = ax.get_legend()
         if legend is None:
