@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from origin_corpus import origin_corpus_dir
 from origin_opj_fixtures import (
     COMPLEX,
     DOUBLE,
@@ -786,6 +787,33 @@ def test_a_value_past_the_used_row_end_is_never_dropped(
     blob = project([_good(), dataset(dataset_header("Book1_B", kind, total=5, used=2), cells)])
     column = _column(_books(tmp_path, blob)["Book1"], "B")
     assert column.tolist() == [1.0, 2.0, 3.0, 4.0][:expected]
+
+
+def test_zero_bytes_past_the_used_row_end_are_no_data(tmp_path: Path) -> None:
+    """Allocation Origin never filled is zero bytes, which read as the number 0: a curve then ran
+    back to the origin (F-1533). A 0 inside the used range is a value and stays."""
+
+    def column(*cells: bytes, used: int) -> list[float]:
+        head = dataset_header("Book1_B", TEXT_NUMERIC, total=len(cells), used=used)
+        blob = project([_good(), dataset(head, b"".join(cells))])
+        return _column(_books(tmp_path, blob)["Book1"], "B").tolist()
+
+    one, two, zero = tn_number(1.0), tn_number(2.0), tn_number(0.0)
+    assert column(one, two, zero, zero, used=2) == [1.0, 2.0]
+    assert column(one, zero, zero, zero, used=3) == [1.0, 0.0, 0.0]
+    assert column(one, zero, zero, two, used=1) == [1.0, 0.0, 0.0, 2.0]  # a value past it wins
+
+
+@pytest.mark.realdata
+def test_realdata_the_books_of_pnr_end_where_origin_ends_them() -> None:
+    """COM ``rr.getSize()``: 161 rows in Book13 and 171 in Book14, of 180 allocated ones."""
+    path = origin_corpus_dir() / "PNR.opj"
+    if not path.is_file():
+        pytest.skip("PNR.opj not in the corpus")
+    books = {b.metadata.get("origin_book"): b for b in read_origin_books(path)}
+    for name, rows in (("Book13", 161), ("Book14", 171)):
+        assert len(books[name].time) == rows
+        assert (np.diff(books[name].time) > 0).all()
 
 
 def test_projects_from_the_native_writer_read_back_in_full(tmp_path: Path) -> None:
