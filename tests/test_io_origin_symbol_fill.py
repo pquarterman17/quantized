@@ -102,13 +102,16 @@ def test_an_open_symbol_on_a_line_of_another_colour_keeps_both() -> None:
     assert hollow["markerFill"] == "hollow"
 
 
-def test_a_solid_body_is_the_edge_colour_whatever_the_fill_dword() -> None:
-    for fill in (AUTO, NONE, 0x0100FF00):
+def test_a_solid_body_is_the_edge_colour_where_the_fill_is_automatic_or_none() -> None:
+    for fill in (AUTO, NONE):
         out = style_fields(
             record(interior=0, symbol_color=RED, line_color=BLUE, fill_color=fill, role=MEMBER)
         )
         assert out["color"] == "#0000FF" and out["markerEdge"] == "#FF0000"
         assert out["markerFillColor"] == "#FF0000"
+    # a fill colour of its own on a solid symbol: nothing claimed for the body, as before
+    own = style_fields(record(interior=0, symbol_color=RED, line_color=BLUE, fill_color=0x0100FF00))
+    assert own["markerEdge"] == "#FF0000" and "markerFillColor" not in own
 
 
 def test_a_group_member_with_an_edge_thickness_is_not_split() -> None:

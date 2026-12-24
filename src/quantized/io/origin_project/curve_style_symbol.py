@@ -33,7 +33,9 @@ a symbol whose edge is seen (not a solid one); N = 0 is Origin's one-pixel hairl
 EVERY record with a read-back, the ones with an edge thickness of their own and the open ones too
 (885 line + symbol plots: the line colour equals ``get %C -c`` and the edge colour the format tree
 for all of them). So a line + symbol plot whose two colours are explicit and differ is drawn with
-both whatever its interior, and a SOLID symbol's body is its edge colour whatever its fill dword.
+both whatever its interior. A SOLID symbol's body is its edge colour where its fill dword is
+automatic or None (F-542); with a fill colour of its own nothing is claimed for the body, as before
+(the specimen ``fill_red`` shows the fill is not drawn, but its edge and line colours were one).
 A group member's edge colour stays the old reading (its read-back is the group's, F-434), and a
 MEMBER whose record states an edge thickness is not split, as before: the one such group of the
 corpus (129 plots of one page) steps its LINE colour through a list, which the record does not hold
@@ -119,5 +121,7 @@ def symbol_look_fields(
     if line and line != sym:
         out["color"] = line
         out["markerEdge"] = sym
+        fill = int(struct.unpack_from("<I", record, _FILL_OFF)[0])
         if out.get("markerFill") == "solid" and "markerFillColor" not in out:
-            out["markerFillColor"] = sym  # a solid body is the edge colour
+            if fill in (_AUTO, _NONE):
+                out["markerFillColor"] = sym  # a solid body is the edge colour (F-542)

@@ -46,8 +46,8 @@ Origin's inside the size, as the export does, and the export scales it with the 
 For the 885 line + symbol plots with a read-back of their own, the line colour (dword 362) equals
 `get %C -c` and the edge colour (dword 306) equals the tree's `SymbolEdgeColor`, in records with an
 edge thickness of their own (63 plots) and with an open or hollow interior alike. The split of
-F-434 refused both; it is made for every plot now, and a solid body takes the edge colour whatever
-its fill dword says.
+F-434 refused both; it is made for every plot now. A solid body takes the edge colour where its
+fill is automatic or None, as before (F-542); with a fill colour of its own nothing is claimed.
 
 ## 4. Proof over the corpus
 

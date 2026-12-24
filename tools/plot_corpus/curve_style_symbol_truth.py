@@ -59,6 +59,12 @@ def symbol_body(plot: dict[str, Any]) -> tuple[str | None, str | None]:
     return ("solid", rgb) if rgb else ("hollow", None)
 
 
+def fill_is_unset(plot: dict[str, Any]) -> bool:
+    """The symbol's fill colour is automatic (-9) or None (-4): a solid body is then the edge colour
+    (F-542); with a fill colour of its own the importer claims nothing for a solid body."""
+    return _leaf(plot, FILL_KEY) in (-9, -4)
+
+
 def edge_width(
     plot: dict[str, Any], fill: str | None, face: str | None, inside: str | None
 ) -> float | None:

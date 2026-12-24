@@ -29,7 +29,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from axis_title_oracle import find_corpus  # noqa: E402
-from curve_style_symbol_truth import edge_width, symbol_body, tree_color  # noqa: E402
+from curve_style_symbol_truth import (  # noqa: E402
+    edge_width,
+    fill_is_unset,
+    symbol_body,
+    tree_color,
+)
 from import_compare import parse_ref, parse_x_dataset  # noqa: E402
 from score_import import import_specimen  # noqa: E402
 
@@ -186,8 +191,8 @@ def origin_values(plot: dict[str, Any], rank: int | None = None) -> dict[str, An
     closed = int(plot.get("get_kind") or 0) in _INSIDE_KINDS
     out["marker_inside"] = inside if shown and closed else None
     out["marker_edge"] = edge_color(plot)
-    if fill == "solid" and face is None and out["marker_edge"]:
-        face = out["marker_edge"]  # a solid body is the edge colour, not the line's
+    if fill == "solid" and face is None and out["marker_edge"] and fill_is_unset(plot):
+        face = out["marker_edge"]  # a solid body is the edge colour, not the line's (F-542)
     out["marker_face"] = face
     out["marker_edge_width"] = edge_width(plot, fill, face, out["marker_inside"]) if shown else None
     # the plot's own Y offset: its entry of the group's list (0 where the list is shorter or the
