@@ -23,6 +23,7 @@ the answer is the conservative one, not determined and not converged.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Sequence
 
 import numpy as np
@@ -41,6 +42,7 @@ __all__ = [
     "determined_step",
     "off_sample_points",
     "redundancy_warning",
+    "redundancy_warnings",
     "redundant_parameters",
     "undetermined_mask",
 ]
@@ -65,6 +67,8 @@ _MAX_INTERVALS = 100
 #: A parameter whose linearised contribution |p|.|dr/dp| is this many times the
 #: whole data is cancelled by another one: a pair running off to infinity.
 _RUNAWAY = 1e4
+_LISTED = 6  # names (or data sets) a warning lists before "and N more"
+_DATA_SET = re.compile(r"^(.*) \(data set (\d+)\)$")
 
 
 def _svd(
@@ -120,12 +124,61 @@ def determined_errors(
     return errors, covar
 
 
-def redundancy_warning(names: Sequence[str]) -> str:
-    """The warning for a converged fit whose ``names`` the data cannot separate."""
+def _listed(items: Sequence[str]) -> str:
+    if len(items) > _LISTED + 1:
+        return ", ".join(items[:_LISTED]) + f" and {len(items) - _LISTED} more"
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + f" and {items[-1]}"
+
+
+def redundancy_warning(names: Sequence[str], hold: int = 1, data_sets: Sequence[str] = ()) -> str:
+    """The warning for a converged fit whose ``names`` the data cannot separate:
+    ``hold`` is how many of them must be held. ``data_sets`` (two or more) says
+    the same group occurs separately in each of those data sets."""
+    where = f" in data sets {_listed(data_sets)}" if data_sets else ""
+    each = " in each" if data_sets else ""
     if len(names) == 1:
-        return f"{names[0]} cannot be determined from these data: hold it"
-    listed = ", ".join(names[:-1]) + f" and {names[-1]}"
-    return f"{listed} cannot be determined separately from these data: hold one of them"
+        return f"{names[0]} cannot be determined from these data{where}: hold it{each}"
+    many = "one" if hold <= 1 else str(hold)
+    return (f"{_listed(names)} cannot be determined separately from these data{where}: "
+            f"hold {many} of them{each}")
+
+
+def redundancy_warnings(
+    jac: NDArray[np.float64], names: Sequence[str]
+) -> list[str]:
+    """One warning per independent group of dependent columns (``names`` covers
+    the columns). A group repeated in several data sets of a global fit is one
+    warning naming them."""
+    _, _, vt, _, rank = _svd(jac)
+    proj = vt[rank:].T @ vt[rank:]  # projector on the null space: block diagonal by group
+    left = np.flatnonzero(undetermined_mask(jac)).tolist()
+    groups: list[tuple[list[str], int, list[str]]] = []
+    while left:
+        group = [left.pop(0)]
+        for j in group:  # grows while it is walked
+            joined = [i for i in left if abs(proj[i, j]) > _NULL_SHARE]
+            group += joined
+            left = [i for i in left if i not in joined]
+        hold = max(int(round(float(sum(proj[j, j] for j in group)))), 1)
+        members = [str(names[j]) for j in sorted(group)]
+        found = [_DATA_SET.match(n) for n in members]
+        sets = {f.group(2) for f in found if f}
+        if len(sets) == 1 and all(found):
+            bare = [f.group(1) for f in found if f]
+            for other in groups:
+                if other[0] == bare and other[1] == hold and other[2]:
+                    other[2].extend(sets)
+                    break
+            else:
+                groups.append((bare, hold, list(sets)))
+        else:
+            groups.append((members, hold, []))
+    out = []
+    for members, hold, sets_of in groups:
+        if len(sets_of) == 1:
+            members = [f"{n} (data set {sets_of[0]})" for n in members]
+        out.append(redundancy_warning(members, hold, sets_of if len(sets_of) > 1 else ()))
+    return out
 
 
 def off_sample_points(x: NDArray[np.float64], jac: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -346,5 +399,4 @@ def redundant_parameters(
     else ``[]`` (not determined, not converged)."""
     if not at_minimum(resid, p, free_idx, lower, upper, y_scale, jac, p0, budget=budget):
         return []
-    mask = undetermined_mask(jac)
-    return [redundancy_warning([str(names[k]) for j, k in enumerate(free_idx) if mask[j]])]
+    return redundancy_warnings(jac, [str(names[k]) for k in free_idx])

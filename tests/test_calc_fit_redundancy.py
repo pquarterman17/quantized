@@ -10,6 +10,7 @@ from quantized.calc.fit_covariance import UNDETERMINED_WARNING
 from quantized.calc.fit_degeneracy import redundancy_warning
 from quantized.calc.fit_models import FIT_MODELS
 from quantized.calc.fitting import curve_fit
+from quantized.calc.global_curve_fit import global_curve_fit
 
 Arr = NDArray[np.float64]
 X = np.linspace(0.1, 10, 60)
@@ -17,6 +18,39 @@ X = np.linspace(0.1, 10, 60)
 
 def _noise(seed: int, n: int = 60) -> Arr:
     return np.asarray(np.random.default_rng(seed).standard_normal(n), dtype=float)
+
+
+def test_the_warning_says_how_many_to_hold() -> None:
+    res = curve_fit(X, 2 * X + 0.05 * _noise(2), lambda x, p: p[0] * p[1] * p[2] * x, [1, 1, 1],
+                    param_names=["a", "b", "c"])
+    assert res["exitFlag"] == 1
+    assert res["warnings"] == [
+        "a, b and c cannot be determined separately from these data: hold 2 of them"]
+
+
+def test_independent_groups_are_warned_separately() -> None:
+    res = curve_fit(X, 2 * X + 1 + 0.05 * _noise(2),
+                    lambda x, p: (p[0] + p[1]) * x + p[2] + p[3], [1, 0.5, 0.2, 0.1],
+                    param_names=["up", "down", "off", "base"])
+    assert res["warnings"] == [redundancy_warning(["up", "down"]),
+                               redundancy_warning(["off", "base"])]
+
+
+def test_a_global_fit_names_each_group_once_across_data_sets() -> None:
+    y = 2 * X + 1 + 0.05 * _noise(2)
+    res = global_curve_fit(
+        [(X, y)] * 9, lambda x, p: (p[0] + p[1]) * x + 0 * p[2], ["up", "down", "off"],
+        [{"param_name": "off", "datasets": list(range(9))}], init_guess=[[1.0, 0.5, 0]] * 9,
+        fixed=[False, False, True], max_iter=200000)
+    assert res["warnings"] == [
+        "up and down cannot be determined separately from these data in data sets "
+        "1, 2, 3, 4, 5, 6 and 3 more: hold one of them in each"]
+
+
+def test_a_long_list_of_names_is_cut() -> None:
+    text = redundancy_warning([f"p{i}" for i in range(12)], 3)
+    assert text.startswith("p0, p1, p2, p3, p4, p5 and 6 more cannot be determined")
+    assert text.endswith("hold 3 of them")
 
 
 def test_a_cancelling_pair_running_to_infinity_is_not_determined() -> None:
