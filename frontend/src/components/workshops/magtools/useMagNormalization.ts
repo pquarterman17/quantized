@@ -174,8 +174,8 @@ export function useMagNormalization(): MagNormalizationState {
   // A column that states no unit has none until the user says which it is (never assumed).
   // A declaration belongs to the worksheet column it was made for, never to the next one.
   const columns = active ? magColumns(active, xKey, yKeys, seriesOrder) : null;
-  const momentKey = `${active?.id}:${columns?.yKey}`;
-  const fieldKey = `${active?.id}:${columns?.xKey}`;
+  const momentKey = `${active?.id}:${columns?.yKey}:${active?.data.labels[columns?.yKey ?? 0]}`;
+  const fieldKey = `${active?.id}:${columns?.xKey}:${active?.data.labels[columns?.xKey ?? -1]}`;
   const [momentDecl, setMomentDecl] = useState({ key: "", unit: "" });
   const [fieldDecl, setFieldDecl] = useState({ key: "", unit: "" });
   const declaredMoment = momentDecl.key === momentKey ? momentDecl.unit : "";

@@ -158,35 +158,37 @@ export function useCurieWeiss() {
   sampleMassRef.current = sampleMass;
   const molarMassRef = useRef(molarMass);
   molarMassRef.current = molarMass;
-  // Which file a mass belongs to: its own header (kept by the fit's output), else the worksheet.
-  const sampleKey = active?.data.metadata?.instrument ? JSON.stringify(active.data.metadata.instrument) : (active?.id ?? "");
-  const typed = useRef(new Map<string, { sample?: [number, MassUnit]; molar?: number }>());
-  // True while the box still holds a header's value, which must not carry to a file that states none.
-  const fromHeader = useRef({ sample: false, molar: false });
-  const remember = (patch: { sample?: [number, MassUnit]; molar?: number }): void => {
+  // Typed inputs belong to their worksheet; a fit's output answers for its source.
+  const fitOf = active?.data.metadata?.curie_weiss_fit as { source_dataset_id?: string } | undefined;
+  const sampleKey = fitOf?.source_dataset_id ?? active?.id ?? "";
+  const typed = useRef(new Map<string, { sample?: [number, MassUnit]; molar?: number; fitMin?: number; fitMax?: number }>());
+  const remember = (patch: { sample?: [number, MassUnit]; molar?: number; fitMin?: number; fitMax?: number }): void => {
     typed.current.set(sampleKey, { ...typed.current.get(sampleKey), ...patch });
   };
   useEffect(() => {
     // A reopen's recorded range, not the default, until the source or plot changes.
     if (holdSeedRef.current()) return;
-    setFitMin(sourceRange[0]);
-    setFitMax(sourceRange[1]);
+    setFitMin(typed.current.get(sampleKey)?.fitMin ?? sourceRange[0]);
+    setFitMax(typed.current.get(sampleKey)?.fitMax ?? sourceRange[1]);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- by value: a row-state or name change keeps a typed range
   }, [active?.id, xKey, yKey, sourceRange[0], sourceRange[1]]);
   useEffect(() => {
     // A reopen's recorded range and field column, not the defaults, until the source or plot changes.
     if (holdSeedRef.current()) return;
     setFieldKeyState(header?.fieldIndex ?? null);
-    // A new worksheet takes what was typed for this file, else its header's masses.
+    // A new worksheet takes what was typed for it, else its header's masses, else nothing (never another file's).
     const fresh = lastSheet.current !== (active?.id ?? null);
     lastSheet.current = active?.id ?? null;
     const own = typed.current.get(sampleKey);
-    if (fresh && own?.sample) { setSampleMass(own.sample[0]); setMassUnit(own.sample[1]); fromHeader.current.sample = false; }
-    else if (header?.massMg != null && (fresh || sampleMassRef.current <= 0)) { setSampleMass(header.massMg); setMassUnit("mg"); fromHeader.current.sample = true; }
-    else if (fresh && fromHeader.current.sample) { setSampleMass(0); fromHeader.current.sample = false; }
-    if (fresh && own?.molar != null) { setMolarMass(own.molar); fromHeader.current.molar = false; }
-    else if (header?.molarMass != null && (fresh || molarMassRef.current <= 0)) { setMolarMass(header.molarMass); fromHeader.current.molar = true; }
-    else if (fresh && fromHeader.current.molar) { setMolarMass(0); fromHeader.current.molar = false; }
+    if (fresh) {
+      const [mass, unit] = own?.sample ?? [header?.massMg ?? 0, "mg" as const];
+      setSampleMass(mass);
+      setMassUnit(unit);
+      setMolarMass(own?.molar ?? header?.molarMass ?? 0);
+    } else {
+      if (header?.massMg != null && sampleMassRef.current <= 0) { setSampleMass(header.massMg); setMassUnit("mg"); }
+      if (header?.molarMass != null && molarMassRef.current <= 0) setMolarMass(header.molarMass);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `header` is carried by `headerKey`
   }, [active?.id, xKey, yKey, headerKey]);
 
@@ -232,6 +234,7 @@ export function useCurieWeiss() {
     busyRef.current = true;
     const request = requestView(active.id, xKey, yKeys, seriesOrder);
     const runParams = { ...paramsRef.current };
+    remember({ sample: [sampleMass, massUnit], molar: molarMass }); // a reopened record's values too
     const owners = [request.sourceId];
     setBusy(true);
     setReadout(EMPTY);
@@ -478,12 +481,13 @@ export function useCurieWeiss() {
     active, yKey, fields, selectedField, fieldKey, setFieldKey,
     basisChoice, setBasisChoice, basis: basis as CurieWeissResponseBasis | null,
     sampleMass,
-    setSampleMass: (v: number) => { fromHeader.current.sample = false; remember({ sample: [v, massUnit] }); setSampleMass(v); },
+    setSampleMass: (v: number) => { remember({ sample: [v, massUnit] }); setSampleMass(v); },
     massUnit,
-    setMassUnit: (u: MassUnit) => { fromHeader.current.sample = false; remember({ sample: [sampleMass, u] }); setMassUnit(u); },
+    setMassUnit: (u: MassUnit) => { remember({ sample: [sampleMass, u] }); setMassUnit(u); },
     molarMass,
-    setMolarMass: (v: number) => { fromHeader.current.molar = false; remember({ molar: v }); setMolarMass(v); },
-    fitMin, setFitMin, fitMax, setFitMax, problem, busy, fit, seedProblem: seedProblem ?? fieldGone, headerNote,
+    setMolarMass: (v: number) => { remember({ molar: v }); setMolarMass(v); },
+    fitMin, setFitMin: (v: number) => { remember({ fitMin: v }); setFitMin(v); },
+    fitMax, setFitMax: (v: number) => { remember({ fitMax: v }); setFitMax(v); }, problem, busy, fit, seedProblem: seedProblem ?? fieldGone, headerNote,
     theta: visible.theta, curie: visible.curie, moment: visible.moment,
     r2: visible.r2, nFit: visible.nFit, thetaErr: visible.thetaErr, curieErr: visible.curieErr, chi0: visible.chi0,
     reportSource: visible.run && visible.theta != null && !stale ? (): WindowReportSource => curieWeissReportSource(

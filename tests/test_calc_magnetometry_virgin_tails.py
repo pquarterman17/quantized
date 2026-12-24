@@ -72,3 +72,23 @@ def test_one_stray_point_past_the_other_side_does_not_fold_the_jump_into_the_slo
     _, slope, offset = subtract_hysteresis_background(h, m)
     assert slope == pytest.approx(CHI, rel=1e-6)  # was 3x chi
     assert offset == 0.0
+
+
+def test_soft_loop_starting_at_a_small_remanence_keeps_that_branch() -> None:
+    # Mr is 2 % of Ms, inside the moment tolerance: only the comparison with the
+    # ascending branch's remanence tells this sweep from an initial curve.
+    hc = 2.0
+    h1, m1 = _sweep(0.0, -5000.0, -hc)
+    h2, m2 = _sweep(-5000.0, 5000.0, hc)
+    r = hysteresis_analysis(np.r_[h1, h2[1:]], np.r_[m1, m2[1:]])
+    assert math.isfinite(r["HcMean"])
+    assert r["virgin"]["H"].size == 0
+
+
+def test_a_gap_row_in_one_tail_does_not_stop_the_centring() -> None:
+    h, m = _loop(-5000.0)
+    m = m + 5e-4
+    m[3] = np.nan
+    _, slope, offset = subtract_hysteresis_background(h, m)
+    assert slope == pytest.approx(CHI, rel=1e-6)
+    assert offset == pytest.approx(5e-4, rel=1e-6)

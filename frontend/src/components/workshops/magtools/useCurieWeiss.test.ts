@@ -278,9 +278,12 @@ describe("useCurieWeiss inputs belong to their file", () => {
     open("b");
     expect(hook.current.sampleMass).toBe(0);
     open("a");
-    act(() => hook.current.setSampleMass(12));
+    act(() => { hook.current.setSampleMass(12); hook.current.setFitMin(150); });
     open("b");
+    expect(hook.current.sampleMass).toBe(0); // never another file's typed mass
+    expect(hook.current.fitMin).not.toBe(150);
     open("a");
+    expect(hook.current.fitMin).toBe(150);
     expect(hook.current.sampleMass).toBe(12);
   });
 

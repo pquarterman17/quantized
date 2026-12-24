@@ -132,13 +132,18 @@ def split_branches(
             vh, vm = h[s1:e1], m[s1:e1]
             asc = asc[1:]
     virgin_note = ""
-    if virgin_detect and desc and desc[0] == 0:
-        # The same initial curve measured toward negative field. The moment must also start
-        # near the middle of its range: a sweep that starts at remanence is a real branch.
+    if virgin_detect and asc and desc and desc[0] == 0:
+        # The same initial curve measured toward negative field. It starts inside the loop: far
+        # closer to the middle of the moment range than the ascending branch is at that field.
+        # A sweep that starts at remanence sits as far from the middle as that branch does.
         s1, e1 = runs[0]
-        if abs(h[s1]) < 0.1 * float(np.max(np.abs(h))) and abs(
-            m[s1] - 0.5 * float(np.max(m) + np.min(m))
-        ) < 0.05 * float(np.ptp(m)):
+        s2, e2 = runs[max(asc, key=lambda k: travel[k])]
+        mid = 0.5 * float(np.max(m) + np.min(m))
+        up = np.argsort(h[s2:e2])
+        remanence = abs(float(np.interp(h[s1], h[s2:e2][up], m[s2:e2][up])) - mid)
+        if abs(h[s1]) < 0.1 * float(np.max(np.abs(h))) and abs(m[s1] - mid) < min(
+            0.5 * remanence, 0.05 * float(np.ptp(m))
+        ):
             vh, vm = h[s1:e1], m[s1:e1]
             desc = desc[1:]
             if not desc:

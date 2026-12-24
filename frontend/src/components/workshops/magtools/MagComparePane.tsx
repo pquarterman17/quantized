@@ -16,7 +16,7 @@ export default function MagComparePane() {
       </div>
       {/* beside a result the selection is the result itself: "select at least two" would contradict the line under it */}
       {c.problem && !c.shown && <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--warn, #c90)" }}>{c.problem}</div>}
-      {c.stale && <OutOfDateNote block>the selection or response changed after the last comparison. Create it again.</OutOfDateNote>}
+      {c.stale && <OutOfDateNote block>the data, selection or response changed after the last comparison. Create it again.</OutOfDateNote>}
       {c.shown && c.shown.summary.length > 0 && (
         <ul className="qzk-ds-meta" style={{ marginTop: 10, color: "var(--text-faint)", paddingLeft: 16 }}>
           {c.shown.summary.map((line) => <li key={line}>{line}</li>)}

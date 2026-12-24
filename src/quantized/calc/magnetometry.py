@@ -118,8 +118,8 @@ def subtract_hysteresis_background(
     if not np.isfinite(h_max) or h_max == 0.0:
         return mv.copy(), 0.0, 0.0
     thresh = hi_fraction * h_max
-    pos = hv > thresh
-    neg = hv < -thresh
+    pos = (hv > thresh) & np.isfinite(mv)  # a gap row is left out of its tail, not fitted
+    neg = (hv < -thresh) & np.isfinite(mv)
     n_pos = int(np.count_nonzero(pos))
     n_neg = int(np.count_nonzero(neg))
 
