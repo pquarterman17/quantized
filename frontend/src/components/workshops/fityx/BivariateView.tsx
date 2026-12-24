@@ -136,7 +136,7 @@ export default function BivariateView({
       )}
       {scaled && (
         <div className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--warn)", userSelect: "text", overflowWrap: "anywhere" }}>
-          X is too far from zero for the powers-of-x coefficients to rebuild this curve. Use y ={" "}
+          X is far from zero: to rebuild this curve use y ={" "}
           {scaled.coeffs.map((c, i) => `(${String(c)})${i ? `*u^${i}` : ""}`).join(" + ")}, with u = (x - {String(scaled.centre)}) / {String(scaled.scale)}.
         </div>
       )}
