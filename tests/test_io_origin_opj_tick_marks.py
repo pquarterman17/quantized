@@ -127,6 +127,8 @@ def test_an_opj_layer_draws_the_sides_origin_reports() -> None:
     (F-1527). Pinned here: every side list of the corpus is a proper part of the four."""
     from quantized.io.origin_project.figures import extract_figures
 
+    if not sorted(origin_corpus_dir().rglob("XMCD.opj")):
+        pytest.skip("XMCD not in the corpus")
     n = 0
     for path in sorted(origin_corpus_dir().rglob("*.opj")):
         if "generated" in path.parts:
