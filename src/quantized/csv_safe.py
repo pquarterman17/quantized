@@ -64,14 +64,15 @@ def safe_comment_line(line: str, sep: str = ",") -> str:
 
     A spreadsheet splits it on ``sep`` and on newlines, so embedded text could
     open a new cell or row that starts a formula. Newlines become spaces, and
-    every ``sep``-split segment that would start a formula (or a quoted field,
+    every ``sep``-split segment that would start a formula (a quoted one too,
     which a spreadsheet unwraps first) gets the ``'`` prefix. A line without
     those hazards is returned unchanged."""
     flat = line.replace("\r\n", " ").replace("\n", " ").replace("\r", " ")
     parts = flat.split(sep)
     safe = [neutralize_formula(parts[0])]
     for part in parts[1:]:
-        safe.append("'" + part if part.startswith('"') else neutralize_formula(part))
+        quoted = part.startswith('"') and part.lstrip('"').startswith(_TRIGGERS)
+        safe.append("'" + part if quoted else neutralize_formula(part))
     return sep.join(safe)
 
 

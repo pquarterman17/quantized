@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+from pathlib import Path
 
 import matplotlib
 import numpy as np
@@ -12,6 +13,7 @@ import pytest
 from matplotlib.backends.backend_pdf import PdfPages
 from matplotlib.text import Text
 
+import quantized.api as qz
 from quantized.calc.figure_render import render_scope
 from quantized.csv_safe import safe_comment_line
 from quantized.datastruct import DataStruct
@@ -84,3 +86,25 @@ def test_a_pdf_table_ignores_a_user_tex_setting(monkeypatch: pytest.MonkeyPatch)
     with matplotlib.rc_context({"text.usetex": True}):
         format_pdf([_SHEET])
     assert drawn and not any(drawn)
+
+
+def test_many_long_comma_bearing_names_keep_their_column_roles(tmp_path: Path) -> None:
+    """Ordinary separators must not eat the line's capacity."""
+    n = 400
+    letters = [f"C{i}" for i in range(n)]
+    labels = tuple(f"Moment, sample {i}, run; final" for i in range(n))
+    ds = DataStruct(
+        time=np.array([0.0, 1.0]),
+        values=np.ones((2, n)),
+        labels=labels,
+        units=("",) * n,
+        metadata={
+            "origin_column_names": letters,
+            "column_comments": {c: "a, b; c" for c in letters},
+        },
+    )
+    line = column_marker(ds)
+    assert line is not None
+    for name in ("w.csv", "w.tsv", "w.xlsx"):
+        back = qz.load(qz.save_table(ds, tmp_path / name))
+        assert back.metadata["column_comments"] == ds.metadata["column_comments"], name
