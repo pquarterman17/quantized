@@ -31,7 +31,7 @@ export const REFERENCE_STICK: Classify<ReferenceStick> = {
 export const OVERRIDE_STICK: Classify<NonNullable<OvList<"ref_lines">["stick"]>> = {
   intensity: V, baseline: V, height: V, color: V, visible: V, show_label: V,
 };
-export const OVERRIDE_LEGEND: Classify<NonNullable<FigureOverrides["legend"]>> = { show: V, loc: V, frame: V, anchor: V, title: V };
+export const OVERRIDE_LEGEND: Classify<NonNullable<FigureOverrides["legend"]>> = { show: V, loc: V, frame: V, anchor: V, pin: V, title: V };
 export const OVERRIDE_TICKS: Classify<NonNullable<FigureOverrides["ticks"]>> = { dir: V, len: V, minor: V };
 export const OVERRIDE_SPINES: Classify<NonNullable<FigureOverrides["spines"]>> = { top: V, right: V };
 /** `margins` and `page_pad` share one shape (asserted below). */

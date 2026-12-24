@@ -5,17 +5,19 @@
 // `loc: "custom"` is NOT used here any more: it means the box's centre as a fraction of the figure, y up (the Figure Builder's drag).
 
 import { focusedDoc, trackedDocs } from "./focusedDoc";
-import { handPlace, type LegendXY } from "./legendHand";
+import { handPlace, legendKey, type LegendXY } from "./legendHand";
 
 export interface FreeLegendWire { loc: "hand"; anchor: [number, number]; pin: [number, number] }
 
-/** The placement of the legend box on screen that stands at the older position `xy` (the focused stage first), or null. */
-function onScreen([x, y]: LegendXY): LegendXY | null {
-  const at = (css: string, v: number) => css.endsWith("%") && Math.abs(parseFloat(css) - v * 100) < 0.01;
-  const boxes = [focusedDoc(), ...trackedDocs()].flatMap((d) => [".qzk-stage", ".qzk-bg-stage"].flatMap((s) => [...d.querySelectorAll<HTMLElement>(`${s} > .qzk-legend`)]));
-  const box = boxes.find((b) => at(b.style.left, x) && at(b.style.top, y));
-  const r = box?.getBoundingClientRect();
-  return box?.parentElement && r && r.width && r.height ? handPlace(r.left, r.top, r.width, r.height, box.parentElement) : null;
+/** The placement of the box on screen drawn from this very `xy` array, or null when there is none, or several that disagree. */
+function onScreen(xy: LegendXY): LegendXY | null {
+  const key = String(legendKey(xy));
+  const places = [focusedDoc(), ...trackedDocs()].flatMap((d) => [...d.querySelectorAll<HTMLElement>(".qzk-legend")]).flatMap((b) => {
+    const r = b.getBoundingClientRect();
+    return b.style.getPropertyValue("--lg-k") === key && b.parentElement && r.width && r.height ? [handPlace(r.left, r.top, r.width, r.height, b.parentElement)] : [];
+  });
+  const same = (p: LegendXY) => p.every((v, i) => Math.abs(v - places[0][i]!) < 0.005);
+  return places.length && places.every(same) ? places[0] : null;
 }
 
 /** The wire for `xy`. An older position with no box on screen to measure is sent as the same fraction of the frame, from its

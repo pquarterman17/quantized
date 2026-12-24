@@ -1,6 +1,6 @@
 import { useRef, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 
-import { handPlace, type LegendXY } from "../../lib/legendHand";
+import { handPlace, legendKey, type LegendXY } from "../../lib/legendHand";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { frameAnchorStyle } from "../../lib/uplotFrameVars";
 import { openFigureDialog } from "../../store/figureDialogs";
@@ -30,6 +30,18 @@ export function useLegendBox(tool: PlotTool) {
     return handPlace(clamp(clientX, rect.left, rect.right), clamp(clientY, rect.top, rect.bottom), width, height, stage);
   };
 
+  // Put the box's corner at the client point, and again while it is not there: leaving the outside column (or a corner)
+  // re-lays the plot out, which changes the frame and the box the first placement was worked out from. Bounded.
+  const drop = (x: number, y: number, passes = 8) => {
+    cancelAnimationFrame(rafRef.current!);
+    rafRef.current = requestAnimationFrame(() => {
+      const b = boxRef.current?.getBoundingClientRect();
+      const xy = passes === 8 || (b && Math.abs(b.left - x) + Math.abs(b.top - y) > 1) ? placeAt(x, y) : null;
+      if (xy) setLegendXY(xy);
+      if (passes) drop(x, y, passes - 1);
+    });
+  };
+
   // The box background: the box itself or the content wrapper's empty space
   // (row gaps, and whatever an enlarged box adds), never a row.
   const isBoxSurface = (e: ReactMouseEvent) =>
@@ -38,7 +50,7 @@ export function useLegendBox(tool: PlotTool) {
   const onBoxMouseDown = (e: ReactMouseEvent) => {
     // An applied Origin page's legend has static rows (no handlers): a drag that starts ON a row's text moves the box too, as a user
     // grabs the text, not the few pixels of frame. Loaded on that press only (./legendRowGrip); a live legend keeps its rows for channel DnD.
-    if (tool === "pointer" && !isBoxSurface(e)) void runLazy("Moving the legend…", () => import("../../lib/legendRowGrip")).then((m) => m.gripRow(e, boxRef.current, placeAt, setLegendXY), onLoadFailure);
+    if (tool === "pointer" && !isBoxSurface(e)) void runLazy("Moving the legend…", () => import("../../lib/legendRowGrip")).then((m) => m.gripRow(e, boxRef.current, drop), onLoadFailure);
     if (tool !== "pointer" || e.button !== 0 || !isBoxSurface(e)) return;
     e.preventDefault();
     let recorded = false;
@@ -52,14 +64,13 @@ export function useLegendBox(tool: PlotTool) {
       // A click with a little hand jitter is not a drag: it must neither move
       // the box nor spoil the double-click that opens legend formatting.
       if (!recorded && Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_THRESHOLD_PX) return;
-      const xy = placeAt(ev.clientX - gx, ev.clientY - gy);
-      if (!xy) return;
+      const [x, y] = [ev.clientX - gx, ev.clientY - gy];
       if (!recorded) {
+        if (!placeAt(x, y)) return;
         useApp.getState().recordHistory("move legend");
         recorded = true;
       }
-      if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
-      rafRef.current = requestAnimationFrame(() => setLegendXY(xy));
+      drop(x, y);
     };
     const onUp = () => {
       doc.removeEventListener("mousemove", onMove);
@@ -85,9 +96,11 @@ export function useLegendBox(tool: PlotTool) {
 }
 
 /** A free position's CSS: a hand placement pins the box's recorded edge to the plot frame (the stage where there is none). */
-function freeStyle([x, y, px, py]: LegendXY): CSSProperties {
-  if (px === undefined) return { left: `${x * 100}%`, top: `${y * 100}%`, right: "auto", bottom: "auto" };
-  const style: Record<string, string> = { left: "auto", right: "auto", top: "auto", bottom: "auto" };
+function freeStyle(xy: LegendXY): CSSProperties {
+  const [x, y, px, py] = xy;
+  // `max-content`: a free box is as wide as its rows wherever it stands (a saved size still wins)
+  const style: Record<string, string | number> = { left: "auto", right: "auto", top: "auto", bottom: "auto", width: "max-content" };
+  if (px === undefined) return { ...style, left: `${x * 100}%`, top: `${y * 100}%`, "--lg-k": legendKey(xy) };
   const at = (near: string, far: string, size: string, f: number, p: number) => {
     const v = `calc(var(--qz-frame-${near}, 0px) + var(--qz-frame-${size}, 100%) * ${f})`;
     style[p ? far : near] = p ? `calc(100% - ${v})` : v;

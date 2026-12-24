@@ -7,7 +7,7 @@ export type LegendXY = [number, number] | [number, number, 0 | 1, 0 | 1];
 
 /** One direction, frame fractions: a box wholly outside the frame pins the edge that faces it, so it grows away from the frame. */
 const pin = (a: number, len: number): [number, 0 | 1] => {
-  const p = a + len <= 0 || (a < 1 && 1 - a - len < a) ? 1 : 0;
+  const p = a + len <= 1e-3 || (a < 0.999 && 1 - a - len < a) ? 1 : 0; // on the frame line = outside
   return [a + p * len, p];
 };
 
@@ -20,3 +20,9 @@ export function handPlace(left: number, top: number, width: number, height: numb
   const x = pin((left - r.left - px("left", 0)) / w, width / w), y = pin((top - r.top - px("top", 0)) / h, height / h);
   return [x[0], y[0], x[1], y[1]];
 }
+
+/** A name for this very array: an older two-number box carries it (`--lg-k`), so the export measures the box of the graph
+ *  being exported and not one that merely holds the same numbers (lib/legendHandWire). */
+const keys = new WeakMap<LegendXY, number>();
+let lastKey = 0;
+export const legendKey = (xy: LegendXY): number => keys.get(xy) ?? (keys.set(xy, ++lastKey), lastKey);

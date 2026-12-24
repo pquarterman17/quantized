@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
+import { sanitizeFigureOverrides } from "./figureOverridesParse";
 import { handPlace } from "./legendHand";
 import { freeLegendWire } from "./legendHandWire";
 import { legendPlaceOrNull } from "./plotview";
@@ -23,6 +24,7 @@ describe("handPlace", () => {
     [-0.1, 0.3, [-0.1, 0.3, 0, 0]], // hanging off the left edge
     [0.3, -0.25, [0.3, -0.05, 0, 1]], // wholly above: its bottom edge is pinned
     [1.1, 0.1, [1.1, 0.1, 0, 0]], // wholly right of the frame
+    [0.3, -0.19999999, [0.3, 0, 0, 1]], // flush above, a rounding error inside
   ] as const)("pins the edge nearest the frame (%s, %s)", (x, y, want) => {
     handPlace(FRAME.left + x * 400, FRAME.top + y * 300, 100, 60, stageAt()).forEach((v, i) => expect(v).toBeCloseTo(want[i], 9));
   });
@@ -33,23 +35,43 @@ describe("the wire", () => {
     expect(freeLegendWire([0.95, 0.05, 1, 0])).toEqual({ loc: "hand", anchor: [0.95, 0.05], pin: [1, 0] });
   });
 
-  it("measures an older stage position from the box that shows it", () => {
+  const rect = (r: { left: number; top: number; width: number; height: number }) => () => ({ ...r, right: r.left + r.width, bottom: r.top + r.height }) as DOMRect;
+  /** A plot on screen showing the older position `xy`, its box at `left`. */
+  const shown = (xy: [number, number], left: number, cls = "qzk-stage") => {
     const stage = document.createElement("div");
-    stage.className = "qzk-stage";
+    stage.className = cls;
     for (const [k, v] of Object.entries(FRAME)) stage.style.setProperty(`--qz-frame-${k}`, `${v}px`);
     const box = document.createElement("div");
     box.className = "qzk-legend";
-    Object.assign(box.style, legendBoxStyle(null, [0.7, 0.1], null));
-    const rect = (r: { left: number; top: number; width: number; height: number }) => () => ({ ...r, right: r.left + r.width, bottom: r.top + r.height }) as DOMRect;
+    const style = legendBoxStyle(null, xy, null) as Record<string, string | number>;
+    box.style.setProperty("--lg-k", String(style["--lg-k"]));
     stage.getBoundingClientRect = rect({ left: 0, top: 0, width: 500, height: 360 });
-    box.getBoundingClientRect = rect({ left: 350, top: 36, width: 100, height: 60 });
+    box.getBoundingClientRect = rect({ left, top: 36, width: 100, height: 60 });
     stage.appendChild(box);
     document.body.appendChild(stage);
-    const wire = freeLegendWire([0.7, 0.1]);
-    stage.remove();
+    return stage;
+  };
+  afterEach(() => document.body.replaceChildren());
+
+  it("measures an older stage position from the box that shows it", () => {
+    const xy: [number, number] = [0.7, 0.1];
+    shown(xy, 350);
+    const wire = freeLegendWire(xy);
     expect(wire.pin).toEqual([1, 0]);
     expect(wire.anchor[0]).toBeCloseTo((450 - 60) / 400, 9);
     expect(wire.anchor[1]).toBeCloseTo((36 - 20) / 300, 9);
+  });
+
+  it("never measures another graph's box that holds the same numbers", () => {
+    shown([0.7, 0.1], 350);
+    expect(freeLegendWire([0.7, 0.1])).toEqual({ loc: "hand", anchor: [0.7, 0.1], pin: [0, 0] });
+  });
+
+  it("falls back when two boxes drawn from one position disagree", () => {
+    const xy: [number, number] = [0.7, 0.1];
+    shown(xy, 350);
+    shown(xy, 200, "qzk-bg-stage");
+    expect(freeLegendWire(xy)).toEqual({ loc: "hand", anchor: [0.7, 0.1], pin: [0, 0] });
   });
 
   it("sends an older position nothing shows as the same frame fraction from the top left", () => {
@@ -71,6 +93,18 @@ describe("the stored value", () => {
     expect(style.top).toBe("auto");
     expect(style.right).toContain("var(--qz-frame-width, 100%) * 0.95");
     expect(style.bottom).toContain("var(--qz-frame-height, 100%) * 0.9");
+  });
+
+  it("keeps its pin through the persisted-override sanitizer", () => {
+    const legend = { show: true, loc: "hand", anchor: [0.9, 0.1], pin: [1, 0] };
+    expect(sanitizeFigureOverrides({ legend })?.legend).toEqual(legend);
+    expect(sanitizeFigureOverrides({ legend: { ...legend, pin: [2, 0] } })?.legend).not.toHaveProperty("pin");
+  });
+
+  it("does not let a free box's width depend on where it stands", () => {
+    expect(legendBoxStyle(null, [0.95, 0.9, 1, 1], null)).toMatchObject({ width: "max-content" });
+    expect(legendBoxStyle(null, [0.2, 0.3], null)).toMatchObject({ width: "max-content" });
+    expect(legendBoxStyle(null, [0.2, 0.3], [120, 80])).toMatchObject({ width: 120, height: 80 });
   });
 
   it("is not copied into a figure document's own overrides by a legend edit", () => {
