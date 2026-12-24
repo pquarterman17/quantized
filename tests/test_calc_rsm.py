@@ -2,7 +2,7 @@
 
 Formula-verified (no MATLAB golden): every expected value is derived directly
 from the documented relations eps_par = Qx_sub/Qx_film - 1, eps_perp = Qz ratio,
-a ~ 2*pi/|Q|, R = (Qx_film - Qx_sub)/(Qx_bulk - Qx_sub).
+a ~ 2*pi/|Q|, R = (a_film - a_sub)/(a_bulk - a_sub).
 """
 
 from __future__ import annotations
@@ -166,7 +166,7 @@ def test_relaxation_endpoints() -> None:
     assert relaxed["relaxation"] == pytest.approx(1.0)
     # Partway.
     partial = rsm_strain(sub, (0.45, 3.80), bulk=bulk)
-    assert partial["relaxation"] == pytest.approx((0.45 - 0.50) / (0.40 - 0.50))
+    assert partial["relaxation"] == pytest.approx((1 / 0.45 - 1 / 0.50) / (1 / 0.40 - 1 / 0.50))
 
 
 def test_relaxation_undefined_when_bulk_coincides_with_substrate() -> None:

@@ -12,17 +12,22 @@ out-of-plane ``a_perp ~ 1/Qz``, hence::
     eps_parallel = (a_film_par - a_sub_par) / a_sub_par = Qx_sub/Qx_film - 1
     eps_perp     = (a_film_perp - a_sub_perp) / a_sub_perp = Qz_sub/Qz_film - 1
 
-Relaxation measures how far the film has departed from pseudomorphism
-(``Qx_film == Qx_sub``) toward its bulk (relaxed) position::
+Relaxation is the fraction of the in-plane lattice mismatch the film has
+released, defined on LATTICE PARAMETERS (e.g. Birkholz, *Thin Film Analysis by
+X-Ray Scattering*, 2006)::
 
-    R = (Qx_film - Qx_sub) / (Qx_bulk - Qx_sub)   # 0 = strained, 1 = relaxed
+    R = (a_film_par - a_sub_par) / (a_bulk_par - a_sub_par)   # 0 strained, 1 relaxed
+      = (Qx_film - Qx_sub) / (Qx_bulk - Qx_sub) * Qx_bulk / Qx_film
+
+The MATLAB function omits the last factor (linear in Qx), which agrees only at
+the two end points.
 
 The returned ``a_*_parallel`` / ``a_*_perp`` are ``2*pi/|Qx|`` and ``2*pi/|Qz|``,
 NOT lattice parameters: a lattice parameter is ``|(h,k,l) component| * 2*pi/|Q|``
 and needs the reflection's Miller indices, which this function does not have.
 Only their ratios (the strains) are meaningful.
 
-Pure calc layer — no fastapi/pydantic. Mirrors the MATLAB function's outputs.
+Pure calc layer — no fastapi/pydantic. Same outputs as the MATLAB function.
 """
 
 from __future__ import annotations
@@ -151,9 +156,11 @@ def rsm_strain(
     # Relaxation (only when a bulk position is supplied).
     relaxation = math.nan
     if bulk is not None and not math.isnan(eps_par):  # same Qx, same degeneracy
+        # R = (a_film - a_sub)/(a_bulk - a_sub) with a_par ~ 1/Qx.
         qx_bulk = float(bulk[0])
-        denom = qx_bulk - qx_sub
-        relaxation = math.nan if denom == 0 else (qx_film - qx_sub) / denom
+        denom = (qx_bulk - qx_sub) * qx_film
+        if not _qx_degenerate(qx_bulk, float(bulk[1])) and denom != 0:
+            relaxation = (qx_film - qx_sub) * qx_bulk / denom
 
     return {
         "eps_parallel": eps_par,

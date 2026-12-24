@@ -113,9 +113,19 @@ def _centering_allowed(h: int, k: int, l: int, centering: str) -> bool:
         return (h + l) % 2 == 0
     if centering == "C":
         return (h + k) % 2 == 0
-    if centering == "R":  # obverse setting (IUCr standard)
-        return (h - k + l) % 3 == 0
+    if centering == "R":
+        # Obverse setting on hexagonal axes, -h+k+l = 3n (International Tables
+        # for Crystallography Vol. A): sapphire's first line is (012), not (102).
+        return (-h + k + l) % 3 == 0
     return True  # 'P' and any unknown → primitive (all allowed)
+
+
+def _hexagonal_equivalents(h: int, k: int, l: int) -> set[tuple[int, int, int]]:
+    """Every (hkl) with the same d in a hexagonal metric (a = b, γ = 120°):
+    the 6-fold rotations and mirrors of (h, k), and ±l."""
+    i = -(h + k)
+    pairs = [(h, k), (k, i), (i, h), (k, h), (i, k), (h, i)]
+    return {(s * x, s * y, z) for x, y in pairs for s in (1, -1) for z in (l, -l)}
 
 
 def plane_spacings(
@@ -183,6 +193,23 @@ def plane_spacings(
                 key = round(d, 8)
                 groups.setdefault(key, []).append((hh, kk, ll))
                 group_d.setdefault(key, []).append(d)
+
+    # The cubic |h|,|k|,|l| <= max_hkl box is closed under the cubic, tetragonal
+    # and orthorhombic equivalences but not the hexagonal ones: (3 3 0) has
+    # (6 -3 0) as an equivalent, so its count was short. Add those, for the
+    # families already listed (no new rows).
+    if bb == a and alpha == 90 and beta == 90 and gamma == 120:
+        for key, members in groups.items():
+            seen = set(members)
+            for member in list(members):
+                for eq in sorted(_hexagonal_equivalents(*member) - seen):
+                    seen.add(eq)
+                    if max(map(abs, eq)) <= max_hkl or not _centering_allowed(*eq, cen):
+                        continue
+                    if allowed is not None and not allowed(*eq):
+                        continue
+                    members.append(eq)
+                    group_d[key].append(group_d[key][0])
 
     # Collapse each group → (canonical hkl, mean d, multiplicity).
     reps: list[tuple[list[int], float, int]] = []

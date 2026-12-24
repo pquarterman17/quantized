@@ -23,6 +23,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **RSM relaxation** is now defined on lattice parameters, (a_film − a_sub)/(a_bulk − a_sub); it was linear in Qx, which was right only at 0 and 1 (the gap grows with the mismatch).
+- **R-centred cells** (plane spacing table, Pawley): reflections are indexed in the standard obverse setting, so sapphire's first line reads (012), not (102). d and 2θ are unchanged.
+- **Plane spacing table, hexagonal cells:** multiplicities of families at the edge of the Max hkl range, such as (330) at Max hkl 5, were too low.
 - The integration centroid is unbiased and no longer noisy or blank for weak peaks.
 - RSM peak widths in Qx and Qz are correct for peaks aligned with the Q axes, not only with the scan angles.
 - The MCMC effective sample size was several times too small.
