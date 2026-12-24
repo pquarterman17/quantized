@@ -76,6 +76,9 @@ export const PALETTE_SYNONYMS: Readonly<Record<string, readonly string[]>> = {
   size: ["publication preview"],
   annotate: ["text box", "arrow"],
   annotation: ["text box", "arrow"],
+  // What people call Delete. A synonym, not an alias: Delete acts at once, so it
+  // must stay under every command actually named "Remove …".
+  remove: ["delete"],
   // Data in
   open: ["import"],
   load: ["import"],
@@ -104,8 +107,6 @@ export function synonymPhrases(term: string): string[] {
  *  Provisional, owner to confirm: the mapping is a UX judgement, one line each.
  *  A key that names a command absent from the palette changes nothing. */
 export const PALETTE_ALIASES: Readonly<Record<string, readonly string[]>> = {
-  // "remove" is what people call Delete; "Remove all…" still wins "remove all".
-  remove: ["edit-delete"],
   "save as png": ["export-png"],
   "save png": ["export-png"],
   "save as pdf": ["export-pdf"],
