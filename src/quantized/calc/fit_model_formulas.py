@@ -1,6 +1,7 @@
 """One-line formula of every registered curve-fit model, for the model picker.
 
-Pure data. Written in a small plain-text notation: ``*`` ``/`` ``+`` ``-``,
+Data, plus the catalog the picker lists. Written in a small plain-text notation:
+``*`` ``/`` ``+`` ``-``,
 ``^`` for powers, ``exp ln log10 sqrt sin cos tanh coth atan abs`` and ``pi``,
 with the model's own parameter names. ``tests/test_calc_fit_model_formulas.py``
 evaluates every entry against its model (except ``DESCRIPTIVE``, the piecewise
@@ -9,7 +10,11 @@ and special-function ones), so a formula cannot drift from the code.
 
 from __future__ import annotations
 
-__all__ = ["DESCRIPTIVE", "FORMULAS", "formula_for"]
+from typing import Any
+
+from quantized.calc.fit_models import FIT_MODELS
+
+__all__ = ["DESCRIPTIVE", "FORMULAS", "formula_for", "model_catalog"]
 
 
 def _sum(term: str, n: int) -> str:
@@ -268,3 +273,22 @@ DESCRIPTIVE: frozenset[str] = frozenset({
 def formula_for(name: str) -> str:
     """The model's formula, or "" (a plugin model has none)."""
     return FORMULAS.get(name, "")
+
+
+def model_catalog() -> list[dict[str, Any]]:
+    """Every registered model with its formula, parameter names and defaults."""
+    return [
+        {
+            "name": name,
+            "category": spec["category"],
+            "formula": formula_for(name),
+            "paramNames": spec["paramNames"],
+            "nParams": spec["nParams"],
+            "p0": spec["p0"],
+            "lb": spec["lb"],
+            "ub": spec["ub"],
+            "hold": [i in spec.get("hold", ()) for i in range(spec["nParams"])],
+            "note": spec.get("note", ""),
+        }
+        for name, spec in FIT_MODELS.items()
+    ]
