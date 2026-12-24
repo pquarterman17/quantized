@@ -16,7 +16,7 @@ judge, entry by entry over the corpus):
 bit  stored as    meaning
 ==== ============ ==========================================================================
 2    varint       switches; ``0x40000`` set = the line is drawn (``Line/Show``)
-38   varint       ``Line/Color``: a 0-based palette index, ``0x01BBGGRR``, or -9 (automatic)
+38   varint       ``Line/Color``: a 0-based palette index, ``0x01BBGGRR``, or -9 (automatic: grey)
 39   varint       ``Line/Thickness`` in 1/500 point
 40   varint       ``Line/Style``: 0 solid, 1 dash, 2 dot ... (``curve_style_look.DASH_STYLE``)
 194  value-spec   ``Value`` (absent: 0; the missing value on a line placed by a formula)
@@ -41,7 +41,10 @@ stored on every entry of the corpus; an axis' other sub-items do not hold it). A
 such a table is its own tail; two tables apart read nothing.
 
 **Not drawn, and said** (``ref_lines_not_drawn``): a line placed by a formula (Origin computes it
-from the plotted data), the filled band between two lines, a table that is not understood.
+from the plotted data), the filled band between two lines, a table that is not understood, and
+the LABEL of a drawn line. The label of entry ``k`` is the layer's text object ``RLX<k>`` /
+``RLY<k>`` (``opju_text_records``), hidden on every line without a label: its hidden flag and its
+text equal Origin's ``show`` and ``text$`` on all 883 label objects of the corpus.
 
 Pure library: bytes in, plain dicts out.
 """
@@ -55,14 +58,16 @@ from quantized.io.origin_project.curve_style_color import ocolor_to_rgb
 from quantized.io.origin_project.curve_style_look import DASH_STYLE
 from quantized.io.origin_project.opju_blocks import rle_expand
 from quantized.io.origin_project.opju_right_axis_range import cart_objects, parse_cart
+from quantized.io.origin_project.opju_text_records import text_records
 from quantized.io.origin_project.opju_values import read_value
 
 __all__ = ["MAX_LINES", "NOT_DRAWN_KEY", "axis_ref_lines", "layer_ref_lines"]
 
 MAX_LINES = 60
-NOT_DRAWN_KEY = "ref_lines_not_drawn"  # reasons: "formula", "fill", "unread"
+NOT_DRAWN_KEY = "ref_lines_not_drawn"  # reasons: "fill", "formula", "label", "unread"
 _DRAWN = 0x40000
 _AUTO = -9  # Line/Color "Auto"
+_AUTO_RGB = "#808080"  # what Origin 2026b draws an automatic line in (its own exported pages)
 _KINDS = {0: "value", 2: "begin", 4: "end"}
 _VARINT, _VALUE, _BYTE, _TEXT = range(4)
 # how the value of each entry field is stored, by its bit in the entry's bitmap
@@ -185,12 +190,11 @@ def _line(fields: dict[int, Any]) -> dict[str, Any] | None:
     if _COLOR in fields:
         raw = fields[_COLOR]
         signed = raw - (1 << 32) if raw >> 31 else raw
-        if signed != _AUTO:
-            # the file's palette index counts from 0, the palette reader's from 1
-            rgb = ocolor_to_rgb(raw if raw >> 24 else raw + 1)
-            if rgb is None:
-                return None
-            out["color"] = rgb
+        # the file's palette index counts from 0, the palette reader's from 1
+        rgb = _AUTO_RGB if signed == _AUTO else ocolor_to_rgb(raw if raw >> 24 else raw + 1)
+        if rgb is None:
+            return None
+        out["color"] = rgb
     if _WIDTH in fields:
         out["width"] = fields[_WIDTH] / 500.0
     if _STYLE in fields:
@@ -198,13 +202,16 @@ def _line(fields: dict[int, Any]) -> dict[str, Any] | None:
         if dash is None:
             return None
         out["dash"] = dash
+    if out["shown"] and not ("color" in out and "width" in out):
+        return None  # every drawn entry seen states both: no default is known
     return out
 
 
 def axis_ref_lines(group: bytes) -> list[dict[str, Any]] | None:
     """Every reference-line entry of one axis' group item, table order (Origin's ``RefLine1``,
     ``RefLine2`` ...); ``[]`` when the group holds no table, ``None`` when it holds one that is
-    not understood (two candidates, an unknown field, type, colour or dash)."""
+    not understood (two tables, an unknown field, type, colour or dash, a drawn line that states
+    no colour or no width)."""
     if len(group) < 3 or group[1] != 4 or 3 + group[2] > len(group):
         return []
     body = group[3 + group[2] :]
@@ -226,22 +233,26 @@ def axis_ref_lines(group: bytes) -> list[dict[str, Any]] | None:
 
 def layer_ref_lines(b: bytes, start: int, end: int) -> dict[str, Any]:
     """``{"ref_lines": [{"axis", "value", ...}]}``: the reference lines Origin DRAWS at a typed
-    value on the layer whose window is ``b[start:end)``, X axis first, each with the colour, the
-    width (points) and the dash its entry states; ``{NOT_DRAWN_KEY: [reasons]}`` beside it for
-    what Origin draws and this does not (module docstring); ``{}`` for a layer without either,
-    or without exactly one parsing ``_cart_object``."""
+    value, or at the axis begin / end (``edge``), on the layer whose window is ``b[start:end)``,
+    X axis first, each with the colour, the width (points) and the dash its entry states.
+    ``{NOT_DRAWN_KEY: [reasons]}`` beside it names what Origin draws and this does not (module
+    docstring). ``{}`` for a layer without either, or without exactly one parsing
+    ``_cart_object``."""
     objs = cart_objects(b, start, end)
     cart = parse_cart(objs[0]) if len(objs) == 1 else None
     if cart is None:
         return {}
     drawn: list[dict[str, Any]] = []
     left: set[str] = set()
+    labels = [r.name for r in text_records(b, start, end) if not r.hidden]
     for axis, (group, _leaves) in zip(("x", "y"), cart[1], strict=True):
         lines = axis_ref_lines(group)
         if lines is None:
             left.add("unread")
             continue
-        for ln in lines:
+        for k, ln in enumerate(lines, 1):
+            if ln["shown"] and f"RL{axis.upper()}{k}" in labels:
+                left.add("label")  # the line's own text object is shown: Origin writes a label
             if ln["fill"]:
                 left.add("fill")  # a band is filled whether or not its line is drawn
             if not ln["shown"]:
@@ -249,11 +260,17 @@ def layer_ref_lines(b: bytes, start: int, end: int) -> dict[str, Any]:
             if ln["formula"] or not math.isfinite(ln["value"]):
                 left.add("formula")
                 continue
-            # an entry that states no style is Origin's solid line
-            line: dict[str, Any] = {"axis": axis, "value": ln["value"]}
-            line["dash"] = ln.get("dash", "solid")
-            line.update({k: ln[k] for k in ("color", "width") if k in ln})
-            drawn.append(line)
+            drawn.append(
+                {
+                    "axis": axis,
+                    "value": ln["value"],
+                    "color": ln["color"],
+                    "width": ln["width"],
+                    "dash": ln.get("dash", "solid"),  # no style stated: Origin's solid line
+                    # the axis begin or end: the line lies on the edge of the frame
+                    **({"edge": True} if ln["kind"] != "value" else {}),
+                }
+            )
     return {
         **({"ref_lines": drawn} if drawn else {}),
         **({NOT_DRAWN_KEY: sorted(left)} if left else {}),

@@ -15,6 +15,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **`qz --desktop` asks before closing with unsaved changes**, with the same Save, Don't save or Cancel choices as the installed app. It needs pywebview 5.4 or later.
 - Help ▸ About Quantized shows the version and build, and `qz` warns when a source checkout may serve an out-of-date interface.
 - A plot with no data in view offers Back and Show all data.
+- **Origin projects: reference lines.** The lines an Origin graph draws across a plot at a fixed X or Y value (Axis dialog, Reference Lines) now open with the graph, with their colour, width and dash, on single graphs and on every panel of a page, on screen and in the export. A line's label, a line that Origin places by a formula and a filled band between two lines are not drawn yet; the import report names them (#@@PR@@).
 
 ### Recheck results made with earlier versions
 

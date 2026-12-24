@@ -19,6 +19,7 @@ import { withBarSeriesLooks } from "../lib/originBarLook";
 import { originHiddenChannels } from "../lib/errorbars";
 import { lit } from "../lib/macro";
 import { FIGURE_NOTE_PREFIX, FIGURE_SHADE_PREFIX, keepOwnObjects, originDataMarkPatch, originDataMarkShapes } from "../lib/originDataMarks";
+import { FIGURE_REF_PREFIX, originRefLines } from "../lib/originRefLines";
 import { recordPageShown, windowShowsPage } from "../lib/originSamePage";
 import { figureLabel, figureLayerFamily, type OriginFigureEntry } from "../lib/originFigures";
 import {
@@ -303,6 +304,7 @@ export function runOriginFigureApply(
         // as annotations (figures without shades clear the plot's bands).
         regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades(layers, entry.id, axisTags)),
         ...marks(main), // the lower layer's own lines (its axes are the plot's)
+        refLines: own(get().refLines, FIGURE_REF_PREFIX, originRefLines(layers, entry.id, axisTags)), // Origin's reference lines (F-1550); after `marks`, which clears the old view's
         // Origin's legend placement -> nearest corner preset + decoded title
         // header (decode #52; position only when decoded, never guessed).
         // an overlay holds one column per curve, in curve order: legend plot p is column p (else the boxes stay merged)
@@ -369,6 +371,7 @@ export function runOriginFigureApply(
         // Both layers' region bands, the upper layer's tagged to y2 (item 41).
         regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades([lower.figure, upper.figure], entry.id, [0, 1])),
         ...marks(lower.figure), // the lower layer's own lines
+        refLines: own(get().refLines, FIGURE_REF_PREFIX, originRefLines([lower.figure, upper.figure], entry.id, [0, 1])),
         ...libs.originLegendState(lower.figure),
       });
       const meta = dsForPartner.data.metadata ?? {};
@@ -435,6 +438,7 @@ export function runOriginFigureApply(
     annotations: own(get().annotations, FIGURE_NOTE_PREFIX, libs.originFigureAnnotations([fig], entry.id)),
     regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades([fig], entry.id)),
     ...marks(fig), // floating columns / vectors
+    refLines: own(get().refLines, FIGURE_REF_PREFIX, originRefLines([fig], entry.id)), // the page's own lines, as its notes and bands
     ...libs.originLegendState(fig, selection?.curveChannels),
     ...libs.figureSelectionState(selection, failClosed || pie ? fig : undefined),
     ...(win.refusal || categoryFailed ? { yKeys: [] } : category ? { yKeys: category.ys } : {}), // every curve of a category chart, by name
@@ -458,6 +462,7 @@ export function runOriginFigureApply(
     // the Stat Stage draws its own axes: say so rather than present a forward plot as Origin's reversed one
     toast(`${fig.name}: an axis runs reversed in Origin; the Stat Stage draws it forward`, "info");
   }
+  if (statState.statMode && fig.ref_lines?.some((ln) => !ln.edge)) toast(`${fig.name}: its reference lines are not drawn on the Stat Stage`, "info");
   applyFigureErrors(set, get, ds ? figureCurveErrorBindings(fig, ds.data.metadata ?? {}) : [], ds, prior);
   // A ternary figure opens the ternary workshop on Origin's A, B, C columns.
   libs.queueFigureTernary(fig, ds);

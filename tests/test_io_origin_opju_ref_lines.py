@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import struct
-from typing import Any
+from typing import Any, NamedTuple
 
 import pytest
 
@@ -159,8 +159,8 @@ def test_a_drawn_line_reads_its_axis_value_and_look() -> None:
     y = _group(_table(*BEGIN_END, _entry(-2.5, color=0x01404071, width=1000, style=1)))
     assert _layer(x, y) == {
         "ref_lines": [
-            {"axis": "x", "value": 1426.0, "dash": "shortdash", "color": "#808080", "width": 1.0},
-            {"axis": "y", "value": -2.5, "dash": "dashed", "color": "#714040", "width": 2.0},
+            {"axis": "x", "value": 1426.0, "color": "#808080", "width": 1.0, "dash": "shortdash"},
+            {"axis": "y", "value": -2.5, "color": "#714040", "width": 2.0, "dash": "dashed"},
         ]
     }
 
@@ -184,16 +184,32 @@ def test_an_axis_end_the_user_turned_on_is_drawn_at_its_value() -> None:
     styled_end = _group(_table(_plain(0.0, 1), _entry(1000.0, kind=2, width=750)))
     assert _layer(styled_end, EMPTY) == {
         "ref_lines": [
-            {"axis": "x", "value": 1000.0, "dash": "solid", "color": "#000000", "width": 1.5}
+            {
+                "axis": "x",
+                "value": 1000.0,
+                "dash": "solid",
+                "color": "#000000",
+                "width": 1.5,
+                "edge": True,
+            }
         ]
     }
 
 
-def test_an_automatic_colour_states_no_colour_and_a_line_at_zero_reads_zero() -> None:
+def test_an_automatic_colour_is_origins_grey_and_a_line_at_zero_reads_zero() -> None:
     y = _group(_table(*BEGIN_END, _entry(0.0, color=AUTO, width=1000)))
     assert _layer(EMPTY, y) == {
-        "ref_lines": [{"axis": "y", "value": 0.0, "dash": "solid", "width": 2.0}]
+        "ref_lines": [
+            {"axis": "y", "value": 0.0, "color": "#808080", "width": 2.0, "dash": "solid"}
+        ]
     }
+
+
+def test_a_drawn_line_that_states_no_colour_or_width_is_not_guessed() -> None:
+    bare = _item({2: _vint(DRAWN), 194: _value(3.0), 230: b"\x00"})
+    group = _group(_table(*BEGIN_END, bare))
+    assert rl.axis_ref_lines(group) is None
+    assert _layer(group, EMPTY) == {"ref_lines_not_drawn": ["unread"]}
 
 
 def test_the_table_is_found_behind_the_groups_other_fields() -> None:
@@ -263,6 +279,34 @@ def test_a_layer_without_exactly_one_object_reads_nothing() -> None:
     cart = _packed(_cart(_group(_table(*BEGIN_END, _entry(2.0))), EMPTY))
     assert rl.layer_ref_lines(cart + cart, 0, 2 * len(cart)) == {}
     assert rl.layer_ref_lines(b"no object here", 0, 14) == {}
+
+
+class _Label(NamedTuple):
+    name: str
+    hidden: bool
+
+
+def test_the_shown_label_of_a_drawn_line_is_said_not_drawn(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Line k of the Y axis owns the text object ``RLY<k>``; Origin hides it on a line without a
+    label. A shown one on a drawn line is a label the plot does not write."""
+    y = _group(_table(*BEGIN_END, _entry(1200.0), _entry(1300.0, switches=0)))
+    records = [
+        _Label("RLY1", True),
+        _Label("RLY3", False),
+        _Label("RLY4", False),
+        _Label("T", False),
+    ]
+    monkeypatch.setattr(rl, "text_records", lambda *_: records)
+    got = _layer(EMPTY, y)
+    assert [ln["value"] for ln in got["ref_lines"]] == [1200.0]
+    assert got["ref_lines_not_drawn"] == ["label"]
+    # the same name on the other axis, a hidden label, a label of a line that is not drawn: nothing
+    monkeypatch.setattr(
+        rl, "text_records", lambda *_: [_Label("RLX3", False), _Label("RLY3", True)]
+    )
+    assert "ref_lines_not_drawn" not in _layer(EMPTY, y)
+    monkeypatch.setattr(rl, "text_records", lambda *_: [_Label("RLY4", False)])
+    assert "ref_lines_not_drawn" not in _layer(EMPTY, y)
 
 
 def test_a_line_on_a_date_axis_moves_with_that_axis() -> None:

@@ -17,6 +17,7 @@ import {
   originRegionShades,
 } from "./originFigureSelection";
 import type { OriginFigureEntry } from "./originFigures";
+import { mergedRefLines, panelRefLines } from "./originRefLines";
 import { rightTitleLabel, titleHidden } from "./originHiddenTitles";
 import { BLANK_TITLE } from "./sharedAxisTitle";
 import { strayMarkMoves } from "./originStrayMarks";
@@ -110,6 +111,7 @@ export function resolveFigurePanels(
       // rendering plumbing for the already-proven Rect* decode, not a new
       // graphic-object interpretation.
       regionShades: originRegionShades([fig], entry.id),
+      ...panelRefLines([fig], entry.id),
       // The lines drawn on this layer, in its data units (id prefix as `originDataMarks`: a panel has no user shapes).
       ...(fig.drawn_shapes?.length ? { shapes: fig.drawn_shapes.map((m, i) => drawnShape(m, `figmark-${entry.id}-${i}`)) } : {}),
     });
@@ -308,6 +310,7 @@ function mergePanelWithY2(
       ...(host.regionShades ?? []),
       ...(y2.regionShades ?? []).map((shade) => ({ ...shade, axis: 1 as const })),
     ],
+    ...mergedRefLines(host.refLines, y2.refLines),
   };
 }
 

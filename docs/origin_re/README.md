@@ -113,6 +113,7 @@ ever committed.
 | [flow_contour_2026-12.md](flow_contour_2026-12.md) | The tilapia flow pages Graph6 / Graph10: an XYZ contour of a loose sheet; which X Origin uses; the exact gaps (F-915) |
 | [evidence_leftovers_2026-12.md](evidence_leftovers_2026-12.md) | Split violin group stored by identity (not located), tilapia flow X derivable from the dataset header marker, SchulzFlory error causes ruled out further (F-1180 to F-1182) |
 | [paretobin_2026-12.md](paretobin_2026-12.md) | What the Stat Pareto mode draws of a `ParetoBin` page: Origin 2026b's own is the ParetoRaw shape (F-912); the MCM layout is a booked gap (F-913) |
+| [reference_lines.md](reference_lines.md) | Reference lines of a layer: the table in the axis group of `_cart_object`, what is drawn and what is said (F-1550) |
 | [error_bars.md](error_bars.md) | Which curve an error-bar plot decorates; halves, X errors, bands |
 | [plot_kinds.md](plot_kinds.md) | Column, bar, stacked, pie, histogram + cumulative plot kinds |
 | [page_text_and_tick_divide.md](page_text_and_tick_divide.md) | Page text placement, script buttons, tick "Divide by", style holders |
