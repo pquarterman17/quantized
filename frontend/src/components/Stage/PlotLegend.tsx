@@ -293,6 +293,8 @@ export default function PlotLegend(props: PlotLegendProps) {
               // Fallback name when the label span renders empty (UX8-I).
               aria-label={live ? defaultLabel(s) : undefined}
               tabIndex={live ? 0 : undefined}
+              data-tip={live ? "Show or hide curve" : undefined}
+              title={live ? "" : undefined} // keeps the row's long native title off the swatch
               onClick={
                 live
                   ? (e) => {

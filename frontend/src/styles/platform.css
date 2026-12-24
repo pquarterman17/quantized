@@ -767,7 +767,7 @@
   pointer-events: none;
 }
 .qz-tip-head { display: flex; align-items: center; gap: 8px; }
-.qz-tip-name { font-weight: var(--weight-semibold); }
+.qz-tip-name { font-weight: var(--weight-semibold); white-space: normal; max-width: 300px; }
 .qz-tip-desc { color: var(--text-dim); white-space: normal; max-width: 220px; }
 .qz-tip-key {
   font-family: var(--font-mono);

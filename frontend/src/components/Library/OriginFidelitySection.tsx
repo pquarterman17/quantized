@@ -69,7 +69,7 @@ export default function OriginFidelitySection({ onStageOpen }: { onStageOpen?: (
                 Missing: {m.omissions.map(originFidelityLabel).join(", ")}
               </div>
               <button
-                className="qz-btn qz-btn-sm qz-btn-primary"
+                className="qz-btn qz-sm"
                 onClick={() => {
                   openOriginMigrationReview(entry.id);
                   setStageTab("technique");

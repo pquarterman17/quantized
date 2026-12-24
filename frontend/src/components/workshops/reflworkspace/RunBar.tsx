@@ -9,7 +9,7 @@ export function RunButton({ run, canRun, whyNot }: { run: ReflWsRun; canRun: boo
       Cancel
     </button>
   ) : (
-    <button type="button" className="qz-btn qz-btn-primary" disabled={!canRun} title={whyNot ?? undefined} onClick={() => void run.run()}>
+    <button type="button" className="qz-btn qz-primary" disabled={!canRun} title={whyNot ?? undefined} onClick={() => void run.run()}>
       Run fit
     </button>
   );

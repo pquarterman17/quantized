@@ -4,11 +4,14 @@
 import { useEffect } from "react";
 
 import * as GLYPHS from "../../lib/glyphs";
+import { formatShortcut, isMacPlatform } from "../../lib/shortcutFormat";
 import { toggleInspector } from "../../store/inspectorToggle";
 import { useApp } from "../../store/useApp";
 import { useShownDataset } from "../../store/useShownDataset";
 import ToolbarIcon from "../Stage/ToolbarIcons";
 import AppearanceMenu from "./AppearanceMenu";
+
+const keys = (s: string) => formatShortcut(s, isMacPlatform());
 
 export default function TitleBar() {
   const active = useShownDataset(); // the dataset the Stage shows (worksheet tab: worksheetId)
@@ -65,24 +68,26 @@ export default function TitleBar() {
         <button
           aria-label="Calculators"
           className="qz-icon-btn"
-          title="Calculators — materials science"
+          data-tip="Calculators"
+          data-tip-desc="Materials-science calculators"
           onClick={() => setCalculatorsOpen(true)}
         >
           <ToolbarIcon glyph={GLYPHS.calculators} />
         </button>
         <button
-          aria-label="Theme"
+          aria-label="Toggle theme"
           className="qz-icon-btn"
-          title="Toggle theme (Ctrl+Shift+L)"
+          data-tip="Toggle theme"
+          data-tip-key={keys("⌘⇧L")}
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         >
           <ToolbarIcon glyph={theme === "dark" ? GLYPHS.themeDark : GLYPHS.themeLight} />
         </button>
         <AppearanceMenu />
-        <button aria-label="Library" className="qz-icon-btn" title="Toggle library (Ctrl+B)" onClick={toggleLeft}>
+        <button aria-label="Library panel" className="qz-icon-btn" data-tip="Library panel" data-tip-key={keys("⌘B")} onClick={toggleLeft}>
           <ToolbarIcon glyph={GLYPHS.libraryToggle} />
         </button>
-        <button aria-label="Inspector" className="qz-icon-btn" title="Toggle inspector (Ctrl+Alt+B)" onClick={toggleInspector}>
+        <button aria-label="Inspector panel" className="qz-icon-btn" data-tip="Inspector panel" data-tip-key={keys("⌘⌥B")} onClick={toggleInspector}>
           <ToolbarIcon glyph={GLYPHS.inspectorToggle} />
         </button>
       </div>

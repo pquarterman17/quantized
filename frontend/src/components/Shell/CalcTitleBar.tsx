@@ -43,16 +43,16 @@ export default function CalcTitleBar() {
       <div className="qzk-tbar-right">
         <button
           className="qz-icon-btn"
-          title="Open the full Quantized app"
+          data-tip="Open the full Quantized app"
           aria-label="Open the full Quantized app"
           onClick={openFullApp}
         >
           ↗
         </button>
         <button
-          aria-label="Theme"
+          aria-label="Toggle theme"
           className="qz-icon-btn"
-          title="Toggle theme"
+          data-tip="Toggle theme"
           onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         >
           {theme === "dark" ? "☾" : "☀"}

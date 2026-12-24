@@ -233,7 +233,7 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
           )}
           {needsReview > 0 && (
             <button
-              className="qz-btn qz-btn-sm qz-btn-primary qzk-origin-recover-btn"
+              className="qz-btn qz-sm qzk-origin-recover-btn"
               tabIndex={inner}
               aria-label={sourceResolution.unresolved.length
                 ? `Recover unresolved Origin bindings for ${label}`
