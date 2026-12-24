@@ -13,6 +13,9 @@ from pathlib import Path
 
 import numpy as np
 
+from . import _delimited_layout as layout
+from ._time_of_day import parse_time_of_day
+
 __all__ = ["reject_numberless", "reject_prose"]
 
 _ANFATEC = ";ANFATEC Parameterfile"
@@ -42,11 +45,23 @@ def reject_prose(
         raise ValueError(f"{name} reads as plain text, not as a table of numbers; not imported")
 
 
-def reject_numberless(path: Path, *, has_numeric_x: bool) -> None:
-    """UX-011: a ``.csv`` in which no column holds numbers (prose, junk, a list
-    of words) is refused. A numeric, date or clock X column counts. Only ``.csv``:
-    a ``.txt`` table of words still opens as categories."""
-    if not has_numeric_x and path.suffix.lower() == ".csv":
+def _is_value(cell: str) -> bool:
+    text = cell.strip()
+    return (
+        layout._is_numeric(text)
+        or layout._datetime_epoch(text) is not None
+        or parse_time_of_day(text) is not None
+    )
+
+
+def reject_numberless(path: Path, rows: Sequence[Sequence[str]]) -> None:
+    """UX-011: a ``.csv`` with no number, date or time anywhere in its data rows
+    (prose, junk, a list of words) is refused. One such cell keeps the file, so
+    a sparse number column or a header the layout missed still imports. Only
+    ``.csv``: a ``.txt`` table of words still opens as categories."""
+    if path.suffix.lower() != ".csv":
+        return
+    if not any(_is_value(cell) for row in rows for cell in row):
         raise ValueError(
             f"{path.name}: no column holds numbers, so there is nothing to plot; not imported"
         )

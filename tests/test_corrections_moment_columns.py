@@ -85,3 +85,12 @@ def test_a_saved_correction_replays_as_recorded() -> None:
     silent = _recipe_run(momentUnit="emu/g")
     np.testing.assert_allclose(silent.data.values, _V)
     assert any("no sampleMass" in w for w in silent.warnings)
+
+
+@pytest.mark.parametrize(("label", "unit"), [
+    ("DC Moment Fixed Ctr", ""), ("Long Moment", ""), ("Magnetic Moment", ""), ("y", "emu (raw)"),
+])
+def test_other_moment_spellings_are_recognised(label: str, unit: str) -> None:
+    data = DataStruct.create([0.0], [[8.0]], labels=[label], units=[unit], metadata={})
+    out = apply_corrections(data, {"isMag": True, "momentUnit": "emu/g", "sampleMass": 4.0})
+    assert out.values[0, 0] == pytest.approx(2.0)

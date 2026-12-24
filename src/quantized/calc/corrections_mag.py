@@ -8,8 +8,9 @@ of being ignored.
 Which columns a moment unit applies to is ``params["momentColumns"]``:
 
 * ``"moment"`` (default): only total-moment columns -- a unit of the emu or
-  A.m^2 family (any SI prefix, J/T), or a BLANK unit under a label starting
-  "Moment" / "Magnetization". A column in any other unit (temperature, field,
+  A.m^2 family (any SI prefix, J/T), or a BLANK unit under a "Moment" /
+  "Magnetization" label (also "DC moment", "Long moment", ...). A column in any other unit
+  (temperature, field,
   time, angle, an already normalised emu/g) is left alone. ``A.m^2`` as the
   target converts emu columns only.
 * ``"all"``: every numeric column (MATLAB's behaviour).
@@ -34,7 +35,10 @@ from .units import convert_units
 __all__ = ["MOMENT_COLUMN_CHOICES", "apply_mag_units"]
 
 MOMENT_COLUMN_CHOICES = ("moment", "all", "recorded")
-_MOMENT_LABEL = re.compile(r"\s*(moment|magneti[sz]ation)\b", re.IGNORECASE)
+_MOMENT_LABEL = re.compile(
+    r"\s*(?:(?:dc|ac|vsm|long|longitudinal|magnetic|total)\s+)*(?:moment|magneti[sz]ation)\b",
+    re.IGNORECASE,
+)
 
 #: ``momentUnit`` values the step understands ("" / "emu" leave the values).
 _MOMENT_UNITS = ("", "emu", "emu (raw)", "emu/g", "emu/cm³", "kA/m", "A·m²")
@@ -43,7 +47,7 @@ _MOMENT_UNITS = ("", "emu", "emu (raw)", "emu/g", "emu/cm³", "kA/m", "A·m²")
 def _is_moment(unit: str, label: str, target: str) -> bool:
     if not unit.strip():
         return _MOMENT_LABEL.match(label) is not None
-    canonical = canonical_unit(unit)
+    canonical = canonical_unit(unit.replace("(raw)", ""))
     if canonical not in RAW_MOMENT_TO_EMU:
         return False
     return target != "A·m²" or canonical.endswith("emu")

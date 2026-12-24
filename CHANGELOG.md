@@ -66,7 +66,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Changed
 
 - A mass or volume normalisation now converts only moment columns (emu or A·m² units, or a blank unit under a Moment/Magnetization label), no longer temperature, field or other columns. Saved corrections replay as recorded; pass `momentColumns: "all"` for the old behaviour.
-- A `.csv` in which no column holds numbers (prose, junk, a list of words) is refused instead of imported as categories. The same words in a `.txt` still open.
+- A `.csv` with no number, date or time in any cell (prose, junk, a list of words) is refused instead of imported as categories. The same words in a `.txt` still open.
 - Editing and moving around a large worksheet is much faster (cell edits about 3-4x faster at 1M rows x 7).
 - Editing large worksheets uses far less memory (heap growth over repeated cell edits is about 3-4x lower).
 - The import wizard previews large numeric files about 35% faster (1M x 8 CSV: preview 11.7 s -> 7.3 s, guess 5.6 s -> 3.7 s; 100k x 8: 1.19 s -> 0.80 s).

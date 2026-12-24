@@ -44,6 +44,20 @@ def test_a_text_first_table_with_numbers_still_imports(tmp_path: Path, text: str
     assert import_auto(_write(tmp_path, text)).values.shape[0] == 3
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        "time,event\n10:00:01,cooled\n10:00:02,measured\n10:00:03,warmed\n",  # header missed
+        "event,time\ncooled,10:00:01\nmeasured,10:00:02\n",
+        "t,note\n0:01,a\n0:02,b\n0:03,c\n",
+        "Sample,Tc\na,9.2\nb,pending\nc,pending\nd,pending\n",  # one number is a number
+        "Sample,Tc\na,9.2\n" + "b,\n" * 11,
+    ],
+)
+def test_a_table_holding_any_number_or_time_still_imports(tmp_path: Path, text: str) -> None:
+    assert import_auto(_write(tmp_path, text)).values.size
+
+
 def test_a_word_table_under_another_extension_is_unchanged(tmp_path: Path) -> None:
     ds = import_auto(_write(tmp_path, "name,colour\nalpha,red\nbeta,blue\n", "f.txt"))
     assert ds.cat_levels
