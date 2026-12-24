@@ -4,6 +4,7 @@
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { openInPlaceText } from "../../store/inPlaceText";
 import { useApp } from "../../store/useApp";
+import { Button } from "../primitives/ButtonSelect";
 
 /** The in-place box for a new title stands centred on the placeholder `el`. */
 function addPlotTitle(el: HTMLElement): void {
@@ -23,8 +24,8 @@ export default function AddTitle() {
   const empty = useApp((s) => !s.plotTitle.trim() && s.activeId !== null);
   if (!empty) return null;
   return (
-    <button type="button" className="qzk-add-title" onClick={(e) => addPlotTitle(e.currentTarget)}>
+    <Button type="button" variant="bare" className="qzk-add-title" onClick={(e) => addPlotTitle(e.currentTarget)}>
       Add title
-    </button>
+    </Button>
   );
 }
