@@ -36,8 +36,23 @@ def _is_nan_token(token: str) -> bool:
         return True
 
 
+def _data_follows(lines: Sequence[str], i: int) -> bool:
+    """Is the next non-blank line a mostly-numeric row as wide as line ``i``?"""
+    width = len(lines[i].strip().split(","))
+    for raw in lines[i + 1 :]:
+        if not raw.strip():
+            continue
+        parts = raw.strip().split(",")
+        numeric = sum(1 for p in parts if not _is_nan_token(p.strip()))
+        return len(parts) == width and numeric * 2 >= width
+    return False
+
+
 def _detect_header_row(lines: Sequence[str]) -> int:
-    """First line (of the first 100) with a comma and >50% non-numeric fields."""
+    """The first line (of the first 100) with a comma and >50% non-numeric
+    fields that has data right under it, else the first such line. A preamble
+    line with commas ("Lake Shore 7400, VSM, run 2") is not the column row."""
+    first = -1
     for i, raw in enumerate(lines[:100]):
         line = raw.strip()
         if not line or "," not in line:
@@ -47,8 +62,10 @@ def _detect_header_row(lines: Sequence[str]) -> int:
             continue
         text_count = sum(1 for p in parts if _is_nan_token(p))
         if text_count / len(parts) > 0.5:
-            return i
-    return -1
+            if _data_follows(lines, i):
+                return i
+            first = i if first < 0 else first
+    return first
 
 
 def import_lake_shore(
