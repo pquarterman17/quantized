@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from quantized.calc.qspace import compute_qspace
 from quantized.calc.rsm_analyze import rsm_analyze, rsm_grids_from_datastruct
 from quantized.io.xrdml import import_xrdml
 
@@ -107,3 +108,17 @@ def test_bridge_rejects_non_rsm() -> None:
     ds = DataStruct.create([0.0, 1.0], [[1.0], [2.0]], labels=["m"], units=["emu"])
     with pytest.raises(ValueError, match="not a 2D RSM"):
         rsm_grids_from_datastruct(ds)
+
+
+@pytest.mark.parametrize("tth0,om0,width", [(76.4111, 65.4333, 0.1), (77.0123, 66.0217, 0.15)])
+def test_an_off_pixel_peak_is_not_left_on_its_pixel(tth0: float, om0: float, width: float) -> None:
+    """The first case returned 2theta = 76.400, the starting pixel, and the
+    Q-space refit was ~1e-3 1/A off in Qz."""
+    tt, om = np.linspace(75.0, 79.0, 161), np.linspace(64.0, 68.0, 81)
+    omg, ttg = np.meshgrid(om, tt, indexing="ij")
+    img = 1000.0 * np.exp(-(((ttg - tth0) / width) ** 2) - ((omg - om0) / width) ** 2) + 5.0
+    qx, qz = compute_qspace(ttg, omg, 1.5406)
+    peak = rsm_analyze(img, om, tt, qx=qx, qz=qz, n_peaks=1)["peaks"][0]
+    np.testing.assert_allclose(peak["centre_angle"], [om0, tth0], atol=1e-5)
+    true_qx, true_qz = compute_qspace(tth0, om0, 1.5406)
+    np.testing.assert_allclose(peak["centre_Q"], [true_qx, true_qz], atol=2e-6)

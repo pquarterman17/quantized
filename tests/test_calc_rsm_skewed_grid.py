@@ -1,4 +1,4 @@
-"""Cuts / projections on maps whose grid lines are not one angle.
+"""Cuts / projections / peak fits on maps whose grid lines are not one angle.
 
 A PIXcel "snapshot" map moves its 2theta window with every frame; a "coupled"
 map sweeps omega inside every frame. Both carry ``map_shape``, and grid-line
@@ -14,6 +14,7 @@ import pytest
 from quantized.calc.boxcut import box_cut
 from quantized.calc.linecut import line_cut, projection
 from quantized.calc.qspace import compute_qspace
+from quantized.calc.rsm_analyze import rsm_analyze, rsm_grids_from_datastruct
 from quantized.datastruct import DataStruct
 
 _TT0, _OM0 = 40.5, 20.4
@@ -68,6 +69,14 @@ def test_box_selects_by_each_points_own_angles(ds: DataStruct) -> None:
     tt, om, i = (ds.column(n) for n in ("2Theta", "Omega", "Intensity"))
     inside = (tt >= 40.29) & (tt <= 40.71) & (om >= 20.19) & (om <= 20.61)
     assert box.values[:, 0].sum() == pytest.approx(i[inside].sum())
+
+
+@pytest.mark.parametrize("ds", [_snapshot(), _coupled()], ids=["snapshot", "coupled"])
+def test_peak_angles_come_from_each_points_own_angles(ds: DataStruct) -> None:
+    g = rsm_grids_from_datastruct(ds)
+    g.pop("intensity_unit")
+    peak = rsm_analyze(**g, n_peaks=1)["peaks"][0]
+    np.testing.assert_allclose(peak["centre_angle"], [_OM0, _TT0], atol=1e-5)
 
 
 def test_q_projection_puts_an_off_centre_peak_at_its_own_q() -> None:
