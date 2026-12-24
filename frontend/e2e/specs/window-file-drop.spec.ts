@@ -9,6 +9,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { windowDropReady } from "../utils/windowDrop";
 
 /** dragenter + dragover only (no drop): leaves the overlay up. */
 async function hoverFile(page: Page, selector: string): Promise<void> {
@@ -34,8 +35,17 @@ test("the empty-project card is vertically centred in the stage", async ({ page 
 });
 
 test("a file dropped on the empty stage and then on the plot is imported with no navigation @core", async ({ page }) => {
+  // Forced order (BUG-035): the drop handler's chunk arrives only after the empty stage has painted.
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/WindowFileDrop-[^/]*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
   await gotoApp(page);
   await expect(page.locator(".qzk-empty-project")).toBeVisible(); // lazy chunk
+  release();
+  await windowDropReady(page);
   const url = page.url();
 
   // overlay while hovering, anywhere in the window
@@ -52,14 +62,21 @@ test("a file dropped on the empty stage and then on the plot is imported with no
   const plot = page.locator(".qzk-stage .u-over").first();
   await expect(plot).toBeVisible();
   await dropFileOnto(page, plot, fixturePath("dataset-a.csv"));
-  await waitForDatasetCount(page, 2);
+  // A drop on a graph imports the file AND adds it to the graph, which becomes a live graph with a row of its own.
+  // The count passes through 2 on the way, so wait for the end: both files and the graph (BUG-035).
+  await expect(page.locator("[data-ds-id]").filter({ hasText: "dataset-a.csv" })).toHaveCount(1);
+  await expect(page.locator("[data-ds-id]").filter({ hasText: "Graph1" })).toHaveCount(1);
+  await waitForDatasetCount(page, 3);
   expect(page.url()).toBe(url);
 });
 
 test("a drop on the Library column is imported once, not twice", async ({ page }) => {
   await gotoApp(page);
+  await windowDropReady(page); // without the window handler there is nothing that could import twice
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("linear-ramp.csv"));
   await waitForDatasetCount(page, 1);
-  await page.waitForTimeout(500);
-  await waitForDatasetCount(page, 1);
+  // A second import of the first drop would have started before this later one, so it has landed once this has.
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
+  await expect(page.locator("[data-ds-id]").filter({ hasText: "dataset-a" })).toHaveCount(1);
+  await waitForDatasetCount(page, 2);
 });
