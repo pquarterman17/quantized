@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { toastPassed } from "../utils/toasts";
 
 const SHOTS = process.env.QZ_SHOTS_DIR;
 test.use({ viewport: { width: 1440, height: 900 }, permissions: ["clipboard-read", "clipboard-write"] });
@@ -57,38 +58,36 @@ test("a plot window out: a click selects the curve and a double click opens Plot
   const errors: string[] = [];
   watch(page, errors);
   await gotoApp(page);
+  const importToastGone = toastPassed(page, "imported 1 file");
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
   await waitForDatasetCount(page, 1);
+  await importToastGone(); // while it is up, the new window's plot is 44 px shorter than it will be
   const out = page.locator(".qzk-wl-frame", { has: page.locator(".u-over") }).getByRole("button", { name: /to its own window/ }).first();
   const [popup] = await Promise.all([context.waitForEvent("page"), out.click()]);
   watch(popup, errors);
   const over = popup.locator(".u-over").first();
   await expect(over).toBeVisible();
-  // The new window settles its height a moment after it opens, so a point sampled too early is no
-  // longer on the curve: sample, click and check as one step that is retried on the settled plot.
-  await expect(async () => {
-    // A point of the curve, by its colour: the most saturated pixel near the middle of the plot.
-    const at = await popup.locator(".uplot canvas").first().evaluate((el) => {
-      const c = el as HTMLCanvasElement;
-      const o = c.closest(".uplot")!.querySelector(".u-over")!.getBoundingClientRect();
-      const r = c.getBoundingClientRect();
-      const k = c.width / r.width;
-      let best = { s: 90, x: -1, y: -1 };
-      for (let x = o.width * 0.3; x < o.width * 0.7; x += 1) {
-        const d = c.getContext("2d")!.getImageData(Math.round((o.left - r.left + x) * k), Math.round((o.top - r.top) * k), 1, Math.round(o.height * k)).data;
-        for (let i = 0; i < d.length; i += 4) {
-          const sat = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
-          if (sat > best.s) best = { s: sat, x, y: i / 4 / k };
-        }
+  // A point of the curve, by its colour: the most saturated pixel near the middle of the plot.
+  const at = await popup.locator(".uplot canvas").first().evaluate((el) => {
+    const c = el as HTMLCanvasElement;
+    const o = c.closest(".uplot")!.querySelector(".u-over")!.getBoundingClientRect();
+    const r = c.getBoundingClientRect();
+    const k = c.width / r.width;
+    let best = { s: 90, x: -1, y: -1 };
+    for (let x = o.width * 0.3; x < o.width * 0.7; x += 1) {
+      const d = c.getContext("2d")!.getImageData(Math.round((o.left - r.left + x) * k), Math.round((o.top - r.top) * k), 1, Math.round(o.height * k)).data;
+      for (let i = 0; i < d.length; i += 4) {
+        const sat = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]);
+        if (sat > best.s) best = { s: sat, x, y: i / 4 / k };
       }
-      return best.x < 0 ? null : { x: best.x, y: best.y };
-    });
-    expect(at).not.toBeNull();
-    await over.click({ position: at! });
-    if (SHOTS) await popup.screenshot({ path: `${SHOTS}/keys-click.png` });
-    await over.dblclick({ position: at! });
-    await expect(popup.locator(".qz-dialog", { hasText: "Plot details" })).toBeVisible({ timeout: 1500 }); // the window itself is a dialog too
-  }).toPass({ timeout: 20_000 });
+    }
+    return best.x < 0 ? null : { x: best.x, y: best.y };
+  });
+  expect(at).not.toBeNull();
+  await over.click({ position: at! });
+  if (SHOTS) await popup.screenshot({ path: `${SHOTS}/keys-click.png` });
+  await over.dblclick({ position: at! });
+  await expect(popup.locator(".qz-dialog", { hasText: "Plot details" })).toBeVisible(); // the window itself is a dialog too
   await expect(page.locator(".qz-dialog")).toHaveCount(0);
   if (SHOTS) await popup.screenshot({ path: `${SHOTS}/keys-plot.png` });
   expect(errors).toEqual([]);
