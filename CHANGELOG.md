@@ -12,6 +12,14 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Desktop app, separate windows.** "Bring back" left an empty window on the screen, and closing Quantized after that left it running in the background (#2025).
 - The axis popup and other object popups opened from a separate window were placed by the main window's height, so OK and Apply could lie below the edge (#2025).
 - Double-clicking a title or label of a plot in a separate window opened the text box in the main window; it now opens over the text (#2025).
+- **Combine scans.** The preview now leaves out excluded and filtered rows, as the saved curve always did (#NNNN).
+- Combine scans reads intensity units such as counts/sec, s⁻¹, Hz, kcps and counts/min with their factor, and no longer labels R as counts/s. Some of these scans were joined with a wrong scale or error bar (#NNNN).
+- Combine scans and Detector map to reflectivity name a typed value that cannot be used and wait, instead of quietly using another value (#NNNN).
+- Excluding, deleting or sorting rows of a scan keeps each point's count time and attenuator. Before, the attenuators were dropped for the whole scan and its error bars came out too small (#NNNN).
+- **Reflectometry.** Opening another project or deleting the fitted data no longer leaves the old data, fit and Undo in the window; the new data are loaded (#NNNN).
+- Reflectometry starts the scale at the level of the plateau, and fits it, for data in counts or counts per second; data in percent start at 100. It started at 1, fixed (#NNNN).
+- A saved reflectivity fit keeps the names of the layers; after reopening a project they were Layer 1, Layer 2 (#NNNN).
+- After a fit's curves are sent to a figure page, opening Reflectometry again loads the measured data, not the fit's depth profile (#NNNN).
 
 ## [0.60.0] - 2026-12-23
 
