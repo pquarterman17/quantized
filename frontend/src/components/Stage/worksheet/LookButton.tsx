@@ -19,6 +19,7 @@ export default function LookButton({ ds, selection }: { ds: Dataset; selection: 
     <>
       <button
         ref={ref}
+        type="button"
         className="qz-btn"
         aria-haspopup="menu"
         disabled={!target}

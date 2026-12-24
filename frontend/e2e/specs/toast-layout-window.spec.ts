@@ -4,6 +4,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { pickLayout } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -74,7 +75,7 @@ async function setup(page: Page, size: [number, number], styleOpen: boolean, lib
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
   await waitForDatasetCount(page, 1);
   await runPaletteCommand(page, "New Graph Window");
-  await page.getByRole("button", { name: "Tile all" }).click();
+  await pickLayout(page, "Tile all");
   if (!styleOpen) await page.getByTitle(/^Close/).last().click().catch(() => undefined);
   if (!libraryOpen) await page.getByRole("button", { name: "Library", exact: true }).click();
   await page.waitForTimeout(400);

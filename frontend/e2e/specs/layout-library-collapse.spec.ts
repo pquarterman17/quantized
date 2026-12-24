@@ -53,7 +53,7 @@ for (const windows of [false, true]) {
         expect(await left(page, surface), `${surface} left edge after ${how}`).toBe(36);
         expect(await right(page, surface), `${surface} right edge after ${how}`).toBe(rightEdge);
         if (!windows) expect(await left(page, ".qzk-inspector"), "inspector moved").toBe(rightEdge);
-        else expect(await width(page, ".qzk-wl-toolbar"), "toolbar squeezed").toBe(size.width - 36);
+        else expect(await width(page, ".qzk-actionbar"), "the Action bar keeps the full width").toBe(size.width);
 
         if (how === "Ctrl+B") await page.keyboard.press("Control+b");
         else await page.getByRole("button", { name: "Library", exact: true }).first().click();

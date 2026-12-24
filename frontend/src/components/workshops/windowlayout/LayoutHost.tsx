@@ -1,6 +1,6 @@
 // The window-layout host (WORKSPACE_LAYOUT_PLAN P1, "option D"). In windows
-// mode it takes the place of the classic Stage and Inspector: a toolbar, then
-// the desk, with the left and right edge regions full height, the centre and
+// mode it takes the place of the classic Stage and Inspector: the Action bar
+// (drawn in App's row above), then the desk, with the left and right edge regions full height, the centre and
 // the bottom edge between them (the mockup's arrangement), splitters between
 // regions, and the floating windows above them all.
 //
@@ -9,7 +9,8 @@
 // Stage does (undo/redo, the Window menu, recent projects, ...), because Stage
 // is not mounted in windows mode.
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 
 import { stackOf } from "../../../lib/windowLayout/ops";
 import { kindOf } from "../../../lib/windowLayout/refs";
@@ -34,7 +35,10 @@ import { centreCap, edgeMin, edgeSizes, withEdge, type Edge } from "./layoutGeom
 import { announce } from "./layoutAnnounce";
 import { windowTitle } from "./LayoutWindowContent";
 import LayoutAnnouncer from "./LayoutAnnouncer";
-import LayoutToolbar from "./LayoutToolbar";
+import ActionBar from "../../ActionBar/ActionBar";
+import { useLayoutMaximize } from "../../../store/layoutMaximize";
+import { useActionBar } from "../../../store/actionBar";
+import { useStageTabAdapter } from "./stageTabAdapter";
 import Splitter from "./Splitter";
 import { openMapWindow } from "./openMapWindow";
 import { useLayoutCommands } from "./useLayoutCommands";
@@ -110,6 +114,15 @@ function Desk({ layout, titleOf }: { layout: WindowLayoutV1; titleOf: (ref: Wind
   const centre = shown("centre");
   const anyOut = useOutIds().some((id) => isSingleWindow(id) && layout.placements[id as WindowRef]?.open === true); // out: not drawn by isShown, but its frame must stay mounted in the float layer
   const floatingShown = layout.z.some((r) => layout.placements[r]?.slot === null && isShown(layout, r, plotWindows)) || anyOut;
+  // A maximized docked window covers the others: opening, docking or closing one, or another window coming to the front, ends it.
+  const front = useActionBar((s) => s.target.ref);
+  const docked = [...left, ...centre, ...right, ...bottom].join();
+  const seen = useRef({ front, docked });
+  useEffect(() => {
+    const was = seen.current;
+    seen.current = { front, docked };
+    if (was.docked !== docked || (was.front !== front && front !== useLayoutMaximize.getState().ref)) useLayoutMaximize.setState({ ref: null });
+  }, [front, docked]);
   const hasPlot = (refs: readonly WindowRef[]) => refs.some((r) => kindOf(r) === "plot");
   const sizes = edgeSizes(
     layout,
@@ -147,7 +160,7 @@ function Desk({ layout, titleOf }: { layout: WindowLayoutV1; titleOf: (ref: Wind
           <DockRegion slot="centre" refs={centre} layout={layout} titleOf={titleOf} />
         ) : (
           // Under a floating window the hint would peek out around it: say nothing then.
-          <PlotsOutNote fallback={floatingShown ? null : "Nothing is docked in the center; press ▣ on a window title bar to dock it here."} />
+          <PlotsOutNote fallback={floatingShown ? null : "Nothing is docked in the center; choose Dock center in a window's menu (⋯) to dock it here."} />
         )}
         {bottom.length > 0 && (
           <>
@@ -176,6 +189,20 @@ function Desk({ layout, titleOf }: { layout: WindowLayoutV1; titleOf: (ref: Wind
 // host's chunk (and its tool registry) instead of splitting a chunk the entry bundle would have to name.
 export { default as LayoutToolWindow } from "./LayoutToolWindow";
 
+/** The bar with no windows behind it (Library tiles, the Quick Figure Builder): App shows it in the same row. */
+export const IdleActionBar = () => <ActionBar layout={null} />;
+
+const showNotice = (view: string) => useActionBar.setState({ notice: view });
+
+/** Draw the Action bar in the row App keeps for it (in place where there is none: a host mounted on its own). */
+function BarRow({ layout }: { layout: WindowLayoutV1 }) {
+  const [row, setRow] = useState<HTMLElement | null | undefined>(undefined);
+  useLayoutEffect(() => setRow(document.getElementById("qz-actionbar")), []); // own-document: main-only (App's row)
+  if (row === undefined) return null;
+  const bar = <ActionBar layout={layout} />;
+  return row ? createPortal(bar, row) : <div className="qzk-actionbar">{bar}</div>;
+}
+
 export default function LayoutHost() {
   useWindowCommands();
   useHistoryCommands();
@@ -195,8 +222,12 @@ export default function LayoutHost() {
   const titleOf = useCallback((ref: WindowRef) => windowTitle(ref, plotWindows, datasets, tools), [plotWindows, datasets, tools]);
   // D6: tile while the viewport is narrower than the user's tile width (off by default).
   useNarrowTile(layout, tools);
-  // Move mode's banner lives in the toolbar row, never over a window.
+  // Move mode's banner lives in the Action bar, never over a window.
   const moving = useMoveMode(layout, titleOf);
+  useEffect(() => useActionBar.setState({ moving }), [moving]);
+  // Stage-tab requests from classic actions become windows; one the layout cannot show takes over the bar with a notice.
+  useStageTabAdapter(showNotice);
+  useEffect(() => () => useActionBar.setState({ moving: null, notice: null, dataOver: null }), []);
   const libraryShown = useApp((s) => !s.leftCollapsed);
   useLayoutKeyboard(layout, libraryShown);
   useCloseWindowKey();
@@ -218,7 +249,7 @@ export default function LayoutHost() {
       const ref = takeLayoutReturn();
       if (!ref) return;
       focusTitleBar(ref);
-      if (!document.activeElement?.closest("[data-wl-window], [data-tool-window]")) document.querySelector<HTMLElement>(".qzk-wl-toolbar button")?.focus();
+      if (!document.activeElement?.closest("[data-wl-window], [data-tool-window]")) document.querySelector<HTMLElement>(".qzk-actionbar [data-bar-stop]")?.focus();
       announce("Back in the window layout; your windows are as you left them.");
     });
     return () => cancelAnimationFrame(frame);
@@ -228,7 +259,7 @@ export default function LayoutHost() {
     <section className="qzk-wl" aria-label="Window layout" aria-busy={layout ? undefined : true}>
       {layout && (
         <>
-          <LayoutToolbar layout={layout} moving={moving} />
+          <BarRow layout={layout} />
           <Desk layout={layout} titleOf={titleOf} />
           <ToolWindowsSync />
           {reviewOpen && <OriginReview />}

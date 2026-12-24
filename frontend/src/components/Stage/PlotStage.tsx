@@ -23,7 +23,7 @@ import { LINEAR_PATHS, POINTS_PATHS, STEPPED_MID_PATHS, STEPPED_PATHS, STEPPED_P
 import { windowSyncKey, windowYSyncKey } from "../../lib/windowsync";
 import type { Readout } from "../../lib/uplotTools";
 import { useActiveDataset, useApp } from "../../store/useApp";
-import { lazyRegion } from "../../lib/lazyRegion";
+import { lazyRegion } from "../../lib/lazyRegion"; import { useInBar } from "../../lib/barPlacement";
 import { getPlots2Mode, subscribePlots2Mode } from "../../lib/plots2Mode";
 import AxisDropZones from "./AxisDropZones";
 import PlotStageMenus from "./PlotStageMenus";
@@ -144,7 +144,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
   // Anchor-point baseline editing (GOTO #2) — non-null only while the
   // Baseline workshop's "Anchor points" method is live (useBaseline's bridge).
   const baselineAnchorEdit = useApp((s) => s.baselineAnchorEdit);
-  const plotRef = useRef<uPlot | null>(null);
+  const plotRef = useRef<uPlot | null>(null), insetTop = useInBar() ? undefined : 60; // the toolbar floats over the plot only outside the Action bar
   const [readout, setReadout] = useState<Readout | null>(null);
   const [measurement, setMeasurement] = useState<Measurement | null>(null);
   const [statsSel, setStatsSel] = useState<RegionStats | null>(null);
@@ -278,7 +278,7 @@ export default function PlotStage({ activeDataset, rowSelection, onRowsSelected 
         displayPayload={displayPayload}
         theme={theme}
         accent={accent}
-        insetTop={60}
+        insetTop={insetTop}
         frameVars // publish the plot-frame rect for the frame-anchored legend (decode #52)
         bg={winBg}
         syncKey={windowSyncKey(winLinkGroup)} ySyncKey={windowYSyncKey(winLinkYGroup)}

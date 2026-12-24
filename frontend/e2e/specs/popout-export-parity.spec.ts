@@ -4,6 +4,7 @@
 
 import { expect, test, type Request } from "@playwright/test";
 
+import { popOut } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -35,7 +36,7 @@ test("Copy figure from a popped plot sends the same request and gets the same pi
   await copyFrom(page, "Control");
   // popped out
   const sel = `[data-wl-window="plot:${id}"], [data-tool-window="plot:${id}"], .qzk-plotwin`;
-  const [popup] = await Promise.all([context.waitForEvent("page"), page.locator(sel).first().getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(page.locator(sel).first())]);
   await popup.waitForSelector(".qzk-win-popped .uplot canvas");
   await popup.locator(".qzk-win-popped .u-over").click({ position: { x: 30, y: 30 } });
   await copyFrom(popup, "Control");

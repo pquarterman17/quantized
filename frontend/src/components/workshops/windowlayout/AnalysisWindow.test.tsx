@@ -19,6 +19,7 @@ import { runAction, useCommands } from "../../../store/commands";
 import { resetOriginReviewForTests } from "../../../store/originReviewWindow";
 import { useApp } from "../../../store/useApp";
 import { resetInspectedForTests } from "./inspectedDatasets";
+import { layoutChecked, pickLayout } from "../../ActionBar/barTestkit";
 import LayoutHost from "./LayoutHost";
 
 vi.mock("../../Stage/PlotStage", () => ({ default: () => <div data-testid="plot-stage" /> }));
@@ -237,12 +238,11 @@ describe("follows the focused plot, with a pin", () => {
 });
 
 describe("opening it", () => {
-  it("the toolbar toggle, the Window-menu command and the classic views open it; Dock all puts it right", async () => {
+  it("Layout > Analysis window, the Window-menu command and the classic views open it; Dock all puts it right", async () => {
     seed(false);
     render(<LayoutHost />);
-    const pill = screen.getByRole("button", { name: "Analysis" });
-    expect(pill.getAttribute("aria-pressed")).toBe("false");
-    fireEvent.click(pill);
+    expect(layoutChecked("Analysis window")).toBe(false);
+    pickLayout("Analysis window");
     expect(L().placements.analysis?.open).toBe(true);
     const cmd = useCommands.getState().menuCommands.find((c) => c.id === "layout-toggle-analysis");
     act(() => runAction(cmd!));
@@ -273,7 +273,7 @@ describe("opening it", () => {
     act(() => s().setStageTab("not-a-view" as never));
     expect(screen.getByText(/The not-a-view view is not in the window layout yet/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    fireEvent.click(screen.getByRole("button", { name: "Dock all" }));
+    pickLayout("Dock all");
     expect(L().placements.analysis).toMatchObject({ open: true, slot: "right" });
     checkInvariants(L());
   });

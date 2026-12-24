@@ -5,6 +5,7 @@
 
 import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
 
+import { popOut } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -70,7 +71,7 @@ test("the workspace in a window of its own: edit, fit, undo, close, and the main
   // Out through the real button.
   const win = page.locator(WIN);
   await expect(win).toBeVisible();
-  const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
   watch(popup, "popup");
   await popup.waitForSelector(".qzk-win-popped");
   await expect(page.locator(WIN)).toHaveCount(0);
@@ -153,7 +154,7 @@ for (const [w, h] of [[1200, 800], [1700, 1000]]) {
     await runPaletteCommand(page, "Reflectometry workspace…");
     await expect(page.getByTestId("ws-r-plot")).toBeVisible();
     await chooseRadiation(page, "Neutron");
-    const [popup] = await Promise.all([context.waitForEvent("page"), page.locator(WIN).getByRole("button", { name: /to its own window/ }).click()]);
+    const [popup] = await Promise.all([context.waitForEvent("page"), popOut(page.locator(WIN))]);
     await popup.waitForSelector(".qzk-win-popped");
     await popup.setViewportSize({ width: w, height: h });
     const setTheme = (t: string) => page.evaluate((v) => (window as unknown as { __qz: { useApp: { getState: () => { setTheme: (x: string) => void } } } }).__qz.useApp.getState().setTheme(v), t);

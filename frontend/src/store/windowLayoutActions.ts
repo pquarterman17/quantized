@@ -26,6 +26,8 @@ import { DEFAULT_EDGE, slotBox, slotHidden } from "../lib/windowLayout/visibilit
 import { setStyleWindowToggle } from "./inspectorToggle";
 import { fitOpened } from "./windowLayoutFit";
 import { isToolMounted, layoutTool } from "./layoutTools";
+import { noteBarFocus } from "./actionBar";
+import { restoreFor } from "./layoutMaximize";
 import { useApp } from "./useApp";
 import { isSingleWindow, popOutOf } from "./popouts";
 
@@ -232,6 +234,8 @@ export function focusRef(ref: WindowRef): void {
     else s.raiseWindow(win.id);
   }
   applyLayout((l) => focusWindow(l, ref));
+  noteBarFocus(ref, useApp.getState());
+  restoreFor(ref);
 }
 
 /** The focused plot window's ref, when the layout holds it. */
