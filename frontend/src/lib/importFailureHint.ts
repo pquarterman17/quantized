@@ -69,13 +69,13 @@ export function importFailureHint(name: string, message = "", isMac: boolean = i
 }
 
 /** The batch summary for the status line: short, what to do, and no parser
- *  text (the failure notification holds each reason). A success replaces it. */
+ *  text. The notification holds each reason and goes away; Recent hints keeps it. */
 export function importSummary(added: number, total: number, lastError: string, lastFailed: string, failedCount = 1): string {
   if (!lastError) return `imported ${added} file${plural(added)}`;
   const landed = added > 0 ? `Imported ${added} of ${total}; ` : "";
   const what = failedCount > 1 ? `${failedCount} files` : lastFailed;
   const kind = failureKind(lastError, lastFailed);
   const gone = kind === "missing" ? " — file not found" : kind === "denied" ? " — permission denied" : "";
-  const next = (failedCount === 1 && (gone || importFailureHint(lastFailed, lastError))) || " — see the notification";
+  const next = (failedCount === 1 && (gone || importFailureHint(lastFailed, lastError))) || " — see Help ▸ Recent hints";
   return `${landed}${added > 0 ? "import failed" : "Import failed"}: ${what}${next}`;
 }
