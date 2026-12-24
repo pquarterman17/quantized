@@ -19,7 +19,7 @@ from quantized.calc.map_ops import MapGrid
 from quantized.calc.map_stack_fit import fit_map_stack
 
 X = np.linspace(0, 10, 12)
-SEED = 39
+SEED = 0
 
 
 def _stack(first: np.ndarray, second: np.ndarray) -> list[MapGrid]:
