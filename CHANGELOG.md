@@ -185,7 +185,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Accessibility: form fields are named for screen readers, small buttons have larger click areas, and light-theme accent text meets contrast.
 - Accessibility: reflectometry workspace fields now show a focus outline from the keyboard.
 - Accessibility: the file name under a selected row in the Library's Details view meets contrast in the dark theme.
-- The SLD depth profile of a stack whose repeat block has a thickness or roughness drift failed with a server error.
+- The SLD depth profile of a stack whose repeat block has a thickness or roughness drift failed with a server error. A roughness drift larger than its layers can take is refused there, as in the fit.
 - The fit just run in the reflectivity workspace, if it uses sample broadening, is now marked out of date when the beam divergence changes.
 - Restoring a saved reflectivity fit keeps the separate values a data set had before it shared another's.
 - The reflectivity Simulate pane says when the magnetic SLD or a second stack is not in its curves.

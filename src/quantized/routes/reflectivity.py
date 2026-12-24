@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 from quantized.calc._bounded_lsq import FitAborted
 from quantized.calc.dream_seed import DreamCancelled
 from quantized.calc.fit_bumps import bumps_available
+from quantized.calc.refl_drift import check_row_drift
 from quantized.calc.refl_dream import plan_sampling, sample_reflectivity
 from quantized.calc.refl_fit import check_model, fit_reflectivity
 from quantized.calc.refl_multistart import multistart_reflectivity
@@ -151,6 +152,7 @@ def sld_profile_route(req: SldProfileRequest) -> dict[str, Any]:
                 status_code=422,
                 detail=f"the repeats write the stack out as {rows_out:,} rows; the depth profile "
                        f"takes at most {PROFILE_MAX_ROWS:,}: lower a repeat count")
+        call_calc(check_row_drift, layers, blocks)
         layers = call_calc(expand_rows, layers, blocks)
         # A short period needs a finer depth grid (calc.refl_profile_grid).
         n_points = profile_points([layers], n_points, padding=req.padding)
