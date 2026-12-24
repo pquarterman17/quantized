@@ -62,6 +62,20 @@ export function editPlotTitle(el: HTMLElement): void {
   });
 }
 
+/** The "Add title" placeholder of a graph with no title: the box stands centred on `el`. */
+export function addPlotTitle(el: HTMLElement): void {
+  const r = el.getBoundingClientRect();
+  const width = Math.max(r.width, 260);
+  openInPlaceText({
+    box: { left: r.left + (r.width - width) / 2, top: r.top, width, height: r.height },
+    cover: { left: r.left, top: r.top, width: 0, height: 0 }, // nothing is drawn there yet: paint over nothing
+    text: "",
+    label: "Plot title",
+    align: "center",
+    onCommit: (typed) => void runLazy("Saving the title…", () => import("./plotTitleText")).then((m) => m.setPlotTitleSource(typed), onLoadFailure),
+  });
+}
+
 /** The top (secondary) X axis' title is drawn on the canvas with no box of its own: it sits in the outer strip of the topmost axis
  *  band above the plot, centred on it. Returns where, in client px, when (x, y) is on that strip and the axis has a title. */
 export function topTitleBox(root: Element, over: Pick<DOMRect, "left" | "right" | "top">, x: number, y: number, turned: boolean): InPlaceBox | null {

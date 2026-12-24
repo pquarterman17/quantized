@@ -23,23 +23,26 @@ const series: PlotSeriesSpec[] = [
 ];
 
 beforeEach(() => {
-  useApp.setState({ hiddenChannels: [], seriesLabels: {}, legendPos: "ne", legendStatic: false, plotTool: "pointer" });
+  useApp.setState({ hiddenChannels: [], seriesLabels: {}, seriesOrder: null, legendPos: "ne", legendStatic: false, plotTool: "pointer" });
   useInPlaceText.setState({ spec: null });
 });
 
 const legend = () => <PlotLegend series={series} plotted={[0, 1]} hidden={series.map((_, i) => useApp.getState().hiddenChannels.includes(i))} />;
 
 describe("PlotLegend entries by keyboard", () => {
-  it("Space and Enter toggle a series, and the last visible one stays", () => {
+  it("Space toggles a series and the last visible one stays; Enter types its label", () => {
     const { rerender } = render(legend());
     const b = screen.getByRole("checkbox", { name: "B" });
     expect(fireEvent.keyDown(b, { key: " " })).toBe(false); // handled: no page scroll
     expect(useApp.getState().hiddenChannels).toEqual([1]);
     rerender(legend());
     expect(screen.getByRole("checkbox", { name: "B" })).toHaveAttribute("aria-checked", "false");
-    fireEvent.keyDown(screen.getByRole("checkbox", { name: "A" }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("checkbox", { name: "A" }), { key: " " });
     expect(useApp.getState().hiddenChannels).toEqual([1]); // A is the last visible series
-    fireEvent.keyDown(screen.getByRole("checkbox", { name: "B" }), { key: "Enter" });
+    fireEvent.keyDown(screen.getByRole("checkbox", { name: "B" }), { key: " " });
+    expect(useApp.getState().hiddenChannels).toEqual([]);
+    fireEvent.keyDown(screen.getByRole("checkbox", { name: "A" }), { key: "Enter" });
+    expect(useInPlaceText.getState().spec).toMatchObject({ text: "A", label: "Legend label for A" });
     expect(useApp.getState().hiddenChannels).toEqual([]);
   });
 
@@ -52,6 +55,21 @@ describe("PlotLegend entries by keyboard", () => {
     fireEvent.contextMenu(a);
     fireEvent.click(await screen.findByRole("menuitem", { name: /Rename/ })); // the menu is a lazy chunk
     expect(useInPlaceText.getState().spec).toMatchObject({ text: "A", label: "Legend label for A" }); // the label types in place
+  });
+
+  it("is one tab stop: the arrows move between rows and Ctrl+Up reorders", () => {
+    render(legend());
+    const [a, b] = [screen.getByRole("checkbox", { name: "A" }), screen.getByRole("checkbox", { name: "B" })];
+    expect([a.tabIndex, b.tabIndex]).toEqual([0, -1]);
+    for (const move of screen.getAllByRole("button", { name: /Move/ })) expect(move.tabIndex).toBe(-1);
+    a.focus();
+    expect(fireEvent.keyDown(a, { key: "ArrowDown" })).toBe(false); // not the global dataset stepping
+    expect(document.activeElement).toBe(b);
+    expect([a.tabIndex, b.tabIndex]).toEqual([-1, 0]);
+    fireEvent.keyDown(b, { key: "Home" });
+    expect(document.activeElement).toBe(a);
+    fireEvent.keyDown(b, { key: "ArrowUp", ctrlKey: true });
+    expect(useApp.getState().seriesOrder).toEqual([1, 0]);
   });
 
   it("a static (Origin) legend has no toggles", () => {

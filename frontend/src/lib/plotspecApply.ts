@@ -203,6 +203,7 @@ function applyDecorBlock(decor: DecorBlock | undefined, s: StoreGet): void {
   if (decor.legend) {
     if (decor.legend.pos !== undefined) state.setLegendPos(decor.legend.pos);
     if (decor.legend.xy !== undefined) state.setLegendXY(decor.legend.xy);
+    if (decor.legend.frameXY !== undefined) state.setLegendFrameXY(decor.legend.frameXY); // after xy: each clears the other
     // decor.legend.title: no setLegendTitle action exists — see module doc.
   }
 }

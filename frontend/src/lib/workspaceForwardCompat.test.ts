@@ -1135,6 +1135,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "PlotView.polar",
       "PlotView.waterfallFill",
       "PlotWindow.pageId",
+      "RecipeVisual.legendFrameXY",
       "RefLine.look",
       "RegionShade.opacity",
       "Shape.look",
@@ -1408,7 +1409,7 @@ function populate(ws: LoadedWorkspace): void {
   const ovRefLine: Required<OvList<"ref_lines">> = { axis: "x", value: 1, label: "l", group_id: "g", group_label: "gl", stick };
   const ovShade: Required<OvList<"region_shades">> = { x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, full_height: true };
   const ovInset: Required<OvList<"inset">> = { x: [0, 1], y: [0, 1], y2: [0, 1], at: [0.1, 0.1, 0.3, 0.3], lines: true };
-  const legend: Required<NonNullable<FigureOverrides["legend"]>> = { show: true, loc: "best", frame: true, anchor: [0, 0], title: "t" };
+  const legend: Required<NonNullable<FigureOverrides["legend"]>> = { show: true, loc: "best", frame: true, anchor: [0, 0], pin: [0, 0], title: "t" };
   const ticks: Required<NonNullable<FigureOverrides["ticks"]>> = { dir: "in", len: 3, minor: true };
   const spines: Required<NonNullable<FigureOverrides["spines"]>> = { top: true, right: true };
   const overrides: Required<Omit<FigureOverrides, "layers" | "exchange_xy" | "overlays" | "point_labels" | "waterfall_fill" | "frame" | "fit_labels">> = { // wire-only keys: never persisted

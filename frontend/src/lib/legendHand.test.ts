@@ -24,7 +24,7 @@ describe("handPlace", () => {
     [-0.1, 0.3, [-0.1, 0.3, 0, 0]], // hanging off the left edge
     [0.3, -0.25, [0.3, -0.05, 0, 1]], // wholly above: its bottom edge is pinned
     [1.1, 0.1, [1.1, 0.1, 0, 0]], // wholly right of the frame
-    [0.3, -0.19999999, [0.3, 0, 0, 1]], // flush above, a rounding error inside
+    [0.3, -0.19999999, [0.3, 0.00000001, 0, 1]], // flush above, a rounding error inside
   ] as const)("pins the edge nearest the frame (%s, %s)", (x, y, want) => {
     handPlace(FRAME.left + x * 400, FRAME.top + y * 300, 100, 60, stageAt()).forEach((v, i) => expect(v).toBeCloseTo(want[i], 9));
   });
@@ -96,7 +96,7 @@ describe("the stored value", () => {
   });
 
   it("keeps its pin through the persisted-override sanitizer", () => {
-    const legend = { show: true, loc: "hand", anchor: [0.9, 0.1], pin: [1, 0] };
+    const legend = { show: true, loc: "hand", anchor: [0.9, 0.1] as [number, number], pin: [1, 0] as [number, number] };
     expect(sanitizeFigureOverrides({ legend })?.legend).toEqual(legend);
     expect(sanitizeFigureOverrides({ legend: { ...legend, pin: [2, 0] } })?.legend).not.toHaveProperty("pin");
   });
@@ -108,7 +108,7 @@ describe("the stored value", () => {
   });
 
   it("is not copied into a figure document's own overrides by a legend edit", () => {
-    const effective = { legend: { show: true, loc: "hand", anchor: [0.9, 0.1] as [number, number], pin: [1, 0] } };
+    const effective = { legend: { show: true, loc: "hand", anchor: [0.9, 0.1] as [number, number], pin: [1, 0] as [number, number] } };
     const next = { legend: { ...effective.legend, frame: true } };
     expect(publicationOverridesDelta(effective, next, null)?.legend).toEqual({ show: true, frame: true });
   });

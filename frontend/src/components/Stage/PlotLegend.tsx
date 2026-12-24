@@ -21,7 +21,8 @@ import { loadMarks, marks, marksPending, useMarksVersion } from "../../lib/marks
 import { legendRowStyle } from "./legendRowStyle";
 import { SERIES_VARS, type SeriesCycle } from "../../lib/seriesStyleCycle";
 import { useLegendBox } from "./useLegendBox";
-import { beginLegendDrag, endLegendDrag } from "../../lib/legendDrag";
+import { useLegendKeys } from "./legendKeys";
+import { beginLegendDrag, endLegendDrag, preloadLegendDrag } from "../../lib/legendDrag";
 import { editLegendRow, RICH_ROW_TITLE } from "../../store/inPlaceLegend";
 import { withUnit } from "../../lib/uplotOpts";
 import { waterfallLegendOrder } from "../../lib/waterfallOffset";
@@ -126,6 +127,7 @@ export default function PlotLegend(props: PlotLegendProps) {
   const up = staggeredRows >= 2 ? 1 : -1;
   const rowOrder = waterfallLegendOrder(series.length, staggeredRows, rowShift);
   const titleId = useId();
+  useEffect(preloadLegendDrag, []);
   const tool = useApp((s) => s.plotTool);
   const legendBox = useLegendBox(tool);
   const [menu, setMenu] = useState<{ x: number; y: number; channel: number; i: number } | null>(null);
@@ -144,6 +146,8 @@ export default function PlotLegend(props: PlotLegendProps) {
   // plotted), exactly as the export's matplotlib legend drops a zero-length label.
   const rowText = (s: PlotSeriesSpec, i: number) =>
     i < plotted.length ? (labels?.[i] ?? seriesLabels[plotted[i]] ?? defaultLabel(s)) + (active?.columnProps?.[plotted[i]]?.type === "text" ? " (text, not plotted)" : "") : defaultLabel(s);
+  const drawnRows = (lm ? lm.legendRowOrder(look, plotted, rowOrder) : rowOrder).filter((i) => series[i] !== undefined); // an order naming a row that is not drawn is skipped, never read (TEA Graph13)
+  const rowKeys = useLegendKeys(drawnRows.filter((i) => i < plotted.length && !omitted(i) && rowText(series[i], i) !== "").map((i) => plotted[i]));
   // Static mode omits hidden rows too (below), so they do not count.
   const anyRow = series.some((s, i) => rowText(s, i) !== "" && !omitted(i));
   // Origin's habit: double-click a row's symbol to edit that plot; the label is typed in place (Alt: the Legend popup).
@@ -162,6 +166,13 @@ export default function PlotLegend(props: PlotLegendProps) {
     const order = [...plotted];
     [order[i], order[j]] = [order[j], order[i]];
     setSeriesOrder(order);
+  };
+
+  /** Type a plotted row's label in place. */
+  const editRow = (channel: number) => {
+    const at = legendBox.boxRef.current?.querySelector(`[data-channel="${channel}"] .qzk-legend-label`);
+    const k = plotted.indexOf(channel);
+    if (at && k >= 0) editLegendRow(at, channel, rowText(series[k], k), defaultLabel(series[k]), !!lm?.legendRowRich(look, channel, rowText(series[k], k)));
   };
 
   // No rows, no title, no colour scale: no box, as the export draws no legend.
@@ -199,7 +210,7 @@ export default function PlotLegend(props: PlotLegendProps) {
           <RichText text={legendTitle} />
         </div>
       ) : null}
-      {cols((lm ? lm.legendRowOrder(look, plotted, rowOrder) : rowOrder).filter((i) => series[i] !== undefined).map((i) => { // an order naming a row that is not drawn is skipped, never read (TEA Graph13)
+      {cols(drawnRows.map((i) => {
         const s = series[i];
         // Swatch + sample: shared with the background window's read-only
         // legend (`legendRowStyle`), so focus never changes how a row looks.
@@ -238,11 +249,19 @@ export default function PlotLegend(props: PlotLegendProps) {
         const labelId = `${titleId}-r${i}`;
         const richRow = isChannel && !!lm?.legendRowRich(look, channel, text); // spans: only the popup edits those
         const draggable = live && !!active;
+        const keys = live
+          ? rowKeys(channel, {
+              toggle: () => onToggle?.(),
+              edit: () => editRow(channel),
+              reorder: (by) => move(i, (by < 0 ? up : -up) as -1 | 1),
+            })
+          : null;
         return (
           <div
             className="it"
             key={s.label}
             data-channel={interactive ? channel : undefined}
+            data-live={live || undefined} // its drag is its own (reorder, axis band, plot)
             draggable={draggable}
             onDragStart={
               draggable
@@ -252,7 +271,9 @@ export default function PlotLegend(props: PlotLegendProps) {
                       encodeChannelDrag({ datasetId: active!.id, channel }),
                     );
                     e.dataTransfer.effectAllowed = "copyMove"; // an axis band copies the channel's role; another plot window moves (Ctrl: copies) the curve
-                    beginLegendDrag({ datasetId: active!.id, channel, plotted, flip: up === 1 });
+                    const box = legendBox.boxRef.current ?? undefined;
+                    const at = box?.getBoundingClientRect();
+                    beginLegendDrag({ datasetId: active!.id, channel, plotted, flip: up === 1, box, grab: at && [e.clientX - at.left, e.clientY - at.top] });
                   }
                 : undefined
             }
@@ -273,7 +294,7 @@ export default function PlotLegend(props: PlotLegendProps) {
                 ? "Double-click: swatch edits, label renames"
                 : interactive
                 ? tool === "pointer"
-                  ? "Click to select · click the swatch (or Alt+click) to hide/show · double-click: swatch edits, label renames · drag onto an axis band, or between rows to reorder · right-click for more"
+                  ? "Click to select · click the swatch (or Alt+click) to hide/show · double-click: swatch edits, label renames · drag: between rows to reorder, onto the plot to move the legend, onto an axis to re-plot · right-click for more"
                   : "Click to hide/show · double-click: swatch edits, label renames · drag onto an axis band, or between rows to reorder · right-click for more"
                 : undefined
             }
@@ -292,7 +313,7 @@ export default function PlotLegend(props: PlotLegendProps) {
               aria-labelledby={live ? labelId : undefined}
               // Fallback name when the label span renders empty (UX8-I).
               aria-label={live ? defaultLabel(s) : undefined}
-              tabIndex={live ? 0 : undefined}
+              {...keys}
               onClick={
                 live
                   ? (e) => {
@@ -301,11 +322,6 @@ export default function PlotLegend(props: PlotLegendProps) {
                     }
                   : undefined
               }
-              onKeyDown={(e) => {
-                if (e.key !== " " && e.key !== "Enter") return;
-                e.preventDefault();
-                onToggle?.();
-              }}
             >
               <LegendSample color={swatch} style={sampleStyle} defaultTrace={defaultTrace} filled={s.selected} lenEm={look?.swatch} />
             </span>
@@ -323,6 +339,7 @@ export default function PlotLegend(props: PlotLegendProps) {
                     key={dir}
                     aria-label={dir < 0 ? "Move earlier" : "Move later"}
                     className="qz-icon-btn"
+                    tabIndex={-1} // the legend is one tab stop: Ctrl+Up / Down reorders from the keyboard
                     title={dir < 0 ? "Move earlier (draw under)" : "Move later (draw over)"}
                     disabled={dir < 0 ? i === 0 : i === plotted.length - 1}
                     onClick={(e) => {
@@ -347,11 +364,7 @@ export default function PlotLegend(props: PlotLegendProps) {
           menu={menu}
           plotted={plotted}
           onClose={() => setMenu(null)}
-          onRename={(channel) => {
-            const at = legendBox.boxRef.current?.querySelector(`[data-channel="${channel}"] .qzk-legend-label`);
-            const k = plotted.indexOf(channel);
-            if (at && k >= 0) editLegendRow(at, channel, rowText(series[k], k), defaultLabel(series[k]), !!lm?.legendRowRich(look, channel, rowText(series[k], k)));
-          }}
+          onRename={editRow}
           move={move}
         />
       )}

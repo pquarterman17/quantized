@@ -1014,6 +1014,18 @@ describe("applyPlotRecipe rebuilds a live facet composition (F4.4)", () => {
 // bridge, Figure Builder adapter, and .dwk reopen path. Export and clipboard
 // both consume buildStageFigureSpec (pinned independently in their command
 // tests), so equality at that shared choke point also protects both verbs.
+describe("a legend dragged inside the plot (legendFrameXY)", () => {
+  it("is saved in a recipe and put back where it stood", async () => {
+    focusPlotWindow("d1", { xKey: 0, yKeys: [1], legendFrameXY: [0.4, 0.3] });
+    const recipeId = (await useApp.getState().saveAsPlotRecipe("Dragged legend", "d1"))!;
+    const recipes = useApp.getState().plotRecipes;
+    expect(recipes[0].visual.legendFrameXY).toEqual([0.4, 0.3]);
+    useApp.setState({ datasets: [dataset("d1"), dataset("d2")], plotRecipes: recipes, legendFrameXY: null });
+    expect(await useApp.getState().applyPlotRecipe(recipeId, "d2")).toBe(true);
+    expect(useApp.getState().legendFrameXY).toEqual([0.4, 0.3]);
+  });
+});
+
 describe("recipe-applied figure workflow parity (P1.3)", () => {
   it("keeps Stage, Figure Builder, reopen, export, and clipboard on one canonical spec", async () => {
     const decorated: Partial<PlotView> = {

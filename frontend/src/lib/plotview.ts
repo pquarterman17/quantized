@@ -76,10 +76,10 @@ export interface PlotView {
    *  own stored frame fraction (`frac_to_data`'s `frac_b` is "from the TOP"),
    *  so no flip is needed at render. Origin legends are FRAME-anchored, so this
    *  stays put through zoom/pan (unlike a data anchor). Set by
-   *  `applyOriginFigure` when Origin's decoded position is inside the frame;
-   *  WINS over `legendXY` and the corner `legendPos`. Dragging the box or a
-   *  reset clears it (one-way degrade → `legendXY`/corner). null = not
-   *  frame-anchored (the default; every non-Origin plot). */
+   *  `applyOriginFigure` when Origin's decoded position is inside the frame,
+   *  and by a hand drag that ends inside the frame (store/legendMove.ts);
+   *  WINS over `legendXY` and the corner `legendPos`. A drag into the margin,
+   *  a resize or a reset clears it. null = not frame-anchored. */
   legendFrameXY: [number, number] | null;
   /** Static legend mode (decode #52): when true the legend renders as a clean,
    *  read-only Origin-style block — no reorder arrows, no click-to-hide /
