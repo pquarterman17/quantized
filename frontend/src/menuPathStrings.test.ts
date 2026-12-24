@@ -138,7 +138,7 @@ describe("menu paths written in prose", () => {
     const files = walk(SRC, [".ts", ".tsx"]).filter((f) => !SKIP.test(relative(SRC, f)));
     expect(files.length).toBeGreaterThan(500);
     expect(bad(files, strings)).toEqual([]);
-  });
+  }, 60_000); // parses every source file
 
   it("holds in the backend's strings and the user docs", () => {
     const docs = walk(join(ROOT, "docs"), [".md"]).filter((f) => !relative(ROOT, f).startsWith("docs/origin_re"));
