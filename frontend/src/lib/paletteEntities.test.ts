@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { useApp } from "../store/useApp";
+import { seedProjectLayout } from "../store/windowLayoutRun";
 import { entityActions } from "./paletteEntities";
 import type { Dataset } from "./types";
 
@@ -16,5 +17,48 @@ describe('palette "@" datasets', () => {
     useApp.setState({ stageTab: "worksheet" });
     open("scan");
     expect(useApp.getState()).toMatchObject({ activeId: "scan", stageTab: "plot" });
+  });
+});
+
+describe('palette "@" graphs', () => {
+  const app = () => useApp.getState();
+  const run = (id: string) => entityActions().find((a) => a.id === `entity.window.${id}`)!.run();
+  const winOf = (id: string) => app().plotWindows.find((w) => w.id === id)!;
+  const twoGraphs = () => {
+    useApp.setState({ datasets: [ds("a", ["m"], {}), ds("b", ["m"], {})], activeId: "a", plotWindows: [], focusedWindowId: null, layoutMode: "classic", windowLayout: null });
+    const a = app().createWindow("a");
+    const b = app().createWindow("b");
+    app().focusWindow(b);
+    return [a, b];
+  };
+
+  it("brings a minimized graph back on screen and focuses it", () => {
+    const [a] = twoGraphs();
+    app().minimizeWindow(a);
+    run(a);
+    expect(winOf(a).winState).toBe("normal");
+    expect(app()).toMatchObject({ focusedWindowId: a, activeId: "a", stageTab: "plot" });
+  });
+
+  it("reopens a closed placement in the windows layout", () => {
+    const [a] = twoGraphs();
+    useApp.setState({ layoutMode: "windows" });
+    const layout = seedProjectLayout(app());
+    const ref = `plot:${a}` as const;
+    useApp.setState({ windowLayout: { ...layout, placements: { ...layout.placements, [ref]: { ...layout.placements[ref]!, open: false } } } });
+    app().minimizeWindow(a);
+    run(a);
+    expect(app().windowLayout?.placements[ref]?.open).toBe(true);
+    expect(winOf(a).winState).toBe("normal");
+    expect(app().focusedWindowId).toBe(a);
+    useApp.setState({ layoutMode: "classic", windowLayout: null });
+  });
+
+  it("says what kind a non-plot window is", () => {
+    const [a] = twoGraphs();
+    const sheet = app().createDocumentWindow("worksheet", "a");
+    const map = app().createDocumentWindow("map", "a");
+    const of = (id: string) => entityActions().find((x) => x.id === `entity.window.${id}`)!.description;
+    expect([of(a), of(sheet), of(map)]).toEqual(["Open window", "Worksheet window", "Map window"]);
   });
 });

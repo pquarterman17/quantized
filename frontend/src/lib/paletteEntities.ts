@@ -4,6 +4,7 @@
 
 import type { Action } from "../store/commands";
 import { useApp, type AppState } from "../store/useApp";
+import { focusRef, reopenRef } from "../store/windowLayoutActions";
 import { fuzzy } from "./fuzzy";
 import { displayedWindowTitle } from "./plotWindows";
 import { plotIntentStageTab } from "./stagetab";
@@ -19,6 +20,19 @@ export function entityActions(s: AppState = useApp.getState()): Action[] {
   });
   const app = () => useApp.getState();
   const showPlot = () => app().setStageTab("plot");
+  // A minimized (or, in the windows layout, closed) window is put back on
+  // screen first: focusing alone would aim commands at a graph nobody sees.
+  const showWindow = (id: string) => {
+    showPlot();
+    if (app().layoutMode === "windows") {
+      reopenRef(`plot:${id}`);
+      focusRef(`plot:${id}`);
+      return;
+    }
+    // Checked first: restoreWindow records an undo step even when it does nothing.
+    if (app().plotWindows.find((w) => w.id === id)?.winState === "minimized") app().restoreWindow(id);
+    app().focusWindow(id);
+  };
   return [
     ...s.datasets.map((d) =>
       item(`dataset.${d.id}`, "Datasets", d.name, d.data.labels.length === 1 ? "1 data column" : `${d.data.labels.length} data columns`, () => {
@@ -29,12 +43,10 @@ export function entityActions(s: AppState = useApp.getState()): Action[] {
         app().requestReveal(d.id);
       }),
     ),
-    ...s.plotWindows.map((w) =>
-      item(`window.${w.id}`, "Graphs", displayedWindowTitle(w, s.datasets), "Open window", () => {
-        showPlot();
-        app().focusWindow(w.id);
-      }),
-    ),
+    ...s.plotWindows.map((w) => {
+      const kind = w.kind === "plot" ? "Open window" : `${w.kind[0].toUpperCase()}${w.kind.slice(1)} window`;
+      return item(`window.${w.id}`, "Graphs", displayedWindowTitle(w, s.datasets), kind, () => showWindow(w.id));
+    }),
     ...(s.figureDocs ?? []).map((f) => item(`figure.${f.id}`, "Graphs", f.name, "Saved figure", () => app().openFigureDoc(f.id))),
     ...s.analysisResults.map((r) =>
       item(`result.${r.id}`, "Results", r.name, r.producer.label, () => useApp.setState({ openAnalysisResultId: r.id })),
