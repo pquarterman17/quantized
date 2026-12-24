@@ -220,7 +220,7 @@ def opj_bytes(
             ):
                 serial += 1
                 out += _NULL
-                filled = np.flatnonzero(np.isfinite(arr))
+                filled = np.flatnonzero(~np.isnan(arr))  # an infinity is a stored value too
                 used_end = int(filled[-1]) + 1 if filled.size else 0  # one past the last value
                 ends.append(used_end)
                 name = f"{short_book}_{short}{suffix}"

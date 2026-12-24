@@ -128,6 +128,36 @@ def test_an_opj_x_column_keeps_the_numbers_outside_its_range(tmp_path: Path) -> 
     assert book.time.tolist() == [1, 2, 3, 4, 5, 6]
     assert CELL_MASK_KEY not in book.metadata
     assert book.metadata["origin_worksheet_losses"]["masked_rows"]["columns"] == ["A"]
+    (note,) = book_notes(book)
+    assert note == (
+        "1 column(s) with numbers outside Origin's displayed rows "
+        "(left out of the output; an X column's are kept): A"
+    )
+
+
+def test_a_later_x_column_keeps_the_numbers_outside_its_range(tmp_path: Path) -> None:
+    """An X Y X Y sheet: C is the X of D, so masking it would take points of D that Origin draws."""
+    names, codes = "ABCD", (3, 0, 3, 0)
+    records = [(0, 6), (2, 4), (2, 4), (0, 6)]
+    stored = [[c * 10.0 + k for k in range(1, 7)] for c in range(4)]
+    windows = window_header("Book1") + sheet_header("Sheet1", cols=4, rows=6)
+    for name, code, rows in zip(names, codes, records, strict=True):
+        windows += prop_block(name, code, DOUBLE, rows=rows) + label_block(name, "")
+    blob = project(
+        [
+            dataset(dataset_header(f"Book1_{c}", DOUBLE, total=6, used=6), _doubles(*v))
+            for c, v in zip(names, stored, strict=True)
+        ],
+        windows,
+    )
+    p = tmp_path / "xyxy.opj"
+    p.write_bytes(blob)
+    (book,) = read_origin_books(p)
+    assert book.metadata["column_designations"]["C"] == "X"
+    assert book.values[:, 1].tolist() == stored[2]
+    np.testing.assert_array_equal(book.values[:, 0], [nan, nan, 13, 14, nan, nan])  # B is a Y
+    assert book.metadata[CELL_MASK_KEY] == {"0": [11.0, 12.0, "", "", 15.0, 16.0]}
+    assert book.metadata["origin_worksheet_losses"]["masked_rows"]["columns"] == ["B", "C"]
 
 
 def test_opj_text_and_number_cells_outside_the_range(tmp_path: Path) -> None:
@@ -239,3 +269,19 @@ def test_opju_numbers_outside_the_range_are_kept_for_the_mask() -> None:
     scan = scan_worksheet(blob)
     assert scan.losses["Book1"]["masked_rows"] == ["B"] and "stale_cells" not in rec.extra
     assert [n for n, _ in scan.outside] == ["Book1_B"]
+
+
+@pytest.mark.parametrize("last", [np.inf, -np.inf])
+def test_an_infinity_in_the_last_row_survives_an_export(tmp_path: Path, last: float) -> None:
+    """The displayed end counted finite cells only, so the reader took the infinity as hidden."""
+    ds = DataStruct(
+        time=np.arange(1.0, 7.0),
+        values=np.array([1, 2, 3, 4, last, nan])[:, None],
+        labels=("y",),
+        units=("",),
+    )
+    p = tmp_path / "inf.opj"
+    p.write_bytes(opj_bytes([ds]))
+    (book,) = read_origin_books(p)
+    np.testing.assert_array_equal(book.values[:, 0], [1, 2, 3, 4, last, nan])
+    assert "origin_worksheet_losses" not in book.metadata

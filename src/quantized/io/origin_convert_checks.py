@@ -50,7 +50,8 @@ _NOTED_LOSSES = {
     "outside_saved_range": "column(s) include rows outside their saved range",
     "grammar_only": "column(s) read from an older Origin format without a length check",
     "stale_cells": "column(s) with cells outside Origin's displayed rows left out",
-    "masked_rows": "column(s) with numbers outside Origin's displayed rows left out of the output",
+    "masked_rows": "column(s) with numbers outside Origin's displayed rows "
+    "(left out of the output; an X column's are kept)",
 }
 #: ``.opju`` project loss code -> the per-book loss kind that files it.
 #: ``None``: never filed under a book. Absent codes are not data losses

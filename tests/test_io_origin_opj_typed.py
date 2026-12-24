@@ -1220,10 +1220,12 @@ def test_wide_all_text_column_of_user_labels_is_a_text_column(tmp_path: Path) ->
     assert meta["origin_report_sheets"] == {"C": ["cell://P.S.V", "Plot", ""]}
 
 
-def test_window_label_typed_on_two_lines_is_one_title(tmp_path: Path) -> None:
+def test_window_label_typed_on_two_lines_is_a_title_and_a_comment(tmp_path: Path) -> None:
+    """Origin (COM): the first line is ``page.longname$``, the rest ``page.comments$`` (F-1533)."""
     windows = window_header("Book1", "Run 7\r\nafter anneal") + sheet_header("Sheet1")
     book = _books(tmp_path, _one_column(windows))["Book1"]
-    assert book.metadata["origin_book_long"] == "Run 7 after anneal"
+    assert book.metadata["origin_book_long"] == "Run 7"
+    assert book.metadata["origin_book_comment"] == "after anneal"
 
 
 def test_legacy_content_sniffing_walk_says_values_may_be_unreliable(tmp_path: Path) -> None:

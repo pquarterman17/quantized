@@ -8,8 +8,9 @@ per cell: the cell is NaN and its number waits in the private sidecar ``CELL_MAS
 user can unmask it. Both readers call :func:`split_rows` on what a column stores and
 :func:`with_outside_rows` on the book built from it.
 
-* The X column is the exception: Origin's plot draws every point at its stored X whatever the X
-  column's range is (same evidence), so an X keeps its numbers.
+* An X column is the exception: Origin's plot draws every point at its stored X whatever the X
+  column's range is (same evidence), so every column designated X keeps its numbers, the first
+  one of the sheet and the later ones of an X Y X Y sheet alike.
 * A text or complex cell has no mask in quantized; it is left blank and counted as a loss.
 * A run of zeros up to the END of the allocated rows is unfilled storage, not values (an integer
   or float32 column has no blank; a column written by a script is zero-filled).
@@ -70,21 +71,28 @@ def with_outside_rows(
     ds: DataStruct, outside: Sequence[tuple[str, _Floats]] | None
 ) -> DataStruct:
     """``ds`` with the values its columns (by short name) hold outside their displayed rows:
-    masked cells of the value channels, the plain numbers of the X column."""
+    masked cells of the value channels, the plain numbers of every X column."""
     if not outside:
         return ds
     shorts = [str(c) for c in ds.metadata.get("origin_column_names") or []]
     x = ds.metadata.get("x_column_name") or None
-    time = ds.time
+    roles = ds.metadata.get("column_designations") or {}
+    time, values = ds.time, ds.values
     side: dict[str, list[float | str]] = {}
     for col, cells in outside:
         n = min(len(cells), len(time))
         if col == x:
             time = np.array(time, dtype=float)
             time[:n] = np.where(np.isfinite(cells[:n]), cells[:n], time[:n])
-        elif shorts.count(col) == 1:
+        elif shorts.count(col) != 1:
+            continue
+        elif roles.get(col) == "X":
+            ch = shorts.index(col)
+            values = np.array(values, dtype=float)
+            values[:n, ch] = np.where(np.isfinite(cells[:n]), cells[:n], values[:n, ch])
+        else:
             side[str(shorts.index(col))] = [
                 float(v) if np.isfinite(v) else "" for v in cells[:n]
             ]
     meta = {**ds.metadata, CELL_MASK_KEY: side} if side else ds.metadata
-    return replace(ds, time=time, metadata=meta)
+    return replace(ds, time=time, values=values, metadata=meta)
