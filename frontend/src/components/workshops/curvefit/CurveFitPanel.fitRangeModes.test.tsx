@@ -5,6 +5,7 @@
 // the fit with the subset worked out here.
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { modelsListed, pickModel } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { captureAnalysisSelection } from "../../../lib/analysisSelection";
@@ -84,8 +85,8 @@ const type = (name: string, value: string) => fireEvent.change(screen.getByLabel
 
 async function customEquation() {
   render(<CurveFitPanel />);
-  await screen.findAllByRole("option", { name: "Linear" });
-  fireEvent.change(screen.getByRole("combobox", { name: /model/i }), { target: { value: "custom:" } });
+  await modelsListed("Linear");
+  pickModel("custom:");
   fireEvent.change(await screen.findByPlaceholderText("y = a*exp(-x/t) + c"), { target: { value: "m*x + b" } });
   await screen.findByLabelText("guess m");
 }
@@ -136,7 +137,7 @@ describe("global fit", () => {
     vi.mocked(pollJob).mockResolvedValue(FIT);
     act(() => useApp.setState({ yKeys: [1, 2] }));
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     open();
     type("X from", "2");
     type("X to", "6");
@@ -160,7 +161,7 @@ describe("global fit", () => {
     vi.mocked(pollJob).mockResolvedValue(FIT);
     act(() => useApp.setState({ yKeys: [1, 2] }));
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     fireEvent.click(screen.getByRole("button", { name: "Global fit" }));
     open();
     fireEvent.click(screen.getByRole("button", { name: "Rows" }));
@@ -179,7 +180,7 @@ describe("global fit", () => {
     vi.mocked(globalFitJob).mockResolvedValue({ job_id: "j1" });
     act(() => useApp.setState({ yKeys: [1, 2] }));
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     fireEvent.click(screen.getByRole("button", { name: "Global fit" }));
     open();
     fireEvent.click(screen.getByRole("button", { name: "Rows" }));
@@ -193,7 +194,7 @@ describe("global fit", () => {
   it("refuses a series override that is not a valid range", async () => {
     act(() => useApp.setState({ yKeys: [1, 2] }));
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     fireEvent.click(screen.getByRole("button", { name: "Global fit" }));
     fireEvent.change(await screen.findByLabelText("Own range for A"), { target: { value: "x" } });
     type("A from", "9");
@@ -306,7 +307,7 @@ describe("the curve extended across all the data", () => {
     vi.mocked(pollJob).mockResolvedValue({ ...FIT, yFit: [[1, 1, 1, 1, 1], [1, 1, 1, 1, 1]] });
     act(() => useApp.setState({ yKeys: [1, 2] }));
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     open();
     type("X from", "2");
     type("X to", "6");

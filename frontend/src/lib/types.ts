@@ -432,7 +432,7 @@ export interface FolderNode {
 /** A registered fit model's metadata (from GET /api/fitting/models). */
 export interface FitModel {
   name: string;
-  category: string;
+  category: string; formula?: string; // one-line, plain text (calc/fit_model_formulas.py)
   paramNames: string[];
   nParams: number;
   p0: number[];

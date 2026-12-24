@@ -30,6 +30,7 @@ from quantized.calc.fit_equation import (
 from quantized.calc.fit_equation_init import auto_start
 from quantized.calc.fit_findxy import find_x, find_y
 from quantized.calc.fit_holds import check_start_rows, check_vector_lengths
+from quantized.calc.fit_model_formulas import formula_for
 from quantized.calc.fit_models import FIT_MODELS, default_fixed, evaluate, with_domain_bounds
 from quantized.calc.fit_peak_range import attach_peak_range_notes
 from quantized.calc.fit_scan import scan_models
@@ -89,9 +90,8 @@ def list_models() -> dict[str, Any]:
     models = [
         {
             "name": name,
-            "category": spec["category"],
-            "paramNames": spec["paramNames"],
-            "nParams": spec["nParams"],
+            "category": spec["category"], "formula": formula_for(name),
+            "paramNames": spec["paramNames"], "nParams": spec["nParams"],
             "p0": spec["p0"],
             "lb": spec["lb"],
             "ub": spec["ub"],

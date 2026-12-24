@@ -13,6 +13,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
+import { pickModel } from "../utils/pickModel";
 import { runPaletteCommand } from "../utils/palette";
 
 // Owner decision 2026-11-26: the window layout is now the default. This spec drives the CLASSIC layout
@@ -83,7 +84,7 @@ test.describe("Curve Fit at 1280×720", () => {
     await runPaletteCommand(page, "Curve fit…");
     const panel = curveFit(page);
     await expect(panel).toBeVisible();
-    await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Lorentzian" });
+    await pickModel(panel, "Lorentzian");
     // The whole data is fitted until the user chooses a range: the collapsed Fit range section says so,
     // and opening it offers the drag across the plot.
     await expect(panel.getByRole("button", { name: /^Fit range: all data/ })).toBeVisible();
