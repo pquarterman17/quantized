@@ -8,7 +8,7 @@ import pytest
 from numpy.testing import assert_allclose
 
 from quantized.io._jcamp_asdf import decode_xydata
-from quantized.io.jcamp import import_jcamp
+from quantized.io.jcamp import import_jcamp, import_jcamp_spectra
 
 
 def _jdx(tmp_path: Path, body: str) -> Path:
@@ -67,3 +67,41 @@ def test_jcamp_assignment_text_may_hold_parentheses(tmp_path: Path) -> None:
     body = "##PEAK ASSIGNMENTS=(XYA)\n(100, 5, <C-H (stretch)>)"
     ds = import_jcamp(_jdx(tmp_path, body))
     assert ds.metadata["peak_assignments"] == ["C-H (stretch)"]
+
+
+@pytest.mark.parametrize(
+    ("form", "entry", "text"),
+    [
+        ("(XYA)", "<n -> pi*>", "n -> pi*"),
+        ("(XYA)", "C(sp3)-H", "C(sp3)-H"),
+        ("(XYMA)", "D, <CH2 (2, 4)>", "CH2 (2, 4)"),
+    ],
+)
+def test_jcamp_assignment_with_brackets_or_arrows(
+    tmp_path: Path, form: str, entry: str, text: str
+) -> None:
+    body = f"##PEAK ASSIGNMENTS={form}\n(100, 5, {entry})\n(200, 6, <CH2>)"
+    ds = import_jcamp(_jdx(tmp_path, body))
+    assert_allclose(ds.time, [100, 200])
+    assert ds.metadata["peak_assignments"] == [text, "CH2"]
+    assert "notes" not in ds.metadata
+
+
+def test_jcamp_unreadable_assignment_is_noted(tmp_path: Path) -> None:
+    body = "##PEAK ASSIGNMENTS=(XYA)\n(100, 5, <a>)\n(x, y, <b>)\n(200, 6, <c>)\n(300, 7"
+    ds = import_jcamp(_jdx(tmp_path, body))
+    assert_allclose(ds.time, [100, 200])
+    assert ds.metadata["notes"][0].startswith("2 peak assignment")
+
+
+def test_jcamp_peak_table_beside_xydata(tmp_path: Path) -> None:
+    body = f"{_XY}\n##PEAK TABLE=(XY..XY)\n2, 20"
+    sheets = import_jcamp_spectra(_jdx(tmp_path, body))
+    assert [s.time.size for s in sheets] == [3, 1]
+    assert "notes" not in sheets[0].metadata
+
+
+@pytest.mark.parametrize("label", ["##FIRSTY=N/A", "##NPOINTS=3 points"])
+def test_jcamp_sloppy_optional_labels_import(tmp_path: Path, label: str) -> None:
+    body = _XY.replace("##NPOINTS=3\n", "" if "NPOINTS" in label else "##NPOINTS=3\n")
+    assert import_jcamp(_jdx(tmp_path, f"{label}\n{body}")).time.size == 3
