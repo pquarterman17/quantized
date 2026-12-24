@@ -269,7 +269,8 @@ is opened.
 `POST /api/desktop/window/close_guard`, `close_ack` and `close_decision` are the
 page's half of the unsaved-changes question on close. They pass the same gate,
 tell the shell's guard (over the private pipe, or in process for
-`qz --desktop`), and answer `{"ok": false}` when there is none. The guard
+`qz --desktop`), and answer `{"ok": false, "supported": false}` when there is
+none (the page then shows nothing). The guard
 honours a decision only while it is holding a close the user asked for, so a
 script in the page cannot close the app; it could disarm the question, or delay
 a close until the "not responding" box. The one script `qz --desktop` runs in

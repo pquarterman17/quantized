@@ -85,7 +85,7 @@ def test_a_window_without_close_events_has_no_guard() -> None:
     api = DesktopApi()
     desktop_pywebview.attach_window(api, object())
     out = _client(api).post("/api/desktop/window/close_guard", json={"armed": True}).json()
-    assert out == {"ok": False, "error": "no shell window"}
+    assert out == {"ok": False, "error": "no shell window", "supported": False}
 
 
 @pytest.mark.parametrize(

@@ -7,7 +7,9 @@ installed app (``desktop_shell_channel``), in process for ``qz --desktop``
 (``desktop_pywebview``). Nothing here can close the window by itself: the guard
 honours a decision only while it is holding a close the user asked for
 (src-tauri/src/close_guard.rs, desktop_close_guard.py). With no guard each
-answers ``{"ok": false, "error": "no shell window"}`` and does nothing.
+answers ``{"ok": false, "error": "no shell window", "supported": false}`` and
+does nothing: ``supported`` tells the page this shell cannot hold a close back
+(an old pywebview), which is not a failure to report.
 """
 
 from __future__ import annotations
@@ -39,7 +41,7 @@ class CloseDecisionBody(BridgeBody):
 def _tell(api: Bridge, send: Callable[[CloseControl], None]) -> dict[str, Any]:
     window = api._close_control()
     if window is None:
-        return {"ok": False, "error": "no shell window"}
+        return {"ok": False, "error": "no shell window", "supported": False}
     try:
         send(window)
     except ShellChannelError as exc:

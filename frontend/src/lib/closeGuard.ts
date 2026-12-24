@@ -17,11 +17,13 @@ export const CLOSE_REQUESTED = "qz:close-requested";
 // How long leaving may wait on storage before closing anyway.
 const AUTOSAVE_WAIT_MS = 10_000;
 
-type Reply = { ok: boolean; error?: string };
+type Reply = { ok: boolean; error?: string; supported?: boolean };
 
 async function ok(reply: Promise<Reply>): Promise<void> {
   const r = await reply;
-  if (!r.ok) throw new Error(r.error ?? "the desktop shell did not take the message");
+  // `supported: false`: this shell cannot hold a close back (an old
+  // pywebview), so there is no guard to arm and nothing to report.
+  if (!r.ok && r.supported !== false) throw new Error(r.error ?? "the desktop shell did not take the message");
 }
 
 const arm = (armed: boolean) => ok(postJSON<Reply>("/api/desktop/window/close_guard", { armed }));

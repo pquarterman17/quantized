@@ -208,7 +208,8 @@ def test_window_routes_do_nothing_without_a_shell_window() -> None:
     client.headers[TOKEN_HEADER] = TOKEN
     for name in WINDOW_ROUTES:
         response = client.post(f"{PREFIX}/{name}", **_request(name, "/x"))
-        assert response.json() == {"ok": False, "error": "no shell window"}, name
+        out = response.json()
+        assert out == {"ok": False, "error": "no shell window", "supported": False}, name
 
 
 def test_window_routes_report_a_closed_channel(desk: Desk) -> None:

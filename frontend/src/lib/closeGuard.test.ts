@@ -91,6 +91,23 @@ describe("arming", () => {
     await waitFor(() => expect(told.at(-1)).toEqual(["close_guard", { armed: false }]));
   });
 
+  it.each([
+    ["a shell that cannot guard", { supported: false }, 0],
+    ["a shell that refused", {}, 1],
+  ])("tells the user about %s only if it is a failure", async (_, extra, toasts) => {
+    const reply = { ok: false, error: "no shell window", ...extra };
+    globalThis.fetch = vi.fn(async (_: RequestInfo | URL, init?: RequestInit) => {
+      told.push(["close_guard", JSON.parse(String(init?.body))]);
+      return new Response(JSON.stringify(reply), { status: 200 });
+    }) as typeof fetch;
+    install();
+    dispose?.();
+    dispose = null;
+    // The disarm is sent only once the arm has been answered and dealt with.
+    await waitFor(() => expect(told).toEqual([["close_guard", { armed: true }], ["close_guard", { armed: false }]]));
+    expect(useToasts.getState().toasts.filter((x) => x.kind === "danger")).toHaveLength(toasts);
+  });
+
   it("does nothing in a browser tab", async () => {
     document.cookie = `${shellCookie()}=; Max-Age=0`;
     install();
