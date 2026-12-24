@@ -4,6 +4,7 @@
 
 import type uPlot from "uplot";
 
+import { toast } from "../store/toasts";
 import { saveBlob } from "./download";
 
 export function exportPlotPng(u: uPlot, filename: string): void {
@@ -32,10 +33,9 @@ function compositeOverBg(src: HTMLCanvasElement): HTMLCanvasElement | null {
  *  save it as a PNG. Used by the uPlot export and the 2-D map (Canvas2D) view. */
 export function exportCanvasPng(src: HTMLCanvasElement, filename: string): void {
   const out = compositeOverBg(src);
-  if (!out) return;
-  out.toBlob((blob) => {
-    if (blob) saveBlob(blob, filename);
-  }, "image/png");
+  const failed = (): void => toast(`Could not export ${filename}: the graph image could not be drawn`, "danger");
+  if (!out) return failed();
+  out.toBlob((blob) => (blob ? saveBlob(blob, filename) : failed()), "image/png");
 }
 
 /** The current uPlot view composited over the theme background, as a PNG Blob

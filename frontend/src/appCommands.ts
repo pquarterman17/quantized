@@ -51,5 +51,5 @@ export function buildAppActions(s: StoreGet): Action[] {
     ...buildDiscoveryCommands(s),
     ...buildEditClipboardCommands(s),
     ...buildEditDataExtras(s),
-  ]), s), s));
+  ]), s)));
 }

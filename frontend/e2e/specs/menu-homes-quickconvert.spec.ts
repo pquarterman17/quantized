@@ -8,7 +8,6 @@ import { expect, test } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, launchPath, waitForDatasetCount } from "../utils/harness";
-import { clickMenuPath } from "../utils/menu";
 
 test("Data exports, Log scale and Normalize are reachable from the menus", async ({ page }) => {
   await gotoApp(page);
@@ -26,14 +25,16 @@ test("Data exports, Log scale and Normalize are reachable from the menus", async
     expect(await root.locator(":scope > [role^='menuitem'], :scope > .qzk-ctx-subwrap").count(), `${menu} root stays compact`).toBeLessThanOrEqual(16);
     await page.getByRole("menuitem", { name: flyout, exact: true }).hover();
     for (const name of items) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
-    await page.keyboard.press("Escape");
+    if (flyout === "Axes") await expect(page.getByRole("menuitemradio", { name: "Log", exact: true })).toHaveCount(2);
+    await page.keyboard.press("Escape"); // the flyout
+    await page.keyboard.press("Escape"); // the menu
     await expect(page.getByRole("menu")).toHaveCount(0);
   }
 
   // Log Y changes the scale through the menu.
   await page.getByRole("menuitem", { name: "Plot", exact: true }).click();
   await page.getByRole("menuitem", { name: "Axes", exact: true }).hover();
-  await page.getByRole("menuitem", { name: "Log", exact: true }).last().click(); // under the Y axis header
+  await page.getByRole("menuitemradio", { name: "Log", description: "Y axis scale" }).click();
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { yScale: string } } } }).__qz.useApp.getState().yScale))
     .toBe("log");

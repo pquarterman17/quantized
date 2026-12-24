@@ -94,7 +94,7 @@ export function warmDefaultGraphTemplate(): Promise<void> | undefined {
 export function buildPlotCommands(s: StoreGet): Action[] {
   return [
     {
-      id: "yLog", paletteOnly: true, // MAIN #12: cycles linear -> log -> reciprocal -> linear
+      id: "yLog", // MAIN #12: cycles linear -> log -> reciprocal -> linear
       group: "Plot",
       section: "Axes",
       label: "Cycle Y axis scale",
@@ -163,14 +163,14 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       run: () => s().forwardView(),
     },
     {
-      id: "xLog", paletteOnly: true, // see the "yLog" command above — same cycle, X axis
+      id: "xLog", // see the "yLog" command above — same cycle, X axis
       group: "Plot",
       section: "Axes",
       label: "Cycle X axis scale",
       run: () => s().setXScale(cycleAxisScale(s().xScale)),
     },
     {
-      id: "xTickFormat", paletteOnly: true, // see the "yTickFormat" command above — same cycle, X axis
+      id: "xTickFormat", // see the "yTickFormat" command above — same cycle, X axis
       group: "Plot",
       section: "Axes",
       label: "Cycle X tick format (auto/fixed/sci/eng)",
@@ -359,10 +359,11 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       run: () => void runLazy("Loading window links…", () => import("../lib/windowLinkX")).then((m) => (a === "x" ? m.linkXAxisWith() : m.linkYAxisWith()), onLoadFailure),
     })),
     {
-      id: "add-curve-from", paletteOnly: true,
+      id: "add-curve-from",
       group: "Plot",
       section: "Layout",
       label: "Add curve from…",
+      paletteOnly: true, // the same dialog as Layer contents…
       run: openLayerContents,
     },
     {
@@ -375,8 +376,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       label: "Add figure to report…",
       run: () => void sendFigureToReport(s),
     },
-    // ── Figures audit #6 / #8: the Axis dialog and the plot-type gallery
-    // (one lazy chunk, store/figureDialogs.ts). ──
+    // ── Figures audit #6 / #8: the Axis dialog, the plot-type gallery (store/figureDialogs.ts). ──
     {
       id: "axis-dialog",
       group: "Plot",

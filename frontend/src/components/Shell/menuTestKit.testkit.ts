@@ -7,6 +7,7 @@ import { useProjectLockCommands } from "../../commands/projectLockCommands";
 import { useRelinkCommands } from "../../commands/relinkCommands";
 import { useWorkbookTransferCommands } from "../../commands/workbookTransferCommands";
 import { mergeSearchable } from "../../commands/hookCommandDocs";
+import { menuState } from "../../commands/menuState";
 import { formatShortcut } from "../../lib/shortcuts";
 import { useCommands, type Action } from "../../store/commands";
 import { useApp } from "../../store/useApp";
@@ -59,7 +60,10 @@ function shortName(id: string, entries: readonly MenuEntry[] = Object.values(MEN
 /** The menu row of the command labelled `label`, in whichever menu lists it. */
 export function findRow(all: Action[], label: string): Row | undefined {
   const action = all.find((a) => a.label === label);
-  const names = new Set([label, ...(action ? [action.labelFn?.() ?? label, shortName(action.id) ?? label] : [])]);
+  // A toggle's menu row is a check row named for the thing (commands/menuState.ts).
+  const state = action && menuState(action.id);
+  const check = state && "check" in state ? state.check.label : label;
+  const names = new Set([label, ...(action ? [action.labelFn?.() ?? label, shortName(action.id) ?? label, check] : [])]);
   return MENUS.flatMap((g) => walk(menuOf(g, all))).find((r) => names.has(r.label));
 }
 

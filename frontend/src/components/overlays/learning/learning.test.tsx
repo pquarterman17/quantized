@@ -40,7 +40,7 @@ describe("Recent hints", () => {
     render(<LearningHost />);
     act(() => toast("Imported 2 files", "ok", { action: { label: "Undo", onClick: () => {} } }));
     act(() => command("recent-hints").run());
-    expect(screen.getByRole("dialog", { name: "Recent hints" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Notifications" })).toBeTruthy();
     expect(screen.getByText(/Imported 2 files/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Undo: Imported 2 files" })).toBeTruthy(); // the toast's own action
     fireEvent.click(screen.getByRole("button", { name: "Clear hints" }));

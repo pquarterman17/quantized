@@ -25,6 +25,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 
+import { hasStageContent } from "../../lib/stageContent";
 import { canRenderMap, ensureMapGate, isMonotonicX, mapGateVersion, subscribeMapGate } from "../../lib/mapdata";
 import { lazyRegion } from "../../lib/lazyRegion";
 import { plotIntentStageTab } from "../../lib/stagetab";
@@ -72,18 +73,7 @@ const TABS = [
 export default function Stage() {
   const stageTab = useApp((s) => s.stageTab);
   const setStageTab = useApp((s) => s.setStageTab);
-  // A snapshot window always carries its frozen bundle (sanitizePlotWindows
-  // drops one without), so its kind alone says it can render.
-  const hasRenderableContent = useApp((s) =>
-    s.datasets.length > 0 ||
-    s.plotWindows.some((w) => w.kind === "snapshot") ||
-    s.pages.length > 0 ||
-    s.reports.length > 0 ||
-    s.analysisResults.length > 0 ||
-    s.originFigures.length > 0 ||
-    s.editableFigures.length > 0 ||
-    s.figureDocs.length > 0,
-  );
+  const hasRenderableContent = useApp(hasStageContent);
   const active = useActiveDataset();
   const [tabMenu, setTabMenu] = useState<{ x: number; y: number; id: string; label: string } | null>(null);
   useWindowCommands();

@@ -10,7 +10,7 @@ import { menuOf, MENUS, registry } from "./menuTestKit.testkit";
 /** id -> [path, row text], read from the menus as they are really built. */
 function built(actions: readonly Action[]): Map<string, [string, string]> {
   let ran = "";
-  const stubbed = actions.map((a) => ({ ...a, run: () => void (ran = a.id) }));
+  const stubbed = actions.map((a) => ({ ...a, hidden: false, run: () => void (ran = a.id) }));
   const out = new Map<string, [string, string]>();
   const leaves: [string, string, () => void][] = [];
   type Items = ReturnType<typeof menuOf>;
@@ -53,7 +53,7 @@ describe("What moved", () => {
       const same = row && row[0] === path && bare(row[1]) === label;
       return !same && !titles.has(`What moved: ${path} ▸ ${label}`);
     });
-    expect(missing.length).toBe(0);
+    expect(missing).toEqual([]);
     expect(new Set(items().map((i) => i.key)).size).toBe(items().length);
   });
 
@@ -81,7 +81,7 @@ describe("What moved", () => {
       "Now: Analyze ▸ Signal processing ▸ Normalize…. The old command is in command search (Ctrl+K): Normalize · peak = 1…",
     );
     expect(at("File ▸ Import ▸ Import wizard")).toBe("Now: File ▸ Import ▸ With options…");
-    expect(at("Plot ▸ Axes ▸ Cycle X axis scale")).toContain("Plot ▸ Axes ▸ Log (under X axis)");
+    expect(at("Plot ▸ Axes ▸ Cycle X axis scale")).toBe("Now: Plot ▸ Axes ▸ X axis scale");
     expect(at("Edit ▸ Undo history")).toBe("Now: Edit ▸ History");
     expect(at("Edit ▸ Command palette")).toContain("Now: command search (Ctrl+K)");
   });

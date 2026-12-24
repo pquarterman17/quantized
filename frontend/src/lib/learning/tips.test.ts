@@ -36,6 +36,7 @@ const actions = buildAppActions(useApp.getState);
 const NOT_IN_A_MENU: ReadonlySet<string> = new Set(["palette"]);
 const paths = new Map<string, string>();
 for (const menu of MENUS) walk(buildAppMenuItems(menu, actions, (s) => s), [menu], paths);
+paths.set(["Help", "Command palette…"].join(TIP_PATH_SEP), "Command palette…"); // MenuBar appends it
 
 describe("tip of the day content", () => {
   it("has about twenty tips with unique ids", () => {

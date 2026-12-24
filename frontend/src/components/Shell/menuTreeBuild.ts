@@ -4,8 +4,9 @@
 import type { ContextMenuItem } from "../overlays/ContextMenu";
 import { hasDesktopShell } from "../../lib/desktopBridge";
 import { recordMenuUse } from "../../lib/menuRecents";
+import { menuState } from "../../commands/menuState";
 import { runAction, type Action } from "../../store/commands";
-import { BROWSER_RESERVED, EXTRA_SHORTCUT } from "./appMenuPlacement";
+import { BROWSER_RESERVED, MENU_SHORTCUT } from "./appMenuPlacement";
 import { TREE_PATHS } from "./menuPaths";
 import { type MenuEntry } from "./menuTree";
 
@@ -23,13 +24,15 @@ function withNote(title: string | undefined, note: string): string {
 export function leaf(action: Action, shortcut: string | undefined, menu?: string): LeafItem {
   const disabled = value(action.disabled) ?? false;
   const reason = value(action.disabledReason);
+  const state = menuState(action.id);
+  const check = state && "check" in state ? state.check : undefined;
   return {
-    label: action.labelFn ? action.labelFn() : action.label,
+    label: check?.label ?? (action.labelFn ? action.labelFn() : action.label),
     run: () => {
       if (menu && !action.danger && !action.perEntity) recordMenuUse(menu, action.id); // the menu's recent commands
       runAction(action);
     },
-    checked: value(action.checked),
+    checked: check ? check.checked : value(action.checked),
     disabled,
     danger: action.danger,
     title: disabled && reason ? reason : action.description,
@@ -37,21 +40,29 @@ export function leaf(action: Action, shortcut: string | undefined, menu?: string
   };
 }
 
-/** `leaf` with everything a listed row carries: its chords and their caveats. */
+/** `leaf` with everything a listed row carries: its one chord (none for one a
+ *  browser tab never delivers) and the tooltip's caveats. */
 export function menuLeaf(action: Action, menu: string, formatShortcut: (shortcut: string) => string): LeafItem {
-  const item = leaf(action, action.shortcut ? formatShortcut(action.shortcut) : undefined, menu);
-  const extra = EXTRA_SHORTCUT[action.id];
-  if (extra && item.shortcutLabel) item.shortcutLabel = `${item.shortcutLabel}, ${formatShortcut(extra)}`;
-  if (!hasDesktopShell() && BROWSER_RESERVED.has(action.id) && item.shortcutLabel) {
-    const reserved = item.shortcutLabel;
-    item.shortcutLabel = `${reserved} (desktop app)`;
-    item.title = withNote(item.title, `Desktop app only: browsers reserve ${reserved}.`);
-  }
+  const chord = MENU_SHORTCUT[action.id] ?? action.shortcut;
+  const shown = chord ? formatShortcut(chord) : undefined;
+  const reserved = shown !== undefined && !hasDesktopShell() && BROWSER_RESERVED.has(action.id);
+  const item = leaf(action, reserved ? undefined : shown, menu);
+  if (reserved) item.title = withNote(item.title, `${shown} works in the desktop app only: browsers reserve it.`);
   // A bare-letter shortcut (F, Y, P, A, ?) is ignored while a text field has focus (UX menus audit N18).
   if (!item.disabled && action.shortcut && /^[A-Za-z?]$/.test(action.shortcut)) {
     item.title = withNote(item.title, "The bare-key shortcut works when no text field has focus.");
   }
   return item;
+}
+
+/** What a menu lists for one command: its row, or the radio group that stands
+ *  for it (commands/menuState.ts), gated by the command's own disabled state. */
+function stateRows(action: Action, menu: string, formatShortcut: (shortcut: string) => string): ContextMenuItem[] {
+  const state = menuState(action.id, action.shortcut ? formatShortcut(action.shortcut) : undefined);
+  if (!state || !("rows" in state)) return [menuLeaf(action, menu, formatShortcut)];
+  const disabled = value(action.disabled) ?? false;
+  const reason = value(action.disabledReason);
+  return state.rows.map((it) => ("label" in it ? { ...it, disabled, ...(disabled ? { title: reason } : {}) } : it));
 }
 
 const isRule = (i: ContextMenuItem): boolean => "separator" in i;
@@ -78,11 +89,11 @@ export function buildTreeMenu(
 ): { items: ContextMenuItem[]; listed: Map<string, Action> } {
   const byId = new Map(actions.map((a) => [a.id, a]));
   const listed = new Map<string, Action>(); // what this menu lists (its recent commands draw from it)
-  const row = (action: Action | undefined, as?: string): LeafItem[] => {
-    if (!action) return [];
-    if (!action.danger && !action.perEntity) listed.set(action.id, action);
-    const item = menuLeaf(action, menu, formatShortcut);
-    return [as ? { ...item, label: as } : item];
+  const row = (action: Action | undefined, as?: string): ContextMenuItem[] => {
+    if (!action || value(action.hidden)) return []; // `hidden`: this computer can never run it
+    if (!action.danger && !action.perEntity && !menuState(action.id)) listed.set(action.id, action);
+    const made = stateRows(action, menu, formatShortcut);
+    return as ? made.map((it) => ("radio" in it ? it : { ...it, label: as })) : made;
   };
   const build = (list: readonly MenuEntry[]): ContextMenuItem[] =>
     tidy(list.flatMap((e): ContextMenuItem[] => {

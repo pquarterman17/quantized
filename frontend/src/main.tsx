@@ -5,6 +5,7 @@ import App from "./App";
 import { warmDefaultGraphTemplate } from "./commands/plotCommands";
 import { connectLifecycle } from "./lib/lifecycle";
 import { lazyRegion } from "./lib/lazyRegion";
+import { probeOriginCom } from "./lib/originAvailability";
 import { isCalcOnlyView, isConvertView } from "./lib/viewMode";
 import { warmSaveModules } from "./store/workspaceIOLazy";
 import "./styles/index.css";
@@ -21,6 +22,7 @@ if (!new URLSearchParams(window.location.search).has("harness")) {
 void import("./store/textEditWatch").then((m) => m.installTextEditWatch()).catch(() => undefined);
 // An axis title that is its column's own name follows the plot to another column (store/axisTitleFollow.ts); lazy, also under the harness.
 void import("./store/axisTitleFollow").then((m) => m.installAxisTitleFollow()).catch(() => undefined);
+if (!isConvertView()) probeOriginCom(); // File > Export lists Send to Origin only where the backend can
 if (!isConvertView()) void warmDefaultGraphTemplate(); // gap audit 5 #1: its chunk loads only when a default is set
 
 // ── Visual-verification seam (tools/visual) ─────────────────────────────────

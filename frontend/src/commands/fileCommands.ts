@@ -4,6 +4,7 @@
 // stays the thin aggregator. It owns file/workspace commands plus figure
 // build/export entries that are intentionally filed under Plot.
 
+import { originComAvailable } from "../lib/originAvailability";
 import { exportConsolidated, exportHdf5, exportOrigin, exportXrdCsv, originComStatus, sendToOrigin } from "../lib/api";
 import { makeDemoDataset } from "../lib/demo";
 import { hasDesktopShell } from "../lib/desktopBridge";
@@ -166,6 +167,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       id: "pack-project",
       group: "File",
       label: "Pack project…",
+      hidden: () => !hasDesktopShell(),
       disabled: () => !hasDesktopShell(),
       disabledReason: "Pack project needs the desktop app: a browser tab cannot choose a destination folder.",
       // Body lives in lazily-imported commands/packProjectCommands.ts (that
@@ -338,6 +340,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       id: "send-to-origin",
       group: "File",
       label: "Send to Origin…",
+      hidden: () => !originComAvailable(),
       // Body lives in lazily-imported commands/fileCommandsLazy.ts (bundle-
       // size ratchet — see that file's own doc comment): a Windows-only,
       // feature-flagged COM path most sessions never touch has no business

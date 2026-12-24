@@ -71,6 +71,9 @@ export function rememberDialog(entry: DialogEntry): void {
   lastDialog = null;
 }
 
+/** Is there an operation Repeat can run again? */
+export const canRepeat = (): boolean => repeatable !== null;
+
 /** The menu-opened dialog to reopen, when it is newer than the last dialog command. */
 export const lastOpenedDialog = (): DialogEntry | null => openedDialog;
 

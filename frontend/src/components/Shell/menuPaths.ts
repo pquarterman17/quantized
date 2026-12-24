@@ -1,4 +1,5 @@
 // Where the menu tree (menuTree.ts) puts each command, looked up by id.
+import { menuState } from "../../commands/menuState";
 import type { MenuRow } from "../../lib/whatMoved";
 import type { Action } from "../../store/commands";
 import { MENU_TREE, type MenuEntry } from "./menuTree";
@@ -23,11 +24,22 @@ export const TREE_PATHS: ReadonlyMap<string, string> = new Map(
   Object.entries(MENU_TREE).flatMap(([menu, entries]) => entryIds(entries, menu, [])).reverse(),
 );
 
+/** What a command that shows state reads in the menu (commands/menuState.ts): its
+ *  check row's name, or the header (or flyout) of its radio group. */
+function shown(id: string): string | undefined {
+  const state = menuState(id);
+  if (!state) return undefined;
+  if ("check" in state) return state.check.label;
+  const first = state.rows[0];
+  if (!first) return undefined;
+  return "header" in first ? first.header : "label" in first ? first.label : undefined;
+}
+
 function addRows(entries: readonly MenuEntry[], path: string, byId: ReadonlyMap<string, Action>, out: Map<string, MenuRow>): void {
   let header: string | undefined;
   const add = (id: string, as?: string) => {
     const a = byId.get(id);
-    if (a && !out.has(id)) out.set(id, { path, label: as ?? a.label, header });
+    if (a && !out.has(id)) out.set(id, { path, label: shown(id) ?? as ?? a.label, header });
   };
   for (const e of entries) {
     if (e === "-") header = undefined;

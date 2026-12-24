@@ -68,15 +68,14 @@ export function importFailureHint(name: string, message = "", isMac: boolean = i
   return !wizardCanRead(name, message) ? "" : ` — try the Import with options (${formatShortcut(PALETTE_SHORTCUT, isMac)} → Import with options…)`;
 }
 
-/** The batch summary for status and toast. A parse failure is the wizard's
- *  second front door (#40): the auto-detect path gave up, so point at the
- *  manual guess/preview/parse one instead of just reporting the error -- for
- *  a text-like file only (`importFailureHint`). */
+/** The batch summary for the status line: short, what to do, and no parser
+ *  text. The notification holds each reason and goes away; Notifications keeps it. */
 export function importSummary(added: number, total: number, lastError: string, lastFailed: string, failedCount = 1): string {
-  // Several failures: the toast's Details lists every reason, so the status
-  // line counts them instead of repeating the last file's name and reason.
-  if (failedCount > 1) return `imported ${added}/${total} — ${failedCount} failed (the notification lists each reason)`;
-  return lastError
-    ? `imported ${added}/${total} — failed ${lastError}${importFailureHint(lastFailed, lastError)}`
-    : `imported ${added} file${plural(added)}`;
+  if (!lastError) return `imported ${added} file${plural(added)}`;
+  const landed = added > 0 ? `Imported ${added} of ${total}; ` : "";
+  const what = failedCount > 1 ? `${failedCount} files` : lastFailed;
+  const kind = failureKind(lastError, lastFailed);
+  const gone = kind === "missing" ? " — file not found" : kind === "denied" ? " — permission denied" : "";
+  const next = (failedCount === 1 && (gone || importFailureHint(lastFailed, lastError))) || " — see View ▸ Notifications";
+  return `${landed}${added > 0 ? "import failed" : "Import failed"}: ${what}${next}`;
 }

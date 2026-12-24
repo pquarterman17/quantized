@@ -6,6 +6,7 @@
 // "Edit", or "Help" — the small app-chrome groups that don't warrant their
 // own module. Behavior is unchanged — this is a verbatim move.
 
+import { setAboutOpen } from "../store/aboutDialog";
 import type { StoreGet } from "../lib/exportActive";
 import { panelPrefsSlot, resetPanelChoices, setPanelLook } from "../lib/panelPrefs";
 import { toast } from "../store/toasts";
@@ -20,7 +21,7 @@ import { showInteractionHints } from "../components/overlays/InteractionHints";
 export function buildUiCommands(s: StoreGet): Action[] {
   return [
     {
-      id: "theme", paletteOnly: true,
+      id: "theme",
       group: "View",
       section: "Appearance",
       label: "Toggle theme",
@@ -49,7 +50,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
       },
     },
     {
-      id: "accent", paletteOnly: true,
+      id: "accent",
       group: "View",
       section: "Appearance",
       label: "Cycle accent color",
@@ -151,10 +152,10 @@ export function buildUiCommands(s: StoreGet): Action[] {
     // ── Edit ──
     {
       id: "palette",
-      paletteOnly: true,
       group: "Edit",
       label: PALETTE_LABEL,
       shortcut: PALETTE_SHORTCUT,
+      paletteOnly: true, // the search box and the chord are the way in
       run: () => s().setCmdk(true),
     },
     {
@@ -201,6 +202,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
           });
       },
     },
+    { id: "about", group: "Help", label: "About Quantized", run: () => setAboutOpen(true) },
     {
       id: "what-is-this",
       group: "Help",

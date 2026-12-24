@@ -225,7 +225,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
         "arrange-panels",
         "arrange-panels-grid",
         "label-panels",
-        { header: "Panel fit" },
+        "-",
         "panel-fit",
       ],
     },
@@ -236,12 +236,10 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     {
       flyout: "Axes",
       items: [
-        { header: "X axis" },
-        { id: "scale-x-linear", as: "Linear" },
-        { id: "scale-x-log", as: "Log" },
-        { header: "Y axis" },
-        { id: "scale-y-linear", as: "Linear" },
-        { id: "scale-y-log", as: "Log" },
+        // Radio groups under their own headers (commands/menuState.ts).
+        "xLog",
+        "yLog",
+        "xTickFormat",
         "-",
         "exchange-xy",
         "break-x-axis",
@@ -438,11 +436,9 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     {
       flyout: "Appearance",
       items: [
-        { header: "Theme" },
-        { id: "theme-dark", as: "Dark" },
-        { id: "theme-light", as: "Light" },
-        { header: "Density" },
+        "theme",
         "density",
+        "accent",
         "-",
         "look-classic",
       ],
@@ -479,9 +475,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
       flyout: "This window",
       items: [
         "window-pin",
-        { header: "Link group" },
         "window-link-cycle",
-        { header: "Background" },
         "window-bg-cycle",
         "-",
         "window-popout",
@@ -493,5 +487,5 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     "-",
     { rows: "windows" },
   ],
-  Help: [{ id: "help", as: "Help" }, "shortcuts", "text-format-help", "what-is-this", "what-moved", "-", "sample-gallery", "tip-of-the-day", "interaction-hints", "-", "copy-diagnostics"],
+  Help: [{ id: "help", as: "Help" }, "shortcuts", "text-format-help", "what-is-this", "what-moved", "-", "sample-gallery", "tip-of-the-day", "interaction-hints", "-", "copy-diagnostics", "about"],
 };

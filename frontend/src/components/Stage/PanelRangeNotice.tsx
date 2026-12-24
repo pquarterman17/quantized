@@ -1,7 +1,7 @@
 // The "no curve is inside the fixed axis range" notice of a MULTI-PANEL view (a stack, a facet grid, an x-break row, a page
 // grid): ONE notice for the whole view, shown only when every panel draws nothing under the range it is drawn with (the single
 // plot's own notice is RangeHiddenNotice). It stays silent whenever it is not sure (lib/panelRangeHidden). A stack, a facet grid
-// and an x-break row are drawn under the plot's own ranges, so "Reset to autoscale" (one undoable step) clears them; the panels of
+// and an x-break row are drawn under the plot's own ranges, so "Show all data" (one undoable step) clears them; the panels of
 // a page grid hold ranges of their own (they came with the figure), so there it says so and changes nothing.
 
 import { useMemo } from "react";
@@ -14,6 +14,7 @@ import { anyRangeFixed, type FixedRanges, type InkContext } from "../../lib/rang
 import type { DefaultTrace, SeriesStyle } from "../../lib/types";
 import { resetAxisRanges } from "../../store/axisRangeReset";
 import { useApp } from "../../store/useApp";
+import NothingInView from "./NothingInView";
 import type { SpatialFetch } from "./spatialPanelFetch";
 import { describeRanges } from "./RangeHiddenNotice";
 
@@ -73,18 +74,10 @@ export default function PanelRangeNotice({ composition, stack, stackChannels, sp
   }, [composition, stack, stackChannels, spatial, spatialPayloads, defaultTrace, xLim, yLim, xScale, yScale, seriesStyles, layers, errKeyCount, errorRoles]);
   if (!shown) return null;
   return (
-    <div
-      role="status"
-      data-range-hidden-notice=""
-      className="qzk-glass"
-      style={{ position: "absolute", top: "45%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 5, maxWidth: "80%", display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", fontSize: 12 }}
-    >
-      <span>
-        {shown.spatial
-          ? "No panel of this page has a curve inside its own fixed axis range."
-          : `No curve of this view is inside the fixed axis range (${describeRanges(shown.ranges)}).`}
-      </span>
-      {shown.resettable && <button type="button" className="qz-btn" onClick={() => resetAxisRanges()}>Autoscale</button>}
-    </div>
+    <NothingInView
+      detail={shown.spatial ? "Each panel of this page has its own fixed axis range." : `Fixed axis range: ${describeRanges(shown.ranges)}`}
+      onShowAll={shown.resettable ? () => resetAxisRanges() : undefined}
+      live={shown.resettable}
+    />
   );
 }

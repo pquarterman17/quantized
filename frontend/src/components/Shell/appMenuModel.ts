@@ -81,8 +81,8 @@ export function undoHistoryMenuItems(): ContextMenuItem[] {
       submenu: rows.map((r) => ({
         label: r.label,
         checked: r.current,
+        radio: true,
         title: r.current ? "Current state" : `Jump back ${r.stepsBack} step${r.stepsBack === 1 ? "" : "s"} (Redo returns)`,
-        shortcutLabel: r.current ? "current" : undefined,
         run: () => void jumpBackInHistory(useApp.getState, r.stepsBack, r.seq),
       })),
     },
@@ -131,6 +131,7 @@ export function windowListItems(): ContextMenuItem[] {
   const rows: ContextMenuItem[] = plotWindows.slice(0, MAX_LISTED_WINDOWS).map((w) => ({
     label: displayedWindowTitle(w, datasets),
     checked: w.id === focusedWindowId,
+    radio: true,
     title: w.kind === "plot" ? "Bring this window to the front" : `Bring this ${w.kind} window to the front`,
     run: () => {
       setStageTab("plot");
@@ -151,9 +152,19 @@ function recentCommandItems(
   if (group === "Help" || loadInteractionPrefs().menuRecents !== true) return []; // Help ends with About (MenuBar)
   const rows = (loadMenuRecents()[group] ?? []).flatMap((id) => {
     const action = listed.get(id);
-    return action ? [leaf(action, action.shortcut ? formatShortcut(action.shortcut) : undefined, group)] : [];
+    return action ? [menuLeaf(action, group, formatShortcut)] : [];
   });
   return rows.length ? [{ separator: true }, { header: "Recent commands" }, ...rows] : [];
+}
+
+/** A rule after a radio group that plain rows follow, so they do not read as part of it (flyouts too). */
+function closeRadioGroups(items: readonly ContextMenuItem[]): ContextMenuItem[] {
+  const isRadio = (it: ContextMenuItem | undefined) => !!it && "radio" in it && !!it.radio;
+  return items.flatMap((it, i): ContextMenuItem[] => {
+    const row = "submenu" in it ? { ...it, submenu: closeRadioGroups(it.submenu) } : it;
+    const open = !isRadio(it) && !("separator" in it) && !("header" in it) && isRadio(items[i - 1]);
+    return open ? [{ separator: true }, row] : [row];
+  });
 }
 
 /** One menu, built from its tree (menuTree.ts). `actions` is every command. */
@@ -164,5 +175,5 @@ export function buildAppMenuItems(
 ): ContextMenuItem[] {
   const tree = MENU_TREE[group] ?? [];
   const { items, listed } = buildTreeMenu(group, tree, withHookDocs(actions), formatShortcut, { openRecent: openRecentRows, history: undoHistoryMenuItems, analyzeRecent: (all) => analyzeRecentRows(all, formatShortcut), windows: windowListItems });
-  return [...items, ...recentCommandItems(group, listed, formatShortcut)];
+  return closeRadioGroups([...items, ...recentCommandItems(group, listed, formatShortcut)]);
 }

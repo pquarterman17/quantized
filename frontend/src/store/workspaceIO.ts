@@ -61,7 +61,7 @@ const markClean = (get: SliceGet, w: Written): void => {
 const sayOk = (get: SliceGet, w: Written, path?: string): void => {
   const msg = savedMsg(w.count, path, superseded(get, w));
   get().setStatus(msg);
-  toast(msg, "ok");
+  toast(msg, "ok", { replaces: "file-saved" }); // the download fallback's "Downloaded …" says the same thing
 };
 
 /** `prepareWorkspaceState` + serialize in one call, for the ONE caller that

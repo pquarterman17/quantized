@@ -14,8 +14,8 @@ export async function cancelPublicationPreview(): Promise<void> {
   if (
     figurePublicationDirty(state.figurePublicationSession) &&
     !(await askConfirm(
-      "Discard unpublished publication changes?",
-      "Changes made in this Publication Preview will be lost.",
+      "Discard export changes?",
+      "Changes made in the figure export window will be lost.",
       "Discard changes",
       true,
     ))

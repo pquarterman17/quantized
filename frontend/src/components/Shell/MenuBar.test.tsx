@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import MenuBar from "./MenuBar";
@@ -6,6 +6,7 @@ import { PALETTE_LABEL, useCommands, type Action } from "../../store/commands";
 import { pressEscape } from "../../test/pressEscape";
 import { useApp } from "../../store/useApp";
 import { useGlobalShortcuts } from "../../useGlobalShortcuts";
+import { buildUiCommands } from "../../commands/uiCommands";
 
 const actions: Action[] = [
   { id: "imp", group: "File", label: "Import data…", run: vi.fn() },
@@ -96,11 +97,19 @@ describe("MenuBar", () => {
     expect(actions[2].run as ReturnType<typeof vi.fn>).toHaveBeenCalledOnce();
   });
 
-  it("leaves the command palette to the search box, not a Help row", async () => {
-    render(<MenuBar actions={actions} onOpenPalette={vi.fn()} />);
+  it("Help has one About row, which opens the app's own About dialog", async () => {
+    const about = vi.fn();
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const command = buildUiCommands(useApp.getState).find((c) => c.id === "about")!;
+    render(<MenuBar actions={[...actions, { ...command, run: about }]} onOpenPalette={vi.fn()} />);
     await openMenu("Help");
-    expect(screen.getByText("About Quantized ↗")).toBeInTheDocument();
-    expect(screen.queryByText(PALETTE_LABEL)).toBeNull();
+    const rows = screen.getAllByRole("menuitem").map((r) => r.textContent ?? "");
+    expect(rows.filter((t) => /about|build info/i.test(t))).toEqual(["About Quantized"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "About Quantized" }));
+    expect(about).toHaveBeenCalledOnce();
+    expect(screen.queryByText(PALETTE_LABEL)).toBeNull(); // the search box is the way to the palette
+    expect(open).not.toHaveBeenCalled();
+    open.mockRestore();
   });
   it("turns long-menu sections into shallow task flyouts", async () => {
     const sectioned: Action[] = [
@@ -204,7 +213,7 @@ describe("MenuBar", () => {
     expect(
       screen.getByRole("menuitemcheckbox", { name: "Library" }),
     ).toHaveAttribute("aria-checked", "true");
-    const disabledPlot = screen.getByTitle("Select data first");
+    const disabledPlot = within(screen.getByRole("menu", { name: "View" })).getByRole("menuitem", { name: "Plot" });
     expect(disabledPlot).toHaveAttribute("aria-disabled", "true"); // focusable, not natively disabled (UX menus N2)
     fireEvent.click(screen.getByText("File"));
     expect(screen.getByRole("menuitem", { name: "Remove all…" })).toHaveClass(

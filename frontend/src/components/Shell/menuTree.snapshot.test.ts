@@ -79,13 +79,16 @@ describe("menu trees", () => {
       Worksheet >
         Named ranges…
         Show formulas
-        Protect or unprotect sheet
+        Protect sheet
         Re-import from source
         Insert graph into sheet…
       Recalculate >
         Recalculate now
         ---
-        Recalc mode (now auto)
+        [Recalculation mode]
+        Automatic
+        Manual
+        Off
         ---
         Pipeline…"
     `);
@@ -94,8 +97,8 @@ describe("menu trees", () => {
   it("Plot", () => {
     expect(tree("Plot")).toMatchInlineSnapshot(`
       "Autoscale
-      Toggle grid lines
-      Toggle legend
+      Grid lines
+      Legend
       ---
       New plot >
         [Basic]
@@ -137,19 +140,36 @@ describe("menu trees", () => {
         Arrange panels
         Arrange panels in a grid…
         Label panels…
-        [Panel fit]
-        Multi-panel fit (now frames)
+        ---
+        Panel fit >
+          [Multi-panel fit]
+          Letterbox
+          Fill the window
       Change plot type…
       Graph data…
       Plot setup…
       ---
       Axes >
-        [X axis]
+        [X axis scale]
         Linear
         Log
-        [Y axis]
+        Reciprocal
+        [Y axis scale]
         Linear
         Log
+        Reciprocal
+        ---
+        Tick format >
+          [X axis]
+          Auto
+          Fixed
+          Scientific
+          Engineering
+          [Y axis]
+          Auto
+          Fixed
+          Scientific
+          Engineering
         ---
         Exchange X and Y axes
         Break x-axis at gaps…
@@ -166,8 +186,8 @@ describe("menu trees", () => {
         Error bars…
       View >
         [View as]
-        Toggle stacked layout
-        Toggle statistics view
+        Stacked layout
+        Statistics view
         Magnifier inset
         [History]
         Previous view
@@ -330,10 +350,21 @@ describe("menu trees", () => {
         Reset layout…
       Appearance >
         [Theme]
-        Dark
+        System
         Light
+        Dark
         [Density]
-        Cycle density (now regular)
+        Compact
+        Regular
+        Comfortable
+        ---
+        Accent color >
+          [Accent color]
+          Violet
+          Teal
+          Ocean
+          Amber
+          Rose
         ---
         Origin-style look
       ---
@@ -361,10 +392,15 @@ describe("menu trees", () => {
         Float all
       This window >
         Pin window
-        [Link group]
-        Link window group (now off)
-        [Background]
-        Window background (now theme)
+        [Link window group]
+        None
+        Group 1
+        Group 2
+        Group 3
+        [Window background]
+        Theme
+        Light
+        Dark
         ---
         Pop out to desktop window
       ---
@@ -388,7 +424,8 @@ describe("menu trees", () => {
       Tip of the day
       Show interaction hints
       ---
-      Copy diagnostics"
+      Copy diagnostics
+      About Quantized"
     `);
   });
 
@@ -431,7 +468,6 @@ describe("menu trees", () => {
         [Origin]
         Origin script (.ogs)
         Origin project (.opj)
-        Send to Origin…
         [Other]
         Imported Origin page…
         Convert files…
@@ -441,13 +477,10 @@ describe("menu trees", () => {
         Append project…
         Open without window layout…
         Relink sources…
-        Pack project…
         ---
         [Recovery]
         Delete recovery copy
         Trash…
-        Take over editing
-        Open as copy
       Preferences…
       ---
       Remove all…"

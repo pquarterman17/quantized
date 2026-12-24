@@ -2,6 +2,7 @@
 // replaced the 360 px root-height budget, and no dangling or repeated entry.
 import { describe, expect, it } from "vitest";
 
+import { menuState } from "../../commands/menuState";
 import type { Action } from "../../store/commands";
 import { LISTED_TWICE, TREE_PATHS } from "./menuPaths";
 import { menuOf, outline, registry } from "./menuTestKit.testkit";
@@ -20,9 +21,14 @@ const unknown = (listed: readonly string[], actions: readonly Action[]): string[
   return listed.filter((id) => !real.has(id) && !DYNAMIC_IDS.test(id));
 };
 
-const isHeader = (e: MenuEntry) => typeof e === "object" && "header" in e;
+/** A radio group (commands/menuState.ts) brings its own header. */
+const headed = (id: string): boolean => {
+  const state = menuState(id);
+  return !!state && "rows" in state && state.rows.some((r) => "header" in r);
+};
+const isHeader = (e: MenuEntry) => (typeof e === "string" ? headed(e) : "header" in e);
 /** Rows a reader sees: not separators, not headers. */
-const rowCount = (items: readonly MenuEntry[]) => items.filter((e) => e !== "-" && !isHeader(e)).length;
+const rowCount = (items: readonly MenuEntry[]) => items.filter((e) => e !== "-" && !(typeof e === "object" && "header" in e)).length;
 
 function flyouts(entries: readonly MenuEntry[], path: string): [string, readonly MenuEntry[]][] {
   return entries.flatMap((e) =>

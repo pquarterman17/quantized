@@ -24,7 +24,7 @@ const STATE_ROWS: ReadonlySet<string> = new Set([
 const PROPER = new Set([
   "Origin", "SQLite", "CSV", "HDF5", "SVG", "PDF", "PNG", "XRD", "XYZ", "RSM", "ROI", "AFM", "SIMS", "FFT",
   "PLS", "Bland-Altman", "Pareto", "Argand", "Nyquist", "Williamson-Hall", "Pawley", "Tauc", "Curie-Weiss",
-  "Dark", "Light", "X", "Y", "Z", "A", "PSD", "MAD", "dY/dX", "d²Y/dX²", "dlog(Y)/dlog(X)", "Z-score",
+  "Dark", "Light", "Quantized", "X", "Y", "Z", "A", "PSD", "MAD", "dY/dX", "d²Y/dX²", "dlog(Y)/dlog(X)", "Z-score",
 ]);
 
 /** Parentheses the redesign plan's own menu tree (section 4) prints. */

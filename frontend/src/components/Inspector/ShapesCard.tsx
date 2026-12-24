@@ -90,7 +90,7 @@ export default function ShapesCard() {
                 title="Remove"
                 onClick={(e) => {
                   e.stopPropagation();
-                  removeRowSafely(containerRef.current, () => removeShape(sh.id));
+                  removeRowSafely(containerRef.current, () => removeShape(sh.id, true));
                 }}
                 onKeyDown={absorbStrayDeleteOnContainer}
               >
@@ -126,7 +126,7 @@ export default function ShapesCard() {
               "Delete all shapes",
               true,
             ).then((confirmed) => {
-              if (confirmed) clearShapes();
+              if (confirmed) clearShapes(true);
             });
           }}
           style={{ marginTop: 6 }}

@@ -27,7 +27,7 @@ export default function StatsChooserPanel() {
   const faint = { color: "var(--text-faint)" } as const;
 
   return (
-    <ToolWindow id="statschooser" title="Test chooser" width={400} onClose={() => setOpen(false)}>
+    <ToolWindow id="statschooser" title="Test chooser" width={400} dockable onClose={() => setOpen(false)}>
       {!c.active ? (
         <div className="qzk-helptext" style={faint}>
           Select a dataset to analyze.

@@ -65,6 +65,7 @@ function axisScale(id: string, axis: "x" | "y", scale: "linear" | "log", s: Stor
   const log = scale === "log";
   return {
     id: `scale-${id}`,
+    paletteOnly: true, // the Axes radio groups stand for these in the menu
     group: "Plot",
     section: "Axes",
     label: `${log ? "Log" : "Linear"} ${A} scale`,

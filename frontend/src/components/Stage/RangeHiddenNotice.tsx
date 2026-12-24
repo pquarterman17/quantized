@@ -1,18 +1,21 @@
 // A notice on the plot when its FIXED axis range leaves not one point visible (a blank canvas that says nothing). It names the
-// range and offers "Reset to autoscale": one undoable step (Back view for the live plot, Undo for a background window). It
+// range and offers "Show all data": one undoable step (Back view for the live plot, Undo for a background window). It
 // never changes a range by itself, and it goes away when a point is visible again. Lazy: loaded with the first plot, drawn
 // only in this state. `view` + `windowId` = a background window (its own range); without them, the live plot.
 
 import { useMemo } from "react";
 
+import { fmtNum } from "../../lib/format";
 import { anyRangeFixed, fixedRangesHideEverything, type FixedRanges } from "../../lib/rangeHidesAll";
 import type { PlotPayload } from "../../lib/plotdata";
 import type { PlotView } from "../../lib/plotview";
 import type { DefaultTrace, SeriesStyle } from "../../lib/types";
 import { resetAxisRanges } from "../../store/axisRangeReset";
 import { useApp } from "../../store/useApp";
+import NothingInView from "./NothingInView";
 
-const lim = (l: readonly [number | null, number | null]) => `${l[0] ?? "auto"} to ${l[1] ?? "auto"}`;
+const end = (v: number | null) => (v === null ? "auto" : fmtNum(v));
+const lim = (l: readonly [number | null, number | null]) => `${end(l[0])} to ${end(l[1])}`;
 
 /** Say which fixed ranges the plot holds, e.g. "X 1000 to 2000; Y 0 to 1". */
 export function describeRanges(r: FixedRanges): string {
@@ -44,14 +47,10 @@ export default function RangeHiddenNotice({ payload, styles, defaultTrace, moreI
   );
   if (!hides || !anyRangeFixed({ xLim, yLim, y2Lim })) return null;
   return (
-    <div
-      role="status"
-      data-range-hidden-notice=""
-      className="qzk-glass"
-      style={{ position: "absolute", top: "45%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 5, maxWidth: "80%", display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", fontSize: 12 }}
-    >
-      <span>No curve of this graph is inside the fixed axis range ({describeRanges({ xLim, yLim, y2Lim })}).</span>
-      <button type="button" className="qz-btn" onClick={() => resetAxisRanges(windowId)}>Autoscale</button>
-    </div>
+    <NothingInView
+      detail={`Fixed axis range: ${describeRanges({ xLim, yLim, y2Lim })}`}
+      onShowAll={() => resetAxisRanges(windowId)}
+      live={!view}
+    />
   );
 }

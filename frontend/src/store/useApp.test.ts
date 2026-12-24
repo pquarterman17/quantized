@@ -1484,7 +1484,7 @@ describe("useApp importFiles", () => {
 
     expect(useApp.getState().datasets).toHaveLength(1);
     expect(useApp.getState().datasets[0].name).toBe("good.dat");
-    expect(useApp.getState().status).toContain("failed bad.zzz");
+    expect(useApp.getState().status).toContain("import failed: bad.zzz");
     // #40: a parse failure points at the wizard's manual guess/preview/parse path.
     expect(useApp.getState().status).toContain("Import with options");
   });
@@ -1496,7 +1496,7 @@ describe("useApp importFiles", () => {
     );
     await useApp.getState().importFiles([fakeFile("junk.opju")]);
 
-    expect(useApp.getState().status).toContain("failed junk.opju");
+    expect(useApp.getState().status).toContain("Import failed: junk.opju");
     expect(useApp.getState().status).not.toContain("Import with options");
   });
 
@@ -2344,7 +2344,7 @@ describe("useApp pasteDataFromClipboard (gap #47 — structured clipboard paste)
   });
 
   it("surfaces the backend's error message and adds nothing on a parse failure", async () => {
-    readText.mockResolvedValue("garbage");
+    readText.mockResolvedValue("1,2");
     vi.mocked(guessImportSettings).mockResolvedValue({});
     vi.mocked(parseImportText).mockRejectedValue(new Error("no data rows found"));
     const before = useApp.getState().datasets.length;

@@ -5,7 +5,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { buildAppActions } from "../../appCommands";
-import { MENU_STATE_IDS } from "../../commands/menuState";
 import { AUX_VIEW_HAS_OWN_EXPORT, AUX_VIEW_IS_NOT_XY } from "../../lib/auxFigureView";
 import { runExportFigureCommand } from "../../lib/exportFigureCommand";
 import { buildStageFigureSpec, POLAR_MAP_EXPORT_REFUSAL } from "../../lib/figureSpecStage";
@@ -16,13 +15,15 @@ import type { Dataset } from "../../lib/types";
 import { mergeSearchable } from "../../commands/hookCommandDocs";
 import { useStatsTestsStore } from "../../store/statsTests";
 import { useApp } from "../../store/useApp";
-import { findRow, menuOf, MENUS, walk } from "./menuTestKit.testkit";
+import type { ContextMenuItem } from "../overlays/ContextMenu";
+import { findRow, menuOf, MENUS, rows, walk } from "./menuTestKit.testkit";
 
 const state = () => useApp.getState();
 const all = () => buildAppActions(state);
 // The palette list: the registry with the legacy-label synonyms merged in, as the app builds it.
 const palette = () => mergeSearchable(all(), []);
 const find = (label: string) => findRow(all(), label);
+const menu = (group: string) => menuOf(group, all());
 
 const ds = {
   id: "d1",
@@ -37,7 +38,7 @@ afterEach(() => {
   useApp.setState({ polarMode: false });
 });
 
-const XY_ONLY = ["Toggle legend", "Toggle grid lines", "Log Y scale", "Format axes…", "Autoscale"];
+const XY_ONLY = ["Legend", "Grid lines", "Log", "Format axes…", "Autoscale"];
 const EXPORTS = ["Export figure…"];
 
 describe("M1: aux-figure views disable the XY-only commands", () => {
@@ -67,14 +68,14 @@ describe("M1: aux-figure views disable the XY-only commands", () => {
 
   it("a polar LINES plot (not the map) keeps the XY menu", () => {
     useApp.setState({ polarMode: true });
-    expect(find("Toggle legend")?.disabled).toBe(false);
+    expect(find("Legend")?.disabled).toBe(false);
   });
 
   it("a stale view flag with no active dataset disables nothing (the stage is not mounted)", () => {
     setPlots2Mode("hexbin");
     useApp.setState({ activeId: null });
     expect(find("Change plot type…")?.disabled).toBe(true); // nothing to act on: the ordinary reason
-    expect(find("Toggle legend")?.title).toBe("Import or select a dataset first");
+    expect(find("Legend")?.title).toBe("Import or select a dataset first");
   });
 
   it("the palette's Export PDF refuses before any dialog (no format question, no XY export)", async () => {
@@ -124,8 +125,9 @@ describe("M3: SPC and life tests have direct commands and an Analyze flyout", ()
 });
 
 describe("M9: Ctrl+N cannot reach a browser tab", () => {
-  it("New workbook carries the desktop-app note like the window chords", () => {
-    expect(find("New workbook")?.shortcutLabel).toContain("(desktop app)");
+  it("New workbook shows no chord in a browser and says why, like the window chords", () => {
+    expect(find("New workbook")?.shortcutLabel).toBeUndefined(); // no chord a tab cannot deliver
+    expect(find("New workbook")?.title).toContain("desktop app only");
   });
 });
 
@@ -140,19 +142,36 @@ describe("N2: one phrase for 'no dataset'", () => {
   });
 });
 
-describe("N3: toggles and cycles show their state", () => {
-  it("checks grid / legend / statistics view and names the current cycle value", () => {
+describe("N3: state is shown, not cycled", () => {
+  const axes = () => (menu("Plot").find((i) => "label" in i && i.label === "Axes") as { submenu: ContextMenuItem[] }).submenu;
+  /** The checked radio under `header`. */
+  const picked = (items: ContextMenuItem[], header: string): string | undefined => {
+    const from = items.findIndex((i) => "header" in i && i.header === header);
+    return rows(items.slice(from + 1)).find((r) => r.checked)?.label;
+  };
+
+  it("checks grid / legend and marks each axis scale in a radio group", () => {
     useApp.setState({ showGrid: true, showLegend: false, yScale: "log" });
-    expect(find("Toggle grid lines")?.checked).toBe(true);
-    expect(find("Toggle legend")?.checked).toBe(false);
-    // The cycle commands are search and shortcut only; the menu lists the scales.
-    expect(all().find((a) => a.id === "yLog")?.paletteOnly).toBe(true);
+    expect(find("Grid lines")?.checked).toBe(true);
+    expect(find("Legend")?.checked).toBe(false);
+    expect(picked(axes(), "Y axis scale")).toBe("Log");
+    expect(picked(axes(), "X axis scale")).toBe("Linear");
+    // The palette keeps the command and its name.
     expect(all().find((a) => a.id === "yLog")?.label).toBe("Cycle Y axis scale");
   });
 
-  it("every state-table id is a real command", () => {
-    const ids = new Set(all().map((a) => a.id));
-    expect(MENU_STATE_IDS.filter((id) => !ids.has(id))).toEqual([]);
+  it("picking a radio sets that value", () => {
+    useApp.setState({ yScale: "linear", recalcMode: "auto", density: "regular" });
+    const run = (label: string) => (find(label) as unknown as { run: () => void }).run();
+    run("Manual");
+    run("Compact");
+    run("Reciprocal"); // the first one: X
+    expect(state()).toMatchObject({ recalcMode: "manual", density: "compact", xScale: "reciprocal" });
+  });
+
+  it("disables a whole group with the command's reason", () => {
+    useApp.setState({ datasets: [], activeId: null });
+    expect(find("Log")).toMatchObject({ disabled: true, title: "Import or select a dataset first" });
   });
 });
 
@@ -175,7 +194,6 @@ describe("N5 / N6: label hygiene", () => {
     expect(rankActions(palette(), "Graph Builder drag columns wells", {})[0]?.a.id).toBe("graph-builder");
     expect(rankActions(palette(), "frequency count bin a column", {})[0]?.a.id).toBe("frequency-count");
   });
-
 });
 
 describe("N15 / N17 / N18", () => {

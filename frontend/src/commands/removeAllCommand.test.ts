@@ -48,7 +48,8 @@ describe("File ▸ Remove all", () => {
     vi.mocked(askConfirm).mockResolvedValue(false);
     await runRemoveAll();
     const message = vi.mocked(askConfirm).mock.calls[0][1];
-    expect(message).toContain("undo this until you close the app");
+    expect(message).toContain("Edit ▸ Undo brings it back while it is still in the undo history");
+    expect(message).not.toContain("until you close the app"); // the history is bounded (undoDepth)
     expect(message).not.toContain("can't be undone");
   });
 
