@@ -5,7 +5,8 @@
 
 import { guessImportSettings, parseImportText } from "../lib/api";
 import { lit } from "../lib/macro";
-import { plural } from "../lib/plural";
+import { hasNoNumbers, hasNumericCell, indexSingleColumn, pastedColumns } from "../lib/pasteTable";
+import { count } from "../lib/plural";
 import { nextDatasetId } from "./idSeq";
 import { toast } from "./toasts";
 import type { AppState } from "./useApp";
@@ -17,9 +18,18 @@ type SliceGet = () => AppState;
 let _pasteSeq = 0;
 
 export async function pasteDataRun(text: string, set: SliceSet, get: SliceGet): Promise<void> {
+  const refuse = (): void => {
+    const msg = "Clipboard has no numeric table";
+    get().setStatus(msg, "danger");
+    toast(msg, "danger");
+  };
+  if (!hasNumericCell(text)) return refuse();
   try {
-    const settings = await guessImportSettings(text);
-    const data = await parseImportText(text, settings);
+    const indexed = indexSingleColumn(text);
+    const table = indexed ?? text;
+    const settings = await guessImportSettings(table);
+    const data = await parseImportText(table, settings);
+    if (hasNoNumbers(data)) return refuse();
     _pasteSeq += 1;
     const id = nextDatasetId();
     const name = `pasted data ${_pasteSeq}`;
@@ -29,7 +39,7 @@ export async function pasteDataRun(text: string, set: SliceSet, get: SliceGet): 
       kind: "import",
       params: { name },
     });
-    const msg = `${name} — ${data.time.length} rows, ${data.labels.length} column${plural(data.labels.length)}`;
+    const msg = `${name} — ${count(data.time.length, "row")}, ${count(pastedColumns(data, indexed !== null), "column")}${indexed ? " (row number as X)" : ""}`;
     // Worksheet audit #21: the parser's notes (a decimal-comma cell left
     // blank, a column read as text) are part of the outcome — say them,
     // never leave a NaN unexplained.
