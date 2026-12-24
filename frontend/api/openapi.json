@@ -7288,6 +7288,31 @@
           "cell": {
             "$ref": "#/components/schemas/UnitCell"
           },
+          "cell_atoms": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AtomSite"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cell Atoms"
+          },
+          "cell_atoms_problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cell Atoms Problem"
+          },
           "formula": {
             "title": "Formula",
             "type": "string"
@@ -36701,6 +36726,145 @@
         "title": "StrainRequest",
         "type": "object"
       },
+      "StructureAtom": {
+        "properties": {
+          "occupancy": {
+            "anyOf": [
+              {
+                "maximum": 1.5,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occupancy"
+          },
+          "symbol": {
+            "maxLength": 8,
+            "minLength": 1,
+            "title": "Symbol",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          },
+          "z": {
+            "title": "Z",
+            "type": "number"
+          }
+        },
+        "required": [
+          "symbol",
+          "x",
+          "y",
+          "z"
+        ],
+        "title": "StructureAtom",
+        "type": "object"
+      },
+      "StructureCell": {
+        "description": "Lengths in Angstrom, angles in degrees.",
+        "properties": {
+          "a": {
+            "exclusiveMinimum": 0.0,
+            "title": "A",
+            "type": "number"
+          },
+          "alpha": {
+            "default": 90,
+            "exclusiveMaximum": 180.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Alpha",
+            "type": "number"
+          },
+          "b": {
+            "exclusiveMinimum": 0.0,
+            "title": "B",
+            "type": "number"
+          },
+          "beta": {
+            "default": 90,
+            "exclusiveMaximum": 180.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Beta",
+            "type": "number"
+          },
+          "c": {
+            "exclusiveMinimum": 0.0,
+            "title": "C",
+            "type": "number"
+          },
+          "gamma": {
+            "default": 90,
+            "exclusiveMaximum": 180.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Gamma",
+            "type": "number"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "c"
+        ],
+        "title": "StructureCell",
+        "type": "object"
+      },
+      "StructureIn": {
+        "description": "A crystal structure to compute a pattern from. ``atoms`` is the FULL cell (symmetry\napplied); without atoms only the line positions its ``centering`` allows are used.",
+        "properties": {
+          "atoms": {
+            "items": {
+              "$ref": "#/components/schemas/StructureAtom"
+            },
+            "maxItems": 2000,
+            "title": "Atoms",
+            "type": "array"
+          },
+          "cell": {
+            "$ref": "#/components/schemas/StructureCell"
+          },
+          "centering": {
+            "default": "P",
+            "enum": [
+              "P",
+              "F",
+              "I",
+              "A",
+              "B",
+              "C",
+              "R"
+            ],
+            "title": "Centering",
+            "type": "string"
+          },
+          "formula": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Formula",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "cell"
+        ],
+        "title": "StructureIn",
+        "type": "object"
+      },
       "StructurePathRequest": {
         "properties": {
           "path": {
@@ -41106,6 +41270,244 @@
         "title": "XrdCsvRequest",
         "type": "object"
       },
+      "XrdExcludedPeak": {
+        "properties": {
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "two_theta": {
+            "title": "Two Theta",
+            "type": "number"
+          }
+        },
+        "required": [
+          "index",
+          "two_theta",
+          "reason"
+        ],
+        "title": "XrdExcludedPeak",
+        "type": "object"
+      },
+      "XrdIdentifiedPhase": {
+        "description": "A phase accepted into the explanation, with what the evidence supports.",
+        "properties": {
+          "absences": {
+            "title": "Absences",
+            "type": "string"
+          },
+          "alternatives": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "chance": {
+            "title": "Chance",
+            "type": "number"
+          },
+          "confidence": {
+            "enum": [
+              "supported",
+              "tentative",
+              "ambiguous",
+              "cannot_discriminate"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "duplicates": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Duplicates",
+            "type": "array"
+          },
+          "expected_by_chance": {
+            "title": "Expected By Chance",
+            "type": "number"
+          },
+          "f_obs": {
+            "title": "F Obs",
+            "type": "number"
+          },
+          "f_ref": {
+            "title": "F Ref",
+            "type": "number"
+          },
+          "fom": {
+            "title": "Fom",
+            "type": "number"
+          },
+          "formula": {
+            "title": "Formula",
+            "type": "string"
+          },
+          "intensity_basis": {
+            "enum": [
+              "computed",
+              "reference",
+              "none"
+            ],
+            "title": "Intensity Basis",
+            "type": "string"
+          },
+          "intensity_term": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intensity Term"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/XrdReferenceLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/XrdMatchedPeak"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "mean_abs_delta": {
+            "title": "Mean Abs Delta",
+            "type": "number"
+          },
+          "missing_strong": {
+            "items": {
+              "$ref": "#/components/schemas/XrdReferenceLine"
+            },
+            "title": "Missing Strong",
+            "type": "array"
+          },
+          "n_hidden": {
+            "title": "N Hidden",
+            "type": "integer"
+          },
+          "n_matched": {
+            "title": "N Matched",
+            "type": "integer"
+          },
+          "n_peaks": {
+            "title": "N Peaks",
+            "type": "integer"
+          },
+          "n_reference_lines": {
+            "title": "N Reference Lines",
+            "type": "integer"
+          },
+          "n_strong_lines": {
+            "title": "N Strong Lines",
+            "type": "integer"
+          },
+          "n_strong_observed": {
+            "title": "N Strong Observed",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "orientation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orientation"
+          },
+          "position_term": {
+            "title": "Position Term",
+            "type": "number"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "shift": {
+            "title": "Shift",
+            "type": "number"
+          },
+          "source": {
+            "enum": [
+              "builtin",
+              "structure",
+              "pattern"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "integer"
+          },
+          "ties": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Ties",
+            "type": "array"
+          },
+          "wavelength_assumed": {
+            "title": "Wavelength Assumed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "source",
+          "formula",
+          "absences",
+          "intensity_basis",
+          "wavelength_assumed",
+          "orientation",
+          "fom",
+          "f_obs",
+          "f_ref",
+          "position_term",
+          "intensity_term",
+          "shift",
+          "n_matched",
+          "n_peaks",
+          "n_strong_lines",
+          "n_strong_observed",
+          "n_reference_lines",
+          "n_hidden",
+          "expected_by_chance",
+          "chance",
+          "mean_abs_delta",
+          "matches",
+          "missing_strong",
+          "lines",
+          "step",
+          "confidence",
+          "reasons",
+          "ties",
+          "alternatives",
+          "duplicates"
+        ],
+        "title": "XrdIdentifiedPhase",
+        "type": "object"
+      },
       "XrdIndexRequest": {
         "properties": {
           "peaks": {
@@ -41295,12 +41697,195 @@
         "title": "XrdLowAngleRequest",
         "type": "object"
       },
+      "XrdMatchCandidate": {
+        "description": "One phase scored on the peaks. Positions of its lines include the ``shift``.",
+        "properties": {
+          "absences": {
+            "title": "Absences",
+            "type": "string"
+          },
+          "chance": {
+            "title": "Chance",
+            "type": "number"
+          },
+          "expected_by_chance": {
+            "title": "Expected By Chance",
+            "type": "number"
+          },
+          "f_obs": {
+            "title": "F Obs",
+            "type": "number"
+          },
+          "f_ref": {
+            "title": "F Ref",
+            "type": "number"
+          },
+          "fom": {
+            "title": "Fom",
+            "type": "number"
+          },
+          "formula": {
+            "title": "Formula",
+            "type": "string"
+          },
+          "intensity_basis": {
+            "enum": [
+              "computed",
+              "reference",
+              "none"
+            ],
+            "title": "Intensity Basis",
+            "type": "string"
+          },
+          "intensity_term": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intensity Term"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/XrdReferenceLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/XrdMatchedPeak"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "mean_abs_delta": {
+            "title": "Mean Abs Delta",
+            "type": "number"
+          },
+          "missing_strong": {
+            "items": {
+              "$ref": "#/components/schemas/XrdReferenceLine"
+            },
+            "title": "Missing Strong",
+            "type": "array"
+          },
+          "n_hidden": {
+            "title": "N Hidden",
+            "type": "integer"
+          },
+          "n_matched": {
+            "title": "N Matched",
+            "type": "integer"
+          },
+          "n_peaks": {
+            "title": "N Peaks",
+            "type": "integer"
+          },
+          "n_reference_lines": {
+            "title": "N Reference Lines",
+            "type": "integer"
+          },
+          "n_strong_lines": {
+            "title": "N Strong Lines",
+            "type": "integer"
+          },
+          "n_strong_observed": {
+            "title": "N Strong Observed",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "orientation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Orientation"
+          },
+          "position_term": {
+            "title": "Position Term",
+            "type": "number"
+          },
+          "shift": {
+            "title": "Shift",
+            "type": "number"
+          },
+          "source": {
+            "enum": [
+              "builtin",
+              "structure",
+              "pattern"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "wavelength_assumed": {
+            "title": "Wavelength Assumed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "source",
+          "formula",
+          "absences",
+          "intensity_basis",
+          "wavelength_assumed",
+          "orientation",
+          "fom",
+          "f_obs",
+          "f_ref",
+          "position_term",
+          "intensity_term",
+          "shift",
+          "n_matched",
+          "n_peaks",
+          "n_strong_lines",
+          "n_strong_observed",
+          "n_reference_lines",
+          "n_hidden",
+          "expected_by_chance",
+          "chance",
+          "mean_abs_delta",
+          "matches",
+          "missing_strong",
+          "lines"
+        ],
+        "title": "XrdMatchCandidate",
+        "type": "object"
+      },
       "XrdMatchRequest": {
         "properties": {
           "chance_guard": {
             "default": true,
             "title": "Chance Guard",
             "type": "boolean"
+          },
+          "elements": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 120,
+            "title": "Elements",
+            "type": "array"
+          },
+          "exclude_peaks": {
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 200,
+            "title": "Exclude Peaks",
+            "type": "array"
           },
           "include_builtin": {
             "default": true,
@@ -41322,12 +41907,32 @@
             ],
             "title": "Intensities"
           },
+          "ka2_wavelength": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.2,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ka2 Wavelength"
+          },
           "max_phases": {
             "default": 3,
             "maximum": 10.0,
             "minimum": 1.0,
             "title": "Max Phases",
             "type": "integer"
+          },
+          "max_shift": {
+            "default": 0.2,
+            "maximum": 2.0,
+            "minimum": 0.0,
+            "title": "Max Shift",
+            "type": "number"
           },
           "min_fom": {
             "default": 0.2,
@@ -41336,11 +41941,18 @@
             "title": "Min Fom",
             "type": "number"
           },
+          "min_matched": {
+            "default": 1,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Min Matched",
+            "type": "integer"
+          },
           "patterns": {
             "items": {
               "$ref": "#/components/schemas/PatternIn"
             },
-            "maxItems": 50,
+            "maxItems": 500,
             "title": "Patterns",
             "type": "array"
           },
@@ -41362,12 +41974,69 @@
             "title": "Peaks",
             "type": "array"
           },
+          "shift": {
+            "default": "none",
+            "enum": [
+              "none",
+              "zero",
+              "displacement"
+            ],
+            "title": "Shift",
+            "type": "string"
+          },
+          "sigmas": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sigmas"
+          },
           "strong_fraction": {
             "default": 0.1,
             "maximum": 1.0,
             "minimum": 0.0,
             "title": "Strong Fraction",
             "type": "number"
+          },
+          "structures": {
+            "items": {
+              "$ref": "#/components/schemas/StructureIn"
+            },
+            "maxItems": 50,
+            "title": "Structures",
+            "type": "array"
+          },
+          "substrates": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Substrates",
+            "type": "array"
+          },
+          "texture": {
+            "default": "powder",
+            "enum": [
+              "powder",
+              "single_family"
+            ],
+            "title": "Texture",
+            "type": "string"
           },
           "tolerance": {
             "default": 0.2,
@@ -41402,6 +42071,206 @@
           "two_theta_max"
         ],
         "title": "XrdMatchRequest",
+        "type": "object"
+      },
+      "XrdMatchResult": {
+        "properties": {
+          "excluded": {
+            "items": {
+              "$ref": "#/components/schemas/XrdExcludedPeak"
+            },
+            "title": "Excluded",
+            "type": "array"
+          },
+          "min_fom": {
+            "title": "Min Fom",
+            "type": "number"
+          },
+          "n_candidates": {
+            "title": "N Candidates",
+            "type": "integer"
+          },
+          "n_filtered": {
+            "title": "N Filtered",
+            "type": "integer"
+          },
+          "n_peaks": {
+            "title": "N Peaks",
+            "type": "integer"
+          },
+          "n_peaks_outside": {
+            "title": "N Peaks Outside",
+            "type": "integer"
+          },
+          "n_searched": {
+            "title": "N Searched",
+            "type": "integer"
+          },
+          "peak_unit": {
+            "title": "Peak Unit",
+            "type": "string"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/XrdIdentifiedPhase"
+            },
+            "title": "Phases",
+            "type": "array"
+          },
+          "ranked": {
+            "items": {
+              "$ref": "#/components/schemas/XrdMatchCandidate"
+            },
+            "title": "Ranked",
+            "type": "array"
+          },
+          "shift_kind": {
+            "title": "Shift Kind",
+            "type": "string"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/XrdSkippedPhase"
+            },
+            "title": "Skipped",
+            "type": "array"
+          },
+          "texture": {
+            "title": "Texture",
+            "type": "string"
+          },
+          "tolerance": {
+            "title": "Tolerance",
+            "type": "number"
+          },
+          "two_theta_max": {
+            "title": "Two Theta Max",
+            "type": "number"
+          },
+          "two_theta_min": {
+            "title": "Two Theta Min",
+            "type": "number"
+          },
+          "unexplained": {
+            "items": {
+              "$ref": "#/components/schemas/XrdUnexplainedPeak"
+            },
+            "title": "Unexplained",
+            "type": "array"
+          },
+          "wavelength": {
+            "title": "Wavelength",
+            "type": "number"
+          }
+        },
+        "required": [
+          "wavelength",
+          "tolerance",
+          "two_theta_min",
+          "two_theta_max",
+          "peak_unit",
+          "min_fom",
+          "texture",
+          "shift_kind",
+          "n_peaks",
+          "n_peaks_outside",
+          "n_candidates",
+          "n_searched",
+          "n_filtered",
+          "ranked",
+          "phases",
+          "unexplained",
+          "excluded",
+          "skipped"
+        ],
+        "title": "XrdMatchResult",
+        "type": "object"
+      },
+      "XrdMatchedPeak": {
+        "properties": {
+          "delta": {
+            "title": "Delta",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "obs_intensity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Obs Intensity"
+          },
+          "peak_index": {
+            "title": "Peak Index",
+            "type": "integer"
+          },
+          "ref_intensity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Intensity"
+          },
+          "ref_two_theta": {
+            "title": "Ref Two Theta",
+            "type": "number"
+          },
+          "two_theta": {
+            "title": "Two Theta",
+            "type": "number"
+          }
+        },
+        "required": [
+          "peak_index",
+          "two_theta",
+          "ref_two_theta",
+          "delta",
+          "label",
+          "obs_intensity",
+          "ref_intensity"
+        ],
+        "title": "XrdMatchedPeak",
+        "type": "object"
+      },
+      "XrdReferenceLine": {
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ref_intensity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref Intensity"
+          },
+          "two_theta": {
+            "title": "Two Theta",
+            "type": "number"
+          }
+        },
+        "required": [
+          "two_theta",
+          "label",
+          "ref_intensity"
+        ],
+        "title": "XrdReferenceLine",
         "type": "object"
       },
       "XrdSearchRequest": {
@@ -41448,6 +42317,66 @@
           "two_theta_max"
         ],
         "title": "XrdSearchRequest",
+        "type": "object"
+      },
+      "XrdSkippedPhase": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "reason"
+        ],
+        "title": "XrdSkippedPhase",
+        "type": "object"
+      },
+      "XrdUnexplainedPeak": {
+        "properties": {
+          "d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "D"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "intensity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intensity"
+          },
+          "two_theta": {
+            "title": "Two Theta",
+            "type": "number"
+          }
+        },
+        "required": [
+          "index",
+          "two_theta",
+          "d",
+          "intensity"
+        ],
+        "title": "XrdUnexplainedPeak",
         "type": "object"
       },
       "YorkRequest": {
@@ -52460,7 +53389,7 @@
     },
     "/api/reductions/xrd-match": {
       "post": {
-        "description": "Peaks -> ranked phases (built-in + supplied patterns), multi-phase residual match.",
+        "description": "Peaks -> ranked phases (built-in, structures, stick patterns) and a mixture.",
         "operationId": "xrd_match_route_api_reductions_xrd_match_post",
         "requestBody": {
           "content": {
@@ -52477,9 +53406,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response Xrd Match Route Api Reductions Xrd Match Post",
-                  "type": "object"
+                  "$ref": "#/components/schemas/XrdMatchResult"
                 }
               }
             },
