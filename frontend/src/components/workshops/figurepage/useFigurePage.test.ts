@@ -1,3 +1,4 @@
+import { setShell } from "../../../test/fakeShell";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -1212,24 +1213,24 @@ describe("useFigurePage F3.6 unified export from PageDocument", () => {
 
     // gap-4 G14 (L4): the page copy names the format and uses the native
     // Windows clipboard when the startup probe enabled it.
-    describe("native desktop clipboard (pywebview bridge mocked)", () => {
-      const g = globalThis as { pywebview?: unknown };
+    describe("native desktop clipboard (qz --desktop bridge faked)", () => {
       let calls: [string, string][] = [];
       async function installBridge(result: Record<string, unknown>) {
         calls = [];
-        g.pywebview = {
-          api: {
+        setShell(
+          {
             clipboard_probe: async () => ({ available: true }),
             copy_figure_clipboard: async (png: string, svg: string) => {
               calls.push([png, svg]);
               return result;
             },
           },
-        };
+          "pywebview",
+        );
         await primeNativeClipboard();
       }
       afterEach(async () => {
-        delete g.pywebview;
+        setShell(null);
         await primeNativeClipboard();
       });
 

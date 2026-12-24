@@ -4,7 +4,7 @@
 // (a plain Map-backed stand-in for `localStorage`, so tests never depend on
 // jsdom's real store or leak state between runs) — the same "two provider
 // instances over one mocked backing store" shape `desktopLockProvider.test.ts`
-// uses for the filesystem provider (there, a shared `window.pywebview.api`
+// uses for the filesystem provider (there, a shared shell bridge
 // mock stands in for the OS lock file).
 //
 // The forced-race tests near the bottom follow `docs/testing.md`'s evidence

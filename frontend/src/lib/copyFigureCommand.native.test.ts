@@ -1,8 +1,9 @@
-// gap-4 G14: "Copy figure" through the native Windows clipboard (pywebview
+// gap-4 G14: "Copy figure" through the native Windows clipboard (qz --desktop
 // bridge mocked; the Python half is mock-tested in
 // tests/test_desktop_bridge_clipboard.py). Split from copyFigureCommand.test.ts
 // to keep both under the module ceiling; `fakeGet` is the same minimal store.
 
+import { setShell } from "../test/fakeShell";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { renderFigureBlob } from "./api/figures";
@@ -110,7 +111,6 @@ function lastToast(): { msg: string; kind: string } | undefined {
   return useToasts.getState().toasts.at(-1);
 }
 
-const g = globalThis as { pywebview?: unknown };
 let calls: [string, string][] = [];
 let probes = 0;
 
@@ -122,8 +122,8 @@ async function installBridge(
 ) {
   calls = [];
   probes = 0;
-  g.pywebview = {
-    api: {
+  setShell(
+    {
       clipboard_probe: async () => {
         probes += 1;
         return typeof probe === "function" ? probe() : probe;
@@ -134,7 +134,8 @@ async function installBridge(
         return result;
       },
     },
-  };
+    "pywebview",
+  );
   if (prime) await primeNativeClipboard();
 }
 
@@ -154,7 +155,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  delete g.pywebview;
+  setShell(null);
   await primeNativeClipboard(); // back to "no native path"
 });
 
@@ -196,9 +197,9 @@ describe("native path", () => {
   });
 
   it("a bridge that throws fails closed too", async () => {
-    await installBridge({ available: true }, new Error("js_api call failed"));
+    await installBridge({ available: true }, new Error("bridge call failed"));
     await runCopyFigureCommand(fakeGet());
-    expect(setStatus).toHaveBeenCalledWith("copy failed: js_api call failed");
+    expect(setStatus).toHaveBeenCalledWith("copy failed: Error: bridge call failed");
   });
 });
 

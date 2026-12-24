@@ -1,26 +1,26 @@
-// The installed (Tauri) app's half of `PyWebviewApi`: the same methods, same
-// argument order and same return dicts as pywebview's `window.pywebview.api`,
-// carried by `POST /api/desktop/<method>` to the same Python `DesktopApi`
-// (quantized/routes/desktop_bridge.py, desktop_pack.py; docs/api_auth.md).
+// The desktop shells' half of `DesktopBridgeApi`: each method is
+// `POST /api/desktop/<method>` to the Python `DesktopApi`, returning its dict
+// (quantized/routes/desktop_bridge.py, desktop_pack.py, desktop_clipboard.py;
+// docs/api_auth.md). The installed app and `qz --desktop` are the same here.
 //
 // Lazy: lib/desktopBridge.ts's `api()` imports it on the first native call.
 //
-// Failures behave like a rejected pywebview promise: a non-2xx answer or a
-// network error throws, so every caller's existing catch path applies. The one
-// exception is 409, "another dialog is already open", which pywebview cannot
-// produce. Rejecting would read as "no usable bridge" and open a browser file
-// picker on top of the native dialog, so the dialog methods answer with their
-// own error dict instead. Where the caller shows `error` (save, relink, pack)
-// it is shown there; where the caller reads that dict as a cancel (open files,
-// open project, pick folder) the message is toasted here, so it is never taken
-// for the user cancelling.
+// A non-2xx answer or a network error throws, so every caller's catch path
+// applies. The one exception is 409, "another dialog is already open".
+// Rejecting would read as "no usable bridge" and open a browser file picker on
+// top of the native dialog, so the dialog methods answer with their own error
+// dict instead. Where the caller shows `error` (save, relink, pack) it is
+// shown there; where the caller reads that dict as a cancel (open files, open
+// project, pick folder) the message is toasted here, so it is never taken for
+// the user cancelling.
 //
 // The token cookie and `Origin` go with every same-origin POST on their own.
-// There are no clipboard methods: the native clipboard is pywebview only.
+// The clipboard routes exist only where the shell has a native clipboard
+// (Windows `qz --desktop`, opted in); elsewhere they answer 404.
 
 import { toast } from "../store/toasts";
 import { ensureOk, HttpError } from "./api/http";
-import type { PyWebviewApi } from "./desktopBridge";
+import type { DesktopBridgeApi } from "./desktopBridge";
 
 type Out = Record<string, unknown>;
 
@@ -42,6 +42,14 @@ function multipart(method: string, args: Out, content: string): Promise<Out> {
   return post(method, { body: form });
 }
 
+/** Renders travel as file parts too (same 1 MB field cap). */
+function figure(pngB64: string, svgB64: string): Promise<Out> {
+  const form = new FormData();
+  form.append("png", new Blob([pngB64]), "figure.png.b64");
+  form.append("svg", new Blob([svgB64]), "figure.svg.b64");
+  return post("copy_figure_clipboard", { body: form });
+}
+
 async function dialog(method: string, body: Out, busy: Out, announce = false): Promise<Out> {
   try {
     return await json(method, body);
@@ -52,9 +60,11 @@ async function dialog(method: string, body: Out, busy: Out, announce = false): P
   }
 }
 
-/** `Required`: a method added to `PyWebviewApi` without one here fails `tsc`. */
-export const httpDesktopBridge: Required<PyWebviewApi> = {
+/** `Required`: a method added to `DesktopBridgeApi` without one here fails `tsc`. */
+export const httpDesktopBridge: Required<DesktopBridgeApi> = {
   probe: () => post("probe"),
+  clipboard_probe: () => post("clipboard_probe"),
+  copy_figure_clipboard: figure,
   pick_files: (directory = "", multiple = true) =>
     dialog("pick_files", { directory, multiple }, { paths: [] }, true),
   pick_directory: (directory = "") => dialog("pick_directory", { directory }, { path: null }, true),

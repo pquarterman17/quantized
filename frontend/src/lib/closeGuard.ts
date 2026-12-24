@@ -1,15 +1,15 @@
-// The installed (Tauri) app's unsaved-changes guard: the page decides, the
-// shell enforces (src-tauri/src/close_guard.rs; plans/TAURI_NATIVE_BRIDGE_PLAN.md).
-// The page has no Tauri IPC: it arms the guard and answers over
+// The desktop shells' unsaved-changes guard: the page decides, the shell
+// enforces (src-tauri/src/close_guard.rs, quantized/desktop_close_guard.py;
+// plans/TAURI_NATIVE_BRIDGE_PLAN.md). The page arms the guard and answers over
 // `POST /api/desktop/window/*`, and the shell asks by dispatching the DOM
 // event below. Lazy, installed by App.tsx only, so the splash, DiraCulator,
-// Quick Convert and pop-outs never arm. pywebview and browser tabs: a no-op.
+// Quick Convert and pop-outs never arm. Browser tabs: a no-op.
 
 import { toast } from "../store/toasts";
 import { useApp, type AppState } from "../store/useApp";
 import { autosaveBusy } from "../useWorkspaceAutosave";
 import { postJSON } from "./api/http";
-import { isTauriShell } from "./desktopBridge";
+import { hasDesktopShell } from "./desktopBridge";
 import { workflowPrefsSlot } from "./workflowPrefs";
 
 export const CLOSE_REQUESTED = "qz:close-requested";
@@ -73,7 +73,7 @@ async function save(): Promise<boolean> {
 
 /** Arm the shell's guard and answer its questions; returns the disarm. */
 export function installCloseGuard(): () => void {
-  if (!isTauriShell()) return () => {};
+  if (!hasDesktopShell()) return () => {};
   let busy = false;
   let refocus: (() => void) | null = null;
 

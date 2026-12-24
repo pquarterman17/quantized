@@ -151,8 +151,8 @@ export default function App() {
   // PR I2 (P0-3/P1-1): swap in the real cross-process filesystem lock
   // provider the moment a desktop shell is present — a plain synchronous
   // check, same convention `runSaveWorkspace`/every other desktop-detection
-  // call site in this codebase already uses (`window.pywebview.api` is
-  // injected before this component's effects run). Dynamic import keeps the
+  // call site in this codebase already uses (the shell cookie is
+  // there before this component's effects run). Dynamic import keeps the
   // lock wire+adapter out of the eager bundle — browser tabs never need it,
   // and in desktop mode the module resolves in milliseconds at startup, long
   // before any user gesture can reach an open/save path that consults the
@@ -167,7 +167,7 @@ export default function App() {
       // gap-4 G14: probe the native clipboard once, so a copy click reads a
       // cached answer instead of awaiting the bridge before the write.
       void import("./lib/desktopClipboard").then((m) => m.primeNativeClipboard(), () => {});
-      // The installed app's unsaved-changes prompt on close (a no-op in pywebview).
+      // The desktop shells' unsaved-changes prompt on close.
       void runLazy("Loading the close guard…", () => import("./lib/closeGuard")).then((m) => {
         if (!cancelled) disarm = m.installCloseGuard();
       }, onLoadFailure);
@@ -236,7 +236,7 @@ export default function App() {
   // The app is a single-page view with no in-app navigation, so a "back"
   // gesture unloads / "reloads" it (losing transient UI state). Push a
   // sentinel history entry and re-push on every popstate so back/forward
-  // can't leave the app. Harmless in the desktop (pywebview) shell.
+  // can't leave the app. Harmless in the desktop shell.
   // Ported from fermiviewer 9ec93a0.
   useEffect(() => {
     history.pushState(null, "", location.href);
