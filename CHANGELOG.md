@@ -8,6 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
 - **Installed app: native file dialogs and real file paths.** The installed Windows, macOS and Linux app now opens and saves through the system dialogs: Save writes in place (Ctrl+S, no download), re-import reads the original file again, relink and Pack Project work, and a project open in two windows is locked. Until now only `qz --desktop` had this. Set `QZ_NATIVE_BRIDGE=0` to switch it off. Copying a figure as a vector graphic is still `qz --desktop` only.
 
@@ -34,10 +35,17 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- The Distribution histogram has titled, ticked count and value axes.
+- Normality for more than 5000 values runs Anderson-Darling and says why, instead of offering nothing.
+- The peak wizard states convergence in plain words (the solver's own text is under "Solver message"), says "no background", and names every step.
+- The Library's view switch, row menu, drag grip and collapse arrow have 24 px click targets, and the row's add button reads "+ tag".
 - **Analysis tools act on the plotted dataset.** Opening a tool from the menu or toolbar while another Library row is highlighted no longer moves the plot to that row and analyses it.
 
 ### Fixed
 
+- CSV exports report completion on the status line.
+- The Import Wizard says a binary file is not a text file instead of previewing garbage.
+- A long dataset name in the status bar truncates instead of hiding the message.
 - Calculator history for Langevin and domain wall showed the wrong units (mu_B/T, SI); the inputs were always emu/Oe and erg, so results are unchanged.
 - A Hall sweep without thickness shows the sheet density, with R_H and n blank.
 - Undefined results (critical fields, critical angle, sputter yield, mismatch stress) now read as not available.

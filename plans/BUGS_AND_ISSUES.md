@@ -135,16 +135,16 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-035 | P3 | E2E reliability | `e2e/specs/window-file-drop.spec.ts:36` fails intermittently on CI, on PRs that do not touch file drop (seen on #1044) | — | **Open** 2026-11-26. Not reproduced yet; a fix needs the forced-race evidence in `docs/testing.md`, not reruns |
 | UX-010 | P2 | Overlay a second dataset | Overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
 | UX-011 | P2 | Text import | A prose or junk `.csv` with no numeric column imports as success | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-012 | P2 | Statistics > Distribution | The histogram has no axes, ticks or labels | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
+| UX-012 | P2 | Statistics > Distribution | The histogram has no axes, ticks or labels | — | **Fixed** 2026-12-24 |
 | UX-013 | P2 | Library context menu | The multi-select context menu is overloaded and ambiguous | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-014 | P3 | Peak wizard | The peak wizard shows raw solver text | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-015 | P2 | Normality tests | A normality check for n > 5000 still calls Shapiro and offers no alternative | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-016 | P3 | Library rows | Row icons are unlabelled or misread | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-017 | P3 | Status bar and axis labels | Long status messages push status-bar items off screen; a tick label is clipped | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-018 | P3 | Export figure | The text says "Cancel discards them" but the button is "Close" | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-019 | P3 | Import Wizard | A binary file previews as garbled text with no warning | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-020 | P3 | CSV export | CSV exports give no completion message | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
-| UX-021 | P2 | Accessibility | Several hit targets are under 24 px | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
+| UX-014 | P3 | Peak wizard | The peak wizard shows raw solver text | — | **Fixed** 2026-12-24 |
+| UX-015 | P2 | Normality tests | A normality check for n > 5000 still calls Shapiro and offers no alternative | — | **Fixed** 2026-12-24: Anderson-Darling above the Shapiro limit |
+| UX-016 | P3 | Library rows | Row icons are unlabelled or misread | — | **Fixed** 2026-12-24 |
+| UX-017 | P3 | Status bar and axis labels | Long status messages push status-bar items off screen; a tick label is clipped | — | **Fixed** 2026-12-24 for the status bar; the clipped tick label is separate and still open |
+| UX-018 | P3 | Export figure | The text says "Cancel discards them" but the button is "Close" | — | **No longer exists** (checked 2026-12-24) |
+| UX-019 | P3 | Import Wizard | A binary file previews as garbled text with no warning | — | **Fixed** 2026-12-24 |
+| UX-020 | P3 | CSV export | CSV exports give no completion message | — | **Fixed** 2026-12-24 |
+| UX-021 | P2 | Accessibility | Several hit targets are under 24 px | — | **Fixed** 2026-12-24, with stacked 22 px rows still slightly under 24 px |
 | BUG-036 | P1 | Desktop shell (Tauri) | No native file bridge, and the window closes with no unsaved-changes prompt | — | **Open** 2026-12-23. From the 2026-12-23 codebase audit |
 | BUG-037 | P1 | `qz` auto-shutdown | Auto-shutdown can kill a running job or a session whose tab is asleep | — | **Partly fixed** 2026-12-24: no shutdown while a job is queued or running; a sleeping tab can still trigger it |
 | BUG-038 | P2 | Job limits | DREAM `samples`/`burn`/`pop` are unbounded and finished results linger | — | **Fixed** 2026-12-24: DREAM limits and bounded job-result retention |
