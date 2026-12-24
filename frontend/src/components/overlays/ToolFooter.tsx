@@ -34,6 +34,8 @@ export interface ToolPrimary {
 const WINDOW = "[data-wl-window], [data-tool-window]";
 /** Controls that already act on a plain Enter (or need it). */
 const OWN_ENTER = "button, a[href], textarea, [contenteditable=true], [role=tab], [role=button], [role=menuitem], [role=option], [role=combobox], [role=listbox], summary, [data-enter=own]";
+/** Where a plain Enter runs the primary: a dropdown or a typed field, never a checkbox, radio or slider. */
+const ENTER_FIELD = "select, input:not([type]), input[type=text], input[type=number], input[type=search]";
 
 function useElapsed(running: boolean): number {
   const [seconds, setSeconds] = useState(0);
@@ -107,7 +109,7 @@ export default function ToolFooter({ primary, reset, live = false, status, child
       // Read at key time: the window adopts this node wherever it is docked or floating.
       const own = el.closest(WINDOW) ?? el.parentElement;
       if (!at?.closest || !own || !own.contains(at) || el.closest("[hidden]")) return;
-      if (!(e.ctrlKey || e.metaKey) && (at.closest(OWN_ENTER) || !at.matches("input, select"))) return;
+      if (!(e.ctrlKey || e.metaKey) && (at.closest(OWN_ENTER) || !at.matches(ENTER_FIELD))) return;
       e.preventDefault();
       const block = e.ctrlKey || e.metaKey ? null : at.closest("[data-enter=block]");
       // After the field's own Enter handling has committed its value.

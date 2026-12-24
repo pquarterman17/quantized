@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ToolFooter, { type ToolPrimary } from "./ToolFooter";
 import { SurfaceDoc } from "../../lib/surfaceDoc";
+import BufferedNumberField from "../primitives/BufferedNumberField";
 import { escapeRunIn } from "./toolFooterRegistry";
 
 function Tool({ primary, reset }: { primary: ToolPrimary; reset?: () => void }) {
@@ -34,6 +35,25 @@ describe("ToolFooter", () => {
     expect(run).toHaveBeenCalledTimes(2);
     enter("notes", { ctrlKey: true });
     expect(run).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not run on a plain Enter from a checkbox, or after a field refused its draft", () => {
+    const run = vi.fn();
+    render(
+      <div data-tool-window="t">
+        <input type="checkbox" aria-label="weight" />
+        <BufferedNumberField aria-label="start" value={1} min={0} required onValue={() => {}} />
+        <ToolFooter primary={{ label: "Fit", run }} />
+      </div>,
+    );
+    enter("weight");
+    const start = screen.getByLabelText("start");
+    fireEvent.focus(start);
+    fireEvent.change(start, { target: { value: "-3" } });
+    enter("start");
+    expect(run).not.toHaveBeenCalled();
+    enter("start"); // the reverted value is a good one: a second Enter runs
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it("leaves a plain Enter on a button to that button", () => {
