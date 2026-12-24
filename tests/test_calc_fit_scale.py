@@ -16,6 +16,7 @@ from numpy.typing import NDArray
 from scipy import stats
 from scipy.optimize import curve_fit as scipy_fit
 
+from quantized.calc.fit_models_ode import ode_fit
 from quantized.calc.fit_simplex import nudge_inside
 from quantized.calc.fit_stats import fit_bands, fit_compare, residual_diagnostics
 from quantized.calc.fitting import curve_fit
@@ -170,6 +171,21 @@ def test_bands_follow_the_delta_method_at_any_parameter_scale(sx: float) -> None
     var = np.sum((jac @ out["covar"]) * jac, axis=1)
     half = stats.t.ppf(0.975, 37) * np.sqrt(var)
     assert_allclose(band["ciHi"] - band["yFit"], half, rtol=1e-6)
+
+
+@pytest.mark.parametrize("sy", [1e-12, 1e-7])
+def test_ode_fit_of_a_tiny_signal(sy: float) -> None:
+    t = np.linspace(0, 10, 40)
+    y = 3 * np.exp(-0.5 * t) + 0.02 * np.random.default_rng(0).standard_normal(40)
+
+    def decay(tt: Arr, k: float, y0: float) -> Arr:
+        return np.asarray(y0 * np.exp(-k * tt), dtype=float)
+
+    q, cov = scipy_fit(decay, t, y, p0=[0.3, 2])
+    out = ode_fit(t, sy * y, "first_order")
+    units = np.array([1.0, sy])
+    assert_allclose(out["params"] / units, q, rtol=1e-4)
+    assert_allclose(out["errors"] / units, np.sqrt(np.diag(cov)), rtol=1e-3)
 
 
 def test_surface_fit_moves_a_parameter_started_mid_bounds() -> None:
