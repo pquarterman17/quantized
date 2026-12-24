@@ -381,6 +381,8 @@ def _build_layer(
             else:
                 found = _texts_in(payload)
             all_texts.extend(found)
+            if bucket.endswith("_title"):
+                visibility.text(bucket, _object_text(payload))
             if bucket in bucket_texts:
                 bucket_texts[bucket].extend(found)
             if mark_active:
@@ -397,6 +399,10 @@ def _build_layer(
     legend_ns = [int(n) for t in all_texts for n in _LEGEND_RE.findall(t)]
     omitted: list[tuple[int, dict[str, str]]] = []  # error-bar plots (opj_curves)
     hidden_axes = visibility.hidden()
+
+    def titled(axis: str) -> str:  # the text, else the automatic title's code (F-1528)
+        return _first_title(bucket_texts[f"{axis}_title"]) or visibility.auto(axis)
+
     return {
         "name": name,
         "layer": layer_no,
@@ -428,9 +434,9 @@ def _build_layer(
         # Filled region-shape objects (Rect* bands) in data coords (item 41).
         "region_shades": shades,
         # A title object Origin hides reads no text and is said hidden (F-1065).
-        "x_title": "" if "x" in hidden_axes else _first_title(bucket_texts["x_title"]),
-        "y_title": "" if "y" in hidden_axes else _first_title(bucket_texts["y_title"]),
-        "y2_title": "" if "y2" in hidden_axes else _first_title(bucket_texts["y2_title"]),
+        "x_title": "" if "x" in hidden_axes else titled("x"),
+        "y_title": "" if "y" in hidden_axes else titled("y"),
+        "y2_title": "" if "y2" in hidden_axes else titled("y2"),
         **{f"{a}_title_hidden": True for a in sorted(hidden_axes)},
         **opj_hidden_label_axes(blocks, start, end),  # axes Origin draws no numbers on (F-1066)
         **opj_tick_marks(blocks, start, end),  # tick marks that are not both out (F-1067)
