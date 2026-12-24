@@ -72,8 +72,8 @@ export default function AboutDialog() {
             </tbody>
           </table>
           <p style={{ marginTop: 10, display: "flex", gap: 16 }}>
-            <a href={`${REPO}#readme`} target="_blank" rel="noopener noreferrer">Documentation</a>
-            <a href={`${REPO}/blob/main/CHANGELOG.md`} target="_blank" rel="noopener noreferrer">Changelog</a>
+            <a style={{ color: "var(--accent)" }} href={`${REPO}#readme`} target="_blank" rel="noopener noreferrer">Documentation</a>
+            <a style={{ color: "var(--accent)" }} href={`${REPO}/blob/main/CHANGELOG.md`} target="_blank" rel="noopener noreferrer">Changelog</a>
           </p>
           <div className="qz-btn-row">
             <Button onClick={() => void import("../../commands/aboutDiagnostics").then((m) => m.copyAboutDiagnostics())}>
