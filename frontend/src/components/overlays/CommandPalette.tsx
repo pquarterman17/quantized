@@ -262,7 +262,8 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
       // before this key's keypress fires, and the browser would then "click"
       // that button (Plot > Break y-axis... landed on the dialog's X tab).
       e.preventDefault();
-      run(activeRow.a, e.ctrlKey || e.metaKey);
+      // Not on key repeat: held Ctrl+Enter would run the command 30 times a second.
+      if (!e.repeat) run(activeRow.a, e.ctrlKey || e.metaKey);
     } else if (e.key === "Tab") {
       // The input is the palette's only Tab stop, so trapping Tab means
       // staying put rather than walking into the page behind the backdrop.

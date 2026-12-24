@@ -363,6 +363,18 @@ describe("CommandPalette keyboard", () => {
     expect(useApp.getState().cmdkOpen).toBe(false);
   });
 
+  it("a held Ctrl+Enter or Cmd+Enter runs the command once, not on key repeat", async () => {
+    const input = open();
+    fireEvent.keyDown(input, { key: "Enter", ctrlKey: true });
+    fireEvent.keyDown(input, { key: "Enter", ctrlKey: true, repeat: true });
+    await waitFor(() => expect(input).toHaveFocus());
+    fireEvent.keyDown(input, { key: "Enter", ctrlKey: true, repeat: true });
+    fireEvent.keyDown(input, { key: "Enter", metaKey: true, repeat: true });
+    fireEvent.keyDown(input, { key: "Enter", repeat: true });
+    expect(commands[0].run).toHaveBeenCalledTimes(1);
+    expect(useApp.getState().cmdkOpen).toBe(true);
+  });
+
   it("Ctrl+Enter closes once the command's dialog arrives, however late its chunk", async () => {
     const dialog = document.createElement("div");
     dialog.className = "qz-overlay-backdrop";
