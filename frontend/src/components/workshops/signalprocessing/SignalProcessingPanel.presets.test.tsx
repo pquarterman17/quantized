@@ -98,6 +98,17 @@ describe("Signal Processing preset bar", () => {
     expect(within(select()).getByRole("option", { name: "Cubic detrend" })).toBeTruthy();
   });
 
+  it("Enter in the preset name saves the preset and does not create a worksheet", async () => {
+    await ready();
+    press("Save as…");
+    const name = screen.getByRole("textbox", { name: "Preset name" });
+    fireEvent.change(name, { target: { value: "P1" } });
+    fireEvent.keyDown(name, { key: "Enter" });
+    await new Promise((done) => setTimeout(done, 0));
+    await waitFor(() => expect(status()).toBe("Saved preset 'P1'"));
+    expect(createSignalMock).not.toHaveBeenCalled();
+  });
+
   it("Revert restores the hand-set settings after two Applies", async () => {
     await ready();
     setOp("detrend");

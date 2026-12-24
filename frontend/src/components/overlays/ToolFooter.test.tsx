@@ -43,6 +43,22 @@ describe("ToolFooter", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it("leaves a plain Enter to a field with its own Enter action (data-enter=own)", () => {
+    const run = vi.fn();
+    const save = vi.fn();
+    render(
+      <div data-tool-window="t">
+        <div data-enter="own">
+          <input aria-label="name" onKeyDown={(e) => e.key === "Enter" && save()} />
+        </div>
+        <ToolFooter primary={{ label: "Fit", run }} />
+      </div>,
+    );
+    enter("name");
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(run).not.toHaveBeenCalled();
+  });
+
   it("prints why the primary is off, and Enter does not run it", () => {
     const run = vi.fn();
     render(<Tool primary={{ label: "Fit", run, disabledReason: "Select a dataset first." }} />);
