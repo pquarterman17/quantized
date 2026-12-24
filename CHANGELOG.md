@@ -15,7 +15,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
 - **Installed app: native file dialogs and real file paths.** The installed Windows, macOS and Linux app now opens and saves through the system dialogs: Save writes in place (Ctrl+S, no download), re-import reads the original file again, relink and Pack Project work, and a project open in two windows is locked. Until now only `qz --desktop` had this. Set `QZ_NATIVE_BRIDGE=0` to switch it off. Copying a figure as a vector graphic is still `qz --desktop` only.
-- Help has a version and build dialog, and `qz` warns when a source checkout would serve an out-of-date interface.
+- Help ▸ About Quantized shows the version and build, and `qz` warns when a source checkout may serve an out-of-date interface.
 - A plot with no data in view offers Back and Show all data.
 
 ### Recheck results made with earlier versions

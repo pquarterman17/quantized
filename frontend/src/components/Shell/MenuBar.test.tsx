@@ -6,6 +6,7 @@ import { PALETTE_LABEL, useCommands, type Action } from "../../store/commands";
 import { pressEscape } from "../../test/pressEscape";
 import { useApp } from "../../store/useApp";
 import { useGlobalShortcuts } from "../../useGlobalShortcuts";
+import { buildUiCommands } from "../../commands/uiCommands";
 
 const actions: Action[] = [
   { id: "imp", group: "File", label: "Import data…", run: vi.fn() },
@@ -108,6 +109,19 @@ describe("MenuBar", () => {
     const entries = screen.getAllByText(PALETTE_LABEL);
     fireEvent.click(entries[entries.length - 1]);
     expect(onOpenPalette).toHaveBeenCalledOnce();
+  });
+  it("Help has one About row, which opens the app's own About dialog", async () => {
+    const about = vi.fn();
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const command = buildUiCommands(useApp.getState).find((c) => c.id === "about")!;
+    render(<MenuBar actions={[...actions, { ...command, run: about }]} onOpenPalette={vi.fn()} />);
+    await openMenu("Help");
+    const rows = screen.getAllByRole("menuitem").map((r) => r.textContent ?? "");
+    expect(rows.filter((t) => /about|build info/i.test(t))).toEqual(["About Quantized"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "About Quantized" }));
+    expect(about).toHaveBeenCalledOnce();
+    expect(open).not.toHaveBeenCalled();
+    open.mockRestore();
   });
   it("turns long-menu sections into shallow task flyouts", async () => {
     const sectioned: Action[] = [

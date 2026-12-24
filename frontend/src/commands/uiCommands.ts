@@ -201,8 +201,7 @@ export function buildUiCommands(s: StoreGet): Action[] {
           });
       },
     },
-    // MenuBar still carries the old "About Quantized ↗" link beside this.
-    { id: "about", group: "Help", label: "Version and build info…", run: () => setAboutOpen(true) },
+    { id: "about", group: "Help", label: "About Quantized", run: () => setAboutOpen(true) },
     {
       id: "what-is-this",
       group: "Help",
