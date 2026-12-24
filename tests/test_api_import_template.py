@@ -1,8 +1,7 @@
 """Integration tests for the /api/import/template routes (TestClient).
 
-Mirrors ``test_api_parsers.py``'s structure (this route duplicates the same
-path-confinement guard, see ``routes/import_template.py``'s module docstring
-for why it isn't imported instead)."""
+Mirrors ``test_api_parsers.py``'s structure; path confinement comes from
+``quantized.data_roots``, the list every path route shares."""
 
 from __future__ import annotations
 
@@ -13,8 +12,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+import quantized.data_roots as data_roots_mod
 from quantized.app import app
-from quantized.routes import import_template as import_template_mod
 
 client = TestClient(app)
 
@@ -119,7 +118,7 @@ def test_rejects_path_outside_allowed_roots(
     target = outside / "specimen.otp"
     target.write_bytes(_otp_specimen())
     monkeypatch.setattr(
-        import_template_mod, "_allowed_roots", lambda: (os.path.realpath(allowed),)
+        data_roots_mod, "allowed_data_roots", lambda: (os.path.realpath(allowed),)
     )
     resp = client.get("/api/import/template", params={"path": str(target)})
     assert resp.status_code == 403
@@ -131,7 +130,7 @@ def test_blocks_traversal_escape(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     secret = tmp_path / "secret.otp"
     secret.write_bytes(_otp_specimen())
     monkeypatch.setattr(
-        import_template_mod, "_allowed_roots", lambda: (os.path.realpath(allowed),)
+        data_roots_mod, "allowed_data_roots", lambda: (os.path.realpath(allowed),)
     )
     escape = str(allowed / ".." / "secret.otp")
     resp = client.get("/api/import/template", params={"path": escape})
@@ -144,13 +143,13 @@ def test_allows_path_inside_root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     target = allowed / "specimen.otp"
     target.write_bytes(_otp_specimen())
     monkeypatch.setattr(
-        import_template_mod, "_allowed_roots", lambda: (os.path.realpath(allowed),)
+        data_roots_mod, "allowed_data_roots", lambda: (os.path.realpath(allowed),)
     )
     resp = client.get("/api/import/template", params={"path": str(target)})
     assert resp.status_code == 200
 
 
 def test_allowed_roots_includes_home_and_cwd() -> None:
-    roots = import_template_mod._allowed_roots()
+    roots = data_roots_mod.allowed_data_roots()
     assert os.path.realpath(Path.home()) in roots
     assert os.path.realpath(Path.cwd()) in roots
