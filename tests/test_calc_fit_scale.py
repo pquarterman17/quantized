@@ -15,7 +15,9 @@ from numpy.testing import assert_allclose
 from numpy.typing import NDArray
 from scipy import stats
 from scipy.optimize import curve_fit as scipy_fit
+from scipy.stats import exponnorm
 
+from quantized.calc.fit_models import evaluate
 from quantized.calc.fit_models_ode import ode_fit
 from quantized.calc.fit_simplex import nudge_inside
 from quantized.calc.fit_stats import fit_bands, fit_compare, residual_diagnostics
@@ -186,6 +188,13 @@ def test_ode_fit_of_a_tiny_signal(sy: float) -> None:
     units = np.array([1.0, sy])
     assert_allclose(out["params"] / units, q, rtol=1e-4)
     assert_allclose(out["errors"] / units, np.sqrt(np.diag(cov)), rtol=1e-3)
+
+
+@pytest.mark.parametrize(("w", "t0"), [(1.0, 5.0), (5.0, 0.5), (2.0, 2.0)])
+def test_gaussmod_is_finite_far_from_the_peak(w: float, t0: float) -> None:
+    x = np.linspace(-50, 200, 101)
+    ref = exponnorm.pdf(x, t0 / w, loc=10, scale=w)
+    assert_allclose(evaluate("GaussMod", x, [0, 1, 10, w, t0]), ref, atol=1e-12 * ref.max())
 
 
 def test_surface_fit_moves_a_parameter_started_mid_bounds() -> None:
