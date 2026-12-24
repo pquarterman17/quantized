@@ -116,10 +116,8 @@ evaluated, the caller's model is called directly, and each multiplication by 1.0
 is exact, so **every returned bit and the number of model evaluations are those
 of the previous engine**. A global fit is ordinary when every data set is.
 
-One exception: a start below `2^-20` (1e-6) beside a one-sided bound gets a unit on
-ordinary data too, if the probe says that is its scale. A magnetic moment of 1e-23 J/T
-bounded at 0 was moved to 1e-3 (BUG-047, case 3); an offset that merely starts at
-1e-17 is probed as order 1 and treated as before.
+A consequence, on purpose: on ordinary data an odd start behaves exactly as before.
+See the tiny bounded parameter in section 6.
 
 ## 4. Covariance steps (independent of `S` and `G`)
 
@@ -162,13 +160,12 @@ far-offset grid, one evaluation, only for a parameter whose step exceeds 1/64 of
 standard error). If that Jacobian is not finite or raises (the band has no bounds to
 stay inside) the forward step stands.
 
-**Bands that are round-off get no limits.** `J cov Jᵀ` cancels when parameters are
-nearly dependent. Limits that round-off could move by more than 5 % of the variance
-are NaN: single points on a large offset, where the covariance itself is good; the
-whole band otherwise. This has no gate: on ordinary data it blanks bands that were
-up to 1000 times too wide (`ExpDecay1`, whose x0 and amplitude are inseparable).
-On a large offset, prediction limits are kept where the scatter of the data dominates
-the round-off.
+**Far from x = 0** (`2^13` spans, or a single point) `J cov Jᵀ` cancels. A limit is NaN
+where a bound on its round-off exceeds 10 % of the variance (in practice an error of
+1 to 3 %); prediction limits survive where the scatter of the data dominates that.
+Such bands used to be NaN throughout, because the errors were. On other data nothing
+is blanked: nearly dependent parameters (`ExpDecay1`) keep a band that can be far too
+wide, as before, because the bound cannot tell it from the right band of a quartic.
 
 ## 5. Guards that stay as they are
 
@@ -198,6 +195,10 @@ No guard is removed or relaxed.
 * **an unweighted global fit mixing data sets of very different size**: the small
   set is below the round-off of the pooled cost, so its parameters are not
   determined by it. Its R² now says so; weights are the remedy;
+* **a tiny parameter bounded at 0 on ordinary axes** (a moment of 1e-23 J/T, a rate
+  of 1e-9): `nudge_inside` still moves its start to 1e-3. Probing such starts was tried
+  and changed ordinary fits (`Asym2Sig` from its automatic start), because guesses
+  leave round-off values beside bounds too. Without the bound such a fit works;
 * **evaluations on small data.** Below the ordinary range the old tolerances were loose
   (1e-10 absolute on a parameter of 1e-6), so fits stopped early; they now meet the
   same relative tolerance as data of order 1 and cost what those cost. Against the
@@ -254,10 +255,11 @@ which fits meet the tolerance, so they are not applied there.
 Code review, round 1 (two reviewers): an endless step search on a NaN parameter, a
 trial step outside a strict model's domain raising out of the fit and of the band,
 `errorsHessian` 1000 times too small for a frequency far from zero, isolated band
-points of nearly dependent parameters, and the evaluation cost on small data. All
+points (withdrawn in round 2: it blanked right bands), and the evaluation cost on small data. All
 fixed or listed in section 6; each has a test in `tests/test_calc_fit_scale_edges.py`.
 
-Round 2: `exp` overflowing in the new Hessian steps when a parameter sits on a
-one-sided bound, taking the fit down; tiny bounded parameters on ordinary axes still
-moved to 1e-3. Both fixed. 5700 random ordinary fits: no unexplained difference; all
+Round 2: blanking of bands on ordinary data removed; an overflow of a bounded
+parameter inside a scaled solve is a wall instead of an exception; `exp` overflowing in the new Hessian steps when a parameter sits on a
+one-sided bound, taking the fit down. All fixed. Tiny bounded parameters on ordinary
+axes are still moved to 1e-3: listed in section 6. 5700 random ordinary fits: no unexplained difference; all
 215 errors that changed moved towards the analytic value.

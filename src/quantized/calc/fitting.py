@@ -256,7 +256,13 @@ def curve_fit(
         return val if math.isfinite(val) else math.inf
 
     def cost(p_free: NDArray[np.float64]) -> float:
-        return cost_bound(from_free(p_free))
+        try:
+            pb = from_free(p_free)
+        except OverflowError:  # exp of a far logarithm: infinite, as beside a wall
+            if not units.scaled:
+                raise
+            return math.inf
+        return cost_bound(pb)
 
     p_free0 = np.array([_bound_to_free(p0_arr[k], lb[k], ub[k]) for k in free_idx])
     transformed = [bool(lb[k] > -math.inf or ub[k] < math.inf) for k in free_idx]

@@ -10078,10 +10078,12 @@ structure, never from thresholds on raw parameter magnitudes; count model evalua
 **Redesign (branch `claude/fit-engine-scale`):** units for the parameters and one gain for the cost, applied and
 undone once ([design](../docs/fit_scaling_design.md)). Each case above has a test in `tests/test_calc_fit_bug047.py`.
 Still open: a warning for inseparable parameters (needs its own design), surface fits (own solver), and what
-section 6 of the design lists (starts of order 1 on 1e-9 data for non-linear parameters; the flag on epoch seconds).
+section 6 of the design lists (starts of order 1 on 1e-9 data for non-linear parameters; the flag on epoch seconds; a tiny parameter
+bounded at 0 on ordinary axes).
 
 - [x] Design note first (what is scaled, where, and how it is undone in every returned quantity)
 - [x] Sweep of every registered model against the previous engine, and of 14 models at x and y scales 1e-9 to 1e9
 - [ ] Independent review before merge
+- [ ] A parameter of 1e-23 bounded at 0 on ordinary axes is still moved to 1e-3 before the fit
 - [ ] Warning for inseparable parameters: separate design
 - [ ] Surface fits without bounds at 1e-6 and 1e-9 x/y scale

@@ -98,21 +98,6 @@ def test_case_3_a_tiny_start_above_a_zero_bound_is_a_start() -> None:
     assert max(seen) < 1e-7
 
 
-def test_case_3_a_tiny_bounded_parameter_on_ordinary_axes() -> None:
-    # A magnetic moment in J/T: x and y are of order 1, the parameter is 4.6e-23.
-    h, unit = np.linspace(0, 7, 60), 1.380649e-23 * 5
-
-    def tanh_moment(x: Arr, p: Arr) -> Arr:
-        return np.asarray(p[0] * np.tanh(p[1] * x / unit), dtype=float)
-
-    y = 2 * np.tanh(4.6e-23 * h / unit) + 0.01 * _noise(60)
-    want, se = _oracle(tanh_moment, h, y, [2, 4.6], [1, 1e-23], 1.0)
-    for start in (1.5e-23, 3.7e-23, 1e-22):
-        out = curve_fit(h, y, tanh_moment, [1.5, start], lower=[0, 0])
-        assert np.max(np.abs(out["params"] - want) / se) < 1e-3
-        assert_allclose(out["errors"], se, rtol=1e-3)
-
-
 @pytest.mark.parametrize("base", [1e5, 1e6, 1e8])
 def test_case_4_errors_of_a_peak_on_a_large_baseline(base: float) -> None:
     x = np.linspace(-5, 5, 80)

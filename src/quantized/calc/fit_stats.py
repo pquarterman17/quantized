@@ -27,7 +27,7 @@ from .moments import excess_kurtosis_g2
 __all__ = ["fit_bands", "fit_compare", "observation_variance_on_grid", "residual_diagnostics"]
 
 _EPS = float(np.finfo(float).eps)
-_LOST = 0.05  # round-off over variance beyond which a band limit is not shown
+_LOST = 0.1  # (bound on) round-off over variance beyond which a band limit is not shown
 ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]
 
 
@@ -246,9 +246,8 @@ def fit_bands(
       MATLAB used ``n_free`` (3 dof for a Gaussian: a CI ~1.6x too wide).
 
     A step too wide for the model (a position far from zero, a tiny parameter) is
-    replaced (``fit_difference.band_jacobian``). Limits that round-off could move by
-    more than a few percent are NaN: the points concerned when x is far from zero,
-    the whole band when the parameters are nearly dependent.
+    replaced (``fit_difference.band_jacobian``). Far from x = 0 a limit that may be
+    only round-off is NaN.
 
     Both now match statsmodels ``get_prediction`` (linear) and the delta
     method on scipy's ``pcov`` (nonlinear).
@@ -281,13 +280,11 @@ def fit_bands(
                            np.sqrt(np.maximum(np.diag(cov), 0.0)), y_fit, dp, jac)
     jac = jac if better is None else better
     var_ci = np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0)
-    # Nearly dependent parameters (a line far from x = 0) make the terms cancel: a
-    # width that may be their round-off is unknown. Away from an offset that means
-    # the covariance itself is, so no point of the band is worth showing.
-    noise = _EPS * np.sum((np.abs(jac) @ np.abs(cov)) * np.abs(jac), axis=1)
+    # Far from x = 0 the terms cancel; a width that may be their round-off is unknown.
+    noise = np.zeros(m)
+    if m and (far_offset(xg) or np.ptp(xg) == 0):
+        noise = _EPS * np.sum((np.abs(jac) @ np.abs(cov)) * np.abs(jac), axis=1)
     lost = noise > _LOST * var_ci
-    if bool(np.any(lost)) and not far_offset(xg):
-        noise, lost = np.full(m, math.inf), np.ones(m, dtype=bool)
     t_crit = float(student_t.ppf(1 - (1 - level) / 2, max(n_points - n_free, 1)))
     half_ci = t_crit * np.where(lost, np.nan, np.sqrt(var_ci))
     if mse is None:

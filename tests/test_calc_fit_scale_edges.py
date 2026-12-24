@@ -14,6 +14,7 @@ from numpy.typing import NDArray
 from _frozen_fit_engine import fit_stats as frozen_stats
 from _frozen_fit_engine.fitting import curve_fit as old_curve_fit
 from quantized.calc import global_curve_fit
+from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_difference import careful_jacobian, step_rules
 from quantized.calc.fit_models import FIT_MODELS
 from quantized.calc.fit_scaling import Units
@@ -176,19 +177,64 @@ def test_the_global_stall_check_also_runs_in_the_callers_units(
     assert any("slot 2 never moved from its start value 1e-12" in w for w in out["warnings"])
 
 
-def test_a_band_of_nearly_dependent_parameters_is_blank_not_partly_made_up() -> None:
-    spec, x = FIT_MODELS["ExpDecay1"], np.linspace(0.1, 10, 60)
-    y = 0.5 + 3 * np.exp(-x / 2) + 0.01 * _noise(60, 4)
-    start = [float(v) for v in spec["p0"]]
-    out = curve_fit(x, y, spec["fcn"], start, lower=spec["lb"], upper=spec["ub"])
-    band = fit_bands(x, spec["fcn"], out["params"], out["covar"], 60, 4, mse=out["MSE"])
-    assert np.isnan(band["ciHi"]).all() and np.isfinite(band["yFit"]).all()
+def test_bands_of_ordinary_polynomials_far_up_their_axis_are_unchanged() -> None:
+    x = np.linspace(38, 42, 100)
+    u = x - 40
+    y = 1 + 0.5 * u + 0.2 * u**2 + 0.02 * _noise(100)
+    fcn = FIT_MODELS["Poly 4"]["fcn"]
+    out = curve_fit(x, y, fcn, list(np.polyfit(x, y, 4)))
+    new, old = (f(x, fcn, out["params"], out["covar"], 100, 5, mse=out["MSE"])
+                for f in (fit_bands, frozen_stats.fit_bands))
+    assert np.isfinite(new["ciHi"]).all()
+    for key in ("ciLo", "ciHi", "piLo", "piHi"):
+        assert np.array_equal(new[key], old[key])
+
+
+def test_a_single_point_band_far_from_zero_is_not_zero_wide() -> None:
+    u = np.linspace(0, 1, 50)
+    y = 3 + 2 * u + 0.02 * _noise(50)
+    out = curve_fit(1.7e9 + u, y, _line, [2.05, 3 - 2.05 * 1.7e9])
+    band = fit_bands([1.7e9 + 0.5], _line, out["params"], out["covar"], 50, 2)
+    assert np.isnan(band["ciHi"]).all()
+
+
+def test_a_probe_outside_a_strict_model_never_raises() -> None:
+    x = np.linspace(0, 10, 60)
+    y = 1e-9 * (3 * np.exp(-x / 2) + 0.02 * _noise(60))
+
+    def strict(xx: Arr, p: Arr) -> Arr:
+        if not 0 < p[1] <= 20:
+            raise RuntimeError("tau out of range")
+        return np.asarray(p[0] * np.exp(-xx / p[1]), dtype=float)
+
+    out = curve_fit(x, y, strict, [2e-9, 3.0])
+    assert out["exitFlag"] == 1
+    assert_allclose(out["params"], [3e-9, 2], rtol=0.05)
+
+
+@pytest.mark.parametrize("start", [[np.inf, 1.0], [np.nan, 1.0]])
+@pytest.mark.parametrize("sy", [1e-9, 1e200])
+def test_impossible_input_is_answered_as_before(start: list[float], sy: float) -> None:
+    x = np.linspace(0, 10, 40)
+    y = sy * _line(x, np.array([2, 1]))
+    with np.errstate(all="ignore"):
+        for fit in (old_curve_fit, curve_fit):
+            assert fit(x, y, _line, start, max_iter=50)["exitFlag"] == 0
+
+
+def test_an_overflowing_logarithm_is_a_wall_in_a_scaled_solve() -> None:
+    spec, x = FIT_MODELS["Two-Component (F+P)"], np.linspace(0.5, 10, 40)
+    for seed in range(8):
+        y = 1e-6 * (0.3 + 0.2 * x + 0.02 * _noise(40, seed))
+        out = curve_fit(x, y, spec["fcn"], auto_guess("Two-Component (F+P)", x, y),
+                        lower=spec["lb"], upper=spec["ub"])
+        assert out["R2"] > 0.98
 
 
 def test_the_prediction_limits_survive_where_the_noise_dominates_them() -> None:
-    u = np.linspace(0, 600, 100)
-    y = 3 + u / 300 + 0.02 * _noise(100)
-    m = 1.02 / 300
+    u = np.linspace(0, 150, 100)
+    y = 3 + u / 75 + 0.02 * _noise(100)
+    m = 1.02 / 75
     out = curve_fit(1.7e9 + u, y, _line, [m, 3 - m * 1.7e9])
     band = fit_bands(1.7e9 + u, _line, out["params"], out["covar"], 100, 2, mse=out["MSE"])
     near = curve_fit(u, y, _line, [m, 3])

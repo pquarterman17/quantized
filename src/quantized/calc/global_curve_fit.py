@@ -283,7 +283,13 @@ def global_curve_fit(
         return val if math.isfinite(val) else math.inf  # undefined model = a wall
 
     def cost(pf: NDArray[np.float64]) -> float:
-        return cost_super(from_free_all(pf))
+        try:
+            sp = from_free_all(pf)
+        except OverflowError:  # as in curve_fit
+            if not units.scaled:
+                raise
+            return math.inf
+        return cost_super(sp)
 
     pf0 = np.array([_bound_to_free(float(super_p0[s]), super_lb[s], super_ub[s])
                     for s in slots])
