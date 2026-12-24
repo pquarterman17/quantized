@@ -65,6 +65,26 @@ def test_settle_wire_cases(case: dict) -> None:
     assert (list(got) if got else None) == case["expect"]
 
 
+def test_two_notes_that_leave_one_legend_do_not_meet() -> None:
+    """Both stood over the legend; both went to its left side, one on the other."""
+    fig = plt.figure(figsize=(6, 2), dpi=100)
+    ax = fig.add_axes((0.1, 0.1, 0.8, 0.8))
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    for k in range(6):  # a tall legend: its left side is nearer than its lower edge
+        ax.plot([0, 1], [0, k], label="4 mT")
+    ax.legend(loc="upper right")
+    at = {"Ru": 0.9, "Py": 0.84}
+    notes = [{"x": x, "y": 0.995, "text": t, "corner": True} for t, x in at.items()]
+    apply_annotations(fig, ax, notes, 10.0)
+    fig.canvas.draw()
+    keep_notes_in_frame(fig)
+    r = fig.canvas.get_renderer()
+    a, b = (t.get_window_extent(r) for t in ax.texts)
+    assert not a.overlaps(b)
+    assert not any(t.overlaps(ax.get_legend().get_window_extent(r)) for t in (a, b))
+
+
 def test_a_note_and_the_legend_in_one_corner_do_not_overlap() -> None:
     fig = plt.figure(figsize=(3, 1.6), dpi=100)
     ax = fig.add_axes((0.1, 0.1, 0.8, 0.8))

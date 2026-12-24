@@ -51,6 +51,19 @@ describe("annotationLayout: an imported corner note over the frame edge", () => 
   });
 });
 
+describe("annotationLayout among the plot's other notes", () => {
+  it("two notes that leave one legend for the same side do not meet", () => {
+    // a legend over the right part of the frame, taller than wide: its left side is the nearest way out
+    const at = (left: number, top: number, width: number, height: number) => ({ getBoundingClientRect: () => ({ left, top, width, height, right: left + width, bottom: top + height }) });
+    const root = { parentElement: { parentElement: { querySelectorAll: () => [at(200, 0, 90, 98)] } } };
+    const plot = { ...u(0), root, over: at(0, 0, 300, 100) } as unknown as Parameters<typeof annotationLayout>[0];
+    const notes = [["Ru", 230], ["Py", 215]].map(([text, x], i) => ({ id: `figann-x-0-${i}`, x, y: 0, text, corner: true }) as Annotation);
+    const [ru, py] = notes.map((n) => annotationLayout(plot, n, "12px monospace", notes)!.px);
+    expect(ru + 14).toBeLessThanOrEqual(200);
+    expect(py + 14).toBeLessThanOrEqual(ru);
+  });
+});
+
 import { settleBox } from "./noteKeepInFrame";
 
 describe("settleBox: a moved note never lands on a legend or another note (shared wire cases)", () => {

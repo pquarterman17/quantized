@@ -134,12 +134,15 @@ def _build_page_figure(
             over = inset or fpl.rect_overlaps(p.page_rect, below)
             if over:
                 ax.set_zorder(2 + (mine + 1) / (len(ordered) + 1))  # later layers over earlier
+            held = len(fig.axes)
             draw_panel(fig, ax, p, st, f, bands.scale if bands else 1.0)
             if not over and ax.get_legend() is not None:
                 # A legend anchored near a frame's edge can run past it, over the next panel, whose
                 # opaque face would hide the overflow (the screen draws every legend on top). An
                 # earlier panel draws above a later one, so its overflow is never under the next.
                 ax.set_zorder(1 + (len(ordered) - idx) / (len(ordered) + 1))
+            for twin in fig.axes[held:]:  # its right axes go with it: its legend is drawn over all
+                twin.set_zorder(ax.get_zorder())
             if inset:
                 fpl.compact_inset_x_axis(ax)  # its ticks and title fit above the parent's axis
             if f is None:

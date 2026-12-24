@@ -42,16 +42,17 @@ const inside = (a: Box, f: Box): boolean => a.left >= f.left - 0.01 && a.top >= 
 
 /** Where `box` (a note already moved into `edge`) stands when it must also keep clear of `obstacles` (a legend, other notes): itself when it
  *  meets none; else the nearest place beside the obstacle it meets (left, right, above or below) that is inside the frame and clear of all
- *  of them; else null, and the caller leaves the note where Origin put it. A move never creates a new overlap. */
+ *  of them, or, when there is none, beside any obstacle (a note that already moved to the legend's side); else null, and the caller leaves the note where Origin put it. A move never creates a new overlap. */
 export function settleBox(box: Box, edge: Box, obstacles: readonly Box[]): { left: number; top: number } | null {
   const hit = obstacles.filter((o) => hits(box, o));
   if (!hit.length) return { left: box.left, top: box.top };
   const frame = { left: edge.left + NOTE_PAD_PX, top: edge.top + NOTE_PAD_PX, width: edge.width - 2 * NOTE_PAD_PX, height: edge.height - 2 * NOTE_PAD_PX };
-  const tries = hit.flatMap((o) => [
+  const free = (of: readonly Box[]): { left: number; top: number }[] => of.flatMap((o) => [
     { left: o.left - box.width - NOTE_PAD_PX, top: box.top }, { left: o.left + o.width + NOTE_PAD_PX, top: box.top },
     { left: box.left, top: o.top - box.height - NOTE_PAD_PX }, { left: box.left, top: o.top + o.height + NOTE_PAD_PX },
-  ]);
-  const ok = tries.filter((t) => { const b = { ...box, ...t }; return inside(b, frame) && !obstacles.some((o) => hits(b, o)); });
+  ]).filter((t) => { const b = { ...box, ...t }; return inside(b, frame) && !obstacles.some((o) => hits(b, o)); });
+  let ok = free(hit);
+  if (!ok.length) ok = free(obstacles);
   ok.sort((p, q) => Math.hypot(p.left - box.left, p.top - box.top) - Math.hypot(q.left - box.left, q.top - box.top));
   return ok[0] ?? null;
 }

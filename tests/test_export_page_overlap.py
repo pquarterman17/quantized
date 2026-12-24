@@ -111,6 +111,29 @@ def test_two_panels_on_one_rectangle_keep_one_set_of_tick_numbers() -> None:
         _close(fig)
 
 
+def test_a_panel_with_a_legend_keeps_its_right_axis_on_its_own_level() -> None:
+    """The panel is raised for its legend; left below, the right axis' curves and the legend they
+    carry were painted over by the left axis' curve."""
+    x = np.linspace(0.0, 5.0, 30)
+    pair = PagePanel(
+        x=x,
+        series=[("left", x), ("right", 100 * x)],
+        row=0,
+        col=0,
+        page_rect=(0.1, 0.1, 0.7, 0.3),
+        y2_mask=[False, True],
+    )
+    fig, _ = _build([pair, _panel((0.1, 0.55, 0.7, 0.3))])
+    try:
+        host = fig.axes[0]
+        bounds = host.get_position().bounds
+        twin = next(a for a in fig.axes[1:] if a.get_position().bounds == bounds)
+        assert host.get_legend() is not None
+        assert twin.get_zorder() == host.get_zorder()
+    finally:
+        _close(fig)
+
+
 def test_overlapping_page_renders() -> None:
     out = render_figure_page(
         [_panel((0.1, 0.1, 0.6, 0.6)), _panel((0.5, 0.5, 0.4, 0.4))],

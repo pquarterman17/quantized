@@ -80,31 +80,38 @@ def settle_box(
     """Where ``box`` (already moved into ``edge``) stands when it must also keep clear of
     ``obstacles`` (a legend, other notes): itself when it meets none; else the nearest place beside
     the obstacle it meets (left, right, above, below) that is inside the frame less ``pad`` and
-    clear of all of them; else ``None``. A move never creates a new overlap."""
+    clear of all of them, or, when there is none, beside any obstacle (a note that already moved
+    to the legend's side); else ``None``. A move never creates a new overlap."""
     hit = [o for o in obstacles if _hits(box, o)]
     if not hit:
         return (box[0], box[1])
     w, h = box[2], box[3]
-    tries: list[tuple[float, float]] = []
-    for o in hit:
-        tries += [
-            (o[0] - w - pad, box[1]),
-            (o[0] + o[2] + pad, box[1]),
-            (box[0], o[1] - h - pad),
-            (box[0], o[1] + o[3] + pad),
-        ]
     f = (edge[0] + pad, edge[1] + pad, edge[2] - 2 * pad, edge[3] - 2 * pad)
-    ok = [
-        t
-        for t in tries
-        if t[0] >= f[0] - 0.01
-        and t[1] >= f[1] - 0.01
-        and t[0] + w <= f[0] + f[2] + 0.01
-        and t[1] + h <= f[1] + f[3] + 0.01
-        and not any(_hits((t[0], t[1], w, h), o) for o in obstacles)
-    ]
-    ok.sort(key=lambda t: math.hypot(t[0] - box[0], t[1] - box[1]))
-    return ok[0] if ok else None
+
+    def free(t: tuple[float, float]) -> bool:
+        return (
+            t[0] >= f[0] - 0.01
+            and t[1] >= f[1] - 0.01
+            and t[0] + w <= f[0] + f[2] + 0.01
+            and t[1] + h <= f[1] + f[3] + 0.01
+            and not any(_hits((t[0], t[1], w, h), o) for o in obstacles)
+        )
+
+    for beside in (hit, obstacles):
+        ok = [
+            t
+            for o in beside
+            for t in (
+                (o[0] - w - pad, box[1]),
+                (o[0] + o[2] + pad, box[1]),
+                (box[0], o[1] - h - pad),
+                (box[0], o[1] + o[3] + pad),
+            )
+            if free(t)
+        ]
+        if ok:
+            return min(ok, key=lambda t: math.hypot(t[0] - box[0], t[1] - box[1]))
+    return None
 
 
 def _top_down(box: Any, frame: Any) -> Box:
@@ -145,7 +152,7 @@ def keep_notes_in_frame(fig: Any) -> int:
             note.xyann = (x0 + dx * scale, y0 - dy * scale)  # y of the box is DOWN, the offset UP
             done.append((note, before[0], size, _top_down(note.get_window_extent(renderer), frame)))
         legend = ax.get_legend()
-        for note, old_xy, old_size, mine in done:
+        for i, (note, old_xy, old_size, mine) in enumerate(done):
             others = [d[3] for d in done if d[0] is not note]
             legend_box: Box | None = None
             if legend is not None and legend.get_visible():
@@ -168,6 +175,8 @@ def keep_notes_in_frame(fig: Any) -> int:
             if ddx or ddy:
                 x0, y0 = note.xyann
                 note.xyann = (x0 + ddx * scale, y0 - ddy * scale)
+                # the next note keeps clear of where this one stands now
+                done[i] = (note, old_xy, old_size, (at[0], at[1], mine[2], mine[3]))
             moved += 1
     fig._qz_notes_refused = refused
     return moved
