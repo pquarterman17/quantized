@@ -39,7 +39,7 @@ beforeEach(() => {
   for (const ref of ["plot:b", "plot:sheet"] as const) l = dock(l, ref, "centre");
   l = dock(dock(l, "style", "right"), "data", "right");
   useApp.setState({
-    ...defaultPlotView(), datasets: [ds("one", ["Y1", "Y2"]), ds("two", ["Y1"])], activeId: "one", selectedIds: [], yKeys: null,
+    ...defaultPlotView(), composition: null, facetKey: null, datasets: [ds("one", ["Y1", "Y2"]), ds("two", ["Y1"])], activeId: "one", selectedIds: [], yKeys: null,
     plotWindows: [win("sheet", "one", { kind: "worksheet", z: 1 }), win("b", "two", { z: 2 }), win("a", "one", { z: 3 })],
     focusedWindowId: "a", layoutMode: "windows", windowLayout: l, history: [], future: [], viewHistory: [], viewFuture: [],
     plotTool: "pointer", drawShapeKind: null, status: "", statusWarn: null,
@@ -212,6 +212,13 @@ describe("the graph set", () => {
     fireEvent.keyDown(document.body, { key: "Escape" });
     await new Promise((r) => setTimeout(r, 20));
     expect(getPlots2Mode()).toBe("hexbin");
+  });
+
+  it("a copy with no graph mounted says so instead of doing nothing", () => {
+    render(<LayoutHost />); // the stage is mocked, so it publishes no actions
+    openBarMenu("Copy as");
+    fireEvent.click(row("Data (TSV)"));
+    expect(s().statusWarn).toBe("The graph is still loading, try again");
   });
 
   it("Copy, Export and Layout are always there, labelled", () => {

@@ -23,6 +23,7 @@ import type { ContextMenuItem } from "../overlays/contextMenuTypes";
 import { shapeToolBlock, type StatPicksLike } from "../Stage/shapeToolGate";
 import type { DrawShapeKind } from "../Stage/useShapeDraw";
 import { stageActions } from "../Stage/stageActionsBridge";
+import type { PlotStageActions } from "../Stage/usePlotStageActions";
 import ActionBarRow from "./ActionBarRow";
 import type { FitStep } from "./barFit";
 import type { BarButtonSpec, BarGroup, BarMenuSpec } from "./barTypes";
@@ -140,6 +141,14 @@ export default function GraphBar({ kind, title, idle = null }: { kind: BarKind; 
     { id: "analyze", label: "Analyze", controls: analyze(true), compact: analyze(false) },
   ];
 
+  // The rows are enabled from store state alone, so a graph that has not mounted yet must say why nothing happened.
+  const setStatus = useApp((s) => s.setStatus);
+  const withStage = (run: (actions: PlotStageActions) => void) => {
+    const actions = stageActions();
+    if (actions) run(actions);
+    else setStatus("The graph is still loading, try again", "warn");
+  };
+
   const noCopy = none ?? (ownPicture ? AUX_VIEW_HAS_OWN_EXPORT : null);
   const canvasOnly = noCopy ?? (mode === "overlay" ? null : "Only for a single graph: choose View as Overlay first");
   const noImage = clipboardImageSupported() ? null : "This browser cannot copy images";
@@ -151,9 +160,9 @@ export default function GraphBar({ kind, title, idle = null }: { kind: BarKind; 
         type: "split", id: "copy", main: cmd.button("copy-figure", "Copy figure", { text: "Copy", glyph: G.actionCopyFigure, off: noCopy ?? noImage }),
         menu: { type: "menu", id: "copy-as", name: "Copy as", desc: "Vector, screen image or data", off: noCopy, items: () => [
           ...cmd.items(["copy-figure"]),
-          act("Figure (vector)", canvasOnly ?? (clipboardSvgSupported() ? null : "This browser cannot copy vector graphics"), () => stageActions()?.copyFigureSvg?.()),
-          act("Image (screen)", canvasOnly ?? noImage, () => stageActions()?.snapshot()),
-          act("Data (TSV)", canvasOnly, () => stageActions()?.copyData()),
+          act("Figure (vector)", canvasOnly ?? (clipboardSvgSupported() ? null : "This browser cannot copy vector graphics"), () => withStage((a) => a.copyFigureSvg?.())),
+          act("Image (screen)", canvasOnly ?? noImage, () => withStage((a) => a.snapshot())),
+          act("Data (TSV)", canvasOnly, () => withStage((a) => a.copyData())),
         ] },
       }],
     },
@@ -163,7 +172,7 @@ export default function GraphBar({ kind, title, idle = null }: { kind: BarKind; 
         type: "split", id: "export", main: cmd.button("export-figure", "Export figure…", { text: "Export", glyph: G.actionSavePng, off: kind === "panel" ? null : none }),
         menu: { type: "menu", id: "export-as", name: "Export as", desc: "Quick formats, page layouts and the report", off: none, items: () => [
           ...cmd.items(["export-figure", "export-figure-quick"]), { separator: true }, ...cmd.items(["export-pdf", "export-svg", "export-png"]),
-          act("Save as PNG", canvasOnly, () => stageActions()?.savePng()), { separator: true }, ...cmd.items(["figure-builder", "figure-page", "send-figure-to-report"]),
+          act("Save as PNG", canvasOnly, () => withStage((a) => a.savePng())), { separator: true }, ...cmd.items(["figure-builder", "figure-page", "send-figure-to-report"]),
         ] },
       }],
     },
