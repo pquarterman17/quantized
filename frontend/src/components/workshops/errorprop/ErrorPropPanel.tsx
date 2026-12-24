@@ -61,7 +61,7 @@ export default function ErrorPropPanel() {
             <Select aria-label="Method" options={[{ value: "linear", label: "First order (Taylor)" }, { value: "montecarlo", label: "Monte Carlo" }]} value={f.method} onChange={(e) => c.patch({ method: e.target.value === "montecarlo" ? "montecarlo" : "linear" })} />
           </label>
         </div>
-        <div className="qzk-helptext" style={{ marginTop: 6 }}>Inputs are treated as independent. Units are labels: nothing is converted.</div>
+        <div className="qzk-helptext" style={{ marginTop: 6 }}>Independent inputs; units are labels only.</div>
         <Button type="submit" variant="primary" size="sm" disabled={c.busy || c.problem !== null} title={c.problem ?? undefined} style={{ marginTop: 8, width: "100%" }}>
           {c.busy ? "Computing…" : "Propagate"}
         </Button>

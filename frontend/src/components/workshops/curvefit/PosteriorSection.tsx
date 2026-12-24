@@ -3,10 +3,11 @@
 
 import { useMemo, useState } from "react";
 
+import { analysisDataFingerprint } from "../../../lib/analysisResultFreshness";
 import { exportCornerFigure } from "../../../lib/api/figures";
 import type { CalcResult, Dataset } from "../../../lib/types";
 import type { FittedData } from "../../../store/curveFitSession";
-import { nextDatasetId, useApp } from "../../../store/useApp";
+import { commitBatchTable } from "../../../store/commitBatchTable";
 import { toast } from "../../../store/toasts";
 import { Button, Select } from "../../primitives";
 import { DataTable } from "../../primitives/DataTable";
@@ -28,7 +29,6 @@ interface Props {
 }
 
 export default function PosteriorSection({ active, model, result, fitData, stale }: Props) {
-  const addDataset = useApp((s) => s.addDataset);
   const [open, setOpen] = useState(false);
   const [steps, setSteps] = useState("10000");
   const [burnIn, setBurnIn] = useState("1000");
@@ -46,6 +46,18 @@ export default function PosteriorSection({ active, model, result, fitData, stale
     [run, shown],
   );
   const problem = stale ? "The fit is out of date: press Fit first." : "problem" in req ? req.problem : null;
+
+  // Linked to the worksheet the fit ran on, so the draws go stale with it.
+  const save = () => {
+    if (!run) return;
+    commitBatchTable({
+      producer: { id: "posterior", label: "Posterior sample", version: 1 },
+      sources: [{ id: active.id, computedOn: analysisDataFingerprint(active) }],
+      settings: { model, steps: Number(steps), burnIn: Number(burnIn) },
+      name: `Posterior ${model} (${active.name})`,
+      data: posteriorStruct(run, { model, source: { id: active.id, name: active.name }, steps: Number(steps), burnIn: Number(burnIn) }),
+    });
+  };
 
   const corner = () => {
     if (!run) return;
@@ -107,11 +119,7 @@ export default function PosteriorSection({ active, model, result, fitData, stale
                 </div>
               )}
               <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
-                <Button size="sm" disabled={c.stale} onClick={() => addDataset({
-                  id: nextDatasetId(),
-                  name: `Posterior ${model} (${active.name})`,
-                  data: posteriorStruct(run, { model, source: { id: active.id, name: active.name }, steps: Number(steps), burnIn: Number(burnIn) }),
-                })}>
+                <Button size="sm" disabled={c.stale} onClick={save}>
                   Add samples to Library
                 </Button>
                 <Button size="sm" disabled={c.stale} title="Pairwise plot of the samples, as a PDF" onClick={corner}>Corner plot of samples…</Button>

@@ -31,7 +31,7 @@ export default function TieFields({ rows, setRow }: { rows: FitParamRow[]; setRo
             </div>
           ))}
           <div className="qzk-helptext" style={{ marginTop: 4 }}>
-            An expression of free parameters, by name or p1, p2 … in table order; for example 2*{rows[0]?.name}. Blank = free.
+            Free parameters by name or p1, p2 …, e.g. 2*{rows[0]?.name}. Blank = free.
           </div>
         </div>
       )}
