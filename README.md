@@ -91,6 +91,8 @@ tooling (EELS/EDS, imaging) is **out of scope** and lives in the separate
 | Native installer | download from [Releases](https://github.com/pquarterman17/quantized/releases) | Windows `.exe` (NSIS, auto-updates), macOS `.dmg` (Apple silicon only — no Intel/x86-64 build), Linux `.deb` — no Python required |
 | From source | see below | for development |
 
+Requires **Python 3.11+** (`requires-python` in `pyproject.toml`; CI tests 3.11 and 3.13) and **Node.js 22+** (`engines` in `frontend/package.json`, pinned by `.nvmrc`; only needed to build the UI from source).
+
 Once installed, `qz` serves the app at `http://127.0.0.1:8000` and opens a
 browser tab. An empty library shows a **"Try an example"** list — pick one to
 load a first-run example, or use **File ▸ Import ▸ Add demo dataset**

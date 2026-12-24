@@ -45,7 +45,7 @@ const OVERLAY_VIEW = defaultPlotView();
 function useOverlaySignature(datasets: Dataset[]): number {
   const versionRef = useRef(0);
   const prevRef = useRef<readonly unknown[]>([]);
-  const next = datasets.flatMap((d) => [...rowStateIdentity(d), d.name]);
+  const next = datasets.flatMap((d) => [...rowStateIdentity(d), d.channelTypes, d.name]); // channelTypes: which filter entries apply
   const prev = prevRef.current;
   const changed = next.length !== prev.length || next.some((v, i) => v !== prev[i]);
   if (changed) {
@@ -64,7 +64,7 @@ export default function PanelOverlayWindow({ datasets }: { datasets: Dataset[] }
   const overlaySignature = useOverlaySignature(datasets);
   const { payload, overflow } = useMemo(
     () => buildOverlayPayload(datasets),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `datasets` omitted: overlaySignature changes with every field the build reads
     [overlaySignature],
   );
 

@@ -21,7 +21,7 @@ qz run subtract.json sample.csv --background empty_cell.csv --out out/
 | `--format csv\|xlsx\|dwk` | The processed data: one `<input> - <recipe>.csv` / `.xlsx` per input, or ONE `<recipe>.dwk` project with every processed dataset (and the summary sheet) to open in the app. Default `csv`. |
 | `--figures pdf\|svg\|png` | Also write one figure per input (X against every channel), rendered by the server's own exporter. |
 | `--background FILE` | The background a background-subtraction step subtracts, read as loaded. Give it once per such step, in step order. |
-| `--overwrite` | Replace outputs that already exist. Inputs are never written. Every output is checked before any input is read; one that would be refused stops the run with nothing written. Files an earlier run of the recipe wrote into `--out` are never taken as inputs. |
+| `--overwrite` | Replace outputs that already exist. Inputs are never written. A link is written through to its target; a read-only file is refused. The replacement is a new file (other hard links keep the old content), so its folder must be writable, and on Windows a file open elsewhere may block it. Every output is checked before any input is read; one that would be refused stops the run with nothing written. Files an earlier run of the recipe wrote into `--out` are never taken as inputs. |
 
 When the template declares outputs (the fit parameters a template batch puts in
 its summary sheet), `qz run` writes `<recipe> summary.csv`: one row per input,

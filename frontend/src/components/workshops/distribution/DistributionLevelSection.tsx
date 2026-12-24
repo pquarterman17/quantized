@@ -11,7 +11,7 @@ import { useState } from "react";
 import { fmtNum } from "../../../lib/format";
 import { StatusDot } from "../../primitives";
 import BoxStrip from "./BoxStrip";
-import HistogramStrip from "./HistogramStrip";
+import HistogramStrip, { HIST_GUTTER } from "./HistogramStrip";
 import type { DistributionLevelResult } from "./useDistribution";
 
 const STAT_FIELDS: { key: string; label: string }[] = [
@@ -25,7 +25,7 @@ const STAT_FIELDS: { key: string; label: string }[] = [
 
 const noopBrush = () => undefined;
 
-export default function DistributionLevelSection({ result }: { result: DistributionLevelResult }) {
+export default function DistributionLevelSection({ result, xTitle }: { result: DistributionLevelResult; xTitle?: string }) {
   const [open, setOpen] = useState(true);
   const isNormal = result.norm ? result.norm.p >= 0.05 : null;
 
@@ -62,10 +62,11 @@ export default function DistributionLevelSection({ result }: { result: Distribut
           ) : (
             <>
               {result.hist && (
-                <HistogramStrip hist={result.hist} fitCurve={null} brushedBins={null} onBrush={noopBrush} />
+                <HistogramStrip hist={result.hist} fitCurve={null} brushedBins={null} onBrush={noopBrush} xTitle={xTitle} />
               )}
 
               {result.desc && (
+                <div style={{ marginLeft: result.hist ? HIST_GUTTER : 0 }}>
                 <BoxStrip
                   min={Number(result.desc.min)}
                   q1={Number(result.desc.q1)}
@@ -73,6 +74,7 @@ export default function DistributionLevelSection({ result }: { result: Distribut
                   q3={Number(result.desc.q3)}
                   max={Number(result.desc.max)}
                 />
+                </div>
               )}
 
               <div

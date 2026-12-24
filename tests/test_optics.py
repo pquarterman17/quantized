@@ -71,8 +71,8 @@ def test_penetration_depth_silicon() -> None:
     r = optics.penetration_depth(5.6, 0.39, 400.0)
     assert r["depth"] == pytest.approx(400.0 / (4 * math.pi * 0.39), rel=1e-12)
     assert r["depth"] == pytest.approx(81.6, abs=0.1)
-    # abs_length = depth / 2.
-    assert r["abs_length"] == pytest.approx(r["depth"] / 2, rel=1e-12)
+    # abs_length = 1/alpha = the 1/e intensity depth.
+    assert r["abs_length"] == pytest.approx(r["depth"], rel=1e-12)
 
 
 def test_penetration_depth_lossless_is_infinite() -> None:

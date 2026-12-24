@@ -65,7 +65,7 @@ from quantized.io.origin_project.fidelity import with_data_diagnostics
 from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
 from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.io.workspace_dwk import OriginWorkspace, workspace_json
-from quantized.io.write_guard import WriteRefused, check_target
+from quantized.io.write_guard import WriteRefused, atomic_write
 
 __all__ = [
     "CONVERT_FORMATS",
@@ -363,12 +363,12 @@ def _write(  # noqa: PLR0913 - one call site, every argument is the project's
             source_path=str(source.resolve()),
             imported_at=imported_at,
         )
+        text = workspace_json(ws)
         try:
-            check_target(target, **guard)
+            atomic_write(target, lambda t: t.write_text(text, encoding="utf-8"), **guard)
         except WriteRefused as exc:
             _refused([entry for *_, entry in keep], exc)
             return
-        target.write_text(workspace_json(ws), encoding="utf-8")
         for *_, entry in keep:
             entry["output"] = target.name
         report["outputs"].append(target.name)

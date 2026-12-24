@@ -34,6 +34,7 @@ from typing import Any
 
 from quantized.calc.constants import constants
 from quantized.calc.ion_range import projected_range
+from quantized.calc.kiessig import kiessig_thickness
 
 __all__ = [
     "deposition_rate",
@@ -191,52 +192,6 @@ def dose_to_concentration(dose: float, rp: float, delta_rp: float) -> dict[str, 
     delta_rp_cm = delta_rp * 1e-7  # nm -> cm
     cpeak = dose / (math.sqrt(2 * math.pi) * delta_rp_cm)
     return {"Cpeak": cpeak, "dose": dose, "Rp": rp, "deltaRp": delta_rp}
-
-
-def kiessig_thickness(
-    delta_q: float, *, sld: float | None = None, qc: float | None = None
-) -> dict[str, Any]:
-    """Film thickness from Kiessig-fringe Q-spacing (``kiessigThickness.m``).
-
-    Kinematic (Born) limit ``t = 2π/ΔQ``, which neglects refraction and so is
-    accurate well above the critical edge. The refraction-corrected form needs
-    the fringe positions and orders,
-    ``t = 2π(m2 − m1)/(√(Q2² − Qc²) − √(Q1² − Qc²))``,
-    which a spacing alone does not give, so no correction is applied here.
-    Departure from MATLAB, which returns ``2π/√(ΔQ² − 4Qc²)``: that is not a
-    refraction correction (near the edge it is several times too thick).
-
-    Args:
-        delta_q: Q-spacing of adjacent fringes (Å⁻¹), > 0.
-        sld: layer SLD (Å⁻²); only adds the "not corrected" ``note``.
-        qc: critical-edge Q (Å⁻¹); likewise.
-
-    Returns ``thickness`` (Å), ``thickness_nm``, ``thickness_raw`` (same value),
-    ``Qc`` (always NaN: no correction applied) and ``note`` ("" without sld/qc).
-
-    >>> round(kiessig_thickness(0.0628)["thickness"], 2)
-    100.05
-    """
-    if delta_q <= 0:
-        raise ValueError("deltaQ must be positive")
-
-    edge_given = (sld is not None and sld > 0) or (qc is not None and qc > 0)
-    note = (
-        "No refraction correction applied: it needs the two fringe positions and "
-        "their orders, not only the spacing. Thickness is 2*pi/deltaQ, valid well "
-        "above the critical edge."
-        if edge_given
-        else ""
-    )
-    thickness = 2 * math.pi / delta_q
-    return {
-        "thickness": thickness,
-        "thickness_nm": thickness * 0.1,
-        "deltaQ": delta_q,
-        "Qc": float("nan"),
-        "thickness_raw": thickness,
-        "note": note,
-    }
 
 
 def multilayer_thermal_conductivity(

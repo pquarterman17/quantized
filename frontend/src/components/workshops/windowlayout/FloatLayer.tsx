@@ -80,7 +80,7 @@ function FloatingPlot({
 function PoppedPlot({ refId, win, title }: { refId: WindowRef; win: PlotWindow; title: string }) {
   return (
     <ToolWindow classic id={refId} title={title} keepOnEscape onClose={() => closeFromChrome(refId)}>
-      <div className="qzk-wl-body qzk-wl-plot-out" onPointerDownCapture={() => focusRef(refId)}>
+      <div className="qzk-wl-body qzk-wl-plot-out" data-qz-window={win.id} onPointerDownCapture={() => focusRef(refId)}>
         <PlotWindowBody win={win} />
       </div>
     </ToolWindow>

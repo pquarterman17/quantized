@@ -10,7 +10,7 @@
 
 import type { AppState } from "./useApp";
 
-export type ReductionsMethod = "williamson-hall" | "pawley" | "xrd-reference" | "fft-thickness" | "reflectivity-fft";
+export type ReductionsMethod = "williamson-hall" | "pawley" | "xrd-identify" | "xrd-reference" | "fft-thickness" | "reflectivity-fft";
 
 export interface ReductionsSlice {
   reductionsOpen: boolean;

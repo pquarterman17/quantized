@@ -53,7 +53,8 @@ def test_refl_sld_presets_loaded() -> None:
     assert si["formula"] == "Si"
     assert si["sldX"] == pytest.approx(20.07e-6)
     assert si["sldN"] == pytest.approx(2.073e-6)
-    assert by_name["Gold"]["sldImag"] == pytest.approx(0.442e-6)
+    # Au at Cu K-alpha: beta/delta is about 0.1 (was 0.442e-6, 29 times too small).
+    assert by_name["Gold"]["sldImag"] == pytest.approx(12.86e-6)
 
 
 def test_profile_to_layers_structure() -> None:

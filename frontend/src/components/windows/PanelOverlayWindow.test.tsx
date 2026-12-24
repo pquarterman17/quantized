@@ -17,14 +17,18 @@ import type { DataStruct, Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import PanelOverlayWindow from "./PanelOverlayWindow";
 
-const { created, MockUPlot } = vi.hoisted(() => {
-  const created: { opts: unknown; data: unknown }[] = [];
+const { created, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
+  const plots = livePlots<{ opts: unknown; data: unknown }>();
+  const created = plots.live;
   class MockUPlot {
     scales = { x: { min: 0, max: 1 } };
     constructor(opts: unknown, data: unknown) {
-      created.push({ opts, data });
+      plots.add(this, { opts, data });
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(): void {}
     setScale(): void {}
   }
@@ -113,6 +117,15 @@ describe("PanelOverlayWindow — cheap re-render gate (no per-render row scan)",
     const aExcluded: Dataset = { ...a, excludedRows: [1] };
     rerender(<PanelOverlayWindow datasets={[aExcluded, b]} />);
     await waitFor(() => expect(droppedRowsSpy.mock.calls.length).toBeGreaterThan(callsAfterFirstRender));
+  });
+
+  it("rebuilds when a column's type changes (it decides which filter entries apply)", async () => {
+    const a = dataset("a", "Alpha", [0, 1, 2]);
+    const { rerender } = render(<PanelOverlayWindow datasets={[a]} />);
+    await waitFor(() => expect(created.length).toBe(1));
+    const calls = droppedRowsSpy.mock.calls.length;
+    rerender(<PanelOverlayWindow datasets={[{ ...a, channelTypes: { 0: "nominal" } }]} />);
+    expect(droppedRowsSpy.mock.calls.length).toBeGreaterThan(calls);
   });
 });
 

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import re
 from dataclasses import dataclass
@@ -153,7 +154,12 @@ def encode_header(*, created_at: float, expires_at: float, size: int, token: str
 def _num(value: Any) -> float | None:
     if isinstance(value, bool) or not isinstance(value, int | float):
         return None
-    return float(value)
+    try:
+        number = float(value)
+    except OverflowError:
+        return None
+    # NaN or infinity would make a package that never expires.
+    return number if math.isfinite(number) else None
 
 
 def read_entry(path: Path) -> Entry | str:
@@ -174,7 +180,7 @@ def read_entry(path: Path) -> Entry | str:
         return "foreign"
     try:
         header = json.loads(head.decode("ascii"))
-    except (UnicodeDecodeError, ValueError):
+    except (UnicodeDecodeError, ValueError, RecursionError):
         return "foreign"
     if (
         not isinstance(header, dict)

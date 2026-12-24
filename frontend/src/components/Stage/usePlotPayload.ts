@@ -166,9 +166,14 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
 
   // A curve's own offset / factor (lib/curveStage.ts, lazy): off with a waterfall, a split or a per-series-X sheet, which are in charge.
   const curveOn = offsetsApply && !blockRows && !p.waterfallDx && anyCurveOffset(p.seriesStyles);
-  const topAff = p.topPlan?.aff ?? undefined;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- `p` is spread for the fields CurveOpts names; they are the deps
-  const curve = useMemo(() => (curveOn ? { ...p, plotted, overlays, topAff } : plan?.styles ? { ...p, seriesStyles: plan.styles, plotted, overlays } : undefined), [curveOn, plan, p.seriesStyles, plotted, overlays, p.xScale, p.yScale, p.y2Scale, p.y2Keys, topAff?.[0], topAff?.[1]]);
+  const { seriesStyles: ownStyles, xScale, yScale, y2Scale, y2Keys } = p;
+  const [aff0, aff1] = p.topPlan?.aff ?? [];
+  const curve = useMemo(() => {
+    const seriesStyles = curveOn ? ownStyles : plan?.styles;
+    if (!seriesStyles) return undefined;
+    const topAff: [number, number] | undefined = curveOn && aff0 !== undefined && aff1 !== undefined ? [aff0, aff1] : undefined;
+    return { seriesStyles, plotted, overlays, topAff, xScale, yScale, y2Scale, y2Keys };
+  }, [curveOn, plan, ownStyles, plotted, overlays, xScale, yScale, y2Scale, y2Keys, aff0, aff1]);
   // Flagged curves this drawing cannot place on the top axis are LEFT OUT (hidden), never drawn at their raw X (a wrong value).
   const leftOut = useMemo(
     () => (blockRows && !p.topPlan?.alone ? (topBlocks ? topBlocks.leftOut : topXLeftOut(p.topPlan, p.seriesStyles, false)) : topXLeftOut(p.topPlan, p.seriesStyles, curveOn && !Object.values(p.seriesStyles).some((st) => typeof st?.fill === "object"))), // own-X blocks: lib/perSeriesTopX.ts
@@ -196,7 +201,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
         : null,
     // `offsetsKey` stands in for `p.seriesStyles` (finding 8: this O(rows)
     // memo must not recompose on a colour/marker-only edit) -- see its doc.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- p.seriesStyles (offsetsKey), groupCol/hold/p.active.data (they follow grouped/plan/data) omitted
     [
       payload, plotted, data, grouped, encoded, offsetsKey, offsetsApply, // P2.3 decade offsets (lib/logOffset.ts)
       scaledFitOverlay,
@@ -218,14 +223,15 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   const loaded = useMarksVersion();
   const displayPayload = useMemo(() => (composedPayload && marks()?.withHistograms(composedPayload, plotted, p.seriesStyles)) || composedPayload, [composedPayload, plotted, p.seriesStyles, loaded]); // eslint-disable-line react-hooks/exhaustive-deps -- loaded: the chunk settling; F-255 histogram series (lazy)
   const encodedLists = useEncodedLists(encoded, displayPayload, p.seriesStyles, p.seriesLabels); // P1.4
+  const sheet = p.active; // `active` is derived from it: listing it adds no re-run
   const styleList = useMemo(() => {
     if (!displayPayload) return undefined;
     const list = encodedLists?.styleList ?? displayPayload.series.map((_, i) => (i < plotted.length ? p.seriesStyles[plotted[i]] : undefined));
     // Plan item 24: per-point text symbols read their row's text (lazy). A group split or an encoding keeps every
     // row; a per-series-X view repeats the SHEET's rows per block, so its texts come from the sheet (`p.active`).
-    const texted = marks()?.withMarkerTexts(list, plotted, blockRows ? p.active : active, displayPayload.data) ?? list;
+    const texted = marks()?.withMarkerTexts(list, plotted, blockRows ? sheet : active, displayPayload.data) ?? list;
     return marks()?.withVectors(texted, plotted, active, displayPayload) ?? texted; // item 55: the arrows' columns
-  }, [displayPayload, plotted, p.seriesStyles, loaded, blockRows, active, encodedLists]); // eslint-disable-line react-hooks/exhaustive-deps -- loaded: the chunk settling
+  }, [displayPayload, plotted, p.seriesStyles, loaded, blockRows, active, sheet, encodedLists]); // eslint-disable-line react-hooks/exhaustive-deps -- loaded: the chunk settling
 
   // Legend-rename overrides (finding 6 offset disclosure) and error-bar
   // magnitudes (finding 3 scaling), both aligned 1:1 to `plotted` -- see
@@ -398,7 +404,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       // at all — it's already in memory from the base effect above.
       const base = basePayloadRef.current;
       // `activeId` is redundant here (the ref is cleared when there is none).
-      if (base && base !== payload && activeId !== undefined) setFetched({ payload: base, datasetId: activeId });
+      if (base && activeId !== undefined) setFetched((now) => (now?.payload === base ? now : { payload: base, datasetId: activeId }));
       return;
     }
     if (!data || activeId === undefined || !shouldRefetchWindow(fetchLim, baseDecimated)) return;
@@ -434,8 +440,6 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
       cancelled = true;
       controller.abort();
     };
-    // `payload` is read but NOT listed — see this effect's header comment.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchLim, data, activeId, xType, catOpts, fetchChannels, p.y2Keys, xKey, p.yScale, p.xScale, baseDecimated, waterfallDx, blockRows, columnProps]);
 
   // #36 / G4: the canonical-role error spans -- see usePlotPayloadLogOffsets.ts's

@@ -9,11 +9,11 @@
       var p = JSON.parse(localStorage.getItem("qz.prefs") || "{}");
       if (p.themeMode === "dark" || p.themeMode === "light" || p.themeMode === "system") mode = p.themeMode;
       else if (p.theme === "dark" || p.theme === "light") mode = p.theme;
-    } catch (e) {}
+    } catch {}
     var theme = mode;
     if (mode === "system") {
       theme = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
     }
     document.documentElement.setAttribute("data-theme", theme);
-  } catch (e) {}
+  } catch {}
 })();

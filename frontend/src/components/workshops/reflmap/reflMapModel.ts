@@ -53,6 +53,27 @@ export function num(text: string): number | null {
 }
 const positive = (text: string): number | null => { const v = num(text); return v !== null && v > 0 ? v : null; };
 
+/** The typed numbers: their label in the window, and whether 0 means something. */
+const TYPED: readonly { key: keyof Form; label: string; zero?: boolean; signed?: boolean; when?: (f: Form) => boolean }[] = [
+  { key: "band", label: "Band" }, { key: "directBeam", label: "Direct beam" }, { key: "directBeamErr", label: "Direct beam error", zero: true },
+  { key: "deadTime", label: "Dead time", zero: true }, { key: "gap", label: "Gap", zero: true }, { key: "window", label: "Window" },
+  { key: "minError", label: "Smallest error", zero: true }, { key: "ridgeOffset", label: "Beam position", signed: true }, { key: "maxOffset", label: "Search range" },
+  { key: "wavelength", label: "Wavelength" }, { key: "beamWidth", label: "Beam", when: (f) => f.footprint }, { key: "sampleLength", label: "Sample", when: (f) => f.footprint },
+  { key: "divergence", label: "Angle spread", when: (f) => f.resolution === "given" },
+];
+
+/** The first typed value that cannot be used, in words, or null. Without this the automatic value was used in its place while
+ *  the box still showed the typed one, and the curve was saved with it. */
+export function formProblem(f: Form): string | null {
+  for (const { key, label, zero, signed, when } of TYPED) {
+    const text = String(f[key]).trim();
+    if (text === "" || (when && !when(f))) continue;
+    const v = num(text);
+    if (v === null || (!signed && (zero ? v < 0 : v <= 0))) return `${label}: "${text}" is not a number${signed ? "" : zero ? " of 0 or more" : " above 0"}. Correct it, or clear the box for the automatic value.`;
+  }
+  return f.resolution === "given" && f.divergence.trim() === "" ? "Type the angle spread, or choose another resolution." : null;
+}
+
 /** What a footprint that is switched on still lacks ("" when nothing). */
 export function footprintMissing(f: Form): string {
   return f.footprint && !(positive(f.beamWidth) && positive(f.sampleLength)) ? "Type the beam width and sample length." : "";

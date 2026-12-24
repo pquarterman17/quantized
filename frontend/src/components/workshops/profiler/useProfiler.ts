@@ -116,8 +116,7 @@ export function useProfiler(): ProfilerState {
       restoring.current = null;
     }
     setSettings(base);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-run on a new model or a new reopen, not on every source pick
-  }, [model, restoreTick]);
+  }, [model, sourceId, restoreTick]); // a source pick that keeps the model returns early
   const setSetting = useCallback((name: string, value: number | string | null) => {
     setSettings((s) => ({ ...s, [name]: value }));
   }, []);
@@ -135,10 +134,12 @@ export function useProfiler(): ProfilerState {
   const ready = model && !problem && factors.every((f) => f.name in settings);
   useEffect(() => {
     if (!model || !ready) return;
+    // Read back from `key`, the value identity of (settings, alpha, goal).
+    const [current, level, goalNow] = JSON.parse(key) as [ProfilerSettings, number, GoalSpec | null];
     const controller = new AbortController();
     const timer = setTimeout(() => {
       setBusy(true);
-      statsProfile({ model, current: settings, alpha, goal: goalSpec }, controller.signal).then(
+      statsProfile({ model, current, alpha: level, goal: goalNow }, controller.signal).then(
         (profile) => { if (!controller.signal.aborted) setDone({ model, key, profile }); },
         (e: unknown) => {
           if (!controller.signal.aborted) setFailure({ model, key, message: e instanceof Error ? e.message : "Profiler failed" });
@@ -146,7 +147,6 @@ export function useProfiler(): ProfilerState {
       ).finally(() => { if (!controller.signal.aborted) setBusy(false); });
     }, DEBOUNCE_MS);
     return () => { clearTimeout(timer); controller.abort(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` is the settings/alpha/goal identity
   }, [model, ready, key]);
   // The previous response of the SAME model stays on screen while a new one is
   // in flight: unmounting the traces mid-drag would drop the slider and its

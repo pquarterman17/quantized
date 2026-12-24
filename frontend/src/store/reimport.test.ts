@@ -1276,6 +1276,8 @@ describe("reimport: the dataset changes while its file is being read", () => {
     expect(d.corrections).toEqual(corrections);
     expect(d.raw?.values).toEqual(fresh.values);
     expect(d.data.values).toEqual(doubled(fresh).values);
+    expect(useApp.getState().status).toMatch(/corrections change made while the file was read is kept/);
+    expect(useApp.getState().status).not.toMatch(/replaced|Undo restores/);
   });
 
   it("a cell edit made meanwhile is reported, and Undo brings it back", async () => {

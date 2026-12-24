@@ -43,6 +43,7 @@ from quantized.routes import (
     database,
     datasets,
     desktop_pack,
+    desktop_window,
     diffusion,
     doe,
     electrical,
@@ -145,6 +146,7 @@ from quantized.routes import (
     vacuum,
     workbook_transfer,
     xray,
+    xrd_match,
 )
 from quantized.routes import desktop_bridge as desktop_bridge_routes
 from quantized.routes._errors import validation_error_handler
@@ -172,6 +174,7 @@ _WEB_DIR = Path(__file__).parent / "web"
 # Auto-shutdown on last-tab-close is opt-in (env QZ_AUTO_SHUTDOWN=1, for the
 # future `qz --desktop` run model) so dev/tests are never killed.
 _clients = 0
+_connections = 0  # total accepted; a change means a client came back
 _ever_connected = False
 _AUTO_SHUTDOWN = os.environ.get("QZ_AUTO_SHUTDOWN") == "1"
 _SHUTDOWN_GRACE_S = 1.5  # tab refresh disconnects + reconnects within ~1 s
@@ -181,7 +184,7 @@ async def _lifecycle_ws(ws: WebSocket) -> None:
     """Client-presence socket: count live tabs; (optionally) shut down when the
     last one drops past a refresh-safe grace window. Module-level to keep
     create_app simple."""
-    global _clients, _ever_connected
+    global _clients, _connections, _ever_connected
     # The HTTP middleware doesn't run on the WS upgrade — enforce the same
     # Host + Origin + API-token checks here (closing before accept()).
     if not host_allowed(ws.headers.get("host")):
@@ -192,6 +195,7 @@ async def _lifecycle_ws(ws: WebSocket) -> None:
         return
     await ws.accept()
     _clients += 1
+    _connections += 1
     _ever_connected = True
     try:
         while True:
@@ -205,10 +209,18 @@ async def _lifecycle_ws(ws: WebSocket) -> None:
 
 
 async def _grace_check() -> None:
-    """Exit unless a client reconnected within the grace window."""
-    await asyncio.sleep(_SHUTDOWN_GRACE_S)
-    if _AUTO_SHUTDOWN and _ever_connected and _clients == 0:
-        os._exit(0)
+    """Exit unless a client reconnected within the grace window.
+
+    Never while a job is queued or running (BUG-037): wait them out, then give a
+    client one more full grace window before exiting."""
+    seen = _connections
+    while _AUTO_SHUTDOWN and _ever_connected and _clients == 0 and _connections == seen:
+        busy = jobs.has_active()
+        await asyncio.sleep(_SHUTDOWN_GRACE_S)
+        if busy or jobs.has_active():
+            continue
+        if _clients == 0 and _connections == seen:
+            os._exit(0)
 
 
 @asynccontextmanager
@@ -354,6 +366,7 @@ def create_app(
     application.include_router(peaks_xrd.router)
     application.include_router(convert_quick.router)
     application.include_router(reductions.router)
+    application.include_router(xrd_match.router)
     application.include_router(reflectivity.router)
     application.include_router(refl_map.router)
     application.include_router(reflectivity_dream_estimate.router)
@@ -407,6 +420,7 @@ def create_app(
     application.include_router(workbook_transfer.router)
     application.include_router(desktop_bridge_routes.router)
     application.include_router(desktop_pack.router)
+    application.include_router(desktop_window.router)
 
     # Client-presence WebSocket (registered before the SPA mount so the
     # catch-all StaticFiles route never shadows it).

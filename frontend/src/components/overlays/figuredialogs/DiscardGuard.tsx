@@ -19,6 +19,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useEscapeSurface } from "../../../lib/escapeStack";
+import { ownerDoc } from "../../../lib/ownDocument";
 import type { FigureDialog } from "../../../store/figureDialogs";
 
 export function useDiscardGuard(open: FigureDialog, close: () => void) {
@@ -59,7 +60,7 @@ export function useDiscardGuard(open: FigureDialog, close: () => void) {
 export function DiscardBar({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {
   const keepRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
-    const from = document.activeElement as HTMLElement | null;
+    const from = ownerDoc(keepRef.current).activeElement as HTMLElement | null;
     keepRef.current?.focus();
     return () => { if (from?.isConnected) from.focus(); };
   }, []);

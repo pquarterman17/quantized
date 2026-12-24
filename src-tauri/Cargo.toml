@@ -29,6 +29,10 @@ tauri-plugin-dialog = "2"
 # version already in the lock via tauri's own dependency tree
 getrandom = "0.4"
 
+# popout.rs: hear a page closing itself. The version tauri itself uses.
+[target.'cfg(target_os = "windows")'.dependencies]
+webview2-com = "0.39"
+
 [profile.release]
 strip = true
 lto = true

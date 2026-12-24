@@ -8,7 +8,7 @@ import type { AnalysisResult } from "./analysisResult";
 import type { Described, ResultBookSetting } from "./resultBookDescribe";
 import {
   CLUSTER_RESULT, DOE_DESIGN_RESULT, DOE_EFFECTS_RESULT, PROFILER_RESULT, TIME_SERIES_RESULT, clusterRecipe, doeDesignRecipe, doeEffectsRecipe,
-  profilerRecipe, timeSeriesRecipe, type TimeSeriesTool,
+  PHASE_ID_RESULT, phaseIdRecipe, profilerRecipe, timeSeriesRecipe, type TimeSeriesTool,
 } from "./toolResultKinds";
 
 const TOOL: Readonly<Record<TimeSeriesTool, string>> = {
@@ -99,10 +99,24 @@ function describeCluster(result: AnalysisResult): Described | null {
   };
 }
 
+function describePhaseId(result: AnalysisResult): Described | null {
+  const r = phaseIdRecipe(result);
+  if (!r) return null;
+  return {
+    method: "Phase identification: observed peaks against reference patterns",
+    inputKeys: null, inputNote: shown(r.peakSource) ?? "peak positions",
+    settings: settingsOf([
+      ["Wavelength (Å)", r.wavelengthA], ["Tolerance (° 2θ)", r.toleranceDeg], ["Sample", r.sample], ["Shift", r.shift],
+      ["Substrate", r.substrate], ["Elements", r.elements], ["Candidates", r.candidates],
+    ]),
+  };
+}
+
 export const TOOL_RESULT_DESCRIBERS: Readonly<Record<string, (result: AnalysisResult) => Described | null>> = {
   [TIME_SERIES_RESULT]: describeTimeSeries,
   [DOE_DESIGN_RESULT]: describeDesign,
   [DOE_EFFECTS_RESULT]: describeEffects,
   [PROFILER_RESULT]: describeProfiler,
   [CLUSTER_RESULT]: describeCluster,
+  [PHASE_ID_RESULT]: describePhaseId,
 };

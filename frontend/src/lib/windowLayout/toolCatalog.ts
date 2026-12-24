@@ -34,7 +34,7 @@ export const LAYOUT_TOOLS: Readonly<Record<string, readonly string[]>> = {
   reflview: ["reflview"],
   rsm: ["rsm"],
   "roi-cuts": ["roi-cuts"],
-  reductions: ["reductions-wh", "reductions-pawley", "reductions-reference", "reductions-fft", "reductions-reflfft"],
+  reductions: ["reductions-wh", "reductions-pawley", "reductions-identify", "reductions-reference", "reductions-fft", "reductions-reflfft"],
   "signal-processing": ["signal-processing"],
   datasetmath: ["average-curves"],
   sims: ["sims"],

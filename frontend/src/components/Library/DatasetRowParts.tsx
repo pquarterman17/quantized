@@ -274,7 +274,7 @@ export function DatasetRowTags({ dataset: d, compact, draft, onDraft, onFilterTa
             onDraft("");
           }}
         >
-          ＋
+          ＋ tag
         </button>
       )}
     </div>

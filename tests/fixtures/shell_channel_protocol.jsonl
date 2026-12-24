@@ -6,6 +6,11 @@
 {"case": "reply", "platform": "windows", "name": "chosen", "multiple": true, "paths": ["C:\\abs\\path", "\\\\server\\share\\µ é.csv"], "line": "{\"id\":7,\"paths\":[\"C:\\\\abs\\\\path\",\"\\\\\\\\server\\\\share\\\\µ é.csv\"]}"}
 {"case": "reply", "name": "cancelled", "paths": null, "line": "{\"id\":7,\"paths\":null}"}
 {"case": "reply", "name": "failed", "error": "the file dialog failed", "line": "{\"id\":7,\"error\":\"the file dialog failed\"}"}
+{"case": "notice", "name": "arm", "line": "{\"op\": \"close_guard\", \"armed\": true}", "want": {"op": "close_guard", "armed": true}}
+{"case": "notice", "name": "disarm", "line": "{\"op\": \"close_guard\", \"armed\": false}", "want": {"op": "close_guard", "armed": false}}
+{"case": "notice", "name": "acknowledge", "line": "{\"op\": \"close_ack\"}", "want": {"op": "close_ack"}}
+{"case": "notice", "name": "close", "line": "{\"op\": \"close_decision\", \"close\": true}", "want": {"op": "close_decision", "close": true}}
+{"case": "notice", "name": "keep open", "line": "{\"op\": \"close_decision\", \"close\": false}", "want": {"op": "close_decision", "close": false}}
 {"case": "shutdown", "line": "{\"op\":\"shutdown\"}"}
 {"case": "shell_ignores", "line": ""}
 {"case": "shell_ignores", "line": "noise from a child"}
@@ -13,3 +18,5 @@
 {"case": "shell_ignores", "line": "{\"id\": 7}"}
 {"case": "shell_ignores", "line": "{\"id\": 7, \"op\": \"reboot\"}"}
 {"case": "shell_ignores", "line": "{\"op\": \"dialog\", \"id\": \"7\"}"}
+{"case": "shell_ignores", "line": "{\"op\": \"close_guard\"}"}
+{"case": "shell_ignores", "line": "{\"op\": \"close_decision\", \"close\": \"yes\"}"}

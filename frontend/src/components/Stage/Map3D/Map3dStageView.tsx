@@ -19,6 +19,7 @@ import type { MapPayload } from "../../../lib/mapdataFetch";
 import { DEFAULT_MAP3D, type Map3dView } from "../../../lib/mapView3d";
 import type { View3d } from "../../../lib/project3d";
 import type { DataStruct } from "../../../lib/types";
+import { useStableByValue } from "../../../lib/useStableValue";
 import { useApp } from "../../../store/useApp";
 import { view3dCaption } from "../map3dCaption";
 import { DOCK_INSET } from "../map3dDockFit";
@@ -29,6 +30,7 @@ import { MAP3D_LABELS, view3dOptions } from "../map3dRequest";
 import Map3dCanvas from "./Map3dCanvas";
 import { extCaption } from "./renderExt3d";
 import { sceneFromBody } from "./scene3d";
+import { ownerDoc } from "../../../lib/ownDocument";
 
 const Map3dPreview = lazyRegion(() => import("../Map3dPreview"), "3-D export preview");
 
@@ -50,6 +52,7 @@ export interface Map3dStageViewProps {
 }
 
 const HOME: View3d = { elev: DEFAULT_MAP3D.elev, azim: DEFAULT_MAP3D.azim, zoom: DEFAULT_MAP3D.zoom };
+const NO_CONTOUR = { on: false, levelCount: 0, scale: "linear" as const };
 const ROW = { display: "flex", alignItems: "center", gap: 6, fontSize: 11 } as const;
 
 /** The stored view with the settled camera written in (what one gesture commits). */
@@ -63,17 +66,19 @@ export default function Map3dStageView(props: Map3dStageViewProps) {
   const [panelOpen, setPanelOpen] = useMap3dPanelOpen();
   const [mode, setMode] = useState<"interactive" | "static">("interactive");
   const view = useMemo(
-    () => ({ cmap, look, logZ, colorLimits, contour: { on: false, levelCount: 0, scale: "linear" as const }, view3d, ...(data ? { source: { data, keys } } : {}) }),
+    () => ({ cmap, look, logZ, colorLimits, contour: NO_CONTOUR, view3d, ...(data ? { source: { data, keys } } : {}) }),
     [cmap, look, logZ, colorLimits, view3d, data, keys],
   );
   // The scene does not depend on the camera: a rotation re-projects, it does
   // not rebuild (or re-sample) the data.
-  const { elev: _e, azim: _a, zoom: _z, ...shape } = view3d;
-  const shapeKey = JSON.stringify(shape);
+  const shape = useStableByValue(view3d, (v) => JSON.stringify({ ...v, elev: 0, azim: 0, zoom: 0 }));
   const scene = useMemo(
-    () => (payload && fresh ? sceneFromBody(mapFigureBody(payload, view, view3dOptions(view3d, "png", "preview"))) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the camera is deliberately not an input
-    [payload, fresh, cmap, look, logZ, colorLimits, data, keys, shapeKey],
+    () => {
+      if (!payload || !fresh) return null;
+      const body = { cmap, look, logZ, colorLimits, contour: NO_CONTOUR, view3d: shape, ...(data ? { source: { data, keys } } : {}) };
+      return sceneFromBody(mapFigureBody(payload, body, view3dOptions(shape, "png", "preview")));
+    },
+    [payload, fresh, cmap, look, logZ, colorLimits, data, keys, shape],
   );
   // A refusal the panel can fix opens it (once per refusal: closing it keeps it closed); a drawn scene re-arms that.
   useEffect(() => {
@@ -112,7 +117,8 @@ export default function Map3dStageView(props: Map3dStageViewProps) {
       onKeyDown={(e) => {
         if (e.key !== "Escape" || e.defaultPrevented || !panelOpen) return;
         setPanelOpen(false);
-        (document.querySelector<HTMLElement>("[data-map3d-btn]") ?? document.querySelector<HTMLElement>("[data-map-menu]"))?.focus();
+        const doc = ownerDoc(e.currentTarget);
+        (doc.querySelector<HTMLElement>("[data-map3d-btn]") ?? doc.querySelector<HTMLElement>("[data-map-menu]"))?.focus();
       }}
       style={{ position: "absolute", inset: 8, top, ...(docked ? { right: 8 + DOCK_INSET } : {}), zIndex: 2, background: "var(--surface-1)", overflow: "hidden" }}>
       {mode === "static" ? (

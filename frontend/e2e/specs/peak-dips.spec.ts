@@ -68,10 +68,27 @@ test.describe("Peaks point: dips of a transmittance", () => {
   });
 
   test("Up searches the same data for peaks, and Automatic comes back with Defaults", async ({ page }) => {
+    // Hold the first (Automatic) search until Up has answered: its late answer must not bring the dips back.
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let searches = 0;
+    await page.route("**/api/peaks/find", async (route) => {
+      if (searches++ === 0) await held;
+      await route.continue();
+    });
     await openPeaks(page);
+    await expect.poll(() => searches).toBe(1);
     await win(page).getByRole("combobox", { name: "Peaks point" }).selectOption("up");
-    await expect(win(page).getByRole("status")).toHaveCount(0);
+    // Wait for Up's own answer. It has a status line of its own (a removed candidate), so ask for the note.
+    const upHeights = await column(page, "detected peaks", "height");
+    upHeights.forEach((h) => expect(h).toBeGreaterThan(0));
+    const late = page.waitForResponse("**/api/peaks/find");
+    release();
+    await (await late).finished();
+    const dipsNote = win(page).getByRole("status").filter({ hasText: "Searching for dips" });
+    await expect(dipsNote).toHaveCount(0);
+    (await column(page, "detected peaks", "height")).forEach((h) => expect(h).toBeGreaterThan(0));
     await win(page).getByRole("combobox", { name: "Peaks point" }).selectOption("auto");
-    await expect(win(page).getByRole("status")).toContainText("Searching for dips");
+    await expect(dipsNote).toContainText("Searching for dips");
   });
 });

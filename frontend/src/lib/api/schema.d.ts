@@ -1133,6 +1133,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/desktop/window/close_ack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Ack */
+        post: operations["close_ack_api_desktop_window_close_ack_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/window/close_decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Decision */
+        post: operations["close_decision_api_desktop_window_close_decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/desktop/window/close_guard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Guard */
+        post: operations["close_guard_api_desktop_window_close_guard_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/desktop/write_project_file": {
         parameters: {
             query?: never;
@@ -5130,7 +5181,7 @@ export interface paths {
         put?: never;
         /**
          * Xrd Match Route
-         * @description Peaks -> ranked phases (built-in + supplied patterns), multi-phase residual match.
+         * @description Peaks -> ranked phases (built-in, structures, stick patterns) and a mixture.
          */
         post: operations["xrd_match_route_api_reductions_xrd_match_post"];
         delete?: never;
@@ -8858,7 +8909,7 @@ export interface paths {
         put?: never;
         /**
          * Kiessig Thickness
-         * @description t = 2π/ΔQ (no refraction correction; a note says so when SLD/Qc is sent).
+         * @description t = 2π/ΔQ, or refraction-corrected from fringe positions Q1, Q2 (+ SLD/Qc).
          */
         post: operations["kiessig_thickness_api_thin_film_kiessig_thickness_post"];
         delete?: never;
@@ -8998,7 +9049,7 @@ export interface paths {
         put?: never;
         /**
          * Thermal Mismatch
-         * @description ε = (α_f−α_s)·ΔT, σ = E·ε/(1−ν) (MPa).
+         * @description ε = (α_s−α_f)·ΔT, σ = E·ε/(1−ν) (MPa).
          */
         post: operations["thermal_mismatch_api_thin_film_thermal_mismatch_post"];
         delete?: never;
@@ -11029,6 +11080,16 @@ export interface components {
             /** Observed */
             observed: number[];
         };
+        /** CloseDecisionBody */
+        CloseDecisionBody: {
+            /** Close */
+            close: boolean;
+        };
+        /** CloseGuardBody */
+        CloseGuardBody: {
+            /** Armed */
+            armed: boolean;
+        };
         /** CoDepositionRequest */
         CoDepositionRequest: {
             /** Formula */
@@ -12040,6 +12101,10 @@ export interface components {
             /** Atom Sites */
             atom_sites: components["schemas"]["AtomSite"][];
             cell: components["schemas"]["UnitCell"];
+            /** Cell Atoms */
+            cell_atoms?: components["schemas"]["AtomSite"][] | null;
+            /** Cell Atoms Problem */
+            cell_atoms_problem?: string | null;
             /** Formula */
             formula: string;
             /** Name */
@@ -12556,7 +12621,7 @@ export interface components {
              */
             alpha?: number;
             /** X */
-            x: number[];
+            x: (number | null)[];
         };
         /** DoeEffectsRequest */
         DoeEffectsRequest: {
@@ -14814,7 +14879,7 @@ export interface components {
              */
             tail?: string;
             /** X */
-            x: number[];
+            x: (number | null)[];
         };
         /** GuinierRequest */
         GuinierRequest: {
@@ -15433,8 +15498,17 @@ export interface components {
         };
         /** KiessigRequest */
         KiessigRequest: {
+            /**
+             * Delta M
+             * @default 1
+             */
+            delta_m?: number;
             /** Delta Q */
-            delta_q: number;
+            delta_q?: number | null;
+            /** Q1 */
+            q1?: number | null;
+            /** Q2 */
+            q2?: number | null;
             /** Qc */
             qc?: number | null;
             /** Sld */
@@ -15940,7 +16014,7 @@ export interface components {
              */
             threshold?: number;
             /** X */
-            x: number[];
+            x: (number | null)[];
         };
         /** MagnetizationRequest */
         MagnetizationRequest: {
@@ -16611,6 +16685,8 @@ export interface components {
          * @description What the page decided about the picture (``frontend/src/lib/mapPageView.ts``).
          */
         MapPageStyle: {
+            /** Band Levels */
+            band_levels?: number[] | null;
             /** Contour Levels */
             contour_levels?: number[] | null;
             /** Frame */
@@ -21001,7 +21077,7 @@ export interface components {
             /** K */
             k: number;
             /** X */
-            x: number[];
+            x: (number | null)[];
         };
         /**
          * RowTTestRequest
@@ -22993,6 +23069,69 @@ export interface components {
                 number
             ];
         };
+        /** StructureAtom */
+        StructureAtom: {
+            /** Occupancy */
+            occupancy?: number | null;
+            /** Symbol */
+            symbol: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /** Z */
+            z: number;
+        };
+        /**
+         * StructureCell
+         * @description Lengths in Angstrom, angles in degrees.
+         */
+        StructureCell: {
+            /** A */
+            a: number;
+            /**
+             * Alpha
+             * @default 90
+             */
+            alpha?: number;
+            /** B */
+            b: number;
+            /**
+             * Beta
+             * @default 90
+             */
+            beta?: number;
+            /** C */
+            c: number;
+            /**
+             * Gamma
+             * @default 90
+             */
+            gamma?: number;
+        };
+        /**
+         * StructureIn
+         * @description A crystal structure to compute a pattern from. ``atoms`` is the FULL cell (symmetry
+         *     applied); without atoms only the line positions its ``centering`` allows are used.
+         */
+        StructureIn: {
+            /** Atoms */
+            atoms?: components["schemas"]["StructureAtom"][];
+            cell: components["schemas"]["StructureCell"];
+            /**
+             * Centering
+             * @default P
+             * @enum {string}
+             */
+            centering?: "P" | "F" | "I" | "A" | "B" | "C" | "R";
+            /**
+             * Formula
+             * @default
+             */
+            formula?: string;
+            /** Name */
+            name: string;
+        };
         /** StructurePathRequest */
         StructurePathRequest: {
             /** Path */
@@ -24638,6 +24777,92 @@ export interface components {
              */
             intensity?: string;
         };
+        /** XrdExcludedPeak */
+        XrdExcludedPeak: {
+            /** Index */
+            index: number;
+            /** Reason */
+            reason: string;
+            /** Two Theta */
+            two_theta: number;
+        };
+        /**
+         * XrdIdentifiedPhase
+         * @description A phase accepted into the explanation, with what the evidence supports.
+         */
+        XrdIdentifiedPhase: {
+            /** Absences */
+            absences: string;
+            /** Alternatives */
+            alternatives: string[];
+            /** Chance */
+            chance: number;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "supported" | "tentative" | "ambiguous" | "cannot_discriminate";
+            /** Duplicates */
+            duplicates: string[];
+            /** Expected By Chance */
+            expected_by_chance: number;
+            /** F Obs */
+            f_obs: number;
+            /** F Ref */
+            f_ref: number;
+            /** Fom */
+            fom: number;
+            /** Formula */
+            formula: string;
+            /**
+             * Intensity Basis
+             * @enum {string}
+             */
+            intensity_basis: "computed" | "reference" | "none";
+            /** Intensity Term */
+            intensity_term: number | null;
+            /** Lines */
+            lines: components["schemas"]["XrdReferenceLine"][];
+            /** Matches */
+            matches: components["schemas"]["XrdMatchedPeak"][];
+            /** Mean Abs Delta */
+            mean_abs_delta: number;
+            /** Missing Strong */
+            missing_strong: components["schemas"]["XrdReferenceLine"][];
+            /** N Hidden */
+            n_hidden: number;
+            /** N Matched */
+            n_matched: number;
+            /** N Peaks */
+            n_peaks: number;
+            /** N Reference Lines */
+            n_reference_lines: number;
+            /** N Strong Lines */
+            n_strong_lines: number;
+            /** N Strong Observed */
+            n_strong_observed: number;
+            /** Name */
+            name: string;
+            /** Orientation */
+            orientation: string | null;
+            /** Position Term */
+            position_term: number;
+            /** Reasons */
+            reasons: string[];
+            /** Shift */
+            shift: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "builtin" | "structure" | "pattern";
+            /** Step */
+            step: number;
+            /** Ties */
+            ties: string[];
+            /** Wavelength Assumed */
+            wavelength_assumed: boolean;
+        };
         /** XrdIndexRequest */
         XrdIndexRequest: {
             /** Peaks */
@@ -24709,6 +24934,68 @@ export interface components {
             /** Y Channel */
             y_channel?: number | null;
         };
+        /**
+         * XrdMatchCandidate
+         * @description One phase scored on the peaks. Positions of its lines include the ``shift``.
+         */
+        XrdMatchCandidate: {
+            /** Absences */
+            absences: string;
+            /** Chance */
+            chance: number;
+            /** Expected By Chance */
+            expected_by_chance: number;
+            /** F Obs */
+            f_obs: number;
+            /** F Ref */
+            f_ref: number;
+            /** Fom */
+            fom: number;
+            /** Formula */
+            formula: string;
+            /**
+             * Intensity Basis
+             * @enum {string}
+             */
+            intensity_basis: "computed" | "reference" | "none";
+            /** Intensity Term */
+            intensity_term: number | null;
+            /** Lines */
+            lines: components["schemas"]["XrdReferenceLine"][];
+            /** Matches */
+            matches: components["schemas"]["XrdMatchedPeak"][];
+            /** Mean Abs Delta */
+            mean_abs_delta: number;
+            /** Missing Strong */
+            missing_strong: components["schemas"]["XrdReferenceLine"][];
+            /** N Hidden */
+            n_hidden: number;
+            /** N Matched */
+            n_matched: number;
+            /** N Peaks */
+            n_peaks: number;
+            /** N Reference Lines */
+            n_reference_lines: number;
+            /** N Strong Lines */
+            n_strong_lines: number;
+            /** N Strong Observed */
+            n_strong_observed: number;
+            /** Name */
+            name: string;
+            /** Orientation */
+            orientation: string | null;
+            /** Position Term */
+            position_term: number;
+            /** Shift */
+            shift: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "builtin" | "structure" | "pattern";
+            /** Wavelength Assumed */
+            wavelength_assumed: boolean;
+        };
         /** XrdMatchRequest */
         XrdMatchRequest: {
             /**
@@ -24716,6 +25003,10 @@ export interface components {
              * @default true
              */
             chance_guard?: boolean;
+            /** Elements */
+            elements?: string[];
+            /** Exclude Peaks */
+            exclude_peaks?: number[];
             /**
              * Include Builtin
              * @default true
@@ -24723,16 +25014,28 @@ export interface components {
             include_builtin?: boolean;
             /** Intensities */
             intensities?: number[] | null;
+            /** Ka2 Wavelength */
+            ka2_wavelength?: number | null;
             /**
              * Max Phases
              * @default 3
              */
             max_phases?: number;
             /**
+             * Max Shift
+             * @default 0.2
+             */
+            max_shift?: number;
+            /**
              * Min Fom
              * @default 0.2
              */
             min_fom?: number;
+            /**
+             * Min Matched
+             * @default 1
+             */
+            min_matched?: number;
             /** Patterns */
             patterns?: components["schemas"]["PatternIn"][];
             /**
@@ -24744,10 +25047,28 @@ export interface components {
             /** Peaks */
             peaks: number[];
             /**
+             * Shift
+             * @default none
+             * @enum {string}
+             */
+            shift?: "none" | "zero" | "displacement";
+            /** Sigmas */
+            sigmas?: (number | null)[] | null;
+            /**
              * Strong Fraction
              * @default 0.1
              */
             strong_fraction?: number;
+            /** Structures */
+            structures?: components["schemas"]["StructureIn"][];
+            /** Substrates */
+            substrates?: string[];
+            /**
+             * Texture
+             * @default powder
+             * @enum {string}
+             */
+            texture?: "powder" | "single_family";
             /**
              * Tolerance
              * @default 0.2
@@ -24759,6 +25080,73 @@ export interface components {
             two_theta_min: number;
             /** Wavelength */
             wavelength: number;
+        };
+        /** XrdMatchResult */
+        XrdMatchResult: {
+            /** Excluded */
+            excluded: components["schemas"]["XrdExcludedPeak"][];
+            /** Min Fom */
+            min_fom: number;
+            /** N Candidates */
+            n_candidates: number;
+            /** N Filtered */
+            n_filtered: number;
+            /** N Peaks */
+            n_peaks: number;
+            /** N Peaks Outside */
+            n_peaks_outside: number;
+            /** N Searched */
+            n_searched: number;
+            /** Notes */
+            notes: string[];
+            /** Peak Unit */
+            peak_unit: string;
+            /** Phases */
+            phases: components["schemas"]["XrdIdentifiedPhase"][];
+            /** Ranked */
+            ranked: components["schemas"]["XrdMatchCandidate"][];
+            /** Shift Kind */
+            shift_kind: string;
+            /** Skipped */
+            skipped: components["schemas"]["XrdSkippedPhase"][];
+            /** Texture */
+            texture: string;
+            /** Tolerance */
+            tolerance: number;
+            /** Two Theta Max */
+            two_theta_max: number;
+            /** Two Theta Min */
+            two_theta_min: number;
+            /** Unexplained */
+            unexplained: components["schemas"]["XrdUnexplainedPeak"][];
+            /** Wavelength */
+            wavelength: number;
+        };
+        /** XrdMatchedPeak */
+        XrdMatchedPeak: {
+            /** Delta */
+            delta: number;
+            /** Label */
+            label: string;
+            /** Obs Intensity */
+            obs_intensity: number | null;
+            /** Peak Index */
+            peak_index: number;
+            /** Ref Intensity */
+            ref_intensity: number | null;
+            /** Ref Two Theta */
+            ref_two_theta: number;
+            /** Two Theta */
+            two_theta: number;
+        };
+        /** XrdReferenceLine */
+        XrdReferenceLine: {
+            /** Label */
+            label: string;
+            /** Ref Intensity */
+            ref_intensity: number | null;
+            /** Two Theta */
+            two_theta: number;
         };
         /** XrdSearchRequest */
         XrdSearchRequest: {
@@ -24775,6 +25163,24 @@ export interface components {
             two_theta_min: number;
             /** Wavelength */
             wavelength: number;
+        };
+        /** XrdSkippedPhase */
+        XrdSkippedPhase: {
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
+        };
+        /** XrdUnexplainedPeak */
+        XrdUnexplainedPeak: {
+            /** D */
+            d: number | null;
+            /** Index */
+            index: number;
+            /** Intensity */
+            intensity: number | null;
+            /** Two Theta */
+            two_theta: number;
         };
         /** YorkRequest */
         YorkRequest: {
@@ -26933,6 +27339,98 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SaveDialogBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_ack_api_desktop_window_close_ack_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    close_decision_api_desktop_window_close_decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseDecisionBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_guard_api_desktop_window_close_guard_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseGuardBody"];
             };
         };
         responses: {
@@ -33393,9 +33891,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["XrdMatchResult"];
                 };
             };
             /** @description Validation Error */

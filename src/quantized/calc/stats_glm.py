@@ -12,6 +12,7 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
+from scipy import stats as sps
 
 from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
@@ -71,6 +72,56 @@ def _poisson_deviance(y: NDArray[np.float64], mu: NDArray[np.float64]) -> float:
     return float(2.0 * np.sum(term - (y - mu)))
 
 
+def _fit_mle(
+    model_cls: Any, sm: Any, xmat0: NDArray[np.float64], yv: NDArray[np.float64]
+) -> tuple[Any, NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
+    """Maximum-likelihood fit on standardised predictors, mapped back.
+
+    Returns ``(result, coeffs, se, X)`` with ``X`` the standardised design.
+    Refuses (``ValueError``) what has no finite, identified estimate: a
+    constant or collinear predictor, and a fit that does not converge (the
+    usual cause is separation, where a coefficient runs off to infinity and
+    the reported numbers are wherever the iteration happened to stop).
+    Standardising matters: on raw predictors of large magnitude the solver
+    returned NaN or failed although the estimate exists.
+    """
+    mean = np.asarray(xmat0.mean(axis=0), dtype=float)
+    sd = np.asarray(xmat0.std(axis=0), dtype=float)
+    if np.any(np.ptp(xmat0, axis=0) == 0.0):
+        raise ValueError("a predictor is constant in the complete rows; remove it")
+    z = np.asarray((xmat0 - mean) / sd, dtype=float)
+    xmat = np.column_stack([np.ones(yv.size), z])
+    if np.linalg.matrix_rank(xmat) < xmat.shape[1]:
+        raise ValueError("the predictors are collinear; remove one that duplicates the others")
+    result = model_cls(yv, xmat).fit(disp=0, maxiter=100)
+    params = np.asarray(result.params, dtype=float)
+    cov = np.asarray(result.cov_params(), dtype=float)
+    if not (result.mle_retvals.get("converged") and np.all(np.isfinite(params))
+            and np.all(np.isfinite(cov))):
+        raise ValueError(
+            "the fit did not converge: the predictors probably separate the outcomes "
+            "(perfectly or nearly), so no finite maximum-likelihood estimate exists"
+        )
+    # b0 = a0 - sum(a_j mean_j / sd_j), b_j = a_j / sd_j
+    back = np.diag(np.concatenate([[1.0], 1.0 / sd]))
+    back[0, 1:] = -mean / sd
+    coeffs = np.asarray(back @ params, dtype=float)
+    se = np.sqrt(np.clip(np.diag(back @ cov @ back.T), 0.0, None))
+    return result, coeffs, np.asarray(se, dtype=float), xmat
+
+
+def _wald(
+    coeffs: NDArray[np.float64], se: NDArray[np.float64], alpha: float
+) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
+    """Wald z, two-sided p, and the ``1 - alpha`` interval."""
+    if not 0.0 < alpha < 1.0:
+        raise ValueError("alpha must be between 0 and 1")
+    z = np.asarray(coeffs / se, dtype=float)
+    p = np.asarray(2.0 * sps.norm.sf(np.abs(z)), dtype=float)
+    half = float(sps.norm.isf(alpha / 2.0)) * se
+    return z, p, np.asarray(coeffs - half), np.asarray(coeffs + half)
+
+
 def logistic_regression(
     predictors: list[NDArray[np.float64]] | NDArray[np.float64],
     y: NDArray[np.float64],
@@ -81,7 +132,7 @@ def logistic_regression(
 
     ``y`` must be binary (0/1). ``predictors`` is a list of k same-length
     columns (or an (n, k) matrix); the intercept is always included. Returns
-    coefficients (intercept first), standard errors, z-stats/p-values, 95%
+    coefficients (intercept first), standard errors, z-stats/p-values, ``1 - alpha``
     confidence intervals, AIC, and deviance — same key vocabulary as
     ``multiple_regression``. Rows containing any non-finite value are dropped
     (listwise deletion).
@@ -116,20 +167,11 @@ def logistic_regression(
     if not is_binary:
         raise ValueError("logistic regression requires binary y (0/1)")
 
-    # Add constant, fit
-    xmat = sm.add_constant(xmat0)
-    model = sm.Logit(yv, xmat)
-    result = model.fit(disp=0)
+    if unique_y.size < 2:
+        raise ValueError("logistic regression needs both outcomes (0 and 1)")
 
-    coeffs = np.asarray(result.params, dtype=float)
-    se = np.asarray(result.bse, dtype=float)
-    z_stats = np.asarray(result.tvalues, dtype=float)
-    p_values = np.asarray(result.pvalues, dtype=float)
-
-    # 95% CIs (z_crit ≈ 1.96 for alpha=0.05)
-    z_crit = 1.959964  # scipy.stats.norm.ppf(1 - alpha / 2)
-    ci_low = np.asarray(coeffs - z_crit * se, dtype=float)
-    ci_high = np.asarray(coeffs + z_crit * se, dtype=float)
+    result, coeffs, se, xmat = _fit_mle(sm.Logit, sm, xmat0, yv)
+    z_stats, p_values, ci_low, ci_high = _wald(coeffs, se, alpha)
 
     # Predictions for pseudo-R²
     y_pred = np.asarray(result.predict(xmat), dtype=float)
@@ -175,7 +217,7 @@ def poisson_regression(
     ``y`` must be non-negative integers (counts). ``predictors`` is a list of
     k same-length columns (or an (n, k) matrix); the intercept is always
     included. Returns coefficients (intercept first), standard errors,
-    z-stats/p-values, 95% confidence intervals, AIC, and deviance — same key
+    z-stats/p-values, ``1 - alpha`` confidence intervals, AIC, and deviance — same key
     vocabulary as ``multiple_regression``. Rows containing any non-finite
     value are dropped (listwise deletion).
 
@@ -203,20 +245,11 @@ def poisson_regression(
     if np.any(yv < 0.0) or not np.allclose(yv, np.round(yv)):
         raise ValueError("Poisson regression requires non-negative integer y")
 
-    # Add constant, fit
-    xmat = sm.add_constant(xmat0)
-    model = sm.Poisson(yv, xmat)
-    result = model.fit(disp=0)
+    if not np.any(yv > 0):
+        raise ValueError("every count is zero; there is no rate to model")
 
-    coeffs = np.asarray(result.params, dtype=float)
-    se = np.asarray(result.bse, dtype=float)
-    z_stats = np.asarray(result.tvalues, dtype=float)
-    p_values = np.asarray(result.pvalues, dtype=float)
-
-    # 95% CIs
-    z_crit = 1.959964
-    ci_low = np.asarray(coeffs - z_crit * se, dtype=float)
-    ci_high = np.asarray(coeffs + z_crit * se, dtype=float)
+    result, coeffs, se, xmat = _fit_mle(sm.Poisson, sm, xmat0, yv)
+    z_stats, p_values, ci_low, ci_high = _wald(coeffs, se, alpha)
 
     # Predictions
     y_pred = np.asarray(result.predict(xmat), dtype=float)

@@ -18,7 +18,7 @@ import { useApp } from "./useApp";
 export function peakCurveSignature(table: PeakTable | undefined): string | null {
   if (!table || table.provenance.method !== "simultaneous") return null;
   return JSON.stringify([
-    table.provenance.model, table.provenance.bgCoeffs,
+    table.provenance.model, table.provenance.bgCoeffs, table.provenance.bgCoeffsScaled ?? null,
     table.peaks.map((p) => [p.center, p.fwhm, p.height, p.eta]), table.provenance.ka2 ?? null, // the Kα2 copies are part of the curve
   ]);
 }

@@ -15,6 +15,8 @@ interface DistributionReportArgs {
   byResults: DistributionLevelResult[];
   desc: CalcResult | null;
   norm: Normality | null;
+  /** The normality line when there is no Shapiro-Wilk result. */
+  normNote: string | null;
 }
 
 export function useDistributionReport(args: DistributionReportArgs): { reportBusy: boolean; toReport: () => Promise<void> } {
@@ -56,13 +58,15 @@ export function useDistributionReport(args: DistributionReportArgs): { reportBus
           level: result.label, n: result.n, mean: result.desc?.mean, median: result.desc?.median,
           std: result.desc?.std, min: result.desc?.min, max: result.desc?.max,
           shapiro_W: result.norm?.W, shapiro_p: result.norm?.p,
+          ...(result.norm || !result.normNote ? {} : { normality: result.normNote }),
         }));
       } else {
         if (!args.desc) return;
         title = `${args.label} distribution`;
         records = [{ n: args.desc.N, mean: args.desc.mean, median: args.desc.median,
           std: args.desc.std, min: args.desc.min, max: args.desc.max,
-          shapiro_W: args.norm?.W, shapiro_p: args.norm?.p }];
+          shapiro_W: args.norm?.W, shapiro_p: args.norm?.p,
+          ...(args.norm || !args.normNote ? {} : { normality: args.normNote }) }];
       }
       await publishDistributionReport({
         sourceId: source.id, sourceName: source.name, sourceFingerprint, title, records,

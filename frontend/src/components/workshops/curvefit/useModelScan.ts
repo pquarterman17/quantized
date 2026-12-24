@@ -29,6 +29,7 @@ import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection"
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { afterCommit } from "../workbench/afterCommit";
 import { Refusal, type Failure, failureOf } from "../workbench/refusal";
+import { useLatestRun } from "../workbench/useLatestRun";
 import { useRunStamp } from "../workbench/useRunStamp";
 
 /** The completed job's result payload — same shape as the synchronous
@@ -69,6 +70,7 @@ export interface ModelScanState {
 
 export function useModelScan(): ModelScanState {
   const active = useActiveDataset();
+  const beginRun = useLatestRun(active?.id);
   const [results, setResults] = useState<ScanEntry[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [scope, setScope] = useState<ScanScope | null>(null);
@@ -96,6 +98,7 @@ export function useModelScan(): ModelScanState {
     // P3.4: the scan is one op in the shared StatusBar location (percent +
     // Cancel once the job exists), not only this section's own bar.
     const op = trackJob("Fit model scan");
+    const stillActive = beginRun();
     try {
       // Resolve a still-pending dataset first (#38), then scan the plotted
       // X/primary-Y over the analysis view (#50/#53) — the same channels + rows
@@ -107,6 +110,8 @@ export function useModelScan(): ModelScanState {
       // A lazy book that just arrived moved the key: let that commit land first,
       // then take the key this scan is asked with (not what it ends up under).
       if (active.pending) await afterCommit();
+      // Another dataset is active now: its channels and its key are not this scan's.
+      if (!stillActive()) return;
       const launchKey = stamp.launchKey();
       const state = useApp.getState();
       const d = selectedFitData(ds, state.xKey, state.yKeys, state.seriesOrder);

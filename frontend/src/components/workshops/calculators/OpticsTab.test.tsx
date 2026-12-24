@@ -38,8 +38,8 @@ describe("OpticsTab", () => {
     expect(await screen.findByText(/θc = .* · θB = .*/)).toBeInTheDocument();
   });
 
-  it("reports no TIR when the critical angle is NaN", async () => {
-    vi.mocked(opticsCriticalAngle).mockResolvedValue({ theta_c: NaN });
+  it("reports no TIR when the critical angle is NaN (JSON null on the wire)", async () => {
+    vi.mocked(opticsCriticalAngle).mockResolvedValue({ theta_c: null as unknown as number });
     vi.mocked(opticsBrewsterAngle).mockResolvedValue({ theta_b: 56.31 });
     render(<OpticsTab />);
 

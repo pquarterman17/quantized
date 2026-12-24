@@ -83,27 +83,31 @@ use the new launch URL.
 
 ### `qz --dev` (Vite HMR)
 
-In dev mode, Vite serves the index on `:5173` and proxies `/api` (HTTP and
+In dev mode, Vite serves the index on `127.0.0.1:5173` and proxies `/api` (HTTP and
 WebSocket) to the backend. The backend therefore never serves the index, so
 qz opens a dev-only bootstrap route instead:
 
 ```
-http://localhost:5173/api/auth/bootstrap?token=…
+http://127.0.0.1:5173/api/auth/bootstrap?token=…
 ```
 
 Vite proxies this request to the backend. The backend checks the token, sets
 the cookie, and redirects to `/` on the Vite origin. The cookie lands on
-`localhost` because the browser made the request to `localhost:5173`, and
+`127.0.0.1` because the browser made the request to `127.0.0.1:5173`, and
 Vite forwards it on every proxied `/api` call. The route exists only when
 `QZ_DEV_VITE_PORT` is set, which only `qz --dev` does. Everywhere else it
 returns 401 like any other unauthenticated `/api` path.
 
 That link points at the Vite port, not the API port, so the API's proof cannot
 vouch for it: whatever held `:5173` could relay the challenge to the real API.
-Instead `qz --dev` trusts only its own Vite child. It refuses to start when
-`:5173` is already in use, runs Vite with `--strictPort`, and prints and opens
-the link only when that child's own output reports `Local: http://localhost:5173/`.
-If Vite exits first, no link is printed and no browser opens.
+Instead `qz --dev` trusts only its own Vite child, on one exact address. It
+refuses to start when `:5173` is already in use and runs Vite with
+`--host 127.0.0.1 --strictPort`. It prints and opens the link only after that
+child's own output reports `Local: http://127.0.0.1:5173/` and the API on
+`127.0.0.1` (where Vite's proxy sends the link) has proved it holds the token.
+If Vite exits first, no link is printed and no browser opens. The link and the
+admitted dev origin name `127.0.0.1`, not `localhost`, which a browser may
+resolve to `::1`, where a different process can listen.
 
 The token is exported as `QZ_API_TOKEN` before uvicorn starts. The `--reload`
 subprocess inherits it, so a backend reload keeps the token the browser
@@ -153,7 +157,8 @@ Every non-API response, including the SPA index, carries this header:
 default-src 'self'; script-src 'self'; object-src 'none';
 frame-ancestors 'none'; base-uri 'self';
 style-src 'self'; style-src-attr 'unsafe-inline';
-img-src 'self' data:; font-src 'self' data:
+img-src 'self' data:; font-src 'self' data:;
+connect-src 'self'; worker-src 'self'; frame-src 'none'; form-action 'self'
 ```
 
 The first line is the baseline. Each later directive was added because a
@@ -169,8 +174,23 @@ without it:
 - `font-src data:`: The KaTeX stylesheet inlines a small font as a `data:`
   URI.
 
-`connect-src` falls back to `'self'`, which also covers the same-origin
-`ws:` of `/api/ws`. `frontend/e2e/specs/csp-auth.spec.ts` loads the app,
+`connect-src 'self'` also covers the same-origin `ws:` of `/api/ws`. The app
+embeds no frames, and no form posts anywhere but its own origin.
+
+Every response also carries `X-Content-Type-Options: nosniff` and
+`Referrer-Policy: no-referrer`; non-API responses add
+`Cross-Origin-Opener-Policy: same-origin`. An API response of a type a browser
+renders as a document (HTML, SVG, XML: exported figures and reports, built
+from user data) carries `default-src 'none'` with `sandbox`, so nothing in it
+runs. The two pages the request guard writes itself (the `qz --dev` launch
+page and the locked page) hold no user data and keep the app policy; the
+launch page's refresh would not run in a sandboxed document. PDFs and data
+responses carry no CSP, so the browser's PDF viewer keeps working.
+
+The Vite server of `qz --dev` serves its own HTML without this policy (hot
+reload needs inline script); it is a developer mode only.
+
+`frontend/e2e/specs/csp-auth.spec.ts` loads the app,
 imports, plots and typesets an equation, and fails on any violation.
 
 `src-tauri/tauri.conf.json` sets the same policy for the assets the shell
@@ -245,6 +265,14 @@ a `content` file part (send it with a filename).
 
 Not served: `attach` (launcher wiring), `clipboard_probe` and
 `copy_figure_clipboard` (pywebview only).
+
+`POST /api/desktop/window/close_guard`, `close_ack` and `close_decision` are the
+page's half of the unsaved-changes question on close. They pass the same gate,
+forward one notice to the shell over the private pipe, and answer
+`{"ok": false}` when there is no shell window. The shell honours a decision only
+while it is holding a close the user asked for, so a script in the page cannot
+close the app; it could disarm the question, or delay a close until the
+"not responding" box.
 
 **Declared sources.** `grant_source_paths` and Pack Project may read the
 dataset sources a project file names. The paths in a request are only checked

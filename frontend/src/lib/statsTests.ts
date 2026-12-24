@@ -12,10 +12,13 @@
 // Independent samples (two-sample KS, Dunnett) keep each column's own finite
 // values, so a gap in one column never discards data from another.
 
+import { outcomeColumn, predictorColumn } from "./statsCodedColumns";
 import { resolveCategoryLabels } from "./barlayout";
 import { categoryLevels } from "./categorical";
 import type { StatsTestId, StatsTestRequest } from "./api/statsTests";
-import { columnDisplayName, groupsByCategory, groupsFromColumns } from "./statschooser";
+import { columnDisplayName, completeRows, groupsByCategory, groupsFromColumns } from "./statschooser";
+
+export { completeRows };
 import { DEFAULT_LIFE, LIFE_IDS, LIFE_TESTS, buildLifeRequest, lifeColumns, type LifeParams } from "./statsTestsLife";
 import { DEFAULT_SCREEN, SCREEN_IDS, SCREEN_TESTS, buildScreenRequest, screenColumns, type ScreenParams } from "./statsTestsScreen";
 import { DEFAULT_ROWT, ROWS_IDS, ROWS_TESTS, buildRowsRequest, rowsColumns, type RowTParams } from "./statsTestsRows";
@@ -175,18 +178,6 @@ const finite = (xs: number[]): number[] => xs.filter((v) => Number.isFinite(v));
 
 const fail = (error: string): BuildOutcome => ({ ok: false, error });
 
-/** Column-major values of `cols`, keeping only rows where every one is finite. */
-export function completeRows(data: DataStruct, cols: readonly number[]): number[][] {
-  const src = cols.map((c) => colValues(data, c));
-  const n = Math.min(...src.map((s) => s.length));
-  const out: number[][] = cols.map(() => []);
-  for (let i = 0; i < n; i++) {
-    if (!src.every((s) => Number.isFinite(s[i]))) continue;
-    src.forEach((s, k) => out[k].push(s[i]));
-  }
-  return out;
-}
-
 /** Each code of `col`'s rows mapped to its display level name. */
 function levelNamer(data: DataStruct, col: number): (code: number) => string {
   const levels = categoryLevels(data, col);
@@ -207,6 +198,19 @@ const countProblem = (y: number[], label: string): string | null =>
 
 const MAX_SURVIVAL_GROUPS = 12;
 
+/** `cols` read as numeric predictors, with the labels naming any 0/1 text coding. */
+function predictorColumns(data: DataStruct, cols: readonly number[], raw: number[][], name: (c: number) => string) {
+  const values: number[][] = [];
+  const labels: string[] = [];
+  for (const [i, c] of cols.entries()) {
+    const got = predictorColumn(data, c, raw[i] ?? [], name(c));
+    if (!got.ok) return { ok: false as const, error: got.error };
+    values.push(got.values);
+    labels.push(name(c) + got.note);
+  }
+  return { ok: true as const, values, labels };
+}
+
 /** Why (time, event) cannot be analysed, or null. Nothing is coerced. */
 function survivalProblem(time: number[], event: number[], timeName: string, eventName: string): string | null {
   if (time.length === 0) return "No rows have a finite time, event and group/predictor values.";
@@ -225,11 +229,18 @@ function buildSurvival(
   if (sel.x === sel.y) return fail("Pick two different columns: the follow-up time and the 0/1 event.");
   if (grouped && (sel.byCol === sel.x || sel.byCol === sel.y)) return fail("The group column must differ from the time and event columns.");
   if (id === "cox-ph" && preds.length === 0) return fail("Pick at least one predictor other than the time and event columns.");
-  const [time, event, ...rest] = completeRows(data, [sel.x, sel.y, ...(grouped ? [sel.byCol] : []), ...preds]);
+  const [time, coded, ...rest] = completeRows(data, [sel.x, sel.y, ...(grouped ? [sel.byCol] : []), ...preds]);
+  const outcome = outcomeColumn(data, sel.y, coded, name(sel.y));
+  if (!outcome.ok) return fail(outcome.error);
+  const event = outcome.values;
   const bad = survivalProblem(time, event, name(sel.x), name(sel.y));
   if (bad) return fail(bad);
   const labels = [name(sel.x), name(sel.y)];
-  if (id === "cox-ph") return { ok: true, request: { id, body: { time, event, predictors: rest } }, labels: [...labels, ...preds.map(name)] };
+  if (id === "cox-ph") {
+    const x = predictorColumns(data, preds, rest, name);
+    if (!x.ok) return fail(x.error);
+    return { ok: true, request: { id, body: { time, event, predictors: x.values } }, labels: [...labels, ...x.labels] };
+  }
   if (!grouped) return { ok: true, request: { id: "kaplan-meier", body: { groups: [{ label: "", time, event }] } }, labels };
   const codes = rest[0];
   const levels = [...new Set(codes)].sort((a, b) => a - b);
@@ -323,8 +334,13 @@ export function buildTestRequest(
     case "stepwise": {
       const preds = sel.cols.filter((c) => c !== sel.x);
       if (preds.length === 0) return fail("Pick at least one predictor other than the response.");
-      const [y, ...predictors] = completeRows(data, [sel.x, ...preds]);
-      const labels = [name(sel.x), ...preds.map(name)];
+      const [codes, ...raw] = completeRows(data, [sel.x, ...preds]);
+      const outcome = outcomeColumn(data, sel.x, codes, name(sel.x));
+      if (!outcome.ok) return fail(outcome.error);
+      const x = predictorColumns(data, preds, raw, name);
+      if (!x.ok) return fail(x.error);
+      const [y, predictors] = [outcome.values, x.values];
+      const labels = [name(sel.x), ...x.labels];
       if (id === "regression-multi") return { ok: true, request: { id, body: { y, predictors, alpha: p.alpha } }, labels };
       const body = { y, predictors, criterion: p.criterion, direction: p.direction };
       return { ok: true, request: { id, body }, labels };
@@ -332,20 +348,30 @@ export function buildTestRequest(
 
     case "roc": {
       if (sel.x === sel.y) return fail("Pick two different columns: the 0/1 outcome and the score.");
-      const [truth, score] = completeRows(data, [sel.x, sel.y]);
+      const [codes, scores] = completeRows(data, [sel.x, sel.y]);
+      const outcome = outcomeColumn(data, sel.x, codes, name(sel.x));
+      if (!outcome.ok) return fail(outcome.error);
+      const scored = predictorColumn(data, sel.y, scores, name(sel.y));
+      if (!scored.ok) return fail(scored.error);
+      const [truth, score] = [outcome.values, scored.values];
       const bad = binaryProblem(truth, name(sel.x));
       if (bad) return fail(bad);
-      return { ok: true, request: { id, body: { y_true: truth, y_score: score } }, labels: [name(sel.x), name(sel.y)] };
+      return { ok: true, request: { id, body: { y_true: truth, y_score: score } }, labels: [name(sel.x), name(sel.y) + scored.note] };
     }
 
     case "glm-logistic":
     case "glm-poisson": {
       const preds = sel.cols.filter((c) => c !== sel.x);
       if (preds.length === 0) return fail("Pick at least one predictor other than the response.");
-      const [y, ...predictors] = completeRows(data, [sel.x, ...preds]);
+      const [codes, ...raw] = completeRows(data, [sel.x, ...preds]);
+      const outcome = outcomeColumn(data, sel.x, codes, name(sel.x));
+      if (!outcome.ok) return fail(outcome.error);
+      const y = outcome.values;
       const bad = id === "glm-logistic" ? binaryProblem(y, name(sel.x)) : countProblem(y, name(sel.x));
       if (bad) return fail(bad);
-      return { ok: true, request: { id, body: { y, predictors, alpha: p.alpha } }, labels: [name(sel.x), ...preds.map(name)] };
+      const x = predictorColumns(data, preds, raw, name);
+      if (!x.ok) return fail(x.error);
+      return { ok: true, request: { id, body: { y, predictors: x.values, alpha: p.alpha } }, labels: [name(sel.x), ...x.labels] };
     }
 
     case "chi-square-gof": {

@@ -23,6 +23,7 @@
 // as given; a `.dwk` load and every reader validate it in full:
 // `sanitizeLayers`, lib/graphLayersSanitize.ts).
 
+import { unguardCell } from "./csvCell";
 import { NO_CURVES_REASON } from "./linkedCurvesLite";
 import { ownXKey } from "./perSeriesX";
 import { droppedRows } from "./rowstate";
@@ -185,7 +186,7 @@ export function parseTableText(text: string): string[][] {
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
   while (lines.length > 1 && lines[lines.length - 1] === "") lines.pop();
   const sep = text.includes("\t") ? "\t" : ",";
-  return lines.slice(0, MAX_TABLE_ROWS).map((l) => l.split(sep).slice(0, MAX_TABLE_COLS).map((c) => c.trim()));
+  return lines.slice(0, MAX_TABLE_ROWS).map((l) => l.split(sep).slice(0, MAX_TABLE_COLS).map((c) => unguardCell(c.trim())));
 }
 
 export function tableText(rows: readonly string[][]): string {

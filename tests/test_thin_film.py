@@ -95,6 +95,67 @@ def test_kiessig_thickness_without_an_edge_has_no_note() -> None:
     assert tf.kiessig_thickness(0.0628)["note"] == ""
 
 
+_QC = 0.03
+_SLD = _QC**2 / (16 * math.pi)
+
+
+def _fringe_q(m: int, d: float, qc2: float) -> float:
+    """Exact minimum condition inside the film: sqrt(Q^2 - Qc^2) * d = 2*pi*m."""
+    return math.sqrt(qc2 + (2 * math.pi * m / d) ** 2)
+
+
+@pytest.mark.parametrize("edge", [{"sld": _SLD}, {"qc": _QC}])
+@pytest.mark.parametrize(("m1", "m2"), [(1, 2), (2, 3), (3, 7), (10, 25)])
+def test_kiessig_positions_recover_the_film_thickness(
+    m1: int, m2: int, edge: dict[str, float]
+) -> None:
+    q1, q2 = _fringe_q(m1, 100.0, _QC**2), _fringe_q(m2, 100.0, _QC**2)
+    r = tf.kiessig_thickness(q1=q1, q2=q2, delta_m=m2 - m1, **edge)
+    assert r["thickness"] == pytest.approx(100.0, rel=1e-9)
+    assert r["thickness_nm"] == pytest.approx(10.0, rel=1e-9)
+    assert r["thickness_raw"] == pytest.approx(2 * math.pi * (m2 - m1) / (q2 - q1), rel=1e-12)
+    assert r["correction"] == pytest.approx(100.0 - r["thickness_raw"], abs=1e-7)
+    assert r["correction"] < 0  # refraction always makes the raw value too thick
+    assert r["correction_percent"] == pytest.approx(
+        100 * r["correction"] / r["thickness_raw"], rel=1e-12
+    )
+    assert r["Qc"] == pytest.approx(_QC, rel=1e-12)
+    assert r["note"] == ""
+
+
+def test_kiessig_positions_with_a_negative_sld() -> None:
+    qc2 = -(_QC**2)
+    q1, q2 = _fringe_q(3, 100.0, qc2), _fringe_q(5, 100.0, qc2)
+    r = tf.kiessig_thickness(q1=q1, q2=q2, delta_m=2, sld=-_SLD)
+    assert r["thickness"] == pytest.approx(100.0, rel=1e-9)
+    assert r["correction"] > 0
+    assert math.isnan(r["Qc"])
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"q1": 0.03, "q2": 0.1, "qc": 0.03}, "critical edge"),
+        ({"q1": 0.01, "q2": 0.02, "qc": 0.03}, "critical edge"),
+        ({"q1": 0.1, "q2": 0.1, "qc": 0.03}, "greater than Q1"),
+        ({"q1": 0.2, "q2": 0.1, "qc": 0.03}, "greater than Q1"),
+        ({"q1": 0.1, "q2": 0.2, "qc": 0.03, "delta_m": 0}, "delta_m"),
+        ({"q1": 0.1, "q2": 0.2}, "SLD or Qc"),
+        ({"q1": 0.1, "q2": 0.2, "qc": 0.03, "sld": _SLD}, "SLD or Qc"),
+        ({"q1": 0.1, "qc": 0.03}, "both Q1 and Q2"),
+        ({"q1": 0.1, "q2": 0.2, "qc": 0.03, "delta_q": 0.06}, "not both"),
+        ({"q1": 0.0, "q2": 0.2, "sld": 0.0}, "Q1"),
+        ({"q1": 0.1, "q2": float("inf"), "qc": 0.03}, "finite"),
+        ({"q1": 0.1, "q2": 0.2, "sld": -1e308}, "too close"),
+        ({"delta_q": 0.06, "delta_m": 2}, "needs Q1 and Q2"),
+        ({}, "give deltaQ"),
+    ],
+)
+def test_kiessig_positions_validation(kwargs: dict[str, float], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        tf.kiessig_thickness(**kwargs)  # type: ignore[arg-type]
+
+
 def test_multilayer_thermal_conductivity_reference() -> None:
     # Series < min(k); parallel = thickness-weighted mean.
     r = tf.multilayer_thermal_conductivity([100.0, 50.0], [1.4, 148.0])

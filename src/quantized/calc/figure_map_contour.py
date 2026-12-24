@@ -23,6 +23,7 @@ import numpy as np
 from matplotlib import colormaps
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import BoundaryNorm, Colormap, ListedColormap, Normalize, TwoSlopeNorm
+from matplotlib.ticker import MaxNLocator
 from numpy.typing import NDArray
 
 from quantized.calc.figure_clabel import label_contours
@@ -146,8 +147,20 @@ def band_bar_kwargs(mappable: Any) -> dict[str, Any]:
     return {"spacing": "proportional"} if getattr(mappable, "qz_band", False) else {}
 
 
+def _round_ticks(cb: Any) -> None:
+    """A banded page scale's bar is read at round values, as on screen: its band edges, which
+    matplotlib ticks by default, may number hundreds."""
+    lo, hi = cb.mappable.norm.boundaries[0], cb.mappable.norm.boundaries[-1]
+    ticks = [float(t) for t in MaxNLocator(5).tick_values(lo, hi) if lo <= t <= hi]
+    cb.set_ticks(ticks, labels=[f"{t:g}".replace("-", "\u2212") for t in ticks])
+    cb.ax.minorticks_off()
+
+
 def style_band_bar(cb: Any, spec: Mapping[str, Any] | None) -> None:
     """Tick a filled kind's colour bar at the major levels the canvas ticks, with its texts."""
+    if getattr(cb.mappable, "qz_page_band", False):
+        _round_ticks(cb)
+        return
     if not spec or not spec.get("fill_levels") or not getattr(cb.mappable, "qz_band", False):
         return
     bounds = cb.mappable.norm.boundaries

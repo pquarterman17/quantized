@@ -11,6 +11,7 @@ import ModelFitPreview from "./ModelFitPreview";
 import ModelFitResults from "./ModelFitResults";
 import { SetupProblems } from "./ModelSetupView";
 import type { PeakWizardState } from "./usePeakWizard";
+import { backgroundLabel } from "./peakModelParams";
 
 const faint = { color: "var(--text-faint)" } as const;
 
@@ -22,7 +23,7 @@ export default function ModelFitStep({ w }: { w: PeakWizardState }) {
   return (
     <>
       <div className="qzk-ds-meta" style={{ ...faint, marginBottom: 6 }}>
-        {n} peak(s) · {m.setup.background} background · {free} free
+        {n} peak(s) · {backgroundLabel(m.setup.background)} · {free} free
         parameters (edit them in step 3){m.windowed ? " · fitted over ±3 FWHM around each peak" : ""}
       </div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>

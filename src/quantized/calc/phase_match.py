@@ -1,248 +1,175 @@
-"""Phase search/match: observed peaks -> ranked phases, with multi-phase residual matching.
+"""XRD phase identification (search/match): observed peaks -> ranked phases and mixtures.
 
-Pure calc layer (lists/floats in, plain dicts out; no web framework).
+Pure calc layer (lists/floats in, plain dicts out; no web framework). This module
+orchestrates; :mod:`~quantized.calc.phase_candidates` builds the reference lines,
+:mod:`~quantized.calc.phase_screen` sets substrate and K-alpha2 peaks aside and
+:mod:`~quantized.calc.phase_score` scores one phase.
 
-PHASE SOURCES (nothing is invented; every reference line is computed or supplied):
+WHAT IT CAN AND CANNOT CONCLUDE. It ranks the phases IT WAS GIVEN by how well their
+lines account for the observed peaks. It cannot name a phase that is not in the
+candidate set, it does not quantify amounts, and it does not refine a lattice: a
+strained or alloyed film whose lines sit outside the tolerance is not found. A good
+score means "consistent with", never "is".
 
-* the built-in phases of :mod:`quantized.calc.phase_database` (the verbatim MATLAB
-  ``phaseDatabase`` port), enumerated by :func:`quantized.calc.xrd_index.phase_reflections`
-  (golden-verified ``plane_spacings`` + absence rules) at the scan wavelength. They
-  carry NO intensities, so they get no intensity term and every in-range line is
-  "strong";
-* caller-supplied stick patterns (imported reference files, or a pattern computed
-  elsewhere from a CIF): ``{"name", "wavelength"?, "lines": [{"two_theta" | "d",
-  "intensity"?, "label"?}]}``. Lines given as 2theta are converted through d to the
-  scan wavelength; a pattern without ``wavelength`` is ASSUMED to share the scan's
-  (flagged ``wavelength_assumed``).
+MATCHING. Each peak has its own window ``w = min(3 tol, hypot(tol, 3 sigma))`` (deg
+2theta): ``tol`` is the systematic part (calibration, lattice differences), ``sigma``
+the fitted position error when given; without one the window is ``tol``. Peaks and
+lines pair one-to-one, closest first.
 
-FIGURE OF MERIT (this app's FOM, provisional, owner to confirm; it is NOT a published
-figure of merit and is not claimed to equal any commercial or MATLAB score). Peaks
-and reference lines are paired one-to-one: every (peak, line) pair within the
-tolerance window ``|2theta_peak - 2theta_line| <= tol`` is a candidate, taken in
-order of increasing |delta|, each peak and each line used at most once. Then
+FIGURE OF MERIT (this app's FOM, provisional, owner to confirm; NOT a published figure
+of merit and not claimed to equal any commercial or MATLAB score)::
 
-* ``f_obs``  = matched peaks / observed peaks scored (fraction of peaks explained);
-* ``f_ref``  = matched strong lines / strong lines (fraction of strong reference
-  lines observed). With reference intensities a line is strong when its intensity
-  is >= ``strong_fraction`` (default 10 %) of the strongest in-range line; without
-  intensities every in-range line counts. Lines already explained by an accepted
-  phase (see below) are left out of this count;
-* ``position_term`` = ``1 - 0.5 * mean|delta| / tol`` (1 for exact positions, 0.5
-  for pairs at the window edge; 1 when ``tol`` is 0);
-* ``intensity_term`` (only when the observed peaks AND every matched line carry
-  intensities) = ``1 - mean|a_i - b_i|`` where ``a_i`` / ``b_i`` are the matched
-  observed / reference intensities, each scaled so its largest matched value is 1;
-* ``FOM = f_obs * f_ref * q`` with ``q`` the mean of the available terms
-  (position, and intensity when present). FOM is in [0, 1]; 1 means every peak is
-  explained, every strong line is seen, at the exact position and intensity.
+    FOM = f_obs * f_ref * position * intensity * shift        (0 to 1)
 
-CHANCE GUARD (``chance_guard``, default on; the peak-label path turns it off so every peak
-near a user-loaded stick is labelled): as in :mod:`quantized.calc.xrd_search`,
-``expected_by_chance = n_peaks * coverage`` (coverage = share of the scan range
-inside the +/-tol windows of the
-phase's lines). A phase is only a candidate when ``n_matched > expected_by_chance``,
-so a dense phase cannot win on coincidences.
+* ``f_obs`` = matched peaks / peaks scored.
+* ``f_ref`` = the matched share of the STRONG reference lines in the measured range,
+  each weighted by sqrt(I_ref): a missing strong line costs the most, a missing weak
+  one nothing. Strong = at least ``strong_fraction`` (10 %) of the strongest line in
+  the range. A phase with no intensities counts every line, equally.
+* ``position`` = ``1 - 0.5 mean(|delta| / w)``.
+* ``intensity`` = ``1 - 0.15 (1 - agreement)``: at most a 15 % cut, because texture makes
+  intensities unreliable; 1 when either side has none. It breaks ties, no more.
+* ``shift`` = ``1 - 0.10 |s| / max_shift`` when a shift is refined.
 
-MULTI-PHASE (residual) MATCHING: candidates are ranked on all peaks; the top one with
-``FOM >= min_fom`` is accepted, its matched peaks are removed, and the remaining
-peaks are ranked again (without the accepted phases), up to ``max_phases``. In the
-residual passes a reference line within tolerance of an already-explained peak is
-excluded from ``f_ref`` (shared lines are not held against the second phase).
-``unexplained`` lists the peaks no accepted phase explains. ``ranked`` is the
-first-pass ranking (every candidate scored on all peaks).
+SHIFT (``shift="zero"`` or ``"displacement"``, default none). One parameter s:
+``2theta_obs = 2theta_ref + s`` or ``+ s cos(theta)``, bounded by ``max_shift``. A shift
+always fits one or two lines, so fewer than three matched lines get none. It is a
+property of the measurement, not of a phase: the first accepted phase sets it and
+later phases must fit with the same value.
 
-FAIL CLOSED: a wavelength is always required (2theta and d inputs alike; d is turned
-into 2theta with it); a database with no phases and no patterns is refused with a
-message; peaks, intensities, tolerance and range are validated.
+ELEMENTS (``elements``, default any). Only phases made entirely of the listed elements are
+searched: what the sample can contain is the strongest evidence there is. A phase whose
+formula cannot be read stays in. ``n_filtered`` counts the phases left out.
+
+TEXTURED FILMS (``texture="single_family"``). Each phase is judged on ONE family of
+planes at a time, e.g. only (00l), and reports its best as ``orientation``. The other
+lines are not expected, so their absence says nothing. This is weak evidence: orders of
+one family measure ONE spacing, which unrelated phases can share. Confidence is
+therefore never above "tentative". In a mixture an accepted phase gives up only that
+family: the same phase can be accepted again for a second orientation. Every family
+of another phase counts as a possible rival, not only the family it scores best with.
+The work is bounded: a family that could not reach 80 % of the phase's best is not scored,
+and with many candidates only so many families of each are (``phase_score.family_cap``);
+``notes`` then says for which phases, since an orientation may have been missed.
+
+SUBSTRATE. Lines of named substrates, their K-beta/tungsten copies, K-alpha2 copies and
+user-marked peaks are set aside (``excluded``), not scored. A reference line under one of
+them counts as hidden, not absent; ``n_hidden`` says how many, since a film whose lines
+lie under the substrate's cannot be confirmed.
+
+MIXTURES. The top phase is accepted when ``FOM >= min_fom`` and it matches at least
+``min_matched`` peaks; its peaks are removed and the rest is ranked again, up to
+``max_phases``. Lines under explained peaks are hidden, as above. ``unexplained`` lists
+what is left. ``ranked`` is the first pass: every phase scored on all peaks.
+
+CHANCE. ``expected_by_chance`` is the number of peaks a phase's windows would catch if the
+peaks were placed at random; with ``chance_guard`` a phase must beat it. ``chance`` is the
+binomial probability of matching this many peaks by luck, multiplied by the number of
+candidates (and shift trials / plane families) that had the opportunity.
+
+CONFIDENCE of an accepted phase (``confidence``, with ``reasons`` in words):
+
+* ``cannot_discriminate``: one peak matched. Any phase with a line there does as well.
+* ``ambiguous``: other candidates account for the same peaks within the windows.
+  ``alternatives`` are those covering at least 80 % of the peaks and reaching 80 % of the
+  FOM, either as it stands or with the position term divided out (a line anywhere inside
+  the window is a match, so a calibration offset cannot hide a rival); ``ties`` are those
+  within 0.02 in FOM on exactly the same peaks. The same STRUCTURE twice (a CIF and the
+  built-in entry: same formula and same lines over the scan) is reported under
+  ``duplicates`` instead; a polymorph is an alternative.
+* ``tentative``: fewer than three lines, under half of the strong lines, a chance match
+  not excluded (> 1 %), or a single orientation.
+* ``supported``: none of the above.
+
+FAIL CLOSED: a wavelength is always required; empty, non-finite or out-of-range input is
+refused with a message. Same input, same answer: no randomness, no dependence on the
+order of the peaks.
 """
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Sequence
 from typing import Any
 
-from quantized.calc.xrd_index import phase_reflections, xrd_phase_choices
-from quantized.calc.xrd_search import MAX_SEARCH_PEAKS, window_coverage
+from quantized.calc.phase_candidates import (
+    MAX_PATTERN_LINES,
+    MAX_PATTERNS,
+    MAX_STRUCTURE_ATOMS,
+    MAX_STRUCTURES,
+    build_candidates,
+    d_to_two_theta,
+    finite_positive,
+    keep_elements,
+    two_theta_to_d,
+)
+from quantized.calc.phase_rivals import confidence, peak_set, rivals_of
+from quantized.calc.phase_score import (
+    MIN_SHIFT_LINES,
+    Family,
+    Peaks,
+    Settings,
+    family_cap,
+    plane_families,
+    score_candidate,
+)
+from quantized.calc.phase_screen import screen_peaks
+from quantized.calc.xrd_search import MAX_SEARCH_PEAKS
 
-__all__ = ["MAX_PATTERNS", "MAX_PATTERN_LINES", "match_phases"]
+__all__ = [
+    "MAX_PATTERNS",
+    "MAX_PATTERN_LINES",
+    "MAX_STRUCTURES",
+    "MAX_STRUCTURE_ATOMS",
+    "SHIFT_KINDS",
+    "TEXTURES",
+    "match_phases",
+]
 
-MAX_PATTERNS = 50
-MAX_PATTERN_LINES = 2_000
 DEFAULT_STRONG_FRACTION = 0.10
 DEFAULT_MIN_FOM = 0.2
+DEFAULT_MAX_SHIFT = 0.2
 MAX_RANKED = 25
+SHIFT_KINDS = ("none", "zero", "displacement")
+TEXTURES = ("powder", "single_family")
+#: Widest a peak's own error can make its window, in tolerances.
+_WINDOW_CAP = 3.0
+
+Scored = dict[str, Any]
+
+_log = logging.getLogger(__name__)
 
 
-def _finite_positive(value: float, what: str) -> float:
-    v = float(value)
-    if not (math.isfinite(v) and v > 0):
-        raise ValueError(f"{what} must be positive and finite")
-    return v
+def _check_settings(
+    tolerance: float, lo: float, hi: float, max_phases: int, min_fom: float,
+    strong_fraction: float, min_matched: int, shift: str, max_shift: float, texture: str,
+) -> None:  # fmt: skip
+    if not (math.isfinite(tolerance) and 0 <= tolerance <= 5):
+        raise ValueError("tolerance must be between 0 and 5 degrees 2theta")
+    if not (math.isfinite(lo) and math.isfinite(hi) and 0 <= lo < hi <= 180):
+        raise ValueError("2theta range must satisfy 0 <= min < max <= 180 deg")
+    if not (isinstance(max_phases, int) and 1 <= max_phases <= 10):
+        raise ValueError("max_phases must be an integer from 1 to 10")
+    if not (math.isfinite(min_fom) and 0 <= min_fom <= 1):
+        raise ValueError("min_fom must be between 0 and 1")
+    if not (math.isfinite(strong_fraction) and 0 <= strong_fraction <= 1):
+        raise ValueError("strong_fraction must be between 0 and 1")
+    if not (isinstance(min_matched, int) and 1 <= min_matched <= 10):
+        raise ValueError("min_matched must be an integer from 1 to 10")
+    if shift not in SHIFT_KINDS:
+        raise ValueError(f"shift must be one of {', '.join(SHIFT_KINDS)}")
+    if not (math.isfinite(max_shift) and 0 <= max_shift <= 2):
+        raise ValueError("max_shift must be between 0 and 2 degrees 2theta")
+    if texture not in TEXTURES:
+        raise ValueError(f"texture must be one of {', '.join(TEXTURES)}")
 
 
-def _d_to_tt(d: float, wavelength: float) -> float:
-    s = wavelength / (2.0 * d)
-    if not 0 < s < 1:
-        raise ValueError(f"d = {d:g} A has no reflection at wavelength {wavelength:g} A")
-    return 2.0 * math.degrees(math.asin(s))
-
-
-def _tt_to_d(tt: float, wavelength: float) -> float | None:
-    if not 0 < tt < 180:
-        return None
-    return wavelength / (2.0 * math.sin(math.radians(tt / 2.0)))
-
-
-def _pattern_lines(pat: dict[str, Any], wavelength: float) -> tuple[list[dict[str, Any]], bool]:
-    name = str(pat.get("name", "")).strip()
-    raw = pat.get("lines")
-    if not name or not isinstance(raw, Sequence) or len(raw) == 0:
-        raise ValueError("each pattern needs a name and at least one line")
-    if len(raw) > MAX_PATTERN_LINES:
-        raise ValueError(f"pattern {name!r} has more than {MAX_PATTERN_LINES} lines")
-    pw = pat.get("wavelength")
-    assumed = pw is None
-    src_wl = wavelength if pw is None else _finite_positive(pw, f"pattern {name!r} wavelength")
-    out: list[dict[str, Any]] = []
-    for ln in raw:
-        if ("d" in ln) == ("two_theta" in ln):
-            raise ValueError(f"pattern {name!r}: each line needs exactly one of d or two_theta")
-        d = _finite_positive(ln["d"], "d") if "d" in ln else None
-        if d is None:
-            t0 = float(ln["two_theta"])
-            if not (math.isfinite(t0) and 0 < t0 < 180):
-                raise ValueError(f"pattern {name!r}: two_theta must be between 0 and 180")
-            d = src_wl / (2.0 * math.sin(math.radians(t0 / 2.0)))
-        inten = ln.get("intensity")
-        if inten is not None and not (math.isfinite(float(inten)) and float(inten) >= 0):
-            raise ValueError(f"pattern {name!r}: intensities must be finite and non-negative")
-        try:
-            tt = _d_to_tt(d, wavelength)
-        except ValueError:
-            continue  # beyond the sphere of reflection at the scan wavelength
-        out.append(
-            {
-                "two_theta": tt,
-                "intensity": None if inten is None else float(inten),
-                "label": str(ln.get("label") or ""),
-            }
-        )
-    out.sort(key=lambda r: r["two_theta"])
-    return out, assumed
-
-
-def _pair(
-    peaks: Sequence[float], lines: Sequence[dict[str, Any]], tol: float
-) -> list[tuple[int, int]]:
-    """One-to-one (peak index, line index) pairs within tol, smallest |delta| first."""
-    cand = sorted(
-        (abs(p - ln["two_theta"]), i, j)
-        for i, p in enumerate(peaks)
-        for j, ln in enumerate(lines)
-        if abs(p - ln["two_theta"]) <= tol
-    )
-    used_p: set[int] = set()
-    used_l: set[int] = set()
-    pairs: list[tuple[int, int]] = []
-    for _gap, i, j in cand:
-        if i not in used_p and j not in used_l:
-            used_p.add(i)
-            used_l.add(j)
-            pairs.append((i, j))
-    return sorted(pairs)
-
-
-def _int_term(obs: list[float], ref: list[float]) -> float | None:
-    if not obs or max(obs) <= 0 or max(ref) <= 0:
-        return None
-    a = [v / max(obs) for v in obs]
-    b = [v / max(ref) for v in ref]
-    return 1.0 - sum(abs(x - y) for x, y in zip(a, b, strict=True)) / len(a)
-
-
-def _score(
-    cand: dict[str, Any],
-    peaks: Sequence[float],
-    weights: Sequence[float | None],
-    ids: Sequence[int],
-    explained: Sequence[float],
-    cfg: dict[str, float],
-) -> dict[str, Any] | None:
-    tol, lo, hi = cfg["tol"], cfg["lo"], cfg["hi"]
-    lines: list[dict[str, Any]] = cand["lines"]
-    pairs = _pair(peaks, lines, tol)
-    if not pairs:
-        return None
-    matched_l = {j for _i, j in pairs}
-    counted = [
-        j
-        for j, ln in enumerate(lines)
-        if (lo <= ln["two_theta"] <= hi or j in matched_l)
-        and (j in matched_l or not any(abs(ln["two_theta"] - e) <= tol for e in explained))
-    ]
-    if not counted:
-        return None
-    coverage = window_coverage([ln["two_theta"] for ln in lines], tol, lo, hi)
-    expected = len(peaks) * coverage
-    if cfg["guard"] and not len(pairs) > expected:
-        return None
-    ref_int = [lines[j]["intensity"] for j in counted]
-    has_ref_int = all(v is not None for v in ref_int) and max((v or 0.0) for v in ref_int) > 0
-    if has_ref_int:
-        top = max(lines[j]["intensity"] for j in counted)
-        strong = [j for j in counted if lines[j]["intensity"] >= cfg["strong"] * top]
-    else:
-        strong = counted
-    n_strong_seen = sum(1 for j in strong if j in matched_l)
-    f_obs = len(pairs) / len(peaks)
-    f_ref = n_strong_seen / len(strong) if strong else 0.0
-    deltas = [peaks[i] - lines[j]["two_theta"] for i, j in pairs]
-    mean_abs = sum(abs(x) for x in deltas) / len(deltas)
-    pos = 1.0 if tol == 0 else 1.0 - 0.5 * mean_abs / tol
-    obs_w = [weights[i] for i, _j in pairs]
-    ref_w = [lines[j]["intensity"] for _i, j in pairs]
-    inten: float | None = None
-    if all(w is not None for w in obs_w) and all(w is not None for w in ref_w):
-        inten = _int_term(
-            [float(w) for w in obs_w if w is not None], [float(w) for w in ref_w if w is not None]
-        )
-    terms = [pos] if inten is None else [pos, inten]
-    return {
-        **{k: v for k, v in cand.items() if k != "lines"},
-        "fom": f_obs * f_ref * (sum(terms) / len(terms)),
-        "f_obs": f_obs,
-        "f_ref": f_ref,
-        "position_term": pos,
-        "intensity_term": inten,
-        "n_matched": len(pairs),
-        "n_peaks": len(peaks),
-        "n_strong_lines": len(strong),
-        "n_strong_observed": n_strong_seen,
-        "n_reference_lines": len(counted),
-        "expected_by_chance": expected,
-        "mean_abs_delta": mean_abs,
-        "matches": [
-            {
-                "peak_index": ids[i],
-                "two_theta": peaks[i],
-                "ref_two_theta": lines[j]["two_theta"],
-                "delta": peaks[i] - lines[j]["two_theta"],
-                "label": lines[j]["label"],
-                "obs_intensity": weights[i],
-                "ref_intensity": lines[j]["intensity"],
-            }
-            for i, j in pairs
-        ],
-    }
-
-
-def _validated_inputs(
-    peaks: Sequence[float],
-    unit: str,
-    wavelength: float,
-    intensities: Sequence[float] | None,
-) -> tuple[list[float], list[float | None]]:
+def _read_peaks(
+    peaks: Sequence[float], unit: str, wavelength: float,
+    intensities: Sequence[float] | None, sigmas: Sequence[float | None] | None, tol: float,
+) -> tuple[list[float], list[float | None], list[float]]:  # fmt: skip
+    """2theta, intensity and matching window of every peak, or a refusal."""
     if unit not in ("two_theta", "d"):
         raise ValueError("peak_unit must be 'two_theta' or 'd'")
     if len(peaks) == 0:
@@ -251,92 +178,32 @@ def _validated_inputs(
         raise ValueError(f"phase matching accepts at most {MAX_SEARCH_PEAKS} peaks")
     if intensities is not None and len(intensities) != len(peaks):
         raise ValueError("intensities must have one value per peak")
+    if sigmas is not None and len(sigmas) != len(peaks):
+        raise ValueError("sigmas must have one value per peak")
     tts: list[float] = []
-    for p in peaks:
+    windows: list[float] = []
+    for i, p in enumerate(peaks):
         v = float(p)
         if not (math.isfinite(v) and v > 0):
             raise ValueError("peak positions must be positive and finite")
-        tts.append(v if unit == "two_theta" else _d_to_tt(v, wavelength))
+        tt = v if unit == "two_theta" else d_to_two_theta(v, wavelength)
+        tts.append(tt)
+        raw = None if sigmas is None else sigmas[i]
+        sig = 0.0 if raw is None else float(raw)
+        if not (math.isfinite(sig) and sig >= 0):
+            raise ValueError("peak position errors must be finite and non-negative")
+        if unit == "d":
+            sig = 2.0 * math.degrees(math.tan(math.radians(tt / 2.0))) * sig / v
+        windows.append(min(_WINDOW_CAP * tol, math.hypot(tol, 3.0 * sig)))
     if intensities is None:
-        return tts, [None] * len(tts)
-    w: list[float | None] = []
-    for v in intensities:
-        f = float(v)
+        return tts, [None] * len(tts), windows
+    out: list[float | None] = []
+    for value in intensities:
+        f = float(value)
         if not (math.isfinite(f) and f >= 0):
             raise ValueError("peak intensities must be finite and non-negative")
-        w.append(f)
-    return tts, w
-
-
-def _candidates(
-    wavelength: float,
-    lo: float,
-    hi: float,
-    tol: float,
-    patterns: Sequence[dict[str, Any]],
-    include_builtin: bool,
-) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
-    cands: list[dict[str, Any]] = []
-    skipped: list[dict[str, str]] = []
-    if include_builtin:
-        for choice in xrd_phase_choices():
-            try:
-                refl = phase_reflections(
-                    str(choice["name"]),
-                    wavelength=wavelength,
-                    two_theta_min=max(0.0, lo - tol),
-                    two_theta_max=min(180.0, hi + tol),
-                )
-            except ValueError as exc:
-                skipped.append({"name": str(choice["name"]), "reason": str(exc)})
-                continue
-            if refl["reflections"]:
-                cands.append(
-                    {
-                        "name": choice["name"],
-                        "source": "builtin",
-                        "formula": choice["formula"],
-                        "absences": refl["absences"],
-                        "intensity_basis": "none",
-                        "wavelength_assumed": False,
-                        "lines": [
-                            {
-                                "two_theta": float(r["two_theta"]),
-                                "intensity": None,
-                                "label": r["label"],
-                            }
-                            for r in refl["reflections"]
-                        ],
-                    }
-                )
-    for pat in patterns:
-        lines, assumed = _pattern_lines(pat, wavelength)
-        has_i = bool(lines) and all(ln["intensity"] is not None for ln in lines)
-        cands.append(
-            {
-                "name": str(pat["name"]).strip(),
-                "source": "pattern",
-                "formula": str(pat.get("formula") or ""),
-                "absences": "supplied",
-                "intensity_basis": "reference" if has_i else "none",
-                "wavelength_assumed": assumed,
-                "lines": lines,
-            }
-        )
-    return cands, skipped
-
-
-def _ties(top: dict[str, Any], others: list[dict[str, Any]]) -> list[str]:
-    """Names of the other candidates the data cannot tell from ``top``: the same FOM as
-    the table prints it (two decimals) AND the same peaks matched. The sort order picks
-    one of them; the answer must say both."""
-    key = {m["peak_index"] for m in top["matches"]}
-    return [
-        o["name"]
-        for o in others
-        if round(o["fom"], 2) == round(top["fom"], 2)
-        and {m["peak_index"] for m in o["matches"]} == key
-    ]
+        out.append(f)
+    return tts, out, windows
 
 
 def match_phases(
@@ -347,84 +214,163 @@ def match_phases(
     two_theta_max: float,
     peak_unit: str = "two_theta",
     intensities: Sequence[float] | None = None,
+    sigmas: Sequence[float | None] | None = None,
     tolerance: float = 0.2,
     patterns: Sequence[dict[str, Any]] = (),
+    structures: Sequence[dict[str, Any]] = (),
     include_builtin: bool = True,
     max_phases: int = 3,
     min_fom: float = DEFAULT_MIN_FOM,
+    min_matched: int = 1,
     strong_fraction: float = DEFAULT_STRONG_FRACTION,
     chance_guard: bool = True,
+    shift: str = "none",
+    max_shift: float = DEFAULT_MAX_SHIFT,
+    texture: str = "powder",
+    substrates: Sequence[str] = (),
+    exclude_peaks: Sequence[int] = (),
+    ka2_wavelength: float | None = None,
+    elements: Sequence[str] = (),
 ) -> dict[str, Any]:
     """Rank phases for the observed peaks and pick a multi-phase explanation.
 
-    The FOM is documented in the module docstring. ``peaks`` are 2theta (deg) or d
-    (Angstrom) per ``peak_unit``; ``wavelength`` is required either way. Returns
-    ``ranked`` (first pass, best first), ``phases`` (accepted, in order, each with its
-    matched peaks), ``unexplained`` and ``skipped``.
+    Method, figure of merit and confidence levels: module docstring. ``peaks`` are
+    2theta (deg) or d (Angstrom) per ``peak_unit``, ``sigmas`` their 1-sigma errors in
+    the same unit; ``wavelength`` is required either way. Returns ``ranked`` (first
+    pass, best first), ``phases`` (accepted, in order), ``unexplained``, ``excluded``,
+    ``skipped`` and ``notes`` (limits that were reached).
 
     >>> r = match_phases([28.44, 47.30, 56.12], wavelength=1.5406,
     ...                  two_theta_min=20, two_theta_max=80)
     >>> r["phases"][0]["name"]
     'Silicon'
     """
-    wl = _finite_positive(wavelength, "wavelength (Angstrom)")
-    tol = float(tolerance)
-    if not (math.isfinite(tol) and 0 <= tol <= 5):
-        raise ValueError("tolerance must be between 0 and 5 degrees 2theta")
-    lo, hi = float(two_theta_min), float(two_theta_max)
-    if not (math.isfinite(lo) and math.isfinite(hi) and 0 <= lo < hi <= 180):
-        raise ValueError("2theta range must satisfy 0 <= min < max <= 180 deg")
-    if not (isinstance(max_phases, int) and 1 <= max_phases <= 10):
-        raise ValueError("max_phases must be an integer from 1 to 10")
-    if not (math.isfinite(min_fom) and 0 <= min_fom <= 1):
-        raise ValueError("min_fom must be between 0 and 1")
-    if not (math.isfinite(strong_fraction) and 0 <= strong_fraction <= 1):
-        raise ValueError("strong_fraction must be between 0 and 1")
-    if len(patterns) > MAX_PATTERNS:
-        raise ValueError(f"at most {MAX_PATTERNS} patterns")
-    if not include_builtin and len(patterns) == 0:
-        raise ValueError(
-            "no phases to search: the built-in database is off and no patterns were supplied"
-        )
-    tts, ws = _validated_inputs(peaks, peak_unit, wl, intensities)
-    in_range = [i for i, t in enumerate(tts) if lo <= t <= hi]
-    if not in_range:
+    wl = finite_positive(wavelength, "wavelength (Angstrom)")
+    tol, lo, hi = float(tolerance), float(two_theta_min), float(two_theta_max)
+    _check_settings(
+        tol, lo, hi, max_phases, min_fom, strong_fraction, min_matched, shift, max_shift, texture
+    )
+    slack = float(max_shift) if shift != "none" else 0.0
+    tts, ws, windows = _read_peaks(peaks, peak_unit, wl, intensities, sigmas, tol)
+    if not any(lo <= t <= hi for t in tts):
         raise ValueError("no peak lies inside the 2theta range")
-    cands, skipped = _candidates(wl, lo, hi, tol, patterns, include_builtin)
-    if not cands:
-        raise ValueError("no phases to search: the phase database yielded no usable phase")
-    cfg = {"tol": tol, "lo": lo, "hi": hi, "strong": strong_fraction, "guard": float(chance_guard)}
-    remaining = list(in_range)
-    explained: list[float] = []
-    accepted: list[dict[str, Any]] = []
-    first: list[dict[str, Any]] = []
-    pool = list(enumerate(cands))
+    cands, skipped = build_candidates(
+        wl, lo - tol - slack, hi + tol + slack,
+        patterns=patterns, structures=structures, include_builtin=include_builtin,
+    )  # fmt: skip
+    n_filtered = 0
+    if elements:
+        cands, n_filtered = keep_elements(cands, elements)
+        if not cands:
+            raise ValueError("no candidate phase is made only of the chosen elements")
+    excluded = screen_peaks(
+        tts, ws, windows, wavelength=wl, lo=lo, hi=hi, substrates=substrates,
+        marked=exclude_peaks, ka2_wavelength=ka2_wavelength, extra=slack,
+    )  # fmt: skip
+    in_range = sorted((i for i, t in enumerate(tts) if lo <= t <= hi), key=lambda i: (tts[i], i))
+    if texture == "single_family":
+        for c in cands:
+            if not any(ln["orders"] for ln in c["lines"]):
+                skipped.append({"name": c["name"], "reason": "its lines carry no readable (hkl)"})
+    cfg = Settings(
+        tol=tol, lo=lo, hi=hi, strong_fraction=strong_fraction, chance_guard=chance_guard,
+        shift_kind=shift, max_shift=slack, textured=texture == "single_family",
+        max_families=family_cap(len(cands)),
+    )  # fmt: skip
+    families: list[list[Family]] = (
+        [plane_families(c["lines"]) for c in cands] if cfg.textured else []
+    )
+    capped: set[str] = set()
+
+    def rank(ids: Sequence[int], hidden: Sequence[float], fixed: float | None) -> list[Scored]:
+        now = Peaks(
+            ids=list(ids), tt=[tts[i] for i in ids], tol=[windows[i] for i in ids],
+            weight=[ws[i] for i in ids],
+        )  # fmt: skip
+        out = []
+        for order, c in enumerate(cands):
+            if order in used:
+                continue
+            s = score_candidate(
+                c, now, hidden, cfg, fixed, retired.get(order, set()),
+                families[order] if cfg.textured else None, capped,
+            )  # fmt: skip
+            if s is not None:
+                s["chance"] = min(1.0, s["chance"] * s.pop("trials") * len(cands))
+                out.append((order, s))
+        out.sort(
+            key=lambda t: (
+                -round(t[1]["fom"], 12), -t[1]["n_matched"], t[1]["mean_abs_delta"], t[0]
+            )
+        )  # fmt: skip
+        for order, s in out:
+            s["_order"] = order
+        return [s for _o, s in out]
+
+    lines_of: dict[str, list[list[dict[str, Any]]]] = {}  # names need not be unique
+    for c in cands:
+        lines_of.setdefault(str(c["name"]), []).append(c["lines"])
+    used: set[int] = set()  # phases taken (powder mode)
+    retired: dict[int, set[int]] = {}  # plane families taken (single-orientation mode)
+    hidden = [tts[i] for i in in_range if i in excluded]
+    remaining = [i for i in in_range if i not in excluded]
+    n_scored = len(remaining)
+    accepted: list[Scored] = []
+    first: list[Scored] = []
+    fixed: float | None = None
     for step in range(max_phases):
         if not remaining:
             break
-        scored = []
-        for order, c in pool:
-            s = _score(
-                c,
-                [tts[i] for i in remaining],
-                [ws[i] for i in remaining],
-                remaining,
-                explained,
-                cfg,
-            )
-            if s is not None:
-                scored.append((order, s))
-        scored.sort(key=lambda t: (-t[1]["fom"], -t[1]["n_matched"], t[1]["mean_abs_delta"], t[0]))
+        scored = rank(remaining, hidden, fixed)
         if step == 0:
-            first = [s for _o, s in scored]
-        if not scored or scored[0][1]["fom"] < min_fom:
+            first = scored
+        pick = next(
+            (k for k, s in enumerate(scored)
+             if s["fom"] >= min_fom and s["n_matched"] >= min_matched), None,
+        )  # fmt: skip
+        if pick is None:
             break
-        order, top = scored[0]
-        accepted.append({**top, "step": step + 1, "ties": _ties(top, [s for _o, s in scored[1:]])})
-        got = {m["peak_index"] for m in top["matches"]}
-        explained += [tts[i] for i in remaining if i in got]
+        top = dict(scored[pick])
+        top.pop("others", None)
+        order = int(top["_order"])
+        if cfg.textured:  # the same phase may still explain peaks with another orientation
+            retired.setdefault(order, set()).add(int(top.pop("family")))
+        else:
+            used.add(order)
+        ties, alternatives, duplicates = rivals_of(
+            top, [s for s in scored if s is not scored[pick]],
+            cands[order]["lines"], lines_of, lo, hi,
+        )  # fmt: skip
+        top |= {"step": step + 1, "ties": ties, "alternatives": alternatives,
+                "duplicates": duplicates}  # fmt: skip
+        rivals = [
+            f["mean_abs_delta"] for s in scored for f in (s, *s.get("others", ()))
+            if s is not scored[pick] and f["name"] in alternatives
+            and peak_set(f) & peak_set(top)
+        ]  # fmt: skip
+        # The rivals sit clearly further off: the window is what lets them in.
+        top["finer"] = bool(rivals) and min(rivals) > 2.0 * top["mean_abs_delta"] + 0.01
+        top["confidence"], top["reasons"] = confidence(top)
+        del top["finer"]
+        accepted.append(top)
+        if fixed is None and shift != "none" and top["n_matched"] >= MIN_SHIFT_LINES:
+            fixed = float(top["shift"])
+        got = peak_set(top)
+        hidden = hidden + [tts[i] for i in remaining if i in got]
         remaining = [i for i in remaining if i not in got]
-        pool = [(o, c) for o, c in pool if o != order]
+    notes: list[str] = []
+    if capped:
+        names = sorted(capped)
+        shown = ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else "")
+        notes.append(
+            f"Only {cfg.max_families} plane families of each phase were tried, so another "
+            f"orientation may be missed for: {shown}. Search fewer phases to try them all."
+        )
+        _log.info("phase matching: %s", notes[-1])
+    for s in (*first, *accepted):
+        s.pop("_order", None)
+        s.pop("family", None)
+        s.pop("others", None)
     return {
         "wavelength": wl,
         "tolerance": tol,
@@ -432,14 +378,23 @@ def match_phases(
         "two_theta_max": hi,
         "peak_unit": peak_unit,
         "min_fom": min_fom,
-        "n_peaks": len(in_range),
+        "texture": texture,
+        "shift_kind": shift,
+        "n_peaks": n_scored,
         "n_peaks_outside": len(tts) - len(in_range),
         "ranked": first[:MAX_RANKED],
         "n_candidates": len(first),
+        "n_searched": len(cands),
+        "n_filtered": n_filtered,
         "phases": accepted,
         "unexplained": [
-            {"index": i, "two_theta": tts[i], "d": _tt_to_d(tts[i], wl), "intensity": ws[i]}
+            {"index": i, "two_theta": tts[i], "d": two_theta_to_d(tts[i], wl), "intensity": ws[i]}
             for i in remaining
         ],
+        "excluded": [
+            {"index": i, "two_theta": tts[i], "reason": excluded[i]} for i in in_range
+            if i in excluded
+        ],  # fmt: skip
         "skipped": skipped,
+        "notes": notes,
     }

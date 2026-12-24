@@ -92,6 +92,8 @@ def format_xrd_csv(
     See :func:`write_xrd_csv` for parameter meanings. Lines are joined with
     ``"\\n"`` and the text ends with a trailing newline, matching MATLAB.
     """
+    if data.metadata.get("is2D"):
+        raise ValueError("XRD CSV holds a 1-D scan; a 2-D map cannot be exported this way")
     fmt_norm = _validate_choice(fmt, _FORMATS, "Format")
     intensity_norm = _validate_choice(intensity, _INTENSITIES, "Intensity")
 
@@ -188,11 +190,13 @@ def _resolve_intensity_columns(
 
     Returns ``(values[N, k], labels[k], units[k])``.
     """
-    original_unit = data.units[0] if data.units else ""
-    original = np.asarray(data.values[:, 0], dtype=float)
+    col = list(data.labels).index("Intensity") if "Intensity" in data.labels else 0
+    original_unit = data.units[col] if data.units else ""
+    original = np.asarray(data.values[:, col], dtype=float)
     counting_time = _counting_time(data)
     has_ct = not np.isnan(counting_time)
-    is_cps = "cps" in original_unit.lower()
+    unit_norm = original_unit.strip().lower()
+    is_cps = "cps" in unit_norm or unit_norm.endswith(("/s", "/sec", "per second", "per sec"))
 
     if intensity == "both":
         if not has_ct:
@@ -227,7 +231,7 @@ def _resolve_intensity_columns(
         return vals.reshape(-1, 1), ["Intensity (cps)"], ["cps"]
 
     # intensity == "counts"
-    is_counts = "counts" in original_unit.lower()
+    is_counts = not is_cps and "counts" in unit_norm
     if is_counts:
         vals = original
     elif not has_ct:

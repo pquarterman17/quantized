@@ -43,14 +43,18 @@ function MultiPanelStage() {
 
 type SeriesOpts = { label?: string; stroke?: unknown; width?: number; dash?: number[]; points?: { show?: boolean } };
 type Cols = readonly (readonly (number | null)[])[];
-const { created, MockUPlot } = vi.hoisted(() => {
-  const created: { opts: { title?: string; series: SeriesOpts[] }; data: Cols }[] = [];
+const { created, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
+  const plots = livePlots<{ opts: { title?: string; series: SeriesOpts[] }; data: Cols }>();
+  const created = plots.live;
   class MockUPlot {
     scales = { x: { min: 0, max: 1 } };
     constructor(opts: { title?: string; series: SeriesOpts[] }, data: Cols) {
-      created.push({ opts, data });
+      plots.add(this, { opts, data });
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(): void {}
     setScale(): void {}
   }

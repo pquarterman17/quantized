@@ -14,7 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from quantized.calc.dream_seed import DreamCancelled
 from quantized.calc.fit_autoguess import auto_guess
@@ -27,6 +27,14 @@ from quantized.routes._payload import to_jsonable
 
 router = APIRouter(prefix="/api/fitting", tags=["fitting"])
 
+# DREAM ceilings (BUG-038), far above the SPA's defaults (10,000 / 100 / 10). On a
+# 200-point line: ~13,000 samples/s, and 1,000,000 samples grew the process by ~60 MB.
+DREAM_MAX_SAMPLES = 2_000_000
+DREAM_MAX_BURN = 100_000  # generations
+DREAM_MAX_POP = 200  # chains per parameter
+# A run makes about burn x chains + samples model evaluations (chains = pop x parameters).
+DREAM_MAX_EVALUATIONS = 10_000_000
+
 
 class BumpsFitRequest(BaseModel):
     model: str
@@ -38,9 +46,10 @@ class BumpsFitRequest(BaseModel):
     upper: list[float] | None = None
     engine: str = "amoeba"
     # dream-only tuning (ignored by the synchronous engines)
-    samples: int = 10_000
-    burn: int = 100
-    pop: int = 10
+    # pop >= 1 also closes bumps' "negative pop = total chains" form.
+    samples: int = Field(default=10_000, ge=1, le=DREAM_MAX_SAMPLES)
+    burn: int = Field(default=100, ge=0, le=DREAM_MAX_BURN)
+    pop: int = Field(default=10, ge=1, le=DREAM_MAX_POP)
     return_samples: bool = False
 
 
@@ -66,6 +75,15 @@ def bumps_fit(req: BumpsFitRequest) -> dict[str, Any]:
         p0 = req.p0 if req.p0 is not None else auto_guess(req.model, req.x, req.y)
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+    evaluations = req.burn * req.pop * len(p0) + req.samples
+    if req.engine == "dream" and evaluations > DREAM_MAX_EVALUATIONS:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                f"this run would make about {evaluations:,} model evaluations "
+                f"(limit {DREAM_MAX_EVALUATIONS:,}); lower burn, pop or samples"
+            ),
+        )
     kwargs: dict[str, Any] = {
         "model": req.model,
         "p0": [float(v) for v in p0],

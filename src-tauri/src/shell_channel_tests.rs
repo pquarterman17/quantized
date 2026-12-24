@@ -172,7 +172,7 @@ fn requests_are_answered_in_turn_through_failures() {
         input.extend_from_slice(b"\nnoise\n");
     }
     input.extend_from_slice(b"{\"id\": 9, \"op\": \"dialog\"}\n");
-    pump(Cursor::new(input), requests);
+    pump(Cursor::new(input), requests, |_| {});
     let mut sent = Vec::new();
     serve(
         queue,
@@ -223,4 +223,40 @@ fn a_server_that_ignores_the_request_is_killed() {
     Sidecar { child, stdin }.stop(Duration::from_millis(200));
     assert!(started.elapsed() >= Duration::from_millis(200));
     assert!(started.elapsed() < Duration::from_secs(30));
+}
+
+#[test]
+fn close_guard_notices_parse() {
+    for case in cases("notice") {
+        let want: Notice = serde_json::from_value(case["want"].clone()).unwrap();
+        assert_eq!(
+            parse_line(line_of(&case)),
+            Some(Incoming::Notice(want)),
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn notices_are_delivered_past_the_dialog_queue_and_eof_is_reported() {
+    let (requests, queue) = channel();
+    let mut input = Vec::new();
+    for case in cases("notice") {
+        input.extend_from_slice(line_of(&case));
+        input.push(b'\n');
+    }
+    let seen = std::cell::RefCell::new(Vec::new());
+    pump(Cursor::new(input), requests, |n| seen.borrow_mut().push(n));
+    assert_eq!(
+        seen.into_inner(),
+        [
+            Notice::Guard { armed: true },
+            Notice::Guard { armed: false },
+            Notice::Ack,
+            Notice::Decision { close: true },
+            Notice::Decision { close: false },
+            Notice::Gone,
+        ]
+    );
+    assert!(queue.try_recv().is_err());
 }

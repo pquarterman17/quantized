@@ -20,7 +20,7 @@ import BoxStrip from "./BoxStrip";
 import CompareDistributionsTable from "./CompareDistributionsTable";
 import DistributionCiSection from "./DistributionCiSection";
 import DistributionLevelSection from "./DistributionLevelSection";
-import HistogramStrip from "./HistogramStrip";
+import HistogramStrip, { HIST_GUTTER } from "./HistogramStrip";
 import type { DistributionState } from "./useDistribution";
 
 const STAT_FIELDS: { key: string; label: string }[] = [
@@ -73,10 +73,18 @@ function byLevelSections(d: DistributionState, liveTitle: (prefix: string) => st
       {d.byBusy && d.byResults.length === 0 ? (
         <div className="qzk-ds-meta" style={{ color: "var(--text-faint)" }}>analyzing {d.byLevels.length} levels…</div>
       ) : (
-        d.byResults.map((r) => <DistributionLevelSection key={r.label} result={r} />)
+        d.byResults.map((r) => <DistributionLevelSection key={r.label} result={r} xTitle={valueTitle(d)} />)
       )}
     </> },
   ];
+}
+
+/** "label (unit)" for the histogram's value axis; column -1 is the x column. */
+function valueTitle(d: DistributionState): string {
+  if (!d.inputs.ok) return d.label;
+  const data = d.inputs.data;
+  const unit = d.col < 0 ? String(data.metadata?.["x_column_unit"] ?? "") : (data.units[d.col] ?? "");
+  return unit ? `${d.label} (${unit})` : d.label;
 }
 
 function wholeColumnSections(d: DistributionState, liveTitle: (prefix: string) => string): ResultBookSectionSpec[] {
@@ -105,9 +113,9 @@ function wholeColumnSections(d: DistributionState, liveTitle: (prefix: string) =
     key: "plot:histogram", kind: "figure", title: "Histogram", meta: "Plot",
     ...(d.hist ? { actions: <ToolTableActions book={d.book} title="Histogram" /> } : {}),
     render: () => <>
-      {d.hist && <HistogramStrip hist={d.hist} fitCurve={d.fitCurve} brushedBins={d.brushedBins} onBrush={d.brushBins} />}
-      {d.desc && <BoxStrip min={Number(d.desc.min)} q1={Number(d.desc.q1)} median={Number(d.desc.median)}
-        q3={Number(d.desc.q3)} max={Number(d.desc.max)} />}
+      {d.hist && <HistogramStrip hist={d.hist} fitCurve={d.fitCurve} brushedBins={d.brushedBins} onBrush={d.brushBins} xTitle={valueTitle(d)} />}
+      {d.desc && <div style={{ marginLeft: d.hist ? HIST_GUTTER : 0 }}><BoxStrip min={Number(d.desc.min)} q1={Number(d.desc.q1)}
+        median={Number(d.desc.median)} q3={Number(d.desc.q3)} max={Number(d.desc.max)} /></div>}
       <p className="qz-result-book-note">{PLOT_REPORT_NOTE}</p>
     </>,
   });

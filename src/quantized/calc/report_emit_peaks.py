@@ -119,6 +119,11 @@ def from_multipeak_fit(
         _gof_table(result, gof),
     ]
     blocks.extend(_classic_fit_notes(result, model_fit))
+    windowed = [str(i) for i, pk in enumerate(peaks, start=1) if pk.get("areaWindowed") is True]
+    if windowed:
+        blocks.append(text_block(
+            f"Area of peak(s) {', '.join(windowed)} covers the fit window only: "
+            "the fitted tails are too heavy to integrate."))
     if has_err:
         blocks.append(text_block(_PEAK_ERR_NOTE))
     return ReportSheet(

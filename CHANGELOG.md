@@ -8,10 +8,41 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **Grids of curves (#2028).** Nanonis grid spectroscopy (`.3ds`), WSxM force volumes (`.gsi`) and Igor waves with a spectrum at every pixel (`.ibw`) open as one table; filter on the Point column to see or analyse one curve. The first two also list their points with position, settings or height.
+- **AFM-IR and EMSA spectra (#2028).** Anasys `.axz` files open with one dataset per infrared spectrum, and EMSA/MAS `.msa` files (EDS, EELS) open as a spectrum.
+- **Identify phases (XRD search/match).** Analyze > Identify phases matches observed peaks against the built-in phases, your CIF files and reference patterns, using intensities computed from the structure. It handles mixtures, textured films on a substrate and a sample shift, says how far the evidence goes and what else fits, and saves the result with labeled peaks.
+- **Desktop app, separate windows** open again on the same screen, at the same place and size as last time, also after a restart. Turn it off in Preferences, Interaction (#2027).
+- **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
+- Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
 - **Installed app: native file dialogs and real file paths.** The installed Windows, macOS and Linux app now opens and saves through the system dialogs: Save writes in place (Ctrl+S, no download), re-import reads the original file again, relink and Pack Project work, and a project open in two windows is locked. Until now only `qz --desktop` had this. Set `QZ_NATIVE_BRIDGE=0` to switch it off. Copying a figure as a vector graphic is still `qz --desktop` only.
 
 ### Recheck results made with earlier versions
 
+- The integration centroid is unbiased and no longer noisy or blank for weak peaks.
+- RSM peak widths in Qx and Qz are correct for peaks aligned with the Q axes, not only with the scan angles.
+- The MCMC effective sample size was several times too small.
+- Constrained fit parameters could be computed from the wrong free parameter.
+- Fit diagnostics were wrong for small-magnitude data; R² and the F-test now follow the fit's weights.
+- The coincidence-lattice search no longer misses matches whose mismatch is mostly in the cell angle.
+- Natural-neighbour (and 'cubic') gridding is now accurate for maps with large axis offsets or very small axis spans.
+- RSM relaxation is left blank when the reflection cannot measure in-plane strain.
+- RSM peak positions, widths and the strain derived from them are no longer quantised to pixels or biased in Q space.
+- Line cuts, box integrals and projections of snapshot/coupled RSMs, and Q-space projections of any RSM, now put intensity at the right position.
+- Pawley refinement no longer produces absurd intensities and R_wp for nearly degenerate reflections (e.g. c/a within 1e-4 of 1).
+- Simultaneous peak fit reported Split Pearson VII and TCH-pV areas (and their errors) about 20 % too large.
+- Fixed wrong material-preset SLDs (Al2O3, Si3N4, TiN, HfO2, Pt, Ta and others) and X-ray absorption values.
+- Unit converter: prefixed angular rates (krad/s, Mrad/s, urad/s, mdeg/s) and prefixed rpm were off by 2π against Hz, rpm and energy units.
+- **Instrument files that could be read wrong.** XRDML scans could get the wrong axis; NetCDF files ignored CF packing (scale, offset, fill values); JCAMP-DX files with scale factors could be mis-scaled; OPUS spectra could lose their y scaling factor; ORSO files mixing Q units were not converted; a SIMS depth header in ångström was read as nm; NCNR cross-section columns could be misnamed. Re-import files of these kinds if the numbers matter.
+- The Hall sweep card now states field in T and R_xy in ohm. Recheck any result made from Oe data: R_H and mobility were 1e4 too small and n (and the sheet density) 1e4 too large.
+- FFT notch filter previously removed only about a third of the target line at the default width: recheck any hum-removed data.
+- FFT band-pass attenuated the passband (a 10 percent wide band kept 36 percent of the amplitude): recheck amplitudes measured after band-pass.
+- FFT high-pass and band-pass added the DC offset and linear drift back to the output: recheck baselines and integrals from high-passed data.
+- Converting between Hz or rpm and rad/s (or deg/s) now includes 2 pi (60 rpm = 6.283 rad/s, was 1), and rad/s to photon energy uses h-bar: recheck any such conversion.
+- Ion projected range and straggle (Thin Film calculator) were wrong by many orders of magnitude (2e-5 nm instead of about 100 nm for 100 keV Ar in Si): recheck any Rp, straggle or peak concentration derived from them.
+- Hall sweep without a film thickness no longer reports R_H or mobility (they silently assumed 1 cm) and reports sheet carrier density instead: recheck any R_H or mobility taken with the thickness blank.
+- Vogel-Fulcher fits of data reaching below about 10 K had T0 limits that were too tight, and below 1 K forced T0 negative: refit low-temperature relaxation data.
+- NbN preset thermodynamic critical field corrected from 80 kOe to 2.33 kOe: recheck any NbN Hc or depairing-current result (about 34x too high).
+- Critical fields with your own Tc on a preset material now use it for Hc1 and Hc2: recheck those values.
 - **Field converted to tesla or millitesla in Corrections.** Oe or A/m to T or mT came out 1000 times too large (1000 Oe gave 100 T). Re-apply any correction that converted the field to T or mT.
 - **Depairing current density** (Superconductor) was about 7.96 times too high.
 - **Single-point Hall** (Electrical): the Hall coefficient was 10⁴ too small and the carrier density 10⁴ too large. The field-sweep Hall analysis was already right.
@@ -20,13 +51,83 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Polynomial regression on large or offset x** (years, timestamps) could fit badly without warning.
 - **Paired t-test with missing values** dropped them per column, so the remaining values were paired with the wrong partners. Whole pairs are now dropped.
 - **ROC AUC with tied scores** depended on row order.
+- **Statistics on degenerate data.** Constant columns report zero spread and undefined tests say so (they returned noise p-values); ANOVA no longer reports "significant" for data with no scatter; regression and partial correlation refuse collinear or constant columns; logistic and Poisson regression refuse separated data and honour the chosen confidence level; small-df 99.9 % t intervals are corrected.
+- Survival, ROC, regression and life tests no longer use a text column's level codes as numbers, and DOE effects honour excluded runs.
+- Paired tests from the test chooser, and paired nonparametric tests, keep rows paired across missing values.
+- Variance components for unbalanced nested designs are now exact ANOVA estimates; Dunnett's test gives the same p-values every run; stepwise selection no longer adds a noise predictor to an exact fit.
+- Projections of a reciprocal space map in Q are now the mean intensity per bin; the summed version carried the scan's point density as a sawtooth.
+- Material presets: X-ray SLD and absorption follow formula and density (absorption was zero for several materials), and neutron values for gold (4.46 to 4.51e-6), TiO2, TiN, Si3N4, HfO2 and polyethylene follow the Sears/NIST table.
+- A fit equation holding a negative number to a fractional power, such as `(-8)^(1/3)`, is now rejected with the term named; it silently used the real part of a complex root.
 
 ### Changed
 
+- Projected ion range shows its accuracy caveat beside the result and says when an input is outside the range it was checked for (light ions, light targets, energies outside 10 to 200 keV), where it can be wrong by several times.
+- `qz convert`, `qz run` and table export with overwrite write through a link to its target and refuse to replace a read-only file.
+- The Distribution histogram has titled, ticked count and value axes.
+- Normality for more than 5000 values runs Anderson-Darling and says why, instead of offering nothing.
+- The peak wizard states convergence in plain words (the solver's own text is under "Solver message"), says "no background", and names every step.
+- The Library's view switch, row menu, drag grip and collapse arrow have 24 px click targets, and the row's add button reads "+ tag".
 - **Analysis tools act on the plotted dataset.** Opening a tool from the menu or toolbar while another Library row is highlighted no longer moves the plot to that row and analyses it.
 
 ### Fixed
 
+- A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
+- The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.
+- Batch integration leaves a spectrum unshifted, and says it is not aligned, when no feature matching the reference can be found.
+- A custom fit equation such as a*x + (-8)^(1/3) no longer fails with an internal error.
+- The GaussMod model no longer turns undefined on data far to the right of the peak.
+- ODE model fits of very small signals stopped short of the optimum while reporting success.
+- A surface fit could silently leave a parameter at its start value when the start lay midway between its bounds.
+- Gridding merged maps with slightly offset motor positions now uses every point.
+- Box statistics of a rotated or 0/360-wrapping ROI now give peak and centroid positions on the map's own axes.
+- SNIP background and peak search on traces with repeated x values or NaN gaps.
+- The first-derivative peak finder no longer misses obvious peaks in densely sampled, noisy data.
+- Joint peak fit results and errors no longer depend on where the x axis sits; high background degrees no longer diverge at large x.
+- A rare case on network shares where two copies of the app could both take the lock on the same project.
+- Converting or saving on some network and virtual drives was refused with "is an input, never written" for every output.
+- Windows: a refused overwrite of a read-only file no longer leaves a hidden temporary file beside it.
+- Large batch conversions spend much less time checking that outputs do not overwrite inputs.
+- Damaged or cut-off BRML, Bruker `.raw`, SPC, OPUS, MAT and CIF files now fail with a message that names the problem instead of importing partial or wrong data.
+- Excel import keeps time cells and text first columns, reads elapsed-time columns that run past 24 hours, and reports formulas that have no saved result.
+- Lake Shore, Quantum Design and refl1d files with commas or prose in their preamble find the right column row.
+- Igor wave units and notes are decoded as UTF-8 first.
+- XRD CSV export treats a "counts per second" channel as a rate.
+- CSV exports report completion on the status line.
+- The Import Wizard says a binary file is not a text file instead of previewing garbage.
+- A long dataset name in the status bar truncates instead of hiding the message.
+- Calculator history for Langevin and domain wall showed the wrong units (mu_B/T, SI); the inputs were always emu/Oe and erg, so results are unchanged.
+- A Hall sweep without thickness shows the sheet density, with R_H and n blank.
+- Undefined results (critical fields, critical angle, sputter yield, mismatch stress) now read as not available.
+- FFT spectra with an odd zero-padded length read the highest-frequency bin at half its amplitude or power.
+- Silver anode K-beta wavelength corrected to K-beta1, 0.497069 A (was 0.497685); only K-beta satellite flagging for Ag-source scans is affected.
+- Optical abs_length was half the absorption length 1/alpha; it now equals the penetration depth.
+- The mobility model refuses non-Si materials instead of returning silicon values.
+- Fresnel rejects angles above 90 degrees; dielectric-to-refractive rejects negative eps2.
+- YBCO and MgB2 no longer report Hc = 0 Oe or Jd = 0; the preset has no Hc0, so enter one.
+- Depairing current uses your Hc0 and lambda0 when a material is also named (API).
+- A kappa below 0.707 entered directly is now labelled type I.
+- An interrupted qz convert or qz run overwrite no longer leaves a truncated output file.
+- Cancelled or failed uploads no longer leave temporary files behind, and damaged cache files no longer stop the upload cache or workbook paste.
+- The Python .dwk reader now reports partly unreadable category levels and repeated dataset ids, reads files with a byte order mark, and rejects oversized numbers with a clear error.
+- Project save and Pack Project keep normal file permissions; received bundles cannot reference files outside their own folder; damaged project or bundle files are reported cleanly.
+- A project could stay read-only permanently after a crash or full disk while its lock file was being created.
+- **Paired tests in the test chooser drop a whole pair when either value is missing**, instead of shifting one column against the other (paired t-test, signed-rank, and the recommendation).
+- **Saved Fit Y by X polynomial curves are correct for X far from zero** (years, timestamps); you are warned when the powers-of-x coefficients cannot reproduce the curve, and the coefficients are then also given in a centred, scaled variable.
+- **A save that finishes after you open another project no longer changes that project**, and Ctrl+S can no longer write a newly opened project into the old project's file.
+- Switching datasets while a book is still loading no longer starts a fit on the wrong dataset (ODR, robust, model scan, compare, custom equation).
+- A hysteresis background subtraction is no longer lost if you switch datasets while it runs.
+- Math extras no longer shows another dataset's result after you switch datasets.
+- A corrections apply replaced by a newer one is no longer reported as refused or failed.
+- Re-import no longer says your changes were replaced when you had only changed corrections, which are kept.
+- **Origin `.opju` heat maps: colours as Origin draws them (#2026).** More heat maps now open with Origin's own colour levels, including few, uneven and log levels, and the colours are drawn in bands on screen and in the export. Some heat maps that already opened in colour showed the top of the scale fading to white; that is fixed. Contour plots still use the app's colours and say so.
+- **Desktop app, separate windows.** "Bring back" left an empty window on the screen, and closing Quantized after that left it running in the background (#2025).
+- The axis popup and other object popups opened from a separate window were placed by the main window's height, so OK and Apply could lie below the edge (#2025).
+- Double-clicking a title or label of a plot in a separate window opened the text box in the main window; it now opens over the text (#2025).
+- The app no longer shuts itself down while a fit, bootstrap or import job is still queued or running.
+- DREAM settings now have upper limits, and finished job results are no longer kept indefinitely (a result is dropped after an hour, or sooner when many or large ones pile up).
+- Origin template import by path uses the same allowed-folder list as other imports.
+- MCMC posterior intervals are correct when parameters differ greatly in scale, and a chain that fails to mix is flagged instead of reporting a zero-width interval.
+- A field-unit conversion in Corrections now relabels X uncertainty columns too.
 - Re-importing a file no longer mixes old and new data if you apply corrections or edit cells while it is loading.
 - Apply corrections no longer overwrites a cell edit or re-import made while it was running.
 - Saving or deleting an analysis template no longer erases templates written by a newer version.
@@ -39,8 +140,43 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Desktop: every workbook of an Origin project picked from a network share or another drive loads**, not just the first.
 - Saved import filters are no longer lost after an interrupted write or simultaneous saves; a damaged file is kept aside.
 - Editing or replacing an Origin project no longer serves its old workbooks, and a rare server error on loading a workbook is gone.
-- **`qz` no longer hands its launch link to another server on the requested port.** A server already on that port is reused only if it proves it was started with the same token; `qz --dev` checks the same for the Vite port and opens the browser when Vite is ready. The browser no longer opens "anyway" after 30 s.
+- **`qz` no longer hands its launch link to another server on the requested port.** A server already on that port is reused only if it proves it was started with the same token; `qz --dev` serves and links the UI on `127.0.0.1:5173` (not `localhost`), releases the link only when its own Vite holds that port, and opens the browser once the API is answering. The browser no longer opens "anyway" after 30 s.
 - The app stays responsive while large imports and statistical or map figure exports are uploaded.
+- **Combine scans** reads intensity units such as counts/sec, s⁻¹, Hz, kcps and counts/min with their factor, and no longer labels R as counts/s. Some of these scans were joined with a wrong scale or error bar (#2029).
+- **Combine scans, points that were not saved (#2029).** With Overlap set to "Keep both", or when a scan measured the same x twice, the saved worksheet kept only one of the points at that x and its "Source scan" and "Points pooled" columns were out of step. Every point of the preview is now saved. **Please check again** worksheets saved this way.
+- **Combine scans, units of another kind (#2029).** A background, or a scan with a typed scale, in percent, in R, or in counts without a count time was used beside another unit without a word: 0.1 % was subtracted from R as 0.1. Percent and R are now converted; other mixtures stop and name the data set, unless its scale is fitted or you typed one to bring them together. A scale or background factor goes on top of that conversion; a 100 or 0.01 recorded in an older step still counts as the conversion itself. **Please check again** such results.
+- Combine scans: points joined at one x keep exactly that x, instead of a rounding step off such as 1.3000000000000003 (#2029).
+- After two scans were appended and one was taken out again by a split or by excluding rows, Combine scans used the first scan's count times and attenuator factors for the second. Each part now keeps its own (#2029).
+- Combine scans and Detector map to reflectivity name a typed value that cannot be used and wait, instead of quietly using another value (#2029).
+- **Reflectometry.** Opening another project no longer leaves the old data, fit and Undo in the window. When the fitted data are deleted, the layers stay and the next file is loaded with them. Undo of the opening or the deletion brings the whole setup back (#2029).
+- Reflectometry starts the scale at the level of the plateau, and fits it, for data in counts or counts per second; data in percent start at 100. It started at 1, fixed. A scale you hold with Fit off stays (#2029).
+- A saved reflectivity fit keeps the names of the layers; after reopening a project they were Layer 1, Layer 2 (#2029).
+- After a fit's curves are sent to a figure page, opening Reflectometry again loads the measured data, not the fit's depth profile (#2029).
+- Text files that hold prose (a readme, a lab note) or only the settings of a PiFM scan opened as a table of word codes; they are now refused with the reason. A HyperSpy file with only 4-D data opened as a table of its clock time; it now says what it holds (#2028).
+- An import message with a long file name ran out of its box (#2028).
+- Files that Quantized does not read say what they are and where they belong: microscope and EDS files, ZIP archives, NT-MDT files, and `.raw` and `.spc` files of other programs. A JPK scan image is no longer called a force map (#2028).
+- "Show formulas" given right after a worksheet appeared was refused with "isn't ready yet" (#2027).
+- Row numbers of a sheet with 1,000 or more rows were cut off ("20…") (#2027).
+- In a Data window of its own, the arrow keys, typing, Delete, copy and paste did nothing, and a long sheet showed only its first rows (#2027).
+- Copy buttons and copy keys in any separate window reported that the clipboard was unavailable (#2027).
+- In a plot window of its own, clicking did not select a curve, double-clicking a curve did not open Plot details, and a legend row could not be dragged to reorder or to another plot (#2027).
+- In a separate map window, the Map tools menu did not close on a press outside it, Escape did not return to the 3D button, and Undo could drop a turn of the 3-D view that had not settled yet (#2027).
+- In a separate window, Escape did not cancel a significance bracket, and a results table dragged from Curve fit landed away from the pointer (#2027).
+- Number boxes in a separate window could rewrite what you were typing, and Enter in a many-line box closed the dialog (#2027).
+- With Style or a tool in its own window, these did nothing or acted on the main window: the gear in Plot objects, "Error bars" and "Review column roles", histogram brushing, dropping a file on Quick convert, and the focused range in Analysis tools (#2027).
+- Page export of a panel window standing in its own window did not use the axis ranges and grid shown on screen (#2027).
+- **Rows that are not measurements were still counted in a few places (#2028).** Excluded rows, rows the filter hides and, in a SIMS depth profile, the values only filled between an element's own depths are now left out of: Channel statistics in the Inspector, the effects of a two-level design, the waterfall plot with its 3-D view and data exports, the Combine scans preview, contour plots made from scattered points, the point count and range check before a Pawley refinement, and the companion columns offered for a hysteresis trend. The counts and the group table under box, violin, strip and bar plots now leave out filled values, and count only the plot's own rows when it is limited to a range of rows. **Please check again** any of these results made from a sheet with excluded, filtered or filled rows.
+- **Combine scans with a count time per point.** When a point was excluded, or rows were trimmed, sorted or deleted, the count times and attenuator factors no longer matched the rows and were ignored, so the scan was joined as if every point had been counted for one second, and with attenuators its error bars came out too small. They now follow their points (#2028). **Please check again** combined scans made after such a step.
+- **Plots.** An automatic reference line label was printed over a label you had placed yourself; it now keeps off it, on screen and in the export. A Y axis of four or more unlike curves is titled with their unit alone, not "Value" (#2029).
+- **Reflectometry.** The angle strip under the SLD profile opened below the edge of the window; it now fits, on the profile's own depth scale. The plots are drawn once after a fit, not two or three times (#2029).
+- Long legend names take a second line instead of all ending in "…" at the same place. The recipe library's controls, a few captions and a few lists were cut and are now whole (#2029).
+- A box centroid on a phi axis that starts slightly below zero is no longer reported 360 degrees away, and cuts on sparse or single-frame maps return the nearest line, marked as such.
+- The test chooser no longer fails on two-level or tied data; backward stepwise regression with redundant predictors runs and lists the columns it excluded; outlier screening works on columns with blank cells; Dixon's Q flags an outlier when the other values are tied.
+- For a constant column the normality line reads "undefined, every value is the same", and distribution fitting says why it cannot fit.
+- Box plots no longer draw a whisker end inside the box on small samples.
+- Exported figures match the plot on reciprocal and log axes: the same range, markers at the ends of a reciprocal axis not cut by the frame, no minor grid lines or ticks the plot does not show, and the minor ticks option works on an axis with a break.
+- Text that a spreadsheet could read as a formula is prefixed on export and copy by one rule shared by every path; numbers (negative, signed, scientific) are never prefixed, and pasting the app's own output back removes the prefix.
+- Documents built from your data and served by the app (HTML reports, previews) now load under a strict, sandboxed content policy.
 
 ## [0.60.0] - 2026-12-23
 

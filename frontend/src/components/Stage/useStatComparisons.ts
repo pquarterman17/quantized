@@ -24,6 +24,7 @@ import { statsTukey } from "../../lib/api";
 import { sigOutcome } from "../../lib/sigSource";
 import { useApp } from "../../store/useApp";
 import { statsDunnett } from "../../lib/api/statsTests";
+import { useStableByValue } from "../../lib/useStableValue";
 import {
   buildComparisons, COMPARE_ALPHA, refusal, type PairP, type StatComparisonsResult,
 } from "../../lib/statComparisons";
@@ -89,7 +90,7 @@ function controlIndex(groups: readonly GroupSpec[], control: string): number {
 
 /** Run the test and return the drawn-independent result, or `{ error }`. */
 export async function runComparisons(
-  groups: readonly GroupSpec[], marks: ResolvedStatMarks, signal?: { cancelled: boolean },
+  groups: readonly GroupSpec[], marks: Pick<ResolvedStatMarks, "comparisons" | "compareMethod" | "compareControl" | "compareExact">, signal?: { cancelled: boolean },
 ): Promise<StatComparisonsResult | { error: string }> {
   if (marks.comparisons === "off") return { error: "off" };
   const values = groups.map((g) => g.values as number[]);
@@ -117,7 +118,9 @@ function useAutoComparisons(p: StatComparisonsParams): StatComparisonsState {
   const given = !!marks.sig && categorical;
   const on = (marks.comparisons !== "off" || given) && categorical;
   const inline = on && !given;
-  const sigKey = given ? JSON.stringify(marks.sig) : ""; // resolveStatMarks builds a fresh object per call
+  // resolveStatMarks builds a fresh object per call: the supplied p-values and the look are held by value.
+  const sig = useStableByValue(marks.sig, (v) => JSON.stringify(v));
+  const look = useStableByValue(marks.sigLook, (v) => JSON.stringify(v));
   const results = useApp((s) => (given ? s.analysisResults : NO_RESULTS));
   const datasets = useApp((s) => (given ? s.datasets : NO_DATASETS));
   const barGroups = useMemo<GroupSpec[]>(
@@ -135,34 +138,33 @@ function useAutoComparisons(p: StatComparisonsParams): StatComparisonsState {
       : given ? (tested.length < 2 ? "Significance marks need at least 2 groups" : null)
       : refusal(marks.compareMethod, marks.comparisons) ?? groupsRefusal(tested);
 
-  const lookKey = JSON.stringify(marks.sigLook ?? null); // the look changes the layout, not the test
+  const { comparisons: kind, compareMethod, compareControl, compareExact } = marks;
+  const test = useMemo(() => ({ comparisons: kind, compareMethod, compareControl, compareExact }), [kind, compareMethod, compareControl, compareExact]);
   const key = `${marks.compareMethod}|${marks.comparisons}|${marks.compareControl}|${marks.compareExact}`;
   const [done, setDone] = useState<{ groups: readonly GroupSpec[]; key: string; out: StatComparisonsResult | { error: string } } | null>(null);
   useEffect(() => {
     if (!inline || blocked) return;
     const flag = { cancelled: false };
-    runComparisons(tested, marks, flag)
+    runComparisons(tested, test, flag)
       .then((out) => !flag.cancelled && setDone({ groups: tested, key, out }))
       .catch((e: unknown) => !flag.cancelled && setDone({ groups: tested, key, out: { error: e instanceof Error ? e.message : "comparison failed" } }));
     return () => {
       flag.cancelled = true;
     };
-    // `marks` is read through `key` (every field runComparisons reads is in it).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [inline, blocked, tested, key]);
+  }, [inline, blocked, tested, key, test]);
 
   return useMemo<StatComparisonsState>(() => {
     const labels = tested.map((g) => g.label);
     if (!on) return { draw, note: null, error: null, labels };
     if (blocked) return { draw, note: null, error: blocked, labels };
-    const out = given && marks.sig ? sigOutcome(marks.sig, tested, { results, datasets })
+    const out = given && sig ? sigOutcome(sig, tested, { results, datasets })
       : done && done.groups === tested && done.key === key ? done.out : null;
     if (!out) return { draw, note: null, error: null, labels };
     if ("error" in out) return { draw, note: null, error: out.error === "cancelled" ? null : out.error, labels };
     if (!isCategorical(draw)) return { draw, note: null, error: null, labels };
     const idx = alignGroups(draw, tested);
     if (!idx) return { draw, note: null, error: "The plotted groups changed; comparison skipped", labels };
-    const comparisons = layoutComparisons(draw, out, idx, marks.sigLook);
+    const comparisons = layoutComparisons(draw, out, idx, look);
     // An Origin page's fixed value range (`view.y`) would hold the brackets outside the window, drawing nothing (pass 30
     // U2). While they are on the window grows to take them, and the footnote says so; `draw` itself keeps the page's range,
     // so switching comparisons off gives it back. The export reads `view.y` too (`canvasYDomain`), so it grows with it.
@@ -171,8 +173,7 @@ function useAutoComparisons(p: StatComparisonsParams): StatComparisonsState {
     const view = grown ? { view: { ...draw.view, y: [lo, comparisons.top] as [number, number] } } : {};
     const grownNote = grown ? `Value axis extended to ${comparisons.top.toPrecision(3)} to fit them (off restores the page's).` : null;
     return { draw: { ...draw, comparisons, ...view } as StatDrawData, note: joinSentences([out.note, grownNote]), error: null, labels };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [on, blocked, done, tested, key, draw, given, sigKey, results, datasets, lookKey]);
+  }, [on, blocked, done, tested, key, draw, given, sig, results, datasets, look]);
 }
 
 /** The automatic brackets and letters, with the brackets placed by hand (`marks.sigHand`) added: the draw returned untouched when there are none. */

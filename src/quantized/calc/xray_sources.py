@@ -57,7 +57,7 @@ ANODES: dict[str, Anode] = {
         Anode("Mo", 0.709317, 0.713609, 0.632305, filter_edge=0.68877, filter_element="Zr"),
         Anode("Cr", 2.289760, 2.293663, 2.084920, filter_edge=2.26914, filter_element="V"),
         Anode("Fe", 1.936042, 1.939980, 1.756610, filter_edge=1.89636, filter_element="Mn"),
-        Anode("Ag", 0.559421, 0.563813, 0.497685, filter_edge=0.50915, filter_element="Pd"),
+        Anode("Ag", 0.559421, 0.563813, 0.497069, filter_edge=0.50915, filter_element="Pd"),
     )
 }
 

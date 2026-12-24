@@ -17,18 +17,22 @@ import type { DataStruct, Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import WindowCanvas from "./WindowCanvas";
 
-const { created, MockUPlot } = vi.hoisted(() => {
-  const created: { opts: unknown; data: unknown }[] = [];
+const { plots, created, MockUPlot } = await vi.hoisted(async () => {
+  const { livePlots } = await import("../../test/plotRecorder");
+  const plots = livePlots<{ opts: unknown; data: unknown }>();
+  const created = plots.live;
   class MockUPlot {
     scales = { x: { min: 0, max: 1 } };
     constructor(opts: unknown, data: unknown) {
-      created.push({ opts, data });
+      plots.add(this, { opts, data });
     }
-    destroy(): void {}
+    destroy(): void {
+      plots.drop(this);
+    }
     setSize(): void {}
     setScale(): void {}
   }
-  return { created, MockUPlot };
+  return { plots, created, MockUPlot };
 });
 vi.mock("uplot", () => ({ default: MockUPlot }));
 
@@ -94,6 +98,7 @@ afterAll(() => vi.unstubAllGlobals());
 
 beforeEach(() => {
   created.length = 0;
+  plots.all.length = 0;
   useApp.setState({ datasets: [DATASET], activeId: "d1", selectedIds: ["d1"] });
 });
 afterEach(() => {
@@ -131,6 +136,8 @@ describe("SnapshotPlotWindow (item 11) — static frozen rendering", () => {
     useApp.setState({ plotWindows: [win(), snapWin()], focusedWindowId: "w1" });
     render(<WindowCanvas />);
     await waitFor(() => expect(created.length).toBe(2));
+    const start = plots.all.length;
+    const frozenBuilds = plots.all.filter(isFrozenData).length;
 
     useApp.getState().toggleRowExcluded("d1", 0);
 
@@ -138,16 +145,17 @@ describe("SnapshotPlotWindow (item 11) — static frozen rendering", () => {
     // re-fetches, see WindowCanvas.test.tsx's row-state proof); the snapshot
     // window must NOT rebuild at all (its frozen bundle's identity never
     // changed).
-    await waitFor(() => expect(created.length).toBe(3));
-    const afterToggle = created.slice(2);
+    await waitFor(() => expect(plots.all.length).toBe(start + 1));
+    const afterToggle = plots.all.slice(start);
     for (const c of afterToggle) {
       expect(isFrozenData(c)).toBe(false); // every rebuild is the live window…
       expect((c.data as (number | null | undefined)[][])[1][0]).toBeUndefined(); // …and it honors the exclusion (undefined: the line joins across the row)
     }
     // The frozen bundle itself is untouched — in the store record and in the
-    // one snapshot uPlot instance ever created.
+    // one snapshot uPlot instance, never built again.
     const s = useApp.getState();
     expect(s.plotWindows.find((w) => w.id === "s1")?.snapshot?.payload.data[1][0]).toBe(99);
+    expect(plots.all.filter(isFrozenData)).toHaveLength(frozenBuilds);
     expect(created.filter(isFrozenData)).toHaveLength(1);
   });
 

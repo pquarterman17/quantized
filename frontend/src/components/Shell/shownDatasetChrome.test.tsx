@@ -40,13 +40,21 @@ describe("title + status bar name the dataset the Stage shows", () => {
       </>,
     );
     expect(screen.getByText("multi:XRD")).toBeInTheDocument(); // title (stem)
-    expect(screen.getByText(/multi:XRD\.opj · 5 pts · 1 ch/)).toBeInTheDocument();
+    expect(screen.getByTitle("multi:XRD.opj")).toHaveTextContent("multi:XRD.opj · 5 pts · 1 ch");
     expect(screen.queryByText(/multi:Loop/)).not.toBeInTheDocument();
   });
 
   it("on the Plot tab: the active (plotted) dataset", () => {
     useApp.setState({ stageTab: "plot" });
     render(<StatusBar />);
-    expect(screen.getByText(/multi:Loop\.opj · 3 pts · 1 ch/)).toBeInTheDocument();
+    expect(screen.getByTitle("multi:Loop.opj")).toHaveTextContent("multi:Loop.opj · 3 pts · 1 ch");
+  });
+
+  it("keeps a long name's counts in their own part and the whole name in the tooltip (UX-017)", () => {
+    const name = `${"long_sample_name_".repeat(8)}.csv`;
+    useApp.setState({ stageTab: "plot", datasets: [{ id: "a", name, data: data(3) }] });
+    render(<StatusBar />);
+    expect(screen.getByTitle(name)).toHaveTextContent(`${name} · 3 pts · 1 ch`);
+    expect(screen.getByText(name)).toBeInTheDocument(); // the part that truncates
   });
 });

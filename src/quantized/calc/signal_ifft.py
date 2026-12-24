@@ -63,7 +63,7 @@ def inverse_fft_mag_phase(
             raise ValueError(f"transform length {nfft} does not match {f.size} one-sided bins")
         scale = float(record_length or nfft)
         amp = mag.copy()
-        amp[1:-1] /= 2.0
+        amp[1 : (nfft + 1) // 2] /= 2.0  # an odd length has no unpaired Nyquist bin
         sig = np.fft.irfft(amp * scale * phasor, n=nfft)
     else:
         if nfft is not None and nfft != f.size:

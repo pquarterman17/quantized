@@ -84,6 +84,7 @@
 // looser, explicitly-commented tolerance instead of a silently-loosened one.
 
 import type { RoiRect } from "./roi";
+import { intoTurn } from "./roiFrame";
 
 // ── Shared types ─────────────────────────────────────────────────────────
 
@@ -482,12 +483,10 @@ export function boxProfileLocal(
 }
 
 /** Scalar summary over a rectangular ROI ("the paper numbers") — the preview
- *  mirror of `boxcut.box_stats`. ALWAYS reduces the raw scattered cloud
- *  (`box_stats` has no grid path — see its docstring), so `cols.mapShape` is
- *  never consulted here. `centroid_x`/`centroid_y` are intensity-weighted
- *  using the RAW intensity values as weights, falling back to the unweighted
- *  mean position when the selected weight sum is exactly zero — same
- *  fallback `box_stats` uses. Returns `null` when the ROI selects no data. */
+ *  mirror of `boxcut.box_stats`, which always reduces the raw cloud (so
+ *  `cols.mapShape` is never consulted). The centroid is weighted by the RAW
+ *  intensity, unweighted when those sum to zero; positions are map
+ *  coordinates. Returns `null` when the ROI selects no data. */
 export function boxStatsLocal(
   cols: BoxCols,
   rect: RoiRect,
@@ -531,29 +530,30 @@ export function boxStatsLocal(
     if (!xOk) continue;
     const yOk = wrapY ? pymod(yv - rect.y0, 360) < ySpan : yv >= rect.y0 && yv <= rect.y1;
     if (!yOk) continue;
-
     nSel += 1;
     sumI += iv;
-    sumXI += xv * iv;
-    sumYI += yv * iv;
-    sumXUnweighted += xv;
-    sumYUnweighted += yv;
+    const xc = wrapX ? rect.x0 + pymod(xv - rect.x0, 360) : xv; // continuous across the seam
+    const yc = wrapY ? rect.y0 + pymod(yv - rect.y0, 360) : yv;
+    sumXI += xc * iv;
+    sumYI += yc * iv;
+    sumXUnweighted += xc;
+    sumYUnweighted += yc;
     if (iv > maxI) {
       maxI = iv;
-      peakX = xv;
-      peakY = yv;
+      peakX = xs[i]!; // map coordinates, not the rotated frame's
+      peakY = ys[i]!;
     }
   }
   if (nSel === 0) return null;
-
-  const meanI = sumI / nSel;
-  const centroidX = sumI !== 0 ? sumXI / sumI : sumXUnweighted / nSel;
-  const centroidY = sumI !== 0 ? sumYI / sumI : sumYUnweighted / nSel;
+  let centroidX = sumI !== 0 ? sumXI / sumI : sumXUnweighted / nSel;
+  let centroidY = sumI !== 0 ? sumYI / sumI : sumYUnweighted / nSel;
+  if (doRotate) [centroidX, centroidY] = rotatePoint(centroidX, centroidY, cx, cy, cosA, -sinA);
+  [centroidX, centroidY] = [wrapX ? intoTurn(centroidX, xs) : centroidX, wrapY ? intoTurn(centroidY, ys) : centroidY];
 
   return {
     n_points: nSel,
     integrated_intensity: sumI,
-    mean_intensity: meanI,
+    mean_intensity: sumI / nSel,
     max_intensity: maxI,
     peak_x: peakX,
     peak_y: peakY,

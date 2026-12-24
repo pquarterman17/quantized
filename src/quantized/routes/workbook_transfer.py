@@ -143,8 +143,9 @@ async def store_package(request: Request) -> StoredPackageResponse:
     except (TransferStoreError, OSError) as exc:
         raise HTTPException(status_code=503, detail=_UNAVAILABLE) from exc
     finally:
-        # no-op after a successful commit; also covers client disconnects
-        await run_in_threadpool(pending.abort)
+        # no-op after a successful commit; also covers client disconnects.
+        # Not awaited: in a cancelled scope an await would skip the removal.
+        pending.abort()
     expires = datetime.fromtimestamp(stored.expires_at, tz=UTC)
     return StoredPackageResponse(
         id=stored.package_id,

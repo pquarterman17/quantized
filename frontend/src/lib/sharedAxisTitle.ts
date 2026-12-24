@@ -23,7 +23,7 @@ export function commonStem(names: readonly string[]): string {
 /** A JOINT title over the series' DATA labels and units (origin gap audit 2
  *  #11: a mixed-unit axis used to get no title, a shared unit only "(unit)").
  *  Series are grouped by unit in first-appearance order; each group names its
- *  distinct quantities ("R1, R2 (ohm)"; past three that do not fit: their shared stem, else "Value (emu)"), and
+ *  distinct quantities ("R1, R2 (ohm)"; past three that do not fit: their shared stem, else the unit alone, "(emu)"), and
  *  groups are joined with " / " ("Resistance (ohm) / Voltage (V)"). Every
  *  series sharing one quantity and unit keeps the plain "Moment (emu)".
  *  Never reads a legend rename. Undefined for no series. `source`: also drop a per-sheet "Book7: " prefix (overlay graphs). */
@@ -36,11 +36,11 @@ export function sharedAxisTitle(series: readonly { label: string; unit?: string;
     const m = all.map((n) => /^(.+?): (.+)$/.exec(n));
     const bare = source && all.length > 1 && m.every(Boolean) && new Set(m.map((x) => x![1])).size === all.length;
     const shown = [...new Set(bare ? m.map((x) => x![2]) : all)].filter(Boolean);
-    // at most `MAX_NAMES` names, or any count whose list fits `MAX_LIST_CHARS`: all joined; else their shared stem, else "Value" -- never a count or an ellipsis
+    // at most `MAX_NAMES` names, or any count whose list fits `MAX_LIST_CHARS`: all joined; else their shared stem, else only the unit ("Value" with no unit either) -- never a count or an ellipsis
     // (printed in an export it reads as a defect). Mirrors figure_labels.quantity_text.
     const list = shown.join(", ");
-    // A list too long to print is named by the stem its names share, else by a neutral "Value" -- never by a count.
-    const quantity = shown.length <= MAX_NAMES || list.length <= MAX_LIST_CHARS ? list : commonStem(shown) || "Value";
+    // A list too long to print is named by the stem its names share, else by its unit alone: no quantity is made up, and never a count.
+    const quantity = shown.length <= MAX_NAMES || list.length <= MAX_LIST_CHARS ? list : commonStem(shown) || (unit ? "" : "Value");
     return unit ? `${quantity} (${displayUnit(unit)})`.trim() : quantity;
   });
   const kept = parts.filter(Boolean);

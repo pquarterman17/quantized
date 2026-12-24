@@ -289,7 +289,18 @@ class UploadCache:
         oversize or failed upload leaves nothing behind."""
         name = fs.checked_name(name)
         digest = fs.new_hash()
-        tmp = await asyncio.to_thread(self._tmp_path)
+        making = asyncio.ensure_future(asyncio.to_thread(self._tmp_path))
+        try:
+            tmp = await asyncio.shield(making)
+        except asyncio.CancelledError:
+            # The worker thread still creates the file; remove it when it does.
+            def _discard(done: asyncio.Future[Path]) -> None:
+                if not done.cancelled() and done.exception() is None:
+                    with contextlib.suppress(OSError):
+                        done.result().unlink(missing_ok=True)
+
+            making.add_done_callback(_discard)
+            raise
         try:
             reader = fs.HashingReader(source, digest)
             await stream_to_path(reader, tmp, filename=name, max_bytes=max_bytes)

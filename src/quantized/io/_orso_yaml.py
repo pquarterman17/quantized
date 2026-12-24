@@ -12,7 +12,8 @@ orsopy writes and the 0.1/1.0 examples use:
 - quoted scalars, ``null``/``true``/``false``/numbers, ``#`` comments;
 - ``|`` / ``>`` block scalars and plain scalars that wrap onto later lines.
 
-Anything else degrades to a string; the parser never raises. Timestamps stay
+Anything else degrades to a string; the parser never raises, except a
+``ValueError`` for nesting deep enough to exhaust the stack. Timestamps stay
 strings. Pure ``io`` layer.
 """
 
@@ -246,10 +247,13 @@ def load_header(raw_lines: Sequence[str]) -> dict[str, Any]:
         return {}
     parser = _Parser(lines)
     out: dict[str, Any] = {}
-    while parser.i < len(lines):  # every block consumes at least its first line
-        doc = parser.block(lines[parser.i][0])
-        if isinstance(doc, dict):
-            out.update(doc)
+    try:
+        while parser.i < len(lines):  # every block consumes at least its first line
+            doc = parser.block(lines[parser.i][0])
+            if isinstance(doc, dict):
+                out.update(doc)
+    except RecursionError as exc:
+        raise ValueError("ORSO header is nested too deeply to read") from exc
     return out
 
 

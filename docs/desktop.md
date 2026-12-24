@@ -19,11 +19,39 @@ over HTTP and the shell only shows the dialog
 What it still lacks:
 
 - the native vector clipboard (below);
-- a prompt about unsaved changes when the window closes (`qz --desktop` has none
-  either);
 - a file dragged onto the window is read as a copy, with no source path.
 
 A dialog asked for from a popped-out window opens on the main window.
+
+### Closing with unsaved changes
+
+Closing the main window (its close button, **Quit** in the tray menu, the
+macOS Quit command, or **Update & Restart**) asks **Save changes to …?** with
+**Save**, **Don't save** and **Cancel** when:
+
+- a named project has changed since it was last saved; or
+- a workspace never saved to a file has changed since it was restored or
+  opened. Selecting another dataset or moving a plot window counts as a change.
+
+**Save** is the ordinary Save (Save As for an unnamed workspace). If it fails or
+you cancel its dialog, the app stays open. **Don't save** does what closing a
+browser tab does: the autosave is written and kept, so the next launch can still
+offer the unsaved work. The project file is not touched.
+
+Preferences ▸ General ▸ "Warn before closing with unsaved changes" turns the
+question off. It never appears for DiraCulator, for popped-out windows, on the
+loading screen, or with no dataset in an unnamed workspace (project notes typed
+there are not kept). `qz --desktop` has no such question.
+
+If the page does not answer within about three seconds, the app asks
+**Quantized is not responding. Close anyway?** instead, so a stuck page cannot
+hold the window open.
+
+An update is downloaded first and the question comes just before it installs.
+Cancel keeps the app open, and the update is offered again at the next launch.
+
+Shutting down or logging off the computer is not covered, and on macOS neither
+is **Quit** from the Dock.
 
 ### Turning the native features off
 

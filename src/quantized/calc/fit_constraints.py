@@ -7,13 +7,14 @@ evaluated with the safe equation parser (``calc.fit_equation.parse_equation``, n
 *computed* from the free parameters.
 
 Within an expression, free parameters may be referenced as ``p1..pK`` (the 1-based
-position among ALL parameters, rewritten to free-local indices here) or by name.
+position among ALL parameters) or by name. A name wins over the positional
+reading (a parameter literally called ``p1``).
 
-Faithful-to-MATLAB note: ``parse_equation`` indexes parameters by order of
-appearance, and ``applyConstraints`` rewrites references with two sequential regex
-passes (named, then positional). Both behaviours are replicated exactly, so the
-result matches MATLAB even in the corner cases its rewrite does not fully
-normalise (mixed/reindexed references).
+Deliberate divergence from MATLAB (``applyConstraints`` bug, see
+docs/fitting_statistics.md): it rewrote references in two passes, so the
+positional pass rewrote what the named pass had just written, and it then
+assigned values by order of appearance rather than by parameter. With b = 5 and
+c = 7 free, ``a = "b + c"`` gave 10, ``a = "c"`` gave 5 and ``a = "c - b"`` gave 0.
 """
 
 from __future__ import annotations
@@ -34,28 +35,19 @@ ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float6
 _PLACEHOLDER = r"(?<![A-Za-z0-9_])qzp\d+"
 
 
+_REFERENCE = "_free"
+
+
 def _rewrite_constraint_expr(expr: str, all_names: list[str], free_idx: list[int]) -> str:
-    """Rewrite param references to free-local ``p1..pK`` indices (port of
-    rewriteConstraintExpr): named refs first (longest first), then positional
-    ``p<global>``. Sequential, like MATLAB — do not reorder."""
-    m = len(all_names)
-    g2l = {gi: li + 1 for li, gi in enumerate(free_idx)}  # global → local (1-based)
-
-    # 1) named references, longest names first (stable for ties, as MATLAB sort)
-    for gi in sorted(range(m), key=lambda i: len(all_names[i]), reverse=True):
-        if gi not in g2l or not all_names[gi]:
-            continue
-        pat = r"(?<![A-Za-z0-9_])" + re.escape(all_names[gi]) + r"(?![A-Za-z0-9_])"
-        expr = re.sub(pat, f"p{g2l[gi]}", expr)
-
-    # 2) positional p<global 1-based> → p<local> (after names, ascending global)
-    for gi in range(m):
-        if gi not in g2l:
-            continue
-        pat = r"(?<![A-Za-z0-9_])p" + str(gi + 1) + r"(?![0-9])"
-        expr = re.sub(pat, f"p{g2l[gi]}", expr)
-
-    return expr
+    """Rewrite references to free parameters as ``_free<global index>``, in ONE
+    pass so no replacement is rewritten again. Other names are left as typed."""
+    refs = {f"p{gi + 1}": gi for gi in free_idx}
+    refs.update({all_names[gi]: gi for gi in free_idx if all_names[gi]})  # names win
+    if not refs:
+        return expr
+    alternatives = "|".join(re.escape(n) for n in sorted(refs, key=len, reverse=True))
+    pattern = rf"(?<![\w.])(?:{alternatives})(?!\w)"
+    return re.sub(pattern, lambda hit: f"{_REFERENCE}{refs[hit.group(0)]}", expr)
 
 
 def apply_constraints(
@@ -109,8 +101,11 @@ def apply_constraints(
                 )
 
         try:
-            fcn, _ = parse_equation(rewritten)
-            val = fcn(0.0, pf)
+            fcn, used = parse_equation(rewritten)
+            unknown = [n for n in used if not n.startswith(_REFERENCE)]
+            if unknown:
+                raise ValueError(f'"{unknown[0]}" is not a free parameter')
+            val = fcn(0.0, [p_full[int(n[len(_REFERENCE):])] for n in used])
         except Exception as exc:
             # A syntax error's column refers to the REWRITTEN text, not `expr`.
             why = exc.detail if isinstance(exc, EquationSyntaxError) else exc

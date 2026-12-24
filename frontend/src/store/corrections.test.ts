@@ -430,7 +430,7 @@ describe("applyCorrections: a result computed from stale inputs is not written",
     lands[0]();
     await settle();
     lands[1]();
-    expect(await first).toBe(false);
+    expect(await first).toBeNull(); // superseded, not failed
     expect(await second).toBe(true);
     expect(current().corrections).toBe(newer);
   });
@@ -441,9 +441,27 @@ describe("applyCorrections: a result computed from stale inputs is not written",
     const newer = { y_off: 2 } as unknown as CorrectionParams;
     const user = useApp.getState().applyCorrections("d1", newer);
     await vi.waitUntil(() => lands.length === 1);
-    expect(await useApp.getState().applyCorrections("d1", current().corrections!)).toBe(false);
+    expect(await useApp.getState().applyCorrections("d1", current().corrections!)).toBeNull();
     lands[0]();
     expect(await user).toBe(true);
+    expect(current().corrections).toBe(newer);
+  });
+
+  it("a recalculation superseded by a user apply is not reported as refused", async () => {
+    await useApp.getState().applyCorrections("d1", params);
+    useApp.setState({ recalcMode: "manual", staleDatasets: ["d1"], status: "" });
+    const lands = held();
+    const pass = useApp.getState().recalcNow();
+    await vi.waitUntil(() => lands.length === 1);
+    const newer = { y_off: 2 } as unknown as CorrectionParams;
+    const user = useApp.getState().applyCorrections("d1", newer);
+    await vi.waitUntil(() => lands.length === 2);
+    lands[0]();
+    await pass;
+    lands[1]();
+    expect(await user).toBe(true);
+    expect(useApp.getState().status).not.toMatch(/refused|recalculated 0/);
+    expect(vi.mocked(toast)).not.toHaveBeenCalled();
     expect(current().corrections).toBe(newer);
   });
 });

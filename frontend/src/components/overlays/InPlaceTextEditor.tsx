@@ -4,17 +4,22 @@
 // then opens the object's full popup. Lazy: AppOverlays mounts it only while `store/inPlaceText` holds a spec.
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 
+import { focusedDoc } from "../../lib/focusedDoc";
 import { editorFrame, lineCount, moreFrame } from "../../lib/inPlaceText";
+import { listen } from "../../lib/ownDocument";
 import { closeInPlaceText, useInPlaceText, type InPlaceSpec } from "../../store/inPlaceText";
 
+const view = (doc: Document): Window => doc.defaultView ?? window;
+
 /** The plot window the text is in (its stage), else the viewport: the box and its button never leave it. */
-function windowOf(spec: InPlaceSpec): { left: number; top: number; width: number; height: number } {
+function windowOf(spec: InPlaceSpec, doc: Document): { left: number; top: number; width: number; height: number } {
   const [cx, cy] = [spec.box.left + spec.box.width / 2, spec.box.top + spec.box.height / 2];
-  const at = typeof document.elementFromPoint === "function" ? document.elementFromPoint(cx, cy) : null;
+  const at = typeof doc.elementFromPoint === "function" ? doc.elementFromPoint(cx, cy) : null;
   const host = at?.closest(".qzk-stage, .qzk-window");
   const r = host?.getBoundingClientRect();
-  return r && r.width > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+  return r && r.width > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : { left: 0, top: 0, width: view(doc).innerWidth, height: view(doc).innerHeight };
 }
 
 export default function InPlaceTextEditor() {
@@ -25,8 +30,9 @@ export default function InPlaceTextEditor() {
 function Box({ spec }: { spec: InPlaceSpec }) {
   const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
   const done = useRef(false);
+  const [doc] = useState(focusedDoc); // the plot may be in a desktop window of its own: the box opens over the text, in that window
   const lines = spec.multiline ? lineCount(spec.text) : 1;
-  const [bounds] = useState(() => windowOf(spec)); // read once, before the box itself stands there
+  const [bounds] = useState(() => windowOf(spec, doc)); // read once, before the box itself stands there
   const frame = editorFrame(spec.box, spec.align ?? "left", bounds, lines);
 
   useLayoutEffect(() => {
@@ -38,8 +44,7 @@ function Box({ spec }: { spec: InPlaceSpec }) {
   // The object this box stands on moved or the window changed: what was typed is kept, as a click away keeps it.
   useEffect(() => {
     const away = () => finish(true);
-    window.addEventListener("resize", away);
-    return () => window.removeEventListener("resize", away);
+    return listen(view(doc), "resize", away);
   });
 
   const finish = (keep: boolean, then?: () => void) => {
@@ -103,7 +108,7 @@ function Box({ spec }: { spec: InPlaceSpec }) {
   // Beside the box, inside the plot's own window: right, else left, else under it.
   const more = moreFrame(frame, bounds);
   const cv = spec.cover ?? spec.box;
-  return (
+  const box = (
     <>
       <div aria-hidden="true" style={{ position: "fixed", left: cv.left - 2, top: cv.top - 2, width: cv.width + 4, height: cv.height + 4, zIndex: 59, background: "var(--axes-bg, var(--bg))", pointerEvents: "none" }} />
       {spec.multiline ? <textarea {...common} rows={lines} /> : <input {...common} type="text" />}
@@ -122,4 +127,5 @@ function Box({ spec }: { spec: InPlaceSpec }) {
       )}
     </>
   );
+  return doc === document ? box : createPortal(box, doc.body);
 }

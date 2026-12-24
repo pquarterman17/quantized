@@ -218,10 +218,11 @@ export function batchIntegrateRows(
       const error = whole ?? (p === undefined || p.ok === false ? windowReason(k, w, p ?? {}, o.ok ? o.leftOut?.[k] : undefined) : null);
       return {
         dataset: o.name, datasetId: o.datasetId, window: k + 1, lo: w.lo, hi: w.hi,
-        status: error === null ? "ok" : "error", error, note: error === null && o.ok ? (o.note ?? null) : null,
+        status: error === null ? "ok" : "error", error,
+        note: error === null && o.ok ? [o.note, row?.aligned === false ? row.align_note : null].filter(Boolean).join("; ") || null : null,
         area: error === null ? fin(p?.area) : null, areaPct: error === null ? fin(p?.area_pct) : null,
         centroid: error === null ? fin(p?.centroid) : null, fwhm: error === null ? fin(p?.fwhm) : null,
-        height: error === null ? fin(p?.height) : null, shiftX: error === null ? fin(row?.shift_x) : null,
+        height: error === null ? fin(p?.height) : null, shiftX: error === null && row?.aligned !== false ? fin(row?.shift_x) : null,
       };
     });
   });

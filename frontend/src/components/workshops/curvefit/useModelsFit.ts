@@ -25,6 +25,7 @@ import { useActiveDataset, useApp } from "../../../store/useApp";
 import { afterCommit } from "../workbench/afterCommit";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { Refusal } from "../workbench/refusal";
+import { useLatestRun } from "../workbench/useLatestRun";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
 import { takeBackOverlay } from "./fitOverlayOwnership";
 import { onLoadFailure, runLazy } from "../../../lib/runLazy";
@@ -92,6 +93,7 @@ function positiveSigma(text: string, required: boolean): number | undefined {
 
 export function useModelsFit(modelName: string, model: FitModel | undefined): ModelsFitState {
   const active = useActiveDataset();
+  const beginRun = useLatestRun(active?.id);
   const resolveDataset = useApp((s) => s.resolveDataset);
   const setFitOverlay = useApp((s) => s.setFitOverlay);
   const xKey = useApp((s) => s.xKey);
@@ -223,8 +225,10 @@ export function useModelsFit(modelName: string, model: FitModel | undefined): Mo
     stale: latest !== null && preview.stale,
     go: async () => {
       if (active?.pending) {
+        const stillActive = beginRun();
         await resolveDataset(active.id);
         await afterCommit();
+        if (!stillActive()) return; // another dataset is active now: not the one the button was pressed on
       }
       return preview.refresh();
     },

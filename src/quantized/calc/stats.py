@@ -14,6 +14,7 @@ from numpy.typing import NDArray
 from scipy.special import beta as _beta
 from scipy.special import betainc
 
+from quantized.calc._constant import exact_mean, is_constant
 from quantized.calc._polyfit_stable import fit_polynomial
 from quantized.calc.moments import excess_kurtosis_g2
 from quantized.calc.stats_effect_sizes import anova_effect_sizes
@@ -74,12 +75,17 @@ def _norminv_approx(p: float) -> float:
 
 
 def _t_inv(p: float, nu: float) -> float:
-    """Student-t quantile: normal-approx seed + Newton refinement (matches tinv_builtin)."""
+    """Student-t quantile: normal-approx seed + Newton refinement (as tinv_builtin,
+    but run to convergence: 10 steps left a heavy tail short, 634.07 for 636.62 at
+    p=0.9995, nu=1)."""
     t = _norminv_approx(p)
-    for _ in range(10):
+    for _ in range(200):
         cp = float(_t_cdf(np.asarray(t, dtype=float), nu))
         pdf = (1.0 + t**2 / nu) ** (-(nu + 1.0) / 2.0) / (math.sqrt(nu) * _beta(nu / 2.0, 0.5))
-        t = t - (cp - p) / max(pdf, _EPS)
+        step = (cp - p) / max(pdf, _EPS)
+        t = t - step
+        if abs(step) <= 1e-13 * abs(t):
+            break
     return t
 
 
@@ -109,8 +115,9 @@ def descriptive_stats(x: NDArray[np.float64]) -> dict[str, Any]:
     # 1023 keeps |z| < 2 there and leaves every smaller peak untouched.
     scale = math.ldexp(1.0, min(math.frexp(peak)[1], 1023)) if peak > 0 else 1.0
     z = arr / scale
-    zmean = float(np.mean(z))
-    zstd = float(np.std(z, ddof=1)) if n > 1 else nan
+    constant = is_constant(z)
+    zmean = exact_mean(z)
+    zstd = (0.0 if constant else float(np.std(z, ddof=1))) if n > 1 else nan
     mean = zmean * scale
     std = zstd * scale
     s: dict[str, Any] = {
@@ -121,7 +128,8 @@ def descriptive_stats(x: NDArray[np.float64]) -> dict[str, Any]:
         "sem": (std / math.sqrt(max(n, 1))) if not math.isnan(std) else nan,
         # scale**2 may itself under/overflow; the product is then the honest
         # nearest double (0 or inf), never an exception.
-        "var": float(np.var(z, ddof=1)) * scale * scale if n > 1 else nan,
+        "var": zstd * zstd * scale * scale if constant and n > 1
+        else float(np.var(z, ddof=1)) * scale * scale if n > 1 else nan,
         "min": float(np.min(arr)),
         "max": float(np.max(arr)),
     }
@@ -160,9 +168,10 @@ def lin_regress(
 
     Returns coefficients (low→high power), standard errors, t-stats and p-values,
     R^2 / adjusted R^2, the F-statistic and its p-value, RMSE, residuals and the
-    fitted curve. The MATLAB ``confBand``/``predBand`` function handles
-    themselves are not ported here (this function's own contract is
-    unchanged, so existing callers keep a byte-identical response) --
+    fitted curve. To evaluate the polynomial elsewhere use ``coeffsScaled`` in
+    ``u = (x - xCenter) / xScale`` (additive to the MATLAB result): ``coeffs``
+    are for display and lose accuracy for large or offset x. The MATLAB
+    ``confBand``/``predBand`` function handles themselves are not ported here --
     ``polynomial_confidence_band`` below implements the confidence-band half
     as a standalone opt-in helper (JMP_GAP_PLAN J3 residual) for callers that
     want one.
@@ -217,6 +226,11 @@ def lin_regress(
         "yFit": y_fit,
         "N": n,
         "df": df,
+        # The same polynomial in u = (x - xCenter) / xScale, low to high power.
+        # Evaluate THIS form: the x-basis ``coeffs`` cancel badly for offset x.
+        "xCenter": fit.centre,
+        "xScale": fit.half,
+        "coeffsScaled": fit.coeffs_u,
     }
 
 
@@ -331,9 +345,12 @@ def anova1(
         raise ValueError(f"ANOVA requires at least 2 non-empty groups (got {k})")
 
     group_n = np.array([g.size for g in cleaned], dtype=float)
-    group_means = np.array([float(np.mean(g)) for g in cleaned])
+    group_means = np.array([exact_mean(g) for g in cleaned])
     total_n = int(group_n.sum())
-    grand_mean = float(np.sum(group_means * group_n) / total_n)
+    grand_mean = (
+        float(group_means[0]) if is_constant(group_means)
+        else float(np.sum(group_means * group_n) / total_n)
+    )
     ss_between = float(np.sum(group_n * (group_means - grand_mean) ** 2))
     ss_within = float(
         sum(float(np.sum((g - m) ** 2)) for g, m in zip(cleaned, group_means, strict=True))
@@ -403,9 +420,12 @@ def pca_analysis(
 
     mu = xa.mean(axis=0) if center else np.zeros(p)
     xc = xa - mu
+    constant = np.ptp(xa, axis=0) == 0
+    if center:
+        xc[:, constant] = 0.0  # the mean of a constant column can be off by rounding
     if scale:
         sigma = xc.std(axis=0, ddof=1)
-        sigma[sigma == 0] = 1.0
+        sigma[(sigma == 0) | constant] = 1.0
         xc = xc / sigma
     else:
         sigma = np.ones(p)

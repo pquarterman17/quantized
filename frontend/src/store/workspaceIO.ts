@@ -42,9 +42,27 @@ type SliceGet = () => AppState;
 /** Shared "saved workspace [to PATH] — N dataset(s)" status/toast text —
  *  used by every successful save branch below (native Save As, quick Save,
  *  and the browser-download fallback) so the phrasing can't drift between them. */
-function savedMsg(n: number, path?: string): string {
-  return `saved workspace${path ? ` to ${path}` : ""} — ${n} dataset${n === 1 ? "" : "s"}`;
+function savedMsg(n: number, path?: string, previous = false): string {
+  return `saved ${previous ? "the previous workspace" : "workspace"}${path ? ` to ${path}` : ""} — ${n} dataset${n === 1 ? "" : "s"}`;
 }
+
+/** What a save wrote, taken with its content. `doc` (`docEpoch`) changes on every Open / restore /
+ *  Remove all: a save that lands after one must not touch the current project or its dirty marker. */
+interface Written {
+  revision: number; // the change count the content holds: an edit after it is not in the file
+  doc: number;
+  count: number;
+}
+const written = (get: SliceGet, state: AppState): Written => ({ revision: get().dirtyRevision, doc: state.docEpoch, count: state.datasets.length });
+const superseded = (get: SliceGet, w: Written): boolean => get().docEpoch !== w.doc;
+const markClean = (get: SliceGet, w: Written): void => {
+  if (!superseded(get, w)) get().markProjectClean(w.revision);
+};
+const sayOk = (get: SliceGet, w: Written, path?: string): void => {
+  const msg = savedMsg(w.count, path, superseded(get, w));
+  get().setStatus(msg);
+  toast(msg, "ok");
+};
 
 /** `prepareWorkspaceState` + serialize in one call, for the ONE caller that
  *  already knows its `projectDir` before anything else happens: quick Save
@@ -55,10 +73,10 @@ function savedMsg(n: number, path?: string): string {
 async function serializeCurrentWorkspace(
   get: SliceGet,
   projectDir?: string,
-  onSnapshot?: (revision: number) => void, // the change count the content holds
+  onSnapshot?: (snapshot: Written) => void,
 ): Promise<string | null> {
   const state = await prepareWorkspaceState(get);
-  onSnapshot?.(get().dirtyRevision);
+  if (state) onSnapshot?.(written(get, state));
   const codec = state && (await workspaceCodecOrReport("save", get().setStatus));
   return state && codec ? codec.serializeWorkspace(state, projectDir !== undefined ? { projectDir } : undefined) : null;
 }
@@ -124,12 +142,11 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
   // is only writable as `kind: "bundle"` relative to WHERE this save is
   // actually landing, which isn't known yet at this line).
   const state = await prepareWorkspaceState(get);
-  const revision = get().dirtyRevision; // an edit after this is not in the file
+  const snap = state && written(get, state);
   // The `.dwk` writer is a lazy chunk (lib/workspaceCodecLazy.ts): loaded before the dialog, so a
   // load failure is reported (status + toast) before the user picks anything.
   const codec = state && (await workspaceCodecOrReport("save", get().setStatus));
-  if (state === null || codec === null) return;
-  const all = get().datasets; // unaffected by serializing — safe to re-read for the count
+  if (state === null || snap === null || codec === null) return;
 
   // P1.1 C3 + P2 (adversarial review, 2026-08-19): the dialog pick and the
   // actual write are now two separate calls (desktopBridge.ts's
@@ -209,6 +226,14 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
     const write = await saveProjectTo(destination, content, acquired.record.token);
     if (write !== null && write !== LOCK_LOST && !isSaveRefused(write)) {
       native = write;
+      if (superseded(get, snap)) {
+        // Another project was opened during the write: the locks are now ITS. Give back the
+        // destination's, unless that is the very file now open, and move nothing else.
+        if (useProjectLock.getState().path !== destination) {
+          await lock.provider.release(destination, acquired.record.token ?? "").catch(() => false);
+        }
+        return sayOk(get, snap, write.path);
+      }
       // Success: release the OLD lock — a DIFFERENT path this instance
       // actually held — now that the NEW path is the project's identity.
       // Never strand the prior lock; mirrors
@@ -252,13 +277,11 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
     // P1.2 box 1: a native Save As always establishes (or renames) the
     // project's identity and clears the dirty marker — this IS the moment
     // the live workspace and disk agree.
-    get().setCurrentProject({ name: baseName(native.path), path: native.path }, revision);
+    get().setCurrentProject({ name: baseName(native.path), path: native.path }, snap.revision);
     useRecentProjects.getState().pushRecentProject(baseName(native.path), native.path);
     const dir = parentDirectory(native.path); // P1.1: the folder saved into floats to the top
     if (dir) useWorkingPaths.getState().use(dir);
-    const msg = savedMsg(all.length, native.path);
-    get().setStatus(msg);
-    toast(msg, "ok");
+    sayOk(get, snap, native.path);
     return;
   }
 
@@ -272,18 +295,23 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
   // otherwise the download, named after the opened/saved file.
   const browser = await import("./browserSave");
   const name = projectSaveName(get());
-  if (!hasDesktopShell() && (await browser.browserSaveAs(content, name, browserReport(get, () => revision), state.docEpoch))) return; // desktop (a failed native write): plain download, never the browser picker
-  browser.browserDownload(content, name, state.docEpoch);
-  if (!hasDesktopShell()) get().markProjectClean(revision); // the downloaded file IS this workspace (a failed native write is not)
-  const msg = savedMsg(all.length);
-  get().setStatus(msg);
-  toast(msg, "ok");
+  if (!hasDesktopShell() && (await browser.browserSaveAs(content, name, browserReport(get, () => snap), snap.doc))) return; // desktop (a failed native write): plain download, never the browser picker
+  browser.browserDownload(content, name, snap.doc);
+  if (!hasDesktopShell()) markClean(get, snap); // the downloaded file IS this workspace (a failed native write is not)
+  sayOk(get, snap);
 }
 
-const browserReport = (get: SliceGet, revision: () => number | undefined) => ({
+/** `snap` is read late: quick Save takes it only once it serializes, after the handle check. */
+const browserReport = (get: SliceGet, snap: () => Written | undefined) => ({
   setStatus: (m: string) => get().setStatus(m),
-  saved: (file: string) => savedMsg(get().datasets.length, file),
-  clean: () => get().markProjectClean(revision()),
+  saved: (file: string) => {
+    const w = snap();
+    return savedMsg(w?.count ?? get().datasets.length, file, w !== undefined && superseded(get, w));
+  },
+  clean: () => {
+    const w = snap();
+    if (w) markClean(get, w);
+  },
 });
 
 /** "Save" (Ctrl+S) — P1.2 box 1: write straight to the CURRENT project's
@@ -306,14 +334,15 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
     // Browser tab: single-flight, overwrite the Save As file in place when it is still
     // ours (store/browserSave.ts fails closed and re-prompts); no handle yet = Save As.
     const browser = await import("./browserSave");
-    let saved: number | undefined;
+    let saved: Written | undefined;
     return browser.quickSave(
-      () => serializeCurrentWorkspace(get, undefined, (r) => (saved = r)),
+      () => serializeCurrentWorkspace(get, undefined, (w) => (saved = w)),
       () => runSaveWorkspaceToFile(get),
       browserReport(get, () => saved),
     );
   }
   if (project === null) return runSaveWorkspaceToFile(get);
+  const doc = get().docEpoch; // the document Ctrl+S was pressed on: `project` is ITS file
   // PR I2 (L0.47): quick-save is the ONE write that lands on a KNOWN path
   // with no fresh dialog — the exact write "never permit silent concurrent
   // writes to one project" guards. This first check is a CHEAP, CACHED
@@ -356,9 +385,16 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
   }
   // P1.7 PR 3: a quick save's destination IS `project.path` — no dialog, no
   // uncertainty — so `projectDir` is knowable up front, unlike Save As.
-  let revision: number | undefined;
-  const content = await serializeCurrentWorkspace(get, parentDirectory(project.path) || undefined, (r) => (revision = r));
-  if (content === null) return;
+  let snap: Written | undefined;
+  const content = await serializeCurrentWorkspace(get, parentDirectory(project.path) || undefined, (w) => (snap = w));
+  if (content === null || snap === undefined) return;
+  if (snap.doc !== doc) {
+    // Opened another project while the books loaded: that content must never go into this file.
+    const msg = `save cancelled — another project was opened before ${project.name} was written`;
+    get().setStatus(msg);
+    toast(msg, "danger");
+    return;
+  }
 
   // I2 (P0-3/P1-1): THE actual enforcement point — the CURRENTLY held
   // token (re-reads `useProjectLock.getState()` fresh, not the `cachedLock`
@@ -397,7 +433,7 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
     // normally, since that IS verified information.
     const current = await lock.provider.read(project.path).catch(() => null);
     const status = current === null ? "held-by-other-live" : classifyLock(current, lock.instanceId, Date.now());
-    useProjectLock.setState({ status, record: current, unverifiableHeartbeats: 0 });
+    if (!superseded(get, snap)) useProjectLock.setState({ status, record: current, unverifiableHeartbeats: 0 });
     const msg = "save refused — the project lock was lost (another instance may hold it now)";
     get().setStatus(msg);
     toast(msg, "danger");
@@ -427,9 +463,9 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
     toast(msg, "danger");
     return;
   }
-  get().markProjectClean(revision);
-  useRecentProjects.getState().pushRecentProject(project.name, project.path);
-  const msg = savedMsg(get().datasets.length, result.path);
-  get().setStatus(msg);
-  toast(msg, "ok");
+  if (!superseded(get, snap)) {
+    get().markProjectClean(snap.revision);
+    useRecentProjects.getState().pushRecentProject(project.name, project.path);
+  }
+  sayOk(get, snap, result.path);
 }
