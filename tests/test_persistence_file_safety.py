@@ -153,7 +153,7 @@ def test_overwrite_refuses_inside_a_protected_directory_by_identity(
     data.mkdir()
     (data / "a.dat").write_text("raw")
     keys = iter(["/spelled/one/way/a.dat", "/another/way"])
-    monkeypatch.setattr(write_guard, "_key", lambda _p: next(keys))
+    monkeypatch.setattr(os.path, "normcase", lambda _p: next(keys))
 
     with pytest.raises(WriteRefused):
         write_guard.check_target(data / "a.dat", overwrite=True, protected=[data])
@@ -200,3 +200,29 @@ def test_windows_never_copies_a_mode_onto_the_temp_file(
         atomic_write(target, lambda t: t.write_text("new"), overwrite=True)
 
     assert target.read_text() == "new" and chmods == []
+
+
+def test_the_input_guard_stats_each_path_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The guard is run per output with every input protected; it used to stat
+    the target's whole folder chain again for every input."""
+    inputs = []
+    for i in range(100):
+        inputs.append(tmp_path / f"in{i}.dat")
+        inputs[-1].write_text("raw")
+    target = tmp_path / "a" / "b" / "c" / "out.csv"
+    target.parent.mkdir(parents=True)
+    depth = len(target.resolve().parts)
+    real_stat = os.stat
+    calls: list[object] = []
+
+    def counted(path: object, *args: object, **kwargs: object) -> os.stat_result:
+        calls.append(path)
+        return real_stat(path, *args, **kwargs)  # type: ignore[call-overload]
+
+    with monkeypatch.context() as patch:
+        patch.setattr(os, "stat", counted)
+        check_target(target, protected=inputs)
+
+    assert len(calls) <= depth + len(inputs) + 5

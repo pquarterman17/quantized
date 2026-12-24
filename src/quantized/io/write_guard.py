@@ -35,40 +35,39 @@ class WriteRefused(ValueError):
     """The output path was refused; the message says why."""
 
 
-def _key(path: Path) -> str:
-    return os.path.normcase(str(path.resolve()))
-
-
-def _same_file_or_within(target: Path, item: Path) -> bool:
-    """By file identity: a second hard link, or a spelling the string compare
-    cannot match (case or Unicode form on some file systems). A file system
-    that reports no file index (``st_ino`` 0) makes every pair look equal, so
-    identity says nothing there and the path comparison is the only guard."""
+def _identity(path: str) -> tuple[int, int] | None:
+    """``(st_dev, st_ino)``, or ``None`` when it says nothing: the path is
+    absent, or the file system reports no file index (``st_ino`` 0, on some
+    Windows, network and FUSE volumes, where every pair would look equal)."""
     try:
-        wanted = os.stat(item)
-    except OSError:
-        return False
-    if wanted.st_ino == 0:
-        return False
-    resolved = target.resolve()
-    for candidate in (resolved, *resolved.parents):
-        with contextlib.suppress(OSError):
-            held = os.stat(candidate)
-            if held.st_ino != 0 and os.path.samestat(held, wanted):
-                return True
-    return False
+        info = os.stat(path)
+    except (OSError, ValueError):
+        return None
+    return None if info.st_ino == 0 else (info.st_dev, info.st_ino)
 
 
 def check_target(
     target: Path, *, overwrite: bool = False, protected: Iterable[Path | str] = ()
 ) -> None:
-    """Raise :class:`WriteRefused` when ``target`` must not be written."""
-    resolved = _key(target)
+    """Raise :class:`WriteRefused` when ``target`` must not be written.
+
+    An input is matched by resolved path (``os.path.normcase``) and by file
+    identity, which catches a second hard link or a spelling the strings
+    cannot match. The target and its folders are resolved and ``stat``-ed once
+    per call, each input once: converters pass every input for every output."""
+    resolved = target.resolve()
+    key = os.path.normcase(str(resolved))
+    held: set[tuple[int, int]] | None = None
     for item in protected:
-        guard = _key(Path(item))
-        if resolved == guard or resolved.startswith(guard.rstrip(os.sep) + os.sep):
-            raise WriteRefused(f"{target}: is an input (or inside one), never written")
-        if _same_file_or_within(target, Path(item)):
+        guarded = Path(item).resolve()
+        guard = os.path.normcase(str(guarded))
+        refused = key == guard or key.startswith(guard.rstrip(os.sep) + os.sep)
+        if not refused:
+            if held is None:
+                chain = (resolved, *resolved.parents)
+                held = {found for p in chain if (found := _identity(str(p))) is not None}
+            refused = _identity(str(guarded)) in held
+        if refused:
             raise WriteRefused(f"{target}: is an input (or inside one), never written")
     if (target.exists() or target.is_symlink()) and not overwrite:
         raise WriteRefused(f"{target}: exists, not overwritten")
