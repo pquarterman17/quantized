@@ -313,7 +313,7 @@ def _slice_one(raw: Any, row_indexes: list[int], blank: str | None = "") -> Any:
     return out
 
 
-#: Recorded once per measured point as a plain list (TS ``PER_POINT_KEYS``): count times and the
+#: Recorded once per measured point as a plain list (TS ``sliceRowMetadata``): count times and the
 #: attenuator factors already in the counts. They follow their points like a sidecar.
 _PER_POINT_KEYS = ("counting_times", "attenuation_factors")
 

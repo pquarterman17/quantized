@@ -93,6 +93,28 @@ describe("Combine scans", () => {
     expect(scan.exposure).toEqual([1, 2, 10]);
     expect(scan.attenuation).toEqual([1, 1, 100]);
   });
+
+  const added = (y: number): Dataset => {
+    const base = sheet({}, {});
+    const data = { ...base.data, time: [...base.data.time, 9], values: [...base.data.values, base.data.values[0].map(() => y)] };
+    const none = undefined as unknown as number;
+    data.metadata = { counting_times: [1, 2, 5, 10, none], attenuation_factors: [1, 1, 50, 100, none], x_column_name: "2Theta", x_column_unit: "deg" };
+    return { ...base, data };
+  };
+  it("keeps the count times when an empty row was added", async () => {
+    open(added(Number.NaN));
+    renderHook(() => useCombineScans());
+    await waitFor(() => expect(vi.mocked(combineScans).mock.calls.length).toBe(1), { timeout: 3000 });
+    const scan = vi.mocked(combineScans).mock.calls[0][0].scans[0];
+    expect(scan.exposure).toEqual([1, 2, 5, 10]);
+    expect(scan.attenuation).toEqual([1, 1, 50, 100]);
+  });
+  it("says so when an added point holds a value but has no count time", async () => {
+    open(added(7));
+    const { result } = renderHook(() => useCombineScans());
+    await waitFor(() => expect(JSON.stringify(result.current)).toMatch(/has no count time/), { timeout: 3000 });
+    expect(combineScans).not.toHaveBeenCalled();
+  });
 });
 
 describe("Contour from scattered points", () => {
