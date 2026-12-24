@@ -65,6 +65,18 @@ def test_ode_fit_of_a_tiny_or_huge_signal(sy: float) -> None:
     assert_allclose(out["errors"] / units, np.sqrt(np.diag(cov)), rtol=1e-3)
 
 
+@pytest.mark.parametrize("sy", [1e-12, 1e-9, 1e14])
+def test_ode_logistic_fit_does_not_depend_on_the_signal_scale(sy: float) -> None:
+    # K and y0 enter non-linearly: an absolute finite-difference step stopped
+    # short at 1e-12 and mis-stated the errors at 1e-9.
+    t = np.linspace(0, 10, 40)
+    y = 10 / (1 + 9 * np.exp(-0.8 * t)) + 0.05 * np.random.default_rng(4).standard_normal(40)
+    ref, out = ode_fit(t, y, "logistic"), ode_fit(t, sy * y, "logistic")
+    units = np.array([1.0, sy, sy])
+    assert_allclose(out["params"] / units, ref["params"], rtol=1e-4)
+    assert_allclose(out["errors"] / units, ref["errors"], rtol=1e-3)
+
+
 @pytest.mark.parametrize(("w", "t0"), [(1.0, 5.0), (5.0, 0.5), (2.0, 2.0)])
 def test_gaussmod_is_finite_far_from_the_peak(w: float, t0: float) -> None:
     x = np.linspace(-50, 200, 101)
