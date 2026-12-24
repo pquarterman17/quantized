@@ -225,7 +225,7 @@ export default function PlotObjectsCard() {
             aria-pressed={!hidden.includes(channel)}
             onClick={() => toggleHidden(channel)}
           >{hidden.includes(channel) ? "○" : "●"}</button>
-          <span className="qz-v" style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span className="qz-v" title={curveName(channel)} style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>
             {active.data.labels[channel] ?? `Channel ${channel + 1}`}
           </span>
           <IconButton aria-label={`Move ${curveName(channel)} up`} title="Move up" disabled={i === 0} onClick={() => moveCurve(channel, -1)}>↑</IconButton>

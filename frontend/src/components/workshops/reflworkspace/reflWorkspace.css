@@ -187,6 +187,6 @@
 .qzk-wsv-compact { flex-wrap: nowrap; gap: 3px; }
 .qzk-wsv-compact .qzk-wsv-lbl { width: auto; font-size: 11px; }
 .qzk-wsd-cs { gap: 6px; flex-wrap: nowrap; }
-.qzk-wsd-spinpick { width: 58px; padding-left: 2px; padding-right: 2px; }
+.qzk-wsd-spinpick { width: auto; padding-left: 2px; padding-right: 2px; }
 .qzk-wsd-more { padding: 0 2px; white-space: nowrap; }
 .qzk-wsw-simfold > summary { cursor: default; color: var(--text-dim); padding: 2px 0; }

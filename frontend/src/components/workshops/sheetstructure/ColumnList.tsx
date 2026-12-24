@@ -47,6 +47,7 @@ function CommitInput({ value, label, onCommit }: { value: string; label: string;
     <input
       className="qz-input"
       aria-label={label}
+      title={value || undefined}
       value={draft}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={commit}
