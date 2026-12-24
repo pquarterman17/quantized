@@ -68,3 +68,14 @@ def test_the_minor_grid_is_drawn_on_log_axes_only(
     ax = _axes(monkeypatch, y_scale="log", overrides={"ticks": {"minor": True}, **grid})
     assert _minor_grid(ax.yaxis)
     assert not _minor_grid(ax.xaxis)
+
+
+def test_a_broken_linear_axis_keeps_its_minor_ticks(monkeypatch: pytest.MonkeyPatch) -> None:
+    # A break is a function scale too, but linear between the breaks.
+    ax = _axes(
+        monkeypatch,
+        y_fmt={"breaks": [[1000, 4000]]},
+        overrides={"ticks": {"minor": True}},
+    )
+    assert ax.get_yscale() == "function"
+    assert _minors(ax.yaxis) > 0

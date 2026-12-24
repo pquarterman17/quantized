@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from quantized.calc.axis_breaks import is_broken_axis
 from quantized.calc.figure_axis_titles import apply_axis_titles, validate_axis_titles
 from quantized.calc.figure_decor import (
     _apply_ref_lines,
@@ -233,14 +234,17 @@ def grid_as_canvas(ax: Any, alpha: float, minor_alpha: float) -> None:
 
 
 def minor_ticks_on(ax: Any, how: Any) -> None:
-    """``overrides.ticks.minor``: ``True`` = linear and log axes; ``"log"`` (sent by the app for
-    a log plot) = log axes only, as the canvas draws them. A custom position scale (reciprocal,
-    probability) never takes matplotlib's automatic minors: they step evenly in VALUE from the
-    uneven majors, which ran to thousands of ticks and hung the export."""
+    """``overrides.ticks.minor``: ``True`` = linear (broken or not) and log axes; ``"log"``
+    (sent by the app for a log plot) = log axes only, as the canvas draws them. A custom
+    position scale (reciprocal, probability) never takes matplotlib's automatic minors: they
+    step evenly in VALUE from the uneven majors, which ran to thousands of ticks and hung the
+    export. A broken axis is a function scale too, but linear between its breaks."""
     if not how:
         return
     for axis in (ax.xaxis, ax.yaxis):
-        if axis.get_scale() == "log" or (how != "log" and axis.get_scale() == "linear"):
+        scale = axis.get_scale()
+        linear = scale == "linear" or is_broken_axis(axis)
+        if scale == "log" or (how != "log" and linear):
             axis.minorticks_on()
 
 
