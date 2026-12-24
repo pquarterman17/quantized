@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -47,6 +48,12 @@ _DENIED_ACTIONS = {
 # frontend's worksheet transforms bound theirs.
 _MAX_COLUMNS = 1_000
 _MAX_CELLS = 5_000_000
+# Rows and cells do not bound bytes (one value can be 1e9 bytes), and neither the
+# progress handler nor interrupt() stops a single built-in function mid-call. The
+# value limit bounds that call: `instr` is quadratic in it (about 7 s at 1 MiB,
+# minutes at 4 MB), so keep it small.
+_MAX_VALUE_BYTES = 1 << 20  # SQLITE_LIMIT_LENGTH: one string, blob or row
+_MAX_RESULT_TEXT_BYTES = 64 * 1024 * 1024  # text and blob bytes of the whole result
 
 
 def _numeric(values: list[Any]) -> tuple[np.ndarray, float]:
@@ -102,7 +109,13 @@ def query_sqlite(
     # every valid numeric column) over one bad byte in an unrelated text cell.
     # Every other type path in this module degrades gracefully; match it.
     connection.text_factory = lambda raw: raw.decode("utf-8", errors="replace")
+    # The progress handler only runs between instructions; the timer also
+    # interrupts SQLite's own long loops.
+    timer = threading.Timer(max(0.0, deadline - time.monotonic()), connection.interrupt)
+    timer.daemon = True
     try:
+        connection.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, _MAX_VALUE_BYTES)
+        timer.start()
         connection.set_authorizer(
             lambda action, _arg1, _arg2, _db, _trigger: (
                 sqlite3.SQLITE_DENY if action in _DENIED_ACTIONS else sqlite3.SQLITE_OK
@@ -143,13 +156,29 @@ def query_sqlite(
         # TRUNCATES rather than refusing (reported via `truncated` below), so a
         # wide table still imports its leading rows instead of failing outright.
         row_cap = min(max_rows, max(1, _MAX_CELLS // len(names)))
-        rows = cursor.fetchmany(row_cap + 1)
+        rows: list[tuple[Any, ...]] = []
+        text_bytes = 0
+        while len(rows) <= row_cap and (row := cursor.fetchone()) is not None:
+            text_bytes += sum(
+                len(v.encode("utf-8")) if isinstance(v, str) else len(v)
+                for v in row
+                if isinstance(v, (str, bytes))
+            )
+            if text_bytes > _MAX_RESULT_TEXT_BYTES:
+                raise ValueError(
+                    f"query returned more than {_MAX_RESULT_TEXT_BYTES:,} bytes of text; "
+                    "select fewer rows or columns"
+                )
+            rows.append(row)
         truncated = len(rows) > row_cap
         rows = rows[:row_cap]
     except sqlite3.Error as exc:
         message = "query timed out" if "interrupted" in str(exc).lower() else str(exc)
         raise ValueError(f"SQLite query failed: {message}") from exc
     finally:
+        timer.cancel()
+        if timer.ident is not None:
+            timer.join()  # never interrupt() a closed connection
         connection.close()
 
     columns = [[row[i] for row in rows] for i in range(len(names))]

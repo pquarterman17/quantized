@@ -2,10 +2,12 @@ from __future__ import annotations
 
 import sqlite3
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
+from quantized.io import sqlite_query
 from quantized.io.sqlite_query import query_sqlite
 
 
@@ -21,6 +23,12 @@ def database(tmp_path: Path) -> Path:
         """
     )
     connection.close()
+    return path
+
+
+def _empty_db(tmp_path: Path) -> Path:
+    path = tmp_path / "empty.sqlite"
+    sqlite3.connect(path).close()
     return path
 
 
@@ -130,3 +138,36 @@ def test_query_sqlite_clamps_rows_to_the_cell_budget(tmp_path: Path) -> None:
     out = query_sqlite(path, f"SELECT {columns} FROM t", max_rows=1_000_000)
     assert out.values.shape[0] == 400
     assert out.metadata["query_truncated"] is False
+
+
+def test_one_value_is_bounded_in_bytes(tmp_path: Path) -> None:
+    db = _empty_db(tmp_path)
+    limit = sqlite_query._MAX_VALUE_BYTES
+    under = query_sqlite(db, f"select 1 as a, length(zeroblob({limit})) as b")
+    assert under.values[0, -1] == limit
+    with pytest.raises(ValueError, match="too big"):
+        query_sqlite(db, f"select 1 as a, length(zeroblob({limit + 1})) as b")
+
+
+def test_total_text_bytes_are_bounded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sqlite_query, "_MAX_RESULT_TEXT_BYTES", 1000)
+    db = _empty_db(tmp_path)
+    rows = "with recursive n(i) as (select 1 union all select i + 1 from n where i < {}) "
+    select = "select i, printf('%.*c', 100, 'x') as t from n"
+    assert query_sqlite(db, rows.format(10) + select).values.shape[0] == 10
+    with pytest.raises(ValueError, match="bytes of text"):
+        query_sqlite(db, rows.format(11) + select)
+
+
+def test_the_deadline_also_interrupts_from_a_timer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A clock that never advances disables the progress handler's check, so
+    # only the timer can end this query.
+    monkeypatch.setattr(sqlite_query, "time", SimpleNamespace(monotonic=lambda: 0.0))
+    endless = (
+        "with recursive n(i) as (select 1 union all select i + 1 from n where i < 3e7) "
+        "select sum(i) from n"
+    )
+    with pytest.raises(ValueError, match="timed out"):
+        query_sqlite(_empty_db(tmp_path), endless, timeout_s=0.1)

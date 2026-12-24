@@ -17,7 +17,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from quantized.data_roots import allowed_data_roots
+from quantized.data_roots import allowed_data_roots, is_refused_network_path
 from quantized.desktop_consent import consented_path
 from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.routes._datasetcache import cache_dataset
@@ -213,6 +213,11 @@ def import_file(req: ImportRequest) -> Response:
     Returns a pre-built ``DataStructResponse`` (why: ``_import_response``'s
     docstring); ``response_model`` only documents the body shape for OpenAPI.
     """
+    if is_refused_network_path(req.path):  # lexical, before realpath touches it
+        raise HTTPException(
+            status_code=403,
+            detail="path is outside the allowed roots (set QZ_DATA_ROOTS to widen)",
+        )
     try:
         resolved = os.path.realpath(req.path)
     except (OSError, ValueError, ArithmeticError) as exc:

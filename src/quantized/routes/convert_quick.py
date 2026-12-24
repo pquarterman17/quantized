@@ -29,7 +29,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, UploadFile
 from pydantic import BaseModel, Field
 
-from quantized.data_roots import allowed_data_prefixes, allowed_data_roots
+from quantized.data_roots import allowed_data_prefixes, allowed_data_roots, is_refused_network_path
 from quantized.desktop_consent import consented_path
 from quantized.io.convert_guess import guess_inputs
 from quantized.io.convert_plan import ALL_FORMATS, CONTAINER_FORMATS
@@ -162,8 +162,16 @@ def _confine(raw: str, what: str) -> Path:
     ``_allowed_prefixes``); a root itself (a folder chosen as the output) is
     returned as the ROOT's own string, so the request's string never reaches
     the filesystem on that branch either."""
+    denied = HTTPException(
+        status_code=403,
+        detail=f"{what} {raw!r} is outside the allowed folders "
+        "(your home, the working folder and the temp folder; set QZ_DATA_ROOTS to widen)",
+    )
     try:
-        resolved = os.path.realpath(os.path.expanduser(raw))
+        expanded = os.path.expanduser(raw)
+        if is_refused_network_path(expanded):  # lexical, before realpath touches it
+            raise denied
+        resolved = os.path.realpath(expanded)
     except (OSError, ValueError, ArithmeticError) as exc:
         raise HTTPException(status_code=400, detail=f"invalid {what}: {raw!r}") from exc
     if resolved.startswith(allowed_data_prefixes()):
@@ -173,11 +181,13 @@ def _confine(raw: str, what: str) -> Path:
             return Path(root)
     if what != "output folder" and (granted := consented_path(resolved)) is not None:
         return Path(granted)
-    raise HTTPException(
-        status_code=403,
-        detail=f"{what} {raw!r} is outside the allowed folders "
-        "(your home, the working folder and the temp folder; set QZ_DATA_ROOTS to widen)",
-    )
+    raise denied
+
+
+def _writable(folder: Path) -> bool:
+    """True when ``folder`` is inside the allowed roots. Consent to read one
+    file grants no write beside it."""
+    return str(folder).startswith(allowed_data_prefixes()) or str(folder) in allowed_data_roots()
 
 
 def _format(fmt: str) -> str:
@@ -201,6 +211,12 @@ def _inputs(raw: list[str], out_dir: str | None, *, writes: bool) -> tuple[list[
             status_code=422,
             detail="files added by drag-and-drop or the file picker have no folder of "
             "their own: choose an output folder",
+        )
+    if writes and out is None and not all(_writable(p.parent) for p in paths):
+        raise HTTPException(
+            status_code=422,
+            detail="an input file is in a folder outside the allowed folders, so nothing "
+            "can be written next to it: choose an output folder",
         )
     return paths, out
 

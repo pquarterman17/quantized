@@ -12,24 +12,75 @@ without pulling in the HTTP layer.
 
 from __future__ import annotations
 
+import ntpath
 import os
 import tempfile
 from pathlib import Path
 
-__all__ = ["allowed_data_prefixes", "allowed_data_roots", "is_inside_data_roots"]
+from quantized.desktop_consent import consented_path
+
+__all__ = [
+    "allowed_data_prefixes",
+    "allowed_data_roots",
+    "is_inside_data_roots",
+    "is_refused_network_path",
+]
+
+_WINDOWS = os.name == "nt"
+_DEVICE_PREFIXES = ("\\\\?\\", "\\\\.\\", "\\??\\")
+
+
+def _configured_roots() -> list[Path]:
+    """The allowed folders as configured, before symlink resolution. A working
+    directory that is a filesystem or drive root (an app launched from ``/``)
+    is left out: it would allow every file."""
+    cwd = Path.cwd()
+    real_cwd = os.path.realpath(cwd)
+    raw = [Path.home()]
+    if os.path.dirname(real_cwd) != real_cwd:
+        raw.append(cwd)
+    raw.append(Path(tempfile.gettempdir()))
+    raw += [Path(p) for p in os.environ.get("QZ_DATA_ROOTS", "").split(os.pathsep) if p.strip()]
+    return raw
 
 
 def allowed_data_roots() -> tuple[str, ...]:
     """Real (symlink-resolved) absolute paths of the allowed data folders."""
-    raw = [Path.home(), Path.cwd(), Path(tempfile.gettempdir())]
-    raw += [Path(p) for p in os.environ.get("QZ_DATA_ROOTS", "").split(os.pathsep) if p.strip()]
     roots: list[str] = []
-    for r in raw:
+    for r in _configured_roots():
         try:
             roots.append(os.path.realpath(r))
         except OSError:
             continue
     return tuple(roots)
+
+
+def is_refused_network_path(path: str) -> bool:
+    """On Windows, True for a UNC or device-namespace path that must be refused
+    BEFORE any filesystem call, because resolving it already contacts the named
+    host or device.
+
+    Purely lexical on ``path``. Such a path passes only when the exact string
+    was consented in a native dialog, or it lies under an allowed root that is
+    itself such a path (a redirected home folder, a ``QZ_DATA_ROOTS`` share).
+    Passing is not permission to read: the caller's containment check still
+    runs on the resolved path."""
+    if not _WINDOWS:
+        return False
+    text = path.replace("/", "\\")
+    if not text.startswith(("\\\\", "\\??\\")):
+        return False
+    if consented_path(path) is not None:
+        return False
+    # Device-namespace paths are not normalized by Windows: no dot segments.
+    if text.startswith(_DEVICE_PREFIXES) and {".", ".."} & set(text[4:].split("\\")):
+        return True
+    target = ntpath.normpath(text).casefold()
+    for root in (*(str(r) for r in _configured_roots()), *allowed_data_roots()):
+        base = ntpath.normpath(root).casefold().rstrip("\\")
+        if base.startswith("\\\\") and (target == base or target.startswith(base + "\\")):
+            return False
+    return True
 
 
 def allowed_data_prefixes() -> tuple[str, ...]:
@@ -41,6 +92,8 @@ def allowed_data_prefixes() -> tuple[str, ...]:
 
 def is_inside_data_roots(path: str) -> bool:
     """True when ``path`` resolves (symlinks followed) inside an allowed root."""
+    if is_refused_network_path(path):
+        return False
     try:
         resolved = os.path.realpath(path)
     except (OSError, ValueError):

@@ -9,7 +9,9 @@ whole-file element budget), and the tree is walked by :func:`walk_groups`,
 which follows HARD links only, once per object, to a bounded depth and node
 count. Soft links are resolved only where a caller asks (NXdata children,
 which NeXus files routinely soft-link to the detector data); external links
-are never followed.
+are never followed. Every lookup goes one path component at a time and reads
+the link before dereferencing it, so an external link (at any hop, soft link
+targets included) is refused without its target file being opened.
 
 Pure layer. ``h5py`` is imported lazily through ``heavy_imports``.
 """
@@ -48,6 +50,7 @@ __all__ = [
 
 MAX_NODES = 20_000
 MAX_DEPTH = 32
+_MAX_SOFT_HOPS = 32  # soft links followed in one lookup (also ends a cycle)
 #: Elements read from one file in total (float64: 512 MiB), however many datasets.
 MAX_TOTAL_ELEMENTS = MAX_DATASET_ELEMENTS
 
@@ -119,10 +122,42 @@ def open_hdf5(path: Path) -> Any:
         raise ValueError(f"not a readable HDF5 file ({exc}): {path.name}") from exc
 
 
+def _other_file(where: str) -> ValueError:
+    return ValueError(f"{where!r} lives in another file (an external link); not read")
+
+
+def _lookup(h5py: Any, group: Any, path: str, where: str, hops: list[int]) -> Any | None:
+    """The object at ``path`` from ``group``, following hard and soft links
+    only; ``None`` when it does not resolve. Raises on an external link, which
+    is never dereferenced."""
+    obj = group.file["/"] if path.startswith("/") else group
+    for part in path.split("/"):
+        if part in ("", "."):
+            continue
+        if not isinstance(obj, h5py.Group):
+            return None
+        link = obj.get(part, getlink=True)
+        if isinstance(link, h5py.ExternalLink):
+            raise _other_file(where)
+        if isinstance(link, h5py.SoftLink):
+            hops[0] += 1
+            if hops[0] > _MAX_SOFT_HOPS:
+                return None
+            obj = _lookup(h5py, obj, link.path, where, hops)
+        elif isinstance(link, h5py.HardLink):
+            obj = obj[part]
+        else:
+            return None
+    return obj
+
+
 def same_file_child(parent: Any, name: str, budget: Budget) -> Any:
     """``parent[name]``, refused when it is stored in another file."""
-    child = parent[name]
-    budget.same_file(child, f"{parent.name}/{name}")
+    where = f"{parent.name}/{name}"
+    child = _lookup(h5py_module(), parent, name, where, [0])
+    if child is None:
+        raise KeyError(f"{where!r} does not exist")
+    budget.same_file(child, where)
     return child
 
 
@@ -169,17 +204,18 @@ def resolve_child(
     h5py: Any, group: Any, name: str, *, follow_soft: bool, budget: Budget | None = None
 ) -> Any:
     """``group[name]`` for a hard link (and a soft one when asked); ``None`` for
-    a missing child, an external link, or a soft link that does not resolve."""
-    link = group.get(name, getlink=True)
-    if isinstance(link, h5py.HardLink) or (follow_soft and isinstance(link, h5py.SoftLink)):
-        try:
-            child = group[name]
-        except KeyError:
-            return None
-        if budget is not None:
-            budget.same_file(child, f"{group.name}/{name}")
-        return child
-    return None
+    a missing child, an external link, or a soft link that does not resolve. A
+    soft link whose target path crosses an external link raises."""
+    link = group.get(name, getlink=True) if "/" not in name else None
+    if "/" not in name and not (
+        isinstance(link, h5py.HardLink) or (follow_soft and isinstance(link, h5py.SoftLink))
+    ):
+        return None
+    where = f"{group.name}/{name}"
+    child = _lookup(h5py, group, name, where, [0])
+    if child is not None and budget is not None:
+        budget.same_file(child, where)
+    return child
 
 
 def walk_groups(h5py: Any, root: Any, budget: Budget) -> Iterator[tuple[str, Any]]:
