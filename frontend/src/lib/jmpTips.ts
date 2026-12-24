@@ -30,7 +30,7 @@ export const JMP_TIPS: readonly JmpTip[] = [
     id: "local-data-filter",
     jmp: "Rows > Data Filter (filter rows by column ranges and levels)",
     quantized:
-      "Data ▸ Data filter… sets up conditions on one or more columns (range, level-set, or logical) with AND combining. The filter applies to all downstream analyses.",
+      "Data ▸ Filter… sets up conditions on one or more columns (range, level-set, or logical) with AND combining. The filter applies to all downstream analyses.",
     keywords: "data filter rows exclude condition level range local",
   },
   {
@@ -44,7 +44,7 @@ export const JMP_TIPS: readonly JmpTip[] = [
     id: "tabulate",
     jmp: "Analyze > Tabulate (grouped summary statistics by column)",
     quantized:
-      "Data ▸ Tabulate… groups rows by one or more columns and calculates statistics for selected value columns (count, sum, mean, std, min, max).",
+      "Data ▸ Summarize ▸ Tabulate… groups rows by one or more columns and calculates statistics for selected value columns (count, sum, mean, std, min, max).",
     keywords: "tabulate group summary statistics aggregate table",
   },
   {
@@ -58,14 +58,14 @@ export const JMP_TIPS: readonly JmpTip[] = [
     id: "join",
     jmp: "Tables > Join (combine two tables by matching key columns)",
     quantized:
-      "Data ▸ Join datasets by key… combines two open datasets by matching values in selected key columns (inner, left, right, or full join).",
+      "Data ▸ Combine ▸ Join by key… combines two open datasets by matching values in selected key columns (inner, left, right, or full join).",
     keywords: "join merge combine key match datasets tables",
   },
   {
     id: "stack-unstack",
     jmp: "Tables > Stack (convert columns to rows) or Unstack (pivot rows to columns)",
     quantized:
-      "Data ▸ Stack columns to long form… reshapes wide columns into category and value columns in long form. Unstack by category to wide form… pivots category and value columns into separate columns; Pivot by time and key (long to wide)… does it for a time, key, value sheet.",
+      "Data ▸ Reshape ▸ Stack columns… reshapes wide columns into category and value columns in long form. Unstack columns… pivots category and value columns into separate columns; Pivot by time and key (long to wide)… does it for a time, key, value sheet.",
     keywords: "stack unstack pivot reshape transpose long wide form",
   },
   {
@@ -93,7 +93,7 @@ export const JMP_TIPS: readonly JmpTip[] = [
     id: "saved-script-to-pipeline",
     jmp: "File > Save / Run Script (JSL scripts save and replay an analysis sequence)",
     quantized:
-      "Data ▸ Pipeline… records your steps; open it to inspect, edit, and rerun them. Export script saves a Python script on quantized.api that re-runs the import, corrections and fits headless; steps with no API equivalent (formula columns, transforms) stay as comments.",
+      "Data ▸ Recalculate ▸ Pipeline… records your steps; open it to inspect, edit, and rerun them. Export script saves a Python script on quantized.api that re-runs the import, corrections and fits headless; steps with no API equivalent (formula columns, transforms) stay as comments.",
     keywords: "script pipeline recipe save replay recalc reproduce reproducible",
   },
 ];

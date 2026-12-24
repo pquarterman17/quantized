@@ -76,7 +76,7 @@ describe("HelpDialog", () => {
     fireEvent.change(screen.getByLabelText("Search help"), {
       target: { value: "matching values" },
     });
-    expect(titleShown("Join datasets by key")).toBe(true);
+    expect(titleShown("Join by key")).toBe(true);
   });
 
   it("shows an empty state for no matches", () => {

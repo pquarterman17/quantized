@@ -58,7 +58,7 @@ const QUERY_TOP: Readonly<Record<string, string>> = {
   "library workbooks": "Library workbooks",
   "graph window": "Graph windows saved in the project",
   plot: "Show plot",
-  worksheet: "Sort worksheet", // UX menus audit N7: Data > Sort worksheet… is now the closest worksheet topic
+  worksheet: "Export worksheet", // UX menus audit N7: Data > Sort worksheet… is now the closest worksheet topic
   "text box": "Text box",
   "text formatting": "Text formatting",
   "draw a": "Arrow",

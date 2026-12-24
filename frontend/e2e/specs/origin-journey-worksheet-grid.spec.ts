@@ -67,7 +67,8 @@ test("Origin worksheet grid: new workbook, typing, headers, columns, rows, paste
 
   // File > New workbook opens an empty worksheet.
   await page.getByRole("menuitem", { name: "File", exact: true }).click();
-  await page.getByRole("menuitem", { name: "New workbook" }).click();
+  await page.getByRole("menuitem", { name: "New", exact: true }).hover();
+  await page.getByRole("menuitem", { name: "Workbook", exact: true }).click();
   await expect.poll(async () => (await sheet(page)).name).toBe("Book1");
   expect((await sheet(page)).x).toHaveLength(32);
 

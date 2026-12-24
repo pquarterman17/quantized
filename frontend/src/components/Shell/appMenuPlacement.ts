@@ -312,6 +312,46 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     "-",
     "repeat-last-action",
   ],
+  Data: [
+    "sort-worksheet",
+    "data-filter",
+    "-",
+    {
+      flyout: "Columns",
+      items: [
+        "add-column",
+        "set-column-values",
+        "standardize-columns",
+        "mirror-column",
+        "column-list",
+        "insert-column-similar",
+      ],
+    },
+    {
+      flyout: "Rows",
+      items: ["remove-duplicate-rows", { id: "fill-missing-values", as: "Missing values…" }],
+    },
+    {
+      flyout: "Reshape",
+      items: ["stack-columns", "unstack-columns", "time-series-pivot", "transpose", "split"],
+    },
+    {
+      flyout: "Combine",
+      items: ["merge", "join-by-key", "dataset-math", "resample", "combine-scans", "meta-factors", "refl-map"],
+    },
+    {
+      flyout: "Summarize",
+      items: ["tabulate", "row-statistics", "frequency-count"],
+    },
+    {
+      flyout: "Worksheet",
+      items: ["named-ranges", "show-formulas", "protect-sheet", "reimport", "insert-sheet-graph"],
+    },
+    {
+      flyout: "Recalculate",
+      items: ["recalc-now", "-", "recalc-mode", "-", "pipeline"],
+    },
+  ],
 };
 
 /** Ids the tree lists in two places on purpose (section 4 prints both). */

@@ -81,7 +81,7 @@ test("native dialogs, real paths, save in place and reopen", async ({ page }) =>
 
   // Re-import after the file changed on disk: no dialog.
   appendFileSync(data, "100,9.0\n");
-  await runPaletteCommand(page, "Re-import active dataset");
+  await runPaletteCommand(page, "Re-import from source");
   await expect.poll(async () => (await snapshot(page)).rows).toEqual([first.rows[0] + 1]);
 
   // Save As picks a file; nothing is downloaded.
@@ -94,7 +94,7 @@ test("native dialogs, real paths, save in place and reopen", async ({ page }) =>
 
   // Save in place: the same file changes, with no dialog.
   appendFileSync(data, "101,9.5\n");
-  await runPaletteCommand(page, "Re-import active dataset");
+  await runPaletteCommand(page, "Re-import from source");
   await expect.poll(async () => (await snapshot(page)).dirty).toBe(true);
   const asked = shell.requests.length;
   await page.keyboard.press("Control+s");
@@ -154,7 +154,7 @@ test("closing with unsaved changes: Cancel, then Save", async ({ page }) => {
   await expect.poll(async () => (await snapshot(page)).project).toBe(project);
   const saved = savedRows(project);
   appendFileSync(data, "100,9.0\n");
-  await runPaletteCommand(page, "Re-import active dataset");
+  await runPaletteCommand(page, "Re-import from source");
   await expect.poll(async () => (await snapshot(page)).dirty).toBe(true);
 
   const before = decisions().length;

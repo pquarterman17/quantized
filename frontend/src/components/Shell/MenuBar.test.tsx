@@ -11,7 +11,7 @@ const actions: Action[] = [
   { id: "imp", group: "File", label: "Import data…", run: vi.fn() },
   { id: "pal", group: "Edit", label: PALETTE_LABEL, run: vi.fn() },
   {
-    id: "merge",
+    id: "fake-merge",
     group: "Data",
     label: "Merge selected datasets",
     run: vi.fn(),
