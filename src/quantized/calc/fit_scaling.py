@@ -81,11 +81,11 @@ def r_squared(ss_res: float, ss_tot: float, y: Arr, w: Arr) -> float:
     return 1 - ss_res / (ss_tot if small else max(ss_tot, _EPS))
 
 
-def far_offset(x: Arr) -> bool:
-    """x is more than 2^13 spans from zero."""
+def far_offset(x: Arr, spans: float = _OFFSET) -> bool:
+    """x is more than ``spans`` (default 2^13) of its own spans from zero."""
     x = x[np.isfinite(x)]
     span = float(np.ptp(x)) if x.size else 0.0
-    return bool(span > 0 and float(np.max(np.abs(x))) > _OFFSET * span)
+    return bool(span > 0 and float(np.max(np.abs(x))) > spans * span)
 
 
 def is_ordinary(x: Arr, y: Arr, w: Arr) -> bool:

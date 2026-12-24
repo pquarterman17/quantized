@@ -22,14 +22,14 @@ from .fit_covariance import _resolved_step
 from .fit_scaling import centred_norm, far_offset
 
 __all__ = ["Jacobian", "StepRules", "band_jacobian", "careful_covariance",
-           "careful_jacobian", "finely_spaced", "only_round_off",
+           "careful_jacobian", "only_round_off",
            "step_rules",
            "whitened_hessian_covariance"]
 
 Arr = NDArray[np.float64]
 _EPS = float(np.finfo(float).eps)
 _BASELINE = 2.0**11
-_FINE = 2.0**10  # |x| / point spacing
+_AWAY = 2.0**7  # |x| / span from which a step in |p| can be wider than a feature
 _CURVED = 2.0**-6  # second / first difference: a derivative error above 4e-5
 _SMOOTH = 2.0**-12  # what a shrunk step aims for: a derivative error below 1e-8
 _CURVED_FORWARD = 2.0**-9  # the same for a one-sided difference, whose error is half of it
@@ -73,7 +73,8 @@ def _broken(steps: Sequence[tuple[float, float]]) -> bool:
     """Whether the (bend, size of the effect) of successive steps, each 8 times narrower,
     show a model that is not smooth there. The bend of a smooth one falls with its effect.
     At a kink the effect falls alone. A jump has an effect that does not depend on the
-    step until the step no longer crosses it, when effect or bend vanish at once."""
+    step until the step no longer crosses it, when effect or bend vanish at once. (A bend
+    far above 1 is a symmetric effect, a step wider than the whole feature.)"""
     if len(steps) < 2:
         return False
     (bend0, size0), (bend1, size1) = steps[-2:]
@@ -81,14 +82,7 @@ def _broken(steps: Sequence[tuple[float, float]]) -> bool:
         return False
     kink = 6 < size0 / size1 < 12 and bend1 > bend0 / 2 > _CURVED / 4
     steady = len(steps) > 2 and 0.9 < steps[-3][1] / size0 < 1.1
-    return kink or bend1 * _JUMP < bend0 or (steady and size1 * _JUMP < size0)
-
-
-def finely_spaced(x: Arr) -> bool:
-    """x reaches more than 2^10 typical point spacings from zero."""
-    gaps = np.diff(np.sort(x))
-    gaps = gaps[gaps > 0]
-    return bool(gaps.size and float(np.max(np.abs(x))) > _FINE * float(np.median(gaps)))
+    return kink or bend1 * _JUMP < bend0 < 4 or (steady and size1 * _JUMP < size0)
 
 
 def step_rules(
@@ -104,7 +98,7 @@ def step_rules(
     return StepRules(
         ref=ref, full=full, wide=wide, scaled=not ordinary,
         baseline=baseline,
-        armed=baseline or wide or any(finely_spaced(x) for x in xs),
+        armed=baseline or wide or any(far_offset(x, _AWAY) for x in xs),
     )
 
 

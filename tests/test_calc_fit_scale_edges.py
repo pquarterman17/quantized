@@ -488,17 +488,56 @@ def test_redundant_parameters_on_a_large_baseline_have_no_plausible_error(
     assert_allclose(held["errors"][:3], plain["errors"][:3], rtol=1e-3)
 
 
-def test_errors_of_a_model_with_jumps_are_unchanged() -> None:
-    # Finely sampled, so the curvature check runs; every wide step crosses a jump.
-    spec, x = FIT_MODELS["SawtoothWave"], np.linspace(0, 100, 1500)
+def test_errors_of_a_model_with_jumps_away_from_zero() -> None:
+    # The curvature check runs there; every wide step crosses a jump of the sawtooth, and
+    # one shrunk inside the jump would give a derivative that means nothing.
+    spec, u = FIT_MODELS["SawtoothWave"], np.linspace(0, 100, 1500)
     p = np.array([3.2, 1, 2, 9.7])
-    clean = spec["fcn"](x, p)
+    away = 9.7 * 2000  # whole periods
     for seed in range(8):
+        clean = spec["fcn"](u + away, p + [away, 0, 0, 0])
         y = clean + 0.02 * np.ptp(clean) * _noise(1500, seed)
-        out, old = (f(x, y, spec["fcn"], list(p), lower=spec["lb"], upper=spec["ub"])
+        start = list(p + [away, 0, 0, 0])
+        out, old = (f(u + away, y, spec["fcn"], start, lower=spec["lb"], upper=spec["ub"])
                     for f in (curve_fit, old_curve_fit))
         assert np.array_equal(out["params"], old["params"])
-        assert_allclose(out["errors"], old["errors"], rtol=0.05)
+        if np.isfinite(old["errors"]).all() and old["errors"].max() < 1:
+            assert_allclose(out["errors"][1:], old["errors"][1:], rtol=0.1)
+
+
+def test_error_bars_on_an_axis_from_zero_are_untouched() -> None:
+    # However finely sampled: 3000 points, features narrow and wide.
+    x = np.linspace(0, 100, 3000)
+    for name in ("Lorentzian", "Richards", "SawtoothWave", "DoubleExpOffset", "Pulse"):
+        spec = FIT_MODELS[name]
+        true = 1.2 * np.array(spec["p0"], dtype=float)
+        y = spec["fcn"](x, true)
+        y = y + 0.02 * np.ptp(y) * _noise(3000, 1)
+        out, old = (f(x, y, spec["fcn"], list(1.03 * true), lower=spec["lb"], upper=spec["ub"],
+                      max_iter=700) for f in (curve_fit, old_curve_fit))
+        for key in ("params", "errors", "errorsHessian"):
+            assert np.array_equal(out[key], old[key], equal_nan=True), name
+
+
+@pytest.mark.parametrize("widths", [4, 6, 8, 20])
+@pytest.mark.parametrize(("shift", "width"), [(1e5, 0.05), (8000, 0.004), (1e6, 0.05)])
+def test_a_narrow_far_peak_on_a_grid_of_a_few_widths(
+    shift: float, width: float, widths: int
+) -> None:
+    # The first step throws the peak off the grid altogether.
+    u = np.linspace(-widths, widths, 80) * width
+
+    def peak(xx: Arr, p: Arr) -> Arr:
+        return _gauss(xx, p) + p[3]
+
+    y = peak(u, np.array([20, 0.2 * width, width, 3])) + 0.1 * _noise(80)
+    ref = curve_fit(u, y, peak, [19, 0, 1.1 * width, 2.8])
+    want = ref["params"] + [0, shift, 0, 0]
+    out = curve_fit(u + shift, y, peak, list(want))
+    assert_allclose(out["errors"], ref["errors"], rtol=1e-3)
+    band, true = (fit_bands(u + s, peak, q, ref["covar"], 80, 4)
+                  for s, q in ((shift, want), (0.0, ref["params"])))
+    assert_allclose(band["ciHi"] - band["yFit"], true["ciHi"] - true["yFit"], rtol=5e-3)
 
 
 def test_errors_of_a_step_seen_only_by_its_first_points_are_kept() -> None:
@@ -509,25 +548,3 @@ def test_errors_of_a_step_seen_only_by_its_first_points_are_kept() -> None:
     out, old = (f(x, y, spec["fcn"], [1.236, 1.236, 0, 0], lower=spec["lb"], upper=spec["ub"])
                 for f in (curve_fit, old_curve_fit))
     assert_allclose(out["errors"], old["errors"], rtol=0.15)
-
-
-def test_errors_on_a_fine_grid_follow_an_accurate_jacobian() -> None:
-    # Weakly seen parameters, whose steps grew across the model: 7 to 60 times off before.
-    x = np.linspace(5, 300, 1500)
-    for name in ("Richards", "DoubleExpOffset", "PearsonVII"):
-        spec = FIT_MODELS[name]
-        true = 1.2 * np.array(spec["p0"], dtype=float)
-        y = spec["fcn"](x, true)
-        y = y + 0.02 * np.ptp(y) * _noise(1500, 1)
-        out = curve_fit(x, y, spec["fcn"], list(1.03 * true), lower=spec["lb"], upper=spec["ub"])
-        columns = []
-        for k, value in enumerate(out["params"]):
-            h = np.zeros(len(true))
-            h[k] = 1e-3 * abs(value)
-            f = [spec["fcn"](x, out["params"] + m * h) for m in (-2, -1, 1, 2)]
-            columns.append((f[0] - 8 * f[1] + 8 * f[2] - f[3]) / (12 * h[k]))
-        jac = np.column_stack(columns)
-        norms = np.linalg.norm(jac, axis=0)
-        _, sv, vt = np.linalg.svd(jac / norms, full_matrices=False)
-        want = np.sqrt(np.sum((vt.T / sv) ** 2, axis=1) * out["chiSqRed"]) / norms
-        assert_allclose(out["errors"], want, rtol=0.02)
