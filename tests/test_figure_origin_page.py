@@ -55,12 +55,22 @@ def _shares(svg: str) -> dict[str, float]:
     assert m
     w = float(m.group(1))
     # the data marker is the def path with curves (ticks are straight lines)
-    d = next(p for p in re.findall(r'<path id="m[0-9a-f]+" d="([^"]+)"', svg) if "C" in p)
+    marks = re.findall(r'<path id="m[0-9a-f]+" d="([^"]+)" style="([^"]*)"', svg)
+    d, style = next(m for m in marks if "C" in m[0])
+    edge = re.search(r"stroke-width: ([\d.]+)", style)
     nums = [float(v) for v in re.findall(r"-?\d+\.?\d*", d)]
     marker = max(max(nums[0::2]) - min(nums[0::2]), max(nums[1::2]) - min(nums[1::2]))
     line = max(float(v) for v in re.findall(_LINE, svg))
     sizes = {t: float(s) for s, t in re.findall(r"font-size: ([\d.]+)px[^>]*>([^<]*)</text>", svg)}
-    return {"marker": marker / w, "line": line / w, "xtitle": sizes["Time (hour)"], "page_pt": w}
+    # the drawn width of a symbol is its path and the edge stroked round it (F-1530)
+    outer = marker + (float(edge.group(1)) if edge else 1.0)
+    return {
+        "glyph": marker / w,
+        "marker": outer / w,
+        "line": line / w,
+        "xtitle": sizes["Time (hour)"],
+        "page_pt": w,
+    }
 
 
 @pytest.mark.parametrize("width", [4.0, 6.0, 12.0])
@@ -94,7 +104,7 @@ def test_a_figure_that_is_not_origins_is_drawn_as_before() -> None:
     assert isinstance(base, bytes)
     assert _undated(_svg(6.0, None, series_styles=plain)) == _undated(base.decode())
     # `origin_sized` without `origin_page` scales nothing
-    assert _shares(_svg(6.0, None))["marker"] == pytest.approx(7 / (6 * 72), rel=0.03)
+    assert _shares(_svg(6.0, None))["glyph"] == pytest.approx(7 / (6 * 72), rel=0.03)
 
 
 def test_typed_text_stays_as_typed() -> None:

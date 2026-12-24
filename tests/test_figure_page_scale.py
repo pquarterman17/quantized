@@ -105,6 +105,15 @@ def _marker_diameter(svg: str) -> float:
     raise AssertionError("no circle marker")
 
 
+def _marker_outer(svg: str) -> float:
+    """The circle marker's drawn width: its path and the edge stroked round it (F-1530)."""
+    for d, style in re.findall(r'<path id="m[0-9a-f]+" d="([^"]+)" style="([^"]*)"', svg):
+        if "C" in d:
+            width = re.search(r"stroke-width: ([\d.]+)", style)
+            return _marker_diameter(svg) + (float(width.group(1)) if width else 1.0)
+    raise AssertionError("no circle marker")
+
+
 @pytest.mark.parametrize("width_in", [4.0, 6.0, 12.0])
 def test_sizes_are_origins_points_times_f_so_shares_of_the_page_are_constant(
     width_in: float,
@@ -113,7 +122,7 @@ def test_sizes_are_origins_points_times_f_so_shares_of_the_page_are_constant(
     f = width_in / TRUE_IN
     assert _page_pt(svg) == pytest.approx(width_in * 72.0, rel=1e-3)
     assert _data_line_width(svg) == pytest.approx(1.5 * f, rel=1e-3)
-    assert _marker_diameter(svg) == pytest.approx(7 * f, rel=2e-2)
+    assert _marker_outer(svg) == pytest.approx(7 * f, rel=2e-2)  # with its edge, as Origin's
     # text is FIXED: the same point size at every export width (owner 2026-12-15)
     assert _font_size(svg, "Time (hour)") == pytest.approx(TITLE18, rel=1e-3)
     y_title = _font_size(svg, "Temperature (K)")
@@ -123,7 +132,7 @@ def test_sizes_are_origins_points_times_f_so_shares_of_the_page_are_constant(
     else:
         assert fpf.MIN_SCALE * TITLE18 <= y_title <= TITLE18
     # Origin's share of its page width: 7 pt marker over 11.41 in x 72 pt
-    assert _marker_diameter(svg) / _page_pt(svg) == pytest.approx(7 / (TRUE_IN * 72), rel=2e-2)
+    assert _marker_outer(svg) / _page_pt(svg) == pytest.approx(7 / (TRUE_IN * 72), rel=2e-2)
 
 
 def test_a_size_the_user_set_after_the_import_is_drawn_as_typed() -> None:

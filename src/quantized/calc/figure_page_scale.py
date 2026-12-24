@@ -51,6 +51,7 @@ from typing import Any
 from quantized.calc.figure_origin_text import TICK_RATIO, fixed_pt, tick_of
 from quantized.calc.figure_shapes import ARROW_HEAD_PT
 from quantized.calc.figure_styles import FigureStyle
+from quantized.calc.figure_symbols import OUTER
 
 __all__ = [
     "ORIGIN_SIZED_ATTR",
@@ -209,7 +210,9 @@ def scale_styles(
     styles: Sequence[Mapping[str, Any] | None] | None, f: float
 ) -> list[Mapping[str, Any] | None] | None:
     """The series styles with each field the style lists in ``origin_sized`` times ``f`` (and the
-    list itself removed). A field not listed is the user's and is left as typed."""
+    list itself removed). A field not listed is the user's and is left as typed. A marker size
+    that is Origin's is the symbol's OUTER width, its edge inside it: ``figure_symbols.OUTER``
+    says so to the renderer (F-1530)."""
     if styles is None:
         return None
     out: list[Mapping[str, Any] | None] = []
@@ -224,6 +227,8 @@ def scale_styles(
             v = new.get(key) if key else None
             if key and isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0:
                 new[key] = float(v) * f
+                if key == "marker_size":
+                    new[OUTER] = True
         out.append(new)
     return out
 
