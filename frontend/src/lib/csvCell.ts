@@ -5,7 +5,12 @@
 // written as text (negative, percent, grouped, complex) is left alone so it
 // stays a number.
 
-const TRIGGER = /^[=+\-@\t\r]/;
+const TRIGGER = /^[=+\-@]/;
+// What a spreadsheet may drop before it parses a cell: controls and spaces
+// (tab, CR, LF, NBSP), the byte-order mark, zero-width and bidi controls. The
+// formula test reads the cell without them.
+const IGNORABLE = /^[\u0000-\u0020\u007f-\u00a0\u00ad\u061c\u1680\u180e\u2000-\u200f\u2028-\u202f\u205f-\u206f\u3000\ufeff\ufff9-\ufffb]+/;
+const core = (s: string): string => s.replace(IGNORABLE, "");
 
 // The number forms an export or a copy writes, the twin of csv_safe.py;
 // tests/fixtures/csv_formula_guard.json pins both.
@@ -15,10 +20,13 @@ const NUMBER = new RegExp(`^[+-]?${MANTISSA}${EXP}(?: ?%)?$`);
 const PART = String.raw`(?:\d+\.?\d*|\.\d+)${EXP}`;
 const COMPLEX = new RegExp(`^(?:[+-]? *${PART} *[+-] *(?:${PART})?[ij]|[+-]? *(?:${PART})?[ij])$`);
 
-/** `text` with a leading `'` when it would start a spreadsheet formula. A
- *  number (-1.5, -12%, -1,234.5, -3 + 4i) stays a number. */
+/** `text` with a leading `'` when it would start a spreadsheet formula, read
+ *  past what a spreadsheet may drop (a leading tab or CR alone also counts).
+ *  A number (-1.5, -12%, -1,234.5, -3 + 4i) stays a number. */
 export function neutralizeFormula(text: string): string {
-  return TRIGGER.test(text) && !NUMBER.test(text) && !COMPLEX.test(text) ? `'${text}` : text;
+  const c = core(text);
+  const risky = TRIGGER.test(c) || /^[\t\r]/.test(text);
+  return risky && !NUMBER.test(c) && !COMPLEX.test(c) ? `'${text}` : text;
 }
 
 /** One RFC-4180 TEXT cell: formula-neutralized, then quoted when it holds a
@@ -28,8 +36,8 @@ export function csvTextCell(text: string): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
-const HAZARD = /^"*[=+\-@]/;
-const hazardous = (s: string): boolean => neutralizeFormula(s) !== s || (s.startsWith('"') && HAZARD.test(s));
+const HAZARD = /^"+[=+\-@]/; // quoted: a paste unwraps the quotes first
+const hazardous = (s: string): boolean => neutralizeFormula(s) !== s || HAZARD.test(core(s));
 
 /** One TAB-separated TEXT cell for the clipboard (a spreadsheet paste runs
  *  formulas too): tabs and line breaks become spaces, so a cell cannot open a
