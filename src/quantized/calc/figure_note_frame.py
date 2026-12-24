@@ -118,11 +118,34 @@ def _top_down(box: Any, frame: Any) -> Box:
     return (float(box.x0), float(frame.y1 - box.y1), float(box.width), float(box.height))
 
 
+def _stand_legend(ax: Any, frame: Any, at: tuple[float, float], height: float) -> None:
+    """Put the legend of ``ax`` with its top left corner at ``at`` (y down from the frame's top)."""
+    gx, gy = at[0] - frame.x0, frame.height - (at[1] + height)
+    ax.get_legend().set_bbox_to_anchor((0, 0, 1, 1), transform=ax.transAxes)
+    ax.get_legend().set_loc((gx / frame.width, gy / frame.height))
+
+
+def _clear_cornered_legend(ax: Any, renderer: Any, frame: Any, notes: list[Box], pad: float) -> int:
+    """A legend in a named corner has no place of its own (Origin's stands off the frame): it
+    gives way to the notes, which have one. Returns 1 when it moved, else 0."""
+    legend = ax.get_legend()
+    if legend is None or not legend.get_visible() or not isinstance(legend._loc, int):
+        return 0
+    box = _top_down(legend.get_window_extent(renderer), frame)
+    edge: Box = (float(frame.x0), 0.0, float(frame.width), float(frame.height))
+    at = settle_box(box, edge, notes, pad)
+    if at is None or at == (box[0], box[1]):
+        return 0
+    _stand_legend(ax, frame, at, box[3])
+    return 1
+
+
 def keep_notes_in_frame(fig: Any) -> int:
     """Move every tagged note of ``fig`` that crosses its axes' frame, then keep each clear of the
-    legend and of the other notes: beside them, else the LEGEND moves clear (inside its frame),
+    legend and of the other notes: a legend in a named corner moves off the notes first, then a
+    moved note stands beside what it meets, else the LEGEND moves clear (inside its frame),
     else the note goes back where Origin put it (counted in ``fig._qz_notes_refused``). Returns
-    how many notes moved."""
+    how many notes and legends moved."""
     renderer = fig.canvas.get_renderer()
     pad = PAD_PT * fig.dpi / 72.0
     scale = 72.0 / fig.dpi
@@ -132,6 +155,7 @@ def keep_notes_in_frame(fig: Any) -> int:
         frame = ax.get_window_extent(renderer)
         edge: Box = (float(frame.x0), 0.0, float(frame.width), float(frame.height))
         done: list[tuple[Any, tuple[float, float], float, Box]] = []  # note, xyann, size, box
+        still: list[Box] = []  # the notes that stand where Origin put them
         for note in ax.texts:
             if not getattr(note, "_qz_corner", False) or not note.get_visible():
                 continue
@@ -143,6 +167,7 @@ def keep_notes_in_frame(fig: Any) -> int:
                 _top_down(box, frame), edge, size * 96.0 / 72.0, pad
             )
             if fit is None:
+                still.append(_top_down(box, frame))
                 continue
             dx, dy, k = fit
             before = (tuple(note.xyann), size)
@@ -151,9 +176,10 @@ def keep_notes_in_frame(fig: Any) -> int:
             x0, y0 = note.xyann
             note.xyann = (x0 + dx * scale, y0 - dy * scale)  # y of the box is DOWN, the offset UP
             done.append((note, before[0], size, _top_down(note.get_window_extent(renderer), frame)))
+        moved += _clear_cornered_legend(ax, renderer, frame, still + [d[3] for d in done], pad)
         legend = ax.get_legend()
         for i, (note, old_xy, old_size, mine) in enumerate(done):
-            others = [d[3] for d in done if d[0] is not note]
+            others = still + [d[3] for d in done if d[0] is not note]
             legend_box: Box | None = None
             if legend is not None and legend.get_visible():
                 legend_box = _top_down(legend.get_window_extent(renderer), frame)
@@ -162,9 +188,7 @@ def keep_notes_in_frame(fig: Any) -> int:
             if at is None and legend_box is not None:  # rule 2: the legend moves clear of the note
                 lg = settle_box(legend_box, edge, others + [mine], pad)
                 if lg is not None:
-                    gx, gy = lg[0] - frame.x0, frame.y1 - (lg[1] + legend_box[3])
-                    legend.set_bbox_to_anchor((0, 0, 1, 1), transform=ax.transAxes)
-                    legend.set_loc((gx / frame.width, gy / frame.height))
+                    _stand_legend(ax, frame, lg, legend_box[3])
                     at = (mine[0], mine[1])
             if at is None:  # rule 3: where Origin put it
                 note.xyann = old_xy

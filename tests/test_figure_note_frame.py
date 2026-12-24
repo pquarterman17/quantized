@@ -85,6 +85,29 @@ def test_two_notes_that_leave_one_legend_do_not_meet() -> None:
     assert not any(t.overlaps(ax.get_legend().get_window_extent(r)) for t in (a, b))
 
 
+def test_a_legend_in_a_named_corner_gives_way_to_notes_that_fit() -> None:
+    """Origin's legend stands above the frame; ours falls back to the corner, over the names of
+    the bands. The names stand where Origin put them, so the legend moves."""
+    fig = plt.figure(figsize=(6, 3), dpi=100)
+    ax = fig.add_axes((0.1, 0.1, 0.8, 0.8))
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    for k in range(4):
+        ax.plot([0, 1], [0, k], label="4 mT")
+    ax.legend(loc="upper right")
+    names = {"Ru": 0.87, "Air": 0.94}
+    notes = [{"x": x, "y": 0.96, "text": t, "corner": True} for t, x in names.items()]
+    apply_annotations(fig, ax, notes, 10.0)
+    fig.canvas.draw()
+    at = [t.xyann for t in ax.texts]
+    assert keep_notes_in_frame(fig) == 1
+    r = fig.canvas.get_renderer()
+    legend = ax.get_legend().get_window_extent(r)
+    assert [t.xyann for t in ax.texts] == at
+    assert not any(t.get_window_extent(r).overlaps(legend) for t in ax.texts)
+    assert ax.get_window_extent(r).y0 <= legend.y0 and legend.x1 <= ax.get_window_extent(r).x1
+
+
 def test_a_note_and_the_legend_in_one_corner_do_not_overlap() -> None:
     fig = plt.figure(figsize=(3, 1.6), dpi=100)
     ax = fig.add_axes((0.1, 0.1, 0.8, 0.8))
