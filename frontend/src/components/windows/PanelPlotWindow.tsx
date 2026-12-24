@@ -60,7 +60,8 @@ export default function PanelPlotWindow({ win, datasets }: PanelPlotWindowProps)
     return () => ro();
   }, [grid]);
   // each cell with its own settings over the default view (an untouched window: the cells' defaults, nothing else)
-  const cells = useMemo(() => resolvedCells(win, datasets), [win.id, win.panel, datasets]); // eslint-disable-line react-hooks/exhaustive-deps -- a window that only moves keeps its cells
+  const { id, panel } = win; // a window that only moves keeps its cells
+  const cells = useMemo(() => resolvedCells({ id, panel }, datasets), [id, panel, datasets]);
   const layout: PanelLayout = win.panel?.layout ?? "grid";
   const ids = win.panel?.datasetIds ?? [];
   // Preserve the picked order; a stale id (dataset removed) is dropped —

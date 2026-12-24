@@ -30,7 +30,8 @@ export default function PageTextLayer({ panels, frames, target, typing, inkColor
   const [picked, setPicked] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(typing?.key ?? null);
   // a layer that opened a label for typing at mount has taken the request; one mounted without it leaves it alone
-  useEffect(() => { if (editing) typing?.set(null); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const atMount = useRef(typing);
+  useEffect(() => { if (atMount.current?.key) atMount.current.set(null); }, []);
   // A label to type (a double-click, Enter / F2, or a label just added) opens the shared in-place box over it: the same box, keys and
   // single undo step as every other plot text (store/inPlaceText.ts).
   useEffect(() => {
