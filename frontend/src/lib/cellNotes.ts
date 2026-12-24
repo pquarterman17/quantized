@@ -26,9 +26,10 @@ export function notesOf(metadata: Record<string, unknown> | undefined): CellNote
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out: CellNotes = {};
   for (const [col, rows] of Object.entries(raw)) {
-    if (!rows || typeof rows !== "object" || Array.isArray(rows)) continue;
+    // Keys are cell indices: anything else would name a member of the record itself.
+    if (!Number.isInteger(Number(col)) || !rows || typeof rows !== "object" || Array.isArray(rows)) continue;
     for (const [row, text] of Object.entries(rows)) {
-      if (typeof text === "string" && text !== "") (out[col] ??= {})[row] = text;
+      if (Number.isInteger(Number(row)) && typeof text === "string" && text !== "") (out[col] ??= {})[row] = text;
     }
   }
   return out;
