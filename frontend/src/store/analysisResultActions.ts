@@ -1,6 +1,8 @@
 // Lazy lifecycle actions for durable analysis results. Keep static importers
 // off the eager graph enforced by architecture.test.ts's DRAGGED_OUT list.
 
+import { isFitResultForDataset } from "../lib/fitAnalysisResult";
+import { isCurveFitOverlay } from "./curveFitOverlay";
 import { signalAnalysisResult, type AnalysisResult } from "../lib/analysisResult";
 import { analysisFitTableCsv } from "../lib/analysisFitTable";
 import { analysisPeakTableCsv } from "../lib/analysisPeakTable";
@@ -83,7 +85,14 @@ export function updateAnalysisResultNotes(id: string, notes: string): void {
 export function removeAnalysisResult(id: string): void {
   if (!useApp.getState().analysisResults.some((result) => result.id === id)) return;
   useApp.getState().recordHistory("delete analysis result");
+  // The curve drawn for this result goes with it (the worksheet's saved fit stays).
+  const { analysisResults, fitOverlay } = useApp.getState();
+  const gone = analysisResults.find((result) => result.id === id)!;
+  const curveOf = fitOverlay && (fitOverlay.curveFit || isCurveFitOverlay(fitOverlay)) ? fitOverlay.datasetId : null;
+  const dropCurve = curveOf !== null && isFitResultForDataset(gone, curveOf)
+    && !analysisResults.some((result) => result.id !== id && isFitResultForDataset(result, curveOf));
   useApp.setState((state) => ({
+    ...(dropCurve ? { fitOverlay: null } : {}),
     analysisResults: state.analysisResults.filter((result) => result.id !== id),
     openAnalysisResultId: state.openAnalysisResultId === id ? null : state.openAnalysisResultId,
     librarySelection: state.librarySelection?.kind === "analysis-result" && state.librarySelection.id === id

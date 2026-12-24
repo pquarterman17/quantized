@@ -21,6 +21,7 @@ import { LAYOUT_TOOLS, toolWindowOf } from "../../../lib/windowLayout/toolCatalo
 import { analysisCenterActions } from "../../../store/analysisCenterRun";
 import { COMMAND_EVENT } from "../../../lib/commandEvent";
 import { useCommands } from "../../../store/commands";
+import { watchResultRows } from "../../../store/resultTabReveal";
 import { consumeRestoring, takeToolRestore } from "../../../store/toolRestore";
 import { focusRef, reopenRef } from "../../../store/windowLayoutActions";
 import { isToolMounted, useLayoutTools } from "../../../store/layoutTools";
@@ -103,6 +104,9 @@ export default function ToolWindowsSync() {
   useEffect(() => {
     if (reportId && isToolMounted("report")) focusRef(toolRef("report"));
   }, [reportId]);
+
+  // Opening the SAME result again from the Library (no id change) brings its tab forward too.
+  useEffect(() => watchResultRows((id) => isToolMounted(id) && focusRef(toolRef(id))), []);
 
   // Every open tool is listed in the Window menu and the palette.
   const openTools = [...tools.values()].map((t) => `${t.id}\t${t.title}`).join("\n");

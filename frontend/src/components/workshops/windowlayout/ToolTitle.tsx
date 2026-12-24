@@ -36,7 +36,8 @@ export default function ToolTitle({ id, help = true }: { id: string; help?: bool
           <span className="qzk-wl-data-mode">· {mode}</span>
         </span>
       )}
-      <button
+      {/* A result shows what it recorded: there is no plot for it to follow or be pinned to. */}
+      {id !== "analysis-result" && id !== "report" && <button
         type="button"
         className="qzk-wl-close qzk-wl-pin"
         aria-label={`Pin ${tool.title} (${mode})`}
@@ -47,7 +48,7 @@ export default function ToolTitle({ id, help = true }: { id: string; help?: bool
         onClick={press}
       >
         ⚲
-      </button>
+      </button>}
     </>
   );
 }
