@@ -5,6 +5,7 @@
 // — one source of truth for the script export and the pipeline runner. Pure
 // (no React / store / fetch).
 
+import { recordedMagParams } from "./correctionRecorded";
 import { fitStartArgs } from "./pipelineFitArgs";
 import { compileFormula } from "./formula";
 import { headlessFormulaProblem } from "./formulaHeadless";
@@ -271,13 +272,8 @@ function expressionLines(step: PipelineStep, g: Gen): Emit {
   const lines = g.formulas.length ? [] : [`${I}base = data  # the worksheet before its formula columns`];
   // A derived column carries the unit the app computed for it (lib/pipelineDerived.ts).
   if (derived?.note) lines.push(comment(derived.note));
-  const added = formulaAppends(p.name, expr, derived); // the value column, then its propagated σ column
-  if (p.errorSource === "sqrt" && typeof p.errorOf === "string") {
-    // As the app's Run pipeline: the counting time of the file being run, not the recorded one.
-    lines.push(`${I}formulas.append((${py(p.name)}, qz.sqrt_error_formula(data, ${py(p.errorOf)}) or ${py(expr)}))`);
-  } else {
-    lines.push(...added.map((a) => (a.note ? comment(a.note) : `${I}formulas.append(${a.entry})`)));
-  }
+  const added = formulaAppends(p.name, expr, derived, p); // the value column, then its propagated σ column
+  lines.push(...added.map((a) => (a.note ? comment(a.note) : `${I}formulas.append(${a.entry})`)));
   g.formulas.push(...added.flatMap((a) => (a.name ? [a.name] : [])));
   if (typeof p.errorOf === "string") lines.push(comment(`bound as column ${p.errorOf}'s error bars in the app; the binding is not applied here`));
   lines.push(`${I}data = qz.add_formula_columns(base, formulas)`);
@@ -327,7 +323,7 @@ function correctionLines(p: Record<string, unknown>, g: Gen): Emit {
     bg = `, bg_dataset=background, bg_interp=${py(String(ref.interp ?? "linear"))}`;
     g.backgrounds++;
   }
-  return { lines: [...lines, ...rebase(`qz.apply_corrections(raw, ${py(p.params ?? {})}${bg}, error_bindings=roles)`, g)], changesData: true };
+  return { lines: [...lines, ...rebase(`qz.apply_corrections(raw, ${py(recordedMagParams((p.params ?? {}) as object))}${bg}, error_bindings=roles)`, g)], changesData: true };
 }
 
 function stepLines(step: PipelineStep, n: number, inputIndex: number, g: Gen): Emit {

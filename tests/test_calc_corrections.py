@@ -508,9 +508,9 @@ def test_savgol_legacy_alias_matches_canonical_name() -> None:
     ("params", "factor"),
     [
         ({"isNeutron": True, "yOff": -3.0}, 3.0),
-        ({"isMag": True, "momentUnit": "emu/g", "sampleMass": 2.0}, 0.5),
-        ({"isMag": True, "momentUnit": "emu/cm³", "sampleVolume": 4.0}, 0.25),
-        ({"isMag": True, "momentUnit": "A·m²"}, 1e-3),
+        ({"isMag": True, "momentColumns": "all", "momentUnit": "emu/g", "sampleMass": 2.0}, 0.5),
+        ({"isMag": True, "momentColumns": "all", "momentUnit": "emu/cm³", "sampleVolume": 4.0}, 0.25),
+        ({"isMag": True, "momentColumns": "all", "momentUnit": "A·m²"}, 1e-3),
     ],
 )
 def test_bound_y_uncertainty_follows_domain_scale(
@@ -924,13 +924,13 @@ def test_corrections_y_offset_changes_numeric_values_not_categorical_codes():
         ),
         pytest.param({"isNeutron": True, "yOff": 2.0}, id="neutron-scale"),
         pytest.param(
-            {"isMag": True, "momentUnit": "emu/g", "sampleMass": 2.0}, id="mass-normalize"
+            {"isMag": True, "momentColumns": "all", "momentUnit": "emu/g", "sampleMass": 2.0}, id="mass-normalize"
         ),
         pytest.param(
-            {"isMag": True, "momentUnit": "emu/cm³", "sampleVolume": 2.0},
+            {"isMag": True, "momentColumns": "all", "momentUnit": "emu/cm³", "sampleVolume": 2.0},
             id="volume-normalize",
         ),
-        pytest.param({"isMag": True, "momentUnit": "A·m²"}, id="unit-convert"),
+        pytest.param({"isMag": True, "momentColumns": "all", "momentUnit": "A·m²"}, id="unit-convert"),
         pytest.param(
             {"footprintW": 10.0, "footprintL": 20.0, "footprintTwoTheta": True},
             id="footprint",

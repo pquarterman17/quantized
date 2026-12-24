@@ -8,6 +8,7 @@ import { dropGapRows } from "../../../lib/api/finitePairs";
 import { FIT_SUBSET_MISMATCH, fitDataForSpec } from "../../../lib/fitselection";
 import { replayStarts } from "../../../lib/fitAutoStart";
 import { fitReplayRefusal } from "../../../lib/fitReplayRefusal";
+import { missingNormalisation } from "../../../lib/correctionRecorded";
 import { fitSpecFromStepParams } from "../../../lib/fitStepDecode";
 import { templateFitRequest } from "../../../lib/fitTemplateReplay";
 import { sanitizeFitTemplate } from "../../../lib/fitTemplates";
@@ -199,7 +200,8 @@ export async function executeSteps(
           const applied = await store().applyCorrections(target, params, bg);
           if (!applied) throw new Error(applied === null ? "a newer corrections request on this dataset replaced this step" : store().status);
           throwIfCancelled();
-          log[step.id] = { status: "ok" };
+          const skipped = missingNormalisation(params);
+          log[step.id] = { status: "ok", ...(skipped ? { note: skipped } : {}) };
           break;
         }
         case "reset": {

@@ -106,7 +106,7 @@ def apply_corrections(
 
     ``params`` keys (all optional, with sensible defaults): xOff, yOff, bgSlope,
     bgInt, bgPoly, xTrimMin, xTrimMax, isNeutron, isMag, fieldUnit, momentUnit,
-    sampleMass, sampleVolume, smoothEnabled, smoothWindow, smoothMethod,
+    sampleMass, sampleVolume, momentColumns (``corrections_mag``), smoothEnabled, smoothWindow, smoothMethod,
     normMethod, derivativeMode, dropYUncertainty (worksheet audit #9: blank
     the transformed channels' bound Y errors instead of propagating them).
     Bound Y errors propagate through smoothing, dY/dX, d2Y/dX2 and the
@@ -311,7 +311,7 @@ def apply_corrections(
     converted_x: str | None = None
     if params.get("isMag", False):
         time, converted_x = apply_mag_units(
-            params, time, values, numeric, units, scale_errors, set_signal_unit
+            params, time, values, numeric, units, labels, scale_errors, set_signal_unit
         )
         if converted_x is not None:  # x-bound errors were rescaled with x
             for channel, (_, axis, _) in error_roles.items():

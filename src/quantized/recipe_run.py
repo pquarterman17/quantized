@@ -347,9 +347,19 @@ def run_recipe(
                 if isinstance(p.get("bg"), Mapping):
                     bg, bg_next = backgrounds[bg_next], bg_next + 1
                 interp = str(p["bg"].get("interp", "linear")) if bg is not None else "linear"
+                params = dict(p.get("params") or {})
+                if params.get("isMag"):
+                    # A step saved before momentColumns existed replays as it was recorded.
+                    params.setdefault("momentColumns", "recorded")
+                    needs = {"emu/g": "sampleMass", "emu/cm³": "sampleVolume",
+                             "kA/m": "sampleVolume"}.get(str(params.get("momentUnit")))
+                    if needs and not (params.get(needs) or 0) > 0:
+                        run.warnings.append(
+                            f"{label}: {params['momentUnit']} not applied: no {needs} was recorded"
+                        )
                 base = qz.apply_corrections(
                     raw,
-                    dict(p.get("params") or {}),
+                    params,
                     bg_dataset=bg,
                     bg_interp=interp,
                     error_bindings=roles,
