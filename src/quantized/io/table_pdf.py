@@ -125,7 +125,9 @@ def format_pdf(sheets: Sequence[ExportSheet], *, header: bool = True) -> bytes:
     if not sheets:
         raise ValueError("nothing to export")
     plans = [page_plan(s, header=header) for s in sheets]
-    with heavy_imports("matplotlib.backends.backend_pdf", "matplotlib.figure"):
+    with heavy_imports(
+        "matplotlib.backends.backend_pdf", "matplotlib.figure", "matplotlib.text"
+    ):
         from matplotlib.backends.backend_pdf import PdfPages
         from matplotlib.figure import Figure
         from matplotlib.text import Text
