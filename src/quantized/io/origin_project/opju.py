@@ -80,6 +80,7 @@ from quantized.io.origin_project.opju_reports import scan_marked_report_columns
 from quantized.io.origin_project.opju_sheet_segments import sheet_map_with_segments
 from quantized.io.origin_project.opju_vm_import import virtual_matrix_books
 from quantized.io.origin_project.opju_worksheet import MatrixBook, scan_worksheet
+from quantized.io.origin_project.outside_rows import with_outside_rows
 from quantized.io.origin_project.progress import report, stage
 from quantized.io.origin_project.sheet_names import add_opju_sheet_names
 from quantized.io.origin_project.windows import BookMeta
@@ -118,6 +119,8 @@ class _ParseResult:
     data_only: OrderedDict[str, Columns] = dataclasses.field(default_factory=OrderedDict)
     # imaginary parts of each book's complex columns (F-998), by the same short names as ``books``
     imag_books: OrderedDict[str, Columns] = dataclasses.field(default_factory=OrderedDict)
+    # values outside the displayed rows of each book's columns (``outside_rows``)
+    outside_books: OrderedDict[str, Columns] = dataclasses.field(default_factory=OrderedDict)
 
 
 def _undecoded_census(fidelity: dict[str, object]) -> str:
@@ -321,6 +324,7 @@ def _parse(path: Path, *, raw: bytes | None = None) -> _ParseResult:
         vm_books=vm_books,
         data_only=data_only,
         imag_books=_group(scan.imaginary),
+        outside_books=_group(scan.outside),
     )
 
 
@@ -375,6 +379,7 @@ def _book(parsed: _ParseResult, key: str, *, primary: bool = False) -> DataStruc
         ),
         file_order=parsed.file_order,
     )
+    ds = with_outside_rows(ds, parsed.outside_books.get(key))
     extra: dict[str, object] = {"origin_worksheet_losses": book_losses(parsed.losses.get(key))}
     meta = ds.metadata
     if meta.get("x_column_recovered") is False and "x_column_unrecovered_reason" not in meta:

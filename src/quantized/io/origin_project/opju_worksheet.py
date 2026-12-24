@@ -78,6 +78,8 @@ class WorksheetScan:
     fidelity: dict[str, object] = field(default_factory=dict)
     # imaginary parts of the complex columns in ``columns`` (same names, same rows; blank = NaN)
     imaginary: Columns = field(default_factory=list)
+    # values outside the displayed rows of the columns in ``columns`` (``outside_rows``)
+    outside: Columns = field(default_factory=list)
     column_status: dict[str, list[tuple[str, str]]] = field(default_factory=dict)
     losses: dict[str, dict[str, list[str]]] = field(default_factory=dict)
 
@@ -161,6 +163,7 @@ def scan_worksheet(
     imag_of: dict[str, NDArray[np.float64]] = {}
     stale_cols: list[str] = []
     outside_cols: list[str] = []  # kept: the saved range is unproven
+    outside_of: dict[str, NDArray[np.float64]] = {}  # values outside the displayed rows
     text_unresolved: list[str] = []
     over_budget: list[str] = []
     bad_checksum: list[str] = []  # read, but the stored checksum disagrees
@@ -264,6 +267,8 @@ def scan_worksheet(
         kept_numeric = rec.values is not None and (has_numbers or not has_text)
         if kept_numeric and rec.values is not None:
             numeric.append((pos, h.name, rec.values))
+        if isinstance(hidden := rec.extra.get("outside_values"), np.ndarray):
+            outside_of[h.name] = hidden
         if rec.text is not None and (has_text or rec.values is None):
             text.append((pos, h.name, rec.text))
         # A column of unreadable text cells stays (all NaN) beside its book's
@@ -289,6 +294,13 @@ def scan_worksheet(
     text = [c for c in text if _book_of(c[1]) in filled]
     numeric.sort(key=lambda c: c[0])
     text.sort(key=lambda c: c[0])
+    kept = {n for _, n, _ in numeric}
+    for name in outside_of:  # masked cells need their column: without it they are left out
+        if name in kept:
+            lose("masked_rows", name)
+        elif name not in stale_cols:
+            stale_cols.append(name)
+            lose("stale_cells", name)
 
     def _names(names: list[str]) -> dict[str, object]:
         return {"count": len(names), "examples": names[:_MAX_EXAMPLES]}
@@ -308,6 +320,7 @@ def scan_worksheet(
         "complex_imaginary_omitted": _names(complex_cols),
         "stale_cells_beyond_extent": _names(stale_cols),
         "cells_outside_saved_range": _names(outside_cols),
+        "rows_masked": _names([n for n in outside_of if n in kept]),
         "text_unresolved": _names(text_unresolved),
         "columns_without_header": _names(unanchored_names),
         "over_decode_budget": _names(over_budget),
@@ -321,6 +334,7 @@ def scan_worksheet(
         matrices=matrices,
         fidelity=fidelity,
         imaginary=[(n, imag_of[n]) for _, n, _ in numeric if n in imag_of],
+        outside=[(n, outside_of[n]) for _, n, _ in numeric if n in outside_of],
         column_status=status,
         losses=losses,
     )

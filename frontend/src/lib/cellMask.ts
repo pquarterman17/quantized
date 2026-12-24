@@ -23,6 +23,8 @@
 // Imported Origin masks (`origin_masked_cells`) are NOT converted here: they stay what the importer made them
 // (drawn on the page, B-38), because the worksheet and the page cannot both agree with Origin until the importer
 // writes this sidecar, which is a decoder change.
+// A number outside a column's displayed rows in Origin ("Set as Begin / End") IS written here by the importer
+// (io/origin_project/outside_rows.py): Origin leaves it out of cells, statistics and plots, which is this state.
 
 import type { DataStruct } from "./types";
 
