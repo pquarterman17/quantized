@@ -113,3 +113,13 @@ def test_a_wide_cluster_short_of_antiparallel_gets_the_band_of_the_unwrapped_dra
 def test_a_cluster_just_below_the_cut_keeps_its_sign() -> None:
     draws = np.array([-177.0, -174.0, -178.0, 179.0, -176.0])[:, None]
     np.testing.assert_array_equal(_one_turn(draws)[:, 0], [-177.0, -174.0, -178.0, -181.0, -176.0])
+
+
+@pytest.mark.parametrize(("mode", "one_cluster"), [(100.0, False), (150.0, True)])
+def test_two_modes_either_side_of_the_field(mode: float, one_cluster: bool) -> None:
+    """Modes far enough round count as one cluster about 180; nearer ones stay where they are."""
+    draws = np.r_[np.random.default_rng(1).normal(mode, 3.0, 2000),
+                  np.random.default_rng(2).normal(-mode, 3.0, 2000)][:, None]
+    got = np.percentile(_one_turn(draws), (2.5, 97.5))
+    want = (mode - 5.0, 360.0 - mode + 5.0) if one_cluster else (-mode - 5.0, mode + 5.0)
+    np.testing.assert_allclose(got, want, atol=1.0)

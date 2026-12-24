@@ -49,7 +49,11 @@ def _one_turn(angles: NDArray[np.float64]) -> NDArray[np.float64]:
     draws at 178 and -178 are 4 degrees apart, not 356. A column is touched only if it spans
     more than half a turn AND is clustered (mean resultant length at least ``_CLUSTERED``),
     whatever angle it clusters about; a band can then reach past +-180. A column spread too
-    widely to have a centre is left as it is."""
+    widely to have a centre is left as it is.
+
+    Two modes count as one cluster when their mean vector is that long: equal modes at +-c with
+    c above 120 are one cluster about 180 (the band spans both, and the median can fall between
+    them, where no draw lies), while with c from 90 to 120 they are left on their two sides."""
     out = angles.copy()
     for j in range(out.shape[1]):
         col = out[:, j]
