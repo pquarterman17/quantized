@@ -10,7 +10,9 @@
 import { spatialComposition } from "../lib/composition";
 import { coveredLegendPanels } from "../lib/originLegendCovered";
 import { figureLabel, figureLayerFamily, otherHalf, type OriginFigureEntry } from "../lib/originFigures";
-import { buildOverlayDataset, originOverlayDataset, overlayY2Columns, topAxisPatch } from "../lib/originOverlayFigure";
+import { hostedLayerGroup } from "../lib/originHostedLayers";
+import { multiYLayerGroup } from "../lib/originMultiYLayers";
+import { buildOverlayDataset, originOverlayDataset, overlayBooks, overlayY2Columns, topAxisPatch } from "../lib/originOverlayFigure";
 import { originDividePatch } from "../lib/originTickDivide";
 import { coveredLayerNotice, crossBookPairs } from "../lib/originPanelPairs";
 import { pageSetupFromDecoded } from "../lib/pageGeometry";
@@ -98,7 +100,7 @@ export function layerOverlays(
 }
 
 /** The layers an apply of `entry` works on: its page's, or only the two halves of a split layer (`otherHalf`) when the
- *  page cannot be drawn as panels. As a two-layer window they keep every curve, each on its own X and its own Y axis. */
+ *  page can be drawn neither as one plot (`originApplyRun`'s hosted and multi-axis groups) nor as panels. As a two-layer window they keep every curve, each on its own X and its own Y axis. */
 export function applyFamily(
   entry: OriginFigureEntry,
   all: OriginFigureEntry[],
@@ -111,6 +113,9 @@ export function applyFamily(
   const half = page.length > 2 ? otherHalf(entry, page) : null;
   if (!half) return page;
   const members = page.map(prepare);
+  if (hostedLayerGroup(members)) return page;
+  const multi = multiYLayerGroup(members);
+  if (multi && members.every((m) => overlayBooks(m.figure, siblings).length > 0)) return page;
   const staged = layerOverlays(members, siblings, datasets);
   const ids = new Set(staged?.datasets.map((d) => d.id));
   const drawn = staged && libs.resolveSpatialPanels(staged.family, [...datasets.filter((d) => !ids.has(d.id)), ...staged.datasets]);
