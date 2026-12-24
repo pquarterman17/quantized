@@ -12,6 +12,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
 - **Installed app: native file dialogs and real file paths.** The installed Windows, macOS and Linux app now opens and saves through the system dialogs: Save writes in place (Ctrl+S, no download), re-import reads the original file again, relink and Pack Project work, and a project open in two windows is locked. Until now only `qz --desktop` had this. Set `QZ_NATIVE_BRIDGE=0` to switch it off. Copying a figure as a vector graphic is still `qz --desktop` only.
+- **`qz --desktop` asks before closing with unsaved changes**, with the same Save, Don't save or Cancel choices as the installed app. It needs pywebview 5.4 or later.
 
 ### Recheck results made with earlier versions
 
@@ -68,15 +69,17 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The peak wizard states convergence in plain words (the solver's own text is under "Solver message"), says "no background", and names every step.
 - The Library's view switch, row menu, drag grip and collapse arrow have 24 px click targets, and the row's add button reads "+ tag".
 - **Analysis tools act on the plotted dataset.** Opening a tool from the menu or toolbar while another Library row is highlighted no longer moves the plot to that row and analyses it.
+- **Desktop window (`qz --desktop`): one native file bridge.** It now uses the same bridge as the installed app. `QZ_NATIVE_BRIDGE=0` switches it off, and it is off when the server is reachable from other machines.
+- **Desktop window (`qz --desktop`): the bridge serves its own window only.** A browser tab opened on the same server behaves as an ordinary browser tab, without native dialogs or the close prompt.
 
 ### Fixed
 
-- Desktop window (`qz --desktop`): Save As no longer overwrites a project that another window has saved and still has open. A fresh lock was read as abandoned because its time was sent in seconds. A window that only opened a project does not hold it. (#@@PR@@)
-- Desktop window: a project is saved without asking only if this window wrote it and the file has not changed since. Before, undoing back to a project could let Ctrl+S overwrite what another window had saved there. (#@@PR@@)
-- Desktop window (`qz --desktop`): a save that could not write the file you chose now says so. Before, it could report "saved workspace" after writing only a download. (#@@PR@@)
-- Desktop window (`qz --desktop`): Save As onto the project you already have open writes it. Before, it was refused as locked by another instance. (#@@PR@@)
-- Desktop window (`qz --desktop`): Ctrl+S on a project you opened now asks for the file in the Save dialog and writes it. Before, it refused and said another instance had the project open. (#@@PR@@)
-- Desktop window (`qz --desktop`): re-import works after you reopen a project. Before, a file outside your home folder was refused. (#@@PR@@)
+- Desktop window (`qz --desktop`): Save As no longer overwrites a project that another window has saved and still has open. A fresh lock was read as abandoned because its time was sent in seconds. A window that only opened a project does not hold it. (#2040)
+- Desktop window: a project is saved without asking only if this window wrote it and the file has not changed since. Before, undoing back to a project could let Ctrl+S overwrite what another window had saved there. (#2040)
+- Desktop window (`qz --desktop`): a save that could not write the file you chose now says so. Before, it could report "saved workspace" after writing only a download. (#2040)
+- Desktop window (`qz --desktop`): Save As onto the project you already have open writes it. Before, it was refused as locked by another instance. (#2040)
+- Desktop window (`qz --desktop`): Ctrl+S on a project you opened now asks for the file in the Save dialog and writes it. Before, it refused and said another instance had the project open. (#2040)
+- Desktop window (`qz --desktop`): re-import works after you reopen a project. Before, a file outside your home folder was refused. (#2040)
 - Fixed a memory leak that kept every closed or rebuilt plot alive, so memory no longer climbs as plots are opened and closed.
 - A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
 - The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.
@@ -152,6 +155,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Exported figures match the plot on reciprocal and log axes: the same range, markers at the ends of a reciprocal axis not cut by the frame, no minor grid lines or ticks the plot does not show, and the minor ticks option works on an axis with a break.
 - Text that a spreadsheet could read as a formula is prefixed on export and copy by one rule shared by every path; numbers (negative, signed, scientific) are never prefixed, and pasting the app's own output back removes the prefix.
 - Documents built from your data and served by the app (HTML reports, previews) now load under a strict, sandboxed content policy.
+- **Desktop window (`qz --desktop`).** Exports and other downloads are no longer silently dropped.
+- **Installed app, Linux.** Closing the app no longer leaves a frozen window while the local server stops.
 
 ## [0.61.0] - 2026-12-24
 

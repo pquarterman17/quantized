@@ -1,7 +1,8 @@
 """The desktop bridge over HTTP: dialogs, path probes, project read/write and
 project locks. Thin adapters over :class:`~quantized.desktop_bridge.DesktopApi`
 — one ``POST /api/desktop/<method>`` per public method, returning its dict
-unchanged. Pack Project is in ``desktop_pack.py``.
+unchanged. Pack Project is in ``desktop_pack.py``, the native clipboard in
+``desktop_clipboard.py``.
 
 Every route is POST: all loopback ports are same-site, so a cross-port no-CORS
 GET would carry the cookie and no ``Origin``.
@@ -39,8 +40,6 @@ PREFIX = "/api/desktop"
 # here (tests/test_desktop_bridge_routes.py enforces it).
 EXCLUDED_METHODS: dict[str, str] = {
     "attach": "launcher wiring, not a page method",
-    "clipboard_probe": "native clipboard is pywebview/Windows only",
-    "copy_figure_clipboard": "native clipboard is pywebview/Windows only",
 }
 
 router = APIRouter(prefix=PREFIX, tags=["desktop"], route_class=BridgeRoute)

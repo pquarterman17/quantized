@@ -1978,6 +1978,28 @@
         "title": "Body_convert_stage_api_convert_stage_post",
         "type": "object"
       },
+      "Body_copy_figure_clipboard_api_desktop_copy_figure_clipboard_post": {
+        "properties": {
+          "png": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Png",
+            "type": "string"
+          },
+          "svg": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "Svg",
+            "type": "string"
+          }
+        },
+        "required": [
+          "png",
+          "svg"
+        ],
+        "title": "Body_copy_figure_clipboard_api_desktop_copy_figure_clipboard_post",
+        "type": "object"
+      },
       "Body_pack_preview_api_desktop_pack_preview_post": {
         "properties": {
           "args": {
@@ -44751,6 +44773,73 @@
         "summary": "Patch Dataset",
         "tags": [
           "datasets"
+        ]
+      }
+    },
+    "/api/desktop/clipboard_probe": {
+      "post": {
+        "operationId": "clipboard_probe_api_desktop_clipboard_probe_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Clipboard Probe Api Desktop Clipboard Probe Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Clipboard Probe",
+        "tags": [
+          "desktop"
+        ]
+      }
+    },
+    "/api/desktop/copy_figure_clipboard": {
+      "post": {
+        "description": "Multipart: ``png`` and ``svg`` are the renders, base64 (``svg`` may be\nempty). File parts, so a large figure is not capped as a form field.",
+        "operationId": "copy_figure_clipboard_api_desktop_copy_figure_clipboard_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_copy_figure_clipboard_api_desktop_copy_figure_clipboard_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Copy Figure Clipboard Api Desktop Copy Figure Clipboard Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Copy Figure Clipboard",
+        "tags": [
+          "desktop"
         ]
       }
     },

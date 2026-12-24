@@ -53,14 +53,13 @@ token. A request to `/` with neither the token nor the cookie gets a short
 |---|---|
 | `qz` | The browser tab that qz opens. qz also prints the URL. |
 | `qz --no-browser` | Nothing. Open the printed `[qz] quantized -> …` URL yourself. |
-| `qz --desktop` | The pywebview window loads the launch URL. |
+| `qz --desktop` | The pywebview window loads the launch URL (with `bridge=0` when it reuses a running server). |
 | Tauri shell | The shell generates the token, passes it to the sidecar as `QZ_API_TOKEN`, and navigates to the launch URL. It never adopts a server that is already running, because it cannot know that server's token. |
 | `qz --dev` | See below. |
 
 ### A port that is already taken
 
-The launch URL carries the token, and in `--desktop` mode the page it opens
-also gets the native file bridge. So `qz` sends neither to a server it is not
+The launch URL carries the token. So `qz` sends neither to a server it is not
 itself holding the port for until that server proves it has the same token.
 The launcher sends a random nonce in `X-Quantized-Challenge` to `/api/health`,
 and the server answers `proof`, an HMAC-SHA256 under its token of the nonce and
@@ -71,7 +70,10 @@ the address and port the request arrived on. The token itself is not sent.
 - With an explicit `--port` that something else holds, they exit without
   printing the link.
 - `qz --desktop` reuses a running server only with a valid proof, so both must
-  have been launched with the same `QZ_API_TOKEN`.
+  have been launched with the same `QZ_API_TOKEN`. That window has no native
+  bridge: the bridge lives in the serving process. Its URL carries `bridge=0`,
+  which makes the page ignore the shell cookie (the parameter can only turn the
+  bridge off).
 
 `/api/health` is public, so anyone on the machine can ask for a proof. This
 reveals nothing about a random token; a hand-chosen `QZ_API_TOKEN` must be
@@ -218,20 +220,38 @@ token check, so their size never matters.
 
 ## 4. Desktop bridge over HTTP
 
-A native shell that starts the server with `--shell-channel stdio` gets the
-desktop file bridge (`DesktopApi`, the object `qz --desktop` exposes to its
-page) as `POST /api/desktop/<method>`. In every other run mode these routes
-answer 404. The installed (Tauri) app passes the flag; setting
-`QZ_NATIVE_BRIDGE=0` makes that server attach no bridge.
+Both desktop shells give their page the desktop file bridge (`DesktopApi`) as
+`POST /api/desktop/<method>`. The bridge is attached in the server process: by
+`--shell-channel stdio` for the installed (Tauri) app, and by `qz --desktop`
+for its own pywebview window (only when the server binds loopback). In every
+other run mode these routes answer 404. Setting `QZ_NATIVE_BRIDGE=0` attaches
+no bridge in either shell. No script bridge (`js_api`, Tauri IPC) is exposed to
+the page.
 
 The page learns that a bridge is there from a second cookie, set by the same
 bootstrap as the token cookie:
 
 ```
-qz_shell_<port>=tauri; SameSite=Strict; Path=/
+qz_shell_<port>=tauri|pywebview; SameSite=Strict; Path=/
 ```
 
-It is not a secret, is readable by the page (no `HttpOnly`) and grants
+`qz --desktop`'s bridge belongs to its own window, not to every page its
+server serves (the server can be shared under one `QZ_API_TOKEN`). That window's
+launch URL also carries a per-launch `window_key`, which the bootstrap trades
+for an HttpOnly `qz_window_<port>` cookie and strips from the URL. Only a
+bootstrap carrying the key sets the marker (others clear it, except a `bridge=0`
+page, which ignores it), and the bridge routes answer 403 without that cookie.
+The installed app uses no window key: its port and token are its own.
+
+The window key tells cookie stores apart, not windows. A second `qz --desktop`
+that reuses the server (a shared `QZ_API_TOKEN`) uses the same webview storage
+folder, so where the webview shares cookies through it, that window can carry
+the first one's `qz_window_<port>` cookie, and the server would serve it. It
+stays off the bridge because its URL says `bridge=0`, which its own page
+honours; the server does not enforce that. It is the same user running the same
+app.
+
+The marker is not a secret, is readable by the page (no `HttpOnly`) and grants
 nothing: it only selects which client the page uses. Its value comes from the
 server, never from the URL. A server with no bridge clears it, so a plain `qz`
 on a port the installed app used does not leave the page expecting a shell.
@@ -247,7 +267,8 @@ and no Origin.
 
 **The consent rule: no route accepts a path and grants it; a route may only
 ask for a dialog.** A dialog route takes only dialog options (start directory,
-suggested name, multiple). The shell shows the dialog over the private pipe,
+suggested name, multiple). The shell shows the dialog (the Tauri shell over the
+private pipe, `qz --desktop` through its window, in process),
 and consent is granted inside the bridge from what the person picked. Only one
 dialog can be open at a time (409 otherwise). If the request goes away, the
 dialog stays on screen and its result is dropped.
@@ -265,22 +286,27 @@ a `content` file part (send it with a filename).
 
 | Attacker | Result |
 |---|---|
+| A client of a `qz --desktop` server with its own cookie store (a browser tab, another program), with the token | No window key: 403 on every bridge route |
 | Script injected in the page | The same bridge methods the page has; it can ask for a dialog but not answer it, and project content it writes cannot gain read access that was never established (below) |
 | DNS rebinding | Refused by the Host check; no cookie |
 | Another local page or port | Foreign Origin: 403 |
 | Another OS user | No token; cannot reach the anonymous pipes |
 | Same-user process | Could trigger a dialog, not answer it (process injection is out of scope per SECURITY.md) |
 
-Not served: `attach` (launcher wiring), `clipboard_probe` and
-`copy_figure_clipboard` (pywebview only).
+Not served: `attach` (launcher wiring). `clipboard_probe` and
+`copy_figure_clipboard` answer 404 except for the `qz --desktop` shell on
+Windows with `QZ_WIN_CLIPBOARD=1`; the bytes are checked before the clipboard
+is opened.
 
 `POST /api/desktop/window/close_guard`, `close_ack` and `close_decision` are the
 page's half of the unsaved-changes question on close. They pass the same gate,
-forward one notice to the shell over the private pipe, and answer
-`{"ok": false}` when there is no shell window. The shell honours a decision only
-while it is holding a close the user asked for, so a script in the page cannot
-close the app; it could disarm the question, or delay a close until the
-"not responding" box.
+tell the shell's guard (over the private pipe, or in process for
+`qz --desktop`), and answer `{"ok": false, "supported": false}` when there is
+none (the page then shows nothing). The guard
+honours a decision only while it is holding a close the user asked for, so a
+script in the page cannot close the app; it could disarm the question, or delay
+a close until the "not responding" box. The one script `qz --desktop` runs in
+the page is a constant that dispatches that question's DOM event.
 
 **Declared sources.** `grant_source_paths` and Pack Project may read the
 dataset sources a project file names. The paths in a request are only checked
