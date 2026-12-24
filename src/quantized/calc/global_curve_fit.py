@@ -32,7 +32,17 @@ from .fit_covariance import (
     jtj_covariance,
     residual_jacobian,
 )
-from .fit_simplex import function_tolerance, initial_simplex, nudge_inside, stalled_parameters
+from .fit_metrics import negligible_ss
+from .fit_polish import polish
+from .fit_simplex import (
+    function_tolerance,
+    initial_simplex,
+    nudge_inside,
+    settled_at_float_limit,
+    solver_scales,
+    stalled_parameters,
+    tolerance_factor,
+)
 from .fitting import (
     _bound_jacobian,
     _bound_to_free,
@@ -274,11 +284,17 @@ def global_curve_fit(
             val = float(np.sum(resid_super(sp) ** 2))
         return val if math.isfinite(val) else math.inf  # undefined model = a wall
 
-    def cost(pf: NDArray[np.float64]) -> float:
-        return cost_super(from_free_all(pf))
+    raw0 = np.array([_bound_to_free(float(super_p0[s]), super_lb[s], super_ub[s])
+                     for s in slots])
+    transformed = [bool(super_lb[s] > -math.inf or super_ub[s] < math.inf) for s in slots]
+    unit = solver_scales(raw0, transformed)  # as in curve_fit
+    pf0 = raw0 / unit
+    # The smallest dataset spread sets how fine the stopping test must be.
+    fine = min(tolerance_factor(y_all[i], w_all[i]) for i in range(k))
 
-    pf0 = np.array([_bound_to_free(float(super_p0[s]), super_lb[s], super_ub[s])
-                    for s in slots])
+    def cost(pf: NDArray[np.float64]) -> float:
+        return cost_super(from_free_all(pf * unit))
+
     iteration = [0]
 
     def on_iteration(_xk: NDArray[np.float64]) -> None:
@@ -290,21 +306,29 @@ def global_curve_fit(
 
     stop_message = ""  # why the simplex stopped, when it did not converge
     if n_free > 0:
-        transformed = [bool(super_lb[s] > -math.inf or super_ub[s] < math.inf) for s in slots]
+        fatol = function_tolerance(tol_fun * fine, cost(pf0))
         res = minimize(
             cost, pf0, method="Nelder-Mead", callback=on_iteration,
             options={"maxiter": max_iter, "maxfev": max_iter * 4,
-                     "xatol": tol_x, "fatol": function_tolerance(tol_fun, cost(pf0)),
+                     "xatol": tol_x, "fatol": fatol,
                      "initial_simplex": initial_simplex(pf0, transformed)},
         )
         pf_opt = np.asarray(res.x, dtype=float)
-        exit_flag = 1 if res.success else 0
-        stop_message = "" if res.success else str(res.message)
+        done = bool(res.success) or settled_at_float_limit(res.final_simplex, fatol, tol_x)
+        exit_flag = 1 if done else 0
+        stop_message = "" if done else str(res.message)
     else:
         pf_opt = pf0
         exit_flag = 1
 
-    sp_opt = from_free_all(pf_opt)
+    sp_opt = from_free_all(pf_opt * unit)
+    y_scale = math.sqrt(sum(float(np.sum(w_all[i] * y_all[i] ** 2)) for i in range(k)))
+    if exit_flag == 1 and slots:  # as in curve_fit: a collapsed simplex is not a minimum
+        polished = polish(resid_super, sp_opt, slots, super_lb, super_ub, y_scale)
+        if not np.array_equal(polished, sp_opt):
+            sp_opt = polished
+            pf_opt = np.array([_bound_to_free(float(sp_opt[s]), super_lb[s], super_ub[s])
+                               for s in slots]) / unit
     plist_opt = expand(sp_opt)
 
     ss_res_total = cost_super(sp_opt)
@@ -317,13 +341,13 @@ def global_curve_fit(
     err_hess = np.full(n_super, np.nan)
     covar: NDArray[np.float64] | None = None
     if n_free > 0 and dof > 0:
-        y_scale = math.sqrt(sum(float(np.sum(w_all[i] * y_all[i] ** 2)) for i in range(k)))
         jac = residual_jacobian(resid_super, sp_opt, slots, super_lb, super_ub, y_scale)
         cov_j = jtj_covariance(jac, chi_sq_red)
         cov_h: NDArray[np.float64] | None = None
         if covariance == "hessian" or n_free <= 20:
-            bjac = np.array([_bound_jacobian(float(pf_opt[j]), super_lb[s], super_ub[s])
-                             for j, s in enumerate(slots)])
+            bjac = unit * np.array([
+                _bound_jacobian(float(pf_opt[j] * unit[j]), super_lb[s], super_ub[s])
+                for j, s in enumerate(slots)])
             cov_h = hessian_covariance(_numerical_hessian(cost, pf_opt), chi_sq_red, bjac)
         if cov_j is not None:
             err_jtj[slots] = np.sqrt(np.diag(cov_j))
@@ -368,7 +392,8 @@ def global_curve_fit(
         ss_res = float(np.sum(w_all[ki] * res_k**2))
         w_mean = float(np.sum(w_all[ki] * y_all[ki]) / np.sum(w_all[ki]))
         ss_tot = float(np.sum(w_all[ki] * (y_all[ki] - w_mean) ** 2))
-        r2[ki] = 1 - ss_res / max(ss_tot, _EPS)
+        varies = ss_tot > negligible_ss(y_all[ki] * sqrt_w[ki])  # as in curve_fit
+        r2[ki] = 1 - ss_res / (ss_tot if varies else max(ss_tot, _EPS))
         # One metric definition (calc.fit_metrics): RMSE is UNWEIGHTED, in
         # the units of y, over the points that were fitted; the weighted sum
         # the fit minimised is reported separately as chiSq.

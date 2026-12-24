@@ -25,8 +25,17 @@ from .fit_covariance import (
     jtj_covariance,
     residual_jacobian,
 )
-from .fit_metrics import fit_metrics
-from .fit_simplex import function_tolerance, initial_simplex, nudge_inside, stalled_parameters
+from .fit_metrics import fit_metrics, negligible_ss
+from .fit_polish import polish
+from .fit_simplex import (
+    function_tolerance,
+    initial_simplex,
+    nudge_inside,
+    settled_at_float_limit,
+    solver_scales,
+    stalled_parameters,
+    tolerance_factor,
+)
 
 __all__ = ["curve_fit", "observation_variance"]
 
@@ -232,11 +241,16 @@ def curve_fit(
             return math.inf
         return val if math.isfinite(val) else math.inf
 
-    def cost(p_free: NDArray[np.float64]) -> float:
-        return cost_bound(from_free(p_free))
-
-    p_free0 = np.array([_bound_to_free(p0_arr[k], lb[k], ub[k]) for k in free_idx])
+    raw0 = np.array([_bound_to_free(p0_arr[k], lb[k], ub[k]) for k in free_idx])
     transformed = [bool(lb[k] > -math.inf or ub[k] < math.inf) for k in free_idx]
+    # The optimiser works in units of each start's magnitude when that is far
+    # from 1 (fit_simplex.solver_scales), so its tolerances mean something.
+    unit = solver_scales(raw0, transformed)
+    p_free0 = raw0 / unit
+
+    def cost(p_free: NDArray[np.float64]) -> float:
+        return cost_bound(from_free(p_free * unit))
+
     # Explicit simplex: scipy's default except near-zero TRANSFORMED
     # coordinates (a start at lo + 1 maps to ~2e-16), see fit_simplex.
     simplex = initial_simplex(p_free0, transformed) if n_free > 0 else np.empty((0, 0))
@@ -246,20 +260,31 @@ def curve_fit(
         x_opt = p_free0
         exit_flag, n_iter = 0, 0
     elif n_free > 0:
+        fatol = function_tolerance(tol_fun * tolerance_factor(yv, w), cost(p_free0))
         res = minimize(
             cost, p_free0, method="Nelder-Mead",
             options={"maxiter": max_iter, "maxfev": max_iter * 2, "xatol": tol_x,
-                     "fatol": function_tolerance(tol_fun, cost(p_free0)),
+                     "fatol": fatol,
                      "initial_simplex": simplex},
         )
         x_opt = np.asarray(res.x, dtype=float)
-        exit_flag = 1 if res.success else 0
+        done = bool(res.success) or settled_at_float_limit(res.final_simplex, fatol, tol_x)
+        exit_flag = 1 if done else 0
         n_iter = int(res.nit)
     else:
         x_opt = p_free0
         exit_flag, n_iter = 1, 0
 
-    p_opt = from_free(x_opt)
+    p_opt = from_free(x_opt * unit)
+    y_scale = float(np.linalg.norm(yv * sqrt_w))
+    if exit_flag == 1 and n_free > 0:
+        # A collapsed simplex also "converges": finish the job if the
+        # linearised problem says the cost can still fall (fit_polish).
+        polished = polish(resid_bound, p_opt, free_idx, lb, ub, y_scale)
+        if not np.array_equal(polished, p_opt):
+            p_opt = polished
+            x_opt = np.array(
+                [_bound_to_free(float(p_opt[k]), lb[k], ub[k]) for k in free_idx]) / unit
     y_fit = np.asarray(model_fcn(xv, p_opt), dtype=float)
     residuals = yv - y_fit
     metrics = fit_metrics(residuals, n_free, None if weights is None else w,
@@ -267,7 +292,8 @@ def curve_fit(
     n_obs = int(metrics["n"])  # points with a non-zero weight
     w_mean = float(np.sum(w * yv) / np.sum(w))
     ss_tot = float(np.sum(w * (yv - w_mean) ** 2))
-    r2 = 1 - metrics["chiSq"] / max(ss_tot, _EPS)
+    varies = ss_tot > negligible_ss(yv * sqrt_w)  # constant data: the old eps floor
+    r2 = 1 - metrics["chiSq"] / (ss_tot if varies else max(ss_tot, _EPS))
     dof = n_obs - n_free
     chi_sq_red = float(metrics["chiSqRed"])
     # Error scaling (Origin "Scale Error with sqrt(Reduced Chi-Sqr)"): always
@@ -275,12 +301,11 @@ def curve_fit(
     scaled = scale_errors or weights is None
     s2 = chi_sq_red if scaled else 1.0
     est = calc_errors and n_free > 0 and dof > 0
-    y_scale = float(np.linalg.norm(yv * sqrt_w))
     err_jtj, cov_jtj = _jtj_errors(resid_bound, p_opt, free_idx, lb, ub, m, s2, est, y_scale)
     # The Hessian costs O(n_free^2) model evaluations: always run when it is
     # the selected method, otherwise only as a cheap side-by-side (<= 20 free).
     est_hess = est and (covariance == "hessian" or n_free <= _HESSIAN_SIDE_MAX)
-    err_hess, cov_hess = _hessian_errors(cost, x_opt, free_idx, lb, ub, m, s2, est_hess)
+    err_hess, cov_hess = _hessian_errors(cost, x_opt, unit, free_idx, lb, ub, m, s2, est_hess)
     errors, covar = (err_jtj, cov_jtj) if covariance == "jtj" else (err_hess, cov_hess)
 
     warnings: list[str] = []
@@ -295,7 +320,7 @@ def curve_fit(
             "fit residual still falls along it; the optimizer stalled -- try another "
             "start value"
         )
-    if n_free > 0 and math.isfinite(r2) and r2 < 0 and ss_tot > _EPS:
+    if n_free > 0 and math.isfinite(r2) and r2 < 0 and varies:
         # Worse than a horizontal line through the mean: the simplex settled
         # in a degenerate solution (typically a peak collapsed between two
         # samples, far from the data's peak). "Converged" would be a lie.
@@ -386,6 +411,7 @@ def _jtj_errors(
 def _hessian_errors(
     cost: Callable[[NDArray[np.float64]], float],
     x_opt: NDArray[np.float64],
+    unit: NDArray[np.float64],
     free_idx: list[int],
     lb: NDArray[np.float64],
     ub: NDArray[np.float64],
@@ -397,8 +423,9 @@ def _hessian_errors(
     errors = np.full(m, np.nan)
     if not estimate:
         return errors, None
-    bjac = np.array([_bound_jacobian(float(x_opt[j]), lb[k], ub[k])
-                     for j, k in enumerate(free_idx)])
+    # ``cost`` and ``x_opt`` are in solver units: chain rule through ``unit``.
+    bjac = unit * np.array([_bound_jacobian(float(x_opt[j] * unit[j]), lb[k], ub[k])
+                            for j, k in enumerate(free_idx)])
     cov_free = hessian_covariance(_numerical_hessian(cost, x_opt), s2, bjac)
     if cov_free is None:
         return errors, None

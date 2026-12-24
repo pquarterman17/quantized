@@ -14,7 +14,7 @@ Pipeline
    ``0 < 2θ <= max_two_theta``.
 2. Build a fixed-width pseudo-Voigt (50–50 Gaussian/Lorentzian) basis, one column
    per peak, plus a linear background basis ``[1, 2θ]``; solve
-   ``[peaks | bg] · x = I_obs`` by least-squares, clamping peak intensities ``≥ 0``.
+   ``[peaks | bg] · x = I_obs`` by least-squares with peak intensities ``≥ 0``.
 3. ``χ² = Σ (model − obs)²`` scores the trial cell. An adaptive grid search steps
    each free axis ``± 0.02·a₀`` (halving on stalls), tying axes by crystal system
    (cubic ``a=b=c``; tetragonal ``a=b≠c``; else all three free).
@@ -43,6 +43,7 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
+from scipy.optimize import nnls
 
 from quantized.calc.crystallography import plane_spacings
 from quantized.calc.pawley_search import descend, start_search
@@ -328,7 +329,7 @@ def _build_model(
     """Fit peak intensities + a linear background by least-squares (``buildModel``).
 
     Each peak is a fixed-FWHM 50–50 pseudo-Voigt column; the background basis is
-    ``[1, 2θ]``. Solves ``[peaks | bg] · x = I`` and clamps peak intensities ``≥ 0``.
+    ``[1, 2θ]``. Solves ``[peaks | bg] · x = I`` with peak intensities ``≥ 0``.
     """
     n_pk = len(peaks)
     bg_basis = np.column_stack([np.ones_like(two_theta), two_theta])
@@ -347,9 +348,33 @@ def _build_model(
 
     design = np.column_stack([basis, bg_basis])
     coeffs, *_ = np.linalg.lstsq(design, intensity, rcond=None)
+    if np.any(coeffs[:n_pk] < 0.0):
+        coeffs = _solve_nonnegative(basis, bg_basis, intensity)
 
-    peak_intensity = np.asarray(np.maximum(coeffs[:n_pk], 0.0), dtype=float)
+    peak_intensity = np.asarray(coeffs[:n_pk], dtype=float)
     bg_coeff = coeffs[n_pk:]
     bg = np.asarray(bg_basis @ bg_coeff, dtype=float)
     model_y = np.asarray(basis @ peak_intensity + bg, dtype=float)
     return model_y, bg, peak_intensity
+
+
+def _solve_nonnegative(
+    basis: NDArray[np.float64],
+    bg_basis: NDArray[np.float64],
+    intensity: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    """Least squares with peak intensities ``>= 0`` and a free background.
+
+    Clamping the unconstrained solution is not the same thing: two peaks a
+    fraction of a width apart (pseudo-cubic tetragonal cells) solve to a huge
+    positive/negative pair, and zeroing only the negative one left the positive
+    one in the model (R_wp in the thousands). With the background columns first
+    in the QR, the constrained problem splits: NNLS on the lower-right block
+    for the peaks, then back-substitution for the background.
+    """
+    n_bg = bg_basis.shape[1]
+    q, r = np.linalg.qr(np.column_stack([bg_basis, basis]))
+    z = np.asarray(q.T @ intensity, dtype=float)
+    peaks, _norm = nnls(r[n_bg:, n_bg:], z[n_bg:], maxiter=50 * basis.shape[1])
+    bg_coeff = np.linalg.solve(r[:n_bg, :n_bg], z[:n_bg] - r[:n_bg, n_bg:] @ peaks)
+    return np.asarray(np.concatenate([peaks, bg_coeff]), dtype=float)

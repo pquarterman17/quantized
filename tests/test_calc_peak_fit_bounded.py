@@ -81,3 +81,47 @@ def test_every_model_runs_bounded(model):
 def test_default_is_unbounded_and_failures_carry_the_new_keys():
     r = fit_single_peak(X[:3], X[:3], 0.0, 1.0, seed_center=0.5)
     assert r["success"] is False and r["converged"] is False and r["center_at_bound"] is False
+
+
+_WIDE_X = np.linspace(0.0, 100.0, 4001)
+
+
+def _wide_lor(c: float, w: float, h: float) -> np.ndarray:
+    return h / (1.0 + 4.0 * ((_WIDE_X - c) / w) ** 2)
+
+
+def _wide_gau(c: float, w: float, h: float) -> np.ndarray:
+    return h * np.exp(-4.0 * np.log(2.0) * ((_WIDE_X - c) / w) ** 2)
+
+
+# (data, half window, the window integral of the fitted profile)
+_HEAVY_TAILED = {
+    "peak on a broad hump": (
+        lambda: _wide_lor(50, 0.6, 100) + _wide_gau(50, 8, 60), 3, 180.09),
+    "the same, wider window": (
+        lambda: _wide_lor(50, 0.6, 100) + _wide_gau(50, 8, 60), 6, 359.89),
+    "overlapping neighbour": (
+        lambda: _wide_lor(50, 0.8, 100) + _wide_lor(51.5, 2.5, 60) + 5, 3, 244.33),
+    "sloped background (m = 0.5: inf)": (
+        lambda: _wide_gau(50, 1, 100) + 3 * _WIDE_X, 6, 172.15),
+    "heavy tails": (lambda: 100 / (1 + np.abs(_WIDE_X - 50) / 0.5) + 5, 3, 148.24),
+}
+
+
+@pytest.mark.parametrize("name", _HEAVY_TAILED)
+def test_split_pearson_area_stays_finite_when_the_exponent_parks_on_its_bound(name: str) -> None:
+    """The whole-line area read 1e14 to 1e16, or inf, with success: True."""
+    y, half, windowed = _HEAVY_TAILED[name]
+    r = fit_single_peak(_WIDE_X, y(), 50 - half, 50 + half, seed_center=50,
+                        model="Split Pearson VII", bounded=True)
+    assert r["success"] and r["area_windowed"] is True
+    assert min(r["params"][4:6]) < 0.55
+    assert r["area"] == pytest.approx(windowed, rel=1e-3)
+
+
+@pytest.mark.parametrize("half", [1, 3, 6])
+def test_split_pearson_area_of_a_lorentzian_is_the_whole_line(half: int) -> None:
+    r = fit_single_peak(_WIDE_X, _wide_lor(50, 1, 100), 50 - half, 50 + half, seed_center=50,
+                        model="Split Pearson VII", bounded=True)
+    assert r["area_windowed"] is False
+    assert r["area"] == pytest.approx(np.pi / 2 * 100, rel=1e-6)

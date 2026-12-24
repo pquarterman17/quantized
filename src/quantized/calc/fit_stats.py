@@ -19,7 +19,8 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.special import betainc
 from scipy.stats import t as student_t
 
-from .fit_metrics import information_criteria
+from .fit_covariance import residual_jacobian
+from .fit_metrics import information_criteria, negligible_ss
 from .moments import excess_kurtosis_g2
 
 __all__ = ["fit_bands", "fit_compare", "observation_variance_on_grid", "residual_diagnostics"]
@@ -74,14 +75,21 @@ def fit_compare(
         yv, res, wv = yv[used], res[used], wv[used]
     n = yv.size
     p = n_params
+    w = np.ones(n) if wv is None else wv
     rss = float(np.sum(res**2))
-    tss = float(np.sum((yv - np.mean(yv)) ** 2))
     rmse = math.sqrt(rss / max(n, 1))
+    # Weighted sums when the fit was weighted, so R², the information criteria
+    # and the F-test describe the objective that was minimised (curve_fit's R²).
+    chi_sq = float(np.sum(w * res**2))
+    mean = float(np.sum(w * yv) / np.sum(w)) if n else 0.0
+    tss = float(np.sum(w * (yv - mean) ** 2))
+    floor = negligible_ss(np.sqrt(w) * yv)  # round-off of the data, not an absolute eps
+    exact = chi_sq <= floor
 
-    if tss < _EPS:
+    if tss <= floor:
         r2 = adj_r2 = float("nan")
     else:
-        r2 = 1 - rss / tss
+        r2 = 1 - chi_sq / tss
         # n - p, with p counting EVERY fitted parameter (intercept included):
         # Origin's NLFit, statsmodels and calc.fit_report. MATLAB fitCompare's
         # n - p - 1 treated p as the non-intercept count; the golden test
@@ -89,24 +97,22 @@ def fit_compare(
         dof_denom = n - p
         adj_r2 = 1 - (1 - r2) * (n - 1) / dof_denom if dof_denom > 0 else float("nan")
 
-    chi_sq = rss if wv is None else float(np.sum(wv * res**2))
     sum_log_w = 0.0 if wv is None else float(np.sum(np.log(wv)))
-    ic = information_criteria(chi_sq if chi_sq >= _EPS else 0.0, n, p, sum_log_w)
+    ic = information_criteria(0.0 if exact else chi_sq, n, p, sum_log_w)
     aic, aicc, bic = ic["AIC"], ic["AICc"], ic["BIC"]
 
     f_stat = f_pvalue = float("nan")
     if ref_in is not None and not math.isnan(n_params_ref):
-        ref = ref_in
         p_ref = n_params_ref
-        rss_ref = float(np.sum(ref**2))
-        if ref.size == n and p_ref < p and p < n:
+        if ref_in.size == n and p_ref < p and p < n:
+            chi_ref = float(np.sum(w * ref_in**2))
             df1 = p - p_ref
             df2 = n - p
-            if df2 > 0 and rss > _EPS:
-                f_stat = ((rss_ref - rss) / df1) / (rss / df2)
+            if df2 > 0 and not exact:
+                f_stat = ((chi_ref - chi_sq) / df1) / (chi_sq / df2)
                 x = df2 / (df2 + df1 * f_stat)
                 f_pvalue = float(betainc(df2 / 2, df1 / 2, x))
-            elif rss < _EPS:
+            elif exact:
                 f_stat, f_pvalue = float("inf"), 0.0
 
     return {
@@ -157,7 +163,7 @@ def residual_diagnostics(residuals: ArrayLike, weights: ArrayLike | None = None)
 
     mu = float(np.mean(r))
     s = float(np.std(r))  # population std (ddof=0)
-    if s < _EPS:
+    if float(np.sum((r - mu) ** 2)) <= negligible_ss(r):
         skew = kurt = nan
     else:
         skew = float(np.mean(((r - mu) / s) ** 3))
@@ -211,6 +217,36 @@ def observation_variance_on_grid(
     return np.asarray(np.interp(xg, ux, mean_v), dtype=float)
 
 
+def _model_jacobian(
+    model_fcn: ModelFn,
+    xg: NDArray[np.float64],
+    pp: NDArray[np.float64],
+    y_fit: NDArray[np.float64],
+    idx: list[int],
+) -> NDArray[np.float64]:
+    """``d model / d p[idx]`` on the grid, by ``calc.fit_covariance``'s steps.
+
+    The former fixed floor (``max(|p|*1e-7, 1e-10)``) was 100x a parameter of
+    1e-12 (a time constant in seconds), so its band was wrong. Grid points
+    where the model is undefined stay NaN instead of spoiling every step.
+    """
+    ok = np.isfinite(y_fit)
+
+    def values(p: NDArray[np.float64]) -> NDArray[np.float64]:
+        return np.asarray(model_fcn(xg, p), dtype=float)[ok]
+
+    jac = np.full((xg.size, len(idx)), np.nan)
+    jac[ok] = residual_jacobian(values, pp, idx)
+    for j, k in enumerate(idx):
+        bad = ok & ~np.isfinite(jac[:, j])
+        if np.any(bad):  # the model's domain ends beside p: step forward only
+            h = max(abs(float(pp[k])) * 1e-7, 1e-10)
+            plus = pp.copy()
+            plus[k] += h
+            jac[bad, j] = (np.asarray(model_fcn(xg, plus), dtype=float)[bad] - y_fit[bad]) / h
+    return jac
+
+
 def fit_bands(
     x_grid: ArrayLike,
     model_fcn: ModelFn,
@@ -257,13 +293,10 @@ def fit_bands(
                 "ciHi": nan_col, "piLo": nan_col, "piHi": nan_col, "level": level}
 
     y_fit = np.asarray(model_fcn(xg, pp), dtype=float)
-    dp = np.maximum(np.abs(pp) * 1e-7, 1e-10)
+    # Only parameters with a variance move the band; a held one is not perturbed.
+    idx = [j for j in range(p_count) if np.any(cov[j] != 0) or np.any(cov[:, j] != 0)]
     jac = np.zeros((m, p_count))
-    for j in range(p_count):
-        p_plus = pp.copy()
-        p_plus[j] += dp[j]
-        jac[:, j] = (np.asarray(model_fcn(xg, p_plus), dtype=float) - y_fit) / dp[j]
-
+    jac[:, idx] = _model_jacobian(model_fcn, xg, pp, y_fit, idx)
     var_ci = np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0)
     t_crit = float(student_t.ppf(1 - (1 - level) / 2, max(n_points - n_free, 1)))
     half_ci = t_crit * np.sqrt(var_ci)

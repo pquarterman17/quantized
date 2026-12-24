@@ -107,7 +107,9 @@ def _eval_rpn(rpn: list[dict[str, Any]], x: NDArray[np.float64], p: NDArray[np.f
     for tok in rpn:
         ttype = tok["type"]
         if ttype == "number":
-            stack.append(tok["value"])
+            # numpy scalars, not Python floats: (-8)^(1/3) is NaN, never a complex
+            # number, and 1/0 is inf, never ZeroDivisionError.
+            stack.append(np.float64(tok["value"]))
         elif ttype == "x":
             stack.append(x)
         elif ttype == "param":
