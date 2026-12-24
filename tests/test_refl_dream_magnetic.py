@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from quantized.calc.refl_dream import sample_reflectivity
-from quantized.calc.refl_dream_magnetic import _fold
+from quantized.calc.refl_dream_magnetic import MagneticBands, _fold
 from test_refl_flip_domains import _START, _data, _domains
 
 pytest.importorskip("bumps")
@@ -67,3 +67,19 @@ def test_the_angle_band_shows_one_sign_of_the_mirror_pair() -> None:
     np.testing.assert_array_equal(_fold(a)[1:4], [40.0, 0.0, 120.0])
     np.testing.assert_array_equal(_fold(np.array([np.nan, 30.0, 0.0])), [np.nan, 30.0, 0.0])
     np.testing.assert_array_equal(_fold(np.array([0.0, 180.0, 0.0])), [0.0, 180.0, 0.0])
+
+
+def test_the_angle_band_of_a_near_antiparallel_layer_does_not_straddle_the_cut() -> None:
+    bands = MagneticBands()
+    z = [0.0, 1.0]
+    # The first tilted layer (nearest the ambient, the far end) fixes the sign at +90.
+    bands._draws[("S1", 0)] = [
+        {"z": z, "nuclear": [0.0, 0.0], "magnetic": [1.0, 1.0], "angle": [a, 90.0]}
+        for a in (178.0, -178.0, 179.0, -179.0, -177.0)
+    ]
+    bands._names[("S1", 0)] = None
+    angle = bands.result()[0]["angle"]
+    # Unwrapped by hand: 178, 182, 179, 181, 183 -> median 181, all within 178..183.
+    assert angle["median"][0] == pytest.approx(181.0)
+    assert 178.0 <= angle["lo95"][0] <= angle["hi95"][0] <= 183.0
+    assert angle["median"][1] == pytest.approx(90.0)

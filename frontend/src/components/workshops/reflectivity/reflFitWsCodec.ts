@@ -25,17 +25,26 @@ function moment(v: unknown): WsMoment | null {
   return { scale: param(v.scale), angle: param(v.angle) };
 }
 
+/** Values per data set and field (`perSample`, and `kept`, what a data set had before it shared another's). */
+function sampleCells(v: unknown): WsLayer["perSample"] {
+  if (!isObj(v)) throw new Bad("perSample");
+  const out: WsLayer["perSample"] = {};
+  for (const [sid, cells] of Object.entries(v)) {
+    const id = oneOf<SampleId>(sid, SAMPLE_IDS);
+    if (!isObj(cells)) throw new Bad("cells");
+    out[id] = paramCells(cells, FIELDS);
+  }
+  return out;
+}
+
+/** The named cells that are there. */
+function paramCells<K extends string>(v: Record<string, unknown>, keys: readonly K[]): Partial<Record<K, WsParam>> {
+  return Object.fromEntries(keys.filter((k) => v[k] !== undefined).map((k) => [k, param(v[k])])) as Partial<Record<K, WsParam>>;
+}
+
 function layer(v: unknown): WsLayer {
   if (!isObj(v)) throw new Bad("layer");
-  const perSample: WsLayer["perSample"] = {};
-  if (v.perSample !== undefined) {
-    if (!isObj(v.perSample)) throw new Bad("perSample");
-    for (const [sid, cells] of Object.entries(v.perSample)) {
-      const id = oneOf<SampleId>(sid, SAMPLE_IDS);
-      if (!isObj(cells)) throw new Bad("cells");
-      perSample[id] = Object.fromEntries(FIELDS.filter((f) => cells[f] !== undefined).map((f) => [f, param(cells[f])]));
-    }
-  }
+  const perSample: WsLayer["perSample"] = v.perSample === undefined ? {} : sampleCells(v.perSample);
   const out: WsLayer = {
     id: need(str(v.id), "id"),
     name: str(v.name) ?? "",
@@ -71,6 +80,7 @@ function layer(v: unknown): WsLayer {
       }),
     );
   }
+  if (v.kept !== undefined) out.kept = sampleCells(v.kept);
   if (v.sldPending === true) out.sldPending = true;
   if (v.sldProbe === "xray" || v.sldProbe === "neutron") out.sldProbe = v.sldProbe;
   return out;
@@ -101,10 +111,7 @@ function repeatGroups(v: unknown, layers: WsLayer[]): WsRepeat[] | undefined {
 }
 
 const MIX_KEYS = ["fraction", "moment_scale", "moment_angle"] as const;
-/** A data set's own share and moment cells: the ones that are there. */
-function mixCells(v: Record<string, unknown>): Partial<Record<(typeof MIX_KEYS)[number], WsParam>> {
-  return Object.fromEntries(MIX_KEYS.filter((k) => v[k] !== undefined).map((k) => [k, param(v[k])]));
-}
+const SET_KEYS = ["scale", "background", "theta_offset", "sample_broadening"] as const;
 
 /** The stored model, or throws `Bad`. */
 export function decodeWsModel(v: unknown): WsModel {
@@ -122,7 +129,9 @@ export function decodeWsModel(v: unknown): WsModel {
       ...own("thetaOffset"),
       ...own("broadening"),
       ...(div !== undefined && div >= 0 ? { divergence: div } : {}),
-      ...(isObj(s.mix) ? { mix: mixCells(s.mix) } : {}),
+      ...(isObj(s.mix) ? { mix: paramCells(s.mix, MIX_KEYS) } : {}),
+      ...(isObj(s.mixKept) ? { mixKept: paramCells(s.mixKept, MIX_KEYS) } : {}),
+      ...(isObj(s.kept) ? { kept: paramCells(s.kept, SET_KEYS) } : {}),
     };
   });
   if (layers.length < 2 || samples.length === 0 || samples[0].id !== "S1") throw new Bad("ws shape");

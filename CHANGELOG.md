@@ -18,6 +18,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- Combine scans: the footprint correction on Q data in nm⁻¹ used the wrong incidence angle (about 10 times too large), leaving low-Q points under-corrected. Combine such scans again.
+- DREAM magnetisation-angle bands of a layer near antiparallel to the guide field (in a model with another tilted layer) could be far too wide or centred near 0°.
 - The integration centroid is unbiased and no longer noisy or blank for weak peaks.
 - RSM peak widths in Qx and Qz are correct for peaks aligned with the Q axes, not only with the scan angles.
 - The MCMC effective sample size was several times too small.
@@ -83,6 +85,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- The SLD depth profile of a stack whose repeat block has a thickness or roughness drift failed with a server error.
+- A reflectivity fit that uses sample broadening is now marked out of date when the beam divergence changes.
+- Restoring a saved reflectivity fit keeps the separate values a data set had before it shared another's.
+- The reflectivity Simulate pane says when the magnetic SLD or a second stack is not in its curves.
 - Fixed a memory leak that kept every closed or rebuilt plot alive, so memory no longer climbs as plots are opened and closed.
 - A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
 - The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.

@@ -17,6 +17,11 @@ export default function SimulatePane({ model, presets }: { model: WsModel; prese
   const setStatus = useApp((s) => s.setStatus);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // These two buttons send the first stack's nuclear layers only (reflWsSimulate): said when the model holds more.
+  const leftOut = [
+    ...(model.layers.some((l) => l.msld.value !== 0) ? ["the magnetic SLD"] : []),
+    ...(model.mixture ? ["the second stack"] : []),
+  ];
   const go = async (job: () => Promise<void>): Promise<void> => {
     setBusy(true);
     setError(null);
@@ -44,6 +49,7 @@ export default function SimulatePane({ model, presets }: { model: WsModel; prese
         <label className="qzk-field-lbl" style={{ textTransform: "none" }}>dQ/Q (1σ)</label>
         <BufferedNumberField aria-label="simulate resolution" value={grid.resolution} min={0} max={0.5} width={70} required onValue={(v) => v !== undefined && setGrid({ resolution: v })} />
       </div>
+      {leftOut.length > 0 && <div className="qzk-wsd-note">{`${leftOut.join(" and ")} ${leftOut.length > 1 ? "are" : "is"} not in these curves (the plots above show the whole model).`.replace(/^t/, "T")}</div>}
       <div className="qzk-wsr-actions">
         <button type="button" className="qz-btn" disabled={busy} onClick={() => void go(() => simulateToLibrary(model, presets, grid))}>
           Simulate R(Q)

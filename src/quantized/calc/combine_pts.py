@@ -177,7 +177,9 @@ def prepare(s: ScanInput, bgs: list[ScanInput], opt: Options) -> tuple[Pts, dict
     if opt.footprint:
         if s.footprint_done:
             raise ValueError(f"{s.name}: the footprint was already corrected in this data")
-        th = incidence_angle_deg(x, opt.x_mode, opt.wavelength)
+        # Q may be in nm⁻¹ (ORSO, canSAS); the angle needs it in Å⁻¹, like the wavelength.
+        per_nm = opt.x_mode == "q" and "nm" in s.x_unit.lower()
+        th = incidence_angle_deg(x * 0.1 if per_nm else x, opt.x_mode, opt.wavelength)
         k0 = 1.0 / beam_fraction(
             th, beam_width=opt.beam_width, sample_length=opt.sample_length, profile=opt.profile
         )

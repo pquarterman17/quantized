@@ -145,7 +145,7 @@ def sld_profile_route(req: SldProfileRequest) -> dict[str, Any]:
     if req.repeats:
         blocks = call_calc(raw_blocks, [r.model_dump() for r in req.repeats], len(layers))
         rows_out = engine_row_count(
-            [1] * len(layers), [RepeatBlock(a, b, n) for a, b, n, _ in blocks])
+            [1] * len(layers), [RepeatBlock(a, b, n) for a, b, n, *_ in blocks])
         if rows_out > PROFILE_MAX_ROWS:
             raise HTTPException(
                 status_code=422,

@@ -41,6 +41,24 @@ def _fold(angle: NDArray[np.float64]) -> NDArray[np.float64]:
     return np.asarray(wrapped, dtype=float)
 
 
+def _one_turn(angles: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Each depth's draws on one side of the +-180 cut, so percentiles can be taken: draws of an
+    antiparallel layer at 178 and -178 are 4 degrees apart, not 356. Only a column that spans
+    more than half a turn is moved (by whole turns, about its circular mean, taken as positive
+    near 180); such a band can then reach past 180."""
+    out = angles.copy()
+    for j in range(out.shape[1]):
+        col = out[:, j]
+        have = col[np.isfinite(col)]
+        if not have.size or np.ptp(have) <= 180.0:
+            continue
+        centre = float(np.degrees(np.angle(np.mean(np.exp(1j * np.radians(have))))))
+        if centre < -90.0:
+            centre += 360.0
+        out[:, j] = col - 360.0 * np.round((col - centre) / 360.0)
+    return out
+
+
 def _rows(draws: list[NDArray[np.float64]], grid: NDArray[np.float64], z: list[NDArray[np.float64]],
           *, step: bool) -> list[NDArray[np.float64]]:
     out = []
@@ -90,7 +108,7 @@ class MagneticBands:
             for d in draws:
                 raw = np.array([np.nan if a is None else a for a in d["angle"]], dtype=float)
                 ang.append(_fold(raw[::-1])[::-1])
-            stacked = np.vstack(_rows(ang, grid, zs, step=True))
+            stacked = _one_turn(np.vstack(_rows(ang, grid, zs, step=True)))
             with warnings.catch_warnings():  # a column with no magnetic draw is all-NaN: None
                 warnings.simplefilter("ignore", RuntimeWarning)
                 pct = np.nanpercentile(stacked, _PERCENTILES, axis=0)
