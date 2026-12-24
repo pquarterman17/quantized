@@ -161,5 +161,9 @@ def clear_labels_of_titles(fig: Any) -> None:
         x2, y2 = clear_of_numbers(
             x2, y2, w, h, gap, numbers, boxes
         )  # then clear of every panel's numbers
+        # the export's frames keep less page margin than Origin's: a label past the edge of the
+        # page comes back onto it (the screen reserves that margin instead, framedLabelOutsets.ts)
+        x2 = min(max(x2, 0.0), max(1.0 - w, 0.0))
+        y2 = min(max(y2, 0.0), max(1.0 - h, 0.0))
         if (x2, y2) != (x, 1.0 - y_up):
             t.set_position((x2, 1.0 - y2))
