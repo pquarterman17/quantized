@@ -22,23 +22,23 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.optimize import minimize
 
 from quantized.datastruct import DataStruct
 
 from .fit_covariance import (
     COVARIANCE_METHODS,
+    UNDETERMINED_WARNING,
     hessian_covariance,
     jtj_covariance,
+    rank_deficient,
     residual_jacobian,
 )
 from .fit_metrics import negligible_ss
 from .fit_polish import polish
 from .fit_simplex import (
     function_tolerance,
-    initial_simplex,
     nudge_inside,
-    settled_at_float_limit,
+    simplex_search,
     solver_scales,
     stalled_parameters,
     tolerance_factor,
@@ -182,7 +182,8 @@ def global_curve_fit(
     estimates)/``residuals``/``yFit``/``R2``/``RMSE`` (unweighted, y units)/
     ``chiSq`` (weighted), a ``shared``
     summary list, ``chiSqRed``, ``covar``, ``nTotal``, ``nFree``, ``exitFlag``,
-    ``warnings`` (a stalled parameter, as in ``curve_fit``; forces exitFlag 0).
+    ``warnings`` (a stalled or undetermined parameter, as in ``curve_fit``;
+    forces exitFlag 0).
 
     Long-run hooks (not in MATLAB; they never change the answer):
     ``progress_callback(fraction, message)`` fires once per Nelder-Mead
@@ -307,16 +308,12 @@ def global_curve_fit(
     stop_message = ""  # why the simplex stopped, when it did not converge
     if n_free > 0:
         fatol = function_tolerance(tol_fun * fine, cost(pf0))
-        res = minimize(
-            cost, pf0, method="Nelder-Mead", callback=on_iteration,
-            options={"maxiter": max_iter, "maxfev": max_iter * 4,
-                     "xatol": tol_x, "fatol": fatol,
-                     "initial_simplex": initial_simplex(pf0, transformed)},
-        )
-        pf_opt = np.asarray(res.x, dtype=float)
-        done = bool(res.success) or settled_at_float_limit(res.final_simplex, fatol, tol_x)
+        pf_opt, unit, done, _, stop_message = simplex_search(
+            lambda raw: cost_super(from_free_all(raw)), raw0, transformed,
+            max_iter=max_iter, max_fev=max_iter * 4, tol_x=tol_x, fatol=fatol,
+            callback=on_iteration,
+        )  # fmt: skip
         exit_flag = 1 if done else 0
-        stop_message = "" if done else str(res.message)
     else:
         pf_opt = pf0
         exit_flag = 1
@@ -340,8 +337,12 @@ def global_curve_fit(
     err_jtj = np.full(n_super, np.nan)
     err_hess = np.full(n_super, np.nan)
     covar: NDArray[np.float64] | None = None
-    if n_free > 0 and dof > 0:
-        jac = residual_jacobian(resid_super, sp_opt, slots, super_lb, super_ub, y_scale)
+    try:
+        jac = (residual_jacobian(resid_super, sp_opt, slots, super_lb, super_ub, y_scale)
+               if n_free else None)
+    except (ValueError, ArithmeticError):  # a model undefined beside the solution
+        jac = None
+    if jac is not None and dof > 0:
         cov_j = jtj_covariance(jac, chi_sq_red)
         cov_h: NDArray[np.float64] | None = None
         if covariance == "hessian" or n_free <= 20:
@@ -368,6 +369,8 @@ def global_curve_fit(
     if stop_message:  # not converged: say why (the optimizer's message, parameters on a bound)
         warnings = [*unconverged_reasons(stop_message, param_names, sp_opt, lo_all, hi_all,
                                          super_idx, len(sharing), slots, super_p0), *warnings]
+    if jac is not None and rank_deficient(jac):
+        warnings.append(UNDETERMINED_WARNING)
     if warnings:
         exit_flag = 0
 

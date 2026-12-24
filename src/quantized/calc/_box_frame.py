@@ -40,9 +40,21 @@ def rotate(
 
 
 def into_turn(value: float, coords: NDArray[np.float64]) -> float:
-    """``value`` mod 360 on the data's own branch: [-180, 180) or [0, 360)."""
-    lo = -180.0 if np.nanmin(coords) < 0 else 0.0
-    return float((value - lo) % 360.0 + lo)
+    """``value`` (an angle in degrees) in the convention of the axis ``coords``.
+
+    [0, 360) when the data go past 180, else [-180, 180) when they go below 0.
+    A value that then falls outside the data but has a 360-degree twin inside
+    them takes the twin, so a small excursion (-2..358, a readback of -0.001)
+    does not move a centroid at 200 to -160.
+    """
+    first, last = float(np.nanmin(coords)), float(np.nanmax(coords))
+    lo = -180.0 if last <= 180.0 and first < 0 else 0.0
+    out = float((value - lo) % 360.0 + lo)
+    if not first <= out <= last:
+        for twin in (out - 360.0, out + 360.0):
+            if first <= twin <= last:
+                return twin
+    return out
 
 
 def axis_mask(

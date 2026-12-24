@@ -17,12 +17,13 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-from scipy.optimize import minimize
 
 from .fit_covariance import (
     COVARIANCE_METHODS,
+    UNDETERMINED_WARNING,
     hessian_covariance,
     jtj_covariance,
+    rank_deficient,
     residual_jacobian,
 )
 from .fit_metrics import fit_metrics, negligible_ss
@@ -31,7 +32,7 @@ from .fit_simplex import (
     function_tolerance,
     initial_simplex,
     nudge_inside,
-    settled_at_float_limit,
+    simplex_search,
     solver_scales,
     stalled_parameters,
     tolerance_factor,
@@ -158,7 +159,8 @@ def curve_fit(
     A free parameter that never left its start while the cost still falls
     along it is reported in ``warnings`` and forces ``exitFlag`` 0, as do a
     model that is undefined (NaN/inf) at the fitted parameters and a fit that
-    ends worse than a constant (R² < 0).
+    ends worse than a constant (R² < 0), or whose final Jacobian is rank
+    deficient (``fit_covariance.rank_deficient``: parameters not determined).
 
     Fewer observations than free parameters is refused (ValueError); exactly as
     many fits, with a warning and ``chiSqRed``/``MSE``/``obsVar``/AIC/BIC/logLik NaN.
@@ -261,16 +263,11 @@ def curve_fit(
         exit_flag, n_iter = 0, 0
     elif n_free > 0:
         fatol = function_tolerance(tol_fun * tolerance_factor(yv, w), cost(p_free0))
-        res = minimize(
-            cost, p_free0, method="Nelder-Mead",
-            options={"maxiter": max_iter, "maxfev": max_iter * 2, "xatol": tol_x,
-                     "fatol": fatol,
-                     "initial_simplex": simplex},
-        )
-        x_opt = np.asarray(res.x, dtype=float)
-        done = bool(res.success) or settled_at_float_limit(res.final_simplex, fatol, tol_x)
+        x_opt, unit, done, n_iter, _ = simplex_search(
+            lambda raw: cost_bound(from_free(raw)), raw0, transformed,
+            max_iter=max_iter, max_fev=max_iter * 2, tol_x=tol_x, fatol=fatol,
+        )  # fmt: skip
         exit_flag = 1 if done else 0
-        n_iter = int(res.nit)
     else:
         x_opt = p_free0
         exit_flag, n_iter = 1, 0
@@ -301,7 +298,11 @@ def curve_fit(
     scaled = scale_errors or weights is None
     s2 = chi_sq_red if scaled else 1.0
     est = calc_errors and n_free > 0 and dof > 0
-    err_jtj, cov_jtj = _jtj_errors(resid_bound, p_opt, free_idx, lb, ub, m, s2, est, y_scale)
+    try:
+        jac = residual_jacobian(resid_bound, p_opt, free_idx, lb, ub, y_scale) if n_free else None
+    except (ValueError, ArithmeticError):  # a model undefined beside the solution
+        jac = None
+    err_jtj, cov_jtj = _jtj_errors(jac if est else None, free_idx, m, s2)
     # The Hessian costs O(n_free^2) model evaluations: always run when it is
     # the selected method, otherwise only as a cheap side-by-side (<= 20 free).
     est_hess = est and (covariance == "hessian" or n_free <= _HESSIAN_SIDE_MAX)
@@ -328,6 +329,8 @@ def curve_fit(
             "the fit is worse than a constant (R² < 0): it settled in a degenerate solution "
             "-- try Auto-guess or better start values"
         )
+    if jac is not None and rank_deficient(jac):
+        warnings.append(UNDETERMINED_WARNING)
     if warnings:
         exit_flag = 0  # never report a stalled or degenerate fit as converged
     if n_free > 0 and dof == 0:
@@ -384,22 +387,11 @@ def observation_variance(w: NDArray[np.float64], s2: float) -> NDArray[np.float6
 
 
 def _jtj_errors(
-    resid_bound: Callable[[NDArray[np.float64]], NDArray[np.float64]],
-    p_opt: NDArray[np.float64],
-    free_idx: list[int],
-    lb: NDArray[np.float64],
-    ub: NDArray[np.float64],
-    m: int,
-    s2: float,
-    estimate: bool,
-    y_scale: float = 0.0,
+    jac: NDArray[np.float64] | None, free_idx: list[int], m: int, s2: float
 ) -> tuple[NDArray[np.float64], NDArray[np.float64] | None]:
     """Origin/scipy errors: ``(JᵀWJ)⁻¹·s2`` in the bounded parameters."""
     errors = np.full(m, np.nan)
-    if not estimate:
-        return errors, None
-    jac = residual_jacobian(resid_bound, p_opt, free_idx, lb, ub, y_scale)
-    cov_free = jtj_covariance(jac, s2)
+    cov_free = None if jac is None else jtj_covariance(jac, s2)
     if cov_free is None:
         return errors, None
     covar = np.zeros((m, m))

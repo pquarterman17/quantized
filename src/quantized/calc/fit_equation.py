@@ -107,8 +107,9 @@ def _eval_rpn(rpn: list[dict[str, Any]], x: NDArray[np.float64], p: NDArray[np.f
     for tok in rpn:
         ttype = tok["type"]
         if ttype == "number":
-            # numpy scalars, not Python floats: (-8)^(1/3) is NaN, never a complex
-            # number, and 1/0 is inf, never ZeroDivisionError.
+            # numpy scalars, not Python floats: a negative base to a fractional
+            # power is NaN, never a complex number (a constant one is refused at
+            # parse, _check_real_powers), and 1/0 is inf, never ZeroDivisionError.
             stack.append(np.float64(tok["value"]))
         elif ttype == "x":
             stack.append(x)
@@ -155,6 +156,54 @@ def _compile(rpn: Rpn) -> EquationFcn:
     return fcn
 
 
+def _check_real_powers(eqn_str: str, rpn: Rpn) -> None:
+    """Refuse a constant negative number raised to a fractional power.
+
+    It has no real value, so a model holding one is NaN everywhere; say which
+    term it is instead. A base or exponent that involves ``x`` or a parameter
+    is left to evaluation (NaN there is a wall the fit goes around).
+    """
+    stack: list[tuple[int, bool]] = []  # per operand: its first RPN index, is it constant
+    for i, tok in enumerate(rpn):
+        kind = tok["type"]
+        if kind in ("number", "x", "param"):
+            stack.append((i, kind == "number"))
+            continue
+        if kind == "operator":
+            n_args = 2
+        elif kind == "function":
+            n_args = FUNCTION_ARITY[tok["value"]]
+        else:  # unary minus
+            n_args = 1
+        args = stack[-n_args:]
+        del stack[-n_args:]
+        constant = all(c for _, c in args)
+        if kind == "operator" and tok["value"] == "^" and constant:
+            split = args[1][0]
+            with np.errstate(all="ignore"):
+                base = np.float64(_eval_rpn(rpn[args[0][0]:split], np.empty(0), np.empty(0)))
+                power = np.float64(_eval_rpn(rpn[split:i], np.empty(0), np.empty(0)))
+            if base < 0 and np.isfinite(power) and power != np.floor(power):
+                term = rpn[args[0][0]:i + 1]
+                start = min(t["start"] for t in term)
+                end = max(t["end"] for t in term)
+                # Widen to the parentheses that belong to the term.
+                depth = lowest = 0
+                for ch in eqn_str[start:end]:
+                    depth += (ch == "(") - (ch == ")")
+                    lowest = min(lowest, depth)
+                for _ in range(-lowest):  # a ")" whose "(" is left of the term
+                    start = eqn_str.rindex("(", 0, start)
+                for _ in range(depth - lowest):
+                    end = eqn_str.index(")", end) + 1
+                raise EquationSyntaxError(
+                    f'"{eqn_str[start:end].strip()}" is a negative number to a fractional power, '
+                    "which has no real value (for a real odd root write -(8^(1/3)))",
+                    start, end,
+                )
+        stack.append((args[0][0], constant))
+
+
 def parse_equation(eqn_str: str) -> tuple[EquationFcn, list[str]]:
     """Parse ``eqn_str`` into ``(fcn, param_names)``. Port of fitting.parseEquation.
 
@@ -162,12 +211,14 @@ def parse_equation(eqn_str: str) -> tuple[EquationFcn, list[str]]:
     Strips a leading ``y =`` / ``f(x) =``. Safe: RPN is interpreted, never eval'd.
     """
     _, rpn, param_names, _ = parse_tokens(eqn_str)
+    _check_real_powers(eqn_str, rpn)
     return _compile(rpn), param_names
 
 
 def _parse_model(eqn_str: str) -> tuple[Rpn, Rpn, list[str]]:
     """``parse_tokens`` plus the fit-model vetting of parameter names."""
     tokens, rpn, param_names, spans = parse_tokens(eqn_str)
+    _check_real_powers(eqn_str, rpn)
     for name in param_names:
         if name.startswith("_"):
             raise EquationSyntaxError(

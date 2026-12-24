@@ -17,7 +17,7 @@ from scipy import stats
 from scipy.optimize import curve_fit as scipy_fit
 from scipy.stats import exponnorm
 
-from quantized.calc.fit_equation import parse_equation
+from quantized.calc.fit_equation import EquationSyntaxError, equation_model, parse_equation
 from quantized.calc.fit_models import evaluate
 from quantized.calc.fit_models_ode import ode_fit
 from quantized.calc.fit_simplex import nudge_inside
@@ -199,11 +199,27 @@ def test_gaussmod_is_finite_far_from_the_peak(w: float, t0: float) -> None:
 
 
 def test_equation_of_literals_is_never_complex_or_a_crash() -> None:
-    root, _ = parse_equation("a*x + (-8)^(1/3)")
     pole, _ = parse_equation("a + 1/0")
+    powers, _ = parse_equation("a*x^(1/3) + (-8)^2 + (-2)^x")
     with np.errstate(all="ignore"):
-        assert np.all(np.isnan(root([1.0, 2.0], [1.0])))
         assert np.all(np.isinf(pole([1.0], [1.0])))
+        assert_allclose(powers([1.0, 8.0], [1.0]), [63.0, 322.0])
+
+
+@pytest.mark.parametrize(
+    ("text", "term"),
+    [
+        ("a*x + (-8)^(1/3)", "(-8)^(1/3)"),
+        ("y = a*x + b + 0*(-8)^(1/3)", "(-8)^(1/3)"),
+        ("a*x+b+(-1)^0.5", "(-1)^0.5"),
+        ("a*x+(0-2)^1.5", "(0-2)^1.5"),
+    ],
+)
+def test_a_constant_negative_base_to_a_fraction_is_refused_by_name(text: str, term: str) -> None:
+    with pytest.raises(EquationSyntaxError) as info:
+        equation_model(text)
+    assert f'"{term}"' in str(info.value) and "no real value" in str(info.value)
+    assert text[info.value.start : info.value.end] == term
 
 
 def test_surface_fit_moves_a_parameter_started_mid_bounds() -> None:

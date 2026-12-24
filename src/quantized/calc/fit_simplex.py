@@ -26,12 +26,14 @@ from collections.abc import Callable, Sequence
 
 import numpy as np
 from numpy.typing import NDArray
+from scipy.optimize import minimize
 
 __all__ = [
     "function_tolerance",
     "initial_simplex",
     "nudge_inside",
     "settled_at_float_limit",
+    "simplex_search",
     "solver_scales",
     "stalled_parameters",
     "tolerance_factor",
@@ -78,7 +80,8 @@ _SMALL_SPREAD = 1e-3
 
 def solver_scales(x0: NDArray[np.float64], transformed: Sequence[bool]) -> NDArray[np.float64]:
     """Per-coordinate unit the optimiser works in: ``|x0|`` for an unbounded
-    parameter far from 1 (outside 1e-3..1e3), else 1.
+    parameter far from 1 (outside 1e-3..1e3), else 1. ``simplex_search``
+    re-derives it from the solution when the start was decades too large.
 
     ``xatol`` (and the numerical Hessian's step floor) are absolute, so a
     parameter of 1e-10 "converged" on its first simplex and one of 1e12 never
@@ -92,6 +95,62 @@ def solver_scales(x0: NDArray[np.float64], transformed: Sequence[bool]) -> NDArr
         if not transformed[k] and x[k] > 0 and not _UNIT_LO <= x[k] <= _UNIT_HI:
             scales[k] = x[k]
     return scales
+
+
+_RESCALE_AT = 10.0  # restart when the solution's unit is this much below the one used
+_MAX_RESTARTS = 3
+
+
+def simplex_search(
+    cost: Callable[[NDArray[np.float64]], float],
+    raw0: NDArray[np.float64],
+    transformed: Sequence[bool],
+    *,
+    max_iter: int,
+    max_fev: int,
+    tol_x: float,
+    fatol: float,
+    callback: Callable[[NDArray[np.float64]], None] | None = None,
+) -> tuple[NDArray[np.float64], NDArray[np.float64], bool, int, str]:
+    """Nelder-Mead on ``cost`` (of the free-space vector) from ``raw0`` ->
+    ``(x_opt, unit, converged, n_iter, message)``; the solution is
+    ``x_opt * unit``.
+
+    ``xatol`` is relative to ``unit`` (``solver_scales`` of the start), so a
+    start decades above the optimum stops early. While the solution's own unit
+    is ``_RESCALE_AT`` below the one used, the search is run again from there;
+    a restart is kept only if it does not raise the cost. A start whose units
+    are all 1 is solved exactly as a single run.
+    """
+    unit = solver_scales(raw0, transformed)
+    x0 = raw0 / unit
+    n_iter = 0
+    best: tuple[NDArray[np.float64], NDArray[np.float64], float] | None = None
+    done, message = False, ""
+    for _ in range(_MAX_RESTARTS + 1):
+        u = unit
+        res = minimize(
+            lambda v, u=u: cost(v * u), x0, method="Nelder-Mead", callback=callback,
+            options={"maxiter": max_iter, "maxfev": max_fev, "xatol": tol_x, "fatol": fatol,
+                     "initial_simplex": initial_simplex(x0, transformed)},
+        )  # fmt: skip
+        n_iter += int(res.nit)
+        if best is not None and not float(res.fun) <= best[2]:
+            break
+        x = np.asarray(res.x, dtype=float)
+        best = (x, unit, float(res.fun))
+        ok = bool(res.success) or settled_at_float_limit(res.final_simplex, fatol, tol_x)
+        done = done or ok
+        message = "" if done else str(res.message)
+        raw = x * unit
+        own = solver_scales(raw, transformed)
+        finer = (unit != 1) & (raw != 0) & (own * _RESCALE_AT < unit)
+        if not np.any(finer):
+            break
+        unit = np.where(finer, np.maximum(own, unit * 1e-9), unit)
+        x0 = raw / unit
+    assert best is not None
+    return best[0], best[1], done, n_iter, message
 
 
 def tolerance_factor(y: NDArray[np.float64], w: NDArray[np.float64]) -> float:

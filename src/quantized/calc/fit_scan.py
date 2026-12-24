@@ -40,6 +40,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.fit_autoguess import auto_guess
+from quantized.calc.fit_covariance import UNDETERMINED_WARNING
 from quantized.calc.fit_equation import equation_model
 from quantized.calc.fit_equation_init import auto_start
 from quantized.calc.fit_models import FIT_MODELS
@@ -167,7 +168,9 @@ def _registry_runner(
         xv, yv, model_fcn, p0, lower=spec["lb"], upper=spec["ub"], weights=weights,
         max_iter=max_iter,
     )
-    if max_iter is not None and int(result["exitFlag"]) != 1:
+    # An undetermined fit is not a slow one: keep it, listed as not converged.
+    if (max_iter is not None and int(result["exitFlag"]) != 1
+            and UNDETERMINED_WARNING not in result["warnings"]):
         raise _TooSlowError(
             f"skipped: too slow (no convergence within {max_iter} iterations in a default "
             "scan; select the model explicitly to fit it fully)"
