@@ -8774,7 +8774,7 @@ export interface paths {
         put?: never;
         /**
          * Kiessig Thickness
-         * @description t = 2π/ΔQ (no refraction correction; a note says so when SLD/Qc is sent).
+         * @description t = 2π/ΔQ, or refraction-corrected from fringe positions Q1, Q2 (+ SLD/Qc).
          */
         post: operations["kiessig_thickness_api_thin_film_kiessig_thickness_post"];
         delete?: never;
@@ -15347,8 +15347,17 @@ export interface components {
         };
         /** KiessigRequest */
         KiessigRequest: {
+            /**
+             * Delta M
+             * @default 1
+             */
+            delta_m?: number;
             /** Delta Q */
-            delta_q: number;
+            delta_q?: number | null;
+            /** Q1 */
+            q1?: number | null;
+            /** Q2 */
+            q2?: number | null;
             /** Qc */
             qc?: number | null;
             /** Sld */

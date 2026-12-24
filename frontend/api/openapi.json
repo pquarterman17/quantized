@@ -16694,9 +16694,43 @@
       },
       "KiessigRequest": {
         "properties": {
+          "delta_m": {
+            "default": 1,
+            "title": "Delta M",
+            "type": "integer"
+          },
           "delta_q": {
-            "title": "Delta Q",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Q"
+          },
+          "q1": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q1"
+          },
+          "q2": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q2"
           },
           "qc": {
             "anyOf": [
@@ -16721,9 +16755,6 @@
             "title": "Sld"
           }
         },
-        "required": [
-          "delta_q"
-        ],
         "title": "KiessigRequest",
         "type": "object"
       },
@@ -60277,7 +60308,7 @@
     },
     "/api/thin-film/kiessig-thickness": {
       "post": {
-        "description": "t = 2\u03c0/\u0394Q (no refraction correction; a note says so when SLD/Qc is sent).",
+        "description": "t = 2\u03c0/\u0394Q, or refraction-corrected from fringe positions Q1, Q2 (+ SLD/Qc).",
         "operationId": "kiessig_thickness_api_thin_film_kiessig_thickness_post",
         "requestBody": {
           "content": {
