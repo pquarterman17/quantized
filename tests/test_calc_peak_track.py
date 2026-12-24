@@ -45,6 +45,18 @@ def test_track_follows_drifting_peak() -> None:
     assert_allclose(r["center"], centers, atol=1e-2)
 
 
+@pytest.mark.parametrize("level", [0.0, -3.0, 7.0])
+def test_a_flat_window_is_not_a_peak_without_a_baseline(level: float) -> None:
+    x = np.linspace(-5.0, 5.0, 121)
+    peak = 3.0 * np.exp(-((x - 0.4) ** 2) / (2 * 0.8**2))
+    scans = [(x, peak), (x, np.full_like(x, level)), (x, peak)]
+    r = track_peak(scans, 0.3, window=2.0)
+    assert r["found"] == [True, False, True]
+    assert ("minimum height" if level < 0 else "flat") in r["reason"][1]
+    # Follow kept the last real position, not the window edge.
+    assert_allclose(r["center"][2], 0.4, atol=1e-3)
+
+
 def test_no_follow_loses_peak_that_drifts_out_of_window() -> None:
     # Peak migrates far; without follow the fixed window around the seed loses it.
     centers = [45.0, 46.0, 47.5, 49.0]

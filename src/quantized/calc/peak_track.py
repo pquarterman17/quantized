@@ -72,6 +72,10 @@ def _fit_window(
     peak_h, peak_x = float(y_seg[peak_idx]), float(x_seg[peak_idx])
     if peak_h < min_height:
         return None, "highest point in the window is below the minimum height"
+    # Without a baseline, an all-zero or constant window "fits" a vanishing or
+    # pinned shape with R² near 1 at the window edge, which Follow would chase.
+    if baseline == "none" and (peak_h <= 0 or float(np.ptp(y_seg)) <= 1e-9 * peak_h):
+        return None, "nothing rises above zero: the window is empty or flat"
 
     p0 = [peak_h, peak_x, hw / 3.0]
     lower = [0.0, position - hw, 0.0]
