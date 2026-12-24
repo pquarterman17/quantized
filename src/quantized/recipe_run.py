@@ -266,7 +266,15 @@ def _fit(data: DataStruct, p: Mapping[str, Any]) -> tuple[dict[str, Any], int]:
         raise ValueError("no finite X/Y pairs are available to fit")  # the app's message
     kwargs: dict[str, Any] = {}
     if isinstance(p.get("p0"), list):
-        kwargs["p0"] = p["p0"]
+        # A start the user did not type is guessed from THIS input, as the app's
+        # replay and the exported script do (lib/fitAutoStart.ts); a held one stays.
+        auto = p.get("autoStart") if isinstance(p.get("yKey"), int) else None
+        fixed = p.get("fixed")
+        held: list[Any] = fixed if isinstance(fixed, list) else []
+        kwargs["p0"] = [
+            None if i in (auto or ()) and not (i < len(held) and held[i]) else v
+            for i, v in enumerate(p["p0"])
+        ]
         for key in ("lower", "upper", "fixed", "constraints"):
             if isinstance(p.get(key), list):
                 kwargs[key] = p[key]

@@ -104,13 +104,14 @@ export async function templateFitRequest(
       const typed = num(r.start);
       if (typed !== null && !Number.isFinite(typed)) throw new Error(`${r.name}: start is not a number`);
       if (typed !== null) return typed;
-      if (r.fixed) throw new Error(`${r.name}: a held parameter needs a start`);
+      if (r.fixed && !r.tie?.trim()) throw new Error(`${r.name}: a held parameter needs a start`);
       const v = Number.isFinite(g[i]) ? g[i]! : 1;
       return Math.min(Math.max(v, lower[i]!), upper[i]!);
     });
     request.lower = boundsForWire(lower);
     request.upper = boundsForWire(upper);
-    if (t.rows.some((r) => r.fixed || r.tie?.trim())) request.fixed = t.rows.map((r) => r.fixed);
+    // A tied row is not held, whatever its (disabled) Hold box was before the tie.
+    if (t.rows.some((r) => r.fixed || r.tie?.trim())) request.fixed = t.rows.map((r) => r.fixed && !r.tie?.trim());
     if (t.rows.some((r) => r.tie?.trim())) request.constraints = t.rows.map((r) => r.tie?.trim() ?? "");
   }
   if (pairs.n !== pairs.keep.length) notes.push(`${pairs.n - pairs.keep.length} gap rows excluded`);

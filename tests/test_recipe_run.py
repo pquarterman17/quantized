@@ -373,3 +373,14 @@ def test_a_step_parameter_the_runner_does_not_know_fails_the_run(
     recipe = parse_recipe(_recipe(_step(kind, "Step", params)))
     with pytest.raises(ValueError, match=why):
         run_recipe(recipe, qz.DataStruct.create([0.0, 1.0, 2.0], [1.0, 2.0, 3.0]))
+
+
+def test_an_automatic_start_is_guessed_from_each_input_not_reused() -> None:
+    x = np.linspace(0.0, 10.0, 101)
+    y = 5.0 * np.exp(-0.5 * ((x - 8.0) / 0.5) ** 2)
+    step = _step("fit", "Fit", {
+        "model": "Gaussian", "yKey": 0, "xKey": None, "statsVersion": 2,
+        "p0": [5.0, 1.0, 0.1], "autoStart": [1, 2],  # the first file's peak was at 1
+    })  # fmt: skip
+    _, fit = run_recipe(parse_recipe(_recipe(step)), qz.DataStruct.create(x, y)).fits[0]
+    assert fit["params"][1] == pytest.approx(8.0, abs=1e-3)

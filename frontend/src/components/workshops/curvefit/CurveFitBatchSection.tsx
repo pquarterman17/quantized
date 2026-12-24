@@ -81,7 +81,7 @@ export default function CurveFitBatchSection({ modelName, model, paramRows, weig
     ran.current = {
       model: modelName, columns: batchColumns(model?.paramNames ?? paramRows.map((r) => r.name)),
       // The parameters this run held: they have no error, and the graph table says so.
-      ...(!rowsAreDefault(paramRows, model) && paramRows.some((r) => r.fixed) ? { fixed: paramRows.map((r) => r.fixed) } : {}),
+      ...(!rowsAreDefault(paramRows, model) && paramRows.some((r) => r.fixed) ? { fixed: paramRows.map((r) => r.fixed && !r.tie?.trim()) } : {}),
       ...(seedFromPrevious ? { seeded: true } : {}),
     };
     const parsed = parseFitParams(paramRows, model);
