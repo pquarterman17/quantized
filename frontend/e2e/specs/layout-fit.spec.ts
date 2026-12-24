@@ -90,8 +90,8 @@ async function expectEveryToolReachable(page: Page, dock: Locator): Promise<void
   expect(all.length).toBeGreaterThanOrEqual(23);
   const missing = all.filter((n) => !inside.includes(n));
   if (missing.length === 0) return;
-  expect(inside).toContain("Toolbar Options");
-  await dock.getByRole("button", { name: "Toolbar Options" }).click();
+  expect(inside).toContain("Toolbar options");
+  await dock.getByRole("button", { name: "Toolbar options" }).click();
   const menu = page.getByRole("menu");
   await expect(menu).toBeVisible();
   const menuText = (await menu.innerText()).replace(/\s+/g, " ");

@@ -146,7 +146,7 @@ describe("PeakWizardPanel", () => {
 
     // ⑤ report
     fireEvent.click(screen.getByText("Report", { selector: ".qzk-wizard-step" }));
-    fireEvent.click(screen.getByRole("button", { name: "→ Report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     expect(emitMock).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "multipeak_fit" }),
@@ -178,7 +178,7 @@ describe("PeakWizardPanel", () => {
     // No baseline picked: the route default applies (nothing silently changed).
     expect(integrateMock.mock.calls[0]![0]).not.toHaveProperty("baseline");
 
-    fireEvent.click(screen.getByRole("button", { name: "→ Report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     expect(emitMock).toHaveBeenCalledWith(expect.objectContaining({ kind: "integrate" }));
   });

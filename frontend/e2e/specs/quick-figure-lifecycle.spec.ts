@@ -13,7 +13,7 @@
 //
 // Save/reload path: driven through the REAL File menu — "Save workspace
 // (.dwk)…" triggers a real browser download (`saveBlob`, an anchor+Blob
-// click, see store/workspaceIO.ts), and "Open workspace (.dwk)…" opens a
+// click, see store/workspaceIO.ts), and "Open workspace…" opens a
 // real native `<input type="file">` (lib/openFilePicker.ts) — so the file
 // dialogs ARE driveable headlessly via Playwright's `download` and
 // `filechooser` events, no jsdom/store-only fallback needed. This is the
@@ -234,7 +234,7 @@ test("Quick Figure survives create -> edit -> save/close -> reopen -> project sa
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await chooseFiles(
     page,
-    () => page.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(),
+    () => page.getByRole("menuitem", { name: "Open workspace…", exact: true }).click(),
     savedPath!,
   );
   // Replacing a non-empty workspace confirms first (hasWorkspaceContent).

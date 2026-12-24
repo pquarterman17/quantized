@@ -186,7 +186,7 @@ describe("Peak analyzer — model engine setup (step 3)", () => {
     expect(useApp.getState().fitOverlay).toBeNull();
     step("Report");
     expect(screen.getByText(/re-fit in step 4 before integrating or reporting/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "→ Report" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add to report" })).toBeDisabled();
   });
 
   it("the tie dropdown lists only same-kind parameters", async () => {
@@ -328,7 +328,7 @@ describe("Peak analyzer — model fit results (step 4)", () => {
     await waitFor(() => expect(screen.getByLabelText("fit metrics")).toBeInTheDocument());
     expect(useApp.getState().fitOverlay?.datasetId).toBe("d1");
     step("Report");
-    fireEvent.click(screen.getByRole("button", { name: "→ Report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     const sent = emitMock.mock.calls[0][0] as { kind: string; result: Record<string, unknown> };
     expect(sent.kind).toBe("peak_model_fit");

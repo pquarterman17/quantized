@@ -51,7 +51,7 @@ export default function RangeHiddenNotice({ payload, styles, defaultTrace, moreI
       style={{ position: "absolute", top: "45%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 5, maxWidth: "80%", display: "flex", alignItems: "center", gap: 8, padding: "4px 8px", fontSize: 12 }}
     >
       <span>No curve of this graph is inside the fixed axis range ({describeRanges({ xLim, yLim, y2Lim })}).</span>
-      <button type="button" className="qz-btn" onClick={() => resetAxisRanges(windowId)}>Reset to autoscale</button>
+      <button type="button" className="qz-btn" onClick={() => resetAxisRanges(windowId)}>Autoscale</button>
     </div>
   );
 }

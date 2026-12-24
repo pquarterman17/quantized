@@ -121,7 +121,7 @@ test("replace-workspace confirm: Cancel keeps it; off in Preferences opens witho
 
   const open = async () => {
     await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-    await chooseFiles(page, () => page.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), saved);
+    await chooseFiles(page, () => page.getByRole("menuitem", { name: "Open workspace…", exact: true }).click(), saved);
   };
   // ON by default: the confirm appears; Cancel changes nothing.
   await open();

@@ -1,6 +1,6 @@
 // CurveFitPanel — a fit result belongs to the dataset and model it was fit
 // for. The hook used to keep the last result across a dataset switch or a
-// model pick, so "→ Report" titled and referenced the CURRENT dataset/model
+// model pick, so "Add to report" titled and referenced the CURRENT dataset/model
 // while shipping the previous one's parameters.
 
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
@@ -63,33 +63,33 @@ async function fitFirst(): Promise<void> {
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Fit" }));
   });
-  expect(await screen.findByRole("button", { name: "→ Report" })).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "Add to report" })).toBeInTheDocument();
 }
 
 describe("CurveFitPanel — a result follows the dataset and model it was fit for", () => {
   it("does not offer first.dat's fit as a report on second.dat", async () => {
     await fitFirst();
     act(() => useApp.setState({ activeId: "d2" }));
-    expect(screen.queryByRole("button", { name: "→ Report" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add to report" })).toBeNull();
     expect(screen.queryByRole("cell", { name: "R²" })).toBeNull();
   });
 
   it("does not offer a Linear fit as an Exponential report", async () => {
     await fitFirst();
     fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Exponential" } });
-    expect(screen.queryByRole("button", { name: "→ Report" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add to report" })).toBeNull();
     // Picking the fitted model again brings its result back.
     fireEvent.change(screen.getByLabelText("Model"), { target: { value: "Linear" } });
-    fireEvent.click(screen.getByRole("button", { name: "→ Report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
     await act(async () => {});
     expect(vi.mocked(reportEmit).mock.calls[0]![0]).toMatchObject({ model_name: "Linear", title: "Linear fit — first.dat" });
   });
 
-  it("→ Report emits the confidence level the Fit report section shows", async () => {
+  it("Add to report emits the confidence level the Fit report section shows", async () => {
     reportPrefs.level = 0.99;
     try {
       await fitFirst();
-      fireEvent.click(screen.getByRole("button", { name: "→ Report" }));
+      fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
       await act(async () => {});
       // Before the fix: always 0.95, whatever the panel's level was.
       expect(vi.mocked(reportEmit).mock.calls[0]![0].result).toMatchObject({ ciLevel: 0.99 });
@@ -108,7 +108,7 @@ describe("CurveFitPanel — a result follows the dataset and model it was fit fo
     });
     act(() => useApp.setState({ activeId: "d2" }));
     await act(async () => land({ params: [10, 0], errors: [0.1, 0.2], R2: 1, RMSE: 0, yFit: [10, 20, 30, 40] }));
-    expect(screen.queryByRole("button", { name: "→ Report" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add to report" })).toBeNull();
     // The fit is still recorded on the dataset it ran on.
     expect(useApp.getState().datasets.find((d) => d.id === "d1")?.fitSpec).toBeTruthy();
   });

@@ -287,7 +287,7 @@ export function StepReport({ w }: { w: PeakWizardState }) {
           disabled={w.reportBusy || (mode === "fit" ? !w.canReportFit : !w.integrateResult)}
           onClick={() => void w.toReport()}
         >
-          {w.reportBusy ? "Reporting…" : "→ Report"}
+          {w.reportBusy ? "Adding…" : "Add to report"}
         </Button>
       </div>
       <div style={{ display: "flex", gap: 6, alignItems: "flex-end", marginTop: 12 }}>

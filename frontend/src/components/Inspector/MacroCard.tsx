@@ -63,7 +63,7 @@ export default function MacroCard() {
           Copy script
         </Button>
         <Button size="sm" onClick={downloadScript} disabled={steps.length === 0}>
-          Download .py
+          Export script
         </Button>
       </div>
     </Card>

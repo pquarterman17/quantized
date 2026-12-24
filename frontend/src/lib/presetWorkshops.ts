@@ -34,7 +34,7 @@ export const PRESET_WORKSHOPS: Readonly<Record<string, PresetWorkshopInfo>> = {
   "signal-processing": { label: "Signal processing", schema: 1, runLabel: "Create new worksheet", generic: true },
   "sims-align": { label: "SIMS align", schema: 1, runLabel: "Create aligned worksheet", generic: true },
   "sims-compare": { label: "SIMS compare", schema: 1, runLabel: "Create comparison", generic: true },
-  "sims-region": { label: "SIMS region", schema: 1, runLabel: "Add to Reports", generic: true },
+  "sims-region": { label: "SIMS region", schema: 1, runLabel: "Add to report", generic: true },
   sims: { label: "SIMS depth profile", schema: 1, runLabel: "Create processed dataset", generic: true },
   "surface-fit": { label: "Surface fit", schema: 1, runLabel: "Fit", generic: true },
   "stats-tests": { label: "Statistical tests", schema: 1, runLabel: "Run test", generic: true },

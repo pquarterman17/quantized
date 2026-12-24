@@ -50,7 +50,7 @@ function openPageSetup(s: StoreGet): void {
   );
 }
 
-/** "Send figure to report…" (P3.6). Same `runLazy` + `.then(act,
+/** "Add figure to report…" (P3.6). Same `runLazy` + `.then(act,
  *  onLoadFailure)` shape as `openPageSetup` above. Exported so the plot
  *  context menu's "Send to report…" (components/Stage/PlotContextMenu.tsx)
  *  runs this exact path — same busy indicator, same load-failure toast.
@@ -111,7 +111,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "waterfall",
       group: "Plot",
       section: "Layout",
-      label: "Waterfall…",
+      label: "Waterfall",
       // Body lazy (bundle diet slice 34): the stacking runs after the click, so it loads then.
       run: () => void runLazy("Loading waterfall…", () => import("./waterfallCommand")).then((m) => m.applyWaterfall(), onLoadFailure),
     },
@@ -119,11 +119,11 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "waterfall-export",
       group: "Plot",
       section: "Layout",
-      label: "Waterfall data export (CSV / 3-D)…",
+      label: "Waterfall data export…",
       run: () => s().setWaterfallOpen(true),
     },
     { id: "contour-scattered", group: "Plot", section: "Layout", label: "Contour from scattered XYZ…", run: () => graphFormatCommand(s, (m) => m.contourFromScattered) },
-    { id: "function-plot", group: "Plot", section: "Layout", label: "Function plot (y = f(x))…", run: () => s().setDatasetMathOpen(true, "function") },
+    { id: "function-plot", group: "Plot", section: "Layout", label: "Function plot…", run: () => s().setDatasetMathOpen(true, "function") },
     {
       // P3.5: the unified browse surface. Plot-specific operations remain one
       // click away in the existing manager rather than being duplicated here.
@@ -139,7 +139,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "autoscale",
       group: "Plot",
       section: "Axes",
-      label: "Autoscale / reset view",
+      label: "Autoscale",
       shortcut: "A",
       run: () => s().recordView(
         { xLim: s().xLim, yLim: s().yLim },
@@ -307,7 +307,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
         ["panel-row", "Panel: side by side", "row"],
         ["panel-column", "Panel: stacked", "column"],
         ["panel-grid", "Panel: grid", "grid"],
-        ["panel-overlay", "Panel: overlay (separate scales)", "overlay"],
+        ["panel-overlay", "Panel: overlay with separate Y scales", "overlay"],
       ] as const
     ).map(([id, label, layout]) => ({
       id,
@@ -372,7 +372,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "send-figure-to-report",
       group: "Plot",
       section: "Export",
-      label: "Send figure to report…",
+      label: "Add figure to report…",
       run: () => void sendFigureToReport(s),
     },
     // ── Figures audit #6 / #8: the Axis dialog and the plot-type gallery

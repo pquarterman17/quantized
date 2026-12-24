@@ -115,7 +115,7 @@ describe("Peaks panel fits: out of date after the find settings change", () => {
     await fitTogether();
     await findAgain("0.5");
     await screen.findByText(OUT_OF_DATE);
-    const report = screen.getByRole("button", { name: "→ Report" });
+    const report = screen.getByRole("button", { name: "Add to report" });
     expect(report).toBeDisabled();
     expect(report.getAttribute("title")).toMatch(/Fit again/);
     fireEvent.click(report);
@@ -130,7 +130,7 @@ describe("Peaks panel fits: out of date after the find settings change", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fit all together" }));
     await waitFor(() => expect(screen.queryByText(OUT_OF_DATE)).toBeNull());
     expect(fitMultiPeak).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole("button", { name: "→ Report" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add to report" })).toBeEnabled();
   });
 
   it("Fit each gets the same marker", async () => {

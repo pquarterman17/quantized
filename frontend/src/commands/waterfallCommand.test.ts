@@ -76,7 +76,7 @@ describe("applyWaterfall", () => {
   it("is what the Plot menu's Waterfall… item runs", async () => {
     useApp.setState({ datasets: [MULTI], selectedIds: ["m"], activeId: "m" });
     const item = buildPlotCommands(useApp.getState).find((a) => a.id === "waterfall")!;
-    expect(item.label).toBe("Waterfall…");
+    expect(item.label).toBe("Waterfall");
     void item.run();
     // The state is set synchronously for a single multi-curve graph.
     await new Promise((r) => setTimeout(r, 0));

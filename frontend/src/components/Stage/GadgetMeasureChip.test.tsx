@@ -113,7 +113,7 @@ describe("GadgetMeasureChip", () => {
       return !disabled;
     };
     expect(enabled(chip(), /Commit/)).toBe(true);
-    expect(enabled(chip(), /Report/)).toBe(true);
+    expect(enabled(chip(), /Add to report/)).toBe(true);
     expect(enabled(chip({ busy: true }), /Commit/)).toBe(false);
     measured({ mode: "intersect", r: inter(0), bKey: 1 });
     expect(enabled(chip(), /Commit/)).toBe(false);

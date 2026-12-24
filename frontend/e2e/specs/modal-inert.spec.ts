@@ -136,7 +136,7 @@ const dialogStates = (page: Page) =>
   );
 
 async function openHelpFromPalette(page: Page): Promise<void> {
-  await runPaletteCommand(page, "Help topics…");
+  await runPaletteCommand(page, "Help topics");
   await expect(page.getByRole("dialog", { name: "Help" })).toBeVisible();
 }
 

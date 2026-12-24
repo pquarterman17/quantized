@@ -167,10 +167,10 @@ export function panelOf(panels: Box[], box: Box): number {
 export interface WireLayer { kind: string; auto?: boolean; rows?: string[][]; panel?: number; at: number[] }
 export interface ExportLayers { path: string; body: Record<string, unknown>; url: string; headers: Record<string, string>; layers: { panel: number; layer: WireLayer }[] }
 
-/** The figure request "Export figure (quick dialog)" posts for the view on show (the app's own request: nothing is clicked in a
+/** The figure request "Quick export figure" posts for the view on show (the app's own request: nothing is clicked in a
  *  browser pane; the file's download is ignored), with each layer and the panel it rides. */
 export async function exportRequest(page: Page): Promise<ExportLayers> {
-  await runPaletteCommand(page, "Export figure (quick dialog)…");
+  await runPaletteCommand(page, "Quick export figure…");
   const dialog = page.getByRole("dialog", { name: "Export figure" });
   await expect(dialog).toBeVisible();
   await dialog.getByLabel("Format").selectOption("png");

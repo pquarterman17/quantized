@@ -1,5 +1,5 @@
 // A fixed axis range that leaves not one point of a MULTI-PANEL view in sight gives blank panels that say nothing. The view
-// says so once ("Reset to autoscale" clears it in one undoable step); it stays silent while any panel still has a curve in view,
+// says so once ("Autoscale" clears it in one undoable step); it stays silent while any panel still has a curve in view,
 // and a page grid whose panels hold ranges of their own says so without offering a reset. Every view of the layers spec.
 
 import { expect, test, type Page } from "@playwright/test";
@@ -48,7 +48,7 @@ for (const { view, fixture } of VIEWS) {
     await expect(notice).toContainText("No curve of this view is inside the fixed axis range");
     if (OUT) await page.screenshot({ path: `${OUT}/range-notice-${view}.png` });
     expect(await a.get(view === "breakx" ? "yLim" : "xLim"), "never changed by itself").toEqual([1e6, 2e6]);
-    await notice.getByRole("button", { name: "Reset to autoscale" }).click();
+    await notice.getByRole("button", { name: "Autoscale" }).click();
     await expect(notice).toHaveCount(0);
     expect(await a.get(view === "breakx" ? "yLim" : "xLim")).toBeNull();
     await a.call("backView"); // undoable

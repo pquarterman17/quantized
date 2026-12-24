@@ -10,7 +10,7 @@ export const WINDOW_NOTES_A: readonly WindowNote[] = [
     windowTitle: "Analysis result",
     topic: "Result figures",
     detail:
-      "Figures from statistical and result tables are frozen from the saved tables. They remain reproducible if the source changes, and open as ordinary editable Quantized figures. For a fit result, Open plot and Send to report regenerate the fitted curve from the saved model and parameters. Build source figure starts an editable draft from the recorded source curve, and the saved figure keeps the fitted curve on pages and in exports. For a peak-table result, the actions plot the recorded source curve only: the peak table and CSV preserve the fitted values, but a reusable fitted curve is not stored in the result. For other results, figures use the result's recorded output (or source) and channels; Build figure opens an editable draft, and Send to report captures the configured plot.",
+      "Figures from statistical and result tables are frozen from the saved tables. They remain reproducible if the source changes, and open as ordinary editable Quantized figures. For a fit result, Open plot and Add to report regenerate the fitted curve from the saved model and parameters. Build source figure starts an editable draft from the recorded source curve, and the saved figure keeps the fitted curve on pages and in exports. For a peak-table result, the actions plot the recorded source curve only: the peak table and CSV preserve the fitted values, but a reusable fitted curve is not stored in the result. For other results, figures use the result's recorded output (or source) and channels; Build figure opens an editable draft, and Add to report captures the configured plot.",
   },
   {
     id: "analysis-result-fit-statistics",

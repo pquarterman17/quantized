@@ -31,7 +31,7 @@ Readers that must call it (all do, through that one function):
 1. Screen cell: `spatialPanelOpts.ts:51-95`; grid `p.showGrid ?? ctx.showGrid` at `:75`.
 2. Page export: `lib/spatialPageExport.ts:114` (`x_lim`, `y_lim` `:154`, `grid` `:162`) and `:189` (`x_log` `:245`, labels, `x_fmt`, steps); no wire change, the request already carries all of them per panel. Pinned by one wire fixture both a vitest and a pytest load.
 3. Single-panel export: none exists for a spatial panel. "Export figure" on a page posts ONE overlaid plot and asks (`lib/screenOnlyExport.ts:34,49`): stays, and the notice stays true.
-4. Copy as picture / Send to report: same one-request path and notice: unchanged, named in the PR.
+4. Copy as picture / Add to report: same one-request path and notice: unchanged, named in the PR.
 5. Legend: swatches from `spatialCellStyling(p)` (`lib/multipanel.ts:261`) and the export's legends read the resolved `seriesLabels`/`seriesStyles` (step 2).
 6. Cursor readout: reads the payload only; a test with a log override.
 7. Band plan and page-label frames measure the built options, so they follow (`spatialFrameFit.ts`).

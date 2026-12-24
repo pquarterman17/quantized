@@ -105,7 +105,7 @@ export async function runSendToOrigin(
     const { available } = await originComStatusFn();
     if (!available) {
       const msg =
-        "Origin COM unavailable (needs Windows + QZ_ORIGIN_COM=1 + a running Origin) — use Export Origin (.ogs) instead";
+        "Origin COM unavailable (needs Windows + QZ_ORIGIN_COM=1 + a running Origin) — use Export Origin script (.ogs) instead";
       s().setStatus(msg);
       toast(msg, "danger");
       return;

@@ -56,7 +56,7 @@ async function fitOnce(): Promise<void> {
   fireEvent.click(await screen.findByRole("button", { name: "Fit" }));
   await screen.findByText("0.98000");
 }
-const report = () => screen.getByRole("button", { name: "→ Report" });
+const report = () => screen.getByRole("button", { name: "Add to report" });
 
 describe("CurveFitPanel — an out-of-date fit cannot be committed", () => {
   it("a current fit offers Report, Corner plot and the output section", async () => {

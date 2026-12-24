@@ -266,7 +266,7 @@ describe("Publication Preview command", () => {
   it("keeps the quick dialog reachable as its own command", async () => {
     const called = quickCalled();
     const command = withCommandDocs(buildFileCommands(useApp.getState)).find((item) => item.id === "export-figure-quick");
-    expect(command?.label).toBe("Export figure (quick dialog)…");
+    expect(command?.label).toBe("Quick export figure…");
     await runAndSettle(command);
     await called;
     expect(quick.run).toHaveBeenCalledTimes(1);

@@ -84,7 +84,7 @@ export default function PanelRangeNotice({ composition, stack, stackChannels, sp
           ? "No panel of this page has a curve inside its own fixed axis range."
           : `No curve of this view is inside the fixed axis range (${describeRanges(shown.ranges)}).`}
       </span>
-      {shown.resettable && <button type="button" className="qz-btn" onClick={() => resetAxisRanges()}>Reset to autoscale</button>}
+      {shown.resettable && <button type="button" className="qz-btn" onClick={() => resetAxisRanges()}>Autoscale</button>}
     </div>
   );
 }

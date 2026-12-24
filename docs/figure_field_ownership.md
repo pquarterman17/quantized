@@ -239,7 +239,7 @@ against. The full rule is invariants I1-I6 in
   `lib/overlayDropNotice`).
 - Reopening a saved fit opens the plot on the legacy-tolerant resolved
   binding but draws the fit only on the exact X/Y it was fitted on
-  (`store/analysisResultPlotOpen.openResultPlot`); Send to report refuses
+  (`store/analysisResultPlotOpen.openResultPlot`); Add to report refuses
   rather than ship a fitted plot without its fit. A legacy fit that never
   recorded its X still gets a figure card (its live binding), whose Open
   shows the data without the fit, says why and offers Re-fit.

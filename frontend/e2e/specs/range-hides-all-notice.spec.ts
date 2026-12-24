@@ -1,4 +1,4 @@
-// A fixed axis range that leaves not one point visible gives a blank plot. The plot says so, offers "Reset to autoscale"
+// A fixed axis range that leaves not one point visible gives a blank plot. The plot says so, offers "Autoscale"
 // (one undoable step), and the notice goes away when a point is visible again. The range is never changed by itself.
 
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -44,7 +44,7 @@ test("a fixed range with no visible point says so, resets in one undoable step, 
   await a.call("setXLim", [1e6, 2e6]);
   await expect(notice).toBeVisible();
 
-  await notice.getByRole("button", { name: "Reset to autoscale" }).click();
+  await notice.getByRole("button", { name: "Autoscale" }).click();
   await expect(notice).toHaveCount(0);
   expect(await a.get("xLim")).toBeNull();
   await page.screenshot({ path: test.info().outputPath("u12-range-reset.png") });

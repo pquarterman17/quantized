@@ -168,7 +168,7 @@ export default function PlotResultChips({ integral, fwhm, onClearIntegral, onCle
               }
               onClick={() => void gadget.report()}
             >
-              {gadget.reporting ? "Reporting…" : "→ Report"}
+              {gadget.reporting ? "Adding…" : "Add to report"}
             </Button>
           )}
           <button aria-label="Clear result" className="qzk-chip-reset" title="Clear" onClick={gadget.dismiss}>

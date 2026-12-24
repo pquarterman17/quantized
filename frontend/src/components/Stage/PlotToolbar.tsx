@@ -338,9 +338,9 @@ export default function PlotToolbar({
       <button
         ref={optsBtnRef}
         className="qzk-tool-btn"
-        aria-label="Toolbar Options"
+        aria-label="Toolbar options"
         data-tool-opts=""
-        data-tip={visible < groups.length ? "More Tools" : "Toolbar Options"}
+        data-tip={visible < groups.length ? "More tools" : "Toolbar options"}
         data-tip-desc={
           visible < groups.length ? "Tools that don't fit this window, plus group captions" : "Show or hide the group captions"
         }

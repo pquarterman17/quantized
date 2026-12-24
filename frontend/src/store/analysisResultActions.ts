@@ -235,7 +235,7 @@ export async function sendAnalysisResultPlotToReport(id: string, bindingIndex: n
     // True only when a figure block was really added (not cancelled, refused or a duplicate click).
     return await import("../commands/plotCommands").then((module) => module.sendFigureToReport(useApp.getState, requirement));
   } catch (error) {
-    useApp.getState().setStatus(`can't send result figure to report: ${error instanceof Error ? error.message : "report tools failed to load"}`, "danger");
+    useApp.getState().setStatus(`can't add result figure to report: ${error instanceof Error ? error.message : "report tools failed to load"}`, "danger");
     return false;
   }
 }

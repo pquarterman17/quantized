@@ -19,7 +19,7 @@ test("Export PDF / SVG / PNG, Log scale and Normalize are reachable from the men
   for (const [menu, flyout, items] of [
     ["File", "Export", ["Export PDF…", "Export SVG…", "Export PNG…"]],
     ["Plot", "Axes", ["Log X scale", "Log Y scale"]],
-    ["Analyze", "Normalize", ["Normalize · peak = 1", "Normalize · 0–1", "Normalize · Z-score"]],
+    ["Analyze", "Normalize", ["Normalize · peak = 1…", "Normalize · 0–1…", "Normalize · Z-score…"]],
   ] as const) {
     await page.getByRole("menuitem", { name: menu, exact: true }).click();
     const root = page.getByRole("menu").first();

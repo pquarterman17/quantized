@@ -119,7 +119,7 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
       id: "time-series-pivot",
       group: "Data",
       section: "Recalculation",
-      label: "Pivot by time and key (long to wide)…",
+      label: "Pivot long to wide…",
       description: "Reshape a time, key, value sheet into one column per key as a new worksheet, or stack columns back; repeated times are refused or combined by a rule you pick.",
       keywords: "pivot unpivot melt reshape long wide stack columns time series key value transpose",
       disabled: () => !(s().worksheetId ?? s().activeId),
@@ -192,7 +192,7 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
     {
       id: "reopen-last-dialog",
       group: "Edit",
-      label: "Reopen last dialog",
+      label: "Reopen last dialog…",
       shortcut: "⌘⇧Backspace",
       description: "Reopen the last tool panel or dialog you opened from a command, showing the inputs it remembers.",
       keywords: "again last tool panel window reopen ctrl shift backspace origin",

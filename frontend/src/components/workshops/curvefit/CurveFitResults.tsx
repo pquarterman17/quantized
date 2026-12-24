@@ -174,7 +174,7 @@ export default function CurveFitResults(p: Props) {
             Copy MD
           </Button>
           <Button size="sm" disabled={p.reporting || p.stale} title={p.stale ? STALE_REASON : undefined} onClick={p.onReport}>
-            {p.reporting ? "Reporting…" : "→ Report"}
+            {p.reporting ? "Adding…" : "Add to report"}
           </Button>
           <Button
             size="sm"

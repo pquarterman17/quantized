@@ -74,8 +74,8 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: "Plot",
     items: [
-      { keys: "A", desc: "Autoscale / reset the view" },
-      { keys: "⌘ R", desc: "Autoscale / reset the view (Origin's rescale; never reloads the page)" },
+      { keys: "A", desc: "Autoscale" },
+      { keys: "⌘ R", desc: "Autoscale (Origin's rescale; never reloads the page)" },
       { keys: "⌥ ←", desc: "Back to the previous zoom / pan view" },
       { keys: "⌥ →", desc: "Forward to the next zoom / pan view" },
       { keys: "⌥ ↓", desc: "Browse graph: plot the next column on the first curve" },

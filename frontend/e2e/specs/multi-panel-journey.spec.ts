@@ -55,7 +55,7 @@
 // "Save/reopen" is checked at TWO levels, matching A3/A5's discipline: the
 // PAGE itself (F3.3's Save, `store.pages`) AND the whole PROJECT (.dwk) round
 // trip through the real File menu (quick-figure-lifecycle.spec.ts's own
-// precedent for driving "Save workspace (.dwk)…" / "Open workspace (.dwk)…"
+// precedent for driving "Save workspace (.dwk)…" / "Open workspace…"
 // headlessly via Playwright's `download`/`filechooser` events) — a page that
 // only survived the in-memory store, not the actual file format, would be a
 // false pass.
@@ -135,7 +135,7 @@ async function saveFocusedWindowAsFigure(page: Page, plotTitle: string): Promise
   );
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await page.getByRole("menuitem", { name: "Export", exact: true }).hover();
-  await page.getByText("Save editable figure", { exact: true }).click();
+  await page.getByText("Save editable figure…", { exact: true }).click();
   const figs = await editableFiguresState(page);
   const last = figs.at(-1);
   expect(last, `"Save Editable Figure" stored a document for "${plotTitle}"`).toBeTruthy();
@@ -379,7 +379,7 @@ test("build a 2×2 page from four saved figures, link then unlink axes, rearrang
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await chooseFiles(
     page,
-    () => page.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(),
+    () => page.getByRole("menuitem", { name: "Open workspace…", exact: true }).click(),
     savedPath!,
   );
   await page.getByRole("button", { name: "Replace", exact: true }).click(); // replacing non-empty content confirms first

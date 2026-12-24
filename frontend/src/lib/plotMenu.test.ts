@@ -92,7 +92,7 @@ describe("buildPlotMenu — sections by cursor context", () => {
     expect(find(items, "Y axis")).toBeTruthy();
     expect(find(items, "Y2 axis")).toBeUndefined(); // no y2
     expect(find(items, "Legend")).toBeTruthy();
-    expect(find(items, "Reset zoom (autoscale)")).toBeTruthy();
+    expect(find(items, "Autoscale")).toBeTruthy();
   });
 
   it("series present: header with the series label + editing entries", () => {
@@ -322,13 +322,13 @@ describe("buildPlotMenu — Copy figure (vector) follows ctx.copyFigureSvg", () 
   });
 });
 
-// P3.6: "Send to report…" appears only when the caller wires it (the Stage
+// P3.6: "Add to report…" appears only when the caller wires it (the Stage
 // context menu does), and dispatches ctx.sendToReport.
-describe("buildPlotMenu — Send to report… follows ctx.sendToReport", () => {
+describe("buildPlotMenu — Add to report… follows ctx.sendToReport", () => {
   it("is absent without the callback and dispatches it when present", () => {
-    expect(find(buildPlotMenu(makeCtx()), "Send to report…")).toBeUndefined();
+    expect(find(buildPlotMenu(makeCtx()), "Add to report…")).toBeUndefined();
     const sendToReport = vi.fn();
-    const item = find(buildPlotMenu(makeCtx({ sendToReport })), "Send to report…");
+    const item = find(buildPlotMenu(makeCtx({ sendToReport })), "Add to report…");
     expect(item).toBeTruthy();
     if (item && "run" in item) item.run();
     expect(sendToReport).toHaveBeenCalledTimes(1);
@@ -380,7 +380,7 @@ describe("buildPlotMenu — grid, copy and export entries (UX10-C)", () => {
     for (const flat of ["Copy figure", "Copy figure (vector)", "Copy image (screen)", "Copy data (TSV)"]) expect(labels).not.toContain(flat);
     expect(subLabels(entry(items, "Copy"))).toEqual(["Figure", "Figure (vector)", "Image (screen)", "Data (TSV)"]);
     expect(labels).toContain("Export figure…");
-    expect(labels).toContain("Save as PNG");
+    expect(labels).toContain("Export PNG");
   });
 
   it("offers the vector copy only where the clipboard takes SVG, and no Export entry without a handler", () => {

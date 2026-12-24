@@ -101,7 +101,7 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
     id: "send-to-origin",
     origin: "Round-trip back to Origin",
     quantized:
-      "Export Origin (.ogs) writes an Origin script + ASCII; on Windows, Send to Origin (COM) pushes straight into a running Origin.",
+      "Export Origin script (.ogs) writes an Origin script + ASCII; on Windows, Send to Origin pushes straight into a running Origin.",
     keywords: "origin ogs export send com round trip",
   },
   {
@@ -143,7 +143,7 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
     id: "function-plot",
     origin: "Plot a function (Create 2D Function Plot) or a contour from XYZ",
     quantized:
-      "Plot ▸ Function plot (y = f(x))… draws a live curve with parameters on the focused graph. Plot ▸ Contour from scattered XYZ… interpolates scattered points into a labelled map.",
+      "Plot ▸ Function plot… draws a live curve with parameters on the focused graph. Plot ▸ Contour from scattered XYZ… interpolates scattered points into a labelled map.",
     keywords: "function plot 2d function graph contour xyz scattered triangulation",
   },
   {

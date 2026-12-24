@@ -38,7 +38,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   "../workshops/recipelibrary/RecipeRowActions.tsx": "inside a workshop that has its own ? link",
   // The worksheet toolbar's own "⋯" is a TOOLBAR OVERFLOW menu (the buttons
   // that don't fit the window, verbatim) — same shape as PlotToolbar's own
-  // "Toolbar Options" flyout above, not an object context menu over data.
+  // "Toolbar options" flyout above, not an object context menu over data.
   "../Stage/worksheet/WorksheetToolbar.tsx": "toolbar overflow menu",
   // UX menus audit lane B: the tool window's title-bar menu already lists
   // "Help for <panel>" as an item (the title bar's `?`), and the Stage view

@@ -225,7 +225,7 @@ export function useWindowCommands(): void {
       {
         id: "figure-save",
         group: "File",
-        label: "Save editable figure",
+        label: "Save editable figure…",
         ...FIGURE_NEEDS,
         run: saveFocusedFigure,
       },

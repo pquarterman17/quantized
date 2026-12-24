@@ -113,7 +113,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "import-origin-template",
       group: "File",
-      label: "Import Origin template (.otp/.otpu)…",
+      label: "Import Origin template…",
       // The picker opens in the click's own task; the upload client loads
       // once files are picked (bundle diet slice 21). A cancel loads nothing.
       run: () =>
@@ -138,7 +138,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "load-sample",
       group: "File",
-      label: "Load sample dataset (bundled)",
+      label: "Load sample dataset",
       // Body lazy (commands/fileCommandsLazy.ts): it only runs after a pick.
       run: () => void runLazy("Loading sample dataset…", () => import("./fileCommandsLazy")).then((m) => m.runLoadSample(s), onLoadFailure),
     },
@@ -183,7 +183,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "open-workspace",
       group: "File",
-      label: "Open workspace (.dwk)…",
+      label: "Open workspace…",
       // `loadWorkspace` REPLACES the entire library — confirm + undo-record
       // here (not inside `loadWorkspace`, which also has two legitimate
       // non-interactive callers: `clearAll`, and the startup autosave
@@ -203,7 +203,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "append-workspace",
       group: "File",
-      label: "Append workspace (.dwk)…",
+      label: "Append workspace…",
       // P3.4 slice 4: no stageWorkspaceRestore call here — appendWorkspace
       // only merges `datasets` (store/useApp.ts), never `plotWindows`, so an
       // append can't trigger the multi-window mount storm loadWorkspace can.
@@ -219,7 +219,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "clear-autosave",
       group: "File",
-      label: "Clear autosaved workspace…",
+      label: "Clear autosaved workspace",
       run: () => void runLazy("Loading autosave tools…", () => import("./fileCommandsLazy")).then((m) => m.runClearAutosave(s), onLoadFailure),
     },
     {
@@ -238,7 +238,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "export-csv",
       group: "File",
-      label: "Export XRD CSV…",
+      label: "Export XRD CSV",
       // Body lives in lazily-imported commands/fileCommandsLazy.ts (bundle-
       // size ratchet — P3.4 safe-cancel-for-export pushed lib/exportActive.ts
       // itself out of the eager path; see that file's own doc comment).
@@ -256,7 +256,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "export-hdf5",
       group: "File",
-      label: "Export HDF5…",
+      label: "Export HDF5",
       // Body lives in lazily-imported commands/fileCommandsLazy.ts — see
       // "export-csv" above (same `void`-prefix + runLazy reasoning).
       run: () =>
@@ -301,14 +301,14 @@ export function buildFileCommands(s: StoreGet): Action[] {
       id: "export-figure-quick",
       group: "Plot",
       section: "Export",
-      label: "Export figure (quick dialog)…",
+      label: "Quick export figure…",
       // The pre-UX-H dialog, kept as the power-user path (no preview).
       run: () => figureView((m) => m.runQuickExport(s)),
     },
     {
       id: "export-origin",
       group: "File",
-      label: "Export Origin (.ogs)…",
+      label: "Export Origin script (.ogs)",
       // Body lives in lazily-imported commands/fileCommandsLazy.ts (bundle-
       // size ratchet — see that file's own doc comment on WHY the api.ts
       // calls stay imported here, eagerly, and are passed in as arguments
@@ -323,7 +323,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "export-origin-project",
       group: "File",
-      label: "Export Origin project (.opj)…",
+      label: "Export Origin project (.opj)",
       // Lazy body + client (commands/originProjectExport.ts); it registers its
       // own cancellable op, hence `void` like "export-consolidated".
       run: () =>
@@ -333,7 +333,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "send-to-origin",
       group: "File",
-      label: "Send to Origin (COM)…",
+      label: "Send to Origin…",
       // Body lives in lazily-imported commands/fileCommandsLazy.ts (bundle-
       // size ratchet — see that file's own doc comment): a Windows-only,
       // feature-flagged COM path most sessions never touch has no business
@@ -350,7 +350,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "export-consolidated",
       group: "File",
-      label: "Export consolidated CSV…",
+      label: "Export consolidated CSV",
       // Body lives in lazily-imported commands/fileCommandsLazy.ts (bundle-
       // size ratchet — see that file's own doc comment). `void` + runLazy as
       // "export-csv" above: the body registers its own cancellable op (P3.4).

@@ -48,7 +48,7 @@ export function tableMenuItems(spec: TableMenuSpec, say: Say): ContextMenuItem[]
     { label: "Copy as CSV", run: () => table && void copyTableCsv(table, say), disabled: !!csvReason, title: csvReason },
     { label: "Export CSV…", run: () => table && exportTableCsv(table, spec.title, say), disabled: !!csvReason, title: csvReason },
     { separator: true },
-    { label: "Send to report", run: spec.report.run, disabled: spec.report.blocked !== null, title: spec.report.blocked ?? undefined },
+    { label: "Add to report", run: spec.report.run, disabled: spec.report.blocked !== null, title: spec.report.blocked ?? undefined },
     { label: "Open as worksheet", run: spec.open.run, disabled: spec.open.blocked !== null, title: spec.open.blocked ?? undefined },
   ];
 }

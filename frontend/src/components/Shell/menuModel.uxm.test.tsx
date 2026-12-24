@@ -51,13 +51,13 @@ afterEach(() => {
   useApp.setState({ polarMode: false });
 });
 
-const XY_ONLY = ["Toggle legend", "Toggle grid lines", "Log Y scale", "X axis settings…", "Autoscale / reset view"];
-const EXPORTS = ["Export PDF…", "Export SVG…", "Export PNG…", "Export figure…", "Export figure (quick dialog)…"];
+const XY_ONLY = ["Toggle legend", "Toggle grid lines", "Log Y scale", "X axis settings…", "Autoscale"];
+const EXPORTS = ["Export PDF…", "Export SVG…", "Export PNG…", "Export figure…", "Quick export figure…"];
 
 describe("M1: aux-figure views disable the XY-only commands", () => {
   it("is all enabled on the XY plot", () => {
     for (const l of [...XY_ONLY, ...EXPORTS, "Arrow"]) {
-      const g = l === "Arrow" ? "Insert" : l.startsWith("Export") ? "File" : "Plot";
+      const g = l === "Arrow" ? "Insert" : EXPORTS.includes(l) ? "File" : "Plot";
       expect(find(g, l)?.disabled, l).toBe(false);
     }
   });
@@ -77,7 +77,7 @@ describe("M1: aux-figure views disable the XY-only commands", () => {
     expect(find("Edit", "Copy figure")).toMatchObject({ disabled: true });
     // The way back stays open.
     expect(find("Plot", "Plot type…")?.disabled).toBe(false);
-    expect(find("Plot", "Polar map / pole figure…")?.disabled).toBe(false);
+    expect(find("Plot", "Polar map / pole figure")?.disabled).toBe(false);
   });
 
   it("a polar LINES plot (not the map) keeps the XY menu", () => {
@@ -108,10 +108,10 @@ describe("M1: aux-figure views disable the XY-only commands", () => {
 describe("M2: the polar map / pole figure has a menu and palette home", () => {
   it("is listed under Plot > Create (Charts merged into it) and Analyze > Maps; Build & export is gone, exports moved to File", () => {
     expect(menu("Plot").some((i) => "label" in i && i.label === "Charts")).toBe(false);
-    expect(flyout("Plot", "Create")).toEqual(expect.arrayContaining(["Function plot (y = f(x))…", "Graph builder…", "Parallel coordinates…", "Pareto chart…", "Polar map / pole figure…"]));
-    expect(flyout("Analyze", "Maps")).toEqual(expect.arrayContaining(["Map operations…", "Polar map / pole figure…"]));
+    expect(flyout("Plot", "Create")).toEqual(expect.arrayContaining(["Function plot…", "Graph builder…", "Parallel coordinates", "Pareto chart", "Polar map / pole figure"]));
+    expect(flyout("Analyze", "Maps")).toEqual(expect.arrayContaining(["Map operations…", "Polar map / pole figure"]));
     expect(menu("Plot").some((i) => "label" in i && i.label === "Build & export")).toBe(false);
-    expect(flyout("File", "Export")).toEqual(expect.arrayContaining(["Multi-panel export…", "Send figure to report…"]));
+    expect(flyout("File", "Export")).toEqual(expect.arrayContaining(["Multi-panel export…", "Add figure to report…"]));
   });
 
   it.each(["pole figure", "stereographic", "pole", "texture", "schmidt"])("palette query %s finds it first", (q) => {
@@ -120,7 +120,7 @@ describe("M2: the polar map / pole figure has a menu and palette home", () => {
 
   it("is disabled with the plot-type reason when the sheet has too few columns, and runs the plot-type switch otherwise", () => {
     useApp.setState({ datasets: [{ ...ds, data: { ...ds.data, labels: ["A"], values: [[1], [2], [3]], units: [""] } } as Dataset] });
-    expect(find("Plot", "Polar map / pole figure…")).toMatchObject({ disabled: true, title: "Needs tilt, azimuth and intensity columns." });
+    expect(find("Plot", "Polar map / pole figure")).toMatchObject({ disabled: true, title: "Needs tilt, azimuth and intensity columns." });
   });
 
   it("old names still find moved items: Levelling, the long Statistical tests title", () => {
@@ -228,7 +228,7 @@ describe("N5 / N6: label hygiene", () => {
     expect(flyout("Analyze", "XRD & reflectivity")).toEqual(expect.arrayContaining(["Film thickness (FFT)…", "Reflectivity FFT…"]));
     expect(flyout("Analyze", "Transform & signal")).not.toContain("SIMS depth profile…");
     expect(flyout("Analyze", "Spectroscopy & magnetometry")).toEqual(
-      expect.arrayContaining(["Optical gap (Tauc plot)…", "SIMS depth profile…", "Hysteresis analysis…", "Magnetometry tools…"]),
+      expect.arrayContaining(["Optical gap (Tauc)…", "SIMS depth profile…", "Hysteresis analysis…", "Magnetometry tools…"]),
     );
     expect(menu("Analyze").some((i) => "label" in i && i.label === "Magnetometry")).toBe(false); // folded in: a root row
   });

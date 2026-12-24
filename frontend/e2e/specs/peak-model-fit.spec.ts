@@ -127,7 +127,7 @@ test.describe("Peak analyzer mixed-shape model fit", () => {
 
     // ⑤ report through the peak_model_fit emitter
     await panel.locator(".qzk-wizard-step", { hasText: "Report" }).click();
-    await panel.getByRole("button", { name: "→ Report" }).click();
+    await panel.getByRole("button", { name: "Add to report" }).click();
     await expect.poll(async () => (await readStore(page)).reports.length).toBe(1);
     const report = (await readStore(page)).reports[0];
     expect(report).toContain("± area");

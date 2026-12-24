@@ -85,26 +85,26 @@ describe("PlotToolbar — overflow menu (GUI audit P1)", () => {
     render(<PlotToolbar {...props} />);
     expect(screen.getByRole("group", { name: "Annotate" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "View" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Save PNG" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Export PNG" })).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Toolbar Options" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toolbar options" }));
     const menu = screen.getByRole("menu");
     // Toggles render as menuitemcheckbox, plain actions as menuitem: match text.
-    for (const name of ["Reset view", "Smart auto-scale", "Stack channels", "Magnifier inset", "Polar plot", "Statistics view", "Save PNG", "Copy data", "Copy figure", "Snapshot window"]) {
+    for (const name of ["Autoscale", "Smart autoscale", "Stack channels", "Magnifier inset", "Polar plot", "Statistics view", "Export PNG", "Copy data", "Copy figure", "Snapshot window"]) {
       expect(within(menu).getByText(new RegExp(name))).toBeInTheDocument();
     }
-    fireEvent.click(within(menu).getByText(/Save PNG/));
+    fireEvent.click(within(menu).getByText(/Export PNG/));
     expect(calls).toContain("png");
   });
 
   it("carries a hidden button's disabled state into its menu item", () => {
     stubLayout(500);
     render(<PlotToolbar {...props} />);
-    fireEvent.click(screen.getByRole("button", { name: "Toolbar Options" }));
-    const item = screen.getByText(/Reset view/).closest("button");
+    fireEvent.click(screen.getByRole("button", { name: "Toolbar options" }));
+    const item = screen.getByText(/Autoscale/).closest("button");
     expect(item).toHaveAttribute("aria-disabled", "true");
     // ...and its reason, as the item's description rather than only a title.
-    expect(item).toHaveAccessibleName(/Reset view/);
+    expect(item).toHaveAccessibleName(/Autoscale/);
     expect(item).toHaveAccessibleDescription("Nothing to reset — the view is already at its default extents");
   });
 
@@ -113,7 +113,7 @@ describe("PlotToolbar — overflow menu (GUI audit P1)", () => {
     stubLayout(300);
     render(<PlotToolbar {...props} />);
     expect(screen.queryByRole("group", { name: "Inspect" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Toolbar Options" }));
+    fireEvent.click(screen.getByRole("button", { name: "Toolbar options" }));
     fireEvent.click(screen.getByText(/Draw Ellipse/));
     expect(useApp.getState().drawShapeKind).toBe("ellipse");
   });

@@ -141,7 +141,7 @@ export default function Stage() {
                 setTabMenu({ x: e.clientX, y: e.clientY, id: t.id, label: t.label });
               }}
             >
-              {/* Analyze > Analysis Center… lands inside this tab: name it so the title matches the menu. */}
+              {/* Analyze > Analysis center lands inside this tab: name it so the title matches the menu. */}
               {t.id === "technique" && shown === "analysis" ? "Analysis Center" : t.label}
             </button>
           ))}

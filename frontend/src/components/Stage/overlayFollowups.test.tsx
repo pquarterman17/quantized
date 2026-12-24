@@ -1,7 +1,7 @@
 // The three follow-ups booked by PR #679 (plans/BUGS_AND_ISSUES.md, "Open
 // follow-ups from PR #679"), each against the real store and the real callers:
 //  1. Export / Copy figure SAY when the figure leaves out an overlay the canvas
-//     draws (never draw it at a guessed X), in Send to report's own words.
+//     draws (never draw it at a guessed X), in Add to report's own words.
 //  2. A legacy fit with no recorded X gets a figure card, and Open takes the
 //     gate's open-without-the-fit path, with the reason and a Re-fit offer.
 //  3. An X-designated column plotted as Y is never recorded as a fitted Y (I3).
@@ -71,7 +71,7 @@ function focusGrouped(over: Partial<PlotView> = {}) {
 }
 
 describe("1 -- Export / Copy figure say when a drawn overlay is left out", () => {
-  it("Copy figure reports the fit a grouped figure cannot carry, in Send to report's words", async () => {
+  it("Copy figure reports the fit a grouped figure cannot carry, in Add to report's words", async () => {
     // The canvas draws R1's fit; a grouped request re-splits its rows server-side,
     // so the fit cannot ride it (and is never drawn at a guessed X).
     focusGrouped();
@@ -116,7 +116,7 @@ describe("2 -- a legacy fit with no recorded X is reachable from the results pan
     expect(screen.queryByText(/No figure-ready output/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Open fitted plot" }));
     expect(onOpen).toHaveBeenCalledWith(0);
-    expect(screen.getByRole("button", { name: "Send fitted plot to report…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add fitted plot to report…" })).toBeDisabled();
     expect(screen.getByRole("note").textContent).toContain("never recorded its X");
     fireEvent.click(screen.getByRole("button", { name: "Re-fit…" }));
     expect(onRefit).toHaveBeenCalled();

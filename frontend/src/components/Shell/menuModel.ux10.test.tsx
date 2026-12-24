@@ -142,13 +142,13 @@ describe("UX10-B menu model", () => {
     expectOff("Window", "New graph window");
     expectOff("Edit", "Undo");
     expectOff("Edit", "Redo");
-    expectOff("File", "Save editable figure");
+    expectOff("File", "Save editable figure…");
     expectOff("File", "Pack project…");
     expectOff("File", "Take over editing");
     expectOff("File", "Remove all…");
     expectOff("Insert", "Arrow");
     expectOff("Insert", "Table…");
-    expectOff("Data", "Merge selected datasets");
+    expectOff("Data", "Merge selected datasets…");
     // UX11 N3: these were enabled with nothing to act on (Exchange X-Y left a ghost window).
     expectOff("Plot", "Exchange X–Y axes");
     expectOff("Plot", "Magnifier inset");
@@ -167,7 +167,7 @@ describe("UX10-B menu model", () => {
     expect(groups.every((g) => g.length > 0)).toBe(true);
     expect(groups.flat().length).toBeGreaterThanOrEqual(15);
     expect(groups[0]).toContain("Quick convert…");
-    expect(groups[4]!.join("|")).toContain("Save editable figure");
+    expect(groups[4]!.join("|")).toContain("Save editable figure…");
   });
 
   it("UX11 N6: the palette category follows the menu a command is listed under", () => {

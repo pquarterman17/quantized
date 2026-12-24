@@ -39,6 +39,6 @@ export const pasteFormatPartsCommand = (run: () => void): Action => ({
   id: "paste-format-parts",
   group: "Plot",
   section: "Display",
-  label: "Paste format (choose parts)…",
+  label: "Paste format, choose parts…",
   run,
 });

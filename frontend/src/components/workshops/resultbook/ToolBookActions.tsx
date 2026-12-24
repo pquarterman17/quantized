@@ -25,7 +25,7 @@ export function toolTableMenu(book: ToolResultBook, title: string, say: Say): Co
 /** Plots in a tool are live charts, not saved figures: a per-figure report
  *  handoff would create a hidden figure (owner question, fail closed,
  *  provisional). The note says where the visible path is. */
-export const PLOT_REPORT_NOTE = "To add this plot to a report: Save result, Open saved result, then Create editable figure; its window has Send to report.";
+export const PLOT_REPORT_NOTE = "To add this plot to a report: Save result, Open saved result, then Create editable figure; its window has Add to report.";
 
 export function ToolTableActions({ book, title }: { book: ToolResultBook; title: string }) {
   const reportBlocked = book.reportBlocked(title);
@@ -34,12 +34,12 @@ export function ToolTableActions({ book, title }: { book: ToolResultBook; title:
   return <>
     <Button size="sm" disabled={book.busy || copyBlocked !== null} aria-label={`Copy table: ${title}`}
       title={copyBlocked ?? (book.copySource(title) === "saved"
-        ? "Copies the saved table (what Send to report and Open as worksheet use)."
+        ? "Copies the saved table (what Add to report and Open as worksheet use)."
         : "Copies the full live table (the result is not saved yet).")}
       onClick={() => book.copy(title)}>Copy table</Button>
-    <Button size="sm" disabled={book.busy || reportBlocked !== null} aria-label={`Send to report: ${title}`}
+    <Button size="sm" disabled={book.busy || reportBlocked !== null} aria-label={`Add to report: ${title}`}
       title={reportBlocked ?? `Adds the “${title}” table of the saved result to the report.`}
-      onClick={() => book.report(title)}>Send to report</Button>
+      onClick={() => book.report(title)}>Add to report</Button>
     <Button size="sm" disabled={book.busy || openBlocked !== null} aria-label={`Open as worksheet: ${title}`}
       title={openBlocked ?? "Creates an independent worksheet from the saved table and opens it."}
       onClick={() => book.openTable(title)}>Open as worksheet</Button>

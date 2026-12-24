@@ -183,7 +183,7 @@ describe("CurveFitPanel: Global fit with a model per series", () => {
     await openGlobalWithBOnProportional();
     fireEvent.click(screen.getByLabelText("Share m across all series"));
     fireEvent.click(screen.getByRole("button", { name: "Fit globally" }));
-    fireEvent.click(await screen.findByRole("button", { name: "→ Report" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
 
     const sent = vi.mocked(reportEmit).mock.calls[0]![0];

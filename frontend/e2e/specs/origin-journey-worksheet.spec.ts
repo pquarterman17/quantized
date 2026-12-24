@@ -92,7 +92,7 @@ test("Origin worksheet operations: Set As, sort + undo, formulas, row statistics
 
   // Column > Set As > Y Error on "Noise": it becomes Moment's error bar.
   await header("Noise").click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Set As", exact: true }).hover();
+  await page.getByRole("menuitem", { name: "Set as", exact: true }).hover();
   await page.getByRole("menuitemcheckbox", { name: "Y Error", exact: true }).click();
   await expect.poll(async () => (await sheet(page)).designations).toMatchObject({ 2: "Y-error" });
   await expect.poll(async () => (await sheet(page)).errKeys).toEqual({ 1: 2 });
