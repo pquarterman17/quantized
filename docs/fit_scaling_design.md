@@ -80,7 +80,8 @@ problem has the same minima as the original.
   none: `function_tolerance` already has a relative floor.
 
 Data whose sum of squares about the mean is only round-off (`negligible_ss`, the
-existing test in `fit_metrics`) are constant: their own size takes the place of the spread.
+existing test in `fit_metrics`) are constant: ordinary
+as far as the spread goes, with `G` taken from their own size.
 
 ### Where it is applied, and undone
 
