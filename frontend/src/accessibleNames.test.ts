@@ -89,7 +89,14 @@ describe("form field names (WCAG 1.3.1, 4.1.2)", () => {
     expect(findUnnamedFields(`const a = <input placeholder="min" />;`)).toHaveLength(1);
   });
 
-  it("every select, input and number field in the app has a programmatic name", () => {
+  it("counts an id only when a htmlFor in the same file points at it", () => {
+    expect(findUnnamedFields(`const a = <input id="x" />;`)).toHaveLength(1);
+    expect(findUnnamedFields(`const a = <><label htmlFor="y">Y</label><input id="x" /></>;`)).toHaveLength(1);
+    expect(findUnnamedFields(`const a = <><label htmlFor="x">X</label><input id={"x"} /></>;`)).toEqual([]);
+    expect(findUnnamedFields(`const a = <><label htmlFor={uid}>X</label><input id={uid} /></>;`)).toEqual([]);
+  });
+
+  it("every select, input and number field in the source has a label, a naming attribute or a spread", () => {
     const hits = Object.entries(modules)
       .filter(([p]) => !/\.test\.tsx$/.test(p) && !NAMED_BY_CALLER.includes(p))
       .flatMap(([p, src]) => findUnnamedFields(src).map((h) => `${p}:${h.line} <${h.tag}>`));
