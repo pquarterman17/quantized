@@ -25,7 +25,7 @@
 // shared-parameter result with an independent fit.
 
 import { fitResolution } from "../../../lib/fitResolution";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import {
   compareDatasetsJob,
@@ -197,12 +197,15 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
   // The model each picked series is fitted with. When any series takes another
   // model than the main one, the table is the UNION of their parameters.
   const pickKey = pickedKeys.join(",");
+  const pickedMembers = useMemo(() => {
+    const keys = new Set(pickKey.split(","));
+    return candidates.filter((m) => keys.has(memberKey(m)));
+  }, [candidates, pickKey]);
   const modelList = useMemo(
-    () => (baseModel ? candidates.filter((m) => pickedKeys.includes(memberKey(m))).map((m) => modelOfMember(memberModels[memberKey(m)], baseModel, catalog)) : []),
-    [baseModel, candidates, pickKey, memberModels, catalog], // eslint-disable-line react-hooks/exhaustive-deps
+    () => (baseModel ? pickedMembers.map((m) => modelOfMember(memberModels[memberKey(m)], baseModel, catalog)) : []),
+    [baseModel, pickedMembers, memberModels, catalog],
   );
   const multi = isMultiModel(modelList);
-  const pickedMembers = useMemo(() => candidates.filter((m) => pickedKeys.includes(memberKey(m))), [candidates, pickKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const weighting = useGlobalWeighting(pickedKeys, pickedMembers);
   const model = useMemo(() => (baseModel && multi ? unionModel(modelList) : baseModel), [baseModel, multi, modelList]);
   const assignKey = pickedKeys.map((k) => memberModels[k] ?? "").join(","); // the picks, not the candidates: "Show" can move the active dataset
@@ -211,7 +214,7 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
   // drops the previous model's result and curve. A change of a series' own model
   // keeps the edits and ticks of the parameters that survive by name.
   const modelKey = model ? `${model.name}|${model.equation ?? ""}|${model.paramNames.join(",")}` : "";
-  useEffect(() => {
+  const reseed = useEffectEvent(() => {
     const baseKey = baseModel ? `${baseModel.name}|${baseModel.equation ?? ""}` : "";
     const before = prevModel.current;
     prevModel.current = { base: baseKey, model };
@@ -226,7 +229,8 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
     setResult(null);
     setComparison(null);
     takeBackOverlay(ownOverlay.current);
-  }, [modelKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  });
+  useEffect(() => reseed(), [modelKey]);
 
   // A verdict describes the picks, ticks and start/bound table it was run with:
   // changing any of them (or the source) drops it rather than leaving it up; a

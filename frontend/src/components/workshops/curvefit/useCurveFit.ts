@@ -2,7 +2,7 @@
 // pattern). Owns model selection + fit result; calls /api/fitting and pushes
 // the fitted curve into the store as a plot overlay. The view stays thin.
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import { listFitModels } from "../../../lib/api/curvefit";
 import { useLatestRef } from "../../../lib/previewKey";
@@ -282,7 +282,7 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
     if (fitData && !resultStale && plotId === current?.datasetId) showRetainedCurve(plotId);
   }, [current, fitData, resultStale, plotId]);
   const rowsModel = useRef<FitModel | undefined>(undefined);
-  useEffect(() => {
+  const seedRows = useEffectEvent(() => {
     if (!restoredRecipe.current && savedSpec?.model === modelName && model) {
       setParamRows(rowsFromFitSpec(model, savedSpec));
       restoredRecipe.current = true;
@@ -291,9 +291,10 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
       setParamRows((prev) => rowsForModel(model, prev, before));
     }
     rowsModel.current = model;
-    // Keyed on the model identity, not the object, so a models[] refetch
-    // does not wipe the user's edits.
-  }, [modelName, models.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  });
+  // Keyed on the model identity, not the object, so a models[] refetch
+  // (or a fit writing `fitSpec`) does not wipe the user's edits.
+  useEffect(() => seedRows(), [modelName, models.length]);
 
   useCurveFitSeed(active?.id, modelName, model, setModelName, setParamRows, setWeightChoice, setManualKey, selection);
   // JMP_GAP J7 residual: the SAME custom start/bounds/fixed decision the
@@ -349,11 +350,13 @@ export function useCurveFit(lastUsed?: { current: (() => void) | null }): CurveF
   const refusal = error ? error.refusal : runError !== null && preview.refusal;
 
   const [refitPending, setRefitPending] = useState(false);
-  useEffect(() => {
-    if (!refitPending) return;
+  const refit = useEffectEvent(() => {
     setRefitPending(false);
     void run("fit");
-  }, [refitPending]); // eslint-disable-line react-hooks/exhaustive-deps -- runs once the new weighting has rendered
+  });
+  useEffect(() => {
+    if (refitPending) refit(); // once the new weighting has rendered
+  }, [refitPending]);
   const weighByErr = () => { setWeightChoice("yerr"); setRefitPending(true); };
 
   const beginGuess = useLatestRun(active?.id);
