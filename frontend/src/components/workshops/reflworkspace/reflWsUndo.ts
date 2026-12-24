@@ -137,6 +137,12 @@ export function clearBase(): void {
   if (useReflUndo.getState().base !== null) useReflUndo.setState({ base: null });
 }
 
+/** Forget every step: the data they were taken with are not in the library any more. */
+export function forgetSteps(): void {
+  end();
+  useReflUndo.setState({ past: [], base: null });
+}
+
 function put(step: Step): void {
   // A fit that was on show and is not any more leaves no saved fit on show in its place: the values, the curves and the
   // results shown always belong together. The saved fits stay in the library and in the picker.

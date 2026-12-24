@@ -41,6 +41,7 @@ import { reconcileScale, scaleMixedNote } from "./reflWsScaleSeed";
 import { applyBlockedReason } from "../reflectivity/reflFitModel";
 import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
 import { useReflWsEntry } from "./useReflWsEntry";
+import { missingData, useReflWsOrphans } from "./useReflWsOrphans";
 import { useReflWsPreview } from "./useReflWsPreview";
 import { useReflWsRun, type ReflWsRunPlan } from "./useReflWsRun";
 import { requestTemplate } from "./reflWsTemplate";
@@ -144,6 +145,7 @@ export function useReflWsSession() {
       if (graded) out.push(graded);
     }
     if (data.length === 0) out.push("Choose the data to fit.");
+    for (const name of missingData(model, datasets)) out.push(`The data of ${name} are not in the library any more. Remove this data set on the Data tab.`);
     // A channel whose spin contradicts its file is refused by the run: said here, so the chip and the button say so first.
     for (const c of channels) {
       const ds = datasets.find((d) => d.id === c.datasetId);
@@ -174,6 +176,7 @@ export function useReflWsSession() {
   const restoreRef = useRef<() => void>(() => undefined);
   const fittedRef = useRef<(values: Record<string, number>) => void>(() => undefined);
   const run = useReflWsRun(plan, () => restoreRef.current(), (values) => fittedRef.current(values));
+  useReflWsOrphans(model, datasets, presets, active, run.cancel);
 
   /** "Restore setup": the saved fit's model, samples, constraints and data, back in the workspace. */
   restoreRef.current = () => {
