@@ -223,6 +223,10 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
     focused = { plot: adapter.plots().indexOf(a.u), key: a.key };
     label(a.u, a.key, a.el);
   };
+  // A press or a shortcut anywhere commits a pending burst FIRST: it may switch the dataset, or undo.
+  const settle = (e: Event) => {
+    if ((e as KeyboardEvent).ctrlKey || (e as KeyboardEvent).metaKey || e.type === "pointerdown") flush();
+  };
   // A focus or press anywhere else forgets the remembered axis (a rebuilt plot then steals nothing).
   const forget = (e: Event) => {
     if (!(e.target as Element | null)?.closest?.(".u-axis")) focused = null;
@@ -259,6 +263,8 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
   stage.addEventListener("focusout", flush);
   doc.addEventListener("focusin", forget);
   doc.addEventListener("pointerdown", forget, true);
+  doc.addEventListener("pointerdown", settle, true);
+  doc.addEventListener("keydown", settle, true);
   return () => {
     flush();
     observer.disconnect();
@@ -270,5 +276,7 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
     stage.removeEventListener("focusout", flush);
     doc.removeEventListener("focusin", forget);
     doc.removeEventListener("pointerdown", forget, true);
+    doc.removeEventListener("pointerdown", settle, true);
+    doc.removeEventListener("keydown", settle, true);
   };
 }
