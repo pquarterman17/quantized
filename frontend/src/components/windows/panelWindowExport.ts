@@ -120,7 +120,7 @@ export async function runExportPanelWindowCommand(s: StoreGet, winId: string): P
     const fmt = params.fmt as string;
     await exportFigurePage({ ...spec, fmt, dpi: params.dpi as number, filename: "panel_window" }, controller.signal);
     if (controller.signal.aborted) return void cancelled(s, "export");
-    toast(`exported panel_window.${fmt}`, "ok");
+    toast(`exported panel_window.${fmt}`, "ok", { replaces: "file-saved" });
   } catch (e: unknown) {
     if (controller.signal.aborted) return void cancelled(s, "export");
     const msg = `export page failed: ${e instanceof Error ? e.message : "error"}`;

@@ -18,9 +18,10 @@ let lastSaved = "";
 export const savedSince = (mark: number): string | null => (saves > mark ? lastSaved : null);
 export const saveMark = (): number => saves;
 
-/** Save a Blob to disk via a synthetic anchor click, and say which file went
- *  where: every export ends here, so every export ends with the same toast.
- *  `quiet`: the caller words its own. */
+/** Save a Blob to disk via a synthetic anchor click, and say which file it was:
+ *  every export ends here, so every export ends with the same toast. A caller
+ *  that toasts its own success passes `{ replaces: "file-saved" }` to that
+ *  toast (or `quiet` here), so one action never says it twice. */
 export function saveBlob(blob: Blob, filename: string, quiet = false): void {
   const url = URL.createObjectURL(blob);
   const doc = focusedDoc(); // a download started in a window of its own is made there
@@ -33,6 +34,6 @@ export function saveBlob(blob: Blob, filename: string, quiet = false): void {
   URL.revokeObjectURL(url);
   if (quiet) return;
   saves += 1;
-  lastSaved = `Saved ${filename} to your downloads`;
+  lastSaved = `Downloaded ${filename}`; // where it lands is the browser's business
   toast(lastSaved, "ok", { replaces: "file-saved" });
 }

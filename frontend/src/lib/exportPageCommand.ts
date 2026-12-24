@@ -254,7 +254,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
       cancelled(s, "export"); // race guard — see exportActive.ts's own doc
       return;
     }
-    toast(`exported ${opts.figure ? "origin_figure" : "origin_page"}.${fmt}`, "ok");
+    toast(`exported ${opts.figure ? "origin_figure" : "origin_page"}.${fmt}`, "ok", { replaces: "file-saved" });
   } catch (e: unknown) {
     if (controller.signal.aborted) {
       cancelled(s, "export");

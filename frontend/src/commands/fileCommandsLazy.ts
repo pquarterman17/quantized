@@ -195,7 +195,7 @@ export async function runExportConsolidated(
     if (!done) return s().setStatus("export cancelled");
     const msg = `exported ${done.value} dataset${done.value === 1 ? "" : "s"} to consolidated.csv`;
     s().setStatus(msg);
-    toast(msg, "ok");
+    toast(msg, "ok", { replaces: "file-saved" });
   } catch (e: unknown) {
     const msg = `export failed: ${e instanceof Error ? e.message : "error"}`;
     s().setStatus(msg, "danger");
