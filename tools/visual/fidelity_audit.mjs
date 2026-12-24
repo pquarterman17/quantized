@@ -126,7 +126,15 @@ function readScreen() {
   const plots = window.__qz.plots(document).filter(Boolean).map((u) => ({
     width: u.bbox.width / (u.pxRatio || window.devicePixelRatio),
     height: u.bbox.height / (u.pxRatio || window.devicePixelRatio),
-    scales: Object.fromEntries(Object.entries(u.scales).map(([k, s]) => [k, { min: s.min, max: s.max, distr: s.distr, dir: s.dir }])),
+    // `kind` names a custom (`distr: 100`) transform, so the report can compare ranges in its space.
+    scales: Object.fromEntries(Object.entries(u.scales).map(([k, s]) => {
+      const facts = { min: s.min, max: s.max, distr: s.distr, dir: s.dir };
+      if (s.distr !== 100 || !s.fwd) return [k, facts];
+      if (s.fwd(50) === 0) return [k, { ...facts, kind: "percent" }];
+      if (s.fwd(0.5) === 0) return [k, { ...facts, kind: "fraction" }];
+      const offset = 1 / s.fwd(1) - 1; // 1 / (v + offset)
+      return [k, Math.abs(s.fwd(2) * (2 + offset) - 1) < 1e-9 ? { ...facts, kind: "reciprocal", offset } : facts];
+    })),
     axes: u.axes.map((a) => ({
       scale: a.scale, side: a.side, show: a.show !== false, label: text(typeof a.label === "function" ? a.label(u) : a.label),
       ticks: (a._splits ?? []).map((v, i) => [v, text(a._values?.[i] ?? null)]),

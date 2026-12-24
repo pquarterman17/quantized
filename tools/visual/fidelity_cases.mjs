@@ -24,6 +24,8 @@ export const CASES = [
   c("reciprocal", decades, { xScale: "reciprocal", yScale: "log" }),
   c("reciprocal-y", two, { yScale: "reciprocal" }),
   c("reciprocal-desc", ds([wave], ["Moment"], ["emu"], [...xs].reverse()), { xScale: "reciprocal" }),
+  c("reciprocal-markers", two, { xScale: "reciprocal", seriesStyles: { 0: { marker: true, markerSize: 14, line: "none" }, 1: { marker: true, markerSize: 14, line: "none" } } }),
+  c("reciprocal-flat", ds([() => 3], ["M"], ["emu"]), { yScale: "reciprocal" }),
   c("log2-markers", decades, { xScale: "log", xFmt: { mode: "auto", digits: 2, base: "2" } }),
   c("probability", ds([(i) => (i + 0.5) / 41], ["P"], [""]), { yFmt: { mode: "auto", digits: 2, prob: "fraction" } }),
   c("limits", two, { xLim: [3, 15], yLim: [5, 40] }),

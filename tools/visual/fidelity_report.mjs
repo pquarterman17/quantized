@@ -7,13 +7,43 @@ const plain = (s) => String(s ?? "")
   .replace(/\$\\mathdefault\{([^{}]*)\}\$/, "$1")
   .replace(/^10⁰$/, "1").replace(/^10¹$/, "10")
   .replace(/−/g, "-").replace(/[\s,\u2009\u202f]/g, "");
-const close = (a, b, span) => Math.abs(a - b) <= Math.max(Math.abs(span) * 0.005, 1e-300);
+// Where a value sits along an axis, in the space the axis is linear in. A range is
+// compared there: 0.5 % of the LINEAR span hides decades at the low end of a log
+// or reciprocal axis. `scale.kind` / `scale.offset` come from fidelity_audit.mjs.
+function position(scale) {
+  if (scale.distr === 3) return Math.log10;
+  if (scale.kind === "reciprocal") return (v) => 1 / (v + scale.offset);
+  if (scale.kind === "percent") return (v) => probit(v / 100);
+  if (scale.kind === "fraction") return probit;
+  return (v) => v;
+}
 
-function compareAxis(out, name, scale, lim, sTicks, eTicks) {
+// The inverse standard normal CDF (Acklam's rational approximation).
+function probit(p) {
+  if (!(p > 0 && p < 1)) return NaN;
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239];
+  const b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572, 1];
+  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783];
+  const d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416, 1];
+  const poly = (k, x) => k.reduce((r, v) => r * x + v, 0);
+  if (p < 0.02425) return poly(c, Math.sqrt(-2 * Math.log(p))) / poly(d, Math.sqrt(-2 * Math.log(p)));
+  if (p > 1 - 0.02425) return -probit(1 - p);
+  const q = p - 0.5;
+  return (q * poly(a, q * q)) / poly(b, q * q);
+}
+
+export function rangeMatches(scale, lim) {
+  const at = position(scale);
+  const screen = [at(scale.min), at(scale.max)].sort((a, b) => a - b);
+  const exported = lim.map(at).sort((a, b) => a - b);
+  const tolerance = Math.max((screen[1] - screen[0]) * 0.005, 1e-300);
+  return screen.every((v, i) => Math.abs(v - exported[i]) <= tolerance);
+}
+
+export function compareAxis(out, name, scale, lim, sTicks, eTicks) {
   if (!scale) return;
-  const span = scale.max - scale.min;
   const [lo, hi] = [...lim].sort((a, b) => a - b);
-  if (!close(scale.min, lo, span) || !close(scale.max, hi, span)) out.push(`${name} range screen [${scale.min}, ${scale.max}] export [${lo}, ${hi}]`);
+  if (!rangeMatches(scale, lim)) out.push(`${name} range screen [${scale.min}, ${scale.max}] export [${lo}, ${hi}]`);
   const s = sTicks.filter(([, t]) => t).map(([, t]) => plain(t));
   const e = eTicks.filter(([, t]) => t).map(([, t]) => plain(t));
   const [a, b] = [new Set(s), new Set(e)];
