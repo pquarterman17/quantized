@@ -12,6 +12,7 @@ const ROOT = join(__dirname, "..");
 
 const ALLOWED_RAW_WRITERS: Record<string, string> = {
   "database/SqliteQueryDialog.tsx": "import of a query result: no source worksheet",
+  "errorprop/useErrorProp.ts": "a calculator over typed numbers: no source worksheet; the inputs ride in its metadata",
   "digitizer/useDigitizer.ts": "digitizes an image (no source worksheet); repeat-click guarded by its own key",
   "importwizard/useImportWizard.ts": "file import: the raw data itself",
   "pipeline/runTemplate.ts": "pipeline replay: each run is a recorded step, outputs are recorded macros",

@@ -15,6 +15,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **`qz --desktop` asks before closing with unsaved changes**, with the same Save, Don't save or Cancel choices as the installed app. It needs pywebview 5.4 or later.
 - Help ▸ About Quantized shows the version and build, and `qz` warns when a source checkout may serve an out-of-date interface.
 - A plot with no data in view offers Back and Show all data.
+- **Peak tracking** follows one peak through a series of scans and adds its position, width, height and area per scan to the Library. A linear baseline through each search window's ends is subtracted by default, and a width that stops at the window limit is flagged.
+- **Relaxation time fits** compare the Arrhenius and Vogel-Fulcher-Tammann laws on temperature and relaxation-time columns.
+- **Tied curve-fit parameters.** A parameter can be tied to others with an expression (Start values & bounds > Ties).
+- **Error propagation** combines quantities with uncertainties through an expression and shows each input's contribution. Inputs are treated as independent; combining two parameters of one fit shows a warning that their correlation is ignored.
+- **Curve-fit posterior sampling** (MCMC) gives parameter intervals, traces, correlations and warnings about the chain.
 
 ### Recheck results made with earlier versions
 
@@ -163,6 +168,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Desktop window (`qz --desktop`).** Exports and other downloads are no longer silently dropped.
 - **Installed app, Linux.** Closing the app no longer leaves a frozen window while the local server stops.
 - Pasting text with no numbers no longer creates a dataset.
+- `qz run` honours tied fit parameters, and refuses a recipe whose fit, correction or formula step has a parameter it cannot replay instead of ignoring it.
+- `qz run`, exported scripts, fit templates and re-runs match the app for automatic start values and smeared fits.
 
 ## [0.61.0] - 2026-12-24
 

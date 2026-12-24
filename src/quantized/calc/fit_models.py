@@ -73,15 +73,22 @@ def with_domain_bounds(
     return side(lower, -_INF), side(upper, _INF)
 
 
-def default_fixed(name: str | None, fixed: list[bool] | None) -> list[bool] | None:
+def default_fixed(
+    name: str | None, fixed: list[bool] | None, constraints: Sequence[str] | None = None
+) -> list[bool] | None:
     """The request's held flags, or the model's default holds when the request gave none.
+    A tied parameter (``constraints``) is not held by default: the tie replaces the hold.
 
     Every caller (the Curve Fit window, a batch, a saved recipe, a script) then fits a
     model whose parameters cannot all be told apart the same way."""
     spec = FIT_MODELS.get(name) if name else None
     if fixed is not None or spec is None or not spec.get("hold"):
         return fixed
-    return [i in spec["hold"] for i in range(spec["nParams"])]
+    ties = constraints or ()
+    return [
+        i in spec["hold"] and not (i < len(ties) and ties[i].strip())
+        for i in range(spec["nParams"])
+    ]
 
 
 def unregister_model(name: str) -> None:

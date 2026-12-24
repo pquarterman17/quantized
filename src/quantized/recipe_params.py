@@ -16,7 +16,30 @@ from typing import Any
 
 from quantized.datastruct import DataStruct
 
-__all__ = ["UNRECORDED_NOTE", "input_check", "resample_params", "sigop_params"]
+__all__ = [
+    "UNRECORDED_NOTE",
+    "input_check",
+    "resample_params",
+    "sigop_params",
+    "step_params_problem",
+]
+
+#: Every parameter a recorded step of these kinds may carry. One that is not
+#: listed would be skipped, so it refuses the recipe instead.
+_STEP_KEYS = {
+    # lib/fitStepParams.ts
+    "fit": frozenset((
+        "model", "p0", "yKey", "xKey", "range", "fitRange", "rowIds", "sourceRowCount",
+        "rowXFingerprint", "nPoints", "lower", "upper", "fixed", "constraints", "autoStart",
+        "smearing", "weight", "statsVersion", "fitTemplate",
+    )),
+    "correction": frozenset(("params", "bg")),  # store/correctionsRun.ts
+    # store/computedColumnsRun.ts, computedErrorRun.ts, derivedColumnRun.ts
+    "expression": frozenset((
+        "name", "expr", "errorOf", "errorSource", "derived", "unit", "unitExpr", "fits",
+        "propagate", "sigmaName", "sigmaExpr", "sigmaUnit", "allowUnitMismatch",
+    )),
+}
 
 _RESAMPLE_METHODS = ("linear", "pchip", "spline", "makima")
 _SIGOP_METHODS = (
@@ -33,6 +56,32 @@ def _finite(v: Any) -> bool:
 
 def _whole(v: Any) -> bool:
     return _finite(v) and float(v).is_integer()
+
+
+def step_params_problem(kind: str, raw: Mapping[str, Any]) -> str | None:
+    """Why a step's recorded params cannot all be honoured, or ``None``."""
+    known = _STEP_KEYS.get(kind)
+    # A worksheet operation (no name/expr) is refused under its own message.
+    if known is None or (kind == "expression" and "name" not in raw):
+        return None
+    unknown = sorted(str(k) for k in raw if k not in known)
+    if unknown:
+        return f"unsupported parameter(s) {', '.join(unknown)}: this version cannot replay them"
+    if kind != "fit":
+        return None
+    for key in ("p0", "lower", "upper", "fixed", "constraints", "autoStart"):
+        if raw.get(key) is not None and not isinstance(raw[key], list):
+            return f'the fit parameter "{key}" must be a list'
+    ties = raw.get("constraints")
+    if ties and not all(isinstance(t, str) for t in ties):
+        return 'the fit parameter "constraints" must be a list of texts'
+    if ties and any(t.strip() for t in ties):
+        # lib/fitStepDecode.ts reads ties only beside the recorded channels and starts.
+        if not isinstance(raw.get("p0"), list) or not isinstance(raw.get("yKey"), int):
+            return "its tied parameters were recorded without the channels and start values"
+        if len(ties) != len(raw["p0"]):
+            return "its tied parameters do not match its start values"
+    return None
 
 
 def resample_params(raw: Mapping[str, Any]) -> dict[str, Any]:

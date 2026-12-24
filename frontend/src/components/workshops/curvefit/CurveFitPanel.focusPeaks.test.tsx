@@ -98,6 +98,8 @@ async function withPeaksFocused(fit: () => Promise<void>, library = false) {
   for (const section of library ? ["Manage presets", "Output to worksheet"] : []) {
     await waitFor(() => expect(win("curvefit").textContent).toContain(section), { timeout: 10000 });
   }
+  // The residual plots settle on their own request, for the same reason.
+  await waitFor(() => expect(win("curvefit").textContent).not.toContain("loading plots"), { timeout: 10000 });
   await settle();
   const before = { text: win("curvefit").textContent, counts: counts() };
   fireEvent.mouseDown(win("peaks"));
