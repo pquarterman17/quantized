@@ -35,6 +35,7 @@ def test_a_label_of_one_line_has_no_comment() -> None:
 
 
 def test_every_sheet_of_the_book_states_the_comment() -> None:
-    meta = {"Book1": BookMeta("Book1", "Film", comment=r"\\PC\C$\b(1).txt"), "Book2": BookMeta("B", "B")}
+    film = BookMeta("Book1", "Film", comment=r"\\PC\C$\b(1).txt")
+    meta = {"Book1": film, "Book2": BookMeta("B", "B")}
     assert _comment_meta("Book1@3", meta) == {"origin_book_comment": r"\\PC\C$\b(1).txt"}
     assert _comment_meta("Book2", meta) == _comment_meta("Gone", meta) == {}

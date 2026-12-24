@@ -305,6 +305,9 @@ true one (u32 begin at 7, u32 end at 11; ledger F-1524), and the reader takes
 it. With a narrowed header and no record, the stored cells are all imported and
 the import says so.
 
+The same record decides in an `.opj` (F-1530). Numbers stored outside the range
+are hidden by Origin, not deleted: they are imported as masked cells (F-1532).
+
 **Blank cells and the used-row range.** Origin allocates more rows than it
 uses (typically 30 or 32 for a hand-typed sheet). Rows at or past the
 used-row end are allocation: across the corpus they hold *only* blanks —
@@ -1221,7 +1224,9 @@ worksheet or graph window:
   fixed region is **195 bytes** (the u16 at `0x6F` holds `0xC3` in every
   window header of all 14 CPYA versions in the public corpus); the label
   starts at `0xC3` and ends at a NUL or at the embedded-storage marker
-  `@${[0|…]}` (`_book_long_name`). A header with nothing there (195- and
+  `@${[0|…]}` (`_book_label`). Its first line is the long name, the
+  lines after it are the book's comments (ledger F-1533; an `.opju` window
+  holds the same header packed). A header with nothing there (195- and
   196-byte headers) has **no label**: the short name is the title, which
   is what liborigin reports (`Label:` empty) for those books.
   *Corrected 2026-11-13:* the previous rule for a header without `@${` —
@@ -2796,16 +2801,15 @@ out of every plot. `likelihood_profile.opju` (COM): the 5 filtered books
 plot 48/2/5/16/290 of 3000/1000/1010/1000/1000 rows, the unfiltered one
 all 1000; `simulated-IFN-pretreatment-longer.opju` 1549 of 1600. The
 condition is decoded since 2026-11-24 (`opju_worksheet_filter`, ledger
-F-119: op byte `04` keeps rows below the threshold, `02` strictly above it;
+F-119 and F-1535: op bytes 0 to 6 are `=`, `!=`, `>`, `>=`, `<`, `<=`, `abs(x) =`;
 the decoded conditions reproduce all six COM counts) and stamped on the book
 as `metadata.origin_worksheet_filter`. Owner decision 2026-11-24 (ledger
-B-37): a curve of a book whose condition is proven (op `02`) carries it as
+B-37): a curve of a book whose condition is proven (ops 2 to 5) carries it as
 `curve.rowFilter` and is drawn from only the kept rows
 (`opju_curve_row_filter`, frontend `lib/originRowFilter.ts`):
 simulated-IFN Graph1 now draws its 5 curves, 1549 rows each, as Origin
-does. Op `04` stays omitted (`worksheet_filter`): no stored value equals a
-threshold, so `<` vs `<=` is not proven even though `<` reproduces the five
-counts. The worksheet data itself still imports in full.
+does, and `likelihood_profile` its filtered plots. Ops 0, 1 and 6 and a
+condition typed as LabTalk stay omitted (`worksheet_filter`). The worksheet data itself still imports in full.
 
 `<fields…>` = tagged fields `<tag:0x80-0x9f> <len> <payload>`: the column
 short name (payload = optional `0x03`-X / `0x02`-Y-error designation prefix
