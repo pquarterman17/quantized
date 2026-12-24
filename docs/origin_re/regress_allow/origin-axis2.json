@@ -29,6 +29,11 @@
       "kind": "axis_changed",
       "contains": "Graph44/L1: y_",
       "reason": "The layer's only drawn curve is on its second Y axis, so the layer takes that scale; it was read on the first one. Equals Origin's Scale2 (F-1601)."
+    },
+    {
+      "kind": "figure_look_changed",
+      "contains": "Graph44/L1: minor_ticks.y",
+      "reason": "The layer is drawn on its second scale; the minor tick count read for the first axis does not belong to it (only the first Y side is read, F-1604)."
     }
   ],
   "public:ilyas3169_Reputation-based-Priotization-and-Resource-Allocation-RPRA-for-vehicular-fog-computing/RunTime_TEP_IDES_RPRA_CAWB_updated26October2023.opju": [
