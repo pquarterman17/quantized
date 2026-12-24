@@ -26,8 +26,14 @@ from .fit_covariance import (
     rank_deficient,
     residual_jacobian,
 )
+from .fit_degeneracy import (
+    between_jacobian,
+    cancels_between_samples,
+    determined_errors,
+    redundant_parameters,
+)
 from .fit_metrics import fit_metrics, negligible_ss
-from .fit_polish import polish
+from .fit_polish import finish
 from .fit_simplex import (
     function_tolerance,
     initial_simplex,
@@ -140,6 +146,7 @@ def curve_fit(
     covariance: str = "jtj",
     scale_errors: bool = True,
     legacy_metrics: bool = False,
+    param_names: Sequence[str] | None = None,
 ) -> dict[str, Any]:
     """Bounded nonlinear least-squares fit. Port of fitting.curveFit.
 
@@ -159,8 +166,13 @@ def curve_fit(
     A free parameter that never left its start while the cost still falls
     along it is reported in ``warnings`` and forces ``exitFlag`` 0, as do a
     model that is undefined (NaN/inf) at the fitted parameters and a fit that
-    ends worse than a constant (R² < 0), or whose final Jacobian is rank
-    deficient (``fit_covariance.rank_deficient``: parameters not determined).
+    ends worse than a constant (R² < 0).
+
+    A rank-deficient final Jacobian (``fit_covariance.rank_deficient``) is one of
+    two things (``fit_degeneracy.at_minimum``): not a minimum (``exitFlag`` 0,
+    warned), or a redundancy at the minimum, which stays converged with a warning
+    naming the parameters (``param_names``) the data cannot separate; their
+    standard errors are NaN.
 
     Fewer observations than free parameters is refused (ValueError); exactly as
     many fits, with a warning and ``chiSqRed``/``MSE``/``obsVar``/AIC/BIC/logLik NaN.
@@ -274,10 +286,32 @@ def curve_fit(
 
     p_opt = from_free(x_opt * unit)
     y_scale = float(np.linalg.norm(yv * sqrt_w))
+
+    mean_y = float(np.sum(w * yv) / np.sum(w))
+    flat_cost = float(np.sum(w * (yv - mean_y) ** 2)) * (1 - 1e-6)
+
+    def between(pb: NDArray[np.float64], jac_at: NDArray[np.float64]) -> NDArray[np.float64]:
+        return between_jacobian([(model_fcn, xv)], pb, free_idx, lb, ub, jac_at)
+
+    def structural(pb: NDArray[np.float64], jac_at: NDArray[np.float64]) -> bool:
+        return cancels_between_samples(jac_at, between(pb, jac_at))
+
+    def search(start: NDArray[np.float64]) -> tuple[NDArray[np.float64], bool]:
+        nonlocal n_iter
+        raw = np.array([_bound_to_free(float(start[k]), lb[k], ub[k]) for k in free_idx])
+        again, unit2, done, more, _ = simplex_search(
+            lambda v: cost_bound(from_free(v)), raw, transformed,
+            max_iter=max_iter, max_fev=max_iter * 2, tol_x=tol_x, fatol=fatol,
+        )  # fmt: skip
+        n_iter += more
+        return from_free(again * unit2), done
+
     if exit_flag == 1 and n_free > 0:
         # A collapsed simplex also "converges": finish the job if the
         # linearised problem says the cost can still fall (fit_polish).
-        polished = polish(resid_bound, p_opt, free_idx, lb, ub, y_scale)
+        polished, done = finish(resid_bound, p_opt, free_idx, lb, ub, y_scale,
+                                structural, search, flat_cost)
+        exit_flag = 1 if done else 0
         if not np.array_equal(polished, p_opt):
             p_opt = polished
             x_opt = np.array(
@@ -329,10 +363,23 @@ def curve_fit(
             "the fit is worse than a constant (R² < 0): it settled in a degenerate solution "
             "-- try Auto-guess or better start values"
         )
+    redundant = ""
     if jac is not None and rank_deficient(jac):
-        warnings.append(UNDETERMINED_WARNING)
+        explains = not varies or r2 > 1e-6  # no better than a constant is a collapse
+        if not warnings and explains:
+            redundant = redundant_parameters(
+                resid_bound, p_opt, free_idx, lb, ub, y_scale, jac, lambda j: between(p_opt, j),
+                param_names or [f"parameter {k + 1}" for k in range(m)])
+        if not redundant:
+            warnings.append(UNDETERMINED_WARNING)
+        elif est:  # errors from the determined subspace; NaN where undetermined
+            err_jtj, cov_jtj = determined_errors(jac, free_idx, m, s2)
+            err_hess, cov_hess = err_jtj, cov_jtj  # a singular Hessian says nothing
+            errors, covar = err_jtj, cov_jtj
     if warnings:
         exit_flag = 0  # never report a stalled or degenerate fit as converged
+    if redundant:
+        warnings.append(redundant)
     if n_free > 0 and dof == 0:
         # Exactly determined: no variance estimate exists, so report none (NaN
         # reaches the wire as null) rather than a 0 that reads as a perfect fit.

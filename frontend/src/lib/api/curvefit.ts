@@ -171,6 +171,8 @@ export interface ScanEntry {
   chiSqRed: number | null;
   BIC: number | null;
   converged: boolean | null;
+  /** A converged fit whose parameters cannot all be separated says which. */
+  note?: string | null;
 }
 
 export interface ScanResponse {

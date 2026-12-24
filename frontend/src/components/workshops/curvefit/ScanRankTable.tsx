@@ -102,7 +102,7 @@ export default function ScanRankTable({ results, selected, onSelect, stale }: Pr
                   <td>{fmt(e.AICc)}</td>
                   <td>{fmt(e.BIC)}</td>
                   <td>{fmt(e.weight)}</td>
-                  <td>{e.converged ? "yes" : "no"}</td>
+                  <td title={e.note ?? undefined}>{e.converged ? (e.note ? "yes *" : "yes") : "no"}</td>
                   <td>{fmt(e.deltaAICc)}</td>
                 </>
               )}

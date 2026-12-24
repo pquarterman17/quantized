@@ -43,7 +43,7 @@ def run_equation_fit(
         return curve_fit(
             x, y, fcn, start,
             lower=lower, upper=upper, weights=weights,
-            fixed=req.fixed, calc_errors=req.calc_errors, **stats_kwargs(req),
+            fixed=req.fixed, calc_errors=req.calc_errors, param_names=names, **stats_kwargs(req),
         )  # fmt: skip
 
     result = run(p0)
