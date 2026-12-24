@@ -1,5 +1,5 @@
 // One dock slot's windows (WORKSPACE_LAYOUT_PLAN D3): two or more non-plot
-// windows on an edge share one cell as tabs (./DockTabs); plot windows stack
+// windows on an edge share one cell as tabs (./DockTabs) unless stacked; plot windows stack
 // along the edge (left/right top to bottom, bottom left to right) and several
 // in the centre share it side by side ("row") or as a grid ("Tile all"). Each
 // cell's length is its windows' placement `share`; the splitters between
@@ -51,7 +51,7 @@ export default function DockRegion({
   // pass 13, U4), because flex-grow below 1 in total leaves the rest of the space empty.
   const total = cells.reduce((sum, c) => sum + cellShare(c), 0) || 1;
   // The previous cell's percentage of the pair's length: the splitter's own value.
-  const share = (a: WindowRef, b: WindowRef) => Math.round((shareOf(a) / (shareOf(a) + shareOf(b))) * 100);
+  const share = (a: (typeof cells)[number], b: (typeof cells)[number]) => Math.round((cellShare(a) / (cellShare(a) + cellShare(b))) * 100);
 
   return (
     <div
@@ -63,15 +63,17 @@ export default function DockRegion({
     >
       {cells.map((cell, i) => {
         const { ref } = cell;
-        const prev = i > 0 ? cells[i - 1].ref : ref;
+        const before = cells[Math.max(0, i - 1)];
+        const prev = before.ref;
+        const pct = share(before, cell);
         return (
           <Fragment key={cell.members.length > 1 ? "tabs" : ref}>
             {i > 0 && !grid && (
               <Splitter
                 axis={axis}
                 label={`Resize ${titleOf(prev)} and ${titleOf(ref)}`}
-                value={share(prev, ref)}
-                valueText={`${titleOf(prev)} ${share(prev, ref)}%, ${titleOf(ref)} ${100 - share(prev, ref)}%`}
+                value={pct}
+                valueText={`${titleOf(prev)} ${pct}%, ${titleOf(ref)} ${100 - pct}%`}
                 range={[0, 100]}
                 onCommit={(delta) => applyLayout((l) => resizeShares(l, slot, prev, ref, delta, length()))}
               />

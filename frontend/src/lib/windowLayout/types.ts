@@ -36,6 +36,8 @@ export interface Placement {
   lastSlot: Slot | null;
   /** A closed window keeps its placement so reopening restores it. */
   open: boolean;
+  /** An edge window the user took out of the tabs: it has its own cell. */
+  stacked?: boolean;
 }
 
 /** Remembered px size of each edge region; 0 = never sized (host default). */

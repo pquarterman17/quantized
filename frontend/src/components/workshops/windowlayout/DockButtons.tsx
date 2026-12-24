@@ -8,8 +8,11 @@
 
 import type { PointerEvent } from "react";
 
+import { setStacked, tabsOf } from "../../../lib/windowLayout/ops";
+import { kindOf } from "../../../lib/windowLayout/refs";
 import type { Slot, WindowRef } from "../../../lib/windowLayout/types";
-import { toggleDockRef } from "../../../store/windowLayoutActions";
+import { useApp } from "../../../store/useApp";
+import { applyLayout, toggleDockRef } from "../../../store/windowLayoutActions";
 import PopOutIcon from "../../overlays/PopOutIcon";
 import { popOutIdOf, popOutRef } from "./popOutRef";
 import { focusTitleBarSoon } from "./useLayoutKeyboard";
@@ -28,6 +31,12 @@ export default function DockButtons({ refId, slot, title, marker = true }: { ref
   const popId = popOutIdOf(refId);
   const can = useCanPopOut();
   const out = usePopOut(popId ?? undefined) !== undefined;
+  const stacked = useApp((s) => s.windowLayout?.placements[refId]?.stacked === true);
+  // Offered on an edge that has tabs to leave, and to a window that left them.
+  const tabbed = useApp((s) => {
+    const tabs = slot !== null && s.windowLayout ? tabsOf(s.windowLayout, slot) : [];
+    return tabs.length > 1 && tabs.includes(refId);
+  });
   return (
     <span className="qzk-wl-dock" role="group" aria-label={`${title} placement`} data-wl-focus={marker ? refId : undefined}>
       {BUTTONS.map((b) => (
@@ -49,6 +58,22 @@ export default function DockButtons({ refId, slot, title, marker = true }: { ref
           {b.glyph}
         </button>
       ))}
+      {slot !== null && slot !== "centre" && kindOf(refId) !== "plot" && (stacked || tabbed) && (
+        <button
+          type="button"
+          className="qzk-wl-dockbtn"
+          aria-label={`Show ${title} outside the tabs`}
+          aria-pressed={stacked}
+          title={stacked ? "Put the window back into the tabs." : "Show this window alongside the tabs."}
+          onPointerDown={stop}
+          onClick={() => {
+            applyLayout((l) => setStacked(l, refId, !stacked));
+            focusTitleBarSoon(refId);
+          }}
+        >
+          ⊟
+        </button>
+      )}
       {popId !== null && (out || can) && (
         <button
           type="button"

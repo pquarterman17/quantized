@@ -57,7 +57,8 @@ function placement(raw: unknown): Placement | string {
   if (typeof raw.open !== "boolean") return "open is not true/false";
   if (!finite(raw.order) || raw.order < 0) return "order is not a number >= 0";
   if (!finite(raw.share) || raw.share <= 0 || raw.share > 1) return "share is not in (0, 1]";
-  return { slot: raw.slot, lastSlot: raw.lastSlot, open: raw.open, order: Math.trunc(raw.order), share: raw.share };
+  const stacked = raw.stacked === true ? { stacked: true } : {};
+  return { slot: raw.slot, lastSlot: raw.lastSlot, open: raw.open, order: Math.trunc(raw.order), share: raw.share, ...stacked };
 }
 
 function edges(raw: unknown, viewport: SanitizeContext["viewport"]): WindowEdges {
