@@ -258,9 +258,8 @@ def create_app(
     launcher exports, else a fresh random token.
 
     ``desktop_bridge`` is stored at ``app.state.desktop_bridge``. It is None
-    except in a sidecar started with ``--shell-channel``
-    (``desktop_shell_server``); without it the ``/api/desktop`` routes are
-    404."""
+    except in a desktop shell's server (``desktop_shell_server``, or ``qz
+    --desktop``); without it the ``/api/desktop`` routes are 404."""
     allowed_dev = frozenset(dev_origins_from_env() if dev_origins is None else dev_origins)
     application = FastAPI(title="quantized", version=__version__, lifespan=_app_lifespan)
     application.state.dev_origins = allowed_dev

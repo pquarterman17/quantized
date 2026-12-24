@@ -305,3 +305,23 @@ def test_a_hung_run_js_does_not_stop_the_timeout_and_only_one_question_shows() -
     rig.run()
     assert len(rig.window.confirms) == 1
     assert rig.window.destroyed is False
+
+
+def test_a_timer_that_fires_just_short_of_the_deadline_still_counts() -> None:
+    """The forced coarse clock: the only timer wakes 1 ms "early"."""
+    rig = Rig()
+    rig.guard.close_guard(True)
+    rig.window.close()
+    rig.run()
+    rig.now = DUE - 0.001
+    rig.timers[0]()
+    rig.run()
+    assert len(rig.window.confirms) == 1
+
+
+def test_a_pywebview_without_run_js_gets_no_guard() -> None:
+    window = Window()
+    window.run_js = None  # type: ignore[assignment,method-assign]
+    with pytest.raises(AttributeError):
+        CloseGuard(window).install()
+    assert window.events.closing.handlers == []

@@ -383,6 +383,7 @@ def _run_desktop(
         while time.monotonic() < deadline and not _health_ok(host, port):
             time.sleep(0.25)
 
+        desktop_pywebview.allow_downloads(webview)
         # The launch URL carries the API token; the index trades it for the
         # HttpOnly cookie the webview then sends with every /api call.
         win = webview.create_window(

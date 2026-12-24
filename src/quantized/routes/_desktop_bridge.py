@@ -4,7 +4,8 @@ multipart body helpers.
 
 The routes exist in every server but answer 404 unless a
 :class:`~quantized.desktop_bridge.DesktopApi` is at ``app.state.desktop_bridge``
-(only ``--shell-channel stdio`` puts one there). On top of the general Host,
+(``--shell-channel stdio`` and
+``qz --desktop`` put one there). On top of the general Host,
 Origin and token guard (``web_guard``), a bridge request must carry an
 ``Origin`` naming this server itself (``security.is_own_origin``). See
 docs/api_auth.md, "Desktop bridge over HTTP".

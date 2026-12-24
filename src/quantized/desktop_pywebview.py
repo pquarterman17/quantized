@@ -36,7 +36,14 @@ from quantized.desktop_shell_server import BRIDGE_ENV
 if TYPE_CHECKING:
     from quantized.desktop_bridge import DesktopApi
 
-__all__ = ["ASK_SCRIPT", "CloseGuard", "attach_window", "bridge_wanted", "detach"]
+__all__ = [
+    "ASK_SCRIPT",
+    "CloseGuard",
+    "allow_downloads",
+    "attach_window",
+    "bridge_wanted",
+    "detach",
+]
 
 ASK_SCRIPT = "window.dispatchEvent(new CustomEvent('qz:close-requested'))"
 _TITLE = "Quantized"
@@ -81,6 +88,8 @@ class CloseGuard:
         self._minimized = False
 
     def install(self) -> None:
+        if not callable(getattr(self._window, "run_js", None)):  # pywebview < 5.4
+            raise AttributeError("run_js")
         events = self._window.events
         events.closing += self.on_closing
         events.minimized += self._on_minimized
@@ -130,8 +139,16 @@ class CloseGuard:
             self._ask_user()
 
     def _ask_page(self) -> None:
+        with self._lock:
+            deadline = self._state.deadline
+
+        def tick() -> None:
+            # A timer can fire while a coarse clock still reads just short of
+            # the deadline it was set for (Windows before Python 3.13).
+            self._handle(rules.Tick(max(self._clock(), deadline or 0.0)))
+
         # The timer first: a hung page may never let run_js return.
-        self._later(rules.ACK_TIMEOUT, lambda: self._handle(rules.Tick(self._clock())))
+        self._later(rules.ACK_TIMEOUT, tick)
         try:
             # The question must be visible. restore() only when minimized: on
             # Windows it would also un-maximize.
@@ -157,6 +174,15 @@ class CloseGuard:
             with self._lock:
                 self._asking = False
         self._handle(rules.Override(close))
+
+
+def allow_downloads(webview: Any) -> None:
+    """pywebview drops the page's downloads unless told otherwise, and the page
+    saves and exports that way wherever there is no native dialog for it (with
+    no bridge, Save too). Call before the window is created."""
+    settings = getattr(webview, "settings", None)
+    if settings is not None:
+        settings["ALLOW_DOWNLOADS"] = True
 
 
 def bridge_wanted(loopback: bool) -> bool:

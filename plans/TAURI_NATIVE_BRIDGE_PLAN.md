@@ -160,6 +160,9 @@ JS IPC, OS file associations / single instance, native file-drop paths.
   event), so a page that never re-arms gets the "not responding" box.
   Dialogs run on the same kind of worker thread `js_api` used; GTK, Cocoa and Qt
   marshal themselves, WinForms shows on the calling thread as before.
+  Also fixed on the way: pywebview drops downloads by default, so they are now
+  allowed (checked on GTK; unverified on WebView2 and WKWebView); the floor is
+  `pywebview>=5.4` for `run_js`.
   Verified on Linux only: one real `qz --desktop` window (GTK/WebKit2 under
   xvfb, dialog function replaced in the driver process) picked and imported a
   file, asked on close, stayed on Cancel and closed on Don't save.

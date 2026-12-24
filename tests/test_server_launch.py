@@ -520,6 +520,7 @@ def test_run_desktop_attaches_a_bridge_and_passes_no_js_api(
     assert api.probe()["canPickFiles"] is True
     assert api.probe()["shell"] == "pywebview"
     assert "js_api" not in webview.create_window.call_args.kwargs
+    webview.settings.__setitem__.assert_called_once_with("ALLOW_DOWNLOADS", True)
     assert app.state.desktop_bridge is None  # dropped when the window closed
 
 

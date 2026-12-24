@@ -75,6 +75,9 @@ tab:
   reuses it, and `qz` prints a note;
 - `--host` reaches beyond this machine (`--allow-remote`).
 
+Downloads (exports, and Save in a window without the native features) are
+allowed in this window; on Linux they open a Save dialog.
+
 On Linux the pywebview window needs a UTF-8 locale other than `C`.
 
 ## Vector "Copy figure" into Word and PowerPoint (Windows, opt-in)

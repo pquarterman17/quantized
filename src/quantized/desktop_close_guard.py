@@ -2,12 +2,15 @@
 machine: the page decides, the shell enforces
 (plans/TAURI_NATIVE_BRIDGE_PLAN.md, "Unsaved changes on close").
 
-Mirrors ``src-tauri/src/close_guard.rs`` state for state and event for event
-(one difference: there is no updater here, so a held request is always a
-close). The page arms it; a close asked for while armed is held until the page
-says what to do. A page that does not acknowledge in :data:`ACK_TIMEOUT` gets
-a native "not responding" question, so it can never trap the user.
-``desktop_pywebview`` does the effects.
+Mirrors ``src-tauri/src/close_guard.rs``, with two differences: there is no
+updater here, so a held request is always a close; and pywebview has no
+navigation-start event, so nothing sends :class:`PageGone`. A page that was
+replaced and never armed again gets the "not responding" question.
+
+The page arms the guard; a close asked for while armed is held until the page
+says what to do. A page that does not acknowledge in :data:`ACK_TIMEOUT` gets a
+native question, so it can never trap the user. ``desktop_pywebview`` does the
+effects.
 
 Pure: no threads, clock or window in here.
 """
