@@ -57,6 +57,18 @@ def _kept_sorted(
     return xv[order], yv[order]
 
 
+def _moment_net(xm: NDArray[np.float64], ym: NDArray[np.float64]) -> NDArray[np.float64]:
+    """The signal the centroid weighs under a linear baseline: the line through the
+    mean of the outer 5 % of samples at each end (at least one). The two single
+    end samples tilt the baseline by their noise, and a signed first moment feels
+    every bit of that tilt."""
+    k = max(1, xm.size // 20)
+    x0, x1 = float(np.mean(xm[:k])), float(np.mean(xm[-k:]))
+    y0, y1 = float(np.mean(ym[:k])), float(np.mean(ym[-k:]))
+    slope = (y1 - y0) / (x1 - x0) if x1 != x0 else 0.0
+    return np.asarray(ym - (y0 + slope * (xm - x0)), dtype=float)
+
+
 def _integrate_window(
     xm: NDArray[np.float64], ym: NDArray[np.float64], lo: float, hi: float, baseline: str
 ) -> dict[str, Any]:
@@ -72,7 +84,9 @@ def _integrate_window(
     area = float(np.trapezoid(net, xm))
     # First moment of the SIGNED net signal: noise averages out. (Weighting by |net|
     # rectified it and pulled the centroid towards the middle of the window.)
-    centroid = float(np.trapezoid(xm * net, xm) / area) if area != 0 else float("nan")
+    weight = _moment_net(xm, ym) if baseline == "linear" else net
+    total = float(np.trapezoid(weight, xm))
+    centroid = float(np.trapezoid(xm * weight, xm) / total) if total != 0 else float("nan")
     if not xm[0] <= centroid <= xm[-1]:
         centroid = float("nan")  # positive and negative lobes cancel: no centroid
     i_max = int(np.argmax(net))
@@ -103,9 +117,11 @@ def integrate_peaks(
     to the data on both flanks of the peak (calc.peak_tangent: the lower
     convex hull edge spanning the apex; a window without an interior apex is
     refused). Per region: net area (trapezoid),
-    centroid (first moment of the signed net signal over the area; NaN when
-    that falls outside the region), net height + its position, FWHM of the net
-    signal, and the percent of the summed area (the deconvolution table).
+    centroid (first moment of the signed net signal; NaN when that falls outside
+    the region; under ``'linear'`` its baseline runs through the average of the
+    outer 5 % of samples at each end, so end-sample noise does not move it), net
+    height + its position, FWHM of the net signal, and the percent of the summed
+    area (the deconvolution table).
     """
     if not regions:
         raise ValueError("integrate_peaks needs at least one region")

@@ -133,3 +133,20 @@ def test_centroid_of_cancelling_lobes_is_nan() -> None:
     y = x + 1e-3  # area ~0: the first moment lands far outside the window
     peak = integrate_peaks(x, y, [(-1.0, 1.0)], baseline="none")["peaks"][0]
     assert math.isnan(peak["centroid"])
+
+
+@pytest.mark.parametrize("height,limit", [(10.0, 0.03), (3.0, 0.11)])
+def test_centroid_of_a_noisy_weak_peak_is_not_swung_by_the_end_samples(
+    height: float, limit: float
+) -> None:
+    """The signed moment on the endpoint baseline scattered 0.11 (h = 10) and
+    0.32 with one NaN in eight (h = 3); the |net| moment before it, 0.03 / 0.07."""
+    x = np.linspace(0.0, 10.0, 1001)
+    peak = 50.0 + height * np.exp(-4.0 * np.log(2.0) * ((x - 3.0) / 0.5) ** 2)
+    found = np.array([
+        integrate_peaks(x, peak + np.random.default_rng(seed).normal(0.0, 1.0, x.size),
+                        [(2.0, 4.0)])["peaks"][0]["centroid"]
+        for seed in range(200)
+    ])
+    assert np.all(np.isfinite(found))
+    assert float(np.sqrt(np.mean((found - 3.0) ** 2))) < limit
