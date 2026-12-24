@@ -3,6 +3,7 @@
 
 import { isFitResultForDataset } from "../lib/fitAnalysisResult";
 import { isCurveFitOverlay } from "./curveFitOverlay";
+import { retainedFit } from "./curveFitSession";
 import { rememberDroppedCurve } from "./droppedCurves";
 import { signalAnalysisResult, type AnalysisResult } from "../lib/analysisResult";
 import { analysisFitTableCsv } from "../lib/analysisFitTable";
@@ -93,6 +94,12 @@ export function removeAnalysisResult(id: string): void {
   const dropCurve = curveOf !== null && isFitResultForDataset(gone, curveOf)
     && !analysisResults.some((result) => result.id !== id && isFitResultForDataset(result, curveOf));
   if (dropCurve) rememberDroppedCurve(gone, fitOverlay!); // Undo draws it again
+  // ...and the curve Curve Fit kept for a dataset switch stays off too, shown now or not.
+  const kept = retainedFit(gone.settingsRef?.datasetId ?? gone.sources[0]?.datasetId ?? "");
+  if (kept && isFitResultForDataset(gone, kept.fitted.datasetId)) {
+    kept.resultDeleted = true;
+    if (dropCurve && isCurveFitOverlay(fitOverlay)) kept.overlay = fitOverlay; // with its band, for Undo
+  }
   useApp.setState((state) => ({
     ...(dropCurve ? { fitOverlay: null } : {}),
     analysisResults: state.analysisResults.filter((result) => result.id !== id),
