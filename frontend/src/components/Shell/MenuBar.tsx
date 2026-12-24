@@ -50,7 +50,7 @@ export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
   const [buildMenuItems, setBuildMenuItems] = useState<MenuBuilder | null>(null);
   const buttonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   // Subscribed so an open File menu re-renders when Recent changes; the
-  // menu model reads the list itself (appMenuModel.recentMenuItems).
+  // menu model reads the list itself (File > Open recent).
   useApp((s) => s.recent);
   const menuCmds = useCommands((s) => s.menuCommands);
   const allActions = useMemo(
@@ -101,35 +101,20 @@ export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
 
   const itemsFor = (label: string): ContextMenuItem[] => {
     if (!buildMenuItems) return [];
-    if (label === "Help") {
-      const help = buildMenuItems(
-        "Help",
-        allActions.filter((action) => action.group === "Help"),
-        format,
-      );
-      return [
-        ...help,
-        { separator: true },
-        {
-          label: PALETTE_LABEL,
-          shortcutLabel: format(PALETTE_SHORTCUT),
-          run: onOpenPalette,
-        },
-        {
-          label: "About Quantized ↗",
-          run: () =>
-            window.open(
-              "https://github.com/pquarterman17/quantized",
-              "_blank",
-              "noopener,noreferrer",
-            ),
-        },
-      ];
-    }
-    // Every command: the model keeps `label`'s own plus its cross-listed
-    // ones (File > Export also offers figure export — figures audit #18),
-    // and File's Recent / Manage recent flyouts (built in the same lazy model).
-    return buildMenuItems(label, allActions, format);
+    const items = buildMenuItems(label, allActions, format);
+    if (label !== "Help") return items;
+    return [
+      ...items,
+      {
+        label: "About Quantized ↗",
+        run: () =>
+          window.open(
+            "https://github.com/pquarterman17/quantized",
+            "_blank",
+            "noopener,noreferrer",
+          ),
+      },
+    ];
   };
 
   // Alt+letter / F10 menu-bar access (UX menus N13; provisional, owner to confirm). useGlobalShortcuts dispatches

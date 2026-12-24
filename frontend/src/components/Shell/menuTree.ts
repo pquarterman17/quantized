@@ -486,4 +486,5 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
     "-",
     { rows: "windows" },
   ],
+  Help: [{ id: "help", as: "Help" }, "shortcuts", "text-format-help", "what-is-this", "what-moved", "-", "sample-gallery", "tip-of-the-day", "interaction-hints", "-", "copy-diagnostics"],
 };

@@ -96,17 +96,11 @@ describe("MenuBar", () => {
     expect(actions[2].run as ReturnType<typeof vi.fn>).toHaveBeenCalledOnce();
   });
 
-  it("the Help menu offers the command palette under the SAME label as the Edit menu", async () => {
-    // #17: this test previously clicked the literal "Command palette" while
-    // the Edit-menu fixture above said "Command palette…" — it DOCUMENTED the
-    // label divergence instead of catching it. Both now resolve through
-    // PALETTE_LABEL, so a future edit cannot reintroduce the mismatch here.
-    const onOpenPalette = vi.fn();
-    render(<MenuBar actions={actions} onOpenPalette={onOpenPalette} />);
+  it("leaves the command palette to the search box, not a Help row", async () => {
+    render(<MenuBar actions={actions} onOpenPalette={vi.fn()} />);
     await openMenu("Help");
-    const entries = screen.getAllByText(PALETTE_LABEL);
-    fireEvent.click(entries[entries.length - 1]);
-    expect(onOpenPalette).toHaveBeenCalledOnce();
+    expect(screen.getByText("About Quantized ↗")).toBeInTheDocument();
+    expect(screen.queryByText(PALETTE_LABEL)).toBeNull();
   });
   it("turns long-menu sections into shallow task flyouts", async () => {
     const sectioned: Action[] = [

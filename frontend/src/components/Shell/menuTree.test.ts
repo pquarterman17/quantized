@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import { buildAppActions } from "../../appCommands";
 import { useApp } from "../../store/useApp";
-import { LISTED_TWICE } from "./menuPaths";
+import { LISTED_TWICE, TREE_PATHS } from "./menuPaths";
+import { registry } from "./menuTestKit.testkit";
 import { MENU_TREE, type MenuEntry } from "./menuTree";
 
 const ROOT_CAP = 16;
@@ -49,6 +50,11 @@ describe("menu tree", () => {
       return n > HEADERS_ABOVE && !items.some(isHeader) ? [`${path}: ${n} rows and no header`] : [];
     });
     expect(bad).toEqual([]);
+  });
+
+  it("lists every command that is not search-only", () => {
+    const lost = registry().filter((a) => !a.paletteOnly && !a.perEntity && !TREE_PATHS.has(a.id));
+    expect(lost.map((a) => a.id)).toEqual([]);
   });
 
   it("names only real commands, each in one place", () => {

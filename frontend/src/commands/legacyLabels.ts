@@ -98,6 +98,7 @@ export const LEGACY_LABELS: Readonly<Record<string, string>> = {
   "window-focus-next": "Focus next window",
   "window-focus-prev": "Focus previous window",
   "window-popout": "Move this tool to its own window",
+  "help": "Help topics",
   "pack-project": "Pack Project",
   "save-workspace": "Save project as Save workspace as (.dwk) session",
   "recalc-mode": "Recalc mode None cycle auto manual",

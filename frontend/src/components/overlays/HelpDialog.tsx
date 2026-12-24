@@ -26,6 +26,8 @@ import { ORIGIN_TIPS, tipToHelpItem as originTipToHelpItem } from "../../lib/ori
 import { JMP_TIPS, tipToHelpItem as jmpTipToHelpItem } from "../../lib/jmpTips";
 import { LIBRARY_HELP_ITEMS } from "../../lib/libraryHelp";
 import { WINDOW_HELP_ITEMS } from "../../lib/windowHelp";
+import { movedHelpItems } from "../../lib/whatMoved";
+import { TREE_PATHS, menuPath } from "../Shell/menuPaths";
 import { isMacPlatform, shortcutGroupsFor } from "../../lib/shortcuts";
 import { Button } from "../primitives";
 import { useHelp, type HelpSection } from "../../store/help";
@@ -49,9 +51,12 @@ const TABS: { id: HelpSection; label: string }[] = [
 // Curated actions (store setters are stable, so this builds once — same
 // discipline appCommands.ts documents for buildAppActions callers).
 const CURATED_ACTIONS = buildAppActions(useApp.getState);
-const COMMAND_HELP_ITEMS = CURATED_ACTIONS.filter((action) => action.description).map(
-  actionToHelpItem,
-);
+/** A command's Help topic, located by its menu path where a menu lists it. */
+const commandHelpItem = (a: Action) => {
+  const item = actionToHelpItem(a);
+  return { ...item, meta: TREE_PATHS.get(a.id) ?? item.meta };
+};
+const COMMAND_HELP_ITEMS = CURATED_ACTIONS.filter((action) => action.description).map(commandHelpItem);
 
 // The static part of the searchable index — every curated command, formats,
 // Origin tips, JMP tips, and Library topics. Registry-published commands (relink-sources,
@@ -146,7 +151,7 @@ export default function HelpDialog() {
     // capability of the app. Caught in review — the first cut merged them.
     const described = withHookDocs(menuCmds).filter((a) => a.description && !a.perEntity);
     const merged = mergeSearchable(CURATED_ACTIONS, described);
-    return merged.slice(CURATED_ACTIONS.length).map(actionToHelpItem);
+    return merged.slice(CURATED_ACTIONS.length).map(commandHelpItem);
   }, [menuCmds]);
 
   const searchItems = useMemo(
@@ -154,10 +159,18 @@ export default function HelpDialog() {
     [registryHelpItems],
   );
 
-  const results = useMemo(
-    () => searchHelpItems(searchItems, query),
-    [query, searchItems],
+  const movedItems = useMemo(
+    () => movedHelpItems(mergeSearchable(CURATED_ACTIONS, menuCmds), menuPath),
+    [menuCmds],
   );
+  // "What moved" rows answer old names, so they trail ordinary topics and are not
+  // part of the unfiltered list; asked for by name, they show alone, in menu order.
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return searchHelpItems(searchItems, query);
+    if (q === "what moved") return searchHelpItems(movedItems, "");
+    return [...searchHelpItems(searchItems, query), ...searchHelpItems(movedItems, query)];
+  }, [query, searchItems, movedItems]);
 
   if (!open) return null;
 

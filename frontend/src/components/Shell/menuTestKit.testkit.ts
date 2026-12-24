@@ -17,7 +17,7 @@ import { useLayoutCommands } from "../workshops/windowlayout/useLayoutCommands";
 import { buildAppMenuItems } from "./appMenuModel";
 import { MENU_TREE, type MenuEntry } from "./menuTree";
 
-export const MENUS = ["File", "Edit", "Data", "Plot", "Insert", "Analyze", "Tools", "View", "Window", "Help"] as const;
+export const MENUS = ["File", "Edit", "Data", "Plot", "Analyze", "View", "Window", "Help"] as const;
 export const fmt = (s: string): string => formatShortcut(s, false);
 
 export function registry(): Action[] {

@@ -59,10 +59,10 @@ describe("HelpDialog", () => {
       target: { value: "discontinuous" },
     });
     expect(titleShown("Break x-axis at gaps")).toBe(true);
-    // The Y break (an Axis-dialog property, reached from Plot ▸ Layout too)
+    // The Y break (an Axis-dialog property, listed with it under Plot ▸ Axes)
     // is discontinuous as well, so both answer.
     expect(titleShown("Break y-axis")).toBe(true);
-    expect(screen.getAllByText("Plot ▸ Layout")).toHaveLength(2);
+    expect(screen.getAllByText("Plot ▸ Axes")).toHaveLength(2);
   });
 
   it("searches File and Data commands by outcomes rather than menu labels", () => {
@@ -416,5 +416,14 @@ describe("HelpDialog focus-in / Escape / restore (P3.3 R1)", () => {
 
     await user.keyboard("{Escape}");
     await waitFor(() => expect(useHelp.getState().open).toBe(false));
+  });
+});
+
+describe("What moved", () => {
+  it("lists old places with new ones when asked for by name", () => {
+    render(<HelpDialog />);
+    act(() => useHelp.getState().openTopic("What moved"));
+    expect(titleShown("What moved: Tools ▸ Calculators")).toBe(true);
+    expect(screen.getByText("Now: Analyze ▸ Utilities ▸ Calculators…")).toBeInTheDocument();
   });
 });

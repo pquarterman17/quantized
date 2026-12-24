@@ -24,7 +24,6 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
-import { runPaletteCommand } from "../utils/palette";
 
 // Owner decision 2026-11-26: the window layout is now the default. This spec drives the CLASSIC layout
 // (stage tabs, side-column tool windows), so it opts in explicitly and keeps its coverage.
@@ -136,7 +135,10 @@ const dialogStates = (page: Page) =>
   );
 
 async function openHelpFromPalette(page: Page): Promise<void> {
-  await runPaletteCommand(page, "Help topics");
+  // By exact name: "Help" alone is inside many other rows' text.
+  await page.keyboard.press("Control+k");
+  await page.getByPlaceholder("Type a command…").fill("Help");
+  await page.getByRole("option", { name: "Help", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Help" })).toBeVisible();
 }
 
