@@ -1,6 +1,7 @@
 // Combine scans: may the inputs of one curve be subtracted from each other and joined? Only numbers of ONE kind can: counts per
 // second and counts whose time is not known differ by the time, R and percent by 100, R and counts by the beam. R and percent are
-// brought together; everything else is refused by name, unless the scale is fitted, because that takes the difference up. Pure.
+// brought together; everything else is refused by name, unless the scale is fitted, or typed as
+// another number than 1, because that takes the difference up. Pure.
 
 import type { CombineCurve, CombineWireScan } from "./api/combineScans";
 import { intensityUnit } from "./intensityUnit";
@@ -59,19 +60,20 @@ export function checkBackgrounds(all: readonly ReadScan[], nScans: number): void
     }
 }
 
-/** The scan whose unit the joined curve is in: the first, or the one the curve starts with when they differ in kind; and a note
- *  per scan a fitted scale brought to it. Throws when a scan of another kind was joined at a scale that was typed, or left at 1
- *  because the scans share too few points. */
+/** The scan whose unit the joined curve is in: the first, or, when they differ in kind, the first of the curve that no typed scale
+ *  brought there; and a note per scan of another kind whose scale takes up the difference. Throws when that scale is 1, typed or
+ *  left so because the scans share too few points. */
 export function joinedUnit(all: readonly ReadScan[], curve: Pick<CombineCurve, "order" | "scans">): { base: number; notes: string[] } {
   if (all.every((s) => kindOf(s.read) === kindOf(all[0].read))) return { base: 0, notes: [] };
-  const base = curve.order[0];
+  const typed = (k: number): boolean => curve.scans[k]?.scaleSource === "typed" && all[curve.order[k]].wire.scale !== 1;
+  const base = curve.order.find((_, k) => !typed(k)) ?? curve.order[0];
   const notes: string[] = [];
   curve.order.forEach((i, k) => {
     const [a, b] = [all[base], all[i]];
-    if (k === 0 || kindOf(a.read) === kindOf(b.read)) return;
+    if (kindOf(a.read) === kindOf(b.read)) return;
     const [at, to] = [`${b.wire.name} is in ${words(b.read)}`, `${a.wire.name} is in ${words(a.read)}`];
-    if (curve.scans[k]?.scaleSource !== "fitted") throw new Error(`${at} and ${to}, so they cannot be joined without a fitted scale. ${remedy(b, a)}`);
-    notes.push(`${at} and ${to}. The fitted scale takes up the difference.`);
+    if (curve.scans[k]?.scaleSource !== "fitted" && !typed(k)) throw new Error(`${at} and ${to}, so they cannot be joined at scale 1. Fit or type its scale. ${remedy(b, a)}`);
+    notes.push(`${at} and ${to}. The ${typed(k) ? "typed" : "fitted"} scale takes up the difference.`);
   });
   return { base, notes };
 }

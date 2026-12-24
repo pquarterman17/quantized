@@ -136,12 +136,22 @@ describe("units of another kind", () => {
     const d = await combine([a, bg], [spec({ exposure: 10, bg: [0] }), spec({ exposure: 10 })], 1);
     expect(col(d, "Intensity")).toEqual([706.5]);
   });
-  it("R and counts per second: refused at a typed scale, or when the scans share too few points; a fitted scale is noted", async () => {
+  it("a scale typed to bring one unit to the other is used, and the curve is in the unit of the scan left as it is", async () => {
+    const a = add("a.dat", { x: [1, 2], y: [500, 400], unit: "cps" });
+    const b = add("b.dat", { x: [2, 3], y: [0.4, 0.3], err: [0.01, 0.01], unit: "R" });
+    const up = await combine([a, b], [spec({ exposure: 1 }), spec({ scale: 1000 })]);
+    expect(up.data.units[0]).toBe("counts/s");
+    expect(col(up, "Intensity")).toEqual([500, 400, 400, 300]);
+    const down = await combine([a, b], [spec({ exposure: 1, scale: 0.001 }), spec()]);
+    expect(down.data.units[0]).toBe("R");
+    expect(col(down, "Intensity")).toEqual([0.5, 0.4, 0.4, 0.3]);
+  });
+  it("R and counts per second: refused at a typed scale of 1, or when the scans share too few points; a fitted scale is noted", async () => {
     const a = add("a.dat", { x: [1, 2], y: [500, 400], unit: "cps" });
     const b = add("b.dat", { x: [2, 3], y: [0.4, 0.3], err: [0.01, 0.01], unit: "R" });
     await expect(combine([a, b], [spec({ exposure: 1 }), spec({ scale: 1 })])).rejects.toThrow(/b\.dat is in R \(divided by the beam\) and a\.dat is in counts per second.*Correct the unit/);
     scaleSource = "none";
-    await expect(combine([a, b], [spec({ exposure: 1 }), spec()])).rejects.toThrow(/without a fitted scale/);
+    await expect(combine([a, b], [spec({ exposure: 1 }), spec()])).rejects.toThrow(/cannot be joined at scale 1/);
     scaleSource = "fitted";
     const d = await combine([a, b], [spec({ exposure: 1 }), spec()]);
     expect(notes(d)).toMatch(/The fitted scale takes up the difference/);
