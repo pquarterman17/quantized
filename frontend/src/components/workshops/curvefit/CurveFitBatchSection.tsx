@@ -93,7 +93,7 @@ export default function CurveFitBatchSection({ modelName, model, paramRows, weig
       if (!custom) return {};
       const p = await parseFitStarts(paramRows, model, modelName, x, y, source, rows);
       if (p.error) throw new Error(p.error);
-      return { p0: p.p0, lower: p.lower, upper: p.upper, ...(p.fixed.some(Boolean) ? { fixed: p.fixed } : {}), ...(p.constraints ? { constraints: p.constraints } : {}) };
+      return { p0: p.p0, lower: p.lower, upper: p.upper, ...(p.fixed.some(Boolean) || p.constraints ? { fixed: p.fixed } : {}), ...(p.constraints ? { constraints: p.constraints } : {}) };
     };
     const factor = selection.factorKeys[0];
     const warnings: string[] = [];

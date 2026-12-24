@@ -14,7 +14,7 @@ from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.fit_constraints import active_ties, free_bounds, tied_curve_fit
 from quantized.calc.fit_holds import check_start_rows
-from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
+from quantized.calc.fit_models import FIT_MODELS, default_fixed, evaluate, with_domain_bounds
 from quantized.calc.fit_start_auto import start_with_auto
 from quantized.calc.fitting import curve_fit
 
@@ -43,7 +43,8 @@ def fit_model(
     ``ValueError``, as the endpoint refuses it (a clipped start would be
     reported as held while it is not). ``constraints`` ties parameters: one
     entry per parameter, ``""`` = free, else an expression of free ones
-    (``"A/2"``, ``"p1+0.5"``; :func:`calc.fit_constraints.tied_curve_fit`).
+    (``"A/2"``, ``"p1+0.5"``; :func:`calc.fit_constraints.tied_curve_fit`). With ``fixed``
+    omitted, a model's default holds apply (as in the app) to the untied ones.
     Returns :func:`curve_fit`'s result (``params``, ``errors``, ``R2``,
     ``yFit``…) plus ``paramNames``. Raises ``ValueError`` for an unknown model
     name.
@@ -65,18 +66,19 @@ def fit_model(
             raise ValueError(
                 f"{name} has {len(given)} entries but {model} has {len(names)} parameters"
             )
+    held = default_fixed(model, None if fixed is None else list(fixed), constraints)
     lo, hi = with_domain_bounds(model, lower, upper)
     start = start_with_auto(model, p0, xs, ys, lo, hi)
     ties = active_ties(constraints)
-    check_start_rows(names, start, fixed, free_bounds(ties, lo), free_bounds(ties, hi))
+    check_start_rows(names, start, held, free_bounds(ties, lo), free_bounds(ties, hi))
     if ties:
         result = tied_curve_fit(
             xs, ys, model_fcn, start, ties, names,
-            lower=lo, upper=hi, fixed=fixed, weights=weights,
+            lower=lo, upper=hi, fixed=held, weights=weights,
         )
     else:
         result = curve_fit(
-            xs, ys, model_fcn, start, lower=lo, upper=hi, fixed=fixed, weights=weights
+            xs, ys, model_fcn, start, lower=lo, upper=hi, fixed=held, weights=weights
         )
     result["paramNames"] = names
     return result

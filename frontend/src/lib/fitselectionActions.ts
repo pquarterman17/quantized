@@ -93,7 +93,8 @@ export function fitSpecFrom(
   if (starts?.p0) spec.p0 = starts.p0;
   if (starts?.lower) spec.lower = starts.lower;
   if (starts?.upper) spec.upper = starts.upper;
-  if (starts?.fixed?.some(Boolean)) spec.fixed = starts.fixed;
+  // Kept beside a tie even when nothing is held, so a re-run does not apply the model's own holds.
+  if (starts?.fixed?.some(Boolean) || starts?.constraints?.some(Boolean)) spec.fixed = starts?.fixed;
   if (starts?.constraints?.some(Boolean)) spec.constraints = starts.constraints;
   // Errors come from the fitter's covariance matrix whenever it returned
   // any — recording WHICH method produced them is the audit's point, since

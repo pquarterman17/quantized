@@ -7,9 +7,10 @@ import pytest
 from fastapi.testclient import TestClient
 from numpy.testing import assert_allclose
 
+import quantized.api as qz
 from quantized.app import create_app
 from quantized.calc.fit_constraints import compile_ties, tied_curve_fit
-from quantized.calc.fit_models import FIT_MODELS
+from quantized.calc.fit_models import FIT_MODELS, default_fixed, evaluate
 from quantized.calc.fitting import curve_fit
 
 client = TestClient(create_app())
@@ -62,3 +63,25 @@ def test_fit_route_applies_constraints() -> None:
     body["fixed"] = [False, True]
     both = client.post("/api/fitting/fit", json=body)
     assert both.status_code == 422 and "both held and tied" in both.text
+
+
+@pytest.mark.parametrize("tied", [(3,), (1, 3)])
+def test_tying_a_default_held_parameter_is_not_refused(tied: tuple[int, ...]) -> None:
+    # SANS sphere holds parameters 1 and 3 unless the request says otherwise.
+    spec = FIT_MODELS["SANS sphere"]
+    ties = [""] * spec["nParams"]
+    for i in tied:
+        ties[i] = repr(float(spec["p0"][i]))
+    held = default_fixed("SANS sphere", None, ties)
+    assert held is not None and not any(held[i] for i in tied)
+    x = np.linspace(0.01, 0.3, 40)
+    p = [float(v) for v in spec["p0"]]
+    y = evaluate("SANS sphere", x, p)
+    res = client.post(
+        "/api/fitting/fit",
+        json={"model": "SANS sphere", "x": x.tolist(), "y": y.tolist(), "p0": p,
+              "constraints": ties},
+    )  # fmt: skip
+    assert res.status_code == 200, res.text
+    scripted = qz.fit_model("SANS sphere", x, y, p0=p, constraints=ties)
+    assert_allclose(scripted["params"], res.json()["params"], rtol=1e-6)

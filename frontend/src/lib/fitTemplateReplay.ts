@@ -110,7 +110,7 @@ export async function templateFitRequest(
     });
     request.lower = boundsForWire(lower);
     request.upper = boundsForWire(upper);
-    if (t.rows.some((r) => r.fixed)) request.fixed = t.rows.map((r) => r.fixed);
+    if (t.rows.some((r) => r.fixed || r.tie?.trim())) request.fixed = t.rows.map((r) => r.fixed);
     if (t.rows.some((r) => r.tie?.trim())) request.constraints = t.rows.map((r) => r.tie?.trim() ?? "");
   }
   if (pairs.n !== pairs.keep.length) notes.push(`${pairs.n - pairs.keep.length} gap rows excluded`);

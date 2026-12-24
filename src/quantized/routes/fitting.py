@@ -118,7 +118,7 @@ def autoguess(req: GuessRequest, response: Response) -> dict[str, Any]:
 def fit(req: FitRequest, response: Response) -> dict[str, Any]:
     """Bounded nonlinear least-squares fit of a named model to (x, y)."""
     _require_model(req.model)
-    req = req.model_copy(update={"fixed": default_fixed(req.model, req.fixed)})
+    req = req.model_copy(update={"fixed": default_fixed(req.model, req.fixed, req.constraints)})
     x, y, dy_col, w_col = source_xyw(req, response, req.dy_channel, req.weights_channel)
 
     smear, smeared_fcn = smearing_for(req.model, x, req)

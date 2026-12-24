@@ -134,7 +134,8 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
           p0: parsed.p0,
           lower: parsed.lower,
           upper: parsed.upper,
-          ...(parsed.fixed.some(Boolean) ? { fixed: parsed.fixed } : {}),
+          // Sent whenever something is tied: omitted, the server would apply the model's own holds.
+          ...(parsed.fixed.some(Boolean) || parsed.constraints ? { fixed: parsed.fixed } : {}),
           ...(parsed.constraints ? { constraints: parsed.constraints } : {}),
         }
       : {}),

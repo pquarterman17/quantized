@@ -146,7 +146,7 @@ export function useCurveFitByLevel(
                   p0: start.p0,
                   lower: start.lower,
                   upper: start.upper,
-                  ...(start.fixed.some(Boolean) ? { fixed: start.fixed } : {}),
+                  ...(start.fixed.some(Boolean) || start.constraints ? { fixed: start.fixed } : {}),
                   ...(start.constraints ? { constraints: start.constraints } : {}),
                 }
               : {}),
