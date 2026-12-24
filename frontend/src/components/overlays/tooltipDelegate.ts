@@ -66,8 +66,9 @@ function readTip(el: HTMLElement): { name: string; desc: string | null; hint: st
   const desc = el.getAttribute("data-tip-desc");
   const hint = el.getAttribute("data-tip-key");
   // A blocked button whose label is not one string is marked with its reason: head the tip with its words instead.
+  // One character is a glyph, not words.
   const words = desc === marked ? shownText(el) : "";
-  return words ? { name: words, desc, hint } : { name: marked, desc: desc === marked ? null : desc, hint };
+  return words.length > 1 ? { name: words, desc, hint } : { name: marked, desc: desc === marked ? null : desc, hint };
 }
 
 /** Listen on `doc` and report the tip to show through `setTip`; `instant` skips the dwell ("What is this?" mode).

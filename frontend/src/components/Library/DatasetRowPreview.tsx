@@ -50,7 +50,6 @@ export default function DatasetRowPreview({ dataset: d, tabIndex }: { dataset: D
         // painted (aria-pressed="true" rule), so the control that hides the
         // sparkline is never itself invisible.
         className="qzk-ds-preview-btn"
-        description={label}
         label={label}
         aria-pressed={expanded}
         // Review round: stopping `click` alone was NOT enough. A quick

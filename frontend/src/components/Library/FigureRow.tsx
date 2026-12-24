@@ -220,7 +220,6 @@ export default function FigureRow({ entry, depth = 0, treeMode = false, treeItem
           {savedPreviewSrc && (
             <IconButton
               tabIndex={inner}
-              description={previewActionLabel}
               label={previewActionLabel}
               aria-pressed={showSavedPreview}
               onClick={() => setShowSavedPreview((shown) => !shown)}

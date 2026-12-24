@@ -18,13 +18,15 @@ export interface IconButtonProps
 }
 
 export function IconButton({ label, description, shortcut, active = false, className, ...props }: IconButtonProps) {
+  // A description that only repeats the name is no second line.
+  const line = description === label ? undefined : description;
   const { native, children, loading, why } = useButtonState({
     ...props,
     // Kept as the element's title (TooltipLayer draws it): it is also the description.
     title: description ?? label,
     "aria-label": label,
     "data-tip": label,
-    "data-tip-desc": description ?? (props as { "data-tip-desc"?: string })["data-tip-desc"],
+    "data-tip-desc": line ?? (props as { "data-tip-desc"?: string })["data-tip-desc"],
     "data-tip-key": shortcut ?? (props as { "data-tip-key"?: string })["data-tip-key"],
   });
   return (
