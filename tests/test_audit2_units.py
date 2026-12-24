@@ -99,3 +99,34 @@ def test_prefixed_rates_bridge_to_energy_with_h(src: str) -> None:
     assert float(out) == pytest.approx(hz * 4.135667696e-15, rel=1e-8)
     back, _ = unit_convert(float(out), "eV", src)
     assert float(back) == pytest.approx(1.0, rel=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("ion", "target", "energy_kev", "reason"),
+    [
+        ("H", "Si", 100.0, "lighter than boron"),
+        ("He", "Si", 100.0, "lighter than boron"),
+        ("B", "Si", 1000.0, "energy outside"),
+        ("Ar", "Si", 5.0, "energy outside"),
+        ("B", "W", 100.0, "much lighter than the target"),
+        ("Ar", "C", 100.0, "light target"),
+    ],
+)
+def test_projected_range_outside_its_checked_range_says_so(
+    ion: str, target: str, energy_kev: float, reason: str
+) -> None:
+    """H at 100 keV in Si is about 900 nm; the estimate says ~120 nm."""
+    r = projected_range(ion, target, energy_kev)
+    assert r["inRange"] is False
+    assert r["warning"].startswith("OUT OF RANGE")
+    assert reason in r["warning"]
+
+
+@pytest.mark.parametrize("ion", ["B", "P", "Ar", "Ga", "As", "Sb"])
+@pytest.mark.parametrize("energy_kev", [10.0, 200.0])
+def test_projected_range_inside_its_checked_range_is_not_flagged(
+    ion: str, energy_kev: float
+) -> None:
+    r = projected_range(ion, "Si", energy_kev)
+    assert r["inRange"] is True
+    assert r["warning"].startswith("Approximate")
