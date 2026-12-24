@@ -255,7 +255,8 @@ export function inTrashGesture<T>(fn: () => T): T {
 
 /** Apply all three caps, oldest first and by WHOLE batch (entries of one delete share `at`): drop what is past the age
  *  limit, keep the newest `maxBatches` deletes, and stop before the batch that would pass `maxBytes`. The newest batch is
- *  always kept, even when it alone exceeds the byte cap (mirrors `lib/autosaveGenerations.ts`'s `capBySize`). Pure —
+ *  always kept, even when it alone exceeds the byte cap (mirrors `lib/autosaveGenerations.ts`'s `capBySize`). A batch
+ *  whose entries are all `unlisted` (undone, or another project's) makes room before any the user can see. Pure —
  *  `now` is passed in so tests never depend on the clock. */
 export function evictTrash(
   entries: readonly TrashEntry[],
@@ -263,24 +264,27 @@ export function evictTrash(
   maxBatches = TRASH_MAX_BATCHES,
   maxAgeMs = TRASH_MAX_AGE_MS,
   maxBytes = TRASH_MAX_BYTES,
+  unlisted: ReadonlySet<TrashEntry> = new Set(),
 ): TrashEntry[] {
   const batches = new Map<number, TrashEntry[]>();
-  for (const e of entries.filter((e) => now - e.at <= maxAgeMs).sort((a, b) => b.at - a.at)) {
+  const aged = entries.filter((e) => now - e.at <= maxAgeMs).sort((a, b) => b.at - a.at);
+  for (const e of aged) {
     const batch = batches.get(e.at);
     if (batch) batch.push(e);
     else batches.set(e.at, [e]);
   }
-  const kept: TrashEntry[] = [];
+  const kept = new Set<TrashEntry>();
+  const hidden = (batch: TrashEntry[]) => Number(batch.every((e) => unlisted.has(e)));
   let used = 0;
   let count = 0;
-  for (const batch of batches.values()) {
+  for (const batch of [...batches.values()].sort((a, b) => hidden(a) - hidden(b))) {
     const bytes = batch.reduce((n, e) => n + e.bytes, 0);
     if (count > 0 && (count >= maxBatches || used + bytes > maxBytes)) break;
-    for (const e of batch) kept.push(e);
+    for (const e of batch) kept.add(e);
     used += bytes;
     count += 1;
   }
-  return kept;
+  return aged.filter((e) => kept.has(e));
 }
 
 // Items a delete has just pushed out of the Trash, for good. The delete's own toast says so (`takeTrashNotice`); a delete
@@ -399,8 +403,9 @@ export function createTrashSlice(set: SliceSet, get: SliceGet): TrashSlice {
       const incoming = new Set(entries.map(trashEntryId));
       const tagged = entries.map((e) => ({ ...e, at: gestureAt ?? e.at, docs: e.docs ?? [docEpoch] }));
       const listed = visibleTrash(get()); // what the user could see and restore before this
+      const unlisted = new Set(get().trash.filter((e) => !listed.includes(e)));
       set((s) => ({
-        trash: evictTrash([...tagged, ...s.trash.filter((e) => !incoming.has(trashEntryId(e)) || e.docs?.includes(docEpoch) === false)], gestureAt ?? now),
+        trash: evictTrash([...tagged, ...s.trash.filter((e) => !incoming.has(trashEntryId(e)) || e.docs?.includes(docEpoch) === false)], gestureAt ?? now, undefined, undefined, undefined, unlisted),
       }));
       const kept = new Set(get().trash);
       noteLost(listed.filter((e) => !kept.has(e) && !incoming.has(trashEntryId(e))).length);

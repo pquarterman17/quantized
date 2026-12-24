@@ -552,4 +552,22 @@ describe("sendEntriesToTrash", () => {
     useApp.getState().sendEntriesToTrash([entry], 5);
     expect(trashEntryId(useApp.getState().trash[0])).toBe("report:r");
   });
+
+  it.each(["an undone delete", "another project"])("makes room from %s before anything the Trash lists", (hidden) => {
+    const MiB = 1024 * 1024;
+    const docEpoch = useApp.getState().docEpoch;
+    const report = (id: string, mib: number): TrashEntry => ({ kind: "report", at: 0, bytes: mib * MiB, report: { id, name: id, datasetId: null, report: { title: id, sections: [] } } });
+    useApp.setState({ trash: [], reports: [] });
+    const send = (e: TrashEntry, at: number) => useApp.getState().sendEntriesToTrash([{ ...e, at }], at);
+    const now = Date.now();
+    send(report("listed", 38), now - 2);
+    if (hidden === "another project") send({ ...report("hidden", 77), docs: [docEpoch - 1] }, now - 1);
+    else {
+      send(report("hidden", 77), now - 1);
+      useApp.setState({ reports: [{ id: "hidden" } as never] }); // live again, so not listed
+    }
+    send(report("newest", 26), now);
+    expect(useApp.getState().trash.map(trashEntryId)).toEqual(["report:newest", "report:listed"]);
+    useApp.setState({ reports: [] });
+  });
 });
