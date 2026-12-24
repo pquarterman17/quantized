@@ -36,6 +36,24 @@ describe("button classes", () => {
     expect(declares(body(/\.qz-btn\.qz-danger:hover/), "background", "var\\(--danger\\)")).toBe(true);
   });
 
+  // A `variant="bare"` button has no qz-btn class: the class that draws it must grey `aria-disabled` itself, or a
+  // button that gives a reason looks available.
+  it("greys a blocked bare button through the class that draws it", () => {
+    const missing: string[] = [];
+    let seen = 0;
+    for (const [path, src] of sources) {
+      for (const tag of src.match(/<Button\s+variant="bare"[\s\S]*?<\/Button>/g) ?? []) {
+        if (!/disabledReason=|loading=/.test(tag)) continue;
+        seen++;
+        const cls = tag.match(/className=\{?["'`](qzk-[\w-]+)/)?.[1] ?? "";
+        const greyed = rules.some((r) => r.selector.includes(`.${cls}`) && r.selector.includes("aria-disabled") && declares(r.body, "opacity", "0\\.4"));
+        if (!cls || !greyed) missing.push(`${path}: ${cls}`);
+      }
+    }
+    expect(seen).toBeGreaterThan(0);
+    expect(missing).toEqual([]);
+  });
+
   it("draws one focus ring: no button rule declares an outline of its own", () => {
     const own = rules.filter(
       (r) =>

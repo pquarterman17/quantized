@@ -937,8 +937,10 @@ body {
 .qzk-tool-btn:hover { background: var(--surface-3); color: var(--text); }
 .qzk-tool-btn.active { background: var(--capture-soft); color: var(--capture); }
 .qzk-tool-btn:focus-visible { --focus-ring-offset: -2px; }
-.qzk-tool-btn:disabled { color: var(--text-faint); opacity: 0.4; cursor: default; }
-.qzk-tool-btn:disabled:hover { background: transparent; color: var(--text-faint); }
+/* `aria-disabled` too: a tool button that says why stays focusable instead of taking the native attribute. */
+.qzk-tool-btn:is(:disabled, [aria-disabled="true"]) { color: var(--text-faint); opacity: 0.4; cursor: default; }
+.qzk-tool-btn:is(:disabled, [aria-disabled="true"]):hover { background: transparent; color: var(--text-faint); }
+.qzk-tool-btn[aria-disabled="true"]:focus-visible { opacity: 0.75; /* keeps the focus ring at 3:1 */ }
 /* The Map toolbar in a small window (windows mode, UX pass 4 M4): one button, the full dock opens over the map. */
 .qzk-float-tools.qzk-map-compact { top: 6px; left: 6px; right: auto; width: auto; margin-inline: 0; padding: 2px; gap: 0; }
 .qzk-map-menu-btn { padding: 0 8px; font-size: var(--type-label); }
