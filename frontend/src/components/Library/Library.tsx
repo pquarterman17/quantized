@@ -7,6 +7,7 @@ import "../../store/moreActionsWarm";
 import { useLibraryBackgroundMenu } from "./useLibraryBackgroundMenu";
 import { useEffect, useRef, useState } from "react";
 
+import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { lazyRegion } from "../../lib/lazyRegion";
 import LibrarySections from "./LibrarySections";
 import LibraryFocusBar from "./LibraryFocusBar";
@@ -55,7 +56,7 @@ const HomeScreen = lazyRegion(() => import("./HomeScreen"), "Library");
 const LibraryFlatRows = lazyRegion(() => import("./LibraryFlatRows"), "Library");
 import { useApp } from "../../store/useApp";
 // Lazy: the click is the first time it is needed.
-const newFolder = () => void import("../../lib/libraryNewFolder").then((m) => m.newLibraryFolder());
+const newFolder = () => void runLazy("Loading folder actions…", () => import("../../lib/libraryNewFolder")).then((m) => m.newLibraryFolder(), onLoadFailure);
 import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import { askParams } from "../overlays/ParamDialog";
 

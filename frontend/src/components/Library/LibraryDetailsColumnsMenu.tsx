@@ -6,6 +6,7 @@
 // see that file's header).
 
 import { useEffect, useRef } from "react";
+import { listen, ownerWin } from "../../lib/ownDocument";
 import { LIBRARY_DETAILS_COLUMNS, type LibraryDetailsColumnKey } from "../../lib/libraryDetailsColumns";
 
 interface Props {
@@ -24,8 +25,7 @@ export default function LibraryDetailsColumnsMenu({ open, visibleColumns, onTogg
     const onDown = (e: PointerEvent): void => {
       if (!root.current?.contains(e.target as Node)) onToggleOpen();
     };
-    window.addEventListener("pointerdown", onDown, true);
-    return () => window.removeEventListener("pointerdown", onDown, true);
+    return listen(ownerWin(root.current), "pointerdown", onDown, true);
   }, [open, onToggleOpen]);
   return (
     <div

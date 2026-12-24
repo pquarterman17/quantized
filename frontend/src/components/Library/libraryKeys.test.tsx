@@ -4,6 +4,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { isForeignControl } from "../../lib/editingTarget";
 import { deleteTarget } from "../../lib/deleteSelection";
 import { sortLibraryDetailsRows, type LibraryDetailsRow } from "../../lib/libraryDetails";
 import { useApp } from "../../store/useApp";
@@ -94,15 +95,16 @@ it("Rows × cols sorts by the numbers", () => {
 });
 
 describe("Delete key target", () => {
-  it("is nothing while a control outside the Library has focus", () => {
+  it("is nothing for a key pressed on a control outside the Library", () => {
     const button = document.body.appendChild(document.createElement("button"));
-    button.focus();
-    expect(deleteTarget(useApp.getState(), true)).toEqual({ kind: "none" });
+    expect(isForeignControl(button)).toBe(true);
+    expect(isForeignControl(document.body)).toBe(false);
     button.remove();
-    expect(deleteTarget(useApp.getState(), true)).toEqual({ kind: "datasets", ids: ["a"] });
+    expect(deleteTarget(useApp.getState(), true)).toEqual({ kind: "none" });
+    expect(deleteTarget(useApp.getState())).toEqual({ kind: "datasets", ids: ["a"] });
   });
   it("is the selected folder, never the plotted dataset behind it", () => {
     useApp.setState({ librarySelection: { kind: "folder", id: "f" }, selectedIds: [] });
-    expect(deleteTarget(useApp.getState(), true)).toEqual({ kind: "container", item: "folder", id: "f" });
+    expect(deleteTarget(useApp.getState())).toEqual({ kind: "container", item: "folder", id: "f" });
   });
 });

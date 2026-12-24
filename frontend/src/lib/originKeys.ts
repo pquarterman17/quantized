@@ -17,9 +17,9 @@ export function originKey(key: string): void {
     // Alt+Up / Alt+Down step the column, with Shift the sheet: "browse-column-1", "browse-sheet--1" (useGlobalShortcuts).
     const [, by, delta] = key.match(/^browse-(column|sheet)-(-?1)$/) ?? [];
     if (by) void runLazy("Loading graph browsing…", () => import("../store/browseGraphApply")).then((m) => void m.browseGraph(by as "column" | "sheet", delta === "1" ? 1 : -1), onLoadFailure);
-  } else if (key === "delete") {
+  } else if (key === "delete" || key === "delete-foreign") {
     // Delete / Backspace: the one resolver Edit > Delete shares (a selected note beats the Library's row).
-    void runLazy("Loading…", () => import("./deleteSelection")).then((m) => m.deleteSelection(useApp.getState(), true), onLoadFailure);
+    void runLazy("Loading…", () => import("./deleteSelection")).then((m) => m.deleteSelection(useApp.getState(), key === "delete-foreign"), onLoadFailure);
   } else if (key === "f2") {
     // F2 away from any row (a focused Library row handles its own): the selected folder or workbook, else the
     // single selected dataset, else the active one.

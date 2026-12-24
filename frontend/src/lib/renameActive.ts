@@ -29,7 +29,7 @@ export function useRenameRequest(key: string, start: (ask: RenameAsk) => void): 
       ask.hit = true;
       startRef.current(ask);
     };
-    window.addEventListener(RENAME_ACTIVE_EVENT, onAsk);
-    return () => window.removeEventListener(RENAME_ACTIVE_EVENT, onAsk);
+    window.addEventListener(RENAME_ACTIVE_EVENT, onAsk); // own-document: main-only (an app event, not DOM; the Library is in the main window)
+    return () => window.removeEventListener(RENAME_ACTIVE_EVENT, onAsk); // own-document: main-only (pairs with the line above)
   }, [key]);
 }

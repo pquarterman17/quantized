@@ -138,7 +138,7 @@ export function buildDatasetRowMenu(
         ...submenuItem("Panels", bulk(["dataset.panelRow", "dataset.panelColumn", "dataset.panelGrid", "dataset.overlay"])),
         addToGraphItem(selectedIds),
       ],
-      [...bulk(["dataset.mergeSelected"]), ...buildMenuItems(datasetCombineSeparateActions, target), ...(d.corrections ? buildMenuItems(datasetCorrectionsActions.filter((a) => a.id === "dataset.applyCorrectionsSelected"), target) : [])],
+      [...bulk(["dataset.mergeSelected"]), ...buildMenuItems(datasetCombineSeparateActions, target), ...buildMenuItems([datasetMetaFactorsAction], target), ...(d.corrections ? buildMenuItems(datasetCorrectionsActions.filter((a) => a.id === "dataset.applyCorrectionsSelected"), target) : [])],
       [
         { label: "Tag…", run: () => void tagSelectionDialog(askParams, selectedIds) },
         ...submenuItem(`Move ${selectedCount} to`, folderItems.length ? folderItems : [{ label: "Move…", run: () => void moveSelectionDialog(askParams, selectedIds) }]),
