@@ -8,6 +8,7 @@ import { autoGuess, listFitModels } from "../../../lib/api/curvefit";
 import type { DataStruct } from "../../../lib/types";
 import { retainFitted } from "../../../store/curveFitSession";
 import { useApp } from "../../../store/useApp";
+import { modelsListed } from "../../../test/pickModel";
 import CurveFitPanel from "./CurveFitPanel";
 
 vi.mock("../../../lib/api", async (importOriginal) => ({
@@ -47,7 +48,7 @@ beforeEach(() => {
 describe("Curve Fit ties", () => {
   it("sends a typed tie as constraints, with fixed flags", async () => {
     render(<CurveFitPanel />);
-    await screen.findByRole("option", { name: "Linear" });
+    await modelsListed("Linear"); // the model picker lists the server models when opened
     fireEvent.click(screen.getByRole("tab", { name: /Setup/ }));
     fireEvent.click(screen.getByRole("button", { name: /Start values & bounds/ }));
     fireEvent.click(screen.getByRole("button", { name: /Ties/ }));
