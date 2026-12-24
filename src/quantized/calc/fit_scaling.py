@@ -26,10 +26,11 @@ Arr = NDArray[np.float64]
 Resid = Callable[[Arr], Arr]
 
 _EPS = float(np.finfo(float).eps)
-_ORDINARY = (2.0**-10, 2.0**17)  # spread of y and largest |x| solved exactly as before
+_ORDINARY_Y = (2.0**-14, 2.0**17)  # spreads of y solved exactly as before
+_ORDINARY_X = (2.0**-7, 2.0**17)  # ... and largest |x|
 _OFFSET = 2.0**13  # |x| / span beyond which x is far from zero
 _START_BAND = (2.0**-10, 2.0**10)  # a start of this size needs no unit
-_MIN_MEAN_SQUARE = 2.0**-20  # below it the absolute cost tolerance is too coarse
+_MIN_MEAN_SQUARE = 2.0**-28  # below it the absolute cost tolerance is too coarse
 _EFFECT = (1e-6, 1e-2)  # wanted effect of a probe step, relative to the curve
 _PROBES = 12
 _FINEST = 2.0**-16  # of the start's size: a finer unit puts xatol under its float spacing
@@ -90,11 +91,11 @@ def is_ordinary(x: Arr, y: Arr, w: Arr) -> bool:
         return True
     spread = centred_norm(y[used], np.ones(int(used.sum()))) / math.sqrt(int(used.sum()))
     reach = float(np.max(np.abs(x[used])))
-    lo, hi = _ORDINARY
     # On x far from zero the solve is limited by the model's own round-off, which no
     # unit helps: it stays as it was unless y needs one.
-    return (not 0 < spread < math.inf or lo <= spread <= hi) and (
-        not 0 < reach < math.inf or lo <= reach <= hi or far_offset(x[used]))
+    return (not 0 < spread < math.inf or _ORDINARY_Y[0] <= spread <= _ORDINARY_Y[1]) and (
+        not 0 < reach < math.inf or _ORDINARY_X[0] <= reach <= _ORDINARY_X[1]
+        or far_offset(x[used]))
 
 
 def _power_of_two(v: float) -> float:
@@ -180,7 +181,7 @@ def solver_units(
         return plain
     try:
         with np.errstate(all="ignore"):
-            r0 = np.asarray(resid(start), dtype=float)
+            r0 = np.asarray(resid(start.copy()), dtype=float)
     except (ValueError, ArithmeticError):
         return plain
     if not bool(np.all(np.isfinite(r0))):

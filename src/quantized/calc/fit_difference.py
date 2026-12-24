@@ -22,7 +22,8 @@ from .fit_covariance import _resolved_step
 from .fit_scaling import centred_norm, far_offset
 
 __all__ = ["Jacobian", "StepRules", "band_jacobian", "careful_covariance",
-           "careful_jacobian", "finely_spaced", "step_rules", "too_wide"]
+           "careful_jacobian", "finely_spaced", "step_rules", "too_wide",
+           "whitened_hessian_covariance"]
 
 Arr = NDArray[np.float64]
 _EPS = float(np.finfo(float).eps)
@@ -32,6 +33,7 @@ _CURVED = 2.0**-6  # second / first difference: a derivative error above 4e-5
 _CURVED_FORWARD = 2.0**-9  # the same for a one-sided difference, whose error is half of it
 _LINEAR = 1e-9
 _TINY = 1e-7  # below it the band's 1e-10 step floor is over 0.1 % of the parameter
+_TRIES = 24
 _NOISE = 1e5 * _EPS  # an effect this far above round-off gives a usable difference
 
 
@@ -54,11 +56,11 @@ class StepRules:
 
 @dataclass
 class Jacobian:
-    """``jac`` with the columns that proved linear and the steps that were reduced."""
+    """``jac``, the columns that proved linear, and whether any step was reduced."""
 
     jac: Arr
     linear: list[bool] = field(default_factory=list)
-    reduced: dict[int, float] = field(default_factory=dict)  # column -> step
+    reduced: bool = False
 
 
 def finely_spaced(x: Arr) -> bool:
@@ -113,7 +115,10 @@ def careful_jacobian(
         out.linear.append(False)
         wide = abs(pk) / 4
         if rules.wide and wide > 0 and lo <= pk - wide and pk + wide <= hi:
-            up, dn = at(k, wide), at(k, -wide)
+            try:
+                up, dn = at(k, wide), at(k, -wide)
+            except (ValueError, ArithmeticError):
+                up = dn = np.full(r0.size, math.nan)  # outside the model's domain
             first = float(np.linalg.norm(up - dn))
             second = float(np.linalg.norm(up - 2 * r0 + dn))
             if math.isfinite(first) and first > 0 and second <= _LINEAR * first:
@@ -132,18 +137,50 @@ def careful_jacobian(
         out.jac[:, j] = (up - dn) / (2 * h)
         if not rules.armed:
             continue
-        first_step = h
+        first_step, tries = h, 0
         while too_wide(up, r0, dn):
+            tries += 1
             h /= 8
             up, dn = at(k, h), at(k, -h)
             size = max(float(np.linalg.norm(up - r0)), float(np.linalg.norm(dn - r0)))
-            if size < floor or pk + h == pk:
+            if not size >= floor or pk + h == pk or tries == _TRIES:
                 break  # no step is both resolved and narrow: keep the first
         else:
             if h < first_step and bool((up - dn).any()):
                 out.jac[:, j] = (up - dn) / (2 * h)
-                out.reduced[j] = h
+                out.reduced = True
     return out
+
+
+def whitened_hessian_covariance(
+    cost: Callable[[Arr], float], x0: Arr, cov: Arr, s2: float, step: float = 0.05
+) -> Arr | None:
+    """``hessian_covariance`` from second differences along the axes of ``cov`` (the
+    Gauss-Newton covariance at ``x0``, same coordinates), a fraction ``step`` of a
+    standard deviation each: well conditioned where the parameters are not."""
+    norm = np.sqrt(np.diag(cov))
+    if not bool(np.all(np.isfinite(cov))) or not bool(np.all(norm > 0)):
+        return None
+    lam, vec = np.linalg.eigh(cov / np.outer(norm, norm))
+    if not bool(np.all(lam > 0)):
+        return None
+    axes = norm[:, None] * vec * np.sqrt(lam)
+    n = x0.size
+    f0 = cost(x0)
+    hess = np.empty((n, n))
+    for i in range(n):
+        for j in range(i, n):
+            a, b = step * axes[:, i], step * axes[:, j]
+            if i == j:
+                top = cost(x0 + a) - 2 * f0 + cost(x0 - a)
+            else:
+                top = (cost(x0 + a + b) - cost(x0 + a - b)
+                       - cost(x0 - a + b) + cost(x0 - a - b)) / 4
+            hess[i, j] = hess[j, i] = top / step**2
+    if not bool(np.all(np.isfinite(hess))) or not bool(np.all(np.linalg.eigvalsh(hess) > 0)):
+        return None
+    out = axes @ np.linalg.inv(hess / 2) @ axes.T * s2
+    return np.asarray((out + out.T) / 2, dtype=float)
 
 
 def careful_covariance(got: Jacobian, s2: float, rules: StepRules) -> Arr | None:
@@ -174,27 +211,31 @@ def careful_covariance(got: Jacobian, s2: float, rules: StepRules) -> Arr | None
 
 
 def band_jacobian(
-    model: Callable[[Arr], Arr], x: Arr, p: Arr, sigma: Arr, y: Arr, steps: Arr
+    model: Callable[[Arr], Arr], x: Arr, p: Arr, sigma: Arr, y: Arr, steps: Arr, forward: Arr
 ) -> Arr | None:
-    """The model's Jacobian on a band grid when the forward ``steps`` are wrong for
-    it, else ``None``: a parameter and its standard error both tiny, or, on a grid
-    far from zero or finely spaced, a step across which the model curves."""
+    """The model's Jacobian on a band grid when the forward differences ``forward``
+    (columns, with ``steps``) are wrong for it, else ``None``: a parameter and its
+    standard error both tiny, or, on a grid far from zero or finely spaced, a step
+    across which the model curves. Only a step that is not small against the
+    parameter's standard error is tested, with one evaluation."""
     natural = np.maximum(np.abs(p), sigma)
     wrong = bool(np.any((sigma > 0) & (natural > 0) & (natural < _TINY)))
     rules = step_rules([(x, y, np.ones(x.size))], False, float(np.linalg.norm(y)))
-    if not wrong and (far_offset(x) or finely_spaced(x)):
-        for k in np.flatnonzero(sigma > 0):
-            up, dn = p.copy(), p.copy()
-            up[k] += steps[k]
-            dn[k] -= steps[k]
-            high, low = model(up), model(dn)
-            if too_wide(high, y, low, _CURVED_FORWARD) and not (
-                float(np.linalg.norm(high - 2 * y + low)) <= _NOISE * rules.full
-            ):
-                wrong = True
-                break
-    if not wrong:
-        return None
-    open_box = np.full(p.size, math.inf)
-    jac = careful_jacobian(model, p, range(p.size), -open_box, open_box, rules).jac
+    try:
+        if not wrong and (far_offset(x) or finely_spaced(x)):
+            for k in np.flatnonzero((sigma > 0) & (steps > sigma / 64)):
+                dn = p.copy()
+                dn[k] -= steps[k]
+                high, low = y + forward[:, k] * steps[k], model(dn)
+                if too_wide(high, y, low, _CURVED_FORWARD) and not (
+                    float(np.linalg.norm(high - 2 * y + low)) <= _NOISE * rules.full
+                ):
+                    wrong = True
+                    break
+        if not wrong:
+            return None
+        open_box = np.full(p.size, math.inf)
+        jac = careful_jacobian(model, p, range(p.size), -open_box, open_box, rules).jac
+    except (ValueError, ArithmeticError):
+        return None  # the model is undefined beside the solution: the band has no bounds
     return jac if bool(np.all(np.isfinite(jac))) else None

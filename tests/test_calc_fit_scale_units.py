@@ -70,16 +70,22 @@ def test_every_result_transforms_with_the_units(case: ScaledCase) -> None:
                 assert_allclose(out["obsVar"], sy**2 * ref["obsVar"], rtol=1e-7)
 
 
-@pytest.mark.parametrize("case", SCALED, ids=lambda c: c.name)
+# Sharing C of a power law or b of a logarithm is another problem in other x units.
+PURE = [c for c in SCALED if c.name not in ("Power Law", "Logarithmic")]
+
+
+@pytest.mark.parametrize("case", PURE, ids=lambda c: c.name)
 def test_bands_and_global_fits_transform_with_the_units(case: ScaledCase) -> None:
     spec, (x, y) = FIT_MODELS[case.name], case.data()
     start = np.array(case.start, dtype=float)
     names, grid = spec["paramNames"], np.linspace(x[0], x[-1], 30)
     shared = [{"param_name": names[-1], "datasets": [0, 1]}]
 
+    second = y + 0.01 * np.ptp(y) * np.random.default_rng(1).normal(size=y.size)
+
     def both(sx: float, sy: float) -> tuple[dict[str, Any], dict[str, Any]]:
         p0 = list(case.to_scale(sx, sy, start)[0])
-        joint = global_curve_fit([(sx * x, sy * y), (sx * x, sy * y[::-1][::-1])], spec["fcn"],
+        joint = global_curve_fit([(sx * x, sy * y), (sx * x, sy * second)], spec["fcn"],
                                  names, shared, init_guess=[p0, p0], lower=spec["lb"],
                                  upper=spec["ub"])
         one = _fit(case, sx * x, sy * y, np.array(p0))
@@ -94,8 +100,7 @@ def test_bands_and_global_fits_transform_with_the_units(case: ScaledCase) -> Non
             want, jac = case.to_scale(sx, sy, np.array(ref["params"][i]))
             assert np.max(np.abs(np.array(out["params"][i]) - want)
                           / np.array(out["errors"][i])) < 1e-3
-            if np.count_nonzero(jac) == len(jac):  # a pure change of units
-                assert_allclose(out["errors"][i], np.diag(jac) * ref["errors"][i], rtol=1e-5)
+            assert_allclose(out["errors"][i], np.diag(jac) * ref["errors"][i], rtol=1e-5)
         assert out["exitFlag"] == ref["exitFlag"] == 1
         assert_allclose(out["R2"], ref["R2"], atol=1e-9)
         assert_allclose(out["chiSqRed"], sy**2 * ref["chiSqRed"], rtol=1e-7)
@@ -148,6 +153,7 @@ def test_a_line_against_epoch_seconds(span: float) -> None:
     band = fit_bands(1.7e9 + u, _line, out["params"], out["covar"], 150, 2, mse=out["MSE"])
     want = fit_bands(u, _line, ref["params"], ref["covar"], 150, 2, mse=ref["MSE"])
     known = np.isfinite(band["ciHi"])
+    assert known.all() if span == 86400 else not known.all()
     assert_allclose((band["ciHi"] - band["yFit"])[known], (want["ciHi"] - want["yFit"])[known],
                     rtol=0.05)
 

@@ -26,7 +26,7 @@ from scipy.optimize import minimize
 
 from quantized.datastruct import DataStruct
 
-from .fit_covariance import COVARIANCE_METHODS, hessian_covariance
+from .fit_covariance import COVARIANCE_METHODS
 from .fit_difference import step_rules
 from .fit_scaling import is_ordinary, r_squared, solver_units
 from .fit_simplex import function_tolerance, initial_simplex, nudge_inside, stalled_parameters
@@ -34,9 +34,8 @@ from .fitting import (
     _bound_jacobian,
     _bound_to_free,
     _free_to_bound,
-    _numerical_hessian,
     free_covariance,
-    hessian_steps,
+    free_hessian_covariance,
 )
 from .global_fit_diagnosis import unconverged_reasons
 
@@ -315,7 +314,7 @@ def global_curve_fit(
         exit_flag = 1
 
     sp_opt = from_free_all(pf_opt)
-    sp_raw = np.asarray(sp_opt * unit, dtype=float)
+    sp_raw = np.asarray(sp_opt * unit, dtype=float) if units.scaled else sp_opt
     plist_opt = expand(sp_raw)
 
     ss_res_total = cost_super(sp_opt) / gain**2
@@ -332,14 +331,13 @@ def global_curve_fit(
             sum(float(np.sum(w_all[i] * y_all[i] ** 2)) for i in range(k)))
         rules = step_rules(data, all(is_ordinary(*d) for d in data), y_scale, gain)
         s2 = chi_sq_red * gain**2  # cancels the gain in JᵀWJ
-        cov_j, reduced = free_covariance(
+        cov_j, whiten = free_covariance(
             resid_super, sp_opt, slots, super_lb, super_ub, s2, y_scale, rules)
         cov_h: NDArray[np.float64] | None = None
         if covariance == "hessian" or n_free <= 20:
             bjac = np.array([_bound_jacobian(float(pf_opt[j]), super_lb[s], super_ub[s])
                              for j, s in enumerate(slots)])
-            cov_h = hessian_covariance(
-                _numerical_hessian(cost, pf_opt, hessian_steps(reduced, bjac)), s2, bjac)
+            cov_h = free_hessian_covariance(cost, pf_opt, s2, bjac, cov_j if whiten else None)
         both = np.outer(unit[slots], unit[slots])
         cov_j, cov_h = (None if c is None else c * both for c in (cov_j, cov_h))
         if cov_j is not None:

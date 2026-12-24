@@ -25,7 +25,13 @@ from .fit_covariance import (
     jtj_covariance,
     residual_jacobian,
 )
-from .fit_difference import StepRules, careful_covariance, careful_jacobian, step_rules
+from .fit_difference import (
+    StepRules,
+    careful_covariance,
+    careful_jacobian,
+    step_rules,
+    whitened_hessian_covariance,
+)
 from .fit_metrics import fit_metrics
 from .fit_scaling import is_ordinary, r_squared, solver_units, varies
 from .fit_simplex import function_tolerance, initial_simplex, nudge_inside, stalled_parameters
@@ -71,16 +77,12 @@ def _bound_jacobian(pf: float, lo: float, hi: float) -> float:
 
 
 def _numerical_hessian(
-    fun: Callable[[NDArray[np.float64]], float],
-    x0: NDArray[np.float64],
-    steps: dict[int, float] | None = None,
+    fun: Callable[[NDArray[np.float64]], float], x0: NDArray[np.float64]
 ) -> NDArray[np.float64]:
     n = x0.size
     hmat = np.zeros((n, n))
     f0 = fun(x0)
     h = np.maximum(np.abs(x0) * 1e-4, 1e-6)
-    for k, step in (steps or {}).items():  # the default is wider than the model's features
-        h[k] = min(h[k], step)
     def perturb(signs: dict[int, int]) -> NDArray[np.float64]:
         v = x0.copy()
         for idx, sgn in signs.items():
@@ -281,7 +283,7 @@ def curve_fit(
         exit_flag, n_iter = 1, 0
 
     p_opt = from_free(x_opt)
-    p_raw = np.asarray(p_opt * unit, dtype=float)
+    p_raw = np.asarray(p_opt * unit, dtype=float) if units.scaled else p_opt
     y_fit = np.asarray(model_fcn(xv, p_raw), dtype=float)
     residuals = yv - y_fit
     metrics = fit_metrics(residuals, n_free, None if weights is None else w,
@@ -300,13 +302,14 @@ def curve_fit(
     y_scale = float(np.linalg.norm(yv * sqrt_w)) * gain
     rules = step_rules(data, is_ordinary(xv, yv, w), y_scale, gain)
     s2_solve = s2 * gain**2  # cancels the gain in JᵀWJ
-    err_jtj, cov_jtj, reduced = _jtj_errors(
+    err_jtj, cov_jtj, whiten = _jtj_errors(
         resid_bound, p_opt, free_idx, lb, ub, m, s2_solve, est, y_scale, rules)
     # The Hessian costs O(n_free^2) model evaluations: always run when it is
     # the selected method, otherwise only as a cheap side-by-side (<= 20 free).
     est_hess = est and (covariance == "hessian" or n_free <= _HESSIAN_SIDE_MAX)
     err_hess, cov_hess = _hessian_errors(
-        cost, x_opt, free_idx, lb, ub, m, s2_solve, est_hess, reduced)
+        cost, x_opt, free_idx, lb, ub, m, s2_solve, est_hess,
+        cov_jtj if whiten else None)
     err_jtj, err_hess = err_jtj * unit, err_hess * unit
     cov_jtj, cov_hess = (None if c is None else c * np.outer(unit, unit)
                          for c in (cov_jtj, cov_hess))
@@ -404,19 +407,19 @@ def _jtj_errors(
     estimate: bool,
     y_scale: float,
     rules: StepRules,
-) -> tuple[NDArray[np.float64], NDArray[np.float64] | None, dict[int, float]]:
-    """Origin/scipy errors: ``(JᵀWJ)⁻¹·s2`` in the bounded parameters; and the
-    steps ``rules`` had to reduce (``fit_difference``), by free parameter."""
+) -> tuple[NDArray[np.float64], NDArray[np.float64] | None, bool]:
+    """Origin/scipy errors: ``(JᵀWJ)⁻¹·s2`` in the bounded parameters; and whether the
+    Hessian needs the axes of that covariance (:func:`free_covariance`)."""
     errors = np.full(m, np.nan)
     if not estimate:
-        return errors, None, {}
-    cov_free, reduced = free_covariance(resid_bound, p_opt, free_idx, lb, ub, s2, y_scale, rules)
+        return errors, None, False
+    cov_free, whiten = free_covariance(resid_bound, p_opt, free_idx, lb, ub, s2, y_scale, rules)
     if cov_free is None:
-        return errors, None, reduced
+        return errors, None, whiten
     covar = np.zeros((m, m))
     covar[np.ix_(free_idx, free_idx)] = cov_free
     errors[free_idx] = np.sqrt(np.diag(cov_free))
-    return errors, covar, reduced
+    return errors, covar, whiten
 
 
 def free_covariance(
@@ -428,13 +431,14 @@ def free_covariance(
     s2: float,
     y_scale: float,
     rules: StepRules,
-) -> tuple[NDArray[np.float64] | None, dict[int, float]]:
-    """Covariance of ``p[idx]`` and the difference steps that had to be reduced."""
+) -> tuple[NDArray[np.float64] | None, bool]:
+    """Covariance of ``p[idx]``, and whether the plain Hessian's steps cannot be
+    trusted there either (scaled or offset data, or a step that had to be reduced)."""
     if not rules.active:
-        return jtj_covariance(residual_jacobian(resid, p, idx, lb, ub, y_scale), s2), {}
+        return jtj_covariance(residual_jacobian(resid, p, idx, lb, ub, y_scale), s2), False
     got = careful_jacobian(resid, p, idx, lb, ub, rules)
     cov = careful_covariance(got, s2, rules) if rules.unit_columns else jtj_covariance(got.jac, s2)
-    return cov, got.reduced
+    return cov, rules.unit_columns or got.reduced
 
 
 def _hessian_errors(
@@ -446,16 +450,17 @@ def _hessian_errors(
     m: int,
     s2: float,
     estimate: bool,
-    reduced: dict[int, float],
+    whiten: NDArray[np.float64] | None,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64] | None]:
-    """MATLAB curveFit errors: free-space Hessian of the SSR, mapped back."""
+    """MATLAB curveFit errors: free-space Hessian of the SSR, mapped back. ``whiten``
+    (a full covariance): take it along that matrix's axes instead."""
     errors = np.full(m, np.nan)
     if not estimate:
         return errors, None
     bjac = np.array([_bound_jacobian(float(x_opt[j]), lb[k], ub[k])
                      for j, k in enumerate(free_idx)])
-    cov_free = hessian_covariance(
-        _numerical_hessian(cost, x_opt, hessian_steps(reduced, bjac)), s2, bjac)
+    axes = None if whiten is None else whiten[np.ix_(free_idx, free_idx)]
+    cov_free = free_hessian_covariance(cost, x_opt, s2, bjac, axes)
     if cov_free is None:
         return errors, None
     covar = np.zeros((m, m))
@@ -464,6 +469,17 @@ def _hessian_errors(
     return errors, covar
 
 
-def hessian_steps(reduced: dict[int, float], bjac: NDArray[np.float64]) -> dict[int, float]:
-    """Hessian steps, in the free coordinates, for the reduced Jacobian steps."""
-    return {j: 10 * h / float(bjac[j]) for j, h in reduced.items() if bjac[j] > 0}
+def free_hessian_covariance(
+    cost: Callable[[NDArray[np.float64]], float],
+    x_opt: NDArray[np.float64],
+    s2: float,
+    bjac: NDArray[np.float64],
+    axes: NDArray[np.float64] | None,
+) -> NDArray[np.float64] | None:
+    """Hessian covariance of the free parameters; along ``axes`` when given."""
+    if axes is not None and bool(np.all(bjac > 0)):
+        both = np.outer(bjac, bjac)
+        cov = whitened_hessian_covariance(cost, x_opt, axes / both, s2)
+        if cov is not None:
+            return np.asarray(cov * both, dtype=float)
+    return hessian_covariance(_numerical_hessian(cost, x_opt), s2, bjac)

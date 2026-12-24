@@ -76,7 +76,7 @@ problem has the same minima as the original.
   with a lower bound of -1), the log coordinate cannot resolve that unit. The
   whole fit then uses `S = 1`, i.e. today's behaviour, rather than a partial one.
 * `G`: 1 while the weighted mean square of `y` about its mean, `q`, is at least
-  `2^-20`; otherwise the power of two with `G² q` in `[1, 4)`. Large costs need
+  `2^-28`; otherwise the power of two with `G² q` in `[1, 4)`. Large costs need
   none: `function_tolerance` already has a relative floor.
 
 Data whose sum of squares about the mean is only round-off (`negligible_ss`, the
@@ -106,12 +106,12 @@ unmodified on the scaled problem.
 Decided from the data alone (never from the start or the outcome), over points
 with non-zero weight: `spread` = rms of y about its mean, `X = max|x|`.
 
-> ordinary = spread and X both in `[2^-10, 2^17]` (about 1e-3 to 1.3e5); a zero or
-> non-finite value counts as inside. x further than `2^13` spans from zero (epoch
+> ordinary = spread in `[2^-14, 2^17]` (6e-5 to 1.3e5) and X in `[2^-7, 2^17]` (8e-3 to
+> 1.3e5); a zero or non-finite value counts as inside. x further than `2^13` spans from zero (epoch
 seconds) does not make data non-ordinary by itself: there the solve is limited by the
 model's own round-off, which no unit helps, and stays as it was.
 
-Then `S = 1`, `G = 1` (unless tiny weights put `q` below `2^-20`), no probe is
+Then `S = 1`, `G = 1` (unless tiny weights put `q` below `2^-28`), no probe is
 evaluated, the caller's model is called directly, and each multiplication by 1.0
 is exact, so **every returned bit and the number of model evaluations are those
 of the previous engine**. A global fit is ordinary when every data set is.
@@ -143,16 +143,27 @@ Parameters and flag are never affected; only errors, covariance and bands.
   non-linear differences (good to about 1e-9) must also keep more than 1e-9 of
   their length after the linear columns are projected out, else the errors stay
   undefined.
-* **Hessian** (`errorsHessian`): the numerical Hessian's step for a parameter
-  whose Jacobian step was reduced is ten times that reduced step.
+* **Hessian** (`errorsHessian`): on non-ordinary or large-offset data, or when a
+  Jacobian step was reduced, the second differences are taken along the axes of the
+  Jacobian covariance, 0.05 standard deviations each, because the parameters
+  themselves can be nearly dependent there. Elsewhere it is the previous code.
+
+A step outside the model's domain (NaN or an exception) is never used; every search
+for a step ends after 24 tries.
 
 `fit_bands` keeps its forward step `max(1e-7 |p|, 1e-10)` and switches to the
-Jacobian above when that step is seen to be too wide (the same test, at `2^-9`, armed on
-a finely spaced or far-offset grid) or when a parameter and its standard error are
-both below 1e-7. If that Jacobian is not finite (the band has no bounds to stay
-inside) the forward step stands. On a large offset `J cov Jᵀ` cancels terms of size
-`(x/span)²`; grid points where round-off exceeds 1 % of the variance get NaN,
-never a made-up width.
+Jacobian above when a parameter and its standard error are both below 1e-7, or when
+that step is seen to be too wide (the same test at `2^-9`, on a finely spaced or
+far-offset grid, one evaluation, only for a parameter whose step exceeds 1/64 of its
+standard error). If that Jacobian is not finite or raises (the band has no bounds to
+stay inside) the forward step stands.
+
+**Bands that are round-off get no limits.** `J cov Jᵀ` cancels when parameters are
+nearly dependent. Limits that round-off could move by more than 5 % of the variance
+are NaN: single points on a large offset, where the covariance itself is good; the
+whole band otherwise. This has no gate: on ordinary data it blanks bands that were
+up to 1000 times too wide (`ExpDecay1`, whose x0 and amplitude are inseparable).
+Prediction limits are kept where the scatter of the data dominates the round-off.
 
 ## 5. Guards that stay as they are
 
@@ -182,6 +193,14 @@ No guard is removed or relaxed.
 * **an unweighted global fit mixing data sets of very different size**: the small
   set is below the round-off of the pooled cost, so its parameters are not
   determined by it. Its R² now says so; weights are the remedy;
+* **evaluations on small data.** Below the ordinary range the old tolerances were loose
+  (1e-10 absolute on a parameter of 1e-6), so fits stopped early; they now meet the
+  same relative tolerance as data of order 1 and cost what those cost. Against the
+  old engine that is 1.7 times for a line at 1e-6 and up to 2.4 times for its
+  bootstrap refits, and 0.6 times over the whole scale sweep, where the old engine
+  often burnt its budget;
+* a start that fails at unit scale fails in other units too, even where the old
+  engine was lucky (a Hill amplitude started at 0 on data of 1e-9);
 * a small peak on a steep slope sampled coarsely (the slope is the data's spread);
 * `surface_fit`, `peak_fit` and `auto_guess`, which do not use this engine;
 * **a fit on x far from zero.** Its parameters and flag are what they were, and the
@@ -226,3 +245,9 @@ Two independent reviews before any engine code. Changes they forced:
 Found while implementing: an in-band start of a linear parameter also needs the
 probe (a slope started at 2e-3 on data of 1e-9); units on offset x only reshuffle
 which fits meet the tolerance, so they are not applied there.
+
+Code review, round 1 (two reviewers): an endless step search on a NaN parameter, a
+trial step outside a strict model's domain raising out of the fit and of the band,
+`errorsHessian` 1000 times too small for a frequency far from zero, isolated band
+points of nearly dependent parameters, and the evaluation cost on small data. All
+fixed or listed in section 6; each has a test in `tests/test_calc_fit_scale_edges.py`.

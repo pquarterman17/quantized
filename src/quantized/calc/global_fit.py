@@ -21,10 +21,9 @@ from quantized.datastruct import DataStruct
 from .fit_scaling import r_squared
 from .fitting import curve_fit
 
-_EPS = float(np.finfo(float).eps)
-
 __all__ = ["global_fit"]
 
+_EPS = float(np.finfo(float).eps)
 ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]
 
 

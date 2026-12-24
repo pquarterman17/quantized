@@ -1,0 +1,210 @@
+"""Edges of the scaled fit engine found in review (BUG-047): what may not hang, raise,
+or report a made-up number. The design is docs/fit_scaling_design.md."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
+import numpy as np
+import pytest
+from numpy.testing import assert_allclose
+from numpy.typing import NDArray
+
+from _frozen_fit_engine import fit_stats as frozen_stats
+from _frozen_fit_engine.fitting import curve_fit as old_curve_fit
+from quantized.calc import global_curve_fit
+from quantized.calc.fit_models import FIT_MODELS
+from quantized.calc.fit_scaling import Units
+from quantized.calc.fit_stats import fit_bands
+from quantized.calc.fitting import curve_fit
+
+Arr = NDArray[np.float64]
+FINE = np.arange(20, 80, 0.05)  # finely spaced: the curvature check is armed
+
+
+def _noise(n: int, seed: int = 0) -> Arr:
+    return np.asarray(np.random.default_rng(seed).standard_normal(n), dtype=float)
+
+
+def _gauss(x: Arr, p: Arr) -> Arr:
+    return np.asarray(p[0] * np.exp(-((x - p[1]) ** 2) / (2 * p[2] ** 2)), dtype=float)
+
+
+def _line(x: Arr, p: Arr) -> Arr:
+    return np.asarray(p[0] * x + p[1], dtype=float)
+
+
+def test_a_nan_parameter_ends_the_step_search() -> None:
+    # Equal bounds make the logit NaN; the search for a narrower step never ended.
+    calls = [0]
+
+    def counted(x: Arr, p: Arr) -> Arr:
+        calls[0] += 1
+        assert calls[0] < 5000, "the step search does not end"
+        return _gauss(x, p)
+
+    y = _gauss(FINE, np.array([100, 44, 0.3])) + _noise(FINE.size)
+    out = curve_fit(FINE, y, counted, [80, 44.1, 0.3], lower=[0, 0, 0.3], upper=[1e4, 90, 0.3])
+    assert out["exitFlag"] == 0 and np.isnan(out["params"][2])
+
+
+def test_a_model_that_raises_outside_its_domain_far_from_zero() -> None:
+    u = np.linspace(0, 1000, 50)
+
+    def strict(x: Arr, p: Arr) -> Arr:
+        if p[1] <= 0 or p[1] > 2:
+            raise ValueError("outside the domain")
+        return np.asarray(p[0] * (x - 1.7e9) / 1000 + p[1], dtype=float)
+
+    y = 2 * u / 1000 + 1.9 + 0.02 * _noise(50)
+    out, old = (f(1.7e9 + u, y, strict, [1.5, 1.5]) for f in (curve_fit, old_curve_fit))
+    assert np.array_equal(out["params"], old["params"])
+    assert_allclose(out["errors"], old["errors"], rtol=1e-5)
+
+
+def test_a_band_at_the_edge_of_a_strict_model() -> None:
+    def strict(x: Arr, p: Arr) -> Arr:
+        if not 0 <= p[3] <= 1:
+            raise ValueError("eta must be in [0, 1]")
+        u = (x - p[1]) / p[2]
+        return np.asarray(p[0] * (p[3] / (1 + u**2) + (1 - p[3]) * np.exp(-(u**2))), dtype=float)
+
+    grid, cov = np.linspace(1549, 1551, 4000), np.diag([1e-2, 1e-6, 1e-6, 1e-4])
+    p = [20, 1550, 0.05, 1.8e-14]
+    new, old = (f(grid, strict, p, cov, 80, 4) for f in (fit_bands, frozen_stats.fit_bands))
+    assert_allclose(new["ciHi"], old["ciHi"], rtol=1e-12)
+
+
+def test_a_model_that_changes_its_parameters_does_not_change_the_start() -> None:
+    def rude(x: Arr, p: Arr) -> Arr:
+        p *= 1e-3
+        return np.asarray(p[0] * np.exp(-x / p[1]), dtype=float)
+
+    x = np.linspace(0, 1, 50)
+    y = 2e-6 * np.exp(-x / 0.3) * (1 + 0.02 * _noise(50))
+    out = curve_fit(x, y, rude, [1.5e-3, 300], fixed=[False, True])
+    assert out["R2"] > 0.99 and out["exitFlag"] == 1
+
+
+def test_hessian_errors_of_a_wave_far_from_zero() -> None:
+    # Frequency and phase are nearly dependent there.
+    shift = 1e5
+    u = np.linspace(0, 10, 120)
+
+    def wave(x: Arr, p: Arr) -> Arr:
+        return np.asarray(p[0] * np.sin(2 * np.pi * p[1] * x + p[2]) + p[3], dtype=float)
+
+    y = wave(u, np.array([2, 0.3, 1, 5])) + 0.05 * _noise(120)
+    ref = curve_fit(u, y, wave, [2, 0.3, 1, 5], covariance="hessian")
+    phase = np.mod(1 - 2 * np.pi * 0.3 * shift, 2 * np.pi)
+    out = curve_fit(u + shift, y, wave, [2, 0.3, phase, 5], covariance="hessian")
+    assert_allclose(out["params"][1], ref["params"][1], atol=0.05 * ref["errors"][1])
+    assert_allclose(out["errors"][[0, 1, 3]], ref["errors"][[0, 1, 3]], rtol=0.03)
+    assert_allclose(out["errors"][2], 2 * np.pi * shift * ref["errors"][1], rtol=0.03)
+
+
+def test_inseparable_parameters_far_from_zero_have_no_errors() -> None:
+    # x0 and the amplitude of an exponential: columns good to 1e-9 cannot tell them
+    # apart, and must not be reported as if they did.
+    u = np.linspace(0, 1000, 80)
+
+    def shifted(x: Arr, p: Arr) -> Arr:
+        return np.asarray(p[0] * np.exp(-(x - p[1]) / 300.0), dtype=float)
+
+    y = 5 * np.exp(-u / 300) + 0.02 * _noise(80)
+    out = curve_fit(1.7e9 + u, y, shifted, [4.8, 1.7e9 + 10])
+    assert np.isnan(out["errors"]).all() and out["covar"] is None
+
+
+def test_a_signal_on_an_offset_a_billion_times_larger_settles() -> None:
+    x = np.linspace(0, 10, 60)
+    y = 1e13 + 1e6 * (_gauss(x, np.array([5, 5, 0.8])) + 0.02 * _noise(60))
+
+    def peak(xx: Arr, p: Arr) -> Arr:
+        return _gauss(xx, p) + p[3]
+
+    out = curve_fit(x, y, peak, [4e6, 4.8, 1.0, 1e13])
+    assert out["exitFlag"] == 1 and out["nIter"] < 2000
+    assert_allclose(out["params"][:3], [5e6, 5, 0.8], rtol=0.03)
+
+
+def test_a_global_fit_of_series_in_different_units_with_error_bars() -> None:
+    # Each parameter takes its unit from its own data set.
+    x = np.linspace(0, 10, 60)
+    shape = _line(x, np.array([2, 1])) + 0.05 * _noise(60)
+    scales = (1.0, 1e-9, 1e9)
+    sets = [(x, s * shape) for s in scales]
+    weights = [np.full(60, 1 / (0.05 * s) ** 2) for s in scales]
+    for start in (1.0, 0.0):
+        out = global_curve_fit.global_curve_fit(
+            sets, _line, ["m", "b"], [], init_guess=[[start * s, 0.0] for s in scales],
+            weights=weights)
+        assert out["exitFlag"] == 1
+        want = np.polyfit(x, shape, 1)
+        for i, s in enumerate(scales):
+            assert_allclose(np.array(out["params"][i]) / s, want, rtol=1e-5)
+            assert_allclose(np.array(out["errors"][i]) / s, out["errors"][0], rtol=1e-5)
+        assert_allclose(out["R2"], out["R2"][0], atol=1e-9)
+
+
+def test_the_global_stall_check_also_runs_in_the_callers_units(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    true_simplex = global_curve_fit.initial_simplex
+
+    def frozen(x0: Arr, transformed: Sequence[bool]) -> Arr:
+        sim = true_simplex(x0, transformed)
+        sim[:, 1] = x0[1]
+        return sim
+
+    monkeypatch.setattr(global_curve_fit, "initial_simplex", frozen)
+    monkeypatch.setattr(global_curve_fit, "solver_units",
+                        lambda *_a: Units(np.array([1.0, 2.0**-40]), 1.0))
+    x = np.linspace(0, 1e6, 50)
+    out = global_curve_fit.global_curve_fit(
+        [(x, 1 + 4e-6 * x)], _line, ["m", "b"], [], init_guess=[[4e-6, 1e-12]])
+    assert out["exitFlag"] == 0
+    assert any("slot 2 never moved from its start value 1e-12" in w for w in out["warnings"])
+
+
+def test_a_band_of_nearly_dependent_parameters_is_blank_not_partly_made_up() -> None:
+    spec, x = FIT_MODELS["ExpDecay1"], np.linspace(0.1, 10, 60)
+    y = 0.5 + 3 * np.exp(-x / 2) + 0.01 * _noise(60, 4)
+    start = [float(v) for v in spec["p0"]]
+    out = curve_fit(x, y, spec["fcn"], start, lower=spec["lb"], upper=spec["ub"])
+    band = fit_bands(x, spec["fcn"], out["params"], out["covar"], 60, 4, mse=out["MSE"])
+    assert np.isnan(band["ciHi"]).all() and np.isfinite(band["yFit"]).all()
+
+
+def test_the_prediction_limits_survive_where_the_noise_dominates_them() -> None:
+    u = np.linspace(0, 600, 100)
+    y = 3 + u / 300 + 0.02 * _noise(100)
+    m = 1.02 / 300
+    out = curve_fit(1.7e9 + u, y, _line, [m, 3 - m * 1.7e9])
+    band = fit_bands(1.7e9 + u, _line, out["params"], out["covar"], 100, 2, mse=out["MSE"])
+    near = curve_fit(u, y, _line, [m, 3])
+    want = fit_bands(u, _line, near["params"], near["covar"], 100, 2, mse=near["MSE"])
+    assert np.isnan(band["ciHi"]).any()
+    assert_allclose(band["piHi"] - band["yFit"], want["piHi"] - want["yFit"], rtol=0.02)
+
+
+@pytest.mark.parametrize("name", ["Linear", "Gaussian", "Exponential Decay", "Logistic"])
+def test_a_band_on_a_fine_ordinary_grid_costs_what_it_did(name: str) -> None:
+    fcn, p = FIT_MODELS[name]["fcn"], {"Linear": [2.0, 1.0], "Gaussian": [50.0, 44.0, 3.0],
+        "Exponential Decay": [5.0, 20.0, 1.0], "Logistic": [5.0, 0.4, 45.0, 1.0]}[name]
+    y = fcn(FINE, np.array(p)) + 0.05 * _noise(FINE.size)
+    fit = curve_fit(FINE, y, fcn, p)
+    runs: list[Any] = []
+    for engine in (frozen_stats.fit_bands, fit_bands):
+        calls = [0]
+
+        def counted(x: Arr, q: Arr, calls: list[int] = calls) -> Arr:
+            calls[0] += 1
+            return np.asarray(fcn(x, q), dtype=float)
+
+        band = engine(FINE, counted, fit["params"], fit["covar"], FINE.size, len(p))
+        runs.append((calls[0], band["ciHi"].tobytes()))
+    assert runs[0] == runs[1]
+
+

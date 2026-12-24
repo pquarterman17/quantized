@@ -21,11 +21,13 @@ from scipy.stats import t as student_t
 
 from .fit_difference import band_jacobian
 from .fit_metrics import information_criteria, negligible_ss
+from .fit_scaling import far_offset
 from .moments import excess_kurtosis_g2
 
 __all__ = ["fit_bands", "fit_compare", "observation_variance_on_grid", "residual_diagnostics"]
 
 _EPS = float(np.finfo(float).eps)
+_LOST = 0.05  # round-off over variance beyond which a band limit is not shown
 ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]
 
 
@@ -244,8 +246,9 @@ def fit_bands(
       MATLAB used ``n_free`` (3 dof for a Gaussian: a CI ~1.6x too wide).
 
     A step too wide for the model (a position far from zero, a tiny parameter) is
-    replaced (``fit_difference.band_jacobian``), and a grid point where the variance
-    is only round-off (x billions of spans from zero) gets NaN limits.
+    replaced (``fit_difference.band_jacobian``). Limits that round-off could move by
+    more than a few percent are NaN: the points concerned when x is far from zero,
+    the whole band when the parameters are nearly dependent.
 
     Both now match statsmodels ``get_prediction`` (linear) and the delta
     method on scipy's ``pcov`` (nonlinear).
@@ -275,14 +278,18 @@ def fit_bands(
         jac[:, j] = (np.asarray(model_fcn(xg, p_plus), dtype=float) - y_fit) / dp[j]
 
     better = band_jacobian(lambda p: np.asarray(model_fcn(xg, p), dtype=float), xg, pp,
-                           np.sqrt(np.maximum(np.diag(cov), 0.0)), y_fit, dp)
+                           np.sqrt(np.maximum(np.diag(cov), 0.0)), y_fit, dp, jac)
     jac = jac if better is None else better
     var_ci = np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0)
-    # Far from x = 0 the terms cancel; a width that is only their round-off is unknown.
-    terms = np.sum((np.abs(jac) @ np.abs(cov)) * np.abs(jac), axis=1)
-    var_ci[_EPS * terms > 1e-2 * var_ci] = np.nan
+    # Nearly dependent parameters (a line far from x = 0) make the terms cancel: a
+    # width that may be their round-off is unknown. Away from an offset that means
+    # the covariance itself is, so no point of the band is worth showing.
+    noise = _EPS * np.sum((np.abs(jac) @ np.abs(cov)) * np.abs(jac), axis=1)
+    lost = noise > _LOST * var_ci
+    if bool(np.any(lost)) and not far_offset(xg):
+        noise, lost = np.full(m, math.inf), np.ones(m, dtype=bool)
     t_crit = float(student_t.ppf(1 - (1 - level) / 2, max(n_points - n_free, 1)))
-    half_ci = t_crit * np.sqrt(var_ci)
+    half_ci = t_crit * np.where(lost, np.nan, np.sqrt(var_ci))
     if mse is None:
         pi_lo, pi_hi = nan_col, nan_col
     else:
@@ -293,6 +300,7 @@ def fit_bands(
         # prediction limit (NaN), never a made-up one.
         obs_ok = np.where(np.isfinite(obs) & (obs >= 0), obs, np.nan) * np.ones(m)
         half_pi = t_crit * np.sqrt(var_ci + obs_ok)
+        half_pi[noise > _LOST * (var_ci + obs_ok)] = np.nan
         pi_lo, pi_hi = y_fit - half_pi, y_fit + half_pi
 
     return {

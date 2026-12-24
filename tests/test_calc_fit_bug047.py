@@ -256,12 +256,13 @@ def test_the_stall_check_also_runs_in_the_callers_units(monkeypatch: pytest.Monk
     assert out["exitFlag"] == 0 and "parameter 2 never moved" in out["warnings"][0]
 
 
-def test_a_stall_seen_today_is_still_seen_in_scaled_units() -> None:
+def test_an_intercept_stalled_at_round_off_is_still_flagged() -> None:
     # An intercept started at a round-off value, x up to 1e6.
     x = np.linspace(0, 1e6, 50)
     y = 1 + 4e-6 * x
-    out = curve_fit(x, y, _line, [4e-6, 1e-15])
-    assert out["exitFlag"] == 0 or abs(out["params"][1] - 1) < 1e-6
+    for fit in (old_curve_fit, curve_fit):
+        out = fit(x, y, _line, [4e-6, 1e-15])
+        assert out["exitFlag"] == 0 and "parameter 2 never moved" in out["warnings"][0]
 
 
 def test_a_distant_bound_keeps_the_callers_units() -> None:
