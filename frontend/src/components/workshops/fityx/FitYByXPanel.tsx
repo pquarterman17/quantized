@@ -31,7 +31,7 @@ export default function FitYByXPanel() {
   const byActive = f.byLevels.length > 0;
 
   return (
-    <ToolWindow id="fit-y-by-x" title="Fit Y by X" width={420} onClose={() => setOpen(false)}>
+    <ToolWindow id="fit-y-by-x" title="Fit Y by X" width={420} dockable onClose={() => setOpen(false)}>
       {!f.hasData ? (
         <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
           Select a dataset to analyze.
@@ -68,7 +68,7 @@ export default function FitYByXPanel() {
           {f.kind === "bivariate" && (
             <div style={{ marginTop: 8 }}>
               <label className="qzk-field-lbl">Order</label>
-              <Select
+              <Select aria-label="Order"
                 options={[1, 2, 3].map((o) => ({ value: String(o), label: o === 1 ? "1 (linear)" : String(o) }))}
                 value={String(f.order)}
                 onChange={(e) => f.setOrder(Number(e.target.value))}

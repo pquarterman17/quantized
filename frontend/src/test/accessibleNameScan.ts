@@ -195,6 +195,7 @@ export function findUnnamedControls(source: string): UnnamedControl[] {
     const isButton = tag === "button" || tag === "Button" || tag === "Pill" || /\brole=["']button["']/.test(attrs);
     if (!iconClass && !isButton) continue;
     if (/\baria-label(ledby)?=/.test(attrs)) continue;
+    if (tag === "IconButton" && /\slabel=/.test(attrs)) continue; // required, and it is the aria-label
     // A spread may carry the label (and is how IconButton forwards it).
     if (/\{\s*\.\.\./.test(attrs)) continue;
     let content: ChildText = { text: "", dynamic: false, innerLabel: false };

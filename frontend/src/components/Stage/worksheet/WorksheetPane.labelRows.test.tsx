@@ -85,9 +85,9 @@ describe("label rows", () => {
     expect(ds().labelRows).toEqual(["longName", "units", "param:Temperature", "param:Sample", "comments"]);
     openLabelMenu();
     const subs = () => [...document.querySelectorAll<HTMLElement>(".qzk-ctx-subwrap")];
-    fireEvent.mouseEnter(subs().find((w) => w.textContent?.startsWith("Label rows"))!);
+    fireEvent.click(subs().find((w) => w.textContent?.startsWith("Label rows"))!.querySelector("button")!);
     // the Order submenu has one entry per line row, each opening "Move up" / "Move down"
-    fireEvent.mouseEnter(subs().find((w) => w.textContent?.startsWith("Comments") && !w.textContent.includes("✓") && !w.textContent.startsWith("Label"))!);
+    fireEvent.click(subs().find((w) => w.textContent?.startsWith("Comments") && !w.textContent.includes("✓") && !w.textContent.startsWith("Label"))!.querySelector("button")!);
     clickMenuItem("Move up");
     expect(ds().labelRows).toEqual(["longName", "units", "param:Temperature", "comments", "param:Sample"]);
     expect(lines(0)).toEqual(["Temperature: 300", "first column", "Sample: S1"]);

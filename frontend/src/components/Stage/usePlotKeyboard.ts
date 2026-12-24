@@ -58,6 +58,15 @@ export function usePlotKeyboard({ plotRef, payload, hidden, onViewChange, onRead
     void load().then((m) => m.handleKey(ctx.current, key, shiftKey), () => {});
   };
 
+  // Walks every point: only on new data or a series toggle, not per cursor step.
+  // The text builder loads after first paint (bundle budget).
+  const [description, setDescription] = useState<string>();
+  useEffect(() => {
+    let current = true;
+    void import("../../lib/plotDescription").then((m) => { if (current) setDescription(m.describePlot(payload, hidden)); }, () => {});
+    return () => { current = false; };
+  }, [payload, hidden]);
+
   const name = `Plot: ${yLabel || payload?.series.find((s) => !s.muted)?.label || "y"} vs ${xLabel || payload?.xLabel || "x"}`;
   return {
     hostProps: {
@@ -65,6 +74,7 @@ export function usePlotKeyboard({ plotRef, payload, hidden, onViewChange, onRead
       role: "application",
       "aria-roledescription": "2-D plot",
       "aria-label": `${name}. Arrows: cursor, +/-: zoom`,
+      "aria-description": description,
       onKeyDown,
       onFocus: (e: FocusEvent<HTMLElement>) => { if (e.target === e.currentTarget) void load().catch(() => {}); },
       onBlur: clear,

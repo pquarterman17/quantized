@@ -1,6 +1,7 @@
 // Lazy lifecycle actions for durable analysis results. Keep static importers
 // off the eager graph enforced by architecture.test.ts's DRAGGED_OUT list.
 
+import { announceDeleted } from "./deleteNotice";
 import { signalAnalysisResult, type AnalysisResult } from "../lib/analysisResult";
 import { analysisFitTableCsv } from "../lib/analysisFitTable";
 import { analysisPeakTableCsv } from "../lib/analysisPeakTable";
@@ -27,6 +28,7 @@ import { nextAnalysisResultId, nextDatasetId } from "./idSeq";
 import { commitDerivedRecompute } from "./recalcDatasets";
 import { publishFitAnalysisResult } from "./publishFitAnalysisResult";
 import { useApp } from "./useApp";
+import { byteSize } from "./trash";
 import { referencedRecordState } from "../lib/resultInputsRecord";
 
 export { resolveAnalysisResultPlot } from "./analysisResultPlotResolve";
@@ -80,9 +82,12 @@ export function updateAnalysisResultNotes(id: string, notes: string): void {
   }));
 }
 
-export function removeAnalysisResult(id: string): void {
-  if (!useApp.getState().analysisResults.some((result) => result.id === id)) return;
+/** `announce`: the caller shows no notice of its own (the Library delete path does). */
+export function removeAnalysisResult(id: string, announce?: boolean): void {
+  const gone = useApp.getState().analysisResults.find((result) => result.id === id);
+  if (!gone) return;
   useApp.getState().recordHistory("delete analysis result");
+  useApp.getState().sendEntriesToTrash([{ kind: "analysisResult", at: Date.now(), bytes: byteSize(gone), result: gone }]);
   useApp.setState((state) => ({
     analysisResults: state.analysisResults.filter((result) => result.id !== id),
     openAnalysisResultId: state.openAnalysisResultId === id ? null : state.openAnalysisResultId,
@@ -90,6 +95,7 @@ export function removeAnalysisResult(id: string): void {
       ? null
       : state.librarySelection,
   }));
+  if (announce) announceDeleted(useApp.getState().history, "analysis result");
 }
 
 /** Duplicate a snapshot result directly, or a single-output result together
@@ -381,6 +387,7 @@ export async function recalculateFitAnalysisResult(
       ...(spec.lower ? { lower: boundsFromWire(spec.lower, -1) } : {}),
       ...(spec.upper ? { upper: boundsFromWire(spec.upper, 1) } : {}),
       ...(spec.fixed ? { fixed: spec.fixed } : {}),
+      ...(spec.constraints ? { constraints: spec.constraints } : {}),
       ...statsVersionField(spec, opts.updateStatistics === true),
     });
     if (!Array.isArray(fitted.params) ||

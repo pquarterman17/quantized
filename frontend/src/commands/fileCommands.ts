@@ -4,6 +4,7 @@
 // stays the thin aggregator. It owns file/workspace commands plus figure
 // build/export entries that are intentionally filed under Plot.
 
+import { originComAvailable } from "../lib/originAvailability";
 import { exportConsolidated, exportHdf5, exportOrigin, exportXrdCsv, originComStatus, sendToOrigin } from "../lib/api";
 import { makeDemoDataset } from "../lib/demo";
 import { hasDesktopShell } from "../lib/desktopBridge";
@@ -164,6 +165,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       id: "pack-project",
       group: "File",
       label: "Pack project…",
+      hidden: () => !hasDesktopShell(),
       disabled: () => !hasDesktopShell(),
       disabledReason: "Pack project needs the desktop app: a browser tab cannot choose a destination folder.",
       // Body lives in lazily-imported commands/packProjectCommands.ts (that
@@ -225,13 +227,13 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "remove-all",
       group: "File",
-      label: "Remove all…",
+      label: "Delete all…",
       danger: true,
       // Body lives in lazily-imported commands/fileCommandsLazy.ts (bundle-
       // size ratchet); the import-running refusal stays here so it is instant.
       run: () => {
         if (rejectIfImportRunning()) return;
-        void runLazy("Loading Remove all…", () => import("./fileCommandsLazy"))
+        void runLazy("Loading Delete all…", () => import("./fileCommandsLazy"))
           .then((m) => m.runRemoveAll(s), onLoadFailure);
       },
     },
@@ -334,6 +336,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       id: "send-to-origin",
       group: "File",
       label: "Send to Origin (COM)…",
+      hidden: () => !originComAvailable(),
       // Body lives in lazily-imported commands/fileCommandsLazy.ts (bundle-
       // size ratchet — see that file's own doc comment): a Windows-only,
       // feature-flagged COM path most sessions never touch has no business

@@ -3,13 +3,13 @@
 
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
 
 use tauri::Manager;
 
 use crate::shell_channel::{Sidecar, SHUTDOWN_GRACE};
+use crate::shutdown::{Begin, Shutdown};
 
-pub struct ServerProc(pub Mutex<Option<Sidecar>>);
+pub struct ServerProc(pub Shutdown<Sidecar>);
 
 pub fn repo_root() -> PathBuf {
     // src-tauri/ lives one level under the repo root
@@ -90,18 +90,39 @@ fn hide_console(cmd: &mut Command) {
 #[cfg(not(target_os = "windows"))]
 fn hide_console(_cmd: &mut Command) {}
 
-/// Stop the sidecar, gracefully first. Idempotent. The windows are hidden before the wait, so closing looks immediate.
-pub fn kill_server(app: &tauri::AppHandle) {
-    let sidecar = app
-        .try_state::<ServerProc>()
-        .and_then(|state| state.0.lock().ok().and_then(|mut guard| guard.take()));
-    let Some(sidecar) = sidecar else {
-        return;
-    };
+fn hide_windows(app: &tauri::AppHandle) {
     for window in app.webview_windows().values() {
         let _ = window.hide();
     }
-    sidecar.stop(SHUTDOWN_GRACE);
+}
+
+/// Stop the sidecar and then exit the app. Returns at once: the windows are
+/// hidden, and stay so while the event loop runs (shutdown.rs).
+pub fn quit(app: &tauri::AppHandle) {
+    let Some(server) = app.try_state::<ServerProc>() else {
+        app.exit(0);
+        return;
+    };
+    hide_windows(app);
+    let exit = app.clone();
+    let begun = server
+        .0
+        .begin(|sidecar| sidecar.stop(SHUTDOWN_GRACE), move || exit.exit(0));
+    if begun == Begin::Stopped {
+        app.exit(0);
+    }
+}
+
+/// Stop the sidecar before returning, gracefully first: for the paths where
+/// the process is about to end (the exit event, the updater). Idempotent, and
+/// waits for a stop `quit` already began.
+pub fn kill_server(app: &tauri::AppHandle) {
+    if let Some(server) = app.try_state::<ServerProc>() {
+        server.0.finish(|sidecar| {
+            hide_windows(app);
+            sidecar.stop(SHUTDOWN_GRACE);
+        });
+    }
 }
 
 #[cfg(test)]

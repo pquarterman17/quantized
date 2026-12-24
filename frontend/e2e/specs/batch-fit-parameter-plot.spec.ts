@@ -11,6 +11,7 @@ import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
+import { pickModel } from "../utils/pickModel";
 import { runPaletteCommand } from "../utils/palette";
 
 // Owner decision 2026-11-26: the window layout is now the default. This spec drives the CLASSIC layout
@@ -76,7 +77,7 @@ test("five decays -> Fit 5 worksheets -> Run -> Plot tau: tau (R² on Y2) vs Tem
   await runPaletteCommand(page, "Curve fit…");
   const panel = page.locator(".qzk-win").filter({ has: page.getByText("Curve fit", { exact: true }) });
   await expect(panel).toBeVisible();
-  await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Exponential Decay" });
+  await pickModel(panel, "Exponential Decay");
 
   // Action 1: the primary button names the batch and opens it.
   await panel.getByRole("button", { name: "Fit 5 worksheets" }).click();

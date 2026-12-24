@@ -44,7 +44,7 @@ export default function StatsTestsPanel() {
   useReopenScope("row-t-tests");
 
   return (
-    <ToolWindow id="stats-tests" title="Statistical tests" width={440} onClose={() => setOpen(false)}>
+    <ToolWindow id="stats-tests" title="Statistical tests" width={440} dockable onClose={() => setOpen(false)}>
       {t.testId === "kaplan-meier" && <ReopenBanner tool="km-curve" />}
       {t.testId === "row-t-tests" && <ReopenBanner tool="row-t-tests" />}
       <StatsTestsPresetBar t={t} fromResult={fromResult} />

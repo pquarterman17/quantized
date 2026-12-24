@@ -3,6 +3,7 @@
 // `equation` with no registry model; an invalid one cannot run.
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { chooseModel, modelsListed } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildAnalysisCommands } from "../../../commands/analysisCommands";
@@ -53,14 +54,14 @@ async function open() {
   const cmd = buildAnalysisCommands(useApp.getState).find((c) => c.id === "map-stack-fit")!;
   act(() => cmd.run());
   await screen.findByLabelText("Maps of the stack");
-  await screen.findByRole("option", { name: "Decay: Exponential Decay" });
+  await modelsListed("Exponential Decay");
 }
 
 describe("Map stack fit: your own equation", () => {
   it("validates, shows its parameters, and sends the equation with no registry model", async () => {
     seed([]);
     await open();
-    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "__equation__" } });
+    await chooseModel("__equation__");
     expect(screen.getByRole("button", { name: /Fit every pixel/ })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Equation"), { target: { value: "a*exp(-x/tau)+c" } });
     await screen.findByLabelText("tau start");
@@ -80,7 +81,7 @@ describe("Map stack fit: your own equation", () => {
   it("refuses an invalid equation with the reason and sends nothing", async () => {
     seed([]);
     await open();
-    fireEvent.change(screen.getByLabelText("Model"), { target: { value: "__equation__" } });
+    await chooseModel("__equation__");
     fireEvent.change(screen.getByLabelText("Equation"), { target: { value: "a*exp(-x/" } });
     expect(await screen.findByRole("alert")).toHaveTextContent("unbalanced parenthesis");
     expect(screen.getByRole("button", { name: /Fit every pixel/ })).toBeDisabled();

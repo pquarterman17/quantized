@@ -37,9 +37,9 @@ describe("TextToColumnsDialog", () => {
     render(<TextToColumnsDialog ds={sheet} textName="Cond" onClose={() => {}} />);
     fireEvent.change(screen.getByLabelText("Delimiter"), { target: { value: "custom" } });
     expect(screen.getByRole("alert").textContent).toContain("type the delimiter");
-    expect((screen.getByRole("button", { name: "Create worksheet" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Create worksheet" })).toBeDisabled();
     fireEvent.change(screen.getByLabelText("Custom delimiter"), { target: { value: "," } });
-    expect((screen.getByRole("button", { name: "Create worksheet" }) as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.getByRole("button", { name: "Create worksheet" })).toBeEnabled();
   });
 
   it("passes the dialog-basics audit: named, focus in, Tab trapped, Escape closes, focus restored", async () => {

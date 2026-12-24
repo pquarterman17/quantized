@@ -26,7 +26,8 @@ import { copyLook } from "./symbolLook";
 import { sanitizeExtras, type FormatExtras } from "./graphFormatExtras";
 import { captureMultiY, multiYPatch, sanitizeMultiY, type GraphFormatMultiY } from "./graphFormatMultiY";
 import { captureStatLook, sanitizeStatLook, statLookPatch, type StatLookFormat } from "./graphFormatStat";
-import { sanitizeAxisExtras, type AxisFormat, type AxisScale } from "./types";
+import type { AxisFormat, AxisScale } from "./types";
+import { sanitizeAxisExtras } from "./axisFormatRead";
 
 export const GRAPH_FORMAT_VERSION = 1;
 

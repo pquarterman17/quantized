@@ -3,6 +3,7 @@
 // A typed start stays as typed, and a fit with none automatic re-sends its recorded `p0` exactly as before.
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { modelsListed } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -54,7 +55,7 @@ beforeEach(() => {
 
 async function fitFromPanel(typed: Record<string, string>) {
   const view = render(<CurveFitPanel />);
-  await screen.findByRole("option", { name: "Linear" });
+  await modelsListed("Linear");
   fireEvent.click(screen.getByRole("tab", { name: /Setup/ }));
   fireEvent.click(screen.getByRole("button", { name: /Start values & bounds/ }));
   for (const [name, value] of Object.entries(typed)) fireEvent.change(screen.getByLabelText(`Start value of ${name}`), { target: { value } });

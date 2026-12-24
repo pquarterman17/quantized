@@ -131,7 +131,7 @@ export default function NormalizationPane({ n }: { n: MagNormalizationState }) {
         <Button
           variant="primary"
           size="sm"
-          disabled={n.busy || n.applyBlocked !== null}
+          disabled={n.busy || n.applyBlocked !== null} disabledReason={n.applyBlocked ?? (n.busy && "Still working; wait for it to finish.")}
           aria-describedby={n.applyBlocked ? REASON_ID : undefined}
           onClick={() => void n.apply()}
         >

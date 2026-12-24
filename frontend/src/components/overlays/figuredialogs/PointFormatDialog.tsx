@@ -16,6 +16,7 @@ import { NumberField } from "../../primitives/NumberField";
 import { usableRowStyle } from "../../../lib/rowStyle";
 import ApplyButtons from "./ApplyButtons";
 import DialogSubject from "./DialogSubject";
+import { Button } from "../../primitives/ButtonSelect";
 
 interface Props {
   datasetId: string;
@@ -62,7 +63,7 @@ export default function PointFormatDialog({ datasetId, channel, row: at, onClose
       {!sizeOk && <div className="qzk-helptext" role="alert">A size is 0.5 to 40 points.</div>}
       <div className="qzk-helptext">Kept with the row, so it follows sorting and deleted rows. The curve draws it through "Use row states", which this turns on.</div>
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between" }}>
-        <button type="button" className="qz-btn qz-ghost" onClick={reset}>Reset this point</button>
+        <Button type="button" variant="ghost" onClick={reset}>Reset this point</Button>
         <ApplyButtons onOk={() => { if (apply()) onClose(); }} onApply={() => { apply(); }} onCancel={onClose} disabled={!sizeOk} />
       </div>
     </div>

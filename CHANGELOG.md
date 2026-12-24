@@ -8,11 +8,21 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
-- **Gestures on the plot's axes.** Drag an axis to pan it, drag its end to stretch it, and use the mouse wheel over it to zoom. Each axis can also be focused and driven with the arrow keys, +, - and Home.
 - **Identify phases (XRD search/match).** Analyze > Identify phases matches observed peaks against the built-in phases, your CIF files and reference patterns, using intensities computed from the structure. It handles mixtures, textured films on a substrate and a sample shift, says how far the evidence goes and what else fits, and saves the result with labeled peaks.
 - **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
 - **Installed app: native file dialogs and real file paths.** The installed Windows, macOS and Linux app now opens and saves through the system dialogs: Save writes in place (Ctrl+S, no download), re-import reads the original file again, relink and Pack Project work, and a project open in two windows is locked. Until now only `qz --desktop` had this. Set `QZ_NATIVE_BRIDGE=0` to switch it off. Copying a figure as a vector graphic is still `qz --desktop` only.
+- **`qz --desktop` asks before closing with unsaved changes**, with the same Save, Don't save or Cancel choices as the installed app. It needs pywebview 5.4 or later.
+- Help ▸ About Quantized shows the version and build, and `qz` warns when a source checkout may serve an out-of-date interface.
+- A plot with no data in view offers Back and Show all data.
+- **Peak tracking** follows one peak through a series of scans and adds its position, width, height and area per scan to the Library. A linear baseline through each search window's ends is subtracted by default, and a width that stops at the window limit is flagged.
+- **Relaxation time fits** compare the Arrhenius and Vogel-Fulcher-Tammann laws on temperature and relaxation-time columns.
+- **Tied curve-fit parameters.** A parameter can be tied to others with an expression (Start values & bounds > Ties).
+- **Error propagation** combines quantities with uncertainties through an expression and shows each input's contribution. Inputs are treated as independent; combining two parameters of one fit shows a warning that their correlation is ignored.
+- **Curve-fit posterior sampling** (MCMC) gives parameter intervals, traces, correlations and warnings about the chain.
+- **Add to current graph** on Library rows and the selection bar.
+- Restoring from the Trash puts items back in their original order, reconnects the formulas, figures, graphs and reports that used the restored data, and brings back the empty workbooks of a folder deleted with its datasets.
+- **Gestures on the plot's axes.** Drag an axis to pan it, drag its end to stretch it, and use the mouse wheel over it to zoom. Each axis can also be focused and driven with the arrow keys, +, - and Home.
 
 ### Recheck results made with earlier versions
 
@@ -59,7 +69,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
-- Drag the legend from anywhere on it, including its rows, to move it; drag a row onto another to reorder. A row dropped on an axis edge still re-plots its curve: the lit edge says which axis, and the status line says what the drop did. From the keyboard the legend is one tab stop: arrows walk the rows, Space shows or hides the curve, Enter renames it (it used to show or hide it), Ctrl+Up/Down reorders (the reorder buttons are no longer tab stops) and Shift+arrows move the legend. A graph without a title offers "Add title".
+- Editing and moving around a large worksheet is much faster (cell edits about 3-4x faster at 1M rows x 7).
+- Editing large worksheets uses far less memory (heap growth over repeated cell edits is about 3-4x lower).
+- The import wizard previews large numeric files about 35% faster (1M x 8 CSV: preview 11.7 s -> 7.3 s, guess 5.6 s -> 3.7 s; 100k x 8: 1.19 s -> 0.80 s).
 - Projected ion range shows its accuracy caveat beside the result and says when an input is outside the range it was checked for (light ions, light targets, energies outside 10 to 200 keV), where it can be wrong by several times.
 - `qz convert`, `qz run` and table export with overwrite write through a link to its target and refuse to replace a read-only file.
 - The Distribution histogram has titled, ticked count and value axes.
@@ -67,9 +79,34 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The peak wizard states convergence in plain words (the solver's own text is under "Solver message"), says "no background", and names every step.
 - The Library's view switch, row menu, drag grip and collapse arrow have 24 px click targets, and the row's add button reads "+ tag".
 - **Analysis tools act on the plotted dataset.** Opening a tool from the menu or toolbar while another Library row is highlighted no longer moves the plot to that row and analyses it.
+- **Desktop window (`qz --desktop`): one native file bridge.** It now uses the same bridge as the installed app. `QZ_NATIVE_BRIDGE=0` switches it off, and it is off when the server is reachable from other machines.
+- **Desktop window (`qz --desktop`): the bridge serves its own window only.** A browser tab opened on the same server behaves as an ordinary browser tab, without native dialogs or the close prompt.
+- **Menus show the current setting** with check marks and radio choices instead of "Toggle…" and "Cycle…" rows, and each row shows a single shortcut.
+- Menu items that would have done nothing are greyed out with the reason, and items that cannot work on your computer are no longer shown.
+- Submenus no longer close while you move diagonally toward them; clicking an open menu title closes it, Escape backs out one level, and Alt underlines the menu letters where Alt shortcuts work.
+- Exports and deletes say what was written or removed (deletes with Undo), a failed import leaves a short status line, and clearing the autosave asks first.
+- Fit Y by X, the test chooser, Statistical tests and Outlier screening can be docked, and now open docked beside the plot on a wide screen; Float takes them out.
+- New floating tool windows cascade instead of opening on top of each other.
+- A single pasted column imports with the row number as X, taken from its place in the copied block, and the paste message counts rows and columns correctly.
+- The command palette now opens on your recent and suggested commands, shows where each command sits in the menus, finds things by nicknames ("settings", "save as png", "vsm"), searches your data with "@" and help with "?", and keeps a second command ready with Ctrl+Enter. Commands that cannot run now are listed on request, and one you name stays in view with the reason.
+- Choosing a fit model is now one searchable list: recently used models first, each with its formula and number of parameters; type "gauss", "exp decay" or part of a formula to find it.
+- Accessibility: clearer keyboard focus on fields, screen readers get a summary of what a plot shows, and Windows High Contrast keeps toggle and selection states.
+- Many greyed-out buttons now tell you why when you hover, focus or click them, selected options look selected instead of looking like the main action, and button tooltips all use the same style.
+- Delete and other destructive buttons now look destructive before you hover them, every button shows the same keyboard focus ring, and the title-bar and legend-swatch tooltips match the control's name.
+- Confirm and settings dialogs now end with Cancel followed by the action button on the right, and pressing Enter while Cancel is focused cancels instead of confirming.
+- **One Delete, with Undo.** Deleting one item or many from the Library moves it to the Trash with no confirmation (unless "Confirm before deleting" is on), and a Trash row in the Library restores it to where it was. "Remove all" is now "Delete all" and its items go to the Trash too. The Trash belongs to the open project and is emptied when you close it.
+- The Trash keeps the last 200 deletes (for up to 7 days and 128 MiB), drops a whole delete at once, and says when items leave it.
+- Drag the legend from anywhere on it, including its rows, to move it; drag a row onto another to reorder. A row dropped on an axis edge still re-plots its curve: the lit edge says which axis, and the status line says what the drop did. From the keyboard the legend is one tab stop: arrows walk the rows, Space shows or hides the curve, Enter renames it (it used to show or hide it), Ctrl+Up/Down reorders (the reorder buttons are no longer tab stops) and Shift+arrows move the legend. A graph without a title offers "Add title".
 
 ### Fixed
 
+- Desktop window (`qz --desktop`): Save As no longer overwrites a project that another window has saved and still has open. A fresh lock was read as abandoned because its time was sent in seconds. A window that only opened a project does not hold it. (#2040)
+- Desktop window: a project is saved without asking only if this window wrote it and the file has not changed since. Before, undoing back to a project could let Ctrl+S overwrite what another window had saved there. (#2040)
+- Desktop window (`qz --desktop`): a save that could not write the file you chose now says so. Before, it could report "saved workspace" after writing only a download. (#2040)
+- Desktop window (`qz --desktop`): Save As onto the project you already have open writes it. Before, it was refused as locked by another instance. (#2040)
+- Desktop window (`qz --desktop`): Ctrl+S on a project you opened now asks for the file in the Save dialog and writes it. Before, it refused and said another instance had the project open. (#2040)
+- Desktop window (`qz --desktop`): re-import works after you reopen a project. Before, a file outside your home folder was refused. (#2040)
+- Fixed a memory leak that kept every closed or rebuilt plot alive, so memory no longer climbs as plots are opened and closed.
 - A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
 - The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.
 - Batch integration leaves a spectrum unshifted, and says it is not aligned, when no feature matching the reference can be found.
@@ -144,6 +181,17 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Exported figures match the plot on reciprocal and log axes: the same range, markers at the ends of a reciprocal axis not cut by the frame, no minor grid lines or ticks the plot does not show, and the minor ticks option works on an axis with a break.
 - Text that a spreadsheet could read as a formula is prefixed on export and copy by one rule shared by every path; numbers (negative, signed, scientific) are never prefixed, and pasting the app's own output back removes the prefix.
 - Documents built from your data and served by the app (HTML reports, previews) now load under a strict, sandboxed content policy.
+- **Desktop window (`qz --desktop`).** Exports and other downloads are no longer silently dropped.
+- **Installed app, Linux.** Closing the app no longer leaves a frozen window while the local server stops.
+- Pasting text with no numbers no longer creates a dataset.
+- `qz run` honours tied fit parameters, and refuses a recipe whose fit, correction or formula step has a parameter it cannot replay instead of ignoring it.
+- `qz run`, exported scripts, fit templates and re-runs match the app for automatic start values and smeared fits.
+- Accessibility: form fields are named for screen readers, small buttons have larger click areas, and light-theme accent text meets contrast.
+- Accessibility: reflectometry workspace fields now show a focus outline from the keyboard.
+- Accessibility: the file name under a selected row in the Library's Details view meets contrast in the dark theme.
+- F2 renames the focused Library folder or item, and New folder opens ready to rename.
+- The Library's Details view sorts "Rows x cols" and dates by value, Escape or an outside click closes its Columns popup, Escape clears the Library filter, and Ctrl-click or Shift-click on a tile selects it instead of opening it.
+- Delete pressed on a button or dialog outside the Library no longer deletes data.
 
 ## [0.61.0] - 2026-12-24
 

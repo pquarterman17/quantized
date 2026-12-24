@@ -64,7 +64,7 @@ origin-com = [
 # pywin32 (PSF-2.0, Windows only) backs the native vector "Copy figure"
 # clipboard (desktop_bridge_clipboard.py), still opt-in via QZ_WIN_CLIPBOARD=1.
 desktop = [
-    "pywebview>=5.1",
+    "pywebview>=5.4",
     "pywin32; sys_platform == 'win32'",
 ]
 # Advanced statistics: GLM, survival analysis, Cox PH (gap #30). BSD-3 / MIT

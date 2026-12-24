@@ -8,4 +8,4 @@ export const isCurrentProjectLockOperation = (candidate: number): boolean => can
 /** The fields every close, reservation and fail-closed open resets. Writers
  *  spread this and add their own status/path/record, instead of repeating
  *  the literal (each copy was eager bytes). */
-export const DETACHED_LOCK = { record: null, path: null, openedAsCopy: false, unverifiableHeartbeats: 0 } as const;
+export const DETACHED_LOCK = { record: null, path: null, openedAsCopy: false, unverifiableHeartbeats: 0, needsSaveDialog: false } as const;

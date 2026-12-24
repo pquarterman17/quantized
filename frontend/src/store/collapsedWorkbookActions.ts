@@ -7,8 +7,9 @@
 // 32): only the lazy Library row, workshops and menus call them, so the entry
 // chunk keeps just the remove half, which the eager dataset-removal helpers use.
 
+import { pruneDanglingWorkbookScopeTemplates } from "../lib/quickPlotTemplatePrune";
 import { refuseProtected } from "../lib/sheetProtection";
-import { asOneEditStep } from "./undoStep";
+import { removeDatasetsPatch } from "./removeDatasets";
 import { useApp } from "./useApp";
 
 export * from "./collapsedWorkbookMoves";
@@ -36,14 +37,26 @@ export function removeDatasetsPruningCollapsed(ids: readonly string[]): void {
     s.removeDatasets([...ids]);
     return;
   }
-  asOneEditStep(get, "remove datasets", () => {
-    const gone = new Set<string>();
-    for (const wid of collapsed) {
-      const sheet = get().datasets.find((d) => d.workbookId === wid);
-      get().deleteWorkbook(wid);
-      if (!get().workbooks.some((w) => w.id === wid) && sheet) gone.add(sheet.id);
-    }
-    const rest = ids.filter((id) => !gone.has(id));
-    if (rest.length > 0) get().removeDatasets(rest);
+  removeToTrash(ids, collapsed);
+}
+
+/** Remove datasets `ids` and workbooks `books` (with every sheet in them) in ONE step. Everything is captured for the
+ *  Trash BEFORE anything is removed: removing one at a time would file later sheets with their formula links to the
+ *  earlier ones already cut, at positions that had already shifted. */
+export function removeToTrash(ids: readonly string[], books: ReadonlySet<string>): void {
+  const s = useApp.getState();
+  const named = new Set(ids);
+  const doomed = s.datasets.filter((d) => named.has(d.id) || (d.workbookId != null && books.has(d.workbookId)));
+  const gone = doomed.map((d) => d.id);
+  if ((gone.length === 0 && books.size === 0) || refuseProtected(s, gone)) return;
+  s.recordHistory("remove datasets");
+  useApp.getState().sendToTrash(doomed);
+  useApp.setState((st) => {
+    const workbooks = st.workbooks.filter((w) => !books.has(w.id));
+    return {
+      ...removeDatasetsPatch(st, gone),
+      workbooks,
+      quickPlotTemplates: pruneDanglingWorkbookScopeTemplates(st.quickPlotTemplates, new Set(workbooks.map((w) => w.id))),
+    };
   });
 }

@@ -145,7 +145,7 @@ export default function SeparateWorksheetsDialog() {
         )}
         <div className="qz-btn-row">
           <Button onClick={close}>Cancel</Button>
-          <Button variant="primary" disabled={!canSeparate} onClick={runSeparate}>
+          <Button variant="primary" disabled={!canSeparate} disabledReason={!canSeparate && "Choose the worksheets to separate."} onClick={runSeparate}>
             Separate
           </Button>
         </div>

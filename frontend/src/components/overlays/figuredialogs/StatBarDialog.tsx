@@ -17,6 +17,7 @@ import SeriesBarLookControls from "../../Inspector/SeriesBarLookControls";
 import SeriesBarValueControls from "../../Inspector/SeriesBarValueControls";
 import ApplyButtons from "./ApplyButtons";
 import DialogSubject from "./DialogSubject";
+import { Button } from "../../primitives/ButtonSelect";
 
 /** `look` with `patch` laid over it; a key set to undefined is removed. */
 function merged(look: SeriesLook, patch: Partial<SeriesStyle>): SeriesLook {
@@ -54,7 +55,7 @@ export default function StatBarDialog({ series, onClose }: { series: string; onC
           type="color" aria-label="Series colour" title="Series colour (default: the palette's)" value={hex.test(draft.color ?? "") ? draft.color : drawn}
           onChange={(e) => setDraft((d) => merged(d, { color: e.target.value }))} style={{ width: 24, height: 22, padding: 0, border: "1px solid var(--border)" }}
         />
-        {draft.color && <button type="button" className="qz-btn qz-ghost qz-sm" aria-label="Series colour: palette" onClick={() => setDraft((d) => merged(d, { color: undefined }))}>×</button>}
+        {draft.color && <Button type="button" variant="ghost" size="sm" aria-label="Series colour: palette" onClick={() => setDraft((d) => merged(d, { color: undefined }))}>×</Button>}
       </div>
       <SeriesBarLookControls channel={position} style={{ ...draft, bars: true }} drawnColor={drawn} statBar setSeriesStyle={(_c, patch) => setDraft((d) => merged(d, patch))} />
       <SeriesBarValueControls channel={position} style={{ ...draft, bars: true }} styles={{}} statBar setSeriesStyle={(_c, patch) => setDraft((d) => merged(d, patch))} />

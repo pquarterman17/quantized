@@ -41,7 +41,7 @@ test("Edit > Undo history jumps back several steps; Redo returns", async ({ page
   await page.getByRole("menuitem", { name: "Edit", exact: true }).click();
   await page.getByRole("menuitem", { name: "Undo history" }).click();
   // Newest first: the current state is checked; the third row is two steps back.
-  const rows = page.getByRole("menuitemcheckbox");
+  const rows = page.getByRole("menuitemradio");
   await expect(rows.first()).toHaveAttribute("aria-checked", "true");
   await rows.nth(2).click();
   await waitForDatasetCount(page, 2);

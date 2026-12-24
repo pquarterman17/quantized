@@ -17,6 +17,7 @@ import { firstPlotSummary } from "../../lib/firstPlotSummary";
 import { listen, ownerDoc, ownerWin } from "../../lib/ownDocument";
 import { reviewColumnRoles } from "../../lib/reviewColumnRoles";
 import { useActiveDataset, useApp } from "../../store/useApp";
+import { Button } from "../primitives/ButtonSelect";
 
 export default function FirstPlotSummary() {
   const ds = useActiveDataset();
@@ -89,16 +90,15 @@ export default function FirstPlotSummary() {
                 </li>
               ))}
             </ul>
-            <button
-              type="button"
-              className="qz-btn qz-sm"
+            <Button
+              type="button" size="sm"
               onClick={() => {
                 close(false);
                 reviewColumnRoles(btn.current);
               }}
             >
               Review column roles
-            </button>
+            </Button>
           </div>,
           ownerDoc(btn.current).body,
         )}

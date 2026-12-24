@@ -26,6 +26,7 @@ import { beginLegendDrag, endLegendDrag, preloadLegendDrag } from "../../lib/leg
 import { editLegendRow, RICH_ROW_TITLE } from "../../store/inPlaceLegend";
 import { withUnit } from "../../lib/uplotOpts";
 import { waterfallLegendOrder } from "../../lib/waterfallOffset";
+import { IconButton } from "../primitives/IconButton";
 
 const LegendResizeHandles = lazyRegion(() => import("./LegendResizeHandles"), "Legend resize handles");
 const MoreLegends = lazyRegion(() => import("./MoreLegends"), "More legends"); // the legends after the first: only a plot that holds one loads it
@@ -316,6 +317,8 @@ export default function PlotLegend(props: PlotLegendProps) {
               // Fallback name when the label span renders empty (UX8-I).
               aria-label={live ? defaultLabel(s) : undefined}
               {...keys}
+              data-tip={live ? "Show or hide curve" : undefined}
+              title={live ? "" : undefined} // keeps the row's long native title off the swatch
               onClick={
                 live
                   ? (e) => {
@@ -337,12 +340,11 @@ export default function PlotLegend(props: PlotLegendProps) {
                 {/* ▲ always moves the row UP the list: earlier in draw order,
                     or under a waterfall (rows listed top trace first) later. */}
                 {[up, -up].map((dir) => (
-                  <button
+                  <IconButton
                     key={dir}
-                    aria-label={dir < 0 ? "Move earlier" : "Move later"}
-                    className="qz-icon-btn"
+                    label={dir < 0 ? "Move earlier" : "Move later"}
+                    description={dir < 0 ? "Move earlier (draw under)" : "Move later (draw over)"}
                     tabIndex={-1} // the legend is one tab stop: Ctrl+Up / Down reorders from the keyboard
-                    title={dir < 0 ? "Move earlier (draw under)" : "Move later (draw over)"}
                     disabled={dir < 0 ? i === 0 : i === plotted.length - 1}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -350,7 +352,7 @@ export default function PlotLegend(props: PlotLegendProps) {
                     }}
                   >
                     {dir === up ? "▲" : "▼"}
-                  </button>
+                  </IconButton>
                 ))}
               </span>
             )}

@@ -175,15 +175,15 @@ export function EditableBlock({
         {table && (
           <>
             <IconButton
-              aria-label={`Copy ${name} as text`}
-              title="Copy as tab-separated text"
+              label={`Copy ${name} as text`}
+              description="Copy as tab-separated text"
               onClick={() => void copyText(tablesToTSV([table])).then((ok) => setStatus(ok ? `copied ${name}` : "clipboard unavailable — use Save CSV"))}
             >
               ⧉
             </IconButton>
             <IconButton
-              aria-label={`Save ${name} as CSV`}
-              title="Save as a CSV file"
+              label={`Save ${name} as CSV`}
+              description="Save as a CSV file"
               onClick={() => saveBlob(csvBlob(tablesToCSV([table])), `${(table.title || "table").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_")}.csv`)}
             >
               ⤓
@@ -191,8 +191,8 @@ export function EditableBlock({
           </>
         )}
         <IconButton
-          aria-label={`Move ${what} up`}
-          title="Move up"
+          label={`Move ${what} up`}
+          description="Move up"
           data-ctl="up"
           disabled={index === 0}
           onClick={() => onMove(-1)}
@@ -200,15 +200,15 @@ export function EditableBlock({
           ↑
         </IconButton>
         <IconButton
-          aria-label={`Move ${what} down`}
-          title="Move down"
+          label={`Move ${what} down`}
+          description="Move down"
           data-ctl="down"
           disabled={index === count - 1}
           onClick={() => onMove(1)}
         >
           ↓
         </IconButton>
-        <IconButton aria-label={`Remove ${what}`} title="Remove (Undo restores it)" data-ctl="remove" onClick={onRemove}>
+        <IconButton label={`Remove ${what}`} description="Remove (Undo restores it)" data-ctl="remove" onClick={onRemove}>
           ✕
         </IconButton>
       </div>

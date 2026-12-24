@@ -2,6 +2,7 @@
 // Pipeline run on a second sheet guesses from THAT sheet's data instead of reusing the first one's.
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import { modelsListed } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -51,7 +52,7 @@ beforeEach(() => {
 describe("a recorded fit step and its automatic starts", () => {
   it("records only the typed start as typed, and replays the other from each sheet's own guess", async () => {
     render(<CurveFitPanel />);
-    await screen.findByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     fireEvent.click(screen.getByRole("tab", { name: /Setup/ }));
     fireEvent.click(screen.getByRole("button", { name: /Start values & bounds/ }));
     fireEvent.change(screen.getByLabelText("Start value of b"), { target: { value: "0.25" } }); // m stays automatic
@@ -74,7 +75,7 @@ describe("a recorded fit step and its automatic starts", () => {
 
   it("a fully typed table records no automatic start", async () => {
     render(<CurveFitPanel />);
-    await screen.findByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     fireEvent.click(screen.getByRole("tab", { name: /Setup/ }));
     fireEvent.click(screen.getByRole("button", { name: /Start values & bounds/ }));
     fireEvent.change(screen.getByLabelText("Start value of m"), { target: { value: "3" } });

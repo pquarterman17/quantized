@@ -12,6 +12,7 @@ import { nudge, snapMove, snapResize, type Edge, type Snapped } from "../../lib/
 import type { FrameRect } from "../../lib/panelLayout";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { clearPanelPlace, setPanelPlace } from "../../store/panelArrange";
+import { Button } from "../primitives/ButtonSelect";
 
 interface Props {
   /** The panels as drawn (the resolver's output) with their keys, and `frames` their plot areas in host pixels, in the same order. */
@@ -114,7 +115,7 @@ export default function PanelArrangeLayer({ panels, keys, frames, bases, onDone 
   const pickedIndex = picked ? keys.indexOf(picked) : -1;
   return (
     <div data-testid="panel-arrange" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 5 }}>
-      <button type="button" className="qz-btn" style={{ position: "absolute", right: 6, top: 6, pointerEvents: "auto" }} title="Rows and columns with ratios and spans" onClick={() => openFigureDialog({ kind: "panels", tab: "Grid" })}>Grid…</button>
+      <Button type="button" style={{ position: "absolute", right: 6, top: 6, pointerEvents: "auto" }} title="Rows and columns with ratios and spans" onClick={() => openFigureDialog({ kind: "panels", tab: "Grid" })}>Grid…</Button>
       {order.map((i) => {
         const rect = drag?.i === i && drag.now ? drag.now.rect : rects[i];
         if (!rect) return null;

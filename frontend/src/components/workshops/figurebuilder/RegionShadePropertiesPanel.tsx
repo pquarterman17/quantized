@@ -95,8 +95,8 @@ export default function RegionShadePropertiesPanel({
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <span className="qz-v" style={{ flex: 1 }}>{row.short}</span>
               <IconButton
-                title="Remove"
-                aria-label={`Remove ${row.label}`}
+                description="Remove"
+                label={`Remove ${row.label}`}
                 onClick={() => removeRowSafely(containerRef.current, () => onRemove(row.id))}
               >
                 ✕

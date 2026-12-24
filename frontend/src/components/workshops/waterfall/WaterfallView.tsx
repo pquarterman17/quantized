@@ -15,6 +15,7 @@ import { lazyRegion } from "../../../lib/lazyRegion";
 import ToolWindow from "../../overlays/ToolWindow";
 import { observeResize } from "../../../lib/ownDocument";
 import { mountUPlot } from "../../../lib/mountUPlot";
+import { Button } from "../../primitives/ButtonSelect";
 
 const Waterfall3dSection = lazyRegion(() => import("./Waterfall3dSection"), "3-D waterfall");
 
@@ -162,15 +163,15 @@ export default function WaterfallView() {
 
         {/* Export */}
         <div style={{ display: "flex", gap: 8 }}>
-          <button className="qz-btn" disabled={!canPlot} onClick={() => void w.exportCSV(true)}>
+          <Button disabled={!canPlot} onClick={() => void w.exportCSV(true)}>
             Export CSV (with offset)
-          </button>
-          <button className="qz-btn" disabled={!canPlot} onClick={() => void w.exportCSV(false)}>
+          </Button>
+          <Button disabled={!canPlot} onClick={() => void w.exportCSV(false)}>
             Export CSV (raw)
-          </button>
-          <button className="qz-btn" disabled={!canPlot} aria-expanded={show3d} onClick={() => setShow3d((v) => !v)}>
+          </Button>
+          <Button disabled={!canPlot} aria-expanded={show3d} onClick={() => setShow3d((v) => !v)}>
             3-D waterfall…
-          </button>
+          </Button>
         </div>
         {show3d && canPlot && <Waterfall3dSection series={w.series} channel={w.channel} xLabel={w.xLabel} zLabel={w.zLabel} />}
       </div>

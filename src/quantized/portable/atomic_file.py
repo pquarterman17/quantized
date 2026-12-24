@@ -58,35 +58,30 @@ def _fsync_directory_best_effort(directory: str) -> None:
         os.close(fd)
 
 
-def atomic_replace_file(directory: str, dest_path: str, content: str, *, temp_prefix: str) -> None:
+def atomic_replace_file(directory: str, dest_path: str, content: str, *, temp_prefix: str) -> bytes:
     """Write ``content`` (str, UTF-8) to ``dest_path`` atomically: a temp
     file created with ``temp_prefix`` inside ``directory`` (which must be
     ``dest_path``'s own directory, so the final ``os.replace`` is a same-
     filesystem rename), flushed and ``fsync``ed before the replace, with a
     best-effort directory ``fsync`` after. On any failure the partial temp
     file is removed and the exception propagates — ``dest_path`` is left
-    exactly as it was before this call."""
+    exactly as it was before this call. Returns the bytes written."""
+    # Encoded here and written in binary: no newline translation, so what is
+    # returned is exactly what is on disk (canonical LF manifests depend on it).
+    data = content.encode("utf-8")
     tmp_path: str | None
     fd, tmp_path = tempfile.mkstemp(prefix=temp_prefix, dir=directory)
     try:
         if os.name != "nt":
             fd = _with_destination_mode(fd, tmp_path, dest_path)
-        # `newline="\n"`: on Windows, Python's default text-mode newline
-        # translation would rewrite every "\n" the caller supplies to
-        # "\r\n" on write, breaking the canonical (LF-only) manifest bytes
-        # `manifest_json`/`_dumps` produce -- a bundle packed on Windows
-        # would then fail a byte-exact re-serialization check on any
-        # platform. Universal-newline translation is for TEXT a human
-        # might edit with a platform-native editor; this is a machine-
-        # written, machine-read JSON document, so it always gets exactly
-        # the bytes it was given.
-        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-            f.write(content)
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp_path, dest_path)
         tmp_path = None  # replaced -- nothing left to clean up
         _fsync_directory_best_effort(directory)
+        return data
     finally:
         if tmp_path is not None:
             try:

@@ -11,6 +11,7 @@ import type { MarkerKind } from "../../../lib/seriesStyleTypes";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import IconSelect from "../../primitives/IconSelect";
 import { symbolOptions } from "../../primitives/iconPictures";
+import { Button } from "../../primitives/ButtonSelect";
 
 export const rowStyle = { display: "flex", alignItems: "center", gap: 10, marginTop: 8, flexWrap: "wrap" } as const;
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -23,7 +24,7 @@ export function Well({ label, value, fallback, onChange }: { label: string; valu
         type="color" aria-label={label} title={value ? label : `${label} (automatic: the box's colour)`} value={HEX.test(value ?? "") ? value : fallback}
         onChange={(e) => onChange(e.target.value)} style={{ width: 24, height: 22, padding: 0, border: "1px solid var(--border)" }}
       />
-      {value ? <button type="button" className="qz-btn qz-ghost qz-sm" aria-label={`${label}: automatic`} onClick={() => onChange(undefined)}>×</button> : <span className="qzk-ds-meta">auto</span>}
+      {value ? <Button type="button" variant="ghost" size="sm" aria-label={`${label}: automatic`} onClick={() => onChange(undefined)}>×</Button> : <span className="qzk-ds-meta">auto</span>}
     </span>
   );
 }
