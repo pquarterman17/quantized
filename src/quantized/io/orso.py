@@ -143,6 +143,15 @@ def _matrix(block: _Block, width: int, name: str) -> tuple[np.ndarray, dict[str,
     return matrix, meta
 
 
+def _per_angstrom(unit: str) -> float | None:
+    """1/angstrom per one ``unit``, under any common spelling; else None."""
+    text = unit.replace(" ", "").replace("⁻¹", "^-1").replace("**", "^").replace("^-1", "-1")
+    if text.startswith("1/"):
+        text = text[2:] + "-1"
+    length = text.removesuffix("-1") if text.endswith("-1") else ""
+    return {"Å": 1.0, "A": 1.0, "angstrom": 1.0, "Angstrom": 1.0, "nm": 0.1}.get(length)
+
+
 def _to_first_q_unit(
     matrix: np.ndarray,
     specs: Sequence[dict[str, Any]],
@@ -155,14 +164,15 @@ def _to_first_q_unit(
     source = units[0]
     if not source or not target or source == target:
         return None
-    per_angstrom = {"Å⁻¹": 1.0, "nm⁻¹": 0.1}
-    if source not in per_angstrom or target not in per_angstrom:
+    factors = [_per_angstrom(source), _per_angstrom(target)]
+    if None in factors:
         raise ValueError(f"{name}: ORSO data sets give Qz in both {target!r} and {source!r}")
+    ratio = (factors[0] or 1.0) / (factors[1] or 1.0)
     for j, spec in enumerate(specs):
         if j == 0 or _text(spec.get("error_of")) == "Qz":
-            matrix[:, j] *= per_angstrom[source] / per_angstrom[target]
+            matrix[:, j] *= ratio
             units[j] = target
-    return f"Qz of a data set was converted from {source} to {target}."
+    return None if ratio == 1.0 else f"Qz of a data set was converted from {source} to {target}."
 
 
 def _set_id(block: _Block) -> str:
