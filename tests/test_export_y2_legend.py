@@ -62,12 +62,13 @@ def test_the_override_placement_survives_the_combined_rebuild(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # "nw" on screen -> matplotlib "upper left" (code 2); a free-placed legend
-    # keeps its figure-fraction anchor.
+    # keeps its place against the plot frame (``loc: "hand"``, its top-left corner here).
     corner = next(c for c in CASES if c["name"] == "y2 series after the primary")
     legend = _figure(monkeypatch, corner["request"]).axes[0].get_legend()
     assert legend._loc == 2  # noqa: SLF001 -- matplotlib keeps the resolved loc here
     free = next(c for c in CASES if c["name"] == "a free-placed legend")
     fig = _figure(monkeypatch, free["request"])
     legend = fig.axes[0].get_legend()
-    box = legend.get_bbox_to_anchor().transformed(fig.transFigure.inverted())
-    assert (box.x0, box.y0) == pytest.approx((0.3, 0.4))
+    box = legend.get_window_extent(fig.canvas.get_renderer())
+    at = fig.axes[0].transAxes.inverted().transform((box.x0, box.y1))
+    assert tuple(at) == pytest.approx((0.3, 1.0 - 0.4), abs=2e-3)
