@@ -98,6 +98,13 @@ def _psd_norm(scaling: str, fs: float, win: NDArray[np.float64]) -> float:
     return fs * float((win**2).sum())
 
 
+def _fold_one_sided(values: NDArray[np.float64], nfft: int) -> NDArray[np.float64]:
+    """Double (in place) every bin with a negative-frequency twin: all but DC,
+    and but the Nyquist bin, which only an EVEN transform length has."""
+    values[1 : (nfft + 1) // 2] *= 2
+    return values
+
+
 def cross_correlation(
     x: ArrayLike, y: ArrayLike, *, normalize: str = "coeff"
 ) -> dict[str, Any]:
@@ -217,13 +224,9 @@ def fft_spectral(
         freq = np.arange(n_half) * df
         yh = spectrum[:n_half]
         if output_type == "psd":
-            val = (np.abs(yh) ** 2) / psd_div
-            val[1:-1] *= 2
-            out["psd"] = val
+            out["psd"] = _fold_one_sided((np.abs(yh) ** 2) / psd_div, nfft)
         elif output_type == "magnitude":
-            mag = np.abs(yh) / s1
-            mag[1:-1] *= 2
-            out["magnitude"] = mag
+            out["magnitude"] = _fold_one_sided(np.abs(yh) / s1, nfft)
         elif output_type == "phase":
             out["phase"] = np.degrees(np.angle(yh))
         else:  # complex
@@ -290,9 +293,7 @@ def _welch_psd(
         spectrum = np.fft.fft(seg * win, nfft)
         if sided == "one":
             yh = spectrum[:n_half]
-            p_seg = (np.abs(yh) ** 2) / psd_div
-            p_seg[1:-1] *= 2
-            accum = accum + p_seg
+            accum = accum + _fold_one_sided((np.abs(yh) ** 2) / psd_div, nfft)
         else:
             accum = accum + (np.abs(spectrum) ** 2) / psd_div
         n_actual += 1
@@ -326,12 +327,19 @@ def fft_filter(
     window: str = "none",
     detrend: bool = True,
 ) -> dict[str, Any]:
-    """Frequency-domain Butterworth-shaped filter. Port of utilities.fftFilter.
+    """Frequency-domain Butterworth-shaped filter. After utilities.fftFilter.
 
     ``filter_type`` is ``lowpass`` | ``highpass`` | ``bandpass`` | ``notch``.
     ``cutoff`` is a scalar (lowpass/highpass/notch center) or ``[low, high]``
     (bandpass); it defaults to Nyquist/4. Returns the filtered signal plus the
     transfer function and one-/two-sided power spectra.
+
+    The transfer is real (zero phase) and 0.5 at each stated cutoff. Band-pass
+    is the Butterworth low-to-band-pass mapping ``1/(1 + q**(2*order))`` with
+    ``q = (f**2 - f1*f2) / (f*(f2 - f1))`` (gain 1 at ``sqrt(f1*f2)``); notch is
+    its complement (gain 0 there). ``detrend`` removes a linear fit first; it is
+    added back only for low-pass and notch, which pass DC (MATLAB added it back
+    for every type, so its high-pass kept the offset and drift).
     """
     xv = np.asarray(x, dtype=float).ravel()
     yv = np.asarray(y, dtype=float).ravel()
@@ -380,17 +388,21 @@ def fft_filter(
         transfer = 1.0 / (1.0 + (max(f_low, _EPS) / np.maximum(abs_freq, _EPS)) ** two_ord)
         transfer[abs_freq == 0] = 0.0
     else:  # bandpass / notch share the band shape
-        h_lp = 1.0 / (1.0 + (abs_freq / max(f_high, _EPS)) ** two_ord)
-        h_hp = 1.0 / (1.0 + (max(f_low, _EPS) / np.maximum(abs_freq, _EPS)) ** two_ord)
-        h_hp[abs_freq == 0] = 0.0
-        h_bp = h_lp * h_hp
+        if not f_high > f_low:
+            raise ValueError("the upper band edge must be above the lower one")
+        low = max(f_low, 0.0)
+        with np.errstate(divide="ignore", over="ignore"):
+            q = np.abs(abs_freq**2 - low * f_high) / (abs_freq * (f_high - low))
+            h_bp = 1.0 / (1.0 + q**two_ord)
+        h_bp[abs_freq == 0] = 0.0
         transfer = h_bp if filter_type == "bandpass" else 1.0 - h_bp
 
     y_filt_freq = spectrum * transfer
     y_filt = np.real(np.fft.ifft(y_filt_freq))
     if window != "none":
         y_filt = y_filt / np.maximum(win, 0.01)
-    y_filt = y_filt + trend
+    if filter_type in ("lowpass", "notch"):
+        y_filt = y_filt + trend
 
     power_orig = np.abs(spectrum) ** 2 / n
     power_filt = np.abs(y_filt_freq) ** 2 / n
@@ -398,6 +410,8 @@ def fft_filter(
     freq_pos = np.arange(n_half) * fs / n
     power_pos = 2.0 * power_orig[:n_half] / n
     power_pos[0] = power_pos[0] / 2.0  # DC not doubled
+    if n % 2 == 0:
+        power_pos[-1] = power_pos[-1] / 2.0  # nor is Nyquist
 
     return {
         "yFiltered": y_filt,

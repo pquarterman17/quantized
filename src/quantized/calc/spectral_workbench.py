@@ -341,6 +341,8 @@ def spectral_workbench(
             if detrend == "mean":
                 baseline = float(np.mean(series))
                 series = np.asarray(series - baseline, dtype=float)
+                if filter_type in ("highpass", "bandpass"):
+                    baseline = 0.0  # these block DC; restoring it would undo that
             else:
                 baseline = 0.0
             out = fft_filter(
