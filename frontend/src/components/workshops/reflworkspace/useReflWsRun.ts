@@ -155,7 +155,10 @@ export function useReflWsRun(
   setFitCurrent(() => result !== null && !stale);
   const restored = useReflUndo((s) => s.restored);
   useEffect(() => {
-    if (restored > 0 && useReflWsLive.getState().result) fresh.rebase();
+    if (restored === 0 || !useReflWsLive.getState().result) return;
+    const { launched } = useReflWsLive.getState();
+    if (launched) fresh.record(launched); // the data it ran on, not those of a fit in between
+    fresh.rebase();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when a fit is put back
   }, [restored]);
   const planRef = useRef(plan);
@@ -220,7 +223,8 @@ export function useReflWsRun(
         ...(maxNfev !== DEFAULT_MAX_NFEV ? { max_nfev: maxNfev } : {}),
       };
       const res = await reflFit(body, controller.signal, (f, m, st) => (st === "pending" ? op.queued() : op.progress(f, m)));
-      if (id !== runIdRef.current) return;
+      // Stopped while the answer was on its way: its data may have left the library.
+      if (id !== runIdRef.current || controller.signal.aborted) return;
       fresh.record(launched);
       const ws = plan.workspace;
       const keepSet = ws ? needsWorkspaceRecord(ws.compiled) : false;

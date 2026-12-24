@@ -59,11 +59,13 @@ export function useReflWsEntry(model: WsModel | null, presets: SldPreset[] | nul
         if (token.current !== mine) return;
         if (!ok) return setStatus("film stack hand-off cancelled: reflectivity model kept");
         clearBase();
-        setModel({ ...fromStackSeed(seed, model.radiation, presets), data: model.data });
-        setStatus(`seeded the reflectivity model from ${seed.label ?? "the film stack"} (${model.radiation} SLDs)`);
+        // The model as it is now: data may have been bound, or left, while the question was open.
+        const now = useReflWorkspace.getState().model ?? model;
+        setModel({ ...fromStackSeed(seed, now.radiation, presets), data: now.data });
+        setStatus(`seeded the reflectivity model from ${seed.label ?? "the film stack"} (${now.radiation} SLDs)`);
         return;
       }
-      setModel(withSldLayer(model, seed.sld));
+      setModel(withSldLayer(useReflWorkspace.getState().model ?? model, seed.sld));
       setStatus(`added ${seed.label ?? "the SLD layer"} to the reflectivity model`);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the seed is the trigger

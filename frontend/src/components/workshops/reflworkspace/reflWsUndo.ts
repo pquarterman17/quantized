@@ -27,6 +27,8 @@ export interface Step {
   settings: FitDataSettings;
   /** The fit on show, only when it was current; null otherwise (nothing is brought back as if it were current). */
   live: Live | null;
+  /** The step that took data away because they left the library (reflWsLibrary.ts): these data sets, and the curves the fit had added. */
+  removed?: { ids: string[]; curveIds: string[] };
 }
 
 interface UndoState {
@@ -56,7 +58,8 @@ export const setFitCurrent = (fn: () => boolean): void => {
   isCurrent = fn;
 };
 
-function capture(label: string, over: Partial<Pick<Step, "model" | "settings">> = {}): Step {
+/** The state now, as a step. */
+export function capture(label: string, over: Partial<Pick<Step, "model" | "settings">> = {}): Step {
   const live = useReflWsLive.getState();
   return {
     label,
@@ -137,10 +140,42 @@ export function clearBase(): void {
   if (useReflUndo.getState().base !== null) useReflUndo.setState({ base: null });
 }
 
-/** Forget every step: the data they were taken with are not in the library any more. */
-export function forgetSteps(): void {
+/** A finished step of its own. */
+export function pushStep(step: Step): void {
   end();
-  useReflUndo.setState({ past: [], base: null });
+  push(step);
+}
+
+export const topStep = (): Step | undefined => useReflUndo.getState().past.at(-1);
+
+/** The user chose other data: the data that left are not bound again by themselves when they come back (Undo still does it). */
+export function dataChosen(): void {
+  const { past } = useReflUndo.getState();
+  if (past.at(-1)?.removed) useReflUndo.setState({ past: past.map((s) => ({ ...s, removed: undefined })) });
+}
+
+/** A whole setup put aside, with its Undo steps (another project was opened). */
+export interface Parked extends Pick<UndoState, "past" | "base"> {
+  step: Step;
+  live: Pick<ReturnType<typeof useReflWsLive.getState>, "curveIds" | "hideSaved" | "mixtureStash">;
+}
+
+export function park(): Parked {
+  end();
+  const { past, base } = useReflUndo.getState();
+  const { curveIds, hideSaved, mixtureStash } = useReflWsLive.getState();
+  return { step: capture("project"), past, base, live: { curveIds, hideSaved, mixtureStash } };
+}
+
+/** Put a setup back, or (null) start anew: no model, no fit, no steps, as on a first visit. */
+export function unpark(p: Parked | null): void {
+  end();
+  silently(() => {
+    useReflWorkspace.getState().setModel(p?.step.model ?? null);
+    useReflWsSettings.getState().reset(p?.step.settings);
+    useReflWsLive.setState({ ...(p?.step.live ?? NO_LIVE), ...(p?.live ?? { curveIds: [], hideSaved: false, mixtureStash: null }) });
+  });
+  useReflUndo.setState((s) => ({ past: p?.past ?? [], base: p?.base ?? null, restored: s.restored + (p?.step.live ? 1 : 0) }));
 }
 
 function put(step: Step): void {
@@ -150,7 +185,7 @@ function put(step: Step): void {
   silently(() => {
     useReflWorkspace.setState({ model: step.model });
     useReflWsSettings.setState({ settings: step.settings });
-    useReflWsLive.setState(step.live ? { ...step.live, hideSaved: false } : { ...NO_LIVE, curveIds: [], hideSaved: hide });
+    useReflWsLive.setState(step.live ? { ...step.live, hideSaved: false, ...(step.removed ? { curveIds: step.removed.curveIds } : {}) } : { ...NO_LIVE, curveIds: [], hideSaved: hide });
   });
   if (step.live) useReflUndo.setState((s) => ({ restored: s.restored + 1 }));
   end();

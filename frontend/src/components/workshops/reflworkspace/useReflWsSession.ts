@@ -46,7 +46,7 @@ import { useReflWsPreview } from "./useReflWsPreview";
 import { useReflWsRun, type ReflWsRunPlan } from "./useReflWsRun";
 import { requestTemplate } from "./reflWsTemplate";
 import { useReflWsSettings } from "./useReflWsSettings";
-import { clearBase, silently } from "./reflWsUndo";
+import { clearBase, dataChosen, silently } from "./reflWsUndo";
 
 /** The spin a second data set takes after the first (the other half of the pair). */
 const blank = (datasetId: string): ChannelBinding => ({ datasetId, rCol: 0, drCol: null, dqCol: null, dqIsFwhm: false, spin: "none" });
@@ -73,13 +73,13 @@ export function useReflWsSession() {
     };
   }, []);
 
-  // The first visit builds the starter model; later visits find the store's.
+  // The first visit builds the starter model (and the first one in another project); later visits find the store's.
   useEffect(() => {
     if (presets && !useReflWorkspace.getState().model) {
       setModel(starterModel(presets, probeRadiation(active?.data.metadata) ?? "xray"));
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the presets arrive
-  }, [presets]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the presets arrive, or the model went with its project
+  }, [presets, model === null]);
 
   const bindDataset = useCallback(
     (id: string, given?: Dataset) => {
@@ -120,7 +120,8 @@ export function useReflWsSession() {
   // A curve or a profile that a fit made is not a measurement: the data it was fitted to are (after "Send to" it is the active one).
   const from = measuredFor(active, datasets);
   useEffect(() => {
-    if (empty && from && presets) bindDataset(from.id);
+    // Read again: a saved fit handed over in this same pass has bound its own data.
+    if (empty && from && presets && useReflWorkspace.getState().model?.data.length === 0) bindDataset(from.id);
   }, [empty, from?.id, from?.data.labels.length, presets, bindDataset]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The scale starts at the intensity the bound file states, on every way data get bound (import, choice, Add data set,
@@ -178,7 +179,7 @@ export function useReflWsSession() {
   const restoreRef = useRef<() => void>(() => undefined);
   const fittedRef = useRef<(values: Record<string, number>) => void>(() => undefined);
   const run = useReflWsRun(plan, () => restoreRef.current(), (values) => fittedRef.current(values));
-  useReflWsOrphans(model, datasets, presets, active, run.cancel);
+  useReflWsOrphans(run.cancel);
 
   /** "Restore setup": the saved fit's model, samples, constraints and data, back in the workspace. */
   restoreRef.current = () => {
@@ -257,7 +258,10 @@ export function useReflWsSession() {
         if (added.skipped) setStatus(`${added.skipped} data sets do not fit: the fit takes at most 8 data sets and 32 cross sections`, "warn");
         return added.model;
       }),
-    pickDataset: bindDataset,
+    pickDataset: (id: string) => {
+      dataChosen();
+      bindDataset(id);
+    },
     settings: (patch: Partial<FitDataSettings>) => useReflWsSettings.getState().patch(patch),
     setRadiation: (r: Radiation) => keepSelection((m) => withRadiation(m, r, presets ?? [])),
   };

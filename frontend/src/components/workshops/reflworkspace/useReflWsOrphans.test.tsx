@@ -1,24 +1,36 @@
-// The data the workspace is bound to leave the library: another project is opened, or the data set is deleted.
+// The data the workspace is bound to leave the library: another project is opened, or the data set is deleted. Every change goes
+// through the real action of the app store (loadWorkspace, removeDatasets, addDataset, undo ...).
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { reflFit, reflPresets } from "../../../lib/api/reflectivity";
 import type { Dataset } from "../../../lib/types";
+import { askConfirm } from "../../../store/confirmDialog";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
+import { trashEntryId } from "../../../store/trash";
 import { useApp } from "../../../store/useApp";
-import { fitResponse, TEST_PRESETS, xrrDataset } from "../reflectivity/reflFit.testkit";
+import { fitResponse, makeRecord, TEST_PRESETS, xrrDataset } from "../reflectivity/reflFit.testkit";
+import { encodeRecord } from "../reflectivity/reflFitRecord";
 import { useBoth } from "./reflWsHarness.testkit";
-import { canUndo, resetUndoForTests } from "./reflWsUndo";
+import { canUndo, resetUndoForTests, undo } from "./reflWsUndo";
 import { useReflWsLive } from "./useReflWsLive";
 import { useReflWsSettings } from "./useReflWsSettings";
 
 vi.mock("uplot", async () => ({ default: (await import("../reflectivity/reflFit.testkit")).UPlotStub }));
 vi.mock("../../../lib/api/reflectivity", () => ({ reflPresets: vi.fn(), reflSimulate: vi.fn(), reflSldProfile: vi.fn(), reflFit: vi.fn() }));
+vi.mock("../../../store/confirmDialog", async (orig) => ({ ...(await orig<typeof import("../../../store/confirmDialog")>()), askConfirm: vi.fn(async () => true) }));
 
 const OLD: Dataset[] = [xrrDataset("old-1"), xrrDataset("old-2")];
 const model = () => useReflWorkspace.getState().model!;
 const bound = () => [...new Set(model().data.map((d) => d.channel.datasetId))];
+const app = () => useApp.getState();
+const live = () => useReflWsLive.getState();
+/** File > Open, as the app does it: the step for Undo, then the load. */
+const openProject = (...datasets: Dataset[]) => {
+  app().recordHistory("open workspace");
+  app().loadWorkspace({ datasets, activeId: datasets[0]?.id ?? null });
+};
 const typeThickness = (v: number) => act(() => useReflWorkspace.getState().updateLayerParam(model().layers[1].id, "thickness", { value: v }));
 
 async function fitted() {
@@ -32,63 +44,232 @@ async function fitted() {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  resetUndoForTests();
   vi.mocked(reflPresets).mockResolvedValue({ presets: TEST_PRESETS });
   vi.mocked(reflFit).mockResolvedValue(fitResponse());
   useReflWsLive.getState().clear();
+  useReflWsLive.getState().set({ mixtureStash: null });
   useReflWsSettings.getState().reset();
   useReflWorkspace.setState({ model: null, selectedLayerId: null, selectedSample: "S1" });
-  useApp.setState({ datasets: OLD, activeId: "old-1", status: "" });
+  resetUndoForTests();
+  useApp.setState({ datasets: OLD, activeId: "old-1", selectedIds: ["old-1"], status: "", history: [], future: [], reflectivitySeed: null, reflectivityFitRecordId: null, trash: [] });
 });
 
-describe("the bound data leave the library", () => {
-  it("another project: its active data are bound to the starting layers, and the old fit and Undo are gone", async () => {
+describe("another project is opened", () => {
+  it("its active data are bound to the starting layers, and the old fit and Undo are gone", async () => {
     await fitted();
-    act(() => useApp.setState({ datasets: [xrrDataset("new-1")], activeId: "new-1" }));
+    act(() => openProject(xrrDataset("new-1")));
     await waitFor(() => expect(bound()).toEqual(["new-1"]));
     expect(model().layers[1].thickness.value).not.toBe(123);
-    expect(useReflWsLive.getState()).toMatchObject({ result: null, record: null });
+    expect(live()).toMatchObject({ result: null, record: null });
     expect(canUndo()).toBe(false);
   });
 
-  it("another project opened while the window was closed", async () => {
+  it("while the window was closed; undoing the opening puts the old setup back, fit and Undo steps included", async () => {
     const view = await fitted();
+    typeThickness(124);
+    await act(() => view.result.current.session.run.run());
+    const [before, record] = [model(), live().record];
     view.unmount();
-    useApp.setState({ datasets: [xrrDataset("new-1")], activeId: "new-1" });
-    renderHook(() => useBoth());
+    openProject(xrrDataset("new-1"));
+    const other = renderHook(() => useBoth());
     await waitFor(() => expect(bound()).toEqual(["new-1"]));
-    expect(useReflWsLive.getState().result).toBeNull();
+    expect(live().result).toBeNull();
+    typeThickness(777);
+    act(() => app().undo());
+    await waitFor(() => expect(bound()).toEqual(["old-1"]));
+    expect(model()).toEqual(before);
+    expect(live().record).toBe(record);
+    expect(other.result.current.session.run.stale).toBe(false);
+    expect(canUndo()).toBe(true);
+    act(() => app().redo());
+    await waitFor(() => expect(bound()).toEqual(["new-1"]));
+    expect(model().layers[1].thickness.value).toBe(777);
   });
 
-  it("the data set was deleted: the typed layers stay, the fit goes, the active data set is bound", async () => {
-    await fitted();
-    const before = model().layers[1].thickness.value;
-    act(() => useApp.setState({ datasets: [OLD[1]], activeId: "old-2" }));
+  it("a fit that is running is stopped, and its answer is not shown in the new project", async () => {
+    let done: ((r: ReturnType<typeof fitResponse>) => void) | null = null;
+    vi.mocked(reflFit).mockImplementation(() => new Promise((r) => (done = r)));
+    const view = renderHook(() => useBoth());
+    await waitFor(() => expect(bound()).toEqual(["old-1"]));
+    let running: Promise<void> = Promise.resolve();
+    act(() => void (running = view.result.current.session.run.run()));
+    await waitFor(() => expect(done).not.toBeNull());
+    await act(async () => {
+      openProject(xrrDataset("new-1"));
+      done!(fitResponse());
+      await running;
+    });
+    expect(live().result).toBeNull();
+    expect(view.result.current.session.run.busy).toBe(false);
+  });
+
+  /** Reflectometry used in the first project and closed; the second project holds a fit of `fitted-1` and opens on another data set. */
+  async function second(edited: boolean) {
+    const view = renderHook(() => useBoth());
+    await waitFor(() => expect(bound()).toEqual(["old-1"]));
+    if (edited) typeThickness(123);
+    view.unmount();
+    const rec = makeRecord({ id: "saved" }, ["fitted-1"]);
+    Object.assign(rec.request.channels[0], { rLabel: "Intensity", drLabel: "uncertainty" });
+    rec.model.layers[1].thickness = 321;
+    rec.request.parameters.find((p) => p.name === "L1.thickness")!.value = 321;
+    openProject(xrrDataset("shown"), xrrDataset("fitted-1", { reflFits: [encodeRecord(rec)] }));
+  }
+  it.each([false, true])("a saved fit opened from there right away is what the workspace shows (old model edited: %s)", async (edited) => {
+    await second(edited);
+    app().openReflectivityFitRecord("saved");
+    renderHook(() => useBoth());
+    await waitFor(() => expect(bound()).toEqual(["fitted-1"]));
+    await act(async () => { await Promise.resolve(); });
+    expect(bound()).toEqual(["fitted-1"]);
+    expect(model().layers[1].thickness.value).toBe(321);
+  });
+  it.each([false, true])("a film stack handed over right away is what the workspace shows, without a question (old model edited: %s)", async (edited) => {
+    await second(edited);
+    const layer = (name: string, thicknessA: number | null) => ({ name, thicknessA, sld: { xray: 4.5e-6, neutron: 4e-6, xrayAbs: 0 } });
+    app().seedReflectivityLayer({ label: "film stack", stack: [layer("Gold", 777), layer("substrate", null)] });
+    renderHook(() => useBoth());
+    await waitFor(() => expect(bound()).toEqual(["shown"]));
+    expect(model().layers.some((l) => l.thickness.value === 777)).toBe(true);
+    expect(askConfirm).not.toHaveBeenCalled();
+  });
+  it("a layer from the SLD calculator is added to the new model", async () => {
+    await second(true);
+    app().seedReflectivityLayer({ sld: 7.77e-6, label: "calc" });
+    renderHook(() => useBoth());
+    await waitFor(() => expect(bound()).toEqual(["shown"]));
+    expect(model().layers.map((l) => l.sld.value)).toContain(7.77e-6);
+    expect(model().layers[1].thickness.value).not.toBe(123);
+  });
+});
+
+describe("the bound data are deleted", () => {
+  it("the typed layers stay, the fit goes, the active data set is bound; undoing the deletion puts all of it back", async () => {
+    const view = await fitted();
+    const [before, record] = [model(), live().record];
+    act(() => app().removeDatasets(["old-1"]));
     await waitFor(() => expect(bound()).toEqual(["old-2"]));
-    expect(model().layers[1].thickness.value).toBe(before);
-    expect(useReflWsLive.getState().result).toBeNull();
-    expect(useApp.getState().status).toMatch(/removed from the library/);
+    expect(model().layers[1].thickness.value).toBe(before.layers[1].thickness.value);
+    expect(live().result).toBeNull();
+    expect(app().status).toMatch(/removed from the library/);
+    act(() => app().undo());
+    await waitFor(() => expect(bound()).toEqual(["old-1"]));
+    expect(model()).toEqual(before);
+    expect(live().record).toBe(record);
+    expect(view.result.current.session.run.stale).toBe(false);
+    act(() => void undo());
+    expect(model().layers[1].thickness.value).toBe(123); // the step before the fit
   });
 
-  it("the only data set was deleted: the fit stays on show and says its data are gone; the next file is bound to the typed layers", async () => {
+  it("the only data set: the fit stays on show and says its data are gone; the next file is bound to the typed layers", async () => {
+    useApp.setState({ datasets: [OLD[0]] });
     const view = await fitted();
     const before = model().layers[1].thickness.value;
-    act(() => useApp.setState({ datasets: [], activeId: null }));
-    expect(useReflWsLive.getState().result).not.toBeNull();
+    act(() => app().removeDatasets(["old-1"]));
+    expect(live().result).not.toBeNull();
     expect(view.result.current.session.problems.join(" ")).toMatch(/not in the library any more/);
-    act(() => useApp.setState({ datasets: [xrrDataset("next")], activeId: "next" }));
+    act(() => app().addDataset(xrrDataset("next")));
     await waitFor(() => expect(bound()).toEqual(["next"]));
     expect(model().layers[1].thickness.value).toBe(before);
-    expect(useReflWsLive.getState().result).toBeNull();
+    expect(live().result).toBeNull();
   });
 
-  it("one of two data sets was deleted: it is named and the run waits; the other stays bound", async () => {
+  it.each(["removeDatasets", "clearAll"] as const)("the only file is replaced while the window is closed (%s): the typed layers stay, and it is said", async (how) => {
+    useApp.setState({ datasets: [OLD[0]] });
+    const view = await fitted();
+    act(() => useReflWorkspace.getState().addLayer(model().layers[1].id));
+    const layers = model().layers;
+    view.unmount();
+    if (how === "clearAll") app().clearAll();
+    else app().removeDatasets(["old-1"]);
+    app().addDataset(xrrDataset("corrected"));
+    renderHook(() => useBoth());
+    await waitFor(() => expect(bound()).toEqual(["corrected"]));
+    expect(model().layers).toEqual(layers);
+    await waitFor(() => expect(app().status).toMatch(/removed from the library; its layers are kept/));
+    act(() => app().undo());
+    act(() => app().undo());
+    await waitFor(() => expect(bound()).toEqual(["old-1"]));
+    expect(model().layers).toEqual(layers);
+  });
+
+  /** Two data sets fitted together, the second with a thickness of its own (456); a third data set stands beside them. */
+  async function two() {
+    useApp.setState({ datasets: [...OLD, xrrDataset("other")] });
     const view = renderHook(() => useBoth());
     await waitFor(() => expect(bound()).toEqual(["old-1"]));
     act(() => view.result.current.session.dataEdits.addGroup({ files: [OLD[1]] } as never));
+    act(() => useReflWorkspace.getState().updateLayerParam(model().layers[1].id, "thickness", { value: 456 }, "S2"));
+    expect(model().layers[1].perSample.S2?.thickness?.value).toBe(456);
+    return view;
+  }
+  const own = () => model().layers[1].perSample.S2?.thickness?.value;
+
+  it("both data sets deleted and brought back: bound again, with the second one's own value and the Undo steps", async () => {
+    await two();
+    const before = model();
+    act(() => app().removeDatasets(["old-1", "old-2"]));
+    await waitFor(() => expect(bound()).toEqual(["other"]));
+    expect(app().status).toMatch(/its layers are kept; Undo brings back the values of the other data sets/);
+    act(() => app().undo());
+    await waitFor(() => expect(bound()).toEqual(["old-1", "old-2"]));
+    expect(model()).toEqual(before);
+    act(() => void undo());
+    expect(own()).toBeUndefined();
+  });
+
+  it("restored from Trash: bound again too", async () => {
+    await two();
+    const before = model();
+    act(() => app().removeDatasets(["old-1", "old-2"]));
+    await waitFor(() => expect(bound()).toEqual(["other"]));
+    for (const e of [...app().trash]) await act(async () => void (await app().restoreFromTrash(trashEntryId(e))));
+    await waitFor(() => expect(bound()).toEqual(["old-1", "old-2"]));
+    expect(model()).toEqual(before);
+  });
+
+  it("one after the other, and brought back one after the other", async () => {
+    await two();
+    const before = model();
+    act(() => app().removeDatasets(["old-1"]));
+    act(() => app().removeDatasets(["old-2"]));
+    await waitFor(() => expect(bound()).toEqual(["other"]));
+    act(() => app().undo());
+    act(() => app().undo());
+    expect(model()).toEqual(before);
+  });
+
+  it("a layer typed after the deletion is not taken away when the data come back; Undo reaches the values from before", async () => {
+    await two();
+    act(() => app().removeDatasets(["old-1", "old-2"]));
+    await waitFor(() => expect(bound()).toEqual(["other"]));
+    typeThickness(999);
+    act(() => app().undo());
+    expect(bound()).toEqual(["other"]);
+    expect(model().layers[1].thickness.value).toBe(999);
+    act(() => void undo());
+    act(() => void undo());
     expect(bound()).toEqual(["old-1", "old-2"]);
-    act(() => useApp.setState({ datasets: [OLD[0]] }));
+    expect(own()).toBe(456);
+  });
+
+  it("data chosen by the user after the deletion stay bound when the old ones come back", async () => {
+    const view = await two();
+    act(() => app().addDataset(xrrDataset("mine")));
+    act(() => app().removeDatasets(["old-1", "old-2"]));
+    await waitFor(() => expect(bound()).toHaveLength(1));
+    act(() => view.result.current.session.dataEdits.pickDataset("mine"));
+    act(() => app().undo());
+    expect(bound()).toEqual(["mine"]);
+    act(() => void undo());
+    expect(own()).toBe(456);
+  });
+
+  it("one of two data sets: it is named and the run waits; the other stays bound", async () => {
+    const view = await two();
+    act(() => app().removeDatasets(["old-2"]));
     expect(bound()).toEqual(["old-1", "old-2"]);
+    expect(own()).toBe(456);
     expect(view.result.current.session.problems.join(" ")).toMatch(/not in the library any more/);
   });
 });
