@@ -22,9 +22,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Number boxes in a separate window could rewrite what you were typing, and Enter in a many-line box closed the dialog (#2027).
 - With Style or a tool in its own window, these did nothing or acted on the main window: the gear in Plot objects, "Error bars" and "Review column roles", histogram brushing, dropping a file on Quick convert, and the focused range in Analysis tools (#2027).
 - Page export of a panel window standing in its own window did not use the axis ranges and grid shown on screen (#2027).
-- **Plots.** An automatic reference line label was printed over a label you had placed yourself; it now keeps off it, on screen and in the export. A Y axis of four or more unlike curves is titled with their unit alone, not "Value" (#NNNN).
-- **Reflectometry.** The angle strip under the SLD profile opened below the edge of the window; it now fits, on the profile's own depth scale. The plots are drawn once after a fit, not two or three times (#NNNN).
-- Long legend names take a second line instead of all ending in "…" at the same place. The recipe library's controls, a few captions and a few lists were cut and are now whole (#NNNN).
+- **Plots.** An automatic reference line label was printed over a label you had placed yourself; it now keeps off it, on screen and in the export. A Y axis of four or more unlike curves is titled with their unit alone, not "Value" (#2029).
+- **Reflectometry.** The angle strip under the SLD profile opened below the edge of the window; it now fits, on the profile's own depth scale. The plots are drawn once after a fit, not two or three times (#2029).
+- Long legend names take a second line instead of all ending in "…" at the same place. The recipe library's controls, a few captions and a few lists were cut and are now whole (#2029).
 
 ### Added
 
