@@ -125,12 +125,21 @@ export function originPageOf(own: Record<number, SeriesStyle>): OriginPageInfo |
   const pages = Object.values(own).flatMap((s) => (s?.originPt?.page ? [s.originPt.page] : []));
   // a double-Y page's layers each state their own titles: the page's text is all of them (the first to state a size wins)
   const text = Object.assign({}, ...pages.map((p) => p.text ?? {}).reverse());
-  return pages.length ? { ...pages[0], ...(Object.keys(text).length ? { text } : {}) } : null;
+  // one layer of a page of several drawn alone (lib/originLayerAlone.ts): every style of the plot says so, or none
+  const part = pages.some((p) => p.part) ? { part: true as const } : {};
+  return pages.length ? { ...pages[0], ...(Object.keys(text).length ? { text } : {}), ...part } : null;
+}
+
+/** The page the plot IS: `originPageOf`, or null for one layer of a page of several drawn on its own (F-1650). Such a plot
+ *  has no page size of Origin's: a size dialog opens at the preset's, and the export fills the figure as the screen does. */
+export function originWholePageOf(own: Record<number, SeriesStyle>): OriginPageInfo | null {
+  const o = originPageOf(own);
+  return o && !o.part ? o : null;
 }
 
 /** The page an imported single-panel Origin figure opens with in a size dialog: its true size in inches (null = not Origin's). */
 export function originSeedPage(own: Record<number, SeriesStyle>): PageSetup | null {
-  const o = originPageOf(own);
+  const o = originWholePageOf(own);
   return o ? { ...defaultPageSetup(), width: o.w, height: o.h, unit: "in", aspectDerived: true } : null;
 }
 
@@ -198,7 +207,8 @@ function defaultMargins(ps: PageSetup): boolean {
 
 /** `spec` of an imported single-panel Origin figure with the page it came from: `origin_page`, the series sizes that are still
  *  Origin's, and, when the window has no page of its own, the page's true size as the figure's size (the user's own page
- *  setup wins). A plot that is not from Origin (no series carries a page) comes back as it is. */
+ *  setup wins). A plot that is not from Origin (no series carries a page) comes back as it is. One layer of a page of several
+ *  drawn on its own (`part`) sends no size and no frame: it fills the figure as it fills the window, at Origin's sizes as stated. */
 export function withOriginFigure(
   spec: FigureSpec,
   own: Record<number, SeriesStyle>,
@@ -210,8 +220,10 @@ export function withOriginFigure(
   const page = spec.facets || spec.group_col != null || spec.encoding ? null : originPageOf(own);
   if (!page) return spec;
   const { page_pad, ...overrides } = spec.overrides ?? {};
-  const pad = page_pad && !(page.frame && pageSetup && defaultMargins(pageSetup)) ? { page_pad } : {};
-  const size = spec.width_in == null && spec.height_in == null ? { width_in: page.w, height_in: page.h } : {};
+  // one layer of a page of several, alone: no place on the page and no size of Origin's (F-1650); `alone` tells the backend
+  const frame = page.part ? undefined : page.frame;
+  const pad = page_pad && !(frame && pageSetup && defaultMargins(pageSetup)) ? { page_pad } : {};
+  const size = !page.part && spec.width_in == null && spec.height_in == null ? { width_in: page.w, height_in: page.h } : {};
   return {
     ...spec,
     ...size,
@@ -222,6 +234,6 @@ export function withOriginFigure(
       ...(spec.overrides.annotations ? { annotations: sizedNotes(spec.overrides.annotations, notes) } : {}),
       ...(spec.overrides.shapes ? { shapes: sizedShapes(spec.overrides.shapes, shapes) } : {}),
     } } : {}),
-    origin_page: { ref_width_in: page.w, ref_frac: 1, ...(page.text ? { text: page.text as Record<string, number> } : {}), ...(page.frame ? { frame: page.frame } : {}) },
+    origin_page: { ref_width_in: page.w, ref_frac: 1, ...(page.text ? { text: page.text as Record<string, number> } : {}), ...(frame ? { frame } : {}), ...(page.part ? { alone: true } : {}) },
   };
 }

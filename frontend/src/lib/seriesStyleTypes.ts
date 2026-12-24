@@ -372,6 +372,9 @@ export interface OriginPageInfo {
   text?: { x_title?: number; y_title?: number; y2_title?: number; legend?: number; tick?: number; tick_y?: number; tick_y2?: number };
   /** The layer's frame as fractions of the page: left, top, right, bottom. Absent = not decoded. */
   frame?: [number, number, number, number];
+  /** The plot is one layer of a page of several, drawn on its own (`lib/originLayerAlone.ts`, F-1650): it is exported as the
+   *  screen shows it (filling the figure, Origin's sizes as stated), not as the page. Absent = the whole page, as before. */
+  part?: true;
 }
 
 /** The bin spec of a histogram series, as Origin's histogram layer stores it (begin, end, width) plus what its file
