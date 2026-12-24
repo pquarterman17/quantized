@@ -68,7 +68,7 @@ describe("a fit that Undo put back is current only for its own values", () => {
     };
     typeThickness(555);
     expect(view.result.current.session.run.stale).toBe(true);
-    act(() => undo());
+    act(() => void undo());
     expect(view.result.current.session.run.stale).toBe(false);
     await reopen();
     act(() => app().removeDatasets(["old-1"]));
@@ -83,7 +83,7 @@ describe("a fit that Undo put back is current only for its own values", () => {
   it("an edit right after Undo makes it out of date", async () => {
     const view = await fitted();
     typeThickness(555);
-    act(() => undo());
+    act(() => void undo());
     typeThickness(600);
     expect(view.result.current.session.run.stale).toBe(true);
     act(() => app().removeDatasets(["old-1"]));
