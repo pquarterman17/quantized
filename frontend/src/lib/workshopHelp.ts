@@ -47,7 +47,7 @@ export const WORKSHOP_HELP: Readonly<Record<string, string>> = {
   "time-series": "Time series",
   "spectro-extras": "Spectroscopy extras",
   "pack-project": "Pack project",
-  "quick-convert": "Quick convert",
+  "quick-convert": "Convert files",
   peaks: "Find peaks",
   peakwizard: "Peak analyzer",
   pipeline: "Pipeline",

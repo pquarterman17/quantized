@@ -43,12 +43,12 @@ if (new URLSearchParams(window.location.search).has("harness")) void import("./h
 // served from localhost and arrives in a frame or two.
 const CalcOnlyApp = lazyRegion(() => import("./CalcOnlyApp"), "Calc-only view");
 
-// /convert — the standalone Quick Convert (`qz convert --gui`, the right-click
+// /convert — the standalone Convert files (`qz convert --gui`, the right-click
 // entry): only the converter, as a lazy chunk, so it is not in the eager bundle
 // and the app's own warm-up (above and below) is skipped.
 const QuickConvertPage = lazyRegion(
   () => import("./components/workshops/quickconvert/QuickConvertPage"),
-  "Quick convert",
+  "Convert files",
 );
 
 function Root() {

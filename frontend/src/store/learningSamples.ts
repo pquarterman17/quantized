@@ -4,7 +4,7 @@
 // hand. One open is one undo step (the same fold the pipeline templates use),
 // so Edit > Undo removes the worksheet and the graph together.
 //
-// Lazy-only: reached from the Help > Sample gallery command's chunk, never
+// Lazy-only: reached from the Help > Sample data command's chunk, never
 // from the entry chunk.
 
 import { requestTernaryPicks } from "../lib/ternaryPending";

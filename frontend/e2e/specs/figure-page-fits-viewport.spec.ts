@@ -1,4 +1,4 @@
-// The Multi-panel export window at 1280x720: every control down to the export buttons must be reachable (the window's own
+// The Multi-panel figure window at 1280x720: every control down to the export buttons must be reachable (the window's own
 // content scrolls inside it, and the window itself stays on screen). Real Chromium: jsdom has no layout.
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -14,8 +14,8 @@ async function open(page: Page): Promise<Locator> {
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dense-scatter.csv"));
   await waitForDatasetCount(page, 1);
-  await runPaletteCommand(page, "Multi-panel export");
-  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel export/) });
+  await runPaletteCommand(page, "Multi-panel figure");
+  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel figure/) });
   await expect(win).toBeVisible();
   return win;
 }
@@ -38,7 +38,7 @@ async function reachable(page: Page, el: Locator): Promise<boolean> {
 
 const HEIGHTS = [720, 600, 520]; // 720: the laptop; 600 and 520: the same screen with browser chrome, or a short window
 for (const layout of ["windows", "classic"] as const) for (const height of HEIGHTS) {
-  test(`every control of the Multi-panel export window is reachable at 1280x${height} (${layout})`, async ({ page }) => {
+  test(`every control of the Multi-panel figure window is reachable at 1280x${height} (${layout})`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height });
     if (layout === "classic") await classicLayout(page);
     const win = await open(page);
@@ -78,8 +78,8 @@ test("a window saved lower and taller than the screen is pulled back inside it",
     const st = (window as unknown as { __qz: { useApp: { getState(): { setToolWindowLayout(id: string, l: object): void } } } }).__qz.useApp.getState();
     st.setToolWindowLayout("figurepage", { x: 300, y: 500, width: 840, height: 900, collapsed: false });
   });
-  await runPaletteCommand(page, "Multi-panel export");
-  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel export/) });
+  await runPaletteCommand(page, "Multi-panel figure");
+  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel figure/) });
   await expect(win).toBeVisible();
   await page.screenshot({ path: test.info().outputPath("u12-page-saved-big.png") });
   const b = (await win.boundingBox())!;

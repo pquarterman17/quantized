@@ -58,9 +58,9 @@ describe("HomeScreen", () => {
 
   it("keeps ONE empty state: example chips only, no import buttons (UX8-I)", () => {
     render(<HomeScreen onImport={noop} />);
-    // the first-run stage card owns Import data... / Import wizard...
+    // the first-run stage card owns Import data... / Import with options...
     expect(screen.queryByRole("button", { name: /Import data/ })).toBeNull();
-    expect(screen.queryByRole("button", { name: /Import wizard/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Import with options/ })).toBeNull();
     expect(screen.queryByText("Start here")).toBeNull();
     for (const name of ["Plot a curve", "Compare groups", "Inspect a map"]) expect(screen.getByRole("button", { name })).toBeInTheDocument();
   });

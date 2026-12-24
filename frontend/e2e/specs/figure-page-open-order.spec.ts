@@ -24,8 +24,8 @@ test("the graph in front is (a); two clicks in one task fill two slots in click 
   await waitForDatasetCount(page, 1);
   await runPaletteCommand(page, "New Graph Window");
   await runPaletteCommand(page, "New Graph Window");
-  await runPaletteCommand(page, "Multi-panel export");
-  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel export/) });
+  await runPaletteCommand(page, "Multi-panel figure");
+  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel figure/) });
   await expect(win).toBeVisible();
   const sources = win.locator('[title="Drag onto a slot, or click to assign"]');
   await expect(sources.first()).toBeVisible();

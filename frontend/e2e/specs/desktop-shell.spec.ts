@@ -85,7 +85,7 @@ test("native dialogs, real paths, save in place and reopen", async ({ page }) =>
   await expect.poll(async () => (await snapshot(page)).rows).toEqual([first.rows[0] + 1]);
 
   // Save As picks a file; nothing is downloaded.
-  await runPaletteCommand(page, "Save project as");
+  await runPaletteCommand(page, "Save as…");
   const save = await shell.nextDialog();
   expect(save.kind).toBe("save");
   shell.reply(save.id, [project]);
@@ -119,7 +119,7 @@ test("native dialogs, real paths, save in place and reopen", async ({ page }) =>
   shell.reply(cancelled.id, null);
   await (await answered).finished();
   const savedAnswer = page.waitForResponse((r) => r.url().endsWith("/api/desktop/save_file_dialog"));
-  await runPaletteCommand(page, "Save project as");
+  await runPaletteCommand(page, "Save as…");
   shell.reply((await shell.nextDialog()).id, null);
   await (await savedAnswer).finished();
   await page.waitForTimeout(500); // nothing to wait ON: the assertion is that nothing follows
@@ -149,7 +149,7 @@ test("closing with unsaved changes: Cancel, then Save", async ({ page }) => {
   await gotoApp(page, shell.origin);
   await expect.poll(() => shell.notices.at(-1)).toEqual({ op: "close_guard", armed: true });
   await importData(page, data);
-  await runPaletteCommand(page, "Save project as");
+  await runPaletteCommand(page, "Save as…");
   shell.reply((await shell.nextDialog()).id, [project]);
   await expect.poll(async () => (await snapshot(page)).project).toBe(project);
   const saved = savedRows(project);

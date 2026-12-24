@@ -121,7 +121,7 @@ for (const [mainDpr, ratios] of [[1, [1, 1.5, 2, 1]], [2, [1, 2, 1]]] as const) 
     test.setTimeout(180_000);
     await controllableRatio(context, mainDpr);
     await gotoApp(page);
-    await runPaletteCommand(page, "Sample gallery…");
+    await runPaletteCommand(page, "Sample data…");
     await page.getByRole("button", { name: "Open Intensity heat map" }).click();
     await expect.poll(() => page.evaluate(() => (window as unknown as Q).__qz.useApp.getState().plotWindows.some((w: { kind?: string }) => w.kind === "map")), { timeout: 30_000 }).toBe(true);
     await page.keyboard.press("Escape");

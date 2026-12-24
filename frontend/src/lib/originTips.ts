@@ -87,7 +87,7 @@ export const ORIGIN_TIPS: readonly OriginTip[] = [
     id: "export",
     origin: "Export Graph (EMF / PDF)",
     quantized:
-      "Publication preview edits the focused figure at output size (fonts, ticks, margins, breaks, annotations) — Apply commits one undoable change; export is vector PDF/SVG by default (raster only on request). Multi-panel export composes several plots into one labelled page.",
+      "Publication preview edits the focused figure at output size (fonts, ticks, margins, breaks, annotations) — Apply commits one undoable change; export is vector PDF/SVG by default (raster only on request). Multi-panel figure composes several plots into one labelled page.",
     keywords: "export graph pdf svg vector emf publication figure builder preview page multi panel apply",
   },
   {

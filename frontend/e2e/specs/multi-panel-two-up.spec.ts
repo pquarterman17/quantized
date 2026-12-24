@@ -1,5 +1,5 @@
 // UX audit 9 #9 (lane UX9-G): the quick two-panel journal figure. Two imported
-// datasets -> Multi-panel export -> click each dataset -> APS double column ->
+// datasets -> Multi-panel figure -> click each dataset -> APS double column ->
 // Export. The page opens as 1x2 (no grid editing), the preview shows after the
 // first assignment, the labels are (a)/(b), and the exported PDF page is the
 // preset's 17.8 cm wide x 6.5 cm tall (1 row).
@@ -21,8 +21,8 @@ test("two datasets -> 1x2 APS double-width page with (a)/(b) labels -> export", 
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("three-channel.csv"));
   await waitForDatasetCount(page, 2);
 
-  await runPaletteCommand(page, "Multi-panel export");
-  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel export/) });
+  await runPaletteCommand(page, "Multi-panel figure");
+  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel figure/) });
   await expect(win).toBeVisible();
   await expect(win.locator("[data-slot-index]")).toHaveCount(2); // 1x2 by default
 

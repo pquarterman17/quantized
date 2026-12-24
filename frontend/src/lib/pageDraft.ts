@@ -99,6 +99,6 @@ export function parsePageDraft(
     s.source = null;
   }
   // the window opens on its own, so the load says why (a dropped source's warning already says the page was restored)
-  if (warnings.length === before) warnings.push(`restored your unsaved figure page "${draft.name}" (open in the Multi-panel export window)`);
+  if (warnings.length === before) warnings.push(`restored your unsaved figure page "${draft.name}" (open in the Multi-panel figure window)`);
   return { draft, slots };
 }

@@ -239,7 +239,7 @@ export const WINDOW_NOTES_A: readonly WindowNote[] = [
   {
     id: "figurepage-save-and-draft",
     window: "figurepage",
-    windowTitle: "Multi-panel export",
+    windowTitle: "Multi-panel figure",
     topic: "Saving a page",
     detail:
       "Export works now. To save this page, first save its unsaved plots as editable figures (the title-bar Save button; hover for which). A page that was never saved is kept in the project file as a draft while this window is open; closing the window asks first, then discards it.",
@@ -247,7 +247,7 @@ export const WINDOW_NOTES_A: readonly WindowNote[] = [
   {
     id: "figurepage-sources",
     window: "figurepage",
-    windowTitle: "Multi-panel export",
+    windowTitle: "Multi-panel figure",
     topic: "Filling the page",
     detail:
       "Click sources in order to fill the page. Library › Panel: side by side only arranges windows on screen; this dialog builds the labelled (a)/(b) export page.",

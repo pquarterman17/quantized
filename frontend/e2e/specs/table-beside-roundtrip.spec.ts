@@ -76,7 +76,7 @@ const autosaveHas = (page: Page, mode: "auto" | "user"): Promise<boolean> =>
 
 async function saveDwk(page: Page): Promise<string> {
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save project as…", { exact: true }).click()]);
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Save as…" }).click()]);
   return (await saved.path())!;
 }
 

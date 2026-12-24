@@ -34,6 +34,10 @@ const SIZES = [
   { width: 820, height: 700 },
 ];
 
+/** The plan's root cap (menuTree.test.ts pins the same number on the data). */
+const ROOT_ROWS = 16;
+const rowCount = (menu: Locator) => menu.locator(":scope > [role^='menuitem'], :scope > .qzk-ctx-subwrap").count();
+
 test("application menus and their flyouts stay compact and inside scaled viewports @core", async ({ page }) => {
   await gotoApp(page);
   for (const size of SIZES) {
@@ -46,7 +50,7 @@ test("application menus and their flyouts stay compact and inside scaled viewpor
     expect(rootBox.y).toBeGreaterThanOrEqual(0);
     expect(rootBox.x + rootBox.width).toBeLessThanOrEqual(size.width);
     expect(rootBox.y + rootBox.height).toBeLessThanOrEqual(size.height);
-    expect(rootBox.height, "root menu should be grouped rather than a scrolling command wall").toBeLessThan(360);
+    expect(await rowCount(root), "root menu should be grouped rather than a scrolling command wall").toBeLessThanOrEqual(ROOT_ROWS);
 
     await root.getByRole("menuitem", { name: "XRD & reflectivity", exact: true }).hover();
     const flyout = page.getByRole("menu").last();
@@ -390,12 +394,12 @@ test("the interaction-hints card stays in the side column, clear of the graph", 
 });
 
 // Round-4 chrome audit: sweeping every palette command at 800x600, the only
-// window that left the viewport was the 840px Multi-panel export panel.
+// window that left the viewport was the 840px Multi-panel figure panel.
 test("a tool window wider than the window is capped to it", async ({ page }) => {
   await loadPlot(page);
   await page.setViewportSize({ width: 800, height: 600 });
-  await runPaletteCommand(page, "Multi-panel export…");
-  const win = page.locator(".qzk-win").filter({ hasText: "Multi-panel export" });
+  await runPaletteCommand(page, "Multi-panel figure…");
+  const win = page.locator(".qzk-win").filter({ hasText: "Multi-panel figure" });
   await expect(win).toBeVisible();
   const r = await rectOf(win);
   expect(r.left >= 0 && r.right <= 800, `window spans ${r.left}..${r.right}`).toBe(true);
@@ -414,7 +418,7 @@ test("the historically tall application menus stay compact and inside a short wi
     const pop = menu.locator("xpath=..");
     const r = await rectOf(pop);
     expect(r.bottom, `${name} menu bottom`).toBeLessThanOrEqual(700);
-    expect(r.height, `${name} should not regress to a command wall`).toBeLessThan(360);
+    expect(await rowCount(menu), `${name} should not regress to a command wall`).toBeLessThanOrEqual(ROOT_ROWS);
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
   }

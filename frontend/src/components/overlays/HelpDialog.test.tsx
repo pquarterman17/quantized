@@ -71,7 +71,7 @@ describe("HelpDialog", () => {
     fireEvent.change(screen.getByLabelText("Search help"), {
       target: { value: "recovery snapshot" },
     });
-    expect(titleShown("Clear autosaved project")).toBe(true);
+    expect(titleShown("Delete recovery copy")).toBe(true);
 
     fireEvent.change(screen.getByLabelText("Search help"), {
       target: { value: "matching values" },

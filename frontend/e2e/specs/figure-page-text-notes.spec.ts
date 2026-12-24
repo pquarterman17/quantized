@@ -28,8 +28,8 @@ test("a default free page shows no message; placed panels that collide are named
     await waitForDatasetCount(page, i + 1);
   }
   await rightAxisOnFirstPanel(page);
-  await runPaletteCommand(page, "Multi-panel export");
-  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel export/) });
+  await runPaletteCommand(page, "Multi-panel figure");
+  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel figure/) });
   await expect(win).toBeVisible();
   await win.getByLabel("Grid columns").fill("3");
   const datasets = win.locator('button[title^="Click to assign"]');

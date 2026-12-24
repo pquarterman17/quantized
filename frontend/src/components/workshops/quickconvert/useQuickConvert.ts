@@ -1,4 +1,4 @@
-// Quick Convert: the window's state. The file list, the three options (output
+// Convert files: the window's state. The file list, the three options (output
 // folder, format, overwrite), the live preview (what each file is guessed to be)
 // and the run. The pure parts are in quickConvertModel.ts, the job in
 // useConvertJob.ts.

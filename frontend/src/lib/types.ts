@@ -542,7 +542,7 @@ export interface ConstantEntry {
   value: number;
   unit: string;
 }
-// ── Import wizard (ORIGIN_GAP_PLAN #40) ─────────────────────────────────────
+// ── Import with options (ORIGIN_GAP_PLAN #40) ─────────────────────────────────────
 // Definitions live in lib/importTypes.ts (extracted, P1.6 PR 1 — see that
 // file's header); re-exported here so existing import paths keep working.
 export type {

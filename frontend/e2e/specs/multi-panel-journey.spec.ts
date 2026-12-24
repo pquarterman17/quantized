@@ -135,7 +135,7 @@ async function saveFocusedWindowAsFigure(page: Page, plotTitle: string): Promise
   );
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await page.getByRole("menuitem", { name: "Export", exact: true }).hover();
-  await page.getByText("Save editable figure…", { exact: true }).click();
+  await page.getByText("Save figure…", { exact: true }).click();
   const figs = await editableFiguresState(page);
   const last = figs.at(-1);
   expect(last, `"Save Editable Figure" stored a document for "${plotTitle}"`).toBeTruthy();
@@ -143,7 +143,7 @@ async function saveFocusedWindowAsFigure(page: Page, plotTitle: string): Promise
 }
 
 function figurePageWindow(page: Page): Locator {
-  return page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel export/) });
+  return page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel figure/) });
 }
 
 function slot(win: Locator, i: number): Locator {
@@ -248,7 +248,7 @@ test("build a 2×2 page from four saved figures, link then unlink axes, rearrang
   expect(new Set([figA1.id, figA2.id, figB1.id, figB2.id]).size, "four distinct saved figures").toBe(4);
 
   // ── Open the composer, build the 2×2 grid via the real click-assign flow ─
-  await runPaletteCommand(page, "Multi-panel export");
+  await runPaletteCommand(page, "Multi-panel figure");
   const win = figurePageWindow(page);
   await expect(win).toBeVisible();
 
@@ -371,7 +371,7 @@ test("build a 2×2 page from four saved figures, link then unlink axes, rearrang
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByText("Save project as…", { exact: true }).click(),
+    page.getByRole("menuitem", { name: "Save as…" }).click(),
   ]);
   const savedPath = await download.path();
   expect(savedPath, "the .dwk download completed").toBeTruthy();

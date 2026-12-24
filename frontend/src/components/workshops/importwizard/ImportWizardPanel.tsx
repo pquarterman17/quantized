@@ -1,4 +1,4 @@
-// Import wizard (ORIGIN_GAP_PLAN #40 / P1.6) — view. Pick a file -> guessed
+// Import with options (ORIGIN_GAP_PLAN #40 / P1.6) — view. Pick a file -> guessed
 // settings -> live preview (re-guessed on every edit, debounced) -> Import
 // lands a new library dataset named after the file, Cancel (the window's
 // close control) leaves zero state behind (ImportWizardPanel only mounts
@@ -109,7 +109,7 @@ export default function ImportWizardPanel() {
   }
 
   return (
-    <ToolWindow id="importwizard" title="Import wizard" width={640} onClose={() => setOpen(false)}>
+    <ToolWindow id="importwizard" title="Import with options" width={640} onClose={() => setOpen(false)}>
       <input ref={inputRef} type="file" style={{ display: "none" }} onChange={onFileChosen} />
 
       {w.filters.length > 0 && (

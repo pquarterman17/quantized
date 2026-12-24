@@ -166,11 +166,11 @@ describe("Publication Preview command", () => {
     const command = withCommandDocs(buildFileCommands(useApp.getState)).find((item) => item.id === "figure-page");
 
     expect(command).toMatchObject({
-      label: "Multi-panel export…",
+      label: "Multi-panel figure…",
       description: expect.stringContaining("Temporarily compose"),
     });
 
-    command?.run(); // synchronous: Multi-panel export is not behind the lazy opener
+    command?.run(); // synchronous: Multi-panel figure is not behind the lazy opener
     expect(setFigurePageOpen).toHaveBeenCalledWith(true);
   });
 

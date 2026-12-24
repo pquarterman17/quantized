@@ -18,10 +18,18 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
   return [
     ...buildComplexPairCommands(s), // Plot ▸ Layout: Argand / Nyquist plot of a real / imaginary pair
     {
+      id: "new-folder",
+      group: "File",
+      label: "New folder",
+      description: "Add an empty folder to the Library.",
+      keywords: "folder group organise organize",
+      run: () => void s().createFolder(null),
+    },
+    {
       // Ctrl+S (useGlobalShortcuts): writes in place once a project file is known, else asks.
       id: "save-workspace-quick",
       group: "File",
-      label: "Save project",
+      label: "Save",
       description: "Save the project in place once a project file is chosen (otherwise ask where), like Ctrl+S.",
       keywords: "save project dwk write",
       shortcut: "⌘S",

@@ -56,10 +56,10 @@ describe("EmptyProjectStage", () => {
     expect(useApp.getState().datasets[0].name).toMatch(/^demo-\d+\.dat$/);
   });
 
-  it("Import wizard opens the wizard", () => {
+  it("Import with options opens the wizard", () => {
     useApp.setState({ importWizardOpen: false } as never);
     render(<EmptyProjectStage />);
-    fireEvent.click(screen.getByRole("button", { name: "Import wizard…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Import with options…" }));
     expect(useApp.getState().importWizardOpen).toBe(true);
   });
 

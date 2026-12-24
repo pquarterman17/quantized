@@ -113,7 +113,7 @@ test("replace-workspace confirm: Cancel keeps it; off in Preferences opens witho
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByText("Save project as…", { exact: true }).click(),
+    page.getByRole("menuitem", { name: "Save as…" }).click(),
   ]);
   const saved = (await download.path())!;
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("three-channel.csv"));

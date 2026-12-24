@@ -5,25 +5,26 @@ import { recentParentLabel, relativeTime } from "../../lib/recentLabels";
 import { recentAnalysisActions, resultsForDataset } from "../../lib/analysisNavigator";
 import { useAnalysisCenter } from "../../store/analysisCenter";
 import { jumpBackInHistory, undoHistoryRows } from "../../lib/undoHistory";
-import { runAction, type Action } from "../../store/commands";
+import { type Action } from "../../store/commands";
 import { withHookDocs } from "../../commands/hookCommandDocs";
 import { useApp } from "../../store/useApp";
-import { loadMenuRecents, recordMenuUse } from "../../lib/menuRecents";
+import { loadMenuRecents } from "../../lib/menuRecents";
 import { loadInteractionPrefs } from "../../store/prefs";
 import { displayedWindowTitle } from "../../lib/plotWindows";
-import { hasDesktopShell } from "../../lib/desktopBridge";
 import {
   ALSO_LISTED,
   BREAK_BEFORE,
-  BROWSER_RESERVED,
   FLYOUT_ALIAS,
   FLYOUT_GROUPS,
-  EXTRA_SHORTCUT,
+  LISTED_TWICE,
   LISTED_UNDER_FILE,
+  MENU_TREE,
+  TREE_PATHS,
   PLACEMENT,
   ROOT_ORDER,
   SECTION_ORDER,
 } from "./appMenuPlacement";
+import { buildTreeMenu, leaf, menuLeaf, type LeafItem } from "./menuTreeBuild";
 
 // File's Recent / Manage recent flyouts, moved verbatim out of MenuBar.tsx
 // into this lazily-loaded model (bundle diet, figures audit 2026-11-13): the
@@ -73,6 +74,43 @@ export function recentMenuItems(): ContextMenuItem[] {
       ],
     },
   ];
+}
+
+/** File > Open recent: projects, then data files, then the list's upkeep. */
+function openRecentRows(actions: readonly Action[]): ContextMenuItem[] {
+  const { recent, clearRecent, removeRecent } = useApp.getState();
+  const projects = actions.filter((a) => a.id.startsWith("recent-project-"));
+  const now = Date.now();
+  const rows: ContextMenuItem[] = [];
+  if (projects.length) {
+    rows.push({ header: "Projects" });
+    for (const p of projects) rows.push({ ...leaf(p, undefined), label: p.label.replace(/^Open recent project: /, "") });
+  }
+  if (recent.length) {
+    rows.push({ header: "Data files" });
+    for (const entry of recent) {
+      rows.push({
+        // A browser keeps no path to a picked file, so a path-less entry can only reopen
+        // the import picker (UX10 P2-5): say so instead of promising a reopen.
+        label: entry.path ? recentLabel(entry, now) : `Import again: ${recentLabel(entry, now)}`,
+        title: entry.path ?? `Opens the import picker: browsers cannot reopen ${entry.name} by path`,
+        run: () => reopen(entry),
+      });
+    }
+    rows.push(
+      { separator: true },
+      {
+        label: "Remove from list",
+        submenu: recent.map((entry) => ({
+          label: entry.name,
+          title: "Remove this entry from the list without deleting its source file",
+          run: () => removeRecent(entry),
+        })),
+      },
+      { label: "Clear recent", run: clearRecent },
+    );
+  }
+  return rows.length ? [{ label: "Open recent", submenu: rows }] : [];
 }
 
 /** Edit's trailing "Undo history" flyout: the last 20 edits, newest first, the
@@ -144,8 +182,6 @@ export function windowListItems(): ContextMenuItem[] {
   }));
   return [{ separator: true }, { header: "Open windows" }, ...rows];
 }
-
-type Dynamic<T> = T | (() => T);
 
 const COMMON_IDS: Record<string, ReadonlySet<string>> = {
   File: new Set(["new-workbook", "import", "open-workspace", "save-workspace-quick", "save-workspace"]),
@@ -226,10 +262,6 @@ const VIEW_SECTIONS: Record<string, string> = {
   "reset-tool-windows": "Panels & layout",
 };
 
-function value<T>(input: Dynamic<T> | undefined): T | undefined {
-  return typeof input === "function" ? (input as () => T)() : input;
-}
-
 function defaultSection(action: Action): string | undefined {
   if (action.section) return action.section;
   if (action.group === "File") return FILE_SECTIONS[action.id];
@@ -254,30 +286,6 @@ function groupFlyout(
     out.push(...g);
   }
   return out;
-}
-
-/** `title` followed by `note` as one more sentence. */
-function withNote(title: string | undefined, note: string): string {
-  return `${title ? title.replace(/[.!?]?$/, ". ") : ""}${note}`;
-}
-
-type LeafItem = Extract<ContextMenuItem, { run: () => void }>;
-
-function leaf(action: Action, shortcut: string | undefined, menu?: string): LeafItem {
-  const disabled = value(action.disabled) ?? false;
-  const reason = value(action.disabledReason);
-  return {
-    label: action.labelFn ? action.labelFn() : action.label,
-    run: () => {
-      if (menu && !action.danger && !action.perEntity) recordMenuUse(menu, action.id); // the menu's recent commands
-      runAction(action);
-    },
-    checked: value(action.checked),
-    disabled,
-    danger: action.danger,
-    title: disabled && reason ? reason : action.description,
-    shortcutLabel: shortcut,
-  };
 }
 
 /** Preferences > Interaction > "Recent commands in menus": the last few commands run from
@@ -305,36 +313,29 @@ export function buildAppMenuItems(
   actions: readonly Action[],
   formatShortcut: (shortcut: string) => string,
 ): ContextMenuItem[] {
+  const tree = MENU_TREE[group];
+  if (tree) {
+    const { items, listed } = buildTreeMenu(group, tree, withHookDocs(actions), formatShortcut, { openRecent: openRecentRows });
+    return [...items, ...recentCommandItems(group, listed, formatShortcut)];
+  }
   const common = COMMON_IDS[group] ?? new Set<string>();
   const crossListed = CROSS_LISTED[group] ?? {};
   const roots: { id: string; item: LeafItem }[] = [];
   const sections = new Map<string, ContextMenuItem[]>();
   const destructive: ContextMenuItem[] = [];
   const idOf = new Map<ContextMenuItem, string>();
-  const browser = !hasDesktopShell();
   const listed = new Map<string, Action>(); // what this menu lists (its recent commands draw from it)
 
   for (const action of withHookDocs(actions)) {
-    if (action.paletteOnly) continue;
+    if (action.paletteOnly || (TREE_PATHS.has(action.id) && !LISTED_TWICE.has(action.id))) continue;
     const place = PLACEMENT[action.id];
     const home = place?.menu ?? action.group;
     const guest = home !== group ? crossListed[action.id] : undefined;
     if (home !== group && guest === undefined) continue;
     if (home === group && group !== "File" && LISTED_UNDER_FILE.has(action.id)) continue;
-    const item = leaf(action, action.shortcut ? formatShortcut(action.shortcut) : undefined, group);
+    const item = menuLeaf(action, group, formatShortcut);
     idOf.set(item, action.id);
     if (!action.danger && !action.perEntity) listed.set(action.id, action);
-    const extra = EXTRA_SHORTCUT[action.id];
-    if (extra && item.shortcutLabel) item.shortcutLabel = `${item.shortcutLabel}, ${formatShortcut(extra)}`;
-    if (browser && BROWSER_RESERVED.has(action.id) && item.shortcutLabel) {
-      const reserved = item.shortcutLabel;
-      item.shortcutLabel = `${reserved} (desktop app)`;
-      item.title = withNote(item.title, `Desktop app only: browsers reserve ${reserved}.`);
-    }
-    // A bare-letter shortcut (F, Y, P, A, ?) is ignored while a text field has focus (UX menus audit N18).
-    if (!item.disabled && action.shortcut && /^[A-Za-z?]$/.test(action.shortcut)) {
-      item.title = withNote(item.title, "The bare-key shortcut works when no text field has focus.");
-    }
     if (action.danger) {
       destructive.push(item);
       continue;
@@ -382,7 +383,5 @@ export function buildAppMenuItems(
     if (result.length) result.push({ separator: true });
     result.push(...destructive);
   }
-  // File ends with Recent / Manage recent, as it always has.
-  const full = group === "File" ? [...result, ...recentMenuItems()] : result;
-  return [...full, ...recentCommandItems(group, listed, formatShortcut)];
+  return [...result, ...recentCommandItems(group, listed, formatShortcut)];
 }

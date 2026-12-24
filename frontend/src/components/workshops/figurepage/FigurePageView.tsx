@@ -92,7 +92,7 @@ export default function FigurePageView() {
   return (
     <ToolWindow
       id="figurepage"
-      title={`Multi-panel export — ${p.name}${p.dirty ? " •" : ""}`}
+      title={`Multi-panel figure — ${p.name}${p.dirty ? " •" : ""}`}
       width={840}
       onClose={requestClose}
     >

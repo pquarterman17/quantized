@@ -25,7 +25,7 @@ export const PLACEMENT: Readonly<Record<string, Placement>> = {
   "export-png": { menu: "File", section: "Export" },
   // Owner decision 2026-11-25: Export animation sits with the other figure exports.
   "export-animation": { menu: "File", section: "Export" },
-  // Multi-panel export and Send figure to report are exports, not chart types (UX menus audit M2).
+  // Multi-panel figure and Send figure to report are exports, not chart types (UX menus audit M2).
   // Provisional, owner to confirm: they left Plot > "Build & export", which is now Plot > Charts.
   "figure-page": { menu: "File", section: "Export" },
   "send-figure-to-report": { menu: "File", section: "Export" },
@@ -180,3 +180,131 @@ export const BROWSER_RESERVED: ReadonlySet<string> = new Set(["new-workbook", "w
 
 /** A second chord for the same command, shown after the first. */
 export const EXTRA_SHORTCUT: Readonly<Record<string, string>> = { autoscale: "⌘R", left: "⌘B", right: "⌘⌥B", "history-redo": "⌘Y" };
+
+// ── The menu tree (GUI_REDESIGN_PLAN section 4) ──
+// Each menu as the user reads it: command ids in order, separators, headers and
+// flyouts. Structure is data: menuTree.test.ts pins the row caps and that every
+// command is either here or listed as search-only.
+
+export type MenuEntry =
+  /** A command id. A trailing "*" lists every command whose id starts so. */
+  | string
+  /** A command under a shorter name, where the flyout or header supplies the rest. */
+  | { id: string; as: string }
+  /** The first of these commands that is enabled (else the last listed one). */
+  | { any: readonly string[]; as: string }
+  | { header: string }
+  | { flyout: string; items: readonly MenuEntry[] }
+  /** Rows the app generates: see menuTreeBuild.ts. */
+  | { rows: "openRecent" };
+
+export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
+  File: [
+    {
+      flyout: "New",
+      items: [
+        { id: "new-workbook", as: "Workbook" },
+        { id: "window-new", as: "Graph window" },
+        { id: "new-note", as: "Note" },
+        { id: "new-folder", as: "Folder" },
+      ],
+    },
+    "open-workspace",
+    { rows: "openRecent" },
+    "-",
+    "save-workspace-quick",
+    "save-workspace",
+    "-",
+    "import",
+    {
+      flyout: "Import",
+      items: [
+        { id: "import-wizard", as: "With options…" },
+        { id: "import-sheets", as: "As sheets of one workbook…" },
+        { id: "import-append", as: "Append as one dataset…" },
+        "-",
+        { id: "import-origin-template", as: "Origin template…" },
+        { id: "sqlite-query", as: "From SQLite database…" },
+        "-",
+        "sample-gallery",
+      ],
+    },
+    "-",
+    "export-figure",
+    {
+      flyout: "Export data",
+      items: [
+        { id: "export-csv", as: "XRD CSV" },
+        { id: "export-hdf5", as: "HDF5" },
+        { id: "export-worksheet", as: "Worksheet…" },
+        { id: "export-consolidated", as: "Consolidated CSV" },
+        { id: "waterfall-export", as: "Waterfall data…" },
+      ],
+    },
+    {
+      flyout: "Export",
+      items: [
+        { header: "Figure" },
+        "figure-page",
+        { id: "export-animation", as: "Animation…" },
+        "send-figure-to-report",
+        "page-setup",
+        { header: "Origin" },
+        { id: "export-origin", as: "Origin script (.ogs)" },
+        { id: "export-origin-project", as: "Origin project (.opj)" },
+        "send-to-origin",
+        { header: "Other" },
+        { id: "export-page", as: "Imported Origin page…" },
+        "quick-convert",
+        "figure-save",
+        "figure-save-as",
+        "figure-save-recipe",
+      ],
+    },
+    "-",
+    {
+      flyout: "Project",
+      items: [
+        { id: "project-properties", as: "Properties…" },
+        "append-workspace",
+        "open-workspace-safe",
+        "relink-sources",
+        "pack-project",
+        "-",
+        { header: "Recovery" },
+        "clear-autosave",
+        "trash",
+        "take-over-editing",
+        "open-as-copy",
+        "paste-workbook",
+      ],
+    },
+    "preferences",
+    "-",
+    "remove-all",
+  ],
+};
+
+/** Ids the tree lists in two places on purpose (section 4 prints both). */
+export const LISTED_TWICE: ReadonlySet<string> = new Set(["window-new", "sample-gallery"]);
+
+function entryIds(entries: readonly MenuEntry[], path: string, out: [string, string][]): [string, string][] {
+  for (const e of entries) {
+    if (typeof e === "string") {
+      if (e !== "-") out.push([e, path]);
+    } else if ("id" in e) out.push([e.id, path]);
+    else if ("any" in e) for (const id of e.any) out.push([id, path]);
+    else if ("flyout" in e) entryIds(e.items, `${path} ▸ ${e.flyout}`, out);
+  }
+  return out;
+}
+
+/** Every id the tree lists, with where ("File ▸ Export"); the first listing wins. */
+export const TREE_PATHS: ReadonlyMap<string, string> = new Map(
+  Object.entries(MENU_TREE).flatMap(([menu, entries]) => entryIds(entries, menu, [])).reverse(),
+);
+
+/** Where a command is, for the palette and Help: its menu path, or its group when no menu lists it. */
+export function menuPath(id: string, group: string): string {
+  return TREE_PATHS.get(id) ?? (id.startsWith("recent-project-") ? "File ▸ Open recent" : menuHome(id, group));
+}

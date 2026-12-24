@@ -176,7 +176,7 @@ test.describe("the path a user takes", () => {
 
     // Save the project, open it in a fresh browser, restore the fit's setup: the same numbers, the same groups.
     await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-    const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save project as…", { exact: true }).click()]);
+    const [saved] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Save as…" }).click()]);
     const path = await saved.path();
     const context = await browser.newContext();
     const fresh = await context.newPage();

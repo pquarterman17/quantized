@@ -63,7 +63,7 @@ async function paneFits(page: Page): Promise<void> {
 /** Save the project through the File menu and open it in a fresh browser, the workspace open there. */
 async function reopen(page: Page, browser: Browser, classic: boolean): Promise<Page> {
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save project as…", { exact: true }).click()]);
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Save as…" }).click()]);
   const path = await saved.path();
   expect(path, "the .dwk download completed").toBeTruthy();
   const context = await browser.newContext();

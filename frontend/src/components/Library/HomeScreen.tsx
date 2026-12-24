@@ -11,7 +11,7 @@
 // same things elsewhere.
 //
 // UX8-I: ONE empty state. The first-run STAGE card owns "Import data… / Paste /
-// Open / Add demo / Import wizard…"; this panel used to repeat four of those
+// Open / Add demo / Import with options…"; this panel used to repeat four of those
 // (two empty states, four overlapping entry points), so it now keeps only what
 // the stage card lacks: the "Try an example" chips plus the resume lists. The
 // Library header's own import icon is still one click away.

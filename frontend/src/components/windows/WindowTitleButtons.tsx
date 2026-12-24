@@ -93,8 +93,8 @@ export default function WindowTitleButtons({ win }: { win: PlotWindow }) {
         <button
           type="button"
           className="qzk-plotwin-save"
-          title={figureDirty ? "Save editable figure (unsaved changes)" : "Editable figure is saved"}
-          aria-label={figureDirty ? "Save editable figure (unsaved changes)" : "Save editable figure"}
+          title={figureDirty ? "Save figure (unsaved changes)" : "Editable figure is saved"}
+          aria-label={figureDirty ? "Save figure (unsaved changes)" : "Save figure"}
           data-state={figureDirty ? "dirty" : "saved"}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => saveFigure(win.id)}

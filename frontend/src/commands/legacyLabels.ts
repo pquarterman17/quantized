@@ -45,12 +45,19 @@ export const LEGACY_LABELS: Readonly<Record<string, string>> = {
   "argand-plot": "Argand plot imaginary vs real",
   "nyquist-plot": "Nyquist plot −imaginary vs real",
   // Vocabulary pass 2 (GUI_REDESIGN_PLAN 3.1): project, Format <object>…, graph.
-  "save-workspace-quick": "Save workspace",
-  "clear-autosave": "Clear autosaved workspace",
+  "save-workspace-quick": "Save project Save workspace",
+  "clear-autosave": "Clear autosaved workspace project",
   "axis-dialog": "X axis settings",
   "legend-format": "Legend…",
+  "import-wizard": "Import wizard",
+  "figure-page": "Multi-panel export",
+  "export-page": "Export page",
+  "open-workspace-safe": "Open without layout",
+  "sample-gallery": "Sample gallery",
+  "figure-save": "Save editable figure",
+  "figure-save-as": "Save editable figure as",
   "pack-project": "Pack Project",
-  "save-workspace": "Save workspace as (.dwk) session",
+  "save-workspace": "Save project as Save workspace as (.dwk) session",
   "recalc-mode": "Recalc mode None cycle auto manual",
   "set-column-values": "Set Column Values",
   "y-axis-settings": "Y axis settings",
@@ -71,7 +78,7 @@ export const LEGACY_LABELS: Readonly<Record<string, string>> = {
   "left": "Toggle library panel",
   "right": "Toggle inspector panel Inspector",
   "preferences": "Settings Preferences",
-  "quick-convert": "Quick Convert",
+  "quick-convert": "Quick Convert quick convert",
 };
 
 export function withLegacyLabels(actions: Action[]): Action[] {

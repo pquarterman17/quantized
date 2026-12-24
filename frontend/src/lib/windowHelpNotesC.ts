@@ -55,7 +55,7 @@ export const WINDOW_NOTES_C: readonly WindowNote[] = [
   {
     id: "quick-convert-output-names",
     window: "quick-convert",
-    windowTitle: "Quick convert",
+    windowTitle: "Convert files",
     topic: "Output file names",
     detail:
       "The output keeps the input's full name plus the new extension (for example data.dat gives data.dat.csv), so an input and a same-named file of another type never share an output. This naming is provisional and awaits the owner's confirmation.",

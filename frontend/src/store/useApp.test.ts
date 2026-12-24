@@ -1486,10 +1486,10 @@ describe("useApp importFiles", () => {
     expect(useApp.getState().datasets[0].name).toBe("good.dat");
     expect(useApp.getState().status).toContain("failed bad.zzz");
     // #40: a parse failure points at the wizard's manual guess/preview/parse path.
-    expect(useApp.getState().status).toContain("Import wizard");
+    expect(useApp.getState().status).toContain("Import with options");
   });
 
-  it("a broken binary Origin project is NOT pointed at the text-only Import wizard", async () => {
+  it("a broken binary Origin project is NOT pointed at the text-only Import with options", async () => {
     // Audit 2026-11: the wizard reads text; a corrupt .opju cannot go there.
     vi.mocked(uploadFile).mockRejectedValueOnce(
       new Error("no worksheet columns could be decoded from 'junk.opju'. … export the worksheet(s) to CSV"),
@@ -1497,7 +1497,7 @@ describe("useApp importFiles", () => {
     await useApp.getState().importFiles([fakeFile("junk.opju")]);
 
     expect(useApp.getState().status).toContain("failed junk.opju");
-    expect(useApp.getState().status).not.toContain("Import wizard");
+    expect(useApp.getState().status).not.toContain("Import with options");
   });
 
   it("stores Origin figures from the import, resolved against the new books (item 18)", async () => {

@@ -107,7 +107,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "import-wizard",
       group: "File",
-      label: "Import wizard…",
+      label: "Import with options…",
       run: () => s().setImportWizardOpen(true),
     },
     {
@@ -126,6 +126,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     },
     {
       id: "demo",
+      paletteOnly: true,
       group: "File",
       label: "Add demo dataset",
       run: () =>
@@ -137,6 +138,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     },
     {
       id: "load-sample",
+      paletteOnly: true,
       group: "File",
       label: "Load sample dataset",
       // Body lazy (commands/fileCommandsLazy.ts): it only runs after a pick.
@@ -145,7 +147,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "save-workspace",
       group: "File",
-      label: "Save project as…",
+      label: "Save as…",
       shortcut: "⌘⇧S",
       // Resolving pending lazy books (#38) before serializing lives in the
       // store (saveWorkspaceToFile) — not here, so this stays a thin command
@@ -177,7 +179,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "quick-convert",
       group: "File",
-      label: "Quick convert…",
+      label: "Convert files…",
       run: () => import("./quickConvertCommand").then((m) => m.runQuickConvert()),
     },
     {
@@ -195,7 +197,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "open-workspace-safe",
       group: "File",
-      label: "Open without layout…",
+      label: "Open without window layout…",
       // Same replace-and-confirm flow as "open-workspace" above, via
       // replaceWorkspaceSafely (skipLayout: true).
       run: openWorkspaceCommand(s, "open", (ws, native) => lazyHalf().then((m) => m.confirmReplaceWorkspaceSafely(s, ws, native))),
@@ -219,7 +221,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "clear-autosave",
       group: "File",
-      label: "Clear autosaved project",
+      label: "Delete recovery copy",
       run: () => void runLazy("Loading autosave tools…", () => import("./fileCommandsLazy")).then((m) => m.runClearAutosave(s), onLoadFailure),
     },
     {
@@ -265,6 +267,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     },
     {
       id: "figure-builder",
+      paletteOnly: true,
       group: "Plot",
       section: "Export",
       label: "Publication preview…",
@@ -276,7 +279,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       id: "figure-page",
       group: "Plot",
       section: "Export",
-      label: "Multi-panel export…",
+      label: "Multi-panel figure…",
       // Legacy names stay searchable — the F0.4 rename must not orphan
       // "figure page" muscle memory in the palette or Help.
       run: () => s().setFigurePageOpen(true),
@@ -299,6 +302,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     },
     {
       id: "export-figure-quick",
+      paletteOnly: true,
       group: "Plot",
       section: "Export",
       label: "Quick export figure…",
@@ -368,7 +372,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "export-page",
       group: "File",
-      label: "Export page…",
+      label: "Export imported Origin page…",
       // Body lives in lazily-imported lib/exportPageCommand.ts (bundle-size
       // ratchet — P3.4 safe-cancel-for-export's own pendingOps/AbortController
       // wiring pushed this off fileCommands.ts's eager import list; see that

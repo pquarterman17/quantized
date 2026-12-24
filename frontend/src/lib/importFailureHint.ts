@@ -2,11 +2,11 @@
 // status/toast appends (store/importDatasets.ts; moved here with the summary
 // when that module reached its .ts ceiling).
 //
-// The Import wizard is the second front door for a TEXT file the auto-detect
+// The Import with options is the second front door for a TEXT file the auto-detect
 // path could not read (#40) — it guesses delimiters and headers over the
 // file's text. It cannot read a binary container, so pointing a broken Origin
 // project (or an Origin window/template, an Excel/HDF5 file, …) at it was bad
-// advice (audit 2026-11: a corrupt .opju said "try the Import wizard"). Those
+// advice (audit 2026-11: a corrupt .opju said "try the Import with options"). Those
 // failures carry their own, format-specific advice in the server's message.
 
 import { connectionHint } from "./connectionHint"; // import-free module: the store and toasts use it too
@@ -26,7 +26,7 @@ const BINARY_EXTS: ReadonlySet<string> = new Set([
   ".mat", ".ibw", ".curves", ".nid", ".jpk", ".jpk-force", ".jpk-force-map", ".jpk-qi-data", ".jpk-qi-image", ".png", ".tif", ".tiff", ".jpg", ".jpeg",
 ]);
 
-/** Whether the Import wizard can help with a failed import of `name`: a
+/** Whether the Import with options can help with a failed import of `name`: a
  *  text-like file whose failure reached a parser (not a down server / stale
  *  token, and not a binary container). */
 export function wizardCanRead(name: string, message = ""): boolean {
@@ -63,7 +63,7 @@ export function failureKind(error: string, name = ""): FailureKind {
 export function importFailureHint(name: string, message = "", isMac: boolean = isMacPlatform()): string {
   const cause = connectionHint(message);
   if (cause) return cause;
-  return !wizardCanRead(name, message) ? "" : ` — try the Import wizard (${formatShortcut(PALETTE_SHORTCUT, isMac)} → Import wizard…)`;
+  return !wizardCanRead(name, message) ? "" : ` — try the Import with options (${formatShortcut(PALETTE_SHORTCUT, isMac)} → Import with options…)`;
 }
 
 /** The batch summary for status and toast. A parse failure is the wizard's

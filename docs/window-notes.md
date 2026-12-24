@@ -412,7 +412,7 @@ When editing a saved figure, Apply updates it (or creates and saves a new editab
 
 A grouped stick pattern is edited in the graph's Format panel, not in this panel.
 
-## Multi-panel export
+## Multi-panel figure
 
 ### Saving a page
 
@@ -462,7 +462,7 @@ The geometric fit minimises the distance from each point to the curve and gives 
 
 If the refinement stops before converging, treat the result with care. When the points cover only part of the ellipse, a short arc fits many ellipses almost equally well, so trust the standard errors, not just the fitted values.
 
-## Import wizard
+## Import with options
 
 ### Repeated metadata keys
 
@@ -618,7 +618,7 @@ Select cells in a worksheet and type a name in the Name box. Then use the name i
 
 A transform step derives a new dataset from the current one, and later steps continue on it. A second input is the recorded dataset, matched by id: the step fails if that dataset is no longer in this project.
 
-## Quick convert
+## Convert files
 
 ### Output file names
 

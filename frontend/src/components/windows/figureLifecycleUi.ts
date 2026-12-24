@@ -28,7 +28,7 @@ export async function saveFigureAs(windowId: string): Promise<void> {
   const window = state.plotWindows.find((candidate) => candidate.id === windowId);
   if (!window || window.kind !== "plot") return;
   const { askParams } = await import("../overlays/ParamDialog");
-  const params = await askParams("Save editable figure as", [
+  const params = await askParams("Save figure as", [
     { key: "name", label: "Name", type: "text", default: window.title || "Untitled graph" },
   ], { confirmLabel: "Save" });
   if (params) state.saveFigureAs(windowId, String(params.name));

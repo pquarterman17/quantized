@@ -71,7 +71,7 @@ export const WINDOW_NOTES_B: readonly WindowNote[] = [
   {
     id: "importwizard-metadata",
     window: "importwizard",
-    windowTitle: "Import wizard",
+    windowTitle: "Import with options",
     topic: "Repeated metadata keys",
     detail:
       "When the file preamble repeats a metadata key, the last value in the file is used.",

@@ -49,6 +49,7 @@ function exportAs(id: string, fmt: string, label: string, description: string, k
     label,
     description,
     keywords,
+    paletteOnly: true,
     // M1: the menu disables this while a Plots2 / polar-map view is shown (menuAvailability.ts); a
     // shortcut or the palette still arrives, and runExportFigureCommand refuses before its dialog.
     run: () =>

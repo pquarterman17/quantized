@@ -124,7 +124,7 @@ test("++ and -- of one file share their offset; the other file is apart (Waterfa
     if (route.request().method() === "POST") requests.push(route.request().postDataJSON() as Wire);
     return route.continue();
   });
-  await clickMenuPath(page, "Export", "Export figure…");
+  await clickMenuPath(page, "Export figure…");
   await expect(exportView(page).getByAltText("figure preview")).toBeVisible({ timeout: 20_000 });
   const st = requests.find((r) => r.curve_offsets?.length === 4);
   expect(st, `the preview request carries the stack (saw ${JSON.stringify(requests.map((r) => Object.keys(r).filter((k) => k.includes("offset"))))})`).toBeDefined();

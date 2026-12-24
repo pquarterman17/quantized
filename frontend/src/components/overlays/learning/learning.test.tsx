@@ -55,7 +55,7 @@ describe("Recent hints", () => {
   });
 });
 
-describe("Sample gallery", () => {
+describe("Sample data", () => {
   it("lists every sample, and Open adds the worksheet and closes the gallery", async () => {
     render(<LearningHost />);
     act(() => command("sample-gallery").run());
@@ -80,7 +80,7 @@ describe("Sample gallery", () => {
       for (const c of cards) expect(getComputedStyle(c).position).not.toBe("absolute");
       expect(getComputedStyle(list).gridTemplateColumns).toBe("repeat(auto-fill, minmax(230px, 1fr))");
       for (const s of SAMPLES) {
-        if (!screen.queryByRole("dialog", { name: "Sample gallery" })) act(() => command("sample-gallery").run());
+        if (!screen.queryByRole("dialog", { name: "Sample data" })) act(() => command("sample-gallery").run());
         const before = useApp.getState().datasets.length;
         await act(async () => fireEvent.click(screen.getByRole("button", { name: `Open ${s.title}` })));
         expect(useApp.getState().datasets.length, s.title).toBeGreaterThan(before);
@@ -179,7 +179,7 @@ describe("Recent hints: a toast's action is clickable", () => {
   });
 });
 
-describe("Sample gallery thumbnails", () => {
+describe("Sample data thumbnails", () => {
   it("every card carries a picture drawn from its own worksheet", () => {
     render(<LearningHost />);
     act(() => command("sample-gallery").run());

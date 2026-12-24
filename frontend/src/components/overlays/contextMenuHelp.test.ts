@@ -62,7 +62,7 @@ const QUERY_TOP: Readonly<Record<string, string>> = {
   "text box": "Text box",
   "text formatting": "Text formatting",
   "draw a": "Arrow",
-  "multi-panel": "Multi-panel export",
+  "multi-panel": "Multi-panel figure",
   publication: "Publication preview",
   "map operations": "Map operations",
   "export figure": "Export figure",
