@@ -256,7 +256,8 @@ def _confidence(s: Scored) -> tuple[str, list[str]]:
         )
     if s["alternatives"]:
         level = "ambiguous"
-        reasons.insert(0, "Other candidates explain the same peaks about as well.")
+        if s["finer"]:
+            reasons.insert(0, "Its lines are the closest: a smaller tolerance may settle it.")
     return level, reasons
 
 
@@ -377,7 +378,11 @@ def match_phases(
         ties, alternatives, duplicates = _rivals(top, [s for s in scored if s is not scored[pick]])
         top |= {"step": step + 1, "ties": ties, "alternatives": alternatives,
                 "duplicates": duplicates}  # fmt: skip
+        rivals = [s["mean_abs_delta"] for s in scored if s["name"] in alternatives]
+        # The rivals sit clearly further off: the window is what lets them in.
+        top["finer"] = bool(rivals) and min(rivals) > 2.0 * top["mean_abs_delta"] + 0.01
         top["confidence"], top["reasons"] = _confidence(top)
+        del top["finer"]
         accepted.append(top)
         if fixed is None and shift != "none" and top["n_matched"] >= MIN_SHIFT_LINES:
             fixed = float(top["shift"])

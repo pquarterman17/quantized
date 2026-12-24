@@ -103,14 +103,18 @@ the plot — screen and export agree because both run `calc/axis_top.py` (see
 
 If a reference pattern (e.g. a known phase's stick pattern) is loaded onto
 the plot via the XRD reference-pattern workshop, the peak-labeling tool's
-`{hkl}` and `{phase}` template tokens resolve against it:
-`lib/peakPhaseMatch.ts::matchReflection` takes each detected peak's center
-and the **nearest** reference stick within `0.2°` 2θ (the default
-tolerance, about one lab-diffractometer peak width) — a peak with no stick
-that close renders the tokens **blank** rather than guessing a far-away
-reflection. With no reference pattern loaded, `{hkl}`/`{phase}` are always
-blank; this fixture ships no reference pattern of its own, so matching is
-illustrative here, not run against real indexed phases.
+`{hkl}` and `{phase}` template tokens resolve against it: the phase matcher
+(`calc/phase_match.py`) ranks the patterns on the plot and hands each peak to
+the best-fitting one with a stick within `0.2°` 2θ (the default tolerance,
+about one lab-diffractometer peak width). A peak with no stick that close
+renders the tokens **blank** rather than guessing a far-away reflection. With
+no reference pattern on the plot the tokens cannot be used; this fixture's two
+phases are synthetic, so matching is illustrative here.
+
+If you do not know the phases, use **Analyze → Identify phases…** instead: it
+matches the peaks against the built-in phases, your CIF files and the patterns
+on the plot, says how far the evidence goes, and **Accept** labels the peaks
+with phase and (hkl) and saves the result in the Library.
 
 To label the 9 peaks found above in the app:
 
@@ -181,11 +185,10 @@ exporting them all.
   counts, not a rate — multiply by the counting time first if your file
   (unlike this synthetic one) carries one in `ds.metadata["counting_time"]`.
   See `docs/theory/xrd.md`'s "Uncertainty" section.
-- **Expecting `{hkl}`/`{phase}` to identify phases on their own.** The
-  matcher only matches against reference sticks you have already loaded on
-  the plot (nearest within `0.2°`); it is not a phase-identification
-  search over the built-in phase database (`calc/phase_database.py`) — see
-  the parity-gap note in `peakPhaseMatch.ts`.
+- **Reading a phase match as proof.** Identify phases ranks the candidates it
+  was given. A phase that is not among them cannot be found, a figure of merit
+  is not an amount, and an "Ambiguous" match means other phases explain the
+  same peaks about as well (`calc/phase_match.py` states the method).
 - **A zero- or near-zero-count point under √Y weighting.** Without the
   `max(Y, 1)` clamp a zero-count point would get $\sigma=0$ and dominate a
   weighted fit; the clamp is there specifically to prevent that, not an
@@ -199,6 +202,7 @@ exporting them all.
 |---|---|
 | Fit each peak (center/height/FWHM/area) rather than just detect it | [`calc/peak_fit.py`](../../src/quantized/calc/peak_fit.py), [`calc/peak_multifit.py`](../../src/quantized/calc/peak_multifit.py) |
 | Average several repeat scans before peak-finding | [`calc/curve_average.py::average_curves`](../../src/quantized/calc/curve_average.py) — see `docs/theory/analysis.md` |
+| Compute a powder pattern (positions and intensities) from a structure | [`calc/powder_pattern.py::powder_lines`](../../src/quantized/calc/powder_pattern.py) |
 | Look up a known phase's cell/basis | [`calc/phase_database.py::get_phase`](../../src/quantized/calc/phase_database.py) |
 | Draw/export a 1/T (Arrhenius) top axis instead | [`calc/axis_top.py`](../../src/quantized/calc/axis_top.py) (`kind="reciprocal"`) — `docs/theory/analysis.md` |
 | Percent- or constant-error alternatives to √Y | `store/computedErrorRun.ts::errorExpr` — `docs/theory/analysis.md` |

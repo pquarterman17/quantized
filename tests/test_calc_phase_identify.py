@@ -202,6 +202,16 @@ def test_isostructural_neighbours_are_reported_as_ambiguous() -> None:
     assert len(r["phases"]) == 1  # the twin is not proposed as a second phase
 
 
+def test_a_rival_let_in_by_the_window_comes_with_the_way_out() -> None:
+    """Three gold peaks at 0.3 deg also fit silver (0.2 % larger cell); at 0.08 deg they do not."""
+    peaks = _powder("Gold")[:3]
+    loose = _match(peaks, two_theta_max=70.0, tolerance=0.3)["phases"][0]
+    assert loose["name"] == "Gold" and "Silver" in loose["alternatives"]
+    assert any("smaller tolerance" in reason for reason in loose["reasons"])
+    tight = _match(peaks, two_theta_max=70.0, tolerance=0.08)["phases"][0]
+    assert tight["name"] == "Gold" and tight["alternatives"] == []
+
+
 def test_the_same_compound_twice_is_a_duplicate_not_an_ambiguity() -> None:
     mine = {"name": "my.cif", "formula": "Sr Ti O3", "cell": {"a": 3.905, "b": 3.905, "c": 3.905},
             "atoms": get_phase("SrTiO3")["basis"]}  # fmt: skip

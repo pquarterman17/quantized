@@ -207,9 +207,9 @@ const OWN_NOTES: readonly WindowNote[] = [
     id: "reductions-phase",
     window: "reductions",
     windowTitle: "XRD reductions",
-    topic: "Built-in phase and match",
+    topic: "Built-in phase",
     detail:
-      "The built-in phase, and this section's λ, tolerance and peaks, are not saved in presets. Match ranks the built-in phases and the reference patterns on the plot against the peaks (positions, and intensities where a pattern has them).",
+      "The built-in phase, and this section's λ, tolerance and peaks, are not saved in presets. To find out which phase it is, use Identify phases.",
   },
   {
     id: "reductions-reference",
@@ -380,12 +380,20 @@ const OWN_NOTES: readonly WindowNote[] = [
       "The data and model are on top and the SLD profile below. A refl1d -refl.dat file is paired with its -profile.dat file.",
   },
   {
+    id: "reductions-identify",
+    window: "reductions",
+    windowTitle: "XRD reductions",
+    topic: "Identify phases: films, substrates and shifts",
+    detail:
+      "Textured film matches each phase on one family of planes at a time, so missing lines of other planes are not held against it; such a match measures one lattice spacing and is never more than tentative. The peaks of the chosen substrate and their Kα2, Kβ and tungsten copies are set aside. Tolerance is widened for a peak with a large fitted position error. A shift is refined only when at least three lines match, and is the same for every phase.",
+  },
+  {
     id: "reductions-fom",
     window: "reductions",
     windowTitle: "XRD reductions",
-    topic: "Phase match figure of merit",
+    topic: "Identify phases: figure of merit and confidence",
     detail:
-      "FOM = peaks explained × strong lines observed × mean of position (and intensity) agreement; the definition is provisional. Built-in phases carry no intensities; a pattern without λ is assumed to share the scan's.",
+      "FOM (0 to 1) = peaks explained × strong reference lines seen × position agreement; intensities can lower it by at most 15 %, because texture makes them unreliable. The definition is provisional. Supported means at least three lines, no rival and no likely coincidence; Ambiguous means other candidates explain the same peaks about as well. A phase that is not among the candidates cannot be found, and the FOM is not an amount.",
   },
 ];
 
