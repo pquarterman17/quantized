@@ -3176,6 +3176,24 @@ the 5 decodable real matrix maps (`opju_map_plots`; plan
 `ColorMap` Min / Max / levels) follows ~560 bytes after the token,
 outside the 519-byte curve record, and is not decoded yet.
 
+**Colour scale of a heat map (ledger F-1525).** In the expanded sparse stream after the plot's curve token (first
+within 4096 bytes):
+
+| Offset | Content |
+|---|---|
+| +0 | `u32 0x60` |
+| +4 | `u32 N + 25` |
+| +8 | `u32 N`, the number of colours |
+| +28 | `00 00 00 00 fc 08 00 00 04 00 00 00` |
+| +290 | `N + 3` entries of 64 bytes: `u32` colour, `f64` level at +8 |
+
+The entries are: a head (not read), the below-range colour, `N` pairs of colour `k` and level `z_k`, and the
+above-range colour with `zmax`. A colour is `0x01BBGGRR`, a 0-based index into Origin's 24 colours, or
+`0xFFFFFFFC` for none. Band `k` is `[z_k, z_k+1)`; the last band includes `zmax`. A value is compared with the
+stored level itself: Origin stores 3.33e-16 where 0 was meant on some pages, and draws zero cells in the lower band.
+The evidence that the index is 0-based (17 is white) is Origin's own picture of the pages, which shows white and no
+pink there; `layer.cmap.color` reads the raw index back.
+
 ### 6.3 Origin → quantized figure mapping + gap list
 
 Both readers emit a flat list of plot-state snapshot dicts (`name`, `layer`,

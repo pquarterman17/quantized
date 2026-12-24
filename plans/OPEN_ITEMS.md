@@ -155,10 +155,10 @@ Order: general analysis and plotting, then domain families (XRD, reflectometry, 
 | 43 | `worksheet_filter` (15): decode `__STGCOLFILTER` condition and apply it | `plans/ORIGIN_FILE_DECODE_PLAN.md:1015` | M |
 | 44 | ~~12 sheet-1 curves with unproduced Text X~~ named specimens resolved (lane A 2026-11-24): Figure_9/10 `Book1B` now `plot_row_range` / `error_bar_plot`, Catchment B-E draw over categories (F-088), 稳定性 `Book3` `data_not_saved` (F-010). Same shape elsewhere (28 sheet-1 curves on a non-category text X, e.g. Figure4 Graph1; 18 report-sheet X) is listed unresolved by the frontend, never skipped: folded into row 42 | `plans/ORIGIN_FILE_DECODE_PLAN.md:1022` | M |
 | 45 | Function plots F13-F15 / F32: tokens decoded, not yet drawn | `plans/ORIGIN_FILE_DECODE_PLAN.md:1039` | M |
-| 46 | Discretewithsum `Mid1_E@5` twice: BLOCKED, needs COM (lane A 2026-11-24 lead): in the 5 COM 'twice' layers both tokens are `0a [00] 80`-framed; in the 1 'once' layer (origin.opju Graph2 `Book3_J`) one token sits in a `28 aa 00 80` Style object (row 49's unframed form). 5 positive / 1 negative is below the bar: settle row 49's 7 unframed tokens over COM first | `plans/ORIGIN_FILE_DECODE_PLAN.md:1050` | S |
+| 46 | CLOSED 2026-12-23: Origin's plot list for Discretewithsum Graph1 holds `Mid1_E@5` twice; we draw it once, and a second copy would lie on top of it, so nothing differs on screen | `plans/ORIGIN_FILE_DECODE_PLAN.md:1050` | S |
 | 47 | ~~rise-time Graph66 `Book56_C`: token id 2613 has no column record~~ DONE 2026-11-24 lane A (F-121: X-error record, code `06` in its name field) | `plans/ORIGIN_FILE_DECODE_PLAN.md:1060` | S |
 | 48 | Row-number X, 19 `x_not_a_column` left. PROVEN over COM 2026-12-23: Origin's `x_dataset` is `_A` (row numbers, no column) on all 19, plot types 203 / 219. Not a decode: drawing them needs a row-index X binding in the app | `plans/ORIGIN_FILE_DECODE_PLAN.md:1075` | L |
-| 49 | 8 of 8,401 unframed curve tokens in a `Style` object | `plans/ORIGIN_FILE_DECODE_PLAN.md:1091` | S |
+| 49 | CLOSED 2026-12-23: the proven phantom (rise-time Graph67#4) is no longer drawn; COM plot lists of rise-time, Bqqbar, origin.opju and both FTIR projects show no drawn curve that Origin does not plot | `plans/ORIGIN_FILE_DECODE_PLAN.md:1091` | S |
 | 50 | ~~Token X pair `30 61` / `.opj` curve-anchor X at offset 35~~ STALE (lane A 2026-11-24): both decoded since: error-bar tokens' offset 35-36 names the decorated curve (F-061, #778), `.opj` anchor 35-38 is the recorded X (F-071) | `plans/ORIGIN_FILE_DECODE_PLAN.md:1098` | M |
 | 51 | Row masks: masked cells are kept as stored 0.0; decode the mask | `plans/ORIGIN_FILE_DECODE_PLAN.md:1102` | M |
 | 52 | Hc2 data Graph40 magenta 'error bars': identify what they are (not an error-bar plot) | `plans/ORIGIN_FILE_DECODE_PLAN.md:1142` | S |
@@ -185,7 +185,7 @@ Order: general analysis and plotting, then domain families (XRD, reflectometry, 
 |--:|---|---|
 | 43 | **partial (applied for proven ops; owner decision 2026-11-24)**: condition decoded and stamped (F-119); a proven condition (op `02`) is drawn as a per-curve row subset (`curve.rowFilter`, ledger B-37): simulated-IFN Graph1 +5 curves, 1549 / 1600 rows = COM. Op `04` (likelihood_profile) stays omitted: **blocked: needs owner COM specimen** (a value equal to the threshold) | public (likelihood_profile, simulated-IFN); decoded conditions reproduce all 6 recorded COM counts. Applying it needs a per-curve row subset through `opju_figure_curves.py` (lane A's binding path, at its 500-line cap) and the frontend apply; `04` `<` vs `<=` needs a specimen with a value equal to the threshold |
 | 45 | blocked: needs specimen + COM | SOP_meas Graph70 public, fig_SOPestimation_US06ou not in the public corpus. No record found carries the plotted ids (2354, 2539-2544) -> `F<n>`; needs a controlled specimen with known function plots (formula, range, points, log/linear X) to locate that link, plus a function-curve model |
-| 49 | blocked: needs COM | Bqqbar, origin.opju, FTIR are public, but admitting a framing gate needs COM `%Z` on the 7 unproven tokens |
+| 49 | closed 2026-12-23 | COM plot lists compared with ours: no extra curve |
 | 51 | **partial (owner decision 2026-11-24, ledger B-38)**: mask read and stamped (F-120); a row masked in every filled column is imported as a row exclusion (`excludedRows`). Public masks are all partial-row, so 0 rows excluded; a per-cell mask display is open (provisional, owner to confirm) | public PerceivedRisk x2 (61 columns each, 0 elsewhere), recorded COM `ismasked()`. Needs the owner decision on how imported masked points plot and Origin's mask display setting (undecoded) |
 | 52 | blocked: owner corpus + COM | Hc2 data is owner-only; COM query in `docs/origin_re/hc2_open_gaps.md` |
 | 53 | blocked: owner corpus + specimen | Hc2 Graph34 owner-only; the packed 16-byte literal parse is to be gated by a controlled specimen (generated/ absent here) |
@@ -199,7 +199,7 @@ Order: general analysis and plotting, then domain families (XRD, reflectometry, 
 | 63 | blocked: needs specimens | all six families are generated specimens (anchor `column/clean`) |
 | 64 | not attempted | renderer work (100 % stack, grouped / stacked horizontal bars, floating column) plus owner COM checks (SOP_meas Graph67, Graph_Template Graph1) |
 | 65 | blocked: needs COM | Plot Details `Scale` / `ColorMap` trees must be proven per mode over COM (`l7s/qz_fmt.c` pattern) |
-| 66 | blocked: needs COM / specimen | ColorMap min/max sit outside the 519-byte record; the heatmap_matrix specimen is generated-only; jiahehu2000 needs a reversed-Y map first |
+| 66 | partial 2026-12-23 | heat maps: scale read and drawn in bands (ledger F-1525); matrix contours (type 226) stay reported |
 | 67 | blocked: renderer + specimens | waterfall rendering (#13) missing; 8 specimens generated-only |
 | 68 | not attempted | lane V draws vectors (F-116); the 14 real plots' end columns need COM `GetModifiers` on 30流场 / 50流场 (open owner check in `plot_kinds.md`) |
 

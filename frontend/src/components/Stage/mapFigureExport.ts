@@ -53,8 +53,19 @@ import { lookBody, lookEnds } from "./mapLookExport";
 import { FIGURE_STYLES } from "../workshops/figurebuilder/figureOutputConstants";
 import { presetLabels } from "../../lib/figurePresets";
 import { withUnit } from "../../lib/unitDisplay";
+import type { StepStops } from "../../lib/mapPageView";
 
 /** The route's `page`: the page's axis ends, increments, notes and colour scale, as the canvas draws them (`mapPageDraw.ts`). */
+/** A banded scale goes out as its own colours and levels, not as the canvas's long stop list. The levels are in the
+ *  exported grid's units, like `contour_levels`; where a log scale cannot place them, their ramp positions go instead. */
+function pageColours(palette: readonly RGB[], hex: (c: number) => string, logZ: boolean): { palette: string[]; band_levels?: number[] } {
+  const { bands } = palette as StepStops;
+  const rgb = (bands?.colors ?? palette).map(([r, g, b]) => `#${hex(r)}${hex(g)}${hex(b)}`);
+  if (!bands) return { palette: rgb };
+  const levels = logZ ? bands.levels.map(Math.log10) : bands.levels;
+  return { palette: rgb, band_levels: levels.every(Number.isFinite) ? levels : bands.edges };
+}
+
 /** The isoline levels the canvas draws over a framed heatmap (`mapRender.drawContours`), in the exported grid's units. */
 function pageContour(p: MapPayload, view: MapExportView): number[] | undefined {
   if (view.look?.kind || !view.contour.on || !p.page?.frame) return undefined;
@@ -63,13 +74,13 @@ function pageContour(p: MapPayload, view: MapExportView): number[] | undefined {
   return levels && (view.logZ ? levels.map(Math.log10) : levels); // a log colour scale exports log10(z)
 }
 
-function pageBody(page: NonNullable<MapPayload["page"]>, palette: readonly RGB[] | undefined, contour?: number[]): NonNullable<MapFigureSpec["page"]> {
+function pageBody(page: NonNullable<MapPayload["page"]>, palette: readonly RGB[] | undefined, logZ: boolean, contour?: number[]): NonNullable<MapFigureSpec["page"]> {
   const hex = (c: number) => c.toString(16).padStart(2, "0");
   return {
     ...(page.frame ? { frame: [...page.frame] } : {}),
     ...(page.steps[0] !== null ? { x_step: page.steps[0] } : {}),
     ...(page.steps[1] !== null ? { y_step: page.steps[1] } : {}),
-    ...(palette ? { palette: palette.map(([r, g, b]) => `#${hex(r)}${hex(g)}${hex(b)}`) } : {}),
+    ...(palette ? pageColours(palette, hex, logZ) : {}),
     ...(contour ? { contour_levels: contour } : {}),
     notes: page.notes,
   };
@@ -244,7 +255,7 @@ export function mapFigureBody(p: MapPayload, view0: MapExportView, o: MapExportO
     ...(!v3 && shouldLockAspect(p.xUnit, p.yUnit) ? { equal_aspect: true } : {}),
     ...(marks?.lines.length ? { lines: marks.lines } : {}),
     ...(labels.length ? { labels } : {}),
-    ...(p.page && !v3 && !raw ? { page: pageBody(p.page, pagePaletteInUse(view.cmap, view.palette, view.look), pageContour(p, view)) } : {}),
+    ...(p.page && !v3 && !raw ? { page: pageBody(p.page, pagePaletteInUse(view.cmap, view.palette, view.look), view.logZ, pageContour(p, view)) } : {}),
     ...(view.polygon && !v3 && polygonRing(view.polygon) ? { polygon: view.polygon.map(([x, y]) => [x, y]) } : {}),
     // The export prints the grid it is given, which a log scale (log10) or colour limits (clamped)
     // change: send the raw values then, as the canvas prints them.

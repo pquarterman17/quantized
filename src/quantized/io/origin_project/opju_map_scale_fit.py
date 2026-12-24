@@ -12,6 +12,11 @@ pixels near the ramp) and 0.2 or more on every other (at least 75 % of the satur
 ramp, and 90 % on the 0.2 page: its range 0 to 1 sits under data up to 38 and Origin draws it so).
 ``MIN_SHARE`` lies in that gap. A scale refused here becomes ``map_scale_not_decoded``: quantized
 draws its own colormap over the data's range, and says so.
+
+A cell outside the levels is drawn by the app in the end band's colour, so it is kept only when
+Origin paints it the same: above ``zmax`` needs ``above`` equal to the last colour, below ``z1``
+needs ``below`` equal to the first (Origin's "none" is neither). ``above`` / ``below`` are checked
+here and not passed on.
 """
 
 from __future__ import annotations
@@ -21,17 +26,31 @@ from typing import Any
 
 import numpy as np
 
-__all__ = ["MIN_SHARE", "refuse_unfit_scales", "scale_share"]
+__all__ = ["MIN_SHARE", "outside_is_drawn", "refuse_unfit_scales", "scale_share"]
 
 #: Smallest share of finite cells that must lie in the scale's range (the corpus: 0 or >= 0.2).
 MIN_SHARE = 0.1
 
 
-def scale_share(values: np.ndarray, lo: float, hi: float) -> float:
-    """Share of the finite Z cells (third column) inside ``[lo, hi]``; 0 when none is finite."""
+def _cells(values: np.ndarray) -> np.ndarray:
+    """The finite Z cells (third column, or a flat array)."""
     z = np.asarray(values, dtype=float)
     z = z[:, 2] if z.ndim == 2 and z.shape[1] >= 3 else z.ravel()
-    z = z[np.isfinite(z)]
+    return np.asarray(z[np.isfinite(z)], dtype=float)
+
+
+def outside_is_drawn(values: np.ndarray, scale: dict[str, Any]) -> bool:
+    """True when every cell outside the scale's levels has the colour the app gives it."""
+    z = _cells(values)
+    (lo, hi), colors = scale["range"], scale["colors"]
+    over = bool((z > hi).any()) and scale.get("above", colors[-1]) != colors[-1]
+    under = bool((z < lo).any()) and scale.get("below", colors[0]) != colors[0]
+    return not (over or under)
+
+
+def scale_share(values: np.ndarray, lo: float, hi: float) -> float:
+    """Share of the finite Z cells (third column) inside ``[lo, hi]``; 0 when none is finite."""
+    z = _cells(values)
     return float(((z >= lo) & (z <= hi)).mean()) if z.size else 0.0
 
 
@@ -53,8 +72,10 @@ def refuse_unfit_scales(figs: list[dict[str, Any]], books: Sequence[Any]) -> lis
             out.append(fig)
             continue
         lo, hi = scale["range"]
-        if scale_share(vals, float(lo), float(hi)) >= MIN_SHARE:
-            out.append(fig)
+        fits = scale_share(vals, float(lo), float(hi)) >= MIN_SHARE
+        if fits and outside_is_drawn(vals, scale):
+            kept = {k: v for k, v in scale.items() if k not in ("above", "below")}
+            out.append({**fig, "map_scale": kept})
             continue
         out.append(
             {**{k: v for k, v in fig.items() if k != "map_scale"}, "map_scale_not_decoded": True}

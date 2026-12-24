@@ -58,6 +58,28 @@ def test_a_range_over_the_data_or_part_of_it_is_kept() -> None:
     assert "map_scale_not_decoded" in thin[0]
 
 
+@pytest.mark.parametrize(
+    ("ends", "cells", "kept"),
+    [
+        ({"above": "#ff0000"}, [0.0, 0.5, 2.0], True),  # the end colour is the last one
+        ({"above": "#ffffff"}, [0.0, 0.5, 2.0], False),
+        ({"above": None}, [0.0, 0.5, 2.0], False),  # Origin draws nothing there
+        ({"above": "#ffffff"}, [0.0, 0.5, 1.0], True),  # none above: the top is the last band
+        ({"below": "#000000"}, [-1.0, 0.5, 1.0], False),
+        ({"below": "#0000ff"}, [-1.0, 0.5, 1.0], True),
+    ],
+)
+def test_a_cell_outside_the_levels_keeps_the_scale_only_in_the_end_colour(
+    ends: dict, cells: list[float], kept: bool
+) -> None:
+    fig = _fig("M1", 0.0, 1.0)
+    fig["map_scale"].update(ends)
+    (out,) = refuse_unfit_scales([fig], [_book("M1", cells)])
+    assert ("map_scale" in out) is kept
+    if kept:
+        assert set(out["map_scale"]) == {"range", "colors"}  # the ends are not passed on
+
+
 def test_a_figure_without_its_book_or_a_scale_is_left_alone() -> None:
     figs = [_fig("gone", 0, 1), {"name": "X", "curves": []}]
     assert refuse_unfit_scales(figs, [_book("M1", [5.0])]) == figs
