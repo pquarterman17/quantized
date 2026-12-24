@@ -30,6 +30,7 @@ from quantized.routes import (
     _arrayresults,
     _datasetcache,
     _fitresults,
+    about,
     aggregate,
     baseline,
     books,
@@ -302,6 +303,7 @@ def create_app(
                 body["proof"] = proof
         return body
 
+    application.include_router(about.router)
     application.include_router(parsers.router)
     application.include_router(books.router)
     application.include_router(samples.router)

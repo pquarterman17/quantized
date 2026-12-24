@@ -26,6 +26,7 @@ export async function copyDiagnostics(s: StoreGet): Promise<void> {
   saveBlob(
     new Blob([text], { type: "text/plain" }),
     `quantized-diagnostics-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.txt`,
+    true,
   );
   s().setStatus("clipboard unavailable — diagnostics saved as a file instead");
   toast("clipboard unavailable — diagnostics downloaded", "info");

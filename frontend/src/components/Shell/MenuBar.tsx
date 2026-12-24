@@ -129,9 +129,11 @@ export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
   const itemsFor = (label: string): ContextMenuItem[] => {
     if (!buildMenuItems) return [];
     if (label === "Help") {
+      // About is the last row, under the palette, so it is kept out of the model's list.
+      const about = allActions.find((action) => action.id === "about");
       const help = buildMenuItems(
         "Help",
-        allActions.filter((action) => action.group === "Help"),
+        allActions.filter((action) => action.group === "Help" && action !== about),
         format,
       );
       return [
@@ -142,15 +144,7 @@ export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
           shortcutLabel: format(PALETTE_SHORTCUT),
           run: onOpenPalette,
         },
-        {
-          label: "About Quantized ↗",
-          run: () =>
-            window.open(
-              "https://github.com/pquarterman17/quantized",
-              "_blank",
-              "noopener,noreferrer",
-            ),
-        },
+        ...(about ? [{ label: about.label, run: about.run }] : []),
       ];
     }
     // Every command: the model keeps `label`'s own plus its cross-listed
