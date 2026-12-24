@@ -3,9 +3,10 @@
 ``src/quantized/web`` is git-ignored build output, so a checkout can serve a
 bundle many commits old without a word. The Vite build writes a stamp beside it
 (``build-stamp.json``: version, commit, build time); from a source checkout this
-compares it with HEAD and with the newest file under ``frontend/src``. Git is
-never run: HEAD and refs are read directly. Standard library only, so the
-launcher can use it without slowing a cold start.
+compares it with the newest bundle input under ``frontend/src``. A commit that
+touches none of them leaves the bundle current, so HEAD alone never warns; it is
+named in the warning. Git is never run: HEAD and refs are read directly.
+Standard library only, so the launcher can use it without slowing a cold start.
 """
 
 from __future__ import annotations
@@ -87,6 +88,11 @@ def read_stamp(web_dir: Path) -> dict[str, str] | None:
     return {k: v for k, v in data.items() if isinstance(v, str)}
 
 
+def _is_input(name: str) -> bool:
+    """Whether a file under ``frontend/src`` can reach the bundle."""
+    return ".test." not in name and not name.endswith(".md")
+
+
 def _source_newer_than(src: Path, when: float) -> bool:
     """Whether a file the bundle is built from changed after ``when``."""
     stack = [str(src)]
@@ -95,8 +101,9 @@ def _source_newer_than(src: Path, when: float) -> bool:
             with os.scandir(stack.pop()) as entries:
                 for entry in entries:
                     if entry.is_dir(follow_symlinks=False):
-                        stack.append(entry.path)
-                    elif ".test." not in entry.name and entry.stat().st_mtime > when:
+                        if entry.path != str(src / "test"):  # test helpers only
+                            stack.append(entry.path)
+                    elif _is_input(entry.name) and entry.stat().st_mtime > when:
                         return True
         except OSError:
             continue
@@ -111,17 +118,18 @@ def stale_reason(web_dir: Path, root: Path | None) -> str | None:
     stamp = read_stamp(web_dir)
     if stamp is None:
         return "it has no build stamp, so it predates this check"
-    built = stamp.get("commit", "")
-    head = head_commit(root)
-    if head and built and built != "unknown" and not head.startswith(built):
-        return f"it was built from {built[:8]} and the checkout is at {head[:8]}"
     try:
         when = datetime.fromisoformat(stamp.get("built", "").replace("Z", "+00:00")).timestamp()
     except ValueError:
         return "its build stamp has no readable build time"
-    if _source_newer_than(root / "frontend" / "src", when):
-        return "files under frontend/src changed after it was built"
-    return None
+    if not _source_newer_than(root / "frontend" / "src", when):
+        return None
+    reason = "files under frontend/src changed after it was built"
+    built = stamp.get("commit", "")
+    head = head_commit(root)
+    if head and built and built != "unknown" and not head.startswith(built):
+        reason += f" (built from {built[:8]}, the checkout is at {head[:8]})"
+    return reason
 
 
 def stale_warning(web_dir: Path, root: Path | None) -> str | None:

@@ -39,20 +39,30 @@ def test_current_bundle_is_silent(tmp_path: Path) -> None:
     assert build_info.stale_warning(web, root) is None
 
 
-def test_other_commit_warns_with_both_and_the_fix(tmp_path: Path) -> None:
+def test_another_commit_alone_is_silent(tmp_path: Path) -> None:
     root, web = _checkout(tmp_path, built="bbbbbbbb")
+    assert build_info.stale_warning(web, root) is None
+
+
+def test_changed_source_warns_with_both_commits_and_the_fix(tmp_path: Path) -> None:
+    root, web = _checkout(tmp_path, built="bbbbbbbb")
+    (root / "frontend" / "src" / "App.tsx").write_text("y")
     warning = build_info.stale_warning(web, root)
     assert warning is not None
+    assert "changed after" in warning
     assert "bbbbbbbb" in warning and HEAD[:8] in warning
     assert "cd frontend && npm run build" in warning
     assert "\n" not in warning
 
 
-def test_newer_source_warns_but_a_newer_test_does_not(tmp_path: Path) -> None:
+def test_newer_source_warns_but_files_outside_the_bundle_do_not(tmp_path: Path) -> None:
     root, web = _checkout(tmp_path)
-    (root / "frontend" / "src" / "a.test.ts").write_text("t")
+    src = root / "frontend" / "src"
+    (src / "test").mkdir()
+    for name in ("a.test.ts", "CLAUDE.md", "test/helper.ts"):
+        (src / name).write_text("t")
     assert build_info.stale_warning(web, root) is None
-    (root / "frontend" / "src" / "b.ts").write_text("t")
+    (src / "b.ts").write_text("t")
     assert "changed after" in (build_info.stale_warning(web, root) or "")
 
 
