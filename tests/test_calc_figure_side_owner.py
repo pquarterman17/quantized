@@ -7,6 +7,8 @@ drawn by the other: the canvas opened the box, the export did not. Sides are rea
 from __future__ import annotations
 
 import io
+import json
+from pathlib import Path
 from typing import Any
 
 import matplotlib
@@ -31,6 +33,10 @@ X = np.arange(10.0)
 # inside the box: no curve runs along an edge
 SERIES = [("a", 2 + X), ("b", 40 - X), ("c", 5 + 2 * X)]
 ALL = ["bottom", "left", "right", "top"]
+
+WIRE = json.loads(
+    (Path(__file__).parent / "fixtures" / "wire" / "origin_open_sides.json").read_text("utf-8")
+)
 
 CASES = [
     ({}, ALL),
@@ -72,6 +78,22 @@ def test_a_page_panel_with_a_right_axis_has_the_sides_left_on(
         overrides={"legend": {"show": False}}, **fmts,
     )
     assert _sides(render_figure_page([panel], rows=1, cols=1, fmt="png", dpi=90)) == want
+
+
+@pytest.mark.parametrize("way", ["figure", "panel"])
+@pytest.mark.parametrize("case", WIRE, ids=[c["name"] for c in WIRE])
+def test_an_imported_double_y_graph_edited_in_the_axis_popup(
+    case: dict[str, Any], way: str
+) -> None:
+    """The app's own requests (``frontend/src/lib/originOpenSides.wire.test.ts``): imported, both
+    axes edited, exported alone and as one panel of a page. The box has the sides Origin draws."""
+    kw = {"overrides": {"legend": {"show": False}}, "y2_mask": [False, True], **case[way]}
+    if way == "figure":
+        png = render_figure(X, SERIES[:2], fmt="png", dpi=90, **kw)
+    else:
+        panel = PagePanel(x=X, series=SERIES[:2], row=0, col=0, **kw)
+        png = render_figure_page([panel], rows=1, cols=1, fmt="png", dpi=90)
+    assert _sides(png) == case["sides"]
 
 
 def test_a_turned_figure_turns_its_sides() -> None:

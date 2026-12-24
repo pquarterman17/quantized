@@ -114,9 +114,9 @@ export function applyAxisExtras(
   ctx?: AxisExtrasContext,
 ): uPlot.Plugin | null {
   const extras: Extra[] = [];
-  // The axis on the right, if the plot has one: Y2's format, or null for a Y3+, whose line is its own. Asked here, before a
-  // mirrored Y axis (`oppositeAxis`) stands there too: that one has no say about the box.
-  const right = axes[2]?.side === 1 ? (axes[2].scale === "y2" ? fmts[2] : null) : undefined;
+  // The axis on the right, if the plot has one: Y2's format (an inherited one has no line of its own), or null for a Y3+,
+  // whose line is its own. Asked here, before a mirrored Y axis (`oppositeAxis`) stands there too: it has no say in the box.
+  const right = Number(axes[2]?.side) === 1 ? (axes[2].scale === "y2" && fmts[2] ? lookFormat(fmts[2], 2, ctx) : null) : undefined;
   axes.forEach((axis, idx) => {
     const src = ctx && idx < 2 ? ctx.payload.labelSrc : undefined;
     const fmt = src && fmts[idx]?.labelFrom ? labelFmt(fmts[idx]!, src, idx) : fmts[idx]; // P29: ticks from a label column

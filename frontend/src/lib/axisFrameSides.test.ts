@@ -121,10 +121,10 @@ describe("the canvas frame", () => {
   });
 
   /** The sides of the box a plot built with these formats draws. */
-  const drawn = (axes: Partial<uPlot.Axis>[], fmts: (AxisFormat | null)[]): string[] => {
+  const drawn = (axes: Partial<uPlot.Axis>[], fmts: (AxisFormat | null)[], y2Own = true): string[] => {
     const { rects, u } = plot();
-    const box: uPlot.Plugin = { hooks: { draw: vi.fn() } };
-    applyAxisExtras(axes as uPlot.Axis[], fmts, fmts.map(() => "linear"), "#000", { payload: {}, scales: {}, steps: [], typed: [], box } as never);
+    const box: uPlot.Plugin = { hooks: { draw: () => undefined } };
+    applyAxisExtras(axes as uPlot.Axis[], fmts, fmts.map(() => "linear"), "#000", { payload: {}, scales: {}, steps: [], typed: [], y2Own, box } as never);
     (box.hooks.draw as (u: uPlot) => void)(u);
     const at = (r: number[]) => (r[2] > r[3] ? (r[1] < 50 ? "top" : "bottom") : r[0] < 50 ? "left" : "right");
     return rects.length ? rects.map(at) : ["whole"];
@@ -137,6 +137,8 @@ describe("the canvas frame", () => {
     expect(drawn([X, Y], [AUTO, mirrored, mirrored])).toEqual(["top", "bottom", "right"]);
     // a real Y2 with its own line off is another matter
     expect(drawn([X, Y, { scale: "y2", side: 1 }], [AUTO, AUTO, noLine])).toEqual(["top", "bottom", "left"]);
+    // one without a format of its own takes Y's numbers, not its hidden line (as the export: `inheritedAxisFormat`)
+    expect(drawn([X, Y, { scale: "y2", side: 1 }], [AUTO, noLine, noLine], false)).toEqual(["top", "bottom", "right"]);
     // the line of a Y3 is its own
     const far: AxisFormat = { ...AUTO, lines: { opposite: { line: false } } };
     expect(drawn([X, Y, { scale: "y3", side: 1 }], [far, far, AUTO])).toEqual(["bottom", "left", "right"]);
