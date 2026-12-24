@@ -38,12 +38,14 @@ const CHECKS: Readonly<Partial<Record<string, { label: string; on: (s: State) =>
   },
 };
 
-/** One radio group under its header; `values` are [value, label] pairs. */
-function radios<T>(header: string, values: readonly (readonly [T, string])[], current: T, pick: (v: T) => void): ContextMenuItem[] {
-  return [
-    { header },
-    ...values.map(([v, label]): ContextMenuItem => ({ label, radio: true, checked: v === current, run: () => pick(v) })),
-  ];
+/** One radio group under its header; `values` are [value, label] pairs. `current` is read again on the click:
+ *  picking the checked row does nothing (the setters record an undo step, and a macro step, even for no change). */
+function radios<T>(header: string, values: readonly (readonly [T, string])[], current: () => T, pick: (v: T) => void): ContextMenuItem[] {
+  const checked = current();
+  const run = (v: T) => () => {
+    if (v !== current()) pick(v);
+  };
+  return [{ header }, ...values.map(([v, label]): ContextMenuItem => ({ label, radio: true, checked: v === checked, run: run(v) }))];
 }
 
 const SCALES = [["linear", "Linear"], ["log", "Log"], ["reciprocal", "Reciprocal"]] as const;
@@ -64,8 +66,8 @@ function patchWindow(what: string, patch: { linkGroup: number | null }): void {
 
 /** id -> the rows the menu shows in place of the command ([] = none: another row covers it). */
 const GROUPS: Readonly<Partial<Record<string, (chord: string | undefined) => ContextMenuItem[]>>> = {
-  xLog: () => radios("X axis scale", SCALES, now().xScale, (v) => now().setXScale(v)),
-  yLog: () => radios("Y axis scale", SCALES, now().yScale, (v) => now().setYScale(v)),
+  xLog: () => radios("X axis scale", SCALES, () => now().xScale, (v) => now().setXScale(v)),
+  yLog: () => radios("Y axis scale", SCALES, () => now().yScale, (v) => now().setYScale(v)),
   "scale-x-log": () => [],
   "scale-x-linear": () => [],
   "scale-y-log": () => [],
@@ -74,8 +76,8 @@ const GROUPS: Readonly<Partial<Record<string, (chord: string | undefined) => Con
     {
       label: "Tick format",
       submenu: [
-        ...radios("X axis", TICKS, now().xFmt.mode, (mode) => now().setXFmt({ ...now().xFmt, mode })),
-        ...radios("Y axis", TICKS, now().yFmt.mode, (mode) => now().setYFmt({ ...now().yFmt, mode })),
+        ...radios("X axis", TICKS, () => now().xFmt.mode, (mode) => now().setXFmt({ ...now().xFmt, mode })),
+        ...radios("Y axis", TICKS, () => now().yFmt.mode, (mode) => now().setYFmt({ ...now().yFmt, mode })),
       ],
     },
   ],
@@ -86,31 +88,31 @@ const GROUPS: Readonly<Partial<Record<string, (chord: string | undefined) => Con
       submenu: radios(
         "Multi-panel fit",
         [["frames", "Letterbox"], ["window", "Fill the window"], ...(now().pageSetup ? [["page", "Origin page"] as const] : [])] as const,
-        now().panelFit,
+        () => now().panelFit,
         (v) => now().setPanelFit(v),
       ),
     },
   ],
   "recalc-mode": () =>
-    radios("Recalculation mode", RECALC, now().recalcMode, (v) => {
+    radios("Recalculation mode", RECALC, () => now().recalcMode, (v) => {
       now().setRecalcMode(v);
       now().setStatus(`recalc mode: ${v === "off" ? "off (nothing is tracked)" : v}`);
     }),
   theme: (chord) => {
-    const rows = radios("Theme", THEMES, now().themeMode, (v) => now().setThemeMode(v));
+    const rows = radios("Theme", THEMES, () => now().themeMode, (v) => now().setThemeMode(v));
     // The chord flips light / dark: it sits on the row it would pick.
     const next = now().theme === "dark" ? "Light" : "Dark";
     return rows.map((r) => ("label" in r && r.label === next && chord ? { ...r, shortcutLabel: chord } : r));
   },
-  density: () => radios("Density", DENSITY, now().density, (v) => now().setDensity(v)),
-  accent: () => [{ label: "Accent color", submenu: radios("Accent color", ACCENTS, now().accent, (v) => now().setAccent(v)) }],
+  density: () => radios("Density", DENSITY, () => now().density, (v) => now().setDensity(v)),
+  accent: () => [{ label: "Accent color", submenu: radios("Accent color", ACCENTS, () => now().accent, (v) => now().setAccent(v)) }],
   "window-bg-cycle": () =>
-    radios("Window background", BACKGROUNDS, focused(now())?.bg ?? "theme", (v) => {
+    radios("Window background", BACKGROUNDS, () => focused(now())?.bg ?? "theme", (v) => {
       const id = now().focusedWindowId;
       if (id) now().setWindowBg(id, v);
     }),
   "window-link-cycle": () =>
-    radios<number | null>("Link window group", LINKS, focused(now())?.linkGroup ?? null, (linkGroup) => patchWindow("change window link", { linkGroup })),
+    radios<number | null>("Link window group", LINKS, () => focused(now())?.linkGroup ?? null, (linkGroup) => patchWindow("change window link", { linkGroup })),
 };
 
 /** Every command whose menu rows differ from its palette entry. */

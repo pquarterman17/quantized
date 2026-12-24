@@ -47,3 +47,22 @@ describe("no menu label cycles or toggles", () => {
     expect(MENU_STATE_IDS.filter((id) => !ids.has(id))).toEqual([]);
   });
 });
+
+describe("picking the radio row that is already checked", () => {
+  beforeEach(() => useApp.setState({ datasets: [ds], activeId: "d1", history: [], future: [] } as never));
+
+  it("records no undo step and keeps redo", () => {
+    useApp.getState().recordHistory("an edit");
+    useApp.getState().undo();
+    const before = useApp.getState();
+    expect(before.future.length).toBe(1);
+    const actions = published();
+    const checked = (items: ContextMenuItem[]): (() => void)[] =>
+      items.flatMap((i) => ("submenu" in i ? checked(i.submenu) : "radio" in i && i.radio && i.checked && !i.disabled ? [i.run] : []));
+    const rows = MENUS.flatMap((m) => checked(buildAppMenuItems(m, actions, (s) => s)));
+    expect(rows.length).toBeGreaterThan(8);
+    for (const run of rows) run();
+    expect(useApp.getState().history).toBe(before.history);
+    expect(useApp.getState().future).toBe(before.future);
+  });
+});
