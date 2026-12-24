@@ -674,7 +674,7 @@ body {
 .qzk-ds:hover .qzk-menu-btn,
 .qzk-folder-head:hover .qzk-menu-btn,
 .qzk-menu-btn:hover,
-.qzk-menu-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
+.qzk-menu-btn:focus-visible { opacity: 1; }
 .qzk-menu-btn:hover { background-color: var(--surface-3); color: var(--text); }
 .qzk-menu-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; }
 

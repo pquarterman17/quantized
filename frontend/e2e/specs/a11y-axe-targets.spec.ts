@@ -89,6 +89,27 @@ test("the row menu button's hover fill stays 16x16 inside its 24x24 target", asy
   await expect(page.locator(".qzk-menu-btn").first()).toHaveCSS("padding", "4px 5px 4px 3px");
 });
 
+test("the row menu button shows on row hover and on keyboard focus", async ({ page }) => {
+  await classicLayout(page);
+  await gotoApp(page);
+  await loadData(page);
+  const row = page.locator(".qzk-ds").first();
+  const button = row.locator(".qzk-menu-btn");
+  await page.mouse.move(0, 0);
+  await expect(button).toHaveCSS("opacity", "0");
+  await row.hover();
+  await expect(button).toHaveCSS("opacity", "1");
+  await page.mouse.move(0, 0);
+  await expect(button).toHaveCSS("opacity", "0");
+  // Focus, then Tab away and back, so the keyboard is what put the focus there.
+  await button.focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Shift+Tab");
+  await expect(button).toBeFocused();
+  await expect(button).toHaveCSS("opacity", "1");
+  await expect(button).toHaveCSS("outline-style", "solid");
+});
+
 test("a floated tool window's help button is the size of its Close button", async ({ page }) => {
   await gotoApp(page); // the default window layout
   await loadData(page);
