@@ -149,12 +149,16 @@ def mcmc_sample(
 
 
 def _effective_sample_size(samples: NDArray[np.float64]) -> NDArray[np.float64]:
-    r"""Per-dimension ESS from the integrated autocorrelation time (Sokal 1997).
+    r"""Per-dimension ESS from the integrated autocorrelation time.
 
-    For each column the normalised autocorrelation is the inverse FFT of
+    For each column the normalised autocorrelation ``ρ`` is the inverse FFT of
     ``|FFT(z)|²`` (``z`` = mean-centred chain), zero-padded to avoid circular
-    wrap. ``τ = 1 + 2·Σ ρ_lag`` over positive-lag autocorrelations above 0.05,
-    and ``ESS = N / max(τ, 1)``. All-constant columns get ``ESS = N`` directly.
+    wrap. ``τ`` comes from Geyer's (1992) initial monotone positive sequence:
+    ``τ = -1 + 2·Σ Γ_m`` with ``Γ_m = ρ_2m + ρ_2m+1``, summed while positive
+    and made non-increasing; ``ESS = N / max(τ, 1)``. Summing every lag above
+    a fixed 0.05 (the MATLAB scaffold) picked up noise from all N lags:
+    independent draws of N = 1000 reported ESS 285. All-constant columns get
+    ``ESS = N`` directly.
     """
     n_kept, n_params = samples.shape
     ess = np.zeros(n_params, dtype=float)
@@ -171,8 +175,11 @@ def _effective_sample_size(samples: NDArray[np.float64]) -> NDArray[np.float64]:
     freq = np.fft.fft(z_active, n=nfft, axis=0)
     ac = np.real(np.fft.ifft(freq * np.conj(freq), axis=0))
     ac = np.asarray(ac / ac[0], dtype=float)  # normalise each column by lag-0
-    ac_pos = ac[1:n_kept]  # positive lags 1 … n_kept-1
-    tau = 1.0 + 2.0 * np.sum(ac_pos * (ac_pos > 0.05), axis=0)
+    n_pairs = n_kept // 2
+    pairs = ac[0 : 2 * n_pairs : 2] + ac[1 : 2 * n_pairs : 2]  # [n_pairs × active]
+    keep = np.logical_and.accumulate(pairs > 0, axis=0)
+    pairs = np.minimum.accumulate(np.where(keep, pairs, 0.0), axis=0)
+    tau = -1.0 + 2.0 * np.sum(pairs, axis=0)
     ess[active] = n_kept / np.maximum(tau, 1.0)
     return ess
 

@@ -55,8 +55,23 @@ def _length_unit_in(text: str) -> str | None:
     return None
 
 
+# Units only trusted inside the depth column's own "( )" / "[ ]": a bare "A"
+# elsewhere in a header is not a length.
+_DEPTH_HEADER_UNITS = {"a": "A", "ang": "A", "angs": "A", "å": "A", "mm": "mm", "cm": "cm"}
+
+
+def _depth_header_unit(x_header: str) -> str | None:
+    m = _PAREN_RE.match(x_header.strip()) or _BRACK_RE.match(x_header.strip())
+    if m is None or "depth" not in m.group(1).lower():
+        return None
+    return _DEPTH_HEADER_UNITS.get(m.group(2).strip().lower())
+
+
 def _detect_depth_unit(col_headers: Sequence[str], header_meta: Sequence[str]) -> str:
     """The column headers' own unit wins over a word in the vendor banner."""
+    own = _depth_header_unit(col_headers[0]) if col_headers else None
+    if own is not None:
+        return own
     for text in (" ".join(col_headers), " ".join(header_meta)):
         unit = _length_unit_in(text)
         if unit is not None:

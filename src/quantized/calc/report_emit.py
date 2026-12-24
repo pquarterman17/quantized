@@ -426,7 +426,8 @@ def from_batch_integrate(
     for i, row in enumerate(results):
         cells: list[Any] = [row.get("label", i)]
         if result.get("aligned"):
-            cells.append(row.get("shift_samples"))
+            unaligned = row.get("aligned") is False
+            cells.append("not aligned" if unaligned else row.get("shift_samples"))
         cells.extend(area_m[i] if i < len(area_m) else [None] * len(regions))
         rows.append(cells)
     n_failed = result.get("n_failed", 0)

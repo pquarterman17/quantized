@@ -17,13 +17,14 @@
 // clears it, and a cell click clears the column selection — so the block the
 // clipboard commands act on is always the one the user can see highlighted.
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { categoricalLevels } from "../../../lib/categorical";
 import { formulaTextAt } from "../../../lib/cellFormulaText";
 import { parseClipboardGrid } from "../../../lib/clipboardGrid";
 import { trimClipboardText } from "../../../lib/clipboardTrim";
 import { useEscapeSurface } from "../../../lib/escapeStack";
+import { clipboardHere } from "../../../lib/focusedDoc";
 import {
   cellAt,
   clampCell,
@@ -38,6 +39,7 @@ import {
   type GridBounds,
 } from "../../../lib/gridCursor";
 import { editRefusalNotice, isRederived } from "../../../lib/rederived";
+import { ownerDoc } from "../../../lib/ownDocument";
 import type { Dataset } from "../../../lib/types";
 import { mirrorEditWhy, refuseMirrorEdit } from "../../../store/mirrorEditRefusal";
 import { useApp } from "../../../store/useApp";
@@ -141,7 +143,10 @@ export function useGridCursor(ds: Dataset, view: WorksheetView, hooks: GridCurso
     return { rows: rows + (entryRow ? 1 : 0), cols: live?.cols ?? data.labels.length, hidden };
   };
   // Synchronous: the next key must already land on the grid, not on <body>.
-  const focusGrid = () => document.getElementById(gridId)?.focus({ preventScroll: true });
+  // The document the last key came from: the sheet may be in a window of its own.
+  const doc = useRef<Document | null>(null);
+  const byId = (id: string) => ownerDoc(doc.current?.documentElement).getElementById(id);
+  const focusGrid = () => byId(gridId)?.focus({ preventScroll: true });
   const place = (next: CellRange) => {
     setRange(next);
     setReveal((r) => ({ pos: next.focus.pos, column: next.focus.col, key: (r?.key ?? 0) - 1 })); // negative: never a row-reveal key
@@ -173,6 +178,7 @@ export function useGridCursor(ds: Dataset, view: WorksheetView, hooks: GridCurso
   };
 
   cellEdit.onKey = (e) => {
+    doc.current = ownerDoc(e.target as Node);
     const k = e.key;
     if (k === "Escape") {
       e.preventDefault();
@@ -207,7 +213,7 @@ export function useGridCursor(ds: Dataset, view: WorksheetView, hooks: GridCurso
     if (!range) return;
     if (readOnly) return view.blockOps.pasteBlock(); // refuses with the re-derived notice
     const { top, left } = rangeRect(range);
-    void navigator.clipboard
+    void clipboardHere()
       ?.readText()
       .then((raw) => {
         const text = trim ? trimClipboardText(raw) : raw; // "Paste with trimmed spaces"
@@ -226,7 +232,8 @@ export function useGridCursor(ds: Dataset, view: WorksheetView, hooks: GridCurso
   const onKeyDown = (e: React.KeyboardEvent): boolean => {
     // Only keys aimed at the grid itself: Enter on a focused toolbar button
     // must press that button, and a letter must not start a cell edit.
-    if (isField(e.target) || !document.getElementById(gridId)?.contains(e.target as Node)) return false;
+    doc.current = ownerDoc(e.target as Node);
+    if (isField(e.target) || !byId(gridId)?.contains(e.target as Node)) return false;
     const b = bounds();
     const accel = e.ctrlKey || e.metaKey;
     if (accel && e.key.toLowerCase() === "a" && b.rows > 0) {
@@ -295,7 +302,7 @@ export function useGridCursor(ds: Dataset, view: WorksheetView, hooks: GridCurso
       if (readOnly) setStatus(editRefusalNotice(ds));
       else hooks.onSetColumnValues(cur.focus.col);
     } else if (k === "ContextMenu" || (k === "F10" && e.shiftKey)) {
-      const box = document.getElementById(cellId(cur.focus.pos, cur.focus.col))?.getBoundingClientRect();
+      const box = byId(cellId(cur.focus.pos, cur.focus.col))?.getBoundingClientRect();
       hooks.onColumnMenu(cur.focus.col, box ? box.left : 0, box ? box.bottom : 0);
     } else if (isDeleteKey(e)) {
       cursorOps.clearBlock();

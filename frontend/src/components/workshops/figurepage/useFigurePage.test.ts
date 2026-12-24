@@ -332,7 +332,7 @@ describe("useFigurePage", () => {
       legend: { show: false, loc: "auto" },
       grid: true,
       spines: { top: true, right: true },
-      ticks: { minor: true },
+      ticks: { minor: "log" },
     });
     // MAIN #24: both sources default to auto (no saved fmt on a doc, no
     // configured fmt on the window's default view) -> x_fmt/y_fmt omitted.

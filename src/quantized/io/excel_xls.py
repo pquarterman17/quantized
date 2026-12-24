@@ -48,7 +48,9 @@ def _cell(book: Any, cell: Any) -> Any:
         return bool(value)
     if ctype == xlrd.XL_CELL_DATE:
         try:
-            return xlrd.xldate.xldate_as_datetime(value, book.datemode)
+            stamp = xlrd.xldate.xldate_as_datetime(value, book.datemode)
+            # A serial under 1 is a time of day, as openpyxl reads .xlsx.
+            return stamp.time() if 0 <= value < 1 else stamp
         except (xlrd.XLDateError, OverflowError, ValueError):
             return None
     if ctype == xlrd.XL_CELL_TEXT:

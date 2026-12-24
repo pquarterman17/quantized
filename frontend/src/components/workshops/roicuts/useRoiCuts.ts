@@ -330,9 +330,8 @@ export function useRoiCuts(): RoiCutsState {
   // entry, so a second consumer cannot reset geometry the first one dragged.
   useEffect(() => {
     if (!active || mapSector !== DEFAULT_MAP_SECTOR) return;
-    setMapSector(sectorDefaultsFor(active));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active?.id]);
+    setMapSectorFor(active.id, sectorDefaultsFor(active));
+  }, [active, mapSector, setMapSectorFor]); // once banked, every re-run returns early
 
   // ── Box card actions ──────────────────────────────────────────────────
 

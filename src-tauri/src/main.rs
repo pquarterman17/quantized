@@ -29,6 +29,7 @@ mod close_flow;
 mod close_guard;
 mod mac_menu;
 mod popout;
+mod popout_place;
 mod server_proc;
 mod shell_channel;
 mod shutdown;

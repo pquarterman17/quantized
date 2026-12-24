@@ -105,12 +105,12 @@ export function installCloseGuard(): () => void {
       .finally(() => (busy = false));
   };
 
-  window.addEventListener(CLOSE_REQUESTED, onRequest); // own-document: main-only (the shell dispatches it on the main window)
+  window.addEventListener(CLOSE_REQUESTED, onRequest); // own-document: main-only (the shell dispatches the close request to the main window)
   const armed = arm(true).catch((e: unknown) =>
     toast(`The unsaved-changes prompt on close is off: ${why(e)}`, "danger"),
   );
   return () => {
-    window.removeEventListener(CLOSE_REQUESTED, onRequest); // own-document: main-only (as above)
+    window.removeEventListener(CLOSE_REQUESTED, onRequest); // own-document: main-only (the shell dispatches the close request to the main window)
     void armed.then(() => arm(false)).catch(() => undefined);
   };
 }

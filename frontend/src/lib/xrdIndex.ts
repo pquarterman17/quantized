@@ -13,7 +13,7 @@ export const CU_KA1_A = 1.5406;
 /** Degrees 2θ — calc/xrd_index.DEFAULT_TOLERANCE_DEG and peakPhaseMatch's default. */
 export const DEFAULT_INDEX_TOLERANCE = 0.2;
 
-/** How a phase's systematic absences were decided (calc/xrd_index._absence_kind). */
+/** How a phase's systematic absences were decided (calc/xrd_index.phase_absences). */
 export type XrdAbsences = "structure factor" | "space group" | "lattice";
 
 export interface XrdPhaseChoice {

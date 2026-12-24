@@ -57,6 +57,7 @@ their order and exact scope; it does not make them complete:
 
 | Item | Plan / item |
 |------|-------------|
+| **GUI redesign (owner 2026-12-24): menus, toolbars, context menus and buttons** — eight menus with one home per command, a fixed Action bar, tools as dock tabs, one button system, one Delete with Undo; six phases, phase 1 is quick wins | GUI_REDESIGN_PLAN |
 | **PRIORITY (owner 2026-12-23): native file/project bridge for the installed Tauri app**, one shared path through the sidecar, pywebview moved onto it, unsaved-changes prompt on close; seven-PR plan | TAURI_NATIVE_BRIDGE_PLAN / PRIMARY SOFTWARE P1.1 / BUG-036 |
 | First-class categorical/text/metadata channels | PRIMARY SOFTWARE P1.4 |
 | Import Wizard multi-row metadata and complete error-role mapping | PRIMARY SOFTWARE P1.6 |

@@ -6,7 +6,7 @@
 
 import { getJSON, postJSON } from "./http";
 import type { XrdIndexResult, XrdPhaseChoice } from "../xrdIndex";
-import type { XrdMatchPattern, XrdMatchResult } from "../xrdMatch";
+import type { XrdMatchPattern, XrdMatchRequest, XrdMatchResult } from "../xrdMatch";
 import type { FftThicknessResult, PawleyResult, ReflectivityFftResult, WilliamsonHallResult } from "../reductionTypes";
 
 /** Crystallite size + microstrain from XRD peak positions and widths. */
@@ -114,19 +114,13 @@ export function xrdIndex(body: {
 
 /** Peaks -> ranked phases (built-in + supplied patterns) with multi-phase residual
  *  matching. The wavelength is required for 2θ and d input alike (fail closed). */
-export function xrdMatch(body: {
+export function xrdMatch(body: Partial<Omit<XrdMatchRequest, "patterns">> & {
   peaks: number[];
-  peak_unit?: "two_theta" | "d";
-  intensities?: number[];
   wavelength: number;
   tolerance: number;
   two_theta_min: number;
   two_theta_max: number;
   patterns?: XrdMatchPattern[];
-  include_builtin?: boolean;
-  max_phases?: number;
-  min_fom?: number;
-  chance_guard?: boolean;
 }, signal?: AbortSignal): Promise<XrdMatchResult> {
   return postJSON("/api/reductions/xrd-match", body, signal);
 }

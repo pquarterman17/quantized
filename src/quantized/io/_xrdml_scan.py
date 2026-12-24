@@ -30,7 +30,8 @@ _TILT_AXES = ("Psi", "Chi")
 class _Scan:
     """Per-scan data collected during the parse (1D concat + 2D classification)."""
 
-    __slots__ = ("tt_range", "tt_list", "counts", "sec_value", "sec_ranges", "att")
+    __slots__ = ("tt_range", "tt_list", "counts", "sec_value", "sec_ranges", "sec_lists", "att",
+                 "is_rate")
 
     def __init__(
         self,
@@ -47,8 +48,12 @@ class _Scan:
         # (start, end) per present secondary axis — start == end means the
         # axis was held fixed for this scan.
         self.sec_ranges = sec_ranges
+        # Explicit listPositions per secondary axis (overrides start/end).
+        self.sec_lists: dict[str, NDArray[np.float64]] = {}
         # Per-pixel attenuator factor already multiplied into ``counts`` (None = none).
         self.att: NDArray[np.float64] | None = None
+        # ``counts`` holds counts/s (<intensities unit="cps">).
+        self.is_rate = False
 
     def two_theta(self) -> NDArray[np.float64]:
         """This scan's per-pixel 2theta vector (listPositions or linspace)."""
@@ -59,6 +64,8 @@ class _Scan:
     def axis_vector(self, axis: str) -> NDArray[np.float64]:
         """The secondary axis as a per-pixel vector: constant when fixed,
         linspace(start, end) when the axis moved during the scan (coupled)."""
+        if axis in self.sec_lists:
+            return self.sec_lists[axis]
         start, end = self.sec_ranges[axis]
         if start == end:
             return np.full(self.counts.size, start)
@@ -280,7 +287,10 @@ def _build_2d_cloud(
 def _apply_intensity(
     counts: NDArray[np.float64], intensity: str, counting_time: float
 ) -> tuple[NDArray[np.float64], str]:
-    """counts -> (cps or counts, unit). cps needs a positive counting time."""
+    """counts -> (cps or counts, unit). cps needs a positive counting time;
+    ``"rate"`` says the values are cps already."""
+    if intensity == "rate":
+        return counts, "cps"
     if intensity == "cps" and not np.isnan(counting_time) and counting_time > 0:
         return np.asarray(counts / counting_time, dtype=float), "cps"
     return counts, "counts"

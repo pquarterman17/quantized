@@ -177,7 +177,7 @@ export function useFitYByX(): FitYByXState {
   // column that no longer appears in `byOptions`.
   useEffect(() => {
     if (byPartition.byCol === xCol || byPartition.byCol === yCol) byPartition.setByCol(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- byPartition omitted: By's options exclude X/Y, only an X/Y change collides
   }, [xCol, yCol]);
 
   const labelOf = (i: number) => columns.find((c) => c.index === i)?.label ?? (i < 0 ? "x" : `col ${i}`);
@@ -399,7 +399,7 @@ export function useFitYByX(): FitYByXState {
     setQueuedReport(null);
     void toReport(true);
     // `reportKey` captures every control that changes the emitted analysis.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- toReport/setStatus omitted: taken from the render that changed a dep
   }, [active, inputs, queuedReport, reportKey]);
 
   const resultBridge = useFitYByXResultBridge({

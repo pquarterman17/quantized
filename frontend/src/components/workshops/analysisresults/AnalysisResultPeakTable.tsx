@@ -1,4 +1,5 @@
 import { fmtValueErr } from "../../../lib/fitValueFormat";
+import { WINDOW_AREA_NOTE } from "../../../lib/peakFitReview";
 import { peakFitStatus } from "../../../lib/peakFitStatus";
 import type { PeakTable, PeakTableEntry } from "../../../lib/peakTable";
 import { Button } from "../../primitives";
@@ -48,7 +49,9 @@ export default function AnalysisResultPeakTable({ table, onExport }: {
         </tr></thead>
         <tbody>{rows.map((peak, index) => <tr key={peak.id} className={peak.excluded ? "excluded" : ""}>
           <td>{index + 1}</td><td>{peak.excluded ? "No" : "Yes"}</td>
-          {FIELDS.map(([field]) => <td key={field}>{estimate(peak, field)}</td>)}
+          {FIELDS.map(([field]) => field === "area" && peak.areaWindowed
+            ? <td key={field} title={WINDOW_AREA_NOTE}>{estimate(peak, field)} (window)</td>
+            : <td key={field}>{estimate(peak, field)}</td>)}
           <td>{peak.model}</td><td>{peak.status}</td>
         </tr>)}</tbody>
       </table>

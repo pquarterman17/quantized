@@ -29,6 +29,13 @@ describe("reference sticks -> match patterns", () => {
     ]);
   });
 
+  it("reads the overlays too for peak labels, under the phase's plain name", () => {
+    const all = patternsFromRefLines([...lines,
+      { id: "r7", axis: "x", value: 32.4, label: "(110)", groupId: "g4", groupLabel: "SrTiO3 (candidate) · λ 1.54060 Å", stick }], true);
+    expect(all.map((p) => p.name)).toEqual(["Au", "Other phase", "Si", "SrTiO3"]);
+    expect(all[3]!.wavelength).toBe(1.5406);
+  });
+
   it("hands each peak its accepted phase's matched line (null when unmatched)", () => {
     const r = { phases: [
       { name: "Au", matches: [{ peak_index: 0, label: "(111)" }] },

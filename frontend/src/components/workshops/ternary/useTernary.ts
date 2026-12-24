@@ -18,6 +18,7 @@ import { columnOptions, compositionPicks, type AuxColumn } from "./auxColumns";
 import { exportAuxFigure } from "./auxFigureExport";
 import { useWindowedActive, useWindowNote } from "./auxRowWindow";
 import { useFigurePreview, type FigurePreview } from "./auxFigurePreview";
+import { useFollowColumnPicks } from "../useFollowColumnPicks";
 import type { AuxFigureFormat } from "./AuxFigureFrame";
 import type { TernaryPicks } from "./ternaryRequest";
 import { sendTernary, ternaryTarget, type TernaryTarget } from "./ternaryTarget";
@@ -75,6 +76,8 @@ export function useTernary(): TernaryState {
   const [title, setTitle] = useState("");
   const [fmt, setFmt] = useState<AuxFigureFormat>(() => exportFormatFor(AUX_EXPORT_FORMATS) as AuxFigureFormat);
 
+  const [seededFor, setSeededFor] = useState<string | null>(null);
+
   // Column indices from the PREVIOUS dataset would silently plot the wrong
   // columns, so re-derive the picks whenever the active dataset changes.
   useEffect(() => {
@@ -88,23 +91,44 @@ export function useTernary(): TernaryState {
     setPicks(saved ? saved.picks : { a, b, c, colorBy: req?.z ?? null });
     setFieldState(saved ? saved.field : req?.z === undefined ? DEFAULT_TERNARY_FIELD : { ...DEFAULT_TERNARY_FIELD, kind: "contour" });
     setTitle(activeName);
+    setSeededFor(activeId);
     // The dataset's identity and name are the reset triggers; `data` is
     // re-read each time but must not reset picks on a row-state edit.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits data/savedFigures: seed per sheet (id, name) only, never on a row edit or a save
   }, [activeId, activeName]);
 
   // The gallery's "Ternary map" tile asks for a map kind; with no Z column
   // yet, the first channel after the composition is the obvious choice.
   const kindHint = useAuxFigureStore((s) => s.ternaryKindHint);
+  // Waits for this sheet's picks to be seeded: on the opening mount they are not yet, and applying the hint to the
+  // placeholders would overwrite (and save over) the dataset's saved choices.
   useEffect(() => {
-    if (!kindHint || !data) return;
+    if (!kindHint || !data || !activeId || seededFor !== activeId) return;
     useAuxFigureStore.setState({ ternaryKindHint: null });
     const nextField = { ...field, kind: kindHint };
     const nextPicks = picks.colorBy === null && isMapKind(kindHint) ? { ...picks, colorBy: defaultZ(data.labels.length, picks) } : picks;
-    commit(nextPicks, nextField);
-    // Reacts only to a NEW hint; the rest is read at that moment.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kindHint]);
+    setPicks(nextPicks);
+    setFieldState(nextField);
+    saveFigure(activeId, { picks: nextPicks, field: nextField });
+  }, [kindHint, data, activeId, seededFor, picks, field, saveFigure]); // acts only while a hint is pending
+
+  // A column added/removed under a pick follows it by label (../useFollowColumnPicks).
+  useFollowColumnPicks(active, (follow) => {
+    if (!data) return;
+    const d = compositionPicks(data, 3);
+    const opt = (c: number | undefined): number | undefined => (c === undefined ? undefined : (follow(c) ?? undefined));
+    const next: TernaryPicks = {
+      ...picks,
+      a: follow(picks.a) ?? d[0],
+      b: follow(picks.b) ?? d[1],
+      c: follow(picks.c) ?? d[2],
+      colorBy: picks.colorBy === null ? null : follow(picks.colorBy),
+      ...(picks.ea === undefined ? {} : { ea: opt(picks.ea), eb: opt(picks.eb), ec: opt(picks.ec) }),
+    };
+    if (JSON.stringify(next) === JSON.stringify(picks)) return;
+    if (activeId && savedFigures[activeId]) commit(next, field);
+    else setPicks(next);
+  });
 
   /** Apply a user choice AND remember it for this dataset (project-saved). */
   function commit(nextPicks: TernaryPicks, nextField: TernaryField): void {

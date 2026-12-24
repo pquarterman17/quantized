@@ -14,5 +14,5 @@ import type { ViewportSize } from "./workspaceParseCore";
  *  threading it through explicitly keeps the worker path byte-for-byte
  *  identical to the synchronous path's prior (implicit) default. */
 export function currentViewport(): ViewportSize {
-  return { width: window.innerWidth, height: window.innerHeight };
+  return { width: window.innerWidth, height: window.innerHeight }; // own-document: main-only (saved tool rects are clamped to the main window)
 }

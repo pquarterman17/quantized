@@ -86,10 +86,11 @@ def fit_directed(
     out["params"] = []
     if "peaks" in out:
         out["peaks"] = [_restore(p, top) for p in out["peaks"]]
-    if out.get("bgCoeffs"):
-        coeffs = [-c for c in out["bgCoeffs"]]
-        coeffs[0] += top
-        out["bgCoeffs"] = coeffs
+    for key in ("bgCoeffs", "bgCoeffsScaled"):
+        if out.get(key):
+            coeffs = [-c for c in out[key]]
+            coeffs[0] += top
+            out[key] = coeffs
     return out
 
 

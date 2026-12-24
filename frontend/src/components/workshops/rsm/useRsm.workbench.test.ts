@@ -156,3 +156,16 @@ describe("RSM analysis out-of-date state", () => {
     expect(result.current.error).toBeNull(); // fail-before: "boom" under d2
   });
 });
+
+describe("RSM re-analysis of an out-of-date result", () => {
+  it("does not bring the old count's peaks back as current when the new run fails", async () => {
+    const { result } = await found();
+    act(() => result.current.setNPeaks(3));
+    expect(result.current.stale).toBe(true);
+    vi.mocked(analyzeRsm).mockRejectedValueOnce(new Error("boom"));
+    await act(async () => { await result.current.analyze(); });
+    expect(result.current.error).toBe("boom");
+    expect(result.current.peaks).toBeNull();
+    expect(useApp.getState().rsmPeaks).toBeNull();
+  });
+});

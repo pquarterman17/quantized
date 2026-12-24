@@ -38,7 +38,7 @@ export default function DoeEffects({ data, active, meta }: { data: DataStruct; a
       <summary className="qzk-ds-meta">Effects (Pareto and half-normal)</summary>
       {!cur && <div className="qzk-ds-meta" style={hint}>computing…</div>}
       {cur?.error && <div className="qzk-ds-meta" style={hint}>{cur.error}</div>}
-      {cur?.out && (active && meta && active.data === data
+      {cur?.out && (active && meta
         ? <DoeEffectsBook active={active} meta={meta} out={cur.out}><EffectsView out={cur.out} /></DoeEffectsBook>
         : <EffectsView out={cur.out} />)}
     </details>

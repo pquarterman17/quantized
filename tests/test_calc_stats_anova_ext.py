@@ -251,3 +251,24 @@ def test_long_to_cells_flags_unbalanced() -> None:
     out = long_to_cells(_UNBAL_VALS, _UNBAL_A, _UNBAL_B)
     assert out["balanced"] is False
     assert out["cell_counts"] == [[2, 5, 3], [3, 2, 4]]  # levels sort: hi<lo, x<y<z
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        [[5.1] * 3] * 4,  # constant
+        [[0.1 * i + 0.2 * j for j in range(3)] for i in range(4)],  # purely additive
+    ],
+)
+def test_repeated_measures_refuses_zero_error_variance(data):
+    """Returned F = inf, p = 0 ("significant") from pure rounding noise."""
+    with pytest.raises(ValueError, match="error variance is zero"):
+        repeated_measures_anova(data)
+
+
+def test_unbalanced_refuses_zero_error_variance():
+    with pytest.raises(ValueError, match="error variance is zero"):
+        anova2_unbalanced(
+            np.array([0.1, 0.1, 0.1, 0.7, 0.7, 0.2, 0.3, 0.3]),
+            [0, 0, 0, 0, 0, 1, 1, 1], [0, 0, 0, 1, 1, 0, 1, 1],
+        )
