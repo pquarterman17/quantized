@@ -214,6 +214,9 @@ def fit_linear_model(
     sse = float(resid @ resid)
     ybar = float(y.mean())
     sst = float(((y - ybar) ** 2).sum())
+    if float(np.ptp(y)) == 0.0:  # a constant response: nothing but rounding noise
+        resid = np.zeros(n)
+        sse = sst = 0.0
     ssm = max(sst - sse, 0.0)
     df_model = p - 1
     mse = sse / df_error

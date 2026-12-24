@@ -75,7 +75,7 @@ _GREEK_COMMANDS = frozenset(
         "alpha", "beta", "gamma", "delta", "epsilon", "varepsilon", "zeta",
         "eta", "theta", "vartheta", "iota", "kappa", "lambda", "mu", "nu",
         "xi", "pi", "rho", "sigma", "varsigma", "tau", "upsilon", "phi",
-        "varphi", "chi", "psi", "omega",
+        "varphi", "varpi", "chi", "psi", "omega",
         "Gamma", "Delta", "Theta", "Lambda", "Xi", "Pi", "Sigma", "Upsilon",
         "Phi", "Psi", "Omega",
     }
@@ -262,14 +262,15 @@ def common_stem(names: Sequence[str]) -> str:
     return re.sub(r"(?:[^\w%)\]]|_)+$", "", p).strip()
 
 
-def quantity_text(shown: Sequence[str]) -> str:
+def quantity_text(shown: Sequence[str], unit: str = "") -> str:
     """One unit group's quantity text: every name joined while there are at most three or the list
-    fits ``_MAX_LIST_CHARS``, else the stem the names share, else "Value" -- never a count and never
-    an ellipsis (printed in an export it reads as a defect). Screen leg: ``sharedAxisTitle``."""
+    fits ``_MAX_LIST_CHARS``, else the stem the names share, else nothing: the unit alone titles the
+    axis ("Value" only where there is no unit either) -- never a count and never an ellipsis
+    (printed in an export it reads as a defect). Screen leg: ``sharedAxisTitle``."""
     joined = ", ".join(shown)
     if len(shown) <= _MAX_TITLE_NAMES or len(joined) <= _MAX_LIST_CHARS:
         return joined
-    return common_stem(shown) or "Value"
+    return common_stem(shown) or ("" if unit else "Value")
 
 
 _SOURCE_PREFIX = re.compile(r"^(.+?): (.+)$")
@@ -292,7 +293,7 @@ def shared_axis_title(series: Sequence[_Labelled], strip_source: bool = False) -
     """The auto title of a Y axis that carries several series: a JOINT title.
 
     Series are grouped by unit in first-appearance order; each group names
-    its distinct quantities ("R1, R2 (ohm)"; past three that do not fit: their stem, else "Value")
+    its distinct quantities ("R1, R2 (ohm)"; past three that do not fit: their stem, else the unit)
     and groups are joined with " / " ("Resistance (ohm) / Voltage (V)"), so
     a mixed-unit axis is no longer blank (origin gap audit 2 #11). Every
     series sharing one quantity and unit keeps "Moment (emu)". Reads the
@@ -319,7 +320,7 @@ def shared_axis_title(series: Sequence[_Labelled], strip_source: bool = False) -
         )
         raw = [m.group(2) for m in found if m] if bare else all_names
         shown = [n for n in dict.fromkeys(raw) if n]
-        quantity = quantity_text(shown)
+        quantity = quantity_text(shown, unit)
         part = f"{quantity} ({display_unit(unit)})".strip() if unit else quantity
         if part:
             parts.append(part)

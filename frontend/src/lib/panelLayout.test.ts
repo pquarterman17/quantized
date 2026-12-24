@@ -315,3 +315,30 @@ describe("cumulativeOffsets", () => {
     expect(cumulativeOffsets([], 8)).toEqual([]);
   });
 });
+
+describe("the import's own stack shares an X axis only where the frames meet", () => {
+  const stack = (gap: number, fmt?: PanelPos["fmt"]): PanelPos[] => [
+    { row: 0, col: 0, xLim: [0, 1], pageRect: { left: 0.1, top: 0.1, width: 0.8, height: 0.3 }, ...(fmt ? { fmt } : {}) },
+    { row: 1, col: 0, xLim: [0, 1], pageRect: { left: 0.1, top: 0.4 + gap, width: 0.8, height: 0.3 } },
+  ];
+
+  it("frames that touch: the upper panel has no X numbers", () => {
+    expect([...suppressedXIndices(stack(0))]).toEqual([0]);
+    expect(rowBoundaryGaps(stack(0), 2)).toEqual([0]);
+  });
+
+  it("a gap between the frames: both panels keep their X axis", () => {
+    expect([...suppressedXIndices(stack(0.1))]).toEqual([]);
+    expect(rowBoundaryGaps(stack(0.1), 2)).toEqual([8]);
+  });
+
+  it("across a gap, numbers the file hides stay hidden", () => {
+    expect([...suppressedXIndices(stack(0.1, { x: { lines: { labels: { show: false } } } }))]).toEqual([0]);
+  });
+
+  it("across a gap, a layer with no X axis line on either side gets no numbers", () => {
+    expect([...suppressedXIndices(stack(0.1, { x: { lines: { line: { show: false }, opposite: { line: false } } } }))]).toEqual([0]);
+    // only the far side off: the axis is there, so are its numbers
+    expect([...suppressedXIndices(stack(0.1, { x: { lines: { opposite: { line: false } } } }))]).toEqual([]);
+  });
+});

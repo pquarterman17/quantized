@@ -124,19 +124,18 @@ export function useRsm(): RsmState {
       overlayCleared.current = false;
       if (peaks?.length && active) setRsmPeaks({ datasetId: active.id, peaks });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- reacts to the mark only
-  }, [stale]);
+  }, [stale, peaks, active, setRsmPeaks]); // only a flip of `stale` has anything to do
 
   // A new active dataset invalidates the current analysis.
+  const { record } = stamp; // a state setter: stable
   useEffect(() => {
     seq.current++;
-    stamp.record(null);
+    record(null);
     setBusy(false);
     setPeaks(null);
     setStrain(null);
     setError(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `stamp` is a fresh object each render
-  }, [active]);
+  }, [active, record]);
 
   async function analyze(): Promise<void> {
     if (!active || !isRsm) return;
@@ -144,6 +143,7 @@ export function useRsm(): RsmState {
     setBusy(true);
     setError(null);
     setStrain(null);
+    if (stale) setPeaks(null); // forgetting the stamp must not pass the old count's peaks off as current
     stamp.record(null);
     try {
       // #38 deferred edge: resolve the active dataset's full data first. A lazy

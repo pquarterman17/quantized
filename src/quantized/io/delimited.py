@@ -46,6 +46,7 @@ from quantized.io._origin_ascii_header import (
     origin_ascii_ambiguous,
     origin_ascii_rows,
 )
+from quantized.io._prose_reject import reject_prose
 from quantized.io._space_header import regroup_space_header
 from quantized.io._text_header import text_x_note
 from quantized.io._text_lines import is_markdown_rule, normalize_pipe_line
@@ -242,6 +243,7 @@ def import_csv(
             evidence=dc_found)
     elif delim != ",":  # with a comma delimiter, "1,5" is already two cells
         reject_comma_numbers(path.name, col_headers, matrix, data_tokens)
+    reject_prose(path.name, text, delim, matrix, data_tokens)
     args = ((header_row, data_start, units_row), delim, text, comma_path, comma_cols)
     comma_notes = qn.import_notes(col_headers, matrix, data_tokens, lazy_tokens, *args)
     neg = isinstance(time_column, int) and time_column < 0

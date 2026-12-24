@@ -129,6 +129,12 @@ _QUANTUM_SAFETY_FACTOR = 2.0
 # real jitter/pitch boundary.
 _JITTER_SEPARATION = 10.0
 
+# Widest a jitter cluster may be, as a fraction of the pitch. Round-trip noise
+# is many orders below this; two interleaved sets of grid lines (merged maps
+# with a small motor offset) are above it, and merging them would silently
+# drop half the points and move the rest.
+_MAX_CLUSTER_SPAN = 0.01
+
 _MIN_POINTS = 4  # smallest possible 2x2 grid
 
 
@@ -230,6 +236,9 @@ def _axis_clusters(
     sums = np.bincount(cluster_id, weights=raw, minlength=n_clusters)
     counts = np.bincount(cluster_id, minlength=n_clusters)
     centers = np.asarray(sums / counts, dtype=float)
+    span = float(np.max(raw[np.cumsum(counts) - 1] - raw[np.cumsum(counts) - counts]))
+    if span > _MAX_CLUSTER_SPAN * float(np.median(np.diff(centers))):
+        return None
     if n_clusters == 2:
         return centers, cluster_id  # a single pitch is trivially "uniform"
     pitches = np.diff(centers)

@@ -8,7 +8,7 @@
 // expands ancestors and scrolls the row into view. A dataset the current
 // scope already shows is left alone, so an ordinary import is unchanged.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import type { LibraryHierarchy } from "../../lib/libraryHierarchy";
 import type { Dataset } from "../../lib/types";
@@ -39,8 +39,9 @@ export function useRevealImported(
     [],
   );
 
-  // Decide on the render that already shows the batch's datasets.
-  useEffect(() => {
+  // Decide on the render that already shows the batch's datasets. An effect
+  // event: only a finished batch may consume the pre-import snapshot.
+  const reveal = useEffectEvent(() => {
     const seen = before.current;
     if (!seen || finished === 0) return;
     before.current = null;
@@ -48,6 +49,6 @@ export function useRevealImported(
     if (ids.length === 0) return;
     const target = activeId && ids.includes(activeId) ? activeId : ids[ids.length - 1];
     if (!shown.byKey.has(`worksheet:${target}`)) requestReveal(target);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fires once per finished batch
-  }, [finished]);
+  });
+  useEffect(() => reveal(), [finished]);
 }

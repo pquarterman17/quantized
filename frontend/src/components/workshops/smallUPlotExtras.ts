@@ -22,6 +22,8 @@ export interface EdgeLabel {
 export interface PlotFrame {
   left: number;
   width: number;
+  /** Px between the plot area and the plot's right edge, so a plot under it can take the same area. */
+  right?: number;
   top: number;
   height: number;
   min: number;
@@ -126,7 +128,7 @@ export function reportFrame(report: (f: PlotFrame) => void): (u: uPlot) => void 
       const sc = u.scales[k];
       return sc && sc.min != null && sc.max != null ? [sc.min, sc.max] : undefined;
     };
-    const f: PlotFrame = { left: u.bbox.left / dpr, width: u.bbox.width / dpr, top: u.bbox.top / dpr, height: u.bbox.height / dpr, min: u.scales.x.min ?? 0, max: u.scales.x.max ?? 1, ...(range("y") ? { y: range("y") } : {}), ...(range("y2") ? { y2: range("y2") } : {}) };
+    const f: PlotFrame = { left: u.bbox.left / dpr, width: u.bbox.width / dpr, right: u.width - (u.bbox.left + u.bbox.width) / dpr, top: u.bbox.top / dpr, height: u.bbox.height / dpr, min: u.scales.x.min ?? 0, max: u.scales.x.max ?? 1, ...(range("y") ? { y: range("y") } : {}), ...(range("y2") ? { y2: range("y2") } : {}) };
     const key = JSON.stringify(f);
     if (key === last) return;
     last = key;

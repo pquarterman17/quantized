@@ -69,3 +69,18 @@ def test_vft_recovers_parameters_below_one_kelvin() -> None:
     assert vft["T0"] == pytest.approx(0.08, rel=1e-3)
     assert vft["Ea_eV"] == pytest.approx(5e-5, rel=1e-3)
     assert vft["tau0"] == pytest.approx(1e-6, rel=1e-2)
+
+
+def test_hall_sweep_oe_data_read_as_tesla_errs_in_a_known_direction() -> None:
+    """Pins the recheck guidance for results made from Oe data sent as tesla:
+    the field axis is 1e4 too large, so the slope (hence R_H and mobility) is
+    1e4 too SMALL and the carrier and sheet densities 1e4 too LARGE."""
+    field_oe = [0.0, 10000.0, 20000.0]
+    r_xy = [0.0, -1.0, -2.0]
+    right = electrical.hall_analysis(field_oe, r_xy, thickness=1e-5, sigma=100.0, field_unit="Oe")
+    wrong = electrical.hall_analysis(field_oe, r_xy, thickness=1e-5, sigma=100.0, field_unit="T")
+    assert right["r_h"] == pytest.approx(-0.1, rel=1e-12)  # 1 ohm/T * 1e-5 cm * 1e4
+    for key in ("r_h", "mobility"):
+        assert wrong[key] == pytest.approx(right[key] * 1e-4, rel=1e-12)
+    for key in ("carrier_density", "sheet_density"):
+        assert wrong[key] == pytest.approx(right[key] * 1e4, rel=1e-12)

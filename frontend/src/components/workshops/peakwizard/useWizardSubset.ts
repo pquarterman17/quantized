@@ -15,7 +15,7 @@ export function useWizardSubset(activeId: string | undefined): WizardSubset | nu
   const rangeKey = item ? JSON.stringify([item.range, item.rowRange, item.rowIds]) : "";
   return useMemo(
     () => (item && (item.range !== null || item.rowRange || item.rowIds !== null) ? { range: item.range, rowRange: item.rowRange, rowIds: item.rowIds } : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- rangeKey is every field of `item` this reads
     [rangeKey],
   );
 }

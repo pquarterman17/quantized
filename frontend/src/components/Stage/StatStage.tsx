@@ -219,7 +219,7 @@ export default function StatStage() {
       <div
         ref={trayRef}
         className="qzk-glass qzk-float-tools"
-        style={{ gap: 10, padding: "6px 10px", flexWrap: "wrap", maxWidth: "calc(100% - 24px)", justifyContent: "center", maxHeight: `${TRAY_OPEN_SHARE * 100}%`, overflow: "auto" }}
+        style={{ gap: 10, padding: "6px 10px", flexWrap: "wrap", alignItems: "center", maxWidth: "calc(100% - 24px)", justifyContent: "center", maxHeight: `${TRAY_OPEN_SHARE * 100}%`, overflow: "auto" }}
       >
         {!inBar && <button
           aria-label="Cartesian plot"

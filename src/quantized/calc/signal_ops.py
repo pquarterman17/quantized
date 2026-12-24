@@ -359,7 +359,11 @@ def run_signal_op(
                 hits = np.flatnonzero(mask)
                 flagged[c] = [int(i) for i in (hits if kept is None else kept[hits])]
     # Same rows, same order (or the kept subset, in order): sidecars stay valid.
-    meta = dict(data.metadata) if kept is None else slice_row_sidecars(data.metadata, kept.tolist())
+    meta = (
+        dict(data.metadata)
+        if kept is None
+        else slice_row_sidecars(data.metadata, kept.tolist(), int(data.time.size))
+    )
     for k in _ROSTER_KEYS:
         meta.pop(k, None)
     meta["signalOp"] = {"method": method, "args": a, "sourceChannels": chans}

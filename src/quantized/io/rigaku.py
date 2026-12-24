@@ -13,6 +13,7 @@ source shown here 0-indexed):
 
 from __future__ import annotations
 
+import math
 import struct
 from pathlib import Path
 from typing import Any
@@ -56,13 +57,20 @@ def import_rigaku_raw(
 
     if step_size == 0:
         raise ValueError(f"zero step size (variable-step scans unsupported): {path.name}")
-    if step_size < 0 or step_size > 10:
+    if not 0 < step_size <= 10:
         raise ValueError(f"implausible step size ({step_size:.6g} deg): {path.name}")
+    if not math.isfinite(start_angle):
+        raise ValueError(f"implausible start angle ({start_angle}): {path.name}")
 
     n_avail = (n_bytes - _HEADER_SIZE) // 4
     if num_points == 0 or num_points > n_avail:
         if n_avail == 0:
             raise ValueError(f"no data bytes after header: {path.name}")
+        if num_points > n_avail and not allow_partial:
+            raise ValueError(
+                f"truncated .raw: header claims {num_points} points but only {n_avail} "
+                f"are present; pass allow_partial=True to import them: {path.name}"
+            )
         num_points = n_avail
 
     first_range_end = _HEADER_SIZE + num_points * 4

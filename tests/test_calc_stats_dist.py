@@ -127,3 +127,16 @@ def test_errors() -> None:
         required_n(0.0)
     with pytest.raises(ValueError, match="criterion"):
         stepwise_regression([_Z], _Z, criterion="cp")
+
+
+def test_constant_sample_is_refused_not_ranked() -> None:
+    """Identical values gave a NaN-AIC normal fit and a degenerate 'best' family."""
+    with pytest.raises(ValueError, match="vary"):
+        fit_distribution(np.full(8, 3.0), "normal")
+    with pytest.raises(ValueError, match="no distribution family"):
+        fit_distributions(np.full(8, 3.0))
+
+
+def test_constant_data_refusal_says_why() -> None:
+    with pytest.raises(ValueError, match="no distribution family could be fitted: .*vary"):
+        fit_distributions(np.full(8, 3.0))

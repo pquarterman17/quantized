@@ -11,12 +11,14 @@ import type { RowRange } from "../../lib/rowRange";
 import { analysisView } from "../../lib/rowstate";
 import type { Dataset } from "../../lib/types";
 
-export function useStatRows(active: Dataset | null, rowRange: RowRange | null | undefined): ReturnType<typeof analysisView> {
+export function useStatRows(active: Dataset | null, rowRange: RowRange | null | undefined): ReturnType<typeof analysisView> & { /** The window applied, or null. */ window: RowRange | null } {
   const { from, to } = rowRange ?? {}; // by value: a window's view is a fresh object
   return useMemo(() => {
     const ranged = from === undefined ? null : rangedAnalysisView(active, { from, to: to! });
-    const view = ranged && !ranged.refusal ? ranged : analysisView(active);
+    const applied = ranged && !ranged.refusal ? ranged : null;
+    const { data, rowIds } = applied ?? analysisView(active);
+    const window = applied && from !== undefined ? { from, to: to! } : null;
     // A SIMS element's rows filled between its own depths are blank cells here, never values to summarise (lib/measuredRows).
-    return active && view.data ? { ...view, data: blankFilledCells(active.data, view.data, view.rowIds) } : view;
+    return { data: active && data ? blankFilledCells(active.data, data, rowIds) : data, rowIds, window };
   }, [active, from, to]);
 }

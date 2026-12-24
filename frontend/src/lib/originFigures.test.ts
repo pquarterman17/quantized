@@ -1092,6 +1092,17 @@ describe("coincidentOverlayGroups / resolveSpatialPanels (decode-plan #36/#54 re
       expect(result!.droppedOverlays).toBe(0); // only a 2-group here — nothing dropped
     });
 
+    it("gives a merged panel the box sides of both layers (F-1527: PNR Graph24 lost its top line)", () => {
+      const sided = (e: OriginFigureEntry, axis_sides: OriginFigure["axis_sides"]) => ({ ...e, figure: { ...e.figure, axis_sides } });
+      const merged = (upper: OriginFigure["axis_sides"]) =>
+        resolveSpatialPanels([sided(reflectivity, ["bottom", "left"]), sided(nuclearSld, ["bottom", "left"]), sided(magneticSld, upper)], [ds])!.panels;
+      const off = { lines: { opposite: { line: false, ticks: false } } };
+      expect(merged(["top", "right"])[1].fmt).toBeUndefined();
+      expect(merged(["right"])[1].fmt).toEqual({ x: off });
+      expect(merged([])[1].fmt).toMatchObject({ x: off, y2: { lines: { line: { show: false } } } });
+      expect(merged(["right"])[0].fmt).toEqual({ x: off, y: off, y2: {} }); // a panel of one layer: its own sides
+    });
+
     it("leaves a fully spatially-distinct ≥2-layer family as one panel per layer (unmerged, unaffected)", () => {
       const l1 = entry("f1", 1, { frame: { left: 0, top: 0, right: 100, bottom: 45 }, page: { width: 100, height: 100 } });
       const l2 = entry("f2", 2, { frame: { left: 0, top: 55, right: 100, bottom: 100 }, page: { width: 100, height: 100 } });

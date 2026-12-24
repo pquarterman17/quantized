@@ -1100,7 +1100,10 @@ body {
 /* The legend's automatic face is see-through (LEGEND_FACE_ALPHA, 0.2) with no blur, so a curve under it stays visible; the border stays opaque.
    A background the user set is an inline style and wins (legendLookCss). */
 .qzk-legend { background: color-mix(in srgb, var(--glass) 24%, transparent); backdrop-filter: none; padding: 6px 10px; display: flex; flex-direction: column; gap: 4px; }
-.qzk-legend-label { display: inline-block; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; } /* a 5000-char column name ellipsizes; the full name is the title */
+/* A name longer than its row takes a second line (long names mostly differ at their END: "Sample stage thermometer channel 4 (K)"),
+   then an ellipsis: a 5000-character column name stays two lines. The full name is the title. A tiny frame keeps one line. */
+.qzk-legend-label { display: -webkit-inline-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 280px; min-width: 0; overflow: hidden; overflow-wrap: anywhere; white-space: normal; vertical-align: bottom; }
+:is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend .qzk-legend-label { -webkit-line-clamp: 1; }
 .qzk-legend-content { display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; gap: var(--lg-gap, 4px); overflow: auto; }
 .qzk-legend-cols { display: flex; flex-direction: row; gap: 1.2em; align-items: flex-start; } /* PlotView.legendLook columns: one .qzk-legend-col per column, the rows as matplotlib splits them */
 .qzk-legend-col { display: flex; flex-direction: column; gap: var(--lg-gap, 4px); }
@@ -1194,8 +1197,6 @@ body {
 .qzk-legend.out .it { font-size: var(--lg-fs, var(--font-size-sm)); }
 .qzk-legend.out .it .qz-icon-btn { display: none; }
 .qzk-legend.out .qzk-legend-toggle { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.qzk-legend-label { min-width: 0; overflow-wrap: anywhere; }
-.qzk-legend.out .qzk-legend-label { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* Owner 2026-07-09 (item 2, "up the default x/y axis legend and label
    size"): one step up the density-scaled type ramp from --font-size-sm
    (was 11px @ regular) to --font-size (13px @ regular / 12 compact / 14
@@ -1831,7 +1832,8 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 @container (min-width: 560px) { .qzk-quick-builder-grid { grid-template-columns: minmax(220px, 1fr) minmax(300px, 1.35fr); } .qzk-quick-builder-grid > :last-child { grid-column: 1 / -1; } }
 @container (min-width: 800px) { .qzk-quick-builder-grid { grid-template-columns: minmax(220px, .8fr) minmax(300px, 1.5fr) minmax(240px, .8fr); } .qzk-quick-builder-grid > :last-child { grid-column: auto; } }
 /* P3.5 Recipe Library — browse-first rows; operations stay in each manager. */
-.qz-recipe-library-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.qz-recipe-library-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.qz-recipe-library-toolbar > * { flex: none; white-space: nowrap; } /* the row breaks between controls, never inside one */
 .qz-recipe-library-count { margin-left: auto; color: var(--text-faint); font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--type-micro); }
 .qz-recipe-library-warning { margin-bottom: 8px; padding: 8px 10px; border: 1px solid var(--warn); border-radius: var(--radius-sm); color: var(--text-dim); }
 .qz-recipe-library-context { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-1); color: var(--text-dim); }

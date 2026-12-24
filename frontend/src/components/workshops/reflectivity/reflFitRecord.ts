@@ -263,6 +263,8 @@ function decodeLayer(v: unknown): ModelLayer {
     roughness: need(num(v.roughness), "roughness"),
     sld: need(num(v.sld), "sld"),
   };
+  const name = str(v.name);
+  if (name) layer.name = name;
   const isld = num(v.isld);
   const msld = num(v.msld);
   const mangle = num(v.mangle);

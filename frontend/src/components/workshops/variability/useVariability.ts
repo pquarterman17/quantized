@@ -113,7 +113,7 @@ export function useVariability(): VariabilityState {
     setFactorBCol(d.b);
     setResponseCol(d.response);
     setFactorsOk(d.ok);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- omits `grouped`: defaults per sheet only; column changes are followed below
   }, [active?.id]);
   // A column added/removed under a pick follows it by label (../useFollowColumnPicks).
   useFollowColumnPicks(grouped, (follow) => {

@@ -129,6 +129,7 @@ export const FREEZE_ADAPTERS: Readonly<Record<string, Adapter>> = {
   "doe-design": both,
   "doe-effects": both,
   "profiler": both,
+  "phase-identification": both,
   "peak-analysis": none,
   "curve-fit": none,
   "reflectivity-fit": none,

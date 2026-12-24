@@ -4,6 +4,7 @@ are found at the expected positions."""
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 import numpy as np
@@ -362,3 +363,14 @@ def test_integrate_batch_empty_window_fails_alone_over_the_wire() -> None:
     assert first["ok"] is False and first["n_points"] == 0 and first["area"] is None
     assert second["ok"] is True
     assert second["area"] == pytest.approx(float(np.trapezoid(y[sel], x[sel])), rel=1e-12)
+
+
+def test_split_pearson_heavy_tail_area_is_a_finite_flagged_number_on_the_wire() -> None:
+    x = [i * 0.025 for i in range(4001)]
+    y = [100.0 * math.exp(-4.0 * math.log(2.0) * (v - 50.0) ** 2) + 3.0 * v for v in x]
+    body = client.post("/api/peaks/fit", json={
+        "x": x, "y": y, "x_lo": 44, "x_hi": 56, "seed_center": 50,
+        "model": "Split Pearson VII", "bounded": True,
+    }).json()
+    assert body["area_windowed"] is True
+    assert body["area"] == pytest.approx(172.15, rel=1e-3)

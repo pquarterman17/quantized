@@ -20,6 +20,7 @@ from quantized.calc.force_header import header_hints, header_notes
 from quantized.calc.force_input import Columns, build_branches
 from quantized.heavy_import import heavy_imports
 from quantized.routes._errors import call_calc
+from quantized.routes._export_common import _attachment, _safe_name
 
 router = APIRouter(prefix="/api/force-curve", tags=["force-curve"])
 
@@ -217,11 +218,5 @@ def figure(req: ForceFigureRequest) -> Response:
         render_force_figure, res, title=req.title, fmt=req.fmt, style=req.style, dpi=req.dpi
     )
     mime = {"png": "image/png", "pdf": "application/pdf", "svg": "image/svg+xml"}[req.fmt]
-    safe = (
-        "".join(c if c.isalnum() or c in "-_." else "_" for c in req.filename)[:80] or "force-curve"
-    )
-    return Response(
-        content=data,
-        media_type=mime,
-        headers={"Content-Disposition": f'attachment; filename="{safe}.{req.fmt}"'},
-    )
+    safe = _safe_name(req.filename[:80] or "force-curve", f".{req.fmt}")  # header-safe ASCII
+    return Response(content=data, media_type=mime, headers=_attachment(safe))

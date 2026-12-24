@@ -50,13 +50,20 @@ def test_constant_and_math_function_constraint() -> None:
     assert_allclose(p_full, [9.0, 1.0, 4.0])
 
 
-def test_reindexed_double_replacement_quirk_is_faithful() -> None:
-    # 'b + c' (b,c free) rewrites to 'p1 + p2', then the positional pass mistakes
-    # the named-produced p2 for global-position 2 → 'p1 + p1' → a = 2*b. This
-    # matches MATLAB applyConstraints exactly (faithful port of the quirk).
-    p_full, free_idx = apply_constraints([2.0, 3.0], ["b + c", "", ""], ["a", "b", "c"])
-    assert_allclose(p_full, [4.0, 2.0, 3.0])  # NOT [5, 2, 3]
+@pytest.mark.parametrize(
+    ("expr", "expected"),
+    [("b + c", 12.0), ("c", 7.0), ("c - b", 2.0), ("p3 - p2", 2.0), ("p3", 7.0)],
+)
+def test_reference_takes_the_named_parameter(expr: str, expected: float) -> None:
+    # MATLAB rewrote twice and assigned values by appearance order: "c" gave b.
+    p_full, free_idx = apply_constraints([5.0, 7.0], [expr, "", ""], ["a", "b", "c"])
+    assert_allclose(p_full, [expected, 5.0, 7.0])
     assert free_idx == [1, 2]
+
+
+def test_unknown_name_in_constraint_raises() -> None:
+    with pytest.raises(ValueError, match="not a free parameter"):
+        apply_constraints([2.0], ["", "2*q"], ["a", "b"])
 
 
 def test_constraint_referencing_constrained_param_raises() -> None:

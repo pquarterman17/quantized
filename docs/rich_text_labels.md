@@ -22,7 +22,7 @@ balance.
 
 Nesting: `\b(\g(m)\+(2))` is a bold μ². The `\g` letter map is Origin's
 Symbol font (a→α, b→β, g→γ, d→δ, e→ε, q→θ, l→λ, m→μ, p→π, r→ρ, s→σ, t→τ,
-f→φ, c→χ, y→ψ, w→ω; capitals likewise, e.g. D→Δ, W→Ω).
+f→ϕ, j→φ, v→ϖ, V→ς, J→ϑ, c→χ, y→ψ, w→ω; capitals likewise, e.g. D→Δ, W→Ω).
 
 Rules a toolbar must respect:
 

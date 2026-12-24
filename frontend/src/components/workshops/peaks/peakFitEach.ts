@@ -54,9 +54,10 @@ export async function runFitEach(args: {
       fitted.push({
         center: r.center, fwhm: r.fwhm, height: r.height, bg: r.bg,
         eta: r.eta, area: r.area, status: "fitted", model: r.model,
+        ...(r.area_windowed ? { areaWindowed: true } : {}),
       });
       seeds.push({ center: p.center, fwhm: p.fwhm });
-      meta.push({ atBound: r.center_at_bound === true, converged: r.converged });
+      meta.push({ atBound: r.center_at_bound === true, converged: r.converged, areaWindowed: r.area_windowed === true });
     } else {
       skipped.push({ index: i, center: p.center, reason: skipReason(r.reason) });
     }

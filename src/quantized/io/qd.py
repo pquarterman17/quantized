@@ -6,6 +6,7 @@ format into a :class:`~quantized.datastruct.DataStruct`.
 
 from __future__ import annotations
 
+import csv
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -247,12 +248,23 @@ def _parse_column_row(col_header: str) -> tuple[list[str], list[str]]:
     return names, units
 
 
+def _split_cells(line: str, delim: str) -> list[str]:
+    """Split a data row, keeping a quoted "Comment" cell that holds the
+    delimiter whole: split naively it shifted every later column."""
+    if '"' in line:
+        try:
+            return next(csv.reader([line], delimiter=delim, skipinitialspace=True, strict=True))
+        except csv.Error:
+            pass
+    return line.split(delim)
+
+
 def _parse_data_rows(data_lines: Sequence[str], n_cols: int) -> np.ndarray:
     rows: list[list[float]] = []
     for raw in data_lines:
         if not raw.strip():
             continue
-        tokens = raw.split(",")
+        tokens = _split_cells(raw, ",")
         row = [float("nan")] * n_cols
         for c in range(min(len(tokens), n_cols)):
             row[c] = _to_float(tokens[c])
@@ -349,7 +361,7 @@ def import_ppms(
     for ln in lines[data_from:]:
         if not ln.strip():
             continue
-        parts = ln.split(delim)
+        parts = _split_cells(ln, delim)
         row = [float("nan")] * n_cols
         for c in range(n_cols):
             src = c + first_col

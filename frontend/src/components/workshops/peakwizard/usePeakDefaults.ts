@@ -114,7 +114,7 @@ export function useFitOnEntry(step: number, hasPeaks: boolean, m: ModelFitState,
     } else if (!classic.busy && !classic.hasResult && !(armed === "entry" && classic.hasError)) {
       void classic.run();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fires once per arming, with this render's model
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- step/hasPeaks/m/classic omitted: one run per arming, with this render's
   }, [armed]);
   return useCallback(() => setArmed("rerun"), []);
 }

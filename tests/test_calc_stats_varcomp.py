@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import pytest
 from scipy import stats as sps
 
@@ -249,3 +250,38 @@ def test_prepare_drops_non_finite_and_keeps_rest() -> None:
     out = nested_anova(groups)
     assert out["n_per_cell"] == [[3, 3], [3, 3]]
     assert out["n_total"] == 12
+
+
+def test_unbalanced_components_solve_the_exact_expected_mean_squares():
+    """E[MS] coefficients derived independently from the projection matrices."""
+    groups = [[[1.0, 2.0, 4.0], [7.0]], [[3.0], [9.0, 8.0, 6.5, 5.0, 4.0], [2.0, 2.5]],
+              [[11.0, 10.0]]]
+    a_id, b_id, y = [], [], []
+    for i, sub in enumerate(groups):
+        for j, cell in enumerate(sub):
+            a_id += [i] * len(cell)
+            b_id += [(i, j)] * len(cell)
+            y += cell
+    yv = np.asarray(y)
+    z_a = np.array([[float(x == k) for k in sorted(set(a_id))] for x in a_id])
+    z_b = np.array([[float(x == k) for k in sorted(set(b_id))] for x in b_id])
+
+    def proj(z):
+        return z @ np.linalg.pinv(z)
+
+    one = proj(np.ones((yv.size, 1)))
+    ms, coef = [], []
+    for q in (proj(z_a) - one, proj(z_b) - proj(z_a), np.eye(yv.size) - proj(z_b)):
+        df = round(np.trace(q))
+        ms.append(yv @ q @ yv / df)
+        coef.append([np.trace(q @ z_a @ z_a.T) / df, np.trace(q @ z_b @ z_b.T) / df, 1.0])
+    expected = np.linalg.solve(np.asarray(coef), np.asarray(ms))
+    r = variance_components_nested(groups)
+    got = [r["sigma2_A_raw"], r["sigma2_B_within_A_raw"], r["sigma2_error_raw"]]
+    np.testing.assert_allclose(got, expected, rtol=1e-10)
+
+
+def test_constant_data_has_no_f_ratios():
+    """0.1 does not average back to itself; the leftover gave huge F values."""
+    r = nested_anova([[[0.1] * 3, [0.1] * 4], [[0.1] * 5, [0.1] * 3]])
+    assert [row["F"] for row in r["table"]] == [None] * 4

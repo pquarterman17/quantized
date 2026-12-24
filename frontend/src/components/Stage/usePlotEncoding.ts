@@ -101,7 +101,7 @@ export function useStageEncoding(
   const [excludedId, filterId, dataId] = rowStateIdentity(active);
   const source = useMemo(
     () => active ?? null,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `active` omitted: a rename mints a new one; every field the derivation reads is listed
     [active?.id, dataId, active?.channelTypes, active?.pending, excludedId, filterId],
   );
   const enc = useMemo(

@@ -5,6 +5,7 @@
 
 import { useMemo } from "react";
 
+import { measuredAnalysisData } from "../../../lib/measuredCut";
 import { designTitle, doeFitRecipe, doeMeta, filledResponses, isTwoLevel, plainTerm } from "../../../lib/doe";
 import { useFitModelStore } from "../../../store/fitModel";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -20,6 +21,9 @@ export default function DoeActive({ generated = null }: { generated?: GeneratedD
   const active = useActiveDataset();
   const setStatus = useApp((s) => s.setStatus);
   const meta = useMemo(() => doeMeta(active?.data), [active?.data]);
+  // Excluded and filtered-out runs stay out of the effects, as they do out of Fit Model; the rest may be
+  // unbalanced, which the effects route refuses with the reason.
+  const analysed = useMemo(() => measuredAnalysisData(active), [active]);
   if (!active || !meta) {
     return (
       <div className="qzk-ds-meta" style={{ ...hint, marginTop: 12 }}>
@@ -89,7 +93,7 @@ export default function DoeActive({ generated = null }: { generated?: GeneratedD
         </div>
       )}
       <DoeDesignBook active={active} meta={meta} generated={generated} />
-      {isTwoLevel(meta) && <DoeEffects data={active.data} active={active} meta={meta} />}
+      {isTwoLevel(meta) && <DoeEffects data={analysed ?? active.data} active={active} meta={meta} />}
     </div>
   );
 }

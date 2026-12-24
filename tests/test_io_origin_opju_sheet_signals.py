@@ -22,6 +22,7 @@ import pytest
 from opju_fixture import block, header
 from quantized.io.origin_project import drop_empty_library_books, read_origin_project_all
 from quantized.io.origin_project.figures_opju import extract_figures_opju
+from quantized.io.origin_project.import_manifest import origin_figures_and_fidelity
 from quantized.io.origin_project.opju_curve_sheets import off_sheet_ids, unbound_rebinds
 from quantized.io.origin_project.opju_figure_curves import column_id_table, opju_pages
 from quantized.io.origin_project.opju_sheet_signals import (
@@ -332,14 +333,19 @@ _LIKELIHOOD = (
 
 
 @pytest.mark.realdata
-def test_realdata_filtered_books_are_not_drawn(corpus_dir: Path) -> None:
+def test_realdata_filtered_books_are_drawn_with_their_filter_only(corpus_dir: Path) -> None:
     """Graph2 plots B of Book1-7. Origin's own row counts (COM 2026-11-15):
     the 5 books with a worksheet data filter plot 48/2/5/16/290 rows, not
-    the 3000/1000/1010/1000/1000 stored; Book4 (no filter) plots all 1000
-    and stays drawn."""
-    figs, _books = _import(corpus_dir, _LIKELIHOOD)
+    the 3000/1000/1010/1000/1000 stored; Book4 (no filter) plots all 1000.
+    ``<`` is proven strict (ledger F-1535), so each is drawn, never without its
+    filter; the counts are checked in ``test_io_origin_curve_row_filter.py``."""
+    _figs, books = _import(corpus_dir, _LIKELIHOOD)
+    raw = (corpus_dir / _LIKELIHOOD).read_bytes()
+    figs, _fidelity = origin_figures_and_fidelity(raw, ".opju", list(books.values()))  # type: ignore[arg-type]
     (f,) = [f for f in figs if (f["name"], f["layer"]) == ("Graph2", 1)]
-    assert [c["book"] for c in f["curves"]] == ["Book4"]  # type: ignore[union-attr]
-    notes = f["curve_sheet_omitted"]
-    filtered = {n["book"] for n in notes if n["reason"] == "worksheet_filter"}  # type: ignore[union-attr]
-    assert {"Book1", "Book2", "Book3", "Book6", "Book7"} <= filtered
+    filters = {(c["book"], c["y"]): c.get("rowFilter") for c in f["curves"]}  # type: ignore[union-attr]
+    for book in ("Book1", "Book2", "Book3", "Book6", "Book7"):
+        assert filters[(book, "B")]["op"] == "<", book  # type: ignore[index]
+    assert filters[("Book4", "B")] is None
+    reasons = {n["reason"] for n in f.get("curve_sheet_omitted") or []}  # type: ignore[union-attr]
+    assert "worksheet_filter" not in reasons

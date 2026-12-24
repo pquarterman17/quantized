@@ -28,7 +28,7 @@ import { resolveBinding, restoreSetup } from "../reflectivity/reflFitRestore";
 import { SECOND, FRACTION, type MixtureModel } from "../reflectivity/reflMixture";
 import { stackToModelLayers } from "../reflectivity/reflStackSeed";
 import { parseSlabs } from "../reflectivity/reflSlabsImport";
-import type { ModelLayer, Radiation } from "../reflectivity/reflModelTypes";
+import { defaultLayerName, type ModelLayer, type Radiation } from "../reflectivity/reflModelTypes";
 import { mixtureDefaultTies, remapConstraints } from "./reflWsLayerOps";
 import { wireNames } from "./reflWsCompile";
 import type { Dataset } from "../../../lib/types";
@@ -64,7 +64,7 @@ function convertLayers(
     const field = (f: CoreField): WsParam => param(by, prefix + paramName(i, f), f, r[f], seedRoughness && f === "roughness" && r.fitRoughness === true);
     const layer: WsLayer = {
       id: `${idPrefix}${i}`,
-      name: row.preset || (i === 0 ? "Ambient" : i === rows.length - 1 ? "Substrate" : `Layer ${i}`),
+      name: row.name ?? defaultLayerName(row.preset, i, rows.length),
       preset: row.preset,
       thickness: field("thickness"),
       sld: field("sld"),

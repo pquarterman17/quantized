@@ -21,6 +21,7 @@
 // nothing opens. Nothing is cached on a failure, so the next gesture tries
 // again. A failed warm-up is silent.
 
+import { listenEachWindow } from "../../lib/focusedDoc";
 import { toast } from "../../store/toasts";
 
 type ObjectMenus = typeof import("./objectMenus");
@@ -81,11 +82,11 @@ function attachCancelers(): void {
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.key === "Escape") cancelPendingObjectMenu();
   };
-  window.addEventListener("pointerdown", onPointerDown, true);
-  window.addEventListener("keydown", onKeyDown, true);
+  const offDown = listenEachWindow("pointerdown", onPointerDown, true); // in any window of the app
+  const offKey = listenEachWindow("keydown", onKeyDown, true);
   detachCancelers = () => {
-    window.removeEventListener("pointerdown", onPointerDown, true);
-    window.removeEventListener("keydown", onKeyDown, true);
+    offDown();
+    offKey();
     detachCancelers = null;
   };
 }
