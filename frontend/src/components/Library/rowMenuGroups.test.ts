@@ -66,6 +66,10 @@ describe("Library row menu size (P1-7)", () => {
     expect(items.filter((i) => "separator" in i).length).toBeLessThanOrEqual(5);
   });
 
+  it("the multi-selection menu offers Metadata to factors", () => {
+    expect(labels(build(["d1", "d2"], false))).toContain("Metadata → factors…");
+  });
+
   it("the workbook row menu has at most 16 entries too, and no dead Browse outside Tiles", () => {
     const d = ds("d1", { workbookId: "wb" });
     const h = buildLibraryHierarchy({ folders, workbooks: [{ id: "wb", name: "W", folderId: "f1" }], datasets: [d, ds("d2", { workbookId: "wb" })] });

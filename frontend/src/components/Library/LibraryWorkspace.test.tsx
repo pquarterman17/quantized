@@ -87,6 +87,21 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
     expect(useApp.getState().activeId).toBe("a");
   });
 
+  it("Ctrl-click on a tile selects it without navigating into it", () => {
+    useApp.setState({
+      workbooks: [{ id: "w1", name: "Run" }],
+      datasets: [worksheet("a", "w1"), worksheet("b", "w1")],
+      librarySelection: { kind: "workbook", id: "w1" },
+      activeId: null,
+    });
+    render(<LibraryWorkspace onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("listitem", { name: "a.csv, Worksheet" }), { ctrlKey: true });
+    fireEvent.click(screen.getByRole("listitem", { name: "b.csv, Worksheet" }), { ctrlKey: true });
+    expect(useApp.getState().selectedIds).toEqual(["a", "b"]);
+    expect(useApp.getState().activeId).toBeNull();
+    expect(screen.getByRole("list", { name: "Run items" })).toBeInTheDocument();
+  });
+
   it("Escape returns to the unchanged plot and posts a canonical reveal target", async () => {
     const onClose = vi.fn();
     useApp.setState({

@@ -1,5 +1,5 @@
 // Library keyboard and popup behaviour (GUI_REDESIGN_PLAN 1.3): F2 and New folder, the filter's Escape, the
-// Columns popup, numeric sorting, and Ctrl-click on a tile.
+// Columns popup, and size and date sorting.
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -106,6 +106,13 @@ it("Rows × cols sorts by the numbers", () => {
     ({ manualIndex: i, dimensions: `${rows.toLocaleString("en-US")} × 1`, node: { kind: "worksheet", name: `n${rows}`, entity: { data: { time: { length: rows }, labels: ["m"] } } } }) as unknown as LibraryDetailsRow;
   const sorted = sortLibraryDetailsRows([row(8000, 0), row(10, 1), row(900, 2)], "dimensions", "asc");
   expect(sorted.map((r) => r.node.name)).toEqual(["n10", "n900", "n8000"]);
+});
+
+it("the Modified column sorts by date, not by the text of the cell", () => {
+  const row = (importedAt: string, i: number): LibraryDetailsRow =>
+    ({ manualIndex: i, modified: new Date(importedAt).toLocaleDateString("en-US"), node: { kind: "worksheet", name: importedAt.slice(0, 10), entity: { importedAt } } }) as unknown as LibraryDetailsRow;
+  const sorted = sortLibraryDetailsRows([row("2027-02-01T00:00:00Z", 0), row("2026-10-01T00:00:00Z", 1), row("2027-11-01T00:00:00Z", 2)], "modified", "asc");
+  expect(sorted.map((r) => r.node.name)).toEqual(["2026-10-01", "2027-02-01", "2027-11-01"]);
 });
 
 describe("Delete key target", () => {
