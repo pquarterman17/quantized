@@ -27,6 +27,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- The app no longer shuts itself down while a fit, bootstrap or import job is still queued or running.
+- DREAM settings now have upper limits, and finished job results are no longer kept indefinitely (a result is dropped after an hour, or sooner when many or large ones pile up).
+- Origin template import by path uses the same allowed-folder list as other imports.
+- MCMC posterior intervals are correct when parameters differ greatly in scale, and a chain that fails to mix is flagged instead of reporting a zero-width interval.
 - A field-unit conversion in Corrections now relabels X uncertainty columns too.
 - Re-importing a file no longer mixes old and new data if you apply corrections or edit cells while it is loading.
 - Apply corrections no longer overwrites a cell edit or re-import made while it was running.
