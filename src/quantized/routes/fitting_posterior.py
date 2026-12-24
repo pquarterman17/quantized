@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable
-from typing import Any, Literal
+from typing import Any
 
 import numpy as np
 from fastapi import APIRouter, HTTPException, Response
@@ -14,7 +14,7 @@ from pydantic import Field
 
 from quantized.calc.fit_bootstrap import PosteriorCancelled, fit_posterior
 from quantized.calc.fit_holds import check_vector_lengths
-from quantized.calc.fit_models import FIT_MODELS, evaluate, with_domain_bounds
+from quantized.calc.fit_models import FIT_MODELS, default_fixed, evaluate, with_domain_bounds
 from quantized.jobs import AbortFn, JobCancelled, JobQueueFullError, ProgressFn, jobs
 from quantized.routes._datasetrows import XYSource, source_xy
 from quantized.routes._errors import CALC_ERRORS
@@ -45,7 +45,6 @@ class PosteriorRequest(XYSource):
     # Per-point 1-sigma; scale_dy multiplies it by sqrt(reduced chi^2).
     dy: list[float] | None = None
     scale_dy: bool = False
-    proposal: Literal["uniform", "covariance"] = "uniform"
     # Thin the returned samples to at most this many rows (statistics use all).
     max_samples: int | None = Field(default=None, ge=10, le=POSTERIOR_MAX_STEPS)
 
@@ -80,8 +79,9 @@ def _prepare(req: PosteriorRequest, response: Response) -> Run:
 
         out = fit_posterior(
             x, y, model_fcn, req.p0, num_steps=req.num_steps, burn_in=req.burn_in,
-            seed=req.seed, lower=lower, upper=upper, fixed=req.fixed, dy=req.dy,
-            scale_dy=req.scale_dy, proposal=req.proposal,
+            seed=req.seed, lower=lower, upper=upper,
+            fixed=default_fixed(req.model, req.fixed), dy=req.dy,
+            scale_dy=req.scale_dy,
             progress_callback=on_fraction, abort_check=abort)
         keep = out["samples"].shape[0]
         if req.max_samples is not None and keep > req.max_samples:

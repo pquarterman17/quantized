@@ -22,6 +22,55 @@ from quantized.calc.mcmc import _effective_sample_size, _split_r_hat, mcmc_sampl
 __all__ = ["bootstrap_fit", "fit_posterior"]
 
 ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]
+LogPosterior = Callable[[NDArray[np.float64]], float]
+
+# Random-walk acceptance: the band the pilot adapts into, and the wider one
+# outside which the returned posterior is flagged.
+_ADAPT_BAND = (0.15, 0.5)
+_SANE_BAND = (0.1, 0.7)
+_PILOT_ROUNDS = 10
+_PILOT_STEPS = 300
+
+
+def _probe_scale(log_posterior: LogPosterior, p: NDArray[np.float64], k: int) -> float:
+    """Approximate 1-sigma of parameter ``k`` with the others held: find a step
+    that lowers the log-posterior by about half a unit (either side)."""
+    best = log_posterior(p)
+    h = max(1e-2 * abs(float(p[k])), 1e-6)
+    for _ in range(100):
+        drops = []
+        for sign in (1.0, -1.0):
+            q = p.copy()
+            q[k] += sign * h
+            drops.append(best - log_posterior(q))
+        finite = [d for d in drops if np.isfinite(d)]
+        drop = max(finite) if finite else np.inf  # a bound blocks one side only
+        if drop > 2.0:
+            h *= 0.5
+        elif drop < 0.1:
+            h *= 2.0
+        else:
+            return float(h / np.sqrt(2.0 * drop))
+    return float(h)
+
+
+def _proposal_factor(
+    covar: NDArray[np.float64] | None, log_posterior: LogPosterior, p: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    """A factor ``L`` with ``L L^T`` near the posterior covariance: the fit's
+    asymptotic covariance, correlations kept. Where that is unavailable or
+    (numerically) singular -- its variances are then meaningless, not just large
+    -- independent steps on probed per-parameter scales."""
+    m = p.size
+    if covar is not None and np.shape(covar) == (m, m):
+        cov = np.asarray(covar, dtype=float)
+        var = np.diag(cov)
+        if np.all(np.isfinite(cov)) and np.all(var > 0):
+            sd = np.sqrt(var)
+            corr = cov / np.outer(sd, sd)
+            if float(np.linalg.eigvalsh(corr)[0]) > 1e-10:
+                return np.asarray(sd[:, None] * np.linalg.cholesky(corr), dtype=float)
+    return np.asarray(np.diag([_probe_scale(log_posterior, p, k) for k in range(m)]), dtype=float)
 
 
 def bootstrap_fit(
@@ -130,14 +179,13 @@ def fit_posterior(
     *,
     num_steps: int = 10000,
     burn_in: int = 1000,
-    step_scale: float = 0.02,
+    step_scale: float | None = None,
     seed: int = 0,
     lower: Sequence[float] | None = None,
     upper: Sequence[float] | None = None,
     fixed: Sequence[bool] | None = None,
     dy: ArrayLike | None = None,
     scale_dy: bool = False,
-    proposal: str = "uniform",
     progress_callback: Callable[[float], None] | None = None,
     abort_check: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
@@ -147,21 +195,18 @@ def fit_posterior(
     fixed noise scale -- or ``dy``, the per-point 1-sigma, multiplied by
     ``sqrt(reduced chi^2)`` when ``scale_dy`` -- applies flat priors inside
     [lower, upper], and samples the parameters that are not ``fixed`` with
-    :func:`calc.mcmc.mcmc_sample` (random-walk Metropolis).
-
-    ``proposal="uniform"`` (default) steps every parameter by ``step_scale`` x
-    |param| (averaged, floor 1e-6). That one step cannot suit parameters of
-    very different size; ``"covariance"`` instead steps along the fit's own
-    covariance (``2.4/sqrt(k)`` standard errors, correlations included), which
-    mixes well for any scaling.
+    :func:`calc.mcmc.mcmc_sample` (random-walk Metropolis). The proposal
+    follows the fit's covariance, scaled as that likelihood is (``scale_dy``
+    off = absolute sigmas), so each parameter moves on its own scale; its
+    overall size starts at ``step_scale`` (default ``2.38/sqrt(k)``) standard
+    errors and is adapted by short pilot chains until the acceptance rate is
+    usable. Deterministic for a ``seed``.
 
     Returns the mcmc_sample result (``samples`` in full parameter order) plus
     the base fit params, per-parameter posterior medians / 68% / 95%
     intervals, the free parameters' ``correlation``, ``free`` flags and
-    ``warnings`` about the chain.
+    ``warnings`` (the base fit's, plus any about the chain).
     """
-    if proposal not in ("uniform", "covariance"):
-        raise ValueError(f'proposal must be "uniform" or "covariance", got "{proposal}"')
     if burn_in >= num_steps:
         raise ValueError("burn_in must be smaller than num_steps")
     xv = np.asarray(x, dtype=float).ravel()
@@ -174,7 +219,9 @@ def fit_posterior(
     held = [bool(v) for v in fixed] if fixed is not None else [False] * len(p0)
     base = curve_fit(
         xv, yv, model_fcn, p0, lower=lower, upper=upper, fixed=held,
-        weights=None if sig_in is None else 1.0 / sig_in**2)
+        weights=None if sig_in is None else 1.0 / sig_in**2,
+        # The covariance must match the likelihood below: absolute sigmas unless scaled.
+        scale_errors=scale_dy or sig_in is None)
     params = np.asarray(base["params"], dtype=float)
     m = params.size
     free = [i for i in range(m) if not held[i]]
@@ -187,20 +234,6 @@ def fit_posterior(
     lb = np.asarray(lower if lower is not None else [-np.inf] * m, dtype=float)
     ub = np.asarray(upper if upper is not None else [np.inf] * m, dtype=float)
 
-    warnings: list[str] = []
-    basis: NDArray[np.float64] | None = None
-    if proposal == "covariance":
-        basis = _proposal_basis(base, free)
-        if basis is None:
-            warnings.append(
-                "the fit has no usable covariance, so a single step size was used; "
-                "check the acceptance rate")
-
-    def full(q: NDArray[np.float64]) -> NDArray[np.float64]:
-        p = params.copy()
-        p[free] = params[free] + basis @ q if basis is not None else q
-        return p
-
     calls = 0
 
     def log_posterior(q: NDArray[np.float64]) -> float:
@@ -211,25 +244,34 @@ def fit_posterior(
                 raise PosteriorCancelled("posterior sampling cancelled")
             if progress_callback is not None:
                 progress_callback(min(calls / num_steps, 1.0))
-        p = full(np.asarray(q, dtype=float).ravel())
+        p = params.copy()
+        p[free] = q
         if np.any(p < lb) or np.any(p > ub):
             return -np.inf
         r = (yv - model_fcn(xv, p)) / sigma
         value = float(-0.5 * np.sum(r**2))
         return value if math.isfinite(value) else -np.inf
 
-    if basis is None:
-        start = params[free]
-        step = float(np.mean(np.maximum(step_scale * np.abs(params[free]), 1e-6)))
-    else:
-        start = np.zeros(len(free))
-        step = 2.4 / math.sqrt(len(free))
+    start = params[free]
+    factor = _proposal_factor(
+        np.asarray(base["covar"], dtype=float)[np.ix_(free, free)], log_posterior, start)
+    scale = step_scale if step_scale is not None else 2.38 / math.sqrt(len(free))
+    for _ in range(_PILOT_ROUNDS):
+        pilot = mcmc_sample(
+            log_posterior, start, num_steps=_PILOT_STEPS, burn_in=0,
+            step_size=factor * scale, seed=seed)["accept_rate"]
+        if pilot < _ADAPT_BAND[0]:
+            scale *= 0.25 if pilot < 0.02 else 0.6
+        elif pilot > _ADAPT_BAND[1]:
+            scale *= 1.7
+        else:
+            break
+    calls = 0  # progress counts the returned chain only
     out = mcmc_sample(
-        log_posterior, start.tolist(),
-        num_steps=num_steps, burn_in=burn_in, step_size=step, seed=seed,
+        log_posterior, start,
+        num_steps=num_steps, burn_in=burn_in, step_size=factor * scale, seed=seed,
     )
-    chain = np.asarray(out["samples"], dtype=float).reshape(-1, len(free))
-    drawn = params[free] + chain @ basis.T if basis is not None else chain
+    drawn = np.asarray(out["samples"], dtype=float).reshape(-1, len(free))
     samples = np.tile(params, (drawn.shape[0], 1))
     samples[:, free] = drawn
     ess = np.full(m, np.nan)
@@ -239,11 +281,12 @@ def fit_posterior(
     with np.errstate(divide="ignore", invalid="ignore"):
         corr = np.atleast_2d(np.corrcoef(drawn, rowvar=False))
 
+    warnings = list(base["warnings"])
     rate = float(out["accept_rate"])
-    if not 0.15 <= rate <= 0.5:
+    if not _SANE_BAND[0] <= rate <= _SANE_BAND[1]:
         warnings.append(
-            f"acceptance rate {rate:.2f} is outside 0.15 to 0.5: the chain explores poorly, "
-            "so the intervals may be unreliable")
+            f"the posterior chain did not mix (acceptance rate {rate:.3f}): the medians "
+            "and intervals are not reliable")
     if np.any(r_hat[free] > 1.1):
         warnings.append("the two halves of the chain disagree (R-hat > 1.1): sample more steps")
     if np.any(ess[free] < 100):
@@ -264,15 +307,3 @@ def fit_posterior(
         "correlation": corr,
         "warnings": warnings,
     }
-
-
-def _proposal_basis(base: dict[str, Any], free: list[int]) -> NDArray[np.float64] | None:
-    """A square root ``L`` of the free parameters' covariance (``L Lᵀ = C``),
-    the standard errors alone if ``C`` is not positive definite, else ``None``."""
-    cov = np.asarray(base["covar"], dtype=float)[np.ix_(free, free)]
-    if np.all(np.isfinite(cov)) and np.all(np.diag(cov) > 0):
-        try:
-            return np.asarray(np.linalg.cholesky(cov), dtype=float)
-        except np.linalg.LinAlgError:
-            return np.asarray(np.diag(np.sqrt(np.diag(cov))), dtype=float)
-    return None

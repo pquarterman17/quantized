@@ -49,6 +49,6 @@ describe("PosteriorSection", () => {
     expect(posteriorRequest("Linear", { ...result, constraints: ["", "m"] }, fitData, null, settings)).toHaveProperty("problem");
     expect(posteriorRequest("Linear", result, fitData, null, { steps: 100, burnIn: 100 })).toHaveProperty("problem");
     const req = posteriorRequest("Linear", result, { ...fitData, weights: [4, 4, 4], fixed: [false, true] }, null, settings);
-    expect(req).toMatchObject({ request: { dy: [0.5, 0.5, 0.5], fixed: [false, true], proposal: "covariance" } });
+    expect(req).toMatchObject({ request: { dy: [0.5, 0.5, 0.5], fixed: [false, true], scale_dy: true } });
   });
 });

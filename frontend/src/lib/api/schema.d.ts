@@ -19324,12 +19324,6 @@ export interface components {
             num_steps?: number;
             /** P0 */
             p0: number[];
-            /**
-             * Proposal
-             * @default uniform
-             * @enum {string}
-             */
-            proposal?: "uniform" | "covariance";
             /** Rows */
             rows?: [
                 number,

@@ -11,7 +11,9 @@ The algorithm, per step ``k``:
     p' = p_{k-1} + \sigma \odot \mathcal{N}(0, I), \qquad
     \text{accept if } \log u < \log P(p') - \log P(p_{k-1}), \; u \sim U(0,1)
 
-where :math:`\sigma` is a uniform per-dimension proposal scale (``step_size``).
+where :math:`\sigma` is the proposal scale (``step_size``): one number for every
+dimension, one per dimension, or a ``[P x P]`` factor ``L`` (then
+:math:`p' = p_{k-1} + L \mathcal{N}(0, I)`, for correlated parameters).
 Post burn-in the chain is thinned, and an effective sample size is estimated from
 the integrated autocorrelation time (Sokal 1997) via a single batched FFT.
 
@@ -49,7 +51,7 @@ def mcmc_sample(
     num_steps: int = 10000,
     burn_in: int = 1000,
     thin: int = 1,
-    step_size: float = 0.05,
+    step_size: float | NDArray[np.float64] = 0.05,
     seed: int | None = None,
 ) -> dict[str, Any]:
     r"""Random-walk Metropolis MCMC over a log-posterior.
@@ -69,7 +71,8 @@ def mcmc_sample(
     thin
         Keep every ``thin``-th post-burn-in sample (``> 0``).
     step_size
-        Gaussian proposal scale, uniform across dimensions (``> 0``).
+        Gaussian proposal scale (``> 0``): a scalar, a length-``P`` vector, or
+        a ``[P x P]`` factor of the proposal covariance.
     seed
         RNG seed for reproducibility; ``None`` for a fresh generator.
 
@@ -87,7 +90,8 @@ def mcmc_sample(
         raise ValueError("burn_in must be non-negative")
     if thin < 1:
         raise ValueError("thin must be a positive integer")
-    if not (step_size > 0):
+    step = np.asarray(step_size, dtype=float)
+    if step.ndim < 2 and not bool(np.all(step > 0)):
         raise ValueError("step_size must be positive")
 
     rng = np.random.default_rng(seed)
@@ -102,13 +106,16 @@ def mcmc_sample(
     chain[0] = p0
     log_post[0] = float(log_posterior(p0))
 
-    # Uniform proposal scale in every dimension. A fraction-of-|p| rule would
+    # A scalar is uniform in every dimension. A fraction-of-|p| rule would
     # collapse when any initial parameter is near zero (MATLAB note).
-    prop_scale = step_size * np.ones(n_params, dtype=float)
+    if step.ndim == 2 and step.shape != (n_params, n_params):
+        raise ValueError("a step_size matrix must be [P x P]")
+    prop_scale = step if step.ndim == 2 else step * np.ones(n_params, dtype=float)
 
     n_accepted = 0
     for kk in range(1, n):
-        prop = chain[kk - 1] + rng.standard_normal(n_params) * prop_scale
+        z = rng.standard_normal(n_params)
+        prop = chain[kk - 1] + (prop_scale @ z if step.ndim == 2 else z * prop_scale)
         lp_prop = float(log_posterior(prop))
         log_ratio = lp_prop - log_post[kk - 1]
         if math.log(rng.random()) < log_ratio:

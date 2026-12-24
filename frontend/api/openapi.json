@@ -26788,15 +26788,6 @@
             "title": "P0",
             "type": "array"
           },
-          "proposal": {
-            "default": "uniform",
-            "enum": [
-              "uniform",
-              "covariance"
-            ],
-            "title": "Proposal",
-            "type": "string"
-          },
           "rows": {
             "anyOf": [
               {

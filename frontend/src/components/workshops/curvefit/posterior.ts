@@ -45,7 +45,6 @@ export function posteriorRequest(
       num_steps: s.steps,
       burn_in: s.burnIn,
       seed: 0,
-      proposal: "covariance",
       scale_dy: fit.scaleErrors !== false,
       max_samples: 2000,
     },
