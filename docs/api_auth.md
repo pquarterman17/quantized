@@ -180,8 +180,11 @@ embeds no frames, and no form posts anywhere but its own origin.
 Every response also carries `X-Content-Type-Options: nosniff` and
 `Referrer-Policy: no-referrer`; non-API responses add
 `Cross-Origin-Opener-Policy: same-origin`. An API response of a type a browser
-renders as a document (HTML, SVG, XML: exported figures and reports) carries
-`default-src 'none'` with `sandbox`, so nothing in it runs. PDFs and data
+renders as a document (HTML, SVG, XML: exported figures and reports, built
+from user data) carries `default-src 'none'` with `sandbox`, so nothing in it
+runs. The two pages the request guard writes itself (the `qz --dev` launch
+page and the locked page) hold no user data and keep the app policy; the
+launch page's refresh would not run in a sandboxed document. PDFs and data
 responses carry no CSP, so the browser's PDF viewer keeps working.
 
 The Vite server of `qz --dev` serves its own HTML without this policy (hot

@@ -208,6 +208,26 @@ def test_dev_bootstrap_only_in_dev(web_dir: Path) -> None:
 # ── token source ─────────────────────────────────────────────────────
 
 
+def test_the_dev_launch_link_works_end_to_end(web_dir: Path) -> None:
+    """Token -> cookie -> redirect -> an authorized call. The launch page works
+    through a meta refresh, which a sandboxed document would not run."""
+    dev = create_app(api_token=TOKEN, dev_origins={"http://127.0.0.1:5173"})
+    c = _anon(dev)
+    page = c.get(f"/api/auth/bootstrap?token={TOKEN}", headers={"Host": "127.0.0.1:5173"})
+    assert page.status_code == 200
+    assert page.headers["content-security-policy"] == web_guard.CSP
+    assert "sandbox" not in page.headers["content-security-policy"]
+    assert _refresh_target(page.text) == "/"
+    assert "qz_token_5173" in c.cookies
+    assert c.get(PROTECTED, headers={"Host": "127.0.0.1:5173"}).status_code == 200
+
+
+def test_the_locked_page_carries_the_app_policy(app: FastAPI) -> None:
+    r = _anon(app).get("/")
+    assert r.status_code == 401
+    assert r.headers["content-security-policy"] == web_guard.CSP
+
+
 def test_token_comes_from_env(monkeypatch: pytest.MonkeyPatch, web_dir: Path) -> None:
     monkeypatch.setenv(auth.TOKEN_ENV, "e" * 40)
     assert create_app().state.api_token == "e" * 40

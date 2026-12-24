@@ -19,9 +19,11 @@ Order per request:
    with neither a
    valid token nor the cookie gets a short 401 page instead of an app that
    cannot reach its API. Static assets are served to anyone (no secrets).
-4. Every non-API response carries the Content-Security-Policy and
-   Cross-Origin-Opener-Policy; an API response a browser would render as a
-   document (HTML, SVG, XML) carries a policy that runs and loads nothing.
+4. Every non-API response, and every page this guard writes itself (the launch
+   bootstrap, the locked page), carries the app's Content-Security-Policy and
+   Cross-Origin-Opener-Policy. Any other API response a browser would render
+   as a document (HTML, SVG, XML: what routes build from user data) carries a
+   policy that runs and loads nothing.
    Every response carries ``nosniff`` and ``Referrer-Policy: no-referrer``.
 """
 
@@ -93,6 +95,12 @@ _NO_STORE = {"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"}
 REFUSED_BODY_DRAIN_CAP = 64 * 1024
 
 CallNext = Callable[[Request], Awaitable[Response]]
+
+
+class _OwnPage(HTMLResponse):
+    """A page written by this guard, holding no user data. Only these keep the
+    app policy under /api: the dev launch page is one, and the document
+    policy's sandbox would stop its refresh."""
 
 
 def origin_ok(conn: HTTPConnection) -> bool:
@@ -198,13 +206,13 @@ def _bootstrap(request: Request, target: str) -> Response:
         "<!doctype html><html lang=en><meta charset=utf-8><title>Quantized</title>"
         f'<meta http-equiv="refresh" content="0; url={location}"></html>'
     )
-    response = HTMLResponse(page, headers={"Set-Cookie": cookie, **_NO_STORE})
+    response = _OwnPage(page, headers={"Set-Cookie": cookie, **_NO_STORE})
     _mark_shell(request, response)
     return response
 
 
-def _locked() -> HTMLResponse:
-    return HTMLResponse(_LOCKED_PAGE, status_code=401, headers=_NO_STORE)
+def _locked() -> _OwnPage:
+    return _OwnPage(_LOCKED_PAGE, status_code=401, headers=_NO_STORE)
 
 
 def _launch_token_ok(request: Request) -> bool:
@@ -242,7 +250,7 @@ async def _api(request: Request, call_next: CallNext) -> Response:
 def _harden(path: str, response: Response) -> Response:
     """The response headers of rule 4."""
     response.headers.update(_EVERY_RESPONSE)
-    if not path.startswith("/api"):
+    if isinstance(response, _OwnPage) or not path.startswith("/api"):
         response.headers["Content-Security-Policy"] = CSP
         response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     elif response.headers.get("content-type", "").split(";")[0].strip() in _DOCUMENT_TYPES:
