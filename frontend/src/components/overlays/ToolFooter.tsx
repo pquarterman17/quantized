@@ -2,7 +2,9 @@
 // actions, then exactly one primary (the tool's verb) on the far right, with
 // the reason printed beside it when it cannot run. It also owns the tool's run
 // keys: Enter in a field and Ctrl/⌘+Enter anywhere in the window run the
-// primary. A run shows elapsed time, cannot be submitted twice, and offers
+// primary -- except a plain Enter inside a `data-enter="block"` group (settings
+// with their own run, e.g. peak finding), which presses the group's
+// `data-enter-action` button. A run shows elapsed time, cannot be submitted twice, and offers
 // Cancel when the work can be cancelled. Sticky at the bottom of the window.
 
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -107,8 +109,12 @@ export default function ToolFooter({ primary, reset, live = false, status, child
       if (!at?.closest || !own || !own.contains(at) || el.closest("[hidden]")) return;
       if (!(e.ctrlKey || e.metaKey) && (at.closest(OWN_ENTER) || !at.matches("input, select"))) return;
       e.preventDefault();
+      const block = e.ctrlKey || e.metaKey ? null : at.closest("[data-enter=block]");
       // After the field's own Enter handling has committed its value.
-      setTimeout(() => runRef.current(latest.current), 0);
+      setTimeout(() => {
+        if (block) block.querySelector<HTMLButtonElement>("[data-enter-action]")?.click();
+        else runRef.current(latest.current);
+      }, 0);
     };
     doc.addEventListener("keydown", onKey);
     return () => doc.removeEventListener("keydown", onKey);

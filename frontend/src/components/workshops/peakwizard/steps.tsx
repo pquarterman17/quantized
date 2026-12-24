@@ -38,7 +38,7 @@ export function StepFindPeaks({ w }: { w: PeakWizardState }) {
           Click the plot to add a peak (it snaps to a nearby apex) · click a marker to remove it (Esc to pause)
         </div>
       )}
-      <div style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
+      <div data-enter="block" style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
         <Num
           label="SNR ≥"
           value={w.recipe.find.snr_threshold}
@@ -49,7 +49,7 @@ export function StepFindPeaks({ w }: { w: PeakWizardState }) {
           value={w.recipe.find.max_peaks}
           onValue={clamped(peakClamp.maxPeaks, (max_peaks) => w.patchRecipe({ find: { max_peaks } }))}
         />
-        <Button size="sm" disabled={w.findBusy} onClick={() => void w.runFind()}>
+        <Button size="sm" disabled={w.findBusy} data-enter-action="" onClick={() => void w.runFind()}>
           {w.findBusy ? "Finding…" : "Find peaks"}
         </Button>
       </div>

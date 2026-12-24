@@ -106,3 +106,17 @@ describe("shell: messages", () => {
     expect(alert).toHaveAttribute("data-kind", "error");
   });
 });
+
+describe("Enter in a find setting", () => {
+  it("finds again and stays on the step", async () => {
+    render(<PeakWizardPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /Find peaks/ })); // the step 2 chip
+    const field = await screen.findByLabelText("SNR ≥");
+    await waitFor(() => expect(screen.getByText("25")).toBeInTheDocument());
+    fireEvent.change(field, { target: { value: "9" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    await waitFor(() => expect(findMock.mock.calls).toHaveLength(2));
+    await act(async () => {});
+    expect(screen.getByLabelText("SNR ≥")).toBeInTheDocument();
+  });
+});

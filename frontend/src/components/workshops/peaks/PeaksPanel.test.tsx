@@ -701,3 +701,19 @@ describe("PeaksPanel — a backend that is down (soak item 7)", () => {
     expect(await screen.findByText(/Failed to fetch — the qz server is not responding/)).toBeInTheDocument();
   });
 });
+
+describe("PeaksPanel — Enter in a find setting", () => {
+  it("finds again with the new setting and does not fit", async () => {
+    render(<PeaksPanel />);
+    await screen.findByRole("button", { name: "Fit peaks" });
+    fireEvent.click(screen.getByText("Advanced"));
+    const field = await screen.findByLabelText("SNR threshold");
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: "7" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    await waitFor(() => expect(vi.mocked(findPeaks).mock.calls).toHaveLength(2));
+    await act(async () => {});
+    expect(vi.mocked(findPeaks).mock.calls[1]).toEqual(expect.arrayContaining([expect.objectContaining({ snr_threshold: 7 })]));
+    expect(fitMultiPeak).not.toHaveBeenCalled();
+  });
+});
