@@ -146,7 +146,8 @@ def _move(art: Any, host: Any, off_host: bool) -> None:
     art.remove()
     host.add_artist(art)
     art.set_clip_path(host.patch)
-    if any(art is known for known in getattr(twin, "_qz_edge_lines", ())):
-        # its symbols on the frame stay whole on the host too
+    known = getattr(twin, "_qz_edge_lines", [])
+    if art in known:  # its symbols on the frame stay whole, now as the host's
+        known.remove(art)
         note = note_marked_scatter if hasattr(art, "get_offsets") else note_marked_line
         note(art)
