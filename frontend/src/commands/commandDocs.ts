@@ -44,7 +44,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     description: "Load the bundled sample data for a guided first workflow without finding a file.",
     keywords: "demo example first-run VSM hysteresis try this",
   },
-  "save-workspace": { description: "Save datasets, folders, figures, results, and settings as a Quantized workspace." },
+  "save-workspace": { description: "Save datasets, folders, figures, results, and settings as a Quantized project file." },
   "new-note": { description: "Add a free-text note to the project: a Notes row in the Library that opens in a window of its own.", keywords: "notes text memo jotter comment write" },
   "project-properties": { description: "The project's facts and its one free comment.", keywords: "project comment description notes info" },
   "pack-project": {
@@ -55,7 +55,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     description: "Convert data files to CSV, Excel, HDF5 and more, without loading them into the project.",
     keywords: "convert converter export csv xlsx hdf5 nexus mat json npz batch many bulk folder files",
   },
-  "open-workspace": { description: "Replace the current project with a previously saved Quantized workspace." },
+  "open-workspace": { description: "Replace the current project with a previously saved Quantized project." },
   "open-workspace-safe": {
     description: "Replace the current project with a saved project, skipping its saved window layout.",
     keywords: "safe recovery layout skip windows corrupted crash",

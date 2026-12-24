@@ -207,7 +207,7 @@ describe("a browser save that lands after another project was opened", () => {
     await saving;
     expect(file.content).toContain("first.dat");
     expect(useApp.getState().projectDirty).toBe(false);
-    expect(useApp.getState().status).toBe("saved the previous workspace to run7.dwk — 1 dataset");
+    expect(useApp.getState().status).toBe("saved the previous project to run7.dwk — 1 dataset");
   });
 });
 
@@ -235,7 +235,7 @@ describe("browser Save fails closed", () => {
     expect(file.content).toBe("SOMEONE ELSE'S WORK");
     expect(vi.mocked(saveBlob).mock.calls[0][1]).toBe("run7.dwk");
     expect(toastText()).toContain("changed outside Quantized");
-    expect(useApp.getState().status).toMatch(/saved workspace/);
+    expect(useApp.getState().status).toMatch(/saved project/);
   });
 
   it("permission revoked: nothing written, picker re-prompts", async () => {
@@ -303,7 +303,7 @@ describe("browser Save fails closed", () => {
     const picker = installPicker([file, "run7.dwk"], [fresh, "next.dwk"]);
     await useApp.getState().saveWorkspace();
     expect(file.content).toContain("first.dat");
-    expect(useApp.getState().status).toMatch(/saved workspace.*could not be re-read.*next save will ask where/);
+    expect(useApp.getState().status).toMatch(/saved project.*could not be re-read.*next save will ask where/);
     expect(useApp.getState().status).not.toMatch(/not replaced/);
     await useApp.getState().saveWorkspace(); // the handle was dropped: asks again
     expect(picker).toHaveBeenCalledTimes(2);
@@ -313,7 +313,7 @@ describe("browser Save fails closed", () => {
     win.showSaveFilePicker = vi.fn().mockRejectedValue(gestureError());
     await useApp.getState().saveWorkspaceToFile();
     expect(vi.mocked(saveBlob).mock.calls[0][1]).toBe("first.dwk");
-    expect(useApp.getState().status).toMatch(/saved workspace/);
+    expect(useApp.getState().status).toMatch(/saved project/);
   });
 });
 
@@ -350,7 +350,7 @@ describe("the kept file belongs to one document", () => {
     commitOpened("Opened.dwk"); // as replaceWorkspace does right after loadWorkspace
     expect(defaultSaveName()).toBe("Opened.dwk");
     useApp.getState().clearAll();
-    expect(defaultSaveName()).toBe("workspace.dwk");
+    expect(defaultSaveName()).toBe("project.dwk");
     useApp.getState().undo(); // back to the epoch Opened.dwk was learned under
     expect(defaultSaveName()).toBe("Opened.dwk");
     await useApp.getState().saveWorkspaceToFile();

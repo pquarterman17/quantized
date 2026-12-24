@@ -39,11 +39,11 @@ import type { AppState } from "./useApp";
 
 type SliceGet = () => AppState;
 
-/** Shared "saved workspace [to PATH] — N dataset(s)" status/toast text —
+/** Shared "saved project [to PATH] — N dataset(s)" status/toast text —
  *  used by every successful save branch below (native Save As, quick Save,
  *  and the browser-download fallback) so the phrasing can't drift between them. */
 function savedMsg(n: number, path?: string, previous = false): string {
-  return `saved ${previous ? "the previous workspace" : "workspace"}${path ? ` to ${path}` : ""} — ${n} dataset${n === 1 ? "" : "s"}`;
+  return `saved ${previous ? "the previous project" : "project"}${path ? ` to ${path}` : ""} — ${n} dataset${n === 1 ? "" : "s"}`;
 }
 
 /** What a save wrote, taken with its content. `doc` (`docEpoch`) changes on every Open / restore /
@@ -164,7 +164,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
   // Open Project dialogs use.
   const project = get().currentProject;
   const destination = await pickSaveDestination(
-    projectSaveName(get()) ?? "workspace.dwk", // UX9-I: the project's name, else the dataset's
+    projectSaveName(get()) ?? "project.dwk", // UX9-I: the project's name, else the dataset's
     (project ? parentDirectory(project.path) : "") || useWorkingPaths.getState().current || undefined,
   );
   if (destination === CANCELLED) return; // the user backed out — do nothing, never fall back

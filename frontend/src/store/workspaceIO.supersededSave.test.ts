@@ -51,7 +51,7 @@ describe.each(SHELL_KINDS)("%s shell: a save that lands after another project wa
     expect(useApp.getState().projectDirty).toBe(true);
     expect(useProjectLock.getState().path).toBe(NEW.path);
     expect(useRecentProjects.getState().recentProjects).toHaveLength(0);
-    expect(useApp.getState().status).toBe(`saved the previous workspace to ${write.mock.calls[0]![0]} — 1 dataset`);
+    expect(useApp.getState().status).toBe(`saved the previous project to ${write.mock.calls[0]![0]} — 1 dataset`);
   }
 
   it("quick Save writes nothing when another project opened before its content was taken", async () => {

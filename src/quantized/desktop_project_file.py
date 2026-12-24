@@ -215,7 +215,7 @@ def parse_workspace_payload(content: str) -> tuple[dict[str, Any] | None, str | 
         return None, "missing or unexpected 'format' field"
     version = payload.get("version")
     if isinstance(version, bool) or version not in WORKSPACE_VERSIONS:  # True == 1
-        return None, f"unsupported workspace version: {payload.get('version')!r}"
+        return None, f"unsupported project version: {payload.get('version')!r}"
     if not isinstance(payload.get("datasets"), list):
         return None, "missing or non-array 'datasets' field"
     return payload, None

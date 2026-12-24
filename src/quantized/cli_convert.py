@@ -141,7 +141,7 @@ def convert_command(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="qz convert",
         description="Convert Origin projects (.opj/.opju) to CSV, Excel or Quantized "
-        "workspaces, every book and sheet, without Origin. Any other file Quantized "
+        "project files, every book and sheet, without Origin. Any other file Quantized "
         "imports (HDF5/NeXus, MATLAB .mat, Igor .ibw, WSxM .curves, images, "
         "instrument files) converts to CSV or Excel, every dataset in it.",
     )

@@ -12,9 +12,8 @@ import { describe, expect, it } from "vitest";
 const SRC = dirname(fileURLToPath(import.meta.url));
 
 /** Files whose strings are not read by the user, or quote old names on purpose (whatMoved, menuBaseline) (workspaceForwardCompat names
- *  `.dwk` types; paletteSynonyms holds search terms; workspaceIO, the close
- *  guard and the desktop bridge belong to the project-model step). */
-const SKIP = /\.(test|testkit|d)\.tsx?$|^test\/|^lib\/api\/schema|^commands\/legacyLabels\.ts$|^lib\/paletteSynonyms|^lib\/workspaceForwardCompat|^harness|^store\/workspaceIO\.ts$|^lib\/(closeGuard|desktop|whatMoved|menuBaseline)/;
+ *  `.dwk` types; paletteSynonyms holds search terms). */
+const SKIP = /\.(test|testkit|d)\.tsx?$|^test\/|^lib\/api\/schema|^commands\/legacyLabels\.ts$|^lib\/paletteSynonyms|^lib\/workspaceForwardCompat|^harness|^lib\/(whatMoved|menuBaseline)/;
 
 /** The banned words and phrases, as the user would read them. */
 const BANNED: readonly RegExp[] = [
@@ -34,7 +33,6 @@ const ALLOWED: readonly RegExp[] = [
   /\.qzk-[\w-]+/g, // a CSS selector
   /reflectometry workspace/gi, // the reflectivity tool's own name
   /technique workspace/gi, // a tool layout for a technique
-  /quantized workspace/gi, // the .dwk file format's name
   // Export warnings worded the same as the server's (calc/figure_hist.py,
   // statplots_breaks.py, statplots_inset.py, figure_table_legend.py); they
   // change on both sides together.
