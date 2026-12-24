@@ -531,13 +531,23 @@ def test_run_desktop_attaches_a_bridge_and_passes_no_js_api(
     assert app.state.desktop_bridge is None  # dropped when the window closed
 
 
-@pytest.mark.parametrize(("off", "host"), [("0", "127.0.0.1"), ("", "0.0.0.0")])
+@pytest.mark.parametrize(
+    ("off", "host", "reason"),
+    [("0", "127.0.0.1", "QZ_NATIVE_BRIDGE=0"), ("", "0.0.0.0", "other machines")],
+)
 def test_run_desktop_attaches_no_bridge_when_off_or_reachable_from_outside(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, off: str, host: str
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    off: str,
+    host: str,
+    reason: str,
 ) -> None:
     monkeypatch.setenv("QZ_NATIVE_BRIDGE", off)
     _, seen = _run_owning_the_server(monkeypatch, tmp_path, host)
     assert seen["api"] is None
+    out = capsys.readouterr().out
+    assert reason in out and "no native file features" in out
 
 
 def test_run_desktop_reusing_a_server_attaches_nothing_and_says_so(

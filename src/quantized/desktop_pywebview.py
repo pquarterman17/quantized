@@ -191,8 +191,17 @@ def allow_downloads(webview: Any) -> None:
 
 def bridge_wanted(loopback: bool) -> bool:
     """Whether to attach a bridge. Not on a server other machines can reach,
-    and not with the ``QZ_NATIVE_BRIDGE=0`` off switch."""
-    return loopback and os.environ.get(BRIDGE_ENV, "").strip() != "0"
+    and not with the ``QZ_NATIVE_BRIDGE=0`` off switch. A refusal is printed
+    with its reason: the window otherwise just behaves like a browser."""
+    off = os.environ.get(BRIDGE_ENV, "").strip() == "0"
+    if loopback and not off:
+        return True
+    reason = f"{BRIDGE_ENV}=0 is set" if off else "other machines can reach this server"
+    print(
+        f"[qz] {reason}; this window has no native file features "
+        "(files open and save as in a browser)"
+    )
+    return False
 
 
 def serve_bridge(app: Any, api: DesktopApi) -> DesktopApi:
