@@ -283,13 +283,13 @@ export function describeResult(result: StatsTestResult, labels: string[], alpha:
       const how = `${r.direction[0].toUpperCase()}${r.direction.slice(1)} ${r.criterion.toUpperCase()} selection`;
       const sentence =
         kept.length === 0
-          ? `${how} keeps none of the ${r.n_candidates} predictors.`
+          ? `${how} keeps none of the ${r.n_candidates} predictors: the model is the intercept alone${r.model ? `, ${labels[0] ?? "the response"} = ${num(r.model.coeffs[0])}` : ""}.`
           : `${how} keeps ${kept.length} of ${r.n_candidates} predictors: ${listOf(kept)} (R² = ${num(r.model.R2)}).`;
       return {
         sentence,
         tables: [
-          coefficientTable(r.model, ["(intercept)", ...kept]),
-          fitTable(r.model),
+          // No model at all only when fewer than 2 complete rows are left.
+          ...(r.model ? [coefficientTable(r.model, ["(intercept)", ...kept]), fitTable(r.model)] : []),
           {
             title: "Steps",
             columns: ["step", "predictor", r.criterion.toUpperCase()],
