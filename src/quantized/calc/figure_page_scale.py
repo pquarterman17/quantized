@@ -212,7 +212,7 @@ def scale_styles(
     """The series styles with each field the style lists in ``origin_sized`` times ``f`` (and the
     list itself removed). A field not listed is the user's and is left as typed. A marker size
     that is Origin's is the symbol's OUTER width, its edge inside it: ``figure_symbols.OUTER``
-    says so to the renderer (F-1530)."""
+    says so to the renderer (F-1539)."""
     if styles is None:
         return None
     out: list[Mapping[str, Any] | None] = []

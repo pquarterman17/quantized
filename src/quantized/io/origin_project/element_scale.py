@@ -1,4 +1,4 @@
-"""``layer.factor``: how much smaller Origin draws the symbols and lines of a layer (F-1532).
+"""``layer.factor``: how much smaller Origin draws the symbols and lines of a layer (F-1540).
 
 Plot Details, Size tab, "Scale elements": Origin multiplies every size of a layer (symbols, plot
 lines, borders, axis lines) by one factor, either typed ("Fixed factor") or its own ("Scale with
@@ -8,7 +8,7 @@ wide, so a page imported with the numbers alone has symbols that cover the curve
 The layer record holds both: the factor is the f64 at 139, "Fixed factor" is bit ``0x40`` of byte 2
 (the ``.opj`` layer block and the expanded ``.opju`` record alike). Origin's own pictures of one
 symbol and one line at factors 1, 0.5 and 0.25 follow it exactly; COM ``layer.factor`` is the judge
-of the decode (ledger F-1532).
+of the decode (ledger F-1540).
 
 What is claimed: a fixed factor, and an automatic one below 1. An automatic 1 or more is what
 Origin computes anew when it opens the file (1.1 reads back 1.0), so it says nothing. An older

@@ -99,7 +99,7 @@ def origin_figures_and_fidelity(
                 lambda spliced: opju_figures(spliced, books, primary, _attached(progress))[0],
             )
         figs, fidelity = assess_origin_figures(
-            # an empty layer is not imported, its axes are drawn (F-1531); sizes as drawn (F-1532)
+            # an empty layer is not imported, its axes are drawn (F-1531); sizes as drawn (F-1540)
             apply_element_scale(lend_box_sides(raw_figs)),
             container=container,
             source_names=book_source_names(books),

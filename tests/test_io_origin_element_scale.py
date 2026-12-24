@@ -1,4 +1,4 @@
-"""The factor Origin draws a layer's symbols and lines at (``layer.factor``, F-1532)."""
+"""The factor Origin draws a layer's symbols and lines at (``layer.factor``, F-1540)."""
 
 from __future__ import annotations
 

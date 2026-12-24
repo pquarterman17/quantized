@@ -791,7 +791,7 @@ def test_a_value_past_the_used_row_end_is_never_dropped(
 
 def test_zero_bytes_past_the_used_row_end_are_no_data(tmp_path: Path) -> None:
     """Allocation Origin never filled is zero bytes, which read as the number 0: a curve then ran
-    back to the origin (F-1533). A 0 inside the used range is a value and stays."""
+    back to the origin (F-1541). A 0 inside the used range is a value and stays."""
 
     def column(*cells: bytes, used: int) -> list[float]:
         head = dataset_header("Book1_B", TEXT_NUMERIC, total=len(cells), used=used)
@@ -1248,10 +1248,12 @@ def test_wide_all_text_column_of_user_labels_is_a_text_column(tmp_path: Path) ->
     assert meta["origin_report_sheets"] == {"C": ["cell://P.S.V", "Plot", ""]}
 
 
-def test_window_label_typed_on_two_lines_is_one_title(tmp_path: Path) -> None:
+def test_window_label_typed_on_two_lines_is_a_title_and_a_comment(tmp_path: Path) -> None:
+    """Origin (COM): the first line is ``page.longname$``, the rest ``page.comments$`` (F-1533)."""
     windows = window_header("Book1", "Run 7\r\nafter anneal") + sheet_header("Sheet1")
     book = _books(tmp_path, _one_column(windows))["Book1"]
-    assert book.metadata["origin_book_long"] == "Run 7 after anneal"
+    assert book.metadata["origin_book_long"] == "Run 7"
+    assert book.metadata["origin_book_comment"] == "after anneal"
 
 
 def test_legacy_content_sniffing_walk_says_values_may_be_unreliable(tmp_path: Path) -> None:

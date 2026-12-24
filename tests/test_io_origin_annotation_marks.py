@@ -560,7 +560,7 @@ def test_internal_noise_filter_is_word_anchored() -> None:
 
 
 def test_a_property_table_entry_is_not_a_note() -> None:
-    """``NNN="value"`` lines behind a text object are Origin's own property table (F-1534)."""
+    """``NNN="value"`` lines behind a text object are Origin's own property table (F-1542)."""
     from quantized.io.origin_project.annotation_marks import _clean_annotations
 
     entries = ['146="Fitted Curve"', '127="10385 {9A9AF7C1-4B77-4E47-920A-A540CB6A445E} 0"']

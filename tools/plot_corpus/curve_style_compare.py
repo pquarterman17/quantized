@@ -325,7 +325,7 @@ def compare_file(
                     ] += 1
                     continue
                 curve = cands[0]
-                # Origin reads back the typed size; the wire holds the drawn one (F-1532)
+                # Origin reads back the typed size; the wire holds the drawn one (F-1540)
                 scale = layer_figs[0].get("element_scale") or 1.0
                 want = origin_values(plot, ranks.get(plot["index"]))
                 got = {

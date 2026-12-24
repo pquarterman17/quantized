@@ -111,7 +111,7 @@ def axis_flags(b: bytes, start: int, end: int) -> dict[str, Any]:
     return {
         **hidden_label_axes_of_records(recs),
         **tick_number_formats_of_records(recs),
-        **element_scale(wide),  # the size Origin draws the layer's symbols and lines at (F-1532)
+        **element_scale(wide),  # the size Origin draws the layer's symbols and lines at (F-1540)
         **with_box_lines(look, wide),  # the frame and the opposite lines draw sides too (F-1531)
         **tick_decimals_of_records(recs),
         **label_refs_of_records(recs),  # F-1321, resolved by apply_label_datasets

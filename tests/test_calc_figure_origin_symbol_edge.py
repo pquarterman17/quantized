@@ -1,4 +1,4 @@
-"""An Origin symbol is as wide as its size says WITH its edge (F-1530).
+"""An Origin symbol is as wide as its size says WITH its edge (F-1539).
 
 Origin's own pictures of one square at 3, 9 and 20 pt with an edge of 0 to 100 %: the outer width is
 the size every time. A size the user typed keeps matplotlib's rule (the edge outside it).

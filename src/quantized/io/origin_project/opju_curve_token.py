@@ -39,6 +39,10 @@ on every layer whose curves change).
 from __future__ import annotations
 
 import re
+from bisect import bisect_left
+
+from quantized.io.origin_project.opju_blocks import rle_expand
+from quantized.io.origin_project.opju_label_place import property_blocks
 
 __all__ = [
     "CURVE_TOKEN",
@@ -94,7 +98,9 @@ def is_shipped_form(m: re.Match[bytes]) -> bool:
 def column_id_records(b: bytes, start: int, end: int) -> list[tuple[int, int, int]]:
     """Every column id record in ``b[start:end)`` as ``(record offset, id,
     offset of its tagged fields)``, in the shipped scan order (form A
-    ``80 03``, B, A ``80 01``, B1, A ``81``), the other chunk lengths last."""
+    ``80 03``, B, A ``80 01``, B1, A ``81``), the other chunk lengths after
+    them, and last the records whose first bytes are packed in no form above
+    (:func:`_other_records`)."""
     groups: dict[str, list[tuple[int, int, int]]] = {"a3": [], "a1": [], "z": [], "rest": []}
     for m in _COLUMN_ID_A.finditer(b, start, end):
         got = chunk_id(b, m.start(1))
@@ -108,4 +114,26 @@ def column_id_records(b: bytes, start: int, end: int) -> list[tuple[int, int, in
         for m in ID_FORM_B.finditer(b, start, end)
     ]
     forms_b1 = [(m.start(), m.group(1)[0], m.end()) for m in ID_FORM_B1.finditer(b, start, end)]
-    return [*groups["a3"], *forms_b, *groups["a1"], *forms_b1, *groups["z"], *groups["rest"]]
+    known = [*groups["a3"], *forms_b, *groups["a1"], *forms_b1, *groups["z"], *groups["rest"]]
+    return known + _other_records(b, start, end, {off for off, _cid, _fields in known})
+
+
+def _other_records(b: bytes, start: int, end: int, known: set[int]) -> list[tuple[int, int, int]]:
+    """The column property blocks in the span that no packed form above found, by their unpacked
+    bytes (id u16 at 4; it equals the forms' id in all 38,304 corpus records both read).
+
+    The writer packs whatever repeats: an id ``0x0909`` before the ``09`` flag is one repeat token
+    (``01 10 80 c0 09``), a begin or end of the displayed rows glues the id into a longer literal
+    (``08 10 01 00 00 0e 00 09 0c``), an id with a zero low byte splits after ``10 01``. One such
+    record left its column without an id and its whole sheet without names, units and comments
+    (13 columns of 7 corpus files, ledger F-1534). The fields offset is past the stream's end: the
+    field walk finds nothing there and the caller reads the record at its fixed offsets."""
+    blocks = property_blocks(b)
+    out: list[tuple[int, int, int]] = []
+    for s, e in blocks[bisect_left(blocks, (start, 0)) :]:
+        if s >= end:
+            break
+        raw = rle_expand(b, s, e - s) if s not in known else None
+        if raw is not None:
+            out.append((s, int.from_bytes(raw[4:6], "little"), len(b) + 1))
+    return out

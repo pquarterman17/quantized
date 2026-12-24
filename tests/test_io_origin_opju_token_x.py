@@ -92,6 +92,9 @@ def test_token_x_id_reads_offset_35_and_requires_the_marker() -> None:
     assert token_x_id(_token(3, 0), TOKEN_TAG_POS) == 0  # no X column (row numbers)
     assert token_x_id(_token(3, None), TOKEN_TAG_POS) is None  # record ends early
     assert token_x_id(tok.replace(b"\x21\x61", b"\x21\x21"), TOKEN_TAG_POS) == 0x0943  # EIS form
+    for pair in (b"\x21\x41", b"\x21\x71", b"\x21\x51"):  # an X column plotted as a Y (F-1536)
+        assert token_x_id(tok.replace(b"\x21\x61", pair), TOKEN_TAG_POS) == 0x0943
+    assert token_x_id(tok.replace(b"\x21\x61", b"\x20\x61"), TOKEN_TAG_POS) is None  # a 3D plot
     bad = tok.replace(b"\x21\x61", b"\x30\x61")
     assert token_x_id(bad, TOKEN_TAG_POS) is None  # Y-error pair: not decoded
 
@@ -127,6 +130,48 @@ def _blob(*tokens: bytes) -> bytes:
 def test_curve_binds_the_tokens_x_not_the_designated_partner() -> None:
     figs = extract_figures_opju(_blob(_token(3, 2)))
     assert [(c["book"], c["x"], c["y"]) for c in figs[0]["curves"]] == [("WBook", "B", "C")]
+
+
+def test_an_x_column_plotted_as_a_y_takes_the_records_x_and_never_itself() -> None:
+    """F-1536: likelihood_profile Graph2 drew ``Book2_B`` against ``B``; Origin's X is ``A``."""
+    named = _token(1, 2).replace(b"\x21\x61", b"\x21\x41")
+    (fig,) = extract_figures_opju(_blob(named))
+    assert [(c["x"], c["y"]) for c in fig["curves"]] == [("B", "A")]
+    (fig,) = extract_figures_opju(_blob(_token(1, None)))  # no X written: A would be drawn on A
+    assert fig["curves"] == []
+    assert [n["reason"] for n in fig["curve_sheet_omitted"]] == ["x_unproven"]
+
+
+def _z_blob(*tokens: bytes) -> bytes:
+    rec = _column_id_record(3, "C", "Y").replace(b"\x82\x01C", b"\x82\x02\x05C")
+    z = rec.replace(b"\x83\x02\x21\x61", b"\x83\x02\x20\x61")
+    return _blob(*tokens).replace(_column_id_record(3, "C", "Y", partner=1), z)
+
+
+@pytest.mark.parametrize(
+    ("plot", "x", "drawn", "reasons"),
+    [
+        (201, 1, [("A", "C")], []),  # an XY scatter: a Z column is drawn like any other
+        (201, None, [], []),  # no X of its own: as before, not read
+        (240, None, [], ["plot_3d_not_drawn"]),  # a 3D scatter: named, never C against A
+        (243, 1, [], []),  # a contour: not decoded here
+    ],
+)
+def test_a_z_column_is_drawn_on_an_xy_plot_only(
+    plot: int, x: int | None, drawn: list[tuple[str, str]], reasons: list[str]
+) -> None:
+    table_blob = _z_blob()
+    assert column_id_table(table_blob, opju_pages(table_blob)).z_ids == {3: ("WBook", "C")}
+    figs = extract_figures_opju(_z_blob(curve_token(3, x, plot=plot)))
+    assert [(c["x"], c["y"]) for f in figs for c in f["curves"]] == drawn
+    assert [n["reason"] for f in figs for n in f.get("curve_sheet_omitted") or []] == reasons
+
+
+def test_a_3d_plot_of_a_y_column_is_left_out_by_name() -> None:
+    """F-1537: likelihood_profile Graph4 (type 240) was drawn flat, C against B."""
+    (fig,) = extract_figures_opju(_blob(curve_token(3, 1, pair=b"\x20\x61", plot=240)))
+    assert fig["curves"] == []
+    assert [n["reason"] for n in fig["curve_sheet_omitted"]] == ["plot_3d_not_drawn"]
 
 
 def test_curve_flags_an_x_its_record_names_and_only_then() -> None:

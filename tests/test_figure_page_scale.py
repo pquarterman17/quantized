@@ -106,7 +106,7 @@ def _marker_diameter(svg: str) -> float:
 
 
 def _marker_outer(svg: str) -> float:
-    """The circle marker's drawn width: its path and the edge stroked round it (F-1530)."""
+    """The circle marker's drawn width: its path and the edge stroked round it (F-1539)."""
     for d, style in re.findall(r'<path id="m[0-9a-f]+" d="([^"]+)" style="([^"]*)"', svg):
         if "C" in d:
             width = re.search(r"stroke-width: ([\d.]+)", style)

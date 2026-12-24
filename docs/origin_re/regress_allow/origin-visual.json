@@ -20,7 +20,7 @@
     {
       "kind": "book_changed",
       "contains": "rows ",
-      "reason": "ledger F-1533: rows of zero bytes past the used-row end are allocation, not data. COM `rr.getSize()` ends the columns where the reader now does (176 of 178 such columns; the other 2 entries are one column, YFanS11YIGC2 U, whose range COM did not open)"
+      "reason": "ledger F-1541: rows of zero bytes past the used-row end are allocation, not data. COM `rr.getSize()` ends the columns where the reader now does (176 of 178 such columns; the other 2 entries are one column, YFanS11YIGC2 U, whose range COM did not open)"
     }
   ],
   "public:Since-Ufa_Diplom/paper/pictures/Absorption-D3.opju": [

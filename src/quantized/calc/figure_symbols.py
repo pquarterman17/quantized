@@ -14,7 +14,7 @@ Rules shared with the canvas:
 * an open symbol (``marker_fill: "hollow"``) keeps no fill;
 * a size that is Origin's (``OUTER``, set by the page scale) is the symbol's width WITH its edge:
   Origin draws the edge inward, whatever its thickness (specimens of 3, 9 and 20 pt with edges
-  of 0 to 100 %: the outer width is the size every time, F-1530), where matplotlib adds it
+  of 0 to 100 %: the outer width is the size every time, F-1539), where matplotlib adds it
   outside. With no thickness of its own the edge is Origin's automatic one, 8 % of the size;
 * the symbol skip counts the series' DRAWN points (finite x and y) in row
   order over all its rows and keeps every Nth, starting with the first. A

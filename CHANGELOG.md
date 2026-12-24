@@ -27,11 +27,18 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Page export of a panel window standing in its own window did not use the axis ranges and grid shown on screen (#2027).
 - **Rows that are not measurements were still counted in a few places (#2028).** Excluded rows, rows the filter hides and, in a SIMS depth profile, the values only filled between an element's own depths are now left out of: Channel statistics in the Inspector, the effects of a two-level design, the waterfall plot with its 3-D view and data exports, the Combine scans preview, contour plots made from scattered points, the point count and range check before a Pawley refinement, and the companion columns offered for a hysteresis trend. The counts and the group table under box, violin, strip and bar plots now leave out filled values, and count only the plot's own rows when it is limited to a range of rows. **Please check again** any of these results made from a sheet with excluded, filtered or filled rows.
 - **Combine scans with a count time per point.** When a point was excluded, or rows were trimmed, sorted or deleted, the count times and attenuator factors no longer matched the rows and were ignored, so the scan was joined as if every point had been counted for one second. They now follow their points (#2028). **Please check again** combined scans made after such a step.
-- **Origin graphs look more like they do in Origin (#NNNN).** The plot box has only the sides Origin draws, layers hidden in Origin stay hidden, and more axis titles are filled in.
-- Origin graphs with several panels: symbols and lines are drawn at Origin's size for each panel, so symbols no longer cover the curves (#NNNN).
-- Origin `.opj` projects: empty rows at the end of a column were read as 0, which drew a line back to the origin of the plot (#NNNN).
-- Origin `.opj` projects: internal text such as `146="Fitted Curve"` no longer appears on a graph (#NNNN).
-- Chinese and Japanese text in an exported figure is drawn instead of empty boxes (#NNNN).
+- **Origin graphs look more like they do in Origin (#2030).** The plot box has only the sides Origin draws, layers hidden in Origin stay hidden, and more axis titles are filled in.
+- Origin graphs with several panels: symbols and lines are drawn at Origin's size for each panel, so symbols no longer cover the curves (#2030).
+- Origin `.opj` projects: empty rows at the end of a column were read as 0, which drew a line back to the origin of the plot (#2030).
+- Origin `.opj` projects: internal text such as `146="Fitted Curve"` no longer appears on a graph (#2030).
+- Chinese and Japanese text in an exported figure is drawn instead of empty boxes (#2030).
+- **Origin imports with other numbers than before.** Numbers outside a column's displayed rows (Begin / End) were lost; they now come in as masked cells, left out of plots and analysis as in Origin (#2030).
+- `.opj` projects: a sheet has the rows Origin shows. Some sheets had extra rows of zeros at the end (#2030).
+- `.opju` projects: simple formula cells (arithmetic on cells of the same sheet) are calculated on import and come in as numbers, not as text. Formulas with functions stay text. This also brings back error bars that use such a column (#2030).
+- `.opju` projects: some sheets had no column names, units or comments, or used the wrong column as X (#2030).
+- Origin books are called by the title Origin shows. Many `.opju` books had only their short name, and a title of several lines was joined into one (#2030).
+- Origin graphs: plots of a sheet with a data filter (above or below a value) are drawn with the rows the filter keeps; a column drawn against itself uses its real X column; a 3D scatter is no longer drawn flat but listed as left out (#2030).
+- Export to `.opj`: Origin showed only the first 161 rows of a longer sheet. It now shows all (#2030).
 
 ### Added
 

@@ -62,7 +62,7 @@ def _shares(svg: str) -> dict[str, float]:
     marker = max(max(nums[0::2]) - min(nums[0::2]), max(nums[1::2]) - min(nums[1::2]))
     line = max(float(v) for v in re.findall(_LINE, svg))
     sizes = {t: float(s) for s, t in re.findall(r"font-size: ([\d.]+)px[^>]*>([^<]*)</text>", svg)}
-    # the drawn width of a symbol is its path and the edge stroked round it (F-1530)
+    # the drawn width of a symbol is its path and the edge stroked round it (F-1539)
     outer = marker + (float(edge.group(1)) if edge else 1.0)
     return {
         "glyph": marker / w,

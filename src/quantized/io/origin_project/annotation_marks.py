@@ -75,7 +75,7 @@ _INTERNAL_ANN_RE = re.compile(
 )
 _SHEETREF_ANN_RE = re.compile(r"^Sheet\d+<?$")  # internal sheet source reference, not a title
 # An entry of an object's property table (`146="Fitted Curve"`, `127="10385 {GUID} 0"`), which the
-# scan meets behind the text; Origin draws none of them (F-1534).
+# scan meets behind the text; Origin draws none of them (F-1542).
 _PROPERTY_ANN_RE = re.compile(r'^\d{2,4}="[^"]*"$')
 
 

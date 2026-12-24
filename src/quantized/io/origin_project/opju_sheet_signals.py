@@ -215,8 +215,9 @@ def sheet_map(b: bytes, table: ColumnIdTable) -> tuple[dict[int, str], SheetGate
     ids signal H or P proves filled in (``resolve_unknown_sheets``);
     ``gates`` is ``SheetGates``.
     """
-    before = off_sheet_ids(b, table.ids)
-    after = resolve_unknown_sheets(b, table.ids, table.x_partner, before)
+    ids = {**table.ids, **table.z_ids}
+    before = off_sheet_ids(b, ids)
+    after = resolve_unknown_sheets(b, ids, table.x_partner, before)
     newly = frozenset(c for c, s in after.items() if s and not before.get(c))
     return after, SheetGates(newly, filtered_books(b), drawable_filter_pages(b))
 

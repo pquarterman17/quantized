@@ -443,7 +443,7 @@ def _build_layer(
         # tick marks not both out (F-1067), opposite side and minor count (F-1110), the sides Origin
         # draws when not all four (F-1527, F-1531)
         **opj_axis_look(blocks, start, end, layer_payload),
-        **opj_element_scale(layer_payload, frame, page),  # drawn size of symbols and lines (F-1532)
+        **opj_element_scale(layer_payload, frame, page),  # drawn size of symbols and lines (F-1540)
         "legend_labels": _parse_legend_labels(bucket_texts["legend"]),
         # Legend TITLE: DELIBERATELY not emitted for `.opj` (decode #52). The
         # `.opj` legend bucket is filled by `_texts_in`'s HEURISTIC printable
