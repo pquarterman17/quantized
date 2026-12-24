@@ -89,6 +89,14 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Desktop window (`qz --desktop`): Save As onto the project you already have open writes it. Before, it was refused as locked by another instance. (#2040)
 - Desktop window (`qz --desktop`): Ctrl+S on a project you opened now asks for the file in the Save dialog and writes it. Before, it refused and said another instance had the project open. (#2040)
 - Desktop window (`qz --desktop`): re-import works after you reopen a project. Before, a file outside your home folder was refused. (#2040)
+- Desktop window: after a project's folder was deleted or renamed, Ctrl+S says the folder is gone and opens Save As at once. Before, it said the project lock was lost and asked only on the next Ctrl+S. (#@@PR@@)
+- Desktop window: while a network drive is slow to answer, the status line says "Checking the drive…" after one second, for Save, Save As and reopening a recent project. Before, nothing showed for up to 40 seconds. (#@@PR@@)
+- Desktop window: if the Save dialog cannot open, the app says so and names the copy it downloaded. Before, it said "saved workspace" and showed the copy's name as the project. (#@@PR@@)
+- Desktop window: a save that fails says why: the file is read-only, another program has it open, the drive is full, or the path is too long. (#@@PR@@)
+- Desktop window: a project file that another program holds open is no longer reported as "changed by another window or program". (#@@PR@@)
+- Desktop window: Save As into a folder that takes no new files says so. Before, it said the project was open for editing in another instance. (#@@PR@@)
+- Desktop window: file dialogs open in the nearest folder that still exists when the remembered folder is gone. (#@@PR@@)
+- `qz` shows its launch link at once when its output is sent to a file or another program. Before, the link appeared only when the server stopped. (#@@PR@@)
 - Fixed a memory leak that kept every closed or rebuilt plot alive, so memory no longer climbs as plots are opened and closed.
 - A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
 - The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.
