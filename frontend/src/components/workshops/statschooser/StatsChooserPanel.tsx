@@ -6,6 +6,7 @@
 import { fmtNum } from "../../../lib/format";
 import { useApp } from "../../../store/useApp";
 import { useStatsTestsStore } from "../../../store/statsTests";
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import BlockedResultNote, { resultBlocked } from "../analysisselection/BlockedResultNote";
@@ -96,26 +97,6 @@ export default function StatsChooserPanel() {
             </Checkbox>
           </div>
 
-          <div style={{ marginTop: 8, display: "flex", gap: 6 }}>
-            <Button
-              variant="primary"
-              size="sm"
-              // A lazy Origin preview has no groups yet; the click queues behind the full load.
-              disabled={c.busy || (c.groups.length === 0 && !c.active.pending)}
-              onClick={() => void c.recommend()}
-            >
-              {c.busy ? "Checking…" : "Which test?"}
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              title="Open normality, paired, Dunnett, two-way ANOVA, regression and power tests."
-              onClick={() => useStatsTestsStore.getState().setOpen(true)}
-            >
-              More tests…
-            </Button>
-          </div>
-
           {c.error && (
             <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--danger)" }}>
               {c.error}
@@ -174,6 +155,25 @@ export default function StatsChooserPanel() {
               </div>
             </div>
           )}
+          <ToolFooter
+            primary={{
+              label: "Which test?",
+              busy: c.busy,
+              busyLabel: "Checking…",
+              // A lazy Origin preview has no groups yet; the click queues behind the full load.
+              disabledReason: c.groups.length === 0 && !c.active.pending ? "Choose at least one group first." : null,
+              run: () => void c.recommend(),
+            }}
+          >
+            <Button
+              variant="ghost"
+              size="sm"
+              title="Open normality, paired, Dunnett, two-way ANOVA, regression and power tests."
+              onClick={() => useStatsTestsStore.getState().setOpen(true)}
+            >
+              More tests…
+            </Button>
+          </ToolFooter>
         </>
       )}
     </ToolWindow>
