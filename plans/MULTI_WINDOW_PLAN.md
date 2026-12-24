@@ -455,18 +455,29 @@ main (dragstart to drop) as before.
 - No Tauri capability file exists, so no Tauri command is exposed to either
   window.
 
+## Run on two real monitors (2026-12-23, v0.60.0 release build, 100 % and 150 %)
+
+Worked: pop-outs in a release build; moving a plot and Style between the screens (canvas ratio 1.0 and 1.5, size returns
+exactly, no drift); maximised on the 4K screen; theme and Style changes while the main window is minimised (no debugger
+attached); the X on a pop-out; the X on main.
+
+Found and fixed: (1) `win.close()` left the desktop frame open and blank, because wry's `WindowCloseRequested` handler destroys only
+its own child window; a leftover frame then kept the shell alive after main closed (`close_with_page` in `popout.rs`; Windows only,
+macOS and Linux not checked). Closing by the X never showed it. (2) `useDialogFit` used the main window's height. (3) The in-place text
+box opened in the main window.
+
+Open: a pop-out opens on the main screen every time (its place is not remembered); the remaining pins in `ownDocument.ratchet.test.ts`.
+A `connectOverCDP` session reports a minimised main window as visible and forces the light scheme: check those two without it.
+
 ## What is untested
 
 - macOS, Linux, `qz --desktop`, Firefox and Safari.
 - A real file dragged from Explorer onto the main window or a pop-out (only the
   HTML5 drag inside main was driven by the real mouse; the drop target of a
   pop-out was proven in the spike for a drag from main).
-- A release (installer) build of the shell: only a debug build was run. The
-  updater and its restart, the tray and a minimised main window were not
-  exercised (their code is unchanged).
+- The installer itself, the updater and its restart, and the tray.
 - Real focus and Escape order across windows; printing from a pop-out; whether a
   minimised main window pauses main-realm `requestAnimationFrame` for a pop-out.
-- Monitor unplug and per-monitor pixel ratio on real hardware (emulated per
-  window only).
-- Steps 2 and 3 in the Tauri shell or on two monitors (Chromium only so far).
-- Remembered geometry, and every step from 4 on.
+- Monitor unplug; dragging a title bar across screens with the real mouse
+  (windows were moved by the Windows API).
+- Remembered geometry.

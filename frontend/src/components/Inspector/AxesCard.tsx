@@ -81,7 +81,7 @@ export default function AxesCard() {
         Axis box (frame)
       </label>
       <LegendControls corner={!popup} />
-      <label className="qzk-field-lbl" style={{ marginTop: 2 }}>
+      <label className="qzk-field-lbl" style={{ marginTop: 2, display: "flex", alignItems: "center", gap: 6 }}>
         Plot template
         <Select
           options={PLOT_TEMPLATES.map((t) => ({ value: t.value, label: t.label }))}

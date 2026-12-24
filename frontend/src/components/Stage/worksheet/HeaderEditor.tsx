@@ -16,6 +16,8 @@ import { cleanSpec, cleanTags, type SpecLimits } from "../../../lib/columnSpecs"
 import { shortNameRefusal } from "../../../lib/columnShortNames";
 import { loadFormulaExtension } from "../../../lib/formulaExt";
 import { channelLetter } from "../../../lib/formula";
+import { focusedDoc } from "../../../lib/focusedDoc";
+import { listen, ownerDoc } from "../../../lib/ownDocument";
 import type { Dataset } from "../../../lib/types";
 import { userParamRows, userParamValue } from "../../../lib/userParams";
 import { applyHeaderEdit } from "../../../store/userParamActions";
@@ -77,6 +79,7 @@ export default function HeaderEditor({
   const [newValue, setNewValue] = useState("");
   const first = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
+  const [view] = useState(() => { const w = focusedDoc().defaultView ?? window; return { width: w.innerWidth, height: w.innerHeight }; }); // the window the sheet is in: it opens on a press there
   // The shared dialog focus contract: focus in on open, Tab kept inside, and
   // focus back to the opener (the grid) when Apply / Cancel / Escape closes it.
   const restore = useDialogFocus(box, true);
@@ -90,8 +93,7 @@ export default function HeaderEditor({
     const away = (e: MouseEvent) => {
       if (box.current && !box.current.contains(e.target as Node)) onClose();
     };
-    document.addEventListener("mousedown", away);
-    return () => document.removeEventListener("mousedown", away);
+    return listen(ownerDoc(box.current), "mousedown", away);
   }, [onClose]);
 
   const name = col < 0 ? xName : (ds.data.labels[col] ?? `column ${col + 1}`);
@@ -165,8 +167,8 @@ export default function HeaderEditor({
       className="qzk-header-editor"
       style={{
         position: "fixed",
-        left: Math.max(8, Math.min(target.x, window.innerWidth - 300)),
-        top: Math.max(8, Math.min(target.y, window.innerHeight - 330 - 34 * (params.length + 1))),
+        left: Math.max(8, Math.min(target.x, view.width - 300)),
+        top: Math.max(8, Math.min(target.y, view.height - 330 - 34 * (params.length + 1))),
       }}
       onKeyDown={(e) => {
         e.stopPropagation(); // the grid's own keys must not act while typing here
