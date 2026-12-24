@@ -6,6 +6,7 @@
 // Reflectometry on it.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 
 import type { CombineCurve } from "../../../lib/api/combineScans";
 import { commonColumns, computeCombine, footprintMissing, type CombineInput, type CombineOptions } from "../../../lib/transformCombine";
@@ -44,12 +45,11 @@ export function useCombineScans(): CombineState {
   const resolveDatasets = useApp((s) => s.resolveDatasets);
   const setActive = useApp((s) => s.setActive);
   const setReflectivityOpen = useApp((s) => s.setReflectivityOpen);
-  const picked = useMemo(() => {
+  // The window lists what was selected when it opened.
+  const [picked] = useState(() => {
     const ids = selectedIds.length ? selectedIds : activeId ? [activeId] : [];
     return ids.flatMap((id) => datasets.filter((d) => d.id === id));
-    // The window lists what was selected when it opened.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  });
   const [rows, setRows] = useState<Row[]>(() => initialRows(picked));
   const [options, setOpts] = useState<CombineOptions>(() => defaultOptions(picked[0]));
   const columns = useMemo(
@@ -61,10 +61,16 @@ export function useCombineScans(): CombineState {
   const [shown, setShown] = useState(0);
   const [notes, setNotes] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [doneKey, setDoneKey] = useState("");
+  const [done, setDone] = useState<{ key: string; sources: unknown[] } | null>(null);
   const [saving, setSaving] = useState(false);
   const built = useMemo(() => buildParams(rows, options, channels), [rows, options, channels]);
   const key = useMemo(() => JSON.stringify(built), [built]);
+  // What the combine reads from the source worksheets: a correction, Undo or re-import must recombine too.
+  const sources = useApp(useShallow((s) => (built ? [built.primaryId, ...built.params.with.map((r) => r.id)] : []).flatMap((id) => {
+    const d = s.datasets.find((x) => x.id === id);
+    return [d?.data, d?.errorRoles, d?.name];
+  })));
+  const fresh = built !== null && done?.key === key && done.sources === sources;
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -84,21 +90,20 @@ export function useCombineScans(): CombineState {
           });
           const r = await computeCombine(built.params, inputs, { signal: ctl.signal });
           if (ctl.signal.aborted) return;
-          setCurves(r.curves); setNotes(r.warnings.map((w) => w.text)); setError(null); setDoneKey(key);
+          setCurves(r.curves); setNotes(r.warnings.map((w) => w.text)); setError(null); setDone({ key, sources });
         } catch (e) {
           if (ctl.signal.aborted) return;
-          setCurves([]); setNotes([]); setDoneKey("");
+          setCurves([]); setNotes([]); setDone(null);
           setError(e instanceof Error ? e.message : "could not combine");
         }
       })();
     }, 300);
     return () => { clearTimeout(timer); ctl.abort(); };
-    // `key` stands for `built`.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` stands for `built`; resolveDatasets is a stable store action
+  }, [key, sources]);
 
   async function save(send: boolean): Promise<void> {
-    if (!built || doneKey !== key) return;
+    if (!built || !fresh) return;
     setSaving(true);
     try {
       const out = await commitTransformOutput(useApp.getState, built.params, built.primaryId);
@@ -116,7 +121,7 @@ export function useCombineScans(): CombineState {
   const first = picked.find((d) => d.id === built?.primaryId);
   return {
     rows, options, columns, channels, curves, shown: Math.min(shown, Math.max(curves.length - 1, 0)), notes, error,
-    fresh: doneKey === key && key !== "null", saving, missing: footprintMissing(options),
+    fresh, saving, missing: footprintMissing(options),
     xLabel: String(first?.data.metadata["x_column_name"] ?? "x"),
     xUnit: String(first?.data.metadata["x_column_unit"] ?? ""),
     setRow: (id, patch) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r))),
