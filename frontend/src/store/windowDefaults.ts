@@ -94,9 +94,12 @@ export function datasetViewDefaults(
   // the x axis, not joined lines, per channel -- under any style memory remembers for
   // that channel. A map carries the same hint for its scattered points: no sticks.
   const seriesStyles: PlotView["seriesStyles"] = {};
-  if (dataset?.data.metadata?.default_trace === "Scatter") {
-    const stick = dataset.data.metadata.is2D === true ? {} : { dropLines: "x" as const, dropDash: "solid" as const };
-    dataset.data.labels.forEach((_, i) => (seriesStyles[i] = { marker: true, width: 0, ...stick }));
+  // "Dots" (io/_curve_grid.py): many curves in one table, points only and no sticks.
+  const meta = dataset?.data.metadata;
+  const trace = meta?.default_trace;
+  if (trace === "Dots" || trace === "Scatter") {
+    const stick = trace === "Dots" || meta?.is2D ? {} : { dropLines: "x" as const, dropDash: "solid" as const };
+    dataset?.data.labels.forEach((_, i) => (seriesStyles[i] = { marker: true, width: 0, ...stick }));
   }
   // A curve with few measured points (a SIMS element with its own depths) shows them: a line alone hides where they are.
   for (const c of sparseChannels(dataset?.data)) seriesStyles[c] = { ...seriesStyles[c], marker: true };
@@ -129,7 +132,7 @@ export function datasetViewDefaults(
     xAxisLabel: "",
     yAxisLabel: "",
     seriesStyles,
-    xReversed: dataset?.data.metadata?.x_reversed === true, // IR wavenumber (io/technique.py)
+    xReversed: meta?.x_reversed === true, // IR wavenumber (io/technique.py)
     seriesLabels: {},
     // With a dataset, both come from its error layer just below.
     errKeys: {},

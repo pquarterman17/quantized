@@ -43,10 +43,14 @@ imported; see [[Workspaces and Reproducibility|Workspaces-and-Reproducibility]].
 | JCAMP-DX spectra | `.jdx`, `.dx` | IR, Raman, UV-Vis and similar |
 | Bruker OPUS | `.opus`, numbered `sample.0`, `.1`, … | FTIR / NIR / Raman binary |
 | GRAMS / Thermo | `.spc` | EDAX `.spc` (electron microscopy) is deliberately not read here |
+| Anasys AFM-IR | `.axz` | Each infrared spectrum becomes a book; the file gives no units for its channels; images are not read |
+| EMSA / MAS spectra | `.msa` | EDS, EELS and other spectra (ISO 22029 text) |
+| Nanonis grid spectroscopy | `.3ds` | A spectrum at every grid point, in one table; filter on `Point` to see one curve. A second book lists the points |
+| WSxM force volume | `.gsi` | A force curve at every pixel, in one table; filter on `Point` to see one curve. A second book lists the pixels and their height |
 | NetCDF | `.nc`, `.cdf` | ANDI/AIA chromatography and generic NetCDF-3 / 4 |
 | HDF5 / NeXus | `.h5`, `.hdf5`, `.nxs` | Quantized's own export, NeXus, and generic files; several datasets in one file become several books |
 | MATLAB | `.mat` | v5 to v7 and v7.3; each variable or struct becomes a book |
-| Igor Pro | `.ibw` | Binary waves, versions 2 and 5 |
+| Igor Pro | `.ibw` | Binary waves, versions 2 and 5; a scan with a spectrum at every pixel is one table (filter on `Point`) |
 | Pictures | `.png`, `.tif`, `.tiff`, `.jpg`, `.jpeg` | Read as a 2-D intensity map |
 | Excel | `.xlsx`, `.xlsm`, `.xls` | See below |
 | Delimited text | `.csv`, `.tsv`, `.txt`, `.dat` | The generic fallback for tables |

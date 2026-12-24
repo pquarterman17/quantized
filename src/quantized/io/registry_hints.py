@@ -58,17 +58,78 @@ _SPM_NAMES = {
     ".gwy": "a Gwyddion file (.gwy)",
     ".gsf": "a Gwyddion simple field (.gsf), which holds one image",
     ".sxm": "a Nanonis scan image (.sxm)",
-    ".3ds": "a Nanonis grid of spectra (.3ds)",
-    ".axz": "an Anasys AFM-IR file (.axz)",
     ".top": "a WSxM image (.top)",
     ".stp": "a WSxM image (.stp)",
     ".adh": "a WSxM adhesion image (.adh)",
-    ".gsi": "a WSxM force-volume stack (.gsi)",
 }
 for _ext, _name in _SPM_NAMES.items():
     UNSUPPORTED_HINTS[_ext] = f"{_name}. Quantized does not read this format yet. {_SPM_WAY}"
 
-_NANOSCOPE_IMAGE = b"\\*File list"
+# Extensions with a reader that knows its files by their content: a file it does not know.
+for _ext, _name in {
+    ".3ds": "a Nanonis grid of spectra",
+    ".gsi": "a WSxM force volume",
+    ".axz": "an Anasys AFM-IR document",
+    ".msa": "an EMSA/MAS spectrum",
+}.items():
+    UNSUPPORTED_HINTS[_ext] = (
+        f"not {_name} (its header is missing); it may be damaged, truncated, or another "
+        "format saved under this extension"
+    )
+
+# Electron-microscopy files: a known kind of data that another program is for.
+_EM_NAMES = {
+    ".dm3": "a Gatan DigitalMicrograph file",
+    ".dm4": "a Gatan DigitalMicrograph file",
+    ".dm5": "a Gatan DigitalMicrograph file",
+    ".bcf": "a Bruker EDS map",
+    ".emd": "an electron-microscopy dataset (EMD)",
+    ".hspy": "a HyperSpy file",
+    ".ser": "an FEI / TIA microscope file",
+    ".mrc": "an MRC image or volume",
+    ".mib": "a Merlin detector file",
+    ".emi": "an FEI / TIA microscope file",
+    ".rpl": "the header of a Ripple data cube (.rpl with a .raw)",
+    ".pts": "a JEOL EDS map",
+}
+for _ext, _name in _EM_NAMES.items():
+    UNSUPPORTED_HINTS[_ext] = (
+        f"{_name}. Quantized does not read electron-microscopy files; open it in FermiViewer."
+    )
+
+UNSUPPORTED_HINTS[".mdt"] = (
+    f"an NT-MDT scanning-probe file (.mdt). Quantized does not read this format yet. {_SPM_WAY}"
+)
+UNSUPPORTED_HINTS[".zip"] = "a ZIP archive. Unpack it first, then import the data files inside."
+UNSUPPORTED_HINTS[".raw"] = (
+    "Quantized reads .raw files from Bruker and Rigaku X-ray diffractometers, and this file is "
+    "neither. The .raw of a Ripple data cube belongs in FermiViewer, with its .rpl."
+)
+UNSUPPORTED_HINTS[".spc"] = (
+    "Quantized reads GRAMS / Thermo spectra (.spc), and this file is not one. "
+    "An EDAX X-ray spectrum (.spc) belongs in FermiViewer."
+)
+
+_TIFF = (b"II*\x00", b"MM\x00*")
+
+
+def jpk_image_hint(path: Path) -> str | None:
+    """The refusal for a JPK file that is a scan image: those are TIFF files,
+    while the curves are ZIP files under some of the same extensions."""
+    if not path.suffix.lower().startswith(".jpk"):
+        return None
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(4)
+    except OSError:
+        return None
+    if head not in _TIFF:
+        return None
+    return "a JPK scan image (JPK / Bruker NanoWizard). Images belong in FermiViewer."
+
+
+# "\\*EC File list" is the same format written by the electrochemistry software.
+_NANOSCOPE_IMAGE = (b"\\*File list", b"\\*EC File list")
 
 
 def nanoscope_image_hint(path: Path) -> str | None:
@@ -80,7 +141,7 @@ def nanoscope_image_hint(path: Path) -> str | None:
         return None
     try:
         with path.open("rb") as fh:
-            head = fh.read(len(_NANOSCOPE_IMAGE) + 2)
+            head = fh.read(32)
     except OSError:
         return None
     if not head.startswith(_NANOSCOPE_IMAGE):
