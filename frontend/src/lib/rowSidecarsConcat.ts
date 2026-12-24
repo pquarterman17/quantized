@@ -115,6 +115,36 @@ export function concatRowSidecars(parts: readonly SidecarPart[]): Record<string,
   return out;
 }
 
+/** The metadata keys that hold ONE count time for every point (lib/countScale.ts reads all of them, Combine scans the first two). */
+const ONE_TIME = ["counting_time", "time_per_step", "step_time", "count_time", "dwell_time"] as const;
+const positive = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v > 0;
+
+/** `metadata` (what a merge keeps of the first part) with what the importers recorded about the COUNTING of each point rebuilt for
+ *  the rows of all parts. One count time for all of them stays as it is; else it becomes one per point, blank where a part has none.
+ *  The attenuator factors are already in the counts, so a part without a list has the factor 1, and a part whose list does not fit
+ *  its rows gets 0, "not known", which Combine scans refuses for those rows. Left as the first part's own, they would be read for
+ *  the rows of the others as soon as a split made the length fit. `points`: the part's own rows, before any padding to `rowCount`. */
+export function concatCounting(metadata: Record<string, unknown>, parts: readonly (SidecarPart & { points: number })[]): Record<string, unknown> {
+  const { counting_times: _t, attenuation_factors: _a, ...out } = metadata;
+  const single = parts.map((p) => ONE_TIME.map((k) => p.metadata[k]).find(positive) ?? null);
+  const list = (p: SidecarPart & { points: number }, key: string): unknown[] | null => {
+    const v = p.metadata[key];
+    return Array.isArray(v) ? v : null;
+  };
+  /** One value per output row: `of(part, row)` for the part's own rows, blank for the rows it is padded with. */
+  const rows = (of: (k: number, r: number) => unknown): unknown[] =>
+    parts.flatMap((p, k) => Array.from({ length: Math.max(0, p.rowCount) }, (_, r) => (r < p.points ? of(k, r) : null)));
+  if (!single.every((t) => t !== null && t === single[0])) {
+    for (const k of ONE_TIME) delete out[k];
+    const own = parts.map((p) => list(p, "counting_times"));
+    const times = rows((k, r) => single[k] ?? (own[k]?.length === parts[k].points ? own[k]![r] : null));
+    if (times.some((t) => t != null)) out["counting_times"] = times;
+  }
+  const factors = parts.map((p) => list(p, "attenuation_factors"));
+  if (factors.some((f) => f)) out["attenuation_factors"] = rows((k, r) => (!factors[k] ? 1 : factors[k]!.length === parts[k].points ? factors[k]![r] : 0));
+  return out;
+}
+
 /** How many rows the sidecars in `metadata` actually span, given a grid of
  *  `rowCount` rows — `max(rowCount, longest sidecar column)`.
  *

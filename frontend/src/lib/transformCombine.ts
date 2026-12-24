@@ -9,6 +9,7 @@
 // Lazy: only the Combine scans window and the transform runner import this.
 
 import { combineScans, type CombineCurve, type CombineWireOptions, type CombineWireScan } from "./api/combineScans";
+import { checkBackgrounds, joinedUnit, sameFraction } from "./combineUnitCheck";
 import type { ErrorBinding } from "./errorRoles";
 import { intensityUnit } from "./intensityUnit";
 import type { DatasetRef, TransformPreview } from "./transformRun";
@@ -111,7 +112,11 @@ export function readColumn(inp: CombineInput, ch: number, measured: boolean, exp
   // The importer's own word that the numbers are counts, over a unit that says counts per time.
   const counts = u.kind === "counts" || (inp.data.metadata["intensity_tag"] === "counts" && /count/i.test(text));
   if (!counts && u.kind === "rate") return { yUnit: "rate", factor: u.factor, out: "counts/s" };
-  const divided = u.kind === "relative" || u.kind === "percent" || (u.kind === "blank" && measured && REFLECTIVITY.test(inp.data.labels[ch] ?? ""));
+  // Counts per second and per something else (mA, monitor): as written, and never divided by the time again.
+  if (!counts && u.kind === "ratePer")
+    return { yUnit: "rate", factor: 1, out: text, ...(measured ? {} : { note: `${inp.name}: the unit "${text}" is divided by more than the time. The error bars are made as if it were counts per second.` }) };
+  // A column that only its name calls reflectivity is counts once a count time is typed for it.
+  const divided = u.kind === "relative" || u.kind === "percent" || (u.kind === "blank" && measured && !exposure.typed && REFLECTIVITY.test(inp.data.labels[ch] ?? ""));
   if (divided && !measured) throw new Error(`${inp.name}: "${inp.data.labels[ch]}" is already divided by the beam, so its error bars cannot come from the counts. Set its error column first.`);
   // Reduced data: its values and errors stay as they are, and so does its unit.
   if (divided || (u.kind === "other" && !exposure.typed && measured)) return { yUnit: "rate", factor: 1, out: text };
@@ -150,7 +155,7 @@ function wireScan(inp: CombineInput, label: string, spec: CombineScanSpec): { wi
   const exposed = (v: number | number[]): number | number[] => {
     if (!Array.isArray(v)) return v;
     const times = rows.map((i) => v[i]);
-    if (times.some((t) => t == null)) throw new Error(`${inp.name}: a point added by hand has no count time; type one count time for the scan, or exclude the point`);
+    if (times.some((t) => t == null)) throw new Error(`${inp.name}: a point has no count time (it was added by hand, or appended from a file without one); type one count time for the scan, or exclude the point`);
     return times;
   };
   const exposure = spec.exposure ?? fileExposure(d.metadata, d.time.length);
@@ -199,7 +204,7 @@ function divided(c: CombineCurve, d: number): CombineCurve {
 function yTitleOf(o: CombineOptions, label: string, unit: string, read: Reading): string {
   if (divisor(o) !== 1) return "R";
   if (o.normalize) return `${label} (normalised)`;
-  const shown = read.yUnit === "rate" && read.factor === 1 ? unit : read.out;
+  const shown = read.out === "counts/s" && read.yUnit === "rate" && read.factor === 1 ? unit : read.out;
   return shown ? `${label} (${shown})` : label;
 }
 
@@ -209,13 +214,35 @@ export function wireOptions(o: CombineOptions): CombineWireOptions {
   return { ...wire, footprint: footprintReady(o), xMode: o.xMode || "two_theta" };
 }
 
+/** The rows of the saved worksheet: each x as often as the curve that has it most often ("Keep both", or a scan that measured an x
+ *  twice), and for every curve the row of each of its points. */
+function joinedRows(curves: CombineComputed["curves"]): { xs: number[]; rowOf: number[][] } {
+  const most = new Map<number, number>();
+  const nth = curves.map(({ curve }) => {
+    const seen = new Map<number, number>();
+    return curve.x.map((x) => {
+      const k = seen.get(x) ?? 0;
+      seen.set(x, k + 1);
+      most.set(x, Math.max(most.get(x) ?? 0, k + 1));
+      return k;
+    });
+  });
+  const xs: number[] = [];
+  const first = new Map<number, number>();
+  for (const [x, n] of [...most].sort((a, b) => a[0] - b[0])) {
+    first.set(x, xs.length);
+    for (let k = 0; k < n; k++) xs.push(x);
+  }
+  return { xs, rowOf: curves.map(({ curve }, c) => curve.x.map((x, i) => first.get(x)! + nth[c][i])) };
+}
+
 /** The joined x resolution per row of `xs`: every point needs one, and the curves must agree where they share
  *  a point. null otherwise, so a worksheet never carries a resolution for only part of its points. */
-function joinedResolution(curves: CombineComputed["curves"], xs: readonly number[], at: ReadonlyMap<number, number>): number[] | null {
+function joinedResolution(curves: CombineComputed["curves"], xs: readonly number[], rowOf: readonly number[][]): number[] | null {
   const out: number[] = xs.map(() => Number.NaN);
-  for (const { curve } of curves)
+  for (const [c, { curve }] of curves.entries())
     for (let i = 0; i < curve.x.length; i++) {
-      const [row, v] = [at.get(curve.x[i])!, curve.dx?.[i]];
+      const [row, v] = [rowOf[c][i], curve.dx?.[i]];
       if (typeof v !== "number" || !Number.isFinite(v)) return null;
       if (Number.isFinite(out[row]) && Math.abs(out[row] - v) > 1e-6 * Math.abs(v)) return null;
       out[row] = v;
@@ -232,10 +259,10 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
   const unitNotes = new Set<string>();
   let someResolution = false;
   for (const label of labels) {
-    const read = inputs.map((inp, i) => wireScan(inp, label, p.specs[i]));
+    const read = sameFraction(inputs.map((inp, i) => wireScan(inp, label, p.specs[i])));
+    checkBackgrounds(read, p.nScans);
     const wire = read.map((r) => r.wire);
     for (const r of read) if (r.read.note) unitNotes.add(r.read.note);
-    outUnits.push(read[0].read.out);
     someResolution ||= wire.slice(0, p.nScans).some((w) => w.dx);
     const res = await combineScans(
       { scans: wire.slice(0, p.nScans), backgrounds: wire.slice(p.nScans).map((w) => ({ ...w, bg: [] })), options: wireOptions(p.options) },
@@ -243,8 +270,13 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
     );
     const curve = Object.values(res.curves)[0];
     if (!curve) throw new Error("nothing to combine");
-    const ch = inputs[0].data.labels.indexOf(label);
-    curves.push({ label, curve: divided(curve, divisor(p.options)), yTitle: yTitleOf(p.options, label, inputs[0].data.units[Math.max(ch, 0)] ?? "", read[0].read) });
+    const { base, notes } = joinedUnit(read.slice(0, p.nScans), curve);
+    for (const text of notes) unitNotes.add(text);
+    // Named after the first scan, unless the curve starts with one of another kind and so is in ITS unit.
+    const unit = read[base].read;
+    const ch = inputs[base].data.labels.indexOf(label);
+    outUnits.push(unit.out);
+    curves.push({ label, curve: divided(curve, divisor(p.options)), yTitle: yTitleOf(p.options, label, inputs[base].data.units[Math.max(ch, 0)] ?? "", unit) });
   }
   const primary = inputs[0];
   const meta: Record<string, unknown> = {};
@@ -256,27 +288,28 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
   // The angle offset error of detector-map curves (not in dR): the joined curve keeps the largest.
   const offsetErrors = inputs.map((i) => i.data.metadata["theta_offset_uncertainty_deg"]).filter((v): v is number => typeof v === "number" && v > 0);
   if (offsetErrors.length) meta["theta_offset_uncertainty_deg"] = Math.max(...offsetErrors);
-  // One row per distinct x; a curve is blank where it has no point (its own grid is never bent onto another's).
-  const xs = [...new Set(curves.flatMap((c) => c.curve.x))].sort((a, b) => a - b);
-  const at = new Map(xs.map((x, i) => [x, i]));
+  // A curve is blank where it has no point (its own grid is never bent onto another's).
+  const { xs, rowOf } = joinedRows(curves);
+  const column = (k: number, values: readonly number[]): number[] => {
+    const col: number[] = xs.map(() => Number.NaN);
+    values.forEach((v, i) => { col[rowOf[k][i]] = v; });
+    return col;
+  };
   const single = curves.length === 1;
   const div = divisor(p.options);
   const cols: number[][] = [];
   const labelsOut: string[] = [];
-  for (const { label, curve } of curves) {
-    const y: number[] = xs.map(() => Number.NaN);
-    const e: number[] = xs.map(() => Number.NaN);
-    curve.x.forEach((x, i) => { y[at.get(x)!] = curve.y[i]; e[at.get(x)!] = curve.err[i]; });
-    cols.push(y, e);
+  curves.forEach(({ label, curve }, k) => {
+    cols.push(column(k, curve.y), column(k, curve.err));
     labelsOut.push(label, `${label} error`);
-  }
+  });
   if (single) {
     const c = first;
-    cols.push(c.x.map((_, i) => (p.nScans > 1 ? c.source[i] : 0)), c.nPooled);
+    cols.push(column(0, c.x.map((_, i) => (p.nScans > 1 ? c.source[i] : 0))), column(0, c.nPooled));
     labelsOut.push("Source scan", "Points pooled");
   }
   const unitOf = (k: number): string => (p.options.normalize || div !== 1 ? "" : outUnits[k]);
-  const dq = someResolution ? joinedResolution(curves, xs, at) : null;
+  const dq = someResolution ? joinedResolution(curves, xs, rowOf) : null;
   const dqCol = dq ? cols.push(dq) - 1 : -1;
   if (dq) labelsOut.push("dQ");
   const data: DataStruct = {

@@ -4,7 +4,8 @@
 // guessed. Pure, and lazy: Combine scans and the Reflectometry workspace use it.
 
 export interface IntensityUnit {
-  kind: "counts" | "rate" | "relative" | "percent" | "blank" | "other";
+  /** "ratePer": counts per time and per something else (counts/s/mA). */
+  kind: "counts" | "rate" | "ratePer" | "relative" | "percent" | "blank" | "other";
   /** Counts (or counts per second) in one of the unit. */
   factor: number;
 }
@@ -22,7 +23,9 @@ const plain = (unit: string): string =>
 const SECONDS: Record<string, number> = { s: 1, sec: 1, secs: 1, second: 1, seconds: 1, min: 60, mins: 60, minute: 60, minutes: 60, h: 3600, hr: 3600, hour: 3600, hours: 3600 };
 const TIME = "seconds?|secs?|s|minutes?|mins?|hours?|hr|h";
 const PER_TIME = new RegExp(String.raw`^(.*?)\s*(?:(?:/|\bper\b)\s*(${TIME})|(?:^|\s|(?<=[a-z]))(${TIME})\s?\^?-1)$`, "i");
-const COUNT = /^(?:counts?|cts?|cnts?|c|photons?|ph|neutrons?|n|events?|pulses?|clicks?|detector counts?)$/i;
+/** "counts/s/mA", "cps per monitor", "counts s^-1 mA^-1": what stands before the last divisor. */
+const PER_MORE = /^(.+)\s*(?:(?:\/|\bper\b)\s*[^/]+|\s\S+?\^?-1)$/i;
+const COUNT = /^(?:counts?|cts?|cnts?|c|photons?|ph|neutrons?|n|events?|pulses?|clicks?|detector counts?|imp|imps|impulses?)\.?$/i;
 const SHORT = /^(k|M|G)?(cps|cpm|cph|hz)$/i;
 const PREFIX: Record<string, number> = { k: 1e3, K: 1e3, M: 1e6, G: 1e9 };
 
@@ -37,7 +40,7 @@ function multiplier(text: string): [number, string] {
 /** The counting noun with its prefix ("kcounts", "Mcts"): its factor, or null when it is not one. */
 function counting(noun: string): number | null {
   if (COUNT.test(noun)) return 1;
-  const p = /^(k|M|G)\s?(.+)$/.exec(noun);
+  const p = /^(k|K|M|G)\s?(.+)$/.exec(noun);
   return p && COUNT.test(p[2]) ? PREFIX[p[1]] : null;
 }
 
@@ -60,8 +63,10 @@ export function intensityUnit(unit: string): IntensityUnit {
     const noun = timed[1].trim();
     const c = noun === "" || noun === "1" ? 1 : counting(noun);
     if (c !== null) return { kind: "rate", factor: (times * c) / SECONDS[(timed[2] ?? timed[3]).toLowerCase()] };
-    return { kind: "other", factor: 1 };
   }
+  const further = PER_MORE.exec(rest);
+  if (further && ["rate", "ratePer"].includes(intensityUnit(further[1]).kind)) return { kind: "ratePer", factor: 1 };
+  if (timed) return { kind: "other", factor: 1 };
   const c = counting(rest);
   return c === null ? { kind: "other", factor: 1 } : { kind: "counts", factor: times * c };
 }
