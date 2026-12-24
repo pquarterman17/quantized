@@ -198,7 +198,7 @@ def read_index(root: Path) -> tuple[dict[str, Entry], bool]:
     it is missing, unreadable or not the expected shape."""
     try:
         raw = json.loads((root / INDEX).read_text("utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return {}, False
     rows = raw.get("entries") if isinstance(raw, dict) else None
     if not isinstance(rows, dict):
@@ -211,7 +211,8 @@ def read_index(root: Path) -> tuple[dict[str, Entry], bool]:
             continue
         size, used = row.get("size"), row.get("last_used")
         if isinstance(size, int) and isinstance(used, (int, float)):
-            out[token] = Entry(str(row["name"]), size, float(used))
+            with contextlib.suppress(OverflowError):  # a damaged row is skipped
+                out[token] = Entry(str(row["name"]), size, float(used))
     return out, True
 
 
