@@ -52,14 +52,22 @@ describe("About dialog", () => {
 });
 
 describe("buildMismatch", () => {
-  it.each([
-    [{ ...info, stale: "files changed" }, "abc1234", "files changed"],
-    [{ ...info, commit: "f".repeat(40) }, "abc1234", "built from abc1234"],
-  ])("names the disagreement", (i, sha, text) => {
-    expect(buildMismatch(i, APP_VERSION, sha)).toContain(text);
+  it("reports the server's stale reason, except from the dev server, which serves no bundle", () => {
+    expect(buildMismatch({ ...info, stale: "files changed" }, APP_VERSION)).toContain("files changed");
+    expect(buildMismatch({ ...info, stale: "files changed" }, APP_VERSION, true)).toBeNull();
   });
-  it("is silent for a matching or unknown SHA", () => {
-    expect(buildMismatch({ ...info, commit: `abc1234${"0".repeat(33)}` }, APP_VERSION, "abc1234")).toBeNull();
-    expect(buildMismatch({ ...info, commit: "f".repeat(40) }, APP_VERSION, "unknown")).toBeNull();
+  it("does not warn on the checkout's commit alone", () => {
+    expect(buildMismatch({ ...info, commit: "f".repeat(40) }, APP_VERSION)).toBeNull();
+  });
+});
+
+describe("About dialog under the dev server", () => {
+  it("shows no rebuild alert and no bundle build time", async () => {
+    vi.mocked(getJSON).mockResolvedValue({ ...info, stale: "it has no build stamp" });
+    setAboutOpen(true);
+    render(<AboutDialog dev />);
+    expect(await screen.findByText("3.13.1")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("development server")).toBeInTheDocument();
   });
 });

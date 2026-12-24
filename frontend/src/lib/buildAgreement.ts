@@ -11,16 +11,14 @@ export interface AboutInfo {
   stale: string | null;
 }
 
-/** One sentence naming what disagrees, or null when nothing does. An unknown
- *  SHA (built without git) or a server with no checkout proves nothing. */
-export function buildMismatch(info: AboutInfo, version: string, sha: string): string | null {
-  const fix = "Rebuild with: cd frontend && npm run build, then reload.";
-  if (info.stale) return `This interface is out of date: ${info.stale}. ${fix}`;
+/** One sentence naming what disagrees, or null when nothing does. `dev`: the
+ *  interface is the live dev server, so the built bundle's age says nothing.
+ *  The checkout's commit alone proves nothing either (a commit that leaves the
+ *  frontend sources alone changes no bundle): `stale` is the server's answer. */
+export function buildMismatch(info: AboutInfo, version: string, dev = false): string | null {
+  if (info.stale && !dev) return `This interface is out of date: ${info.stale}. Rebuild with: cd frontend && npm run build, then reload.`;
   if (version !== "dev" && version !== info.version) {
     return `This interface is version ${version} but the server is ${info.version}. Reload the page; if that does not help, rebuild it.`;
-  }
-  if (info.commit && sha !== "unknown" && !info.commit.startsWith(sha)) {
-    return `This interface was built from ${sha} but the checkout is at ${info.commit.slice(0, 8)}. ${fix}`;
   }
   return null;
 }

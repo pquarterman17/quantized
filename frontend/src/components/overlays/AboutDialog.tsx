@@ -15,7 +15,8 @@ import { useDialogFocus } from "./useDialogFocus";
 
 const REPO = "https://github.com/pquarterman17/quantized";
 
-export default function AboutDialog() {
+/** `dev`: served live by `qz --dev`, so no built bundle is on screen. */
+export default function AboutDialog({ dev = import.meta.env.DEV && import.meta.env.MODE !== "test" }: { dev?: boolean }) {
   const open = useAboutDialog((s) => s.open);
   const ref = useRef<HTMLDivElement | null>(null);
   const titleId = useId();
@@ -32,12 +33,12 @@ export default function AboutDialog() {
   if (!open) return null;
 
   const server = info && info !== "unavailable" ? info : null;
-  const warning = server && buildMismatch(server, APP_VERSION, BUILD_SHA);
+  const warning = server && buildMismatch(server, APP_VERSION, dev);
   const unknown = info === null ? "…" : "not available";
   const rows: [string, string][] = [
     ["Version", APP_VERSION],
     ["Build commit", BUILD_SHA],
-    ["Built", server?.built ? new Date(server.built).toLocaleString() : unknown],
+    ["Built", dev ? "development server" : server?.built ? new Date(server.built).toLocaleString() : unknown],
     ["Server version", server?.version ?? unknown],
     ["Python", server?.python ?? unknown],
     ["Platform", server?.platform ?? unknown],
