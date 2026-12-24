@@ -229,3 +229,24 @@ def test_a_non_polynomial_equation_keeps_its_own_fit(equation: str) -> None:
     result = curve_fit(x, y, model, [1.0, 1.0])
     np.testing.assert_allclose(result["yFit"], model(x, result["params"]), rtol=1e-9, atol=1e-9)
     assert not any("powers-of-x" in w for w in result["warnings"])
+
+
+@pytest.mark.parametrize("degree", [2, 3])
+def test_held_top_coefficient_on_timestamps(degree: int) -> None:
+    """The curvature held at its true value: the other terms must still fit."""
+    half = 1800.0
+    x = 1.7e9 + np.linspace(-half, half, 41)
+    y = _truth(x, degree) + 0.1 * np.random.default_rng(1).standard_normal(x.size)
+    top = [1.0, 2.0, -3.0, 1.5][degree] / half**degree
+    fcn = lambda a, p: sum(p[k] * a**k for k in range(degree + 1))  # noqa: E731
+    fixed = [k == degree for k in range(degree + 1)]
+    result = curve_fit(x, y, fcn, [1.0] * degree + [top], fixed=fixed)
+    u = _u(x)
+    low = y - [1.0, 2.0, -3.0, 1.5][degree] * u**degree
+    free_u = np.vander(u, degree, increasing=True)
+    # the held power of x also carries lower terms in u, which the free ones absorb
+    best = low - free_u @ np.linalg.lstsq(free_u, low, rcond=None)[0]
+    assert np.sum(result["residuals"] ** 2) == pytest.approx(np.sum(best**2), rel=1e-4)
+    assert result["exitFlag"] == 1
+    assert result["params"][degree] == top
+    assert _err(_scaled(result, x), result["yFit"]) < 1e-9

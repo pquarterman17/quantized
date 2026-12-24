@@ -12,6 +12,7 @@ leaves every well-conditioned fit exactly as it was.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -102,11 +103,25 @@ def solve_polynomial_model(
     free_powers = [powers[k] for k in free]
     degree = max(free_powers)
     centre, half = 0.0, 1.0
-    if sorted(free_powers) == list(range(degree + 1)):
-        full, centre, half, basis = centred_basis(x[used], degree)
-        design = np.vander((x - centre) / half, degree + 1, increasing=True)
-        to_x = basis[free_powers, :]
-    else:  # a term is missing or held: no shift possible, only column scaling
+    shifted = sorted(free_powers) == list(range(degree + 1))
+    offset = held  # what the solve takes off y
+    if shifted:
+        # Every held power is above the free ones: in u its lower terms are
+        # absorbed by the free polynomial, so only the upper ones come off y.
+        # Taking the whole term off would cancel the curve away on timestamps.
+        top = max(powers)
+        _, centre, half, basis = centred_basis(x[used], top)
+        t = (x - centre) / half
+        upper = np.zeros(top + 1)
+        for k in np.flatnonzero(fixed):
+            p = powers[k]
+            for i in range(degree + 1, p + 1):
+                upper[i] += params[k] * math.comb(p, i) * centre ** (p - i) * half**i
+        offset = np.asarray(np.polynomial.polynomial.polyval(t, upper), dtype=float)
+        design = np.vander(t, degree + 1, increasing=True)
+        full = design[used]
+        to_x = basis[np.ix_(free_powers, range(degree + 1))]
+    else:  # a lower term is missing or held: no shift possible, only column scaling
         design = np.column_stack([x**j for j in free_powers])
         full = design[used]
         to_x = np.eye(free.size)
@@ -120,12 +135,17 @@ def solve_polynomial_model(
     if np.min(diag) <= np.max(diag) * a.shape[0] * np.finfo(float).eps:
         return None
     r_inv = np.linalg.inv(r) / norms[:, None]
-    coeffs = r_inv @ (q.T @ ((y - held)[used] * sw))
+    coeffs = r_inv @ (q.T @ ((y - offset)[used] * sw))
     out = params.copy()
-    out[free] = to_x @ coeffs
+    if shifted:
+        total_u = upper.copy()
+        total_u[: degree + 1] = coeffs
+        out[free] = (basis @ total_u)[free_powers]
+    else:
+        out[free] = to_x @ coeffs
     if np.any(out < lb) or np.any(out > ub):
         return None
-    y_fit = np.asarray(held + design @ coeffs, dtype=float)
+    y_fit = np.asarray(offset + design @ coeffs, dtype=float)
     with np.errstate(all="ignore"):
         now = np.asarray(model_fcn(x, params), dtype=float)
         cost = float(np.sum(w[used] * (y - now)[used] ** 2))
@@ -143,12 +163,10 @@ def solve_polynomial_model(
     unit_cov[np.ix_(free, free)] = half_cov @ half_cov.T
     scaled = None
     if not np.all(np.abs(again - y_fit) <= _REPRODUCES * (float(np.ptp(y_fit)) or 1.0)):
-        u_coeffs = np.zeros(degree + 1)
-        if centre or half != 1.0:
-            u_coeffs[:] = coeffs
-            if fixed.any():
-                return None
+        if shifted:
+            u_coeffs = total_u
         else:
+            u_coeffs = np.zeros(degree + 1)
             u_coeffs[free_powers] = coeffs
         scaled = (centre, half, [float(c) for c in u_coeffs])
     return PolySolution(out, y_fit, np.asarray(unit_cov, dtype=float), scaled)
