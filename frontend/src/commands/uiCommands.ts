@@ -6,6 +6,7 @@
 // "Edit", or "Help" — the small app-chrome groups that don't warrant their
 // own module. Behavior is unchanged — this is a verbatim move.
 
+import { setAboutOpen } from "../store/aboutDialog";
 import type { StoreGet } from "../lib/exportActive";
 import { panelPrefsSlot, resetPanelChoices, setPanelLook } from "../lib/panelPrefs";
 import { toast } from "../store/toasts";
@@ -200,6 +201,8 @@ export function buildUiCommands(s: StoreGet): Action[] {
           });
       },
     },
+    // MenuBar still carries the old "About Quantized ↗" link beside this.
+    { id: "about", group: "Help", label: "Version and build info…", run: () => setAboutOpen(true) },
     {
       id: "what-is-this",
       group: "Help",

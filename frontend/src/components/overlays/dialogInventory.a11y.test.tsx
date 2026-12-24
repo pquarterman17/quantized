@@ -7,6 +7,8 @@
 // The store-driven dialogs are in `dialogInventoryStores.a11y.test.tsx`;
 // `dialogInventory.ratchet.test.ts` fails a new dialog that is in neither.
 
+import { setAboutOpen } from "../../store/aboutDialog";
+import AboutDialog from "./AboutDialog";
 import { create } from "zustand";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -102,6 +104,12 @@ describe("dialog basics — the most-used dialogs", () => {
   it("Keyboard shortcuts", async () => {
     const user = userEvent.setup();
     const opener = await openWith(<ShortcutsDialog />, () => useApp.setState({ shortcutsOpen: true }));
+    expect(await auditDialog(dialog, { opener, user })).toEqual([]);
+  });
+
+  it("About", async () => {
+    const user = userEvent.setup();
+    const opener = await openWith(<AboutDialog />, () => setAboutOpen(true));
     expect(await auditDialog(dialog, { opener, user })).toEqual([]);
   });
 

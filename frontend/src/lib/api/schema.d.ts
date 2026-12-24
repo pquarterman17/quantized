@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/about": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** About Route */
+        get: operations["about_route_api_about_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/aggregate/algebra": {
         parameters: {
             query?: never;
@@ -9409,6 +9426,23 @@ export interface components {
             y?: number[] | null;
             /** Y Channel */
             y_channel?: number | null;
+        };
+        /** AboutResponse */
+        AboutResponse: {
+            /** Built */
+            built: string | null;
+            /** Commit */
+            commit: string | null;
+            /** License */
+            license: string;
+            /** Platform */
+            platform: string;
+            /** Python */
+            python: string;
+            /** Stale */
+            stale: string | null;
+            /** Version */
+            version: string;
         };
         /** AdjustPRequest */
         AdjustPRequest: {
@@ -24864,6 +24898,26 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    about_route_api_about_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AboutResponse"];
+                };
+            };
+        };
+    };
     algebra_api_aggregate_algebra_post: {
         parameters: {
             query?: never;
