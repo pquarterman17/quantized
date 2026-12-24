@@ -37,6 +37,7 @@ from quantized.desktop_bridge_common import (
     OPEN_DIALOG_DEFAULT,
     SAVE_DIALOG_DEFAULT,
     dialog_kind,
+    start_directory,
 )
 from quantized.desktop_consent import (
     clear_dir_grants,
@@ -55,7 +56,7 @@ from quantized.desktop_consent_sources import (
     record_inspected_source,
 )
 from quantized.desktop_project_file import extract_declared_source_paths
-from quantized.desktop_source_probe import probe_source_path
+from quantized.desktop_source_probe import folder_missing, probe_source_path
 
 __all__ = ["DesktopDialogBridge", "IMPORT_FILE_TYPES", "PROJECT_FILE_TYPES"]
 
@@ -113,7 +114,7 @@ class DesktopDialogBridge:
         try:
             chosen = self._window.create_file_dialog(
                 dialog_kind("OPEN_DIALOG", OPEN_DIALOG_DEFAULT),
-                directory=directory or os.getcwd(),
+                directory=start_directory(directory),
                 allow_multiple=multiple,
                 file_types=IMPORT_FILE_TYPES,
             )
@@ -139,7 +140,7 @@ class DesktopDialogBridge:
         try:
             chosen = self._window.create_file_dialog(
                 dialog_kind("FOLDER_DIALOG", FOLDER_DIALOG_DEFAULT),
-                directory=directory or os.getcwd(),
+                directory=start_directory(directory),
             )
         except Exception as exc:  # noqa: BLE001
             return {"path": None, "error": str(exc)}
@@ -171,7 +172,7 @@ class DesktopDialogBridge:
         try:
             chosen = self._window.create_file_dialog(
                 dialog_kind("FOLDER_DIALOG", FOLDER_DIALOG_DEFAULT),
-                directory=directory or os.getcwd(),
+                directory=start_directory(directory),
             )
         except Exception as exc:  # noqa: BLE001
             return {"path": None, "error": str(exc)}
@@ -214,7 +215,11 @@ class DesktopDialogBridge:
         # user their project is gone) and a directory reports ``invalid``.
         # No checksum: this is the consent-free reachability check only.
         probed = probe_source_path(resolved, compute_checksum=False)
-        return {"state": probed["state"], "path": resolved}
+        out: dict[str, Any] = {"state": probed["state"], "path": resolved}
+        # A save can write a deleted file anew, but not into a deleted folder.
+        if out["state"] == "missing" and folder_missing(resolved):
+            out["folder_missing"] = True
+        return out
 
     # -- source probing / relink (P1.7) --------------------------------------
 
@@ -287,7 +292,7 @@ class DesktopDialogBridge:
         try:
             chosen = self._window.create_file_dialog(
                 dialog_kind("SAVE_DIALOG", SAVE_DIALOG_DEFAULT),
-                directory=directory or os.getcwd(),
+                directory=start_directory(directory),
                 save_filename=suggested_name or "workspace.dwk",
                 file_types=PROJECT_FILE_TYPES,
             )
@@ -393,7 +398,7 @@ class DesktopDialogBridge:
         try:
             chosen = self._window.create_file_dialog(
                 dialog_kind("OPEN_DIALOG", OPEN_DIALOG_DEFAULT),
-                directory=directory or os.getcwd(),
+                directory=start_directory(directory),
                 allow_multiple=False,
                 file_types=PROJECT_FILE_TYPES,
             )

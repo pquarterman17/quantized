@@ -13,6 +13,9 @@ future dialog kind is added in exactly one place.
 
 from __future__ import annotations
 
+import os
+
+from quantized.desktop_source_probe import volume_present
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
@@ -20,6 +23,7 @@ __all__ = [
     "OPEN_DIALOG_DEFAULT",
     "SAVE_DIALOG_DEFAULT",
     "dialog_kind",
+    "start_directory",
 ]
 
 # pywebview's documented dialog-kind constants. Resolved from the module
@@ -45,3 +49,30 @@ def dialog_kind(name: str, fallback: int) -> int:
         return int(value) if isinstance(value, int) else fallback
     except ImportError:
         return fallback
+
+
+def start_directory(directory: str) -> str:
+    """Where a native dialog opens: ``directory`` when it is there, else the
+    nearest folder above it that is, else the working directory.
+
+    The shells drop a start folder that does not exist, and the dialog then
+    opens wherever the system last was. After a project's folder was deleted or
+    renamed, the folder above it is where the person will look.
+
+    On a drive or share that does not answer nothing above is tried: every try
+    can take most of a minute.
+    """
+    if not directory:
+        return os.getcwd()
+    try:
+        if os.path.isdir(directory):
+            return directory
+        current = os.path.abspath(directory)
+        if volume_present(current):
+            while (parent := os.path.dirname(current)) != current:
+                if os.path.isdir(parent):
+                    return parent
+                current = parent
+    except (OSError, ValueError):  # a malformed name: the working directory
+        pass
+    return os.getcwd()
