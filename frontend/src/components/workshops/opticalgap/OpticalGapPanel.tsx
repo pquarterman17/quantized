@@ -6,6 +6,7 @@
 
 import { useMemo } from "react";
 
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
@@ -109,9 +110,6 @@ function OpticalGapPanelBody() {
               <label className="qzk-field-lbl">to (eV)</label>
               <NumberField aria-label="Fit range maximum (eV)" value={g.eMax} width={76} placeholder="auto" onChange={g.setEMax} />
             </div>
-            <Button variant="primary" size="sm" disabled={g.busy} onClick={() => void g.fit()}>
-              {g.busy ? "Fitting…" : "Fit gap"}
-            </Button>
           </div>
           <div className="qzk-helptext" style={{ marginTop: 6 }}>
             Leave the range empty to detect the straight section of the edge.
@@ -168,6 +166,7 @@ function OpticalGapPanelBody() {
           )}
           <OpticalGapByLevel g={g} />
           <OpticalGapBatchSection g={g} />
+          <ToolFooter primary={{ label: "Fit gap", busy: g.busy, busyLabel: "Fitting…", run: () => void g.fit() }} />
         </>
       )}
     </ToolWindow>
