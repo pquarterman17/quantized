@@ -1058,3 +1058,43 @@ describe("an edit made during a slow native write leaves the project unsaved", (
   });
 });
 });
+
+describe("Ctrl+S on a project that was opened, not saved, this session", () => {
+  const path = "/data/opened.dwk";
+
+  function shellWithoutWriteGrant(chosen: string | null) {
+    const api = {
+      project_lock_read: vi.fn(async (p: string) =>
+        p === chosen && saved ? { record: null } : { record: null, error: "path not consented for writing" },
+      ),
+      save_file_dialog: vi.fn(async () => {
+        saved = chosen !== null;
+        return { path: chosen };
+      }),
+      write_project_file: vi.fn(async (p: string) => ({ ok: true, path: p })),
+    };
+    let saved = false;
+    setShell(api);
+    useProjectLock.setState({ path, status: "unlocked", record: null, openedAsCopy: false });
+    useApp.getState().setCurrentProject({ name: "opened.dwk", path });
+    useApp.getState().addDataset({ id: "n", name: "n", data });
+    return api;
+  }
+
+  it("asks with the Save dialog and writes the chosen file", async () => {
+    const api = shellWithoutWriteGrant(path);
+    await useApp.getState().saveWorkspace();
+    expect(api.save_file_dialog).toHaveBeenCalledTimes(1);
+    expect(api.write_project_file).toHaveBeenCalledWith(path, expect.any(String), expect.any(String));
+    expect(useProjectLock.getState().status).toBe("held-by-me");
+    expect(saveBlob).not.toHaveBeenCalled();
+  });
+
+  it("writes nothing and keeps the unsaved mark when that dialog is cancelled", async () => {
+    const api = shellWithoutWriteGrant(null);
+    await useApp.getState().saveWorkspace();
+    expect(api.write_project_file).not.toHaveBeenCalled();
+    expect(saveBlob).not.toHaveBeenCalled();
+    expect(useApp.getState().currentProject?.path).toBe(path);
+  });
+});

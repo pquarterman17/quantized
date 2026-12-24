@@ -366,3 +366,21 @@ describe("replaceWorkspace / replaceWorkspaceSafely — migrationWarnings join t
     expect(useToasts.getState().toasts).toHaveLength(0);
   });
 });
+
+describe("opening a project this process may not write", () => {
+  it("locks nothing and does not claim another instance holds it", async () => {
+    const provider = pathKeyedProvider();
+    const tryAcquire = vi.spyOn(provider, "tryAcquire");
+    useProjectLock.setState({ provider, path: null, record: null, status: "unlocked" });
+    const read = vi.fn(async () => ({ record: null, error: "path not consented for writing" }));
+    vi.stubGlobal("pywebview", { api: { project_lock_read: read } });
+    vi.mocked(toast).mockClear();
+    replaceWorkspace(useApp.getState, emptyWorkspace(), { name: "p.dwk", path: "/data/p.dwk" });
+    await vi.waitFor(() => expect(useProjectLock.getState().status).toBe("unlocked"));
+    expect(read).toHaveBeenCalledWith("/data/p.dwk");
+    expect(useProjectLock.getState().path).toBe("/data/p.dwk");
+    expect(tryAcquire).not.toHaveBeenCalled();
+    expect(toast).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
+  });
+});

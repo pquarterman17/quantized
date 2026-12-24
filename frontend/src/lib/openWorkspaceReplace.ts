@@ -7,13 +7,14 @@
 // Slice 40: loadWorkspace's docEpoch and view are read on the next line, so the bodies must be in first.
 import "../store/moreActionsReady";
 import { commitOpened } from "./browserFileHandle";
+import { hasDesktopShell } from "./desktopBridge";
 import { canRelease } from "../lib/lockState";
 import { rejectIfImportRunning } from "./importRunningGuard";
 import { plural } from "./plural";
 import { workflowPrefsSlot } from "./workflowPrefs";
 import { stageWorkspaceRestore } from "../store/windowHydration";
 import { useProjectLock } from "../store/projectLock";
-import { beginProjectLockOperation, isCurrentProjectLockOperation } from "../store/projectLockEpoch";
+import { beginProjectLockOperation, DETACHED_LOCK, isCurrentProjectLockOperation } from "../store/projectLockEpoch";
 import { closeProjectLock, noteProjectLockRelease, pendingProjectLockRelease, reserveProjectLock } from "../store/projectLockLifecycle";
 import { followProjectHistory } from "../store/projectFollowsHistory";
 import { readOnlyOpenReason } from "../store/projectLockPaths";
@@ -107,7 +108,14 @@ function registerWithLockStateMachine(native: ProjectIdentity | undefined, prior
   noteProjectLockRelease(Promise.all([earlier, released]));
   void (async () => {
     await Promise.all([earlier, released]); // incl. a still-pending release of the path being (re)opened
+    // No shell, no extra turn of the event loop before the lock is taken.
+    const writable = !hasDesktopShell() || (await (await import("./desktopLockBridge")).mayWriteProject(native.path));
     if (prior.op && !isCurrentProjectLockOperation(prior.op)) return;
+    if (!writable) {
+      // Opened, not saved here: nothing to lock and nobody to name. Ctrl+S asks for the file.
+      useProjectLock.setState({ ...DETACHED_LOCK, path: native.path, status: "unlocked" });
+      return;
+    }
     const result = await useProjectLock.getState().openProject(native.path);
     if (!result.readOnly) return;
     toast(`"${native.name}": ${readOnlyOpenReason(result.status)}`, "info");

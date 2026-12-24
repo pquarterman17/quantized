@@ -202,3 +202,18 @@ export async function releaseProjectLock(path: string, token: string): Promise<b
     return false;
   }
 }
+
+/** False only when the backend says this process holds no write grant for
+ *  `path`: a project that was opened, not saved here. Such a path cannot be
+ *  locked or written until a Save dialog grants it, and the refusal carries no
+ *  record, which the lock calls below would read as "held by someone else". */
+export async function mayWriteProject(path: string): Promise<boolean> {
+  const bridge = api();
+  if (!bridge?.project_lock_read) return true;
+  try {
+    const out = await bridge.project_lock_read(path);
+    return !isPlausibleOutcome(out) || out.error !== "path not consented for writing";
+  } catch {
+    return true; // cannot tell: the lock calls fail closed on their own
+  }
+}

@@ -343,6 +343,10 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
   }
   if (project === null) return runSaveWorkspaceToFile(get);
   const doc = get().docEpoch; // the document Ctrl+S was pressed on: `project` is ITS file
+  // An opened project has no write grant yet; the Save dialog, seeded at its file, gives one.
+  if (!(await (await import("../lib/desktopLockBridge")).mayWriteProject(project.path))) {
+    return runSaveWorkspaceToFile(get);
+  }
   // PR I2 (L0.47): quick-save is the ONE write that lands on a KNOWN path
   // with no fresh dialog — the exact write "never permit silent concurrent
   // writes to one project" guards. This first check is a CHEAP, CACHED
