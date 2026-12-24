@@ -16,11 +16,15 @@ describe("cascadePosition", () => {
     expect(cascadePosition(base, [base], view, 380)).toEqual({ x: 262, y: 114 });
     expect(cascadePosition(base, [base, { x: 262, y: 114 }], view, 380)).toEqual({ x: 286, y: 138 });
   });
-  it("steps left at the right edge and stays inside the viewport", () => {
+  it("stays inside the viewport at the right and bottom edges", () => {
     const edge = { x: 1052, y: 90 };
     expect(cascadePosition(edge, [edge], view, 380)).toEqual({ x: 1052, y: 114 });
     const low = cascadePosition({ x: 100, y: 2000 }, [], view, 380);
     expect(low.y).toBe(900 - 24 - 200);
+  });
+  it("steps down and left when every down-right step is taken", () => {
+    const corner = { x: 1052, y: 676 }; // both clamps: every down-right step lands here again
+    expect(cascadePosition(corner, [corner], view, 380)).toEqual({ x: 1028, y: 676 });
   });
 });
 
