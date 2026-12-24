@@ -13,6 +13,7 @@ functions that need them.
 
 from __future__ import annotations
 
+import contextlib
 import threading
 import time
 from pathlib import Path
@@ -320,6 +321,7 @@ def _run_desktop(
     server: uvicorn.Server | None = None
     t: threading.Thread | None = None
     revoke_grants: Callable[[], None] | None = None
+    api = None
     try:
         # MAIN_PLAN #31's native file-dialog bridge and C1's exit revocation,
         # both imported HERE -- main thread, before the server thread below
@@ -401,6 +403,9 @@ def _run_desktop(
         # than an implicit consequence of the process ending).
         if revoke_grants is not None:
             revoke_grants()
+        if api is not None:  # give back the project locks this window won
+            with contextlib.suppress(Exception):
+                api._close_session()
         if server is not None:
             server.should_exit = True
         if t is not None:
