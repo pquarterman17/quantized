@@ -1,8 +1,9 @@
 // Combine scans window: the pure model (rows the user edits -> the recorded
 // params, and what to show for each row). No React, no network.
 
-import type { CombineOptions, CombineParams, CombineScanSpec } from "../../../lib/transformCombine";
+import type { CombineInput, CombineOptions, CombineParams, CombineScanSpec } from "../../../lib/transformCombine";
 import { DEFAULT_COMBINE_OPTIONS, fileExposure } from "../../../lib/transformCombine";
+import { rowsOf } from "../../../lib/transformRun";
 import type { Dataset } from "../../../lib/types";
 
 export type Role = "scan" | "background";
@@ -62,6 +63,37 @@ const num = (t: string): number | null => {
   const v = Number(t);
   return t.trim() !== "" && Number.isFinite(v) ? v : null;
 };
+
+/** What a dataset puts into the joined curve: its ANALYSIS rows (excluded and filtered rows are out), as Save and the replay
+ *  read them, so the curve on show is the curve that is saved. */
+export const combineInput = (d: Dataset): CombineInput => ({ name: d.name, data: rowsOf(d), errorRoles: d.errorRoles });
+
+/** The numbers of the options row as typed ("" = not set). */
+export interface Typed {
+  directBeam: string;
+  bgFactor: string;
+}
+export const NOTHING_TYPED: Typed = { directBeam: "", bgFactor: "1" };
+
+/** The first typed value that cannot be used, in words, or null. A value that is not usable is never replaced by the file's or
+ *  the fitted one behind the user's back. */
+export function typedProblem(rows: readonly Row[], typed: Typed, normalize: boolean): string | null {
+  const positive = (t: string): boolean => { const v = num(t); return v !== null && v > 0; };
+  for (const r of rows) {
+    if (r.exposure.trim() !== "" && !positive(r.exposure)) return `${r.name}: the count time "${r.exposure.trim()}" is not a number above 0.`;
+    if (r.role === "scan" && !r.fit && !positive(r.scale)) {
+      return r.scale.trim() === "" ? `${r.name}: type a scale, or tick Fit.` : `${r.name}: the scale "${r.scale.trim()}" is not a number above 0.`;
+    }
+  }
+  if (!normalize && typed.directBeam.trim() !== "" && !positive(typed.directBeam)) return `The direct beam "${typed.directBeam.trim()}" is not a number above 0.`;
+  const used = rows.some((r) => r.role === "background") && rows.some((r) => r.role === "scan" && r.bg !== "none");
+  const factor = num(typed.bgFactor);
+  if (used && (factor === null || factor < 0)) return typed.bgFactor.trim() === "" ? "Type the background factor (1 = as measured)." : `The background factor "${typed.bgFactor.trim()}" is not a number of 0 or more.`;
+  return null;
+}
+
+/** The options with the typed numbers in them. */
+export const withTyped = (o: CombineOptions, typed: Typed): CombineOptions => ({ ...o, divideBy: num(typed.directBeam), bgFactor: num(typed.bgFactor) ?? 1 });
 
 /** The recorded params: the first scan is the primary, `with` lists the other scans then the backgrounds. */
 export function buildParams(rows: readonly Row[], options: CombineOptions, channels: readonly string[]): { params: CombineParams; primaryId: string } | null {

@@ -159,6 +159,15 @@ def test_refusals():
         combine([done], [], Options(footprint=True, beam_width=0.1, sample_length=10))
 
 
+@pytest.mark.parametrize("scale", [0.0, -2.0, float("nan"), float("inf")])
+def test_a_typed_scale_must_be_above_zero(scale):
+    """0 made an all-blank curve and -2 a negative one, both offered for saving."""
+    x = np.arange(5.0)
+    s = ScanInput("a", x, np.full(5, 100.0), exposure=1.0, scale=scale)
+    with pytest.raises(ValueError, match="scale must be a number above 0"):
+        combine([s], [], Options())
+
+
 def test_curves_are_joined_separately():
     x = np.arange(1.0, 6.0)
     pp = ScanInput("pp", x, np.full(5, 100.0), exposure=1.0, curve="++")

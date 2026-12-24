@@ -174,6 +174,9 @@ def combine(scans: list[ScanInput], backgrounds: list[ScanInput], opt: Options) 
     """Join ONE curve. Raises ValueError (one sentence) when it cannot."""
     if not scans:
         raise ValueError("no scans to combine")
+    for s in scans:
+        if s.scale is not None and not (np.isfinite(s.scale) and s.scale > 0):
+            raise ValueError(f"{s.name}: the scale must be a number above 0")
     for s in [*scans, *backgrounds]:
         if s.x_unit != scans[0].x_unit:
             raise ValueError(f"{s.name} has x in {s.x_unit}, not {scans[0].x_unit}")
