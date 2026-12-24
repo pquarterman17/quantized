@@ -116,7 +116,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
     setShowUnavailable(false);
     const menu = useCommands.getState().menuCommands;
     setMenuCmds(menu);
-    setSession({ usage: loadUsage(), now: Date.now(), suggested: suggestedIds() });
+    setSession({ usage: loadUsage(), now: Date.now(), suggested: suggestedIds(opener.current) });
     // Context-selection commands (the active dataset / selected annotation
     // / selected shape's registry actions) are computed fresh each open —
     // non-reactive by design, same snapshot discipline as menuCommands. Their
@@ -132,7 +132,7 @@ export default function CommandPalette({ actions }: { actions: Action[] }) {
     return () => {
       live = false;
     };
-  }, [open]);
+  }, [open, opener]);
 
   const allActions = useMemo(
     () => mergeSearchable(actions, menuCmds),
