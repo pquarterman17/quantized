@@ -73,6 +73,17 @@ describe("a fitted column count and a legend gone inside", () => {
     expect(el.style.getPropertyValue("--qz-lg-n")).toBe("");
   });
 
+  // a low window: 30 % of the stage was allowed while the frame under it had no height left
+  it("goes inside when the row would take most of the frame", () => {
+    const low = stage(() => 200);
+    const squeezed = { ...plot, root: { getBoundingClientRect: () => rect(0, 0, 400, 260) }, over: { offsetTop: 14, getBoundingClientRect: () => rect(0, 0, 360, 20) } } as unknown as uPlot;
+    seatAbove(squeezed, low.el); // 300 of stage, 8 of tools, 240 of titles and numbers: 52 of frame for a 20 px row
+    expect(low.el.hasAttribute("data-lg-in")).toBe(false);
+    const lower = stage(() => 200);
+    seatAbove({ ...squeezed, root: { getBoundingClientRect: () => rect(0, 0, 400, 280) } } as unknown as uPlot, lower.el);
+    expect(lower.el.hasAttribute("data-lg-in")).toBe(true);
+  });
+
   // finding 5: inside the frame it takes the export's ladder, never the full count wider than the frame
   it("takes the columns its frame holds, and wraps names when none does", () => {
     const tall = stage((n) => n * 180, 4);

@@ -8,8 +8,10 @@ import type uPlot from "uplot";
 import { fitInside } from "./legendAboveRoom";
 import { observeResize } from "./ownDocument";
 
-/** The stage's height the legend may take from the plot. */
+/** The stage's height the legend may take from the plot, and the share of the height the frame has with the legend inside (the export
+ *  keeps 60 % of it too, `figure_legend_seat._room`). */
 const SHARE = 0.3;
+const OF_FRAME = 0.4;
 const ABOVE = ':scope > .qzk-legend[style*="--lg-a"]';
 const plots = new WeakMap<HTMLElement, uPlot>(); // by stage: the plot drawn last
 const watched = new WeakSet<HTMLElement>(); // stages and boxes already observed
@@ -25,10 +27,16 @@ function seat(box: HTMLElement, stage: HTMLElement, u: uPlot): void {
     if (scale < 1) stage.style.setProperty("--qz-lg-fit", String(scale));
     else stage.style.removeProperty("--qz-lg-fit");
   };
+  // the frame's height with the legend inside: the stage under its tools, less the plot's own titles and numbers
+  const inner = (height: number) => {
+    const root = u.root?.getBoundingClientRect().height;
+    const clear = parseFloat(getComputedStyle(stage).getPropertyValue("--qz-dock-clear")) || 8;
+    return root ? height - clear - (root - u.over.getBoundingClientRect().height) : Infinity;
+  };
   const fits = () => {
     const s = stage.getBoundingClientRect();
     const b = box.getBoundingClientRect();
-    return b.left >= s.left - 1 && b.right <= s.right + 1 && b.height <= SHARE * s.height;
+    return b.left >= s.left - 1 && b.right <= s.right + 1 && b.height <= Math.min(SHARE * s.height, OF_FRAME * inner(s.height));
   };
   stage.removeAttribute("data-lg-in");
   stage.removeAttribute("data-lg-wrap");

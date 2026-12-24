@@ -24,7 +24,7 @@ import type { Dataset, DataStruct } from "../../lib/types";
 import { seriesColor } from "../../lib/uplotOpts";
 import { figureFont, textSizes } from "../../lib/niceTicks";
 import { textPlan, titleLine, titleSpot, type PolarText } from "../../lib/polarText";
-import { legendRoom, publishFrame, watchLegend } from "./polarLegendRoom";
+import { aboveRoom, legendRoom, publishFrame, watchLegend } from "./polarLegendRoom";
 import type { Accent, Theme } from "../../store/useApp";
 import { pxRatioOf } from "../../lib/ownDocument";
 
@@ -108,7 +108,7 @@ export default function PolarStageCore({
     if (!host || !onOpenOptions) return;
     const box = host.getBoundingClientRect();
     const W = host.clientWidth || box.width, H = host.clientHeight || box.height;
-    const { cx, cy, radius } = polarLayout(W, H, legendRoom(host, W), titleLine(text, textSizes(W).title));
+    const { cx, cy, radius } = polarLayout(W, H, legendRoom(host, W), titleLine(text, textSizes(W).title) + aboveRoom(host));
     const d = Math.hypot(e.clientX - box.left - cx, e.clientY - box.top - cy);
     if (d <= radius - 6) onOpenOptions("radius");
     else if (d <= radius + textSizes(W).tick * 3 + 16) onOpenOptions("angle");
@@ -161,8 +161,8 @@ function draw(
   // Room round the circle for the angle labels (a label's own width at the sides, its height above and below) and, under
   // the bottom label, the caption: nothing is drawn over another text (item 52; the 270° label used to sit on the caption).
   const band = titleLine(text, t.title);
-  const { cx, cy, radius } = polarLayout(W, H, legendRoom(host, W), band);
-  publishFrame(host, cx, cy, radius); // the circle's square is the legend's frame
+  const { cx, cy, radius } = polarLayout(W, H, legendRoom(host, W), band + aboveRoom(host));
+  publishFrame(host, cx, cy, radius, t.tick + 12); // the circle's square is the legend's frame
   const angle = data.time;
   const plotted = polarChannels(yKeys, data.labels.length);
 
