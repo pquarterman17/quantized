@@ -154,8 +154,10 @@ def _clear_cornered_legend(
     moved notes settle among the notes alone, then it gives way to all of them. Returns 1 when
     it moved, else 0."""
     legend = ax.get_legend()
-    if legend is None or not legend.get_visible() or not isinstance(legend._loc, int):
+    if legend is None or not legend.get_visible():
         return 0
+    if not isinstance(legend._loc, int) or legend._bbox_to_anchor is not None:
+        return 0  # it has a place: Origin's, or one the user gave it
     scale = 72.0 / ax.figure.dpi
     for i in range(len(done)):
         _settle_note(done, i, frame, _others(done, still, i), pad, scale)

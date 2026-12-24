@@ -14,7 +14,32 @@ from typing import Any
 
 from quantized.calc.figure_note_frame import PAD_PT, keep_in_frame
 
-__all__ = ["keep_anchor"]
+__all__ = ["anchor_of", "keep_anchor", "set_anchor"]
+
+
+def anchor_of(legend: Any) -> tuple[Any, str]:
+    """The legend's anchor as (box, space): a fraction of its axes or of its figure, else the
+    anchor itself. :func:`set_anchor` puts it on the same legend of ANOTHER copy of the figure:
+    the anchor object holds the transform of the figure it was read from, so on the copy it
+    stayed at that figure's pixels and an export at another dpi drew the legend elsewhere."""
+    at = legend._bbox_to_anchor
+    transform = getattr(at, "_transform", None)
+    if transform is not None and transform is legend.axes.transAxes:
+        return at._bbox, "axes"
+    if transform is not None and transform is legend.axes.figure.transFigure:
+        return at._bbox, "figure"
+    return at, ""
+
+
+def set_anchor(legend: Any, anchor: tuple[Any, str]) -> None:
+    """Put an :func:`anchor_of` on ``legend``, in the space of its own figure."""
+    box, space = anchor
+    ax = legend.axes
+    spaces = {"axes": ax.transAxes, "figure": ax.figure.transFigure}
+    if space:
+        legend.set_bbox_to_anchor(box.bounds, spaces[space])
+    else:
+        legend._bbox_to_anchor = box
 
 
 def keep_anchor(
