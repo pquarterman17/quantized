@@ -68,6 +68,32 @@ describe("enabled means it works now", () => {
     useApp.getState().setSearchOpen(false);
   });
 
+  it.each(["save-workspace", "save-workspace-quick"])("%s stays on with no dataset while there is a project to write", (id) => {
+    for (const state of [{ reports: [{ id: "r" }] }, { folders: [{ id: "f" }] }, { projectDirty: true }, { currentProject: { path: "/p/a.dwk" } }]) {
+      useApp.setState(state as never);
+      expect(off(id), JSON.stringify(state)).toBe(false);
+      useApp.setState({ reports: [], folders: [], projectDirty: false, currentProject: null });
+    }
+    expect(off(id)).toBe(true);
+  });
+
+  it("window arranging follows what is on screen, not the dataset count", () => {
+    const open = { open: true, slot: null };
+    const floating = { ...useApp.getState(), layoutMode: "windows" as const };
+    const layout = (slot: "left" | null, z: string[]) => ({ placements: { data: { ...open, slot } }, stacks: { left: slot ? ["data"] : [] }, z });
+    // No dataset, but a report keeps the desk drawn: a docked window can float, a floating one can dock or tile.
+    useApp.setState({ ...floating, datasets: [], reports: [{ id: "r" }], windowLayout: layout("left", []) } as never);
+    expect(off("layout-float-all")).toBe(false);
+    useApp.setState({ windowLayout: layout(null, ["data"]) } as never);
+    expect(off("layout-dock-all")).toBe(false);
+    expect(off("layout-tile-all")).toBe(false); // one floating window still moves to the center
+    // The empty project draws no floating window: docking one brings it into view.
+    useApp.setState({ reports: [] });
+    expect(off("layout-dock-all")).toBe(false);
+    expect(off("layout-float-all")).toBe(true);
+    useApp.setState({ windowLayout: null, layoutMode: "classic" });
+  });
+
   it("paste format waits for a copy", () => {
     useApp.setState({ datasets: [ds], activeId: "d1" });
     expect(value(byId("paste-format").disabledReason)).toBe("Copy a graph's format first");

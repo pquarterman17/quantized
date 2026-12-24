@@ -40,6 +40,16 @@ const fewDatasets: Rule = { off: (s) => s().datasets.length < 2, why: NEEDS_TWO_
 // Same condition, same words as "noActive" (UX menus audit N2): one phrase for "nothing to act on".
 const noDatasets: Rule = { off: (s) => s().datasets.length === 0, why: NEEDS_DATASET };
 
+/** Nothing a .dwk would hold. Reports, saved figures, folders and a cleared project are all worth saving with
+ *  no dataset loaded (Ctrl+S saves them), so "no datasets" alone does not turn Save off. */
+const nothingToSave = (s: StoreGet): boolean => {
+  const a = s();
+  if (a.projectDirty || a.currentProject) return false;
+  const held = [a.datasets, a.folders, a.workbooks, a.smartFolders, a.reports, a.analysisResults, a.originFigures, a.editableFigures, a.figureDocs, a.pages, a.macroSteps];
+  return held.every((list) => list.length === 0) && !a.plotWindows.some((w) => w.kind === "snapshot");
+};
+const emptyProject: Rule = { off: nothingToSave, why: NEEDS_DATASET };
+
 const NO_PAGE = "Needs an imported multi-panel page";
 const noPage: Rule = { off: (s) => s().composition?.kind !== "spatial", why: NO_PAGE };
 
@@ -103,8 +113,8 @@ const RULES: Record<string, Rule> = {
   "meta-factors": noDatasets,
   "named-ranges": noDatasets,
   "export-animation": noDatasets,
-  "save-workspace": noDatasets,
-  "save-workspace-quick": noDatasets,
+  "save-workspace": emptyProject,
+  "save-workspace-quick": emptyProject,
   "insert-sheet-graph": {
     off: (s) => !s().activeId || !(s().editableFigures.length > 0 || s().plotWindows.some((w) => w.kind === "plot")),
     why: (s) => (s().activeId ? "Open or save a graph first" : NEEDS_DATASET),

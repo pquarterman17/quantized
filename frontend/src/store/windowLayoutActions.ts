@@ -12,6 +12,7 @@
 //   floated" rule), so Float all never stacks frames invisibly.
 
 import { NEEDS_DATASET } from "../lib/menuReasons";
+import { hasStageContent } from "../lib/stageContent";
 import { weightPageShares } from "../lib/windowLayout/pageTile";
 import { markNotRemembered } from "../lib/windowLayout/template";
 import { pinData, unpinData } from "../lib/windowLayout/dataSource";
@@ -295,7 +296,9 @@ export function canPlotBesideData(): boolean {
 
 /** Why Dock all / Float all / Tile all can do nothing right now (null: it can). */
 export function arrangeBlocker(how: "dock" | "float" | "tile"): string | null {
-  if (useApp.getState().datasets.length === 0) return NEEDS_DATASET;
+  // An empty project draws docked windows only (LayoutHost): floating or tiling them would just hide them.
+  // Docking still acts there (it brings an undrawn floating tool window into view), so it is not gated on data.
+  if (how !== "dock" && !hasStageContent(useApp.getState())) return NEEDS_DATASET;
   if (canArrange(how)) return null;
   return how === "dock" ? "No window is floating" : how === "float" ? "No window is docked" : "Open 2 or more windows to tile them";
 }
@@ -304,10 +307,13 @@ export function arrangeBlocker(how: "dock" | "float" | "tile"): string | null {
 function canArrange(how: "dock" | "float" | "tile"): boolean {
   const l = useApp.getState().windowLayout;
   if (!l) return false;
-  if (how === "dock") return l.z.some((r) => isShown(l, r));
+  const floating = l.z.filter((r) => isShown(l, r));
+  if (how === "dock") return floating.length > 0;
   const docked = (["left", "centre", "right", "bottom"] as const).flatMap((s) => stackOf(l, s)).filter((r) => isShown(l, r));
   if (how === "float") return docked.length > 0;
-  return [...docked, ...l.z.filter((r) => isShown(l, r))].filter((r) => r !== "style").length > 1;
+  const tiled = [...docked, ...floating].filter((r) => r !== "style");
+  // One floating window still moves: tiling puts it in the center.
+  return tiled.length > 1 || tiled.some((r) => floating.includes(r));
 }
 
 /** "Plot | Data side by side" (D4): the focused plot, then Data, at the head
