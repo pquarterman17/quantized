@@ -4,6 +4,7 @@
 // live in useFitYByX; each leg's display is its own sub-component, and the
 // result reads as one result book (lane RB4, FitYByXResultBook).
 
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import { Select } from "../../primitives";
 import { useFitYByXStore } from "../../../store/fitYByX";
@@ -110,6 +111,7 @@ export default function FitYByXPanel() {
           )}
 
           <FitYByXBatchSection xLabel={f.xLabel} yLabel={f.yLabel} kind={f.kind} order={f.order} />
+          <ToolFooter live />
         </>
       )}
     </ToolWindow>
