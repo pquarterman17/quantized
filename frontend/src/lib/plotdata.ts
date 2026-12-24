@@ -2,6 +2,7 @@
 // /api/plot/series route; a pure client-side builder is the offline fallback
 // (and what the unit tests exercise).
 
+import { finiteColumnCounts } from "./finiteColumnCounts";
 import type uPlot from "uplot";
 
 import { plotSeries } from "./api";
@@ -248,14 +249,8 @@ export function defaultDenseChannels(ds: DataStruct, xKey: number | null = null)
   let byXKey = denseChannelsCache.get(ds.values);
   const cached = byXKey?.get(xKey);
   if (cached) return cached;
-  const xs = xKey == null ? ds.time : ds.values.map((row) => row[xKey]);
   const candidates = ds.labels.map((_, i) => i).filter((i) => i !== xKey);
-  const counts = candidates.map((c) =>
-    finitePairCount(
-      xs,
-      ds.values.map((row) => row[c]),
-    ),
-  );
+  const counts = finiteColumnCounts(xKey == null ? ds.time : null, xKey ?? 0, ds.values, candidates);
   const maxCount = counts.length ? Math.max(...counts) : 0;
   const result =
     maxCount === 0
