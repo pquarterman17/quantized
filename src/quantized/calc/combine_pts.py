@@ -179,8 +179,8 @@ def _per_angstrom(s: ScanInput) -> float:
     if not unit:
         return 1.0
     raise ValueError(
-        f"{s.name}: the footprint needs Q in Å⁻¹ or nm⁻¹, but this scan's x unit is "
-        f"{s.x_unit!r}")
+        f"{s.name}: the footprint needs Q in inverse angstrom or inverse nm, but this scan's x "
+        f"unit is {s.x_unit!r}")
 
 
 def prepare(s: ScanInput, bgs: list[ScanInput], opt: Options) -> tuple[Pts, dict[str, Any]]:
