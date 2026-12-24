@@ -21,6 +21,7 @@ import {
   type TabRow,
   tabulateNested,
 } from "../../../lib/tabulate";
+import { tsvCell } from "../../../lib/csvCell";
 import { channelModelingType, isCategorical } from "../../../lib/modeling";
 import type { Dataset } from "../../../lib/types";
 import { addReportWithProvenance } from "../../../store/addReportWithProvenance";
@@ -271,8 +272,8 @@ export function useTabulate(): TabulateState {
   const rememberRun = () => void import("./presetAdapter").then((m) => m.recordTabulateRun(columns, { groupCols, valueCols, statKeys, grandTotal })).catch(() => undefined);
 
   function toTSV(): string {
-    const header = headerLabels().join("\t");
-    const body = rows.map((r) => rowCells(r).join("\t"));
+    const header = headerLabels().map(tsvCell).join("\t");
+    const body = rows.map((r) => rowCells(r).map((c) => tsvCell(String(c))).join("\t"));
     return [header, ...body].join("\n");
   }
 
@@ -304,9 +305,9 @@ export function useTabulate(): TabulateState {
         ? (depth === 0 ? "Total" : "")
         : (maps[depth]?.get(row.levels[depth]) ?? String(row.levels[depth])));
       const stats = valueCols.flatMap((_, vi) => statKeys.map((key) => row.values[vi][key]));
-      return [...groups, ...stats].join("\t");
+      return [...groups, ...stats].map((c) => tsvCell(String(c ?? ""))).join("\t");
     });
-    return { text: [headers.join("\t"), ...body].join("\n"), rows: resolvedRows.length };
+    return { text: [headers.map(tsvCell).join("\t"), ...body].join("\n"), rows: resolvedRows.length };
   }
 
   async function copyTSV(): Promise<{ text: string; rows: number } | null> {

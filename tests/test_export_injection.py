@@ -1,0 +1,66 @@
+"""File-derived text stays inert in every file the app writes."""
+
+from __future__ import annotations
+
+import csv
+import io
+
+import numpy as np
+import openpyxl
+
+from quantized.csv_safe import safe_comment_line
+from quantized.datastruct import DataStruct
+from quantized.io._column_marker import column_marker, find_marker
+from quantized.io.convert_flat import format_csv, format_xy
+from quantized.io.table_export import ExportColumn, ExportSheet, format_delimited, format_xlsx
+
+_SHEET = ExportSheet(
+    name="s",
+    columns=[ExportColumn(name="a", unit="", kind="number", cells=[1.0])],
+    preamble=("# note,=1+1\n=2+2", "=3+3"),
+)
+
+
+def _formula_cells(text: str, sep: str = ",") -> list[str]:
+    return [c for row in csv.reader(io.StringIO(text), delimiter=sep) for c in row if c[:1] == "="]
+
+
+def test_preamble_lines_cannot_start_a_formula() -> None:
+    for sep in (",", "\t", ";"):
+        assert _formula_cells(format_delimited(_SHEET, sep), sep) == []
+    ws = openpyxl.load_workbook(io.BytesIO(format_xlsx([_SHEET]))).active
+    assert [c.coordinate for row in ws.iter_rows() for c in row if c.data_type == "f"] == []
+
+
+def _hostile() -> DataStruct:
+    return DataStruct(
+        time=np.array([0.0]),
+        values=np.array([[1.0]]),
+        labels=("y",),
+        units=("",),
+        metadata={"sample": "x,=1+1\n=2+2"},
+    )
+
+
+def test_converter_comment_lines_stay_one_inert_line() -> None:
+    assert _formula_cells(format_csv(_hostile(), "d\n=4+4").decode("utf-8-sig")) == []
+    xy = format_xy(_hostile(), "d\n=4+4").decode("utf-8")
+    assert all(line.startswith("#") or line[:1].isdigit() for line in xy.splitlines())
+
+
+def test_the_column_roles_line_is_inert_and_still_decodes() -> None:
+    hostile = 'a,=1+1;=2+2,"'
+    ds = DataStruct(
+        time=np.array([0.0]),
+        values=np.array([[1.0]]),
+        labels=(hostile,),
+        units=("",),
+        metadata={"origin_column_names": ["B"], "column_comments": {"B": hostile}},
+    )
+    line = column_marker(ds)
+    assert line is not None
+    for sep in (",", ";", "\t"):
+        assert safe_comment_line(line, sep) == line
+    payload = find_marker([line])
+    assert payload is not None
+    assert payload["labels"] == [hostile] and payload["column_comments"] == {"B": hostile}

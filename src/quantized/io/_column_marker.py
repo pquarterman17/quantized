@@ -24,6 +24,7 @@ the plain reading, with a note, never a mis-assigned role. Pure ``io``.
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -88,8 +89,22 @@ def column_marker(ds: DataStruct) -> str | None:
             payload[key] = {str(k): v for k, v in value.items()}
     if len(payload) == 2:
         return None
-    line = MARKER + json.dumps(payload, ensure_ascii=True, separators=(",", ":"))
+    line = MARKER + _inert_json(payload)
     return line if len(line) <= MAX_LINE else None
+
+
+_JSON_STRING = re.compile(r'"(?:[^"\\]|\\.)*"')
+
+
+def _inert_json(payload: Mapping[str, Any]) -> str:
+    """``payload`` as JSON no spreadsheet reads a formula from: separators
+    inside strings are \\u escapes, and each structural comma is followed by a
+    space, so no ``,``/``;`` split yields a field starting with a formula."""
+    text = json.dumps(payload, ensure_ascii=True, separators=(",", ":"))
+    text = _JSON_STRING.sub(
+        lambda m: m[0].replace(",", "\\u002c").replace(";", "\\u003b"), text
+    )
+    return text.replace(",", ", ")
 
 
 def find_marker(lines: Sequence[str]) -> dict[str, Any] | None:

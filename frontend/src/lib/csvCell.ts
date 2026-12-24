@@ -20,6 +20,23 @@ export function csvTextCell(text: string): string {
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 
+const HAZARD = /^"*[=+\-@]/;
+const hazardous = (s: string): boolean => neutralizeFormula(s) !== s || (s.startsWith('"') && HAZARD.test(s));
+
+/** One TAB-separated TEXT cell for the clipboard (a spreadsheet paste runs
+ *  formulas too): tabs and line breaks become spaces, so a cell cannot open a
+ *  further cell or row, then the formula guard. */
+export function tsvCell(text: string): string {
+  const s = text.replace(/[\t\r\n]+/g, " ");
+  return hazardous(s) ? `'${s}` : s;
+}
+
+/** The inverse of the guard for the app's own paste: drops the `'` only where
+ *  `tsvCell` would have added it. */
+export function unguardCell(text: string): string {
+  return text.startsWith("'") && hazardous(text.slice(1)) ? text.slice(1) : text;
+}
+
 /** `text` with a UTF-8 BOM in front when it holds a non-ASCII character, so
  *  Excel on Windows reads Å/⁻¹/µ right (the twin of csv_safe.with_excel_bom).
  *  ASCII stays byte-identical; a BOM already there is not doubled. */

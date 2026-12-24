@@ -98,7 +98,8 @@ def format_xy(ds: DataStruct, name: str, *, metadata: bool = True) -> bytes:
     n = len(cols[0][2])
     for i in range(n):
         lines.append(" ".join(repr(float(arr[i])) for _, _, arr, _ in cols))
-    return ("\n".join(line.replace("\r", " ") for line in lines) + "\n").encode("utf-8")
+    flat = (line.replace("\r", " ").replace("\n", " ") for line in lines)  # one line each
+    return ("\n".join(flat) + "\n").encode("utf-8")
 
 
 def _grid_sheet(ds: DataStruct, name: str) -> ExportSheet | None:
