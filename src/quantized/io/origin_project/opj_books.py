@@ -152,9 +152,10 @@ def _book_long_name(book: str, books_meta: dict[str, BookMeta]) -> str:
 
 
 def _comment_meta(book: str, books_meta: dict[str, BookMeta]) -> dict[str, object]:
-    """``{"origin_book_comment": ...}`` when the book has one (``windows.label_lines``)."""
+    """``{"origin_book_comment": ...}`` when the book has one (``windows.label_lines``), as typed:
+    it is mostly file paths, whose backslashes are not rich-text escapes."""
     meta = books_meta.get(book.partition("@")[0])
-    return {"origin_book_comment": clean_richtext(meta.comment)} if meta and meta.comment else {}
+    return {"origin_book_comment": meta.comment} if meta and meta.comment else {}
 
 
 def _category_labels(
