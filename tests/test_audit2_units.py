@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import pytest
 
 from quantized.calc.ion_range import projected_range
@@ -50,3 +52,50 @@ def test_cycle_and_angular_rates_differ_by_two_pi(
     """omega = 2 pi f; rpm -> rad/s used to return rpm/60 (2 pi too small)."""
     out, _ = unit_convert(value, src, dst)
     assert float(out) == pytest.approx(expected, rel=1e-8)
+
+
+_PREFIX_FACTORS = {
+    "": 1.0, "Y": 1e24, "Z": 1e21, "E": 1e18, "P": 1e15, "T": 1e12, "G": 1e9, "M": 1e6,
+    "k": 1e3, "h": 1e2, "da": 1e1, "d": 1e-1, "c": 1e-2, "m": 1e-3, "u": 1e-6,
+    "mu": 1e-6, "micro": 1e-6, "n": 1e-9, "p": 1e-12, "f": 1e-15, "a": 1e-18,
+}
+_ANGLE_RAD = {
+    "rad": 1.0, "mrad": 1e-3, "deg": math.pi / 180,
+    "arcmin": math.pi / 10800, "arcsec": math.pi / 648000,
+}
+# Every angular rate and cycle rate, as (unit, value of one of it in Hz).
+_RATES = [
+    (f"{p}{a}/s", pf * rad / (2 * math.pi))
+    for p, pf in _PREFIX_FACTORS.items()
+    for a, rad in _ANGLE_RAD.items()
+] + [
+    (f"{p}{c}", pf * hz)
+    for p, pf in _PREFIX_FACTORS.items()
+    for c, hz in (("Hz", 1.0), ("rpm", 1.0 / 60.0))
+]
+
+
+@pytest.mark.parametrize(("src", "hz"), _RATES)
+def test_every_prefixed_rate_converts_to_and_from_hz(src: str, hz: float) -> None:
+    """Mrad/s, krad/s, urad/s, mdeg/s ... used to convert 1:1 against Hz."""
+    out, _ = unit_convert(1.0, src, "Hz")
+    assert float(out) == pytest.approx(hz, rel=1e-12)
+    back, _ = unit_convert(1.0, "Hz", src)
+    assert float(back) == pytest.approx(1.0 / hz, rel=1e-12)
+
+
+def test_every_pair_of_rates_agrees_with_the_route_through_hz() -> None:
+    for src, hz_src in _RATES:
+        for dst, hz_dst in _RATES:
+            out, _ = unit_convert(1.0, src, dst)
+            assert float(out) == pytest.approx(hz_src / hz_dst, rel=1e-12), (src, dst)
+
+
+@pytest.mark.parametrize("src", ["rad/s", "krad/s", "Mrad/s", "urad/s", "mdeg/s", "kHz", "krpm"])
+def test_prefixed_rates_bridge_to_energy_with_h(src: str) -> None:
+    """E = h f: the bridge must see the same cycles per second as the Hz route."""
+    hz = dict(_RATES)[src]
+    out, _ = unit_convert(1.0, src, "eV")
+    assert float(out) == pytest.approx(hz * 4.135667696e-15, rel=1e-8)
+    back, _ = unit_convert(float(out), "eV", src)
+    assert float(back) == pytest.approx(1.0, rel=1e-12)
