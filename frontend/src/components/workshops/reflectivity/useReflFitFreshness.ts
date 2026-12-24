@@ -47,7 +47,9 @@ export function useReflFitFreshness(args: {
     rebasing.current = false;
     stamp.record(liveKey);
   });
-  const stale = hasResult && (stamp.stale || ranDataStale(ranData, datasets));
+  // The render the fitted values land in is already the result's own: calling it out of date for one frame took the fit off the plots
+  // and put it back.
+  const stale = hasResult && ((stamp.stale && !rebasing.current) || ranDataStale(ranData, datasets));
   useEffect(() => {
     if (stale && ownOverlay.current && overlay === ownOverlay.current) setOverlay(null);
   }, [stale, overlay, ownOverlay, setOverlay]);
