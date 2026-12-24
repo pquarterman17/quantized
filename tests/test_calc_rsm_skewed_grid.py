@@ -160,3 +160,22 @@ def test_wrapped_box_centroid_averages_across_the_seam() -> None:
     st = box_stats(ds, x_min=350, x_max=10, y_min=0, y_max=60, wrap="x")
     assert st["centroid_x"] == pytest.approx(0.0, abs=1e-9)
     assert st["peak_x"] == 355.0
+
+
+@pytest.mark.parametrize(
+    ("phi", "weights", "box", "centroid"),
+    [
+        ([-2, 190, 210], [0, 10, 10], (180, 220), 200.0),  # a small negative excursion
+        ([-0.001, 190, 210], [0, 10, 10], (180, 220), 200.0),
+        ([0, 190, 210], [0, 10, 10], (180, 220), 200.0),  # 0..360
+        ([-180, -175, 175], [0, 10, 10], (170, -170), -180.0),  # -180..180
+        ([-180, -20, 40], [0, 10, 10], (-30, 50), 10.0),
+        ([-2, 180, 358], [0, 0, 10], (350, 5), 358.0),
+    ],
+)
+def test_wrapped_centroid_is_reported_in_the_axis_convention(
+    phi: list[float], weights: list[float], box: tuple[float, float], centroid: float
+) -> None:
+    ds = _points(phi, [30.0] * 3, weights, x_name="Phi")
+    st = box_stats(ds, x_min=box[0], x_max=box[1], y_min=0, y_max=60, wrap="x")
+    assert st["centroid_x"] == pytest.approx(centroid, abs=1e-9)
