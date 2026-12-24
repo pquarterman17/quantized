@@ -2,7 +2,7 @@
 
 **Status:** Active working checklist  
 **Created:** 2026-09-08  
-**Updated:** 2026-12-23 (audit findings booked: UX-010 to UX-021, BUG-036 to BUG-045, FEATURE-002, FEATURE-003); earlier 2026-11-26 (UX-009 and BUG-035 booked from the Origin feature-gap lanes); earlier 2026-11-15 (the three PR #679 follow-ups closed: Export/Copy report a dropped overlay, legacy no-X fits get a figure card with Re-fit, an X column is never recorded as a fitted Y); earlier that day (PR #679 overlay X binding booked: Completed entry, three follow-ups, one owner gate); earlier 2026-09-28 (BUG-009's structural box closed: the last refuse-only pending guard, P2.5's derived-column commit, now resolves then applies; one `withResolved` policy under `resolvePendingEdit`; a failed load says what failed and offers Re-import, Relink re-points the book's fetch, Save names the book; the booked `.dwk` exclusion-clamp item closed as correct; earlier 2026-09-25: P3.3 residual R15 closed: an open modal gates the app's window-level shortcuts except `?` and Ctrl/Cmd+,, see the change log; BUG-030 filed and fixed: the local API Origin guard now admits only its own origin, plus the Vite origin in `qz --dev`; earlier that day P3.3 residual R12 closed: `aria-modal` replaced by a per-element `inert` background with the live regions exempt, see the change log; earlier 2026-09-21: BUG-012 facet-plus-break no-op now surfaced and removable in Publication Preview; screen/export break-panel residual and large-column crash fixed; BUG-009 final queued-analysis race fixes merged in PR #398;
+**Updated:** 2026-12-23 (audit findings booked: UX-010 to UX-021, BUG-036 to BUG-046, FEATURE-002, FEATURE-003); earlier 2026-11-26 (UX-009 and BUG-035 booked from the Origin feature-gap lanes); earlier 2026-11-15 (the three PR #679 follow-ups closed: Export/Copy report a dropped overlay, legacy no-X fits get a figure card with Re-fit, an X column is never recorded as a fitted Y); earlier that day (PR #679 overlay X binding booked: Completed entry, three follow-ups, one owner gate); earlier 2026-09-28 (BUG-009's structural box closed: the last refuse-only pending guard, P2.5's derived-column commit, now resolves then applies; one `withResolved` policy under `resolvePendingEdit`; a failed load says what failed and offers Re-import, Relink re-points the book's fetch, Save names the book; the booked `.dwk` exclusion-clamp item closed as correct; earlier 2026-09-25: P3.3 residual R15 closed: an open modal gates the app's window-level shortcuts except `?` and Ctrl/Cmd+,, see the change log; BUG-030 filed and fixed: the local API Origin guard now admits only its own origin, plus the Vite origin in `qz --dev`; earlier that day P3.3 residual R12 closed: `aria-modal` replaced by a per-element `inert` background with the live regions exempt, see the change log; earlier 2026-09-21: BUG-012 facet-plus-break no-op now surfaced and removable in Publication Preview; screen/export break-panel residual and large-column crash fixed; BUG-009 final queued-analysis race fixes merged in PR #398;
 earlier: BUG-024 through BUG-028 merged in PR #385;
 BUG-002 FIXED — declared-source write protection now
 compares filesystem identity as well as canonical path, so hard-link and
@@ -157,6 +157,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | FEATURE-003 | P3 | Thin Film | Kiessig thickness has no refraction correction: since 2026-12-23 it returns 2π/ΔQ with a note when an SLD is entered. A real correction needs the two fringe positions and the fringe count as new inputs on the function, route and card | — | **Open** 2026-12-23. Owner: not now |
 | BUG-044 | P3 | Corrections (magnetometry) | Dividing by mass or volume scales every numeric column, so a temperature column is labelled `K/g`; `emu/g` with no mass entered is a silent no-op; the conversion assumes Oe and emu input | — | **Open** 2026-12-23. Owner: leave as is for now |
 | BUG-045 | P3 | Save As | Opening another project while a slow Save As is still writing leaves the current project pointing at the saved path | — | **Open** 2026-12-23. Seen while fixing the save-dirty race |
+| BUG-046 | P3 | Peaks / e2e | `peak-dips.spec.ts` "Up searches the same data for peaks" failed twice in one CI run and passed on re-run with the same app build | — | **Open** 2026-12-24. Cause not established |
 
 ---
 
@@ -10016,3 +10017,22 @@ returns 2π/ΔQ with a note when an SLD is entered.
 current project is set to the saved path.
 
 - [ ] Ignore a save's completion for the current-project pointer when another project was opened meanwhile
+
+## BUG-046 — the "Up" peak-direction e2e test fails intermittently
+
+**Priority:** P3 — one CI shard, passed on re-run  
+**State:** Open (cause not established)  
+**Reported:** 2026-12-24 by Claude (agent), from CI on PR #2023 (head `b47888be2`)
+
+**Where:** `frontend/e2e/specs/peak-dips.spec.ts:70`; the Peaks window's direction switch.
+
+**Seen:** after selecting "Up", the window's status note was still present after 5 s, on both the first try and
+the automatic retry. The same build (only a unit-test helper differed) had passed 20 minutes earlier, and the
+re-run passed.
+
+**Suspected, not shown:** the test switches to "Up" as soon as the window is visible, without waiting for the
+first automatic search. If that search answers after the switch, its "Searching for dips" note may be shown
+again. That would be a late-answer race in the app, not only in the test.
+
+- [ ] Force the order (hold the first search's response until after the switch) and see whether the note returns
+- [ ] Fix whichever side is wrong; do not just lengthen the wait
