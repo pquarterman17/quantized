@@ -102,7 +102,6 @@ const RULES: Record<string, Rule> = {
   "combine-scans": noDatasets,
   "meta-factors": noDatasets,
   "named-ranges": noDatasets,
-  "find-in-project": noDatasets,
   "export-animation": noDatasets,
   "save-workspace": noDatasets,
   "save-workspace-quick": noDatasets,

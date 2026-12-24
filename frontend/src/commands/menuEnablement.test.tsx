@@ -34,7 +34,7 @@ const off = (id: string) => value(byId(id).disabled) === true;
 const NEEDS_SOMETHING = [
   "signal-normalize-peak", "signal-normalize-reference", "browse-column-next", "browse-column-prev", "browse-sheet-next", "browse-sheet-prev",
   "arrange-panels", "arrange-panels-grid", "show-formulas", "resample", "combine-scans", "meta-factors", "named-ranges", "insert-sheet-graph",
-  "layout-dock-all", "layout-float-all", "layout-tile-all", "relink-sources", "save-workspace", "save-workspace-quick", "find-in-project",
+  "layout-dock-all", "layout-float-all", "layout-tile-all", "relink-sources", "save-workspace", "save-workspace-quick",
   "export-animation", "graph-browser", "pick-points", "reopen-last-dialog", "repeat-last-action", "paste-format",
 ];
 
@@ -52,11 +52,20 @@ describe("enabled means it works now", () => {
 
   it("comes on once there is something to act on", () => {
     useApp.setState({ datasets: [ds], activeId: "d1" });
-    for (const id of ["signal-normalize-peak", "resample", "named-ranges", "find-in-project", "save-workspace", "graph-browser", "browse-column-next"]) {
+    for (const id of ["signal-normalize-peak", "resample", "named-ranges", "save-workspace", "graph-browser", "browse-column-next"]) {
       expect(off(id), id).toBe(false);
     }
     // One sheet: there is no other sheet to step to, and the row says so.
     expect(value(byId("browse-sheet-next").disabledReason)).toContain("No other sheet");
+  });
+
+  it("Find in project opens with nothing loaded: its folder search needs no data", () => {
+    expect(off("find-in-project")).toBe(false);
+    const row = JSON.stringify(buildAppMenuItems("Edit", all(), (s) => s));
+    expect(row).toContain("Find in project");
+    byId("find-in-project").run();
+    expect(useApp.getState().searchOpen).toBe(true);
+    useApp.getState().setSearchOpen(false);
   });
 
   it("paste format waits for a copy", () => {
