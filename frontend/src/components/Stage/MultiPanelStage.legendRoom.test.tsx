@@ -5,7 +5,9 @@ import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { spatialComposition } from "../../lib/composition";
+import { defaultPlotView } from "../../lib/plotview";
 import { useApp } from "../../store/useApp";
+import { BackgroundStackWindow } from "../windows/BackgroundAltModes";
 import MultiPanelStage from "./MultiPanelStage";
 
 const { reserve } = vi.hoisted(() => ({ reserve: vi.fn() }));
@@ -38,5 +40,16 @@ describe("room for a panel legend above its frame", () => {
     act(() => useApp.setState({ showLegend: true }));
     await waitFor(() => expect(view.container.querySelector(".qzk-spatial-panel")).not.toBe(before)); // laid out again
     expect(reserve.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+});
+
+// round four, finding 10: a window out of focus reserved the hidden legend's room, so its plots jumped on refocusing
+describe("a background window's panels", () => {
+  it("reserve no room for a hidden legend", async () => {
+    reserve.mockClear();
+    const view = { ...defaultPlotView(), showLegend: false };
+    const shown = render(<BackgroundStackWindow dataset={useApp.getState().datasets[0]!} view={view} composition={COMPOSITION} />);
+    await waitFor(() => expect(shown.container.querySelectorAll(".qzk-spatial-panel").length).toBe(2));
+    expect(reserve).not.toHaveBeenCalled();
   });
 });

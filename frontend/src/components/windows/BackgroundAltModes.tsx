@@ -228,6 +228,7 @@ export function BackgroundStackWindow({ dataset, view, bg, composition = null, e
     [composition, spatialPanels, sheets, view.rowRange, view.panelRowRanges, view.panelViews, dataset.id],
   );
   const { hostRef, hostStyle, spatialLegends } = useMultiPanelStage({
+    showLegend: view.showLegend, // a hidden legend reserves no room here either
     active: stackActive,
     datasets: spatialWin?.sheets ?? NO_DATASETS,
     composition: spatialWin?.composition ?? shown,

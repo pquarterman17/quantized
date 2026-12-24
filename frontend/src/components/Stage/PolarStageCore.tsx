@@ -24,7 +24,7 @@ import type { Dataset, DataStruct } from "../../lib/types";
 import { seriesColor } from "../../lib/uplotOpts";
 import { figureFont, textSizes } from "../../lib/niceTicks";
 import { textPlan, titleLine, titleSpot, type PolarText } from "../../lib/polarText";
-import { aboveRoom, legendRoom, publishFrame, watchLegend } from "./polarLegendRoom";
+import { aboveRoom, fitPolarInside, legendRoom, publishFrame, seatPolarAbove, watchLegend } from "./polarLegendRoom";
 import type { Accent, Theme } from "../../store/useApp";
 import { pxRatioOf } from "../../lib/ownDocument";
 
@@ -161,8 +161,10 @@ function draw(
   // Room round the circle for the angle labels (a label's own width at the sides, its height above and below) and, under
   // the bottom label, the caption: nothing is drawn over another text (item 52; the 270° label used to sit on the caption).
   const band = titleLine(text, t.title);
+  seatPolarAbove(host); // above the circle, or inside it
   const { cx, cy, radius } = polarLayout(W, H, legendRoom(host, W), band + aboveRoom(host));
   publishFrame(host, cx, cy, radius, t.tick + 12); // the circle's square is the legend's frame
+  fitPolarInside(host, 2 * radius);
   const angle = data.time;
   const plotted = polarChannels(yKeys, data.labels.length);
 

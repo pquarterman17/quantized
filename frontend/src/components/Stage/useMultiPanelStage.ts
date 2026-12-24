@@ -103,7 +103,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
     xFmt,
     yFmt,
     showGrid,
-    showAxisBox, xReversed = false, showLegend = true,
+    showAxisBox, xReversed = false, showLegend,
     titleFont, titleEdit,
     fontSize,
     baseLineWidth,
@@ -295,7 +295,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
             target.className = "qzk-spatial-legend-layer";
             div.appendChild(target);
             const fs = spatialLegendPx({ fontSize, width: rect.width, height: rect.height, rows: legendEntries.length + (p.legendTitle ? 1 : 0), bandScale: next?.scale, text: p.originText }); // one text rule with the panel's axes
-            target.style.setProperty("--lg-fs", `${fs}px`); if (showLegend) reserveAbove(div, p, legendEntries, fs, rect.width); // room for a shown legend above the frame
+            target.style.setProperty("--lg-fs", `${fs}px`); if (showLegend) reserveAbove(div, p, legendEntries, fs, rect); // room for a shown legend above the frame
             legends.push({
               key: `${p.datasetId}-${p.sourceFigureIds?.join("-") ?? i}`,
               target,

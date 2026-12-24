@@ -127,7 +127,7 @@ describe("a page panel's legend above its frame", () => {
   // finding 15
   it("is given room over its panel's top band", () => {
     const div = document.createElement("div");
-    reserveAbove(div, { legendFrameXY: [0.5, -1], legendColumns: 2, legendTitle: undefined }, [{ label: "a" }, { label: "b" }, { label: "c" }], 10, 500);
+    reserveAbove(div, { legendFrameXY: [0.5, -1], legendColumns: 2, legendTitle: undefined }, [{ label: "a" }, { label: "b" }, { label: "c" }], 10, { width: 500, height: 400 });
     expect(Number(div.dataset.lgAbove)).toBeGreaterThan(20);
     const out = [{ l: 1, t: 5, r: 1, b: 1 }];
     expect(withAboveLegends(out, [div])[0]!.t).toBe(5 + Number(div.dataset.lgAbove));
@@ -150,5 +150,50 @@ describe("a page panel's legend above its frame", () => {
     host.firstElementChild!.remove(); // no panel above: it stands above, whatever the host's own width
     fitPanelLegend(el, 1, true);
     expect(el.hasAttribute("data-lg-in")).toBe(false);
+  });
+});
+
+describe("a page panel's legend keeps to its share and off other legends", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  // round four, finding 7: the room was reserved whatever its height, so a long legend squeezed the plot
+  it("is given no room past 30 % of its panel's height", () => {
+    const div = document.createElement("div");
+    const rows = Array.from({ length: 12 }, (_, i) => ({ label: `n${i}` }));
+    const spec = { legendFrameXY: [0, -1] as [number, number], legendColumns: 1, legendTitle: undefined };
+    reserveAbove(div, spec, rows.slice(0, 4), 12, { width: 400, height: 300 });
+    expect(div.dataset.lgAbove).toBeDefined();
+    reserveAbove(div, spec, rows, 12, { width: 400, height: 300 });
+    expect(div.dataset.lgAbove).toBeUndefined();
+  });
+
+  /** Two panels side by side, a legend in each; `own(n)` is the first one's box in `n` columns. */
+  function pair(own: (n: number) => DOMRect) {
+    const host = document.createElement("div");
+    const legend = `<div class="qzk-legend qzk-spatial-legend" style="--lg-a: 0"><div class="qzk-legend-grid" style="--lg-n: 3"><div class="it" data-display="0"></div><div class="it" data-display="1"></div><div class="it" data-display="2"></div></div></div>`;
+    host.innerHTML = `<div class="qzk-spatial-panel">${legend}</div><div class="qzk-spatial-panel">${legend}</div>`;
+    const [a, b] = [...host.querySelectorAll<HTMLElement>(".qzk-legend")];
+    const grid = a!.querySelector<HTMLElement>(".qzk-legend-grid")!;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this === a) return own(Number(grid.style.getPropertyValue("--lg-n")));
+      if (this === b) return rect(410, 30, 200, 20);
+      if (this === host) return rect(0, 0, 800, 400);
+      return this.contains(a!) ? rect(0, 50, 400, 350) : rect(400, 50, 400, 350);
+    });
+    document.body.appendChild(host);
+    fitPanelLegend(a!, 3, true);
+    host.remove();
+    return { el: a!, columns: grid.style.getPropertyValue("--lg-n") };
+  }
+
+  // round four, finding 9
+  it("takes fewer columns rather than run into the next panel's legend", () => {
+    const { el, columns } = pair((n) => rect(10, 30, n * 160, 20)); // both over the panels, which start at 50
+    expect(columns).toBe("2");
+    expect(el.hasAttribute("data-lg-in")).toBe(false);
+  });
+
+  it("goes inside when the drawn box is past its share", () => {
+    expect(pair(() => rect(10, 30, 100, 160)).el.hasAttribute("data-lg-in")).toBe(true);
   });
 });
