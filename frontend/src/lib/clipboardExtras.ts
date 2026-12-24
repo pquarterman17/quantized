@@ -8,6 +8,7 @@
 // with the lazy chunks that use its names. architecture.test.ts
 // ("re-exported lazy half") keeps eager modules off it.
 
+import { clipboardHere } from "./focusedDoc";
 import type { PlotPayload } from "./plotdata";
 import { clipboardImageSupported, clipboardSvgSupported, copyImage, SVG_MIME } from "./clipboard";
 
@@ -63,7 +64,7 @@ export async function copyImageAsync(pending: Promise<Blob | null>, signal?: Abo
     return blob;
   };
   try {
-    await navigator.clipboard.write([new ClipboardItem({ "image/png": asBlob() })]);
+    await clipboardHere().write([new ClipboardItem({ "image/png": asBlob() })]);
     return true;
   } catch {
     /* promise-valued ClipboardItem unsupported, or the render failed */
@@ -93,7 +94,7 @@ export async function copySvgAsync(pending: Promise<Blob | null>, signal?: Abort
       if (signal?.aborted) throw new DOMException("aborted", "AbortError");
       return blob;
     })();
-    await navigator.clipboard.write([new ClipboardItem({ [SVG_MIME]: asBlob })]);
+    await clipboardHere().write([new ClipboardItem({ [SVG_MIME]: asBlob })]);
     return true;
   } catch {
     return false;
