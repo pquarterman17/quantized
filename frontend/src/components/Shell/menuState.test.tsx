@@ -66,3 +66,21 @@ describe("picking the radio row that is already checked", () => {
     expect(useApp.getState().future).toBe(before.future);
   });
 });
+
+describe("a radio group ends before the rows after it", () => {
+  beforeEach(() => useApp.setState({ datasets: [ds], activeId: "d1" }));
+
+  it("over every menu and flyout", () => {
+    const actions = published();
+    const open: string[] = [];
+    const walk = (items: ContextMenuItem[], where: string) =>
+      items.forEach((it, i) => {
+        if ("submenu" in it) walk(it.submenu, `${where} > ${it.label}`);
+        const prev = items[i - 1];
+        const radio = (x: ContextMenuItem) => "radio" in x && !!x.radio;
+        if (prev && radio(prev) && !radio(it) && !("separator" in it) && !("header" in it)) open.push(where);
+      });
+    for (const m of MENUS) walk(buildAppMenuItems(m, actions, (s) => s), m);
+    expect(open).toEqual([]);
+  });
+});

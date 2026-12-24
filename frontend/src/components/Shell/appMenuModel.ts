@@ -322,6 +322,16 @@ function recentCommandItems(
   return rows.length ? [{ separator: true }, { header: "Recent commands" }, ...rows] : [];
 }
 
+/** A rule after a radio group that plain rows follow, so they do not read as part of it (flyouts too). */
+function closeRadioGroups(items: readonly ContextMenuItem[]): ContextMenuItem[] {
+  const isRadio = (it: ContextMenuItem | undefined) => !!it && "radio" in it && !!it.radio;
+  return items.flatMap((it, i): ContextMenuItem[] => {
+    const row = "submenu" in it ? { ...it, submenu: closeRadioGroups(it.submenu) } : it;
+    const open = !isRadio(it) && !("separator" in it) && !("header" in it) && isRadio(items[i - 1]);
+    return open ? [{ separator: true }, row] : [row];
+  });
+}
+
 /** Turn a flat command group into a short native-style application menu.
  * Frequent actions stay at the root; topic groups become one-level flyouts.
  * `actions` may be every command: only `group`'s own, plus its
@@ -409,5 +419,5 @@ export function buildAppMenuItems(
   }
   // File ends with Recent / Manage recent, as it always has.
   const full = group === "File" ? [...result, ...recentMenuItems()] : result;
-  return [...full, ...recentCommandItems(group, listed, formatShortcut)];
+  return closeRadioGroups([...full, ...recentCommandItems(group, listed, formatShortcut)]);
 }
