@@ -1,0 +1,87 @@
+"""Audit 2 regressions: Excel cell types and CIF structure selection."""
+
+import datetime as dt
+from pathlib import Path
+
+import numpy as np
+import openpyxl
+import pytest
+
+from quantized.io.cif import import_cif
+from quantized.io.excel import import_excel
+from quantized.io.excel_xls import _cell
+
+
+def _xlsx(path: Path, rows: list[list[object]]) -> Path:
+    book = openpyxl.Workbook()
+    for row in rows:
+        book.active.append(row)
+    book.save(path)
+    return path
+
+
+@pytest.mark.parametrize(
+    ("cells", "seconds"),
+    [
+        ([dt.time(10, 0), dt.time(10, 0, 1)], [36000, 36001]),
+        ([dt.timedelta(seconds=60), dt.timedelta(seconds=90)], [60, 90]),
+    ],
+)
+def test_time_cells_are_seconds(tmp_path: Path, cells: list, seconds: list) -> None:
+    ds = import_excel(_xlsx(tmp_path / "a.xlsx", [["Time", "V"], [cells[0], 1], [cells[1], 2]]))
+    np.testing.assert_allclose(ds.time, seconds)
+    assert (ds.metadata["x_column_name"], ds.metadata["x_column_unit"]) == ("Time", "s")
+
+
+def test_text_first_column_is_kept_beside_an_index(tmp_path: Path) -> None:
+    ds = import_excel(_xlsx(tmp_path / "a.xlsx", [["Sample", "V"], ["abc", 1], ["def", 2]]))
+    np.testing.assert_array_equal(ds.time, [1, 2])
+    assert ds.labels == ("V",)
+    assert ds.metadata["text_columns"] == {"Sample": ["abc", "def"]}
+
+
+def test_formulas_without_results_are_reported(tmp_path: Path) -> None:
+    rows = [["x", "y", "z"], [1, 2, "=A2+B2"], [2, 3, "=A3+B3"]]
+    ds = import_excel(_xlsx(tmp_path / "a.xlsx", rows))
+    assert "2 formula cell(s)" in ds.metadata["notes"][-1]
+    with pytest.raises(ValueError, match="formula cell"):
+        import_excel(_xlsx(tmp_path / "b.xlsx", [["x", "y"], ["=1", "=2"]]))
+
+
+def test_xls_time_of_day_is_a_time() -> None:
+    class Book:
+        datemode = 0
+
+    class Cell:
+        ctype, value = 3, 0.5
+
+    assert _cell(Book(), Cell()) == dt.time(12, 0)
+
+
+_ATOMS = (
+    "loop_\n_atom_site_label\n_atom_site_fract_x\n_atom_site_fract_y\n_atom_site_fract_z\n"
+)
+
+
+def test_cif_takes_one_block_with_its_own_atoms(tmp_path: Path) -> None:
+    path = tmp_path / "a.cif"
+    path.write_text(
+        f"\ufeffdata_one\n_cell_length_a 3.0\n{_ATOMS}C1' 0 0 0 # primed\n"
+        f"data_two\n_cell_length_a 9.0\n{_ATOMS}B1 .5 .5 .5\n",
+        encoding="utf-8",
+    )
+    out = import_cif(path)
+    assert (out["blockName"], out["cellParams"]["a"]) == ("one", 3.0)
+    assert [s["label"] for s in out["atomSites"]] == ["C1'"]
+
+
+def test_cif_latin1_aniso_loop_and_truncation(tmp_path: Path) -> None:
+    path = tmp_path / "a.cif"
+    path.write_bytes(
+        "data_x\n_publ_author_name 'Müller'\nloop_\n_atom_site_aniso_label\nA1\n"
+        f"{_ATOMS}A1 .1 .2 .3\n".encode("latin-1")
+    )
+    assert import_cif(path)["atomSites"][0]["x"] == 0.1
+    path.write_text(f"data_x\n{_ATOMS}A1 .1 .2 .3\nA2 .4\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="truncated"):
+        import_cif(path)

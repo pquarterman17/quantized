@@ -7,6 +7,7 @@ importExcel's logic; the cell grid replaces MATLAB's ``readcell``.
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import re
 import xml.etree.ElementTree as ET
@@ -28,6 +29,7 @@ from quantized.io._delimited_layout import (
     _to_float,
     _walk_back_gappy_rows,
 )
+from quantized.io._excel_cells import has_formulas, times_to_seconds, uncached_formulas
 from quantized.io._origin_ascii_header import origin_ascii_rows
 from quantized.io.base import CORRUPT_ARCHIVE_ERRORS, resolve_column
 from quantized.io.delimited import _extract_units
@@ -193,11 +195,11 @@ def _read_grid(worksheet: Any, name: str, max_rows: int | None = None) -> list[l
     return grid
 
 
-def _open_workbook(path: Path, handle: Any) -> Any:
+def _open_workbook(path: Path, handle: Any, data_only: bool = True) -> Any:
     """``openpyxl``'s read-only workbook on ``handle``, behind the part-size check."""
     try:
         _check_parts(path)
-        return openpyxl.load_workbook(handle, data_only=True, read_only=True)
+        return openpyxl.load_workbook(handle, data_only=data_only, read_only=True)
     except _UNREADABLE as exc:
         # An empty / non-ZIP / truncated / damaged .xlsx raises BadZipFile,
         # InvalidFileException, zlib or XML errors (none a ValueError) ->
@@ -216,7 +218,7 @@ def sheet_titles(path: Path) -> list[str]:
 
 
 def read_sheet(
-    path: Path, sheet: int | str = 0, *, max_rows: int | None = None
+    path: Path, sheet: int | str = 0, *, max_rows: int | None = None, data_only: bool = True
 ) -> tuple[str, list[list[Any]]]:
     """A sheet's title and bounded rows (``_read_grid``), behind the part-size
     check. The one way any parser reads a workbook (``io/sims.py`` too).
@@ -226,7 +228,7 @@ def read_sheet(
     # mid-load or mid-stream, and on Windows an open handle makes the upload
     # route's temp-dir cleanup fail, turning a clean 422 into a 500.
     with path.open("rb") as handle:
-        workbook = _open_workbook(path, handle)
+        workbook = _open_workbook(path, handle, data_only)
         try:
             worksheet = workbook[sheet] if isinstance(sheet, str) else workbook.worksheets[sheet]
             return worksheet.title, _read_grid(worksheet, path.name, max_rows)
@@ -246,9 +248,27 @@ def import_excel(
     """Import an ``.xlsx`` sheet (first column = x-axis by default)."""
     path = Path(filepath)
     sheet_name, grid = read_sheet(path, sheet)
-    return import_grid(
-        path, sheet_name, grid, time_column=time_column, data_columns=data_columns
+    # A workbook written by a script holds formulas with no saved result; they
+    # read as blank, so the column would vanish without a word.
+    lost = 0
+    if has_formulas(path):
+        lost = uncached_formulas(grid, read_sheet(path, sheet, data_only=False)[1])
+    note = (
+        f"{lost} formula cell(s) have no saved result and were read as blank; "
+        "open the workbook in Excel and save it to include them."
     )
+    try:
+        data = import_grid(
+            path, sheet_name, grid, time_column=time_column, data_columns=data_columns
+        )
+    except ValueError as exc:
+        if not lost:
+            raise
+        raise ValueError(f"{exc}. {note}") from exc
+    if not lost:
+        return data
+    notes = [*data.metadata.get("notes", []), note]
+    return dataclasses.replace(data, metadata={**data.metadata, "notes": notes})
 
 
 def import_grid(
@@ -289,6 +309,7 @@ def import_grid(
     if lead:
         grid = [row[lead:] for row in grid]
         n_cols -= lead
+    time_cols = times_to_seconds(grid)
 
     # Numbers typed in as text count only when the sheet has no real number.
     text_numbers = not any(
@@ -305,7 +326,10 @@ def import_grid(
     ]
     first_data = next((i for i, s in enumerate(scores) if s > 0.5), -1)
     if first_data < 0:
-        first_data = 0
+        # Never more than half numeric (a text column beside one value
+        # column): the data starts at the first half-numeric row, so the
+        # header above it is still read.
+        first_data = next((i for i, s in enumerate(scores) if s >= 0.5), 0)
     else:
         # A 2-column row with one blank cell scores exactly 0.5, so leading
         # gappy data rows (and the header above them) were dropped silently.
@@ -347,6 +371,16 @@ def import_grid(
         time_idx = resolve_column(time_column, col_headers)
     time_vec = np.arange(1, n_rows + 1, dtype=float) if time_idx < 0 else data[:, time_idx]
     time_is_datetime = time_idx >= 0 and bool(dates[keep, time_idx].mean() >= 0.8)
+    # A text first column (sample names) is not an axis: index the rows and
+    # keep the names as text, rather than an all-NaN x with the names gone.
+    if (
+        time_column == 0
+        and time_idx >= 0
+        and not time_is_datetime
+        and not np.isfinite(time_vec).any()
+        and any(isinstance(grid[i][time_idx], str) for i in keep)
+    ):
+        time_idx, time_vec = -1, np.arange(1, n_rows + 1, dtype=float)
     if time_is_datetime:
         time_vec = np.array(
             [_epoch(grid[i][time_idx]) if dates[i, time_idx] else np.nan for i in keep],
@@ -373,13 +407,15 @@ def import_grid(
     for c in data_idx:
         unit, label = _extract_units(col_headers[c])
         labels.append(label)
-        units.append(row_units[c] or unit)
+        units.append("s" if c in time_cols else row_units[c] or unit)
 
     if time_idx >= 0:
         x_unit, x_name = _extract_units(col_headers[time_idx])
         x_unit = row_units[time_idx] or x_unit
         if not x_name:
             x_name = col_headers[time_idx]
+        if time_idx in time_cols:
+            x_unit = "s"
     else:
         x_name, x_unit = "Sample Index", ""
 
