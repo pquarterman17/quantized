@@ -84,6 +84,7 @@ def _interp_zero_fill(
     The background may be scanned in either direction: it is sorted by x first, as
     ``interp1`` does (``np.interp`` returns nonsense on a descending x)."""
     order = np.argsort(bgx, kind="stable")
+    order = order[np.isfinite(bgx[order])]  # a blank x sorts last and NaNs the top of the range
     bgx, bgy = bgx[order], bgy[order]
     if method == "linear":
         return np.asarray(np.interp(xnew, bgx, bgy, left=0.0, right=0.0), dtype=float)

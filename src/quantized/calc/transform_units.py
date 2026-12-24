@@ -7,6 +7,7 @@ are unchanged.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from typing import Any
 
@@ -17,6 +18,7 @@ def _split(unit: str) -> tuple[str, str]:
     """``(numerator, denominator)`` of a unit, read as ``unit_convert`` reads it: everything
     after the first ``/`` is denominator (``J/mol/K`` is J/(mol*K)). Text with a space or a
     bracket is left whole: its grouping is not ours to guess."""
+    unit = re.sub(r"\s*/\s*", "/", unit)  # "emu / g" is emu/g
     head, slash, tail = unit.partition("/")
     if not slash or not tail or any(c in unit for c in " ()"):
         return unit, ""
@@ -67,13 +69,12 @@ def unit_quotient(numerator: str, denominator: str, power: int = 1) -> str:
     # An x that is itself a fraction (mm/s, 1/nm) is inverted: V per mm/s is V*s/mm, where
     # "V/mm/s" read as V/(mm*s).
     den_num, den_den = _split(denominator)
-    if den_den and not any(c in u for u in (den_num, den_den) for c in ("*", "·")):
-        if power == 1:
+    if den_den and "·" not in den_num + den_den:
+        if power == 1:  # V per J/mol/K is V*mol*K/J
             return unit_product(numerator, _join(den_den, den_num))
-        if "^" not in den_num + den_den:
+        if not any(c in den_num + den_den for c in "*^²³⁻¹"):
             raised = f"{den_num}^{power}" if den_num else ""
             return unit_product(numerator, _join(f"{den_den}^{power}", raised))
-        denominator = f"({denominator})"
     num, under = _split(numerator)
     if power == 1:  # V*s / s = V, and emu*Oe/g / Oe = emu/g
         if num == denominator and under:

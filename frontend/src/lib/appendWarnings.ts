@@ -10,12 +10,17 @@ import { columnName, columnUnitOf, unitsConflict, type TransformWarning } from "
 import type { DataStruct } from "./types";
 
 /** A position that holds category names in some inputs and not all: `mergeDatasets` cannot keep the names, so those
- *  inputs' code numbers are left as bare numbers. (By name, a column an input lacks borrows the names and is not this.) */
-function lostCategories(datasets: readonly DataStruct[]): TransformWarning[] {
-  const lost = datasets[0].labels
-    .map((_, c) => c)
-    .filter((c) => datasets.some((d) => d.cat_levels?.[c]) && datasets.some((d) => !d.cat_levels?.[c]))
-    .map((c) => columnName(datasets[0], c));
+ *  inputs' code numbers are left as bare numbers. (By name, a column an input lacks borrows the names and is not this.)
+ *  `held[i][k]` is input i's column at output position k, -1 when it has none. */
+function lostCategories(
+  datasets: readonly DataStruct[],
+  labels: readonly string[],
+  held: readonly (readonly number[])[],
+): TransformWarning[] {
+  const lost = labels.filter((_, k) => {
+    const has = datasets.flatMap((d, i) => (held[i][k] >= 0 ? [!!d.cat_levels?.[held[i][k]]] : []));
+    return has.includes(true) && has.includes(false);
+  });
   if (!lost.length) return [];
   return [{
     code: "label-mismatch",
@@ -46,7 +51,21 @@ export function analyzeMerge(
   const labelNotes: string[] = [];
   const labelCols = new Set<string>();
   const xUnit = columnUnitOf(first, -1);
-  if (match === "position") out.push(...lostCategories(datasets));
+  if (match === "position") {
+    const names = first.labels.map((_, c) => columnName(first, c));
+    out.push(...lostCategories(datasets, names, datasets.map(() => first.labels.map((_, c) => c))));
+  } else {
+    const a = alignColumnsByName(datasets);
+    out.push(...lostCategories(datasets, a.labels, a.cols));
+  }
+  datasets.forEach((d, i) => {
+    if (sidecarRowCount(d.metadata, Math.max(d.time.length, d.values.length))) return;
+    out.push({
+      code: "missing-rows",
+      text: `${names[i]} has no rows to append (all excluded or filtered out, or empty), so nothing from it is in the result.`,
+      columns: [],
+    });
+  });
   for (let i = 1; i < datasets.length; i += 1) {
     const dx = columnUnitOf(datasets[i], -1);
     if (unitsConflict(xUnit, dx)) {
