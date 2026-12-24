@@ -12,6 +12,7 @@ import {
   symmetricBinding,
   type ErrorBinding,
 } from "./errorRoles";
+import { isRecord } from "./rowSidecars";
 import type { DataStruct, Dataset } from "./types";
 
 /** Per-display-column error magnitudes, keyed by the uPlot data-column index
@@ -53,8 +54,8 @@ export function buildErrorColumns(
 export function defaultErrKeys(ds: DataStruct, user?: ColumnDesignations): Record<number, number> {
   const out: Record<number, number> = { ...originErrKeys(ds, user) };
   const hint = (ds.metadata ?? {})["error_channels"];
-  if (hint && typeof hint === "object" && !Array.isArray(hint)) {
-    for (const [k, v] of Object.entries(hint as Record<string, unknown>)) {
+  if (isRecord(hint)) {
+    for (const [k, v] of Object.entries(hint)) {
       const ki = Number(k);
       const vi = Number(v);
       if (Number.isInteger(ki) && Number.isInteger(vi) && ki >= 0 && vi >= 0) out[ki] = vi;

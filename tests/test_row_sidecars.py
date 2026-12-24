@@ -563,3 +563,18 @@ class TestCellGraphsSidecar:
 
         assert CELL_GRAPHS_KEY not in drop_row_sidecars({CELL_GRAPHS_KEY: {"0": {"1": "1x1:w:x"}}})
         assert CELL_GRAPHS_KEY in PRIVATE_METADATA_KEYS
+
+
+def test_count_times_and_attenuators_follow_their_points() -> None:
+    """Combine scans divides by these: a list out of step with the rows is dropped, and the
+    counts were then read as if every point had been counted for one second."""
+    ds = DataStruct.create(
+        [1.0, 2.0, 3.0, 4.0],
+        [[10.0], [20.0], [30.0], [40.0]],
+        labels=["I"],
+        units=["counts"],
+        metadata={"counting_times": [1.0, 2.0, 5.0, 10.0], "attenuation_factors": [1.0, 100.0]},
+    )
+    out = apply_corrections(ds, {"xTrimMin": 2.0})
+    assert out.metadata["counting_times"] == [2.0, 5.0, 10.0]
+    assert out.metadata["attenuation_factors"] == [1.0, 100.0]  # never fitted the rows: left alone

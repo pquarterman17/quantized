@@ -16,6 +16,7 @@
 
 import { mapColumn } from "./plotColumnOps";
 import type { PlotPayload } from "./plotdata";
+import { isRecord } from "./rowSidecars";
 import type { DataStruct } from "./types";
 
 export const OWN_DEPTHS_KEY = "sims_own_depths";
@@ -31,7 +32,7 @@ export function measuredRows(data: DataStruct | null | undefined): Map<number, U
   if (cache.has(data)) return cache.get(data) ?? null;
   const own = data.metadata?.[OWN_DEPTHS_KEY];
   let out: Map<number, Uint8Array> | null = null;
-  if (own && typeof own === "object" && !Array.isArray(own)) {
+  if (isRecord(own)) {
     const x = data.time;
     let lo = Infinity;
     let hi = -Infinity;
@@ -45,7 +46,7 @@ export function measuredRows(data: DataStruct | null | undefined): Map<number, U
     for (const v of x) if (Number.isFinite(v)) have.add(v);
     const found = new Map<number, Uint8Array>();
     data.labels.forEach((label, c) => {
-      const depths = (own as Record<string, unknown>)[label];
+      const depths = own[label];
       if (!Array.isArray(depths) || data.labels.indexOf(label) !== data.labels.lastIndexOf(label)) return;
       const want = new Set<number>(depths.filter((d): d is number => typeof d === "number"));
       let inRange = 0;

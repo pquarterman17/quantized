@@ -10,7 +10,7 @@ import { recomputeFromBaseOrEmpty } from "../../../lib/formulaInputs";
 import type { PipelineStep } from "../../../lib/pipeline";
 import { analyzePipeline } from "../../../lib/pipelineStudio";
 import { paramsForSheet } from "../../../lib/stepSheetRange";
-import { sliceRowSidecars } from "../../../lib/rowSidecars";
+import { sliceRowMetadata } from "../../../lib/rowSidecars";
 import { computeTransformPreview } from "../../../lib/transformPreviewCompute";
 import { transformParamsOf, type TransformParams } from "../../../lib/transformRun";
 import type { ComputedColumn, CorrectionParams, DataStruct, Dataset } from "../../../lib/types";
@@ -52,7 +52,7 @@ function head(data: DataStruct): { data: DataStruct; capped: boolean } {
       ...data,
       time: data.time.slice(0, limit),
       values: data.values.slice(0, limit),
-      metadata: sliceRowSidecars(data.metadata, indexes),
+      metadata: sliceRowMetadata(data, indexes),
     },
     capped,
   };
