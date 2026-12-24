@@ -16,6 +16,8 @@ import { withAnalysisResultActions } from "../store/analysisResultLazy";
 import { removeDatasetsPruningCollapsed, removeToTrash } from "../store/collapsedWorkbookActions";
 import { scrubDatasetsFromHistory } from "../store/removeDatasets";
 import { takeTrashNotice, trashEntryId, type TrashEntry } from "../store/trash";
+import { captureFolderDeletion } from "../store/folderDelete";
+import { folderBooks } from "../store/trashEverything";
 import { asOneEditStep } from "../store/undoStep";
 import { useApp } from "../store/useApp";
 import { workbookDeleteBlockers } from "../store/workbookActions";
@@ -92,11 +94,15 @@ function planFor(item: LibraryDeleteItem): Plan | null {
       title: `Delete "${folder.name}" and its ${members.length} dataset${plural(members.length)}?`,
       warning: impactOf(members),
       run: (done) => {
+        // Captured before anything goes: where each item sat, and the workbooks no dataset would bring back.
+        const now = useApp.getState();
+        const capture = captureFolderDeletion(now, item.id, "cascade");
+        const held = { datasets: capture?.datasets ?? [], workbooks: capture?.workbooks ?? [], withContents: members, books: folderBooks(now, books) };
         asOneEditStep(useApp.getState, "delete folder", () => {
           removeToTrash(members, books);
           useApp.getState().deleteFolder(item.id, "cascade");
         });
-        useApp.setState((st) => ({ trash: st.trash.map((e) => (trashEntryId(e) === `folder:${item.id}` ? { ...e, withContents: members } as TrashEntry : e)) }));
+        useApp.setState((st) => ({ trash: st.trash.map((e) => (trashEntryId(e) === `folder:${item.id}` ? { ...e, ...held } as TrashEntry : e)) }));
         done();
       },
     };

@@ -55,6 +55,7 @@ import type { AnalysisResult } from "../lib/analysisResult";
 import type { DataStruct, Dataset, FolderNode } from "../lib/types";
 import type { WorkbookNode } from "../lib/workbooks";
 import type { PageDocument } from "../lib/pageDocument";
+import type { QuickPlotTemplate } from "../lib/quickPlotTemplates";
 import type { ReportEntry } from "../lib/report";
 import { visibleTrash } from "../lib/trashVisible";
 import { toast } from "./toasts";
@@ -192,6 +193,9 @@ export interface FolderTrashEntry extends TrashEntryBase {
   childFolders: FolderTrashMember[];
   /** "Delete folder and its datasets": restoring the folder brings these back too. */
   withContents?: string[];
+  /** With the contents: the workbooks deleted (an empty one has no dataset to carry it), their scoped templates, and
+   *  the folder and workbook ids in list order, so each goes back where it was. */
+  books?: { list: WorkbookNode[]; templates: QuickPlotTemplate[]; wbOrder: string[]; folderOrder: string[] };
 }
 
 export type TrashEntry =

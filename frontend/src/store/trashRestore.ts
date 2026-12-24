@@ -25,7 +25,7 @@ import { nextWorkbookId } from "./workbookIds";
 
 /** Where something that sat at `order[index]` goes back into `live`: after the nearest earlier neighbour still here,
  *  else before the nearest later one, else at the end. Any restore order rebuilds the original order. */
-function slotFor(live: readonly { id: string }[], order: readonly string[], index: number): number {
+export function slotFor(live: readonly { id: string }[], order: readonly string[], index: number): number {
   const at = new Map(live.map((x, i) => [x.id, i]));
   for (let i = index - 1; i >= 0; i--) {
     const found = at.get(order[i]);
@@ -266,7 +266,11 @@ export function computeRestore(
       // Skip any captured node whose id is live again (the same "came back
       // some other way" guard the dataset branch uses).
       const toAdd = entry.folders.filter((f) => !liveFolderIds.has(f.id));
-      const merged = [...s.folders, ...toAdd];
+      const merged = [...s.folders];
+      for (const f of toAdd) {
+        const order = entry.books?.folderOrder;
+        merged.splice(order ? slotFor(merged, order, order.indexOf(f.id)) : merged.length, 0, f);
+      }
       const mergedIds = new Set(merged.map((f) => f.id));
       const addedIds = new Set(toAdd.map((f) => f.id));
       // The subtree's OWN parent may itself be gone since — attach at root,
@@ -315,8 +319,17 @@ export function computeRestore(
         next = { ...next, datasets: r.datasets, workbooks: r.workbooks, expandedWorkbookIds: r.expandedWorkbookIds, mapViews: r.mapViews, namedRanges: r.namedRanges };
         back.push(trashEntryId(e));
       }
+      // Workbooks no dataset brought back (an empty one has none), and their scoped templates.
+      for (const book of entry.books?.list ?? []) {
+        if (next.workbooks.some((w) => w.id === book.id)) continue;
+        const order = entry.books!.wbOrder;
+        const at = slotFor(next.workbooks, order, order.indexOf(book.id));
+        next = { ...next, workbooks: [...next.workbooks.slice(0, at), book, ...next.workbooks.slice(at)] };
+      }
+      const templates = (entry.books?.templates ?? []).filter((t) => !s.quickPlotTemplates.some((x) => x.id === t.id));
       return {
         patch: {
+          ...(templates.length ? { quickPlotTemplates: [...s.quickPlotTemplates, ...templates] } : {}),
           folders,
           datasets: next.datasets,
           workbooks: next.workbooks,

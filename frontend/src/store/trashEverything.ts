@@ -4,8 +4,21 @@
 
 import { inOpenProject } from "../lib/trashVisible";
 import { captureFolderDeletion } from "./folderDelete";
-import { byteSize, trashEntryId, type TrashEntry } from "./trash";
-import { useApp } from "./useApp";
+import { byteSize, trashEntryId, type FolderTrashEntry, type TrashEntry } from "./trash";
+import { useApp, type AppState } from "./useApp";
+
+/** The workbooks a "delete with contents" removes, with what restoring them needs (FolderTrashEntry.books). */
+export function folderBooks(
+  s: Pick<AppState, "folders" | "workbooks" | "quickPlotTemplates">,
+  ids: ReadonlySet<string>,
+): NonNullable<FolderTrashEntry["books"]> {
+  return {
+    list: s.workbooks.filter((w) => ids.has(w.id)),
+    templates: s.quickPlotTemplates.filter((t) => t.scope.kind === "workbook" && ids.has(t.scope.workbookId)),
+    wbOrder: s.workbooks.map((w) => w.id),
+    folderOrder: s.folders.map((f) => f.id),
+  };
+}
 
 /** Capture now; call the returned function after the clear. */
 export function trashEverything(): () => void {
@@ -17,7 +30,8 @@ export function trashEverything(): () => void {
     .flatMap((f) => {
       const capture = captureFolderDeletion(s, f.id, "cascade");
       const withContents = capture?.datasets.map((m) => m.id);
-      return capture ? [{ kind: "folder" as const, at, bytes: byteSize(capture), ...capture, withContents }] : [];
+      const books = folderBooks(s, new Set(capture?.workbooks.map((m) => m.id)));
+      return capture ? [{ kind: "folder" as const, at, bytes: byteSize(capture) + byteSize(books), ...capture, withContents, books }] : [];
     });
   const others: TrashEntry[] = [
     ...s.editableFigures.map((document) => ({ kind: "editableFigure" as const, at, bytes: byteSize(document), document })),
