@@ -28,6 +28,7 @@ from .fit_difference import (
     StepRules,
     careful_covariance,
     careful_jacobian,
+    only_round_off,
     step_rules,
     whitened_hessian_covariance,
 )
@@ -440,7 +441,11 @@ def free_covariance(
     """Covariance of ``p[idx]``, and whether the plain Hessian's steps cannot be
     trusted there either (x far from zero, or a step that had to be reduced)."""
     got = careful_jacobian(resid, p, idx, lb, ub, rules)
-    cov = careful_covariance(got, s2) if rules.wide else jtj_covariance(got.jac, s2)
+    if rules.wide:
+        cov = careful_covariance(got, s2)
+    else:
+        hidden = rules.baseline and only_round_off(got)
+        cov = None if hidden else jtj_covariance(got.jac, s2)
     return cov, rules.wide or got.reduced
 
 

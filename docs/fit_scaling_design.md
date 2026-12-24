@@ -135,7 +135,10 @@ Parameters and flag are never affected; only errors, covariance and bands.
   locates. The central difference already has `r(p+h)`, `r(p)`, `r(p-h)`; the ratio
   of second to first difference measures curvature with no new evaluation. Above
   `2^-6` (a derivative error above 4e-5) the step is divided by 8 until it is well
-  below that (`2^-12`), while its effect stays above round-off. Where no step
+  below that (`2^-12`), while its effect stays above round-off. The first
+  step stands where the model is not smooth: at a kink the effect falls with the step
+  but the bend does not; a jump has an effect independent of the step, until effect or
+  bend vanish at once (1e4 times) when it is no longer crossed. Where no step
   is both narrow and resolved, the narrowest is used: a parameter with next to no
   effect must not get an invented one. Armed when `max|x|` exceeds `2^10` median point
   spacings (a resolved feature cannot be narrow enough otherwise) and on a large
@@ -145,12 +148,13 @@ Parameters and flag are never affected; only errors, covariance and bands.
   replaced if they disagree. A parameter exactly on its bound keeps the one-sided step.
 * **Large offset** (`max|x| > 2^13 span`). A parameter whose response is linear to
   1e-9 over a step of `|p|/4` (slope, intercept) gets that wide step: at x = 1.7e9
-  such columns agree to 1e-10 and need every digit.
+  such columns agree to 1e-10 and need every digit. The same on a large baseline.
 * **Rank.** On a large offset the columns are brought to unit
   length before the singular-value test (elsewhere the units `S` see to that). The
   threshold stays `eps max(shape)`. Columns from non-linear differences (good to about 1e-8) must also keep more than 1e-6 of
   their length after the linear columns are projected out, else the errors stay
-  undefined.
+  undefined. On a large baseline they are undefined also when the least determined
+  combination of parameters is no larger than the round-off of the columns in it.
 * **Hessian** (`errorsHessian`): on a large offset, or when a Jacobian step was
   reduced, the second differences are taken along the axes of the Jacobian covariance,
   because the parameters themselves can be nearly dependent there. They are used only
@@ -214,6 +218,9 @@ No guard is removed or relaxed.
   shared global) stop 7 to 9 standard errors away with flag 1, as they always did; at
   1e6, where units apply, none do. Lowering the upper limit of the ordinary range
   would extend that to y above 1e3, at the price of changing such fits;
+* **evaluations of the error estimate on fine grids.** Shrinking a step costs two evaluations
+  each time. Over the registry on 1500 points two of 745 fits (`Pulse`, `GCAS`) needed 12 %
+  more in all, the rest under 10 %;
 * **evaluations on small data.** Below the ordinary range the old tolerances were loose
   (1e-10 absolute on a parameter of 1e-6), so fits stopped early; they now meet the
   same relative tolerance as data of order 1 and cost what those cost. Against the
@@ -303,3 +310,10 @@ switches its checks off.
 Round 6: a separate step rule for tiny parameters in bands lost a drift of 1e-9 on a
 baseline of 5e6 in round-off (up to 12 times too wide); the curvature test alone is enough,
 so the rule is gone.
+Two more on ordinary data: smaller steps on a baseline carry more round-off, which made
+redundant parameters look determined; and shrinking a step at a kink or jump of a sawtooth
+gave a meaningless derivative. Both have tests.
+On those grids (745 fits with a noise-free or 2 % noisy curve) parameters and flags are
+identical, and every error that moved by over 1 % now agrees with a five-point Jacobian to
+about 1 %, where it had been up to 100 times off; exceptions are fits that did not
+converge or whose condition number exceeds 1e11.

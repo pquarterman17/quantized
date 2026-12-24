@@ -465,3 +465,69 @@ def test_a_band_of_a_tiny_drift_on_a_large_baseline_is_unchanged() -> None:
                     for f in (fit_bands, frozen_stats.fit_bands))
         for key in ("ciLo", "ciHi", "piLo", "piHi"):
             assert np.array_equal(new[key], old[key])
+
+
+@pytest.mark.parametrize(("base", "amp", "noise"), [(3e5, 3, 1e-4), (1e6, 3, 1e-4),
+                                                    (5e6, 30, 1e-2)])
+def test_redundant_parameters_on_a_large_baseline_have_no_plausible_error(
+    base: float, amp: float, noise: float
+) -> None:
+    # The amplitude and the origin of a decay: one effect, two parameters.
+    x = np.linspace(0, 10, 1000)
+
+    def shifted(xx: Arr, p: Arr) -> Arr:
+        return np.asarray(p[0] * np.exp(-(xx - p[3]) / p[1]) + p[2], dtype=float)
+
+    y = shifted(x, np.array([amp, 2, base, 0.5])) + noise * _noise(1000)
+    out = curve_fit(x, y, shifted, [1.07 * amp, 1.9, base + 0.1, 0.6])
+    assert np.isnan(out["errors"][0]) or out["errors"][0] > 1e4 * amp
+    held = curve_fit(x, y, shifted, [1.07 * amp, 1.9, base + 0.1, 0.5],
+                     fixed=[False, False, False, True])
+    plain = curve_fit(x, y - base, shifted, [1.07 * amp, 1.9, 0.1, 0.5],
+                      fixed=[False, False, False, True])
+    assert_allclose(held["errors"][:3], plain["errors"][:3], rtol=1e-3)
+
+
+def test_errors_of_a_model_with_jumps_are_unchanged() -> None:
+    # Finely sampled, so the curvature check runs; every wide step crosses a jump.
+    spec, x = FIT_MODELS["SawtoothWave"], np.linspace(0, 100, 1500)
+    p = np.array([3.2, 1, 2, 9.7])
+    clean = spec["fcn"](x, p)
+    for seed in range(8):
+        y = clean + 0.02 * np.ptp(clean) * _noise(1500, seed)
+        out, old = (f(x, y, spec["fcn"], list(p), lower=spec["lb"], upper=spec["ub"])
+                    for f in (curve_fit, old_curve_fit))
+        assert np.array_equal(out["params"], old["params"])
+        assert_allclose(out["errors"], old["errors"], rtol=0.05)
+
+
+def test_errors_of_a_step_seen_only_by_its_first_points_are_kept() -> None:
+    # Data on a plateau count as a baseline; A and C differ in a few points only.
+    spec, x = FIT_MODELS["Logistic"], np.linspace(5, 300, 1500)
+    y = spec["fcn"](x, np.array([1.2, 1.2, 0, 0]))
+    y = y + 0.02 * np.ptp(y) * _noise(1500, 1)
+    out, old = (f(x, y, spec["fcn"], [1.236, 1.236, 0, 0], lower=spec["lb"], upper=spec["ub"])
+                for f in (curve_fit, old_curve_fit))
+    assert_allclose(out["errors"], old["errors"], rtol=0.15)
+
+
+def test_errors_on_a_fine_grid_follow_an_accurate_jacobian() -> None:
+    # Weakly seen parameters, whose steps grew across the model: 7 to 60 times off before.
+    x = np.linspace(5, 300, 1500)
+    for name in ("Richards", "DoubleExpOffset", "PearsonVII"):
+        spec = FIT_MODELS[name]
+        true = 1.2 * np.array(spec["p0"], dtype=float)
+        y = spec["fcn"](x, true)
+        y = y + 0.02 * np.ptp(y) * _noise(1500, 1)
+        out = curve_fit(x, y, spec["fcn"], list(1.03 * true), lower=spec["lb"], upper=spec["ub"])
+        columns = []
+        for k, value in enumerate(out["params"]):
+            h = np.zeros(len(true))
+            h[k] = 1e-3 * abs(value)
+            f = [spec["fcn"](x, out["params"] + m * h) for m in (-2, -1, 1, 2)]
+            columns.append((f[0] - 8 * f[1] + 8 * f[2] - f[3]) / (12 * h[k]))
+        jac = np.column_stack(columns)
+        norms = np.linalg.norm(jac, axis=0)
+        _, sv, vt = np.linalg.svd(jac / norms, full_matrices=False)
+        want = np.sqrt(np.sum((vt.T / sv) ** 2, axis=1) * out["chiSqRed"]) / norms
+        assert_allclose(out["errors"], want, rtol=0.02)

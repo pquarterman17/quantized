@@ -22,7 +22,8 @@ from .fit_covariance import _resolved_step
 from .fit_scaling import centred_norm, far_offset
 
 __all__ = ["Jacobian", "StepRules", "band_jacobian", "careful_covariance",
-           "careful_jacobian", "finely_spaced", "step_rules", "too_wide",
+           "careful_jacobian", "finely_spaced", "only_round_off",
+           "step_rules",
            "whitened_hessian_covariance"]
 
 Arr = NDArray[np.float64]
@@ -37,6 +38,7 @@ _HESSIAN_STEPS = (0.05, 0.0125)  # standard deviations
 _HESSIAN_AGREE = 0.03
 _DISTINCT = 1e-6  # least independent part of a non-linear column on offset x
 _TRIES = 24
+_JUMP = 1e4  # a step 8 times narrower lowers the bend of a smooth model 8 to 64 times
 _NOISE = 1e5 * _EPS  # an effect this far above round-off gives a usable difference
 
 
@@ -45,22 +47,41 @@ class StepRules:
     """``ref``: norm a step's effect is judged against. ``armed``: check curvature.
     ``wide``: x is far from zero, linear parameters get a wide step and the columns
     are normalised before the rank test. ``scaled``: data far from order 1, where a
-    step that grew past the parameter itself is checked as well."""
+    step that grew past the parameter itself is checked as well. ``baseline``: y is
+    far from zero compared with its spread; linear parameters get a wide step too."""
 
     ref: float
     full: float
     armed: bool
     wide: bool
     scaled: bool
+    baseline: bool
 
 
 @dataclass
 class Jacobian:
-    """``jac``, the columns that proved linear, and whether any step was reduced."""
+    """``jac``, the columns that proved linear, the round-off of each relative to its own
+    size, and whether any step was reduced."""
 
     jac: Arr
     linear: list[bool] = field(default_factory=list)
+    noise: list[float] = field(default_factory=list)
     reduced: bool = False
+
+
+def _broken(steps: Sequence[tuple[float, float]]) -> bool:
+    """Whether the (bend, size of the effect) of successive steps, each 8 times narrower,
+    show a model that is not smooth there. The bend of a smooth one falls with its effect.
+    At a kink the effect falls alone. A jump has an effect that does not depend on the
+    step until the step no longer crosses it, when effect or bend vanish at once."""
+    if len(steps) < 2:
+        return False
+    (bend0, size0), (bend1, size1) = steps[-2:]
+    if not (math.isfinite(bend0) and math.isfinite(bend1) and size1 > 0):
+        return False
+    kink = 6 < size0 / size1 < 12 and bend1 > bend0 / 2 > _CURVED / 4
+    steady = len(steps) > 2 and 0.9 < steps[-3][1] / size0 < 1.1
+    return kink or bend1 * _JUMP < bend0 or (steady and size1 * _JUMP < size0)
 
 
 def finely_spaced(x: Arr) -> bool:
@@ -82,16 +103,18 @@ def step_rules(
     wide = any(far_offset(x) for x in xs)
     return StepRules(
         ref=ref, full=full, wide=wide, scaled=not ordinary,
+        baseline=baseline,
         armed=baseline or wide or any(finely_spaced(x) for x in xs),
     )
 
 
-def too_wide(up: Arr, mid: Arr, dn: Arr, limit: float = _CURVED) -> bool:
-    """Whether the model curves by more than ``limit`` (second / first difference), or
-    is undefined, across a central difference."""
+def bend(up: Arr, mid: Arr, dn: Arr) -> float:
+    """Second over first difference (``inf`` where undefined, 0 without any effect)."""
     first = float(np.linalg.norm(up - dn))
     second = float(np.linalg.norm(up - 2 * mid + dn))
-    return not (math.isfinite(first) and math.isfinite(second)) or second > limit * first
+    if not (math.isfinite(first) and math.isfinite(second)):
+        return math.inf
+    return second / first if first > 0 else (math.inf if second > 0 else 0.0)
 
 
 def careful_jacobian(
@@ -110,11 +133,17 @@ def careful_jacobian(
         q[k] += h
         return np.asarray(resid(q), dtype=float)
 
+    def keep(j: int, change: Arr, h: float) -> None:
+        out.jac[:, j] = change / h
+        effect = float(np.linalg.norm(change))
+        out.noise[j] = _EPS * rules.full / effect if effect > 0 else math.inf
+
     for j, k in enumerate(idx):
         pk, lo, hi = float(p[k]), float(lower[k]), float(upper[k])
         out.linear.append(False)
+        out.noise.append(0.0)
         wide = abs(pk) / 4
-        if rules.wide and wide > 0 and lo <= pk - wide and pk + wide <= hi:
+        if (rules.wide or rules.baseline) and wide > 0 and lo <= pk - wide and pk + wide <= hi:
             try:
                 up, dn = at(k, wide), at(k, -wide)
             except (ValueError, ArithmeticError):
@@ -122,7 +151,7 @@ def careful_jacobian(
             first = float(np.linalg.norm(up - dn))
             second = float(np.linalg.norm(up - 2 * r0 + dn))
             if math.isfinite(first) and first > 0 and second <= _LINEAR * first:
-                out.jac[:, j] = (up - dn) / (2 * wide)
+                keep(j, up - dn, 2 * wide)
                 out.linear[-1] = True
                 continue
         sign = -1.0 if pk + _EPS ** (1 / 3) * max(abs(pk), 1e-300) > hi else 1.0
@@ -133,7 +162,7 @@ def careful_jacobian(
         one_sided = (pk + h > hi and pk - h >= lo) or (pk - h < lo and pk + h <= hi)
         if one_sided:
             back = pk + h > hi
-            out.jac[:, j] = (r0 - at(k, -h)) / h if back else (at(k, h) - r0) / h
+            keep(j, r0 - at(k, -h) if back else at(k, h) - r0, h)
             wanted, h = h, min(pk - lo, hi - pk)  # the widest central step the box allows
             if not check or h < 1e-3 * wanted or pk + h == pk:
                 continue
@@ -141,35 +170,40 @@ def careful_jacobian(
             size, off = float(np.linalg.norm(up - dn)), (up - dn) / (2 * h) - out.jac[:, j]
             if not size >= floor or not np.linalg.norm(off) * 2 * h > _CURVED * size:
                 continue  # unresolved, or the one-sided step was narrow enough
-            out.jac[:, j] = (up - dn) / (2 * h)
+            keep(j, up - dn, 2 * h)
             out.reduced = True
         else:
             up, dn = at(k, h), at(k, -h)
-            out.jac[:, j] = (up - dn) / (2 * h)
+            keep(j, up - dn, 2 * h)
         if not check:
             continue
         # Too wide a step is shrunk well past the first acceptable one, while its effect
         # stays above round-off: these columns must be good enough for the rank test.
-        limit = _CURVED
+        # A model with a kink or a jump there keeps its first step (:func:`_broken`).
+        limit, seen = _CURVED, []
         for _ in range(_TRIES):
-            if not too_wide(up, r0, dn, limit):
-                if limit == _CURVED:
-                    break  # fine as it was
-                out.jac[:, j] = (up - dn) / ((pk + h) - (pk - h))
-                out.reduced = True
-                if not too_wide(up, r0, dn, _SMOOTH):
-                    break
-            limit = min(limit, _CURVED / 2)
-            h /= 8
-            up, dn = at(k, h), at(k, -h)
+            now = bend(up, r0, dn)
             size = max(float(np.linalg.norm(up - r0)), float(np.linalg.norm(dn - r0)))
-            if not size >= floor or pk + h == pk:
+            seen.append((now, size))
+            if _broken(seen):
+                break
+            if limit != _CURVED and (not size >= floor or pk + h == pk):
                 if math.isfinite(size) and pk + h != pk:
                     # Hardly any effect at all: the narrowest difference says so, the
                     # over-wide one would invent some.
-                    out.jac[:, j] = (up - dn) / ((pk + h) - (pk - h))
+                    keep(j, up - dn, (pk + h) - (pk - h))
                     out.reduced = True
                 break
+            if now <= limit:
+                if limit == _CURVED:
+                    break  # fine as it was
+                keep(j, up - dn, (pk + h) - (pk - h))
+                out.reduced = True
+                if now <= _SMOOTH:
+                    break
+            limit = _CURVED / 2
+            h /= 8
+            up, dn = at(k, h), at(k, -h)
     return out
 
 
@@ -230,8 +264,8 @@ def careful_covariance(got: Jacobian, s2: float) -> Arr | None:
     a = jac / norms
     lin = np.asarray(got.linear, dtype=bool)
     if not bool(lin.all()):
-        # Non-linear columns are good to 1e-8 or so: what the linear ones leave of them
-        # must stand above that, or the errors would be noise.
+        # What the linear columns leave of the others must stand above their difference
+        # error, or the errors reported would be noise.
         rest = a[:, ~lin]
         if bool(lin.any()):
             q, _ = np.linalg.qr(a[:, lin])
@@ -243,6 +277,16 @@ def careful_covariance(got: Jacobian, s2: float) -> Arr | None:
         return None
     vs = vt.T / sv / norms[:, None]
     return np.asarray(vs @ vs.T * s2, dtype=float)
+
+
+def only_round_off(got: Jacobian) -> bool:
+    """Whether two parameters differ by no more than the round-off of their differences:
+    on a large baseline, one effect split over two parameters would look determined."""
+    norms = np.linalg.norm(got.jac, axis=0)
+    if not np.all(np.isfinite(got.jac)) or not np.all(norms > 0):
+        return False
+    _, sv, vt = np.linalg.svd(got.jac / norms, full_matrices=False)
+    return float(sv[-1]) <= 3 * float(np.linalg.norm(vt[-1] * np.asarray(got.noise)))
 
 
 def band_jacobian(
@@ -289,15 +333,16 @@ def _shrunk(
     """``column``, or the central difference of the first narrower step the model does
     not curve across (or that has hardly any effect left)."""
     up, mid, dn = values
-    base = mid[ok]
-    for _ in range(_TRIES):
-        if not too_wide(up[ok], base, dn[ok], _CURVED_FORWARD):
+    base, first = mid[ok], column
+    seen: list[tuple[float, float]] = []
+    for i in range(_TRIES):
+        size = max(float(np.linalg.norm(up[ok] - base)), float(np.linalg.norm(dn[ok] - base)))
+        seen.append((bend(up[ok], base, dn[ok]), size))
+        if _broken(seen):
+            return first
+        if (i and size < floor) or seen[-1][0] <= _CURVED_FORWARD or pk + h / 8 == pk:
             break
         h /= 8
-        if pk + h == pk:
-            break
         up, dn = at(h), at(-h)
         column = (up - dn) / ((pk + h) - (pk - h))
-        if max(np.linalg.norm(up[ok] - base), np.linalg.norm(dn[ok] - base)) < floor:
-            break
     return column
