@@ -485,8 +485,9 @@ def _lock_result(record: object, *, outcome_key: str, outcome_value: bool | None
             "instanceId": record.instance_id,
             "hostname": record.hostname,
             "pid": record.pid,
-            "acquiredAt": record.acquired_at,
-            "heartbeatAt": record.heartbeat_at,
+            # The page reads these as epoch ms (lib/lockState.ts); the file holds seconds.
+            "acquiredAt": record.acquired_at * 1000,
+            "heartbeatAt": record.heartbeat_at * 1000,
         }
     elif isinstance(record, (lockmod.UnverifiableLock, lockmod.Contended)):
         out["record"] = None
