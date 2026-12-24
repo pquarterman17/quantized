@@ -4,6 +4,7 @@
 // pins the shape on the corpus.
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { askConfirm } from "../components/overlays/ConfirmDialog";
 import type { SpatialComposition } from "../lib/composition";
 import type { Dataset, OriginCurve, OriginFigure } from "../lib/types";
 import { loadOriginApplyLibs } from "./originApplyLibs";
@@ -155,5 +156,29 @@ describe("what only one layer of the pair carries stays on the one panel", () =>
     const page = rebuildPage({ originFigures: figs, datasets: kept }, "L1", libs);
     const got = "composition" in page ? page.composition.panels.find((p) => p.y2Keys?.length) : undefined;
     expect(got?.sourceFigureIds).toEqual(["L2", "L3"]);
+  });
+});
+
+describe("applying a graph again", () => {
+  const figs = () => [layer(1, { curves: [curve("Low"), curve("UpA")], n_curves: 2 })];
+  beforeEach(() => {
+    vi.mocked(askConfirm).mockReset().mockResolvedValue(false);
+    useApp.setState({ datasets: books.map((d) => (d.id === "d2" ? { ...d, excludedRows: [1] } : d)) });
+  });
+  const overlay = () => useApp.getState().datasets.find((d) => d.data.metadata?.origin_overlay_excluded)!;
+
+  it("is silent when the only excluded rows are the ones the build took from a source book", () => {
+    apply(figs());
+    expect(overlay().excludedRows).toEqual([4]);
+    apply(figs());
+    expect(askConfirm).not.toHaveBeenCalled();
+  });
+
+  it.each([[[4, 0]], [[]]])("still asks when the user changed the overlay's own rows (%s)", (rows) => {
+    apply(figs());
+    const id = overlay().id;
+    useApp.setState((s) => ({ datasets: s.datasets.map((d) => (d.id === id ? { ...d, excludedRows: rows } : d)) }));
+    apply(figs());
+    expect(askConfirm).toHaveBeenCalledTimes(1);
   });
 });
