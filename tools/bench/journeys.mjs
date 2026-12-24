@@ -178,8 +178,9 @@ const journeys = {
     await page.waitForTimeout(3000);
     const h0 = (await heap(cdp)).heap;
     line("worksheet 1e6: open", await timed(page, async () => {
-      window.__qz.useApp.getState().openWorksheet?.("ws-0");
-      for (let i = 0; i < 400 && !document.querySelector(".qzk-grid"); i++) await new Promise((r) => setTimeout(r, 25));
+      window.__qz.useApp.setState({ worksheetId: "ws-0", selectedIds: ["ws-0"], stageTab: "worksheet" });
+      for (let i = 0; i < 2000 && !document.querySelector(".qzk-grid-row .qzk-grid-cell"); i++) await new Promise((r) => setTimeout(r, 10));
+      if (!document.querySelector(".qzk-grid-cell")) throw new Error("worksheet did not mount");
     }));
     await profiled(cdp, "worksheet", async () => {
       for (let i = 0; i < 5; i++) {
@@ -188,6 +189,16 @@ const journeys = {
       line("worksheet 1e6: undo", await timed(page, () => window.__qz.useApp.getState().undo()));
       line("worksheet 1e6: redo", await timed(page, () => window.__qz.useApp.getState().redo()));
     });
+    const box = await page.locator(".qzk-grid-row").nth(5).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y);
+    const scroll = [];
+    for (let i = 0; i < 10; i++) {
+      const t0 = Date.now();
+      await page.mouse.wheel(0, i % 2 ? -300 : 4000);
+      await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+      scroll.push(Date.now() - t0);
+    }
+    out("worksheet 1e6: scroll median/p95", `${ms(median(scroll))} / ${ms(p95(scroll))}`);
     const h1 = (await heap(cdp)).heap;
     out("worksheet 1e6: heap before / after 5 edits", `${mb(h0)} / ${mb(h1)}`);
   },
