@@ -304,9 +304,15 @@ def format_delimited(sheet: ExportSheet, delimiter: str = ",", *, header: bool =
             else:
                 write_row(out, writer, row, delimiter)
     only = [_date_only(c) for c in sheet.columns]
+    started = False
     for r in range(n_rows):
         cols = zip(sheet.columns, only, strict=True)
-        write_row(out, writer, [_cell_text(c, c.cells[r], d) for c, d in cols], delimiter)
+        cells = [_cell_text(c, c.cells[r], d) for c, d in cols]
+        started = started or any(cells)
+        if started or len(cells) == 1:
+            write_row(out, writer, cells, delimiter)
+        else:  # blank rows above the data: every import skips them, and quoted they hid the header
+            writer.writerow(cells)
     return out.getvalue()
 
 
