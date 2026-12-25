@@ -172,7 +172,7 @@ export function usePageLifecycle(
       const label = labels[i] || `#${i + 1}`;
       out.push(
         slot.source.kind === "window"
-          ? `slot ${label}: "${slot.source.name}" is an open graph window not yet saved as an editable figure — save it (its title-bar Save button, or Ctrl+K > Save editable figure), then Save this page again`
+          ? `slot ${label}: "${slot.source.name}" is an open graph window not yet saved as an editable figure — save it (its title-bar Save button, or Ctrl+K > Save figure), then Save this page again`
           : `slot ${label}: "${slot.source.name}" is a Publication figure — create an editable copy first (its "Editable" button in the Library), then assign the copy to this slot`,
       );
     });

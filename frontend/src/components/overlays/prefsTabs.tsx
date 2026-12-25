@@ -102,7 +102,7 @@ export const PREFS_TABS: readonly PrefsTabDef[] = [
   {
     id: "Interaction",
     Pane: PrefsInteractionPane,
-    keywords: ["Mouse wheel", "Window layout", "Small screens", "Data window follows", "Open separate windows where you left them", "Persistent plot tool", "Recent commands in menus", "menu", "zoom", "Esc"],
+    keywords: ["Mouse wheel", "Window layout", "Small screens", "Data panel follows", "Open separate windows where you left them", "Persistent plot tool", "Recent commands in menus", "menu", "zoom", "Esc"],
     reset: { prefs: ["wheelZoom", "layoutMode", "layoutTileBelow"], slots: [interactionPrefsSlot, popoutPrefsSlot] },
   },
   {

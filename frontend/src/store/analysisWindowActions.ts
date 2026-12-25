@@ -82,7 +82,7 @@ export async function launchFromAnalysis(
     tool,
     datasetId,
     () => useAnalysisCenter.getState().recordUse(tool.action.id),
-    () => (useApp.getState().windowLayout?.placements.analysis?.open ? null : "the Analysis window was closed while data loaded"),
+    () => (useApp.getState().windowLayout?.placements.analysis?.open ? null : "the Analysis panel was closed while data loaded"),
     // The window layout has no stage tab to switch: a map tool (ROI cuts, RSM) reads the map, so its map
     // window opens first (UX pass 4 M1); any other tool needs nothing shown.
     (resolved) => (plotIntentStageTab(resolved) === "map" ? revealMap() : undefined),

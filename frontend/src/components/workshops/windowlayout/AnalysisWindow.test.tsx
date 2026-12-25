@@ -160,7 +160,7 @@ describe("the guide for the focused graph's dataset", () => {
     await mount();
     fireEvent.click(step("Inspect"));
     expect(L().placements.data?.open).not.toBe(true);
-    expect(s().status).toMatch(/^The Data window shows another dataset/);
+    expect(s().status).toMatch(/^The Data panel shows another dataset/);
   });
 
   it("Analyze with no result yet moves to the tool list", async () => {
@@ -212,7 +212,7 @@ describe("technique override, saved on the dataset", () => {
 });
 
 describe("follows the focused graph, with a pin", () => {
-  const pin = () => within(frame()).getByRole("button", { name: /^Pin the Analysis window/ });
+  const pin = () => within(frame()).getByRole("button", { name: /^Pin the Analysis panel/ });
 
   it("follows a focus change; the pin keeps it; tools then refuse to run on the unfocused dataset", async () => {
     await mount();

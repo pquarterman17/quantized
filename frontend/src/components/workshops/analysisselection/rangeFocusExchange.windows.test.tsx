@@ -110,7 +110,7 @@ describe("edge lines follow focus", () => {
 
 describe("Exchange X-Y", () => {
   const drag = () => screen.getByRole("button", { name: "Drag on plot" });
-  const reason = /graph's horizontal axis shows R1 \(Exchange X–Y\)/;
+  const reason = /graph's horizontal axis shows R1 \(Exchange X and Y axes\)/;
 
   async function refused(testId: string) {
     await screen.findByTestId(testId);

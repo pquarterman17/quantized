@@ -56,7 +56,7 @@ test.describe("Click a curve, edit it through Edit… @core", () => {
 
     // Click 2: Edit… opens the curve's popup; a colour, then Apply.
     await selection.getByRole("button", { name: "Edit…" }).click();
-    const dialog = page.getByRole("dialog", { name: "Plot details" });
+    const dialog = page.getByRole("dialog", { name: "Format curves" });
     await expect(dialog).toBeVisible();
     await dialog.getByTitle("Series 4").click();
     await applyPopup(dialog);

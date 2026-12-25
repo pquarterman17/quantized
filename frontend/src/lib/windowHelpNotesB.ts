@@ -79,10 +79,10 @@ export const WINDOW_NOTES_B: readonly WindowNote[] = [
   {
     id: "importwizard-binary",
     window: "importwizard",
-    windowTitle: "Import wizard",
+    windowTitle: "Import with options",
     topic: "Not a text file",
     detail:
-      "The wizard reads delimited text saved as UTF-8. A file that holds binary data, such as an instrument's own format, a spreadsheet or an image, has nothing to preview here. Use File > Import data for instrument formats, or export the data as text first.",
+      "This window reads delimited text saved as UTF-8. A file that holds binary data, such as an instrument's own format, a spreadsheet or an image, has nothing to preview here. Use File > Import data for instrument formats, or export the data as text first.",
   },
   {
     id: "level-order-order",

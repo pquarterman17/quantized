@@ -212,7 +212,7 @@ describe("menu trees", () => {
       ---
       Insert >
         [Annotations]
-        Text
+        Text box
         Arrow
         Line
         Rectangle

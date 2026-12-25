@@ -294,7 +294,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     keywords: "link sync synchronize y axis zoom pan windows graphs compare",
   },
   "add-curve-from": {
-    description: "Add a curve from another dataset to the current graph (opens Layer Contents); the graph stays linked to its sources.",
+    description: "Add a curve from another dataset to the current graph (opens Graph data); the graph stays linked to its sources.",
     keywords: "layer contents add plot curve overlay dataset book",
   },
   "send-figure-to-report": {

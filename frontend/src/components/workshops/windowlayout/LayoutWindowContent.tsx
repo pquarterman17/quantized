@@ -61,7 +61,7 @@ function AnalysisBody() {
   const dataShows = data.kind === "dataset" ? data.datasetId : null;
   const host = useMemo<AnalysisHost>(() => {
     const openData = (datasetId: string): string | null => {
-      if (dataShows !== datasetId) return "The Data window shows another dataset (its pin, the Library selection or the focused graph); focus this dataset's plot or unpin Data first.";
+      if (dataShows !== datasetId) return "The Data panel shows another dataset (its pin, the Library selection or the focused graph); focus this dataset's plot or unpin Data first.";
       reopenRef("data");
       return null;
     };

@@ -368,8 +368,8 @@ export function buildPlotMenu(ctx: PlotMenuContext): ContextMenuItem[] {
   // A checkbox named for the thing, not an action: "Hide grid ✓" read as "the grid is hidden".
   items.push({ label: "Grid lines", run: () => ctx.setShowGrid(!ctx.showGrid), checked: ctx.showGrid });
   const ex = ctx.exchange;
-  if (ex) items.push({ label: "Exchange X–Y axes", run: ex.toggle, checked: ex.on, disabled: !!ex.blocker, title: ex.blocker });
-  if (ctx.layerContents) items.push({ label: "Layer contents…", run: ctx.layerContents });
+  if (ex) items.push({ label: "Exchange X and Y axes", run: ex.toggle, checked: ex.on, disabled: !!ex.blocker, title: ex.blocker });
+  if (ctx.layerContents) items.push({ label: "Graph data…", run: ctx.layerContents });
   if (ctx.pasteFormatParts) items.push({ label: "Paste format, choose parts…", run: ctx.pasteFormatParts });
   if (ctx.colorGradient) items.push({ label: "Color gradient…", run: ctx.colorGradient });
   if (ctx.linkXAxis) items.push({ label: "Link X axis with…", run: ctx.linkXAxis });

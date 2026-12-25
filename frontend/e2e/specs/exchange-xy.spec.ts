@@ -233,7 +233,7 @@ test("Exchange X-Y axes is blocked by a saved x-break in the window's document, 
   await expect.poll(() => exchanged(page)).toBe(true);
   await setBreak([[20, 30]]);
   await expect.poll(() => exchanged(page)).toBe(false);
-  await expect(page.getByText(/Exchange X–Y axes turned off/).first()).toBeVisible();
+  await expect(page.getByText(/Exchange X and Y axes turned off/).first()).toBeVisible();
 });
 
 test("Upright vertical bars with error bars: Include zero off, the export ranges over the values as the screen does", async ({ page }) => {

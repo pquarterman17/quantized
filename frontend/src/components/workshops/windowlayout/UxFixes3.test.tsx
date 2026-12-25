@@ -234,7 +234,7 @@ describe("m-7 a pin to a removed dataset names it", () => {
   it("Analysis keeps the name it showed", async () => {
     setup(dock(dock(emptyLayout(), "plot:w1", "centre"), "analysis", "right"));
     render(<LayoutHost />);
-    fireEvent.click(await screen.findByRole("button", { name: /^Pin the Analysis window/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Pin the Analysis panel/ }));
     expect(screen.getByTestId("analysis-source").textContent).toBe("two-peaks.csv · pinned");
     act(() => useApp.setState({ datasets: [mk("d2", "other.csv")] }));
     expect(screen.getByTestId("analysis-source").textContent).toBe("two-peaks.csv · pinned, removed");

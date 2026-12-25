@@ -474,7 +474,7 @@ When the file preamble repeats a metadata key, the last value in the file is use
 
 ### Not a text file
 
-The wizard reads delimited text saved as UTF-8. A file that holds binary data, such as an instrument's own format, a spreadsheet or an image, has nothing to preview here. Use File > Import data for instrument formats, or export the data as text first.
+This window reads delimited text saved as UTF-8. A file that holds binary data, such as an instrument's own format, a spreadsheet or an image, has nothing to preview here. Use File > Import data for instrument formats, or export the data as text first.
 
 ## Reorder levels
 

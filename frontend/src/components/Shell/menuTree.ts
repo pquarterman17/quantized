@@ -295,7 +295,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
       flyout: "Insert",
       items: [
         { header: "Annotations" },
-        { id: "insert-textbox", as: "Text" },
+        "insert-textbox",
         "insert-arrow",
         "insert-line",
         "insert-rect",

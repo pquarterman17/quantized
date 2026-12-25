@@ -119,10 +119,10 @@ describe("M2 the Data title bar keeps its mode text", () => {
     const frame = dataFrame();
     expect(frame.querySelector(".qzk-wl-where")).toBeNull();
     expect(within(frame).getByTestId("data-source").textContent).toBe("sample-d1 · following the graph");
-    const pin = within(frame).getByRole("button", { name: "Pin the Data window (following the graph)" });
+    const pin = within(frame).getByRole("button", { name: "Pin the Data panel (following the graph)" });
     expect(pin.getAttribute("title")).toMatch(/following the graph/);
     fireEvent.click(pin);
-    const pinned = within(frame).getByRole("button", { name: "Pin the Data window (pinned)" });
+    const pinned = within(frame).getByRole("button", { name: "Pin the Data panel (pinned)" });
     expect(pinned.getAttribute("title")).toMatch(/^Pinned to this dataset/);
   });
 
@@ -154,9 +154,9 @@ describe("m-2 the linked chip", () => {
     setup();
     render(<LayoutHost />);
     expect(within(dataFrame()).getByTestId("data-linked").textContent).toBe("linked");
-    fireEvent.click(within(dataFrame()).getByRole("button", { name: /^Pin the Data window/ }));
+    fireEvent.click(within(dataFrame()).getByRole("button", { name: /^Pin the Data panel/ }));
     expect(within(dataFrame()).queryByTestId("data-linked")).toBeNull();
-    fireEvent.click(within(dataFrame()).getByRole("button", { name: /^Pin the Data window/ })); // follow again
+    fireEvent.click(within(dataFrame()).getByRole("button", { name: /^Pin the Data panel/ })); // follow again
     expect(within(dataFrame()).getByTestId("data-linked")).toBeTruthy();
     act(() => s().setWindowLayout({ ...L(), data: { pinned: null, follow: "library" } }));
     expect(within(dataFrame()).queryByTestId("data-linked")).toBeNull();
@@ -202,13 +202,13 @@ describe("m-4 the switch-on toast", () => {
 });
 
 describe("m-5 the Data source is announced", () => {
-  it("says what the Data window shows when the focus, the pin or the dataset changes, and nothing at the first render", () => {
+  it("says what the Data panel shows when the focus, the pin or the dataset changes, and nothing at the first render", () => {
     setup();
     render(<LayoutHost />);
     expect(live()).toBe("");
     act(() => s().focusWindow("w2"));
     expect(live()).toBe("Data shows sample-d2, following the graph");
-    fireEvent.click(within(dataFrame()).getByRole("button", { name: /^Pin the Data window/ }));
+    fireEvent.click(within(dataFrame()).getByRole("button", { name: /^Pin the Data panel/ }));
     expect(live()).toBe("Data shows sample-d2, pinned");
   });
 });

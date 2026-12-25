@@ -93,7 +93,7 @@ export function columnEditItems(col: number, ctx: ColumnEditContext): ContextMen
       ? [{ label: n > 1 ? `Sort ${n} columns by label…` : "Sort columns by label…", title: "Reorder columns by Long Name, Units, Comments or a user parameter (one undo step)", run: ctx.sortColumns }]
       : []),
     { separator: true },
-    { label: "Sort worksheet…", title: "Sort every row by one or more columns (one undo step)", run: ctx.sortWorksheet },
+    { label: "Sort…", title: "Sort every row by one or more columns (one undo step)", run: ctx.sortWorksheet },
     { label: "Set row count…", title: "Add blank rows at the end, or cut the rows past a count", run: ctx.setRowCount },
   ];
 }

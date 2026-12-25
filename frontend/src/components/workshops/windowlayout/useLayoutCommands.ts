@@ -14,9 +14,9 @@ import { holdAnnouncement } from "./layoutAnnounce";
 import { focusTitleBar } from "./useLayoutKeyboard";
 
 /** What Plot | Data does (the toolbar tooltip and the palette description). */
-export const PLOT_DATA_HINT = "Open the Data window and share the center with the focused graph, side by side.";
+export const PLOT_DATA_HINT = "Open the Data panel and share the center with the focused graph, side by side.";
 /** Why Plot | Data is unavailable: nothing to put Data beside. */
-export const PLOT_DATA_NO_PLOT = "No graph window is focused, so there is nothing to put the Data window beside.";
+export const PLOT_DATA_NO_PLOT = "No graph window is focused, so there is nothing to put the Data panel beside.";
 
 const SOURCE = "windowLayout";
 
@@ -97,7 +97,7 @@ export function layoutCommands(): Action[] {
       group: "Window",
       section: "Windows",
       label: "Analysis panel",
-      description: "Open or close the Analysis window: the guide and every analysis tool for the focused graph.",
+      description: "Open or close the Analysis panel: the guide and every analysis tool for the focused graph.",
       keywords: "guide technique steps tools workflow",
       run: () => toggleWindow("analysis"),
     },
@@ -106,7 +106,7 @@ export function layoutCommands(): Action[] {
       group: "Window",
       section: "Windows",
       label: "Data panel",
-      description: "Open or close the Data window: the worksheet of the focused graph.",
+      description: "Open or close the Data panel: the worksheet of the focused graph.",
       run: () => toggleWindow("data"),
     },
   ];

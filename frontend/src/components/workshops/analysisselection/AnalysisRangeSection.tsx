@@ -76,7 +76,7 @@ export default function AnalysisRangeSection({ toolId, active, noun = "Range", r
   const exchanged = useApp((s) => s.exchangeXY);
   const yShown = useApp((s) => s.yKeys?.[0]);
   const dragDisabled = exchanged && active && !rowsOnly
-    ? `the graph's horizontal axis shows ${yShown === undefined ? "the Y values" : columnName(active, yShown)} (Exchange X–Y)`
+    ? `the graph's horizontal axis shows ${yShown === undefined ? "the Y values" : columnName(active, yShown)} (Exchange X and Y axes)`
     : tool;
   const r = useAnalysisRange(toolId, active, { noun, rowsOnly, edgesOff: !!dragDisabled });
   const [open, setOpen] = useState(false);

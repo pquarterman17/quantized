@@ -1,5 +1,5 @@
 // The cross sections of one neutron reflectometry measurement are never offset from each other: two polarized files, plotted together,
-// stacked by the Waterfall and by Stack curves. What the app itself posts to export the figure (captured at the network, the save never
+// stacked by the Waterfall and by Offset curves. What the app itself posts to export the figure (captured at the network, the save never
 // reached) must carry equal offsets for ++ and -- of one file and a different one for the other file. Set QZ_SHOTS=<dir> to keep pictures:
 // the canvas, and the PNG rendered from the very request the app posted.
 
@@ -65,7 +65,7 @@ async function png(page: Page, body: Wire, name: string): Promise<void> {
   fs.writeFileSync(`${SHOTS}/${name}.png`, await res.body());
 }
 
-test("++ and -- of one file share their offset; the other file is apart (Waterfall and Stack curves, as the app exports them)", async ({ page }) => {
+test("++ and -- of one file share their offset; the other file is apart (Waterfall and Offset curves, as the app exports them)", async ({ page }) => {
   test.setTimeout(120_000);
   await gotoApp(page);
   await drop(page, [{ name: "film_1T.refl", text: pnr(1, 0.4) }, { name: "film_5T.refl", text: pnr(0.5, 0.6) }]);
@@ -110,10 +110,10 @@ test("++ and -- of one file share their offset; the other file is apart (Waterfa
   await page.keyboard.press("Escape");
   await page.evaluate(() => (window as unknown as Store).__qz.useApp.getState().setYScale("log"));
 
-  // Stack curves: each curve's own offset, one per measurement.
+  // Offset curves: each curve's own offset, one per measurement.
   await page.evaluate(() => (window as unknown as Store).__qz.useApp.getState().setWaterfall(0));
   await runPaletteCommand(page, "Offset curves…");
-  const dlg = page.getByRole("dialog", { name: "Stack curves" });
+  const dlg = page.getByRole("dialog", { name: "Offset curves" });
   await expect(dlg.getByRole("status")).toContainText("4 curves in 2 measurements");
   await dlg.getByRole("button", { name: "OK" }).click();
   await page.waitForTimeout(600);

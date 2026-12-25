@@ -135,7 +135,7 @@ export function createFigureLifecycleRun(set: SliceSet, get: SliceGet): FigureLi
         const document = session.draft;
         const problem = figurePublicationSourceUnavailable(document, state.datasets);
         if (problem) {
-          const msg = `cannot save editable figure "${document.name}": ${problem}`;
+          const msg = `cannot save figure "${document.name}": ${problem}`;
           toast(msg, "danger");
           set({ status: msg });
           return false;

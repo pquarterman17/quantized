@@ -53,7 +53,7 @@ test("the Data window out: arrow keys move, a long sheet scrolls to its rows, an
   expect(errors).toEqual([]);
 });
 
-test("a plot window out: a click selects the curve and a double click opens Plot details there", async ({ page, context }) => {
+test("a plot window out: a click selects the curve and a double click opens Format curves there", async ({ page, context }) => {
   const errors: string[] = [];
   watch(page, errors);
   await gotoApp(page);
@@ -87,7 +87,7 @@ test("a plot window out: a click selects the curve and a double click opens Plot
     await over.click({ position: at! });
     if (SHOTS) await popup.screenshot({ path: `${SHOTS}/keys-click.png` });
     await over.dblclick({ position: at! });
-    await expect(popup.locator(".qz-dialog", { hasText: "Plot details" })).toBeVisible({ timeout: 1500 }); // the window itself is a dialog too
+    await expect(popup.locator(".qz-dialog", { hasText: "Format curves" })).toBeVisible({ timeout: 1500 }); // the window itself is a dialog too
   }).toPass({ timeout: 20_000 });
   await expect(page.locator(".qz-dialog")).toHaveCount(0);
   if (SHOTS) await popup.screenshot({ path: `${SHOTS}/keys-plot.png` });

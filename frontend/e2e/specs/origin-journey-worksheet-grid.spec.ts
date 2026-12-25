@@ -158,8 +158,8 @@ test("Origin worksheet grid: new workbook, typing, headers, columns, rows, paste
 
   // Sort the worksheet by Signal, descending; undo restores the order.
   await header(page, 0).click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Sort worksheet…" }).click();
-  const sort = page.getByRole("dialog", { name: "Sort worksheet" });
+  await page.getByRole("menuitem", { name: "Sort…" }).click();
+  const sort = page.getByRole("dialog", { name: "Sort" });
   await sort.getByRole("combobox", { name: "Sort by" }).selectOption({ label: "A — Signal" });
   await sort.getByRole("combobox", { name: "Order", exact: true }).selectOption({ label: "Descending" });
   await sort.getByRole("button", { name: "Sort" }).click();

@@ -121,7 +121,7 @@ export default function LayoutToolbar({ layout, moving }: { layout: WindowLayout
             className="qzk-wl-pill"
             data-wl-toggle="data"
             aria-pressed={dataOpen}
-            title={dataOpen ? "Close the Data window." : "Reopen the Data window where it was."}
+            title={dataOpen ? "Close the Data panel." : "Reopen the Data panel where it was."}
             onClick={() => (dataOpen ? closeFromChrome("data") : reopenRef("data"))}
           >
             Data
@@ -131,7 +131,7 @@ export default function LayoutToolbar({ layout, moving }: { layout: WindowLayout
             className="qzk-wl-pill"
             data-wl-toggle="analysis"
             aria-pressed={analysisOpen}
-            title={analysisOpen ? "Close the Analysis window." : "Reopen the Analysis window: the guide and every analysis tool for the focused graph."}
+            title={analysisOpen ? "Close the Analysis panel." : "Reopen the Analysis panel: the guide and every analysis tool for the focused graph."}
             onClick={() => (analysisOpen ? closeFromChrome("analysis") : reopenRef("analysis"))}
           >
             Analysis

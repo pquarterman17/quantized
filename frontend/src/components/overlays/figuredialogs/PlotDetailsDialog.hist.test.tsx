@@ -1,4 +1,4 @@
-// Item 53 (S43): "Draw as histogram" in Plot details > Fill and bars, entered the way the user does (a double-click on the
+// Item 53 (S43): "Draw as histogram" in Format curves > Fill and bars, entered the way the user does (a double-click on the
 // curve, a field, OK), then the store, the refusal beside the fields, one undo step, and the screen's own binning of it.
 
 import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -59,7 +59,7 @@ async function openByDoubleClick(channel: number) {
   over.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 300, clientY: 250 }));
   await waitFor(() => expect(useFigureDialog.getState().open).toEqual({ kind: "plotDetails", channel }));
   render(<FigureDialogs />);
-  return screen.getByRole("dialog", { name: "Plot details" });
+  return screen.getByRole("dialog", { name: "Format curves" });
 }
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const apply = () => fireEvent.click(screen.getByRole("button", { name: "OK" })); // OK = apply and close
@@ -67,7 +67,7 @@ const styles = () => useApp.getState().seriesStyles;
 const select = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 
-describe("Plot details: Draw as histogram", () => {
+describe("Format curves: Draw as histogram", () => {
   it("starts from the column's own range, edits width, begin, end, height and sides, and is one undo step", async () => {
     useApp.setState({ yKeys: [0] }); // one curve plotted
     await openByDoubleClick(0);

@@ -152,7 +152,7 @@ export function installExchangeGuard(store: Store, toast: (msg: string, kind?: "
       refuse(what);
     } else {
       store.setState({ exchangeXY: false });
-      toast(`Exchange X–Y axes turned off: not available for ${what}`, "info");
+      toast(`Exchange X and Y axes turned off: not available for ${what}`, "info");
     }
   };
   store.subscribe(guard);

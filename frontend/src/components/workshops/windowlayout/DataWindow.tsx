@@ -99,7 +99,7 @@ export function DataTitle() {
       <button
         type="button"
         className="qzk-wl-close qzk-wl-pin"
-        aria-label={`Pin the Data window (${mode})`}
+        aria-label={`Pin the Data panel (${mode})`}
         aria-pressed={pinned}
         disabled={!pinned && src.kind !== "dataset"}
         title={pinned ? "Pinned to this dataset; press to follow the graph again." : `Now ${mode}; press to keep this dataset whatever plot is focused.`}

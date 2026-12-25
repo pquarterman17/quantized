@@ -26,6 +26,17 @@ const BANNED: readonly RegExp[] = [
   /\bPlot Details\b/,
   /\baxis settings\b/i,
   /\binspector\b/i,
+  // Old names of renamed actions: the menu, the dialog and the tooltip say the same.
+  /\bLayer contents\b/i,
+  /\bPlot details\b/i,
+  /\bStack curves\b/i,
+  /\bExchange X–Y\b/,
+  /\bSort worksheet\b/i,
+  /\bData Filter\b/,
+  /\b(Data|Analysis) window\b/,
+  /\b(Math extras|Curve measurements|Spectroscopy extras)\b/i,
+  /\bSave editable figure\b/i,
+  /\bImport wizard\b/i,
 ];
 
 /** Phrases that keep a banned word because it names something else. */
@@ -40,6 +51,9 @@ const ALLOWED: readonly RegExp[] = [
   /not drawn on this plot: its X axis/g,
   /a category plot windows whole categories.*inside the plot/g,
   /cannot both fit inside the plot at this size/g,
+  // Another program's own dialog names (the JMP and Origin tip pairs).
+  /Rows > Data Filter/g,
+  /Layer Contents \(add, remove, reorder plots in a layer\)/g,
 ];
 
 /** Library menu builders, whose Delete wording belongs to the Delete-model step (3.5). */

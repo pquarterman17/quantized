@@ -258,7 +258,7 @@ export function usePlotStageActions(
       if (OBJECT_CURSORS.has(u.over.style.cursor)) return;
       e.stopPropagation();
       const { clientX, clientY } = e;
-      void runLazy("Loading plot details…", () => import("./curveDoubleClick")).then(
+      void runLazy("Loading curve formatting…", () => import("./curveDoubleClick")).then(
         (m) => m.plotDoubleClick(u, clientX, clientY, plotted, resetView, useApp.getState().regionShades),
         onLoadFailure,
       );

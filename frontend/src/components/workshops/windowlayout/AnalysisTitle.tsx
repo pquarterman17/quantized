@@ -46,7 +46,7 @@ export function AnalysisTitle() {
       <button
         type="button"
         className="qzk-wl-close qzk-wl-pin"
-        aria-label={`Pin the Analysis window (${mode})`}
+        aria-label={`Pin the Analysis panel (${mode})`}
         aria-pressed={pinned}
         disabled={!pinned && src.kind !== "dataset"}
         title={pinned ? "Pinned to this dataset; press to follow the graph again." : "Now following the graph; press to keep this dataset whatever plot is focused."}

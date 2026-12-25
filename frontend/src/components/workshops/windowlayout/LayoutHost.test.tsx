@@ -202,7 +202,7 @@ describe("toolbar arrange commands", () => {
     render(<LayoutHost />);
     const btn = screen.getByRole("button", { name: "Plot | Data side by side" });
     expect(btn.getAttribute("aria-disabled")).toBeNull();
-    expect(btn.getAttribute("title")).toMatch(/Data window/);
+    expect(btn.getAttribute("title")).toMatch(/Data panel/);
   });
 });
 

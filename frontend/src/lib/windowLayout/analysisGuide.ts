@@ -148,8 +148,8 @@ export function guideSteps(input: GuideInput): GuideStep[] {
   const analyzeStale = staleResults > 0 || fitStale;
   const steps: Omit<GuideStep, "next">[] = [
     input.inspected
-      ? { id: "inspect", label: STEP_LABELS.inspect, status: "done", detail: "You have looked at the data in the Data window." }
-      : { id: "inspect", label: STEP_LABELS.inspect, status: "not-started", detail: "Open the Data window to check the columns and units." },
+      ? { id: "inspect", label: STEP_LABELS.inspect, status: "done", detail: "You have looked at the data in the Data panel." }
+      : { id: "inspect", label: STEP_LABELS.inspect, status: "not-started", detail: "Open the Data panel to check the columns and units." },
     derivedStale
       ? { id: "clean", label: STEP_LABELS.clean, status: "out-of-date", detail: "Its source changed since this worksheet was derived; recompute it." }
       : cleaned
