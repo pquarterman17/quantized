@@ -9,7 +9,7 @@
 
 import type { LayerField, WsConstraint, WsLayer, WsMixture, WsModel, WsParam } from "../../../lib/reflWsModel";
 import { isDomainMix, isDomainTie, setMoment, startDomain } from "../../../lib/reflWsDomain";
-import { remapSecondRefs, deleteLayer, insertLayer, mixtureDefaultTies, patchLayerParam, renameLayer, reorderLayer } from "../../../lib/reflWsLayerOps";
+import { remapSecondRefs, deleteLayer, insertLayer, remapConstraints, mixtureDefaultTies, patchLayerParam, renameLayer, reorderLayer } from "../../../lib/reflWsLayerOps";
 
 export type MixtureStart = "bare" | "copy" | "domain";
 
@@ -41,21 +41,35 @@ export function startSecond(m: WsModel, how: MixtureStart): WsMixture {
   return { layers, fraction: { ...FRACTION }, ...(repeats ? { repeats } : {}) };
 }
 
-/** Turn the mixture on: the stash if the user had one, else a fresh second stack; its default ties come with it. */
+/** Turn the mixture on: the stash if the user had one, else a fresh second stack; its default ties come with it, and the
+ *  constraints turning it off had removed come back (counted by layer id: the first stack may have changed meanwhile). */
 export function enableMixture(m: WsModel, stash: WsMixture | null, how: MixtureStart): WsModel {
   if (m.mixture) return m;
-  if (isDomainMix(stash) || (!stash && how === "domain")) return startDomain(m, stash);
-  const mixture = stash ?? startSecond(m, how === "copy" ? "copy" : "bare");
-  const ties = mixtureDefaultTies(m.layers.length, mixture.layers.length);
-  const own = new Set(m.constraints.map((c) => c.target));
-  return { ...m, mixture, constraints: [...m.constraints, ...ties.filter((t) => !own.has(t.target))] };
+  const { off, ...kept } = stash ?? { off: undefined };
+  const second = stash ? (kept as WsMixture) : null;
+  const back = off
+    ? remapConstraints(off.constraints, (i) => {
+        const at = m.layers.findIndex((l) => l.id === off.layers[i]);
+        return at < 0 ? null : at;
+      })
+    : [];
+  const set = new Set(back.map((c) => c.target));
+  const base = back.length ? { ...m, constraints: [...m.constraints.filter((c) => !set.has(c.target)), ...back] } : m;
+  if (isDomainMix(second) || (!second && how === "domain")) return startDomain(base, second);
+  const mixture = second ?? startSecond(base, how === "copy" ? "copy" : "bare");
+  const ties = mixtureDefaultTies(base.layers.length, mixture.layers.length);
+  const own = new Set(base.constraints.map((c) => c.target));
+  return { ...base, mixture, constraints: [...base.constraints, ...ties.filter((t) => !own.has(t.target))] };
 }
 
-/** Turn it off: the model without it, and the second stack to keep. */
+/** Turn it off: the model without it, and the second stack to keep, with the constraints that go with it. */
 export function disableMixture(m: WsModel): { model: WsModel; stash: WsMixture | null } {
   if (!m.mixture) return { model: m, stash: null };
   const { mixture, ...rest } = m;
-  return { model: { ...rest, constraints: m.constraints.filter((c) => !/\bB\.|mix\.fraction/.test(c.target) && !isDefaultTie(c)) }, stash: mixture };
+  const gone = (c: WsConstraint): boolean => /\bB\.|\bmix\./.test(`${c.target} ${c.expr}`);
+  const user = m.constraints.filter((c) => !isDefaultTie(c) && gone(c));
+  const stash: WsMixture = { ...mixture, ...(user.length ? { off: { layers: m.layers.map((l) => l.id), constraints: user } } : {}) };
+  return { model: { ...rest, constraints: m.constraints.filter((c) => !gone(c) && !isDefaultTie(c)) }, stash };
 }
 
 const withSecond = (m: WsModel, mix: WsMixture | null, constraints = m.constraints): WsModel => (mix ? { ...m, mixture: mix, constraints } : m);

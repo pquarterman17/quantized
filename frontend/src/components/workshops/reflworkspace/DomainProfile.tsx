@@ -20,6 +20,7 @@ const MODES: { value: ProfileMode; label: string }[] = [
 export default function DomainProfile({ model, edit }: { model: WsModel; edit: (fn: (m: WsModel) => WsModel) => void }) {
   const [restored, setRestored] = useState(false);
   const mode = profileMode(model);
+  const aside = model.mixture?.aside?.constraints.length ?? 0;
   const problem = mode === "own" ? domainProblem(activeModel(model)) : null;
   const choose = (next: ProfileMode): void => {
     setRestored(setProfileMode(model, next).restored);
@@ -32,6 +33,7 @@ export default function DomainProfile({ model, edit }: { model: WsModel; edit: (
         <HelpButton topic="Own magnetic profile" label="the second domain's own magnetic profile" />
       </div>
       {problem && <div className="qzk-wsd-note" role="alert">{problem}</div>}
+      {aside > 0 && <div className="qzk-wsd-note" role="note">{aside === 1 ? "1 constraint" : `${aside} constraints`} on the other form's values set aside: switching back restores {aside === 1 ? "it" : "them"}.</div>}
       {restored && mode === "own" && <div className="qzk-wsd-note" role="status">Your earlier own values are back.</div>}
       <DomainMomentRows model={model} edit={edit} />
       <OwnProfileRows model={model} edit={edit} />

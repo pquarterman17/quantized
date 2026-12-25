@@ -58,7 +58,7 @@ from quantized.calc.refl_domain import (
     swap_notes,
 )
 from quantized.calc.refl_domain_moment import moment_degeneracies, moment_factor_sign_notes
-from quantized.calc.refl_domain_own import own_profile_notes
+from quantized.calc.refl_domain_own import own_profile_notes, own_twin_notes
 from quantized.calc.refl_drift import drift_notes
 from quantized.calc.refl_errors import reflectivity_errors
 from quantized.calc.refl_fit_verdict import fit_verdict
@@ -312,6 +312,10 @@ def fit_reflectivity(
         note, idx = swap_notes(params, v, stack)
     note, idx = own_note + note, own_idx | idx
     warnings.extend(moment_factor_sign_notes(params, v))
+    for i in idx:
+        undetermined[i] = True
+    warnings.extend(note)
+    note, idx = own_twin_notes(params, v, stack, errs, undetermined | not_determined)
     for i in idx:
         undetermined[i] = True
     warnings.extend(note)

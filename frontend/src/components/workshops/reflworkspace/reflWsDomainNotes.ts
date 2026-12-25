@@ -17,6 +17,7 @@ const NOTES: readonly (readonly [RegExp, string])[] = [
   [/^a layer with no moment in the/, "A layer with no moment leaves its angle without effect."],
   [/^the two domains have the same magnetisation/, "The two domains are the same, so the share and their values are not determined."],
   [/^the data cannot tell the sign of the moment of the (?:first|second) domain across the field/, "Across the field the sign of the moment is not determined."],
+  [/^a value the data do not determine in one domain/, "A value one domain cannot fix takes the other domain's error bar too."],
   [/^the second domain has no moment/, "The second domain has no moment, so its angle has no effect."],
   [/^the two domains have the same moment and angle/, "The two domains are the same, so the share and the angles are not determined."],
   [/^the data cannot tell the sign of the moment of the second domain( of data set S\d)? at 90 degrees/, "At 90 degrees the sign of the moment is not determined."],

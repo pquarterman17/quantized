@@ -4,6 +4,7 @@
 
 import { setOwnValue, type OwnField } from "../../../lib/reflWsDomainOwn";
 import { isDomainTie } from "../../../lib/reflWsDomain";
+import { modelValues, shownOwnLayers } from "../../../lib/reflWsDomainValues";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import FitToggle, { TiedMark } from "./FitToggle";
 import SliderLine from "./SliderLine";
@@ -15,21 +16,11 @@ import type { WsModel } from "./reflWsTypes";
 const FIELDS: readonly OwnField[] = ["msld", "mangle"];
 const SHORT: Record<OwnField, string> = { msld: FIELD_HEAD.msld, mangle: "Angle (°)" };
 
-/** The layers to show: those with own values that either domain magnetises. */
-function shownLayers(model: WsModel): number[] {
-  const mix = model.mixture;
-  if (!mix?.own) return [];
-  return model.layers.flatMap((l, i) => {
-    const own = mix.layers[i];
-    if (!own || !mix.own?.includes(l.id)) return [];
-    return [l.msld, own.msld].some((p) => p.value !== 0 || p.vary) ? [i] : [];
-  });
-}
-
 export default function OwnProfileRows({ model, edit }: { model: WsModel; edit: (fn: (m: WsModel) => WsModel) => void }) {
   const mix = model.mixture;
   if (!mix?.own) return null;
-  const shown = shownLayers(model);
+  const shown = shownOwnLayers(model);
+  const given = modelValues(model, model.constraints.filter((c) => !isDomainTie(c)));
   if (!model.data.some((d) => d.channel.spin !== "none")) return <div className="qzk-wsd-note">Magnetic values need a polarised data set.</div>;
   if (!shown.length) return <div className="qzk-wsd-note">No magnetic layer yet: give a layer a magnetic SLD.</div>;
   return (
@@ -38,9 +29,12 @@ export default function OwnProfileRows({ model, edit }: { model: WsModel; edit: 
         <div key={model.layers[i].id} className="qzk-wsmo-layer">
           <div className="qzk-wsmo-name" title={model.layers[i].name}>{model.layers[i].name}</div>
           {FIELDS.map((field) => {
-            const p = mix.layers[i][field];
             const name = `Second domain ${model.layers[i].name} ${FIELD_LABEL[field]}`;
             const tie = model.constraints.find((c) => !isDomainTie(c) && c.target === `B.L${i}.${field}`);
+            // A constrained value is shown as what the constraint gives, not the cell's number.
+            const own = mix.layers[i][field];
+            const at = tie ? given(`B.L${i}.${field}`) : own.value;
+            const p = { ...own, value: Number.isFinite(at) ? at : own.value };
             const limits = effectiveLimits(field, p);
             const out = p.vary && outside(limits, p.value);
             const put = (patch: Parameters<typeof setOwnValue>[3]): void => edit((m) => setOwnValue(m, i, field, patch));

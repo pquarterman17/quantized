@@ -34,7 +34,7 @@ from quantized.calc.refl_graded import ReflStack
 from quantized.calc.refl_mixture import MIX_FRACTION, MOMENT_ANGLE, MOMENT_SCALE
 from quantized.calc.refl_model import ReflParams
 
-__all__ = ["own_profile_notes"]
+__all__ = ["own_profile_notes", "own_twin_notes"]
 
 _TOL = 1e-9
 _LAYER = re.compile(r"^B\.L(0|[1-9][0-9]*)\.(msld|mangle)$", re.ASCII)
@@ -179,3 +179,27 @@ def _across_field(params: ReflParams, a: _Domain, b: _Domain) -> list[str]:
                        "the field: a moment and its reverse give the same intensities. Bound the "
                        "magnetic SLD to one side of zero to choose")
     return out
+
+
+def own_twin_notes(params: ReflParams, v: NDArray[np.float64], stack: ReflStack,
+                   errs: NDArray[np.float64], held: NDArray[np.bool_]
+                   ) -> tuple[list[str], set[int]]:
+    """``(warnings, indices)``: when one domain's value of a layer is held as not determined and
+    the other domain's value of it agrees within 3 of its own errors, that error bar is only
+    the one with its twin held where it stopped, so the twin gets none either."""
+    if not _is_own_profile(params, stack):
+        return [], set()
+    idx: set[int] = set()
+    for name in params.names:
+        if not (_LAYER.match(name) and name[2:] in params.index):
+            continue
+        a, b = params.root[params.index[name[2:]]], params.root[params.index[name]]
+        for one, twin in ((a, b), (b, a)):
+            if (one != twin and held[one] and not held[twin] and twin in params.free
+                    and abs(float(v[one] - v[twin])) <= 3.0 * float(errs[twin])):
+                idx.add(twin)
+    if not idx:
+        return [], set()
+    listed = ", ".join(params.names[i] for i in sorted(idx))
+    return ([f"a value the data do not determine in one domain agrees with its twin in the other, "
+             f"so neither can be given alone (no error reported): {listed}"], idx)

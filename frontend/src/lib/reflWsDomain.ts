@@ -12,10 +12,12 @@
 //   takes its copy with it; regrouping the first stack regroups the copy. Nothing in the copy can drift from the first stack.
 //
 // With `mixture.own` instead (lib/reflWsDomainOwn.ts switches), the copy is structural only: each magnetic layer of the second stack keeps its own
-// magnetic SLD and angle. A layer that becomes magnetic starts at factor x the first stack's value and the domain's angle, held.
+// magnetic SLD and angle. A layer that becomes magnetic starts at factor x what the model gives for the first stack (constraints and ties applied)
+// and at the domain's angle, held. Until the user types, fits, limits or constrains it, the SLD follows that value (`mixture.from`).
 //
 // Constraints a user wrote about the second stack (`B.L2.mangle = ...`) are followed to the layer they named.
 
+import { modelValues } from "./reflWsDomainValues";
 import { remapSecondRefs } from "./reflWsLayerOps";
 import { orderedGroups } from "./reflWsRepeat";
 import { DEAD_FIELDS } from "./reflWsDead";
@@ -79,31 +81,61 @@ export function domainTies(first: readonly WsLayer[], repeats: readonly WsRepeat
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
-/** A magnetic layer of the first stack: one with a moment, or whose moment the fit or a constraint may give it. */
-const magnetic = (m: WsModel, l: WsLayer, i: number): boolean => l.msld.value !== 0 || l.msld.vary || m.constraints.some((c) => !isDomainTie(c) && c.target === `L${i}.msld`);
-
-/** What a layer's own values start as: the scaled copy it has now (factor x the first stack's, at the domain's angle), held. */
-export function ownSeed(l: WsLayer, moment: WsMoment): Pick<WsLayer, "msld" | "mangle"> {
+/** What a layer's own values start as: the scaled copy it has now (factor x the model's first-stack value `first`, at the domain's angle), held. */
+export function ownSeed(first: number, moment: WsMoment): Pick<WsLayer, "msld" | "mangle"> {
   const plain = (value: number): WsParam => ({ value, vary: false, min: null, max: null });
-  return { msld: plain(Number((moment.scale.value * l.msld.value).toPrecision(12))), mangle: plain(moment.angle.value) };
+  return { msld: plain(Number((moment.scale.value * first).toPrecision(12))), mangle: plain(moment.angle.value) };
 }
 
-/** The own-profile second stack's layers and the ids that have values of their own: kept ones, and newly magnetic ones seeded. */
-function ownLayers(m: WsModel, mix: WsMixture, had: readonly string[]): { layers: WsLayer[]; own: string[] } {
+const free = (p: WsParam): boolean => !p.vary && p.min === null && p.max === null;
+
+/** The own-profile second stack's layers, the ids that have values of their own and which of those still follow the first stack. A layer
+ *  is one of them when either domain may have a moment there; one whose values are all still the app's drops out when neither does. */
+function ownLayers(m: WsModel, mix: WsMixture, had: readonly string[]): { layers: WsLayer[]; own: string[]; from: Record<string, number> } {
   const prev = new Map(mix.layers.map((l) => [l.id, l]));
+  const user = m.constraints.filter((c) => !isDomainTie(c));
+  const value = modelValues(m, user);
+  const named = (name: string): boolean => user.some((c) => new RegExp(`(?<![\\w.])${name.replace(/\./g, "\\.")}(?!\\w)`).test(`${c.target} ${c.expr}`));
+  const moment = mix.moment ?? DOMAIN_MOMENT;
   const own: string[] = [];
+  const from: Record<string, number> = {};
   const layers = m.layers.map((l, i) => {
     const copy = copyLayer(l);
-    const was = prev.get(copy.id);
-    if (had.includes(l.id) && was) {
+    const at = value(`L${i}.msld`);
+    const first = Number.isFinite(at) ? at : l.msld.value;
+    const tied = named(`B.L${i}.msld`);
+    const magnetic = first !== 0 || l.msld.vary || tied || user.some((c) => c.target === `L${i}.msld`);
+    const was = had.includes(l.id) ? prev.get(copy.id) : undefined;
+    const seed = ownSeed(first, moment);
+    if (!was) {
+      if (!magnetic) return copy;
       own.push(l.id);
-      return { ...copy, msld: was.msld, mangle: was.mangle };
+      if (!tied) from[l.id] = first;
+      return { ...copy, ...seed };
     }
-    if (!magnetic(m, l, i)) return copy;
+    const last = mix.from?.[l.id];
+    const follows = last !== undefined && !tied && free(was.msld);
+    const msld = follows && last !== first ? seed.msld : was.msld;
+    if (follows && !magnetic && free(was.mangle) && was.mangle.value === moment.angle.value && !named(`B.L${i}.mangle`)) return copy;
     own.push(l.id);
-    return { ...copy, ...ownSeed(l, mix.moment ?? DOMAIN_MOMENT) };
+    if (follows) from[l.id] = first;
+    return { ...copy, msld, mangle: was.mangle };
   });
-  return { layers, own };
+  return { layers, own, from };
+}
+
+/** Values the fit wrote into the first stack move no own value: the followers now count from the new ones. */
+export function rebaseOwn(m: WsModel): WsModel {
+  const mix = m.mixture;
+  if (!mix?.own || !mix.from) return m;
+  const value = modelValues(m, m.constraints.filter((c) => !isDomainTie(c)));
+  const from = Object.fromEntries(
+    Object.entries(mix.from).map(([id, was]) => {
+      const at = value(`L${m.layers.findIndex((l) => l.id === id)}.msld`);
+      return [id, Number.isFinite(at) ? at : was];
+    }),
+  );
+  return { ...m, mixture: { ...mix, from } };
 }
 
 /** The model with its second stack brought back in line with the first (the same model when it already is, or when the
@@ -120,8 +152,8 @@ export function syncDomain(m: WsModel): WsModel {
   const constraints = [...followed, ...domainTies(m.layers, m.repeats, built?.own)];
   const { repeats: _old, ...rest } = mix;
   const moment = mix.moment ?? DOMAIN_MOMENT;
-  if (same(mix.layers, layers) && same(mix.repeats, repeats) && same(m.constraints, constraints) && same(mix.own, built?.own) && mix.moment) return m;
-  return { ...m, mixture: { ...rest, layers, moment, ...(built ? { own: built.own } : {}), ...(repeats?.length ? { repeats } : {}) }, constraints };
+  if (same(mix.layers, layers) && same(mix.repeats, repeats) && same(m.constraints, constraints) && same(mix.own, built?.own) && same(mix.from, built?.from) && mix.moment) return m;
+  return { ...m, mixture: { ...rest, layers, moment, ...(built ? { own: built.own, from: built.from } : {}), ...(repeats?.length ? { repeats } : {}) }, constraints };
 }
 
 /** Turn the second stack on as a domain of the first (`kept`: the domain the user set aside, with its factor, angle and share). */

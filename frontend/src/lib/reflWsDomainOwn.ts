@@ -6,6 +6,7 @@
 // are the constraints that only the mode being left understands.
 
 import { DOMAIN_MOMENT, isDomainTie, ownSeed, syncDomain, twin } from "./reflWsDomain";
+import { modelValues } from "./reflWsDomainValues";
 import { remapSecondRefs } from "./reflWsLayerOps";
 import type { WsConstraint, WsLayer, WsMixture, WsModel, WsParam } from "./reflWsModel";
 
@@ -14,9 +15,9 @@ export type OwnField = "msld" | "mangle";
 
 export const profileMode = (m: WsModel): ProfileMode => (m.mixture?.own ? "own" : "copy");
 
-/** A constraint the other mode cannot read: the copy's factor and angle, or (leaving the own profile) a second-stack value of its own. */
+/** A constraint the other mode cannot read, on either side of it: the copy's factor and angle, or (leaving the own profile) a second-stack magnetic value. */
 const onlyCopy = (c: WsConstraint): boolean => /\bmix\.moment_(?:scale|angle)\b/.test(`${c.target} ${c.expr}`);
-const onlyOwn = (c: WsConstraint): boolean => /^B\.L\d+\.(?:msld|mangle)$/.test(c.target) || /\bB\.L\d+\.mangle\b/.test(c.expr);
+const onlyOwn = (c: WsConstraint): boolean => /\bB\.\w+\.(?:msld|mangle)\b/.test(`${c.target} ${c.expr}`);
 
 /** The constraints after a switch: those `leaving` picks are set aside, and the ones set aside before come back. */
 function swapAside(m: WsModel, mix: WsMixture, leaving: (c: WsConstraint) => boolean): { constraints: WsConstraint[]; aside: WsMixture["aside"] } {
@@ -37,16 +38,18 @@ function swapAside(m: WsModel, mix: WsMixture, leaving: (c: WsConstraint) => boo
 
 const differs = (a: WsParam, seed: WsParam): boolean => a.vary || a.min !== null || a.max !== null || a.value !== seed.value;
 
-/** The own values to remember, by first-stack layer id: all of them when the user has set any, else none. */
+/** The own values to remember, by first-stack layer id: all of them when any is not what a fresh start would give, else none. */
 function typed(m: WsModel, mix: WsMixture): WsMixture["ownKept"] {
+  const value = modelValues(m, m.constraints.filter((c) => !isDomainTie(c)));
   const cells: NonNullable<WsMixture["ownKept"]> = {};
   let any = false;
   m.layers.forEach((l, i) => {
     const second = mix.layers[i];
     if (!second || !mix.own?.includes(l.id)) return;
-    const seed = ownSeed(l, mix.moment ?? DOMAIN_MOMENT);
-    any ||= differs(second.msld, seed.msld) || differs(second.mangle, seed.mangle);
-    cells[l.id] = { msld: second.msld, mangle: second.mangle };
+    const from = mix.from?.[l.id];
+    const seed = ownSeed(value(`L${i}.msld`), mix.moment ?? DOMAIN_MOMENT);
+    any ||= from === undefined || differs(second.msld, seed.msld) || differs(second.mangle, seed.mangle);
+    cells[l.id] = { msld: second.msld, mangle: second.mangle, ...(from !== undefined ? { from } : {}) };
   });
   return any ? cells : undefined;
 }
@@ -55,7 +58,7 @@ function typed(m: WsModel, mix: WsMixture): WsMixture["ownKept"] {
 export function setProfileMode(m: WsModel, mode: ProfileMode): { model: WsModel; restored: boolean } {
   const mix = m.mixture;
   if (!mix || (mix.domain !== true && !mix.own) || mode === profileMode(m)) return { model: m, restored: false };
-  const { domain: _d, own: _o, ownKept, aside: _a, ...rest } = mix;
+  const { domain: _d, own: _o, from: _f, ownKept, aside: _a, ...rest } = mix;
   if (mode === "copy") {
     const { constraints, aside } = swapAside(m, mix, onlyOwn);
     const kept = typed(m, mix);
@@ -66,9 +69,11 @@ export function setProfileMode(m: WsModel, mode: ProfileMode): { model: WsModel;
   const own = m.layers.flatMap((l) => (ownKept?.[l.id] ? [l.id] : []));
   const layers = mix.layers.map((l): WsLayer => {
     const id = own.find((x) => twin(x) === l.id);
-    return id ? { ...l, ...ownKept?.[id] } : l;
+    const cell = id ? ownKept?.[id] : undefined;
+    return cell ? { ...l, msld: cell.msld, mangle: cell.mangle } : l;
   });
-  const next: WsMixture = { ...rest, layers, own, ...(aside ? { aside } : {}) };
+  const from = Object.fromEntries(own.flatMap((id) => (ownKept?.[id]?.from !== undefined ? [[id, ownKept[id].from as number]] : [])));
+  const next: WsMixture = { ...rest, layers, own, from, ...(aside ? { aside } : {}) };
   return { model: syncDomain({ ...m, mixture: next, constraints }), restored: own.length > 0 };
 }
 
@@ -78,6 +83,8 @@ export function setOwnValue(m: WsModel, at: number, field: OwnField, patch: Part
   const layer = mix?.own ? mix.layers[at] : undefined;
   if (!mix || !layer) return m;
   const next: WsParam = { ...layer[field], ...patch };
-  if (JSON.stringify(next) === JSON.stringify(layer[field])) return m;
-  return { ...m, mixture: { ...mix, layers: mix.layers.map((l, i) => (i === at ? { ...l, [field]: next } : l)) } };
+  if (JSON.stringify(next) === JSON.stringify(layer[field]) && (field !== "msld" || mix.from?.[m.layers[at]?.id ?? ""] === undefined)) return m;
+  // A value the user has set stops following the first stack.
+  const { [m.layers[at]?.id ?? ""]: _set, ...others } = mix.from ?? {};
+  return { ...m, mixture: { ...mix, layers: mix.layers.map((l, i) => (i === at ? { ...l, [field]: next } : l)), ...(field === "msld" ? { from: others } : {}) } };
 }
