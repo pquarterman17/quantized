@@ -318,7 +318,7 @@ export default function LibraryWorkspace({ onClose }: Props) {
   useEffect(() => landOnSelection(), [containerKey, virt.virtualized]);
 
   return (
-    <section className="qzk-library-workspace" aria-label="Library workspace" ref={scrollRef}>
+    <section className="qzk-library-workspace" aria-label="Library browser" ref={scrollRef}>
       <header className="qzk-library-workspace-head">
         <div>
           <div className="qzk-library-workspace-eyebrow">Library</div>
@@ -333,7 +333,7 @@ export default function LibraryWorkspace({ onClose }: Props) {
             ))}
           </nav>
         </div>
-        <button type="button" className="qzk-library-return" onClick={close} title="Return to the unchanged active plot (Esc)">
+        <button type="button" className="qzk-library-return" onClick={close} title="Return to the unchanged active graph (Esc)">
           ← Back to plot <kbd>Esc</kbd>
         </button>
       </header>

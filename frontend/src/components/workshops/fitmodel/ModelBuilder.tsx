@@ -92,7 +92,7 @@ export default function ModelBuilder({ m }: { m: FitModelState }) {
               Remove
             </Button>
             <Button size="sm" disabled={!m.terms.length} onClick={() => { m.setTerms([]); setChosen([]); }}
-            title={m.terms.length ? "Remove every effect" : "No effects to clear yet"}>Clear</Button>
+            title={m.terms.length ? "Remove every effect" : "No effects to clear yet"}>Clear effects</Button>
           </div>
         </div>
       </div>

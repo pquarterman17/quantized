@@ -111,7 +111,7 @@ describe("saved with the sheet", () => {
     expect(widths()).toEqual({ [-1]: 90 });
   });
 
-  it("round-trips a workspace, dropping out-of-range columns and clamping", () => {
+  it("round-trips a project, dropping out-of-range columns and clamping", () => {
     const d = { ...sheet(), columnProps: { 0: { width: 140 }, 2: { width: 99999 }, 9: { width: 150 }, 1: { comment: "kept", width: -5 } } } as Dataset;
     const json = JSON.parse(serializeWorkspace({ datasets: [d] }));
     expect(json.datasets[0].columnProps[0]).toEqual({ width: 140 });

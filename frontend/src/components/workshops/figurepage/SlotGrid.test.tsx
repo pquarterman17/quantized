@@ -312,7 +312,7 @@ describe("SlotGrid dataset drop (DATASET_DND)", () => {
     fireEvent.drop(tiles[1], { dataTransfer: { getData: (t: string) => (t === "application/x-qz-dataset" ? "d7" : "") } });
     expect(props.onDropDataset).toHaveBeenCalledWith(1, "d7");
     expect(props.onDropSource).not.toHaveBeenCalled();
-    expect(tiles[1]).toHaveTextContent("Opening the plot window");
+    expect(tiles[1]).toHaveTextContent("Opening the graph window");
     expect(tiles[0]).not.toHaveTextContent("Opening");
   });
 

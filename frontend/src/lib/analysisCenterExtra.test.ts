@@ -21,9 +21,9 @@ function sheet(id = "d1"): Dataset {
   };
 }
 
-// The Analysis Center used to run its own compatibility() with no worksheet-count
+// The All analyses used to run its own compatibility() with no worksheet-count
 // or 2θ check; it now reads the same predicate table as the Analyze menu.
-describe("Analysis Center converges on the shared requirement predicates", () => {
+describe("All analyses converges on the shared requirement predicates", () => {
   it("flags Average curves with a single worksheet and clears it with two", () => {
     const one = sheet();
     const [alone] = analysisTools([action("average-curves")], one, [one]);

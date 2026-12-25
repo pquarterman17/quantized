@@ -1,4 +1,4 @@
-// Import wizard — one 1-based line field (Header / Units / Label / Data start).
+// Import with options — one 1-based line field (Header / Units / Label / Data start).
 // The wire's indices are 0-based; the field shows them 1-based, like the
 // raw-lines gutter. A buffered field: binding the input straight to
 // `index + 1` snapped a cleared "Data start line" back to "1", so typing 5

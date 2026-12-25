@@ -92,7 +92,7 @@ export default function RefLinesCard() {
       {!hasY2 && <div className="qz-hint" style={{ color: "var(--text-dim)", fontSize: 11, margin: "4px 0 2px" }}>A line on the second Y axis needs a series plotted on it.</div>}
       {refLines.length > 0 && (
         <div className="qz-hint" style={{ color: "var(--text-dim)", fontSize: 11, margin: "4px 0 2px" }}>
-          Drag a line on the plot (zoom/cursor tool) to move it.
+          Drag a line on the graph (zoom/cursor tool) to move it.
         </div>
       )}
 

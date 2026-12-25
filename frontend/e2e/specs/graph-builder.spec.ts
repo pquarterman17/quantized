@@ -75,7 +75,7 @@ test("build, save, and reopen a Graph Builder PlotSpec", async ({ page }) => {
   //    PlotSpecBar's "Saved plot recipes" list and verify the wells restore ──────
   // exact: true — a plain "Reset" substring also matches the plot toolbar's
   // unrelated "Reset View" button (aria-label).
-  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await page.getByRole("button", { name: "Reset to defaults", exact: true }).click();
   await expect(wellByTitle(page, "X").locator(".qzk-zone-chip")).toHaveCount(0);
 
   // Scoped to the `<summary>` tag: an unscoped text search for "Saved

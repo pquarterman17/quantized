@@ -2,15 +2,15 @@
 
 Every plot window in Quantized is backed by one **figure document**. The same document drives the interactive plot, the saved figure, the Publication preview and the exported file, so nothing is silently reduced between what you edit and what you publish. Export is server-rendered and **vector-first** (PDF / SVG by default).
 
-Related pages: [[Plotting|Plotting]] · [[Statistics Plots|Statistics-Plots]] · [[Origin Interop|Origin-Interop]] · [[Workspaces and Reproducibility|Workspaces-and-Reproducibility]]
+Related pages: [[Plotting|Plotting]] · [[Statistics Plots|Statistics-Plots]] · [[Origin Interop|Origin-Interop]] · [[Projects and Reproducibility|Workspaces-and-Reproducibility]]
 
 ## The figure document
 
 A figure document holds data bindings, channels, secondary and further Y axes, error bars, series order and visibility, styles, annotations, shapes, axis breaks, page setup and output settings.
 
-- **File ▸ Export ▸ Save editable figure** / **Save editable figure as…** stores it. Reopening restores an equivalent editable plot (errors, extra axes, styles, legend, annotations).
+- **Plot ▸ Templates ▸ Save figure** / **Save figure as…** stores it. Reopening restores an equivalent editable plot (errors, extra axes, styles, legend, annotations).
 - The window chrome shows a dirty marker; closing a saved figure with unsaved edits asks first.
-- Workspaces (`.dwk`) persist figures with everything else. A figure that a newer build saved with features this build does not know degrades per figure with a warning rather than refusing the whole file. See [[Workspaces and Reproducibility|Workspaces-and-Reproducibility]].
+- Projects (`.dwk`) persist figures with everything else. A figure that a newer build saved with features this build does not know degrades per figure with a warning rather than refusing the whole file. See [[Projects and Reproducibility|Workspaces-and-Reproducibility]].
 
 ## Library sections
 
@@ -23,11 +23,11 @@ Three different things live in three Library sections (plus pages):
 | **Publication figures** | Older export-preview configurations | Preview and export; promote a copy to an editable figure |
 | **Saved pages** | Multi-panel Figure Pages (below) | Open, rename, duplicate, delete |
 
-**File ▸ Export ▸ Save as plot recipe…** saves the mapping instead of the figure.
+**Plot ▸ Templates ▸ Save as plot recipe…** saves the mapping instead of the figure.
 
 ## Publication preview
 
-**File ▸ Export ▸ Publication preview…** opens the focused plot as an editing session at output size.
+**Publication preview…** (from **Ctrl+K**) opens the focused plot as an editing session at output size.
 
 - Live preview of format, style preset, DPI, fonts, tick direction and length, spines, margins, grid, legend (position, frame, title), axis limits and breaks, and an annotation editor (text, position, anchor, size, frame fill / stroke / opacity / padding).
 - Direct manipulation: drag the legend or annotations, double-click titles and axis labels to edit, right-click any element for its menu.
@@ -39,7 +39,7 @@ From Graph Builder the preview opens a detached draft; **Create Editable Figure*
 
 ## Figure Page: multi-panel composer
 
-**File ▸ Export ▸ Multi-panel export…** opens the Figure Page composer: a Fig. 1(a)-(d)-style page assembled from open plot windows, saved Publication figures and saved Editable figures.
+**File ▸ Export ▸ Multi-panel figure…** opens the Figure Page composer: a Fig. 1(a)-(d)-style page assembled from open plot windows, saved Publication figures and saved Editable figures.
 
 - Pick sources and drop or click them into slots of a grid (the grid fits itself to the panels you add). Panels are directly editable: double-click, context menu, drag a filled tile or Shift+Arrow to rearrange.
 - Layout controls: row / column gap, linked X / Y axes, aligned labels, resize mode; panel-label format and position; style preset, DPI and page size.
@@ -51,7 +51,7 @@ From Graph Builder the preview opens a detached draft; **Create Editable Figure*
 
 ## Export
 
-**File ▸ Export ▸ Export figure…** (and **Export figure (quick dialog)…**, plus direct PDF / SVG / PNG entries in the same flyout) render through matplotlib on the server.
+**File ▸ Export figure…** (and **Quick export figure…** and the direct PDF / SVG / PNG commands, from **Ctrl+K**) render through matplotlib on the server.
 
 | Option | Notes |
 |---|---|
@@ -85,7 +85,7 @@ Text with characters outside the supported subset, an unterminated run or an unk
 
 An imported multi-panel Origin page can be exported as the page it was:
 
-- **File ▸ Export ▸ Export page…** renders the panels at their true page coordinates. The dialog opens at the page's true size; markers, lines, notes, titles and legends keep Origin's size relative to the page at any size you choose. Type a width alone and the height follows; a size you type is never altered, and text that would come out under 5 pt is announced.
+- **File ▸ Export ▸ Imported Origin page…** renders the panels at their true page coordinates. The dialog opens at the page's true size; markers, lines, notes, titles and legends keep Origin's size relative to the page at any size you choose. Type a width alone and the height follows; a size you type is never altered, and text that would come out under 5 pt is announced.
 - **Export figure** keeps what the screen shows and uses the true page only when you set a page size or no frame is trusted.
 - Pages whose layers stand partly over one another export with later layers over earlier ones. A page whose size cannot be read says why Export page is refused and points to Export figure.
 

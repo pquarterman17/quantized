@@ -27,7 +27,7 @@ Common behaviour across tools:
   ([contract](https://github.com/pquarterman17/quantized/blob/main/docs/analysis_range_contract.md)).
 - Results are saved to the Library, say **Out of date** when their source
   changes, and can be reopened. See
-  [[Workspaces & Reproducibility|Workspaces-and-Reproducibility]].
+  [[Projects & Reproducibility|Workspaces-and-Reproducibility]].
 - Theory notes (formulas, sign conventions, worked examples) are in
   [docs/theory](https://github.com/pquarterman17/quantized/tree/main/docs/theory):
   [XRD](https://github.com/pquarterman17/quantized/blob/main/docs/theory/xrd.md),
@@ -64,7 +64,7 @@ Common behaviour across tools:
 
 ## Baselines
 
-**Analyze ▸ Peaks & baseline ▸ Baseline / background…** estimates and
+**Analyze ▸ Peaks and baseline ▸ Baseline…** estimates and
 subtracts a background; **Apply to N selected** runs one baseline over many
 spectra as one undo step.
 
@@ -113,7 +113,7 @@ output column.
 
 ## Magnetometry and hysteresis
 
-**Analyze ▸ Spectroscopy & magnetometry ▸ Magnetometry tools…** has tabs:
+**Analyze ▸ Magnetometry ▸ Background, units and Curie-Weiss…** has tabs:
 
 | Tab | Does |
 |---|---|
@@ -138,13 +138,13 @@ absorption spectra.
   plots τ against temperature, and the reciprocal (1/T) axis gives an
   Arrhenius plot.
 - **Transport**: sheet resistance, resistivity, mobility and Hall-effect
-  calculators live in **Tools ▸ Calculators…** (Electrical tab); see
+  calculators live in **Analyze ▸ Utilities ▸ Calculators…** (Electrical tab); see
   [[DiraCulator]] and the
   [transport theory note](https://github.com/pquarterman17/quantized/blob/main/docs/theory/transport.md).
 
 ## Signal processing
 
-**Analyze ▸ Transform & signal ▸ Signal processing…** previews, saves and
+**Analyze ▸ Signal processing ▸ All operations…** previews, saves and
 creates linked outputs (they recalculate when the source changes). Operations:
 
 - Smooth (moving average, Gaussian, Savitzky-Golay), LOWESS, median,

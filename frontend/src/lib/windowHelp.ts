@@ -65,7 +65,7 @@ const OWN_NOTES: readonly WindowNote[] = [
     windowTitle: "Small-angle scattering",
     topic: "Result conditions",
     detail:
-      "The result shows the Q unit it was read in and how it was smeared. \"Smeared: dQ\": the model is averaged over the Gaussian resolution of each point (the dQ column). \"Smeared: dQl\": it is averaged over the slit length of USANS data, so the result is for the sample; the plot is the slit-smeared curve, not a desmeared one, and the slit width is not used. \"Not smeared\": no resolution column was picked, so the model is compared with the data as if the instrument were perfect. The power law and the model fit are smeared; Guinier and the derived plots use the data as measured. When no errors were given, the ± comes from the scatter of the points about the line (chip \"± from scatter\"). The same models in Curve fit (category SANS) are smeared by the X uncertainty bound to the data, or by a column named dQl.",
+      "The result shows the Q unit it was read in and how it was smeared. \"Smeared: dQ\": the model is averaged over the Gaussian resolution of each point (the dQ column). \"Smeared: dQl\": it is averaged over the slit length of USANS data, so the result is for the sample; the graph is the slit-smeared curve, not a desmeared one, and the slit width is not used. \"Not smeared\": no resolution column was picked, so the model is compared with the data as if the instrument were perfect. The power law and the model fit are smeared; Guinier and the derived plots use the data as measured. When no errors were given, the ± comes from the scatter of the points about the line (chip \"± from scatter\"). The same models in Curve fit (category SANS) are smeared by the X uncertainty bound to the data, or by a column named dQl.",
   },
   {
     id: "sans-q-unit",
@@ -134,7 +134,7 @@ const OWN_NOTES: readonly WindowNote[] = [
   {
     id: "curve-measure-levels",
     window: "curve-measure",
-    windowTitle: "Curve measurements",
+    windowTitle: "Crossings and rise time",
     topic: "Levels, crossings and comparison",
     detail:
       "Both curves of a comparison are read as drawn (straight lines between points) and compared where their X ranges overlap. Left empty, the low (base) and high (top) levels are the IEEE Std 181-2011 histogram state levels: the fullest bin of the lower and of the upper half of a 100-bin histogram of Y (the median of that bin's samples), so noise, spikes and the edge itself do not move them. A trace with no clear two-level shape (a ramp, a pure exponential, an oscillation) is refused with a reason rather than guessed; type the level to measure it anyway. The two percentages (10 / 90 %, or 20 / 80 %) are fractions of the step height above the low level. Noise makes a step cross a level several times: each level's time is the median of those crossings inside the transition, so the rise time is not biased short. With a dead band the curve counts as above the level only once it is more than that far over it, and below only once it is that far under, so noise near the level gives one crossing, not a burst. A plateau result saved with the band estimate keeps its numbers as saved; re-measure it with state levels to update them.",
@@ -153,7 +153,7 @@ const OWN_NOTES: readonly WindowNote[] = [
     windowTitle: "Curve fit",
     topic: "Weighting",
     detail:
-      "With weighting \"None\" the fit uses equal weights and ignores a Y uncertainty column on the plot; choose \"Y error column\" to weight by it. When the column cannot weight the fit, the reason is shown and equal weights are used.",
+      "With weighting \"None\" the fit uses equal weights and ignores a Y uncertainty column on the graph; choose \"Y error column\" to weight by it. When the column cannot weight the fit, the reason is shown and equal weights are used.",
   },
   {
     id: "curvefit-convergence",
@@ -289,7 +289,7 @@ const OWN_NOTES: readonly WindowNote[] = [
     windowTitle: "Optical gap",
     topic: "Signal and fit range",
     detail:
-      "The gap does not depend on the scale of α, so absorbance works as is; give a thickness to put α in 1/cm. For transmittance α = −ln(T) / d; use a reflection-corrected T when reflection is not negligible. Leave the fit range empty to detect the straight section of the edge; for the best gap, choose the window by eye on the plot.",
+      "The gap does not depend on the scale of α, so absorbance works as is; give a thickness to put α in 1/cm. For transmittance α = −ln(T) / d; use a reflection-corrected T when reflection is not negligible. Leave the fit range empty to detect the straight section of the edge; for the best gap, choose the window by eye on the graph.",
   },
   {
     id: "optgap-batch",
@@ -313,7 +313,7 @@ const OWN_NOTES: readonly WindowNote[] = [
     windowTitle: "Find peaks",
     topic: "Editing peaks",
     detail:
-      "While editing, click the plot to add a peak and click a peak marker to remove it. Press Esc to stop.",
+      "While editing, click the graph to add a peak and click a peak marker to remove it. Press Esc to stop.",
   },
   {
     id: "search-scope",

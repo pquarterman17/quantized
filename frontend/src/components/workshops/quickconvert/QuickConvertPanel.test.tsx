@@ -1,4 +1,4 @@
-// The in-app Quick Convert: opened by its File-menu command, closed by Esc and the
+// The in-app Convert files: opened by its File-menu command, closed by Esc and the
 // title-bar close, and the standalone page mounts only the converter.
 
 import { render, screen, waitFor } from "@testing-library/react";
@@ -22,10 +22,10 @@ beforeEach(() => {
   useApp.setState({ toolWindowLayout: {} });
 });
 
-describe("Quick Convert panel", () => {
+describe("Convert files panel", () => {
   it("the File-menu command opens it", async () => {
     const cmd = buildAppActions(useApp.getState).find((a) => a.id === "quick-convert");
-    expect(cmd?.label).toBe("Quick convert…");
+    expect(cmd?.label).toBe("Convert files…");
     expect(cmd?.group).toBe("File");
     void cmd?.run();
     await waitFor(() => expect(useQuickConvertPanel.getState().open).toBe(true));
@@ -52,9 +52,9 @@ describe("standalone page", () => {
   it("renders the converter prefilled with the launcher's files and nothing of the app", async () => {
     document.title = "x";
     const { container } = render(<QuickConvertPage />);
-    expect(screen.getByRole("heading", { name: "Quick convert" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Convert files" })).toBeTruthy();
     expect(await screen.findByText("a.dat")).toBeTruthy();
-    expect(document.title).toBe("Quick convert");
+    expect(document.title).toBe("Convert files");
     expect(container.querySelector(".qzk-library, .qzk-stage, .qzk-menubar")).toBeNull();
     // UX11-C N11: a way back to the full app.
     expect(screen.getByRole("link", { name: /back to quantized/i })).toHaveAttribute("href", "/");

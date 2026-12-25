@@ -114,12 +114,12 @@ describe("SIMS Region over a chosen range", () => {
     expect(vi.mocked(measureSimsRegion).mock.calls.length).toBe(calls);
   });
 
-  it("a drag is enabled while the plot's X is the depth axis, and off, with the reason, when it is a column", async () => {
+  it("a drag is enabled while the graph's X is the depth axis, and off, with the reason, when it is a column", async () => {
     await shown();
     fireEvent.click(header());
     expect(screen.getByRole("button", { name: "Drag on plot" })).toBeEnabled();
     act(() => { useApp.setState({ xKey: 0 }); });
     expect(screen.getByRole("button", { name: "Drag on plot" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Drag on plot" })).toHaveAttribute("title", "the plot's X is B, this tool reads Depth");
+    expect(screen.getByRole("button", { name: "Drag on plot" })).toHaveAttribute("title", "the graph's X is B, this tool reads Depth");
   });
 });

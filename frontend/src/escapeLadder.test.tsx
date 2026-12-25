@@ -53,7 +53,7 @@ describe("the Escape ladder, one rung per key (R7)", () => {
     }
     render(<Harness />);
 
-    await pressEscape(screen.getByLabelText("Library workspace"));
+    await pressEscape(screen.getByLabelText("Library browser"));
     expect(screen.getByText("stage")).toBeInTheDocument();
     expect(useApp.getState().plotTool).toBe("zoom");
 

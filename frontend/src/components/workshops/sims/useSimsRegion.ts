@@ -185,7 +185,7 @@ export function useSimsRegion(active: boolean): SimsRegionState {
       });
       addReportWithProvenance(title, report, dataset.id);
       rememberRun();
-      toast("added the region measures to Reports", "ok");
+      toast("added the region measures to the report", "ok");
     } catch (e) {
       toast(message(e, "could not add the report"), "danger");
     } finally {

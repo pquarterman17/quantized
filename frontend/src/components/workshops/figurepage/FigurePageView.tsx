@@ -92,7 +92,7 @@ export default function FigurePageView() {
   return (
     <ToolWindow
       id="figurepage"
-      title={`Multi-panel export — ${p.name}${p.dirty ? " •" : ""}`}
+      title={`Multi-panel figure — ${p.name}${p.dirty ? " •" : ""}`}
       width={840}
       onClose={requestClose}
     >
@@ -290,9 +290,9 @@ export default function FigurePageView() {
           <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
             Click sources in order to fill the page; this builds the labelled (a)/(b) export page, unlike Library &#8250; Panel: side by side.
           </div>
-          <SourceList heading="Plot windows" sources={p.windowSources} onPick={p.assignToNext} />
-          <Button onClick={p.addPlotAgain} disabled={!p.canAddPlotAgain} title="A second panel from the same file: copies the selected panel's plot window (its view, not its data) into the next slot">
-            Add this plot again
+          <SourceList heading="Graph windows" sources={p.windowSources} onPick={p.assignToNext} />
+          <Button onClick={p.addPlotAgain} disabled={!p.canAddPlotAgain} title="A second panel from the same file: copies the selected panel's graph window (its view, not its data) into the next slot">
+            Add this graph again
           </Button>
           <div style={{ height: 4 }} />
           <DatasetSourceList sources={p.datasetSources} onPick={p.assignDataset} />

@@ -68,7 +68,7 @@ export default function ModelFitStep({ w }: { w: PeakWizardState }) {
       )}
       {r && m.stale && (
         <OutOfDateNote block>
-          the parameters changed since this fit — its curves are off the plot and it cannot be
+          the parameters changed since this fit — its curves are off the graph and it cannot be
           integrated or reported until you Refit.
         </OutOfDateNote>
       )}

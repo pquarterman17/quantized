@@ -10,7 +10,7 @@ export const WINDOW_NOTES_A: readonly WindowNote[] = [
     windowTitle: "Analysis result",
     topic: "Result figures",
     detail:
-      "Figures from statistical and result tables are frozen from the saved tables. They remain reproducible if the source changes, and open as ordinary editable Quantized figures. For a fit result, Open plot and Send to report regenerate the fitted curve from the saved model and parameters. Build source figure starts an editable draft from the recorded source curve, and the saved figure keeps the fitted curve on pages and in exports. For a peak-table result, the actions plot the recorded source curve only: the peak table and CSV preserve the fitted values, but a reusable fitted curve is not stored in the result. For other results, figures use the result's recorded output (or source) and channels; Build figure opens an editable draft, and Send to report captures the configured plot.",
+      "Figures from statistical and result tables are frozen from the saved tables. They remain reproducible if the source changes, and open as ordinary editable Quantized figures. For a fit result, Open plot and Add to report regenerate the fitted curve from the saved model and parameters. Build source figure starts an editable draft from the recorded source curve, and the saved figure keeps the fitted curve on pages and in exports. For a peak-table result, the actions plot the recorded source curve only: the peak table and CSV preserve the fitted values, but a reusable fitted curve is not stored in the result. For other results, figures use the result's recorded output (or source) and channels; Build figure opens an editable draft, and Add to report captures the configured plot.",
   },
   {
     id: "analysis-result-fit-statistics",
@@ -234,12 +234,12 @@ export const WINDOW_NOTES_A: readonly WindowNote[] = [
     windowTitle: "Figure builder",
     topic: "Grouped reference lines",
     detail:
-      "A grouped stick pattern is edited in the live plot Inspector, not in this panel.",
+      "A grouped stick pattern is edited in the graph's Format panel, not in this panel.",
   },
   {
     id: "figurepage-save-and-draft",
     window: "figurepage",
-    windowTitle: "Multi-panel export",
+    windowTitle: "Multi-panel figure",
     topic: "Saving a page",
     detail:
       "Export works now. To save this page, first save its unsaved plots as editable figures (the title-bar Save button; hover for which). A page that was never saved is kept in the project file as a draft while this window is open; closing the window asks first, then discards it.",
@@ -247,7 +247,7 @@ export const WINDOW_NOTES_A: readonly WindowNote[] = [
   {
     id: "figurepage-sources",
     window: "figurepage",
-    windowTitle: "Multi-panel export",
+    windowTitle: "Multi-panel figure",
     topic: "Filling the page",
     detail:
       "Click sources in order to fill the page. Library › Panel: side by side only arranges windows on screen; this dialog builds the labelled (a)/(b) export page.",

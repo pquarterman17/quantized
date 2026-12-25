@@ -69,7 +69,7 @@ describe("stale result recovery", () => {
     const edited = { ...source, data: { ...source.data, values: [[9], [2], [4]] } };
     useApp.setState({ datasets: [edited], analysisResults: [distribution()], openAnalysisResultId: "distribution" });
     const panel = openBook();
-    expect(within(panel).getByRole("button", { name: "Send to report: Summary" })).toBeDisabled();
+    expect(within(panel).getByRole("button", { name: "Add to report: Summary" })).toBeDisabled();
     expect(within(panel).getByRole("button", { name: "Copy table: Summary" })).toBeEnabled();
   });
 

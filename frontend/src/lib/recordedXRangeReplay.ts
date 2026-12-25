@@ -58,7 +58,7 @@ export function planRecordedXRange(result: AnalysisResult, datasets: readonly Da
   // source fingerprint and cannot see an exclusion or a Data Filter change, while a window is read on the analysis VIEW. So the
   // view must be the one the output was computed on, anywhere in the sheet.
   if (committed && !sameFingerprint(recordedComputedOn(result), analysisDataFingerprint(source))) {
-    return no(`The rows of “${source.name}” that count (exclusions, Data Filter) or its data changed since this result was saved, so ${label} would be other rows. Run the analysis again.`);
+    return no(`The rows of “${source.name}” that count (exclusions, filter) or its data changed since this result was saved, so ${label} would be other rows. Run the analysis again.`);
   }
   return { ok: true, datasetId: source.id, sourceName: source.name, range, label };
 }

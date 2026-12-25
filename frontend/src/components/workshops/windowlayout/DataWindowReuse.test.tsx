@@ -1,7 +1,7 @@
 // C12 (acceptance pass 5): a bare "show the worksheet" request (View > Worksheet, the
 // Mirror column… and Set column values… commands) while the Data window already shows
 // that sheet raises the Data window; it never adds a second window ("sheetB.csv (2)")
-// onto the same sheet. "Plot | Data side by side" applied twice leaves one Data window.
+// onto the same sheet. "Graph and worksheet side by side" applied twice leaves one Data window.
 // Through the real store and the real LayoutHost.
 
 import { act, render, waitFor } from "@testing-library/react";
@@ -60,7 +60,7 @@ afterEach(() => void ((window as { innerWidth: number }).innerWidth = 1024));
 
 
 const dataRegions = () => document.querySelectorAll('[data-wl-window="data"]');
-const plotData = () => pickLayout("Plot | Data side by side");
+const plotData = () => pickLayout("Graph and worksheet side by side");
 const wsWindows = () => s().plotWindows.filter((w) => w.kind === "worksheet");
 
 describe("one window per sheet in the window layout", () => {

@@ -277,7 +277,7 @@ export function rankActions(
     // "Peaks list"); a half-typed second word counts too ("curve f").
     if (p.labelText.startsWith(`${phrase} `) || (terms.length > 1 && p.labelText.startsWith(phrase))) score += LABEL_PREFIX;
     score += usageBoost(usage[a.id], now);
-    score -= a.label.length * 0.01; // shorter label wins an otherwise equal match
+    score -= a.label.replace(/…$/, "").length * 0.01; // shorter name wins an otherwise equal match ("…" is not part of it)
     out.push({ a, score, hits: [...hits].sort((x, y) => x - y) });
   }
   return out.sort((x, y) => y.score - x.score);

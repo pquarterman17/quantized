@@ -108,9 +108,9 @@ export const rangeLinkDependants: NamedRangeDependants = {
   find: (s, id) => {
     const out: NamedRangeDependant[] = [];
     const name = (datasetId: string | null | undefined): string => s.datasets.find((d) => d.id === datasetId)?.name ?? "a worksheet";
-    if (s.rowRange?.named === id) out.push({ kind: "plot", label: `the plot of ${name(s.activeId)}` });
+    if (s.rowRange?.named === id) out.push({ kind: "plot", label: `the graph of ${name(s.activeId)}` });
     for (const w of s.plotWindows) {
-      if (w.kind === "plot" && w.id !== s.focusedWindowId && windowRange(w)?.named === id) out.push({ kind: "plot", label: `plot window "${w.title}" (${name(plotWindowDatasetId(w))})` });
+      if (w.kind === "plot" && w.id !== s.focusedWindowId && windowRange(w)?.named === id) out.push({ kind: "plot", label: `graph window "${w.title}" (${name(plotWindowDatasetId(w))})` });
     }
     for (const d of s.editableFigures) {
       if (figureRange(d)?.named === id) out.push({ kind: "figure", label: `the editable figure "${d.name}" (${name(d.bindings.datasetId)})` });

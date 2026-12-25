@@ -104,7 +104,7 @@ describe("through a .dwk round trip", () => {
     expect(useApp.getState().staleDatasets).toContain("out");
   });
 
-  it("an unedited workspace stays current, and loading is never read as an edit", () => {
+  it("an unedited project stays current, and loading is never read as an edit", () => {
     const g = g0();
     setState([g, out], [fitAnalysisResult(g, spec), linked(g)]);
     reload();

@@ -6,7 +6,7 @@ import { expect, test } from "@playwright/test";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 
-test("Tab to the plot, ArrowRight shows a readout, + zooms, Home resets", async ({ page }) => {
+test("Tab to the graph, ArrowRight shows a readout, + zooms, Home resets", async ({ page }) => {
   await gotoApp(page);
   const chooser = page.waitForEvent("filechooser");
   await page.keyboard.press("Control+k");

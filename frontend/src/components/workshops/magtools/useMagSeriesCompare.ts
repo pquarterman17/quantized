@@ -17,7 +17,7 @@ export function useMagSeriesCompare() {
   const picked = useMemo(() => pickCompareIds(active?.id ?? null, selectedIds), [active?.id, selectedIds]);
   const problem = picked.problem
     ?? (!channel ? "The plotted response has no name, so other worksheets cannot be matched to it." : null)
-    ?? (xKey !== null ? "The comparison reads each worksheet's own X axis; set the plot X to the worksheet's X axis first." : null);
+    ?? (xKey !== null ? "The comparison reads each worksheet's own X axis; set the graph X to the worksheet's X axis first." : null);
   const liveKey = compareKey(picked.ids, channel);
   const datasets = useApp((s) => s.datasets);
   const liveInputs = datasetsInputsToken(picked.ids, datasets);

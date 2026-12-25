@@ -24,12 +24,12 @@ describe("JMP_TIPS content", () => {
       .filter((action) => action.description)
       .map((action) => actionToHelpItem(action).title);
     const referenced = [
-      "Data filter",
+      "Filter",
       "Tabulate",
       "Split by column value",
-      "Join datasets by key",
-      "Stack columns to long form",
-      "Unstack by category to wide form",
+      "Join by key",
+      "Stack columns",
+      "Unstack columns",
       "Graph builder",
       "Distribution",
       "Test chooser",

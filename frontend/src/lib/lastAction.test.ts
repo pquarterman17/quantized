@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Action } from "../store/commands";
 import { lastDialogCommand, noteCommand, opensDialog, rememberRepeat, repeatLastAction, resetLastActionForTests } from "./lastAction";
 
-const act = (id: string, label: string, extra: Partial<Action> = {}): Action => ({ id, group: "Analyze", label, run: () => {}, ...extra });
+const act = (id: string, label: string, extra: Partial<Action> = {}): Action => ({ id, group: "Analyze", label, opensDialog: label.endsWith("…"), run: () => {}, ...extra });
 
 beforeEach(resetLastActionForTests);
 
@@ -44,7 +44,7 @@ describe("repeat last action", () => {
 });
 
 describe("reopen last dialog", () => {
-  it("remembers the last ellipsis command, not destructive or per-entity ones", () => {
+  it("remembers the last dialog command, not destructive or per-entity ones", () => {
     noteCommand(act("curvefit", "Curve fit…"));
     noteCommand(act("rm", "Remove all…", { danger: true }));
     noteCommand(act("proj", "Reopen Foo…", { perEntity: true }));
@@ -56,8 +56,10 @@ describe("reopen last dialog", () => {
     const fresh = act("curvefit", "Curve fit…");
     expect(lastDialogCommand([fresh])).toBe(fresh);
   });
-  it("opensDialog follows the ellipsis convention", () => {
-    expect(opensDialog({ label: "Open…" })).toBe(true);
-    expect(opensDialog({ label: "Open" })).toBe(false);
+  it("is decided by the command's property, not by its label", () => {
+    expect(opensDialog({ opensDialog: true })).toBe(true);
+    noteCommand(act("help", "Help", { opensDialog: true }));
+    noteCommand(act("run", "Run it…", { opensDialog: false }));
+    expect(lastDialogCommand()?.id).toBe("help");
   });
 });

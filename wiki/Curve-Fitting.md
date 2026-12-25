@@ -155,7 +155,7 @@ In short:
   values ([[Origin-Interop]]).
 - **Recalculation**: when the data, weighting or settings change, results are
   marked **Out of date** and "→ Report", bands and output wait for a new fit.
-  **Data ▸ Recalculation ▸ Recalc mode** cycles Auto, Manual and None;
+  **Data ▸ Recalculate** sets the mode to Automatic, Manual or Off;
   **Recalculate now** reruns on demand.
 - **Line of fit, LOWESS and density ellipse** overlays for any plot are in
   the Inspector's **Fit overlays** card.

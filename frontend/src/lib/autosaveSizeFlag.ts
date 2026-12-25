@@ -3,7 +3,7 @@
 // with, and the test for it.
 
 /** What every size explanation (lib/autosaveSizeHint.ts) starts with. */
-export const SIZE_ERROR_PREFIX = "workspace too large to autosave";
+export const SIZE_ERROR_PREFIX = "project too large to autosave";
 
 /** Is a stored health error one of those explanations? */
 export function isAutosaveSizeError(error: string | null | undefined): boolean {

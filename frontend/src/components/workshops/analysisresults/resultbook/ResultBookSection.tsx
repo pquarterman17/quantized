@@ -60,8 +60,8 @@ export function savedBookSection(
         onClick={() => actions.onCopy(section.tableIndex)}>Copy table</Button>
       <Button size="sm" disabled={actions.disabled || actions.reportBlocked !== null}
         title={actions.reportBlocked ?? `Adds the “${section.title}” table to the report.`}
-        aria-label={`Send to report: ${section.title}`}
-        onClick={() => actions.onReport(section.tableIndex)}>Send to report</Button>
+        aria-label={`Add to report: ${section.title}`}
+        onClick={() => actions.onReport(section.tableIndex)}>Add to report</Button>
       <Button size="sm" disabled={actions.disabled || section.freezeBlocked !== null} aria-label={`Open as worksheet: ${section.title}`}
         title={section.freezeBlocked ? `Can't open as a worksheet: ${section.freezeBlocked}.` : "Creates an independent worksheet from this saved table and opens it."}
         onClick={() => actions.onOpenTable(section.tableIndex)}>Open as worksheet</Button>
