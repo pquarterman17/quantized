@@ -8,6 +8,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **Technique guidance.** The status bar names what the shown dataset is taken to be (XRD, Magnetometry, Reflectivity, Unknown and so on); press it for the tools that fit, the general tools, and to correct it. The correction is saved with the project. When an import does not say what the data is but its columns suggest a technique, a "What is this?" row asks; nothing is guessed for you.
+- **Analyze > Recent and suggested** lists your last five tools, the tools for the data's technique, and Set technique.
+- A menu row or button that cannot act links to the step that fixes it (Import data, Select a dataset, Open a graph).
+- **A simpler start page:** Open, Import data, Sample data and your recent projects. The quick examples are now under Sample data; Paste and Import with options stay in the menus.
+
 - **Reflectivity uncertainty says when the model does not fit:** if even the best sample is far from the data (reduced χ² above 4), or many samples are far worse than the best one, the panel, the notes and the report say so beside the convergence statement. When another orientation of the magnetic angles predicts the same data (30° and 150° with spin-flip data alone), the result names it.
 - **Reflectometry: a second magnetic domain with its own magnetic profile.** The second domain can stay a scaled copy of the first (the default) or take a magnetic SLD and angle per magnetic layer, with the structure shared. (#2065)
 - **Identify phases (XRD search/match).** Analyze > Identify phases matches observed peaks against the built-in phases, your CIF files and reference patterns, using intensities computed from the structure. It handles mixtures, textured films on a substrate and a sample shift, says how far the evidence goes and what else fits, and saves the result with labeled peaks.

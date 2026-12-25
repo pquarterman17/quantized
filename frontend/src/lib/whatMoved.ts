@@ -49,6 +49,10 @@ const MOVED_LISTS: readonly (readonly [string, string])[] = [
   ["Edit ▸ Undo history", "Edit ▸ History"],
   ["File ▸ Recent", "File ▸ Open recent"],
   ["File ▸ Manage recent", "File ▸ Open recent ▸ Remove from list, or Clear recent"],
+  ["Start page ▸ Paste from clipboard", "Edit ▸ Paste data (Ctrl+V)"],
+  ["Start page ▸ Add demo dataset", "Start page ▸ Sample data… (the old demo is in the command search)"],
+  ["Start page ▸ Import with options…", "File ▸ Import with options…"],
+  ["Library ▸ Try an example", "Start page ▸ Sample data… ▸ Quick examples"],
 ];
 
 const plain = (label: string): string => label.replace(/…$/, "");

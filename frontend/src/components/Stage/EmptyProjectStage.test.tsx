@@ -4,7 +4,7 @@
 // actually centres it (the bare .qzk-empty-project rule lost to
 // .qzk-stage-cell's display:flex and the card sat at the top).
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,34 +12,57 @@ const { runOpen, runImportEntry } = vi.hoisted(() => ({ runOpen: vi.fn(), runImp
 vi.mock("../../lib/openWorkspaceCommand", () => ({ openWorkspaceCommand: () => runOpen }));
 vi.mock("../../lib/importEntry", () => ({ runImportEntry }));
 
+vi.mock("../../commands/recentProjectsCommands", async (orig) => ({ ...(await orig<object>()), openRecentProject: vi.fn() }));
+
 import EmptyProjectStage from "./EmptyProjectStage";
+import { openRecentProject } from "../../commands/recentProjectsCommands";
+import { useLearningDialogs } from "../../store/learningDialogs";
+import { useRecentProjects } from "../../store/recentProjects";
 import { useApp } from "../../store/useApp";
 
 beforeEach(() => {
   runOpen.mockClear();
   runImportEntry.mockClear();
+  vi.mocked(openRecentProject).mockClear();
   useApp.setState({ datasets: [] });
+  useRecentProjects.setState({ recentProjects: [] });
+  useLearningDialogs.setState({ open: null });
 });
 
 describe("EmptyProjectStage", () => {
-  it("names the four primary actions like the File menu and keeps shortcuts out of the names", () => {
+  it("offers Open, Import data, Sample data and nothing else; the Import shortcut stays out of its name", () => {
     render(<EmptyProjectStage />);
     const imp = screen.getByRole("button", { name: "Import data…" });
     expect(imp).toHaveAttribute("aria-keyshortcuts", expect.stringMatching(/^(Control|Meta)\+O$/));
     expect(imp).toHaveTextContent(/(Ctrl\+|⌘)O/); // shown visibly (UX-Q: "Ctrl+O" off macOS)
-    expect(screen.getByRole("button", { name: "Paste from clipboard" })).toHaveAttribute("aria-keyshortcuts");
-    expect(screen.getByRole("button", { name: "Open project…" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add demo dataset" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Open…", expect.stringContaining("Import data…"), "Sample data…"]);
+    expect(screen.queryByRole("region", { name: "Recent projects" })).toBeNull();
   });
 
-  it("opens with the drop-or-Open prompt and the shortcut that reaches Import (u1)", () => {
+  it("Sample data opens the sample gallery", () => {
     render(<EmptyProjectStage />);
-    expect(screen.getByText(/Drop a data file here, or use Import data… \((Ctrl\+|⌘)O\)/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Sample data…" }));
+    expect(useLearningDialogs.getState().open).toBe("gallery");
+  });
+
+  it("lists recent projects; a double-click starts ONE reopen", async () => {
+    let finish: () => void = () => {};
+    vi.mocked(openRecentProject).mockReturnValueOnce(new Promise<never>((r) => (finish = r as () => void)));
+    useRecentProjects.setState({ recentProjects: [{ name: "analysis.dwk", path: "/work/analysis.dwk", at: new Date().toISOString() }] });
+    render(<EmptyProjectStage />);
+    const row = screen.getByRole("button", { name: /analysis\.dwk/ });
+    fireEvent.click(row);
+    fireEvent.click(row);
+    expect(openRecentProject).toHaveBeenCalledTimes(1);
+    expect(openRecentProject).toHaveBeenCalledWith("analysis.dwk", "/work/analysis.dwk");
+    await act(async () => finish());
+    fireEvent.click(row); // settled: a later, deliberate click reopens again
+    expect(openRecentProject).toHaveBeenCalledTimes(2);
   });
 
   it("Open runs the open-workspace command's body", () => {
     render(<EmptyProjectStage />);
-    fireEvent.click(screen.getByRole("button", { name: "Open project…" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open…" }));
     expect(runOpen).toHaveBeenCalledTimes(1);
   });
 
@@ -47,20 +70,6 @@ describe("EmptyProjectStage", () => {
     render(<EmptyProjectStage />);
     fireEvent.click(screen.getByRole("button", { name: "Import data…" }));
     expect(runImportEntry).toHaveBeenCalledTimes(1);
-  });
-
-  it("Demo adds a dataset through the demo command in one click", () => {
-    render(<EmptyProjectStage />);
-    fireEvent.click(screen.getByRole("button", { name: "Add demo dataset" }));
-    expect(useApp.getState().datasets).toHaveLength(1);
-    expect(useApp.getState().datasets[0].name).toMatch(/^demo-\d+\.dat$/);
-  });
-
-  it("Import with options opens the wizard", () => {
-    useApp.setState({ importWizardOpen: false } as never);
-    render(<EmptyProjectStage />);
-    fireEvent.click(screen.getByRole("button", { name: "Import with options…" }));
-    expect(useApp.getState().importWizardOpen).toBe(true);
   });
 
   it("styles the card with a selector that outranks .qzk-stage-cell", () => {
