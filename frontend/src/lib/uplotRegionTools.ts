@@ -27,7 +27,10 @@ function firstVisibleCol(u: uPlot): number {
   return u.series.length > 1 ? 1 : 0;
 }
 
-type Drawn = Pick<PlotPayload, "series" | "yShift" | "xAff" | "blockRows" | "xStep">;
+type Drawn = Pick<PlotPayload, "series" | "yShift" | "xAff" | "blockRows" | "xStep"> & { data?: PlotPayload["data"] };
+
+/** The rows a result is computed from: the payload's own, never `u.data`, whose values <= 0 are blanked on a log axis. */
+const rowsOf = (u: uPlot, drawn?: Drawn) => (drawn?.data ?? u.data) as never;
 
 /** Drawn column `col` in the data's own values (lift / offset / factor / per-curve X map undone, lib/curveStage.ts),
  *  with the maps that put a data value back on screen. */
@@ -74,7 +77,6 @@ export function integratePlugin(
 ): uPlot.Plugin {
   // Live band in DATA x-coords while dragging (null = not dragging).
   let band: { x0: number; x1: number } | null = null;
-
   return {
     hooks: {
       ready:
@@ -111,7 +113,7 @@ export function integratePlugin(
                   onIntegrate({
                     xlo: Math.min(x0, x1),
                     xhi: Math.max(x0, x1),
-                    area: trueArea(u.data as never, col, x0, x1, opts.drawn),
+                    area: trueArea(rowsOf(u, opts.drawn), col, x0, x1, opts.drawn),
                   });
                 };
                 ownerDoc(u.over).addEventListener("mousemove", onMove);
@@ -231,7 +233,7 @@ export function fwhmPlugin(
                     u.valToPos(x1, "x", true) - u.valToPos(x0, "x", true),
                   );
                   const col = firstVisibleCol(u);
-                  const t = col ? trueCurve(u.data as never, col, opts.drawn) : null;
+                  const t = col ? trueCurve(rowsOf(u, opts.drawn), col, opts.drawn) : null;
                   // the series' own name decides whether its band is a dip (a transmittance), as everywhere in Peaks
                   const dir = resolvePeakDirection("auto", { labels: [String(u.series[col]?.label ?? "")] }, 0).direction;
                   const r = t && dpx >= 6 ? fwhm(t.xs, t.ys as (number | null)[], t.x(x0), t.x(x1), dir) : null;
@@ -275,7 +277,7 @@ export function fwhmPlugin(
         const col = result.curve == null ? firstVisibleCol(u) : u.series.findIndex((s, i) => i > 0 && String(s.label ?? "") === result.curve);
         if (col < 1 || !u.data[col]) return; // that curve is no longer plotted
         const scale = u.series[col]?.scale ?? "y";
-        const t = trueCurve(u.data as never, col, opts?.drawn); // the result is in data values
+        const t = trueCurve(rowsOf(u, opts?.drawn), col, opts?.drawn); // the result is in data values
         const cx = u.valToPos(t.sx(result.center), "x", true);
         const apexY = u.valToPos(t.sy(result.height), scale, true);
         const halfY = u.valToPos(t.sy(result.half), scale, true);

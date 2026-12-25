@@ -176,6 +176,7 @@ export function statsPlugin(
   color: string,
   series?: readonly { aff?: [number, number]; hosted?: [number, number, string]; muted?: boolean; selected?: boolean }[], // per-curve Y offsets (lib/curveOffsets.ts): the statistics are of the true values
   yShift?: readonly number[], // the waterfall lift, taken back off the same way
+  rows?: uPlot.AlignedData, // the payload's own rows: u.data has its values <= 0 blanked on a log axis
 ): uPlot.Plugin {
   // Live band in DATA x-coords (null = nothing selected yet).
   let band: { x0: number; x1: number } | null = null;
@@ -192,7 +193,7 @@ export function statsPlugin(
       labels.push(typeof lbl === "string" ? lbl : `series ${s}`);
       visible.push(u.series[s]?.show !== false);
     }
-    const raw = u.data as unknown as (number | null)[][];
+    const raw = (rows ?? u.data) as unknown as (number | null)[][];
     const data = raw.map((col, s) => {
       if (s === 0) return col;
       const meta = series?.[s - 1];
