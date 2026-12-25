@@ -2,7 +2,7 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { fftAxisOf, fftSpacingProblem } from "../../../lib/gadgetFftColumn";
+import { fftAxisOf, fftEvenGrid } from "../../../lib/gadgetFftColumn";
 import type { SignalRange } from "../../../lib/signalRange";
 import type { DataStruct, Dataset } from "../../../lib/types";
 import { callBaseline } from "../baseline/baselineCall";
@@ -74,10 +74,26 @@ describe("output units and refusals", () => {
     expect(fftAxisOf("cm^-1").x_column_unit).toBe("cm");
     expect(fftAxisOf("").x_column_unit).toBe("");
   });
-  it("refuses an uneven FFT axis only", () => {
-    expect(fftSpacingProblem([0, 0.1, 0.2, 0.30000001])).toBeNull();
-    expect(fftSpacingProblem([0, 0.1, 0.2, 1.2, 2.2])).not.toBeNull();
-    expect(fftSpacingProblem([1, 1, 1, 1])).not.toBeNull();
+  const axis = (n: number, f: (i: number) => number) => Array.from({ length: n }, (_, i) => f(i));
+  it.each([
+    ["timing jitter", axis(1000, (i) => i * 0.1 + 0.002 * Math.sin(i * 12.9898))],
+    ["a step of 1/30 rounded to 3 decimals", axis(1000, (i) => Math.round((i / 30) * 1000) / 1000)],
+    ["a step of 0.0125 rounded to 3 decimals", axis(1000, (i) => Math.round(i * 12.5) / 1000)],
+  ])("transforms %s on the even grid with the mean step", (_name, x) => {
+    const grid = fftEvenGrid(x)!;
+    expect(grid).toHaveLength(x.length);
+    expect(grid[0]).toBe(x[0]);
+    expect(grid[999]).toBeCloseTo(x[999]!, 9);
+    expect(grid[1]! - grid[0]!).toBeCloseTo((x[999]! - x[0]!) / 999, 12);
+  });
+  it.each([
+    ["one missing row", axis(1000, (i) => (i < 500 ? i : i + 1) * 0.1)],
+    ["a missing row near the start", axis(1000, (i) => (i < 1 ? i : i + 1) * 0.1)],
+    ["a change of step", [0, 0.1, 0.2, 1.2, 2.2]],
+    ["a single X value", [1, 1, 1, 1]],
+    ["a non-finite X", [0, 1, 2, Infinity]],
+  ])("refuses %s", (_name, x) => {
+    expect(fftEvenGrid(x)).toBeNull();
   });
   it("keeps units on a spectroscopy-extras worksheet", () => {
     const input = { x: [1, 2], channels: [{ index: 0, label: "a", y: [1, 2], unit: "counts" }], xLabel: "k", xUnit: "cm^-1" };

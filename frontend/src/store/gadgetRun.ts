@@ -15,7 +15,7 @@ import { directionField, resolvePeakDirection } from "../lib/peakDirection";
 import { analysisDataFingerprint } from "../lib/analysisResultFreshness";
 import { statsDescriptive } from "../lib/api/statsDescriptive";
 import { centralDifference, sortByX } from "../lib/differentiate";
-import { fftAxisOf, fftColumnOf, fftOutputOf, fftRequestFor, fftSpacingProblem } from "../lib/gadgetFftColumn";
+import { FFT_UNEVEN_X, fftAxisOf, fftColumnOf, fftEvenGrid, fftOutputOf, fftRequestFor } from "../lib/gadgetFftColumn";
 import { xUnitOf } from "../lib/errorRoles";
 import { holdFitRecord } from "../lib/unlistedFitRecords";
 import { quickFitRecordInput } from "../lib/fitCurveRecordInputs";
@@ -186,13 +186,13 @@ export function createGadgetRun({ set, get, nextSeq, seq: currentSeq, dropQfitRe
       // arrive in acquisition order, which may not be monotonic (loops/swept-
       // back scans) — sort before sending (same discipline as differentiate).
       const sorted = sortByX(sel.x, sel.y);
-      const uneven = fftSpacingProblem(sorted.x);
-      if (uneven) return set({ gadgetError: uneven, gadgetBusy: false, gadgetFftPreview: null });
+      const grid = fftEvenGrid(sorted.x);
+      if (!grid) return set({ gadgetError: FFT_UNEVEN_X, gadgetBusy: false, gadgetFftPreview: null });
       // Stamp the preview with the source it was computed on (taken BEFORE the
       // request): "Add" commits through the shared contract (store/commitComputedOutput.ts),
       // which refuses once that worksheet has changed, and marks the output out of date after.
       const source = { id: active.id, computedOn: analysisDataFingerprint(active), roi: [...s.qfitRoi] as [number, number], xKey: curve?.xKey ?? null, yKey: curve?.yKey ?? null };
-      await runRegion(active.id, () => fftSpectral({ x: sorted.x, y: sorted.y, ...fftRequestFor(useGadgetFftOptions.getState().output) }), (r) => ({ gadgetFftPreview: { ...r, source } }), "FFT");
+      await runRegion(active.id, () => fftSpectral({ x: grid, y: sorted.y, ...fftRequestFor(useGadgetFftOptions.getState().output) }), (r) => ({ gadgetFftPreview: { ...r, source } }), "FFT");
     },
     // Ending action for FFT mode: the live preview becomes a new library dataset
     // (there's no fitSpec-like durable slot for a spectrum) — mirrors "Commit"

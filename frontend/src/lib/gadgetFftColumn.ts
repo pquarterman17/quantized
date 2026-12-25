@@ -39,11 +39,16 @@ export function fftAxisOf(xUnit: string): { x_column_name: string; x_column_unit
   return { x_column_name: "Frequency", x_column_unit: unit };
 }
 
-/** Why an FFT of this ascending X would be wrong, or null. The transform takes
- *  its sampling rate from the median step, so an uneven X moves and weakens peaks. */
-export function fftSpacingProblem(x: readonly number[]): string | null {
-  const steps = x.slice(1).map((v, i) => v - x[i]!);
-  const median = [...steps].sort((a, b) => a - b)[Math.floor(steps.length / 2)] ?? 0;
-  if (median > 0 && steps.every((d) => Math.abs(d - median) <= 0.01 * median)) return null;
-  return "FFT needs evenly spaced X in the region (steps differ by more than 1%); use Signal Processing with resampling";
+/** The evenly spaced grid to transform an ascending X on, or null when X is too
+ *  uneven for that. The sampling rate then comes from the mean step, so jitter and
+ *  rounded X are accepted (no row more than 20% of a step off the grid); a missing
+ *  row puts some row at least half a step off and is refused. */
+export function fftEvenGrid(x: readonly number[]): number[] | null {
+  const first = x[0] ?? 0;
+  const step = ((x[x.length - 1] ?? 0) - first) / (x.length - 1);
+  if (!(step > 0) || !Number.isFinite(step)) return null;
+  const grid = x.map((_, i) => first + i * step);
+  return x.every((v, i) => Math.abs(v - grid[i]!) <= 0.2 * step) ? grid : null;
 }
+
+export const FFT_UNEVEN_X = "FFT needs evenly spaced X in the region (a gap, or uneven steps); use Signal Processing with resampling";
