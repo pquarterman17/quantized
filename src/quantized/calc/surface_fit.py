@@ -325,7 +325,10 @@ def surface_fit(
 
     ss_res = float(np.sum(residuals**2))
     ss_tot = float(np.sum((za - za.mean()) ** 2))
-    r2 = 1 - ss_res / max(ss_tot, _EPS)
+    # Constant z (spread at rounding level of its own size) has no R^2. No absolute
+    # floor: an epsilon floor read R^2 ~ 1 for any fit of small-magnitude z.
+    flat = (4 * _EPS * float(np.max(np.abs(za), initial=0.0))) ** 2 * n_pts
+    r2 = 1 - ss_res / ss_tot if ss_tot > flat else float("nan")
     dof = n_pts - n_f
     chi_sq_red = ss_res / max(dof, 1)
     rmse = float(np.sqrt(ss_res / n_pts))

@@ -122,3 +122,19 @@ def test_surface_fit_without_p0_uses_auto_guess() -> None:
     )  # no p0 -> auto-guessed
     np.testing.assert_allclose(res["params"], true, rtol=3e-2, atol=3e-2)
     assert res["r2"] > 0.999
+
+
+@pytest.mark.parametrize("scale", [1.0, 1e-9, 1e-12])
+def test_r2_does_not_depend_on_the_units_of_z(scale: float) -> None:
+    """z in small units (emu, A m^2) read R^2 ~ 1 for a plane fitted to pure noise."""
+    x, y = (a.ravel() for a in np.meshgrid(np.linspace(0, 1, 8), np.linspace(0, 1, 8)))
+    z = scale * np.random.default_rng(1).normal(size=64)
+    amat = np.column_stack([x, y, np.ones(64)])
+    res = z - amat @ np.linalg.lstsq(amat, z, rcond=None)[0]
+    want = 1 - np.sum(res**2) / np.sum((z - z.mean()) ** 2)
+    assert surface_fit(x, y, z, "Plane", linear=True)["r2"] == pytest.approx(want, rel=1e-9)
+
+
+def test_r2_of_constant_z_is_not_a_number() -> None:
+    x, y = (a.ravel() for a in np.meshgrid(np.arange(4.0), np.arange(4.0)))
+    assert np.isnan(surface_fit(x, y, np.full(16, 3.0), "Plane", linear=True)["r2"])
