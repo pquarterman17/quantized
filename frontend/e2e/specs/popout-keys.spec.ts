@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { plotsFitTheirBoxes } from "../utils/plotsFit";
 import { toastPassed } from "../utils/toasts";
 
 const SHOTS = process.env.QZ_SHOTS_DIR;
@@ -67,6 +68,8 @@ test("a plot window out: a click selects the curve and a double click opens Plot
   watch(popup, errors);
   const over = popup.locator(".u-over").first();
   await expect(over).toBeVisible();
+  // The new window refits its plot after it is visible; a point sampled before that is off the curve afterwards.
+  await plotsFitTheirBoxes(popup);
   // A point of the curve, by its colour: the most saturated pixel near the middle of the plot.
   const at = await popup.locator(".uplot canvas").first().evaluate((el) => {
     const c = el as HTMLCanvasElement;
