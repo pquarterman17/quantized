@@ -26,6 +26,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Compare models** fitted registry models differently from the Fit button (no retry from the default start, no default holds) and ranked fits that had not converged, with ΔAICc and F-test p-values. It now fits them as Fit does and marks unconverged ones, which get neither.
+
 - **`qz run` did not report fits that failed.** A fit step that did not converge, or whose peak was not where the data are, was listed as ok with its parameters in the summary; `run-report.json` and the console now say so.
 
 - **`qz run` and `quantized.api.fit_model` could fit differently from the app.** They lacked the app's retry from the model's default start, its stalled-fit and pole-collapse flags, and its peak-range notes; on some data the residual was many times the app's. Rerun recipes and scripts that fit.
