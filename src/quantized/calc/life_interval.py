@@ -14,7 +14,8 @@ exact ``ln g(z) - ln sigma [- ln t]``; otherwise ``ln(S(z_l) - S(z_u))``. The
 ``-ln t`` Jacobian of exact rows is kept for the log families, so the value is
 comparable with ``life_core.fit_ml`` (and with AICc / BIC across families).
 Intercept-only (one location, one scale); standard errors from a central
-finite-difference Hessian of the log-likelihood.
+finite-difference Hessian of the log-likelihood (steps scaled to sigma,
+``life_core.hessian_steps``).
 
 Oracle: ``lifelines`` ``fit_interval_censoring`` (tests). Method: Meeker &
 Escobar (1998) sec. 2.7 / 7.2; Lawless (2003) ch. 2. Provisional, owner to
@@ -30,7 +31,11 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy import optimize
 
-from quantized.calc.life_core import _STD, DISTRIBUTIONS, MLFit
+from quantized.calc.life_core import _STD, DISTRIBUTIONS, MLFit, hessian_steps
+
+#: Largest SE of ln sigma that still counts as a determined spread (a 95%
+#: interval of a factor e^20 either way). A flat likelihood gives thousands.
+_MAX_SE_LOG_SIGMA = 10.0
 
 __all__ = ["IntervalData", "check_interval_data", "fit_interval", "interval_loglik"]
 
@@ -134,15 +139,16 @@ def interval_loglik(data: IntervalData, dist: str, mu: float, s: float) -> float
 
 
 def _start(data: IntervalData, log_time: bool) -> tuple[float, float]:
-    mid = np.where(np.isinf(data.upper), data.lower * 1.5 + 1e-9, 0.5 * (data.lower + data.upper))
+    mid = np.where(np.isinf(data.upper), data.lower * 1.5, 0.5 * (data.lower + data.upper))
     mid = np.where(data.lower == 0.0, 0.5 * np.where(np.isinf(data.upper), 1.0, data.upper), mid)
-    y = np.log(np.maximum(mid, 1e-12)) if log_time else mid
+    y = np.log(np.maximum(mid, np.finfo(float).tiny)) if log_time else mid
     return float(np.mean(y)), float(np.log(max(float(np.std(y)), 1e-3)))
 
 
-def _hessian(fun: Any, theta: NDArray[np.float64]) -> NDArray[np.float64]:
+def _hessian(
+    fun: Any, theta: NDArray[np.float64], h: NDArray[np.float64]
+) -> NDArray[np.float64]:
     k = theta.size
-    h = 1e-3 * np.maximum(1.0, np.abs(theta))
     f0 = fun(theta)
     hess = np.empty((k, k))
     for i in range(k):
@@ -186,7 +192,7 @@ def fit_interval(data: IntervalData, dist: str) -> MLFit:
     theta = np.asarray(best.x, dtype=float)
     if not np.isfinite(best.fun) or best.fun >= 1e299:
         raise ValueError(f"the {dist} likelihood did not converge; the data may not support it")
-    hess = _hessian(nll, theta)
+    hess = _hessian(nll, theta, hessian_steps(theta, np.ones((1, 1)), fixed, 1e-3, 2, dist))
     try:
         cov_free = np.linalg.inv(hess)
         if np.any(np.diag(cov_free) <= 0) or np.any(np.linalg.eigvalsh(hess) <= 0):
@@ -196,6 +202,12 @@ def fit_interval(data: IntervalData, dist: str) -> MLFit:
             f"the {dist} information matrix is singular (the intervals do not pin the "
             "parameters down, e.g. all failures fall inside one interval)"
         ) from exc
+    if not fixed and np.sqrt(cov_free[1, 1]) > _MAX_SE_LOG_SIGMA:
+        raise ValueError(
+            f"the data do not determine the spread (sigma) of the {dist} fit (e.g. every "
+            "unit was inspected at the same single time): more than one inspection time or "
+            "some exact failure times are needed"
+        )
     cov = np.zeros((2, 2))
     cov[: theta.size, : theta.size] = cov_free
     return MLFit(
