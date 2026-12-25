@@ -1,5 +1,5 @@
-// BUG-037: a discarded tab opened again must not be locked out by its own old
-// page. The old page is "gone" when its Web Lock is no longer held.
+// BUG-037: a crashed (or silently discarded) tab opened again must not be
+// locked out by its own old page. The old page is "gone" when its Web Lock is no longer held.
 
 import { beforeEach, describe, expect, it } from "vitest";
 

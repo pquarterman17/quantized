@@ -1,6 +1,6 @@
-// The browser project lock left by THIS tab's own earlier page. A discarded or
-// crashed page never ran its `pagehide` release, so without this the reload the
-// user makes of their own tab would open read-only (BUG-037).
+// The browser project lock left by THIS tab's own earlier page. A crashed page
+// (or one discarded without `pagehide`) never ran its release, so without this
+// the reload the user makes of their own tab would open read-only (BUG-037).
 //
 // The holder must be one of this tab's earlier pages (sessionStorage) AND
 // already gone when this page loaded. A duplicated tab copies sessionStorage;

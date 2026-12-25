@@ -99,8 +99,9 @@
 //    The ordinary `release()` verb below is UNCHANGED — it still runs under
 //    `withCas`'s mutex, since a caller of `release()` can genuinely await
 //    it (unlike a pagehide handler, which cannot usefully await anything).
-// A tab the browser discarded or that crashed gets no `pagehide`; its own
-// reload reclaims the record at once (./deadPageLock). Otherwise:
+// A tab that crashed (or was discarded by a browser that runs no `pagehide`
+// then; Chromium does) is reclaimed at once by its own reload
+// (./deadPageLock). Otherwise:
 // A hard crash (no unload event at all) leaves the record in place until
 // `STALE_AFTER_MS` passes, exactly like a killed desktop process leaves its
 // OS lock file until the same staleness math takes over — the pure state
