@@ -43,6 +43,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Opening a large Origin graph keeps the "Opening page" sign until its own curves are drawn; for a few seconds the previous graph's curve stood in the new axes. (#@@PR@@)
 - Origin graphs: grouped bars drawn with wide lines have their own color, not the black of their end marks. (#@@PR@@)
 - Origin graphs: error bars that pass through open symbols are drawn; they were listed as left out. (#@@PR@@)
+- Origin graphs: on a page with a second X axis on the top or a second Y axis on the right, the lines, notes and shades of the upper layer stand where Origin draws them. (#@@PR@@)
 - Figure export: error bars no longer fade out on a curve that shares its graph with curves of many more points. (#@@PR@@)
 - Reflectivity "Do I need this?": a fit that ran out of steps is now carried on to its end. Before, the answer could be "can't tell" although the data clearly needed the layer; seen with Python 3.11. (#2089)
 - The legend showed the peak markers as a line although the plot draws dots; its sample is now a dot.

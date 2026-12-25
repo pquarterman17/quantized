@@ -24,6 +24,7 @@ import { assembleOverlay, ORIGIN_OVERLAY_VERSION, textColumnLabels, type Overlay
 import { stampFillBetween } from "./originOverlayFill";
 import { framesCoincide } from "./originPanels";
 import { sameAxisRange } from "./originSameRange";
+import { mapsToHostX, onMainX } from "./originTopX";
 import { ownsYAxis } from "./originSharedAxes";
 import { textXLetter } from "./originRecordedX";
 import { hasRowFilter, rowFilteredViews } from "./originRowFilter";
@@ -284,7 +285,7 @@ export function buildOverlayDataset(
     ? boundCurves(y2Figure, overlayBooks(y2Figure, datasets))
     : { bound: [] as OverlayBound[], errorCols: {} as Record<number, number>, roles: [] as ErrorBinding[], cols: new Map<number, number>() };
   if (y2Figure) stampFillBetween(y2Figure, rightRaw.bound, rightRaw.cols, main.bound.length);
-  const right = topX ? { ...rightRaw, bound: onMainX(rightRaw.bound, topX) } : rightRaw;
+  const right = topX ? { ...rightRaw, ...onMainX(rightRaw.bound, rightRaw.roles, topX) } : rightRaw;
   // B-37: a row-filtered curve draws only through this overlay, so even one
   // curve on one block is built (`figureChannelSelection` leaves it out).
   const allBound = [...main.bound, ...right.bound, ...extraBound.flat(), ...hostedBound];
@@ -389,7 +390,8 @@ export interface TopXMap {
  *  with curves, with a DIFFERENT X range (SerialCore Bqqbar Graph2: mu on the
  *  bottom, 1/mu on top); `topHasOwnY` says whether the Y scales differ too. Both X axes must be linear with a non-zero span, so the upper
  *  layer's X maps onto the host's by one exact linear map (`topXMap`); a log
- *  X would need a different map, so it fails closed to the panel apply. */
+ *  X would need a different map, so it fails closed to the panel apply, as does
+ *  a layer that holds what cannot be mapped (`mapsToHostX`). */
 export function overlayTopXPair<T extends { figure: OriginFigure }>(family: T[]): [T, T] | null {
   if (family.length !== 2) return null;
   const [lower, upper] = [...family].sort((a, b) => (a.figure.layer ?? 1) - (b.figure.layer ?? 1));
@@ -398,7 +400,7 @@ export function overlayTopXPair<T extends { figure: OriginFigure }>(family: T[])
   if (a.x_log || b.x_log) return null;
   if (!(a.x_to !== a.x_from && b.x_to !== b.x_from)) return null;
   if (sameAxisRange(a.x_from, a.x_to, a.x_log, b.x_from, b.x_to, b.x_log)) return null;
-  return onOneFrame(a, b) ? [lower, upper] : null;
+  return onOneFrame(a, b) && mapsToHostX(a, b) ? [lower, upper] : null;
 }
 
 /** Does the upper layer of a top-X window (`overlayTopXPair`) read its own Y scale as well: another range, or an axis on the right?
@@ -428,22 +430,4 @@ export function topAxisPatch(fmt: AxisFormat, top?: TopAxis): { xFmt?: AxisForma
   if (!top && !fmt.top) return {};
   const { top: _old, ...rest } = fmt;
   return { xFmt: top ? { ...rest, top } : rest };
-}
-
-/** `bound` re-pointed at copies of their datasets whose X column is mapped by
- *  `m` (onto the host's X); one copy per (dataset, X column), so curves that
- *  shared an X block still share one. Y values are untouched. */
-function onMainX(bound: OverlayBound[], m: TopXMap): OverlayBound[] {
-  const copies = new Map<string, Dataset>();
-  return bound.map((b) => {
-    const key = `${b.ds.id}#${b.xCh}`;
-    let ds = copies.get(key);
-    if (!ds) {
-      const d = b.ds.data;
-      const xs = b.xCh === -2 ? d.time : d.values.map((row) => row?.[b.xCh] ?? NaN);
-      ds = { ...b.ds, id: `${b.ds.id}#topx${b.xCh}`, data: { ...d, time: Array.from(xs, (x) => m.scale * x + m.shift) } };
-      copies.set(key, ds);
-    }
-    return { ...b, ds, xCh: -2 };
-  });
 }

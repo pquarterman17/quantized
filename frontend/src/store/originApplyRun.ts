@@ -38,6 +38,7 @@ import {
   topAxisPatch,
 } from "../lib/originOverlayFigure";
 import { figureOnHostY, hostedLayerGroup } from "../lib/originHostedLayers";
+import { figureOnHostX, withShapesOf } from "../lib/originTopX";
 import { mixedX } from "../lib/originDoubleY";
 import { sharedAxesPage } from "../lib/originSharedAxes";
 import { extraYOf, multiYLayerGroup, overlayHostedCount, overlayYnColumns } from "../lib/originMultiYLayers";
@@ -204,9 +205,10 @@ export function runOriginFigureApply(
   const multiYAll = y2Pair || topPair || hostedGroup ? null : multiYLayerGroup(members);
   const multiY = multiYAll && [multiYAll.host, multiYAll.right, ...multiYAll.extras].every((m) => overlayBooks(m.figure, siblings).length > 0) ? multiYAll : null; // a layer whose books did not import: the old apply
   const main = hostedGroup?.host.figure ?? multiY?.host.figure ?? (y2Pair ?? topPair)?.[0].figure ?? fig;
-  const right = y2Pair?.[1].figure ?? multiY?.right.figure ?? (topPair && topHasOwnY(topPair[0].figure, topPair[1].figure) ? topPair[1].figure : undefined);
-  const yExtra = multiY?.extras.map((m) => m.figure);
   const top = topPair?.[1].figure;
+  const onHost = top && figureOnHostX(main, top, topXMap(main, top)); // all it holds in the units of the one X scale
+  const right = y2Pair?.[1].figure ?? multiY?.right.figure ?? (top && topHasOwnY(main, top) ? onHost : undefined);
+  const yExtra = multiY?.extras.map((m) => m.figure);
   // B1: a >=2-layer window whose layers each plot several books keeps every
   // layer as its own panel, each on its own overlay, when the page geometry
   // is trusted; otherwise the clicked layer's overlay below, as before.
@@ -253,8 +255,8 @@ export function runOriginFigureApply(
       const src = refreshed.data;
       const n = src?.labels.length ?? 0;
       const y2 = overlayY2Columns(src);
-      const layers = right && y2.length ? [main, right] : hostedGroup ? [main, ...hostedGroup.hosted.map((m) => figureOnHostY(main, m.figure))] : [main];
-      const axisTags: (0 | 1)[] = hostedGroup ? layers.map(() => 0) : [0, 1];
+      const layers = right && y2.length ? [main, right] : hostedGroup ? [main, ...hostedGroup.hosted.map((m) => figureOnHostY(main, m.figure))] : onHost ? [main, onHost] : [main];
+      const axisTags: (0 | 1)[] = right && y2.length ? [0, 1] : layers.map(() => 0);
       const yn = overlayYnColumns(src); // F-1174: Y3+ columns
       const errs = overlayErrorState(src); // Origin error-bar columns: whiskers only
       set({
@@ -282,7 +284,7 @@ export function runOriginFigureApply(
         // Decoded Rect* region bands (item 41) — REPLACE, same lifecycle
         // as annotations (figures without shades clear the plot's bands).
         regionShades: own(get().regionShades, FIGURE_SHADE_PREFIX, libs.originRegionShades(layers, entry.id, axisTags)),
-        ...marks(main), // the lower layer's own lines (its axes are the plot's)
+        ...marks(layers.slice(1).reduce(withShapesOf, main)), // every layer's drawn lines, on the plot's axes
         ...refLinePatch(get().refLines, originRefLines(layers, entry.id, axisTags), samePage), // Origin's reference lines (F-1560); after `marks`, which clears the old view's
         // Origin's legend placement -> nearest corner preset + decoded title
         // header (decode #52; position only when decoded, never guessed).
