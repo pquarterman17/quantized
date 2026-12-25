@@ -354,7 +354,7 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
             setDrafts((all) => Object.fromEntries(Object.keys(all).map((a) => [a, fresh(a as AxisId)])));
           }}>Reset this panel</Button>
         )}
-        <ApplyButtons onOk={() => { if (apply()) onClose(); }} onApply={apply} onCancel={onClose} disabled={errors.length > 0} />
+        <ApplyButtons onOk={() => { if (apply()) onClose(); }} onApply={apply} onCancel={onClose} disabledReason={errors.length > 0 && errors[0]} />
       </div>
     </div>
   );

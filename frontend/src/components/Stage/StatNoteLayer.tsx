@@ -222,7 +222,7 @@ export default function StatNoteLayer({ hostRef, data, painted, theme, onObjectT
     if (!here || !frame) return;
     const look = frame.keys ? { pin: pinAt(here.dx, frame.keys, frame.xs) } : undefined;
     const by = look && frame.keys ? pinShift({ id: "", anchor: "data", look }, frame.keys, frame.xs) ?? 0 : 0; // boxes at their own places: stored in the even layout's units
-    void loadObjectMenus().then((m) => m.createAnnotationFromDialog({ x: here.dx - by, y: here.dy, title: "Add note", flipToPointer: true, ...(look ? { look } : {}) }));
+    void loadObjectMenus().then((m) => m.createAnnotationFromDialog({ x: here.dx - by, y: here.dy, title: "Add note", at: { x: here.x, y: here.y }, flipToPointer: true, ...(look ? { look } : {}) }));
   };
 
   return (

@@ -86,7 +86,7 @@ describe("LibraryDetails", () => {
     const row = screen.getByText("beta.csv").closest("tr")!;
     const compact = row.querySelector(".qzk-details-name small");
     expect(compact).toHaveTextContent("Run · 2 × 1");
-    expect(row.querySelectorAll(".qzk-details-medium")).toHaveLength(2);
+    expect(row.querySelectorAll(".qzk-details-medium")).toHaveLength(3);
     expect(row.querySelectorAll(".qzk-details-wide")).toHaveLength(4);
   });
 });
@@ -245,13 +245,14 @@ describe("LibraryDetails — focused-row Delete owns the keystroke (PR #140 revi
     expect(useApp.getState().datasets.map((item) => item.id).sort()).toEqual(["d1", "d2", "solo"]);
   });
 
-  it("consumes Delete on a non-worksheet row instead of deleting the active plot dataset", () => {
+  it("Delete on a workbook row deletes that workbook, as in the Tree, not the plotted dataset", () => {
     render(<GlobalHarness />);
     fireEvent.click(row("workbook:w"));
     row("workbook:w").focus();
     fireEvent.keyDown(row("workbook:w"), { key: "Delete" });
+    expect(useApp.getState().datasets.map((item) => item.id)).toEqual(["solo"]);
+    useApp.getState().undo();
     expect(useApp.getState().datasets.map((item) => item.id).sort()).toEqual(["d1", "d2", "solo"]);
-    expect(useApp.getState().trash).toHaveLength(0);
   });
 
   it("focus wins over the activeId fallback when selection is empty", () => {

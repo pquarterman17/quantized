@@ -11,7 +11,7 @@
 // it. The accessibility tree is read from Chromium itself over CDP
 // (`Accessibility.getFullAXTree`): Playwright's own ARIA snapshot is computed
 // from the DOM and is inert-BLIND (measured 2026-09-19: it still listed the
-// background "Tiles" button with Preferences open).
+// background "Library browser" button with Preferences open).
 //
 // ENGINES. Written against Chromium; also runs in Firefox and WebKit through
 // the opt-in cross-browser projects (playwright.config.ts, the
@@ -144,10 +144,10 @@ async function openHelpFromPalette(page: Page): Promise<void> {
 
 test("an open dialog takes the background out of focus, Tab, pointer and the accessibility tree", async ({ page }) => {
   await gotoApp(page);
-  const tiles = page.getByRole("button", { name: "Tiles" });
+  const tiles = page.getByRole("button", { name: "Library browser" });
   await expect(tiles).toBeVisible();
   expect(await canFocus(tiles)).toBe(true);
-  await expectInAxTree(page, /^Tiles$/, "button", true);
+  await expectInAxTree(page, /^Library browser$/, "button", true);
 
   await setPrefs(page, true);
   const prefs = page.getByRole("dialog", { name: "Preferences" });
@@ -172,17 +172,17 @@ test("an open dialog takes the background out of focus, Tab, pointer and the acc
   const box = (await tiles.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(tiles).toHaveAttribute("aria-pressed", "false");
-  await expect(page.getByLabel("Library browser")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Library browser" })).toHaveCount(0);
   // Accessibility tree: the background control is gone, the status bar's
   // live region is not.
-  await expectInAxTree(page, /^Tiles$/, "button", false);
+  await expectInAxTree(page, /^Library browser$/, "button", false);
   await expectInAxTree(page, /^Background operations$/, undefined, true);
 
   await setPrefs(page, false);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(await page.locator("[inert]").count()).toBe(0);
   expect(await canFocus(tiles)).toBe(true);
-  await expectInAxTree(page, /^Tiles$/, "button", true);
+  await expectInAxTree(page, /^Library browser$/, "button", true);
 });
 
 test("a toast raised while a dialog is open is announced: not inert, and in the accessibility tree", async ({ page }) => {
@@ -210,7 +210,7 @@ test("a toast raised while a dialog is open is announced: not inert, and in the 
   await expectInAxTree(page, /Deleted linear-ramp.csv/, undefined, true);
   // ...while the background around it really is inert.
   expect(await inertAncestor(page.locator(".qzk-library"))).toBe(true);
-  await expectInAxTree(page, /^Tiles$/, "button", false);
+  await expectInAxTree(page, /^Library browser$/, "button", false);
 
   await setPrefs(page, false);
   expect(await page.locator("[inert]").count()).toBe(0);

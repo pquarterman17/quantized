@@ -16,7 +16,7 @@ import { commitSmithOptions } from "../../../store/smithActions";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { Select } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
-import ApplyButtons from "./ApplyButtons";
+import ApplyButtons, { BAD_FIELD } from "./ApplyButtons";
 import { Num, parse, txt } from "./NumField";
 import DialogSubject from "./DialogSubject";
 
@@ -104,7 +104,7 @@ export default function SmithDialog({ onClose }: { onClose: () => void }) {
       {shown.refusal && <div className="qzk-ds-meta" style={{ color: "var(--danger, #c33)" }}>{shown.refusal}</div>}
       {shown.outside > 0 && <div className="qzk-ds-meta" style={{ color: "var(--danger, #c33)" }}>{shown.note}</div>}
       <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 4 }}>
-        <ApplyButtons disabled={invalid} onOk={() => { apply(); if (!invalid) onClose(); }} onApply={apply} onCancel={onClose} />
+        <ApplyButtons disabledReason={invalid && BAD_FIELD} onOk={() => { apply(); if (!invalid) onClose(); }} onApply={apply} onCancel={onClose} />
       </div>
     </div>
   );
