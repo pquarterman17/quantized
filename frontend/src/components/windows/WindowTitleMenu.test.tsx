@@ -44,6 +44,10 @@ describe("window title menu", () => {
   it("changes the data, with the current one checked", () => {
     open();
     expect(findMenuItem("d1✓")).toHaveAttribute("aria-checked", "true");
+    clickMenuItem("d1✓"); // the current one: nothing happens (a rebind would reset the view)
+    expect(useApp.getState().history).toHaveLength(0);
+    cleanup();
+    open();
     clickMenuItem("d2");
     expect(useApp.getState().plotWindows[0]!.datasetId).toBe("d2");
   });

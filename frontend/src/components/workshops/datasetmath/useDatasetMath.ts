@@ -9,7 +9,9 @@
 // path pipeline replay uses), which stamps the warnings into the result's
 // metadata and records a replayable `transform` step (B by dataset id).
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import { useDatasetMathSeed } from "../../../lib/datasetMathSeed";
 
 import { commitTransformOutput } from "../../../store/commitTransformOutput";
 import { analyzeAlgebra, needsConfirm, type TransformWarning } from "../../../lib/transformWarnings";
@@ -62,6 +64,13 @@ export function useDatasetMath(): DatasetMathState {
   // Cancel and unmount (Close) abort the pending Combine: it commits nothing.
   const committing = useWorkbenchCommit();
   const [error, setError] = useState<string | null>(null);
+  const seed = useDatasetMathSeed((s) => s.pair);
+  useEffect(() => {
+    if (!seed) return;
+    setIdA(seed[0]);
+    setIdB(seed[1]);
+    useDatasetMathSeed.setState({ pair: null });
+  }, [seed]);
   // Keyed to the pick it acknowledged: changing A, B or the operation asks again.
   const [ackFor, setAckFor] = useState<string | null>(null);
   const pickKey = `${idA}\u0000${idB}\u0000${operation}`;

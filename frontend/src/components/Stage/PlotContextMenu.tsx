@@ -59,6 +59,12 @@ interface Props {
   onClose: () => void;
 }
 
+/** From the keyboard: the focused axis' own menu (Stage/axisGestureDom marks them), else the plot's. */
+const focusedAxis = (doc: Document | undefined): "plot" | MenuAxis => {
+  const key = (doc?.activeElement as HTMLElement | null)?.dataset?.qzAxis;
+  return key === "x" || key === "y" || key === "y2" ? key : "plot";
+};
+
 const picked = (run: (m: typeof import("./plotMenuRun")) => void) =>
   void runLazy("Loading plot actions…", () => import("./plotMenuRun")).then(run, onLoadFailure);
 
@@ -89,7 +95,7 @@ export default function PlotContextMenu({ x, y, k, plotRef, payload, plotted, hi
 
     const hitAt = hitTest(u, x, y, plotted, hidden, hasY2, HIT_PX);
     // Shift+F10 / the Menu key has no position of its own: it always means the plot.
-    const { series: nearIdx, zone, dataX, dataY } = k ? { ...hitAt, series: null, zone: "plot" as const } : hitAt;
+    const { series: nearIdx, zone, dataX, dataY } = k ? { ...hitAt, series: null, zone: focusedAxis(doc) } : hitAt;
 
     // Resolve the hit-tested series into the menu-spec shape.
     let series: MenuSeries | null = null;
@@ -252,8 +258,8 @@ export default function PlotContextMenu({ x, y, k, plotRef, payload, plotted, hi
       tickMode: { x: fmt.x.mode, y: fmt.y.mode, y2: fmt.y2.mode },
       reversed: { x: st.xReversed, y: !!st.yFmt.reverse, y2: !!st.y2Fmt?.reverse },
       setScale: (axis, v) => setScale[axis](v),
-      setTickMode: (axis, mode) => picked((m) => m.editAxis(axis, (d) => ({ ...d, mode }))),
-      toggleReverse: (axis) => picked((m) => m.editAxis(axis, (d) => ({ ...d, reverse: !d.reverse }))),
+      setTickMode: (axis, mode) => picked((m) => m.editAxis(useApp.getState, axis, (d) => ({ ...d, mode }))),
+      toggleReverse: (axis) => picked((m) => m.editAxis(useApp.getState, axis, (d) => ({ ...d, reverse: !d.reverse }))),
       autoscaleAxis: (axis) => (axis === "y2" ? st.setY2Lim(null) : navLim(axis)(null)),
       setLimits: (axis) =>
         axis === "y2"
@@ -322,14 +328,10 @@ export default function PlotContextMenu({ x, y, k, plotRef, payload, plotted, hi
       order,
       canMoveSeries,
       curveExtras: series ? curveRebindItems(st, series.channel, plotted) : undefined,
-      fitCurve: (channel) => picked((m) => m.fitCurve(activeDs?.id, channel)),
-      removeCurve:
-        plotted.length > 1
-          ? (channel) => {
-              st.setYKeys(plotted.filter((c) => c !== channel));
-              if (st.y2Keys?.includes(channel)) toggleY2(channel);
-            }
-          : undefined,
+      fitCurve: (channel) => picked((m) => m.fitCurve(useApp.getState, activeDs?.id, channel)),
+      removeCurve: plotted.some((c) => c !== series?.channel && !st.hiddenChannels.includes(c))
+        ? (channel) => picked((m) => m.removeCurve(useApp.getState, channel, plotted))
+        : undefined,
       openDetails: (channel) => openFigureDialog({ kind: "plotDetails", channel }),
     });
     // Single-shot menu (every action calls onClose): rebuild only if the anchor

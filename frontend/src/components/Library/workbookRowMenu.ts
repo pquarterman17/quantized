@@ -34,6 +34,7 @@ export function buildWorkbookRowMenu(
         label: f.name,
         run: () => moveWorkbookToFolder(workbook.id, f.id),
         disabled: workbook.folderId === f.id,
+        title: workbook.folderId === f.id ? "Already there." : undefined,
       }),
     ),
     ...(workbook.folderId

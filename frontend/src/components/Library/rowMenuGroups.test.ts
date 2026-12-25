@@ -10,6 +10,7 @@ import { ROW_MENU_MAX_ITEMS, joinGroups, submenuItem, tidySeparators, topLevelCo
 import { buildLibraryHierarchy, collapsedSheetOf, type LibraryNode } from "../../lib/libraryHierarchy";
 import type { Dataset, FolderNode } from "../../lib/types";
 import { useApp } from "../../store/useApp";
+import { useDatasetMathSeed } from "../../lib/datasetMathSeed";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
 
 const folders: FolderNode[] = [
@@ -126,6 +127,27 @@ describe("Library row menu size (P1-7)", () => {
       const rest = l.replace(exempt, "").replace(/"[^"]*"/g, "").trim().replace(/^\S+ ?/, "");
       expect(rest, l).not.toMatch(/(^|\s)[A-Z][a-z]{2,}\b/);
     }
+  });
+});
+
+describe("bulk Dataset math… and Plot's chord", () => {
+  const run = (d: Dataset, label: string) => {
+    const item = buildDatasetRowMenu(d, false, true, [], false, false, () => {}, () => {}).find((i) => "label" in i && i.label === label);
+    if (item && "run" in item) item.run();
+  };
+
+  it("hands the panel the two selected datasets, the plotted one first", () => {
+    useApp.setState({ datasets: [ds("d0"), ds("d1"), ds("d2")], activeId: "d2", selectedIds: ["d1", "d2"] });
+    run(ds("d1"), "Dataset math…");
+    expect(useDatasetMathSeed.getState().pair).toEqual(["d2", "d1"]);
+    useDatasetMathSeed.setState({ pair: null });
+  });
+
+  it("shows no Enter beside Plot on an Origin book, whose Enter may open the worksheet", () => {
+    useApp.setState({ selectedIds: [] });
+    const book = ds("o", { data: { time: [0], values: [[1]], labels: ["A"], units: [""], metadata: { origin_book: "Book1" } } });
+    const plot = buildDatasetRowMenu(book, false, false, [], false, false, () => {}, () => {}).find((i) => "label" in i && i.label === "Plot");
+    expect(plot && "shortcutLabel" in plot ? plot.shortcutLabel : undefined).toBeUndefined();
   });
 });
 

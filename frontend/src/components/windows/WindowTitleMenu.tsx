@@ -46,7 +46,7 @@ export default function WindowTitleMenu({
     [
       ...core("window.saveFigure", "window.saveFigureAs", "window.duplicate"),
       ...(canRebind
-        ? submenuItem("Change data", datasets.map((d) => ({ label: d.name, radio: true, checked: d.id === win.datasetId, run: () => rebindWindow(win.id, d.id) })))
+        ? submenuItem("Change data", datasets.map((d) => ({ label: d.name, radio: true, checked: d.id === win.datasetId, run: () => { if (d.id !== win.datasetId) rebindWindow(win.id, d.id); } })))
         : []),
     ],
     [

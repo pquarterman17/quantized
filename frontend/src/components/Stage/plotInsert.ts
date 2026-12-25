@@ -14,9 +14,12 @@ export function insertTitle(stage: Element): void {
   if (title) editPlotTitle(title);
 }
 
-/** A full-height shade a tenth of the visible x-span wide, centred on `x` (the fill and edges are then edited as any shade). */
+/** A full-height shade a tenth of the plot wide on screen, centred on `x` (the fill and edges are then edited as any
+ *  shade). Measured in pixels, so a log or reciprocal axis keeps it around the click. */
 export function insertShade(u: uPlot, x: number, add: AppState["addRegionShade"]): void {
-  const { min = x - 0.5, max = x + 0.5 } = u.scales.x;
-  const half = Math.abs(max - min) / 20 || 0.5;
-  add({ x1: x - half, x2: x + half, y1: 0, y2: 1, fill: "#3388cc", fullHeight: true });
+  const box = u.over.getBoundingClientRect();
+  const half = (u.scales.x.ori === 1 ? box.height : box.width) / 20;
+  const at = u.valToPos(x, "x");
+  const [x1, x2] = [u.posToVal(at - half, "x"), u.posToVal(at + half, "x")].sort((a, b) => a - b);
+  add({ x1, x2, y1: 0, y2: 1, fill: "#3388cc", fullHeight: true });
 }

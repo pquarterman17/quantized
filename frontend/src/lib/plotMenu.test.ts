@@ -170,8 +170,9 @@ describe("curve", () => {
     expect(ctx.setStyle).toHaveBeenLastCalledWith(2, { marker: true, explicit: true, width: 0 });
     find(style, "Dashed ╌╌").run();
     expect(ctx.setLine).toHaveBeenCalledWith(2, "dashed");
+    // None stores `explicit`, so a Scatter default trace cannot draw the symbols again.
     find(sub(style, "Marker"), "None").run();
-    expect(ctx.setMarker).toHaveBeenCalledWith(2, false);
+    expect(ctx.setStyle).toHaveBeenLastCalledWith(2, { marker: false, explicit: true, width: undefined });
   });
 
   it("checks the dash kind, and offers Reset to defaults only when overridden", () => {
@@ -184,7 +185,7 @@ describe("curve", () => {
   it("disables what cannot act, with a reason", () => {
     const items = buildPlotMenu(makeCtx({ series: series(), canHide: false, canMoveSeries: () => false }));
     expect(find(items, "Hide")).toMatchObject({ disabled: true, title: "It is the only visible curve." });
-    expect(find(items, "Remove from graph")).toMatchObject({ disabled: true, title: "It is the graph's only curve." });
+    expect(find(items, "Remove from graph")).toMatchObject({ disabled: true, title: "No other curve would be left visible." });
     for (const move of sub(items, "Order")) expect(move).toMatchObject({ disabled: true });
   });
 

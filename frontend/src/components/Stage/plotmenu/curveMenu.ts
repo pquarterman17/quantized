@@ -58,7 +58,7 @@ function styleRows(s: MenuSeries, ctx: PlotMenuContext, overridden: boolean): Co
       {
         label: "Marker",
         submenu: [
-          { label: "None", run: () => ctx.setMarker(s.channel, false), checked: !symbols },
+          { label: "None", run: set(false, true), checked: !symbols },
           ...MARKER_SHAPES.map((m) => {
             const on = symbols && (drawn.markerShape ?? "circle") === m.value;
             return { label: auto(m.label, on && s.drawn?.autoMarkerShape), run: () => ctx.setMarker(s.channel, true, m.value), checked: on };
@@ -98,7 +98,8 @@ export function curveMenu(ctx: PlotMenuContext, s: MenuSeries): ContextMenuItem[
       ...submenuItem("Order", buildMenuItems(orderActions, target)),
       ...submenuItem("Change data", change),
     ],
-    [{ label: "Fit this curve…", run: () => ctx.fitCurve(s.channel), shortcutLabel: "F" }],
+    // No "F" beside it: that key opens the fit on the first curve, not on this one.
+    [{ label: "Fit this curve…", run: () => ctx.fitCurve(s.channel) }],
     picked ? submenuItem("Points", joinGroups(point, pointRows(ctx), ctx.peakRange ? [peakRangeRow(ctx)] : [])) : point,
     [
       ...(ctx.openDetails ? [{ label: "Format curve…", run: () => ctx.openDetails!(s.channel) }] : []),
@@ -106,7 +107,7 @@ export function curveMenu(ctx: PlotMenuContext, s: MenuSeries): ContextMenuItem[
         label: "Remove from graph",
         run: () => ctx.removeCurve?.(s.channel),
         disabled: !ctx.removeCurve,
-        title: ctx.removeCurve ? undefined : "It is the graph's only curve.",
+        title: ctx.removeCurve ? undefined : "No other curve would be left visible.",
       },
     ],
   );

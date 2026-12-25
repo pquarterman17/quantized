@@ -18,10 +18,12 @@ import {
 } from "../../lib/datasetContextActions";
 import { addToCurrentGraph, addToGraphBlock } from "../../lib/addToGraph";
 import { exportSelection, moveSelectionDialog, tagSelectionDialog } from "../../lib/bulkLibraryActions";
+import { useDatasetMathSeed } from "../../lib/datasetMathSeed";
 import { datasetCombineSeparateActions } from "../../lib/combineSeparateActions";
 import { datasetDerivedWorksheetActions } from "../../lib/derivedWorksheetActions";
 import { datasetSourceRowsActions } from "../../lib/sourceRowsAction";
 import { datasetMetaFactorsAction } from "../../lib/metaFactorsAction";
+import { isOriginBookDataset } from "../../lib/grouping";
 import { withQuickPlot } from "../../lib/quickPlotActions";
 import type { WorkbookLibraryNode } from "../../lib/libraryHierarchy";
 import type { Dataset, FolderNode } from "../../lib/types";
@@ -48,6 +50,14 @@ const PANEL_ROWS: readonly (readonly [string, string])[] = [
   ["dataset.panelGrid", "Grid"],
   ["dataset.overlay", "Overlay with separate Y scales"],
 ];
+
+/** The panel opens on the two selected datasets, the plotted one first. */
+function openDatasetMath(ids: readonly string[]): void {
+  const s = useApp.getState();
+  const [a, b] = s.activeId === ids[1] ? [ids[1], ids[0]] : ids;
+  useDatasetMathSeed.setState({ pair: [a!, b!] });
+  s.setDatasetMathOpen(true);
+}
 
 /** One "Move to" destination list, shared by the single and the bulk menu. */
 function moveRows(
@@ -114,7 +124,7 @@ export function buildDatasetRowMenu(
       [
         ...bulk("dataset.mergeSelected"),
         ...buildMenuItems(datasetCombineSeparateActions.filter((a) => a.id === "dataset.combine"), target),
-        ...(n === 2 ? [{ label: "Dataset math…", run: () => useApp.getState().setDatasetMathOpen(true) } as ContextMenuItem] : []),
+        ...(n === 2 ? [{ label: "Dataset math…", run: () => openDatasetMath(selectedIds) } as ContextMenuItem] : []),
       ],
       [
         { label: "Tag…", run: () => void tagSelectionDialog(askParams, selectedIds) },
@@ -131,7 +141,8 @@ export function buildDatasetRowMenu(
 
   return joinGroups(
     [
-      ...keyed(pick("dataset.plot"), "Enter"),
+      // Enter opens the row, which for an Origin book may be its worksheet rather than a plot.
+      ...(isOriginBookDataset(d) ? pick("dataset.plot") : keyed(pick("dataset.plot"), "Enter")),
       addToGraphItem([d.id]),
       ...pick("dataset.plotInNewWindow"),
       ...submenuItem("Open", joinGroups(

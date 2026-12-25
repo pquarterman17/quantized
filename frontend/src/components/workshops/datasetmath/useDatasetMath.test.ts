@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { datasetAlgebra } from "../../../lib/api/datasetAlgebra";
+import { useDatasetMathSeed } from "../../../lib/datasetMathSeed";
 import type { DataStruct } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
 import { useDatasetMath } from "./useDatasetMath";
@@ -178,5 +179,15 @@ describe("useDatasetMath", () => {
     expect(useApp.getState().datasets).toHaveLength(1);
     expect(result.current.error).toBeTruthy();
     expect(result.current.error).not.toContain("units differ");
+  });
+});
+
+describe("useDatasetMath — the Library's bulk row", () => {
+  it("opens on the pair the row handed over, once", () => {
+    const [first, second] = useApp.getState().datasets.map((d) => d.id);
+    useDatasetMathSeed.setState({ pair: [second!, first!] });
+    const { result } = renderHook(() => useDatasetMath());
+    expect([result.current.idA, result.current.idB]).toEqual([second, first]);
+    expect(useDatasetMathSeed.getState().pair).toBeNull();
   });
 });

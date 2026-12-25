@@ -2,7 +2,7 @@
 // axis reverse / tick format / scale, Insert, Fit this curve, Remove from graph,
 // the legend box and Shift+F10.
 
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
 
@@ -91,14 +91,30 @@ describe("curve rows", () => {
     expect(useAnalysisSelection.getState().selection?.items[0]?.yKeys).toEqual([1]);
   });
 
-  it("Remove from graph drops just that curve", () => {
+  it("Remove from graph drops just that curve", async () => {
     onCurve();
     clickMenuItem("Remove from graph");
-    expect(useApp.getState().yKeys).toEqual([1]);
+    await waitFor(() => expect(useApp.getState().yKeys).toEqual([1]));
+  });
+
+  it("Remove from graph is off when no other curve would be left visible", () => {
+    useApp.setState({ hiddenChannels: [1] });
+    onCurve();
+    expect(screen.getByRole("menuitem", { name: "Remove from graph" })).toHaveAttribute("aria-disabled", "true");
   });
 });
 
 describe("legend box and keyboard", () => {
+  it("from the keyboard on a focused axis it is that axis' menu", () => {
+    const u = fakePlot();
+    const axis = document.createElement("div");
+    axis.dataset.qzAxis = "y";
+    (u as unknown as { root: unknown }).root = { ownerDocument: { activeElement: axis }, closest: () => null };
+    render(<PlotContextMenu x={80} y={250} k plotRef={{ current: u }} payload={payload} plotted={[0, 1]} hidden={[false, false]} actions={actions} onClose={vi.fn()} />);
+    expect(allMenuLabels()).toContain("Autoscale this axis");
+    expect(screen.getByText("Y axis")).toBeInTheDocument();
+  });
+
   it("a right-click on the legend opens the legend's menu", () => {
     const legend = document.createElement("div");
     legend.className = "qzk-legend";
