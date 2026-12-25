@@ -10,7 +10,8 @@
 .qzk-wl-tbtn, .qzk-wl-pill { font: inherit; font-size: var(--font-size-sm); color: var(--text); background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 2px 10px; min-height: 24px; cursor: default; }
 .qzk-wl-tbtn:hover, .qzk-wl-pill:hover { background: var(--surface-3); }
 /* A disabled button reads as disabled (dashed, dimmed) but stays focusable: a click says why (status line + live region). */
-.qzk-wl-tbtn[aria-disabled="true"], .qzk-wl-close[aria-disabled="true"] { color: var(--text-faint); opacity: 0.55; border-style: dashed; }
+.qzk-wl-tbtn[aria-disabled="true"], .qzk-wl-close[aria-disabled="true"] { color: var(--text-faint); opacity: 0.55; }
+.qzk-wl-tbtn[aria-disabled="true"] { border-style: dashed; } /* the close button has no border: a style alone would draw one */
 .qzk-wl-tbtn[aria-disabled="true"]:hover, .qzk-wl-close[aria-disabled="true"]:hover { background: transparent; color: var(--text-faint); }
 .qzk-wl-pill { border-radius: 12px; }
 /* A notice or the move banner takes over the Action bar: one line, never wrapped. */

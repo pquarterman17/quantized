@@ -112,3 +112,10 @@ test("Escape from a docked tool's field steps out to the title bar, then closes"
   await page.keyboard.press("Escape");
   await expect(tab(page, "Peaks")).toHaveCount(0);
 });
+
+test("the only graph's close button is off without a box around it", async ({ page }) => {
+  await load(page, "two-peaks.csv");
+  const off = page.locator('.qzk-wl-close[aria-disabled="true"]');
+  await expect(off).toHaveCount(1);
+  await expect(off).toHaveCSS("border-top-width", "0px");
+});
