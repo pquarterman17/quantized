@@ -7,6 +7,8 @@ and runs whatever the test scheduled for that moment of awake time.
 from __future__ import annotations
 
 import asyncio
+import io
+import sys
 import threading
 from collections.abc import Callable
 
@@ -363,3 +365,17 @@ def test_the_app_holds_for_its_real_job_store(monkeypatch: pytest.MonkeyPatch) -
         assert app_mod.presence._has_active_jobs()
     finally:
         release.set()
+
+
+def test_a_closed_stdout_cannot_block_the_exit(monkeypatch: pytest.MonkeyPatch) -> None:
+    exits: list[int] = []
+    stdout = io.StringIO()
+    stdout.close()
+    monkeypatch.setattr(sys, "stdout", stdout)
+
+    async def no_wait(_s: float) -> None:
+        return None
+
+    presence = Presence(armed=True, has_active_jobs=lambda: False, exit=exits.append, sleep=no_wait)
+    asyncio.run(presence.wait_then_exit(0))
+    assert exits == [0]
