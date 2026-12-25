@@ -48,7 +48,11 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 5.5 Library | the row part is merged (PR #2082). Library browser in this pull request: the column is the Tree only, Browse opens a table or tiles in the stage, graphs listed as graphs. Left: saved sort and filter; no graph is visible as a drop target while the browser is open |
 | 6.1 Palette | merged (PR #2039) |
 | 6.2 Curve fit model picker | merged (PR #2039) |
-| 6.3 | not started |
+| 6.3 Technique guidance | not started |
+| 6.4 Import surfaces | in this pull request. Left: the problems card cannot be moved and has no shortcut |
+| 6.5 Format tab order | not started |
+| 6.6 Shortcuts, Help, Preferences | not started |
+| 6.7 Icons | not started |
 
 ## Design decision
 
