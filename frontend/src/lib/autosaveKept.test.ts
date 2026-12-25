@@ -72,6 +72,7 @@ describe("a waiting autosave is kept", () => {
     // Held for the status bar's label, not asked on top of the answer just given.
     expect(p.held.getState().held?.names).toEqual(["A"]);
     expect(p.autosave.autosaveHealth().restoreError).toContain("waiting");
+    expect(p.autosave.autosaveHealth().restoreKept).toBe(true); // "kept", not "not restored": the restore just worked
     const { useToasts } = await import("../store/toasts");
     expect(useToasts.getState().toasts.filter((t) => t.actions?.length)).toEqual([]);
     for (let i = 0; i < 3; i++) await p.autosave.saveAutosave({ datasets: [ds("C" + i)] } as never, Date.now() + i);

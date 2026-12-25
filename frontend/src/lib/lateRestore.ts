@@ -71,6 +71,7 @@ function setHeld(next: Held | null, crashed?: boolean): void {
 }
 
 const PENDING = "The previous session's autosave is waiting: choose Append, Replace or Discard (click to choose again)";
+const WAITING = "An earlier session's autosave is waiting, and kept until you answer (click to choose Append, Replace or Discard)";
 const KEPT = "The previous session was appended; its full copy is kept until you Replace or Discard it (click to choose)";
 const PROMPT = "Recovered previous session";
 const report = () => reportAutosaveHealth(autosaveHealth());
@@ -94,7 +95,7 @@ export function offerLateRestore(picked: Held, carried?: Held): void {
  *  question: the status bar's label (and the welcome card) ask when they want. */
 export function holdQuietly(picked: Held): void {
   setHeld({ workspace: picked.workspace, at: picked.at }, false);
-  holdSession(PENDING, picked.at + 1);
+  holdSession(WAITING, picked.at + 1, true);
   report();
 }
 
