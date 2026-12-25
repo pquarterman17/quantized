@@ -31,6 +31,8 @@ export interface WindowMenuArgs {
   popOut?: { label: string; run: () => void };
   /** Absent where the window cannot be maximized. */
   maximize?: { on: boolean; run: () => void };
+  /** Shown beside the edge's tabs instead of as one; offered on an edge that has tabs to leave, and to a window that left them. */
+  outsideTabs?: { on: boolean; run: () => void };
   /** Why Close is refused, if it is. */
   closeOff?: string;
   close: () => void;
@@ -85,6 +87,7 @@ export function windowMenuItems(a: WindowMenuArgs): ContextMenuItem[] {
         focusTitleBarSoon(refId);
       },
     })),
+    ...(a.outsideTabs ? [{ label: "Show outside the tabs", checked: a.outsideTabs.on, run: a.outsideTabs.run }] : []),
     ...(a.popOut ? [{ label: a.popOut.label, run: a.popOut.run }] : []),
     ...(a.maximize ? [{ label: a.maximize.on ? "Restore window" : "Maximize window", run: a.maximize.run }] : []),
     ...(win && (win.kind === "plot" || win.kind === "snapshot") ? [{ separator: true } as const, ...part(["window.pin"], win), ...looks(win)] : []),

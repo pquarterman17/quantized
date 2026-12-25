@@ -36,6 +36,7 @@ import { toast } from "../../../store/toasts";
 import { useApp } from "../../../store/useApp";
 import CurveFitAdvanced from "./CurveFitAdvanced";
 import CurveFitByResults from "./CurveFitByResults";
+import CurveFitFooter from "./CurveFitFooter";
 import CurveFitHeader, { CurveFitModelPicker, CurveFitTabPanel as TabPanel, type CurveFitTab } from "./CurveFitHeader";
 import EquationModelPanel from "./EquationModelPanel";
 import CurveFitResults from "./CurveFitResults";
@@ -294,19 +295,17 @@ export default function CurveFitPanel() {
     hasData: active != null, busy, guessing: runKind === "guess", error, result, guessOnly, stale: resultStale, byLevels: byActive ? byLevels.length : 0, byBusy, context: fitCtx,
     lineFit, saved: active?.fitSpec,
   });
-  const header = (
-    <CurveFitHeader
-      modelPicker={modelPicker}
-      fit={{
-        disabled: !active || busy,
-        fitting: busy && runKind === "fit",
-        onGuess: () => (setRunKind("guess"), void run("guess")),
-        onFit: () => (setRunKind("fit"), setTab("results"), void run("fit")),
-        status,
-        tab,
-        onTab: setTab,
-        onOpenBatch: () => setBatchOpenSignal((n) => n + 1),
-      }}
+  const header = <CurveFitHeader modelPicker={modelPicker} tabs={{ tab, onTab: setTab }} />;
+  const footer = (
+    <CurveFitFooter
+      hasData={active != null}
+      busy={busy}
+      fitting={busy && runKind === "fit"}
+      refit={!!result && !guessOnly}
+      onGuess={() => (setRunKind("guess"), void run("guess"))}
+      onFit={() => (setRunKind("fit"), setTab("results"), void run("fit"))}
+      status={status}
+      onOpenBatch={() => (setBatchOpenSignal((n) => n + 1), setTab("advanced"))}
     />
   );
 
@@ -393,6 +392,7 @@ export default function CurveFitPanel() {
           batchOpenSignal={batchOpenSignal}
         />
       </TabPanel>
+      {footer}
     </ToolWindow>
   );
 }

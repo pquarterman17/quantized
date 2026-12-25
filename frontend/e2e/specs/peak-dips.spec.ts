@@ -2,7 +2,7 @@
 // fixtures/transmittance-bands.csv (three Gaussian dips, 750 / 1450 / 2920 cm-1, on a sloped 92 % line).
 //
 // "Peaks point" is Automatic: the column is named Transmittance, so Find peaks searches DIPS and the panel
-// says so. The three bands are found where they are, with negative heights; Fit all together and Fit each
+// says so. The three bands are found where they are, with negative heights; Fit peaks and Fit each
 // land on the data, with the fitted dips' tops (height + background) at their lowest points. Choosing Up
 // searches for peaks instead (what the same data hold upward is not the bands). Pictures are for looking at.
 
@@ -55,7 +55,7 @@ test.describe("Peaks point: dips of a transmittance", () => {
     heights.forEach((h) => expect(h).toBeLessThan(0));
     await page.screenshot({ path: test.info().outputPath("dips-found.png") });
 
-    await win(page).getByRole("button", { name: "Fit all together" }).click();
+    await win(page).getByRole("button", { name: "Fit peaks" }).click();
     const fittedHeights = await column(page, "fitted peaks", "height");
     expect(fittedHeights).toHaveLength(3);
     fittedHeights.forEach((h) => expect(h).toBeLessThan(0));

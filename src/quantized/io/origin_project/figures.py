@@ -160,7 +160,7 @@ from quantized.io.origin_project.container import walk_blocks
 from quantized.io.origin_project.figure_geometry import layer_off_page, opj_page_size
 from quantized.io.origin_project.figure_layers import _build_layer, _is_layer_block
 from quantized.io.origin_project.figure_text import distribute_legend_layers
-from quantized.io.origin_project.opj_curve_sheets import curve_sheet_keys, layer_sheet_notes
+from quantized.io.origin_project.opj_curve_sheets import curve_sheet_columns, layer_sheet_notes
 from quantized.io.origin_project.opj_curves import (
     book_column_designations,
     column_id_map,
@@ -182,9 +182,7 @@ def extract_figures(b: bytes) -> list[dict[str, Any]]:
     walked = list(walk_blocks(b))
     blocks = [(size, payload) for size, payload in walked if size]
     id_map = column_id_map(blocks)
-    # Diagnostic only: the sheet each curve column is recorded on, where that
-    # is not the sheet the binding uses (`opj_curve_sheets`).
-    sheet_keys = curve_sheet_keys(walked)
+    sheets = curve_sheet_columns(walked)  # a curve is drawn from the sheet it records
     id_map = with_ordinal_ids(walked, id_map)  # a plot of a loose dataset (F-1030)
     del walked
     # One walk of the block list: the ordered per-book designations drive both
@@ -226,6 +224,7 @@ def extract_figures(b: bytes) -> list[dict[str, Any]]:
                 layer_start,
                 layer_end,
                 (page["width"], page["height"]) if page else None,
+                sheets,
             )
             # Page size (u16 pair @35 of the window header): with the layer
             # frame quad this places every panel of a multi-panel page.
@@ -236,9 +235,7 @@ def extract_figures(b: bytes) -> list[dict[str, Any]]:
                 (page["width"], page["height"]) if page else None,
             ):
                 fig["off_page"] = True  # wholly outside the page (F-370)
-            notes = layer_sheet_notes(
-                blocks, layer_start, layer_end, id_map, sheet_keys, fig["curves"]
-            )
+            notes = layer_sheet_notes(fig["curves"])
             if notes:  # absent, not empty, so other figures are unchanged
                 fig["curve_sheet_notes"] = notes
             window_figs.append(fig)

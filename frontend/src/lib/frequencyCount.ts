@@ -57,7 +57,7 @@ export function frequencyTable(values: readonly number[], opts: FrequencyOptions
   if (opts.width !== undefined) {
     if (!(opts.width > 0)) throw new Error("the bin width must be positive");
     n = Math.max(1, Math.ceil((hi - lo) / opts.width - 1e-9));
-    hi = lo + n * opts.width;
+    hi = Math.max(hi, lo + n * opts.width); // never below the range end by rounding: the maximum stays counted
   } else {
     n = opts.bins ?? Math.ceil(Math.log2(Math.max(finite.length, 1))) + 1;
     if (!Number.isInteger(n) || n < 1) throw new Error("the number of bins must be a positive integer");

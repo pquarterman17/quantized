@@ -79,18 +79,24 @@ def _matlab_round(x: float) -> int:
 def _interp_zero_fill(
     bgx: np.ndarray, bgy: np.ndarray, xnew: np.ndarray, method: str
 ) -> np.ndarray:
-    """interp1(bgx, bgy, xnew, method, 0): interpolate with 0 outside the range."""
+    """interp1(bgx, bgy, xnew, method, 0): interpolate with 0 outside the range.
+
+    The background may be scanned in either direction: it is sorted by x first, as
+    ``interp1`` does (``np.interp`` returns nonsense on a descending x)."""
+    if method not in ("linear", "spline", "pchip"):  # anything else used to run as pchip
+        raise ValueError(f"bg_interp must be linear, spline or pchip, got {method!r}")
+    order = np.argsort(bgx, kind="stable")
+    order = order[np.isfinite(bgx[order])]  # a blank x sorts last and NaNs the top of the range
+    bgx, bgy = bgx[order], bgy[order]
     if method == "linear":
         return np.asarray(np.interp(xnew, bgx, bgy, left=0.0, right=0.0), dtype=float)
     with heavy_imports("scipy.interpolate"):
         from scipy.interpolate import CubicSpline, PchipInterpolator
 
-    order = np.argsort(bgx)
-    bx, by = bgx[order], bgy[order]
     if method == "spline":
-        out = CubicSpline(bx, by, bc_type="not-a-knot", extrapolate=False)(xnew)
+        out = CubicSpline(bgx, bgy, bc_type="not-a-knot", extrapolate=False)(xnew)
     else:  # pchip
-        out = PchipInterpolator(bx, by, extrapolate=False)(xnew)
+        out = PchipInterpolator(bgx, bgy, extrapolate=False)(xnew)
     return np.asarray(np.nan_to_num(out, nan=0.0), dtype=float)
 
 

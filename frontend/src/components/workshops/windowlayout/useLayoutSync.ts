@@ -12,6 +12,7 @@
 //   window, and hydrate the focused window at once while pruning closed ones
 //   from the staged-restore queue.
 
+import { isRestoringTool } from "../../../store/toolRestore";
 import { useEffect } from "react";
 
 import { close, pruneRefs, reopen } from "../../../lib/windowLayout/ops";
@@ -52,7 +53,7 @@ export function useLayoutSync(): void {
       // A tool window is open exactly while its tool is (a restored project's open tool placement whose tool is
       // closed closes, keeping its slot for next time; the tool reopens it when it mounts, LayoutToolWindow).
       for (const r of Object.keys(next.placements) as (keyof typeof next.placements)[]) {
-        if (kindOf(r) === "tool" && next.placements[r]?.open && !tools.has(r.slice(5))) next = close(next, r);
+        if (kindOf(r) === "tool" && next.placements[r]?.open && !tools.has(r.slice(5)) && !isRestoringTool(r.slice(5))) next = close(next, r);
       }
       // A tool that mounted before this layout existed (a re-seed) gets its window now.
       for (const id of tools.keys()) if (!next.placements[toolRef(id)]) next = firstToolOpen(next, id);

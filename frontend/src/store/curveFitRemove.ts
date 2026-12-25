@@ -96,6 +96,8 @@ export function showRetainedCurve(datasetId: string): void {
   const s = useApp.getState();
   const kept = retainedFit(datasetId);
   if (!kept?.overlay || kept.removed || s.activeId !== datasetId || s.fitOverlay?.datasetId === datasetId) return;
+  // Its Library result was deleted (an Undo, or a new fit, brings one back).
+  if (kept.resultDeleted && !s.analysisResults.some((r) => isFitResultForDataset(r, datasetId))) return;
   const live = s.datasets.find((d) => d.id === datasetId);
   if (restoreFitted(s.datasets, datasetId) === null || live?.data.time.length !== kept.overlay.y.length) return;
   // Window-scoped fits (gap audit 5 lane C, review N4): never onto a window
