@@ -26,6 +26,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Recipes saved after a unit-converting correction** recorded the converted units, so Batch and `qz run` refused the very file they were recorded on. They now record the file's own units; save such a recipe again.
 - **Batch and replay of a filter or resample run on hand-picked rows**: the same row numbers were read on every other file. Such a step now fails on any worksheet but the one it was recorded on.
 - **Recorded fits on a longer file**: a fit of the whole data keeps the X extent of the file it was recorded on, so a replay elsewhere can leave points out. The numbers are unchanged, but the app's run log, `qz run` and the exported script now say how many.
 - **Blank cells in formula columns and Clean data**: a blank cell from an imported or corrected file was read as 0 by formula columns, and Fill missing and Standardize did not treat it as a gap. It is now missing everywhere: formulas give a blank, Fill fills it, Standardize leaves it out.

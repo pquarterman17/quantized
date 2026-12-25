@@ -33,4 +33,15 @@ describe("pipelineToScript", () => {
     expect(script).toContain('{"xOff": 1}');
     expect(script).toContain("is also its own --background");
   });
+
+  it("expects the units of the file, not those a recorded correction converted them to", () => {
+    const steps = [makeStep("correction", "c", "", { params: { isMag: true, fieldUnit: "T" } }), makeStep("fit", "Fit", "", { model: "Linear", yKey: 0, p0: null })];
+    const file = { time: [1], values: [[2]], labels: ["M"], units: ["emu"], metadata: { x_column_name: "H", x_column_unit: "Oe" } };
+    const corrected: Dataset = { id: "d", name: "d", raw: file, data: { ...file, units: ["emu/g"], metadata: { x_column_name: "H", x_column_unit: "T" } } };
+    noteRecordingStarted();
+    for (const s of steps) noteStepRecorded(s.id, corrected);
+    const script = pipelineToScript(steps);
+    expect(script).toContain('"x": {"name": "H", "unit": "Oe"}');
+    expect(script).toContain('{"name": "M", "unit": "emu", "required": True}');
+  });
 });

@@ -327,9 +327,19 @@ function metadataRefs(steps: readonly PipelineStep[]): MetaPath[] {
   return out;
 }
 
+/** A sheet the recipe's own correction has already run on holds converted units (Oe → T, a moment per gram, a
+ *  derivative's). What a run reads is the file as it was, so those come from the sheet's uncorrected base. */
+function asFileOf(steps: readonly PipelineStep[], sheet: Dataset): Dataset {
+  const raw = sheet.raw;
+  if (!raw || !inputSegment(steps).some((s) => s.kind === "correction")) return sheet;
+  const keep = <T,>(base: T[], now: T[]): T[] => [...base, ...now.slice(base.length)]; // then the computed columns
+  return { ...sheet, data: { ...sheet.data, labels: keep(raw.labels, sheet.data.labels), units: keep(raw.units, sheet.data.units), metadata: raw.metadata } };
+}
+
 /** Read a recipe's expectations off `example`, the dataset it was recorded
  *  on (or one laid out like it). */
-export function deriveExpectations(steps: readonly PipelineStep[], example: Dataset): RecipeExpectations {
+export function deriveExpectations(steps: readonly PipelineStep[], sheet: Dataset): RecipeExpectations {
+  const example = asFileOf(steps, sheet);
   const d = example.data;
   const added = [...new Set(addedColumnNames(steps))]; // an "edit column" records the same name again
   const formulas = (example.formulas ?? []).map((f) => f.name);
