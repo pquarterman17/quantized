@@ -21,9 +21,9 @@ from dataclasses import dataclass
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.optimize import least_squares
+from scipy.optimize import OptimizeResult, least_squares
 
-from quantized.calc.force_indent import deflection
+from quantized.calc.force_indent import deflection, deflection_slopes
 
 __all__ = ["Mechanics", "fit_mechanics"]
 
@@ -33,6 +33,8 @@ __all__ = ["Mechanics", "fit_mechanics"]
 #: 20 to 500 nm, adhesion 0 to 10 nN, noise 0.1 and 0.5 nm) the error / stated error had an
 #: rms of 1.24 without it (1.37 and 1.05 in the two sets).
 WIDEN = 1.25
+#: Most windows tried to place an indentation limit.
+MAX_WINDOWS = 24
 
 
 @dataclass(frozen=True)
@@ -97,8 +99,6 @@ def fit_mechanics(
     imax = int(np.argmax(dd))  # the rise ends at the peak; a typed maximum cuts it earlier
     sel = np.zeros(len(pp), dtype=bool)
     sel[: imax + 1] = True
-    if max_indent_nm:
-        sel &= (pp - p0_guess) - dd <= max_indent_nm * 1.2 + 1e-9
     dmt = model == "dmt"
     dip_note = None
     if dmt:
@@ -110,6 +110,9 @@ def fit_mechanics(
         else:
             dmt = False
             dip_note = "no pull-in seen: the adhesion is not fitted, so this is a Hertz modulus."
+    base = sel
+    if max_indent_nm:
+        sel = base & ((pp - p0_guess) - dd <= max_indent_nm)
     if np.count_nonzero(sel) < 12:
         return _fail(model, "too few points inside the indentation limit")
     n_par = 3 if dmt else 2
@@ -124,17 +127,93 @@ def fit_mechanics(
         fa = float(x[2]) if dmt else 0.0
         return np.asarray(dd[sel] - deflection(pp[sel] - x[0], k, x[1] * geom, fa, power))
 
-    best = None
-    for shift in (0.0, -0.05 * span, 0.05 * span, -0.15 * span):
-        lo = [p0_guess - 0.6 * span, 0.0] + ([0.0] if dmt else [])
-        hi = [p0_guess + 0.6 * span, a0 * 1e4 + 1.0] + ([max(fa0, 0.1) * 1e3] if dmt else [])
-        x0 = [min(max(p0_guess + shift, lo[0]), hi[0]), a0] + ([fa0] if dmt else [])
-        try:
-            r = least_squares(resid, x0, x_scale=x_scale, bounds=(lo, hi))
-        except ValueError:
-            continue
-        if best is None or r.cost < best.cost:
-            best = r
+    def jac(x: NDArray[np.float64]) -> NDArray[np.float64]:
+        fa = float(x[2]) if dmt else 0.0
+        by_q, by_a, by_fa = deflection_slopes(pp[sel] - x[0], k, x[1] * geom, fa, power)
+        return np.column_stack([by_q, -geom * by_a] + ([-by_fa] if dmt else []))
+
+    def solve(centre: float, quick: bool = False) -> OptimizeResult | None:
+        """Best fit over the starts; ``quick`` for the many trial windows."""
+        best = None
+        how = {"jac": jac, "max_nfev": 60} if quick else {}
+        for shift in (0.0, -0.05 * span, 0.05 * span, -0.15 * span):
+            lo = [p0_guess - 0.6 * span, 0.0] + ([0.0] if dmt else [])
+            hi = [p0_guess + 0.6 * span, a0 * 1e4 + 1.0]
+            hi += [max(fa0, 0.1) * 1e3] if dmt else []
+            x0 = [min(max(centre + shift, lo[0]), hi[0]), a0] + ([fa0] if dmt else [])
+            try:
+                r = least_squares(resid, x0, x_scale=x_scale, bounds=(lo, hi), **how)
+            except ValueError:
+                continue
+            if best is None or r.cost < best.cost:
+                best = r
+        return best
+
+    if max_indent_nm:
+        deepest = max_indent_nm
+
+        def limit_end(fit: OptimizeResult) -> float:
+            """Base travel at which the fitted model reaches the limit (not each point's own
+            noisy indentation: that keeps the upward noise there and raises the modulus)."""
+            a_fit, fa = float(fit.x[1]) * geom, float(fit.x[2]) if dmt else 0.0
+            origin = float(fit.x[0])
+            if dmt:
+                # the jump-in lands between zero indentation and that of zero force
+                zero_force = (fa / max(a_fit, 1e-12)) ** (1.0 / power)
+                origin = min(max(origin, p0_guess - zero_force), p0_guess)
+            return float(origin + deepest + (a_fit * deepest**power - fa) / k)
+
+        def determined(fit: OptimizeResult, n_fit: int) -> bool:
+            a_fit = float(fit.x[1])
+            try:
+                cov = np.linalg.inv(fit.jac.T @ fit.jac) * (2.0 * fit.cost / max(n_fit - n_par, 1))
+            except np.linalg.LinAlgError:
+                return False
+            return bool(a_fit > 0 and WIDEN * np.sqrt(abs(cov[1, 1])) <= 0.5 * a_fit)
+
+        def trial(end: float) -> tuple[NDArray[np.bool_], bool] | None:
+            """(window, does its fit say the window stays inside the limit), or None when the
+            window holds too little to say."""
+            nonlocal sel
+            sel = base & (pp <= end)
+            n_fit = int(np.count_nonzero(sel))
+            fit = solve(p0_guess, quick=True) if n_fit >= 12 else None
+            if fit is None or not determined(fit, n_fit):
+                return None
+            return sel, limit_end(fit) >= end
+
+        # The window must end no later than where the fit to that very window reaches the limit.
+        # A deep window over data the model does not follow can satisfy that too (its contact
+        # point comes out late), so look from the shallow end up and stop at the first window
+        # that runs past; then halve between the two.
+        top = float(np.max(pp[base]))
+        lo = min(p0_guess, top)
+        hi, found = None, None
+        for end in lo + (top - lo) * np.linspace(0.0, 1.0, MAX_WINDOWS)[1:] ** 2:
+            got = trial(float(end))
+            if got is None:
+                continue
+            if got[1]:
+                found, lo = got, float(end)
+            else:  # even when it is the first one that says anything: deeper cannot be trusted
+                hi = float(end) if found is not None else None
+                break
+        if found is None:
+            return _fail(
+                model,
+                "no window inside the indentation limit determines the modulus: raise the limit",
+            )
+        for _ in range(60 if hi is not None else 0):  # bounded: repeated Z never separates
+            if hi is None or np.count_nonzero(base & (pp > lo) & (pp <= hi)) <= 1:
+                break
+            mid = 0.5 * (lo + hi)
+            got = trial(mid)
+            if got is not None and got[1]:
+                found, lo = got, mid
+            else:
+                hi = mid
+        sel = found[0]
+    best = solve(p0_guess)
     if best is None:
         return _fail(model, "the fit did not run")
     p0, a = float(best.x[0]), float(best.x[1])
@@ -169,8 +248,9 @@ def fit_mechanics(
     if a_se > 0.5 * a:
         return _fail(
             model,
-            "the modulus is not determined (error over half its value): try a higher load, "
-            "or DMT if the tip is attracted.",
+            "the modulus is not determined (error over half its value): try a higher load"
+            + (" or a deeper indentation limit" if max_indent_nm else "")
+            + ", or DMT if the tip is attracted.",
             max_ind,
             n,
         )

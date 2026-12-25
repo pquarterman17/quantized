@@ -34,10 +34,12 @@ export async function tagSelectionDialog(ask: Ask, ids: readonly string[]): Prom
   if (updated > 0) toast(`tagged ${updated} dataset(s) "${tag}"`);
 }
 
-/** folderOps loads on the click; runLazy toasts a failed chunk load. */
+/** folderOps loads on the click; runLazy toasts a failed chunk load. One dataset's file is named after it. */
 export function exportSelection(ids: readonly string[]): void {
+  const name = ids.length === 1 ? useApp.getState().datasets.find((d) => d.id === ids[0])?.name : undefined;
+  const file = name?.replace(/\.[A-Za-z][A-Za-z0-9]{0,4}$/, "").replace(/[^A-Za-z0-9._-]/g, "_") || `selection-${ids.length}`;
   void runLazy("Loading dataset export…", () => import("../components/Library/folderOps")).then(
-    (m) => m.exportDatasets([...ids], `selection-${ids.length}.csv`, ""),
+    (m) => m.exportDatasets([...ids], `${file}.csv`, ""),
     onLoadFailure,
   );
 }

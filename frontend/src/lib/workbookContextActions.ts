@@ -129,7 +129,7 @@ export const workbookCoreActions: ContextAction<WorkbookActionTarget>[] = [
   // report otherwise (store/reimportAll.ts's module doc).
   {
     id: "workbook.reimportAll",
-    label: "Re-import all",
+    label: "Re-import all sheets",
     enabled: (t) => memberCount(t) > 0,
     disabledReason: () => "this workbook has no worksheets",
     run: (t) => void runReimportAllChain(memberIds(t), "all"),
@@ -140,7 +140,7 @@ export const workbookCoreActions: ContextAction<WorkbookActionTarget>[] = [
   // own refusal path; only ever this menu item's own click.
   {
     id: "workbook.reimportAvailable",
-    label: "Re-import available sources",
+    label: "Re-import available",
     enabled: (t) => memberCount(t) > 0,
     disabledReason: () => "this workbook has no worksheets",
     run: (t) => void runReimportAllChain(memberIds(t), "available"),

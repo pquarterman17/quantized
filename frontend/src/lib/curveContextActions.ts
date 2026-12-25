@@ -1,11 +1,9 @@
-// The plot-curve (series) context-action registry (GUI_INTERACTION #8),
-// moved verbatim out of lib/contextActions.ts (bundle diet slice 12,
-// plans/BUNDLE_HEADROOM.md). Its one consumer, lib/plotMenu.ts, is already
-// lazy (the plot-canvas context menu, slice 4), so this module loads with
-// that menu instead of riding in the entry chunk.
+// The plot-curve (series) context-action registry (GUI_INTERACTION #8). Its one
+// consumer, components/Stage/plotmenu/curveMenu.ts, is lazy (the plot-canvas context menu), so
+// this module loads with that menu instead of riding in the entry chunk.
 
 import type { ContextAction } from "./contextActions";
-import type { MenuSeries, PlotMenuContext } from "./plotMenu";
+import type { MenuSeries, OrderMove, PlotMenuContext } from "./plotMenu";
 
 // ── plot curve (series) registry ────────────────────────────────────────
 
@@ -17,42 +15,41 @@ export interface CurveActionTarget {
   overridden: boolean;
 }
 
+/** The "Order" submenu: under / over, one step or all the way. */
+export const orderActions: ContextAction<CurveActionTarget>[] = (
+  [
+    ["front", "Bring to front", 1],
+    ["back", "Send to back", -1],
+    ["forward", "Forward", 1],
+    ["backward", "Backward", -1],
+  ] as const satisfies readonly (readonly [OrderMove, string, -1 | 1])[]
+).map(([move, label, dir]) => ({
+  id: `curve.${move}`,
+  label,
+  enabled: (t: CurveActionTarget) => t.ctx.canMoveSeries(t.series.channel, dir),
+  disabledReason: () => (dir === 1 ? "Already drawn last (on top)." : "Already drawn first (lowest)."),
+  run: (t: CurveActionTarget) => t.ctx.order(t.series.channel, move),
+}));
+
 export const curveActions: ContextAction<CurveActionTarget>[] = [
+  { id: "curve.rename", label: "Rename…", run: (t) => t.ctx.rename(t.series.channel) },
   {
     id: "curve.toggleHidden",
-    label: (t) => (t.series.hidden ? "Show series" : "Hide series"),
+    label: (t) => (t.series.hidden ? "Show" : "Hide"),
     enabled: (t) => t.series.hidden || t.ctx.canHide,
     disabledReason: () => "It is the only visible curve.", // N1
     run: (t) => t.ctx.toggleHidden(t.series.channel),
   },
-  { id: "curve.rename", label: "Rename…", run: (t) => t.ctx.rename(t.series.channel) },
   {
     id: "curve.toggleY2",
-    label: (t) => (t.series.onY2 ? "Move to left Y axis" : "Move to right Y axis"),
+    label: "Right Y axis",
+    checked: (t) => t.series.onY2,
     run: (t) => t.ctx.toggleY2(t.series.channel),
   },
-  // GUI_INTERACTION #3 sub-item 4: the menu-path equivalent of the legend
-  // row's own draw-order reorder (its up/down arrow buttons + its own
-  // right-click menu) — now defined ONCE here so the plot-canvas right-click
-  // (lib/plotMenu.ts's curve menu) offers the same reorder PlotLegend always
-  // has, instead of it being legend-only.
-  {
-    id: "curve.moveEarlier",
-    label: "Move earlier (draw under)",
-    enabled: (t) => t.ctx.canMoveSeries(t.series.channel, -1),
-    disabledReason: () => "Already drawn first (lowest).", // N1
-    run: (t) => t.ctx.moveSeries(t.series.channel, -1),
-  },
-  {
-    id: "curve.moveLater",
-    label: "Move later (draw over)",
-    enabled: (t) => t.ctx.canMoveSeries(t.series.channel, 1),
-    disabledReason: () => "Already drawn last (on top).",
-    run: (t) => t.ctx.moveSeries(t.series.channel, 1),
-  },
+  ...orderActions,
   {
     id: "curve.resetStyle",
-    label: "Reset series style",
+    label: "Reset to defaults",
     hidden: (t) => !t.overridden,
     run: (t) => t.ctx.resetStyle(t.series.channel),
   },

@@ -8,7 +8,9 @@ import { DEFL_UNITS, Z_UNITS } from "./forceGuess";
 import type { Calibration } from "./forceRequest";
 import type { ForceState } from "./useForceCurve";
 
-const opts = (xs: readonly string[]) => xs.map((u) => ({ value: u, label: u }));
+/** The picker's units, plus the file's own when it is none of them. */
+const opts = (xs: readonly string[], current: string) =>
+  (xs.includes(current) ? xs : [...xs, current]).map((u) => ({ value: u, label: u }));
 
 function CalField({ name, unit, cal, hint, onChange, disabled }: {
   name: string; unit: string; cal: Calibration; hint: string | null; onChange: (c: Calibration) => void; disabled?: boolean;
@@ -42,7 +44,7 @@ export default function ForceInputs({ g }: { g: ForceState }) {
         </div>
         <div>
           <label className="qzk-field-lbl">Z unit</label>
-          <Select aria-label="Z unit" options={opts(Z_UNITS)} value={s.zUnit} onChange={(e) => set({ zUnit: e.target.value })} />
+          <Select aria-label="Z unit" options={opts(Z_UNITS, s.zUnit)} value={s.zUnit} onChange={(e) => set({ zUnit: e.target.value })} />
         </div>
         <div>
           <label className="qzk-field-lbl">Deflection column</label>
@@ -50,7 +52,7 @@ export default function ForceInputs({ g }: { g: ForceState }) {
         </div>
         <div>
           <label className="qzk-field-lbl">Deflection unit</label>
-          <Select aria-label="Deflection unit" options={opts(DEFL_UNITS)} value={s.deflUnit} onChange={(e) => set({ deflUnit: e.target.value })} />
+          <Select aria-label="Deflection unit" options={opts(DEFL_UNITS, s.deflUnit)} value={s.deflUnit} onChange={(e) => set({ deflUnit: e.target.value })} />
         </div>
         <div>
           <label className="qzk-field-lbl">The curve is</label>

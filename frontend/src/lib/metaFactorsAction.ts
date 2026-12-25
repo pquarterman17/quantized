@@ -1,4 +1,4 @@
-// The Library dataset row's "Metadata → factors…" entry (audit P2.5). Its own
+// The Library dataset row's "Metadata to factors…" entry (audit P2.5). Its own
 // module, spliced in by components/Library/datasetRowMenu.ts, rather than in
 // lib/contextActions.ts: that module lands in a chunk shared with lazy
 // consumers, and importing the workshop's open flag there split the flag into
@@ -11,6 +11,6 @@ import { openMetaFactors } from "../store/metaFactorsDialog";
 /** Opens on the whole selection when this row is part of it, else this row. */
 export const datasetMetaFactorsAction: ContextAction<DatasetActionTarget> = {
   id: "dataset.metaFactors",
-  label: "Metadata → factors…",
+  label: "Metadata to factors…",
   run: (t) => openMetaFactors(multiSelected(t) ? t.selectedIds : [t.dataset.id]),
 };

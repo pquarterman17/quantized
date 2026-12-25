@@ -15,6 +15,7 @@ import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { TEMPLATES_KEY } from "../../lib/templateKey";
 import type { Dataset, FolderNode } from "../../lib/types";
 import { useApp } from "../../store/useApp";
+import { joinGroups, keyed, submenuItem } from "./rowMenuGroups";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
 
 // The folder registry below moved here verbatim from lib/contextActions.ts
@@ -92,7 +93,7 @@ export const folderBulkActions: ContextAction<FolderActionTarget>[] = [
   },
   {
     id: "folder.exportCsv",
-    label: "Export folder as consolidated CSV",
+    label: "Export folder as CSV",
     hidden: (t) => t.count === 0,
     run: (t) => void folderOps().then((m) => m.exportFolderCsv(t.folder), onLoadFailure),
   },
@@ -159,23 +160,29 @@ export function buildFolderRowMenu(
   const moveItems: ContextMenuItem[] = [
     ...candidates.map(
       (f): ContextMenuItem => ({
-        label: `Move to "${f.name}"`,
+        label: f.name,
         run: () => moveFolder(folder.id, f.id),
         disabled: folder.parentId === f.id,
+        title: folder.parentId === f.id ? "Already there." : undefined,
       }),
     ),
     ...(folder.parentId !== null
-      ? [{ label: "Move to top level", run: () => moveFolder(folder.id, null) } as ContextMenuItem]
+      ? [{ label: "Top level", run: () => moveFolder(folder.id, null) } as ContextMenuItem]
       : []),
   ];
+  const core = (id: string) => buildMenuItems(folderCoreActions.filter((a) => a.id === id), target);
+  const bulk = (...ids: string[]) => ids.flatMap((id) => buildMenuItems(folderBulkActions.filter((a) => a.id === id), target));
 
-  return [
-    ...(onFocus ? [{ label: "Focus on this folder", run: onFocus } as ContextMenuItem, { separator: true } as ContextMenuItem] : []),
-    ...buildMenuItems(folderCoreActions, target),
-    ...(moveItems.length ? [{ separator: true } as ContextMenuItem, ...moveItems] : []),
-    { separator: true },
-    ...buildMenuItems(folderBulkActions, target),
-    { separator: true },
-    ...buildMenuItems(folderDeleteActions, target),
-  ];
+  return joinGroups(
+    core("folder.newSubfolder"),
+    [
+      ...keyed(core("folder.rename"), "F2"),
+      ...bulk("folder.selectAll"),
+      ...(onFocus ? [{ label: "Focus on this folder", run: onFocus } as ContextMenuItem] : []),
+      ...submenuItem("Move to", moveItems),
+      ...submenuItem("Run on folder", bulk("folder.applyActiveCorrections", "folder.runTemplate")),
+    ],
+    [...bulk("folder.exportCsv"), ...core("folder.properties")],
+    buildMenuItems(folderDeleteActions, target),
+  );
 }

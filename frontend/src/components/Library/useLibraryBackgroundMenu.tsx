@@ -7,10 +7,25 @@
 import { useState, type MouseEvent, type ReactNode } from "react";
 
 import { lazyRegion } from "../../lib/lazyRegion";
+import type { LibraryHierarchy } from "../../lib/libraryHierarchy";
 
 const LibraryBackgroundMenu = lazyRegion(() => import("./LibraryBackgroundMenu"), "Library menu");
 
-export function useLibraryBackgroundMenu(onNewFolder: () => void, onImport: () => void): {
+/** The tree's folding pair, as Library.tsx holds it (useLibraryFocus). */
+export interface TreeFolding {
+  canExpand: boolean;
+  canCollapse: boolean;
+  expandAll: () => void;
+  collapseAll: () => void;
+}
+
+/** What the Library lists now: the focused / type-filtered project, narrowed by the filter box. */
+export interface ShownItems {
+  hierarchy: LibraryHierarchy;
+  query: string;
+}
+
+export function useLibraryBackgroundMenu(onNewFolder: () => void, onImport: () => void, folding?: TreeFolding, shown?: ShownItems): {
   onContextMenu: (e: MouseEvent) => void;
   node: ReactNode;
 } {
@@ -20,6 +35,6 @@ export function useLibraryBackgroundMenu(onNewFolder: () => void, onImport: () =
     e.preventDefault();
     setAt({ x: e.clientX, y: e.clientY });
   };
-  const node = at ? <LibraryBackgroundMenu x={at.x} y={at.y} onNewFolder={onNewFolder} onImport={onImport} onClose={() => setAt(null)} /> : null;
+  const node = at ? <LibraryBackgroundMenu x={at.x} y={at.y} folding={folding} shown={shown} onNewFolder={onNewFolder} onImport={onImport} onClose={() => setAt(null)} /> : null;
   return { onContextMenu, node };
 }

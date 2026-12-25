@@ -2,7 +2,8 @@
 // wipes the painted box (.u-select is 0 x 0 a moment later). The slicer entries must
 // still be offered, from the box captured in DATA coordinates when the drag ended.
 
-import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { allMenuLabels, clickMenuItem } from "../../test/contextMenuNav";
+import { render, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
 
@@ -55,7 +56,7 @@ describe("data slicer after the selection rebuilt the plot", () => {
     await waitFor(() => expect(rememberedSliceBox()).not.toBeNull());
     expect(useApp.getState().selection?.rows).toEqual([1, 2]);
     openMenu();
-    fireEvent.click(screen.getByText("Use the box as a data filter (X and Y)"));
+    clickMenuItem("Use the box as a data filter (X and Y)");
     await waitFor(() => expect(d0().filter).toBeDefined());
     expect(d0().filter).toEqual([{ col: -1, kind: "range", min: 50, max: 250 }, { col: 0, kind: "range", min: 15, max: 160 }]);
   });
@@ -66,7 +67,7 @@ describe("data slicer after the selection rebuilt the plot", () => {
     await waitFor(() => expect(rememberedSliceBox()).not.toBeNull());
     expect(useApp.getState().selection?.rows).toEqual([1, 2]);
     openMenu();
-    expect(screen.getByText("Use the band as a data filter (X)")).toBeTruthy();
+    expect(allMenuLabels()).toContain("Use the band as a data filter (X)");
   });
 
   it("is not offered once the selection changes by another route", async () => {
@@ -76,11 +77,11 @@ describe("data slicer after the selection rebuilt the plot", () => {
     expect(useApp.getState().selection?.rows).toEqual([1, 2]);
     useApp.getState().setRowSelection([4]);
     openMenu();
-    expect(screen.queryByText(/as a data filter/)).toBeNull();
+    expect(allMenuLabels().filter((l) => /as a data filter/.test(l))).toEqual([]);
   });
 
   it("is not offered when nothing was dragged", () => {
     openMenu();
-    expect(screen.queryByText(/as a data filter/)).toBeNull();
+    expect(allMenuLabels().filter((l) => /as a data filter/.test(l))).toEqual([]);
   });
 });

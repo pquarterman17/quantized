@@ -180,3 +180,13 @@ describe("useDatasetMath", () => {
     expect(result.current.error).not.toContain("units differ");
   });
 });
+
+describe("useDatasetMath — the Library's bulk row", () => {
+  it("opens on the pair the row handed over, once", () => {
+    const [first, second] = useApp.getState().datasets.map((d) => d.id);
+    useApp.getState().setDatasetMathOpen(true, `pair:${second}|${first}`);
+    const { result } = renderHook(() => useDatasetMath());
+    expect([result.current.idA, result.current.idB]).toEqual([second, first]);
+    expect(useApp.getState().datasetMathMode).toBe("combine");
+  });
+});
