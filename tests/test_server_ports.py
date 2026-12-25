@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import os
 import socket
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -22,18 +22,20 @@ def _ipv6() -> bool:
         return False
 
 
-def _holder(family: int, address: str) -> tuple[socket.socket, int]:
-    s = socket.socket(family)
-    s.bind((address, 0))
-    s.listen()
-    return s, s.getsockname()[1]
-
-
-@pytest.mark.skipif(os.name != "nt", reason="elsewhere the bind itself refuses")
-def test_a_port_served_on_all_interfaces_is_taken() -> None:
-    held, port = _holder(socket.AF_INET, "0.0.0.0")
-    with held:
+def test_a_port_that_answers_is_taken_even_where_it_could_be_bound(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Windows lets a loopback bind succeed beside a program that listens on all
+    interfaces. Here the bind always succeeds, and a real loopback listener answers."""
+    bound = MagicMock()
+    windows = SimpleNamespace(**{**vars(socket), "socket": MagicMock(return_value=bound)})
+    monkeypatch.setattr(server_ports, "socket", windows)
+    monkeypatch.setattr(server_ports, "os", SimpleNamespace(name="nt"))
+    with socket.create_server(("127.0.0.1", 0)) as held:
+        port = held.getsockname()[1]
         assert server_ports.bind("127.0.0.1", port) is None
+        bound.bind.assert_not_called()
+    assert server_ports.bind("127.0.0.1", port) is bound  # nobody answers any more
 
 
 @pytest.mark.skipif(not _ipv6(), reason="no IPv6 loopback here")
