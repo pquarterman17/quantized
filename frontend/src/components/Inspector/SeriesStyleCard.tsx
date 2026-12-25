@@ -3,11 +3,12 @@
 // channel index; PlotStage maps them onto the plotted (display-order) series.
 // Colors are stored either as a palette-token name ("--series-3", re-themeable)
 // or a literal hex from the custom picker. Renders for any dataset (≥1 channel).
-// Plan item 50: not mounted while `lib/objectEditorMode.ts` is "popup" (the Plot
-// details popup is the curve editor); kept whole for "panel" mode.
+// Not mounted while `lib/objectEditorMode.ts` is "popup" (the Plot details popup
+// is then the only curve editor).
 
 import { useMemo, useState } from "react";
 
+import { curveModeOf, curveModePatch, widthPatch, type CurveMode } from "../../lib/curveMode";
 import { drawnSeriesStyle } from "../../lib/drawnSeriesStyle";
 import { defaultErrKeys } from "../../lib/errorbars";
 import { effectiveYError } from "../../lib/errorRoles";
@@ -56,8 +57,7 @@ interface CycleSlot {
   on: boolean | number;
 }
 
-type TraceMode = "line" | "scatter" | "both";
-const TRACE_OPTS: { value: TraceMode; label: string }[] = [
+const TRACE_OPTS: { value: CurveMode; label: string }[] = [
   { value: "line", label: "Line" },
   { value: "scatter", label: "Scatter" },
   { value: "both", label: "Both" },
@@ -108,19 +108,12 @@ function StyleRow({
   const customHex = style.color && !style.color.startsWith("--") ? style.color : "#8b5cf6";
 
   const commitWidth = (v: string) => {
-    if (v.trim() === "") return setSeriesStyle(channel, { width: undefined });
-    const n = Number(v);
-    if (Number.isFinite(n) && n > 0) setSeriesStyle(channel, { width: n });
+    const patch = widthPatch(v);
+    if (patch) setSeriesStyle(channel, patch);
   };
-
-  // Quick trace preset: derive from width (0 = no line) + marker, and set both
-  // at once. "Line"/"Both" keep any custom width when the line is already on.
-  const lineOff = style.width === 0;
-  const trace: TraceMode = lineOff ? "scatter" : style.marker ? "both" : "line";
-  const setTrace = (t: TraceMode) => {
-    if (t === "scatter") setSeriesStyle(channel, { width: 0, marker: true });
-    else setSeriesStyle(channel, { marker: t === "both", ...(lineOff ? { width: undefined } : {}) });
-  };
+  const defaultTrace = useApp((s) => s.defaultTrace);
+  const trace = curveModeOf(style, defaultTrace);
+  const setTrace = (t: CurveMode) => setSeriesStyle(channel, curveModePatch(style, t));
   // Error bars can be toggled on only when there's a channel to point at: an
   // existing pick or the dataset's default pairing (Origin Y-error / refl dR).
   const canError = errCol != null || naturalErr != null;
@@ -185,7 +178,7 @@ function StyleRow({
         <div
           style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8, flexWrap: "wrap" }}
         >
-          <SegmentedControl<TraceMode> options={TRACE_OPTS} value={trace} onChange={setTrace} />
+          <SegmentedControl<CurveMode> options={TRACE_OPTS} aria-label="Draw as" value={trace} onChange={setTrace} />
           <Checkbox
             checked={errCol != null}
             disabled={!canError}
@@ -220,7 +213,7 @@ function StyleRow({
           })}
           <input
             type="color"
-            title="Custom color"
+            title="Custom color" aria-label="Custom color"
             value={customHex}
             // Fires on every step of a picker drag: coalesce to one undo entry
             // per gesture, which begins at the pointer/key press that opens it.
@@ -292,6 +285,7 @@ function StyleRow({
               <NumberField
                 value={shownSymbolSize(style) != null ? String(shownSymbolSize(style)) : ""}
                 width={44}
+                aria-label="Marker size"
                 placeholder="5"
                 unit="pt"
                 title={PT_EXPORT_HINT}
@@ -300,7 +294,7 @@ function StyleRow({
                   const n = Number(v);
                   if (!Number.isFinite(n) || n <= 0) return;
                   if (originSymbolNumber(style) === undefined) return setSeriesStyle(channel, { markerSize: n });
-                  void runLazy("Loading the symbol sizes…", () => import("../../lib/originSymbolPopup")).then((m) => setSeriesStyle(channel, m.sizeEditPatch(style, style.markerKind ?? style.markerShape ?? "circle", n)), onLoadFailure);
+                  void runLazy("Loading the symbol sizes…", () => import("../../lib/originSymbolPopup")).then((m) => setSeriesStyle(channel, m.sizeEditPatch(style, style.markerKind ?? style.markerShape ?? "circle", n), `symbol-size:${channel}`), onLoadFailure);
                 }}
               />
             </>

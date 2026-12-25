@@ -34,6 +34,7 @@ import SeriesStyleCard from "./SeriesStyleCard";
 import ShapesCard from "./ShapesCard";
 import StatsCard from "./StatsCard";
 import TitlesCard from "./TitlesCard";
+import { useLiveEditRun } from "../../store/liveEditRun";
 import { useInspectorCardState } from "./useInspectorCardState";
 import { lazyRegion } from "../../lib/lazyRegion";
 import { folderPathLabel } from "../../lib/foldertree";
@@ -73,6 +74,7 @@ function InspectorHead() {
 }
 
 function InspectorBody() {
+  const live = useLiveEditRun();
   const active = useActiveDataset();
   // "Folder › Subfolder" breadcrumb for the active dataset (GUI_INTERACTION
   // #13 sub-item 2) — the Inspector is the Library's existing selection-
@@ -94,7 +96,7 @@ function InspectorBody() {
   const shapeId = useApp((s) => s.selectedShapeId);
   // The card the selection points at (Plot tab only): it is hoisted, opened
   // and scrolled into view. A legend's controls sit in the Selection section.
-  // Plan item 50: in popup mode a curve or axis has no card of its own to hoist.
+  // In popup mode (lib/objectEditorMode.ts) a curve or axis has no card of its own to hoist.
   const popup = objectEditorIsPopup();
   // A strip icon asks for one section (store/panelLayout.ts): that card is hoisted and opened the same way.
   const requested = usePanelOverlay((o) => (o.panel === "right" ? o.section : null));
@@ -188,7 +190,7 @@ function InspectorBody() {
   const dataStart = plotTab ? shown.findIndex(([id]) => rank(id) === DATA_RANK) : -1;
 
   return (
-    <aside ref={asideRef} className="qzk-inspector" aria-label="Format panel" data-context={ctx}>
+    <aside ref={asideRef} className="qzk-inspector" aria-label="Format panel" data-context={ctx} {...live}>
       <CardStateContext.Provider value={cardState}>
         <InspectorHead />
         {breadcrumb && (

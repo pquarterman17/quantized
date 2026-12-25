@@ -36,7 +36,7 @@ import {
 } from "./annotationShapeActions";
 import { shapeTitle } from "../../lib/shapeNoun";
 
-export { createAnnotationFromDialog, editAnnotationText } from "./annotationShapeActions";
+export { createAnnotationFromDialog, editAnnotationText, placeTextBox } from "./annotationShapeActions";
 
 // ── annotation object menu (was useAnnotationEdit's openMenu) ───────────
 
