@@ -51,7 +51,8 @@ def _profile(ll: LogLik, fit: MLFit, target: Target, phi: float, w: float, fixed
             lambda m: -ll(float(m), phi),
             bounds=(mu_hat - span, mu_hat + span),
             method="bounded",
-            options={"xatol": 1e-11},
+            # mu carries the unit of time for a family on t: keep the tolerance below sigma
+            options={"xatol": min(1e-11, 1e-10 * float(np.exp(phi)))},
         )
         return float(-res.fun)
 
@@ -98,7 +99,8 @@ def lr_interval(
             with np.errstate(all="ignore"):
                 if g(b) > 0.0:
                     lo, hi = (b, a) if sign < 0 else (a, b)
-                    edge = float(optimize.brentq(g, lo, hi, xtol=1e-12, rtol=1e-12))
+                    tol = min(1e-12, 1e-9 * step)  # phi carries the unit of time for sev
+                    edge = float(optimize.brentq(g, lo, hi, xtol=tol, rtol=1e-12))
                     break
             a, k = b, k + 1
         out.append(edge)

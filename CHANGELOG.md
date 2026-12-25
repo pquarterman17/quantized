@@ -28,8 +28,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 - Stationarity (KPSS): the verdict at alpha = 0.01 no longer says "not rejected" for a statistic beyond the 1% critical value, and an alpha above 0.10 no longer rejects every series. Where the published table cannot decide (alpha below 0.01 or above 0.10) the verdict now says so.
 - DOE effects (Pareto / half-normal): an incomplete two-level design whose factor columns are still balanced but no longer orthogonal is refused. Its "effects" were differences of means that mixed several factors.
-- Interval-censored life fits: standard errors and Wald intervals were up to 16% off for a steep distribution (Weibull shape above about 20, or a small lognormal sigma) and meaningless for a smallest-extreme-value fit whose location is far larger than its scale. Ordinary fits move by less than 0.03%.
-- Blocked factorials: the standard block generators of 2^(8-1), 2^(8-2), 2^(9-3) in 16 blocks, 2^(9-3) in 8 blocks, and 2^(10-3) and 2^(11-4) in 16 blocks confounded one or two more two-factor interactions with blocks than necessary. Regenerate such a design to get the better split; existing worksheets keep their blocks.
+- Life distributions (right-censored, interval-censored and Fit Life by X): standard errors and Wald intervals were wrong when the fitted sigma is small against the location: a steep Weibull (shape above about 10), a tight lognormal or loglogistic, or a smallest-extreme-value fit far from zero. Interval-censored fits were the worst (0.2% at Weibull shape 10, more than double at shape 100); right-censored and by-X fits were affected below a sigma of about 0.015 (up to 33%). Estimates and log-likelihoods did not change.
+- Blocked factorials: the standard block generators of 2^(8-1), 2^(8-2), 2^(9-2), 2^(9-3), 2^(10-3) and 2^(11-4) in 16 blocks and of 2^(9-3) in 8 blocks confounded one or two more two-factor interactions with blocks than necessary. Regenerate such a design to get the better split; existing worksheets keep their blocks.
 - The integration centroid is unbiased and no longer noisy or blank for weak peaks.
 - RSM peak widths in Qx and Qz are correct for peaks aligned with the Q axes, not only with the scan angles.
 - The MCMC effective sample size was several times too small.
@@ -110,7 +110,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- Smallest-extreme-value life fits no longer refuse data because of its unit of time (microseconds, or 1e9 cycles), and a fit whose scale is under a millionth of its values is refused with the reason instead of a "singular" message.
+- Smallest-extreme-value life fits no longer refuse data because of its unit of time (microseconds, or 1e9 cycles); a smallest-extreme-value fit whose scale is too small against its location for reliable standard errors is refused with that reason.
 - Blocking a large fractional factorial (for example 2^(9-4) or 2^(11-4) in 16 blocks) no longer hangs.
 - Desktop window (`qz --desktop`): Save As no longer overwrites a project that another window has saved and still has open. A fresh lock was read as abandoned because its time was sent in seconds. A window that only opened a project does not hold it. (#2040)
 - Desktop window: a project is saved without asking only if this window wrote it and the file has not changed since. Before, undoing back to a project could let Ctrl+S overwrite what another window had saved there. (#2040)

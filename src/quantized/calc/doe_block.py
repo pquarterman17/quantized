@@ -112,7 +112,10 @@ def _best_at_target(
     the class). Every word of a class confounds the same effects, so the other
     members only repeat the same block structures, 2^p times per generator in a
     2^(k-p) fraction; and the smallest-masks tie-break always picks the class
-    minimum anyway.
+    minimum anyway. Each group is visited once, through its smallest basis
+    (every generator the smallest word of its coset over the earlier ones),
+    which is also the basis the tie-break picks, so the candidate cap counts
+    distinct block structures.
     """
     allowed = [m for m, o in order_of.items() if o is not None and o >= target and rep[m] == m]
     best: tuple[tuple[int, tuple[int, ...]], list[int]] | None = None
@@ -133,6 +136,8 @@ def _best_at_target(
             if w in group:
                 continue
             new = [rep[g ^ w] for g in group]
+            if min(new, default=w) < w:
+                continue  # not the smallest word of its coset: the same group, seen already
             if all((order_of[x] or 0) >= target for x in new):
                 dfs(idx + 1, [*chosen, w], [*group, w, *new])
 

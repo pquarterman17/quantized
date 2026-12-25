@@ -188,9 +188,7 @@ def fit_interval(data: IntervalData, dist: str) -> MLFit:
     theta = np.asarray(best.x, dtype=float)
     if not np.isfinite(best.fun) or best.fun >= 1e299:
         raise ValueError(f"the {dist} likelihood did not converge; the data may not support it")
-    finite = np.concatenate([data.lower, data.upper[np.isfinite(data.upper)]])
-    yy = np.log(finite[finite > 0.0]) if log_time else finite
-    hess = _hessian(nll, theta, hessian_steps(theta, np.ones((1, 1)), yy, fixed, 1e-3, dist))
+    hess = _hessian(nll, theta, hessian_steps(theta, np.ones((1, 1)), fixed, 1e-3, 2, dist))
     try:
         cov_free = np.linalg.inv(hess)
         if np.any(np.diag(cov_free) <= 0) or np.any(np.linalg.eigvalsh(hess) <= 0):

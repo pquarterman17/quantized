@@ -176,17 +176,12 @@ def _nll_grad(
     return -ll, -np.concatenate(g)
 
 
-#: Largest |location| / sigma for which a finite-difference Hessian is trusted:
-#: beyond it the standardised residuals themselves lose too many digits.
-MAX_LOCATION_OVER_SIGMA = 1e6
-
-
 def hessian_steps(
     theta: NDArray[np.float64],
     X: NDArray[np.float64],
-    y: NDArray[np.float64],
     fixed_sigma: bool,
     rel: float,
+    order: int,
     dist: str,
 ) -> NDArray[np.float64]:
     """Finite-difference steps for ``(b..., ln sigma)`` in units of the likelihood.
@@ -194,17 +189,22 @@ def hessian_steps(
     The log-likelihood varies with ``z = (y - X b) / sigma``, so a step in
     ``b_j`` must be small against ``sigma / |x_j|`` (not against ``|b_j|``: a
     location of 1e6 with sigma 1 would step 10 sigma), and a step in
-    ``ln sigma`` is dimensionless. Refuses when sigma is so small against the
-    data's size that ``z`` is not resolved in double precision.
+    ``ln sigma`` is dimensionless; ``rel`` is the step in ``z``.
+
+    ``order`` is the difference taken with these steps (1: differences of the
+    analytic gradient, 2: second differences of the log-likelihood). ``z`` is
+    only resolved to ``eps * |location| / sigma``, which the difference
+    divides by ``rel ** order``: the fit is refused when that leaves the
+    information matrix less than about three digits.
     """
     p = X.shape[1]
     sigma = 1.0 if fixed_sigma else float(np.exp(theta[p]))
-    size = float(np.max(np.abs(y))) if y.size else 0.0
-    if size > MAX_LOCATION_OVER_SIGMA * sigma:
+    location = float(np.max(np.abs(X @ theta[:p])))
+    if np.finfo(float).eps * location / sigma > 1e-3 * rel**order:
         raise ValueError(
-            f"the {dist} fit has a spread (sigma) more than a million times smaller than the "
-            "values it is fitted to: standard errors cannot be computed reliably; subtract a "
-            "common offset from the times or check the data"
+            f"the {dist} fit has a spread (sigma) too small against its location "
+            f"({sigma:.3g} against {location:.3g}) for standard errors to be computed "
+            "reliably; subtract a common offset from the times or check the data"
         )
     col = np.sqrt(np.mean(X * X, axis=0))
     steps = rel * sigma / np.where(col > 0.0, col, 1.0)
@@ -261,7 +261,7 @@ def fit_ml(data: LifeData, dist: str, X: NDArray[np.float64] | None = None) -> M
         )
     k = theta.size
     hess = np.empty((k, k))
-    steps = hessian_steps(theta, X, y, fixed, 1e-5, dist)
+    steps = hessian_steps(theta, X, fixed, 1e-5, 1, dist)
     for j in range(k):
         h = steps[j]
         up, dn = theta.copy(), theta.copy()

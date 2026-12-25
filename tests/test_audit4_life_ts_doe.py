@@ -8,7 +8,7 @@ are deterministic (no random sampler decides an assertion).
 
 from __future__ import annotations
 
-from itertools import combinations
+from itertools import combinations, product
 
 import numpy as np
 import pytest
@@ -112,13 +112,50 @@ def test_sev_fit_does_not_depend_on_the_time_unit(unit: float) -> None:
     assert got["loglik"] == pytest.approx(base["loglik"] - r * np.log(unit), abs=1e-6)
 
 
-def test_sigma_too_small_for_the_data_size_is_refused() -> None:
-    t, c = _sev_sample(1e9, 1.0)
-    with pytest.raises(ValueError, match="standard errors cannot be computed reliably"):
+def test_sigma_too_small_for_the_location_is_refused() -> None:
+    """z = (t - mu) / sigma is resolved to eps * |mu| / sigma; at 1e12 : 1 that
+    is 2e-4, coarser than the finite-difference step."""
+    t, c = _sev_sample(1e12, 1.0)
+    with pytest.raises(ValueError, match="standard errors|did not converge"):
         fit_life(t, c, distribution="sev")
     upper = [None if ci else float(ti) for ti, ci in zip(t, c, strict=True)]
-    with pytest.raises(ValueError, match="standard errors cannot be computed reliably"):
+    with pytest.raises(ValueError, match="standard errors"):
         fit_life_interval(t, upper, distribution="sev")
+
+
+def test_tight_lognormal_far_from_zero_still_fits() -> None:
+    """Complete lognormal sample: mu and sigma are the mean and (n-divisor) sd of
+    ln t, and SE(mu) = sigma / sqrt(n) exactly. ln t / sigma is 1.2e6 here."""
+    b = np.array([-1.5, -1.0, -0.6, -0.3, -0.1, 0.1, 0.3, 0.6, 1.0, 1.5])
+    t = 1e9 * (1.0 + 2e-5 * b)
+    res = fit_life(t, np.zeros(10), distribution="lognormal")
+    rows = {r["name"].split(" ")[0]: r for r in res["parameters"]}
+    sd = float(np.std(np.log(t)))
+    assert rows["mu"]["estimate"] == pytest.approx(float(np.mean(np.log(t))), abs=1e-9)
+    assert rows["sigma"]["estimate"] == pytest.approx(sd, rel=1e-5)
+    assert rows["mu"]["se"] == pytest.approx(sd / np.sqrt(10.0), rel=1e-3)
+
+
+def test_a_huge_finite_upper_bound_is_not_mistaken_for_the_location() -> None:
+    """An interval row (t, 1e8] is, to the fit, a unit that survived t."""
+    t, c = _sev_sample(100.0, 20.0)
+    capped = [1e8 if ci else float(ti) for ti, ci in zip(t, c, strict=True)]
+    open_ = [None if ci else float(ti) for ti, ci in zip(t, c, strict=True)]
+    got = _mu_sigma(fit_life_interval(t, capped, distribution="sev"))
+    want = _mu_sigma(fit_life_interval(t, open_, distribution="sev"))
+    for a, b_ in zip(got, want, strict=True):
+        assert a == pytest.approx(b_, rel=1e-5)
+
+
+def test_likelihood_ratio_limits_do_not_depend_on_the_time_unit() -> None:
+    t, c = _sev_sample(100.0, 20.0)
+    base = fit_life(t, c, distribution="sev", ci_method="likelihood-ratio")
+    for unit in (1e-12, 1e9):
+        got = fit_life(t * unit, c, distribution="sev", ci_method="likelihood-ratio")
+        rows = got["parameters"] + got["quantiles"]
+        for g, w in zip(rows, base["parameters"] + base["quantiles"], strict=True):
+            assert g["ci_low"] == pytest.approx(w["ci_low"] * unit, rel=1e-5)
+            assert g["ci_high"] == pytest.approx(w["ci_high"] * unit, rel=1e-5)
 
 
 # --------------------------------------------------------------- time series
@@ -276,53 +313,58 @@ def test_aliased_terms_are_refused() -> None:
 # ----------------------------------------------------------- DOE: blocking
 
 
-def _enumerate_best(k: int, relation: list[int], bits: int) -> tuple[int, int]:
+def _enumerate_best(k: int, n_gen: int, relation: list[int], bits: int) -> tuple[int, int]:
     """(lowest confounded order, number of confounded classes of that order) of
-    the best block structure, by brute force over every set of ``bits`` alias
-    classes (independent of the search in ``doe_block``)."""
+    the best block structure, by brute force (independent of ``doe_block``).
+
+    Every alias class has exactly one word over the ``k - n_gen`` base factors,
+    so block structures are the ``bits``-dimensional subspaces of GF(2)^(k-n_gen);
+    each is listed once, by its reduced row echelon basis.
+    """
+    base = k - n_gen
     group = [0, *relation]
-    canon = {m: min(m ^ g for g in group) for m in range(2**k)}
-    order = {
-        c: min(bin(m ^ g).count("1") for g in group) for m, c in canon.items() if m == c and c
-    }
-    classes = sorted(order)
+
+    def order(v: int) -> int:
+        return min(bin(v ^ g).count("1") for g in group)
+
     best: tuple[int, int] | None = None
-    seen: set[frozenset[int]] = set()
-    for combo in combinations(classes, bits):
-        span = {0}
-        for w in combo:
-            span |= {canon[s ^ w] for s in span}
-        if len(span) != 2**bits:
-            continue
-        sub = frozenset(span - {0})
-        if sub in seen:
-            continue
-        seen.add(sub)
-        low = min(order[m] for m in sub)
-        key = (low, -sum(1 for m in sub if order[m] == low))
-        if low >= 2 and (best is None or key > best):
-            best = key
+    for pivots in combinations(range(base), bits):
+        free = [[c for c in range(p + 1, base) if c not in pivots] for p in pivots]
+        for fill in product(*[range(2 ** len(f)) for f in free]):
+            rows = [
+                (1 << p) | sum(1 << c for i, c in enumerate(f) if x >> i & 1)
+                for p, f, x in zip(pivots, free, fill, strict=True)
+            ]
+            span = [0]
+            for r in rows:
+                span += [s ^ r for s in span]
+            orders = [order(v) for v in span[1:]]
+            low = min(orders)
+            key = (low, -orders.count(low))
+            if low >= 2 and (best is None or key > best):
+                best = key
     assert best is not None
     return best[0], -best[1]
 
 
-_BLOCK_CASES = [(5, 0, 2), (6, 0, 3), (6, 2, 2), (9, 3, 3), (8, 2, 4)]
+_BLOCK_CASES = [(5, 0, 2), (6, 0, 3), (6, 2, 2), (9, 3, 3), (8, 2, 4), (9, 2, 4), (11, 4, 4)]
 
 
 @pytest.mark.parametrize(("k", "p", "bits"), _BLOCK_CASES)
 def test_standard_block_generators_are_the_documented_optimum(k: int, p: int, bits: int) -> None:
     """The standard generators maximise the lowest confounded order, then
     minimise how many effects of that order are confounded. For 2^(9-3) in 8
-    blocks and 2^(8-2) in 16 the search used to stop at its candidate cap while
-    still walking equivalent words of the same alias classes, and returned a
-    set confounding one more two-factor interaction than necessary."""
+    blocks and 2^(8-2), 2^(9-2), 2^(11-4) in 16 the search used to stop at its
+    candidate cap while still walking equivalent words and bases of the same
+    block structures, and returned a set confounding one or two more
+    two-factor interactions than necessary."""
     design = doe.full_factorial(k) if p == 0 else doe.fractional_factorial(k, p)
     relation = blk.relation_masks(design)
     blocked = blk.apply_blocking(design, bits)
     words = [blk.parse_word(g, k) for g in blocked.block_generators]
     orders = blk.block_group_orders(words, relation)
     low = min(orders)
-    assert (low, orders.count(low)) == _enumerate_best(k, relation, bits)
+    assert (low, orders.count(low)) == _enumerate_best(k, p, relation, bits)
 
 
 def test_blocking_a_large_fraction_finishes() -> None:
