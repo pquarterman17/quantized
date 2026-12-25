@@ -26,7 +26,7 @@ from .fit_covariance import (
 from .fit_difference import residual_jacobian
 from .fit_metrics import fit_metrics
 from .fit_poly_rescue import solve_polynomial_model
-from .fit_scaling import centred_norm, far_from_zero, r_squared, solver_units
+from .fit_scaling import centred_norm, far_from_zero, is_ordinary, r_squared, solver_units
 from .fit_simplex import function_tolerance, initial_simplex, nudge_inside, stalled_parameters
 
 __all__ = ["curve_fit", "observation_variance"]
@@ -284,7 +284,9 @@ def curve_fit(
             resid_bound, p_opt, free_idx, lb, ub, m, s2_u, est, float(np.linalg.norm(yv * gain_w)),
             centred_norm(yv, w) * units.gain, far_from_zero(xv[w > 0]), units.scaled)
 
-    def resolves() -> bool:  # can errors be estimated at p_opt?
+    def resolves() -> bool:  # is p_opt as good as it gets, errors included?
+        if far_from_zero(xv[w > 0]) or not is_ordinary(xv, yv, w):
+            return False  # only ordinary data have an earlier answer to reproduce
         if not calc_errors or n_free == 0 or n_used <= n_free:
             return True
         # the variance the errors would be reported with, gain included: it sizes the steps
@@ -295,8 +297,9 @@ def curve_fit(
             errs = errs + _hessian_errors(cost, x_opt, free_idx, lb, ub, m, s2_u, True, most)[0]
         return bool(np.all(np.isfinite(errs[free_idx])))
 
-    # A polynomial on offset x is beyond the simplex: solve it exactly instead, in the
-    # caller's units (the solver's are powers of two, so the bounds come back exactly).
+    # A polynomial on offset x is beyond the simplex: solve it exactly instead, as every
+    # polynomial whose data are not ordinary. In the caller's units: the solver's are
+    # powers of two, so the bounds come back exactly.
     exact = solve_polynomial_model(
         model_fcn, xv, yv, w, params, fixed_mask, lb * unit, ub * unit, resolves)
     if exact is not None:

@@ -5,9 +5,10 @@ coefficients when x is far from zero (years, timestamps): they are large and
 cancel, so it settles far from the data. A polynomial is linear in its
 parameters, so this solves it directly in ``u = (x - centre) / half_range``.
 The result replaces the simplex's only when that is materially worse, or when
-no standard errors can be estimated at the simplex's answer (a straight line on
-timestamps: near-optimal, but its numeric Jacobian is rank deficient). That
-leaves every well-conditioned fit exactly as it was.
+``resolves`` says the simplex's answer may not stand: no standard errors can be
+estimated there, or the data are not of ordinary size, or x is far from zero
+(``fit_scaling``: a straight line on timestamps is near-optimal, not exact).
+That leaves every ordinary, well-conditioned fit exactly as it was.
 """
 
 from __future__ import annotations
@@ -87,9 +88,9 @@ def solve_polynomial_model(
     resolves: Callable[[], bool],
 ) -> PolySolution | None:
     """The exact weighted fit, if ``model_fcn`` is a polynomial and ``params``
-    (the simplex's answer) is materially worse than it, or ``resolves()`` (can
-    errors be estimated at ``params``?) is False. ``None`` otherwise, including
-    when the exact fit would break a bound."""
+    (the simplex's answer) is materially worse than it, or ``resolves()`` (may a
+    near-optimal ``params`` stand?) is False. ``None`` otherwise, including
+    when the exact fit would break a bound. Everything is in the caller's units."""
     used = w > 0
     # A search left at an infinite or NaN start was given no start: that is not converged.
     if not all(np.all(np.isfinite(v)) for v in (x, y[used], params)):
