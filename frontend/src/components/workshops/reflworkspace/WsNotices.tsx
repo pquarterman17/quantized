@@ -4,9 +4,13 @@
 import type { ReflFitRecord } from "../reflectivity/reflFitRecord";
 import { nameParameters, type WsStatusInput } from "./reflWsStatus";
 import type { ReflWsRun } from "./useReflWsRun";
+import { misfitLine } from "./reflWsUncertaintyText";
 
-/** The sentence for an uncertainty run that did not converge, or null: the time limit ran out, or the chains had not settled. */
+/** The sentence for an uncertainty run not to be trusted, or null: its best draw is far from the data, the time limit ran out,
+ *  or the chains had not settled. */
 export function dreamVerdict(record: ReflFitRecord | null): string | null {
+  const off = record?.posterior ? misfitLine(record.posterior) : null;
+  if (off) return off;
   const c = record?.posterior?.convergence;
   if (!c || c.converged) return null;
   return c.stopped === "deadline"

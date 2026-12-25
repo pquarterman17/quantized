@@ -256,6 +256,15 @@ export interface ReflPosteriorParam {
 
 type Percentiles = Record<"lo95" | "lo68" | "median" | "hi68" | "hi95", (number | null)[]>;
 
+/** `calc.refl_dream_check.misfit`: the run's best draw does not describe the data. */
+export interface ReflMisfit {
+  chi2: number;
+  n_points: number;
+  reduced_chi2: number;
+  limit: number;
+  message: string;
+}
+
 /** The finished job's result: `calc.refl_dream.sample_reflectivity`'s dict
  *  (the route's OpenAPI response is untyped, so this mirrors it by hand). */
 export interface ReflPosteriorResult {
@@ -264,6 +273,8 @@ export interface ReflPosteriorResult {
   correlation: (number | null)[][];
   map_chi2: number | null;
   n_points: number;
+  /** Set when even the best draw is far from the data; `converged` only says the chains agree. */
+  misfit?: ReflMisfit | null;
   convergence: {
     converged: boolean;
     rhat_threshold: number;

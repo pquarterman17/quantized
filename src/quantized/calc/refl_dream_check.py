@@ -8,10 +8,42 @@ import math
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["check_reproduces", "finite", "interval"]
+from quantized.calc.refl_fit_verdict import chi2_limit
+
+__all__ = ["MISFIT_P", "MISFIT_REDUCED", "check_reproduces", "finite", "interval", "misfit"]
 
 #: Relative difference in chi-squared up to which a rebuilt model counts as the saved fit's.
 REPRODUCE_TOL = 1e-3
+
+#: A run's best draw does not describe the data when its reduced chi-squared is over BOTH of
+#: these. The posterior takes dR at its word, so a reduced chi-squared of r says the error
+#: bars are too small by sqrt(r), or the model is wrong: 4 is a factor of 2, well past the
+#: slightly optimistic error bars of an ordinary good fit (the fit's own "poor" verdict and
+#: the misfit factor beside the intervals already cover those). The second is the value a
+#: correct model exceeds once in a million, which is the larger of the two only for very few
+#: degrees of freedom (dof below about 15), where chance alone reaches 4.
+MISFIT_REDUCED = 4.0
+MISFIT_P = 1e-6
+
+
+def misfit(chi2: float, n_points: int, n_free: int) -> dict[str, float | int | str] | None:
+    """What to say when even the best draw is far from the data, else None."""
+    dof = max(n_points - n_free, 1)
+    limit = max(MISFIT_REDUCED, chi2_limit(dof, MISFIT_P))
+    reduced = chi2 / dof
+    if not math.isfinite(chi2) or reduced <= limit:
+        return None
+    return {
+        "chi2": float(chi2), "n_points": n_points, "reduced_chi2": float(reduced),
+        "limit": float(limit),
+        "message": (
+            f"The best chi-squared this run found is {chi2:.4g} on {n_points} points "
+            f"(reduced {reduced:.3g}; about 1 is expected, {limit:.3g} is the limit here). No "
+            "draw describes the data within its error bars, so these intervals are not the "
+            "uncertainty of a model that fits it: the model or a starting value is wrong, the "
+            "sampler is in a wrong solution, or the error bars are far too small."
+        ),
+    }
 
 
 def check_reproduces(residuals: NDArray[np.float64], expect_chi2: float | None) -> float:

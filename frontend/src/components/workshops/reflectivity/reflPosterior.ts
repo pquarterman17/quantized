@@ -11,7 +11,7 @@
 // Read side: validated like the rest of the record, fail-soft — a malformed
 // summary costs the record its posterior, never the record.
 
-import type { ReflPosteriorParam, ReflPosteriorResult } from "../../../lib/api/reflectivity";
+import type { ReflMisfit, ReflPosteriorParam, ReflPosteriorResult } from "../../../lib/api/reflectivity";
 import { Bad, isObj, list, need, num, numOrNull, oneOf, str } from "./reflFitCodec";
 
 /** The sampling budget the user chose. `pop` is chains per free parameter. */
@@ -54,6 +54,8 @@ export interface SavedPosterior {
   correlation: (number | null)[][];
   convergence: SavedConvergence;
   map_chi2: number | null;
+  /** The best draw is far from the data. Absent on a good run and on runs saved before it was reported. */
+  misfit?: ReflMisfit;
   warnings: string[];
 }
 
@@ -81,12 +83,14 @@ export function posteriorSummary(res: ReflPosteriorResult, settings: DreamSettin
       reproducible: c.reproducible,
     },
     map_chi2: res.map_chi2,
+    ...(res.misfit ? { misfit: { ...res.misfit } } : {}),
     warnings: [...res.warnings],
   };
 }
 
 /** Why the intervals should not be trusted as they stand, or null. */
-export function posteriorCaveat(p: Pick<SavedPosterior, "convergence">): string | null {
+export function posteriorCaveat(p: Pick<SavedPosterior, "convergence" | "misfit">): string | null {
+  if (p.misfit) return p.misfit.message;
   const c = p.convergence;
   if (c.stopped !== "completed") {
     return `Sampling stopped early (${c.stopped === "deadline" ? "time limit" : "cancelled"}): the intervals are provisional.`;
@@ -139,6 +143,20 @@ function decodeParam(v: unknown): ReflPosteriorParam {
 }
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((f): f is string => typeof f === "string") : []);
+
+/** The stored misfit, or nothing: without its message there is nothing to show. */
+function decodeMisfit(v: unknown): { misfit?: ReflMisfit } {
+  if (!isObj(v) || !str(v.message)) return {};
+  return {
+    misfit: {
+      chi2: num(v.chi2) ?? 0,
+      n_points: num(v.n_points) ?? 0,
+      reduced_chi2: num(v.reduced_chi2) ?? 0,
+      limit: num(v.limit) ?? 0,
+      message: str(v.message) as string,
+    },
+  };
+}
 
 function decodeConvergence(v: unknown): SavedConvergence {
   if (!isObj(v)) throw new Bad("convergence");
@@ -193,6 +211,7 @@ export function decodePosterior(v: unknown): SavedPosterior | undefined {
       correlation,
       convergence: decodeConvergence(v.convergence),
       map_chi2: numOrNull(v.map_chi2) ?? null,
+      ...decodeMisfit(v.misfit),
       warnings: Array.isArray(v.warnings) ? v.warnings.filter((w): w is string => typeof w === "string") : [],
     };
   } catch (e) {
