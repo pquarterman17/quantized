@@ -9,6 +9,7 @@ import { commitComputedOutput } from "../../../store/commitComputedOutput";
 import { useApp } from "../../../store/useApp";
 import type { CheckReport } from "./reflMapChecks";
 import { PRODUCER, savedCurve, type Form } from "./reflMapModel";
+import { freeCurveName } from "./reflMapName";
 import type { Result } from "./useReflMap";
 
 export type SaveThen = "stay" | "reflectometry" | "combine";
@@ -37,7 +38,7 @@ function commit(map: Dataset, result: Result, form: Form, report: CheckReport): 
     producer: PRODUCER,
     sources: [{ id: map.id, computedOn: analysisDataFingerprint(map) }],
     settings: { form: { ...form }, verdict: report.verdict },
-    name: out.name,
+    name: freeCurveName(out.name, map.name, form, out.data.metadata, useApp.getState().datasets),
     data: out.data,
     ...(out.errorRoles ? { errorRoles: out.errorRoles } : {}),
     ...(out.patch ? { patch: out.patch } : {}),
