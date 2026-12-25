@@ -50,7 +50,7 @@ def _limit(database: Path, sql: str) -> int:
 @pytest.mark.parametrize(
     "call",
     ["json_patch(note, note)", "instr(note, 'a')", "replace(note, 'a', 'b')",
-     "printf('%s', note)", "json_extract(note, '$')", "note LIKE 'a%'"],
+     "printf('%s', note)"],
 )
 def test_a_function_not_known_linear_gets_the_small_limit(database: Path, call: str) -> None:
     assert _limit(database, f"SELECT {call} FROM t") == 1 << 20
@@ -62,6 +62,17 @@ def test_linear_functions_keep_the_large_limit(database: Path) -> None:
         " substr(note, 1, 2), length(note), strftime('%s', 'now'), date('now') FROM t"
     )
     assert _limit(database, sql) == (256 << 20) // 9
+
+
+@pytest.mark.parametrize(
+    "call",
+    ["json_extract(note, '$')", "note -> '$'", "note ->> '$'", "json_array_length(note)",
+     "json_type(note)", "json_valid(note)", "note LIKE 'a%'", "note GLOB 'a*'"],
+)
+def test_linear_json_and_pattern_functions_keep_the_large_limit(
+    database: Path, call: str
+) -> None:
+    assert _limit(database, f"SELECT {call} FROM t") == 64 << 20
 
 
 @pytest.mark.parametrize(

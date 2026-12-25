@@ -53,20 +53,22 @@ _MAX_CELLS = 5_000_000
 # The value limit (SQLITE_LIMIT_LENGTH: one string, blob or row) bounds that
 # call. Only a query whose every function runs in linear time gets the large
 # one, so instrument databases' big blobs stay readable; any other function
-# (`instr`, `replace`, `like`, `json_patch`, ... or one added later) gets the
-# small one. So does a query reading a table whose functions the authorizer does
+# (`instr`, `replace`, `json_patch`, ... or one added later) gets the small one.
+# LIKE and GLOB cost text x pattern, so their pattern is limited instead. So does a query reading a table whose functions the authorizer does
 # not report: one with a virtual generated column, a virtual table, or a schema
 # check pragma. The large one is shared between the result columns.
 _MAX_VALUE_BYTES = 64 * 1024 * 1024
 _MAX_ROW_BYTES = 256 * 1024 * 1024
 _MAX_SEARCHED_VALUE_BYTES = 1 << 20
+_MAX_LIKE_PATTERN = 100  # bytes; SQLite's default of 50,000 is minutes per call
 _LINEAR_FUNCTIONS = frozenset(
     """count sum avg min max total length octet_length abs round sign coalesce ifnull
     nullif iif if substr substring typeof upper lower hex unhex quote unicode char
     zeroblob concat concat_ws group_concat string_agg likely unlikely likelihood
     date time datetime julianday unixepoch strftime timediff current_date current_time
     current_timestamp row_number rank dense_rank percent_rank cume_dist ntile lag lead
-    first_value last_value nth_value acos acosh asin asinh atan atan2 atanh ceil
+    first_value last_value nth_value like glob json_extract json_array_length json_type
+    json_valid -> ->> acos acosh asin asinh atan atan2 atanh ceil
     ceiling cos cosh degrees exp floor ln log log10 log2 mod pi pow power radians sin
     sinh sqrt tan tanh trunc""".split()
 )
@@ -143,8 +145,9 @@ def _too_big(message: str, limit: int) -> str:
     if limit > _MAX_SEARCHED_VALUE_BYTES:
         return f"{text}."
     return (
-        f"{text}, or remove LIKE, instr, replace, json_extract and similar functions. "
-        "Those functions, computed columns and virtual tables are limited to 1 MiB per value."
+        f"{text}, or remove instr, replace, json_patch and similar functions: they, computed "
+        "columns and tables made with CREATE VIRTUAL TABLE are limited to 1 MiB per value. "
+        "'=', substr() or a second query can read a large column."
     )
 
 
@@ -194,6 +197,7 @@ def query_sqlite(
         timer.start()
         limit = _value_limit(connection, sql)
         connection.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, limit)
+        connection.setlimit(sqlite3.SQLITE_LIMIT_LIKE_PATTERN_LENGTH, _MAX_LIKE_PATTERN)
         connection.set_authorizer(
             lambda action, _arg1, _arg2, _db, _trigger: (
                 sqlite3.SQLITE_DENY if action in _DENIED_ACTIONS else sqlite3.SQLITE_OK
@@ -252,6 +256,8 @@ def query_sqlite(
         rows = rows[:row_cap]
     except sqlite3.Error as exc:
         message = "query timed out" if "interrupted" in str(exc).lower() else str(exc)
+        if "pattern too complex" in message:
+            message = f"a LIKE or GLOB pattern may be at most {_MAX_LIKE_PATTERN} bytes long"
         if "too big" in message:
             message = _too_big(message, limit)
         raise ValueError(f"SQLite query failed: {message}") from exc

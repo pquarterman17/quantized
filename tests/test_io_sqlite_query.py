@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
 from types import SimpleNamespace
@@ -181,9 +182,40 @@ def test_large_blob_column_does_not_block_import(tmp_path: Path) -> None:
     assert query_sqlite(db, "select * from scans order by temp").values.shape[0] == 3
 
 
-@pytest.mark.parametrize("call", ["instr(b, 'y')", "replace(b, 'x', 'y')", "b like 'x%'"])
+@pytest.mark.parametrize("call", ["instr(b, 'y')", "replace(b, 'x', 'y')"])
 def test_searching_functions_keep_the_small_value_limit(tmp_path: Path, call: str) -> None:
     db = _empty_db(tmp_path)
     size = sqlite_query._MAX_SEARCHED_VALUE_BYTES + 1
     with pytest.raises(ValueError, match="too big"):
         query_sqlite(db, f"select 1 as a, {call} as c from (select printf('%.*c', {size}, 'x') b)")
+
+
+@pytest.mark.parametrize(
+    "column",
+    ["json_extract(spectrum, '$.T')", "spectrum ->> '$.T'", "json_array_length(spectrum, '$.y')"],
+)
+def test_a_json_column_past_1_mib_is_readable(tmp_path: Path, column: str) -> None:
+    db = tmp_path / "runs.db"
+    document = json.dumps({"T": 4.5, "y": [1.234567] * 130_000})
+    assert len(document) > 1 << 20
+    with sqlite3.connect(db) as con:
+        con.execute("create table runs (id integer, spectrum text)")
+        con.execute("insert into runs values (1, ?)", (document,))
+    out = query_sqlite(db, f"select id, {column} from runs")
+    assert out.values[0, -1] == (130_000 if "length" in column else 4.5)
+
+
+@pytest.mark.parametrize("where", ["name like 'film%'", "name glob 'film*'"])
+def test_a_large_blob_beside_a_pattern_filter_is_readable(tmp_path: Path, where: str) -> None:
+    db = tmp_path / "scans.db"
+    with sqlite3.connect(db) as con:
+        con.execute("create table runs (name text, T real, raw blob)")
+        con.execute("insert into runs values ('film A', 4.5, ?)", (b"x" * (3 << 19),))
+    out = query_sqlite(db, f"select T, raw from runs where {where}")
+    assert out.values[0, 0] == 4.5
+
+
+def test_a_long_pattern_is_refused_in_plain_words(tmp_path: Path) -> None:
+    query = f"select 1 as a, 'x' like '{'%x' * 51}' as b"
+    with pytest.raises(ValueError, match="at most 100 bytes"):
+        query_sqlite(_empty_db(tmp_path), query)

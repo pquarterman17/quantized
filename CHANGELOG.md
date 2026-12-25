@@ -252,7 +252,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - HDF5/NeXus and MATLAB v7.3 import refuses an external link without opening the file it points to.
 - Quick Convert asks for an output folder when an input is in a folder outside your data folders.
 - A working directory that is a drive or filesystem root no longer counts as a data folder.
-- SQLite import limits one value or row to 64 MiB (1 MiB for a query that searches or rewrites text) and a result to 256 MiB of text, says what to change when a value is too large, and also interrupts a slow query from a timer.
+- SQLite import limits one value or row to 64 MiB (1 MiB for a query that searches or rewrites text with functions such as instr or replace; JSON reading functions and LIKE filters keep the large limit, and a LIKE or GLOB pattern may be 100 bytes long) and a result to 256 MiB of text, says what to change when a value is too large, and also interrupts a slow query from a timer.
 - **Import limits hold per file, not per part.** NetCDF-4 datasets share one read budget and are limited in number; JCAMP records share one ordinate budget; Bruker force files are limited to 256 channels and a total sample count; MATLAB v5 cell, struct and char arrays may not declare far more entries than their bytes hold; XML documents have an element limit; in `.xlsx` only worksheet parts skip the part-size limit.
 - Origin import refuses a legend whose plot or layer number is above 1024.
 - Long runs of one character in imported cells, header lines and figure titles are read in linear time.
