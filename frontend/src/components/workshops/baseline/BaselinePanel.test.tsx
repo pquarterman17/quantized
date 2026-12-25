@@ -143,3 +143,15 @@ describe("BaselinePanel region box (y-box readout)", () => {
     expect(baselineRegion).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("BaselinePanel region warning", () => {
+  it("shows the server's reduced-rank warning with the estimate", async () => {
+    vi.mocked(baselineRegion).mockResolvedValue({ background: [1, 2, 3, 4], warnings: ["this is a reduced-rank fit"] } as never);
+    render(<BaselinePanel />);
+    selectRegionMethod();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Estimate" }));
+    });
+    expect(await screen.findByText("this is a reduced-rank fit")).toBeInTheDocument();
+  });
+});

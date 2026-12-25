@@ -28,6 +28,7 @@ from quantized.routes._export_common import (
     _DPI_MAX,
     _DPI_MIN,
     _FIGURE_MIME,
+    FigureInches,
     _attachment,
     _safe_name,
 )
@@ -184,8 +185,8 @@ class FigurePageRequest(BaseModel):
     # Page size overrides (inches). None = the preset's journal-column width
     # (aps ~3.39 in single / aps_double ~7.0 in double column), with height
     # keeping each grid cell at the preset's own aspect ratio.
-    width_in: float | None = None
-    height_in: float | None = None
+    width_in: FigureInches | None = None
+    height_in: FigureInches | None = None
     label_format: str = "(a)"  # (a) | a) | a. | (A) | A) | A. | none
     label_pos: str = "nw"  # nw | ne | outside
     filename: str = "figure_page"

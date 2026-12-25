@@ -6,7 +6,7 @@
 
 import { writeFileSync } from "node:fs";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { classicLayout, restoreLastSession, waitForDatasetCount } from "../utils/harness";
 import { exportRequest, fitWithLayers, intersects, layersJson, panelOf, render, screenLayers, showView, undo, type ExportLayers, type ScreenLayers, type View } from "../utils/viewLayers";

@@ -24,6 +24,8 @@ from quantized.routes._export_common import (
     _DPI_MAX,
     _DPI_MIN,
     _FIGURE_MIME,
+    DrawnBins,
+    FigureInches,
     _attachment,
     _safe_name,
 )
@@ -50,8 +52,8 @@ class CorrelationHeatmapFigureRequest(BaseModel):
     fmt: str = "pdf"
     style: str = "default"
     dpi: int | None = None
-    width_in: float | None = None
-    height_in: float | None = None
+    width_in: FigureInches | None = None
+    height_in: FigureInches | None = None
     filename: str = "correlation"
 
 
@@ -85,9 +87,9 @@ class SplomFigureRequest(BaseModel):
     fmt: str = "pdf"
     style: str = "default"
     dpi: int | None = None
-    bins: str | int = "fd"
-    width_in: float | None = None
-    height_in: float | None = None
+    bins: DrawnBins = "fd"
+    width_in: FigureInches | None = None
+    height_in: FigureInches | None = None
     filename: str = "splom"
 
 
@@ -130,8 +132,8 @@ class PcaFigureRequest(BaseModel):
     fmt: str = "pdf"
     style: str = "default"
     dpi: int | None = None
-    width_in: float | None = None
-    height_in: float | None = None
+    width_in: FigureInches | None = None
+    height_in: FigureInches | None = None
     filename: str = "pca"
 
 
@@ -168,8 +170,8 @@ class PcaScreeFigureRequest(BaseModel):
     fmt: str = "pdf"
     style: str = "default"
     dpi: int | None = None
-    width_in: float | None = None
-    height_in: float | None = None
+    width_in: FigureInches | None = None
+    height_in: FigureInches | None = None
     filename: str = "pca-scree"
 
 

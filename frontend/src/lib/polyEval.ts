@@ -46,3 +46,20 @@ export function scaledFormNeeded(x: readonly number[], regression: CalcResult): 
   if (!coeffs || reproducesFit((v) => horner(coeffs, v), x, regression)) return null;
   return scaledPolynomial(regression);
 }
+
+const term = (base: string, k: number): string => (k === 0 ? "c0" : k === 1 ? `c1*${base}` : `c${k}*${base}^${k}`);
+
+/** A fitted polynomial (coefficients low to high) as a fit equation and its parameters: powers of x, or powers of
+ *  (x - centre) / scale when powers of x cannot rebuild the fit. Null without finite coefficients. */
+export function polynomialEquation(x: readonly number[], fit: CalcResult): { equation: string; params: number[] } | null {
+  const coeffs = numbers(fit.coefficients);
+  if (!coeffs) return null;
+  const form = scaledFormNeeded(x, { ...fit, coeffs });
+  const base = form ? `((x - (${form.centre}))/(${form.scale}))` : "x";
+  const params = form ? form.coeffs : coeffs;
+  return { equation: params.map((_, k) => term(base, k)).join(" + "), params };
+}
+
+/** The `u` form written out, for a user to copy. */
+export const scaledFormula = (f: ScaledPolynomial): string =>
+  `y = ${f.coeffs.map((c, i) => `(${String(c)})${i ? `*u^${i}` : ""}`).join(" + ")}, with u = (x - ${String(f.centre)}) / ${String(f.scale)}`;

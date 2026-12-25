@@ -35,7 +35,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from quantized.calc.statplots_fitdist import fit_distribution, fit_note
-from quantized.calc.statplots_log import rule_edges
+from quantized.calc.statplots_log import rule_cut_note, rule_edges
 
 __all__ = [
     "CAPTIONS",
@@ -236,7 +236,10 @@ def histogram_options(
         "edges": [float(e) for e in edges], "series": series, "n_bins": int(edges.size - 1),
         "n": sum(s["n"] for s in series), "bins": bins, "height": kind, "caption": CAPTIONS[kind],
         "outside": outside,
-        "note": outside_note(outside, [float(edges[0]), float(edges[-1])], fit is not None),
+        "note": " ".join(filter(None, (
+            None if spec else rule_cut_note(pooled, bins, log),
+            outside_note(outside, [float(edges[0]), float(edges[-1])], fit is not None),
+        ))) or None,
     }
     if fit is not None:
         v = binned[0]

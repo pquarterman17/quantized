@@ -128,7 +128,7 @@ Recipes come from the Pipeline panel (Templates, Export) or the Recipe Library. 
 | `QZ_API_TOKEN` | Use your own API token (at least 32 characters from `A-Z a-z 0-9 . _ ~ -`) |
 | `QZ_URL` | Server URL for `quantized.client` |
 | `QZ_CONFIG_DIR` | Override the per-user config folder (prefs, plugins, import filters) |
-| `QZ_DATA_ROOTS` | Extra folders the server may read by path, beyond your home, the working folder and temp (path-separator list) |
+| `QZ_DATA_ROOTS` | Extra folders the server may read by path, beyond your home, temp and the working folder unless it is a drive or filesystem root (path-separator list) |
 | `QZ_ORIGIN_COM=1` | Enable the Windows-only Send to Origin (COM) bridge |
 | `QZ_WIN_CLIPBOARD=1` | Windows desktop window only: native vector Copy figure |
 
