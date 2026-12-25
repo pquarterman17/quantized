@@ -21,7 +21,7 @@ const carriesAngle = (l: WsLayer): boolean =>
 export function showsAngle(model: WsModel): boolean {
   if (model.data.some((d) => isFlip(d.channel.spin))) return true;
   if (model.constraints.some((c) => /\bmangle\b/.test(c.target) || /\bmangle\b/.test(c.expr))) return true;
-  const m = model.mixture?.moment;
+  const m = model.mixture?.domain ? model.mixture.moment : undefined;
   if (m && (m.angle.value !== 0 || m.angle.vary)) return true;
   return [...model.layers, ...(model.mixture?.layers ?? [])].some(carriesAngle);
 }

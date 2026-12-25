@@ -209,6 +209,11 @@ export function targetOptions(model: WsModel, polarized: boolean): TargetOption[
       }
     });
   }
+  // A second domain with its own magnetic profile: its own values can be set by a constraint too.
+  for (const [i, l] of (model.mixture?.layers ?? []).entries()) {
+    if (!model.mixture?.own?.includes(model.layers[i]?.id ?? "")) continue;
+    for (const f of ["msld", "mangle"] as const) out.push({ value: `B.L${i}.${f}`, label: `Second domain ${l.name} ${FIELD_LABEL[f]}` });
+  }
   out.push({ value: "scale", label: "Scale" }, { value: "background", label: "Background" });
   return out;
 }
