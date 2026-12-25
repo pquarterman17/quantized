@@ -12,6 +12,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Multi-panel pages with little room between the panels keep their axis numbers: the axis title is made smaller first, and left out only if it still does not fit. Before, the export could drop the numbers of a whole row, and on screen a title could run across the panel below. (#@@PR@@)
+- Export: a logarithmic axis with a "Divide by" factor writes its tick numbers again; they could all come out blank. (#@@PR@@)
+- Polar plot export: radius numbers no longer print over each other, and the centre number stands beside the centre instead of on the lines. (#@@PR@@)
+- A long axis title is written on two lines on screen where there is room, and pointing at a title shows it in full. (#@@PR@@)
+- The Format panel no longer squeezes the folder path of an Origin graph until it cannot be read. (#@@PR@@)
 - Reflectivity "Do I need this?": a fit that ran out of steps is now carried on to its end. Before, the answer could be "can't tell" although the data clearly needed the layer; seen with Python 3.11. (#2089)
 - The legend showed the peak markers as a line although the plot draws dots; its sample is now a dot.
 - In a right-click menu with a title, the keyboard focus ring of the first row no longer touches the title.
