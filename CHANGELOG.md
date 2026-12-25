@@ -243,7 +243,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Excel import checks the size of every part that is read whole, and no longer loads external-link data.
 - Exported figure width and height are limited to 100 inches and RSM profile bins to 1,000,000. An automatic histogram bin rule makes at most 10,000 bins, on screen and in an export alike.
 - Long header lines in ORSO, refl1d, EMSA and Nanonis files are read in linear time.
-- Very large request settings are now refused with a message instead of tying up the app: confidence-band points (500,000), curve search grid (1,000,000), FFT zero padding (4,194,304), baseline iterations (10,000), typed histogram bin counts in a drawn figure (10,000), map filter window (201 pixels) and Gaussian sigma (1,000 pixels), equation length (2,000 characters), figure preview size (400 megapixels) and dataset metadata nesting (100 levels).
+- Very large request settings are now refused with a message instead of tying up the app: confidence-band points (500,000), curve search grid (1,000,000), FFT zero padding (4,194,304), baseline iterations (10,000), typed histogram bin counts in a drawn figure (10,000), median filter windows that would take about a minute or 512 MB, uniform filter windows over twice the map size, Gaussian sigma (1,000 pixels), equation length (2,000 characters), figure preview size (400 megapixels) and dataset metadata nesting (100 levels).
 - The API schema and documentation pages now require the session token, like the rest of the API.
 - Deeply nested request bodies and preference values are refused with a message instead of failing with a server error.
 - Cancelling a job that has not started yet now releases it at once.

@@ -84,9 +84,10 @@ def _grid(n: int = 8) -> MapGrid:
     ("kind", "kwargs", "ok"),
     [
         ("median", {"size": 201}, True),
-        ("median", {"size": 203}, False),
+        ("median", {"size": 401}, True),  # 82 MB of working memory on an 8 x 8 map
+        ("median", {"size": 1201}, False),  # over 512 MB
         ("uniform", {"size": 201}, True),
-        ("uniform", {"size": 202}, False),
+        ("uniform", {"size": 202}, False),  # twice the side, never below 201
         ("gaussian", {"sigma": 1000.0}, True),
         ("gaussian", {"sigma": 1000.5}, False),
     ],
@@ -95,8 +96,39 @@ def test_map_filter_window_limit(kind: str, kwargs: dict[str, Any], ok: bool) ->
     if ok:
         image_filter(_grid(), kind, **kwargs)
     else:
-        with pytest.raises(ValueError, match="at most"):
+        with pytest.raises(ValueError, match="at most|too much time or memory"):
             image_filter(_grid(), kind, **kwargs)
+
+
+def test_uniform_window_cap_follows_the_map() -> None:
+    """The mean filter's cost does not grow with the window: a wide background
+    window on a large map is allowed, checked against a direct mean."""
+    g = _grid(300)
+    out, _ = image_filter(g, "uniform", size=255)
+    assert out.z[150, 150] == pytest.approx(g.z[23:278, 23:278].mean())
+    with pytest.raises(ValueError, match="at most 600"):
+        image_filter(g, "uniform", size=601)
+
+
+@pytest.mark.parametrize(
+    ("side", "size"),
+    [(1024, 63),  # 4.16e9 window-pixel comparisons
+     (256, 101)],  # 101^4 x 8 bytes = 832 MB of working memory
+)
+def test_median_window_is_bounded_by_its_cost(
+    side: int, size: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("scipy.ndimage.median_filter", lambda *a, **k: pytest.fail("ran"))
+    with pytest.raises(ValueError, match="smaller window, reduce or crop"):
+        image_filter(_grid(side), "median", size=size)
+
+
+@pytest.mark.parametrize(("side", "size"), [(1024, 61), (256, 89), (64, 125)])
+def test_affordable_median_windows_run(
+    side: int, size: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("scipy.ndimage.median_filter", lambda z, **k: z)
+    image_filter(_grid(side), "median", size=size)
 
 
 class _Drawn(Exception):
