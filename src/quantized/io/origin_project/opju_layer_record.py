@@ -135,6 +135,7 @@ from quantized.io.origin_project.opju_scale_type import (
     layer_scale_types_of,
     scale_type_pair,
 )
+from quantized.io.origin_project.opju_sparse import expand_sparse
 
 __all__ = [
     "authenticated_record",
@@ -160,33 +161,6 @@ _PERCENT_OFF, _PERCENT_BIT = 187, 0x02  # module docstring
 _X_REVERSE_OFF, _Y_REVERSE_OFF, _REVERSE_BIT = 45, 88, 0x08  # module docstring
 
 LayerRecord = tuple[float, float, float, float, bool, bool, float, float]
-
-
-def expand_sparse(b: bytes, off: int, length: int) -> bytes | None:
-    """The first ``length`` bytes of the sparse record starting at ``off``,
-    or ``None`` when the stream ends or meets a ``00`` token first."""
-    out = bytearray()
-    p, n = off, len(b)
-    while len(out) < length:
-        if p >= n:
-            return None
-        t = b[p]
-        if t == 0:
-            return None
-        if t < 0x80:
-            if p + 1 + t > n:
-                return None
-            out += b[p + 1 : p + 1 + t]
-            p += 1 + t
-        elif t < 0xC0:
-            out += bytes(t - 0x80 + 3)
-            p += 1
-        else:
-            if p + 2 > n:
-                return None
-            out += bytes([b[p + 1]]) * (t - 0xC0 + 3)
-            p += 2
-    return bytes(out[:length])
 
 
 def _plausible(v: float) -> bool:

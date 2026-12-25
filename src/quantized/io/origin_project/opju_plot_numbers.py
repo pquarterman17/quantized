@@ -22,13 +22,22 @@ Pure library: bytes and lists in, lists out.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any, NamedTuple
 
 from quantized.io.origin_project.opju_curve_sheets import without_captions
 from quantized.io.origin_project.opju_curve_token_x import HIDDEN_IN_ORIGIN, token_hidden
 
-__all__ = ["UNMATCHED", "Key", "Numbered", "curve_numbers", "number_plots", "settle", "spare"]
+__all__ = [
+    "UNMATCHED",
+    "Key",
+    "Numbered",
+    "curve_numbers",
+    "number_plots",
+    "plot_key",
+    "settle",
+    "spare",
+]
 
 UNMATCHED = "legend_unmatched"  # figure: its legend could not be matched to its curves
 _CODE = re.compile(r"%\((\d+)(?=[,)])")
@@ -64,6 +73,22 @@ def spare(
 ) -> None:
     """Note a token the curve reader passes by: it is still a plot Origin numbers."""
     plots.append(_Spare(cid, token_hidden(b, m.start() + 3), not (named or shipped)))
+
+
+def plot_key(
+    seen: Mapping[Any, int],
+    curves: Sequence[Mapping[str, Any]],
+    key: tuple[str, ...],
+    x: str,
+    recorded: bool,
+) -> tuple[str, ...]:
+    """The key of a plot of ``key`` = (book, Y, sheet). A column plotted again is the same curve,
+    unless both records name their own X and the two differ: then it is a curve of its own
+    (F-1664: ``glass Epoxy`` ``Graph3`` plots ``I`` against ``J`` and against ``K``)."""
+    first = seen.get(key)
+    if first is None or not recorded or not curves[first].get("xRecorded"):
+        return key
+    return key if curves[first]["x"] == x else (*key, x)
 
 
 def settle(plots: list[Any]) -> None:

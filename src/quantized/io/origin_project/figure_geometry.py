@@ -44,6 +44,8 @@ from __future__ import annotations
 
 import struct
 
+from quantized.io.origin_project.opju_sparse import expand_sparse
+
 __all__ = [
     "opj_layer_frame",
     "opj_page_size",
@@ -189,11 +191,21 @@ def opju_layer_frame(
     b: bytes, anchor: int, end: int, page: tuple[int, int] | None = None
 ) -> tuple[int, int, int, int] | None:
     """The ``.opju`` layer frame quad for the axis record at ``anchor``, or
-    ``None`` when the marker isn't in range (composite/embedded layers)."""
+    ``None`` when the marker isn't in range (composite/embedded layers).
+
+    The record is run-packed: a frame that starts at the page's corner stores its four zero
+    bytes as one run token, so the eight bytes after the marker are no quad. Where they are
+    none, the expanded record gives the frame at its ``.opj`` offset, 113, if the marker
+    stands right before it (F-1666)."""
     j = b.find(_OPJU_FRAME_MARK, anchor, min(end, anchor + _OPJU_FRAME_SCAN))
     if j < 0 or j + 4 + 8 > len(b):
         return None
     quad = signed_quad(struct.unpack_from("<4H", b, j + 4), page)
+    if not _plausible_quad(quad):
+        whole = expand_sparse(b, anchor, _OPJ_FRAME_OFFSET + 8)
+        if whole is None or whole[:_OPJ_FRAME_OFFSET][-4:] != _OPJU_FRAME_MARK:
+            return None
+        quad = signed_quad(struct.unpack_from("<4H", whole, _OPJ_FRAME_OFFSET), page)
     if not _plausible_quad(quad):
         return None
     return int(quad[0]), int(quad[1]), int(quad[2]), int(quad[3])

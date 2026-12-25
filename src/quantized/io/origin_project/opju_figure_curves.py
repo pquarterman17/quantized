@@ -155,7 +155,7 @@ from quantized.io.origin_project.opju_plot_kinds import (
     stat_x_reason,
     token_modifiers,
 )
-from quantized.io.origin_project.opju_plot_numbers import Key, settle, spare
+from quantized.io.origin_project.opju_plot_numbers import Key, plot_key, settle, spare
 from quantized.io.origin_project.opju_sheet_signals import SheetGates, newly_proven_reason
 from quantized.io.origin_project.opju_style_record import opju_style_record
 from quantized.io.origin_project.opju_unread_x import (
@@ -329,8 +329,8 @@ def extract_curves_by_id(
     (``opju_sheet_signals.sheet_map``) omits the same way an unproven-filter book's curve
     (``worksheet_filter``, ``SheetGates.filter_omits``) and a curve placed only by the second
     sheet signal when ``newly_proven_reason`` gives a reason, or when the layer plots it again
-    (``plotted_twice``). Dedup is per
-    ``(book, y, sheet)``, so a layer plotting ``B`` of two sheets keeps both.
+    (``plotted_twice``). Dedup is per ``(book, y, sheet)`` and recorded X (``plot_key``), so
+    a layer plotting ``B`` of two sheets, or against two X columns, keeps both.
     A plot Origin HIDES (``token_hidden``) is omitted the same way, ``hidden_in_origin``.
     ``window`` (one-layer page): the ``(first, last)`` of ONE window, else each curve's ``rows``.
     """
@@ -341,7 +341,7 @@ def extract_curves_by_id(
     notes: list[dict[str, str]] = []  # per curve: its sheet note (reason "" = kept)
     cids: list[int] = []  # per curve: its column id (opju_error_bars links)
     unhidden: list[str] = []  # per curve: its reason were it not hidden
-    seen: dict[tuple[str, str, str], int] = {}  # key -> its curve's index
+    seen: dict[tuple[str, ...], int] = {}  # key -> its curve's index
     plots = [] if plots is None else plots  # the key of every plot in layer order (F-1561)
     again: set[int] = set()  # indices of curves the layer plots a second time (row-range parts)
     placed: set[int] = set()  # indices of curves the second/third sheet signal placed
@@ -413,7 +413,8 @@ def extract_curves_by_id(
         this = (sheet or book, x_col)
         if not reason and (itself or _yerr_x_unproven(m, cid, partner, table, prev, this)):
             reason = "x_unproven"
-        key = (book, y_col, sheet)
+        own_x = partner is not None and partner == recorded_x  # the record names this X itself
+        key = plot_key(seen, out, (book, y_col, sheet), x_col, own_x)
         plots.append(Key(key, cid, token_hidden(b, m.start() + 3)))
         if key in seen:
             # Origin plots the same column again (row-range parts, SOP_meas Graph12 x3):
@@ -439,8 +440,7 @@ def extract_curves_by_id(
                 reason = reason or INTERVAL_UNREAD
             else:
                 curve.update(ivf)
-        elif partner is not None and partner == recorded_x:
-            # the record's own X: the frontend lets it win over nearest-preceding-X (A2)
+        elif own_x:  # the frontend lets it win over nearest-preceding-X (A2)
             curve["xRecorded"] = True
         record = stat_record
         curve.update(attached_fields(rb, rp + 3))  # F-1600: on the layer's second Y axis

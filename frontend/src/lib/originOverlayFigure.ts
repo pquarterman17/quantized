@@ -29,6 +29,7 @@ import { hasRowFilter, rowFilteredViews } from "./originRowFilter";
 import { hasMaskedCells, maskOverlay } from "./originOverlayMask";
 import { excludedOverlayRows, windowOverlay } from "./originOverlayWindow";
 import { hasRowNumbers, rowNumberView } from "./originRowNumbers";
+import { needsOwnColumns, plotsXColumn, withXAsColumn } from "./originXAsY";
 import type { AxisFormat, TopAxis } from "./axisFormat";
 import type { Dataset, DataStruct, OriginFigure, SeriesStyle } from "./types";
 
@@ -179,7 +180,7 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
     // A worksheet-filtered curve draws from a copy holding only the rows the
     // filter keeps; one it cannot evaluate is skipped, never drawn with all rows.
     if (c.xRows && c.rowFilter) return; // two views of one book do not compose: not drawn, never guessed
-    const ds = book && c.rowFilter ? filtered(book, c.rowFilter) : book && c.xRows ? rowNumberView(book, c.xStart, c.xStep) : book;
+    const ds = book && c.rowFilter ? filtered(book, c.rowFilter) : book && c.xRows ? rowNumberView(book, c.xStart, c.xStep) : book && plotsXColumn(book, c) ? withXAsColumn(book) : book;
     if (!ds) return;
     const meta = (ds.data.metadata ?? {}) as Record<string, unknown>;
     const yCh = channelOf(meta, c.y);
@@ -206,7 +207,7 @@ function boundCurves(figure: OriginFigure, books: Dataset[]): { bound: OverlayBo
       label: `${bookKey(c.book, ds)}: ${label}`,
       unit: ds.data.units[yCh] ?? "",
       style: withOriginPage(originCurveSeriesStyle(c, figure), figure), // Origin's page rides with the sizes (F-530)
-      designation: cd ? String(cd[c.y] ?? "Y") : "Y",
+      designation: cd && !plotsXColumn(book!, c) ? String(cd[c.y] ?? "Y") : "Y", // a plotted X column is a curve here
       legendLabel: figure.legend_unlisted?.includes(curveIdx)
         ? "" // no row in Origin's legend; the curve stays plotted (F-501)
         : (curveIdx < legend.length && legend[curveIdx]
@@ -285,7 +286,7 @@ export function buildOverlayDataset(
   const allBound = [...main.bound, ...right.bound, ...extraBound.flat(), ...hostedBound];
   // F-550: a curve with masked cells draws only through this overlay, whose copy of its Y cells is blank there.
   const masked = masks && hasMaskedCells(allBound);
-  const own = ownX || hasRowFilter(figure, y2Figure) || hasRowNumbers(figure, y2Figure) || masked || hostedBound.length > 0 || extraBound.length > 0;
+  const own = ownX || hasRowFilter(figure, y2Figure) || hasRowNumbers(figure, y2Figure) || needsOwnColumns(datasets, figure, y2Figure) || masked || hostedBound.length > 0 || extraBound.length > 0;
   const assembled = assembleOverlay(allBound, figure.name || "", own);
   if (!assembled) return assembled;
   const { overlay: stacked, hidden } = masked ? maskOverlay(assembled, allBound) : { overlay: assembled, hidden: {} };

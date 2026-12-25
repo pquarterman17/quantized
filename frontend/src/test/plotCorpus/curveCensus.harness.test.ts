@@ -34,9 +34,9 @@ const [SHARD, OF] = (process.env.QZ_CURVE_CENSUS_SHARD ?? "0/1").split("/").map(
 interface Drawn { panel: number; cx: number | null; cy: number | null; n: number; side: string; xLim: unknown; yLim: unknown; err?: boolean; mapped?: boolean; caption?: string }
 interface Wire { time: (number | null)[]; values: (number | null)[][] }
 
-/** The one column every finite value of `cells` comes from (book * 1e6 + column * 1e3), or null when they are not one column's. */
+/** The one column every finite value of `cells` comes from (book * 1e10 + column * 1e6), or null when they are not one column's. */
 function columnOf(cells: (number | null | undefined)[]): number | null {
-  const at = new Set(cells.filter((v): v is number => Number.isFinite(v)).map((v) => Math.floor(v / 1000) * 1000));
+  const at = new Set(cells.filter((v): v is number => Number.isFinite(v)).map((v) => Math.floor(v / 1e6) * 1e6));
   return at.size === 1 && cells.every((v) => v == null || !Number.isFinite(v) || Number.isInteger(v)) ? [...at][0] : null;
 }
 

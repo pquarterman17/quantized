@@ -35,7 +35,8 @@ from variant_specimens import refuse_out  # noqa: E402
 
 FRONTEND = HERE.parents[1] / "frontend"
 HARNESS = "src/test/plotCorpus/curveCensus.harness.test.ts"
-MOST_ROWS = 990  # a stamp keeps three digits for the row
+FEW_ROWS = 900  # enough for masks; a page with a plot range keeps the rows it needs
+BOOK, COLUMN = 10**10, 10**6  # a stamp is book * BOOK + column * COLUMN + row
 ERROR_TYPES = {231, 233}  # Origin's Y and X error-bar plot types
 DATASET = re.compile(r"(.+)_([A-Z]+[0-9]*)(?:@\d+)?$")
 EMBEDDED = re.compile(r"(sparkline|Residual|FitLine|ResIndp)\d*$")
@@ -46,7 +47,7 @@ RANGE = re.compile(r"(\w+)=\[([^\]]*)\]([^;]*)!([^;]*);")
 
 
 def stamped(book: dict[str, Any], index: int, rows: int) -> dict[str, Any]:
-    """``book`` cut to a few rows; each finite cell is ``(index + 1) * 1e6 + column * 1e3 + row``.
+    """``book`` cut to a few rows; a finite cell is ``(index + 1) * BOOK + column * COLUMN + row``.
 
     The first ``rows`` rows, then two rows of every column that has no number in them.
     """
@@ -55,7 +56,7 @@ def stamped(book: dict[str, Any], index: int, rows: int) -> dict[str, Any]:
         return isinstance(value, (int, float)) and math.isfinite(value)
 
     def cell(value: Any, column: int, row: int) -> Any:
-        return (index + 1) * 1_000_000 + column * 1_000 + row if finite(value) else None
+        return (index + 1) * BOOK + column * COLUMN + row if finite(value) else None
 
     cells = [[t, *row] for t, row in zip(book["time"], book["values"], strict=False)]
     kept = cells[:rows]
@@ -64,7 +65,7 @@ def stamped(book: dict[str, Any], index: int, rows: int) -> dict[str, Any]:
     waiting -= {c for row in kept for c, v in enumerate(row) if finite(v)}
     seen: collections.Counter[int] = collections.Counter()
     for place, row in enumerate(cells[rows:], rows):
-        if not waiting or len(kept) >= MOST_ROWS:
+        if not waiting or len(kept) >= rows + 90:
             break
         new = [c for c in waiting if finite(row[c])]
         if new:
@@ -126,14 +127,22 @@ def _dump_one(job: tuple[int, str, str, str]) -> str:
     for f in figures:  # a worksheet filter reads real values, which the stamps are not
         for c in f.get("curves") or []:
             c.pop("rowFilter", None)
-    ends = [int(f["row_range"]["to"]) + 2 for f in figures if f.get("row_range")]
     books = payload.get("books") or [payload]
-    rows = min(max([MOST_ROWS - 90, *ends]), MOST_ROWS)  # few enough to stamp, enough for masks
+    need: dict[str, int] = {}  # book -> the last row a plot range of the project reaches
+    for f in figures:
+        end = int(f["row_range"]["to"]) + 2 if f.get("row_range") else 0
+        for c in f.get("curves") or []:
+            last = max(end, int((c.get("rows") or {}).get("to", 0)) + 2)
+            need[c.get("book", "")] = max(last, need.get(c.get("book", ""), 0))
+
+    def rows(book: dict[str, Any]) -> int:
+        return max(FEW_ROWS, need.get(str(book["metadata"].get("origin_book") or ""), 0))
+
     dump = {
         "path": rel,
         "twins": [twins(b) for b in books],
         "figures": figures,
-        "books": [stamped(b, n, rows) for n, b in enumerate(books)],
+        "books": [stamped(b, n, rows(b)) for n, b in enumerate(books)],
     }
     target.write_text(json.dumps(dump, default=str), encoding="utf-8")
     return ""
@@ -209,10 +218,10 @@ class Books:
         self.books = books
 
     def column(self, stamp: float | None) -> tuple[str, str, str] | None:
-        if stamp is None or stamp < 1_000_000:
+        if stamp is None or stamp < BOOK:
             return None
-        book = self.books[int(stamp // 1_000_000) - 1]
-        n = int(stamp % 1_000_000 // 1000)
+        book = self.books[int(stamp // BOOK) - 1]
+        n = int(stamp % BOOK // COLUMN)
         cols = book.get("cols") or []
         letter = book.get("x") if n == 0 else (cols[n - 1] if n <= len(cols) else None)
         name = str(book.get("book") or "").split("@")[0]

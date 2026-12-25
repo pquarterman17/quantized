@@ -61,10 +61,12 @@ export function resolveFigurePanels(
     // plots every overlay column; book letters do not apply there.
     const found = !ds ? null : ds.data.metadata?.origin_overlay ? overlaySelection(ds, entry.id) : figureChannelSelection(entry.figure, ds);
     const statPicks = statLayerPicks(entry.figure, ds); // a violin layer: a statistics panel (F-560)
-    const empty = !found && !statPicks && figureHasCurveEvidence(entry.figure);
+    // a map layer among curve layers keeps its place and says why it is blank: it no longer stops the page (F-1665)
+    const map = isMapLayer(entry.figure);
+    const empty = !statPicks && (map || (!found && figureHasCurveEvidence(entry.figure)));
     const datasetId = ds?.id ?? (empty ? fallbackId : undefined);
     if (!datasetId || (!found && !empty && !statPicks)) return null;
-    const sel = found ?? EMPTY_SELECTION;
+    const sel = (empty ? null : found) ?? EMPTY_SELECTION;
     const fig = entry.figure;
     const legend = originLegendState(fig);
     out.push({
@@ -132,8 +134,11 @@ function panelFmt(family: OriginFigureEntry[], fi: number, upper?: OriginFigure)
   return originPanelFmt(over && hidden?.includes("x") ? ({ ...fig, tick_labels_hidden: hidden.filter((a) => a !== "x") } as OriginFigure) : fig, upper);
 }
 
+export const isMapLayer = (fig: OriginFigure): boolean => !!(fig.map || fig.ternary);
+
 /** What an empty cell says: the layer's own left-out lines (a pie layer: why it is not drawn), else the general note. */
 function leftOutNote(fig: OriginFigure): string {
+  if (isMapLayer(fig)) return `Layer ${fig.layer ?? 1} is a color map, which a page of plot panels cannot draw. To see it, open its own row under this graph in the Library.`;
   const lines = omittedCurveLines(fig);
   return lines.length ? `Left out of this page: ${lines.join("; ")}` : NO_RESOLVED_CURVES_REASON;
 }

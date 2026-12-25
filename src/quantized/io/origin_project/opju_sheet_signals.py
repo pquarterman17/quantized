@@ -247,7 +247,8 @@ def newly_proven_reason(
     """Why a curve whose column only the second signal places is NOT drawn
     (``""`` = draw it), checked against Origin 2026b COM (plan item 67):
 
-    * ``y_is_x_column``: the plotted column is itself X-designated;
+    * ``y_is_x_column``: the plotted column is itself X-designated and the token names no other
+      column of its book as its X (one that does is a plain curve: F-1663, 14 of 14 as COM);
     * ``plot_type_not_drawn``: the token's plot-type tag is not a line /
       scatter / line+symbol / column plot (a histogram, say);
     * ``x_token_differs``: a ``<id> 21 61`` reference in the token's own
@@ -284,9 +285,7 @@ def _reason(
     x_ids: Collection[int],
 ) -> str:
     """The gates of :func:`newly_proven_reason` on one byte string."""
-    if cid in x_ids:
-        return "y_is_x_column"
-    book = ids[cid][0]
+    book, y_col = ids[cid]
 
     def stored(span: tuple[int, int]) -> set[str]:
         out = set()
@@ -296,6 +295,8 @@ def _reason(
                 out.add(ids[ref][1])
         return out
 
+    if cid in x_ids and not (y_col != x_col and stored(token_span) == {x_col}):
+        return "y_is_x_column"
     style = _PLOT_STYLE.search(b, *token_span)
     if style is not None and style.group(1)[0] not in _DRAWN_PLOT_TYPES:
         return "plot_type_not_drawn"

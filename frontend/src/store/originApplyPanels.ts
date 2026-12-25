@@ -15,6 +15,7 @@ import { multiYLayerGroup } from "../lib/originMultiYLayers";
 import { buildOverlayDataset, originOverlayDataset, overlayBooks, overlayY2Columns, topAxisPatch } from "../lib/originOverlayFigure";
 import { originDividePatch } from "../lib/originTickDivide";
 import { coveredLayerNotice, crossBookPairs, otherHalf } from "../lib/originPanelPairs";
+import { isMapLayer } from "../lib/originSpatialPanels";
 import { refLinePatch, refLinesLeftOut } from "../lib/originRefLines";
 import { pageSetupFromDecoded } from "../lib/pageGeometry";
 import type { Dataset, DataStruct } from "../lib/types";
@@ -171,6 +172,7 @@ export function applySpatialPanels(
   libs: OriginApplyLibs,
   staged: Dataset[] = [],
 ): boolean {
+  if (isMapLayer(entry.figure)) return false; // its own row in the Library opens the map (F-1665)
   const stagedIds = new Set(staged.map((d) => d.id));
   const pool = [...get().datasets.filter((d) => !stagedIds.has(d.id)), ...staged];
   const spatialResult = libs.resolveSpatialPanels(family, pool);
