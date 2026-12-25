@@ -13,6 +13,7 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
+from quantized.calc.fit_convolve import convolution_fit
 from quantized.calc.fit_piecewise import piecewise_fit
 from quantized.calc.fit_quantile import quantile_fit
 from quantized.calc.fit_robust import bisquare_irls, robust_curve_fit
@@ -124,3 +125,22 @@ def test_piecewise_is_affine_equivariant(sx: float, dx: float, sy: float) -> Non
     if dx == 0:
         assert got["intercept"] / sy == pytest.approx(ref["intercept"], rel=1e-6)
         assert got["interceptSe"] / sy == pytest.approx(ref["interceptSe"], rel=1e-4)
+
+
+def _gauss(x: F64, p: F64) -> F64:
+    return np.asarray(p[0] * np.exp(-0.5 * ((x - p[1]) / p[2]) ** 2), dtype=float)
+
+
+@pytest.mark.parametrize("sy", [1e-13, 1e9])
+def test_convolution_fit_is_scale_equivariant(sy: float) -> None:
+    rng = np.random.default_rng(2)
+    x = np.linspace(0.0, 10.0, 101)
+    # Gaussian * Gaussian is analytic: widths add in quadrature, area is kept.
+    y = _gauss(x, np.array([5 * 0.8 / np.hypot(0.8, 0.5), 4.2, np.hypot(0.8, 0.5)]))
+    y = y + rng.normal(size=x.size) * 0.02
+    ref = convolution_fit(x, y, _gauss, [4.0, 4.0, 1.0], sigma=0.5)
+    got = convolution_fit(x, y * sy, _gauss, [4.0 * sy, 4.0, 1.0], sigma=0.5)
+    k = np.array([sy, 1.0, 1.0])
+    assert got["params"] / k == pytest.approx([5, 4.2, 0.8], abs=0.03)
+    assert got["params"] == pytest.approx(ref["params"] * k, rel=1e-6, abs=0.0)
+    assert got["errors"] == pytest.approx(ref["errors"] * k, rel=1e-5, abs=0.0)

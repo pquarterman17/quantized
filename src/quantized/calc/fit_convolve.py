@@ -189,20 +189,23 @@ def convolution_fit(
         s = float(z[m]) if fit_sigma else float(sigma)  # type: ignore[arg-type]
         return convolve_model(model_fcn, xv, z[:m], sigma=s)
 
+    # least_squares has absolute gradient / step tolerances, so it is given
+    # residuals in units of the data's range (y ~ 1e-13 returned the start).
+    unit = float(np.ptp(sw * yv)) or float(np.max(np.abs(sw * yv))) or 1.0
     sol = least_squares(
-        lambda z: sw * (curve(z) - yv),
+        lambda z: sw * (curve(z) - yv) / unit,
         start,
         bounds=(lb, ub),
         method="trf",
         x_scale="jac",
         xtol=1e-12,
         ftol=1e-12,
-        gtol=1e-12,
+        gtol=None,
     )
     z = np.asarray(sol.x, dtype=float)
     yfit = curve(z)
     rss = float(np.sum(w * (yv - yfit) ** 2))
-    s2 = rss / max(xv.size - n_par, 1)
+    s2 = rss / unit**2 / max(xv.size - n_par, 1)  # in the Jacobian's units
     errs: F64 = np.full(n_par, np.nan)
     try:
         errs = np.asarray(
