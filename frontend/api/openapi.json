@@ -2459,6 +2459,7 @@
           "n_bins": {
             "anyOf": [
               {
+                "maximum": 1000000.0,
                 "minimum": 2.0,
                 "type": "integer"
               },
@@ -4444,6 +4445,7 @@
           },
           "n_bins": {
             "default": 90,
+            "maximum": 1000000.0,
             "minimum": 2.0,
             "title": "N Bins",
             "type": "integer"
@@ -6407,6 +6409,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -6459,6 +6463,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -7049,6 +7055,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -7094,6 +7102,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -8363,6 +8373,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -8398,6 +8410,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -10787,6 +10801,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -10881,6 +10897,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -11116,6 +11134,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -11302,6 +11322,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -23751,6 +23773,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -23812,6 +23836,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -23877,6 +23903,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -23898,6 +23926,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -32456,6 +32486,7 @@
           },
           "n_bins": {
             "default": 100,
+            "maximum": 1000000.0,
             "minimum": 2.0,
             "title": "N Bins",
             "type": "integer"
@@ -34373,6 +34404,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -34434,6 +34467,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -35168,6 +35203,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -35196,6 +35233,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {

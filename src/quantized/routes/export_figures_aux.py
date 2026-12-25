@@ -35,6 +35,7 @@ from quantized.routes._export_common import (
     _DPI_MIN,
     _FIGURE_MIME,
     DrawnBins,
+    FigureInches,
     _attachment,
     _safe_name,
 )
@@ -311,8 +312,8 @@ class CornerFigureRequest(BaseModel):
     dpi: int | None = None
     bins: DrawnBins = "fd"
     title: str = ""
-    width_in: float | None = None
-    height_in: float | None = None
+    width_in: FigureInches | None = None
+    height_in: FigureInches | None = None
     filename: str = "corner"
 
 

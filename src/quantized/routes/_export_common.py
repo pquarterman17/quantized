@@ -19,6 +19,8 @@ _FIGURE_MIME = {
 }
 #: Histogram bins of a DRAWN figure (every bin is a patch); the computation routes allow more.
 DrawnBins = str | Annotated[int, Field(ge=1, le=10_000)]
+#: A requested figure side in inches (0 = the style's default, as an absent one).
+FigureInches = Annotated[float, Field(ge=0, le=100)]
 _DPI_MIN, _DPI_MAX = 50, 1200  # clamp: guards against absurd allocations
 
 

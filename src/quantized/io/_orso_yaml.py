@@ -26,9 +26,11 @@ from typing import Any
 
 __all__ = ["load_header", "merge"]
 
-_KEY_RE = re.compile(r"^([^\s'\"{\[#-][^#]*?|-[^\s][^#]*?)\s*:(?:\s+(.*))?$")
+# Linear: the look-behind starts `\s*` only at the head of a run of spaces, and
+# the number's digits can be split one way only.
+_KEY_RE = re.compile(r"^([^\s'\"{\[#-][^#]*?|-[^\s][^#]*?)(?<!\s)\s*:(?:\s+(.*))?$")
 _INT_RE = re.compile(r"^[-+]?\d+$")
-_FLOAT_RE = re.compile(r"^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$")
+_FLOAT_RE = re.compile(r"^[-+]?(\d+(?:\.\d*)?|\.\d+)([eE][-+]?\d+)?$")
 
 MAX_FLOW_CHARS = 1_000_000
 MAX_FLOW_DEPTH = 100

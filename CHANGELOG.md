@@ -90,6 +90,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- SQLite query import gives the large value limit only to queries whose functions all run in linear time, and shares it between the result columns.
+- NetCDF import skips variable-length array variables, and classic files share the same read budget and variable-count limit as NetCDF-4.
+- MATLAB v5 import limits the total cell and struct entries in one file.
+- Excel import checks the size of every part that is read whole, and no longer loads external-link data.
+- Exported figure width and height are limited to 100 inches, named histogram bin rules to 10,000 drawn (100,000 computed) bins, and RSM profile bins to 1,000,000.
+- Long header lines in ORSO, refl1d, EMSA and Nanonis files are read in linear time.
 - Very large request settings are now refused with a message instead of tying up the app: confidence-band points (500,000), curve search grid (1,000,000), FFT zero padding (4,194,304), baseline iterations (10,000), histogram bins in a drawn figure (10,000), map filter window (201 pixels) and Gaussian sigma (1,000 pixels), equation length (2,000 characters), figure preview size (400 megapixels) and dataset metadata nesting (100 levels).
 - Cancelling a job that has not started yet now releases it at once.
 - Exporting or importing very long text cells and column headers is no longer slow.

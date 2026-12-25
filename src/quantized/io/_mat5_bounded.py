@@ -37,6 +37,9 @@ _MI_MATRIX, _MI_COMPRESSED = 14, 15
 _SLACK = 1 << 16  # element headers, names and padding around the numbers
 #: Array entries a file may declare beyond the bytes that hold them, in total.
 _SPARE_ENTRIES = 1 << 20
+#: Cell and struct-field entries one file may declare: scipy makes an array
+#: object for each, far larger than the few bytes (or none) that declare it.
+_MAX_OBJECT_ENTRIES = 1 << 21
 _MAX_NESTING = 100
 # MATLAB array classes (the low byte of the array flags)
 _CELL, _STRUCT, _OBJECT, _CHAR, _SPARSE, _FUNCTION, _OPAQUE = 1, 2, 3, 4, 5, 16, 17
@@ -88,7 +91,6 @@ class _Matrices:
     def contents(self, pos: int, budget: list[int], depth: int) -> int:
         if depth > _MAX_NESTING:
             raise ValueError(f"arrays are nested more than {_MAX_NESTING} deep")
-        start = pos
         flags = self.u32(pos + 8)  # the array flags: always 16 bytes
         kind, is_complex = flags & 0xFF, bool(flags & 0x0800)
         pos += 16
@@ -107,9 +109,11 @@ class _Matrices:
         if kind != _SPARSE and entries > len(self.data) + _SPARE_ENTRIES:
             raise ValueError(f"an array declares {entries:,} entries, far beyond its bytes")
         pos = self.element(pos)[1]  # name
+        held = 0  # bytes that hold the entries: not names or padding
         if kind == _CHAR or kind in _NUMERIC:
             for _ in range(2 if is_complex and kind != _CHAR else 1):
-                pos = self.element(pos)[1]
+                raw, pos = self.element(pos)
+                held += len(raw)
         elif kind == _SPARSE:  # stored sparse: its dimensions allocate nothing
             for _ in range(4 if is_complex else 3):
                 pos = self.element(pos)[1]
@@ -117,8 +121,11 @@ class _Matrices:
         elif kind == _FUNCTION:
             return self.matrix(pos, budget, depth + 1)
         elif kind == _CELL:
+            _take_objects(budget, entries)
+            start = pos
             for _ in range(entries):
                 pos = self.matrix(pos, budget, depth + 1)
+            held = pos - start
         elif kind in (_STRUCT, _OBJECT):
             if kind == _OBJECT:
                 pos = self.element(pos)[1]  # class name
@@ -128,16 +135,27 @@ class _Matrices:
             if width <= 0:
                 raise ValueError("a malformed struct field-name length")
             fields = len(names) // width
+            _take_objects(budget, entries * max(fields, 1))
+            start = pos
             for _ in range(entries if fields else 0):
                 for _ in range(fields):
                     pos = self.matrix(pos, budget, depth + 1)
+            held = pos - start
         else:
             raise ValueError(f"an unknown array class {kind}")
-        excess = max(entries - (pos - start), 0)
+        excess = max(entries - held, 0)
         if excess > budget[0]:
             raise ValueError(f"an array declares {entries:,} entries, far beyond its bytes")
         budget[0] -= excess
         return pos
+
+
+def _take_objects(budget: list[int], n: int) -> None:
+    if n > budget[1]:
+        raise ValueError(
+            f"cell and struct arrays declare more than {_MAX_OBJECT_ENTRIES:,} entries"
+        )
+    budget[1] -= n
 
 
 def _check_matrix(element: bytes, order: str, spare: list[int]) -> None:
@@ -170,7 +188,7 @@ def bounded_mat5(path: Path, budget: Budget) -> tuple[io.BytesIO, list[str]]:
         if len(head) < _HEADER:
             raise ValueError(f"not a readable MATLAB MAT-file (truncated header): {path.name}")
         prefix = "<" if head[126:128] == b"IM" else ">"  # as scipy decides it
-        spare = [_SPARE_ENTRIES]
+        spare = [_SPARE_ENTRIES, _MAX_OBJECT_ENTRIES]
         out.write(head)
         pos = _HEADER
         while pos + 8 <= size:

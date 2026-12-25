@@ -18,6 +18,7 @@ from typing import Any
 
 import numpy as np
 import openpyxl
+from openpyxl.packaging.relationship import get_dependents
 from openpyxl.utils.exceptions import InvalidFileException
 
 from quantized.datastruct import DataStruct
@@ -36,12 +37,11 @@ from quantized.io.delimited import _extract_units
 
 __all__ = ["import_excel", "import_grid", "read_sheet", "sheet_titles"]
 
-# Hostile-input bounds (security audit 2026-10-01). openpyxl pads every row
-# out to the sheet's widest column and yields every empty row before the last
-# one, so a few-KB workbook with one far-away cell expands to rows x columns
-# cells; 2**25 is ~4x the documented 1M x 8 import envelope. Members other
-# than the streamed worksheets (shared strings, styles) are parsed whole, so
-# their uncompressed size is capped like a .brml scan document.
+# Hostile-input bounds (security audit 2026-10-01). openpyxl pads every row out
+# to the sheet's widest column and yields every empty row before the last one, so
+# a few-KB workbook with one far-away cell expands to rows x columns cells; 2**25
+# is ~4x the 1M x 8 import envelope. Parts other than streamed worksheets are
+# parsed whole, so their uncompressed size is capped like a .brml scan document.
 MAX_CELLS = 1 << 25
 MAX_PART_BYTES = 256 << 20
 _UNREADABLE: tuple[type[Exception], ...] = (
@@ -157,6 +157,25 @@ def _worksheet_parts(zf: zipfile.ZipFile) -> set[str]:
     }
 
 
+def _read_whole(zf: zipfile.ZipFile, candidates: set[str]) -> set[str]:
+    """The ``candidates`` some ``.rels`` within the cap names as other than a
+    worksheet (chartsheet, drawing, external link): openpyxl reads those whole."""
+    found: set[str] = set()
+    for info in zf.infolist():
+        if not info.filename.endswith(".rels") or info.file_size > MAX_PART_BYTES:
+            continue  # an oversized one is refused by the size check itself
+        try:
+            rels = get_dependents(zf, info.filename)
+        except Exception:  # openpyxl reads it the same way, so cannot follow it
+            continue
+        for rel in rels:
+            kind = str(rel.Type)
+            sheet = kind.endswith("/worksheet") and "chartsheet" not in kind
+            if rel.Target in candidates and not sheet:
+                found.add(rel.Target)
+    return found
+
+
 def _check_parts(path: Path) -> None:
     """Refuse a non-worksheet part whose uncompressed size passes the cap."""
     if not zipfile.is_zipfile(path):
@@ -168,7 +187,8 @@ def _check_parts(path: Path) -> None:
         streamed: set[str] | None = None
         for info in infos:
             if streamed is None and info.filename != _MANIFEST:
-                streamed = _worksheet_parts(zf)
+                declared = _worksheet_parts(zf)
+                streamed = declared - _read_whole(zf, declared)
             if streamed is not None and info.filename in streamed:
                 continue
             if info.file_size > MAX_PART_BYTES:
@@ -209,7 +229,9 @@ def _open_workbook(path: Path, handle: Any) -> Any:
     """``openpyxl``'s read-only workbook on ``handle``, behind the part-size check."""
     try:
         _check_parts(path)
-        return openpyxl.load_workbook(handle, data_only=True, read_only=True)
+        return openpyxl.load_workbook(
+            handle, data_only=True, read_only=True, keep_links=False  # links are read whole
+        )
     except _UNREADABLE as exc:
         # An empty / non-ZIP / truncated / damaged .xlsx raises BadZipFile,
         # InvalidFileException, zlib or XML errors (none a ValueError) ->

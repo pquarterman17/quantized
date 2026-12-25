@@ -51,13 +51,23 @@ _MAX_CELLS = 5_000_000
 # Rows and cells do not bound bytes (one value can be 1e9 bytes), and neither the
 # progress handler nor interrupt() stops a single built-in function mid-call.
 # The value limit (SQLITE_LIMIT_LENGTH: one string, blob or row) bounds that
-# call. A query using a function whose time grows faster than its input gets the
-# small one (`instr` takes about 7 s at 1 MiB, minutes at 4 MB); any other query
-# can read the large blobs instrument databases hold.
+# call. Only a query whose every function runs in linear time gets the large
+# one, so instrument databases' big blobs stay readable; any other function
+# (`instr`, `replace`, `like`, `json_patch`, ... or one added later) gets the
+# small one. The large one is shared between the result columns.
 _MAX_VALUE_BYTES = 64 * 1024 * 1024
+_MAX_ROW_BYTES = 256 * 1024 * 1024
 _MAX_SEARCHED_VALUE_BYTES = 1 << 20
-_SEARCH_FUNCTIONS = frozenset({"glob", "instr", "like", "ltrim", "regexp", "rtrim", "trim"})
-_SEARCH_FUNCTIONS |= {"replace"}
+_LINEAR_FUNCTIONS = frozenset(
+    """count sum avg min max total length octet_length abs round sign coalesce ifnull
+    nullif iif if substr substring typeof upper lower hex unhex quote unicode char
+    zeroblob concat concat_ws group_concat string_agg likely unlikely likelihood
+    date time datetime julianday unixepoch strftime timediff current_date current_time
+    current_timestamp row_number rank dense_rank percent_rank cume_dist ntile lag lead
+    first_value last_value nth_value acos acosh asin asinh atan atan2 atanh ceil
+    ceiling cos cosh degrees exp floor ln log log10 log2 mod pi pow power radians sin
+    sinh sqrt tan tanh trunc""".split()
+)
 _MAX_RESULT_TEXT_BYTES = 64 * 1024 * 1024  # text and blob bytes of the whole result
 
 
@@ -78,8 +88,10 @@ def _numeric(values: list[Any]) -> tuple[np.ndarray, float]:
 
 
 def _value_limit(connection: sqlite3.Connection, sql: str) -> int:
-    """The value limit for ``sql``, from the functions it names. ``EXPLAIN``
-    prepares the statement, so the authorizer sees them, without running it."""
+    """The value limit for ``sql``, from the functions it names and the number
+    of columns it returns. ``EXPLAIN`` prepares the statement without running
+    it: the authorizer sees the functions, and each ``ResultRow`` instruction
+    carries the column count."""
     used: set[str] = set()
 
     def note(action: int, _arg1: str | None, name: str | None, *_: object) -> int:
@@ -89,8 +101,13 @@ def _value_limit(connection: sqlite3.Connection, sql: str) -> int:
 
     connection.set_authorizer(note)
     # NOTE(codeql py/sql-injection): the same reviewed query, only prepared.
-    connection.execute(f"EXPLAIN {sql}").close()
-    return _MAX_SEARCHED_VALUE_BYTES if used & _SEARCH_FUNCTIONS else _MAX_VALUE_BYTES
+    program = connection.execute(f"EXPLAIN {sql}").fetchall()
+    if used - _LINEAR_FUNCTIONS:
+        return _MAX_SEARCHED_VALUE_BYTES
+    # (addr, opcode, p1, p2, ...); with no ResultRow, assume the widest result
+    columns = max((row[3] for row in program if row[1] == "ResultRow"), default=_MAX_COLUMNS)
+    share = _MAX_ROW_BYTES // max(columns, 1)
+    return min(_MAX_VALUE_BYTES, max(_MAX_SEARCHED_VALUE_BYTES, share))
 
 
 def query_sqlite(

@@ -143,7 +143,7 @@ def test_hitmap_route_refuses_before_building_the_figure(
     body: dict[str, Any] = {
         "dataset": {"time": [1, 2, 3], "values": [[1], [2], [3]], "labels": ["y"],
                     "units": [""], "metadata": {}},
-        "width_in": 500, "height_in": 500, "dpi": 300,
+        "width_in": 100, "height_in": 100, "dpi": 300,
     }
     if facets:
         body["facets"] = [{"label": "a", "x": [1, 2], "series": [{"label": "y", "y": [1, 2]}]}]

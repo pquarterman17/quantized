@@ -18,6 +18,7 @@ Pure layer: ndarray/DataStruct in -> out. No fastapi/pydantic imports.
 from __future__ import annotations
 
 import dataclasses
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO
@@ -95,12 +96,40 @@ class _ClampedReader:
         return getattr(self._fh, name)
 
 
+def _budgeted_netcdf3(netcdf_file: Any) -> Any:
+    """``netcdf_file`` that charges each variable to the file's read budget when
+    its header entry is read, before its data is (scipy reads every variable
+    on open, and many may name the same bytes of the file)."""
+    with heavy_imports("h5py", "quantized.io._hdf5_walk"):
+        from quantized.io._hdf5_walk import Budget  # noqa: PLC0415 (it imports this module)
+
+    class Budgeted(netcdf_file):  # type: ignore[misc]
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            # __dict__: scipy records any other attribute as a file attribute
+            self.__dict__.update(_qz_budget=Budget(), _qz_count=0)
+            super().__init__(*args, **kwargs)
+
+        def _read_var(self) -> Any:
+            out = super()._read_var()
+            name, _dims, shape, _attrs, _typecode, itemsize = out[:6]
+            self.__dict__["_qz_count"] += 1
+            if self._qz_count > MAX_DATASETS:
+                raise ValueError(f"more than {MAX_DATASETS} variables; not read")
+            if shape and shape[0] is None:  # a record variable
+                shape = (max(self._recs, 0), *shape[1:])
+            size = math.prod(shape)
+            self._qz_budget.take(name, max(size, (size * itemsize + 7) // 8))
+            return out
+
+    return Budgeted
+
+
 def _read_netcdf3(path: Path) -> _NcData:
     with heavy_imports("scipy.io"):
         from scipy.io import netcdf_file  # noqa: PLC0415
 
     with path.open("rb") as fh:
-        f = netcdf_file(_ClampedReader(fh, path.stat().st_size), "r", mmap=False)
+        f = _budgeted_netcdf3(netcdf_file)(_ClampedReader(fh, path.stat().st_size), "r", mmap=False)
         try:
             variables = {}
             for name, var in f.variables.items():
@@ -137,6 +166,11 @@ def _read_netcdf4(path: Path) -> _NcData:
             if obj.ndim <= 1:
                 if _as_str(obj.attrs.get("NAME", "")).startswith(_PURE_DIMENSION):
                     return  # a bare netCDF-4 dimension: HDF5 bookkeeping, not data
+                # Variable-length values (strings, sequences, also inside a compound)
+                # have no size the header bounds: one fill value repeats for every
+                # element. Only numbers are imported, so more than one is not read.
+                if obj.dtype.hasobject and obj.size > 1:
+                    return
                 _check_dataset(name, obj)
                 # a wide element counts as the float64 values it occupies
                 budget.take(name, max(int(obj.size), (obj.size * obj.dtype.itemsize + 7) // 8))
