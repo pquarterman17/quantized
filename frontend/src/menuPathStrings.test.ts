@@ -3,13 +3,14 @@
 // and JSX text in the app, the backend's strings and the user docs, so a moved
 // row cannot leave a hint, a toast or a help note pointing at nothing.
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, extname, join, relative } from "node:path";
+import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { menuOf, MENUS, registry } from "./components/Shell/menuTestKit.testkit";
+import { posixRel } from "./test/posixRel";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(SRC, "../..");
@@ -124,7 +125,7 @@ describe("menu paths written in prose", () => {
     files.flatMap((f) =>
       read(f).flatMap(({ line, text }) => {
         const why = broken(text, trie);
-        return why ? [`${relative(ROOT, f)}:${line}: ${why}`] : [];
+        return why ? [`${posixRel(ROOT, f)}:${line}: ${why}`] : [];
       }),
     );
 
@@ -138,13 +139,13 @@ describe("menu paths written in prose", () => {
   });
 
   it("holds in the app's strings", () => {
-    const files = walk(SRC, [".ts", ".tsx"]).filter((f) => !SKIP.test(relative(SRC, f)));
+    const files = walk(SRC, [".ts", ".tsx"]).filter((f) => !SKIP.test(posixRel(SRC, f)));
     expect(files.length).toBeGreaterThan(500);
     expect(bad(files, strings)).toEqual([]);
   }, 60_000); // parses every source file
 
   it("holds in the backend's strings and the user docs", () => {
-    const docs = walk(join(ROOT, "docs"), [".md"]).filter((f) => !relative(ROOT, f).startsWith("docs/origin_re"));
+    const docs = walk(join(ROOT, "docs"), [".md"]).filter((f) => !posixRel(ROOT, f).startsWith("docs/origin_re"));
     const files = [join(ROOT, "README.md"), ...docs, ...walk(join(ROOT, "wiki"), [".md"]), ...walk(join(ROOT, "src/quantized"), [".py"])];
     expect(bad(files, lines)).toEqual([]);
   });
