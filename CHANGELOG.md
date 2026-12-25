@@ -76,6 +76,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Curie-Weiss with "Also fit χ₀": the R² shown was that of the plain 1/χ line, not of the fit reported beside it.
 - Magnetometry Units: a unit declared for a column with no unit stayed selected on the next worksheet.
 - Figures made from an Origin `.opju` graph that has two Y scales in one layer: the curves of the second scale were drawn against the first, so values read off that axis were wrong.
+- Combine scans: the footprint correction on Q data in nm⁻¹ used the wrong incidence angle (about 10 times too large), leaving low-Q points under-corrected. Combine such scans again. A Q axis in any unit other than Å⁻¹ or nm⁻¹ is now refused rather than read as Å⁻¹.
+- DREAM magnetisation-angle bands of a layer tilted far from the guide field, antiparallel included (in a model with another tilted layer), could be far too wide or centred near 0°. The parameter table, whose numbers are unchanged, now warns when an angle's draws wrap past ±180°.
 - The Baseline window's SNIP "Window" value was never sent to the calculation, which always used 2 (in X units). Recheck any SNIP baseline where you had typed another value. Saved Baseline presets and last-used settings with a SNIP window other than 2 now use that window, so they give a different baseline than before.
 - The FFT filter with the flat-top window returned wrong values (by several times the signal); it is now refused.
 - The FFT filter with the Hann or Blackman window pulled roughly the first and last 3 to 5 % of rows towards the mean or trend. Recheck those rows; they are now left blank.
@@ -212,6 +214,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - F2 renames the focused Library folder or item, and New folder opens ready to rename.
 - The Library's Details view sorts "Rows x cols" and dates by value, Escape or an outside click closes its Columns popup, Escape clears the Library filter, and Ctrl-click or Shift-click on a tile selects it instead of opening it.
 - Delete pressed on a button or dialog outside the Library no longer deletes data.
+- The SLD depth profile of a stack whose repeat block has a thickness or roughness drift failed with a server error. A roughness drift larger than its layers can take is refused there, as in the fit.
+- The fit just run in the reflectivity workspace, if it uses sample broadening, is now marked out of date when the beam divergence changes.
+- Restoring a saved reflectivity fit keeps the separate values a data set had before it shared another's.
+- The reflectivity Simulate pane says when the magnetic SLD or a second stack is not in its curves.
+- The reflectivity workspace's angle plot draws the best-fit angle beside its DREAM band, not 360° away from it.
 - Modified-polynomial baseline: a "Fit against X" option (off by default) for unevenly spaced X.
 - SNIP now refuses a trace with negative values and none above zero instead of returning a baseline equal to the data.
 - Spectroscopy extras, FFT gadget and batch peak-trend worksheets now carry their units; the baseline fields name their units (SNIP window in X units, rolling-ball radius in points).

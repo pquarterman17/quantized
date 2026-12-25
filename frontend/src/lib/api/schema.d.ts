@@ -21361,7 +21361,7 @@ export interface components {
             x: number[];
             /**
              * Xunit
-             * @default deg
+             * @default
              */
             xUnit?: string;
             /** Y */
