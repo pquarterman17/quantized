@@ -172,6 +172,7 @@ def _per_angstrom(s: ScanInput) -> float:
     # NFKC folds the angstrom sign and superscripts; spaces, braces and ^ are only spelling.
     unit = unicodedata.normalize("NFKC", s.x_unit).lower().replace("\u2212", "-")
     unit = re.sub(r"[\s{}()^*_]", "", unit)
+    unit = unit.strip("[]").removesuffix(".") or unit  # "[1/nm]", "1/Ang."
     for lengths, factor in ((_ANGSTROM, 1.0), (_NANOMETRE, 0.1)):
         if any(unit in (f"1/{n}", f"{n}-1", f"inv{n}", f"inverse{n}", f"rad/{n}")
                for n in lengths):
