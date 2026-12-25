@@ -148,6 +148,16 @@ describe("the legends above a page's panels", () => {
     expect(spare.parts[0]!.div.dataset.lgAbove).toBeUndefined();
   });
 
+  // a small window: frames narrower than the smallest legend, which printed each legend over the next one
+  it("keep off one another when they are larger than their frames", () => {
+    const { host, parts } = page([{ left: 40, top: 60, rows: 30, stated: 1, col: 900 }, { left: 400, top: 60, rows: 30, stated: 1, col: 900 }]);
+    seatPage(host);
+    const [a, b] = parts.map((p) => p.box.getBoundingClientRect());
+    expect(parts.map((p) => p.inside())).toEqual([true, true]);
+    expect(a!.width).toBeGreaterThan(300);
+    expect(a!.right <= b!.left || b!.right <= a!.left || a!.bottom <= b!.top || b!.bottom <= a!.top).toBe(true);
+  });
+
   it("keep off the panel above", () => {
     const { host, parts } = page([{ left: 40, top: 100 }, { left: 40, top: 310 }]); // 10 px between the frames
     seatPage(host);

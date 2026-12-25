@@ -134,6 +134,7 @@ export function seatPage(host: HTMLElement): void {
     if (room) { delete div.dataset.lgAbove; moved = true; } // nothing stands there: the frames take it back
     const own = texts.concat(taken);
     settleBox(box, { region: frame, texts: letters.map((l) => toBox(l.getBoundingClientRect())), beyond: { region: page, texts: own } });
+    taken.push(toBox(box.getBoundingClientRect())); // (one larger than its frame reaches past it)
   }
   at.seen = state();
   if (moved) {
