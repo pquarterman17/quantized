@@ -403,7 +403,7 @@ def test_run_desktop_refuses_foreign_app_on_port(
     with pytest.raises(SystemExit) as stopped:
         server_launch._run_desktop("127.0.0.1", 8000, explicit_port=True)
     assert stopped.value.code == 2
-    assert "port 8000 is in use by another program" in capsys.readouterr().out
+    assert "port 8000 is in use. Choose" in capsys.readouterr().out
 
 
 def _own_server(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> MagicMock:
@@ -465,7 +465,7 @@ def test_a_taken_default_port_gets_its_own_server_and_bridge_on_a_free_port(
     with patch("uvicorn.Server") as server, patch("uvicorn.Config") as config:
         server_launch._run_desktop("127.0.0.1", 8000)
 
-    assert asked == [8000, 0]
+    assert asked == [8000, 8001]
     assert config.call_args.kwargs["port"] == 51234
     assert server.return_value.run.call_args.kwargs == {"sockets": [free]}
     url = urlsplit(webview.create_window.call_args.args[1])

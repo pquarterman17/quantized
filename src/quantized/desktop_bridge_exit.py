@@ -98,10 +98,12 @@ class DesktopExitBridge:
             return self._window
         return self._close_guard
 
-    def _close_session(self) -> None:
+    def _close_session(self, write_wait: float | None = _WRITE_WAIT_S) -> None:
         """Cancel a running pack, wait for a running save, release every project
         lock this process won, and drop all consent. Idempotent; used when the
-        shell or window goes away. A save still running after the wait keeps its
+        shell or window goes away. ``write_wait=None`` waits for a running save
+        however long it takes (``qz --desktop``: nothing else ends the process).
+        A save still running after a limited wait keeps its
         lock (which goes stale by itself) and its consent, so it can still land;
         both die with the process."""
         idle = True
@@ -112,7 +114,7 @@ class DesktopExitBridge:
             while self.pack_status()["phase"] == "cancelling" and time.monotonic() < deadline:
                 time.sleep(0.05)
             with self._writes:  # no new write starts while the locks are given back
-                idle = self._writes.wait_for(lambda: self._writing == 0, _WRITE_WAIT_S)
+                idle = self._writes.wait_for(lambda: self._writing == 0, write_wait)
                 if idle:
                     for path, record in list(self._last_known_lock_record.items()):
                         released, _ = lockmod.release(path, record.token)  # token-checked

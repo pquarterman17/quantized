@@ -121,7 +121,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Desktop window (`qz --desktop`): Ctrl+S on a project you opened now asks for the file in the Save dialog and writes it. Before, it refused and said another instance had the project open. (#2040)
 - Desktop window (`qz --desktop`): re-import works after you reopen a project. Before, a file outside your home folder was refused. (#2040)
 - Desktop window: after a project's folder was deleted or renamed, Ctrl+S says the folder is gone and opens Save As at once. Before, it said the project lock was lost and asked only on the next Ctrl+S. (#@@PR@@)
-- Desktop window: while a network drive is slow to answer, the status line says "Checking the drive…" after one second, for Save, Save As and reopening a recent project. Before, nothing showed for up to 40 seconds. (#@@PR@@)
+- Desktop window: while a network drive is slow to answer, the status line says "Checking the drive…" after one second, for saving, opening, importing and reopening a recent project. Before, nothing showed for up to 40 seconds. (#@@PR@@)
 - Desktop window: if the Save dialog cannot open, the app says so and names the copy it downloaded. Before, it said "saved workspace" and showed the copy's name as the project. (#@@PR@@)
 - Desktop window: a save that fails says why: the file is read-only, another program has it open, the drive is full, or the path is too long. (#@@PR@@)
 - Desktop window: a project file that another program holds open is no longer reported as "changed by another window or program". (#@@PR@@)
@@ -131,7 +131,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Desktop window: opening another project while a large save is still running no longer loses that save. Before, the save was refused with "the project lock was lost". (#@@PR@@)
 - `qz --desktop`: a second window always gets its own server and its own native file features. When port 8000 is taken it starts on a free port and says which. Before, a second launch could open a window that overwrote a project the first window had locked, closed without asking about unsaved work, and stopped working when the first window closed. (#@@PR@@)
 - `qz --desktop --port N` with a port that is taken now stops at once with a plain message. Before, it took up to 40 seconds to say so. (#@@PR@@)
-- `qz --desktop`: after the window closes, the program ends within a few seconds even if a fit or import was still running, and no longer prints a connection error on the way out. (#@@PR@@)
+- `qz --desktop`: after the window closes, the program waits for a save or a running job (such as Quick Convert) to finish and then ends within a few seconds. Before, a slow save could be cut off without a word. A normal close no longer prints error tracebacks. (#@@PR@@)
+- Desktop window: Save As that waited on a slow drive no longer offers or writes over a project opened in the meantime. (#@@PR@@)
+- Desktop window: Save As says the project is saved as soon as the file is written, even while the old drive is still not answering. (#@@PR@@)
+- Desktop window: Ctrl+S right after opening a project no longer says another instance has it open while the previous save is finishing. (#@@PR@@)
+- Desktop window: if the Open dialog fails, or the chosen project cannot be read, the app says so before showing the basic file picker. (#@@PR@@)
+- `qz --desktop` on Windows no longer takes a port that another program serves on all network addresses, and `--host ::1` works. A second window uses port 8001 to 8009 when one is free, so its autosave is offered again next time. (#@@PR@@)
 - Fixed a memory leak that kept every closed or rebuilt plot alive, so memory no longer climbs as plots are opened and closed.
 - A Split Pearson VII fit with very heavy tails reports the area inside its fit window, marked as such, instead of an enormous or infinite number.
 - The joint peak fit's curve and background are drawn correctly for data far from x = 0 with a high background degree, also after reopening a project.

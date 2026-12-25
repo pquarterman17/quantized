@@ -249,6 +249,12 @@ class JobStore:
         with self._lock:
             return any(j.status in ("pending", "running") for j in self._jobs.values())
 
+    def has_running(self) -> bool:
+        """True while a job body is executing. Queued ones are not counted: the
+        app's shutdown drops them, and they stay "pending"."""
+        with self._lock:
+            return any(j.status == "running" for j in self._jobs.values())
+
     def mark_read(self, job: Job) -> None:
         """Record that a client fetched ``job``'s result."""
         with job._lock:

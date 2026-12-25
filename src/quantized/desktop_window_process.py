@@ -9,19 +9,30 @@ closed without asking, and it died with the other window. So a taken port is
 never shared: a default port moves to a free one, an explicit ``--port`` is an
 error, said before anything slow is imported.
 
-Stdlib only, so the launcher can use it before the heavy imports.
+Stdlib (and ``server_ports``) only, so the launcher can use it before the heavy imports.
 """
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import sys
 import threading
+import time
 from collections.abc import Callable
 from typing import Any
 
-__all__ = ["EXIT_GRACE_S", "claim_port", "end_process_soon", "quiet_hangups"]
+from quantized.server_ports import FALLBACK_PORTS
+
+__all__ = [
+    "EXIT_GRACE_S",
+    "claim_port",
+    "end_process_soon",
+    "quiet_cancelled",
+    "quiet_hangups",
+    "wait_while",
+]
 
 # How long the process may still take to end once its window has closed and
 # its locks are given back, before it is ended regardless. Threads that were
@@ -41,26 +52,30 @@ def claim_port(
     """The listening socket and port for this window's own server.
 
     ``port`` when it is free. When it is taken: an ``explicit`` port is an
-    error (``None`` after one plain line); otherwise a free port is taken and
-    one line says so. Never the other server."""
+    error (``None`` after one plain line); otherwise a free port is taken
+    (``FALLBACK_PORTS`` first) and one line says so. Never the other server.
+    The holder is named only when it has proved who it is: a Quantized window
+    still starting does not answer yet."""
     sock = bind(host, port)
     if sock is not None:
         return sock, port
-    holder = "another Quantized window" if quantized_there(host, port) else "another program"
+    holder = " by another Quantized window" if quantized_there(host, port) else ""
     if explicit:
         print(
-            f"[qz] port {port} is in use by {holder}. Choose another --port, or leave "
+            f"[qz] port {port} is in use{holder}. Choose another --port, or leave "
             "--port out and this window takes a free one.",
             flush=True,
         )
         return None
-    sock = bind(host, 0)
+    for candidate in (*FALLBACK_PORTS, 0):
+        if candidate != port and (sock := bind(host, candidate)) is not None:
+            break
     if sock is None:
-        print(f"[qz] port {port} is in use by {holder}, and no free port was found.", flush=True)
+        print(f"[qz] port {port} is in use{holder}, and no free port was found.", flush=True)
         return None
     taken = int(sock.getsockname()[1])
     print(
-        f"[qz] port {port} is in use by {holder} - this window uses port {taken} "
+        f"[qz] port {port} is in use{holder} - this window uses port {taken} "
         "(with its own recent files and autosave)",
         flush=True,
     )
@@ -87,6 +102,35 @@ def quiet_hangups() -> None:
         logger.addFilter(_hangups)
 
 
+class _CancelledFilter(logging.Filter):
+    """Drops uvicorn's report of the requests it cuts when the window has
+    closed: the "Cancel N running task(s)" line and each cancelled request's
+    CancelledError traceback. Every other error still shows."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        error = record.exc_info[1] if record.exc_info else None
+        if isinstance(error, asyncio.CancelledError):
+            return False
+        return "timeout graceful shutdown exceeded" not in str(record.msg)
+
+
+_cancelled = _CancelledFilter()
+
+
+def quiet_cancelled() -> None:
+    """Install the filter on uvicorn's error logger. Call when the window has
+    closed, not before: a cancelled request is only normal then."""
+    logger = logging.getLogger("uvicorn.error")
+    if _cancelled not in logger.filters:
+        logger.addFilter(_cancelled)
+
+
+def wait_while(busy: Callable[[], bool], *, sleep: Callable[[float], None] = time.sleep) -> None:
+    """Block until ``busy()`` is false, however long that takes."""
+    while busy():
+        sleep(0.2)
+
+
 def end_process_soon(
     seconds: float = EXIT_GRACE_S,
     *,
@@ -95,10 +139,9 @@ def end_process_soon(
 ) -> None:
     """End this process within ``seconds`` however long its threads would take.
 
-    Call only as the program's last act, after the window has closed and the
-    project locks are released: an ordinary exit follows, and this is the limit
-    on it. Anything still writing a project file is cut off; the write is a
-    temp file plus a replace, so the file on disk stays whole."""
+    Call only as the program's last act, after the window has closed, the
+    project writes have ended, the locks are released and no job is running:
+    an ordinary exit follows, and this is the limit on it."""
     for stream in (sys.stdout, sys.stderr):
         try:
             if stream is not None:

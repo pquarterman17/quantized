@@ -65,10 +65,12 @@ def start_directory(directory: str) -> str:
     if not directory:
         return os.getcwd()
     try:
-        if os.path.isdir(directory):
-            return directory
         current = os.path.abspath(directory)
+        # The drive first: on a share that does not answer every look can take
+        # most of a minute, so it is looked at once.
         if volume_present(current):
+            if os.path.isdir(directory):
+                return directory
             while (parent := os.path.dirname(current)) != current:
                 if os.path.isdir(parent):
                     return parent

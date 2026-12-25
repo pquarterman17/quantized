@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 
+import quantized.desktop_bridge_common as common
 from quantized.desktop_bridge import DesktopApi
 from quantized.desktop_bridge_common import start_directory
 from quantized.desktop_consent import clear_consent
@@ -180,3 +181,12 @@ def test_start_directory_does_not_walk_up_a_share_that_is_not_there(
 
 def test_start_directory_survives_a_name_that_is_not_a_path() -> None:
     assert start_directory("bad\x00name") == os.getcwd()
+
+
+def test_a_share_that_does_not_answer_is_looked_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every look at it can take most of a minute: the drive first, then nothing."""
+    looked: list[str] = []
+    monkeypatch.setattr(common, "volume_present", lambda p: looked.append("volume") is not None)
+    monkeypatch.setattr(common.os.path, "isdir", lambda p: looked.append(p) is not None)
+    assert common.start_directory("/net/gone/proj") == os.getcwd()
+    assert looked == ["volume"]

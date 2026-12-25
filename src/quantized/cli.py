@@ -58,7 +58,7 @@ from quantized import __version__
 from quantized.auth import ensure_launch_token, launch_url
 from quantized.build_info import checkout_root, stale_warning
 from quantized.desktop_shell_channel import claim_stdio
-from quantized.desktop_window_process import end_process_soon
+from quantized.desktop_window_process import end_process_soon, wait_while
 from quantized.heavy_import import heavy_imports
 from quantized.server_launch import (
     _foreign_listener,
@@ -68,6 +68,7 @@ from quantized.server_launch import (
     _run_dev,
     check_bind_host,
 )
+from quantized.server_ports import bare_host, url_host
 
 # Same resolution as quantized.app._WEB_DIR (kept as a separate constant here
 # rather than importing app.py, so this pre-uvicorn check stays cheap — it
@@ -181,6 +182,7 @@ def _serve(argv: list[str], as_program: bool = False) -> None:
             parser.error("--shell-channel cannot be combined with --dev or --desktop")
         # Before anything can print: stdout belongs to the protocol from here.
         shell_streams = claim_stdio()
+    args.host = bare_host(args.host)  # "[::1]" and "::1" are the same host
     host_error = check_bind_host(args.host, allow_remote=args.allow_remote)
     if host_error:
         parser.error(host_error)
@@ -232,7 +234,12 @@ def _serve(argv: list[str], as_program: bool = False) -> None:
             launch(args.host, port)
         if as_program:
             # The window has closed: do not linger on threads that were still
-            # serving a request or running a job.
+            # serving a request. A running job (a conversion writing files) is
+            # finished first; a project write already was (the bridge).
+            with heavy_imports("quantized.jobs"):
+                from quantized.jobs import jobs
+
+            wait_while(jobs.has_running)
             end_process_soon()
         return
 
@@ -246,7 +253,7 @@ def _serve(argv: list[str], as_program: bool = False) -> None:
 
     # The launch URL carries the token once; the index trades it for the
     # HttpOnly cookie and redirects it out of the address bar.
-    url = launch_url(f"http://{args.host}:{port}", token, calc_path)
+    url = launch_url(f"http://{url_host(args.host)}:{port}", token, calc_path)
     if not _WEB_DIR.is_dir():
         print(
             f"[qz] UI not built ({_WEB_DIR} missing). "

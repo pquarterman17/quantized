@@ -33,6 +33,7 @@ from quantized.server_launch import (
     _resolve_port,
     _run_desktop,
 )
+from quantized.server_ports import url_host
 
 __all__ = ["CONVERT_PATH", "gui_command", "prepare_prefill"]
 
@@ -87,7 +88,7 @@ def gui_command(
         print(f"[qz] convert --gui: {in_use}", file=sys.stderr)
         return 2
     os.environ.setdefault("QZ_AUTO_SHUTDOWN", "1")  # before quantized.app reads it
-    url = launch_url(f"http://{host}:{resolved}", token, CONVERT_PATH)
+    url = launch_url(f"http://{url_host(host)}:{resolved}", token, CONVERT_PATH)
     _open_when_healthy(url, host, resolved)
     print(f"[qz] quick convert -> {url}   (closing the tab stops it)")
     import uvicorn  # noqa: PLC0415

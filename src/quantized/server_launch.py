@@ -27,9 +27,10 @@ from quantized.auth import (
     server_proof,
     tokens_equal,
 )
+from quantized.server_ports import FALLBACK_PORTS, family_of, url_host
+from quantized.server_ports import bind as _bind
 
 if TYPE_CHECKING:
-    import socket as _socket
     from collections.abc import Callable
 
     from quantized.desktop_bridge import DesktopApi
@@ -67,7 +68,7 @@ def _health_ok(host: str, port: int, timeout: float = 0.4) -> bool:
 
     try:
         with urllib.request.urlopen(
-            f"http://{host}:{port}/api/health", timeout=timeout
+            f"http://{url_host(host)}:{port}/api/health", timeout=timeout
         ) as r:
             if r.status != 200:
                 return False
@@ -159,37 +160,14 @@ def check_bind_host(host: str, *, allow_remote: bool) -> str | None:
     )
 
 
-def _bind(host: str, port: int) -> _socket.socket | None:
-    """Bind + listen on host:port, returning the live socket, or None if the
-    port is taken. Binding up front turns a busy port into a value we can
-    branch on (reuse a healthy sibling, refuse a foreign app) instead of an
-    'address already in use' traceback; the socket is handed to
-    ``Server.run(sockets=[...])``, closing the check->bind race."""
-    import os
-    import socket
-
-    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    try:
-        # SO_REUSEADDR everywhere EXCEPT Windows, where it acts like
-        # SO_REUSEPORT and would let us bind a port a foreign server owns.
-        if os.name != "nt":
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        s.bind((host, port))
-        s.listen()
-        return s
-    except OSError:
-        s.close()
-        return None
-
-
 def _resolve_port(host: str, port: int, *, explicit: bool) -> int:
     """Return the port to actually bind: ``port`` unchanged if it's free (or
     if the caller passed ``--port`` explicitly — an explicit port that's busy
     still errors the same way it does today, via the caller's own bind /
     ``uvicorn.run``). Otherwise (default port, busy — the main app is often
     already running on 8000, MAIN_PLAN #22) probe for a free OS-assigned
-    ephemeral port and return that instead, printing a note so the user
-    knows where the server actually came up.
+    port (``FALLBACK_PORTS``, then an OS-assigned one) and return that instead,
+    printing a note so the user knows where the server actually came up.
 
     Skips the bind probe entirely when ``explicit`` is set, so passing an
     explicit ``--port`` never touches a socket here.
@@ -204,9 +182,16 @@ def _resolve_port(host: str, port: int, *, explicit: bool) -> int:
 
     import socket
 
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as free:
-        free.bind((host, 0))
-        fallback = int(free.getsockname()[1])
+    fallback = 0
+    for candidate in FALLBACK_PORTS:
+        if candidate != port and (sock := _bind(host, candidate)) is not None:
+            sock.close()
+            fallback = candidate
+            break
+    if not fallback:
+        with socket.socket(family_of(host), socket.SOCK_STREAM) as free:
+            free.bind((host.strip("[]"), 0))
+            fallback = int(free.getsockname()[1])
     print(
         f"[qz] port {port} is busy - using {fallback} instead "
         "(preferences come from the server's prefs file; this browser origin's "
@@ -381,7 +366,7 @@ def _run_desktop(
         win = webview.create_window(
             title,
             launch_url(
-                f"http://{host}:{port}",
+                f"http://{url_host(host)}:{port}",
                 app.state.api_token,
                 desktop_pywebview.window_path(app, path),
             ),
@@ -409,6 +394,8 @@ def _run_desktop(
         if revoke_grants is not None:
             revoke_grants()
         if server is not None:
+            # The requests a closing window leaves behind are cut: not errors.
+            desktop_window_process.quiet_cancelled()
             server.should_exit = True
         else:
             sock.close()  # never handed to a server

@@ -33,7 +33,7 @@ def test_a_free_port_is_taken_as_asked(capsys: pytest.CaptureFixture[str]) -> No
 
 
 @pytest.mark.parametrize(
-    ("ours", "holder"), [(True, "another Quantized window"), (False, "another program")]
+    ("ours", "holder"), [(True, " by another Quantized window"), (False, "")]
 )
 def test_an_explicit_taken_port_is_refused_in_one_line(
     capsys: pytest.CaptureFixture[str], ours: bool, holder: str
@@ -50,7 +50,7 @@ def test_an_explicit_taken_port_is_refused_in_one_line(
     assert asked == [9001]  # no other port is tried for an explicit one
     out = capsys.readouterr().out
     assert out == (
-        f"[qz] port 9001 is in use by {holder}. Choose another --port, or leave "
+        f"[qz] port 9001 is in use{holder}. Choose another --port, or leave "
         "--port out and this window takes a free one.\n"
     )
 
