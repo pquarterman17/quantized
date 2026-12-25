@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import math
 
+import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
@@ -163,3 +164,26 @@ def test_routes() -> None:
     assert m.json()["f_u_pct"] == pytest.approx(-3.737, abs=1e-3)
     bad = client.post("/api/epitaxy/surface-net", json={"a": 4.0, "hkl": [0, 0, 0]})
     assert bad.status_code == 422
+
+
+def test_surface_net_of_a_very_skewed_cell() -> None:
+    """a = 10, b = 1, gamma = 170: the shortest translations are many cells long."""
+    r = surface_net(10.0, (0, 0, 1), b=1.0, gamma=170.0)
+    g = np.radians(170.0)
+    n = np.arange(-30, 31)
+    i, j = (m.ravel() for m in np.meshgrid(n, n))
+    pts = np.column_stack([10.0 * i + np.cos(g) * j, np.sin(g) * j])
+    length = np.hypot(*pts.T)
+    order = np.argsort(length)[1:]
+    u = pts[order[0]]
+    second = next(p for p in pts[order] if abs(u[0] * p[1] - u[1] * p[0]) > 1e-6)
+    assert r["u"] == pytest.approx(np.hypot(*u))
+    assert r["v"] == pytest.approx(np.hypot(*second))
+    assert r["area"] == pytest.approx(10.0 * np.sin(g))
+
+
+@pytest.mark.parametrize("c", [190.0, 200.0, 1000.0])
+def test_surface_net_of_a_long_c_axis_cell(c: float) -> None:
+    """An orthogonal 3 x 3 x c cell: the (100) net is the 3 x c rectangle."""
+    r = surface_net(3.0, (1, 0, 0), b=3.0, c=c)
+    assert (r["u"], r["v"], r["gamma"]) == pytest.approx((3.0, c, 90.0))

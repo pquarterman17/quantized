@@ -94,11 +94,11 @@ export function buildFormulaRequest(f: FormulaForm): Built<Omit<FormulaRequest, 
   return { req: { expr: f.expr.trim(), ...(f.unit.trim() !== "" ? { unit: f.unit.trim() } : {}) } };
 }
 
-export interface ExtractForm { x: string; y: string }
+export interface ExtractForm { x: string; y: string; allowMismatch?: boolean }
 export const emptyExtractForm = (): ExtractForm => ({ x: "", y: "" });
 
-export function buildLocation(f: ExtractForm): Built<Pick<ExtractRequest, "x" | "y">> {
+export function buildLocation(f: ExtractForm): Built<Pick<ExtractRequest, "x" | "y" | "allow_mismatch">> {
   const x = Number(f.x), y = Number(f.y);
   if (f.x.trim() === "" || f.y.trim() === "" || !Number.isFinite(x) || !Number.isFinite(y)) return { error: "Enter the X and Y of the location as numbers." };
-  return { req: { x, y } };
+  return { req: { x, y, ...(f.allowMismatch ? { allow_mismatch: true } : {}) } };
 }

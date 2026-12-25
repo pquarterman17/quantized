@@ -16,6 +16,7 @@
 // "done" or "out of date" from evidence on the dataset and the result
 // lifecycle; the first step that is not done is the next one.
 
+import { inverseLength } from "../inverseLength";
 import type { AnalysisResult } from "../analysisResult";
 import { snapshotResultState } from "../analysisResultFreshness";
 import { detectMagXKind } from "../magDataKind";
@@ -61,7 +62,6 @@ const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 const MOMENT_UNIT = /^(emu|e\.m\.u\.|a\s*[·.]?\s*m(²|2|\^2)|am(²|2)|μb|µb|mu_?b)$/i;
 const TWO_THETA = /(2\s*[θΘ]|2\s*-?\s*theta|two\s*-?\s*theta)/i;
 const Q_AXIS = /^(q|qz|q_z|q\s*z)\b/i;
-const INV_LENGTH = /^(1\/Å|1\/a|Å⁻¹|å\^-1|a\^-1|1\/nm|nm⁻¹|nm\^-1)$/i;
 const WAVENUMBER = /^(cm-1|cm⁻¹|1\/cm|ev)$/i;
 const RESISTANCE = /^(ω|ohm|ohms|Ω|mω|kω|mΩ|kΩ|ω\s*cm|Ω\s*cm|ohm\s*cm)$/i;
 
@@ -84,7 +84,7 @@ export function techniqueSuggestions(ds: Dataset | undefined): TechniqueSuggesti
   if (moment && magX === "field") add("magnetometry.mvsh", `X is a magnetic field${xUnit ? ` (${xUnit})` : ""} and a column is a magnetic moment`);
   if (moment && magX === "temperature") add("magnetometry.mvst", `X is a temperature${xUnit ? ` (${xUnit})` : ""} and a column is a magnetic moment`);
   if (TWO_THETA.test(xLabel)) add("xrd.powder", "X is named 2θ");
-  if (Q_AXIS.test(xLabel) || INV_LENGTH.test(xUnit)) {
+  if (Q_AXIS.test(xLabel) || inverseLength(xUnit) !== null) {
     if (labels.some((l) => /^r$|refl/i.test(l))) add("reflectometry", "X is a momentum transfer and a column is a reflectivity");
   }
   if (/depth|sputter/i.test(xLabel) && units.some((u) => /^(counts|c\/s|cps)$/i.test(u))) add("sims", "X is a depth and the columns are counts");

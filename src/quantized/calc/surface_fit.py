@@ -163,12 +163,31 @@ def _bound_jacobian(pf: float, lo: float, hi: float) -> float:
     return float((hi - lo) * s * (1 - s))
 
 
-def _numerical_hessian(fun: Any, x0: NDArray[np.float64]) -> NDArray[np.float64]:
-    """Central-difference Hessian (matches the MATLAB step ``max(|x|·1e-4, 1e-6)``)."""
+def _step_floors(
+    name: str, x: NDArray[np.float64], y: NDArray[np.float64], z: NDArray[np.float64]
+) -> NDArray[np.float64] | None:
+    """Smallest Hessian step per parameter of a peak or decay model: MATLAB's 1e-6,
+    reduced to 1e-4 of the data range the parameter lives in when that is smaller
+    (x in metres made a 1e-6 step wider than the peak: wrong or missing errors)."""
+    sx, sy, sz = (float(np.ptp(a)) for a in (x, y, z))
+    if name == "Exponential Decay 2D":
+        scales = [sz, sx, sy, sz]
+    elif name in ("2D Gaussian", "2D Lorentzian", "2D Pseudo-Voigt"):
+        scales = [sz, sx, sx, sy, sy, sz] + ([1.0] if name == "2D Pseudo-Voigt" else [])
+    else:
+        return None
+    return np.asarray([min(1e-6, 1e-4 * v) if v > 0 else 1e-6 for v in scales])
+
+
+def _numerical_hessian(
+    fun: Any, x0: NDArray[np.float64], floor: NDArray[np.float64] | None = None
+) -> NDArray[np.float64]:
+    """Central-difference Hessian (the MATLAB step ``max(|x|·1e-4, 1e-6)``; see
+    :func:`_step_floors` for data in small units)."""
     n = x0.size
     hess = np.zeros((n, n), dtype=float)
     f0 = fun(x0)
-    h = np.maximum(np.abs(x0) * 1e-4, 1e-6)
+    h = np.maximum(np.abs(x0) * 1e-4, 1e-6 if floor is None else floor)
     for i in range(n):
         xp = x0.copy()
         xp[i] += h[i]
@@ -311,10 +330,11 @@ def surface_fit(
         p_opt = expand(p_free_opt)
         errors_lin = None
         if unbounded:  # offset x, y can leave the simplex far from the optimum
-            p_lin, se_lin, z_lin, centred = _linear_solve(mdl.name, xa, ya, za)
+            # and a finite-difference Hessian there is mostly cancellation: exact errors
+            p_lin, errors_lin, z_lin, centred = _linear_solve(mdl.name, xa, ya, za)
             total = float(np.sum((za - za.mean()) ** 2))
             if cost(p_free_opt) - float(np.sum((za - z_lin) ** 2)) > 1e-10 * total:
-                p_opt, errors_lin, z_exact, res_success = p_lin, se_lin, z_lin, True
+                p_opt, z_exact, res_success = p_lin, z_lin, True
     z_fit = z_exact
     if z_fit is None:
         z_fit = np.asarray(mdl.func(p_opt, xa, ya).ravel(), dtype=float)
@@ -322,12 +342,17 @@ def surface_fit(
     note: dict[str, Any] = {}
     if z_exact is not None:  # the listed parameters may not rebuild it (offset x, y)
         rebuilt = np.asarray(mdl.func(p_opt, xa, ya), dtype=float).ravel()
-        if not np.all(np.abs(rebuilt - z_fit) <= 1e-6 * (float(np.ptp(z_fit)) or 1.0)):
+        # rounding of the values themselves is all the "range" a constant surface has
+        near = max(1e-6 * float(np.ptp(z_fit)), 16 * _EPS * float(np.max(np.abs(za))))
+        if not np.all(np.abs(rebuilt - z_fit) <= near):
             note = {"warnings": [_CANNOT_REBUILD], **centred}
 
     ss_res = float(np.sum(residuals**2))
     ss_tot = float(np.sum((za - za.mean()) ** 2))
-    r2 = 1 - ss_res / max(ss_tot, _EPS)
+    # Constant z (spread at rounding level of its own size) has no R^2. No absolute
+    # floor: an epsilon floor read R^2 ~ 1 for any fit of small-magnitude z.
+    flat = (4 * _EPS * float(np.max(np.abs(za), initial=0.0))) ** 2 * n_pts
+    r2 = 1 - ss_res / ss_tot if ss_tot > flat else float("nan")
     dof = n_pts - n_f
     chi_sq_red = ss_res / max(dof, 1)
     rmse = float(np.sqrt(ss_res / n_pts))
@@ -337,7 +362,12 @@ def surface_fit(
     else:
         errors = np.full(n_p, np.nan, dtype=float)
         if n_f:
-            errors[free] = _param_errors(cost, p_free_opt, lb[free], ub[free], dof, chi_sq_red, n_f)
+            floor = _step_floors(mdl.name, xa, ya, za)
+            if floor is not None:  # a bounded parameter is searched in log space
+                floor = np.where(np.isinf(lb) & np.isinf(ub), floor, 1e-6)[free]
+            errors[free] = _param_errors(
+                cost, p_free_opt, lb[free], ub[free], dof, chi_sq_red, n_f, floor
+            )
 
     return {
         **note,
@@ -413,12 +443,13 @@ def _param_errors(
     dof: int,
     chi_sq_red: float,
     n_p: int,
+    floor: NDArray[np.float64] | None = None,
 ) -> NDArray[np.float64]:
     """1-sigma errors via the numerical Hessian, mapped through the transform Jacobian."""
     errors = np.full(n_p, np.nan, dtype=float)
     if dof <= 0:
         return errors
-    hess = _numerical_hessian(cost, p_free_opt)
+    hess = _numerical_hessian(cost, p_free_opt, floor)
     try:
         cov_free = np.linalg.inv(hess / 2) * chi_sq_red
     except np.linalg.LinAlgError:

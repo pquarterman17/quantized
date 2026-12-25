@@ -2,9 +2,10 @@
 // I, its error and the slit width, and what unit Q is in, from the names and units
 // the file gave. A wrong guess is shown in the pickers and can be changed.
 
+import { guessQUnit, type QUnit } from "../../../lib/qUnit";
 import type { DataStruct } from "../../../lib/types";
 
-export type QUnit = "1/A" | "1/nm";
+export { guessQUnit, type QUnit };
 
 export const Q_UNIT_OPTIONS: { value: QUnit; label: string }[] = [
   { value: "1/A", label: "Q in 1/Å" },
@@ -21,14 +22,6 @@ export interface SansPicks {
 }
 
 const name = (d: DataStruct, k: number): string => d.labels[k] ?? "";
-
-/** Q unit from the column's unit text, then its name; null when neither says (the caller then assumes 1/Å and says so). */
-export function guessQUnit(unit: string, label: string): QUnit | null {
-  const t = `${unit} ${label}`;
-  if (/nm\s*(\^?\s*[-\u2212\u207b]\s*1|\u207b\u00b9)|1\s*\/\s*nm/i.test(t)) return "1/nm";
-  if (/[\u00c5\u212b]|\bA\s*(\^?\s*[-\u2212\u207b]\s*1|\u207b\u00b9)|1\s*\/\s*(A|\u00c5|ang)/i.test(t)) return "1/A";
-  return null;
-}
 
 /** The Q, I, dI, dQl (slit) and dQ (pinhole) columns of a worksheet, by name. */
 export function guessPicks(d: DataStruct): SansPicks {

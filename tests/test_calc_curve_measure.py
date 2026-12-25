@@ -197,3 +197,17 @@ def test_band_method_keeps_the_legacy_crossing_rule() -> None:
     legacy = step_time(x, y, plateau_method="band")
     # pinned to the value saved steps were measured with; the state method differs on noisy data
     assert legacy.x_low > step_time(x, y).x_low
+
+
+def test_step_time_level_reached_exactly_and_never_passed() -> None:
+    """A reference level equal to the largest sample: the time was NaN."""
+    x = np.arange(8.0)
+    y = np.array([0, 0, 0, 3, 6, 9, 9, 9], dtype=float)
+    # 10 % of 0..10 is y = 1 (x = 2 + 1/3, linear in 2..3); 90 % is y = 9, first reached at x = 5.
+    r = step_time(x, y, low_level=0.0, high_level=10.0)
+    assert r.x_low == pytest.approx(7 / 3)
+    assert r.x_high == pytest.approx(5.0)
+    assert r.time == pytest.approx(5.0 - 7 / 3)
+    f = step_time(x, -y, low_level=-10.0, high_level=0.0)
+    assert f.edge == "fall"
+    assert f.time == pytest.approx(5.0 - 7 / 3)

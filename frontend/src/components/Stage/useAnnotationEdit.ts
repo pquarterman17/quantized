@@ -90,10 +90,8 @@ export function useAnnotationEdit(tool: string): AnnotationEditResult {
       // fixed ranges release too; the plugin itself re-autoscales uPlot's
       // internal scales for limit-less box zooms.
       onResetView: () => {
-        const st = useApp.getState();
-        st.setXLim(null);
-        st.setYLim(null);
-        st.setY2Lim(null);
+        const { xLim, yLim, y2Lim, recordView } = useApp.getState();
+        recordView({ xLim, yLim, y2Lim }, { xLim: null, yLim: null, y2Lim: null });
       },
     };
   }, [tool, hasAnnotations, selectedAnnotationId, setSelectedAnnotationId, updateAnnotation, openMenu]);

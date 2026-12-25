@@ -55,6 +55,7 @@ import { resolveImportTargetFolderId } from "./importTargetFolder";
 import { beginOp, endOp, updateOp, type OpId } from "./pendingOps";
 import { withFirstPlot } from "./firstPlotNotice";
 import { toast } from "./toasts";
+import { createPopupSession } from "./popupSession";
 import { nextDatasetId, nextFolderId } from "./idSeq";
 import type { AppState } from "./useApp";
 import { nextWorkbookId } from "./workbookIds";
@@ -375,8 +376,7 @@ async function runImport<T>(
   // are called directly (no length guard) by several `openFilePicker` sites
   // — lib/importEntry.ts, useGlobalShortcuts.ts, lib/reopenRecent.ts (x3) —
   // now that a canceled picker settles with `onPick([])` instead of never
-  // firing. Without this guard `label(0)` below reads `describe(items[0])`
-  // on an empty array and throws. A single choke point here (rather than
+  // firing. Without this guard `label(0)` below throws. A single choke point here (rather than
   // patching every one of those call sites) protects every current AND
   // future caller the same way; a silent no-op matches every other
   // openFilePicker cancel path in this codebase (no status/toast change).
@@ -397,7 +397,7 @@ async function runImport<T>(
   const opId = existingOpId ?? beginOp(label(0), () => controller.abort());
   if (existingOpId !== undefined) updateOp(existingOpId, label(0), () => controller.abort());
   if (!bypassGuard) useImportBatch.setState({ running: true });
-  // L0.46: resolved ONCE per batch — librarySelection doesn't change mid-batch.
+  // L0.46: resolved ONCE per batch.
   const targetFolderId = resolveImportTargetFolderId(get);
 
   let added = 0;
@@ -410,6 +410,8 @@ async function runImport<T>(
   const createdIds: string[] = [];
   // Only a self-reporting batch (presentOutcome) opens a project's first graph.
   const openFirst = presentOutcome ? { opened: false } : undefined;
+  // The batch is ONE undo step, folded after every file (a long one evicts nothing). An edit made meanwhile splits it.
+  const asOne = historyToken ? <R>(add: () => R) => add() : createPopupSession(get, "add dataset", false).run;
   const structures: StructurePreset[] = []; // .cif: lattice presets, not datasets
   const noted: { name: string; notes: string[] }[] = []; // parser notes (importNotes.ts)
   try {
@@ -426,7 +428,7 @@ async function runImport<T>(
         if ("structure" in loaded) structures.push(loaded.structure);
         else {
           noted.push({ name: describe(item), notes: parserNotes(loaded.data) });
-          createdIds.push(...adoptingNotes(get, addFromPayload(set, get, loaded.data, loaded.origin, targetFolderId, historyToken, openFirst)));
+          createdIds.push(...asOne(() => adoptingNotes(get, addFromPayload(set, get, loaded.data, loaded.origin, targetFolderId, historyToken, openFirst))));
         }
         added += 1; dropImportFailureToast(describe(item)); // an earlier failure of this very file is stale now
       } catch (e) {
@@ -458,11 +460,9 @@ async function runImport<T>(
     return createdIds; // files already fully imported STAY — see this function's own doc
   }
 
-  // With the wizard hint for a failed text file (lib/importFailureHint).
-  // Several failures: the toast lists them all; the status line only counts them.
+  // With the wizard hint for a failed text file. Several failures: the toast lists them, the status line counts them.
   const summary = importSummary(added, items.length, lastError, lastFailed, failedN);
-  // A parser note (a skipped workbook sheet, dropped rows) rides on the status
-  // line too -- the toast is transient; the danger toast below keeps `summary`.
+  // A parser note (a skipped sheet, dropped rows) rides on the status line too: the toast is transient.
   const notes = parserNotesSummary(noted);
   get().setStatus(notes ? `${summary} — ${notes}` : summary, lastError ? "danger" : "ok");
   // P2 review fix: `added` (files actually imported), not createdIds.length

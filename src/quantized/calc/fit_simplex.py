@@ -27,11 +27,12 @@ from collections.abc import Callable, Sequence
 import numpy as np
 from numpy.typing import NDArray
 
-__all__ = ["function_tolerance", "initial_simplex", "nudge_inside", "stalled_parameters"]
+__all__ = ["ZERO_STEP", "function_tolerance", "initial_simplex", "nudge_inside",
+           "stalled_parameters"]
 
 # scipy ``_minimize_neldermead`` / MATLAB ``fminsearch`` defaults.
 _NONZDELT = 0.05
-_ZDELT = 0.00025
+ZERO_STEP = 0.00025
 # A transformed coordinate this close to zero is treated as "zero-scaled":
 # 5 % of it would be a sub-1e-7 step in log/logit space. 0.05 there moves the
 # bounded parameter by ~5 % of its distance to the bound (log) or ~1 % of the
@@ -40,12 +41,16 @@ _NEAR_ZERO = 1e-6
 _TRANSFORMED_STEP = 0.05
 
 
-def initial_simplex(x0: NDArray[np.float64], transformed: Sequence[bool]) -> NDArray[np.float64]:
+def initial_simplex(
+    x0: NDArray[np.float64], transformed: Sequence[bool], zero_step: float = ZERO_STEP
+) -> NDArray[np.float64]:
     """Nelder-Mead starting simplex, shape ``(n + 1, n)``.
 
     Identical to scipy's default (``x * 1.05`` for non-zero coordinates,
     ``0.00025`` for exact zeros) except that a *transformed* coordinate with
-    ``|x| < 1e-6`` steps by an absolute ``0.05``.
+    ``|x| < 1e-6`` steps by an absolute ``0.05``. ``zero_step`` replaces the
+    ``0.00025`` where a coordinate of 1 is known to be the parameter's natural size
+    (``fit_scaling.Units.zero_step``).
     """
     x = np.asarray(x0, dtype=float).ravel()
     n = x.size
@@ -58,7 +63,7 @@ def initial_simplex(x0: NDArray[np.float64], transformed: Sequence[bool]) -> NDA
         elif y[k] != 0:
             y[k] = (1 + _NONZDELT) * y[k]
         else:
-            y[k] = _ZDELT
+            y[k] = zero_step
         sim[k + 1] = y
     return sim
 

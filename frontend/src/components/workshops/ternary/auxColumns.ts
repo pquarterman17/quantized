@@ -25,7 +25,8 @@ export function columnLabel(data: DataStruct, index: number): string {
 /** `label (unit)` when the channel carries a unit, else the bare label. */
 export function columnAxisLabel(data: DataStruct, index: number): string {
   const label = columnLabel(data, index);
-  const unit = index >= 0 ? data.units[index] : undefined;
+  const xUnit = data.metadata?.["x_column_unit"];
+  const unit = index >= 0 ? data.units[index] : typeof xUnit === "string" ? xUnit : undefined;
   return withUnit(label, unit);
 }
 
