@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { curveDisplayName, curveLegendLabel, undedupedLabel } from "./originCurveText";
+import { curveDisplayName, curveLegendLabel, originCurveSeriesStyle, undedupedLabel } from "./originCurveText";
 import type { Dataset } from "./types";
 
 describe("undedupedLabel", () => {
@@ -32,5 +32,12 @@ describe("undedupedLabel", () => {
     const ds = { data: { labels, metadata: { origin_column_labels: raw, column_comments: { F: "Fe comment" } } } } as unknown as Dataset;
     expect(curveDisplayName(ds, "E", 4)).toBe("Co");
     expect(curveDisplayName(ds, "F", 5)).toBe("Fe comment");
+  });
+});
+
+describe("a see-through Origin symbol", () => {
+  it("keeps the edge width of 0 the import states, so no opaque edge outlines the faint body (F-1612)", () => {
+    const look = originCurveSeriesStyle({ style: "scatter", symbol: "square", markerFill: "solid", markerAlpha: 0.051, markerEdgeWidth: 0 });
+    expect(look).toMatchObject({ markerAlpha: 0.051, markerEdgeWidth: 0 });
   });
 });
