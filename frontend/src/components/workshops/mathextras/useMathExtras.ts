@@ -43,6 +43,12 @@ function seedCheck(seed: MathSeed | null, active: Dataset | null, datasets: read
   return null;
 }
 
+/** An input of a run and the fingerprint of what it held. */
+interface Stamp {
+  id: string;
+  print: string;
+}
+
 export interface MathExtrasState {
   mode: MathMode;
   setMode: (m: MathMode) => void;
@@ -94,7 +100,7 @@ export function useMathExtras(): MathExtrasState {
   const [queryPicks, setQueryPicks] = useState<number[]>(seed && !seedProblem ? (seed.query?.picks ?? [-1, 0, 1]) : [-1, 0, 1]);
   // An answer belongs to the worksheet(s) it is about: the one it ran on and the one it created.
   const [error, setError] = useState<{ ids: (string | null | undefined)[]; text: string } | null>(null);
-  const [shown, setShown] = useState<{ ids: (string | null | undefined)[]; mode: MathMode; card: Card } | null>(null);
+  const [shown, setShown] = useState<{ ids: (string | null | undefined)[]; mode: MathMode; card: Card; read: Stamp[] } | null>(null);
 
   const columns = useMemo(() => pickColumns(active ?? null), [active]);
   const picks = userPicks.map((p, i) => validPick(columns, p, columns[Math.min(i + 1, columns.length - 1)]?.index ?? -1));
@@ -108,6 +114,15 @@ export function useMathExtras(): MathExtrasState {
   // The solver jobs read no worksheet, so their answers stay whichever one is active.
   const about = (ids: (string | null | undefined)[]) => inputOf(mode) === "none" || ids.includes(active?.id);
 
+  // A card is about the numbers it was computed from: an edit, an exclusion or a filter on an input drops it.
+  const stale = useMemo(
+    () => !!shown && shown.read.some((r) => {
+      const d = datasets.find((x) => x.id === r.id);
+      return !d || analysisDataFingerprint(d) !== r.print;
+    }),
+    [shown, datasets],
+  );
+
   const run = async (): Promise<void> => {
     setError(null);
     const ids = [active?.id];
@@ -115,7 +130,9 @@ export function useMathExtras(): MathExtrasState {
       try {
         const out = await runMath({ mode, form, active: active ?? null, columns, picks, other, query, load, resolve: resolveDataset, signal });
         signal.throwIfAborted();
-        setShown({ ids, mode, card: out.card });
+        const used = inputOf(mode) === "none" ? [] : [active?.id, mode === "correlate" ? other?.id : null, mode === "scatter" ? query?.ds.id : null];
+        const read = useApp.getState().datasets.filter((d) => used.includes(d.id)).map((d) => ({ id: d.id, print: analysisDataFingerprint(d) }));
+        setShown({ ids, mode, card: out.card, read });
         if (!out.output) return;
         const o = commitComputedOutput({
           producer: MATH_EXTRAS_PRODUCER,
@@ -128,7 +145,7 @@ export function useMathExtras(): MathExtrasState {
           status: `created ${out.output.name}${errorNote(out.output.sources[0], mode)}`,
         });
         if (o.kind === "refused") setError({ ids, text: o.reason });
-        else setShown({ ids: [...ids, o.outputId], mode, card: out.card }); // the output is now active
+        else setShown({ ids: [...ids, o.outputId], mode, card: out.card, read }); // the output is now active
       } catch (e) {
         if (signal.aborted || isAbortError(e)) return;
         setShown(null);
@@ -160,7 +177,7 @@ export function useMathExtras(): MathExtrasState {
     seedNote: seedProblem,
     busy: committing.busy,
     error: error && about(error.ids) ? error.text : null,
-    card: shown && shown.mode === mode && about(shown.ids) ? shown.card : null,
+    card: shown && !stale && shown.mode === mode && about(shown.ids) ? shown.card : null,
     cancel: committing.abort,
     run,
   };

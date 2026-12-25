@@ -85,6 +85,15 @@ describe("MathExtrasPanel", () => {
     expect(screen.queryByRole("status", { name: "Result" })).toBeNull();
   });
 
+  it("drops the card when the data it was computed from changes", async () => {
+    render(<MathExtrasPanel />);
+    click(/Calculate/);
+    await screen.findByRole("status", { name: "Result" });
+    const edited = { ...sheet, values: [[0, 5], [3, 6], [1, 7], [1, 8]] };
+    act(() => useApp.setState({ datasets: useApp.getState().datasets.map((d) => (d.id === "s" ? { ...d, data: edited } : d)) }));
+    expect(screen.queryByRole("status", { name: "Result" })).toBeNull();
+  });
+
   it("keeps a created worksheet's card while that output is active, not on an unrelated one", async () => {
     render(<MathExtrasPanel />);
     pickMode("trace");

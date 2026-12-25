@@ -233,6 +233,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Profiler desirability limits no longer collapse for a large response with a small spread.
 - Curve intersection now says when the two curves' units differ.
 - SPC point tables show the worksheet row of each point when rows are skipped.
+- Math extras result cards are removed when their input data changes.
 
 ## [0.61.0] - 2026-12-24
 
