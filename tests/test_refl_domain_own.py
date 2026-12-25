@@ -11,7 +11,9 @@ import numpy as np
 import pytest
 
 from quantized.calc.refl_domain import domain_ties
+from quantized.calc.refl_dream import sample_reflectivity
 from quantized.calc.refl_fit import fit_reflectivity, model_curves
+from quantized.calc.refl_layercheck import check_part
 
 Q = np.geomspace(0.008, 0.16, 90)
 SPINS = ["+", "+-", "-+", "-"]
@@ -108,3 +110,15 @@ def test_exact_gradients_cover_the_own_rows(values: dict[str, float]) -> None:
         assert a["value"] == pytest.approx(b["value"], rel=1e-4, abs=1e-9), a["name"]
         if a["stderr"] is not None:
             assert a["stderr"] == pytest.approx(b["stderr"], rel=2e-2), a["name"]
+
+
+def test_dream_bands_and_the_second_domain_check_take_the_own_rows() -> None:
+    fit = fit_reflectivity(model(START, FREE), channels(TRUTH, 1))
+    values = {p["name"]: p["value"] for p in fit["parameters"]}
+    params = [{**p, "value": values.get(p["name"], p["value"])} for p in model(START, FREE)]
+    dream = sample_reflectivity(params, channels(TRUTH, 1), samples=2000, burn=50, seed=1)
+    by = {p["name"]: p for p in dream["parameters"]}
+    assert set(FREE) <= set(by)
+    assert dream["sld_bands"]
+    check = check_part(params, channels(TRUTH, 1), {"kind": "domain"})
+    assert check["verdict"]["state"] == "supported", check["verdict"]
