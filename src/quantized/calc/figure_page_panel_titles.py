@@ -34,7 +34,7 @@ from quantized.calc.figure_panel_title import (
     panel_titles,
 )
 
-__all__ = ["TITLE_GID", "draw_panel_titles", "room_for_titles"]
+__all__ = ["TITLE_GID", "draw_panel_titles", "room_for_titles", "titles_lost"]
 
 TITLE_GID = "panel_title"
 _MAX_PX = 36.0  # the screen's ceiling (``spatialPanelTitles.MAX_PX``)
@@ -137,9 +137,20 @@ def _wanted(ordered: Sequence[Any]) -> bool:
     return any(p.panel_title and str(p.panel_title.get("text") or "").strip() for p in ordered)
 
 
-def room_for_titles(fig: Any, ordered: Sequence[Any], base_pt: float) -> list[Any] | None:
+def titles_lost(fig: Any, ordered: Sequence[Any]) -> list[int]:
+    """The panels of a finished page whose title was left off or shortened."""
+    titles = getattr(fig, "qz_panel_titles", None) or ()
+    pairs = enumerate(zip(ordered, titles, strict=False))
+    return [i for i, (p, t) in pairs if (t is None or t.cut) and _wanted([p])]
+
+
+def room_for_titles(
+    fig: Any, ordered: Sequence[Any], base_pt: float, lost: Sequence[int] = ()
+) -> list[Any] | None:
     """``ordered`` with the page rects lowered where a title needs the room, or None (no title, or
-    every title already has it)."""
+    every title already has it). ``lost`` (:func:`titles_lost`): these found no whole place
+    on the page drawn with that room, because a text over their frame did not stay where it was
+    measured. Their rows are lowered as far as the rule goes; None where that helps none of them."""
     if not _wanted(ordered):
         return None
     seat_before_layout(fig)  # (seated anew once the frames are where they stay)
@@ -147,7 +158,9 @@ def room_for_titles(fig: Any, ordered: Sequence[Any], base_pt: float) -> list[An
     panels = _panels(page, ordered, base_pt)
     if panels is None:
         return None
-    rects, _ = panel_titles(panels, 0.0, page.width, page.measure)
+    rects, found = panel_titles(panels, 0.0, page.width, page.measure, most=lost)
+    if lost and all(t is None or t.cut for t in (found[i] for i in lost)):
+        return None
     if all(r == p.rect for r, p in zip(rects, panels, strict=True)):
         return None
     out: list[Any] = []

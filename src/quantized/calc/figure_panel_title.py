@@ -26,7 +26,7 @@ Pure layer: numbers in, numbers out.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass, field, replace
 
 __all__ = ["Panel", "PlacedTitle", "legends_in_the_way", "panel_titles"]
@@ -201,10 +201,16 @@ def _fit_at(
 
 
 def panel_titles(
-    panels: Sequence[Panel], top: float, page_w: float, measure: Measure, reserve: bool = True
+    panels: Sequence[Panel],
+    top: float,
+    page_w: float,
+    measure: Measure,
+    reserve: bool = True,
+    most: Collection[int] = (),
 ) -> tuple[list[Rect], list[PlacedTitle | None]]:
     """The frames with room made for the titles (``reserve`` False: as given) and each panel's
-    placed title. ``top`` is the page's top edge, ``page_w`` its width."""
+    placed title. ``top`` is the page's top edge, ``page_w`` its width. The rows of the panels
+    ``most`` are lowered all the way (``CAP``)."""
     rects = [p.rect for p in panels]
     if not any(p.title.strip() for p in panels):
         return rects, [None] * len(panels)
@@ -244,7 +250,8 @@ def panel_titles(
             fit = _fit(panels[i], down, free + cap, near, page_w, measure)
             if fit is not None:
                 lower = max(lower, y + cap - panels[i].out[1] - fit.top - free)
-        lower = min(lower, CAP * min(rects[i][3] for i in row))
+        cap = CAP * min(rects[i][3] for i in row)
+        lower = cap if any(i in most for i in row) else min(lower, cap)
         if lower <= 0:
             continue
         for i in row:

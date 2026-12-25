@@ -165,6 +165,34 @@ def test_a_legend_goes_inside_when_a_placed_panel_has_no_room_for_both(
     assert ax.get_legend().get_window_extent().y1 <= ax.get_window_extent().y1 + 1
 
 
+def test_a_note_that_moves_above_the_frame_does_not_cost_the_title_its_place(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A long note that reaches the next panel's Y title is moved up to its top once the page is
+    finished: after the room was measured. The frames are then lowered further, at one more look."""
+    x = np.linspace(0.0, 120.0, 30)
+    panels = [
+        fp.PagePanel(
+            x=x, series=[("s", x)], row=0, col=0,
+            x_label="True SOP (W)", y_label="Estimated SOP (W)",
+            overrides={"x_lim": [-5, 120], "y_lim": [-5, 120], "legend": {"show": False}},
+            page_rect=(0.0515 + 0.3413 * k, 0.0585, 0.2513, 0.7794),
+            origin_text={"tick": 6, "x_title": 6, "y_title": 6, "plot_title": 7},
+            panel_title={"text": f"Random state = 1{k}", "pt": 7, "tick": 6},
+            page_labels=[{"text": "Test RMSE  = 7.78±1.82 W\nTrain RMSE = 2.08±0.20 W",
+                          "u": 0.33, "v": 0.817, "pt": 6}],
+        )
+        for k in range(3)
+    ]
+    held: list[Any] = []
+    monkeypatch.setattr(fp, "savefig_bytes", lambda fig, *_a, **_k: held.append(fig) or b"")
+    fp.render_figure_page(panels, rows=1, cols=3, width_in=6.89, height_in=2.2217,
+                          origin_page={"ref_width_in": 6.89, "ref_frac": 1})
+    assert [t and " ".join(t.lines) for t in held[0].qz_panel_titles] == [
+        f"Random state = 1{k}" for k in range(3)
+    ]
+
+
 def test_a_title_left_off_is_said_once_for_the_page() -> None:
     def notes(titles: list[str | None]) -> list[str]:
         panels = _grid(titles, 1, 3)
