@@ -8,6 +8,7 @@ from scipy.optimize import least_squares
 
 from quantized.calc.sans_form_factors import sphere_intensity
 from quantized.calc.sans_model_fit import fit_sans_model
+from quantized.calc.sans_powerlaw import power_law_fit
 
 
 def test_points_below_zero_are_fitted_when_errors_are_given() -> None:
@@ -68,3 +69,21 @@ def test_a_correct_fit_of_subtracted_data_is_said_to_describe_them() -> None:
         )
         assert res["params"][1] == pytest.approx(100.0, rel=0.05)
         assert res["describes_data"], (seed, res["params"])
+
+
+def test_a_peak_the_model_misses_is_not_called_described() -> None:
+    q = np.geomspace(0.008, 0.5, 150)
+    noise = np.random.default_rng(0).normal(0, 0.02, q.size)
+    peak = 15.0 * np.exp(-0.5 * ((q - 0.1) / 0.01) ** 2)
+    i = sphere_intensity(q, 0.002, 40.0, 3.0) + peak + noise
+    res = fit_sans_model("SANS sphere", q, i, np.full(q.size, 0.02))
+    assert (i < 0).any()
+    assert not res["describes_data"]
+
+
+def test_a_power_law_on_subtracted_data_is_said_to_describe_them() -> None:
+    q = np.geomspace(0.01, 0.4, 80)
+    for seed in range(10):
+        e = np.full(q.size, 0.02)
+        i = 1e-6 * q**-3 + np.random.default_rng(seed).normal(0, 0.02, q.size)
+        assert power_law_fit(q, i, e)["describes_data"], seed

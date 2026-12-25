@@ -222,7 +222,7 @@ def power_law_fit(
     if (n_fixed is None) and (n < 0 or n > 6):
         warnings.append("The exponent is outside 0 to 6; check the range.")
     curve_out = model(sol.x)
-    describes = curve_describes_data(curve_out, iv)
+    describes = curve_describes_data(curve_out, iv, di=dv)
     note = dominant_error_note(dv)
     if note:
         warnings.append(note)
