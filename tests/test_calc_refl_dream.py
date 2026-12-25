@@ -25,7 +25,10 @@ Measured 2026-09-24, and the source of every tolerance below:
 
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -35,6 +38,7 @@ from quantized.calc import dream_seed, refl_dream
 from quantized.calc.refl_dream import RHAT_FLAG, plan_sampling, sample_reflectivity
 from quantized.calc.refl_fit import fit_reflectivity
 from quantized.calc.reflectivity import parratt_refl
+from quantized.heavy_import import heavy_import
 
 # The fixture, its starting model and its truth, exactly as slice 1 fits them
 # (pytest puts tests/ on the path; tests/ has no __init__).
@@ -164,9 +168,9 @@ def test_a_degenerate_pair_gets_wide_bound_limited_intervals() -> None:
 
 
 def test_a_seed_reproduces_a_run_exactly_and_restores_bumps() -> None:
-    import bumps.dream.core as core
-    import bumps.dream.diffev as diffev
-
+    # As the app imports them: a plain import here would switch bumps to numba, whose
+    # generator no seed reaches, for every later test of this process.
+    core, diffev = heavy_import("bumps.dream.core"), heavy_import("bumps.dream.diffev")
     before = (core.rng, diffev.rng, diffev.pchoice)
     params, chans = degenerate()
     a = sample_reflectivity(params, chans, samples=300, burn=20, pop=5, seed=7, band_draws=20)
@@ -178,13 +182,40 @@ def test_a_seed_reproduces_a_run_exactly_and_restores_bumps() -> None:
 
 
 def test_the_seeded_stream_is_restored_when_the_body_raises() -> None:
-    import bumps.dream.util as util
+    util = heavy_import("bumps.dream.util")
 
     before = util.rng
     with pytest.raises(RuntimeError), dream_seed.seeded_dream(3):
         assert util.rng is not before
         raise RuntimeError("boom")
     assert util.rng is before
+
+
+def test_a_seeded_run_works_where_bumps_was_imported_under_numba(tmp_path: Path) -> None:
+    """The app hides numba from bumps; a script that imports bumps itself does not. numba then
+    compiles bumps' kernels at their first call, and inside a seeded run it met a ``rng`` it
+    cannot type. An empty compile cache, as here, or the run would find earlier kernels."""
+    code = (
+        "import bumps.dream.core\n"
+        "import numpy as np\n"
+        "from quantized.calc.dream_seed import seed_reproducible\n"
+        "assert not seed_reproducible()\n"
+        "from test_calc_refl_dream import degenerate\n"
+        "from quantized.calc.refl_dream import sample_reflectivity\n"
+        "np.random.seed(5)\n"
+        "want = np.random.RandomState(5).rand()\n"
+        "out = sample_reflectivity(*degenerate(), samples=300, burn=20, pop=5, seed=7,\n"
+        "                          band_draws=20)\n"
+        "assert any('under numba' in w for w in out['warnings'])\n"
+        "assert np.random.rand() == want  # the caller's own stream was not used up\n"
+    )
+    env = os.environ | {
+        "NUMBA_CACHE_DIR": str(tmp_path),
+        "PYTHONPATH": os.pathsep.join([str(Path(__file__).parent), *filter(None, sys.path)]),
+    }
+    done = subprocess.run([sys.executable, "-W", "ignore", "-c", code], env=env,
+                          capture_output=True, text=True, timeout=600, check=False)
+    assert done.returncode == 0, done.stderr[-2000:]
 
 
 # ── bounded work ─────────────────────────────────────────────────────────────
