@@ -91,7 +91,10 @@ def is_ordinary(x: Arr, y: Arr, w: Arr) -> bool:
     if not bool(np.any(used)):
         return True
     n = int(np.count_nonzero(used))
-    spread = _size(y[used], np.ones(n)) / math.sqrt(n)
+    # Constant data have no spread: small ones count by their size, large ones as they were.
+    spread = centred_norm(y[used], np.ones(n)) / math.sqrt(n)
+    if spread == 0:
+        spread = min(_size(y[used], np.ones(n)) / math.sqrt(n), 1.0)
     reach = float(np.max(np.abs(x[used])))
     return (not 0 < spread < math.inf or _ORDINARY_Y[0] <= spread <= _ORDINARY_Y[1]) and (
         not 0 < reach < math.inf or _ORDINARY_X[0] <= reach <= _ORDINARY_X[1])

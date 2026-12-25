@@ -293,7 +293,7 @@ def curve_fit(
     s2_u = s2 * units.gain**2  # cancels the gain in JᵀWJ
     err_jtj, cov_jtj, most = _jtj_errors(
         resid_bound, p_opt, free_idx, lb, ub, m, s2_u, est, float(np.linalg.norm(yv * gain_w)),
-        centred_norm(yv, w) * units.gain, far_from_zero(xv[w > 0]))
+        centred_norm(yv, w) * units.gain, far_from_zero(xv[w > 0]), units.scaled)
     # The Hessian costs O(n_free^2) model evaluations: always run when it is
     # the selected method, otherwise only as a cheap side-by-side (<= 20 free).
     est_hess = est and (covariance == "hessian" or n_free <= _HESSIAN_SIDE_MAX)
@@ -391,13 +391,15 @@ def _jtj_errors(
     y_scale: float,
     spread: float,
     offset: bool,
+    in_units: bool,
 ) -> tuple[NDArray[np.float64], NDArray[np.float64] | None, NDArray[np.float64] | None]:
     """Origin/scipy errors: ``(JᵀWJ)⁻¹·s2`` in the bounded parameters; and the widest
     steps the Hessian may take (``fit_difference.Jacobian.hessian_steps``)."""
     errors = np.full(m, np.nan)
     if not estimate:
         return errors, None, None
-    jac = residual_jacobian(resid_bound, p_opt, free_idx, lb, ub, y_scale, spread, offset)
+    jac = residual_jacobian(
+        resid_bound, p_opt, free_idx, lb, ub, y_scale, spread, offset, in_units)
     cov_free, most = jac.covariance(s2), jac.hessian_steps(s2)
     if cov_free is None:
         return errors, None, most

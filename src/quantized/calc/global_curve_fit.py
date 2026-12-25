@@ -330,7 +330,8 @@ def global_curve_fit(
         y_scale = math.sqrt(sum(float(np.sum(w_all[i] * y_all[i] ** 2)) for i in range(k)))
         spread = math.sqrt(sum(centred_norm(y, w) ** 2 for _, y, w in data))
         jac = residual_jacobian(resid_super, sp_opt, slots, super_lb, super_ub, y_scale * gain,
-                                spread * gain, any(far_from_zero(x[w > 0]) for x, _, w in data))
+                                spread * gain, any(far_from_zero(x[w > 0]) for x, _, w in data),
+                                units.scaled)
         s2 = chi_sq_red * gain**2  # cancels the gain in JᵀWJ
         cov_j, most = jac.covariance(s2), jac.hessian_steps(s2)
         cov_h: NDArray[np.float64] | None = None

@@ -35,7 +35,7 @@ _LINEAR = 1e-9  # curvature of a model that is linear in a parameter, to round-o
 _ONE_WAY = 0.1  # effect one way over the other, of a step that left where the parameter is
 _FAR_LINEAR = 1e4  # spreads a linear parameter is moved by, to bring out every digit
 _DISTINCT = 1e-5  # least independent part of a non-linear column on x far from zero
-_HESSIAN_DISTINCT = 1e-7  # least eigenvalue of the normalised JᵀJ for a Hessian with cut steps
+_HESSIAN_DISTINCT = 1e-8  # least eigenvalue of the normalised JᵀJ for a Hessian with cut steps
 _HESSIAN_STEP = 0.05  # standard deviations of a parameter, the others held
 
 
@@ -103,7 +103,8 @@ class Jacobian:
 
 
 def _resolved_step(
-    resid: Curve, p: Arr, k: int, r0: Arr, ref: float, spread: float, sign: float
+    resid: Curve, p: Arr, k: int, r0: Arr, ref: float, spread: float, sign: float,
+    lo: float, hi: float, scaled: bool,
 ) -> tuple[float, bool]:
     """Difference step for ``p[k]``: ``eps^(1/3)·|p|``, grown x10 until the
     residual change it causes is itself resolved (``>= eps^(1/3)·ref``).
@@ -118,9 +119,10 @@ def _resolved_step(
 
     A step that moves the curve by more than ``_WIDEST`` of its ``spread``, in a parameter
     the model is not linear in, is cut until it has the balanced effect; the flag
-    returned says so. And a step grown past the parameter itself that has an effect
-    one way only is taken back: a decay that is over before the first point has no effect
-    on the data, however slow a decay the step would turn it into.
+    returned says so. In a ``scaled`` solve a step grown past the parameter itself that has
+    an effect one way only is taken back: a decay that is over before the first point has
+    no effect on the data, however slow a decay the step would turn it into (in the
+    caller's units the rank test sees that).
     """
     h = first = float(_STEP * abs(float(p[k])) if p[k] != 0 else _STEP * 1e-8)
     fine = balanced_effect(ref, spread)
@@ -131,19 +133,24 @@ def _resolved_step(
         trial[k] += sign * step
         return np.asarray(np.asarray(resid(trial), dtype=float) - r0, dtype=float)
 
+    def inside(step: float) -> bool:  # a strict model is never evaluated outside its box
+        return bool(lo <= p[k] + sign * step <= hi)
+
     for _ in range(24):
         diff = change(h)
         if not np.all(np.isfinite(diff)) or float(np.linalg.norm(diff)) >= target:
             break
         h *= 10.0
-    if h > max(abs(float(p[k])), first) and p[k] != 0:
+    if scaled and h > max(abs(float(p[k])), first) and p[k] != 0 and inside(-h):
         ways = sorted(float(np.linalg.norm(d)) for d in (diff, change(-h)))
         if ways[0] < _ONE_WAY * ways[1]:
             return first, False
     cut = False
     for _ in range(_CUTS):
         effect = float(np.linalg.norm(diff))
-        if not _WIDEST * spread < effect < math.inf or _straight(diff, change(-h)):
+        if not _WIDEST * spread < effect < math.inf:
+            break
+        if inside(-h) and _straight(diff, change(-h)):
             break
         h, cut = h * fine / effect, True
         diff = change(h)
@@ -188,6 +195,7 @@ def residual_jacobian(
     scale: float = 0.0,
     spread: float = 0.0,
     offset: bool = False,
+    scaled: bool = False,
 ) -> Jacobian:
     """Finite-difference Jacobian of ``resid(p)`` w.r.t. ``p[idx]``.
 
@@ -200,6 +208,7 @@ def residual_jacobian(
     difference that stays inside the box, so a model only defined there
     (``sqrt(w)`` with ``w >= 0``) is never evaluated outside it. ``offset``: x is
     far from zero, so linear parameters get a step wide enough for every digit.
+    ``scaled``: ``p`` is in the units of ``fit_scaling``, not the caller's.
     """
     p = np.asarray(p, dtype=float)
     r0 = np.asarray(resid(p), dtype=float)
@@ -216,7 +225,7 @@ def residual_jacobian(
             jac[:, j], linear[j] = column, True
             continue
         sign = -1.0 if p[k] + _STEP * max(abs(float(p[k])), 1e-300) > hi else 1.0
-        h, cut[j] = _resolved_step(resid, p, k, r0, ref, spread, sign)
+        h, cut[j] = _resolved_step(resid, p, k, r0, ref, spread, sign, lo, hi, scaled)
         up, dn = p.copy(), p.copy()
         up[k] += h
         dn[k] -= h

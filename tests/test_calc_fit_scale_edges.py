@@ -12,6 +12,8 @@ from numpy.typing import NDArray
 
 from quantized.calc import global_curve_fit
 from quantized.calc.fit_autoguess import auto_guess
+from quantized.calc.fit_bootstrap import fit_posterior
+from quantized.calc.fit_constraints import tied_curve_fit
 from quantized.calc.fit_models import FIT_MODELS
 from quantized.calc.fit_scaling import solver_units
 from quantized.calc.fit_stats import fit_bands
@@ -598,3 +600,57 @@ def test_an_overflowing_logarithm_is_a_wall() -> None:
         out = curve_fit(x, y, spec["fcn"], auto_guess(name, x, y), lower=spec["lb"],
                         upper=spec["ub"])
         assert out["R2"] > 0.98
+
+
+@pytest.mark.parametrize("sy", [1.0, 1e-6])
+def test_a_strict_model_whose_optimum_is_on_its_bound(sy: float) -> None:
+    # The model raises outside the box: no difference step may leave it.
+    def strict(x: Arr, p: Arr) -> Arr:
+        if p[1] < 0:
+            raise ValueError("p1 must not be negative")
+        return np.asarray(sy * (p[0] * x + np.sqrt(p[1]) * x**2), dtype=float)
+
+    x = np.linspace(0, 10, 50)
+    y = sy * (2 * x - 0.01 * x**2 + 0.05 * _noise(50))
+    box = {"lower": [-np.inf, 0]}
+    out = curve_fit(x, y, strict, [1, 0.5], **box)
+    joint = global_curve_fit.global_curve_fit(
+        [(x, y)], strict, ["a", "b"], [], init_guess=[[1, 0.5]], **box)
+    slope = float(x @ y / (x @ x) / sy)
+    assert_allclose([out["params"][0], joint["params"][0][0]], slope, rtol=1e-4)
+
+
+@pytest.mark.parametrize(("centre", "span"), [(69.0, 0.1), (778.0, 1.0), (285.0, 0.2)])
+def test_hessian_errors_of_a_narrow_peak_on_a_slope(centre: float, span: float) -> None:
+    def peak(x: Arr, p: Arr) -> Arr:
+        return np.asarray(_gauss(x, p[:3]) + p[3] * x + p[4], dtype=float)
+
+    x, width = centre + span * np.linspace(-0.5, 0.5, 80), span / 10
+    m = 0.5 / span
+    y = peak(x, np.array([3, centre, width, m, 1 - m * centre])) + 0.03 * _noise(80)
+    start = [2.8, centre + width / 5, 1.1 * width, m, 1 - m * centre]
+    out = curve_fit(x, y, peak, start, covariance="hessian")
+    assert_allclose(out["errors"], out["errorsJtj"], rtol=0.15)
+
+
+def test_a_fit_without_a_covariance_still_samples_and_ties() -> None:
+    # A parameter without any effect: curve_fit has no covariance to give.
+    def idle(x: Arr, p: Arr) -> Arr:
+        return np.asarray(p[0] * x + p[2] + 0 * p[1], dtype=float)
+
+    x = np.linspace(0, 10, 40)
+    y = 3 * x + 1 + 0.05 * _noise(40)
+    assert curve_fit(x, y, idle, [1, 1, 0])["covar"] is None
+    got = fit_posterior(x, y, idle, [1, 1, 0], num_steps=300, burn_in=50)
+    assert np.isfinite(got["samples"]).all()
+    tied = tied_curve_fit(x, y, lambda xx, p: idle(xx, p[:3]), [1, 1, 0, 0],
+                          ["", "", "", "2*c"], ["a", "b", "c", "d"])
+    assert tied["covar"] is None and np.isnan(tied["errors"]).all()
+    assert_allclose(tied["params"][3], 2 * tied["params"][2])
+
+
+def test_r_squared_of_large_constant_data_is_not_absurd() -> None:
+    for value in (1e6, 1e9):
+        out = curve_fit(np.arange(20.0), np.full(20, value), _line, [0, value])
+        assert out["exitFlag"] == 1 and abs(out["R2"] - 1) < 1e-6
+

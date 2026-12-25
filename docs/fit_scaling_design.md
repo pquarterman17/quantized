@@ -39,8 +39,9 @@ cost of order 1. Both are undone once: `params`, errors and covariance by the un
 Judged by what a step does to the curve, not by its length. The step is the previous one unless it moves the
 curve by more than 1 % of its spread (0.1 % for the one-sided step of a band) in a parameter the
 model is not linear in. Then it is cut to the effect where round-off and curvature balance,
-`spread (eps ‖y‖ / spread)^(1/3)`. A step grown past the parameter itself that has an effect one way only (a decay
-that is over before the first point) is taken back, so the parameter is undetermined, not precise.
+`spread (eps ‖y‖ / spread)^(1/3)`. No step leaves the bounds. In a scaled solve a step grown past the parameter itself
+that has an effect one way only (a decay that is over before the first point) is taken back, so the parameter is
+undetermined, not precise; on ordinary data the rank test sees that.
 
 * **Hessian errors**: a cut parameter takes steps of 0.05 of its standard deviation. Where the parameters are
   nearly dependent as well, there are none (NaN).
@@ -63,7 +64,8 @@ that is over before the first point) is taken back, so the parameter is undeterm
 * Offsets started at 0 (decay, peak, step; baselines -3 to 13 amplitudes): 840 of 840 in seven other pairs of units, 86 of 120 at unit scale.
 
 An earlier version of this work had some fifteen more rules and thresholds. Measured side by side on all of the
-above it did no better, so they are gone: before adding one back, show the measurement it improves.
+above it did no better, so they are gone. Switched off one at a time, seven of eleven changed no result there. Before
+adding one back, show the measurement it improves.
 
 ## What stays wrong
 
@@ -76,5 +78,8 @@ above it did no better, so they are gone: before adding one back, show the measu
 * A parameter with **one bound far away** (a width of 1e-9 bounded at -1) is not resolved by the logarithm.
 * A **tiny parameter bounded at 0 on ordinary axes** (1e-23) is moved to 1e-3 before the fit.
 * The band of a **position near 0 on a baseline of more than 1e4 spreads** can be too wide: its step is lost in round-off.
-* `errorsHessian` of a narrow peak on a slope more than about 1000 spans from zero is missing; the default errors are right.
+* `errorsHessian` of a narrow peak on a slope more than about 2000 spans from zero is missing; the default errors are right.
+* **Starts decades off** take another path in other units, and which of them succeed changes: 500 fits from the catalogue
+  starts reach the best fit in 293 (main 269), but 19 that main fitted are lost. `Debye+Einstein` on y of 1e-6 is one: its automatic
+  start has amplitudes of 1 whatever the data, and the fit can end at R² 0.04, called converged, where main reached 0.997.
 * `surface_fit`, `peak_fit` and `auto_guess` do not use this engine.
