@@ -84,6 +84,20 @@ def _admissible(ux: F64, psi: ArrayLike) -> bool:
     return bool(np.all(held >= _MIN_SEG))
 
 
+def _distinct(x: F64) -> F64:
+    """The x values that count as different positions (x runs over -1..1 here).
+
+    Two sweeps of one x with read-back jitter are not two points: a segment
+    between two such values took a slope of 1e5. A value counts when it is more
+    than 2e-4 (1e-4 of the range) past the last one that counted."""
+    values = np.unique(x)
+    kept, at = [], 0
+    while at < values.size:
+        kept.append(values[at])
+        at = int(np.searchsorted(values, values[at] + 2e-4, "right"))
+    return np.asarray(kept, dtype=float)
+
+
 def _full(x: F64, y: F64, fixed: F64, free: Sequence[float]) -> tuple[F64, F64]:
     psi = np.concatenate([fixed, np.asarray(free, dtype=float)])
     beta = np.linalg.lstsq(_design(x, psi), y, rcond=None)[0]
@@ -118,20 +132,15 @@ def _refine(x: F64, y: F64, fixed: F64, free0: Sequence[float]) -> tuple[float, 
     return float(np.sum(sol.fun**2)), np.asarray(sol.x, dtype=float)
 
 
-_POLISH_MAX_N = 20_000
+_POLISH_MAX_N = 5_000
 
 
 def _polish(
     x: F64, y: F64, fixed: F64, starts: Sequence[Sequence[float]], best: tuple[float, F64]
 ) -> tuple[float, F64]:
     """A search that never leaves the admissible region: :func:`_refine` can, and
-    its whole solution is then dropped, leaving a grid point well above the optimum.
-
-    x closer than 1e-3 (the range is 2 here) counts once: two sweeps of one x
-    with read-back jitter are not two points, and a segment between them had a
-    slope of 1e5."""
-    ux = np.unique(x)
-    ux = ux[np.concatenate([[True], np.diff(ux) > 1e-3])]
+    its whole solution is then dropped, leaving a grid point well above the optimum."""
+    ux = _distinct(x)
 
     def rss(free: F64) -> float:
         psi = np.concatenate([fixed, free])
@@ -188,7 +197,7 @@ def piecewise_fit(
     cy, sy = float(np.median(yv)), float(np.max(np.abs(yv - np.median(yv)))) or 1.0
     xv, yv, fixed = (xv - cx) / hx, (yv - cy) / sy, (fixed - cx) / hx
 
-    ux = np.unique(xv)
+    ux = _distinct(xv)
     if k_free == 0:
         if not _admissible(ux, fixed):
             raise ValueError(_EMPTY_SEG)
@@ -211,16 +220,12 @@ def piecewise_fit(
         # no data), so only admissible solutions compete, with the best grid one.
         beta0, _ = _full(xv, yv, fixed, scored[0][1])
         best: tuple[float, F64] = (scored[0][0], np.concatenate([beta0, scored[0][1]]))
-        dropped = math.inf  # the best refinement that left the admissible region
         for _, combo in scored[:REFINE_STARTS]:
             cand_fit = _refine(xv, yv, fixed, combo)
             refined = np.concatenate([fixed, cand_fit[1][2 + k :]])
             if cand_fit[0] < best[0] and _admissible(ux, refined):
                 best = cand_fit
-            elif not _admissible(ux, refined):
-                dropped = min(dropped, cand_fit[0])
-        # Only then, and not on big data, where the search takes minutes.
-        if dropped < best[0] and n <= _POLISH_MAX_N:
+        if n <= _POLISH_MAX_N:  # on big data the search takes minutes
             best = _polish(xv, yv, fixed, [c for _, c in scored[:REFINE_STARTS]], best)
         z = best[1]
         n_beta = 2 + k
