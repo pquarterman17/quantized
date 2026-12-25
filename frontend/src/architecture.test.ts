@@ -4147,6 +4147,26 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     // Slice 35's `statCdf` entry went with slice 42: no eager module imports the parent any more, so the whole of it is on demand.
   ];
 
+  // Slice 44: vite.config.ts tells the bundler these modules are side-effect free. A statement that does work
+  // at load would then be dropped from a build that uses nothing else from the module, so none may hold one.
+  it("each module the build calls side-effect free holds imports and declarations only", () => {
+    const config = Object.values(import.meta.glob<string>("../vite.config.ts", { query: "?raw", import: "default", eager: true }))[0];
+    const list = /const DECLARATIONS_ONLY = \[([^\]]*)\]/.exec(config)?.[1] ?? "";
+    const modules = [...list.matchAll(/"([^"]+)"/g)].map((m) => `/${m[1]}`);
+    expect(modules.length, "DECLARATIONS_ONLY not found in vite.config.ts").toBeGreaterThan(0);
+    const byPath = new Map(sources().map(([p, src]) => [p.replace(/^\./, ""), src]));
+    const offenders: string[] = [];
+    for (const m of modules) {
+      const src = byPath.get(m);
+      expect(src, `${m} not found`).toBeDefined();
+      // A top-level statement starts at column 0: a declaration, a type, a re-export, or the close of one.
+      for (const line of stripComments(src ?? "").split("\n")) {
+        if (/^\S/.test(line) && !/^(?:import|export|const|let|function|async function|class|interface|type)\b|^[)\]}>|&]/.test(line)) offenders.push(`${m}: ${line}`);
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+
   it("no eager module reaches a re-exported lazy half", () => {
     const byPath = new Map(sources().map(([p, src]) => [p.replace(/^\./, ""), src]));
     const resolve = (importer: string, spec: string): string | null => {

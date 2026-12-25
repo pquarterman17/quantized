@@ -9860,6 +9860,7 @@
           },
           "max_window_deg": {
             "default": 2.0,
+            "exclusiveMinimum": 0.0,
             "title": "Max Window Deg",
             "type": "number"
           },
@@ -11391,6 +11392,21 @@
             ],
             "title": "X Step Hint"
           },
+          "x_ticks_at": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Ticks At"
+          },
           "x_time": {
             "anyOf": [
               {
@@ -11487,6 +11503,21 @@
               }
             ],
             "title": "Y2 Step Hint"
+          },
+          "y2_ticks_at": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y2 Ticks At"
           },
           "y2_time": {
             "anyOf": [
@@ -11605,6 +11636,21 @@
               }
             ],
             "title": "Y Step Hint"
+          },
+          "y_ticks_at": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "maxItems": 200,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Y Ticks At"
           },
           "y_time": {
             "anyOf": [
@@ -20769,6 +20815,39 @@
             "default": 1e-06,
             "title": "Tol",
             "type": "number"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "x_channel": {
+            "anyOf": [
+              {
+                "minimum": -1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Channel"
           },
           "y": {
             "anyOf": [

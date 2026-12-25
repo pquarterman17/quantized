@@ -25,8 +25,9 @@ export function baselineSeed(settings: ReopenSeed | undefined, defaults: Baselin
   for (const key of Object.keys(defaults) as (keyof BaselineParams)[]) {
     if (key === "anchorMethod") params.anchorMethod = typeof recorded.anchorMethod === "string" ? recorded.anchorMethod : defaults.anchorMethod;
     // A NaN edge ("no bound") is recorded as null.
-    else if (key in recorded) params[key] = seedNumber(recorded[key], defaults[key]);
+    else if (key in recorded) params[key] = seedNumber(recorded[key], defaults[key] ?? 0);
   }
+  if (recorded.fitX === 1) params.fitX = 1; // not in the defaults: recorded only when on
   const anchors = Array.isArray(settings["anchors"])
     ? settings["anchors"].filter((pt): pt is [number, number] =>
       Array.isArray(pt) && pt.length === 2 && typeof pt[0] === "number" && typeof pt[1] === "number")

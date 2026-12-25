@@ -101,6 +101,13 @@ export const actionSavePng = "⤓";
 export const actionCopyData = "⧉";
 export const actionCopyFigure = "⎘";
 
+// ── Action bar (components/ActionBar). ──
+export const actionUndo = "↶";
+export const actionRedo = "↷";
+export const actionPreviousView = "⇦";
+export const actionAddRows = "⊕";
+export const actionDeleteRows = "⊖";
+
 // ── Plot types (lib/plotTypes.ts). ──
 export const plotLine = "╲";
 export const plotScatter = "∴";

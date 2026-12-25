@@ -45,6 +45,14 @@ import { fileURLToPath } from "node:url";
 
 /** Eager JS budget in bytes: entry + modulepreloads.
  *
+ *  2026-12-24 (bundle diet slice 44, `plans/BUNDLE_HEADROOM.md`) - pin
+ *  LOWERED 820,862 -> 816,042. Six modules that nothing at startup reads were
+ *  written into the startup chunk; `vite.config.ts` now says they are
+ *  side-effect free. Measured 818,580 -> 811,087 B (`npm ci`-fresh), and
+ *  812,401 B with the Action bar merged (its raise is taken back). The pin
+ *  is the earlier value, not `measured + 1,024`: the room is for the branches
+ *  waiting to merge.
+ *
  *  2026-12-24 (bundle diet slice 43, `plans/BUNDLE_HEADROOM.md`) - pin LOWERED
  *  817,905 -> 816,042, back to where it stood before the raise below. The
  *  reader of stored axis formats (`lib/axisFormatRead.ts`) and the page-label
@@ -2003,8 +2011,19 @@ import { fileURLToPath } from "node:url";
  * move a delete's bookkeeping behind a load. Exact bytes, `vite build`:
  *   parent (the stack before the Library)      814,487
  *   Library merged                             817,668   (+3,181)
+ *
+ * 2026-12-25 (GUI redesign, Action bar) - pin raised from 818,692 to 820,862
+ * (measured + 1,024). The bar, its menus, the status-bar parts and the cursor
+ * read-out are already lazy. What is left is first-paint wiring: the bar's row in
+ * `App.tsx` (+410), the status bar's slots and graph count (+299), the stage's
+ * hand-off to the bar (`PlotStageOverlays.tsx` +218, `stageActionsBridge` +71,
+ * `lib/barPlacement` +82) and the Smart auto-scale command it moved to the Plot
+ * menu (+185, less 436 for the excluded-rows chip it removed). No split of these
+ * comes near the 1,146 B needed. Exact bytes, `vite build`:
+ *   parent (the stack before the Action bar)   818,580
+ *   Action bar merged                          819,838   (+1,258)
  */
-const EAGER_JS_BUDGET = 818_692;
+const EAGER_JS_BUDGET = 816_042;
 
 /** Lower the pin once the measurement drops more than this far below it —
  *  otherwise a real extraction silently leaves headroom for the next one to

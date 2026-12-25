@@ -86,7 +86,7 @@ export function useSpectroExtras(): SpectroExtrasState {
     const x = analysisSeries(inputs, 0).x;
     return {
       x,
-      channels: inputs.yKeys.map((index, i) => ({ index, label: columns.find((c) => c.index === index)?.label ?? `column ${index + 1}`, y: analysisSeries(inputs, i).y })),
+      channels: inputs.yKeys.map((index, i) => ({ index, label: columns.find((c) => c.index === index)?.label ?? `column ${index + 1}`, y: analysisSeries(inputs, i).y, unit: active.data.units[index] ?? "" })),
       xLabel: String(active.data.metadata?.["x_column_name"] ?? "X"),
       xUnit: xUnitOf(active.data),
     };
