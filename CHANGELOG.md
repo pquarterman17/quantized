@@ -92,6 +92,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The equation-system solver could report a solution while an equation was unsatisfied.
 - Root finding could report a pole as a root, miss very small-magnitude roots, or silently list only the first 50.
 - Enclosed area did not warn for a curve crossing itself at a sampled point.
+- B-spline resampling with repeated X gave a wrong residual and under-weighted repeated points when smoothing.
 
 ### Changed
 
