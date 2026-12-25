@@ -9,7 +9,7 @@ import pytest
 from scipy.integrate import quad
 
 from quantized.calc.fit_models import evaluate
-from quantized.calc.sans_form_factors import sphere_intensity
+from quantized.calc.sans_form_factors import cylinder_intensity, sphere_intensity
 
 
 @pytest.mark.parametrize(("q", "radius", "pd"), [(0.3, 500.0, 0.3), (0.5, 200.0, 0.2)])
@@ -39,3 +39,10 @@ def test_weibull3_is_undefined_below_w2_one(w2: float) -> None:
     # ((w2 - 1) / w2) ** (1 / w2) in Origin's S is not real here; the curve read as a flat y0.
     y = evaluate("Weibull3", [-1.0, 0.0, 2.0], [0.1, 0.0, 2.0, 1.0, w2])
     assert np.isnan(y).all()
+
+
+def test_cylinder_intensity_is_even_in_q() -> None:
+    q = np.array([0.01, 0.2])
+    got = cylinder_intensity(-q, 0.01, 20.0, 200.0, 3.0)
+    np.testing.assert_allclose(got, cylinder_intensity(q, 0.01, 20.0, 200.0, 3.0), rtol=1e-12)
+    assert got[1] < 0.1 * got[0]
