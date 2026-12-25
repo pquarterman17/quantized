@@ -53,6 +53,13 @@ describe("row +", () => {
     await waitFor(() => expect(plus).not.toHaveAttribute("aria-disabled"));
   });
 
+  it("does not call an empty workbook already plotted", () => {
+    const workbooks = [{ id: "e", name: "Empty" }];
+    const node = hierarchyOf({ folders: [], workbooks, datasets: useApp.getState().datasets }).byKey.get("workbook:e")!;
+    render(<WorkbookRow node={node as never} depth={0} expanded={false} hasChildren={false} />);
+    expect(screen.getByRole("button", { name: "Add Empty to current graph" })).toHaveAttribute("title", "There is no data here to add.");
+  });
+
   it("adds every sheet of a workbook row", () => {
     const add = vi.spyOn(addToGraph, "addToCurrentGraph").mockImplementation(() => {});
     const workbooks = [{ id: "w", name: "Book" }];

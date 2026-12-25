@@ -10,7 +10,7 @@ import { dropOntoGraph } from "../Stage/graphDrop";
 import { idList } from "../../lib/dndIds";
 import { isElement } from "../../lib/ownDocument";
 import { is2DMap } from "../../lib/mapdata";
-import { currentGraphTarget } from "../../lib/addToGraph";
+import { currentGraphTarget, NOTHING_TO_ADD } from "../../lib/addToGraph";
 import { toast } from "../../store/toasts";
 import { stateNow } from "../../store/importNow";
 
@@ -22,9 +22,11 @@ function refusal(panel: Element, ids: readonly string[]): string | null {
   if (win?.document?.data.mode === "frozen") return "This graph is a frozen snapshot, so data cannot be added to it.";
   const target = currentGraphTarget();
   if (!target) return "No graph is open to add this to.";
-  const dragged = s.datasets.filter((d) => ids.includes(d.id));
-  if (dragged.length > 0 && dragged.every((d) => d.id === target)) return "That data is already on the graph.";
-  if (dragged.length > 0 && dragged.every((d) => is2DMap(d.data))) return "A 2-D map has no curves to add to a graph.";
+  const wanted = new Set(ids);
+  const dragged = s.datasets.filter((d) => wanted.has(d.id));
+  if (dragged.length === 0) return NOTHING_TO_ADD;
+  if (dragged.every((d) => d.id === target)) return "That data is already on the graph.";
+  if (dragged.every((d) => is2DMap(d.data))) return "A 2-D map has no curves to add to a graph.";
   return null;
 }
 

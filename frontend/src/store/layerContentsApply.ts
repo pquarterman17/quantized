@@ -15,6 +15,7 @@
 //
 // Loaded on demand (the dialog chunk and the drop-onto-graph gesture).
 
+import { NOTHING_TO_ADD } from "../lib/addToGraph";
 import { idList } from "../lib/dndIds";
 import { remapDatasetChannels, type ColumnShift } from "../lib/channelRemap";
 import { remapMetaErrorRoles } from "../lib/worksheetColumnOps";
@@ -207,7 +208,7 @@ export async function addDatasetsToGraph(targetId: string, ids: readonly string[
   const curves = all.slice(0, maxCurves); // a many-sheet file: the first sheets' curves, said in a toast
   if (curves.length < all.length) toast(`added the first ${curves.length} of ${all.length} curves — add the rest from Layer Contents`, "info");
   if (!target || curves.length === 0) {
-    const why = sources.every((d) => d.id === targetId) ? "That data is already on the graph." : "A 2-D map has no curves to add to a graph.";
+    const why = sources.length === 0 ? NOTHING_TO_ADD : sources.every((d) => d.id === targetId) ? "That data is already on the graph." : "A 2-D map has no curves to add to a graph.";
     toast(target ? why : "that graph is gone", target ? "info" : "danger");
     return false;
   }

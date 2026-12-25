@@ -69,6 +69,12 @@ describe("main stage drop", () => {
     expect(useToasts.getState().toasts.map((t) => t.msg)).toEqual([why]);
   });
 
+  it("says there is nothing to add for a workbook with no sheets", () => {
+    useApp.setState({ activeDrag: { kind: "workbook", id: "empty" } });
+    fire(panel("plot"), "dragover", "gone");
+    expect(said()).toBe("There is no data here to add.");
+  });
+
   it("says why not for a frozen graph", () => {
     useApp.setState({ focusedWindowId: "w", plotWindows: [{ id: "w", kind: "plot", datasetId: "a", document: { data: { mode: "frozen" } } }] as never });
     fire(panel("plot"), "dragover", "b");
