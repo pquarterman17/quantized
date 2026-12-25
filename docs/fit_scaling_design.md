@@ -186,8 +186,9 @@ narrowed further.
 **Far from x = 0** (`2^13` spans, or a single point beyond `x = 2^13`) `J cov Jᵀ` cancels. A
 limit is NaN where a bound on its round-off, or the largest change of the variance on the
 grid when every step is taken 0.6 times as wide, exceeds 10 % of the variance; prediction limits survive where the
-scatter of the data dominates that. Such bands used to be NaN throughout, because the
-errors were. On other data nothing
+scatter of the data dominates that. Most such bands used to be missing,
+because the errors were; the bound is cautious, and parts of some usable ones (a line at
+4e6 spans, right to 2 %) are now blank. On other data nothing
 is blanked: nearly dependent parameters (`ExpDecay1`) keep a band that can be far too
 wide, as before, because the bound cannot tell it from the right band of a quartic.
 
@@ -249,7 +250,7 @@ No guard is removed or relaxed.
   With a peak centred outside the data `Pseudo-Voigt` can then stop at eta = 1, as it does at
   ordinary scale for a width started near 1;
 * **the band of a frequency and phase between about 1e3 and 8192 spans from zero**: the
-  errors are right, the band is up to 100 times too wide (it was up to 1500 times);
+  errors are right, the band is up to about 120 times too wide (it was up to 1500 times);
 * a small peak on a steep slope sampled coarsely (the slope is the data's spread);
 * `batch_fit` and `global_fit` with `weights="1/y2"`: `y²` has an absolute floor of 2e-16 there, so
   for y below about 1e-8 the weights become uniform, as before;
