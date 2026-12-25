@@ -4,9 +4,9 @@
 // is refused with nothing added.
 
 import { nextDatasetId } from "../store/idSeq";
-import { dropImportProblem } from "../store/importSurfaces";
-import { useImportSurfaces, type ImportProblem } from "../store/importSurfaces";
-import { toast } from "../store/toasts";
+import { parserNotes } from "../store/importNotes";
+import { dropImportProblem, type ImportProblem, useImportSurfaces } from "../store/importSurfaces";
+import { toast, TOAST_ACTION_TTL } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { guessImportSettings, parseImportText } from "./api";
 import { looksBinary } from "./importRawLines";
@@ -31,9 +31,14 @@ export async function tryImportAsText(p: ImportProblem): Promise<void> {
     useApp.setState({ worksheetId: null });
     app.pushRecent(file.name, file.size);
     dropImportProblem(file);
-    const msg = `Read ${file.name} as text: ${count(data.time.length, "row")}, ${count(data.labels.length, "data column")}`;
+    const read = `Read ${file.name} as text: ${count(data.time.length, "row")}, ${count(data.labels.length, "data column")}`;
+    // The reader's notes (a decimal comma, a column kept as text) are part of
+    // what was read: never add numbers reinterpreted without saying so.
+    const notes = parserNotes(data);
+    const msg = notes.length ? `${read}. ${notes.join(" ")}` : read;
     app.setStatus(msg);
-    toast(msg, "ok");
+    if (notes.length) toast(msg, "info", { ttlMs: TOAST_ACTION_TTL });
+    else toast(msg, "ok");
   } catch (e) {
     note(p.key, `It could not be read as text either (${e instanceof Error ? e.message : "error"}) — nothing was added.`);
   }

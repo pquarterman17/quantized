@@ -7,8 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ImportProblemsCard from "../components/overlays/import/ImportProblemsCard";
 import Toaster from "../components/overlays/Toaster";
-import { dropImportProblem } from "../store/importSurfaces";
-import { useImportSurfaces } from "../store/importSurfaces";
+import { dropImportProblem, useImportSurfaces } from "../store/importSurfaces";
 import { toast, useToasts } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { wizardCanRead } from "./importFailureHint";
@@ -21,7 +20,9 @@ vi.mock("./api", async (original) => ({
   ...(await original<object>()),
   guessImportSettings: vi.fn(async () => ({})),
   parseImportText: vi.fn(async (text: string) =>
-    text.startsWith("words")
+    text.startsWith("comma")
+      ? { time: [1], values: [[2.5]], labels: ["b"], units: [""], metadata: { notes: ["Column(s) read with ',' as the decimal separator: a, b."] } }
+      : text.startsWith("words")
       ? { time: [NaN], values: [[NaN]], labels: ["a"], units: [""], metadata: {} }
       : { time: [1, 2], values: [[3], [4]], labels: ["y"], units: [""], metadata: {} },
   ),
@@ -177,6 +178,101 @@ describe("the import problems card", () => {
     expect(await screen.findByText(why)).toBeInTheDocument();
     expect(useApp.getState().datasets).toEqual([]);
     expect(useImportSurfaces.getState().problems).toHaveLength(1);
+  });
+
+  it("Try as text says what the reader noted, as Paste and the sheet do", async () => {
+    render(<ImportProblemsCard />);
+    report("sp.lab", "sp.lab: no parser registered for 'sp.lab'", new File(["comma"], "sp.lab"));
+    fireEvent.click(screen.getByRole("button", { name: "Try as text" }));
+    const said = "Read sp.lab as text: 1 row, 1 data column. Column(s) read with ',' as the decimal separator: a, b.";
+    await waitFor(() => expect(useApp.getState().status).toBe(said));
+    expect(useToasts.getState().toasts.map((t) => [t.msg, t.kind])).toEqual([[said, "info"]]);
+  });
+});
+
+describe("the problems card from the keyboard", () => {
+  const rowButtons = (name: string) => within(screen.getByRole("listitem", { name })).getAllByRole("button");
+  const two = () => {
+    report("a.csv", "a.csv: file empty or only comments");
+    report("b.csv", "b.csv: file empty or only comments");
+  };
+  const skip = (name: string) => {
+    const b = within(screen.getByRole("listitem", { name })).getByRole("button", { name: "Skip" });
+    act(() => b.focus());
+    fireEvent.click(b);
+  };
+
+  it("takes focus when it appears and nothing else holds it", () => {
+    render(<ImportProblemsCard />);
+    two();
+    expect(document.activeElement).toBe(rowButtons("a.csv")[0]);
+  });
+
+  it("leaves focus where the user is working", () => {
+    render(<><input aria-label="elsewhere" /><ImportProblemsCard /></>);
+    act(() => screen.getByLabelText("elsewhere").focus());
+    two();
+    expect(document.activeElement).toBe(screen.getByLabelText("elsewhere"));
+  });
+
+  it("answering a row moves focus to the next one, or the previous at the end", () => {
+    render(<ImportProblemsCard />);
+    two();
+    report("c.csv", "c.csv: file empty or only comments");
+    skip("b.csv");
+    expect(document.activeElement).toBe(rowButtons("c.csv")[0]);
+    skip("c.csv");
+    expect(document.activeElement).toBe(rowButtons("a.csv")[0]);
+  });
+
+  it.each(["Skip", "Skip all"])("%s on the last rows hands focus back where it came from, not to <body>", (name) => {
+    const Host = () => {
+      const open = useImportSurfaces((s) => s.problems.length > 0);
+      return (
+        <>
+          <input aria-label="elsewhere" />
+          {open && <ImportProblemsCard />}
+        </>
+      );
+    };
+    render(<Host />);
+    act(() => screen.getByLabelText("elsewhere").focus());
+    report("a.csv", "a.csv: file empty or only comments");
+    if (name === "Skip all") report("b.csv", "b.csv: file empty or only comments");
+    const b = screen.getByRole("button", { name });
+    act(() => b.focus()); // Tab from the field
+    fireEvent.focus(b, { relatedTarget: screen.getByLabelText("elsewhere") });
+    fireEvent.click(b);
+    expect(screen.queryByRole("region", { name: "Import problems" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByLabelText("elsewhere"));
+  });
+
+  it("Hide collapses it without answering; Show and a new failure open it again", () => {
+    render(<ImportProblemsCard />);
+    two();
+    fireEvent.click(screen.getByRole("button", { name: "Hide" }));
+    expect(screen.queryByRole("listitem")).toBeNull();
+    expect(card()).toHaveTextContent("2 files couldn't be imported");
+    expect(useImportSurfaces.getState().problems).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Show" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Hide" }));
+    report("c.csv", "c.csv: file empty or only comments");
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("Escape from the card or from an unfocused page collapses it; from a field it does not", async () => {
+    render(<><input aria-label="elsewhere" /><ImportProblemsCard /></>);
+    two();
+    const field = screen.getByLabelText("elsewhere");
+    act(() => field.focus());
+    fireEvent.keyDown(field, { key: "Escape" });
+    await act(() => new Promise((r) => setTimeout(r, 0)));
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    act(() => rowButtons("a.csv")[0].focus());
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("listitem")).toBeNull());
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Show" }));
   });
 });
 
