@@ -72,6 +72,7 @@ test.describe("slider lines", () => {
   }
 
   test("a real mouse moves a value, one Undo step; Escape takes it back; keys move it; no limit is stored by sliding", async ({ page }) => {
+    await page.clock.install();
     await open(page, "synthetic-domains.refl");
     const s = slider(page, "Nickel thickness");
     const was = await num(cell(page, "Nickel thickness"));
@@ -86,9 +87,14 @@ test.describe("slider lines", () => {
     await expect(page.getByRole("checkbox", { name: "Fit Nickel thickness" })).toBeChecked(); // still ticked
     // Keyboard.
     await s.focus();
+    // Presses close together are one step (a 600 ms timer in the app): hold the page's clock so a busy machine cannot part them.
+    await page.clock.pauseAt(Date.now() + 60_000);
     await page.keyboard.press("ArrowRight");
+    await page.clock.runFor(200);
     await page.keyboard.press("ArrowRight");
+    await page.clock.runFor(200);
     await page.keyboard.press("Shift+ArrowRight");
+    await page.clock.resume();
     expect(await num(cell(page, "Nickel thickness"))).toBeGreaterThan(was + 2);
     await page.getByRole("button", { name: "Undo", exact: true }).click();
     expect(await num(cell(page, "Nickel thickness")), "the keys were one step").toBe(was);

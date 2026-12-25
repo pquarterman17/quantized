@@ -219,6 +219,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Restoring a saved reflectivity fit keeps the separate values a data set had before it shared another's.
 - The reflectivity Simulate pane says when the magnetic SLD or a second stack is not in its curves.
 - The reflectivity workspace's angle plot draws the best-fit angle beside its DREAM band, not 360° away from it.
+- Pausing in the middle of a drag on a reflectometry plot, layer strip or slider no longer splits it into two Undo steps.
+- The data-cursor readout no longer disappears when the plot is redrawn under a resting pointer (after a window resize, for example). Plots in the tool windows, such as the reflectometry workspace, keep their crosshair too.
 - Modified-polynomial baseline: a "Fit against X" option (off by default) for unevenly spaced X.
 - SNIP now refuses a trace with negative values and none above zero instead of returning a baseline equal to the data.
 - Spectroscopy extras, FFT gadget and batch peak-trend worksheets now carry their units; the baseline fields name their units (SNIP window in X units, rolling-ball radius in points).
