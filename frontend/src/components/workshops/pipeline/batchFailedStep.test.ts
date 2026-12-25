@@ -36,12 +36,14 @@ describe("a failed step in a run over files", () => {
       makeStep("correction", "bad", "", { params: { yOff: 99 } }),
       FIT,
     ];
+    useApp.setState({ history: [], future: [] });
     const before = useApp.getState().datasets[0];
     const row = await runTemplateOnDataset(template(steps), "f", "f");
     expect(row.failed).toMatch(/refused by the server/);
     expect(row.values).toEqual([Number.NaN]);
     expect(fitModel).not.toHaveBeenCalled();
     expect(useApp.getState().datasets[0]).toBe(before);
+    expect(useApp.getState().history).toEqual([]);
   });
 
   it("does not subtract nothing from the background file itself", async () => {

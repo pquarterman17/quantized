@@ -138,6 +138,7 @@ export async function runTemplateOnDataset(
       .map((step) => step.issue ?? "invalid step");
     return refusedRow(t, displayName, target, failures.join("; ") || "template preflight failed", bind ?? undefined);
   }
+  const { history, future } = useApp.getState();
   // The columns are not where the recipe recorded them: the steps run on a copy laid out like the recording
   // input, so every recorded position means what it meant. The file itself is never reordered.
   let runId = targetId;
@@ -159,6 +160,10 @@ export async function runTemplateOnDataset(
   if (failedSteps.length) {
     useApp.setState((st) => removeDatasetsPatch(st, [...work, ...run.created]));
     if (untouched && !work.length) useApp.setState((st) => ({ datasets: st.datasets.map((d) => (d.id === runId ? untouched : d)) }));
+    // And its undo entries, or Undo would bring the half-done file back. (An edit made while the steps ran loses
+    // its entry with them.)
+    const last = history.at(-1)?.seq ?? 0;
+    useApp.setState((st) => ({ history: st.history.filter((e) => e.seq <= last), future }));
   }
   const flaggedFits = t.steps.filter((s) => s.kind === "fit" && log[s.id]?.status === "warn").map((s) => log[s.id]?.note ?? "fit flagged");
   const lastFit = failedSteps.length ? undefined : fits[fits.length - 1];
