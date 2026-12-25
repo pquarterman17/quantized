@@ -108,7 +108,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The Trash keeps the last 200 deletes (for up to 7 days and 128 MiB), drops a whole delete at once, and says when items leave it.
 - Drag the legend from anywhere on it, including its rows, to move it; drag a row onto another to reorder. A row dropped on an axis edge still re-plots its curve: the lit edge says which axis, and the status line says what the drop did. From the keyboard the legend is one tab stop: arrows walk the rows, Space shows or hides the curve, Enter renames it (it used to show or hide it), Ctrl+Up/Down reorders (the reorder buttons are no longer tab stops) and Shift+arrows move the legend. A graph without a title offers "Add title".
 - A mass or volume normalisation now converts only moment columns (emu or A·m² units, or a blank unit under a Moment/Magnetization label), no longer temperature, field or other columns. Saved corrections replay as recorded; pass `momentColumns: "all"` for the old behaviour.
-- A `.csv` with no number, date or time in any cell (prose, junk, a list of words) is refused instead of imported as categories. The same words in a `.txt` still open.
+- A `.csv` with no number, date or time in any cell (prose, junk, a list of words) is refused instead of imported as categories. Numbers written with units or symbols keep the file, and the same words in a `.txt` still open.
 
 ### Fixed
 

@@ -59,6 +59,34 @@ def test_a_table_holding_any_number_or_time_still_imports(tmp_path: Path, text: 
     assert import_auto(_write(tmp_path, text)).values.size
 
 
+@pytest.mark.parametrize(
+    "cell",
+    [
+        "10 mT", "10mT", "1.5e3 Oe", "45%", "$12.50", "\u20ac12", "1 234,5", "(12.5)",
+        "3.905(2)", "3.905 \u00b1 0.002", "<0.01", "\u22121.5", "45\u00b0", "10-20", "1:2",
+        "1/2", "0x1F", "1.2\u00d710\u207b\u00b3", "5 Jan 2024",
+    ],
+)  # fmt: skip
+def test_numbers_written_with_units_or_symbols_are_not_refused(
+    tmp_path: Path, cell: str
+) -> None:
+    text = f'sample,value\na,"{cell}"\nb,"{cell}"\nc,"{cell}"\n'
+    ds = import_auto(_write(tmp_path, text))
+    assert ds.values.size  # not refused; read as categories, as before UX-011
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "name,code\nalpha,film1\nbeta,v2\n",
+        "note,text\nday,3 samples were loaded before lunch today\nday,we left\n",
+    ],
+)
+def test_digits_inside_names_or_sentences_are_not_numbers(tmp_path: Path, text: str) -> None:
+    with pytest.raises(ValueError, match="no column holds numbers"):
+        import_auto(_write(tmp_path, text))
+
+
 def test_a_word_table_under_another_extension_is_unchanged(tmp_path: Path) -> None:
     ds = import_auto(_write(tmp_path, "name,colour\nalpha,red\nbeta,blue\n", "f.txt"))
     assert ds.cat_levels
