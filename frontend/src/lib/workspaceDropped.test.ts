@@ -13,6 +13,10 @@ describe("damaged and newer files", () => {
     expect(ws.migrationWarnings).toContain("2 collection entries could not be read; saving over this file would remove them");
   });
 
+  it("names a report entry with no id", () => {
+    expect(parseWorkspace(doc({ reports: [{ nonsense: true }] })).migrationWarnings).toEqual(["a saved report entry could not be read and was dropped"]);
+  });
+
   it("says a newer version came from a newer release", () => {
     expect(() => parseWorkspace(doc({ version: 99 }))).toThrow("unsupported workspace version: 99 (saved by a newer release of Quantized)");
   });

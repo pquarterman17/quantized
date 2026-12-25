@@ -120,7 +120,7 @@ function sameState(text: string): (other: string) => boolean {
 /** This session's own reading wins over a stored flag: an upgrade reads again. */
 const isUnreadable = (g: Generation): boolean => {
   const lost = ctx.state.unreadable;
-  return lost && lost.be === ctx.state.backend ? lost.ats.has(g.at) : g.unreadable === true;
+  return lost && lost.be === ctx.state.backend && lost.seen.has(g.at) ? lost.ats.has(g.at) : g.unreadable === true;
 };
 const MAX_UNREADABLE = 3;
 
@@ -304,7 +304,7 @@ export async function loadAutosaveGeneration(): Promise<RestoredGeneration | nul
     const bad = new Set<string>();
     const pick = pickRestorable(generations, (text) => isRestorable(parseWorkspace, text) || (bad.add(text), false));
     const lost = generations.filter((g) => (g.unreadable || bad.has(g.text)) && !isRestorable(parseWorkspace, g.text));
-    ctx.state.unreadable = { ats: new Set(lost.map((g) => g.at)), be };
+    ctx.state.unreadable = { ats: new Set(lost.map((g) => g.at)), seen: new Set(generations.map((g) => g.at)), be };
     ctx.state.health = { ...ctx.state.health, count: generations.length };
     // P2.7: an autosave embeds the fit-model CARRY only (above), so a
     // restore merges nothing into the library — merging would resurrect
