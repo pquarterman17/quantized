@@ -139,7 +139,11 @@ export function subgroupNotes(t: SubgroupTrace): string[] {
     return names.length ? [`No usable value in subgroup${names.length === 1 ? "" : "s"} ${listed(names)}: left off.`] : [];
   }
   if (t.rule === "points") {
-    return ["Point numbers are not worksheet rows (see the worksheet row column); blank, excluded or filtered rows are skipped, and a moving range or running sum continues across the gap."];
+    const rows = t.pointRows ?? [];
+    const why = rows.some((r, i) => i > 0 && r !== rows[i - 1] + 1)
+      ? "; blank, excluded or filtered rows are skipped, and a moving range or running sum continues across the gap."
+      : `: point 1 is worksheet row ${rows[0]}, and the points are consecutive rows from there.`;
+    return [`Point numbers are not worksheet rows (see the worksheet row column)${why}`];
   }
   if (t.rule === "usable") {
     return [`Gaps are closed up: each subgroup holds ${t.size} consecutive usable rows, so it can mix rows from different batches.`];
