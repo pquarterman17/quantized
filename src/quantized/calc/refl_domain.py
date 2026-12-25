@@ -49,8 +49,8 @@ from quantized.calc.refl_repeat import is_block_name
 if TYPE_CHECKING:
     from quantized.calc.refl_graded import ReflStack
 
-__all__ = ["CORRELATED", "angle_units", "domain_ties", "moment_domain", "moment_notes",
-           "share_correlation_notes", "sign_notes", "swap_notes"]
+__all__ = ["CORRELATED", "domain_ties", "moment_domain", "moment_notes", "share_correlation_notes",
+           "sign_notes", "swap_notes"]
 
 #: |correlation| of the share with an angle above which the two are reported as one number.
 CORRELATED = 0.99
@@ -131,11 +131,19 @@ def _label(group: tuple[str, ...], mixture: bool) -> str:
     return ""
 
 
-def angle_units(params: ReflParams) -> list[list[tuple[int, str]]]:
-    """The ``(index, name)`` angle parameters that share one overall sign: those of one stack,
-    merged with any other stack it shares a free angle with by a tie."""
+def sign_notes(params: ReflParams, v: NDArray[np.float64]) -> list[str]:
+    """One warning per set of angles whose sign the data cannot tell (see the module docs).
+
+    A set is the angles of one stack (first, second, or one sample of a joint fit), merged
+    with any other stack it shares a free angle with by a tie. It matters only if some
+    varying angle of it is off the guide-field line AND the negated solution lies inside
+    every one of its varying bounds, AND every fixed angle of it is unchanged by negation (a
+    multiple of 180): a fixed tilted angle fixes the relative signs."""
     names = [(i, n) for i, n in enumerate(params.names) if _ANGLE.match(n)]
-    parent = {g: g for g in sorted({_stack_of(n) for _, n in names})}
+    if not names:
+        return []
+    groups = sorted({_stack_of(n) for _, n in names})
+    parent = {g: g for g in groups}
 
     def find(g: str) -> str:
         while parent[g] != g:
@@ -153,22 +161,9 @@ def angle_units(params: ReflParams) -> list[list[tuple[int, str]]]:
     units: dict[str, list[tuple[int, str]]] = {}
     for i, n in names:
         units.setdefault(find(_stack_of(n)), []).append((i, n))
-    return list(units.values())
-
-
-def sign_notes(params: ReflParams, v: NDArray[np.float64]) -> list[str]:
-    """One warning per set of angles whose sign the data cannot tell (see the module docs).
-
-    A set is the angles of one stack (first, second, or one sample of a joint fit), merged
-    with any other stack it shares a free angle with by a tie. It matters only if some
-    varying angle of it is off the guide-field line AND the negated solution lies inside
-    every one of its varying bounds, AND every fixed angle of it is unchanged by negation (a
-    multiple of 180): a fixed tilted angle fixes the relative signs."""
-    units = angle_units(params)
-    groups = {_stack_of(n) for n in params.names if _ANGLE.match(n)}
     mixture = any(n.startswith("B.") for n in params.names)
     notes = []
-    for members in units:
+    for members in units.values():
         free = [(k, i) for k, i in enumerate(params.free) if any(i == m for m, _ in members)]
         if not free or all(float(v[i]) % 180.0 == 0.0 for _, i in free):
             continue

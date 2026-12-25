@@ -16,9 +16,10 @@ import pytest
 from quantized.calc import refl_dream, refl_dream_start
 from quantized.calc.refl_dream import plan_sampling, sample_reflectivity
 from quantized.calc.refl_dream_check import misfit
-from quantized.calc.refl_dream_model import Posterior
+from quantized.calc.refl_dream_model import Posterior, start_ball
 from quantized.calc.refl_dream_start import screening_cost, seed_orientations
 from quantized.calc.refl_fit import fit_reflectivity, model_curves
+from quantized.calc.refl_grad import exact_jacobian
 from quantized.calc.refl_model import ReflParams
 from quantized.calc.report_emit import from_refl_fit
 from test_refl_flip_domains import XS, _first
@@ -122,9 +123,15 @@ def test_an_antiparallel_truth_gets_every_chain_on_one_side_of_the_cut() -> None
 
 
 @pytest.mark.parametrize("truth", [30.0, 150.0])
-def test_a_truth_the_sign_cannot_tell_is_never_split_into_its_twins(truth: float) -> None:
+def test_twins_are_never_split(truth: float) -> None:
     params = _params("L1.mangle")
-    angles = _degrees(params, _seed(params, {"L1.mangle": truth}))
+    x0, pop = _ball(params)
+
+    def residuals(x: np.ndarray) -> np.ndarray:  # even in the angle: -a predicts the same
+        a = np.radians(params.lo[0] + x[0] * params.span[0])
+        return np.asarray([100.0 * (np.cos(a) - np.cos(np.radians(truth)))])
+
+    angles = _degrees(params, seed_orientations(params, x0, pop, residuals, lambda x: None))
     np.testing.assert_allclose(angles, truth, atol=2.0)
 
 
@@ -134,18 +141,23 @@ def test_a_held_tilted_angle_makes_the_mirror_a_different_solution() -> None:
     np.testing.assert_allclose(angles, -120.0, atol=2.0)
 
 
-def test_two_orientations_that_fit_equally_share_the_chains() -> None:
-    """With a held tilted angle the data here are even: +a and -a are both exact."""
-    params = _params("L1.mangle", held=("L2.mangle", 90.0))
+def test_two_solutions_that_fit_equally_but_predict_differently_share_the_chains() -> None:
+    params = _params("L1.mangle")
     x0, pop = _ball(params)
 
-    def residuals(x: np.ndarray) -> np.ndarray:
+    def residuals(x: np.ndarray) -> np.ndarray:  # zero at +70 and -70; a small odd part
         a = np.radians(params.lo[0] + x[0] * params.span[0])
-        return np.asarray([100.0 * (np.cos(a) - np.cos(np.radians(70.0)))])
+        even = 100.0 * (np.cos(a) - np.cos(np.radians(70.0)))
+        return np.asarray([even, 0.5 * (np.abs(np.sin(a)) - np.sin(a))])
 
-    angles = _degrees(params, seed_orientations(params, x0, pop, residuals, lambda x: None))
-    assert (np.abs(np.abs(angles) - 70.0) < 2.0).all()
-    assert (angles > 0).sum() == (angles < 0).sum() == 10
+    def even_only(x: np.ndarray) -> np.ndarray:
+        return residuals(x)[:1]
+
+    angles = _degrees(params, seed_orientations(params, x0, pop, even_only, lambda x: None))
+    assert (angles > 0).all()  # twins: one side only
+    split = _degrees(params, seed_orientations(params, x0, pop, residuals, lambda x: None))
+    assert np.abs(np.abs(split) - 70.0).max() < 2.0
+    assert (split > 0).sum() > (split < 0).sum() > 0  # -70 fits a little worse
 
 
 def test_two_angles_keep_their_relative_orientation() -> None:
@@ -161,25 +173,6 @@ def test_bounds_of_0_to_360() -> None:
     np.testing.assert_allclose(angles, 180.0, atol=2.0)
 
 
-def test_a_moment_free_to_go_negative_gets_no_antiparallel_copy() -> None:
-    """``(msld, a + 180)`` is ``(-msld, a)``: seeding it would make two modes of one answer."""
-    def seeded(msld_min: float) -> np.ndarray:
-        params = _params("L1.mangle", msld_min=msld_min)
-        x0, pop = _ball(params)
-
-        def residuals(x: np.ndarray) -> np.ndarray:
-            a = np.radians(params.lo[0] + x[0] * params.span[0])
-            # minima at 0 and 180 with a barrier between; 180 is the far better one
-            return np.asarray([100.0 * np.sin(a), 10.0 * (np.cos(a) + 1.0),
-                               x[1] - 0.5])
-
-        out = seed_orientations(params, x0, pop, residuals, lambda x: None)
-        return np.abs(_degrees(params, out))
-
-    assert seeded(-2e-6).max() < 30.0
-    assert seeded(0.0).min() > 170.0
-
-
 def test_many_angles_try_a_bounded_number_of_orientations() -> None:
     sizes = [2, 4, 4, 4, 4]
     combos = refl_dream_start._combinations(sizes)
@@ -193,6 +186,81 @@ def test_the_planned_evaluations_allow_for_the_screen() -> None:
     assert screening_cost(ReflParams(model)) > 0
     out = sample_reflectivity(model, _data(180.0), samples=600, burn=40, band_draws=2, seed=1)
     assert out["convergence"]["n_evaluations"] <= plan["n_evaluations"]
+
+
+# ── the screen on real curves, without the sampler ──────────────────────────
+
+def _two_layers(a: float, b: float, start: tuple[float, float] | None = None,
+                b2: tuple[float, float] = (-180.0, 180.0), expr: str | None = None,
+                msld_min: float | None = None) -> list[dict[str, Any]]:
+    at = start or (a, b)
+    free = start is not None
+    second: dict[str, Any] = {"name": "L2.mangle", "value": at[1], "vary": free,
+                              "min": b2[0], "max": b2[1]}
+    if expr:
+        second = {"name": "L2.mangle", "value": at[1], "expr": expr}
+    p: list[dict[str, Any]] = [{"name": "L0.sld", "value": 0.0}]
+    for i, (t, sld, m, angle) in enumerate([
+        (150.0, 4e-6, 1.5e-6, {"name": "L1.mangle", "value": at[0], "vary": free,
+                               "min": -180.0, "max": 180.0}),
+        (200.0, 6e-6, 2.5e-6, second),
+    ], start=1):
+        moment: dict[str, Any] = {"name": f"L{i}.msld", "value": m}
+        if msld_min is not None and free:
+            moment.update(vary=True, min=msld_min, max=4e-6)
+        p += [{"name": f"L{i}.thickness", "value": t}, {"name": f"L{i}.sld", "value": sld},
+              {"name": f"L{i}.roughness", "value": 5.0}, moment, angle]
+    return p + [{"name": "L3.sld", "value": 2.07e-6}, {"name": "L3.roughness", "value": 3.0}]
+
+
+def _spin_data(model: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rng = np.random.default_rng(3)
+    q = np.geomspace(0.012, 0.12, 25)
+    out = []
+    for c, r in zip(XS, model_curves(model, q.tolist(), list(XS.values())), strict=True):
+        dr = 0.03 * r + 1e-6
+        out.append({"q": q.tolist(), "r": (r + rng.normal(0, 1, q.size) * dr).tolist(),
+                    "dr": dr.tolist(), "spin": XS[c], "label": c})
+    return out
+
+
+def _seeded_angles(model: list[dict[str, Any]], data: list[dict[str, Any]]) -> np.ndarray:
+    """The free angles (degrees) each chain starts at, one row per chain."""
+    s = refl_dream._Setup(model, data, None, "dr", 600, 0, 10, 1, 1)
+    target = Posterior(s.params, s.chans, s.masks, s.stack)
+    pop = start_ball(target, s.x0, s.n_chains, np.random.RandomState(1))
+    out = seed_orientations(s.params, s.x0, pop, target.residuals,
+                            lambda x: exact_jacobian(s.params, s.chans, s.masks, s.stack, x))
+    cols = [k for k, i in enumerate(s.params.free) if s.params.names[i].endswith("mangle")]
+    return np.asarray((s.params.lo + out * s.params.span)[:, cols])
+
+
+@pytest.mark.parametrize(("truth", "start", "kw"), [
+    ((10.0, 60.0), (10.0, 60.0), {}),  # mirroring one angle alone is another model
+    ((5.0, 90.0), (5.0, 90.0), {}),
+    ((-30.0, 50.0), (5.0, 50.0), {"b2": (0.0, 180.0)}),  # one twin is out of bounds
+    ((-60.0, 20.0), (90.0, 100.0), {"b2": (0.0, 180.0)}),
+    ((35.0, 70.0), (35.0, 70.0), {"expr": "2 * L1.mangle"}),  # a derived angle
+    ((180.0, 0.0), (0.0, 0.0), {"msld_min": -1e-6}),  # a moment free to go slightly negative
+])
+def test_every_chain_starts_at_the_truth_or_its_mirror_image(
+    truth: tuple[float, float], start: tuple[float, float], kw: dict[str, Any]
+) -> None:
+    data = _spin_data(_two_layers(*truth, expr=kw.get("expr")))
+    angles = _seeded_angles(_two_layers(*truth, start=start, **kw), data)
+    want = np.asarray(truth[: angles.shape[1]])
+
+    def apart(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+        return np.abs(180.0 - (180.0 - (a - b)) % 360.0).max(axis=1)
+
+    # all angles together: a row that mirrors only one of them is another model
+    assert np.minimum(apart(angles, want), apart(angles, -want)).max() < 10.0, angles
+
+
+def test_one_bad_channel_is_not_hidden_by_the_good_ones() -> None:
+    assert misfit(1400.0, 402, 2) is None
+    off = misfit(1400.0, 402, 2, [("a", 400.0, 400), ("b", 1000.0, 2)])
+    assert off is not None and " in b " in str(off["message"]) and off["n_points"] == 2
 
 
 # ── end to end ───────────────────────────────────────────────────────────────
@@ -290,6 +358,6 @@ def test_a_run_whose_model_cannot_fit_says_so_first_and_in_the_report() -> None:
     result = {"weighting": "dr", "parameters": [{"name": "L1.thickness", "value": 300.0}],
               "posterior": out}
     text = str(from_refl_fit(result).sections)
-    assert f"The model does not fit: {off['message']}" in text
+    assert f"Poor fit: {off['message']}" in text
     del out["misfit"]  # a result saved before the field existed
-    assert "The model does not fit:" not in str(from_refl_fit(result).sections)
+    assert "Poor fit:" not in str(from_refl_fit(result).sections)

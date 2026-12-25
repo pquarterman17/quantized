@@ -4,6 +4,7 @@ how its numbers are reported. Pure calc layer."""
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 
 import numpy as np
 from numpy.typing import NDArray
@@ -26,24 +27,33 @@ MISFIT_REDUCED = 4.0
 MISFIT_P = 1e-6
 
 
-def misfit(chi2: float, n_points: int, n_free: int) -> dict[str, float | int | str] | None:
-    """What to say when even the best draw is far from the data, else None."""
+def misfit(chi2: float, n_points: int, n_free: int,
+           channels: Sequence[tuple[str, float, int]] = ()) -> dict[str, float | int | str] | None:
+    """What to say when even the best draw is far from the data, else None.
+
+    ``channels`` holds ``(name, chi2, points)`` of each channel at that draw: one that is not
+    described at all can hide among many good points, so each is also judged on its own."""
     dof = max(n_points - n_free, 1)
-    limit = max(MISFIT_REDUCED, chi2_limit(dof, MISFIT_P))
-    reduced = chi2 / dof
-    if not math.isfinite(chi2) or reduced <= limit:
-        return None
-    return {
-        "chi2": float(chi2), "n_points": n_points, "reduced_chi2": float(reduced),
-        "limit": float(limit),
-        "message": (
-            f"The best chi-squared this run found is {chi2:.4g} on {n_points} points "
-            f"(reduced {reduced:.3g}; about 1 is expected, {limit:.3g} is the limit here). No "
-            "draw describes the data within its error bars, so these intervals are not the "
-            "uncertainty of a model that fits it: the model or a starting value is wrong, the "
-            "sampler is in a wrong solution, or the error bars are far too small."
-        ),
-    }
+    judged = [("", chi2, n_points, dof)]
+    if len(channels) > 1:
+        judged += [(f" in {name}", c, n, n) for name, c, n in channels]
+    for where, total, count, free in judged:
+        limit = max(MISFIT_REDUCED, chi2_limit(max(free, 1), MISFIT_P))
+        reduced = total / max(free, 1)
+        if math.isfinite(total) and reduced > limit:
+            return {
+                "chi2": float(total), "n_points": count, "reduced_chi2": float(reduced),
+                "limit": float(limit),
+                "message": (
+                    f"The best chi-squared this run found{where} is {total:.4g} on {count} "
+                    f"points (reduced {reduced:.3g}; about 1 is expected, {limit:.3g} is the "
+                    "limit here). No draw describes the data within its error bars, so these "
+                    "intervals are not the uncertainty of a model that fits it: the model or a "
+                    "starting value is wrong, the sampler is in a wrong solution, or the error "
+                    "bars are far too small."
+                ),
+            }
+    return None
 
 
 def check_reproduces(residuals: NDArray[np.float64], expect_chi2: float | None) -> float:

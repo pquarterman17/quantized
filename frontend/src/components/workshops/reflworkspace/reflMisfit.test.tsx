@@ -30,7 +30,7 @@ describe("a run that does not fit the data", () => {
 
   it("says the numbers beside the convergence verdict", () => {
     const record = { ...makeRecord(), posterior: posteriorSummary(converged(), DREAM_DEFAULTS, RAN) };
-    const line = "The model does not fit: best χ² 5877000 on 280 points (reduced 21000, limit 4). These intervals are not the uncertainty of a fitting model.";
+    const line = "The best fit is far from the data within its error bars: χ² 5877000 on 280 points (reduced 21000, limit 4). These intervals are not the uncertainty of a fitting model.";
     expect(misfitLine(record.posterior)).toBe(line);
     expect(dreamVerdict(record)).toBe(line);
     const run = { error: null, dream: { busy: false, error: null, progress: null } } as unknown as ReflWsRun;

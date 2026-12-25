@@ -181,7 +181,7 @@ export function useReflDream(datasets: Dataset[], rebuildFit: RebuildFit): ReflD
       setLive({ recordId: record.id, ranAt, result: res });
       const c = res.convergence;
       setStatus(
-        `reflectivity uncertainty for fit #${record.seq} — ${c.n_draws} draws, R-hat max ${c.rhat_max == null ? "n/a" : c.rhat_max.toFixed(3)}${c.converged ? "" : " (not converged)"}${res.misfit ? " — the model does not fit the data" : ""}`,
+        `reflectivity uncertainty for fit #${record.seq} — ${c.n_draws} draws, R-hat max ${c.rhat_max == null ? "n/a" : c.rhat_max.toFixed(3)}${c.converged ? "" : " (not converged)"}${res.misfit ? " — the best fit is far from the data" : ""}`,
       );
     } catch (e) {
       if (!mounted.current) return;

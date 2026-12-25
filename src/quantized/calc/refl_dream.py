@@ -71,6 +71,7 @@ from collections.abc import Callable
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 
 from quantized.calc.dream_seed import DreamCancelled, seed_reproducible, seeded_dream
 from quantized.calc.refl_domain import moment_notes, sign_notes, swap_notes
@@ -288,10 +289,16 @@ def sample_reflectivity(
         # The budget starts once this run holds the sampler, not while it waits.
         clock["end"] = None if deadline_s is None else time.monotonic() + deadline_s
         target.should_stop = stop
+
+        def jacobian(x: NDArray[np.float64]) -> NDArray[np.float64] | None:
+            if stop():  # the screen's derivatives are no model evaluation: checked here
+                raise DreamStop
+            return exact_jacobian(params, chans, masks, stack, x)
+
         try:
             start = seed_orientations(
                 params, x0, start_ball(target, x0, n_chains, stream), target.residuals,
-                lambda x: exact_jacobian(params, chans, masks, stack, x))
+                jacobian)
             # bumps counts the start population as n_chains draws toward
             # `draws + burn`, so it goes in the burn-in: sized without it, a
             # run ends a generation short (and keeps burn-in draws).
@@ -400,7 +407,14 @@ def sample_reflectivity(
                     or swap_notes(params, v_best, stack)[0])
     warnings.extend(moment_factor_sign_notes(params, v_best))
 
-    off = misfit(-2.0 * float(best_logp), n_points, n_free)
+    r_best = target.residuals(np.asarray(best_x, dtype=float))
+    sizes = [int(m.sum()) for m in masks]
+    per_channel = [
+        (str(c.get("label") or c.get("spin") or f"channel {n + 1}"), float(np.sum(part ** 2)), size)
+        for n, (c, part, size) in enumerate(zip(
+            channels, np.split(r_best, np.cumsum(sizes)[:-1]), sizes, strict=True))
+    ]
+    off = misfit(-2.0 * float(best_logp), n_points, n_free, per_channel)
     if off is not None:
         warnings.insert(0, str(off["message"]))
 

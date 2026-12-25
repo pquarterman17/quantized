@@ -28,7 +28,7 @@ export function shortCaveat(p: Pick<SavedPosterior, "convergence">, ctx: NameCon
 export function misfitLine(p: Pick<SavedPosterior, "misfit">): string | null {
   const m = p.misfit;
   if (!m) return null;
-  return `The model does not fit: best χ² ${Number(m.chi2.toPrecision(4))} on ${m.n_points} points (reduced ${Number(m.reduced_chi2.toPrecision(3))}, limit ${Number(m.limit.toPrecision(3))}). These intervals are not the uncertainty of a fitting model.`;
+  return `The best fit is far from the data within its error bars: χ² ${Number(m.chi2.toPrecision(4))} on ${m.n_points} points (reduced ${Number(m.reduced_chi2.toPrecision(3))}, limit ${Number(m.limit.toPrecision(3))}). These intervals are not the uncertainty of a fitting model.`;
 }
 
 /** The misfit factor between the intervals and the least-squares errors, as a chip line. */
