@@ -5,6 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
 import { replayResolution, sansQRefusal } from "../../../lib/fitResolution";
+import { templateFitRequest } from "../../../lib/fitTemplateReplay";
+import type { FitTemplateSettings } from "../../../lib/fitTemplates";
 import type { Dataset } from "../../../lib/types";
 import { useAnalysisSelection } from "../../../store/analysisSelection";
 import { useApp } from "../../../store/useApp";
@@ -33,6 +35,11 @@ describe("Curve Fit of a small-angle model on Q in 1/nm", () => {
   });
   it("refuses a saved fit's replay the same way", () => {
     expect(() => replayResolution(sheet("nm^-1"), { model: "SANS sphere", xKey: null }, [0, 1, 2])).toThrow(/1\/nm/);
+  });
+  it("refuses a fit template run as a pipeline step", async () => {
+    const template = { model: "SANS sphere", weight: "none", rows: [] } as unknown as FitTemplateSettings;
+    await expect(templateFitRequest(sheet("1/nm"), template)).rejects.toThrow(/1\/nm/);
+    await expect(templateFitRequest(sheet("1/Å"), template)).resolves.toMatchObject({ request: { model: "SANS sphere" } });
   });
   it("leaves 1/Å data, unstated units and other models alone", () => {
     expect(sansQRefusal(sheet("1/Å"), "SANS sphere", null)).toBeNull();
