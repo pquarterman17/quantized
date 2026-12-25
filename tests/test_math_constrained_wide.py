@@ -44,8 +44,9 @@ def test_wide_bounds_do_not_stop_a_free_minimum_short(
     assert res.point == pytest.approx(at, abs=1e-4)
 
 
-def test_a_wide_positive_range_reaches_the_minimum_of_x_minus_log_x() -> None:
-    res = minimize_constrained("x-log(x)", bounds={"x": (1e-9, 1e4)})
+@pytest.mark.parametrize("method", METHODS)
+def test_a_wide_positive_range_reaches_the_minimum_of_x_minus_log_x(method: str) -> None:
+    res = minimize_constrained("x-log(x)", bounds={"x": (1e-9, 1e4)}, method=method)
     assert res.point[0] == pytest.approx(1.0, abs=1e-3)
 
 
@@ -62,7 +63,22 @@ def test_a_steep_constraint_inside_a_box_stays_feasible() -> None:
     assert res.point == pytest.approx([math.log(2)] * 2, abs=1e-3)
 
 
-def test_a_distant_start_reaches_the_constrained_minimum() -> None:
-    res = minimize_constrained("x+y", ["x^2+y^2<=2"], guess={"x": 5000, "y": 5000})
+@pytest.mark.parametrize("method", METHODS)
+def test_a_distant_start_reaches_the_constrained_minimum(method: str) -> None:
+    res = minimize_constrained(
+        "x+y", ["x^2+y^2<=2"], guess={"x": 5000, "y": 5000}, method=method
+    )
     assert res.converged
     assert res.point == pytest.approx([-1.0, -1.0], abs=1e-4)
+
+
+def test_a_linear_programme_in_a_wide_box_reaches_its_vertex() -> None:
+    # vertices of x <= 4, 2y <= 12, 3x + 2y <= 18: the maximum of 3x + 5y is 36 at (2, 6)
+    res = minimize_constrained(
+        "3*x+5*y",
+        ["x<=4", "2*y<=12", "3*x+2*y<=18"],
+        bounds={"x": (0.0, 1e4), "y": (0.0, 1e4)},
+        sense="max",
+        method="trust-constr",
+    )
+    assert res.value == pytest.approx(36.0, abs=1e-3)

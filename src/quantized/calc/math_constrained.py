@@ -6,8 +6,9 @@ The objective and every constraint are text in the fit-equation language
 is an unknown; ``guess`` gives the starting value of each (a name with finite
 bounds and no guess starts at the middle of its bounds). ``bounds`` are
 optional and may cover only some unknowns. ``method`` is SLSQP or
-trust-constr (scipy). Both run on unknowns and values rescaled to order one,
-so the size of the numbers does not decide where they stop.
+trust-constr (scipy). Each start is solved twice, as typed and with unknowns and
+values rescaled to order one, so that the size of the numbers does not decide
+where the search stops.
 
 With ``starts > 1`` (all unknowns need finite bounds) further starting points
 are drawn from the box with a fixed seed. Candidates are ranked feasible first
@@ -160,6 +161,25 @@ def _value_scales(
     return out
 
 
+def _best(runs: Sequence[Any], sign: float, size: float) -> Any:
+    """The run ranked feasible first, then by objective value; among values that
+    agree to rounding, one whose solver reported success."""
+
+    def rank(r: Any) -> tuple[bool, float, float]:
+        value = sign * float(r[2][0])
+        bad = r[3] > 0.0
+        return (bad, float(r[3]) if bad else 0.0, value if np.isfinite(value) else np.inf)
+
+    top = min(runs, key=rank)
+    bad, miss, low = rank(top)
+    margin = 1e-6 * min(1.0, size) + 1e-12 * abs(low)
+    for r in sorted(runs, key=rank):
+        b, m, v = rank(r)
+        if r[0].success and b == bad and m == miss and v - low <= margin:
+            return r
+    return top
+
+
 def minimize_constrained(
     objective: str,
     constraints: Sequence[str] = (),
@@ -221,30 +241,32 @@ def minimize_constrained(
     in_at = [k + 1 for k, r in enumerate(rels) if r.op != "="]
     in_sign = np.array([-1.0 if rels[k - 1].op == "<=" else 1.0 for k in in_at])
 
-    # SLSQP and trust-constr stop on absolute tolerances: hand them unknowns and
-    # values of order one, whatever the size of the user's numbers.
+    # SLSQP and trust-constr stop on absolute tolerances. Each start is therefore
+    # solved twice, as typed and with unknowns and values rescaled to order one:
+    # either can stop short where the other does not, and the better point wins.
     base, unit = _variable_scales(x0, lo, hi)
     size = _value_scales(comp.evaluate, x0, lo, hi, unit)
-    lu, hu = (lo - base) / unit, (hi - base) / unit
+    plain = (np.zeros_like(x0), np.ones_like(x0), np.ones_like(size))
 
-    def raw(u: _Arr) -> _Arr:
-        return comp.evaluate(base + unit * u)
+    def solve(p0: _Arr, base: _Arr, unit: _Arr, size: _Arr, tight: bool) -> Any:
+        def raw(u: _Arr) -> _Arr:
+            return comp.evaluate(base + unit * u)
 
-    def fobj(u: _Arr) -> float:
-        val = float(raw(u)[0])
-        return sign * val / float(size[0]) if abs(val) < BIG else BIG
+        def fobj(u: _Arr) -> float:
+            val = float(raw(u)[0])
+            return sign * val / float(size[0]) if abs(val) < BIG else BIG
 
-    def f_eq(u: _Arr) -> _Arr:
-        return np.asarray(raw(u)[eq_at] / size[eq_at], dtype=float)
+        def f_eq(u: _Arr) -> _Arr:
+            return np.asarray(raw(u)[eq_at] / size[eq_at], dtype=float)
 
-    def f_in(u: _Arr) -> _Arr:  # >= 0 when satisfied
-        d = raw(u)[in_at]
-        return np.asarray(np.where(np.abs(d) >= BIG, -BIG, in_sign * d / size[in_at]), dtype=float)
+        def f_in(u: _Arr) -> _Arr:  # >= 0 when satisfied
+            d = raw(u)[in_at]
+            good = in_sign * d / size[in_at]
+            return np.asarray(np.where(np.abs(d) >= BIG, -BIG, good), dtype=float)
 
-    tol = FEASIBLE_TOL * np.minimum(1.0, size[1:])
-    runs: list[Any] = []
-    for p0 in pts:
         u0 = (p0 - base) / unit
+        lu, hu = (lo - base) / unit, (hi - base) / unit
+        jac: dict[str, Any] = {"jac": "3-point"} if tight else {}
         if method == "SLSQP":
             cons: list[dict[str, Any]] = []
             if eq_at:
@@ -259,42 +281,54 @@ def minimize_constrained(
                 fobj,
                 u0,
                 method="SLSQP",
-                jac="3-point",
                 bounds=sl_bounds,
                 constraints=cons,
-                options={"ftol": 1e-12, "maxiter": 500},
+                options={"ftol": 1e-12, "maxiter": 500} if tight else None,
+                **jac,
             )
         else:
             tc: list[NonlinearConstraint] = []
             if eq_at:
-                tc.append(NonlinearConstraint(f_eq, 0.0, 0.0, jac="3-point", hess=BFGS()))
+                tc.append(NonlinearConstraint(f_eq, 0.0, 0.0, hess=BFGS(), **jac))
             if in_at:
-                tc.append(NonlinearConstraint(f_in, 0.0, np.inf, jac="3-point", hess=BFGS()))
+                tc.append(NonlinearConstraint(f_in, 0.0, np.inf, hess=BFGS(), **jac))
+            tols = {"gtol": 1e-10, "xtol": 1e-12, "barrier_tol": 1e-10, "maxiter": 3000}
             with warnings.catch_warnings():  # scipy nags about BFGS on linear problems
                 warnings.simplefilter("ignore", UserWarning)
                 res = minimize(
                     fobj,
                     u0,
                     method="trust-constr",
-                    jac="3-point",
                     bounds=Bounds(lu, hu),
                     constraints=tc,
                     hess=BFGS(),
-                    options={"gtol": 1e-10, "xtol": 1e-12, "barrier_tol": 1e-10, "maxiter": 3000},
+                    options=tols if tight else None,
+                    **jac,
                 )
-        pt = np.clip(base + unit * np.asarray(res.x, dtype=float), lo, hi)
-        d = comp.evaluate(pt)
-        runs.append((res, pt, d, _violation(rels, d[1:], tol)))
+        return res, np.clip(base + unit * np.asarray(res.x, dtype=float), lo, hi)
+
+    tol = FEASIBLE_TOL * np.minimum(1.0, size[1:])
+    runs: list[Any] = []
+    for p0 in pts:
+        found: list[Any] = []
+        errors: list[Exception] = []
+        for scales, tight in ((plain, False), ((base, unit, size), True)):
+            try:
+                res, pt = solve(p0, *scales, tight)
+            except (ValueError, ArithmeticError, np.linalg.LinAlgError) as exc:
+                errors.append(exc)
+                continue
+            d = comp.evaluate(pt)
+            found.append((res, pt, d, _violation(rels, d[1:], tol)))
+        if not found:
+            raise errors[0]
+        runs.append(_best(found, sign, float(size[0])))
     ok = [r for r in runs if np.all(np.isfinite(r[1])) and abs(float(r[2][0])) < BIG]
     if not ok:
         raise ValueError("the expression is not finite anywhere the optimiser looked")
     feas = [r for r in ok if r[3] == 0.0]
 
-    def rank(r: Any) -> tuple[bool, float, float]:
-        bad = r[3] > 0.0
-        return (bad, float(r[3]) if bad else 0.0, sign * float(r[2][0]))
-
-    best = min(ok, key=rank)
+    best = _best(ok, sign, float(size[0]))
     res, point, d, _ = best
     viol = _violation(rels, d[1:], np.zeros(len(rels)))
     value = float(d[0])
