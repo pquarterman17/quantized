@@ -42,7 +42,8 @@
 // onRowClick (records L0.6's remembered workbook child on open).
 
 import { useEffect, useState } from "react";
-import { buildDatasetRowMenu, removeDatasetConfirmed } from "./datasetRowMenu";
+import { buildDatasetRowMenu } from "./datasetRowMenu";
+import { requestDatasetRemoval } from "../../lib/datasetRemoval";
 import DatasetRowPreview from "./DatasetRowPreview";
 import { DatasetRowControls, DatasetRowName, DatasetRowTags, OriginSheetChip } from "./DatasetRowParts";
 import { recordWorkbookOpen } from "./libraryOpen";
@@ -51,12 +52,13 @@ import Sparkline from "./Sparkline";
 import { isContextMenuKeyEvent } from "../../lib/contextActions";
 import type { WorkbookLibraryNode } from "../../lib/libraryHierarchy";
 import { innerTabIndex, type TreeItemProps } from "../../lib/libraryTreeNav";
-import { RENAME_ACTIVE_EVENT } from "../../lib/renameActive";
+import { RENAME_ACTIVE_EVENT, type RenameAsk } from "../../lib/renameActive";
 import type { Dataset } from "../../lib/types";
 import { renameCollapsedWorkbook } from "../../store/collapsedWorkbookActions";
 import { useApp } from "../../store/useApp";
 import ContextMenu from "../overlays/ContextMenu";
 import { Badge } from "../primitives";
+import { IconButton } from "../primitives/IconButton";
 
 interface Props {
   dataset: Dataset;
@@ -141,7 +143,7 @@ export default function DatasetRow({
   // event names claims it (once: a dataset listed twice, e.g. in a smart folder, opens one box).
   useEffect(() => {
     const onF2 = (ev: Event) => {
-      const ask = (ev as CustomEvent<{ id: string | null; hit: boolean }>).detail;
+      const ask = (ev as CustomEvent<RenameAsk>).detail;
       if (ask.hit || ask.id !== d.id) return;
       ask.hit = true;
       setRename(d.name);
@@ -332,10 +334,8 @@ export default function DatasetRow({
               <Badge tone="accent">{ch} ch</Badge>
               {showReorder && (
                 <>
-                  <button
-                    className="qz-icon-btn"
-                    title="Move up"
-                    aria-label="Move up"
+                  <IconButton
+                    label="Move up"
                     disabled={!canMoveUp}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -343,11 +343,9 @@ export default function DatasetRow({
                     }}
                   >
                     ▲
-                  </button>
-                  <button
-                    className="qz-icon-btn"
-                    title="Move down"
-                    aria-label="Move down"
+                  </IconButton>
+                  <IconButton
+                    label="Move down"
                     disabled={!canMoveDown}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -355,31 +353,28 @@ export default function DatasetRow({
                     }}
                   >
                     ▼
-                  </button>
+                  </IconButton>
                 </>
               )}
-              <button
-                className="qz-icon-btn"
-                title="Duplicate"
-                aria-label="Duplicate"
+              <IconButton
+                label="Duplicate"
                 onClick={(e) => {
                   e.stopPropagation();
                   void duplicateDataset(d.id);
                 }}
               >
                 ⧉
-              </button>
-              <button
-                className="qz-icon-btn"
-                title="Remove"
-                aria-label={`Remove ${d.name}`}
+              </IconButton>
+              <IconButton
+                description="Delete"
+                label={`Delete ${d.name}`}
                 onClick={(e) => {
                   e.stopPropagation();
-                  removeDatasetConfirmed(d);
+                  requestDatasetRemoval([d.id]);
                 }}
               >
                 ✕
-              </button>
+              </IconButton>
             </span>
           </div>
           {tagsEl}

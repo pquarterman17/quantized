@@ -175,7 +175,7 @@ export default function GraphBuilderPanel() {
             <Button
               variant="primary"
               size="sm"
-              disabled={!g.canPlot}
+              disabled={!g.canPlot} disabledReason={!g.canPlot && "Drop a column on an axis first."}
               onClick={g.createNewPlot}
               title="Create and focus a new editable plot"
               style={{ flex: 1 }}

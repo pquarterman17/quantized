@@ -12,6 +12,7 @@ import { is2DMap } from "../../../lib/mapdata";
 import { primaryChannel } from "../../../lib/plotdataExtras";
 import type { Dataset, LinkedCurve } from "../../../lib/types";
 import CurveSourcePicker, { type CurveBinding } from "./CurveSourcePicker";
+import { Button } from "../../primitives/ButtonSelect";
 
 function curveText(c: LinkedCurve, byId: Map<string, Dataset>): string {
   const ds = byId.get(c.datasetId);
@@ -82,8 +83,8 @@ export default function InsetLayerFields({
         {draft.curves.map((c, i) => (
           <li key={`${c.datasetId}-${c.xKey}-${c.yKey}-${i}`} style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <span style={{ flex: 1 }}>{curveText(c, byId)}</span>
-            <button type="button" className="qz-btn" aria-label={`Remove curve ${i + 1}`}
-              onClick={() => onChange({ curves: draft.curves.filter((_, k) => k !== i) })}>✕</button>
+            <Button type="button" aria-label={`Remove curve ${i + 1}`}
+              onClick={() => onChange({ curves: draft.curves.filter((_, k) => k !== i) })}>✕</Button>
           </li>
         ))}
       </ol>
@@ -92,10 +93,10 @@ export default function InsetLayerFields({
       ) : (
         <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
           <CurveSourcePicker label="New curve" sources={sources} value={adding} onChange={pick} />
-          <button type="button" className="qz-btn" disabled={!addOk}
+          <Button type="button" disabled={!addOk}
             onClick={() => addSource && onChange({ curves: [...draft.curves, newCurve(addSource, adding.xKey, adding.yKey)] })}>
             Add curve
-          </button>
+          </Button>
         </div>
       )}
       <label className="qzk-field-lbl" style={{ display: "flex", gap: 8, alignItems: "center" }}>

@@ -44,13 +44,12 @@ export interface PointerToolSlice {
    *  fraction flow, and a reset clears both (falling back to the corner
    *  `legendPos` the same figure apply already pinned). */
   setLegendXY: (xy: [number, number] | null) => void;
+  setLegendFrameXY: (xy: [number, number] | null) => void;
   /** Frame-anchored legend position (decode #52): the legend box TOP-LEFT as
    *  FRACTIONS of the plot FRAME (uPlot's plotting area) — see
-   *  `PlotView.legendFrameXY`'s doc for the origin/y-direction. Set by
-   *  `applyOriginFigure` (via `originLegendState`) when Origin's decoded
-   *  legend position lands inside the frame; null otherwise. Wins over
-   *  `legendXY` and the corner `legendPos` while set. No dedicated setter —
-   *  the apply spreads it directly and `setLegendXY` clears it. */
+   *  `PlotView.legendFrameXY`'s doc for the origin/y-direction. Wins over
+   *  `legendXY` and the corner `legendPos` while set. `applyOriginFigure` and a
+   *  hand drag write it directly; `setLegendFrameXY` is Graph Builder's. */
   legendFrameXY: [number, number] | null;
   /** User-sized legend box in CSS pixels; null keeps content-driven sizing.
    *  No store setter: only the lazy resize handles write it
@@ -102,6 +101,7 @@ export function createPointerToolSlice(set: SliceSet, get: SliceGet): PointerToo
     legendSize: null,
     // Clears the frame anchor too (decode #52) — see the interface doc.
     setLegendXY: (legendXY) => set({ legendXY, legendFrameXY: null }),
+    setLegendFrameXY: (legendFrameXY) => set({ legendFrameXY, legendXY: null }),
     axisLabelOffsets: {},
     setAxisLabelOffset: (axis, offset) => {
       get().recordHistory("move axis title");

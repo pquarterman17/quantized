@@ -139,26 +139,29 @@ function BaselinePanelBody() {
           alignItems: "center",
         }}
       >
-        {FIELDS[method].map((f) => (
-          <span key={f.key} style={{ display: "contents" }}>
-            <label className="qzk-field-lbl" style={{ margin: 0 }}>
-              {f.key === "maxWindowDeg" ? windowLabel(f.label, active, binding?.xKey ?? null) : f.label}
-            </label>
-            <NumberField
-              value={Number.isFinite(params[f.key] as number) ? (params[f.key] as number) : ""}
-              width={88}
-              step={f.step}
-              placeholder={f.placeholder}
-              onChange={(v) => {
-                if (f.allowEmpty && v.trim() === "") {
-                  setParams({ [f.key]: Number.NaN });
-                  return;
-                }
-                setParams({ [f.key]: Number(v) || 0 });
-              }}
-            />
-          </span>
-        ))}
+        {FIELDS[method].map((f) => {
+          const label = f.key === "maxWindowDeg" ? windowLabel(f.label, active, binding?.xKey ?? null) : f.label;
+          return (
+            <span key={f.key} style={{ display: "contents" }}>
+              <label className="qzk-field-lbl" style={{ margin: 0 }}>
+                {label}
+              </label>
+              <NumberField aria-label={label}
+                value={Number.isFinite(params[f.key] as number) ? (params[f.key] as number) : ""}
+                width={88}
+                step={f.step}
+                placeholder={f.placeholder}
+                onChange={(v) => {
+                  if (f.allowEmpty && v.trim() === "") {
+                    setParams({ [f.key]: Number.NaN });
+                    return;
+                  }
+                  setParams({ [f.key]: Number(v) || 0 });
+                }}
+              />
+            </span>
+          );
+        })}
       </div>
 
       {method === "modpoly" && (
@@ -183,7 +186,7 @@ function BaselinePanelBody() {
           <label className="qzk-field-lbl" style={{ marginTop: 10 }}>
             Interpolation
           </label>
-          <Select
+          <Select aria-label="Interpolation"
             options={ANCHOR_METHODS}
             value={params.anchorMethod}
             onChange={(e) => setParams({ anchorMethod: e.target.value })}
@@ -204,7 +207,7 @@ function BaselinePanelBody() {
       )}
 
       <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-        <Button variant="primary" size="sm" disabled={!active || busy} onClick={() => void compute()}>
+        <Button variant="primary" size="sm" disabled={!active || busy} disabledReason={!active ? "Select a dataset first." : busy && "Still working; wait for it to finish."} onClick={() => void compute()}>
           {busy ? "Estimating…" : "Estimate"}
         </Button>
         {method === "anchor" ? (

@@ -9,6 +9,7 @@ import type { RestoredSetup } from "../reflectivity/reflFitRestore";
 import type { ReflFitHistory } from "../reflectivity/useReflFitHistory";
 import SavedFitsCompare from "./SavedFitsCompare";
 import "./reflWsPanes.css";
+import { Button } from "../../primitives/ButtonSelect";
 
 export default function HistoryBar({
   history,
@@ -71,26 +72,26 @@ export default function HistoryBar({
       {selected && !pickerOnly && (
         <div className="qzk-wsr-actions">
           {(!wouldChange || wouldChange(fittedValues(selected.result.parameters as WsParamResult[]))) && (
-            <button type="button" className="qz-btn" disabled={!onApply || applyBlocked !== null} title={applyBlocked ?? undefined} onClick={() => onApply?.(fittedValues(selected.result.parameters as WsParamResult[]))}>
+            <Button type="button" disabled={!onApply || applyBlocked !== null} title={applyBlocked ?? undefined} onClick={() => onApply?.(fittedValues(selected.result.parameters as WsParamResult[]))}>
               Apply to model
-            </button>
+            </Button>
           )}
-          <button type="button" className="qz-btn" disabled={history.reporting} onClick={() => void history.addToReport(selected)}>
+          <Button type="button" disabled={history.reporting} onClick={() => void history.addToReport(selected)}>
             Add to report
-          </button>
-          <button type="button" className="qz-btn" disabled={!selected.curves} title="Draw the saved fitted curve over the data on its plot." onClick={history.showOverlay}>
+          </Button>
+          <Button type="button" disabled={!selected.curves} title="Draw the saved fitted curve over the data on its plot." onClick={history.showOverlay}>
             Overlay on data
-          </button>
-          <button type="button" className="qz-btn" disabled={!selected.curves || history.savedCurvesAdded} onClick={() => history.addSavedCurves()}>
+          </Button>
+          <Button type="button" disabled={!selected.curves || history.savedCurvesAdded} onClick={() => history.addSavedCurves()}>
             {history.savedCurvesAdded ? "Fit curves added" : "Add fit curves"}
-          </button>
-          <button type="button" className="qz-btn" disabled={!selected.curves} onClick={history.sendSavedToFigure}>
+          </Button>
+          <Button type="button" disabled={!selected.curves} onClick={history.sendSavedToFigure}>
             Send to figure page
-          </button>
+          </Button>
           {onRestore && (
-            <button type="button" className="qz-btn" onClick={history.restore}>
+            <Button type="button" onClick={history.restore}>
               Restore setup
-            </button>
+            </Button>
           )}
         </div>
       )}

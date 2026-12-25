@@ -60,7 +60,7 @@ export default function MagDerivedPane({ d }: { d: MagDerivedState }) {
         </>}
       </div>
       <div style={{ marginTop: 12 }}>
-        <Button variant="primary" size="sm" disabled={d.busy || d.problem !== null} onClick={() => void (fu ? d.createMomentFu() : d.createSusceptibility())}>
+        <Button variant="primary" size="sm" disabled={d.busy || d.problem !== null} disabledReason={d.problem ?? (d.busy && "Still working; wait for it to finish.")} onClick={() => void (fu ? d.createMomentFu() : d.createSusceptibility())}>
           {d.busy ? "Working…" : fu ? "Create μB per f.u. worksheet →" : "Create susceptibility worksheet →"}
         </Button>
       </div>

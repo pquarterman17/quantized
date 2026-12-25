@@ -10,10 +10,10 @@ import {
   exportFolderCsv,
   folderContents,
   openFolderProperties,
-  removeFolderWithDatasets,
   runTemplateOnFolder,
   selectFolderContents,
 } from "./folderOps";
+import { requestLibraryDelete } from "../../lib/datasetRemoval";
 import { applyCorrections as applyCorrectionsApi, exportConsolidated, fitModel, reportEmit } from "../../lib/api";
 import type { Dataset, DataStruct, FolderNode } from "../../lib/types";
 import { usePendingOps } from "../../store/pendingOps";
@@ -375,9 +375,9 @@ describe("runTemplateOnFolder pre-selects the folder's default template", () => 
   });
 });
 
-describe("removeFolderWithDatasets", () => {
+describe("delete folder and its datasets", () => {
   it("removes the folder subtree AND its datasets; outsiders survive", () => {
-    removeFolderWithDatasets(fld("grp"));
+    requestLibraryDelete({ kind: "folder", id: "grp", withContents: true });
     const s = useApp.getState();
     expect(s.datasets.map((d) => d.id)).toEqual(["d3"]);
     expect(s.folders).toEqual([]); // grp + sub both gone (cascade)

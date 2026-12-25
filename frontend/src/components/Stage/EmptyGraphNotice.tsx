@@ -1,6 +1,7 @@
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { NO_RESOLVED_CURVES_REASON } from "../../lib/linkedCurvesLite";
 import { useApp } from "../../store/useApp";
+import { Button } from "../primitives/ButtonSelect";
 
 // The stage's centred reason for a live graph that draws nothing (every curve
 // unresolved). Lazy: it renders only in that rare state.
@@ -24,7 +25,7 @@ function MapOnly({ datasetId }: { datasetId: string }) {
     <div className="qzk-ds-meta" role="status" data-map-only="" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", background: "var(--bg, #111)" }}>
       <div>
         <div>{kind === "picture" ? "This is a true-colour picture." : "This is a matrix."} It has no curves to plot: it is drawn on the Map tab.</div>
-        <button type="button" className="qz-btn" style={{ marginTop: 8 }} onClick={show}>Show the map</button>
+        <Button type="button" style={{ marginTop: 8 }} onClick={show}>Show the map</Button>
       </div>
     </div>
   );

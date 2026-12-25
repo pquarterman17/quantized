@@ -112,8 +112,8 @@ export default function RegionShadesCard() {
               <span style={{ flex: 1 }} />
               <Button size="sm" variant="ghost" aria-label={`Format shade ${i + 1}`} onClick={() => openFigureDialog({ kind: "regionShade", id: sh.id })}>Format…</Button>
               <IconButton
-                title="Remove"
-                aria-label={`Remove shade ${i + 1}`}
+                description="Remove"
+                label={`Remove shade ${i + 1}`}
                 onClick={() => removeRowSafely(containerRef.current, () => removeRegionShade(sh.id, true))}
                 onKeyDown={absorbStrayDeleteOnContainer}
               >
