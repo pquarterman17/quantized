@@ -16,8 +16,10 @@ import { useToasts } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { useImportBatch } from "../store/importBatch";
 import { useWorkingPaths } from "../store/workingPaths";
+import { answer, openUnsavedCloseDialog as asked } from "../test/saveQuestion";
 import { openRecentProject, useRecentProjectsCommands } from "./recentProjectsCommands";
 
+vi.mock("../components/overlays/UnsavedCloseDialog", () => import("../test/saveQuestion"));
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 vi.mock("../lib/desktopBridge", async (orig) => ({
   ...(await orig<typeof import("../lib/desktopBridge")>()),
@@ -60,6 +62,7 @@ const WS_WITH_BUNDLE_SOURCE = JSON.stringify({
 
 beforeEach(() => {
   vi.mocked(askConfirm).mockReset();
+  asked.mockReset().mockImplementation(() => answer("discard"));
   vi.mocked(pathState).mockReset();
   vi.mocked(readProject).mockReset();
   useImportBatch.setState({ running: false });
@@ -189,12 +192,12 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
   it("ok + non-empty session: confirms before replacing, same as Open workspace", async () => {
     vi.mocked(pathState).mockResolvedValue("ok");
     vi.mocked(readProject).mockResolvedValue({ path: "/p/workspace.dwk", content: WS });
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     useApp.setState({ datasets: [{ id: "a", name: "a.dat", data: { time: [0], values: [[1]], labels: ["y"], units: [""], metadata: {} } }] });
     useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/workspace.dwk");
     renderHook(() => useRecentProjectsCommands());
     await act(async () => { action("recent-project-/p/workspace.dwk").run(); });
-    expect(askConfirm).toHaveBeenCalledOnce();
+    expect(asked).toHaveBeenCalledOnce();
   });
 
   // DEFECT A (Sol audit P1-6): reopening a Recent Projects entry now flows
@@ -215,7 +218,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
   it("does NOT refresh the Recent Projects entry when the replace confirm is declined (DEFECT A)", async () => {
     vi.mocked(pathState).mockResolvedValue("ok");
     vi.mocked(readProject).mockResolvedValue({ path: "/p/workspace.dwk", content: WS });
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     useApp.setState({
       datasets: [{ id: "a", name: "a.dat", data: { time: [0], values: [[1]], labels: ["y"], units: [""], metadata: {} } }],
     });
@@ -223,7 +226,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
     const before = useRecentProjects.getState().recentProjects[0].at;
     renderHook(() => useRecentProjectsCommands());
     await act(async () => { action("recent-project-/p/workspace.dwk").run(); });
-    expect(askConfirm).toHaveBeenCalledOnce();
+    expect(asked).toHaveBeenCalledOnce();
     expect(useRecentProjects.getState().recentProjects[0].at).toBe(before); // untouched
   });
 
@@ -321,13 +324,19 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
 
     it("a located file that the user then declines to load leaves the recents list untouched (DEFECT A)", async () => {
       vi.mocked(pathState).mockResolvedValue("missing");
-      vi.mocked(askConfirm).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
-      vi.mocked(openProject).mockResolvedValue({ path: "/p/new/renamed.dwk", content: WS });
+      // Accepted up front; the project then changes while the dialogs are open, so it is asked again.
+      asked.mockReturnValueOnce(answer("discard")).mockReturnValueOnce(answer("cancel"));
+      vi.mocked(askConfirm).mockResolvedValueOnce(true);
+      vi.mocked(openProject).mockImplementation(async () => {
+        useApp.getState().markProjectDirty();
+        return { path: "/p/new/renamed.dwk", content: WS };
+      });
       useApp.setState({ datasets: [{ id: "a", name: "a.dat", data: { time: [0], values: [[1]], labels: ["y"], units: [""], metadata: {} } }] });
       useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/old/workspace.dwk");
       renderHook(() => useRecentProjectsCommands());
       await act(async () => { action("recent-project-/p/old/workspace.dwk").run(); });
-      expect(askConfirm).toHaveBeenCalledTimes(2);
+      expect(asked).toHaveBeenCalledTimes(2);
+      expect(askConfirm).toHaveBeenCalledOnce(); // Locate…
       expect(useRecentProjects.getState().recentProjects.map((r) => r.path)).toEqual(["/p/old/workspace.dwk"]);
       expect(useApp.getState().currentProject).toBeNull();
     });

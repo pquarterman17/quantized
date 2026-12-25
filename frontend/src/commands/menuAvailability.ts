@@ -117,6 +117,7 @@ const RULES: Record<string, Rule> = {
   "named-ranges": noDatasets,
   "export-animation": noDatasets,
   "save-workspace": emptyProject,
+  "close-project": { off: (s) => emptyProject.off(s) && !s().currentProject && !s().browserFileName, why: NEEDS_DATASET },
   "save-workspace-quick": emptyProject,
   "insert-sheet-graph": {
     off: (s) => !s().activeId || !(s().editableFigures.length > 0 || s().plotWindows.some((w) => w.kind === "plot")),

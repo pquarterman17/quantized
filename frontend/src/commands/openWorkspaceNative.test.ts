@@ -18,7 +18,9 @@ import { WORKSPACE_FORMAT } from "../lib/workspace";
 import { useRecentProjects } from "../store/recentProjects";
 import { useApp } from "../store/useApp";
 import { useWorkingPaths } from "../store/workingPaths";
+import { answer, openUnsavedCloseDialog as asked } from "../test/saveQuestion";
 
+vi.mock("../components/overlays/UnsavedCloseDialog", () => import("../test/saveQuestion"));
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 vi.mock("../lib/openFilePicker", async (orig) => ({
   ...(await orig<typeof import("../lib/openFilePicker")>()),
@@ -79,6 +81,7 @@ async function settle() {
 }
 
 beforeEach(() => {
+  asked.mockReset().mockImplementation(() => answer("discard"));
   vi.mocked(askConfirm).mockReset();
   vi.mocked(openFilePicker).mockReset();
   setShell(null);
@@ -182,12 +185,12 @@ describe("open-workspace — native branch", () => {
   });
 
   it("remembers nothing when the replace confirm is declined (DEFECT A rule, applied to the working path)", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     useApp.setState({ datasets: [{ id: "a", name: "a.dat", data: { time: [0], values: [[1]], labels: ["y"], units: [""], metadata: {} } }] });
     setShell({ open_project_file: async () => ({ path: "/other/x.dwk", content: WS }) });
     run("open-workspace");
     await settle();
-    expect(askConfirm).toHaveBeenCalledOnce();
+    expect(asked).toHaveBeenCalledOnce();
     expect(useWorkingPaths.getState().current).toBe("");
     expect(useRecentProjects.getState().recentProjects).toHaveLength(0);
   });
@@ -227,13 +230,13 @@ describe("open-workspace — native branch", () => {
 
   it("a native pick still asks to confirm replacing a non-empty session, same as the picker path", async () => {
     setShell({ open_project_file: async () => ({ path: "/p/workspace.dwk", content: WS }) });
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     useApp.setState({
       datasets: [{ id: "a", name: "a.dat", data: { time: [0], values: [[1]], labels: ["y"], units: [""], metadata: {} } }],
     });
     run("open-workspace");
     await settle();
-    expect(askConfirm).toHaveBeenCalledOnce();
+    expect(asked).toHaveBeenCalledOnce();
     // DEFECT A (Sol audit P1-6): declined — the FILE was opened and read
     // successfully, but the replace itself was never applied, so the recent
     // entry must NOT be recorded either. Recording on a mere successful
@@ -250,13 +253,13 @@ describe("open-workspace — native branch", () => {
   // proving the push is gated on acceptance rather than simply removed.
   it("a native pick's recent entry IS recorded once the confirm is accepted", async () => {
     setShell({ open_project_file: async () => ({ path: "/p/workspace.dwk", content: WS }) });
-    vi.mocked(askConfirm).mockResolvedValue(true);
+    asked.mockImplementation(() => answer("discard"));
     useApp.setState({
       datasets: [{ id: "a", name: "a.dat", data: { time: [0], values: [[1]], labels: ["y"], units: [""], metadata: {} } }],
     });
     run("open-workspace");
     await settle();
-    expect(askConfirm).toHaveBeenCalledOnce();
+    expect(asked).toHaveBeenCalledOnce();
     const recent = useRecentProjects.getState().recentProjects;
     expect(recent).toHaveLength(1);
     expect(recent[0]).toMatchObject({ name: "workspace.dwk", path: "/p/workspace.dwk" });
@@ -289,7 +292,7 @@ describe("append-workspace — native branch", () => {
     expect(openFilePicker).not.toHaveBeenCalled();
     // append-workspace never gates on askConfirm (unlike open/open-safe) —
     // it merges into the existing library rather than replacing it.
-    expect(askConfirm).not.toHaveBeenCalled();
+    expect(asked).not.toHaveBeenCalled();
     expect(useApp.getState().datasets.some((d) => d.name === "r1.dat")).toBe(true);
   });
 

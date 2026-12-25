@@ -42,7 +42,7 @@ async function saveAndReopen(page: Page, browser: Browser, datasets: number, sho
   const fresh = await (await browser.newContext()).newPage();
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open project…", exact: true }).click(), savedPath!);
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open…", exact: true }).click(), savedPath!);
   await waitForDatasetCount(fresh, datasets);
   await expect.poll(async () => (await snap(fresh))?.rows ?? 0, { timeout: 15_000 }).toBeGreaterThan(0);
   // The smoothing is a lazy follow-up of the reopen: give the name, which arrives with it, time to land (a curve
