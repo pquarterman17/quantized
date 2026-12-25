@@ -312,7 +312,7 @@ export function sanitizeAnalysisResults(value: unknown, warnings?: string[]): An
         typeof producer.version !== "number" || !Number.isInteger(producer.version) || producer.version < 1 ||
         sourceRefs === null || outputRefs === null || warningList === null ||
         typeof raw.createdAt !== "string" || !raw.createdAt) {
-      if (raw && typeof raw.name === "string") warnings?.push(`analysis result "${raw.name}" could not be read and was dropped`);
+      warnings?.push(`${typeof raw?.name === "string" ? `analysis result "${raw.name}"` : "a saved analysis result"} could not be read and was dropped`);
       continue;
     }
     ids.add(raw.id);

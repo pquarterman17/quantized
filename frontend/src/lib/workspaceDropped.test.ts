@@ -13,6 +13,24 @@ describe("damaged and newer files", () => {
     expect(ws.migrationWarnings).toContain("2 collection entries could not be read; saving over this file would remove them");
   });
 
+  it.each([
+    ["editableFigures", "1 figure entry"],
+    ["savedSampleProfiles", "1 sample profile entry"],
+    ["savedRecodeMappings", "1 recode mapping entry"],
+    ["projectNotes", "1 project note entry"],
+    ["analysisResults", "a saved analysis result"],
+  ])("says so for %s", (key, words) => {
+    const { migrationWarnings } = parseWorkspace(doc({ [key]: [{ nonsense: true }] }));
+    expect(migrationWarnings).toHaveLength(1);
+    expect(migrationWarnings[0]).toContain(`${words} could not be read`);
+  });
+
+  it("counts an entry its reader already named once", () => {
+    const { migrationWarnings } = parseWorkspace(doc({ editableFigures: [{ schema: "quantized.figure", version: 99, id: "f" }] }));
+    expect(migrationWarnings).toHaveLength(1);
+    expect(migrationWarnings.join()).not.toContain("entry could not be read");
+  });
+
   it("names a report entry with no id", () => {
     expect(parseWorkspace(doc({ reports: [{ nonsense: true }] })).migrationWarnings).toEqual(["a saved report entry could not be read and was dropped"]);
   });
