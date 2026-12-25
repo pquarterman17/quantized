@@ -18,6 +18,9 @@ const searchOpen = (page: Page) =>
 async function opens(page: Page, chord: string, name: RegExp): Promise<void> {
   await page.keyboard.press(chord);
   await expect(page.getByRole("dialog", { name })).toBeVisible();
+  // Wait on state: a dialog takes focus in the same step that makes Escape its own. WebKit can paint it a
+  // moment earlier, and an Escape sent then reaches the page behind it (measured: 5 of 10 runs).
+  await expect.poll(() => page.evaluate(() => document.activeElement?.closest("[role=dialog]") !== null)).toBe(true);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name })).toBeHidden();
 }
@@ -97,6 +100,7 @@ test("the shortcut sheet searches, and a tool's ? opens beside it @core", async 
   await pop.getByRole("button", { name: "Full help" }).click();
   await expect(page.getByRole("dialog", { name: /^Help$/ })).toBeVisible();
   await expect(pop).toBeHidden();
+  await expect.poll(() => page.evaluate(() => document.activeElement?.closest("[role=dialog]")?.querySelector("h2")?.textContent)).toBe("Help"); // as in opens()
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: /^Help$/ })).toBeHidden();
   await expect(help).toBeFocused();
