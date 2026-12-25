@@ -69,6 +69,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Curie-Weiss batch ignored "Also fit χ₀" and reported the plain fit.
 - Curie-Weiss with "Also fit χ₀": the R² shown was that of the plain 1/χ line, not of the fit reported beside it.
 - Magnetometry Units: a unit declared for a column with no unit stayed selected on the next worksheet.
+- Figures made from an Origin `.opju` graph that has two Y scales in one layer: the curves of the second scale were drawn against the first, so values read off that axis were wrong.
 
 ### Changed
 
