@@ -9,6 +9,7 @@ export const DOMAIN_NOTE_TOPIC = "Domain degeneracies";
 const NOTES: readonly (readonly [RegExp, string])[] = [
   [/^the two stacks can trade places/, "The two stacks can trade places: which is which is not determined."],
   [/^the data cannot tell the sign of the angles/, "The sign of the angles is not determined: the mirror image fits as well."],
+  [/^the orientation is not determined/, "The orientation is not determined: another set of angles fits as well."],
   [/^the angles of the two domains .* with the same size of moment in every layer/, "Same size of moment in both domains: the share and the angles cannot be fitted together."],
   [/^the angles of the two domains .* with the same size of moment/, "The share and the angles cannot be fitted together: fix one angle or let the factor differ from 1."],
   [/^the angles of the two domains .* and the share cannot all be fitted/, "Both angles and the share cannot be fitted together: fix one angle."],
