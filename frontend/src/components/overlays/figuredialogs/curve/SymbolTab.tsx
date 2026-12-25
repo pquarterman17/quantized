@@ -18,7 +18,7 @@ import { tabRow, type CurveTabProps } from "./curveTabProps";
 import SymbolShapePicker, { chosenShape, shapePatch } from "./SymbolShapePicker";
 
 const INSIDES: { value: string; label: string }[] = [
-  { value: "", label: "Plain" }, { value: "dot", label: "Dot" }, { value: "plus", label: "Plus" }, { value: "cross", label: "Cross" },
+  { value: "", label: "Plain" }, { value: "dot", label: "Dot" }, { value: "smalldot", label: "Small dot" }, { value: "plus", label: "Plus" }, { value: "cross", label: "Cross" },
   { value: "hline", label: "Horizontal line" }, { value: "vline", label: "Vertical line" }, { value: "halfleft", label: "Half left" },
   { value: "halfright", label: "Half right" }, { value: "halftop", label: "Half up" }, { value: "halfbottom", label: "Half down" },
 ];

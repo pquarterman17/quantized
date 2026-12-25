@@ -56,6 +56,7 @@ def packed_layer_curves(
     off_sheet: Mapping[int, str] | None,
     omitted: list[tuple[int, dict[str, str]]],
     gates: SheetGates | None,
+    plots: list[tuple[str, str, str]] | None = None,
 ) -> list[dict[str, str | float]]:
     """The curves of page ``page`` in the attachment that holds file offset ``start`` (a layer
     anchor), bound through the usual binder on its unpacked bytes; ``[]`` where ``start`` lies in
@@ -70,7 +71,7 @@ def packed_layer_curves(
             for i, (at, name) in enumerate(pages):
                 if page and name == page:
                     return extract_curves_by_id(
-                        raw, at, starts[i + 1], table, off_sheet, omitted, gates, None
+                        raw, at, starts[i + 1], table, off_sheet, omitted, gates, None, plots
                     )
             return []
     return []
