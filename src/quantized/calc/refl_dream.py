@@ -80,7 +80,11 @@ from quantized.calc.refl_dream_bands import PERCENTILES, derived_posteriors, pos
 from quantized.calc.refl_dream_check import check_reproduces, finite, interval, misfit, stray
 from quantized.calc.refl_dream_magnetic import angle_table_notes
 from quantized.calc.refl_dream_model import DreamStop, Posterior, start_ball
-from quantized.calc.refl_dream_start import screening_cost, seed_orientations
+from quantized.calc.refl_dream_start import (
+    equivalent_notes,
+    screening_cost,
+    seed_orientations,
+)
 from quantized.calc.refl_grad import exact_jacobian
 from quantized.calc.refl_graded import model_stack
 from quantized.calc.refl_instrument import check_instrument
@@ -409,6 +413,8 @@ def sample_reflectivity(
     warnings.extend(moment_factor_sign_notes(params, v_best))
 
     r_best = target.residuals(np.asarray(best_x, dtype=float))
+    warnings.extend(equivalent_notes(params, np.asarray(best_x, dtype=float), r_best,
+                                     target.residuals))
     sizes = [int(m.sum()) for m in masks]
     per_channel = [
         (str(c.get("label") or c.get("spin") or f"channel {n + 1}"), float(np.sum(part ** 2)), size)

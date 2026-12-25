@@ -15,7 +15,8 @@ cannot leave it either, and would sit in the posterior as if it belonged there.
 Twins (two points that predict the same data: a stack and its mirror image, a negative
 moment and its reverse) are found by comparing the predictions, never assumed from the
 names, bounds or ties. One of each set is kept, the fit's own or else the nearest to it, so
-that one table does not hold two mirror images whose median describes neither. A point the
+that one table does not hold two mirror images whose median describes neither; the ones left out
+are named in the result (``refl_domain.sign_notes``, :func:`equivalent_notes`). A point the
 polish found is used as it is: changing one angle of it would be another model.
 
 Only the starting population changes, so DREAM's stationary distribution does not. With no
@@ -42,8 +43,8 @@ from scipy.optimize import least_squares
 from quantized.calc.refl_fit_verdict import chi2_limit
 from quantized.calc.refl_model import ReflParams
 
-__all__ = ["MAX_ORIENTATIONS", "MAX_POLISH", "POLISH_EVALUATIONS", "screening_cost",
-           "seed_orientations"]
+__all__ = ["MAX_ORIENTATIONS", "MAX_POLISH", "POLISH_EVALUATIONS", "equivalent_notes",
+           "screening_cost", "seed_orientations"]
 
 _ANGLE = re.compile(r"^(?:S[0-9]+\.)?(?:(?:B\.)?L(?:0|[1-9][0-9]*)\.mangle|mix\.moment_angle)$",
                     re.ASCII)
@@ -112,8 +113,9 @@ def screening_cost(params: ReflParams) -> int:
         return 0
     starts = len(_combinations([len(_COPIES)] * n_angles))
     polished = 1 + min(MAX_POLISH, starts)
-    # per starting point: itself and its mirror image; per polish: trials and derivatives
-    return 2 * (starts + 1) + polished * POLISH_EVALUATIONS * (params.x0().size + 2)
+    # per starting point: itself, its mirror image, and its copy at the best draw
+    # (:func:`equivalent_notes`); per polish: trials and derivatives
+    return 3 * (starts + 1) + polished * POLISH_EVALUATIONS * (params.x0().size + 2)
 
 
 def _polish(residuals: Residuals, jacobian: Jacobian, x: NDArray[np.float64]) -> Found:
@@ -287,3 +289,38 @@ def seed_orientations(params: ReflParams, x0: NDArray[np.float64], pop: NDArray[
             out[row] = np.clip(moved, 0.0, 1.0)
             row += 1
     return out
+
+
+def equivalent_notes(params: ReflParams, x: NDArray[np.float64], r: NDArray[np.float64],
+                     residuals: Residuals) -> list[str]:
+    """A warning when an antiparallel copy of some angles predicts the same data as ``x`` (whose
+    residuals are ``r``), else nothing.
+
+    Spin-flip channels alone depend on the size of ``sin(angle)``, so 30 and 150 degrees are one
+    prediction. The run shows one of such a set, so the others have to be named. Negated angles
+    are another matter, which ``calc.refl_domain.sign_notes`` reports; a copy that differs from
+    ``x`` only by signs, or by less than a degree (180 - a near 90), is not listed here."""
+    angles = _Angles(params, x)
+    if not angles.columns:
+        return []
+    here = [angles.degrees(x, k) for k in angles.columns]
+    same: list[tuple[int, str]] = []  # sign changes, then the values
+    for combo in _combinations([len(_COPIES)] * len(here)):
+        there = [_COPIES[c][0] * a + _COPIES[c][1] for a, c in zip(here, combo, strict=True)]
+        if all(min(abs(_wrap(b - a)), abs(_wrap(b + a))) < 1.0
+               for a, b in zip(here, there, strict=True)):
+            continue
+        copy = x.copy()
+        if not all([angles.put(copy, k, b) for k, b in zip(angles.columns, there, strict=True)]):
+            continue
+        if _twins(r, residuals(copy)):
+            flips = sum(_wrap(a) * _wrap(b) < 0 for a, b in zip(here, there, strict=True))
+            same.append((flips, ", ".join(
+                f"{params.names[params.free[k]]} = {angles.degrees(copy, k):.4g}"
+                for k in angles.columns)))
+    if not same:
+        return []
+    values = min(same, key=lambda found: found[0])[1]
+    return [f"the orientation is not determined: {values} (degrees) predicts the same data as the "
+            "best draw, and the table may show only one of the two. Bound the angle to the one "
+            "you expect, or add a channel that tells them apart"]

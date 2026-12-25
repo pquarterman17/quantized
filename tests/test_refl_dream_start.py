@@ -18,7 +18,7 @@ from quantized.calc import refl_dream, refl_dream_start
 from quantized.calc.refl_dream import plan_sampling, sample_reflectivity
 from quantized.calc.refl_dream_check import misfit, stray
 from quantized.calc.refl_dream_model import Posterior, start_ball
-from quantized.calc.refl_dream_start import screening_cost, seed_orientations
+from quantized.calc.refl_dream_start import equivalent_notes, screening_cost, seed_orientations
 from quantized.calc.refl_fit import fit_reflectivity, model_curves
 from quantized.calc.refl_grad import exact_jacobian
 from quantized.calc.refl_model import ReflParams
@@ -353,6 +353,45 @@ def test_the_start_does_not_change_the_posterior(
     got = [row["interval68"][0], row["median"], row["interval68"][1]]
     np.testing.assert_allclose(got, want, atol=1.5)
     assert want[2] - want[0] > 8.0  # wide enough for the comparison to mean something
+
+
+# ── orientations the data cannot tell apart ──────────────────────────────────
+
+def _undetermined(out: dict[str, Any]) -> list[str]:
+    return [w for w in out["warnings"] if w.startswith("the orientation is not determined")]
+
+
+def test_spin_flip_data_alone_name_the_other_orientation_that_fits() -> None:
+    """One spin-flip channel depends on the size of sin(angle): 30 and 150 are one prediction.
+    The run settles in one of them, so the result has to name the other."""
+    chans = [c for c in _data(30.0) if c["spin"] == "+-"]
+    out = _run(_model(30.0, 90.0), chans, 3)
+    shown = abs(out["parameters"][0]["median"])
+    (note,) = _undetermined(out)
+    named = float(note.split("L1.mangle = ")[1].split(" ")[0])
+    assert min(abs(shown - 30.0), abs(shown - 150.0)) < 3.0
+    assert abs(named) == pytest.approx(180.0 - shown, abs=1.0)
+    # the four cross sections do tell them apart
+    assert _undetermined(_run(_model(30.0, 90.0), _data(30.0), 3)) == []
+
+
+@pytest.mark.parametrize(("truth", "bounds", "said"), [
+    (40.0, (-180.0, 180.0), "L1.mangle = 140 "),  # the same sign first, not -140
+    (-40.0, (-180.0, 180.0), "L1.mangle = -140 "),
+    (40.0, (0.0, 90.0), None),  # the bounds already choose
+    (90.2, (0.0, 180.0), None),  # 89.8 is the same solution for a reader
+])
+def test_which_equivalent_orientation_is_named(
+    truth: float, bounds: tuple[float, float], said: str | None
+) -> None:
+    params = _params("L1.mangle", bounds=bounds)
+    x = np.array([(truth - bounds[0]) / (bounds[1] - bounds[0])])
+
+    def residuals(z: np.ndarray) -> np.ndarray:
+        return np.asarray([100.0 * np.sin(np.radians(params.lo[0] + z[0] * params.span[0])) ** 2])
+
+    notes = equivalent_notes(params, x, residuals(x), residuals)
+    assert (said is None and notes == []) or (said is not None and said in notes[0])
 
 
 # ── misfit ───────────────────────────────────────────────────────────────────
