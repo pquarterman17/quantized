@@ -69,3 +69,27 @@ def test_an_older_recipe_refuses_a_file_where_the_position_is_taken() -> None:
     # the recording layout still runs as it always did
     run = _run(TWO_FORMULAS, _data(X**2, X, labels="a b"), expects=_expects("a", "b", full=False))
     np.testing.assert_array_equal(run.data.values[:, 3], 2 * (X**2 + X))
+
+
+def test_a_null_correction_setting_is_not_set_as_in_the_app() -> None:
+    run = _run([("correction", {"params": {"yOff": 1, "xTrimMin": None}})], _data(X, labels="a"))
+    np.testing.assert_array_equal(run.data.values[:, 0], X - 1)
+
+
+def test_an_unknown_correction_refuses_the_recipe() -> None:
+    with pytest.raises(ValueError, match="unsupported correction"):
+        _run([("correction", {"params": {"yOff": 1, "newThing": 3}})], _data(X, labels="a"))
+
+
+def test_every_correction_the_app_can_send_is_known_headless() -> None:
+    from quantized.recipe_params import _CORRECTION_KEYS
+    from quantized.routes.corrections import CorrectionParams
+
+    wire = {f.alias for f in CorrectionParams.model_fields.values()}
+    assert wire <= _CORRECTION_KEYS
+
+
+def test_a_fit_on_another_number_of_points_than_recorded_says_so() -> None:
+    step = {"model": "Linear", "yKey": 0, "p0": None, "nPoints": 7, "statsVersion": 2}
+    run = _run([("fit", step)], _data(X, labels="a"))
+    assert any("fit 10 points; the app fit 7" in w for w in run.warnings)

@@ -55,6 +55,16 @@ _STEP_KEYS = {
     )),
 }
 
+#: Every correction parameter (the wire names of routes/corrections.CorrectionParams).
+_CORRECTION_KEYS = frozenset((
+    "xOff", "yOff", "bgSlope", "bgInt", "bgPoly", "xTrimMin", "xTrimMax", "isNeutron", "isMag",
+    "fieldUnit", "momentUnit", "momentColumns", "sampleMass", "sampleVolume", "smoothEnabled",
+    "smoothWindow", "smoothMethod", "smoothPolyOrder", "normMethod", "normReferenceValue",
+    "normReferenceMin", "normReferenceMax", "detrendOrder", "derivativeMode", "signalChannels",
+    "dropYUncertainty", "bgAnchors", "bgAnchorMethod", "footprintW", "footprintL",
+    "footprintTwoTheta", "xScale", "yScale",
+))  # fmt: skip
+
 _RESAMPLE_METHODS = ("linear", "pchip", "spline", "makima")
 _SIGOP_METHODS = (
     "median", "despike", "lowess", "convolve", "deconvolve", "hilbert", "ifft",
@@ -81,6 +91,11 @@ def step_params_problem(kind: str, raw: Mapping[str, Any]) -> str | None:
     unknown = sorted(str(k) for k in raw if k not in known)
     if unknown:
         return f"unsupported parameter(s) {', '.join(unknown)}: this version cannot replay them"
+    if kind == "correction" and isinstance(raw.get("params"), Mapping):
+        unknown = sorted(str(k) for k in raw["params"] if k not in _CORRECTION_KEYS)
+        if unknown:
+            listed = ", ".join(unknown)
+            return f"unsupported correction(s) {listed}: this version cannot replay them"
     if kind != "fit":
         return None
     for key in ("p0", "lower", "upper", "fixed", "constraints", "autoStart"):

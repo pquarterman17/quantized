@@ -380,7 +380,8 @@ def run_recipe(
                 interp = str(p["bg"].get("interp", "linear")) if bg is not None else "linear"
                 base = qz.apply_corrections(
                     raw,
-                    dict(p.get("params") or {}),
+                    # A null is "not set", as the app's route reads it.
+                    {k: v for k, v in (p.get("params") or {}).items() if v is not None},
                     bg_dataset=bg,
                     bg_interp=interp,
                     error_bindings=roles,
@@ -394,6 +395,11 @@ def run_recipe(
                     run.warnings.append(
                         f"{label}: recorded with the legacy (v1) fit statistics; "
                         "this uses the current ones"
+                    )
+                if isinstance(p.get("nPoints"), int) and n_fit != p["nPoints"]:
+                    run.warnings.append(
+                        f"{label}: fit {n_fit} points; the app fit {p['nPoints']} when recorded "
+                        "(rows excluded or filtered in the app are not recorded)"
                     )
                 run.log.append(f"{label}: fit {n_fit} points, R2={fit.get('R2', math.nan):.6g}")
                 continue
