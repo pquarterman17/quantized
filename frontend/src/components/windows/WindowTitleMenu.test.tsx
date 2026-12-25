@@ -26,8 +26,8 @@ describe("window title menu", () => {
   it("lists the window's commands", () => {
     open();
     expect(top()).toEqual([
-      "Save editable figure", "Save editable figure as…", "Duplicate window", "Change data", "Maximize window",
-      "Pin window", "Link group", "Background", "Close window", "Help with plot windows…",
+      "Save figure", "Save figure as…", "Duplicate window", "Change data", "Maximize window",
+      "Pin window", "Link group", "Background", "Close window", "Help with graph windows…",
     ]);
   });
 

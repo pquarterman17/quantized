@@ -81,10 +81,10 @@ const MAG_UNITS = new Set(["A/m", "kA/m", "emu/cm³", "emu/g"]);
 export function isothermUnitProblem(fieldUnit: string, magnetizationUnit: string): string | null {
   if (!MAG_UNITS.has(canonicalMagUnit(magnetizationUnit))) {
     return `The response unit "${magnetizationUnit || "(blank)"}" is not normalized, and isotherms need magnetization per volume or per mass `
-      + `(A/m, kA/m, emu/cm3 or emu/g). Set it in Magnetometry tools > Units (normalize by sample volume or mass), then create the isotherms again.`;
+      + `(A/m, kA/m, emu/cm3 or emu/g). Set it in Background, units and Curie-Weiss > Units (normalize by sample volume or mass), then create the isotherms again.`;
   }
   if (!isKnownFieldUnit(fieldUnit)) {
-    return `The field unit "${fieldUnit || "(blank)"}" is not one the isotherms accept (Oe, kOe, G, kG, µT, mT, T, A/m or kA/m). Set the worksheet's X unit in Magnetometry tools > Units, then try again.`;
+    return `The field unit "${fieldUnit || "(blank)"}" is not one the isotherms accept (Oe, kOe, G, kG, µT, mT, T, A/m or kA/m). Set the worksheet's X unit in Background, units and Curie-Weiss > Units, then try again.`;
   }
   return null;
 }

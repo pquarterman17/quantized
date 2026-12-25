@@ -107,7 +107,7 @@ export default function PeakFitControls({ opts, onOpts }: Props) {
           <span style={label}>Weight by counting statistics</span>
         </Checkbox>
       </div>
-      <div style={{ ...row, justifyContent: "flex-start" }} title="Also draw each fitted peak and the baseline under the joint fit, on the plot and in exports, without changing the fit.">
+      <div style={{ ...row, justifyContent: "flex-start" }} title="Also draw each fitted peak and the baseline under the joint fit, on the graph and in exports, without changing the fit.">
         <Checkbox checked={showParts} onChange={setShowParts}>
           <span style={label}>Show peak components</span>
         </Checkbox>

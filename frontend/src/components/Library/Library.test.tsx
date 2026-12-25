@@ -652,14 +652,14 @@ describe("Library — Tree -> Tiles -> Details selection continuity (LIBRARY_WOR
     // (by design — not the duplication this scenario guards against) without
     // disturbing the selection made in Tree.
     fireEvent.click(screen.getByRole("button", { name: "Tiles" }));
-    expect(screen.getByLabelText("Library workspace")).toBeInTheDocument();
+    expect(screen.getByLabelText("Library browser")).toBeInTheDocument();
     expect(useApp.getState().selectedIds).toEqual(["beta.csv"]);
 
     // Details: Tiles closes (back to one panel), selection is still the
     // worksheet chosen in Tree, and it renders exactly ONCE — no stale row
     // left behind by either prior renderer.
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
-    expect(screen.queryByLabelText("Library workspace")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Library browser")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Details" })).toHaveAttribute("aria-pressed", "true");
     expect(useApp.getState().selectedIds).toEqual(["beta.csv"]);
     expect(screen.getAllByText("beta.csv")).toHaveLength(1);
@@ -672,7 +672,7 @@ describe("Library — Tree -> Tiles -> Details selection continuity (LIBRARY_WOR
   // reshuffling as a side effect of a view-mode change -- the concrete shape
   // "no duplicated Library objects" takes at the store layer, as opposed to
   // the rendered-DOM-count check above.
-  it("the active plot and the model's own object ids are unchanged across Tree -> Tiles -> Details", () => {
+  it("the active graph and the model's own object ids are unchanged across Tree -> Tiles -> Details", () => {
     const dataset = { ...dsWith("beta.csv"), workbookId: "w1" };
     useApp.setState({
       datasets: [dataset],
@@ -732,13 +732,13 @@ describe("Library — Tree -> Tiles -> Details selection continuity (LIBRARY_WOR
     });
     render(<AppLibraryHarness />);
     fireEvent.click(screen.getByRole("button", { name: "Tiles" }));
-    expect(screen.getByLabelText("Library workspace")).toBeInTheDocument();
+    expect(screen.getByLabelText("Library browser")).toBeInTheDocument();
 
     fireEvent.click(await screen.findByText("Origin fidelity"));
     fireEvent.click(screen.getByText(/Origin Project · Best effort/));
     fireEvent.click(screen.getByRole("button", { name: "Review import…" }));
 
-    expect(screen.queryByLabelText("Library workspace")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Library browser")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Tree" })).toHaveAttribute("aria-pressed", "true");
     expect(useApp.getState().stageTab).toBe("technique");
   });

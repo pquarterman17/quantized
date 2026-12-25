@@ -55,14 +55,14 @@ async function openByDoubleClick(channel: number) {
   over.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 300, clientY: 250 }));
   await waitFor(() => expect(useFigureDialog.getState().open).toEqual({ kind: "plotDetails", channel }));
   render(<FigureDialogs />);
-  return screen.getByRole("dialog", { name: "Plot details" });
+  return screen.getByRole("dialog", { name: "Format curves" });
 }
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const apply = () => fireEvent.click(screen.getByRole("button", { name: "OK" })); // OK = apply and close
 const styles = () => useApp.getState().seriesStyles;
 const select = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
-describe("Plot details: colour scale and size range", () => {
+describe("Format curves: colour scale and size range", () => {
   it("colour by column: a palette, range, levels and the colours beyond it are one apply", async () => {
     await openByDoubleClick(0);
     tab("Fill and bars");

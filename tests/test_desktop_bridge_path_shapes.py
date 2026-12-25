@@ -691,7 +691,7 @@ def test_write_refuses_a_hardlinked_alias_declared_only_by_the_payload(tmp_path:
 
     out = DesktopApi().write_project_file(granted, _workspace_json_declaring(str(raw)))
     assert out["ok"] is False
-    assert "data source of this workspace" in out["error"]
+    assert "data source of this project" in out["error"]
     assert raw.read_text(encoding="utf-8") == "T,M\n1,10\n"
 
 

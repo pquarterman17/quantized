@@ -135,6 +135,7 @@ export default function ParamDialog() {
             key={f.key}
             field={f.labelsFor ? { ...f, optionLabels: { ...f.optionLabels, ...f.labelsFor(values) } } : f}
             value={values[f.key]}
+            disabled={f.disabledIf?.is.includes(values[f.disabledIf.key])}
             autoFocus={focusKey !== null && fields.some((g) => g.key === focusKey) ? f.key === focusKey : i === 0}
             onChange={(v) => setValues({ ...values, ...unitEdit(f.key, v, values, fields), [f.key]: v, ...lockedEdit(f.key, v, snap.lock, fields) })}
           />

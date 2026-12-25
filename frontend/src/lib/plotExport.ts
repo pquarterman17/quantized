@@ -33,7 +33,7 @@ function compositeOverBg(src: HTMLCanvasElement): HTMLCanvasElement | null {
  *  save it as a PNG. Used by the uPlot export and the 2-D map (Canvas2D) view. */
 export function exportCanvasPng(src: HTMLCanvasElement, filename: string): void {
   const out = compositeOverBg(src);
-  const failed = (): void => toast(`Could not export ${filename}: the plot image could not be drawn`, "danger");
+  const failed = (): void => toast(`Could not export ${filename}: the graph image could not be drawn`, "danger");
   if (!out) return failed();
   out.toBlob((blob) => (blob ? saveBlob(blob, filename) : failed()), "image/png");
 }

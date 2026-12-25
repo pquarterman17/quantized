@@ -226,7 +226,7 @@ export function createWorkspaceHydrationRun(set: SliceSet, get: SliceGet): Works
           // spread writes the identical field set the group above re-lists on the
           // restore path — one place to maintain as PlotView grows, not two.
           ...(restoredView ?? {}),
-          status: `loaded workspace — ${datasets.length} dataset${datasets.length === 1 ? "" : "s"}${migrationNotice}`,
+          status: `loaded project — ${datasets.length} dataset${datasets.length === 1 ? "" : "s"}${migrationNotice}`,
         };
       });
       // The load above counted as a change; "unchanged since restored" starts here.

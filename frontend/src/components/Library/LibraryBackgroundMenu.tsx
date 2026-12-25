@@ -42,7 +42,7 @@ export default function LibraryBackgroundMenu({ x, y, folding, shown, onNewFolde
       y={y}
       items={[
         { label: "Import data…", run: onImport },
-        { label: "Paste data", run: () => void paste() },
+        { label: "Paste", run: () => void paste() },
         { separator: true },
         { label: "New folder", run: onNewFolder },
         { label: "New workbook", run: () => void runLazy("Opening a new workbook…", () => import("../../store/newWorkbook")).then((m) => m.newWorkbook(), onLoadFailure) },

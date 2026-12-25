@@ -10,7 +10,7 @@
 // on top, shown disabled with its reason, so type-and-Enter never runs a
 // different command than the one the query names.
 
-import { menuHome } from "../Shell/appMenuPlacement";
+import { menuName } from "../Shell/menuPaths";
 import type { Action } from "../../store/commands";
 import { rankActions } from "../../lib/paletteRank";
 import { SUGGESTED_LIMIT } from "../../lib/paletteSuggest";
@@ -92,7 +92,7 @@ export function commandRows({ actions, query, usage, now, suggested, isOff, show
   const homes = new Map<string, PaletteRow[]>();
   for (const a of actions) {
     if (isOff(a.id) || shown.has(a.id)) continue;
-    const home = menuHome(a.id, a.group);
+    const home = menuName(a.id, a.group);
     homes.set(home, [...(homes.get(home) ?? []), row(a, home)]);
   }
   return result(

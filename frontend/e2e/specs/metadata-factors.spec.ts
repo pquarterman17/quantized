@@ -74,7 +74,7 @@ test.describe("Metadata → factors (P2.5)", () => {
     await expect.poll(async () => (await state(page)).selectedIds.length).toBe(2);
     await runPaletteCommand(page, "Metadata → factors…"); // Data > Combine: it seeds from the selection
 
-    const panel = page.locator(".qzk-win").filter({ hasText: "Metadata → factors" });
+    const panel = page.locator(".qzk-win").filter({ hasText: "Metadata to factors" });
     await expect(panel).toBeVisible();
     await panel.getByRole("combobox", { name: "Metadata field" }).selectOption({ label: "instrument › sample (2/2)" });
     await expect(panel.getByLabel("Column name")).toHaveValue("sample");

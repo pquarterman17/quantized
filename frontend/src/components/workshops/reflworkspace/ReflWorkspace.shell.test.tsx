@@ -141,7 +141,7 @@ describe("the Data tab", () => {
     expect(within(sets()[2]).queryAllByTestId("ws-cross-section")).toHaveLength(0);
   });
 
-  it("a data set off, or one of its cross sections, leaves the request and the plots, and comes back whole", async () => {
+  it("a data set off, or one of its cross sections, leaves the request and the graphs, and comes back whole", async () => {
     const user = userEvent.setup();
     await open();
     await user.click(screen.getByRole("switch", { name: "R2 on" }));
@@ -226,7 +226,7 @@ describe("Undo and Reset in the header", () => {
     const user = userEvent.setup();
     await open();
     expect(screen.getByRole("button", { name: "Undo" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Reset" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reset to start values" })).toBeDisabled();
     await user.click(screen.getByRole("switch", { name: "R3 on" }));
     expect(model().data.some((d) => d.off)).toBe(true);
     expect(screen.getByRole("button", { name: "Undo" })).toBeEnabled();
@@ -246,7 +246,7 @@ describe("Undo and Reset in the header", () => {
 });
 
 describe("a fit that overwrote the values", () => {
-  it("is still current when the workspace is left and opened again, and an edit then makes it out of date", async () => {
+  it("is still current when the project is left and opened again, and an edit then makes it out of date", async () => {
     const user = userEvent.setup();
     const view = await open();
     await user.click(screen.getByRole("button", { name: "Run fit" }));

@@ -60,7 +60,7 @@ export default function SecondaryRowWindow({ first, firstWindow, firstInput, sec
         <Button size="sm" disabled={empty} onClick={win.clear}>Whole sheet</Button>
       </div>
       <span className="qz-muted">
-        {win.kind === "x" ? `X values are typed in ${second.name}'s own X (${xLabel}); the plot's X is never read here.` : "Rows are 1-based worksheet rows of the second worksheet."}
+        {win.kind === "x" ? `X values are typed in ${second.name}'s own X (${xLabel}); the graph's X is never read here.` : "Rows are 1-based worksheet rows of the second worksheet."}
       </span>
       <span className="qz-muted" data-testid="first-window-status">
         {sheetWindowLine(`First worksheet ${first.name}`, firstWindow, first.data.time.length, firstInput?.time.length ?? 0, xUnitOf(first.data))}

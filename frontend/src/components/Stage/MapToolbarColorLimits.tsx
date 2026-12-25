@@ -61,7 +61,7 @@ export default function MapToolbarColorLimits(props: MapToolbarColorLimitsProps)
   );
   const onKeyDown = (e: { key: string }) => (e.key === "Enter" ? commit() : e.key === "Escape" ? revert() : undefined);
   const tooltip =
-    "Color limits for THIS map's dataset — blank = auto (the Inspector's Color limits row edits only the active dataset)";
+    "Color limits for THIS map's dataset — blank = auto (the Format panel's Color limits row edits only the active dataset)";
 
   return (
     <>

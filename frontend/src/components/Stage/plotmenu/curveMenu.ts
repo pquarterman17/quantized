@@ -75,7 +75,7 @@ export function curveMenu(ctx: PlotMenuContext, s: MenuSeries): ContextMenuItem[
   const target = { series: s, ctx, overridden };
   const action = (id: string) => buildMenuItems(curveActions.filter((a) => a.id === id), target);
   const extras = ctx.curveExtras ?? [];
-  const change = extras.flatMap((i) => ("submenu" in i && i.label.startsWith("Change ") ? [{ ...i, label: i.label.slice("Change ".length) }] : []));
+  const change = extras.flatMap((i) => ("submenu" in i && i.label.startsWith("Change ") ? [{ ...i, label: i.label.slice("Change ".length).replace(/^w/, "W") }] : []));
   const visibility = extras.filter((i) => "run" in i);
   const p = ctx.pointUnder;
   const point: ContextMenuItem[] = [];

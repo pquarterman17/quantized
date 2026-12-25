@@ -42,7 +42,7 @@ beforeEach(() => {
   });
 });
 
-describe("Save workspace while books load", () => {
+describe("Save project while books load", () => {
   it("shows k/N and Cancel; Cancel writes no file and the late fetch cannot revive the save", async () => {
     const release: Record<string, (d: DataStruct) => void> = {};
     vi.mocked(fetchBookData).mockImplementation(
@@ -51,11 +51,11 @@ describe("Save workspace while books load", () => {
 
     const saving = useApp.getState().saveWorkspaceToFile();
     await vi.waitFor(() => expect(usePendingOps.getState().ops).toHaveLength(1));
-    expect(usePendingOps.getState().ops[0].label).toBe("Saving workspace: loading books 0/2");
+    expect(usePendingOps.getState().ops[0].label).toBe("Saving project: loading books 0/2");
 
     await vi.waitFor(() => expect(release["/b1.opj"]).toBeDefined());
     release["/b1.opj"](full);
-    await vi.waitFor(() => expect(usePendingOps.getState().ops[0].label).toBe("Saving workspace: loading books 1/2"));
+    await vi.waitFor(() => expect(usePendingOps.getState().ops[0].label).toBe("Saving project: loading books 1/2"));
 
     usePendingOps.getState().ops[0].cancel?.();
     await saving;

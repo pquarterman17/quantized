@@ -57,7 +57,7 @@ beforeEach(() => {
   useApp.setState({ datasets: [], activeId: null, selectedIds: [], history: [], future: [], stageTab: "plot", rightCollapsed: false });
 });
 
-describe("the summary on the plot", () => {
+describe("the summary on the graph", () => {
   it("is there after the notice expired: right axis, omitted column, automatic log Y", async () => {
     await importOne();
     render(<FirstPlotSummary />);
@@ -68,7 +68,7 @@ describe("the summary on the plot", () => {
     expect(group).not.toHaveTextContent("set by you");
   });
 
-  it("is a title-bar button of the focused plot window only, closed by default (no text on the figure)", async () => {
+  it("is a title-bar button of the focused graph window only, closed by default (no text on the figure)", async () => {
     await importOne();
     const win = { id: "w1", kind: "plot", title: "", datasetId: st().datasets[0].id, geometry: { x: 0, y: 0, w: 480, h: 360 }, z: 0, winState: "normal", view: defaultPlotView(), bg: "theme", linkGroup: null, pinned: false } as PlotWindow;
     const meta = { channels: 3, rows: 60 };
@@ -83,7 +83,7 @@ describe("the summary on the plot", () => {
     expect(screen.queryByRole("button", { name: NAME })).toBeNull(); // the store's view is the focused window's
   });
 
-  it("is also in a docked layout window's title bar, beside the dock buttons and never over the plot", async () => {
+  it("is also in a docked layout window's title bar, beside the dock buttons and never over the graph", async () => {
     await importOne();
     const w = st().plotWindows[0];
     useApp.setState({ focusedWindowId: w.id });

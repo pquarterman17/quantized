@@ -19,7 +19,7 @@ test("Home can open a local 2-D example directly in the map view @core", async (
 
   // UX8-I: one empty state -- the stage card owns the import entry points, the
   // Library keeps only the example chips.
-  await expect(page.getByRole("button", { name: "Import wizard…" })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Import with options…" })).toHaveCount(1);
   await expect(page.getByText("Try an example", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Inspect a map", exact: true }).click();
 

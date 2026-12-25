@@ -80,6 +80,7 @@ export default function ContextMenuRow({ item, gutter, banner, group, buttonRef,
       )}
       <span className="qzk-ctx-text">
         <span className="qzk-ctx-label" id={reason ? `${id}l` : undefined}>
+          {leaf?.icon && <span className="qzk-menu-icon" aria-hidden="true">{leaf.icon}</span>}
           {item.label}
         </span>
         {reason && !inBanner && (

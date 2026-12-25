@@ -1,5 +1,5 @@
 // UX audit 8, lane UX8-H: a failed import says WHY in its headline, three
-// failures fold into one toast, and the Import wizard shows the file's own
+// failures fold into one toast, and the Import with options shows the file's own
 // lines even when the backend cannot preview it. Real drops + a real backend
 // parse: the reasons come from the actual parsers' messages, which jsdom
 // tests can only paraphrase.
@@ -39,7 +39,7 @@ test("an empty file's toast says it is empty, and three failures fold into one t
   // The wizard opens on that file and shows its lines although the preview
   // request is refused (the comma is ambiguous in every column).
   await eu.getByRole("button", { name: "Open import wizard" }).click();
-  const wizard = page.locator(".qzk-win").filter({ has: page.getByText("Import wizard", { exact: true }) });
+  const wizard = page.locator(".qzk-win").filter({ has: page.getByText("Import with options", { exact: true }) });
   await expect(wizard.getByText(/pick the decimal separator/)).toBeVisible();
   const lines = wizard.locator("[data-raw-line]");
   await expect(lines).toHaveCount(4);

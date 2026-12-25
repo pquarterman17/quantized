@@ -44,7 +44,7 @@ const X_LABEL = "t\\-(w) (s)"; // Origin: subscript w
 const Y_LABEL = "\\g(m)\\-(0)M\\+(2) (mV)"; // Origin: Greek mu, subscript 0, superscript 2
 
 async function exportAs(page: Page, fmt: "pdf" | "svg"): Promise<{ body: FigureBody; bytes: Buffer }> {
-  await runPaletteCommand(page, "Export figure (quick dialog)…");
+  await runPaletteCommand(page, "Quick export figure…");
   const dialog = page.getByRole("dialog", { name: "Export figure" });
   await expect(dialog).toBeVisible();
   // The dialog starts from the screen's own titles.
@@ -92,7 +92,7 @@ test("a styled graph exports to PDF and SVG exactly as shown", async ({ page }) 
   await expect(yAxis.locator("sup", { hasText: "2" })).toBeVisible();
   await applyPopup(yAxis);
 
-  // A 3 px line for "signal", in its Plot details popup.
+  // A 3 px line for "signal", in its Format curves popup.
   const curve = await openCurvePopup(page, /signal/);
   const width = curve.getByLabel("Line width", { exact: true });
   await width.fill("3");

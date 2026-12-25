@@ -44,7 +44,7 @@ describe("empty area", () => {
       "Format axes…", "Format legend…", "Color gradient…", "Exchange X and Y axes", "Paste format, choose parts…",
     ]);
     expect(names(sub(items, "Analyze"))).toEqual([
-      "Curve fit…", "Find peaks…", "Baseline / background…", "Integrate", "Region statistics", "Fit peaks in this range",
+      "Curve fit…", "Find peaks…", "Baseline…", "Integrate range", "Region statistics", "Fit peaks in this range",
     ]);
   });
 
@@ -70,7 +70,7 @@ describe("empty area", () => {
   it("dispatches the analyze rows", () => {
     const ctx = makeCtx();
     const analyze = sub(buildPlotMenu(ctx), "Analyze");
-    find(analyze, "Integrate").run();
+    find(analyze, "Integrate range").run();
     find(analyze, "Curve fit…").run();
     expect(ctx.analyze.integrate).toHaveBeenCalledOnce();
     expect(ctx.analyze.curveFit).toHaveBeenCalledOnce();

@@ -20,7 +20,7 @@ async function floatData(page: Page) {
   await page.locator("[data-ds-id]").first().click();
   await page.evaluate(() => (window as unknown as Qz).__qz.useApp.getState().setPref("layoutMode", "windows"));
   await expect(page.locator(".qzk-wl-desk")).toBeVisible();
-  await pickLayout(page, "Data window");
+  await pickLayout(page, "Data panel");
   const docked = page.locator('[data-wl-window="data"]');
   // Wide screens open it docked (undock it from its window menu); narrow ones float it already.
   if (await docked.count()) await pickInWindow(docked, "Float");
@@ -111,9 +111,9 @@ for (const size of [
       await drag(page, win, "se", 80, 40);
       await drag(page, win, "w", -40, 0);
       const set = await rect(win);
-      await pickLayout(page, "Data window");
+      await pickLayout(page, "Data panel");
       await expect(win).toHaveCount(0);
-      await pickLayout(page, "Data window");
+      await pickLayout(page, "Data panel");
       await expect(win).toBeVisible();
       expect(await rect(win)).toEqual(set);
       await page.reload();
@@ -123,7 +123,7 @@ for (const size of [
       // At 1024x700 the default-placed floating Data window sits over the
       // card's button, so the shared helper's pointer click is intercepted:
       // activate it from the keyboard instead.
-      const restore = page.getByRole("button", { name: /Restore last session/ });
+      const restore = page.getByRole("button", { name: /Restore last project/ });
       await restore.focus();
       await page.keyboard.press("Enter");
       await expect(page.locator(".qzk-library")).toBeVisible();

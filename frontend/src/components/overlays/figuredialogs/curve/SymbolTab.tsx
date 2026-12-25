@@ -76,7 +76,7 @@ export default function SymbolTab({ channel, style, setSeriesStyle, ctx }: Curve
             <NumberField
               key={axis} value={style[key] != null ? String(Math.round(style[key]! * 1000) / 10) : ""} width={44} placeholder="0" unit="%"
               aria-label={`Symbol jitter ${axis}`} disabled={!on || texted}
-              title={texted ? "A text symbol is not jittered" : `Move each symbol along ${axis} by a fixed random share of the plot, up to this percent (0 to 25); the line and the data stay`}
+              title={texted ? "A text symbol is not jittered" : `Move each symbol along ${axis} by a fixed random share of the graph, up to this percent (0 to 25); the line and the data stay`}
               onChange={(v) => {
                 const n = Number(v);
                 if (v.trim() === "" || n === 0) setSeriesStyle(channel, { [key]: undefined });

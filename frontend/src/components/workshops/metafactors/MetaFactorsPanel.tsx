@@ -21,7 +21,7 @@ export default function MetaFactorsPanel() {
 function MetaFactorsWorkshop() {
   const m = useMetaFactors();
   return (
-    <ToolWindow id="metafactors" title="Metadata → factors" width={420} onClose={m.close}>
+    <ToolWindow id="metafactors" title="Metadata to factors" width={420} onClose={m.close}>
       {!m.datasets.length ? (
         <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>Load a dataset first.</div>
       ) : (

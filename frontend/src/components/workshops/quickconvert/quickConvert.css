@@ -1,4 +1,4 @@
-/* Quick Convert (workshops/quickconvert). Design tokens only. */
+/* Convert files (workshops/quickconvert). Design tokens only. */
 .qzk-qc { display: flex; flex-direction: column; gap: var(--space-3); font-size: var(--font-size); color: var(--text); }
 .qzk-qc-page { max-width: 880px; margin: 0 auto; padding: var(--space-5) var(--space-4); background: var(--surface-0); color: var(--text); min-height: 100vh; box-sizing: border-box; }
 .qzk-qc-page h1 { margin: 0 0 var(--space-1); font-size: var(--font-size-lg, 18px); font-weight: var(--weight-semibold); }

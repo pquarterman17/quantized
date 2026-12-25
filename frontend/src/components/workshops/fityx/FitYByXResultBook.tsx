@@ -69,7 +69,7 @@ export default function FitYByXResultBook({ f }: { f: FitYByXState }) {
       <Button size="sm" disabled={!f.canSaveResult} onClick={() => f.saveResult()}>Save result</Button>
       <Button size="sm" disabled={f.reportBusy || !hasResults} title={hasResults ? undefined : "Wait for the analysis to finish."}
         onClick={() => void f.toReport()}>
-        {f.reportBusy ? "Reporting…" : "→ Report"}
+        {f.reportBusy ? "Adding…" : "Add to report"}
       </Button>
       <OpenSavedResultButton book={book} />
     </>}

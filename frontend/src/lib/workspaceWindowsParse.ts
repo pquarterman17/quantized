@@ -14,7 +14,7 @@ export { migrateSimsFigure } from "./simsViewMigrate"; // a saved Library figure
 
 /** The warning for a window whose Exchange X-Y axes had to be turned off (it cannot combine with the graph's other layout). */
 export const noExchange = (name: string): string =>
-  `${name}: Exchange X–Y axes was turned off (it cannot be combined with this graph's inset, breaks, top axis, extra Y axes or layout)`;
+  `${name}: Exchange X and Y axes was turned off (it cannot be combined with this graph's inset, breaks, top axis, extra Y axes or layout)`;
 
 export function parseWorkspaceWindows(
   o: { plotWindows?: unknown; focusedWindowId?: unknown; windowPages?: unknown },

@@ -51,12 +51,12 @@ const LAYER_TITLES = { inset: "Inset graph", image: "Image", table: "Table" } as
 /** The popup's name by its kind, one per line (a graph layer is named for what it shows). */
 const TITLES: Record<Exclude<NonNullable<FigureDialog>["kind"], "graphLayer">, string> = {
   axis: "Axis",
-  plotDetails: "Plot details",
-  layerContents: "Layer contents",
+  plotDetails: "Format curves",
+  layerContents: "Graph data",
   plotSetup: "Plot setup",
-  plotType: "Plot type",
+  plotType: "Change plot type",
   colorGradient: "Color gradient and curve lists",
-  stackCurves: "Stack curves",
+  stackCurves: "Offset curves",
   legend: "Legend",
   panels: "Panels",
   note: "Note",

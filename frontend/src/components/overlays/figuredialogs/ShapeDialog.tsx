@@ -58,7 +58,7 @@ export default function ShapeDialog({ id, conv, onClose }: { id: string; conv?: 
                 onChange={(e) => set("pin", e.target.value as "data" | "page")}
               />
             </div>
-            {!conv && <div className="qzk-helptext">Open the shape from the plot (double-click it) to change what it is pinned to.</div>}
+            {!conv && <div className="qzk-helptext">Open the shape from the graph (double-click it) to change what it is pinned to.</div>}
           </div>
         )}
       </div>

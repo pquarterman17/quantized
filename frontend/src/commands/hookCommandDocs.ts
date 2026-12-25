@@ -23,15 +23,15 @@ interface HookDocs {
 
 export const HOOK_COMMAND_DOCS: Readonly<Record<string, HookDocs>> = {
   "figure-save": {
-    description: "Save the focused plot window as a reopenable editable figure document.",
+    description: "Save the focused graph window as a reopenable editable figure document.",
     keywords: "figure document save plot window editable Save Editable Figure",
   },
   "figure-save-as": {
-    description: "Save the focused plot window as a new named editable figure document.",
+    description: "Save the focused graph window as a new named editable figure document.",
     keywords: "figure document save as copy plot window editable Save Editable Figure As",
   },
   "figure-save-recipe": {
-    description: "Save the focused plot window's mapping + visual style as a reusable plot recipe.",
+    description: "Save the focused graph window's mapping + visual style as a reusable plot recipe.",
     keywords: "plot recipe save template reuse reapply Save as Plot Recipe",
   },
   "window-duplicate": { keywords: "Duplicate Window" },

@@ -51,7 +51,7 @@ export const datasetQuickPlotActions: ContextAction<DatasetActionTarget>[] = [
       // This module is eager; the workspace state stays in its lazy chunk so
       // first paint does not pay for Workflow navigation. Reset a prior Origin
       // migration review before opening the technique route.
-      void runLazy("Loading workflow workspace…", () => import("./workflowWorkspace")).then(
+      void runLazy("Loading technique workspace…", () => import("./workflowWorkspace")).then(
         ({ openTechniqueWorkflow }) => openTechniqueWorkflow(),
         onLoadFailure,
       );

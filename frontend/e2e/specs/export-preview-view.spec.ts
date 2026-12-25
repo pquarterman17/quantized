@@ -25,7 +25,7 @@ test("File ▸ Export ▸ Export figure… opens the large true-aspect preview a
 
   await page.getByRole("menuitem", { name: "File", exact: true }).click();
   const hitmap = page.waitForResponse((r) => r.request().method() === "POST" && new URL(r.url()).pathname === "/api/export/figure-hitmap");
-  await clickMenuPath(page, "Export", "Export figure…");
+  await clickMenuPath(page, "Export figure…");
   expect((await hitmap).ok()).toBe(true);
 
   const view = exportView(page);

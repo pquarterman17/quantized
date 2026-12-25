@@ -56,8 +56,8 @@ export function areaMenu(ctx: PlotMenuContext): ContextMenuItem[] {
       ...submenuItem("Analyze", [
         { label: "Curve fit…", run: analyze.curveFit, shortcutLabel: "F" },
         { label: "Find peaks…", run: analyze.findPeaks, shortcutLabel: "P" },
-        { label: "Baseline / background…", run: analyze.baseline },
-        { label: "Integrate", run: analyze.integrate, shortcutLabel: "I" },
+        { label: "Baseline…", run: analyze.baseline },
+        { label: "Integrate range", run: analyze.integrate, shortcutLabel: "I" },
         { label: "Region statistics", run: analyze.regionStats },
         peakRangeRow(ctx),
       ]),

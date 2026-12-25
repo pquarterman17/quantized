@@ -102,7 +102,7 @@ export default function FitOverlaysCard() {
           Convex hull
         </Checkbox>
         <div className="qz-hint" style={{ color: "var(--text-dim)", fontSize: 11 }}>
-          Each plotted curve (each group of a grouped plot) gets its own overlay; excluded rows are left out. A key on the plot names what is drawn.
+          Each plotted curve (each group of a grouped plot) gets its own overlay; excluded rows are left out. A key on the graph names what is drawn.
         </div>
         {refusal && (
           <div role="status" className="qz-hint" style={{ color: "var(--text-dim)", fontSize: 11 }}>

@@ -81,11 +81,11 @@ test("native dialogs, real paths, save in place and reopen", async ({ page }) =>
 
   // Re-import after the file changed on disk: no dialog.
   appendFileSync(data, "100,9.0\n");
-  await runPaletteCommand(page, "Re-import active dataset");
+  await runPaletteCommand(page, "Re-import from source");
   await expect.poll(async () => (await snapshot(page)).rows).toEqual([first.rows[0] + 1]);
 
   // Save As picks a file; nothing is downloaded.
-  await runPaletteCommand(page, "Save workspace as");
+  await runPaletteCommand(page, "Save as…");
   const save = await shell.nextDialog();
   expect(save.kind).toBe("save");
   shell.reply(save.id, [project]);
@@ -94,7 +94,7 @@ test("native dialogs, real paths, save in place and reopen", async ({ page }) =>
 
   // Save in place: the same file changes, with no dialog.
   appendFileSync(data, "101,9.5\n");
-  await runPaletteCommand(page, "Re-import active dataset");
+  await runPaletteCommand(page, "Re-import from source");
   await expect.poll(async () => (await snapshot(page)).dirty).toBe(true);
   const asked = shell.requests.length;
   await page.keyboard.press("Control+s");
@@ -119,7 +119,7 @@ test("native dialogs, real paths, save in place and reopen", async ({ page }) =>
   shell.reply(cancelled.id, null);
   await (await answered).finished();
   const savedAnswer = page.waitForResponse((r) => r.url().endsWith("/api/desktop/save_file_dialog"));
-  await runPaletteCommand(page, "Save workspace as");
+  await runPaletteCommand(page, "Save as…");
   shell.reply((await shell.nextDialog()).id, null);
   await (await savedAnswer).finished();
   await page.waitForTimeout(500); // nothing to wait ON: the assertion is that nothing follows
@@ -149,12 +149,12 @@ test("closing with unsaved changes: Cancel, then Save", async ({ page }) => {
   await gotoApp(page, shell.origin);
   await expect.poll(() => shell.notices.at(-1)).toEqual({ op: "close_guard", armed: true });
   await importData(page, data);
-  await runPaletteCommand(page, "Save workspace as");
+  await runPaletteCommand(page, "Save as…");
   shell.reply((await shell.nextDialog()).id, [project]);
   await expect.poll(async () => (await snapshot(page)).project).toBe(project);
   const saved = savedRows(project);
   appendFileSync(data, "100,9.0\n");
-  await runPaletteCommand(page, "Re-import active dataset");
+  await runPaletteCommand(page, "Re-import from source");
   await expect.poll(async () => (await snapshot(page)).dirty).toBe(true);
 
   const before = decisions().length;
@@ -175,13 +175,13 @@ test("closing with unsaved changes: Cancel, then Save", async ({ page }) => {
   expect(shell.requests).toHaveLength(asked); // saved in place, no dialog
 });
 
-test("an unnamed workspace asks only once it changed since it was restored", async ({ page }) => {
+test("an unnamed project asks only once it changed since it was restored", async ({ page }) => {
   test.setTimeout(90_000);
   const data = path.join(dir, "unnamed.csv");
   copyFileSync(fixturePath("dataset-a.csv"), data);
   await gotoApp(page, shell.origin);
   await importData(page, data);
-  const question = page.getByRole("alertdialog", { name: "Save changes to this workspace?" });
+  const question = page.getByRole("alertdialog", { name: "Save changes to this project?" });
 
   // Changed, so it asks; Don't save closes and the autosave keeps the work.
   let before = decisions().length;

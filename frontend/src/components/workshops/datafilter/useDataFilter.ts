@@ -240,7 +240,7 @@ export function useDataFilter(): DataFilterState {
     // Display only: analysis already drops filtered rows, so nothing is re-derived (no `touchDataset`); one undo step.
     setHideOnPlot: (on) => {
       if (!active || (active.filterHide === true) === on) return;
-      recordHistory(on ? "hide filtered rows on the plot" : "show filtered rows on the plot");
+      recordHistory(on ? "hide filtered rows on the graph" : "show filtered rows on the graph");
       useApp.setState((s) => ({ datasets: s.datasets.map((d) => (d.id === active.id ? { ...d, filterHide: on ? true : undefined } : d)) }));
     },
   };

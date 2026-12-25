@@ -242,7 +242,7 @@ test("a multi-panel Origin page: a page label is typed in place", async ({ page 
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-page-label]").filter({ hasText: "(c) RMSE" })).toHaveCount(1);
   await shot(page, "page-label-committed");
-  // "Export page…" refuses THIS page (its (a) panel is a pie the export cannot draw), so the export is checked on the X-Y plot above.
-  await runPaletteCommand(page, "Export page…");
+  // "Export imported Origin page…" refuses THIS page (its (a) panel is a pie the export cannot draw), so the export is checked on the X-Y plot above.
+  await runPaletteCommand(page, "Export imported Origin page…");
   await expect(page.locator(".qzk-toast", { hasText: "export page" })).toBeVisible();
 });

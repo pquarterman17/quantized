@@ -17,7 +17,7 @@ export const changeDataRows = (win: PlotWindow, datasets: readonly Dataset[], re
 export function windowLookRows(win: PlotWindow): ContextMenuItem[] {
   const group = win.linkGroup ?? null;
   return [
-    ...(win.kind === "plot" ? submenuItem("Link group", GROUPS.map((g) => choice(g === null ? "Off" : `Group ${g}`, g === group, () => setWindowLink(win.id, g)))) : []),
+    ...(win.kind === "plot" ? submenuItem("Link group", GROUPS.map((g) => choice(g === null ? "None" : `Group ${g}`, g === group, () => setWindowLink(win.id, g)))) : []),
     ...(win.kind === "plot" || win.kind === "snapshot" ? submenuItem("Background", BACKGROUNDS.map(([v, label]) => choice(label, v === win.bg, () => setWindowBackground(win.id, v)))) : []),
   ];
 }

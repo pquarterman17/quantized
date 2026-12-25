@@ -1,7 +1,7 @@
 // The file name a Save / Save As offers when the project has none yet (UX9-I):
 // the open project's own name, else the dataset the user is looking at (its
 // file stem + `.dwk`, so "sample7.csv" offers "sample7.dwk"), and only for an
-// empty session the generic `workspace.dwk`. Pure.
+// empty session the generic `project.dwk`. Pure.
 
 /** Characters no file system accepts in a name (Windows' set covers POSIX). */
 const BAD = /[\\/:*?"<>|\u0000-\u001f]+/g;

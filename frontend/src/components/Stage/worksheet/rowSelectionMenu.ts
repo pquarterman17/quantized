@@ -30,7 +30,7 @@ export function rowSelectionItems(datasetId: string, view: WorksheetView, row: n
     {
       label: "Plot only these rows",
       disabled: reason !== null,
-      title: reason ? `Plot only these rows: ${reason}` : "Draw only these rows on the plot (a contiguous block); clear it from the chip on the plot",
+      title: reason ? `Plot only these rows: ${reason}` : "Draw only these rows on the graph (a contiguous block); clear it from the chip on the graph",
       run: () => openWorksheetRowRange(datasetId, view.selected, "plot"), // the toolbar button's own command
     },
     { label: "Extract selected rows to a new sheet", title: "Copy the selected rows into a new worksheet that remembers its source rows", run: view.extractSelected },

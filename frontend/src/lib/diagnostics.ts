@@ -182,7 +182,7 @@ export function buildDiagnostics(s: DiagnosticsSnapshot): string {
     "measured values, stored contents, or notification text. Safe to paste",
     "into an issue.",
     "",
-    section("Session", [
+    section("App", [
       ["taken at", s.takenAt],
       ["version", `${s.build.version} (${s.build.sha})`],
       ["report schema", String(DIAGNOSTICS_SCHEMA_VERSION)],
@@ -205,7 +205,7 @@ export function buildDiagnostics(s: DiagnosticsSnapshot): string {
       ["reduce motion (pref)", yesNo(s.environment.reduceMotionPref)],
     ]),
     "",
-    section("Workspace", [
+    section("Project", [
       ["datasets", String(w.datasets)],
       ["workbooks", String(w.workbooks)],
       ["folders", String(w.folders)],
@@ -218,7 +218,7 @@ export function buildDiagnostics(s: DiagnosticsSnapshot): string {
       ["with error roles", String(w.datasetsWithErrorRoles)],
     ]),
     "",
-    section("Session health", [
+    section("Health", [
       ["autosave", s.session.autosaveFailing ? "FAILING" : "ok"],
       ["last autosave", age(s.session.lastAutosaveAgeSec)],
       ["generations kept", String(s.session.autosaveGenerations)],

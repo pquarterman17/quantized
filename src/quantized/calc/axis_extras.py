@@ -208,7 +208,7 @@ def _apply_one(ax: Any, which: str, axis: Any, scale: str, fmt: Mapping[str, Any
         and fmt.get("mode") not in _DATE_MODES
         and getattr(ax, "real", None) is None  # not a turned (horizontal bars) plot
     ):
-        # One broken X axis only when asked (``breakLook.one``); else the panels of Plot > Layout.
+        # One broken X axis only when asked (``breakLook.one``); else Plot > Panels and overlays.
         one = read_break_look(fmt.get("breakLook"), normalize_breaks(fmt.get("breaks")))[0]
         broken = one and apply_x_breaks(ax, fmt.get("breaks"), minor, fmt.get("breakLook"))
     breaks = normalize_breaks(fmt.get("breaks")) if broken else []

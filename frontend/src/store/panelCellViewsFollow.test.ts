@@ -69,7 +69,7 @@ describe("cell views follow their cell", () => {
     expect(tags(id)).toEqual({ [cellKey("dy", 0)]: "L1", [cellKey("dz", 0)]: "L2", [cellKey("dz", 1)]: "L3" });
   });
 
-  it("when a sheet is removed from the window or the workspace", () => {
+  it("when a sheet is removed from the window or the project", () => {
     const id = st().createPanelWindow(["dy", "dz"], "grid");
     setPanelChannelSplit(id, true);
     tag(id, "dy", 1, "L1");

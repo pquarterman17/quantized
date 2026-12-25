@@ -36,7 +36,7 @@ describe("Library background menu", () => {
     fireEvent.contextMenu(screen.getByTestId("empty"));
     await screen.findByRole("menuitem", { name: "New folder" });
     const rows = screen.getAllByRole("menuitem").map((e) => e.querySelector(".qzk-ctx-label")?.textContent);
-    expect(rows).toEqual(["Import data…", "Paste data", "New folder", "New workbook", "New note", "Select all", "Trash…", "Help with the Library…"]);
+    expect(rows).toEqual(["Import data…", "Paste", "New folder", "New workbook", "New note", "Select all", "Trash…", "Help with the Library…"]);
     expect(screen.getByRole("menuitem", { name: "Select all" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByRole("menuitem", { name: "Trash…" }));
     expect(useApp.getState().trashOpen).toBe(true);
