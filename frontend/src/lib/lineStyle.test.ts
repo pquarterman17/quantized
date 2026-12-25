@@ -133,7 +133,7 @@ describe("canvas order and paths", () => {
   });
 });
 
-describe("Inspector row", () => {
+describe("Format panel row", () => {
   it("writes the gap, the double separation and the order; clearing removes the key", () => {
     const set = vi.fn();
     render(createElement(SeriesLineStyleControls, { channel: 2, style: { marker: true, symbolGap: 3 }, setSeriesStyle: set, markers: true }));

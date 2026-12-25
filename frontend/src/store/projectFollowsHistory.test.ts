@@ -32,7 +32,7 @@ const ids = () => useApp.getState().datasets.map((d) => d.id);
  *  project is still current, then the workspace and identity are swapped. */
 function openProject(p: typeof A, dataset: string) {
   followProjectHistory();
-  useApp.getState().recordHistory("open workspace");
+  useApp.getState().recordHistory("open project");
   useApp.setState({ datasets: [mk(dataset)], activeId: dataset, selectedIds: [dataset] });
   useApp.getState().setCurrentProject(p);
 }
@@ -73,7 +73,7 @@ describe("Undo of Remove all", () => {
     expect(useProjectLock.getState().status).not.toBe("held-by-me");
   });
 
-  it("Redo detaches the project again: a save has no project to overwrite with an empty workspace", async () => {
+  it("Redo detaches the project again: a save has no project to overwrite with an empty project", async () => {
     await removeAll();
     await undoClick();
     await waitFor(() => expect(useProjectLock.getState().status).toBe("held-by-me"));

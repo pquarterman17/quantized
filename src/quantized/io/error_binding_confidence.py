@@ -52,6 +52,7 @@ from quantized.datastruct import DataStruct
 from quantized.io.error_inference import ErrorBinding, infer_error_bindings_from_labels
 from quantized.io.error_label_candidates import ErrorSide, flat_norm
 from quantized.io.error_label_classify import ClassifiedLabel, classify_error_label_in_labels
+from quantized.io.error_spin_pairs import spin_error_pairs
 from quantized.io.error_unit_evidence import UnitEvidence, compare_units
 from quantized.x_units import x_unit_of
 
@@ -112,6 +113,8 @@ def is_name_driven_match(
     on every wizard keystroke). Reusing one shared classification pass
     keeps each caller at the classifier's own O(n^2), no worse.
     """
+    if error_channel in spin_error_pairs(labels):  # ``dR++`` of ``R++``: the name itself
+        return True
     info = classified[error_channel]
     if info is None:
         return False

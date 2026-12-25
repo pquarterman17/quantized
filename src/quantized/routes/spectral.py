@@ -15,6 +15,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from quantized.calc.spectral import fft_spectral
+from quantized.calc.spectral_grid import even_axis
 from quantized.calc.spectral_workbench import spectral_workbench
 from quantized.calc.spectrogram import spectrogram_dataset
 from quantized.datastruct import DataStruct
@@ -68,7 +69,7 @@ class SpectralWorkbenchRequest(BaseModel):
     sided: str = "one"
     window: str | None = None
     detrend: str = "mean"
-    zero_pad: StrictInt = Field(default=0, ge=0)
+    zero_pad: StrictInt = Field(default=0, ge=0, le=2**22)
     segment_len: StrictInt = Field(default=0, ge=0)
     overlap: float = Field(default=0.5, ge=0.0, lt=1.0)
     filter_type: str = "lowpass"
@@ -102,8 +103,11 @@ def fft(req: FftRequest) -> dict[str, Any]:
     if req.scaling != "density" and req.output_type != "psd":
         raise HTTPException(status_code=422, detail="power scaling applies only to PSD output")
     try:
+        xv = np.asarray(req.x, dtype=float)
+        if xv.size >= 4:  # fewer points: fft_spectral says so
+            xv = even_axis(xv)
         result = fft_spectral(
-            np.asarray(req.x, dtype=float),
+            xv,
             np.asarray(req.y, dtype=float),
             window=req.window,
             output_type=req.output_type,

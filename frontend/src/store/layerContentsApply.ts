@@ -15,6 +15,8 @@
 //
 // Loaded on demand (the dialog chunk and the drop-onto-graph gesture).
 
+import { NOTHING_TO_ADD } from "../lib/addToGraph";
+import { idList } from "../lib/dndIds";
 import { remapDatasetChannels, type ColumnShift } from "../lib/channelRemap";
 import { remapMetaErrorRoles } from "../lib/worksheetColumnOps";
 import { layerRowsChanged, layerRowsProblems, layerShifts, sameBinding, type LayerRow } from "../lib/layerContents";
@@ -68,7 +70,7 @@ export function applyLayerContents(targetId: string, rows: readonly LayerRow[], 
   // The draft's `from` indices name the curves as the dialog saw them: if the
   // graph changed since (an Undo, a drop), they could land on other curves.
   if (drafted && JSON.stringify(drafted) !== JSON.stringify(old)) {
-    toast(`“${target.name}” changed while Layer Contents was open — reopen it to edit the current curves`, "danger");
+    toast(`“${target.name}” changed while Graph data was open — reopen it to edit the current curves`, "danger");
     return false;
   }
   if (!layerRowsChanged(old, rows)) return false;
@@ -85,9 +87,9 @@ export function applyLayerContents(targetId: string, rows: readonly LayerRow[], 
 function applyToGraph(target: Dataset, old: readonly LinkedCurve[], rows: readonly LayerRow[], quiet = false): void {
   const id = target.id;
   // A live graph is assembled, never a pending book; the guard keeps the rule uniform.
-  if (resolvePendingEdit(useApp.getState, target, "editing layer contents", () => applyToGraph(target, old, rows, quiet))) return;
+  if (resolvePendingEdit(useApp.getState, target, "editing graph data", () => applyToGraph(target, old, rows, quiet))) return;
   const s0 = useApp.getState();
-  s0.recordHistory("edit layer contents");
+  s0.recordHistory("edit graph data");
   const autoTitle = s0.activeId === id && s0.yAxisLabel === linkedGraphYTitle(old, s0.datasets, s0.y2Keys);
   let cur: AppState = s0;
   let out: Partial<AppState> = {};
@@ -170,7 +172,7 @@ function applyToPlain(target: Dataset, old: readonly LinkedCurve[], rows: readon
   const ownOnly = rows.every((r) => r.from !== null && sameBinding(r.curve, old[r.from]));
   if (ownOnly) {
     // Remove / reorder the dataset's own curves: which channels are drawn, in order.
-    s.recordHistory("edit layer contents");
+    s.recordHistory("edit graph data");
     const keys = rows.map((r) => r.curve.yKey);
     const hidden = s.hiddenChannels.filter((c) => !keys.includes(c));
     useApp.setState({ yKeys: [...keys, ...hidden], seriesOrder: [...keys, ...hidden] });
@@ -204,9 +206,10 @@ export async function addDatasetsToGraph(targetId: string, ids: readonly string[
   const usable = sources.filter((d) => !is2DMap(d.data) && d.id !== targetId);
   const all = curvesForDatasets(usable, (d) => primaryChannel(d.data));
   const curves = all.slice(0, maxCurves); // a many-sheet file: the first sheets' curves, said in a toast
-  if (curves.length < all.length) toast(`added the first ${curves.length} of ${all.length} curves — add the rest from Layer Contents`, "info");
+  if (curves.length < all.length) toast(`added the first ${curves.length} of ${all.length} curves — add the rest from Graph data`, "info");
   if (!target || curves.length === 0) {
-    toast(target ? "nothing to plot from the dropped data (a map, or the graph itself)" : "that graph is gone", "danger");
+    const why = sources.length === 0 ? NOTHING_TO_ADD : sources.every((d) => d.id === targetId) ? "That data is already on the graph." : "A 2-D map has no curves to add to a graph.";
+    toast(target ? why : "that graph is gone", target ? "info" : "danger");
     return false;
   }
   // Past ~300k overlaid rows autosave may stop fitting: say so before building it.
@@ -227,9 +230,10 @@ export async function addDatasetsToGraph(targetId: string, ids: readonly string[
 
 /** A Library drop (a book, else one dataset) onto the graph `targetId` shows. */
 export function addDroppedToGraph(targetId: string, dropped: { book: string; dataset: string }): Promise<boolean> {
-  const ids = dropped.book
+  // A multi-selection drag carries its ids as a JSON array in the book slot.
+  const ids = idList(dropped.book) ?? (dropped.book
     ? useApp.getState().datasets.filter((d) => d.workbookId === dropped.book).map((d) => d.id)
-    : [dropped.dataset];
+    : [dropped.dataset]);
   return addDatasetsToGraph(targetId, ids);
 }
 

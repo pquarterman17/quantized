@@ -20,6 +20,7 @@ cell's coordinates). Pure layer; the maps are never modified.
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Sequence
 from typing import Any
 
@@ -57,14 +58,39 @@ def bilinear_at(g: MapGrid, x: float, y: float) -> tuple[float, float, float, fl
     return value, near, float(g.x[ni]), float(g.y[nj]), ""
 
 
+def _unit_key(unit: str) -> str:
+    """One spelling per unit for comparing: micro signs, the degree sign, angstrom, "Counts"."""
+    text = unicodedata.normalize("NFKC", unit).strip()  # also folds the angstrom sign
+    for old, new in (("\u03bc", "u"), ("\u00b0", "deg"), ("\u00c5", "Ang")):
+        text = text.replace(old, new)
+    return "counts" if text.lower() == "counts" else text
+
+
 def extract_pixel(
-    maps: Sequence[tuple[str, MapGrid]], x: float, y: float
+    maps: Sequence[tuple[str, MapGrid]], x: float, y: float, *, allow_mismatch: bool = False
 ) -> DataStruct:
     """One row per map: the value at ``(x, y)`` (see the module docstring)."""
     if not maps:
         raise ValueError("choose at least one map")
     if not (np.isfinite(x) and np.isfinite(y)):
         raise ValueError("the location must be two finite numbers")
+    if not allow_mismatch:
+        first_seen: list[tuple[str, str] | None] = [None, None, None]  # (unit, map) per axis
+        for name, g in maps:
+            for k, (axis, unit) in enumerate(
+                (("X", g.x_unit), ("Y", g.y_unit), ("values", g.z_unit))
+            ):
+                if not unit:  # unknown (a formula result), not a different one
+                    continue
+                seen_as = first_seen[k]
+                if seen_as is None:
+                    first_seen[k] = (unit, name)
+                elif _unit_key(unit) != _unit_key(seen_as[0]):
+                    raise ValueError(
+                        f"the units differ: {axis} is [{unit}] in map {name!r} but "
+                        f"[{seen_as[0]}] in {seen_as[1]!r}; one column and one location cannot "
+                        "hold both. Convert them first, or allow different units"
+                    )
     rows: list[list[float]] = []
     notes: list[str] = []
     names: list[str] = []
@@ -84,6 +110,14 @@ def extract_pixel(
             + "; ".join(sorted({n for n in notes if n}))
         )
     first = maps[0][1]
+
+    def shared(units: list[str]) -> str:
+        """The first map's unit, or none when another map's (allowed) unit is a different one."""
+        return units[0] if len({_unit_key(u) for u in units if u}) < 2 else ""
+
+    x_unit = shared([g.x_unit for _, g in maps])
+    y_unit = shared([g.y_unit for _, g in maps])
+    z_unit = shared([g.z_unit for _, g in maps])
     table = np.column_stack([np.arange(len(maps), dtype=float), vals])
     meta: dict[str, Any] = {
         "extract": {
@@ -98,7 +132,7 @@ def extract_pixel(
         np.arange(1, len(maps) + 1, dtype=float),
         table,
         labels=["Map", "Value", "Nearest value", f"Cell {first.x_label}", f"Cell {first.y_label}"],
-        units=["", first.z_unit, first.z_unit, first.x_unit, first.y_unit],
+        units=["", z_unit, z_unit, x_unit, y_unit],
         metadata=meta,
         cat_levels={0: tuple(names)},
     )

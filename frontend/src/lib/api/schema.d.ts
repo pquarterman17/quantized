@@ -11237,6 +11237,7 @@ export interface components {
              *       "overlap": "join",
              *       "profile": "tophat",
              *       "sampleLength": 0,
+             *       "sharedScale": false,
              *       "xMode": "theta"
              *     }
              */
@@ -13102,6 +13103,11 @@ export interface components {
         };
         /** ExtractRequest */
         ExtractRequest: {
+            /**
+             * Allow Mismatch
+             * @default false
+             */
+            allow_mismatch?: boolean;
             /** Maps */
             maps: components["schemas"]["NamedMap"][];
             /** X */
@@ -14211,7 +14217,7 @@ export interface components {
             /** Params */
             params: number[];
             /** Residuals */
-            residuals: number[];
+            residuals: (number | null)[];
             /** Weights */
             weights?: number[] | null;
             /** Y */
@@ -17638,6 +17644,11 @@ export interface components {
              * @default 0
              */
             sampleLength?: number;
+            /**
+             * Sharedscale
+             * @default false
+             */
+            sharedScale?: boolean;
             /** Wavelength */
             wavelength?: number | null;
             /**
@@ -17657,6 +17668,11 @@ export interface components {
          * @description An Origin page exported whole: its true width in inches and its decoded text sizes.
          */
         OriginFigureSpec: {
+            /**
+             * Alone
+             * @default false
+             */
+            alone?: boolean;
             /** Frame */
             frame?: number[] | null;
             /**
@@ -21163,6 +21179,11 @@ export interface components {
             roots: number[];
             /** Scanned */
             scanned: number;
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated?: boolean;
         };
         /** RosnerRequest */
         RosnerRequest: {
@@ -21365,6 +21386,8 @@ export interface components {
             quantity?: string;
             /** Scale */
             scale?: number | null;
+            /** Scan */
+            scan?: number | null;
             /** X */
             x: number[];
             /**

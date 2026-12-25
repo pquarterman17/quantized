@@ -3,7 +3,6 @@
 // figure carries the SAME offsets the canvas drew.
 
 import fs from "node:fs";
-import path from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
 
@@ -53,7 +52,7 @@ test("3 Raman spectra -> Waterfall… -> stacked graph, export matches the scree
   await rows.last().click({ modifiers: ["Shift"] });
   await expect.poll(() => page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { selectedIds: string[] } } } }).__qz.useApp.getState().selectedIds.length)).toBe(3);
 
-  await runPaletteCommand(page, "Waterfall…");
+  await runPaletteCommand(page, "Waterfall");
   await expect.poll(() => page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { waterfall: number } } } }).__qz.useApp.getState().waterfall)).toBeGreaterThan(0);
 
   // The Channels card opened on the slider, which names its unit.
@@ -74,7 +73,7 @@ test("3 Raman spectra -> Waterfall… -> stacked graph, export matches the scree
   expect(screen.legend!.rows[2].label).toContain("Raman_A");
 
   // Export: the figure request carries per-curve offsets ...
-  await runPaletteCommand(page, "Export figure (quick dialog)…");
+  await runPaletteCommand(page, "Quick export figure…");
   const dialog = page.getByRole("dialog", { name: "Export figure" });
   await expect(dialog).toBeVisible();
   await dialog.getByLabel("Format").selectOption("svg");

@@ -20,7 +20,7 @@ export default function WaterfallFillRow() {
       <Checkbox
         checked={!!v.waterfallFill}
         disabled={!!refusal}
-        title="Fill under each curve in the plot's background, down to the bottom of the plot, so a curve hides the ones behind it (the first curve is in front)"
+        title="Fill under each curve in the graph's background, down to the bottom of the graph, so a curve hides the ones behind it (the first curve is in front)"
         onChange={(on) => {
           v.recordHistory("waterfall fill"); // one undo step
           useApp.setState({ waterfallFill: on || undefined });

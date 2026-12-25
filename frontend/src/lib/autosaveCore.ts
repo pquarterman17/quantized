@@ -19,11 +19,11 @@
 // (newest wins), and the next real save folds it into the rotation and only
 // then removes it — never a stash newer than the state that save wrote.
 
-import type { AutosaveState } from "./autosave";
+import { writeMarker, type AutosaveState } from "./autosave";
 import { defaultBackend, LEGACY_KEY, type AutosaveBackend } from "./autosaveBackend";
 import { workflowPrefsSlot } from "./workflowPrefs";
 import { autosaveErrorText } from "./autosaveSizeHint";
-import { capByAge, capBySize, pickRestorable, rotate, totalSize, type Generation } from "./autosaveGenerations";
+import { capByAge, capBySize, newestFirst, pickRestorable, rotate, totalSize, type Generation } from "./autosaveGenerations";
 import type { LoadedWorkspace, WorkspaceState } from "./workspace";
 import type { workspaceCodec } from "./workspaceCodecLazy";
 
@@ -116,6 +116,13 @@ function sameState(text: string): (other: string) => boolean {
   return (other) => other.length === text.length && other.replace(SAVED_AT, "") === key;
 }
 
+/** This session's own reading wins over a stored flag: an upgrade reads again. */
+const isUnreadable = (g: Generation): boolean => {
+  const lost = ctx.state.unreadable;
+  return lost && lost.be === ctx.state.backend && lost.seen.has(g.at) ? lost.ats.has(g.at) : g.unreadable === true;
+};
+const MAX_UNREADABLE = 3;
+
 /** Test seam: a fresh page's codec pointer and size memo. */
 export function resetStashMemo(): void {
   codecNow = null;
@@ -195,7 +202,7 @@ async function writeGeneration(ws: WorkspaceState, now: number, live: () => bool
       // An empty library clears the slot — except, while the startup restore
       // is pending, the generations from before this session and that
       // session's stash: they are the work not yet given back (review R1).
-      const keep = pin === null ? [] : (await be.read()).filter((g) => g.at < pin);
+      const keep = (await be.read()).filter((g) => isUnreadable(g) || (pin !== null && g.at < pin));
       if (!live()) return false;
       await (keep.length ? be.write(keep) : be.clear());
       // A job the watchdog gave up on touches nothing more — not the stash,
@@ -224,19 +231,28 @@ async function writeGeneration(ws: WorkspaceState, now: number, live: () => bool
     // generations from before this session are pinned (review N2): a restore
     // that failed must not be rotated out by the session that replaced it.
     // Exempt from the count cap only — age and bytes still bound them.
-    const all = [...fresh, ...read];
-    const pinned = pin === null ? [] : all.filter((g) => g.at < pin);
-    const rotating = pin === null ? all : all.filter((g) => g.at >= pin);
+    const all = newestFirst([...fresh, ...read]);
+    const odd = all.filter(isUnreadable).slice(0, MAX_UNREADABLE);
+    const rest = all.filter((g) => !isUnreadable(g)).map(({ at, text }) => ({ at, text }));
+    // Only the oldest waiting session is exempt from the count cap as a whole;
+    // a later one keeps its newest copy (`held`), so storage stays bounded.
+    const oldest = ctx.state.pins[0] ?? pin;
+    const pinned = pin === null ? [] : rest.filter((g) => g.at < (oldest ?? pin));
+    const rotating = pin === null ? rest : rest.filter((g) => g.at >= (oldest ?? pin));
     // Three bounds, applied in sequence, each preserving the newest
     // generation on its own axis (count / age / size) — see
     // autosaveGenerations.ts's docs on rotate/capByAge/capBySize.
     const wf = workflowPrefsSlot.load(); // Preferences ▸ General (lib/workflowPrefs.ts)
-    const kept = capBySize(
+    const capped = capBySize(
       // P2.7: the fit-model CARRY only, not the library — a restore happens
       // on this machine, whose library is newer (lib/fitModelsProject.ts).
       capByAge([...rotate(rotating, { at: now, text }, wf.autosaveGenerations), ...pinned], now, wf.autosaveRetentionDays * 86_400_000),
       AUTOSAVE_BUDGET_BYTES,
     );
+    // Each unanswered session's newest copy outlives the age and byte caps.
+    const held = ctx.state.pins.map((p) => rest.find((g) => g.at < p));
+    const extra = [...new Set(held)].filter((g): g is Generation => g !== undefined && !capped.includes(g));
+    const kept = [...capped, ...extra, ...odd.map((g) => ({ ...g, unreadable: true }))];
     if (!live()) return false; // timed out: a later save owns the store now
     await be.write(kept);
     // Only the stash this save wrote out (or found duplicated), or one older
@@ -284,7 +300,10 @@ export async function loadAutosaveGeneration(): Promise<RestoredGeneration | nul
     // session's own saves (review N2).
     const pin = (ctx.state.restoreError && ctx.state.pinBefore) || Infinity;
     const generations = [...(await withLegacyGeneration(be, read.value, parseWorkspace)), ...readStash()].filter((g) => g.at < pin);
-    const pick = pickRestorable(generations, (text) => isRestorable(parseWorkspace, text));
+    const bad = new Set<string>();
+    const pick = pickRestorable(generations, (text) => isRestorable(parseWorkspace, text) || (bad.add(text), false));
+    const lost = generations.filter((g) => (g.unreadable || bad.has(g.text)) && !isRestorable(parseWorkspace, g.text));
+    ctx.state.unreadable = { ats: new Set(lost.map((g) => g.at)), seen: new Set(generations.map((g) => g.at)), be, news: lost.some((g) => !g.unreadable) };
     ctx.state.health = { ...ctx.state.health, count: generations.length };
     // P2.7: an autosave embeds the fit-model CARRY only (above), so a
     // restore merges nothing into the library — merging would resurrect
@@ -358,6 +377,10 @@ async function wipe(live: () => boolean): Promise<string | null> {
     if (!live()) return CLEAR_TIMED_OUT;
     await backend().clear();
     dropStash();
+    ctx.state.pins.length = 0; // nothing is waiting any more
+    ctx.state.pinBefore = ctx.state.restoreError = null;
+    ctx.state.restoreKept = false;
+    writeMarker([]);
     ctx.state.health = { savedAt: null, error: null, count: 0 };
     return null;
   } catch (e) {

@@ -1,4 +1,4 @@
-// Import wizard (P1.6 item 2) — error-role assignment table. One row per
+// Import with options (P1.6 item 2) — error-role assignment table. One row per
 // `error`-role column: a TARGET picker (which channel/x-axis this describes),
 // an axis picker, and a side picker (symmetric ± / + only / - only). Every
 // value shown is EDITABLE and starts from a name-based SUGGESTION when one

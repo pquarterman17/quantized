@@ -77,7 +77,7 @@ describe("Optical gap input", () => {
   });
 });
 
-describe("Magnetometry tools input", () => {
+describe("Background, units and Curie-Weiss input", () => {
   it("the background fit leaves excluded and filtered rows out: with 1 of 4 rows left it refuses, naming the way out", async () => {
     vi.mocked(subtractMagBackground).mockResolvedValue({ corrected: [0, 0, 0, 0], slope: 0, intercept: 0 });
     useApp.setState({

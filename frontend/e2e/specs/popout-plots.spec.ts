@@ -29,9 +29,11 @@ test("two plots, the worksheet and the reflectometry workspace out together", as
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("pnr-four-fields.refl"), "text/plain");
   await waitForDatasetCount(page, 1);
   await runPaletteCommand(page, "Reflectometry workspace…");
+  // Data floats over this window, or docks behind it when it is not up yet (its code loads on demand): wait for it.
+  await expect(page.getByTestId("ws-r-plot")).toBeVisible();
   await runPaletteCommand(page, "New graph window");
   await expect.poll(() => page.locator('[data-wl-window^="plot:"], .qzk-plotwin').count()).toBeGreaterThanOrEqual(2);
-  await pickLayout(page, "Data window");
+  await pickLayout(page, "Data panel");
 
   const out = async (sel: string): Promise<Page> => {
     const [popup] = await Promise.all([context.waitForEvent("page"), popOut(page.locator(sel).first())]);
@@ -74,7 +76,7 @@ test("two plots, the worksheet and the reflectometry workspace out together", as
   expect(errors).toEqual([]);
 });
 
-test("a plot in a window on a monitor of another scaling is drawn sharp there, and again when the window moves", async ({ page, context }) => {
+test("a graph in a window on a monitor of another scaling is drawn sharp there, and again when the window moves", async ({ page, context }) => {
   // Headless Chrome fires no resolution change for a real monitor move, so the window gets a controllable devicePixelRatio and
   // resolution queries (what a window moved to a monitor of another scaling does), in every window of the context.
   await context.addInitScript(() => {
@@ -117,7 +119,7 @@ test("a plot in a window on a monitor of another scaling is drawn sharp there, a
   if (SHOTS) await moveTo(2).then(() => popup.waitForTimeout(400)).then(() => popup.screenshot({ path: `${SHOTS}/plot-at-2x.png` }));
 });
 
-test("the desk says where a plot went, and brings it back", async ({ page, context }) => {
+test("the desk says where a graph went, and brings it back", async ({ page, context }) => {
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("decay-err.csv"));
   await waitForDatasetCount(page, 1);

@@ -60,7 +60,7 @@ async function dropFiles(page: Page, target: Locator, files: string[]): Promise<
   await target.dispatchEvent("drop", { dataTransfer });
 }
 
-test("ten same-shape files: batch offer, Shift-range of 10, Plot = one graph with a 10-entry legend", async ({ page }, info) => {
+test("ten same-shape files: batch offer, Shift-range of 10, Overlay = one graph with a 10-entry legend", async ({ page }, info) => {
   test.setTimeout(90_000);
   await gotoApp(page);
   await dropFiles(page, page.locator(".qzk-library"), writeLoops(info.outputPath("loops")));
@@ -84,9 +84,9 @@ test("ten same-shape files: batch offer, Shift-range of 10, Plot = one graph wit
   const bar = page.locator(".qzk-multiselect-bar");
   await expect(bar.getByText("10 selected")).toBeVisible();
 
-  // (3)+(4) the bar's Plot lands ONE live graph: legend by file stem, no
+  // (3)+(4) the bar's Overlay lands ONE live graph: legend by file stem, no
   // per-entry unit on screen, the unit on the Y title -- and still on the data.
-  await bar.getByRole("button", { name: "Plot" }).click();
+  await bar.getByRole("button", { name: "Overlay" }).click();
   await expect.poll(async () => (await store(page)).graph?.active ?? false).toBe(true);
   const { graph, yTitle } = await store(page);
   expect(graph!.labels).toEqual(TEMPS.map((t) => name(t).replace(".csv", "")));

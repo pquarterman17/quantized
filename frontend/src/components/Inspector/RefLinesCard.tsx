@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 
 import { absorbStrayDeleteOnContainer, removeRowSafely } from "../../lib/focusGuard";
 import { fmtNum } from "../../lib/format";
+import { edgeName } from "../../lib/refLineEdge";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
 import { IconButton } from "../primitives/IconButton";
@@ -14,10 +15,18 @@ import { SegmentedControl } from "../primitives/SegmentedControl";
 import { Button } from "../primitives";
 import Card from "../primitives/Card";
 
+/** The empty field of a frame-edge line: a value typed there (Enter) makes it an ordinary line at that value. */
+function EdgeValueField({ name, onValue }: { name: string; onValue: (v: number) => void }) {
+  const [text, setText] = useState("");
+  const commit = () => { if (text.trim() !== "" && Number.isFinite(Number(text))) onValue(Number(text)); };
+  return <NumberField aria-label={`${name}: value`} value={text} width={72} onChange={setText} onKeyDown={(e) => e.key === "Enter" && commit()} />;
+}
+
 export default function RefLinesCard() {
   const refLines = useApp((s) => s.refLines);
   const addRefLine = useApp((s) => s.addRefLine);
   const removeRefLine = useApp((s) => s.removeRefLine);
+  const updateRefLine = useApp((s) => s.updateRefLine);
   const recordHistory = useApp((s) => s.recordHistory);
   const recordHistoryCoalesced = useApp((s) => s.recordHistoryCoalesced);
   const hasY2 = useApp((s) => (s.y2Keys?.length ?? 0) > 0);
@@ -83,7 +92,7 @@ export default function RefLinesCard() {
       {!hasY2 && <div className="qz-hint" style={{ color: "var(--text-dim)", fontSize: 11, margin: "4px 0 2px" }}>A line on the second Y axis needs a series plotted on it.</div>}
       {refLines.length > 0 && (
         <div className="qz-hint" style={{ color: "var(--text-dim)", fontSize: 11, margin: "4px 0 2px" }}>
-          Drag a line on the plot (zoom/cursor tool) to move it.
+          Drag a line on the graph (zoom/cursor tool) to move it.
         </div>
       )}
 
@@ -125,22 +134,26 @@ export default function RefLinesCard() {
             </div>}
           </div>;
         })}
-        {refLines.filter((line) => !line.stick || !line.groupId).map((r) => (
-          <div
+        {refLines.filter((line) => !line.stick || !line.groupId).map((r) => {
+          const edge = edgeName(r);
+          const name = edge || `${r.axis.toUpperCase()} = ${fmtNum(r.value)}`;
+          return <div
             key={r.id}
             className="qz-meta-row"
             style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}
           >
             <span className="qz-k">
-              {typeof r.label === "string" && r.label ? `${r.label} · ` : ""}{r.axis.toUpperCase()} = <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{fmtNum(r.value)}</span>
+              {typeof r.label === "string" && r.label ? `${r.label} · ` : ""}
+              {edge || <>{r.axis.toUpperCase()} = <span style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>{fmtNum(r.value)}</span></>}
             </span>
-            <Button size="sm" variant="ghost" aria-label={`Format line ${r.axis.toUpperCase()} = ${fmtNum(r.value)}`} onClick={() => openFigureDialog({ kind: "refLine", id: r.id })}>Format…</Button>
-            <IconButton label={`Remove line ${r.axis.toUpperCase()} = ${fmtNum(r.value)}`} description="Remove" onClick={() => removeRowSafely(containerRef.current, () => removeRefLine(r.id, true))}
+            {edge && <EdgeValueField name={edge} onValue={(v) => updateRefLine(r.id, v)} />}
+            <Button size="sm" variant="ghost" aria-label={`Format line ${name}`} onClick={() => openFigureDialog({ kind: "refLine", id: r.id })}>Format…</Button>
+            <IconButton label={`Remove line ${name}`} description="Remove" onClick={() => removeRowSafely(containerRef.current, () => removeRefLine(r.id, true))}
               onKeyDown={absorbStrayDeleteOnContainer}>
               ✕
             </IconButton>
-          </div>
-        ))}
+          </div>;
+        })}
       </div>
     </Card>
   );

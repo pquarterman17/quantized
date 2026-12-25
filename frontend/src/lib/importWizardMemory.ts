@@ -1,4 +1,4 @@
-// Import wizard memory (PREFS_AUDIT P1-10): with Preferences ▸ General
+// Import with options memory (PREFS_AUDIT P1-10): with Preferences ▸ General
 // "Remember import wizard settings" on, the delimiter and header / units lines
 // of the last wizard import start the next file's settings. Off (the default)
 // keeps today's behaviour: every file starts from the guess.

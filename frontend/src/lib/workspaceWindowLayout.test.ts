@@ -57,7 +57,7 @@ describe("saving the window layout", () => {
     expect(V041_ACCEPTS).not.toContain(doc.version);
   });
 
-  it("a closed plot window's placement and a pin to a removed dataset are not saved (no warning on reopen)", () => {
+  it("a closed graph window's placement and a pin to a removed dataset are not saved (no warning on reopen)", () => {
     const stale = { ...dock(layout(), "plot:win-closed-1", "centre"), data: { pinned: "gone", follow: "plot" as const } };
     const text = serializeWorkspace({ ...loadV4(), layoutMode: "windows", windowLayout: stale });
     const doc = JSON.parse(text) as { windowLayout: WindowLayoutV1 };
@@ -144,12 +144,12 @@ describe("reading the window layout", () => {
     expect(ws.migrationWarnings).toHaveLength(1);
   });
 
-  it("a placement for a plot window the file does not have, or an unknown kind, is dropped and named", () => {
+  it("a placement for a graph window the file does not have, or an unknown kind, is dropped and named", () => {
     const placements = { ...v8.windowLayout.placements, "plot:win-gone-1": v8.windowLayout.placements.data, "panel:x": v8.windowLayout.placements.data };
     const ws = parseWorkspace(JSON.stringify({ ...v8, windowLayout: { ...v8.windowLayout, placements } }), VIEWPORT);
     expect(Object.keys(ws.windowLayout!.placements).sort()).toEqual(Object.keys(v8.windowLayout.placements).sort());
     expect(ws.migrationWarnings).toEqual([
-      'Window layout: 2 windows not restored ("plot:win-gone-1": that plot window is not in the project; "panel:x": not a window this version knows).',
+      'Window layout: 2 windows not restored ("plot:win-gone-1": that graph window is not in the project; "panel:x": not a window this version knows).',
     ]);
   });
 
@@ -158,8 +158,8 @@ describe("reading the window layout", () => {
     expect(ws.windowLayout!.data.pinned).toBeNull();
   });
 
-  it("a version outside 1-13 is still refused", () => {
-    expect(() => parseWorkspace(JSON.stringify({ ...v8, version: 14 }))).toThrow(/unsupported workspace version: 14/);
+  it("a version outside 1-14 is still refused", () => {
+    expect(() => parseWorkspace(JSON.stringify({ ...v8, version: 15 }))).toThrow(/unsupported project file version: 15/);
   });
 });
 

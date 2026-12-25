@@ -87,14 +87,16 @@ export class PipelineCancelledError extends Error {
 }
 
 /** Run `steps` against dataset `targetId`. A failing step logs `failed` and
- *  the run continues (failure isolation); disabled / ui / import steps are
+ *  the run continues (failure isolation), unless `stopOnFailure` (a run over a
+ *  file: a later step's numbers would come from data the failed one never
+ *  changed, as `qz run` stops there); disabled / ui / import steps are
  *  skipped with a note. `onProgress` fires after every step for live UIs. */
 export async function executeSteps(
   steps: readonly PipelineStep[],
   targetId: string,
   onProgress?: (log: Record<string, StepLogEntry>) => void,
   signal?: AbortSignal,
-  options?: SignalBindOptions,
+  options?: SignalBindOptions & { stopOnFailure?: boolean },
 ): Promise<ExecuteResult> {
   const log: Record<string, StepLogEntry> = {};
   const fits: CalcResult[] = [];
@@ -134,6 +136,7 @@ export async function executeSteps(
   // the input instead would edit the user's source dataset in place. They
   // are skipped.
   let blockedBy: string | null = null;
+  let blocker = "transform";
   // Recorded transform outputs -> this run's outputs (lib/transformReplay.ts),
   // so a later step's reference to an earlier step's output follows the replay.
   const produced = new Map<string, string | null>();
@@ -146,7 +149,7 @@ export async function executeSteps(
       }
       log[step.id] = {
         status: "skipped",
-        note: step.enabled ? `not run — an earlier transform did not run (${blockedBy})` : "disabled",
+        note: step.enabled ? `not run — an earlier ${blocker} did not run (${blockedBy})` : "disabled",
       };
       onProgress?.({ ...log });
       continue;
@@ -195,6 +198,13 @@ export async function executeSteps(
         case "correction": {
           const params = (step.params.params ?? {}) as CorrectionParams;
           const bg = step.params.bg as { datasetId: string; interp: string } | undefined;
+          // Without its background the step would report uncorrected numbers as corrected.
+          if (bg) {
+            const on = store().datasets.find((d) => d.id === target);
+            const copyOf = (on?.data.metadata?.recipe_working_copy as { of?: { id?: unknown } } | undefined)?.of?.id;
+            if (bg.datasetId === target || bg.datasetId === copyOf) throw new Error("this worksheet is the step's own background, so there is nothing to subtract from it");
+            if (!store().datasets.some((d) => d.id === bg.datasetId)) throw new Error("the step's background worksheet is not loaded");
+          }
           // false: failed, reason on the status line. null: a newer request
           // took over, so this step was not applied. Neither is "ok".
           const applied = await store().applyCorrections(target, params, bg);
@@ -292,7 +302,9 @@ export async function executeSteps(
           fits.push(r);
           fitTargets.push(target);
           const r2 = typeof r.R2 === "number" ? ` R²=${r.R2.toFixed(4)}` : "";
+          const outside = (await import("../../../lib/fitWindowNote")).fitWindowNote(ds, spec);
           log[step.id] = fitLog(r, `fit${r2}${wnote}${gapNote}${leftOut}`);
+          if (outside) log[step.id] = { status: "warn", note: `${log[step.id].note} - ${outside}` };
           break;
         }
         case "transform": {
@@ -346,7 +358,10 @@ export async function executeSteps(
         status: "failed",
         note: e instanceof Error ? e.message : "error",
       };
-      if (step.kind === "transform") blockedBy = `${step.label} failed`;
+      if (step.kind === "transform" || options?.stopOnFailure) {
+        blockedBy = `${step.label} failed`;
+        blocker = step.kind === "transform" ? "transform" : "step";
+      }
     }
     onProgress?.({ ...log });
   }

@@ -50,9 +50,9 @@ pip install "quantized-lab[desktop]"      # or: pipx install "quantized-lab[desk
 
 Everything else works without it. In the desktop window, "Copy figure" uses the browser clipboard path unless you opt in to the Windows-only native vector clipboard with `QZ_WIN_CLIPBOARD=1`; the installed Tauri app does not have that path.
 
-## A workspace (`.dwk`) will not open: "written by a newer Quantized"
+## A project (`.dwk`) will not open: "written by a newer Quantized"
 
-Workspaces are versioned. An older build refuses a file that uses features it does not know, rather than silently dropping them. Update to the version that saved it ([Releases](https://github.com/pquarterman17/quantized/releases)). The changelog notes the workspace version each release reads and writes. `quantized.api.read_workspace` refuses the same files, naming both versions.
+Project files are versioned. An older build refuses a file that uses features it does not know, rather than silently dropping them. Update to the version that saved it ([Releases](https://github.com/pquarterman17/quantized/releases)). The changelog notes the project file version each release reads and writes. `quantized.api.read_workspace` refuses the same files, naming both versions.
 
 ## An Origin project opened only partly
 

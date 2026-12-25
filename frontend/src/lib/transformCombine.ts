@@ -215,8 +215,8 @@ function yTitleOf(o: CombineOptions, label: string, unit: string, read: Reading)
 
 /** The options as the backend gets them: the footprint only when it is complete. */
 export function wireOptions(o: CombineOptions): CombineWireOptions {
-  const { divideBy: _d, ...wire } = o;
-  return { ...wire, footprint: footprintReady(o), xMode: o.xMode || "two_theta" };
+  const { divideBy: _d, sharedScale, ...wire } = o;
+  return { ...wire, ...(sharedScale ? { sharedScale } : {}), footprint: footprintReady(o), xMode: o.xMode || "two_theta" };
 }
 
 /** The rows of the saved worksheet: each x as often as the curve that has it most often ("Keep both", or a scan that measured an x
@@ -255,6 +255,9 @@ function joinedResolution(curves: CombineComputed["curves"], xs: readonly number
   return out;
 }
 
+/** How calc/combine_scans words the note of a scale fitted on all curves together. */
+const SHARED_NOTE = "one scale for all cross sections";
+
 /** THE compute for the window's preview, the commit and the replay: `inputs[0]` is the primary. */
 export async function computeCombine(p: CombineParams, inputs: readonly CombineInput[], opts: { signal?: AbortSignal } = {}): Promise<CombineComputed> {
   if (inputs.length !== p.specs.length) throw new Error("the recorded settings do not match the inputs");
@@ -263,20 +266,34 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
   const outUnits: string[] = [];
   const unitNotes = new Set<string>();
   let someResolution = false;
-  for (const label of labels) {
-    const read = inputs.map((inp, i) => wireScan(inp, label, p.specs[i]));
-    const { scans, backgrounds, notes: matched } = matchUnits(read, p.nScans, p.options.bgFactor, !p.unitsConverted);
-    for (const text of matched) unitNotes.add(text);
-    for (const r of read) if (r.read.note) unitNotes.add(r.read.note);
-    someResolution ||= scans.some((s) => s.wire.dx);
-    const res = await combineScans(
-      { scans: scans.map((s) => s.wire), backgrounds: backgrounds.map((b) => ({ ...b.wire, bg: [] })), options: wireOptions(p.options) },
-      opts.signal,
-    );
-    const joined = Object.values(res.curves)[0];
+  const shared = p.options.sharedScale === true && labels.length > 1;
+  const read = labels.map((label) => {
+    const own = inputs.map((inp, i) => wireScan(inp, label, p.specs[i]));
+    const matched = matchUnits(own, p.nScans, p.options.bgFactor, !p.unitsConverted);
+    for (const text of matched.notes) unitNotes.add(text);
+    for (const r of own) if (r.read.note) unitNotes.add(r.read.note);
+    someResolution ||= matched.scans.some((s) => s.wire.dx);
+    return { label, ...matched };
+  });
+  const request = (scans: CombineWireScan[], backgrounds: CombineWireScan[]) => combineScans({ scans, backgrounds, options: wireOptions(p.options) }, opts.signal);
+  // One scale for all cross sections: every curve goes in ONE request, each column saying which scan it is from.
+  let joint: Record<string, CombineCurve> | null = null;
+  if (shared) {
+    const scans: CombineWireScan[] = [];
+    const backgrounds: CombineWireScan[] = [];
+    for (const r of read) {
+      const at = backgrounds.length;
+      scans.push(...r.scans.map((s, i) => ({ ...s.wire, bg: (s.wire.bg ?? []).map((b) => b + at), curve: r.label, scan: i })));
+      backgrounds.push(...r.backgrounds.map((b) => ({ ...b.wire, bg: [], curve: r.label })));
+    }
+    joint = (await request(scans, backgrounds)).curves;
+  }
+  for (const { label, scans, backgrounds } of read) {
+    const joined = joint ? joint[label] : Object.values((await request(scans.map((s) => s.wire), backgrounds.map((b) => ({ ...b.wire, bg: [] })))).curves)[0];
     if (!joined) throw new Error("nothing to combine");
     // A typed scale is reported as it was typed.
-    const curve = { ...joined, scans: joined.scans.map((s, k) => (s.scaleSource === "typed" ? { ...s, scale: p.specs[joined.order[k]].scale ?? s.scale } : s)) };
+    const asTyped = <S extends { scale: number; scaleSource: string }>(s: S, i: number): S => (s.scaleSource === "typed" ? { ...s, scale: p.specs[i].scale ?? s.scale } : s);
+    const curve = { ...joined, scans: joined.scans.map((s, k) => asTyped(s, joined.order[k])), ...(joined.allScans ? { allScans: joined.allScans.map((s) => asTyped(s, s.scan)) } : {}) };
     const { base, notes } = joinedUnit(scans, curve);
     for (const text of notes) unitNotes.add(text);
     // Named after the first scan, unless the curve starts with one of another kind and so is in ITS unit.
@@ -290,7 +307,7 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
   for (const k of ["wavelength_a", "x_column_name", "x_column_unit"]) if (primary.data.metadata[k] !== undefined) meta[k] = primary.data.metadata[k];
   const first = curves[0].curve;
   const fp = footprintReady(p.options);
-  meta["combine_scans"] = { curves: labels, scans: first.scans.map((s) => ({ name: s.name, scale: s.scale, scaleErr: s.scaleErr, scaleSource: s.scaleSource })), footprint: fp, overlap: p.options.overlap, reference: first.reference };
+  meta["combine_scans"] = { curves: labels, scans: (first.allScans ?? first.scans).map((s) => ({ name: s.name, scale: s.scale, scaleErr: s.scaleErr, scaleSource: s.scaleSource })), footprint: fp, overlap: p.options.overlap, reference: first.reference, ...(shared ? { sharedScale: true, fittedOn: first.seams.map((s) => s.fittedOn ?? []) } : {}) };
   if (fp) meta["footprint_corrected"] = true;
   // The angle offset error of detector-map curves (not in dR): the joined curve keeps the largest.
   const offsetErrors = inputs.map((i) => i.data.metadata["theta_offset_uncertainty_deg"]).filter((v): v is number => typeof v === "number" && v > 0);
@@ -326,7 +343,9 @@ export async function computeCombine(p: CombineParams, inputs: readonly CombineI
     units: labelsOut.map((_, i) => (i < curves.length * 2 ? unitOf(Math.floor(i / 2)) : i === dqCol ? String(primary.data.metadata["x_column_unit"] ?? "") : "")),
     metadata: meta,
   };
-  const warnings: TransformWarning[] = curves.flatMap((c) => c.curve.notes.map((text): TransformWarning => ({ code: "rows-dropped", text: single ? text : `${c.label}: ${text}`, info: true })));
+  // A note about the shared scale is every curve's: said once, without a curve's name.
+  const noted = new Set(curves.flatMap((c) => c.curve.notes.map((text) => (single || (shared && text.includes(SHARED_NOTE)) ? text : `${c.label}: ${text}`))));
+  const warnings: TransformWarning[] = [...noted].map((text) => ({ code: "rows-dropped", text, info: true }));
   for (const text of unitNotes) warnings.push({ code: "rows-dropped", text, info: true });
   if (someResolution && !dq) warnings.push({ code: "rows-dropped", text: "The x resolution is left out: not every point has one.", info: true });
   const designations: Record<number, string> = {};
@@ -359,7 +378,8 @@ export async function combineTransform(
 
 export function combineLabel(p: CombineParams, primaryName: string): string {
   const bgs = p.with.length + 1 - p.nScans;
-  return `Combine ${p.nScans} scan${p.nScans === 1 ? "" : "s"} (${primaryName}${p.nScans > 1 ? ", …" : ""})${bgs ? ` minus ${bgs} background${bgs === 1 ? "" : "s"}` : ""}`;
+  const one = p.options.sharedScale && p.channels.length > 1 ? `, ${SHARED_NOTE}` : "";
+  return `Combine ${p.nScans} scan${p.nScans === 1 ? "" : "s"} (${primaryName}${p.nScans > 1 ? ", …" : ""})${bgs ? ` minus ${bgs} background${bgs === 1 ? "" : "s"}` : ""}${one}`;
 }
 
 /** Validate a recorded `combine` step (user-editable JSON), or throw. */

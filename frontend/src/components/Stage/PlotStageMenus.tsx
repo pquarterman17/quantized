@@ -25,7 +25,7 @@ interface ObjectMenu {
 }
 
 export interface PlotStageMenusProps {
-  menu: { x: number; y: number } | null;
+  menu: { x: number; y: number; k?: boolean } | null;
   onCloseMenu: () => void;
   displayPayload: PlotPayload | null;
   plotRef: RefObject<uPlot | null>;
@@ -47,6 +47,7 @@ export default function PlotStageMenus(p: PlotStageMenusProps) {
         <PlotContextMenu
           x={p.menu.x}
           y={p.menu.y}
+          k={p.menu.k}
           plotRef={p.plotRef}
           payload={p.displayPayload}
           plotted={p.plotted}

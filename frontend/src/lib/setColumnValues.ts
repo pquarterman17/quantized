@@ -27,7 +27,7 @@ import { applyFormulasWithErrors, baseColumns, channelLetter } from "./formula";
 import { COMPLEX_ENTRIES } from "./formulaComplexHelp";
 import { DIST_ENTRIES } from "./formulaDistHelp";
 import { WAVE2_ENTRIES } from "./formulaWave2Help";
-import { resolveColumnNames } from "./formulaRefs";
+import { resolveColumnNames } from "./formulaColumnNames";
 import { editRefusalNotice, isRederived } from "./rederived";
 import { readsOnlyExistingColumns, type BlankRows } from "./evaluationProblem";
 import { linkSheets } from "./sheetRefs";

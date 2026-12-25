@@ -107,7 +107,9 @@ describe("deriveExpectations", () => {
       formulas: [{ name: "d", expr: "B * 2" }],
     };
     const e = deriveExpectations([expr("d", "B * 2"), transform({ op: "stack", channels: [0, 4] })], withOwn);
-    expect(e.columns.map((c) => [c.name, c.required])).toEqual([["T", true], ["M", true]]);
+    // The whole input width is kept (not just up to M): `d` lands after it, so a run must know how wide it was.
+    expect(e.columns.map((c) => [c.name, c.required])).toEqual([["T", true], ["M", true], ["R", false], ["V", false]]);
+    expect(e.fullWidth).toBe(true);
   });
 
   it("declares a sims step's named reference column as required, and flags a missing time-unit x (finding 6)", () => {

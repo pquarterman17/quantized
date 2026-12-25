@@ -57,7 +57,7 @@ test.describe("Saved transformation recipe (P2.5)", () => {
     await call(page, "startMacro");
 
     // ── Record: stack Beta + Gamma, then transpose the stacked output ────
-    await runPaletteCommand(page, "Stack columns to long form…");
+    await runPaletteCommand(page, "Stack columns…");
     const reshape = page.locator(".qzk-win").filter({ hasText: "Reshape & combine" });
     await expect(reshape).toBeVisible();
     const cols = reshape.getByRole("group", { name: "Columns to stack" });
@@ -69,7 +69,7 @@ test.describe("Saved transformation recipe (P2.5)", () => {
     await create.click();
     await waitForDatasetCount(page, 3);
 
-    await runPaletteCommand(page, "Transpose worksheet…");
+    await runPaletteCommand(page, "Transpose…");
     await expect(reshape).toBeVisible();
     await expect(reshape.getByRole("button", { name: "Create", exact: true })).toBeEnabled();
     await reshape.getByRole("button", { name: "Create", exact: true }).click();

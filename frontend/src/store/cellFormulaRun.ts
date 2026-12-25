@@ -104,10 +104,12 @@ export async function setCellFormula(id: string, row: number, col: number, raw: 
   if (text.length > 4000) return { ok: false, error: "a formula holds at most 4,000 characters" };
   const ext = formulaExtension() ?? (await loadFormulaExtension().then(() => formulaExtension()).catch(() => null));
   if (!ext) return { ok: false, error: "the formula module did not load; try again" };
+  const typed = ext.cells.typed(text);
+  if (typed) return { ok: false, error: typed };
   const before = cellFormulasOf(ds);
   if (!formulaAt(before, row, col) && ext.cells.count(before) >= MAX_CELL_FORMULAS) return { ok: false, error: `a worksheet holds at most ${MAX_CELL_FORMULAS.toLocaleString()} cell formulas` };
   const cf = ext.cells.put(before, [{ row, col, text }]);
-  const why = formulaRefusal(ext, ds, cf ?? {}, row, col, text);
+  const why = formulaRefusal(ext, ds, cf ?? {}, row, col, formulaAt(cf, row, col) ?? text);
   if (why) return { ok: false, error: why };
   commit(id, "cell formula", (d) => withFormulas(d, cf));
   return { ok: true };
@@ -130,7 +132,7 @@ export function putFormulas(id: string, label: string, moves: readonly { text: s
   const before = cellFormulasOf(ds);
   const sets = moves.filter((m) => m.text !== null);
   for (const m of sets) {
-    const refused = cellFormulaRefusal(ds, m.row, m.col);
+    const refused = cellFormulaRefusal(ds, m.row, m.col) ?? (label === "paste formulas" ? ext.cells.pasted(m.text!) : null);
     if (refused) return `${label}: ${refused}`;
   }
   const cf = ext.cells.put(before, moves.map((m) => ({ row: m.row, col: m.col, text: m.text })));

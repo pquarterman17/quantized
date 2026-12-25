@@ -21,6 +21,8 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
+from quantized.calc.bin_rule_limit import DRAWN_MAX_BINS, limit_bins, rule_bin_count
+
 __all__ = [
     "LOG_SCALES",
     "dropped_note",
@@ -30,6 +32,7 @@ __all__ = [
     "positive",
     "positive_groups",
     "qq_to_values",
+    "rule_cut_note",
     "rule_edges",
 ]
 
@@ -113,7 +116,29 @@ def log_edges(pooled: NDArray[np.float64], bins: str | int) -> NDArray[np.float6
     back at the values. One distinct value gets the unit-wide bin of the rule, in ln space."""
     ln = np.log(pooled)
     one = [float(ln[0]) - 0.5, float(ln[0]) + 0.5] if np.unique(ln).size == 1 else None
-    return np.asarray(np.exp(np.histogram_bin_edges(ln, bins=one if one else bins)), dtype=float)
+    raw = np.exp(np.histogram_bin_edges(ln, bins=one or limit_bins(ln, bins)))
+    edges = _on_values(np.asarray(raw, dtype=float), pooled)
+    if np.any(np.diff(edges) <= 0):  # bins narrower than the values' own resolution
+        raise ValueError(
+            "Too many bins for data range on a log axis: the values are too close together "
+            "to tell the bin edges apart; ask for fewer bins"
+        )
+    return edges
+
+
+def _on_values(edges: NDArray[np.float64], values: NDArray[np.float64]) -> NDArray[np.float64]:
+    """``edges`` with each one that is a value to within rounding set to that value.
+    ``exp(ln(v))`` is not always ``v``: an end edge could land just inside the data and leave the
+    smallest or largest value out of every bin, and a value on an interior edge could change
+    bins. "Rounding" is a few ulps of the logarithm, never a fixed fraction of the value: very
+    tight data have bins narrower than 1e-12 of it."""
+    v = np.unique(values)
+    i = np.clip(np.searchsorted(v, edges), 1, max(v.size - 1, 1))
+    lo, hi = v[i - 1], v[np.minimum(i, v.size - 1)]
+    near = np.where(np.abs(edges - lo) <= np.abs(hi - edges), lo, hi)
+    scale = 1.0 + float(np.abs(np.log(v[[0, -1]])).max())
+    tol = 4 * float(np.finfo(float).eps) * scale * np.abs(near)
+    return np.asarray(np.where(np.abs(edges - near) <= tol, near, edges), float)
 
 
 def rule_edges(
@@ -123,7 +148,22 @@ def rule_edges(
     distinct value (linear); on a log axis the rule runs on ln(value) (:func:`log_edges`)."""
     if log:
         return log_edges(pooled, bins)
-    return np.asarray(np.histogram_bin_edges(pooled, bins=one if one else bins), dtype=float)
+    edges = np.histogram_bin_edges(pooled, bins=one or limit_bins(pooled, bins))
+    return np.asarray(edges, dtype=float)
+
+
+def rule_cut_note(pooled: NDArray[np.float64], bins: str | int, log: bool) -> str | None:
+    """The sentence for a named rule that asked for more than ``DRAWN_MAX_BINS`` bins over
+    ``pooled`` and was cut to that many (``None`` when it was not)."""
+    if not isinstance(bins, str) or pooled.size < 2:
+        return None
+    count = rule_bin_count(np.log(pooled) if log else pooled, bins)
+    if count <= DRAWN_MAX_BINS:
+        return None
+    return (
+        f"The {bins} rule gives {count:,.0f} bins; {DRAWN_MAX_BINS:,} used, "
+        "so one far value may be hiding detail."
+    )
 
 
 def qq_to_values(res: dict[str, Any]) -> dict[str, Any]:

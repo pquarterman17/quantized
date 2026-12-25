@@ -66,7 +66,7 @@ export default function Inspector() {
 function InspectorHead() {
   return (
     <div className="qzk-insp-head">
-      <span className="qzk-insp-title">Inspector</span>
+      <span className="qzk-insp-title">Format panel</span>
       <PanelPinButton panel="right" />
     </div>
   );
@@ -133,12 +133,12 @@ function InspectorBody() {
 
   if (!hasData) {
     return (
-      <aside className="qzk-inspector" aria-label="Inspector">
+      <aside className="qzk-inspector" aria-label="Format panel">
         <InspectorHead />
         <section className="qzk-inspector-empty" aria-label="Nothing to inspect">
           <strong>Nothing to inspect yet</strong>
           <p className="qzk-helptext">
-            Import data or drop files into the Library. Then click a curve, axis or legend on the plot and its
+            Import data or drop files into the Library. Then click a curve, axis or legend on the graph and its
             properties appear here.
           </p>
         </section>
@@ -188,7 +188,7 @@ function InspectorBody() {
   const dataStart = plotTab ? shown.findIndex(([id]) => rank(id) === DATA_RANK) : -1;
 
   return (
-    <aside ref={asideRef} className="qzk-inspector" aria-label="Inspector" data-context={ctx}>
+    <aside ref={asideRef} className="qzk-inspector" aria-label="Format panel" data-context={ctx}>
       <CardStateContext.Provider value={cardState}>
         <InspectorHead />
         {breadcrumb && (

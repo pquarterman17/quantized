@@ -9,8 +9,8 @@ user's home. Three protections close that gap. They live in
 ## 1. API token
 
 Each launch has a random token (`secrets.token_urlsafe(32)`, 256 bits). Every
-`/api` route needs it, and so does the `/api/ws` WebSocket. The only exempt
-paths are:
+`/api` route needs it, and so do the `/api/ws` WebSocket and the generated schema
+pages (`/openapi.json`, `/docs`, `/redoc`). The only exempt paths are:
 
 - `/api/health`, which the launchers and the e2e harness poll before the app
   is open (see "A port that is already taken" below).

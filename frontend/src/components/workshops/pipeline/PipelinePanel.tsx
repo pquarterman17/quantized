@@ -8,7 +8,7 @@ import { plural } from "../../../lib/plural";
 import { useEffect, useRef, useState } from "react";
 
 import { saveBlob } from "../../../lib/download";
-import { pipelineToScript } from "../../../lib/pipeline";
+import { pipelineToScript } from "../../../lib/pipelineScript";
 import {
   pipelineEditImpact,
   type PipelineEditImpact,
@@ -142,7 +142,7 @@ export default function PipelinePanel() {
 
       {p.steps.length === 0 ? (
         <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
-          No steps yet — turn on the macro recorder (Inspector ▸ Macro recorder) and work
+          No steps yet — turn on the macro recorder (Format panel ▸ Macro recorder) and work
           normally, or add an expression step below.
         </div>
       ) : (

@@ -10,7 +10,6 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type uPlot from "uplot";
 
-import { suggestLogScale } from "../../lib/autoscale";
 import { listenEachDocument } from "../../lib/focusedDoc";
 import { copyImage } from "../../lib/clipboard";
 import { xExtent } from "../../lib/plotDecimate";
@@ -111,21 +110,10 @@ export function usePlotStageActions(
     }
   }
 
-  // Smart auto-scale: pick log vs linear per axis from the plotted data's dynamic
-  // range, then clear manual limits so the view re-fits. (#17)
+  // Smart auto-scale (store/smartScale.ts, loaded on demand).
   function smartScale() {
-    if (!displayPayload) return;
-    const cols = displayPayload.data as (number | null)[][];
-    const xVals = cols[0] ?? [];
-    const yVals: (number | null)[] = [];
-    // A loop, not push(...cols[s]): a 120k+ row column overflows the argument cap.
-    for (let s = 1; s < cols.length; s++) for (const v of cols[s]) yVals.push(v);
-    const st = useApp.getState();
-    st.setXScale(suggestLogScale(xVals) ? "log" : "linear");
-    st.setYScale(suggestLogScale(yVals) ? "log" : "linear");
-    st.setXLim(null);
-    st.setYLim(null);
-    st.setStatus("smart auto-scaled");
+    const data = displayPayload?.data;
+    if (data) void runLazy("Loading…", () => import("../../store/smartScale")).then((m) => m.smartScale(data as (number | null)[][]), onLoadFailure);
   }
 
   function savePng() {
@@ -140,7 +128,7 @@ export function usePlotStageActions(
     if (!displayPayload) return;
     // The whole copy is click-only code (lib/copyPlotData): it fetches a display
     // fit / lean baseline in full first, and reports its own status.
-    void runLazy("Preparing the plot data…", () => import("../../lib/copyPlotData")).then(
+    void runLazy("Preparing the graph data…", () => import("../../lib/copyPlotData")).then(
       (m) => m.copyPlotData(displayPayload, () => latestPayload.current),
       onLoadFailure,
     );
@@ -258,7 +246,7 @@ export function usePlotStageActions(
       if (OBJECT_CURSORS.has(u.over.style.cursor)) return;
       e.stopPropagation();
       const { clientX, clientY } = e;
-      void runLazy("Loading plot details…", () => import("./curveDoubleClick")).then(
+      void runLazy("Loading curve formatting…", () => import("./curveDoubleClick")).then(
         (m) => m.plotDoubleClick(u, clientX, clientY, plotted, resetView, useApp.getState().regionShades),
         onLoadFailure,
       );

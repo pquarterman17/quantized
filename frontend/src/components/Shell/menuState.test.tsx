@@ -17,7 +17,7 @@ import { useWindowCommands } from "../windows/useWindowCommands";
 import { layoutCommands } from "../workshops/windowlayout/useLayoutCommands";
 import { buildAppMenuItems } from "./appMenuModel";
 
-const MENUS = ["File", "Edit", "Data", "Plot", "Insert", "Analyze", "Tools", "View", "Window", "Help"];
+const MENUS = ["File", "Edit", "Data", "Plot", "Analyze", "View", "Window", "Help"];
 const ds = { id: "d1", name: "a.csv", data: { time: [0, 1], values: [[1], [2]], labels: ["A"], units: [""], metadata: {} } } as unknown as Dataset;
 
 function published() {

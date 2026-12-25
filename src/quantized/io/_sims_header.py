@@ -10,11 +10,16 @@ import re
 from collections.abc import Sequence
 
 from quantized.io import _delimited_layout as layout
+from quantized.io.base import split_trailing_unit
 from quantized.time_units import TIME_UNIT_CANON
 
 _BARE_UNIT_RE = re.compile(r"^\(([^)]+)\)$")
-_PAREN_RE = re.compile(r"(.+?)\s*\(([^)]+)\)\s*$")
-_BRACK_RE = re.compile(r"(.+?)\s*\[([^\]]+)\]\s*$")
+
+
+def _unit_suffix(header: str) -> tuple[str, str] | None:
+    """``(name, unit)`` of a ``name (unit)`` or ``name [unit]`` header."""
+    return split_trailing_unit(header) or split_trailing_unit(header, "[", "]")
+
 
 
 def _numeric_score(row: Sequence[str]) -> float:
@@ -58,13 +63,41 @@ def _length_unit_in(text: str) -> str | None:
 # Units only trusted inside the depth column's own "( )" / "[ ]": a bare "A"
 # elsewhere in a header is not a length.
 _DEPTH_HEADER_UNITS = {"a": "A", "ang": "A", "angs": "A", "å": "A", "mm": "mm", "cm": "cm"}
+_DEPTH_HEADER_UNITS |= {"m": "m", "pm": "pm"}
+#: A banner line about the size of something (raster, spot, crater, "250 x 250 um"):
+#: its length unit says nothing about the depth column.
+_SIZE_LINE_RE = re.compile(
+    r"\b(?:raster(?:ed|ing)?|area|region|spot|beam|aperture|diameter|field|crater|size)\b"
+    r"|\d\s*(?:(?:um|µm|μm|nm)\s*)?(?:[x×]|by)\s*\d+\s*(?:um|µm|μm|nm)\b",
+    re.IGNORECASE,
+)
+#: A statement of the depth's own unit, or a line that opens with the table's or the x
+#: axis's unit ("Units: um, area 60 %"; not "Raster 250, units: um"): kept even from such
+#: a line.
+_DEPTH_UNIT_RE = re.compile(
+    r"(?:^\s*(?:(?:x[\s-]?)?axis(?:\s+units?)?|x(?:\s+units?)?|units?|profile)|\bdepths?"
+    # "Depth measured in microns", but not "Depth of crater in um"
+    r"(?:(?:\s+(?!(?:of|and|or|raster|area|region|spot|beam|crater|size)\b)[a-z]+){1,3}(?=\s+in\b))?)"
+    r"(?:\s+(?:scale|axis|units?|values?|step(?:\s+size)?))?"
+    r"(?:\s*(?:[-:=,/(\[]|\b(?:is|are|in)\b))*\s*"
+    r"(?:um|µm|μm|nm|microns?|Å|angstroms?|micromet(?:er|re)s?|nanomet(?:er|re)s?)(?![a-z])",
+    re.IGNORECASE,
+)
+
+
+def _unit_words(line: str) -> str:
+    """What of a banner line may name the depth unit."""
+    words = re.sub(r"(?<=[a-z])(?=[A-Z][a-z])|_", " ", line)  # RasterSize, Raster_Size
+    if not _SIZE_LINE_RE.search(words):
+        return line
+    return " ".join(m.group(0) for m in _DEPTH_UNIT_RE.finditer(line))
 
 
 def _depth_header_unit(x_header: str) -> str | None:
-    m = _PAREN_RE.match(x_header.strip()) or _BRACK_RE.match(x_header.strip())
-    if m is None or "depth" not in m.group(1).lower():
+    m = _unit_suffix(x_header.strip())
+    if m is None or "depth" not in m[0].lower():
         return None
-    return _DEPTH_HEADER_UNITS.get(m.group(2).strip().lower())
+    return _DEPTH_HEADER_UNITS.get(m[1].strip().lower())
 
 
 def _detect_depth_unit(col_headers: Sequence[str], header_meta: Sequence[str]) -> str:
@@ -72,7 +105,8 @@ def _detect_depth_unit(col_headers: Sequence[str], header_meta: Sequence[str]) -
     own = _depth_header_unit(col_headers[0]) if col_headers else None
     if own is not None:
         return own
-    for text in (" ".join(col_headers), " ".join(header_meta)):
+    banner = " ".join(_unit_words(line) for line in header_meta)
+    for text in (" ".join(col_headers), banner):
         unit = _length_unit_in(text)
         if unit is not None:
             return unit
@@ -117,8 +151,8 @@ _CYCLE_NAME_RE = re.compile(r"^\s*cycles?(?:\s*(?:no\.?|number|#))?\s*$", re.IGN
 
 
 def _is_cycle_axis(x_header: str) -> bool:
-    m = _PAREN_RE.match(x_header.strip()) or _BRACK_RE.match(x_header.strip())
-    return bool(_CYCLE_NAME_RE.match(m.group(1) if m else x_header))
+    m = _unit_suffix(x_header.strip())
+    return bool(_CYCLE_NAME_RE.match(m[0] if m else x_header))
 
 
 #: The header NAME (with any unit stripped) must be time-like -- "time",
@@ -145,9 +179,9 @@ def _detect_time_axis(x_header: str) -> str | None:
     """
     h = x_header.strip()
     unit = ""
-    m = _PAREN_RE.match(h) or _BRACK_RE.match(h)
+    m = _unit_suffix(h)
     if m:
-        h, unit = m.group(1).strip(), m.group(2).strip()
+        h, unit = m[0].strip(), m[1].strip()
     if not _TIME_NAME_RE.match(h):
         return None
     if not unit:

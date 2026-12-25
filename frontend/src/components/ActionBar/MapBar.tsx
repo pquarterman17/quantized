@@ -118,7 +118,7 @@ export default function MapBar(p: MapToolbarProps) {
     {
       id: "marks", label: "Intensity", controls: [
         button("log", "Log intensity scale", p.onToggleLogZ, { text: "Log", pressed: p.logZ, desc: "For data with a high dynamic range, such as RSM" }),
-        button("contours", "Contours", p.onToggleContour, { glyph: G.presetSpline, pressed: p.contourOn, desc: "Contour lines; their levels are in the Style window's 2-D map card" }),
+        button("contours", "Contours", p.onToggleContour, { glyph: G.presetSpline, pressed: p.contourOn, desc: "Contour lines; their levels are in the Format window's 2-D map card" }),
       ],
     },
     {

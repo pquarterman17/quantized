@@ -26,6 +26,7 @@ import { useRef, useState } from "react";
 
 import { deriveRefLineRows } from "./canonicalRefLines";
 import { absorbStrayDeleteOnContainer, removeRowSafely } from "../../../lib/focusGuard";
+import { edgeName } from "../../../lib/refLineEdge";
 import type { RefLine } from "../../../lib/types";
 import { IconButton } from "../../primitives/IconButton";
 import { NumberField } from "../../primitives/NumberField";
@@ -102,12 +103,12 @@ export default function RefLinePropertiesPanel({
           // compact "X 1" is the whole story -- a per-row "value" caption
           // above every field would be pure repetition in a ~210px panel.
           <div key={row.id} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span className="qz-v" style={{ flex: 1, whiteSpace: "nowrap" }}>{row.short}</span>
+            <span className="qz-v" style={{ flex: 1, whiteSpace: "nowrap" }}>{edgeName(line) || row.short}</span>
             <PropertyNumberField
               label=""
-              ariaLabel={`${row.label} value`}
-              value={line.value}
-              required
+              ariaLabel={`${edgeName(line) || row.label} value`}
+              value={line.edge ? undefined : line.value} // a frame line has no number: a typed one makes it an ordinary line
+              required={!line.edge}
               onValue={(value) => (value === undefined ? undefined : onValue(row.id, value))}
             />
             <IconButton
@@ -123,7 +124,7 @@ export default function RefLinePropertiesPanel({
 
       {patternGroups.map((pattern) => (
         <div key={pattern.id} className="qzk-ds-meta" style={{ color: "var(--text-dim)" }}>
-          {pattern.label} · {pattern.count} stick{pattern.count === 1 ? "" : "s"}; edit the grouped pattern in the live plot Inspector.
+          {pattern.label} · {pattern.count} stick{pattern.count === 1 ? "" : "s"}; edit the grouped pattern in the graph's Format panel.
         </div>
       ))}
 

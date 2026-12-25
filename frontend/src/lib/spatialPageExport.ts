@@ -48,6 +48,7 @@ import {
 import { inheritedAxisFormat } from "./axisFormat";
 import { withMeasuredRows } from "./figureMeasuredRows";
 import { readNoteLook } from "./objectLookRead";
+import { refLineLookWire } from "./refLineLookWire";
 import { regionShadesWire } from "./regionShadeWire";
 import { traceSeriesStyles } from "./exportDefaultTrace";
 import { defaultMarkerSize } from "./markerDensity";
@@ -166,6 +167,7 @@ function panelOverrides(
   return compactOverrides({
     shapes,
     region_shades: panel.regionShades?.length ? regionShadesWire(panel.regionShades) : undefined, // the bands the cell draws (they were missing here)
+    ref_lines: panel.refLines?.length ? panel.refLines.map((r) => ({ axis: r.axis, value: r.value, ...refLineLookWire(r) })) : undefined, // the layer's Origin reference lines
     legend: hasLegend
       ? {
           show: true,

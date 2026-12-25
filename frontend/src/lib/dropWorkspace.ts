@@ -19,7 +19,7 @@ export function openDroppedWorkspace(files: File[]): void {
   const dwk = files.filter(isWorkspaceFile);
   const s = () => useApp.getState();
   if (files.length > 1) {
-    toast(`Opened ${dwk[0]!.name} only — a workspace drop does not import the other ${files.length - 1} file(s). Drop them again afterwards.`, "info");
+    toast(`Opened ${dwk[0]!.name} only — a project drop does not import the other ${files.length - 1} file(s). Drop them again afterwards.`, "info");
   }
   openWorkspaceFile(s, "open", (ws, native) => confirmReplaceWorkspace(s, ws, native), dwk[0]!);
 }

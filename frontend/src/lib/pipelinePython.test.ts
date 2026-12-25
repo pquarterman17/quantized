@@ -12,7 +12,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { EXTENSION_PENDING } from "./formulaExt";
-import { fitParamsForEdit, pipelineToPython, pipelineToScript, py } from "./pipeline";
+import { fitParamsForEdit, pipelineToPython, py } from "./pipeline";
+import { pipelineToScript } from "./pipelineScript";
 import { makeStep, type PipelineStep } from "./pipelineStep";
 import { resampleScriptParams, sigopScriptParams } from "./transformScriptParams";
 import { resampleParamsOf } from "./transformResample";
@@ -403,6 +404,21 @@ describe("py (Python literals)", () => {
     expect(py({ a: true, b: null, c: [1, -0, 2.5], d: "x\"y" })).toBe('{"a": True, "b": None, "c": [1, -0.0, 2.5], "d": "x\\"y"}');
     expect(py(Number.NaN)).toBe('float("nan")');
     expect(py(-Infinity)).toBe('float("-inf")');
+  });
+});
+
+describe("a transform's recorded range and X unit reach the script", () => {
+  const median = { op: "sigop", method: "median", channels: [0], args: { window: 3 } };
+  const script = (params: Record<string, unknown>) => pipelineToPython([makeStep("transform", "m", "", params)]);
+
+  it("passes them to the API call that applies them", () => {
+    expect(script({ ...median, fitRange: { rows: [2, 7] } })).toContain('qz.replay_transform(data, {"op": "sigop", "method": "median", "channels": [0], "args": {"window": 3}, "fitRange": {"rows": [2, 7]}})');
+    expect(script({ ...median, args: { xMin: 1 }, xUnit: "s" })).toContain('"xUnit": "s"');
+    expect(script(median)).toContain("qz.run_signal_op(");
+  });
+
+  it("does not reproduce rows picked by hand", () => {
+    expect(script({ ...median, fitRange: { rowIds: [1, 2] } })).toContain("NOT REPRODUCED");
   });
 });
 

@@ -3,7 +3,7 @@
 // Export page / Export map / Page setup all render ParamDialog), Confirm,
 // Preferences, Help, Shortcuts, the annotation-text prompt, recovery, the
 // text-format help, the command palette and the shared tool-window host
-// (Import wizard, Pack Project, SQLite query and every workshop render it).
+// (Import with options, Pack Project, SQLite query and every workshop render it).
 // The store-driven dialogs are in `dialogInventoryStores.a11y.test.tsx`;
 // `dialogInventory.ratchet.test.ts` fails a new dialog that is in neither.
 

@@ -139,7 +139,7 @@ describe("Strip and paired popups", () => {
     useApp.setState({ statMarks: { strip: { points: "none" } } });
     useFigureDialog.setState({ open: { kind: "statStrip", label: "A" } });
     const { unmount } = render(<FigureDialogs />);
-    expect(screen.getByText(/hidden by the plot's Points setting/)).toBeInTheDocument();
+    expect(screen.getByText(/hidden by the graph's Points setting/)).toBeInTheDocument();
     expect(screen.getByLabelText("Points size")).toBeDisabled();
     unmount();
     useApp.setState({ statMarks: {} });

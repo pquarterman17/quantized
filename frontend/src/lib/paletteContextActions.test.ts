@@ -170,3 +170,17 @@ describe("contextPaletteActions — selected shape", () => {
     expect(contextPaletteActions()).toEqual([]);
   });
 });
+
+// GUI 3.3: these two left the bulk row menu, so the palette must reach them for any selection.
+describe("contextPaletteActions — bulk actions for a selection without the active dataset", () => {
+  it("offers Separate and Apply corrections for the selection", () => {
+    useApp.setState({
+      datasets: [makeDataset("d1", "Alpha", { corrections: { xOffset: 1 } as never }), makeDataset("d2", "Beta"), makeDataset("d3", "Gamma")],
+      activeId: "d1",
+      selectedIds: ["d2", "d3"],
+    });
+    const labels = contextPaletteActions().map((a) => a.label);
+    expect(labels).toContain("Separate 2 selected into new workbook…");
+    expect(labels).toContain("Apply corrections to 2 selected");
+  });
+});

@@ -73,6 +73,15 @@ describe("SurfaceFitPanel", () => {
     expect(screen.getByRole("img", { name: /Residual map/ })).toBeInTheDocument();
   });
 
+  it("gives the centred values when the listed parameters cannot rebuild the surface", async () => {
+    fitMock.mockResolvedValue({ ...RESULT, warnings: ["cannot rebuild"], xCenter: 2000, xScale: 1, yCenter: 17, yScale: 60, coeffsScaled: [4, 5, 6] });
+    render(<SurfaceFitPanel />);
+    await waitFor(() => expect(screen.getByLabelText("Start a")).toHaveValue("1.5"));
+    fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+    expect(await screen.findByText("a = 4, b = 5, c = 6")).toBeInTheDocument();
+    expect(screen.getByText("x → (x - 2000) / 1; y → (y - 17) / 60")).toBeInTheDocument();
+  });
+
   it("rejects a blank start value without calling the backend", async () => {
     render(<SurfaceFitPanel />);
     await waitFor(() => expect(screen.getByLabelText("Start a")).toHaveValue("1.5"));

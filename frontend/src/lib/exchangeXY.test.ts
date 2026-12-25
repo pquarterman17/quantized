@@ -157,7 +157,7 @@ describe("the command and the store", () => {
 
   it("is a checked Plot > Axes command that toggles the view", () => {
     const a = command();
-    expect(a).toMatchObject({ group: "Plot", section: "Axes", label: "Exchange X–Y axes" });
+    expect(a).toMatchObject({ group: "Plot", section: "Axes", label: "Exchange X and Y axes" });
     expect((a.checked as () => boolean)()).toBe(false);
     a.run();
     expect(useApp.getState().exchangeXY).toBe(true);
@@ -217,11 +217,13 @@ describe("the command and the store", () => {
   });
 
   it("the context menu offers the same toggle, checked and disabled the same way", () => {
-    const base = { series: null, zone: "plot", hasY2: false } as unknown as PlotMenuContext;
+    const base = { series: null, zone: "plot", insert: {}, analyze: {}, peakRange: null, formatAxes: () => {} } as unknown as PlotMenuContext;
     const toggle = vi.fn();
     const entry = (ex: PlotMenuContext["exchange"]) =>
-      buildPlotMenu({ ...base, exchange: ex } as PlotMenuContext).find((i) => "label" in i && i.label === "Exchange X–Y axes");
-    expect(entry({ on: true, toggle })).toMatchObject({ checked: true, disabled: false });
+      buildPlotMenu({ ...base, exchange: ex } as PlotMenuContext)
+        .flatMap((i) => ("submenu" in i && i.label === "Format" ? i.submenu : []))
+        .find((i) => "label" in i && i.label === "Exchange X and Y axes");
+    expect(entry({ on: true, toggle })).toMatchObject({ checked: true, disabled: false }); // in "Format"
     expect(entry({ on: false, blocker: "Not available for maps", toggle })).toMatchObject({ disabled: true, title: "Not available for maps" });
     expect(entry(undefined)).toBeUndefined();
   });

@@ -32,6 +32,7 @@ const WHY: Record<string, (recorded: string) => string> = {
   histogram_axis_differs_from_bins: () => "the layer's axis range shows none of its histogram bins",
   histogram_height_unproven: () => "the histogram's height (count, relative frequency or density) could not be read",
   histogram_cumulative_line_not_drawn: () => "it is the cumulative percent (0 to 100) of the layer's histogram, which the layer's count axis cannot show and no other axis is decoded for; the layer draws its bars only",
+  curve_over_histogram_not_drawn: () => "Origin draws it over a histogram; the graph opens as the histogram, which cannot hold a line",
   stat_layer_in_multi_layer_page: () => "a statistics plot in a multi-panel graph is not rebuilt here",
   stat_layer_of_several_books: () => "a statistics plot drawn from several workbooks is not rebuilt here",
   stat_labels_not_decoded: () => "the category axis names its boxes from something other than the column names, which is not decoded here",
@@ -56,7 +57,7 @@ const WHY: Record<string, (recorded: string) => string> = {
 export function omittedCurveLines(figure: OriginFigure): string[] {
   return ((figure.curve_sheet_omitted ?? []) as OriginCurveSheetOmission[]).filter((o) => !(figure.stat_layer && o.reason === "stat_layer_in_multi_layer_page")).map((o) => { // a violin panel draws that one
     const why = WHY[o.reason]?.(o.recorded) ?? o.reason.replaceAll("_", " ");
-    const who = o.book ? `${o.book} column ${o.y}${o.x ? ` (X ${o.x})` : ""}` : "A plot";
+    const who = o.book ? `${o.book} column ${o.y}${o.x ? ` (X ${o.x})` : ""}` : "A graph";
     return `${who}: ${why}`;
   });
 }

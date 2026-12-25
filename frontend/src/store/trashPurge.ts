@@ -3,6 +3,7 @@
 // Lazy, with the delete path (lib/datasetRemoval.ts).
 
 import type { HistoryEntry } from "./history";
+import { rewritten } from "./historyNav";
 import { scrubDatasetsFromHistory } from "./removeDatasets";
 import { trashEntryId, type TrashEntry } from "./trash";
 import type { AppState } from "./useApp";
@@ -52,7 +53,7 @@ export function scrubPurgedFromHistory(s: AppState, entries: readonly TrashEntry
         reports: keep(snap.reports, "reports"),
         analysisResults: keep(snap.analysisResults, "analysisResults"),
       };
-      return { ...h, snapshot: Object.defineProperties({}, { ...own, ...Object.getOwnPropertyDescriptors(next) }) as typeof snap };
+      return { ...h, snapshot: rewritten(snap, Object.defineProperties({}, { ...own, ...Object.getOwnPropertyDescriptors(next) }) as typeof snap) };
     });
   return { history: scrub(scrubbed.history, s.history), future: scrub(scrubbed.future, s.future) };
 }

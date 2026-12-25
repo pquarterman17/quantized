@@ -31,6 +31,10 @@ describe("what the server says about two domains, in one short sentence each", (
     expect(domainNote("the data cannot tell the sign of the moment of the second domain of data set S2 at 90 degrees: a moment ...")).toMatch(/90 degrees/);
   });
 
+  it("another orientation that fits as well is said in one sentence", () => {
+    expect(domainNote("the orientation is not determined: L1.mangle = 150 (degrees) predicts the same data as the best draw, and ...")).toMatch(/another set of angles fits as well/);
+  });
+
   it("an unrelated warning is left alone", () => {
     expect(domainNote("parameters ended on a bound")).toBeNull();
   });

@@ -169,7 +169,7 @@ function replaceWorkspaceImpl(s: StoreGet, ws: LoadedWorkspace, native: ProjectI
   // belong to a workspace that is gone. Over real content (or under older
   // steps) the entry stays, the safety net for an accidental replace, and its
   // Undo says so with a Redo toast (store/projectFollowsHistory).
-  if (hasWorkspaceContent(s) || s().history.length > 0) s().recordHistory(skipLayout ? "open workspace without layout" : "open workspace");
+  if (hasWorkspaceContent(s) || s().history.length > 0) s().recordHistory(skipLayout ? "open project without layout" : "open project");
   else if (s().future.length) useApp.setState({ future: [] });
   // C1 (review F4): an open relink panel refers to the OUTGOING project's
   // datasets, and the backend independently revokes its directory grants at
@@ -244,6 +244,7 @@ export function hasWorkspaceContent(s: StoreGet): boolean {
     st.savedPlotSpecs.length > 0 ||
     st.macroSteps.length > 0 ||
     st.savedRois.length > 0 ||
+    [st.projectNotes, st.resultsLog, st.collections, st.plotRecipes, st.quickPlotTemplates, st.savedSampleProfiles, st.savedRecodeMappings, st.projectComment].some((v) => v.length > 0) ||
     // Sol follow-up (PR #152): techniqueViewMemory is serialized in the
     // .dwk, restored per project, and overwritten on load — customized
     // plotting behavior is user-owned project content, not disposable
@@ -271,7 +272,7 @@ export function replaceConfirmMessage(n: number, extra = ""): string {
   const subject =
     n > 0
       ? `the ${n} dataset${plural(n)} currently loaded, plus every folder, report and saved figure`
-      : `the current session's folders, workbooks, and saved figures, reports, and pages`;
+      : `everything in the current project (folders, figures, reports, pages, notes, recipes and other saved items)`;
   return `Opening this file discards ${subject}.${extra} Save your work first if you need it.`;
 }
 

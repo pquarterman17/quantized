@@ -12,9 +12,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { dropGapRows, restoreGapRows } from "../../../lib/api/finitePairs";
 import { quantileFit, robustFit, type QuantileFitResult, type RobustFitResult } from "../../../lib/api/fitRobust";
-import { polynomialModel, withDenseModel, type DenseModel } from "../../../lib/fitDenseModel";
-import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
+import { withDenseModel, type DenseModel } from "../../../lib/fitDenseModel";
+import { useAdvancedFitRows } from "./advancedFitInputs";
 import { fullPlottedX } from "../../../lib/fitselectionActions";
+import { polynomialEquation } from "../../../lib/polyEval";
 import { activeRowIndices, droppedRows, expandToFull } from "../../../lib/rowstate";
 import type { FitModel, FitOverlay } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -24,6 +25,7 @@ import { Refusal } from "../workbench/refusal";
 import { useLatestRun } from "../workbench/useLatestRun";
 import { useWorkbenchPreview } from "../workbench/useWorkbenchPreview";
 import { polynomialFitRecordInput, robustLossRecordInput } from "../../../lib/fitCurveRecordInputs";
+import { sansQRefusal } from "../../../lib/fitResolution";
 import { takeBackOverlay } from "./fitOverlayOwnership";
 import { publishFitRecords } from "./publishFitRecord";
 
@@ -78,8 +80,9 @@ export function useRobustFit(modelName: string, model: FitModel | undefined): Ro
   const yKeys = useApp((s) => s.yKeys);
   const seriesOrder = useApp((s) => s.seriesOrder);
   const [settings, setSettings] = useState<RobustSettings>(DEFAULTS);
+  const rows = useAdvancedFitRows(active?.id);
   const ownOverlay = useRef<FitOverlay | null>(null);
-  const key = active ? JSON.stringify([datasetInputsToken(active), xKey, yKeys, seriesOrder, settings, modelName]) : "";
+  const key = active ? JSON.stringify([datasetInputsToken(active), xKey, yKeys, seriesOrder, settings, modelName, rows.key]) : "";
 
   const preview = useWorkbenchPreview<RobustRun | null>({
     key,
@@ -89,10 +92,11 @@ export function useRobustFit(modelName: string, model: FitModel | undefined): Ro
     run: async (signal) => {
       if (!active) return null;
       const ds = await resolveDataset(active.id);
-      const d = ds ? selectedFitData(ds, xKey, yKeys, seriesOrder) : null;
-      const refused = ds && !d ? fitSelectionRefusal(ds, xKey, yKeys, seriesOrder) : null;
-      if (refused) throw new Refusal(refused);
+      const { fit: d, refusal } = ds ? rows.read(ds) : { fit: null, refusal: null };
+      if (refusal) throw new Refusal(refusal);
       if (!ds || !d) throw new Refusal("no data to fit");
+      const badQ = settings.mode === "loss" ? sansQRefusal(ds, modelName, d.xKey) : null; // the other modes fit polynomials
+      if (badQ) throw new Refusal(badQ);
       const pairs = dropGapRows(d.x, d.y);
       let yFit: (number | null)[];
       let out: RobustRun;
@@ -118,7 +122,7 @@ export function useRobustFit(modelName: string, model: FitModel | undefined): Ro
       // The inputs changed (or the panel closed) while the request ran: its answer is not theirs.
       if (signal.aborted) return null;
       const n = ds.data.time.length;
-      const kept = activeRowIndices(n, droppedRows(ds));
+      const kept = d.sourceRows ?? activeRowIndices(n, droppedRows(ds)); // the rows the fit read
       const aligned = restoreGapRows(yFit.map((v) => v ?? Number.NaN), pairs);
       const plain: FitOverlay = {
         datasetId: ds.id, binding: { yKey: d.yKey, xKey: d.xKey },
@@ -126,18 +130,19 @@ export function useRobustFit(modelName: string, model: FitModel | undefined): Ro
       };
       // The model again on a dense grid (lib/fitDense.ts): a library model by name, a polynomial as its equation.
       const params = out.kind === "robust" ? out.result.params : undefined; // a robust loss fit: the library model's parameters
+      const curve = out.kind === "quantile" || settings.mode !== "loss" ? polynomialEquation(out.pairs.x, { ...out.result }) : null;
       const src: DenseModel | null = settings.mode === "loss"
         ? (params?.length && params.every((v) => typeof v === "number" && Number.isFinite(v)) ? { model: modelName, params: params as number[] } : null)
-        : polynomialModel(out.result.coefficients);
+        : curve;
       const overlay = src ? await withDenseModel(plain, fullPlottedX(ds.data, d.xKey), src) : plain;
       if (signal.aborted) return null;
       ownOverlay.current = overlay;
       setFitOverlay(overlay);
       // Durable: the parameters and the recipe that names and redraws this curve smooth after a save and reopen.
       publishFitRecords(
-        out.kind === "quantile" ? polynomialFitRecordInput(ds, overlay, out.result, out.result.tau)
+        out.kind === "quantile" ? polynomialFitRecordInput(ds, overlay, out.result, out.result.tau, curve)
           : settings.mode === "loss" ? robustLossRecordInput(ds, overlay, out.result, settings.loss, modelName)
-          : polynomialFitRecordInput(ds, overlay, out.result),
+          : polynomialFitRecordInput(ds, overlay, out.result, undefined, curve),
       );
       return out;
     },

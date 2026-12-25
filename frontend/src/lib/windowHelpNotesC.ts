@@ -50,12 +50,12 @@ export const WINDOW_NOTES_C: readonly WindowNote[] = [
     windowTitle: "Pipeline studio",
     topic: "Transform steps",
     detail:
-      "A transform step derives a new dataset from the current one, and later steps continue on it. A second input is the recorded dataset, matched by id: the step fails if that dataset is no longer in this workspace.",
+      "A transform step derives a new dataset from the current one, and later steps continue on it. A second input is the recorded dataset, matched by id: the step fails if that dataset is no longer in this project.",
   },
   {
     id: "quick-convert-output-names",
     window: "quick-convert",
-    windowTitle: "Quick convert",
+    windowTitle: "Convert files",
     topic: "Output file names",
     detail:
       "The output keeps the input's full name plus the new extension (for example data.dat gives data.dat.csv), so an input and a same-named file of another type never share an output. This naming is provisional and awaits the owner's confirmation.",
@@ -98,7 +98,7 @@ export const WINDOW_NOTES_C: readonly WindowNote[] = [
     windowTitle: "Relink sources",
     topic: "Sources not checksum-verified",
     detail:
-      "A source that could not be checksum-verified this session is excluded from Relink. Use \"Use anyway\" on a row to include it, or reopen with content-read consent granted.",
+      "A source that could not be checksum-verified since the app started is excluded from Relink. Use \"Use anyway\" on a row to include it, or reopen with content-read consent granted.",
   },
   {
     id: "relink-sources-typed-folder",
@@ -111,7 +111,7 @@ export const WINDOW_NOTES_C: readonly WindowNote[] = [
   {
     id: "spectro-extras-fsd",
     window: "spectro-extras",
-    windowTitle: "Spectroscopy extras",
+    windowTitle: "Band deconvolution and 2-D correlation",
     topic: "Self-deconvolution",
     detail:
       "Fourier self-deconvolution needs an evenly spaced X and no blanks. Narrower lines keep their position and area; apodization limits the noise gain.",
@@ -119,7 +119,7 @@ export const WINDOW_NOTES_C: readonly WindowNote[] = [
   {
     id: "spectro-extras-corr2d",
     window: "spectro-extras",
-    windowTitle: "Spectroscopy extras",
+    windowTitle: "Band deconvolution and 2-D correlation",
     topic: "2-D correlation",
     detail:
       "Each ticked column is one spectrum, in perturbation order (left to right). The spectra are mean-centred (dynamic spectra), and equally spaced perturbation is assumed. The result is a pair of maps (synchronous and asynchronous); \"Add as worksheet\" writes both as map datasets, which you plot with the map plot. In Φ·Ψ terms, the same sign means the change at X1 comes before X2 (Noda's rule).",
@@ -155,5 +155,13 @@ export const WINDOW_NOTES_C: readonly WindowNote[] = [
     topic: "Where the workflow comes from",
     detail:
       "The workflow follows the technique recorded when the worksheet was imported. A worksheet with no recorded technique shows general-purpose tools instead of a guess. Every action stays optional and editable, and Browse analysis tools lists everything else.",
+  },
+  {
+    id: "combine-shared-scale",
+    window: "combinescans",
+    windowTitle: "Combine scans",
+    topic: "One scale for all cross sections",
+    detail:
+      "Beam, slits, attenuator and monitor of a scan are the same for all its cross sections (++ and --), so one factor per scan is fitted on all of them together: separate factors differ only by noise and put a false step into the spin asymmetry. It is on for cross sections of one measurement; untick it to fit each column on its own.",
   },
 ];

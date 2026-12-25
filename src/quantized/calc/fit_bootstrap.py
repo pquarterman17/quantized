@@ -253,8 +253,10 @@ def fit_posterior(
         return value if math.isfinite(value) else -np.inf
 
     start = params[free]
+    covar = base["covar"]  # None when the data do not determine every parameter
     factor = _proposal_factor(
-        np.asarray(base["covar"], dtype=float)[np.ix_(free, free)], log_posterior, start)
+        None if covar is None else np.asarray(covar, dtype=float)[np.ix_(free, free)],
+        log_posterior, start)
     scale = step_scale if step_scale is not None else 2.38 / math.sqrt(len(free))
     for _ in range(_PILOT_ROUNDS):
         pilot = mcmc_sample(

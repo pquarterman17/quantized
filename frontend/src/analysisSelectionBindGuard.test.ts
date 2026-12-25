@@ -29,6 +29,7 @@ const REVIEWED: Record<string, string> = {
   "components/workshops/hysteresis/HysteresisBatchSection.tsx": "only maps item ids to worksheets; the run goes through AnalysisBatchControls",
   "components/workshops/analysisselection/useAnalysisRange.ts": "reads the X range of the active worksheet's own item",
   "components/workshops/baseline/BaselineInputSummary.tsx": "summary of the active worksheet's own item",
+  "components/workshops/curvefit/advancedFitInputs.ts": "reads the one item of the dataset being fitted (items.find by id)",
   "components/workshops/curvefit/curveFitRun.ts": "the single run reads the item of the dataset it fits (items.find by id)",
   "components/workshops/curvefit/useEquationFit.ts": "single run: items[0] / the fitted dataset's own item",
   "components/workshops/curvefit/useGlobalFit.ts": "the active dataset's own item; other datasets go through datasetMembers (lib/columnMatch)",

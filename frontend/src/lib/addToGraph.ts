@@ -13,10 +13,14 @@ export function currentGraphTarget(): string | null {
   return s.datasets.some((d) => d.id === id) ? id : null;
 }
 
+/** An empty workbook, or data deleted meanwhile. */
+export const NOTHING_TO_ADD = "There is no data here to add.";
+
 /** Why `ids` cannot be added, or null. */
 export function addToGraphBlock(ids: readonly string[]): string | null {
   const target = currentGraphTarget();
   if (!target) return "No graph is open.";
+  if (ids.length === 0) return NOTHING_TO_ADD;
   return ids.some((id) => id !== target) ? null : "Already on the graph.";
 }
 

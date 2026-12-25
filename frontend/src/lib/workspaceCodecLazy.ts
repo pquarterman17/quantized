@@ -57,7 +57,7 @@ export async function workspaceCodecOrReport(
   try {
     return await workspaceCodec();
   } catch (e: unknown) {
-    const msg = `${what} failed — couldn't load the workspace file codec: ${e instanceof Error ? e.message : "error"}`;
+    const msg = `${what} failed — couldn't load the project file codec: ${e instanceof Error ? e.message : "error"}`;
     setStatus(msg);
     toast(msg, "danger");
     return null;

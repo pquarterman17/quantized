@@ -37,7 +37,7 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-from scipy.optimize import least_squares
+from scipy.optimize import least_squares, minimize
 
 from quantized.calc.fit_robust import clean_xy
 
@@ -47,6 +47,11 @@ MAX_BREAKPOINTS = 3
 GRID = 24  # candidate breakpoints per free breakpoint (coarse global search)
 REFINE_STARTS = 5
 _MIN_SEG = 2  # at least this many points between neighbouring breakpoints / ends
+
+_EMPTY_SEG = (
+    f"a segment would hold fewer than {_MIN_SEG} distinct x values: "
+    "use fewer breakpoints or move the fixed ones"
+)
 
 F64 = NDArray[np.float64]
 
@@ -69,8 +74,14 @@ def _candidates(x: F64) -> F64:
     if inner.size > GRID:
         idx = np.unique(np.linspace(0, inner.size - 1, GRID).round().astype(int))
         inner = inner[idx]
-    # Midpoints between data keep the start strictly inside the smooth region.
     return np.asarray(inner, dtype=float)
+
+
+def _admissible(ux: F64, psi: ArrayLike) -> bool:
+    """Every segment holds at least ``_MIN_SEG`` distinct x values (ends count)."""
+    edges = np.concatenate([[ux[0]], np.sort(np.asarray(psi, dtype=float)), [ux[-1]]])
+    held = np.searchsorted(ux, edges[1:] + 1e-9, "right") - np.searchsorted(ux, edges[:-1] - 1e-9)
+    return bool(np.all(held >= _MIN_SEG))
 
 
 def _full(x: F64, y: F64, fixed: F64, free: Sequence[float]) -> tuple[F64, F64]:
@@ -107,6 +118,43 @@ def _refine(x: F64, y: F64, fixed: F64, free0: Sequence[float]) -> tuple[float, 
     return float(np.sum(sol.fun**2)), np.asarray(sol.x, dtype=float)
 
 
+_POLISH_MAX_N = 5_000  # past this the search takes minutes
+
+
+def _polish(
+    x: F64, y: F64, fixed: F64, starts: Sequence[Sequence[float]], best: tuple[float, F64]
+) -> tuple[float, F64]:
+    """A search that never leaves the admissible region: :func:`_refine` can, and
+    its whole solution is then dropped, leaving a grid point well above the optimum."""
+    ux = np.unique(x)
+    k_total = fixed.size + len(starts[0])
+
+    def steepest(z: F64) -> float:
+        psi = np.concatenate([fixed, z[2 + k_total :]])
+        changes = z[2 : 2 + k_total][np.argsort(psi)]
+        return float(np.max(np.abs(z[1] + np.concatenate([[0.0], np.cumsum(changes)]))))
+
+    # A lower residual bought with a steeper segment than any found so far is a
+    # needle between two near-equal x values, not a better fit.
+    limit = steepest(best[1]) * 1.5
+
+    def rss(free: F64) -> float:
+        psi = np.concatenate([fixed, free])
+        if np.any(free < ux[0]) or np.any(free > ux[-1]) or not _admissible(ux, psi):
+            return math.inf
+        return _rss_for(x, y, psi)
+
+    for start in [best[1][-len(starts[0]) :], *starts]:
+        sol = minimize(rss, np.asarray(start, dtype=float), method="Nelder-Mead",
+                       options={"xatol": 1e-9, "fatol": 1e-12, "maxiter": 400})
+        if sol.fun < best[0] * (1.0 - 1e-6):
+            beta, _ = _full(x, y, fixed, sol.x)
+            z = np.concatenate([beta, sol.x])
+            if steepest(z) <= limit:
+                best = float(sol.fun), z
+    return best
+
+
 def piecewise_fit(
     x: ArrayLike,
     y: ArrayLike,
@@ -123,7 +171,8 @@ def piecewise_fit(
     Fail closed on bad counts, breakpoints outside (min x, max x), too few
     points or an unidentifiable fit.
     """
-    xv, yv = clean_xy(x, y)
+    x_data, y_data = clean_xy(x, y)
+    xv, yv = x_data, y_data
     if not 1 <= n_breakpoints <= MAX_BREAKPOINTS:
         raise ValueError(f"n_breakpoints must be 1..{MAX_BREAKPOINTS}, got {n_breakpoints}")
     fixed = np.asarray(fixed_breakpoints or [], dtype=float).ravel()
@@ -139,7 +188,17 @@ def piecewise_fit(
     if np.unique(xv).size < p:
         raise ValueError("too few distinct x values for this many breakpoints")
 
+    # The model is affine in both axes, so fit in unit-range variables: the
+    # solver tolerances are absolute (y ~ 1e-9 stopped at the grid point) and a
+    # large x offset made the Jacobian numerically rank deficient.
+    cx, hx = 0.5 * float(xv.min() + xv.max()), 0.5 * float(np.ptp(xv))
+    cy, sy = float(np.median(yv)), float(np.max(np.abs(yv - np.median(yv)))) or 1.0
+    xv, yv, fixed = (xv - cx) / hx, (yv - cy) / sy, (fixed - cx) / hx
+
+    ux = np.unique(xv)
     if k_free == 0:
+        if not _admissible(ux, fixed):
+            raise ValueError(_EMPTY_SEG)
         beta, psi = _full(xv, yv, fixed, [])
         free_psi: F64 = np.empty(0)
     else:
@@ -149,18 +208,23 @@ def piecewise_fit(
         scored: list[tuple[float, tuple[float, ...]]] = []
         for combo in itertools.combinations(cand.tolist(), k_free):
             allpsi = np.sort(np.concatenate([fixed, np.asarray(combo)]))
-            if np.any(np.diff(allpsi) <= 0):
+            if np.any(np.diff(allpsi) <= 0) or not _admissible(ux, allpsi):
                 continue
             scored.append((_rss_for(xv, yv, np.concatenate([fixed, combo])), combo))
         if not scored:
-            raise ValueError("no admissible breakpoint placement on the grid")
+            raise ValueError(_EMPTY_SEG)
         scored.sort(key=lambda t: t[0])
-        best: tuple[float, F64] | None = None
+        # The refinement is free to empty a segment (its slope would then rest on
+        # no data), so only admissible solutions compete, with the best grid one.
+        beta0, _ = _full(xv, yv, fixed, scored[0][1])
+        best: tuple[float, F64] = (scored[0][0], np.concatenate([beta0, scored[0][1]]))
         for _, combo in scored[:REFINE_STARTS]:
             cand_fit = _refine(xv, yv, fixed, combo)
-            if best is None or cand_fit[0] < best[0]:
+            refined = np.concatenate([fixed, cand_fit[1][2 + k :]])
+            if cand_fit[0] < best[0] and _admissible(ux, refined):
                 best = cand_fit
-        assert best is not None
+        if n <= _POLISH_MAX_N:
+            best = _polish(xv, yv, fixed, [c for _, c in scored[:REFINE_STARTS]], best)
         z = best[1]
         n_beta = 2 + k
         beta, free_psi = z[:n_beta], z[n_beta:]
@@ -181,16 +245,20 @@ def piecewise_fit(
     se = np.sqrt(np.abs(np.diag(cov)))
     # Order breakpoints by position; carry their slope-change index.
     order = np.argsort(psi)
+    # Back to the data's units.
+    psi_data = cx + hx * psi
+    psi_data[: fixed.size] = np.asarray(fixed_breakpoints or [], dtype=float).ravel()
+    slope_unit = sy / hx
     bp = [
         {
-            "value": float(psi[j]),
-            "se": float(se[2 + k + (j - fixed.size)]) if j >= fixed.size else 0.0,
+            "value": float(psi_data[j]),
+            "se": float(se[2 + k + (j - fixed.size)]) * hx if j >= fixed.size else 0.0,
             "fixed": bool(j < fixed.size),
-            "slopeChange": float(beta[2 + j]),
+            "slopeChange": float(beta[2 + j]) * slope_unit,
         }
         for j in order
     ]
-    edges = [float(xv.min())] + [b["value"] for b in bp] + [float(xv.max())]
+    edges = [float(x_data.min())] + [b["value"] for b in bp] + [float(x_data.max())]
     slopes = []
     for s in range(k + 1):
         w = np.zeros(cov.shape[0])
@@ -201,23 +269,30 @@ def piecewise_fit(
         var = float(w @ cov @ w)
         slopes.append(
             {
-                "slope": slope,
-                "se": math.sqrt(var) if var >= 0 else math.nan,
+                "slope": slope * slope_unit,
+                "se": math.sqrt(var) * slope_unit if var >= 0 else math.nan,
                 "xStart": edges[s],
                 "xEnd": edges[s + 1],
             }
         )
     tot = float(np.sum((yv - yv.mean()) ** 2))
+    # b0 is the first segment's line at x = 0 of the data (no hinge is active there).
+    at0 = np.zeros(cov.shape[0])
+    at0[0], at0[1] = 1.0, -cx / hx
+    intercept = cy + sy * float(at0[:2] @ beta[:2])
+    r2 = 1.0 - rss / tot if tot > 0 else math.nan
     return {
         "breakpoints": bp,
         "slopes": slopes,
-        "intercept": float(beta[0]),
-        "interceptSe": float(se[0]),
-        "yFit": y_fit,
-        "residuals": resid,
-        "rss": rss,
-        "rSquared": 1.0 - rss / tot if tot > 0 else math.nan,
-        "sigma": math.sqrt(s2),
+        "intercept": intercept,
+        "interceptSe": sy * math.sqrt(max(float(at0 @ cov @ at0), 0.0))
+        if np.isfinite(cov[0, 0])
+        else math.nan,
+        "yFit": cy + sy * y_fit,
+        "residuals": sy * resid,
+        "rss": sy**2 * rss,
+        "rSquared": r2,
+        "sigma": sy * math.sqrt(s2),
         "dof": n - p,
         "nPoints": n,
     }

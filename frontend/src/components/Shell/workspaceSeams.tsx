@@ -21,8 +21,8 @@ export function PendingWorkspace({ className, label, onClose }: { className: str
 
 export const LibraryWorkspace = lazyRegion(
   () => import("../Library/LibraryWorkspace"),
-  "Library workspace",
-  ({ onClose }) => <PendingWorkspace className="qzk-library-workspace" label="Library workspace" onClose={onClose} />,
+  "Library browser",
+  ({ onClose }) => <PendingWorkspace className="qzk-library-workspace" label="Library browser" onClose={onClose} />,
 );
 
 function PendingQuickFigureBuilder() {

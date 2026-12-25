@@ -1,4 +1,4 @@
-// Math extras: each job sends the right request, a worksheet result lands as a
+// Area, interpolation and solver: each job sends the right request, a worksheet result lands as a
 // NEW derived dataset with provenance, cards show the numbers, refusals show
 // the reason, and the panel is reachable lazily from its command.
 
@@ -83,6 +83,28 @@ describe("MathExtrasPanel", () => {
     expect(screen.queryByRole("status", { name: "Result" })).toBeNull();
   });
 
+  it("does not show a card when the data is edited while the request is running", async () => {
+    let answer: (v: unknown) => void = () => {};
+    api.polygonArea.mockReturnValue(new Promise((r) => { answer = r; }));
+    render(<MathExtrasPanel />);
+    click(/Calculate/);
+    await waitFor(() => expect(api.polygonArea).toHaveBeenCalled());
+    const edited = { ...sheet, values: [[0, 5], [3, 6], [1, 7], [1, 8]] };
+    act(() => useApp.setState({ datasets: useApp.getState().datasets.map((d) => (d.id === "s" ? { ...d, data: edited } : d)) }));
+    await act(async () => answer({ area: 1, signed_area: -1, perimeter: 4, n_points: 4, dropped: 0, self_intersecting: false }));
+    await waitFor(() => expect(screen.getByRole("button", { name: /Calculate/ })).toBeEnabled());
+    expect(screen.queryByRole("status", { name: "Result" })).toBeNull();
+  });
+
+  it("drops the card when the data it was computed from changes", async () => {
+    render(<MathExtrasPanel />);
+    click(/Calculate/);
+    await screen.findByRole("status", { name: "Result" });
+    const edited = { ...sheet, values: [[0, 5], [3, 6], [1, 7], [1, 8]] };
+    act(() => useApp.setState({ datasets: useApp.getState().datasets.map((d) => (d.id === "s" ? { ...d, data: edited } : d)) }));
+    expect(screen.queryByRole("status", { name: "Result" })).toBeNull();
+  });
+
   it("keeps a created worksheet's card while that output is active, not on an unrelated one", async () => {
     render(<MathExtrasPanel />);
     pickMode("trace");
@@ -135,6 +157,16 @@ describe("MathExtrasPanel", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Outside the data1");
   });
 
+  it("does not call filled outside points blank", async () => {
+    render(<MathExtrasPanel />);
+    pickMode("scatter");
+    fireEvent.change(screen.getByLabelText("Query points"), { target: { value: "2 2" } });
+    fireEvent.click(screen.getByLabelText(/Fill outside/));
+    click(/Create dataset/);
+    expect(await screen.findByRole("status")).toHaveTextContent(/were filled with the value of the nearest/);
+    expect(screen.getByRole("status")).not.toHaveTextContent(/are blank/);
+  });
+
   it("correlates two maps and shows the peak offset; refuses a non-map active dataset", async () => {
     render(<MathExtrasPanel />);
     pickMode("correlate");
@@ -179,6 +211,17 @@ describe("MathExtrasPanel", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Minimum");
     expect(api.optimizeBox.mock.calls[0]![0]).toEqual({ expr: "(x-2)^2+1", bounds: { x: [0, 5] }, sense: "min" });
     expect(screen.getByRole("status")).toHaveTextContent(/edge of the box: x/);
+  });
+
+  it("says a cut-off root list is not every root", async () => {
+    api.solveRoot.mockResolvedValue({ roots: [1, 2], residuals: [0, 0], scanned: 512, poles_discarded: 0, truncated: true });
+    render(<MathExtrasPanel />);
+    pickMode("root");
+    fireEvent.change(screen.getByLabelText("Expression"), { target: { value: "sin(100*x)" } });
+    fireEvent.change(screen.getByLabelText("Bracket low"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("Bracket high"), { target: { value: "9" } });
+    click(/Calculate/);
+    expect(await screen.findByRole("status")).toHaveTextContent(/Only the first 2 roots are listed/);
   });
 
   it("shows a server refusal and clears the card", async () => {

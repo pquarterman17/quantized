@@ -58,7 +58,7 @@ describe("figures drawn from the analysis view", () => {
 });
 
 describe("tools with their own column picks", () => {
-  it("Map gridding, Math extras and Pivot show the line", () => {
+  it("Map gridding, Area, interpolation and solver and Pivot show the line", () => {
     load(sheet(LEFT_OUT));
     for (const ui of [<MapGridPanel key="g" />, <MathExtrasPanel key="m" />, <PivotDialog key="p" datasetId="d" onClose={() => {}} />]) {
       render(ui);

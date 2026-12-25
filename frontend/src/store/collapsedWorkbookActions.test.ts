@@ -69,6 +69,15 @@ describe("moveToFolderViaWorkbooks", () => {
     expect(useToasts.getState().toasts.some((t) => /1 sheet stays with its workbook/.test(t.msg))).toBe(true);
   });
 
+  it("is one undo step however many workbooks move, and none when nothing does", () => {
+    moveToFolderViaWorkbooks(["a", "b"], "f1");
+    expect(useApp.getState().history.map((h) => h.label)).toEqual(["move workbooks"]);
+    moveToFolderViaWorkbooks(["a", "b"], "f1");
+    expect(useApp.getState().history).toHaveLength(1);
+    useApp.getState().undo();
+    expect(useApp.getState().workbooks.map((w) => w.folderId)).toEqual([undefined, undefined, undefined]);
+  });
+
   it("moves a multi-sheet workbook when every sheet of it is selected", () => {
     expect(moveToFolderViaWorkbooks(["c", "d"], "f1")).toBe(0);
     expect(useApp.getState().workbooks.find((w) => w.id === "w3")!.folderId).toBe("f1");

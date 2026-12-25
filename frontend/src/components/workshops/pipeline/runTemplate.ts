@@ -58,7 +58,8 @@ import {
 import { excludedSet } from "../../../lib/rowstate";
 import { bindForBatch, conformForBatch, type BatchBind, type MatchBy } from "../../../lib/recipeBatchBind";
 import type { Dataset } from "../../../lib/types";
-import { inputSegment } from "../../../lib/recipeExpect";
+import { addedColumnNames, inputSegment } from "../../../lib/recipeExpect";
+import { widthBounds, widthRefusal } from "../../../lib/recipeWidth";
 import type { AnalysisResultValue } from "../../../lib/analysisResult";
 import { recordedInputs } from "../../../lib/resultInputsRecord";
 import { extractOutputs, type AnalysisTemplate, type BatchRow } from "../../../lib/template";
@@ -138,6 +139,7 @@ export async function runTemplateOnDataset(
       .map((step) => step.issue ?? "invalid step");
     return refusedRow(t, displayName, target, failures.join("; ") || "template preflight failed", bind ?? undefined);
   }
+  const { history, future } = useApp.getState();
   // The columns are not where the recipe recorded them: the steps run on a copy laid out like the recording
   // input, so every recorded position means what it meant. The file itself is never reordered.
   let runId = targetId;
@@ -145,17 +147,30 @@ export async function runTemplateOnDataset(
   const work = runId === targetId ? [] : [runId];
   // A transform step (P2.5) moves the run onto its output, so the fit report
   // cites the dataset the fit actually ran on (`fitTargets`), not the input.
+  const untouched = useApp.getState().datasets.find((d) => d.id === runId);
   let run: Awaited<ReturnType<typeof executeSteps>>;
   try {
-    run = await executeSteps(t.steps, runId, undefined, signal, conformed ? { allowPositionFallback: true } : undefined);
+    run = await executeSteps(t.steps, runId, undefined, signal, { stopOnFailure: true, allowPositionFallback: !!conformed });
   } catch (e) {
     throw e instanceof PipelineCancelledError && work.length ? new PipelineCancelledError([...work, ...e.created]) : e;
   }
   const { fits, fitTargets, log } = run;
   if (signal?.aborted) throw new PipelineCancelledError([...work, ...run.created]);
   const failedSteps = Object.values(log).filter((l) => l.status === "failed");
+  // A file a step could not run on keeps nothing: what earlier steps changed or made is taken back.
+  if (failedSteps.length) {
+    useApp.setState((st) => removeDatasetsPatch(st, [...work, ...run.created]));
+    if (untouched && !work.length && useApp.getState().datasets.some((d) => d.id === runId && d !== untouched)) {
+      useApp.setState((st) => ({ datasets: st.datasets.map((d) => (d.id === runId ? untouched : d)) }));
+      useApp.getState().touchDataset(runId); // what was recalculated from the half-done file follows it back
+    }
+    // And its undo entries, or Undo would bring the half-done file back. (An edit made while the steps ran loses
+    // its entry with them.)
+    const last = history.at(-1)?.seq ?? 0;
+    useApp.setState((st) => ({ history: st.history.filter((e) => e.seq <= last), future }));
+  }
   const flaggedFits = t.steps.filter((s) => s.kind === "fit" && log[s.id]?.status === "warn").map((s) => log[s.id]?.note ?? "fit flagged");
-  const lastFit = fits[fits.length - 1];
+  const lastFit = failedSteps.length ? undefined : fits[fits.length - 1];
   // The copy is kept only when it holds something the user may want (a corrected or derived sheet): a fit-only
   // recipe's copy is scaffolding, and its report cites the file itself.
   const keepWork = work.length > 0 && failedSteps.length === 0 && (run.created.length > 0 || t.steps.some((s) => s.enabled && s.kind !== "fit" && s.kind !== "ui" && s.kind !== "import"));
@@ -186,7 +201,7 @@ export async function runTemplateOnDataset(
       /* offline / report route down — the extracted row still lands */
     }
   }
-  if (work.length && !keepWork) useApp.setState((st) => removeDatasetsPatch(st, work));
+  if (work.length && !keepWork && !failedSteps.length) useApp.setState((st) => removeDatasetsPatch(st, work));
 
   // Flagged is not failed: the fit ran and its numbers are kept, but what it says needs a look.
   const problems = failedSteps.map((l) => l.note ?? "step failed");
@@ -327,7 +342,7 @@ async function applyOne(recipe: AnalysisTemplate, plan: ApplyPlan, ackUnits: boo
   const s = useApp.getState;
   const listed = s().datasets.find((d) => d.id === plan.datasetId);
   const base = { datasetId: plan.datasetId, name: listed?.name ?? plan.datasetId };
-  if (!listed) return { ...base, status: "refused", note: "no longer in the workspace" };
+  if (!listed) return { ...base, status: "refused", note: "no longer in the project" };
   let ds;
   try {
     ds = await s().resolveDataset(plan.datasetId);
@@ -348,9 +363,15 @@ async function applyOne(recipe: AnalysisTemplate, plan: ApplyPlan, ackUnits: boo
   });
   const hasSignalTransform = inputSegment(recipe.steps).some((step) =>
     step.enabled && step.kind === "transform" && step.params.op === "signal");
-  const conformed = needsWorkingCopy(recipe.steps, plan.bindings) || (hasSignalTransform && renamesRecordedColumns);
+  const fullWidth = recipe.expects?.fullWidth === true;
+  const conformed = needsWorkingCopy(recipe.steps, plan.bindings) || (hasSignalTransform && renamesRecordedColumns)
+    || (fullWidth && ds.data.labels.length !== columns.length);
+  // An older recipe that reads a column it adds: the copy may be narrower than the sheet it was recorded on.
+  const width = conformed && (fullWidth || addedColumnNames(recipe.steps).length) ? columns.length : ds.data.labels.length;
+  const shifted = recipe.expects && widthRefusal(widthBounds(recipe.steps, recipe.expects), width, false);
+  if (shifted) return { ...base, status: "refused", note: shifted };
   if (conformed) {
-    const c = conformData(ds.data, columns, plan.bindings, recipe.steps);
+    const c = conformData(ds.data, columns, plan.bindings, recipe.steps, fullWidth);
     const filter = conformFilter(ds.filter, c);
     const errorRoles = conformErrorRoles(ds.errorRoles, c);
     // Same rows, so the row exclusions carry over as they are.
@@ -367,7 +388,7 @@ async function applyOne(recipe: AnalysisTemplate, plan: ApplyPlan, ackUnits: boo
   }
   let run: Awaited<ReturnType<typeof executeSteps>>;
   try {
-    run = await executeSteps(recipe.steps, start, undefined, signal, conformed ? { allowPositionFallback: true } : undefined);
+    run = await executeSteps(recipe.steps, start, undefined, signal, { stopOnFailure: true, allowPositionFallback: conformed });
   } catch (e) {
     if (!(e instanceof PipelineCancelledError)) throw e;
     // Cancelled mid-dataset: take back exactly what THIS dataset's run made.

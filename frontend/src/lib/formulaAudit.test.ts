@@ -6,7 +6,7 @@ import { applyFormulasWithErrors } from "./formula";
 import { DIST_FUNCS } from "./formulaDist";
 import { computeFormulasIncremental } from "./formulaIncremental";
 import { asAlreadyComputed } from "./formulaInputs";
-import { resolveColumnNames } from "./formulaRefs";
+import { resolveColumnNames } from "./formulaColumnNames";
 import { sortForRecalc } from "./recalcOrder";
 import { CELL_FORMULAS_KEY } from "./rowSidecars";
 import { evaluateFormula } from "./setColumnValues";

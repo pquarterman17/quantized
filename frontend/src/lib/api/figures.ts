@@ -18,7 +18,8 @@
 // `exportTernaryFigure`/`exportFieldFigure`/`exportStatplotFigure`/
 // `exportCategoricalFigure` stay lazy-only.
 
-import { postBlob, postDownload, postJSON } from "./http";
+import { toastFigureWarnings } from "./figureRenderInfo";
+import { postBlob, postDownload, postDownloadHeaders, postJSON } from "./http";
 import type { ExportSeriesStyle } from "../exportStyles";
 import type { FigureOverrides } from "../figureOverrides";
 import type { FigureHitmap } from "../previewmap";
@@ -333,8 +334,8 @@ export interface TernaryFigureSpec {
 
 /** Render a ternary diagram (3-component scatter) server-side (matplotlib)
  *  and download it (gap #23). `signal`: see exportFigure. */
-export function exportTernaryFigure(body: TernaryFigureSpec, signal?: AbortSignal): Promise<void> {
-  return postDownload("/api/export/ternary-figure", body, `ternary.${body.fmt ?? "pdf"}`, signal);
+export async function exportTernaryFigure(body: TernaryFigureSpec, signal?: AbortSignal): Promise<void> {
+  toastFigureWarnings(await postDownloadHeaders("/api/export/ternary-figure", body, `ternary.${body.fmt ?? "pdf"}`, signal));
 }
 
 /** Vector field plot request: quiver or streamline visualization (gap #23). */

@@ -5,6 +5,8 @@
 // is suppressed while running via `pipelineRunning`, so a run never re-records
 // itself. Per-step success/skip/failure markers land in `runLog`.
 
+import { canonicalFunctions } from "../../../lib/formulaCanonical";
+import { typedFormulaProblem } from "../../../lib/formulaExcel";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { executeSteps, type ExecuteResult, type StepLogEntry, type StepStatus } from "./executeSteps";
@@ -96,12 +98,13 @@ export function usePipeline(): PipelineState {
   }, [active?.id]);
 
   const validate = useCallback(
-    (expr: string) => validateExpression(expr, active?.data.labels.length ?? 0),
+    (expr: string) => typedFormulaProblem(expr) ?? validateExpression(canonicalFunctions(expr), active?.data.labels.length ?? 0),
     [active],
   );
 
   const addExpressionStep = useCallback(
-    (name: string, expr: string): string | null => {
+    (name: string, typed: string): string | null => {
+      const expr = canonicalFunctions(typed);
       const err = validate(expr);
       if (err) return err;
       if (!name.trim()) return "column name required";
@@ -159,6 +162,7 @@ export function usePipeline(): PipelineState {
       const st = useApp.getState().macroSteps.find((s) => s.id === id);
       if (!st) return;
       let params = fitParamsForEdit(st, edited);
+      if (st.kind === "expression" && typeof params.expr === "string") params = { ...params, expr: canonicalFunctions(params.expr) };
       // An edited range replaces the rows a row edit moved on the recorded sheet, or the edit would be ignored there.
       const rangeOf = (p: Record<string, unknown>) => {
         const r = p.recipe as { fitRange?: unknown; secondarySource?: { fitRange?: unknown } } | undefined;

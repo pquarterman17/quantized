@@ -13,10 +13,11 @@ import math
 import os
 import shutil
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
+import matplotlib
 import numpy as np
 import pytest
 from fastapi import FastAPI
@@ -131,6 +132,15 @@ def _resolve_test_data_corpus() -> Path:
 
 # Local-only, like the MATLAB corpus — tests using it carry @pytest.mark.realdata.
 TEST_DATA_CORPUS = _resolve_test_data_corpus()
+
+
+@pytest.fixture
+def shipped_mpl_defaults() -> Iterator[None]:
+    """matplotlib as it ships (DejaVu Sans, 100 dpi), whatever matplotlibrc this
+    machine has: for a test that draws its own figure and measures text on it."""
+    with matplotlib.rc_context():
+        matplotlib.rcdefaults()
+        yield
 
 
 @pytest.fixture(scope="session")

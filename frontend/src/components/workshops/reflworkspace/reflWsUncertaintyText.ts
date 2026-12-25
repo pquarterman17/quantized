@@ -23,6 +23,16 @@ export function shortCaveat(p: Pick<SavedPosterior, "convergence">, ctx: NameCon
   return c.converged ? null : "Not converged: intervals are not trustworthy.";
 }
 
+/** The line that says the run's best draw is still far from the data, or null. It stands beside the R-hat verdict,
+ *  which says only that the chains agree with each other. */
+export function misfitLine(p: Pick<SavedPosterior, "misfit">): string | null {
+  const m = p.misfit;
+  if (!m) return null;
+  if (m.stray != null) return `${Math.round(m.stray * 100)} % of the draws fit far worse than the best one: the medians and intervals can be wrong.`;
+  const where = m.channel ? `Channel ${m.channel} is` : "The best fit is";
+  return `${where} far from the data within its error bars: χ² ${Number(m.chi2.toPrecision(4))} on ${m.n_points} points (reduced ${Number(m.reduced_chi2.toPrecision(3))}, limit ${Number(m.limit.toPrecision(3))}). These intervals are not the uncertainty of a fitting model.`;
+}
+
 /** The misfit factor between the intervals and the least-squares errors, as a chip line. */
 export function scaleLine(reducedChi2: number | null | undefined): string {
   const base = "Intervals take dR at its word; least-squares errors scale by the misfit";

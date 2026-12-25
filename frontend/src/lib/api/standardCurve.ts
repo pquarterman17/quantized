@@ -32,6 +32,8 @@ export interface StandardCurveResult {
   tCrit: number;
   confidence: number;
   unknowns: StandardCurveUnknown[];
+  /** A parameter left on a fit limit (no standard errors or intervals then). */
+  warnings?: string[];
 }
 
 export function fitStandardCurve(req: StandardCurveRequest): Promise<StandardCurveResult> {

@@ -72,7 +72,7 @@ def test_every_parameter_the_app_records_is_one_qz_run_accepts() -> None:
     # A new writer of these steps must be looked at here.
     assert writers == {
         "computedColumnsRun.ts", "computedErrorRun.ts", "correctionsRun.ts",
-        "curveFitRun.ts", "derivedColumnRun.ts", "derivedWorksheetCreate.ts", "gadget.ts",
+        "curveFitRun.ts", "derivedColumnRun.ts", "derivedWorksheetCreate.ts", "gadgetRun.ts",
         "miscActionsRun.ts", "spectralWorksheetsRun.ts", "worksheetStatsRun.ts",
     }  # fmt: skip
     # The reader still finds what it is meant to find.

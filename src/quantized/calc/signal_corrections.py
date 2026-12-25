@@ -7,6 +7,8 @@ from typing import Any
 
 import numpy as np
 
+from quantized.calc._polyfit_stable import fit_polynomial
+
 
 def detrend_channels(
     time: np.ndarray,
@@ -33,8 +35,8 @@ def detrend_channels(
             raise ValueError(
                 f"cannot detrend channel {labels[channel]!r}: not enough finite rows"
             )
-        coefficients = np.polyfit(finite_x, column[finite], order)
-        values[:, channel] = column - np.polyval(coefficients, time)
+        fit = fit_polynomial(finite_x, column[finite], order)  # stable for offset x
+        values[:, channel] = column - fit.predict(time)
 
 
 def reference_divisors(

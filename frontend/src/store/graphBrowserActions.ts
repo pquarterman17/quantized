@@ -6,6 +6,7 @@ import { fixedLim } from "../lib/axisLim";
 import { scrolledWindow, type Extent } from "../lib/axisScroll";
 import { axisNumberOf, scrollKind, scrollLim, type ScrollAxisName } from "../lib/axisScrollAxes";
 import type { FilterPlan } from "../lib/graphFilter";
+import { pendingViews } from "../lib/pendingView";
 import { toast } from "./toasts";
 import { useApp } from "./useApp";
 
@@ -28,6 +29,7 @@ export function scrollAxisTo(axis: ScrollAxisName, extent: Extent, t: number): v
   const lim = fixedLim(scrollLim(s, axis));
   if (!lim) return;
   dragFrom ??= limsOf(s);
+  pendingViews.add(settleScroll);
   const win = scrolledWindow(lim, extent, t, scrollKind(s, axis)); // each axis scrolls in its own space
   const n = axisNumberOf(axis);
   useApp.setState(
@@ -39,10 +41,13 @@ export function scrollAxisTo(axis: ScrollAxisName, extent: Extent, t: number): v
 }
 
 /** The drag or key run is over: it becomes ONE view-history step (Back view undoes it all). */
-export function endAxisScroll(): void {
+export const endAxisScroll = (): void => settleScroll();
+
+function settleScroll(drop?: boolean): void {
+  pendingViews.delete(settleScroll);
   const before = dragFrom;
   dragFrom = null;
-  if (!before) return;
+  if (!before || drop) return;
   const s = useApp.getState();
   s.recordView(before, limsOf(s));
 }
@@ -56,6 +61,6 @@ export function applyViewFilter(plan: FilterPlan): boolean {
   const s = useApp.getState();
   for (const e of plan.edits) s.setDatasetFilter(e.datasetId, e.filter);
   s.endHistoryRun();
-  s.setStatus(`${plan.summary} (Undo restores them; the Data Filter window edits the range)`);
+  s.setStatus(`${plan.summary} (Undo restores them; the Filter window edits the range)`);
   return true;
 }

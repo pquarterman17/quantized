@@ -61,7 +61,7 @@ export function withPanelLayers(spec: FigureSpec, layers: unknown, datasets: rea
   if (wire.length !== sane.length) {
     const rest = { ...spec.overrides };
     delete rest.layers;
-    return { spec: { ...spec, overrides: rest }, note: "Not drawn in this view: the plot's layers (they changed while the figure was being made)." };
+    return { spec: { ...spec, overrides: rest }, note: "Not drawn in this view: the graph's layers (they changed while the figure was being made)." };
   }
   const plan = planLayers(sane, view, datasets);
   const next: LayerWire[] = plan.placed.map((p) => ({ ...wire[p.index]!, at: [...p.layer.at], panel: p.panel }) as LayerWire);
@@ -77,7 +77,7 @@ export function panelLayers(
 ): { lists: LayerWire[][]; plan: LayerPlan | null } {
   const n = view.kind === "stack" ? view.channels.length : view.kind === "grid" ? view.panels.length : view.count;
   const lists: LayerWire[][] = Array.from({ length: n }, () => []);
-  if (!wire?.length || wire.length !== layers.length) return { lists, plan: wire?.length ? { placed: [], leftOut: layers.map((layer, index) => ({ index, layer, why: "the plot's layers changed while the figure was being made" })) } : null };
+  if (!wire?.length || wire.length !== layers.length) return { lists, plan: wire?.length ? { placed: [], leftOut: layers.map((layer, index) => ({ index, layer, why: "the graph's layers changed while the figure was being made" })) } : null };
   const plan = planLayers(layers, view, datasets);
   for (const p of plan.placed) lists[p.panel]!.push({ ...wire[p.index]!, at: [...p.layer.at] } as LayerWire);
   return { lists, plan };

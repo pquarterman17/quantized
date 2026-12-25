@@ -16,6 +16,7 @@ import { multiSelected } from "./multiSelected";
 import { panelCellCount } from "./panelChannelCells";
 import { plotInNewWindow } from "./plotInNewWindow";
 import { plotSelectedTogether } from "./plotSelectedTogether";
+import { datasetCombineSeparateActions } from "./combineSeparateActions";
 import { datasetSourceRowsActions } from "./sourceRowsAction";
 import { canAutoUpdate, readSourceNow, toggleAutoUpdate, watchedIds } from "./sourceWatchMenu";
 import { useAnalysisExtras } from "../store/analysisExtras";
@@ -34,7 +35,7 @@ import { runLazy } from "./runLazy";
 export const datasetCoreActions: ContextAction<DatasetActionTarget>[] = [
   {
     id: "dataset.plot",
-    label: "Plot (make active)",
+    label: "Plot",
     enabled: (t) => !t.active,
     disabledReason: () => "Already the active dataset.", // N1
     run: (t) => {
@@ -105,7 +106,7 @@ export const datasetCoreActions: ContextAction<DatasetActionTarget>[] = [
     hidden: (t) => !!t.dataset.workbookId || isOriginBookDataset(t.dataset),
     run: (t) => void runLazy("Loading sheets…", () => import("../store/sheetActions")).then((m) => m.addSheet(t.dataset.id)),
   },
-  { id: "dataset.addTag", label: "Add tag…", run: (t) => t.onAddTag() },
+  { id: "dataset.addTag", label: "Tag…", run: (t) => t.onAddTag() },
   {
     id: "dataset.showInFolder",
     label: "Show in folder",
@@ -114,7 +115,7 @@ export const datasetCoreActions: ContextAction<DatasetActionTarget>[] = [
   },
   {
     id: "dataset.reimport",
-    label: (t) => (t.dataset.source ? "Re-import from source" : "Re-import from file…"),
+    label: (t) => (t.dataset.source ? "Re-import" : "Re-import…"), // no source: it opens a file picker
     run: (t) => void useApp.getState().reimportDataset(t.dataset.id),
   },
   // Gap audit 5 lane J: Origin's Data Connector auto-update (lib/sourceWatch.ts, lazy).
@@ -177,7 +178,7 @@ export const datasetCorrectionsActions: ContextAction<DatasetActionTarget>[] = [
 export const datasetMultiSelectActions: ContextAction<DatasetActionTarget>[] = [
   {
     id: "dataset.mergeSelected",
-    label: (t) => `Merge ${t.selectedIds.length} selected`,
+    label: "Merge into one dataset",
     hidden: (t) => !multiSelected(t),
     run: (t) => {
       void useApp.getState().mergeSelected();
@@ -212,7 +213,7 @@ export const datasetMultiSelectActions: ContextAction<DatasetActionTarget>[] = [
   {
     id: "dataset.plotSelectedTogether",
     // UX8-C: named for what it does; the old name stays in the palette keywords.
-    label: "Overlay in one plot",
+    label: "Overlay in one graph",
     hidden: (t) => !multiSelected(t),
     run: (t) => {
       void plotSelectedTogether(t.selectedIds);
@@ -246,5 +247,7 @@ export const datasetActions: ContextAction<DatasetActionTarget>[] = [
   ...datasetCorrectionsActions,
   ...datasetMultiSelectActions,
   ...datasetMoveActions,
+  // Separate left the multi-selection row menu; the palette is its bulk home (Combine / Combine scans have Data-menu and menu rows).
+  ...datasetCombineSeparateActions.filter((a) => a.id === "dataset.separate"),
   ...datasetRemoveActions,
 ];

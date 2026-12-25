@@ -171,3 +171,99 @@ def test_bad_input_is_refused() -> None:
     with pytest.raises(ValueError, match="replicates"):
         standard_curve(X, Y_LIN, [1.0], replicates=0)
     assert set(STANDARD_MODELS) == {"linear", "quadratic", "4pl"}
+
+
+@pytest.mark.parametrize(("sx", "sy"), [(1e-12, 1.0), (1.0, 1e-8), (1e9, 1e7)])
+def test_4pl_does_not_depend_on_the_units_of_x_or_y(sx: float, sy: float) -> None:
+    """pM concentrations in mol/L, or a tiny response, used to stop on the start values."""
+    x = np.array([0, 0.1, 0.3, 1, 3, 10, 30, 100, 300.0])
+    noise = np.array([1.004, 0.993, 1.011, 0.998, 0.989, 1.006, 1.002, 0.995, 1.008])
+    y = (2.0 + (0.05 - 2.0) / (1.0 + (x / 8.0) ** 1.3)) * noise
+
+    def fpl(t, a, b, c, d):  # type: ignore[no-untyped-def]
+        return d + (a - d) / (1.0 + (t / c) ** b)
+
+    ref, _ = curve_fit(fpl, x, y, p0=[0.05, 1.3, 8.0, 2.0])
+    a, b, c, d = ref
+    x0 = c * ((a - d) / (1.0 - d) - 1.0) ** (1.0 / b)
+    plain = standard_curve(x, y, [1.0], model="4pl")
+    scaled = standard_curve(x * sx, y * sy, [sy], model="4pl")
+    assert scaled["params"] == pytest.approx([a * sy, b, c * sx, d * sy], rel=1e-4)
+    got, base = scaled["unknowns"][0], plain["unknowns"][0]
+    assert got["x"] == pytest.approx(x0 * sx, rel=1e-4)
+    for key in ("x", "se", "lower", "upper"):
+        assert got[key] == pytest.approx(base[key] * sx, rel=1e-4)
+
+
+@pytest.mark.parametrize("model", ["linear", "quadratic", "4pl"])
+def test_flat_standards_read_nothing(model: str) -> None:
+    """A slope of zero determines no concentration (a line used to give about 5e16)."""
+    with pytest.raises(ValueError, match="same response"):
+        standard_curve([1, 2, 3, 4, 5, 6], [0.5] * 6, [0.7], model=model)
+
+
+def test_4pl_on_a_limit_gives_no_uncertainty() -> None:
+    """y = x^2 has no upper plateau: D stops on the fit's limit (max y + span)."""
+    x = np.arange(1.0, 7.0)
+    out = standard_curve(x, x**2, [16.0], model="4pl")
+    assert out["params"][3] == pytest.approx(36.0 + 35.0, rel=1e-3)  # the limit itself
+    assert out["warnings"] and "D" in out["warnings"][0]
+    reading = out["unknowns"][0]
+    assert reading["x"] == pytest.approx(4.0, abs=0.5)
+    assert reading["se"] is None and reading["lower"] is None and reading["upper"] is None
+    assert not any(np.isfinite(out["paramSE"]))
+    assert standard_curve(x, 2 * x, [7.0])["warnings"] == []
+
+
+def test_turning_quadratic_with_both_roots_outside_is_ambiguous() -> None:
+    """y = 25 - (x - 5)^2 on 2..8: y = 5 at x = 5 -/+ sqrt(20), one on each side."""
+    x = np.arange(2.0, 9.0)
+    reading = standard_curve(x, 25.0 - (x - 5.0) ** 2, [5.0], model="quadratic")["unknowns"][0]
+    assert reading["status"] == "ambiguous" and reading["x"] is None
+
+
+def test_monotonic_quadratic_still_extrapolates_on_its_own_branch() -> None:
+    """Turning point just above the standards: the root below them is the reading."""
+    x = np.arange(2.0, 9.0)
+    y = 100.0 - (x - 8.5) ** 2
+    reading = standard_curve(x, y, [100.0 - 7.0**2], model="quadratic")["unknowns"][0]
+    assert reading["status"] == "extrapolated"
+    assert reading["x"] == pytest.approx(1.5)
+
+
+@pytest.mark.parametrize("shift", [0.0, 2000.0])
+@pytest.mark.parametrize("mean_zero", [False, True])
+def test_every_good_line_has_its_interval(shift: float, mean_zero: bool) -> None:
+    """The delta-method interval by hand (x0 = (y0 - a) / b on centred x). The fit's
+    numerical covariance was singular whenever the centred constant came out at 1e-17,
+    which left 4 of 5 ordinary lines without an interval."""
+    rng = np.random.default_rng(3)
+    x = np.arange(1.0, 10.0) + shift
+    t = student_t.ppf(0.975, 7)
+    for _ in range(40):
+        y = 0.1 + 0.35 * (x - shift) + rng.normal(size=9) * 0.02
+        if mean_zero:
+            y = y - y.mean()
+        y0 = float(y[4]) + 0.2
+        got = standard_curve(x, y, [y0])["unknowns"][0]
+        u = x - x.mean()
+        b = float(u @ y / (u @ u))
+        s2 = float(np.sum((y - y.mean() - b * u) ** 2) / 7)
+        x0 = (y0 - y.mean()) / b
+        se = np.sqrt(s2 / b**2 * (1 + 1 / 9 + x0**2 / (u @ u)))
+        assert got["x"] == pytest.approx(x.mean() + x0, rel=1e-9)
+        assert got["se"] == pytest.approx(se, rel=1e-7)
+        assert got["lower"] == pytest.approx(x.mean() + x0 - t * se, rel=1e-7)
+
+
+def test_a_blank_below_the_lowest_standard_is_read_when_the_curve_turns_near_the_top() -> None:
+    """y = 20 - (x - 9.5)^2 on 0..10: y(-0.1) = y(19.1). The blank is a tenth outside
+    the standards, the other root nine; y(-3) = y(22) stays ambiguous."""
+    x = np.arange(0.0, 10.5, 0.5)
+    y = 20.0 - (x - 9.5) ** 2
+    near, both = standard_curve(
+        x, y, [20.0 - 9.6**2, 20.0 - 12.5**2], model="quadratic")["unknowns"]
+    assert near["x"] == pytest.approx(-0.1, abs=1e-9)
+    assert near["status"] == "extrapolated"
+    assert both["x"] is None
+    assert both["status"] == "ambiguous"

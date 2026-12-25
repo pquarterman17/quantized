@@ -57,6 +57,7 @@ describe("omittedCurveLines", () => {
       "box_kind_not_decoded", "stat_layer_in_multi_layer_page", "stat_layer_of_several_books", "stat_layer_second_y_axis", "stat_labels_not_decoded",
       "histogram_of_several_columns", "stat_plot_x_not_decoded", "map_plot_not_decoded",
       "drop_lines_not_drawn", "no_line_no_symbol", "histogram_inset_not_placed", "histogram_axis_differs_from_bins", "histogram_height_unproven", "histogram_cumulative_line_not_drawn", // F-255, F-305
+      "curve_over_histogram_not_drawn", // F-1804
     ];
     const lines = omittedCurveLines(fig(reasons.map((reason) => ({ book: "B", x: "A", y: "C", recorded: "B", reason }))));
     lines.forEach((line, i) => {
@@ -73,14 +74,14 @@ describe("omittedCurveLines", () => {
       ]),
     );
     expect(lines).toEqual([
-      "A plot: the column it plots could not be identified in the project",
+      "A graph: the column it plots could not be identified in the project",
       "Ghost column Q: no X column could be inferred for its workbook",
     ]);
   });
 
   it("words a 3D plot as a drawing this app lacks, not as missing data", () => {
     const lines = omittedCurveLines(fig([{ book: "", x: "", y: "", recorded: "", reason: "plot_3d_not_drawn" }]));
-    expect(lines).toEqual(["A plot: Origin draws it as a 3D plot, which this app does not draw"]);
+    expect(lines).toEqual(["A graph: Origin draws it as a 3D plot, which this app does not draw"]);
   });
 
   it("is empty for a figure with nothing left out", () => {

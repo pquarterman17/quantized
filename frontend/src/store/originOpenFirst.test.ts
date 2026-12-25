@@ -90,10 +90,18 @@ describe("Origin project import opens its first graph", () => {
     );
   });
 
-  it("applies in ONE undo step", async () => {
+  // GUI_REDESIGN_PLAN 5.4: the import and the graph it opens are one step (they were two: undo left the project, unopened).
+  it("is ONE undo step with the import", async () => {
+    const before = useApp.getState().datasets;
+    useApp.setState({ history: [], future: [] });
     vi.mocked(uploadFile).mockResolvedValueOnce(project([graph("Graph1", "Second")]));
     await useApp.getState().importFiles(files("P.opju"));
-    expect(useApp.getState().history.filter((h) => h.label === "apply Origin figure")).toHaveLength(1);
+    expect(useApp.getState().history).toHaveLength(1);
+    const { yKeys, originFigures } = useApp.getState();
+    useApp.getState().undo();
+    expect([useApp.getState().datasets, useApp.getState().originFigures]).toEqual([before, []]);
+    useApp.getState().redo();
+    expect([useApp.getState().yKeys, useApp.getState().originFigures]).toEqual([yKeys, originFigures]);
   });
 
   it("only the first Origin project of a batch opens a graph", async () => {

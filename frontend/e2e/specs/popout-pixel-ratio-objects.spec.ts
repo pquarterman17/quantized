@@ -46,7 +46,7 @@ async function sweep(main: Page, popup: Page, name: string, canvasSel: string, o
   const base = out[0]!;
   if (spy) expect(base.d.lines.length, `${name}: the spy saw the lines drawn`).toBeGreaterThan(0);
   for (const o of out.slice(1)) {
-    expectSamePicture(base.s, o.s, o.r, `${name}: ratio ${o.r} vs ${base.r}`);
+    expectSamePicture(base.s, o.s, `${name}: ratio ${o.r} vs ${base.r}`);
     // what was drawn, in CSS px: every text at the same size and every line at the same width and dash as at the first ratio
     if (!spy) continue; // a canvas stage that scales its own context (the map) reports CSS px already: its picture is the check
     expect(o.d.fonts, `${name}: ratio ${o.r}: text sizes in CSS px`).toEqual(base.d.fonts);
@@ -122,7 +122,7 @@ for (const [mainDpr, ratios] of [[1, [1, 1.5, 2, 1]], [2, [1, 2, 1]]] as const) 
     test.setTimeout(180_000);
     await controllableRatio(context, mainDpr);
     await gotoApp(page);
-    await runPaletteCommand(page, "Sample gallery…");
+    await runPaletteCommand(page, "Sample data…");
     await page.getByRole("button", { name: "Open Intensity heat map" }).click();
     await expect.poll(() => page.evaluate(() => (window as unknown as Q).__qz.useApp.getState().plotWindows.some((w: { kind?: string }) => w.kind === "map")), { timeout: 30_000 }).toBe(true);
     await page.keyboard.press("Escape");
@@ -199,7 +199,7 @@ test("the MAIN window: notes, shapes and measures are the same size at 100, 125,
   const again = out.at(-1)!;
   expect(again.d.lines.length, "the spy saw the lines drawn").toBeGreaterThan(0);
   for (const o of out.slice(1, -1)) {
-    expectSamePicture(out[0]!.s, o.s, o.r, `main window: ratio ${o.r} vs 1`);
+    expectSamePicture(out[0]!.s, o.s, `main window: ratio ${o.r} vs 1`);
     expect(o.d.fonts, `main window: ratio ${o.r}: text sizes in CSS px`).toEqual(again.d.fonts);
     expect(o.d.lines, `main window: ratio ${o.r}: line widths and dashes in CSS px`).toEqual(again.d.lines);
   }

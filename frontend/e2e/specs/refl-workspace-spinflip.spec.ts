@@ -45,7 +45,7 @@ async function fitted(page: Page): Promise<Record<string, { value: number; error
 
 async function save(page: Page, browser: Browser, classic: boolean): Promise<Page> {
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save workspace as…", { exact: true }).click()]);
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Save as…" }).click()]);
   const path = await saved.path();
   expect(path, "the .dwk download completed").toBeTruthy();
   const context = await browser.newContext();
@@ -54,7 +54,7 @@ async function save(page: Page, browser: Browser, classic: boolean): Promise<Pag
   await sampleTabFirst(fresh);
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), path!);
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open project…", exact: true }).click(), path!);
   await waitForDatasetCount(fresh, 1);
   await runPaletteCommand(fresh, "Reflectometry workspace…");
   await expect(fresh.getByTestId("ws-r-plot")).toBeVisible();
@@ -121,7 +121,8 @@ for (const layout of ["windows", "classic"] as const) {
       await expect(page.getByTestId("ws-sld-plot")).toBeVisible();
 
       const fresh = await save(page, browser, layout === "classic");
-      await expect(fresh.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "good");
+      // The project keeps the fit, not the sample table: until the fit's values are back, the chip gives no verdict.
+      await expect(fresh.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "other-values");
       expect(await fitted(fresh)).toEqual(first);
       // The reopened workspace draws the table's values; the saved fit is drawn when it is picked.
       await fresh.locator("#ws-history-pick").selectOption({ index: 1 });
@@ -129,6 +130,9 @@ for (const layout of ["windows", "classic"] as const) {
       await fresh.getByRole("button", { name: "Restore setup" }).click();
       await expectSpins(fresh, ["+", "+-", "-+", "-"]);
       await expect(fresh.getByRole("checkbox", { name: "Fit Nickel angle" })).toBeChecked();
+      await expect(fresh.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "start-values");
+      await fresh.getByRole("button", { name: "Apply to model" }).click();
+      await expect(fresh.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "good");
       await fresh.context().close();
 
       // DREAM: the angle's interval is in degrees and holds the fitted value, and the bands draw.

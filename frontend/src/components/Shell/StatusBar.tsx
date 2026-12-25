@@ -161,9 +161,9 @@ export default function StatusBar() {
           role="alert"
           data-live-region=""
           style={{ color: "var(--danger, #d33)" }}
-          title={isAutosaveSizeError(health.error) ? `Autosave is failing: ${health.error}` : `Autosave is failing: ${health.error}. Use File ▸ Save workspace to save manually.`}
+          title={isAutosaveSizeError(health.error) ? `Autosave is failing: ${health.error}` : `Autosave is failing: ${health.error}. Use File ▸ Save to save manually.`}
         >
-          {isAutosaveSizeError(health.error) ? "⚠ autosave failing — workspace too large" : "⚠ autosave failing"}
+          {isAutosaveSizeError(health.error) ? "⚠ autosave failing — project too large" : "⚠ autosave failing"}
         </span>
       ) : health.paused ? (
         // Paused on purpose (another tab holds the slot / opened as a copy):
@@ -183,7 +183,7 @@ export default function StatusBar() {
           title={health.restoreError}
           onClick={() => retryAutosaveRestoreNow() || void runLazy("Loading restore prompt…", () => import("../../lib/lateRestore")).then((m) => m.reofferLateRestore(), onLoadFailure)}
         >
-          {health.restoreKept ? "⚠ previous session kept — Replace or Discard" : "⚠ previous session not restored"}
+          {health.restoreKept ? "⚠ unsaved work kept — Replace or Discard" : "⚠ unsaved work not restored"}
         </button>
       ) : (
         health.savedAt != null && (

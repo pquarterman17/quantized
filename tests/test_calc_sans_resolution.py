@@ -173,22 +173,28 @@ def test_a_fit_dragged_off_the_data_by_tiny_errors_is_flagged_and_says_why() -> 
     assert r["describes_data"] is False
     assert any("does not describe them" in w for w in r["warnings"])
     assert any("a thousandth of the typical one" in w for w in r["warnings"])
-    # own least squares from several starts finds nothing better: the optimum is off the data
+    # The optimum itself is off the data: the curve through the other 57 points, which does
+    # describe them, costs a million times more, because of the three tiny errors.
     from scipy.optimize import least_squares
 
+    def cost(curve: np.ndarray) -> float:
+        return float(np.sum(((curve - i) / e) ** 2))
+
+    app = cost(np.array(r["curve"]))
+    big = e > 1.0
+    honest = power_law_fit(q[big], i[big], e[big], fit_background=False)
+    assert honest["describes_data"] is True
+    assert app < 1e-6 * cost(honest["constant"] * q ** -honest["exponent"])
+    # Own least squares does not do much better. The valley off the data is nearly flat (cost
+    # 200 to 237) and rounding decides where a solver stops in it, so no exact match is asked.
     fun = lambda t: (np.exp(t[0]) * q ** -t[1] + t[2] - i) / e  # noqa: E731
-    own = min(
-        (
-            least_squares(fun, [np.log(4e5) + n0 * np.log(0.08), n0, b0], method="lm")
-            for n0 in (0.0, 2.0, 4.0)
-            for b0 in (0.0, 4e5)
-        ),
-        key=lambda s: float(np.sum(s.fun**2)),
-    )
-    mine = float(np.sum(own.fun**2))
-    assert (
-        float(np.sum(((np.array(r["curve"]) - i) / e) ** 2)) <= mine * 1.001
-    )  # the app's optimum is no worse
+    starts = [
+        [np.log(4e5) + n0 * np.log(0.08), n0, b0]
+        for n0 in (-20.0, 0.0, 2.0, 4.0, 60.0)
+        for b0 in (0.0, 4e5)
+    ]
+    own = min(float(np.sum(least_squares(fun, s, method="lm").fun ** 2)) for s in starts)
+    assert app <= 1.25 * own
 
 
 def test_an_honest_fit_describes_the_data_and_the_helpers_are_quiet() -> None:

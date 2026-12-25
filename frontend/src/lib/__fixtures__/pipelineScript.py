@@ -51,6 +51,8 @@ def main(argv=None):
     # 4. Fit "Gaussian" window
     x, y = np.asarray(data.time, dtype=float), np.asarray(data.column(0), dtype=float)
     keep = np.isfinite(x) & np.isfinite(y)
+    if (keep & ~((x >= 2) & (x <= 8))).any():
+        print(f"fit window: step 4 leaves out {int((keep & ~((x >= 2) & (x <= 8))).sum())} points outside the recorded fit window")
     keep &= (x >= 2) & (x <= 8)  # the recorded fit window
     fit = qz.fit_model("Gaussian", x[keep], y[keep], p0=[30, 5.2, 1], lower=[0, None, 0.01], upper=[None, None, None], fixed=[False, False, True])
     fits.append(("4. Fit \"Gaussian\"\nwindow", fit))

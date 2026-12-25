@@ -30,7 +30,7 @@ async function resolveBooksCancellable(get: SliceGet, total: number): Promise<bo
       resolve(false);
     };
   });
-  const text = (done: number) => `Saving workspace: loading books ${done}/${total}`;
+  const text = (done: number) => `Saving project: loading books ${done}/${total}`;
   const id = beginOp(text(0), () => cancel());
   try {
     const work = get()
@@ -109,6 +109,12 @@ export async function prepareWorkspaceState(get: SliceGet): Promise<AppState | n
     toast(msg, "danger");
     return null;
   }
+  return withLiveViews(s);
+}
+
+/** `state` with the FOCUSED window's still-live view folded into its window and
+ *  its technique's memory slot -- save is a sanctioned snapshot point. */
+export function withLiveViews<T extends AppState>(s: T): T {
   // PLOT_WORKFLOW_PLAN item 5: fold the FOCUSED window's still-live view into
   // its technique's memory slot before saving — mirrors `windowsForSave()`'s
   // "save is a sanctioned snapshot point" so unswitched-away edits aren't lost.

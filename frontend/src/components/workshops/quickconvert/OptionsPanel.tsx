@@ -1,4 +1,4 @@
-// Quick Convert: the three choices. Output folder (default: next to each input),
+// Convert files: the three choices. Output folder (default: next to each input),
 // output format (default: guessed per file), and overwrite (default: off, so a
 // file that already exists is skipped and said so).
 

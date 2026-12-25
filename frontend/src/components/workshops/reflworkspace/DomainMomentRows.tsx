@@ -58,7 +58,7 @@ export default function DomainMomentRows({ model, edit }: { model: WsModel; edit
   const shown = dataSetIds(model).includes(selected) ? selected : "S1";
   return (
     <div className="qzk-wsmo" role="group" aria-label="Second domain">
-      {rows(model).map((r) => {
+      {rows(model).filter((r) => r.id === "fraction" || !model.mixture?.own).map((r) => {
         const noEffect = r.id !== "fraction" && !polarised;
         const p = several ? mixValueOf(model, r.field, shown) : r.param;
         const info = several ? readMixSharing(model, r.field) : null;

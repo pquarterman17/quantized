@@ -23,7 +23,7 @@ export default function PlotRowRangeChip({ alt, note }: { alt?: boolean; note?: 
   const label = note ? `${state.label} · ${note}` : state.label;
   return (
     <div className={alt ? "qzk-rowchip qzk-rowchip-alt" : "qzk-rowchip"}>
-      <div className="qzk-glass qzk-result-chip" role="status" title={refusal ?? (note ? `The plot draws only these worksheet rows, ${note}` : "The plot draws only these worksheet rows")}>
+      <div className="qzk-glass qzk-result-chip" role="status" title={refusal ?? (note ? `The graph draws only these worksheet rows, ${note}` : "The graph draws only these worksheet rows")}>
         <span className="g">{plotRowWindow}</span>
         <span className="v">{label}</span>
         <button

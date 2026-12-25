@@ -83,7 +83,7 @@ export default function StatisticalResultsWorkspace({
         <div className="qzk-stats-section-head">
           <div>
             <h2 id="stats-launchers-title">Start an analysis</h2>
-            <p>Focused tools stay available; completed runs collect below in one comparable workspace.</p>
+            <p>Focused tools stay available; completed runs collect below in one comparable list.</p>
           </div>
         </div>
         {tools.length > 0 ? (

@@ -18,9 +18,7 @@ const MENUS = [
   "Edit",
   "Data",
   "Plot",
-  "Insert",
   "Analyze",
-  "Tools",
   "View",
   "Window",
   "Help",
@@ -75,7 +73,7 @@ export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
   const altHeld = useAltHeld();
   // Subscribed so an open File menu re-renders when Recent changes; the
-  // menu model reads the list itself (appMenuModel.recentMenuItems).
+  // menu model reads the list itself (File > Open recent).
   useApp((s) => s.recent);
   const menuCmds = useCommands((s) => s.menuCommands);
   const allActions = useMemo(
@@ -128,28 +126,6 @@ export default function MenuBar({ actions, onOpenPalette }: MenuBarProps) {
 
   const itemsFor = (label: string): ContextMenuItem[] => {
     if (!buildMenuItems) return [];
-    if (label === "Help") {
-      // About is the last row, under the palette, so it is kept out of the model's list.
-      const about = allActions.find((action) => action.id === "about");
-      const help = buildMenuItems(
-        "Help",
-        allActions.filter((action) => action.group === "Help" && action !== about),
-        format,
-      );
-      return [
-        ...help,
-        { separator: true },
-        {
-          label: PALETTE_LABEL,
-          shortcutLabel: format(PALETTE_SHORTCUT),
-          run: onOpenPalette,
-        },
-        ...(about ? [{ label: about.label, run: about.run }] : []),
-      ];
-    }
-    // Every command: the model keeps `label`'s own plus its cross-listed
-    // ones (File > Export also offers figure export — figures audit #18),
-    // and File's Recent / Manage recent flyouts (built in the same lazy model).
     return buildMenuItems(label, allActions, format);
   };
 

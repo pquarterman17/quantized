@@ -96,9 +96,11 @@ function computeFormulas(base: DataStruct, formulas: ComputedColumn[]): FormulaP
       // One column-array snapshot per formula (not per row): captures `x` plus
       // every channel as of just before THIS formula's own column is appended
       // — exactly what the per-row scalar ctx below also reflects.
-      const colSnapshot: Record<string, number[]> = { x: base.time };
+      // A blank cell off the wire is `null`, which arithmetic reads as 0: it is missing, so NaN.
+      const x = base.time.map((v) => v ?? Number.NaN);
+      const colSnapshot: Record<string, number[]> = { x };
       labels.forEach((_, c) => {
-        colSnapshot[channelLetter(c)] = values.map((row) => row[c]);
+        colSnapshot[channelLetter(c)] = values.map((row) => row[c] ?? Number.NaN);
       });
       const extras = formulaExtension()?.rowContextExtras(base.metadata, labels, catLevels, f);
       colValues = [];
@@ -106,9 +108,9 @@ function computeFormulas(base: DataStruct, formulas: ComputedColumn[]): FormulaP
       for (let r = 0; r < rowCount; r++) {
         let v = Number.NaN;
         if (fn) {
-          const ctx: Record<string, number> = { x: base.time[r] };
+          const ctx: Record<string, number> = { x: x[r] };
           labels.forEach((_, c) => {
-            ctx[channelLetter(c)] = values[r]?.[c];
+            ctx[channelLetter(c)] = colSnapshot[channelLetter(c)][r];
           });
           try {
             v = fn(ctx, { row: r, rowCount, columns: colSnapshot, fits: f.derived?.fits, ...extras });

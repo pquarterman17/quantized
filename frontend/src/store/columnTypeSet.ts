@@ -76,8 +76,8 @@ export function setColumnsType(id: string, cols: readonly number[], to: ColumnTy
     drawn.length === 0 || to === "number"
       ? ""
       : to === "text"
-        ? `; ${names} is text and no longer drawn in the plot`
-        : `; the text cells of ${names} are left out of the plot`;
+        ? `; ${names} is text and no longer drawn in the graph`
+        : `; the text cells of ${names} are left out of the graph`;
   get().setStatus(`${todo.length === 1 ? `"${ds.data.labels[todo[0]]}"` : `${todo.length} columns`} is now ${TYPE_LABELS[to]} (Undo restores the numbers exactly)${plotNote}`, plotNote ? "warn" : "ok");
   return todo.length;
 }

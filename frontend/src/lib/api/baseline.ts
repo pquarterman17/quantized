@@ -107,6 +107,8 @@ export interface LeanBaselineResult {
   resultId: string | null;
   baselineDisplay?: ResultDisplay;
   baseline?: (number | null)[];
+  /** Region fits only: a reduced-rank polynomial says so. */
+  warnings?: string[];
 }
 type LeanOpts = { return_baseline?: boolean; display_points?: number };
 

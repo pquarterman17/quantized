@@ -9,6 +9,15 @@ const HIST: HistBins = { counts: [2, 4, 1], centers: [15, 35, 55], edges: [10, 3
 const bars = (container: HTMLElement) => container.querySelectorAll(".qzk-hist-bar");
 
 describe("HistogramStrip", () => {
+  it("makes room for a fitted curve that rises above the tallest bar, instead of cutting it flat", () => {
+    // 7 values in bins 20 wide: a density of 0.04 is an expected count of 5.6, above the tallest bar (4)
+    const curve = { x: [10, 40, 70], y: [0, 0.04, 0] };
+    const { container } = render(<HistogramStrip hist={HIST} fitCurve={curve} brushedBins={null} onBrush={vi.fn()} />);
+    const ys = container.querySelector("polyline")!.getAttribute("points")!.split(" ").map((p) => Number(p.split(",")[1]));
+    expect(ys[1]).toBeCloseTo(0, 2); // the peak touches the top
+    expect(parseFloat((bars(container)[1] as HTMLElement).style.height)).toBeCloseTo((4 / (0.04 * 7 * 20)) * 100, 2);
+  });
+
   it("renders one bar per count with a count-bearing title", () => {
     const { container } = render(
       <HistogramStrip hist={HIST} fitCurve={null} brushedBins={null} onBrush={vi.fn()} />,
@@ -88,5 +97,10 @@ describe("HistogramStrip", () => {
     const x = screen.getByRole("group", { name: "value axis" });
     for (const tick of ["20", "40", "60"]) expect(within(x).getByText(tick)).toBeInTheDocument();
     expect(screen.getByText("Moment (emu)")).toBeInTheDocument();
+  });
+
+  it("shows the server's note under the plot", () => {
+    render(<HistogramStrip hist={{ ...HIST, note: "10,000 used" }} fitCurve={null} brushedBins={null} onBrush={vi.fn()} />);
+    expect(screen.getByText("10,000 used")).toBeInTheDocument();
   });
 });

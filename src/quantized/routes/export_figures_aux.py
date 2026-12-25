@@ -34,6 +34,8 @@ from quantized.routes._export_common import (
     _DPI_MAX,
     _DPI_MIN,
     _FIGURE_MIME,
+    DrawnBins,
+    FigureInches,
     _attachment,
     _safe_name,
 )
@@ -308,10 +310,10 @@ class CornerFigureRequest(BaseModel):
     # siblings above, which always pass an explicit dpi (a documented,
     # separately-tracked gap; GAP_TIER3_PLAN open question 2 follow-ups).
     dpi: int | None = None
-    bins: str | int = "fd"
+    bins: DrawnBins = "fd"
     title: str = ""
-    width_in: float | None = None
-    height_in: float | None = None
+    width_in: FigureInches | None = None
+    height_in: FigureInches | None = None
     filename: str = "corner"
 
 
@@ -381,16 +383,16 @@ def export_ternary_figure(req: TernaryFigureRequest) -> Response:
     with heavy_imports("quantized.calc.figure_ternary"):
         from quantized.calc.figure_ternary import render_ternary_figure  # lazy: matplotlib
 
-    img = call_calc(render_ternary_figure,
-        req.data, labels=req.labels, values=req.values,
-        fmt=req.fmt, style=req.style, dpi=dpi, marker_size=req.marker_size,
-        title=req.title,
-    )
-    return Response(
-        content=img,
-        media_type=_FIGURE_MIME[req.fmt],
-        headers=_attachment(_safe_name(req.filename, f".{req.fmt}")),
-    )
+    with collect_figure_warnings() as notes:
+        img = call_calc(render_ternary_figure,
+            req.data, labels=req.labels, values=req.values,
+            z_label=req.z_label, fmt=req.fmt, style=req.style, dpi=dpi,
+            marker_size=req.marker_size, title=req.title,
+        )
+    headers = _attachment(_safe_name(req.filename, f".{req.fmt}"))
+    if notes:
+        headers["X-Figure-Warnings"] = json.dumps(notes)
+    return Response(content=img, media_type=_FIGURE_MIME[req.fmt], headers=headers)
 
 
 def _ternary_field_response(req: TernaryFigureRequest, dpi: int | None) -> Response:

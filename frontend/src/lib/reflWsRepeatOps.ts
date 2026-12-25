@@ -4,7 +4,7 @@
 // The layer-row edits (insert, delete, move one row) live in reflWsLayerOps and keep the groups right; see reflWsRepeat.
 
 import type { WsDrift, WsLayer, WsModel, WsParam, WsRepeat } from "./reflWsModel";
-import { remapConstraints, remapSecondRefs } from "./reflWsLayerOps";
+import { isRetired, relayer } from "./reflWsLayerOps";
 import { addGroup, dropGroup, groupOf, MAX_REPEAT_COUNT, orderedGroups, patchGroup, spanOf } from "./reflWsRepeat";
 
 export type Stack = "A" | "B";
@@ -85,11 +85,6 @@ export function patchDrift(m: WsModel, stack: Stack, groupId: string, which: "th
   return typeof r === "string" || !r ? m : withStack(m, stack, stackLayers(m, stack), r);
 }
 
-/** Rewrite constraint references of the stack through `map` (old row index to new). */
-function remap(m: WsModel, stack: Stack, map: (i: number) => number): WsModel["constraints"] {
-  return stack === "B" ? remapSecondRefs(m.constraints, map) : remapConstraints(m.constraints, map);
-}
-
 /** Move the whole group so its first row sits at `toIndex` (clamped between the ambient and the substrate). A place inside
  *  another group is passed over: groups never nest, so the move lands on that group's far side. */
 export function moveGroup(m: WsModel, stack: Stack, groupId: string, toIndex: number): WsModel {
@@ -106,9 +101,7 @@ export function moveGroup(m: WsModel, stack: Stack, groupId: string, toIndex: nu
   }
   if (to === span.first) return m;
   const next = [...rest.slice(0, to), ...block, ...rest.slice(to)];
-  const at = new Map(next.map((l, i) => [l.id, i]));
-  const map = (i: number): number => at.get(layers[i].id) ?? i;
-  return withStack(m, stack, next, stackRepeats(m, stack), remap(m, stack, map));
+  return relayer(m, withStack(m, stack, next, stackRepeats(m, stack)));
 }
 
 /** Rows a model's stack would have after writing the group out. */
@@ -134,7 +127,7 @@ export function writeOut(m: WsModel, stack: Stack, groupId: string): WsModel | s
   const used = new Set(layers.map((l) => l.id));
   let serial = layers.length;
   const fresh = (): string => {
-    while (used.has(`layer-${serial}`) || used.has(`mix-layer-${serial}`)) serial++;
+    while (used.has(`layer-${serial}`) || used.has(`mix-layer-${serial}`) || isRetired(`layer-${serial}`) || isRetired(`mix-layer-${serial}`)) serial++;
     const id = `${stack === "B" ? "mix-layer" : "layer"}-${serial}`;
     used.add(id);
     return id;
@@ -156,9 +149,7 @@ export function writeOut(m: WsModel, stack: Stack, groupId: string): WsModel | s
   for (let r = 1; r < g.count; r++) copies.push(...members.map((l) => ({ ...at(l, r), id: fresh(), name: `${l.name} ${r + 1}` })));
   const firstPeriod = members.map((l, i) => (i === 0 && g.topRoughness ? { ...at(l, 0), roughness: g.topRoughness } : at(l, 0)));
   const next = [...layers.slice(0, span.first), ...firstPeriod, ...copies, ...layers.slice(span.last + 1)];
-  const extra = (g.count - 1) * size;
-  const constraints = remap(m, stack, (i) => (i > span.last ? i + extra : i));
-  return withStack(m, stack, next, dropGroup(repeats, groupId), constraints);
+  return relayer(m, withStack(m, stack, next, dropGroup(repeats, groupId)));
 }
 
 /** Insert a period (rows without ids) after `afterId` as a new group of `count` repeats. After a row inside another group the period goes after that group. */
@@ -173,7 +164,7 @@ export function insertSuperlattice(m: WsModel, stack: Stack, afterId: string, pe
   const used = new Set(layers.map((l) => l.id));
   let serial = layers.length;
   const rows = period.map((l) => {
-    while (used.has(`layer-${serial}`) || used.has(`mix-layer-${serial}`)) serial++;
+    while (used.has(`layer-${serial}`) || used.has(`mix-layer-${serial}`) || isRetired(`layer-${serial}`) || isRetired(`mix-layer-${serial}`)) serial++;
     const id = `${stack === "B" ? "mix-layer" : "layer"}-${serial}`;
     used.add(id);
     return { ...l, id };
@@ -181,8 +172,7 @@ export function insertSuperlattice(m: WsModel, stack: Stack, afterId: string, pe
   const next = [...layers.slice(0, index), ...rows, ...layers.slice(index)];
   const grown = addGroup(next, stackRepeats(m, stack), rows.map((r) => r.id), count);
   if (typeof grown === "string") return grown;
-  const constraints = remap(m, stack, (i) => (i >= index ? i + rows.length : i));
-  return { model: withStack(m, stack, next, grown.repeats, constraints), ids: rows.map((r) => r.id) };
+  return { model: relayer(m, withStack(m, stack, next, grown.repeats)), ids: rows.map((r) => r.id) };
 }
 
 /** The groups of a stack in request order with their positions, for display and compile. */

@@ -23,6 +23,8 @@ export interface BandsResult {
   piLo: Num[];
   piHi: Num[];
   level: number;
+  /** Why the limits are blank, when the server knows. */
+  warnings?: string[];
 }
 
 export function fitBands(req: BandsRequest, signal?: AbortSignal): Promise<BandsResult> {
@@ -64,6 +66,9 @@ export interface CompareEntry {
   params: Num[] | null;
   paramNames: string[] | null;
   chiSqRed: Num;
+  /** False: the fit did not converge (`warnings`); it has no deltas or F-test. */
+  converged?: boolean | null;
+  warnings?: string[];
   R2: Num;
   adjR2: Num;
   aic: Num;

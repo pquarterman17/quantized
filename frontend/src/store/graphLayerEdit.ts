@@ -55,7 +55,7 @@ export const nextLayerId = (): string => `layer-${Date.now().toString(36)}-${++s
  *  the export's own cap). True when added. */
 export function addLayer(layer: GraphLayer): boolean {
   if (layersOf().length >= MAX_LAYERS) {
-    toast(`a plot holds at most ${MAX_LAYERS} layers`, "danger");
+    toast(`a graph holds at most ${MAX_LAYERS} layers`, "danger");
     return false;
   }
   editLayers((ls) => [...ls, layer], `insert ${layerNoun(layer)}`);

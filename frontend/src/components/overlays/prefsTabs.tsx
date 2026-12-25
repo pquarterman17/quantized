@@ -102,7 +102,7 @@ export const PREFS_TABS: readonly PrefsTabDef[] = [
   {
     id: "Interaction",
     Pane: PrefsInteractionPane,
-    keywords: ["Mouse wheel", "Window layout", "Small screens", "Data window follows", "Open separate windows where you left them", "Persistent plot tool", "Recent commands in menus", "menu", "zoom", "Esc"],
+    keywords: ["Mouse wheel", "Window layout", "Small screens", "Data panel follows", "Open separate windows where you left them", "Persistent plot tool", "Recent commands in menus", "menu", "zoom", "Esc"],
     reset: { prefs: ["wheelZoom", "layoutMode", "layoutTileBelow"], slots: [interactionPrefsSlot, popoutPrefsSlot] },
   },
   {
@@ -114,6 +114,7 @@ export const PREFS_TABS: readonly PrefsTabDef[] = [
       "Write matrix books as Origin matrices",
       "Confirm before deleting",
       "Confirm before removing data",
+      "Remember Import with options settings",
       "Remember import wizard settings",
       "opj",
       "cache",
@@ -131,10 +132,10 @@ export const PREFS_TABS: readonly PrefsTabDef[] = [
     keywords: [
       "On startup",
       "Welcome screen",
-      "Reopen last session",
+      "Reopen last project",
       "Warn before closing with unsaved changes",
       "Start tools with their last-used settings",
-      "Confirm before replacing the workspace",
+      "Confirm before replacing the project",
       "Autosave delay",
       "Recovery copies kept",
       "Recovery copy retention",

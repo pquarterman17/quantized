@@ -21,6 +21,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike
 
+from .fit_metrics import exact_fit_ss
 from .fit_start_fallback import FitRun, flag_stalled_user_start, pooled_fit_is_poor
 
 __all__ = ["flag_stalled_global", "held_mask"]
@@ -88,10 +89,11 @@ def flag_stalled_global(
         cat = np.asarray(p0_catalogue, dtype=float)
         catalogue = keep_held([cat.tolist()] * k if cat.ndim == 1 else cat.tolist())
     empty = np.empty(0)
+    exact = 0.0 if weighted else sum(exact_fit_ss(ys) for _, ys in series)
     return flag_stalled_user_start(
         lambda start: run(keep_held(start)), result, lambda: keep_held(auto_start()),
         catalogue, empty, empty, weighted=weighted, use_catalogue=p0_catalogue is not None,
         extra_starts=[(label, _held_builder(build, keep_held)) for label, build in extra_starts],
-        is_poor=lambda r: pooled_fit_is_poor(
+        is_poor=lambda r: float(np.sum(r["chiSq"])) > exact and pooled_fit_is_poor(
             r, scale_rows, series, weighted=weighted, present=present),
     )

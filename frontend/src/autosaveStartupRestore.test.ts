@@ -13,7 +13,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { startAutosaveRestore } from "./autosaveStartupRestore";
 import { applyCancelRecovery, applyKeepLastProject, applyRecoverAutosave } from "./lib/applyRecoveryChoice";
-import { autosaveHealth, autosaveRestorePending, autosaveRestoreSettled, setAutosaveBackend } from "./lib/autosave";
+import { autosaveHealth, autosaveRestorePending, setAutosaveBackend } from "./lib/autosave";
+import { autosaveRestoreSettled } from "./lib/autosavePins";
 import { memoryBackend } from "./lib/autosaveBackend";
 import { installSessionMarker, markSessionActive } from "./lib/sessionMarker";
 import type { Dataset } from "./lib/types";
@@ -21,8 +22,8 @@ import { parseWorkspace, serializeWorkspace } from "./lib/workspace";
 import { useRecoveryChoice } from "./store/recoveryChoice";
 import { useApp } from "./store/useApp";
 
-const { offerLateRestore, holdForWelcome } = vi.hoisted(() => ({ offerLateRestore: vi.fn(), holdForWelcome: vi.fn() }));
-vi.mock("./lib/lateRestore", () => ({ offerLateRestore, holdForWelcome }));
+const { offerLateRestore, holdForWelcome, holdQuietly } = vi.hoisted(() => ({ offerLateRestore: vi.fn(), holdForWelcome: vi.fn(), holdQuietly: vi.fn() }));
+vi.mock("./lib/lateRestore", () => ({ offerLateRestore, holdForWelcome, holdQuietly }));
 vi.mock("./commands/recentProjectReopen", () => ({ openRecentProject: vi.fn().mockResolvedValue("opened") }));
 vi.mock("./lib/api", () => ({ fetchBookData: vi.fn() }));
 
@@ -73,7 +74,7 @@ describe("the startup restore never applies over the user's work (R3/R7)", () =>
     expect(offerLateRestore).toHaveBeenCalledTimes(1);
   });
 
-  it("offers instead when the workspace was replaced since startup", async () => {
+  it("offers instead when the project was replaced since startup", async () => {
     stop = startAutosaveRestore(vi.fn());
     act(() => useApp.getState().clearAll()); // e.g. File ▸ New before the restore lands
     await settle();
@@ -105,7 +106,7 @@ describe("only Recover settles the pin in the startup recovery dialog (R5)", () 
     expect(autosaveHealth().restoreError).toBe("pending");
   });
 
-  it("Recover settles it, once the workspace is actually back", () => {
+  it("Recover settles it, once the project is actually back", () => {
     act(() => applyRecoverAutosave(prompt()));
     expect(useApp.getState().datasets.map((d) => d.name)).toEqual(["saved.dat"]);
     expect(autosaveHealth().restoreError).toBeUndefined();

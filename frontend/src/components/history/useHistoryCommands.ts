@@ -21,14 +21,18 @@
 // handling, rather than growing useGlobalShortcuts.ts's central switch.
 // Native text undo in an input/textarea/contentEditable must keep working,
 // so every handler here is guarded by the same `isEditing` check
-// useGlobalShortcuts/useWindowCommands each carry locally.
+// useGlobalShortcuts/useWindowCommands each carry locally. A key another
+// handler has claimed (a tool window with its own undo) is left alone.
+//
+// WHAT the two keys step through, edits and zooms in one order, and the notice
+// that names it, is store/undoRoute.ts (loaded at startup, off the eager bundle).
 
 import { useEffect } from "react";
 
 import { listenForAppShortcuts } from "../../lib/appShortcuts";
-import { namedHistoryLabel } from "../../lib/historyLabel";
 import { useCommands, type Action } from "../../store/commands";
 import { toast } from "../../store/toasts";
+import { redoLast, undoLast, undoRoute, warmUndoRoute } from "../../store/undoRouteLazy";
 import { useApp } from "../../store/useApp";
 
 /** Input types with no text of their own to undo, so the app's Ctrl+Z should
@@ -56,33 +60,6 @@ function isEditing(t: EventTarget | null): boolean {
   return tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
 }
 
-/** Undo the top history entry, or toast "nothing to undo" on an empty
- *  stack — the store action itself (`s.undo`) is a pure no-op when empty,
- *  so the messaging lives here, at the command layer (mirrors how
- *  appCommands' "Remove all…" checks `datasets.length` before acting). */
-function runUndo(): void {
-  const s = useApp.getState();
-  const top = s.history[s.history.length - 1];
-  if (!top) {
-    toast("nothing to undo");
-    return;
-  }
-  const name = namedHistoryLabel(s.history, s.history.length - 1, s.datasets);
-  s.undo();
-  toast(`undid: ${name}`);
-}
-
-function runRedo(): void {
-  const s = useApp.getState();
-  const top = s.future[s.future.length - 1];
-  if (!top) {
-    toast("nothing to redo");
-    return;
-  }
-  s.redo();
-  toast(`redid: ${top.label}`);
-}
-
 /** The Edit-group history commands for the current stack-top labels. Exported
  *  so the palette-ranking tests rank the REAL entries, not a copy. */
 export function buildHistoryActions(undoLabel: string | null, redoLabel: string | null): Action[] {
@@ -94,7 +71,7 @@ export function buildHistoryActions(undoLabel: string | null, redoLabel: string 
       shortcut: "⌘Z",
       disabled: !undoLabel,
       disabledReason: "Nothing to undo yet",
-      run: runUndo,
+      run: undoLast,
     },
     {
       id: "history-redo",
@@ -103,7 +80,7 @@ export function buildHistoryActions(undoLabel: string | null, redoLabel: string 
       shortcut: "⌘⇧Z",
       disabled: !redoLabel,
       disabledReason: "Nothing to redo yet",
-      run: runRedo,
+      run: redoLast,
     },
     {
       // The Edit menu lists this as its "Undo history" flyout (appMenuModel), so
@@ -111,6 +88,7 @@ export function buildHistoryActions(undoLabel: string | null, redoLabel: string 
       id: "history-list",
       group: "Edit",
       label: "Undo history…",
+      opensDialog: true,
       paletteOnly: true,
       run: () =>
         void import("../../lib/undoHistory").then((m) => m.openUndoHistory(useApp.getState), () =>
@@ -124,25 +102,34 @@ export function buildHistoryActions(undoLabel: string | null, redoLabel: string 
  *  recovery screen): one press is one step. */
 const handled = new WeakSet<Event>();
 
+/** Publishes the two entries and listens for their keys. It holds no React state: the hosts that call it draw every plot
+ *  window, and the names change with each zoom, so a render here would rebuild linked plots under the zoom just made. */
 export function useHistoryCommands(): void {
-  const undoLabel = useApp((s) => (s.history.length ? namedHistoryLabel(s.history, s.history.length - 1, s.datasets) : null));
-  const redoLabel = useApp((s) => s.future[s.future.length - 1]?.label ?? null);
-
   useEffect(() => {
-    const actions = buildHistoryActions(undoLabel, redoLabel);
-    useCommands.getState().setMenuCommands("history", actions);
-  }, [undoLabel, redoLabel]);
+    let last: string | undefined;
+    const publish = (): void => {
+      const s = useApp.getState();
+      const names = [undoRoute.label?.(s) ?? null, undoRoute.label?.(s, true) ?? null] as const;
+      const key = JSON.stringify(names);
+      if (key === last) return;
+      last = key;
+      useCommands.getState().setMenuCommands("history", buildHistoryActions(...names));
+    };
+    publish();
+    void warmUndoRoute();
+    return useApp.subscribe(publish);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const key = e.key.toLowerCase();
       // Ctrl+Y is redo too (the Windows/Origin convention; soak test).
-      if (!(e.metaKey || e.ctrlKey) || (key !== "z" && key !== "y") || isEditing(e.target)) return;
+      if (!(e.metaKey || e.ctrlKey) || (key !== "z" && key !== "y") || e.defaultPrevented || isEditing(e.target)) return;
       e.preventDefault();
       if (handled.has(e)) return;
       handled.add(e);
-      if (e.shiftKey || key === "y") runRedo();
-      else runUndo();
+      if (e.shiftKey || key === "y") redoLast();
+      else undoLast();
     };
     // R15: never while a modal dialog is open (lib/appShortcuts.ts).
     return listenForAppShortcuts(onKey);

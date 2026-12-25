@@ -162,7 +162,10 @@ export function axesOf(p: Panel): Axes {
     const n = Number(t.text?.replace(/^−/, "-")); // auto ticks draw a true minus (UX audit 8 #8)
     const numeric = t.text!.trim() !== "" && Number.isFinite(n);
     if (t.rotated) (x < left ? out.yTitle : out.y2Title).push(t.text!);
-    else if (y > top + height + 1) numeric ? out.x.push({ value: n, at: x }) : out.xTitle.push(t.text!);
+    else if (y > top + height + 1) {
+      if (numeric) out.x.push({ value: n, at: x });
+      else out.xTitle.push(t.text!);
+    }
     else if (x < left - 1) out.y.push({ value: n, at: y });
     else if (x > left + width + 1) out.y2.push({ value: n, at: y });
     else out.inside.push(t);

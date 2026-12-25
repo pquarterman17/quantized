@@ -24,9 +24,11 @@ _INF = float("inf")
 GROWTH = "Growth/Sigmoidal"
 
 
-def _pos(x: FloatArray) -> FloatArray:
-    """x where x > 0, NaN elsewhere (power-law sigmoids are defined for x > 0)."""
-    return np.asarray(np.where(x > 0, x, np.nan), dtype=float)
+def _ratio(x: FloatArray, x0: np.float64) -> FloatArray:
+    """x/x0 for the logistic-in-x forms: x = 0 (a zero dose) is defined when x0 > 0,
+    where the power gives the curve's limit there; NaN for x < 0."""
+    zero = np.where((x == 0) & (x0 > 0), 0.0, np.nan)
+    return np.asarray(np.where(x > 0, x / x0, zero), dtype=float)
 
 
 def boltzmann(x: FloatArray, p: FloatArray) -> FloatArray:
@@ -91,25 +93,25 @@ def michaelis_menten(x: FloatArray, p: FloatArray) -> FloatArray:
 
 
 def logistic_origin(x: FloatArray, p: FloatArray) -> FloatArray:
-    """Origin ``Logistic``: y = A2 + (A1-A2)/(1+(x/x0)^p). Params (A1, A2, x0, p); x > 0.
+    """Origin ``Logistic``: y = A2 + (A1-A2)/(1+(x/x0)^p). Params (A1, A2, x0, p); x >= 0.
 
     Origin bound: p > 0.
     https://www.originlab.com/doc/Origin-Help/Logistic-FitFunc
     """
     a1, a2, x0, pw = (np.float64(v) for v in p[:4])
-    with np.errstate(over="ignore", invalid="ignore"):
-        return np.asarray(a2 + (a1 - a2) / (1.0 + (_pos(x) / x0) ** pw), dtype=float)
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        return np.asarray(a2 + (a1 - a2) / (1.0 + _ratio(x, x0) ** pw), dtype=float)
 
 
 def logistic5(x: FloatArray, p: FloatArray) -> FloatArray:
     """Origin ``Logistic5`` (5PL): y = Amin + (Amax-Amin)/(1+(x/x0)^(-h))^s.
 
-    Params (Amin, Amax, x0, h, s); x > 0. Origin bound: s > 0.
+    Params (Amin, Amax, x0, h, s); x >= 0. Origin bound: s > 0.
     https://www.originlab.com/doc/Origin-Help/Logistic5-FitFunc
     """
     amin, amax, x0, h, s = (np.float64(v) for v in p[:5])
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
-        return np.asarray(amin + (amax - amin) / (1.0 + (_pos(x) / x0) ** (-h)) ** s, dtype=float)
+        return np.asarray(amin + (amax - amin) / (1.0 + _ratio(x, x0) ** (-h)) ** s, dtype=float)
 
 
 def slogistic1(x: FloatArray, p: FloatArray) -> FloatArray:

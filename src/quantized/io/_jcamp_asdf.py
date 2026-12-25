@@ -22,7 +22,9 @@ MIT-licensed ``nzhagen/jcamp`` reference; re-implemented here.
 
 from __future__ import annotations
 
-__all__ = ["DifCheckError", "decode_xydata"]
+from dataclasses import dataclass
+
+__all__ = ["MAX_ORDINATES", "DifCheckError", "OrdinateBudget", "decode_xydata"]
 
 _SQZ = {"@": 0, "A": 1, "B": 2, "C": 3, "D": 4, "E": 5, "F": 6, "G": 7, "H": 8, "I": 9,
         "a": -1, "b": -2, "c": -3, "d": -4, "e": -5, "f": -6, "g": -7, "h": -8, "i": -9}
@@ -37,6 +39,13 @@ _ABS, _DIFF, _DUPL = "ABS", "DIF", "DUP"
 # length, so ``s9999999`` alone is ~100M ordinates from nine bytes. Real
 # spectra are far below 2**24 points.
 MAX_ORDINATES = 1 << 24
+
+
+@dataclass
+class OrdinateBudget:
+    """Ordinates still decodable from one file, shared by all its records."""
+
+    remaining: int = MAX_ORDINATES
 
 
 class DifCheckError(ValueError):
@@ -98,6 +107,7 @@ def decode_xydata(
     ycheck: bool = True,
     ytol: float = 1e-6,
     max_points: int | None = None,
+    budget: OrdinateBudget | None = None,
 ) -> list[float]:
     """Decode ASDF ``(X++(Y..Y))`` lines into a flat list of raw ordinates.
 
@@ -110,9 +120,25 @@ def decode_xydata(
     max_points
         Refuse (ValueError) a DUP run that would pass this many ordinates
         (the file's ``##NPOINTS``); never more than ``MAX_ORDINATES``.
+    budget
+        The file-wide allowance; every decoded ordinate is charged to it, also
+        when the record is then refused.
     """
     limit = MAX_ORDINATES if max_points is None else min(max_points, MAX_ORDINATES)
+    if budget is not None:
+        limit = min(limit, budget.remaining)
     y: list[float] = []
+    try:
+        _decode_into(y, data_lines, ycheck, ytol, limit)
+    finally:
+        if budget is not None:
+            budget.remaining -= len(y)
+    return y
+
+
+def _decode_into(
+    y: list[float], data_lines: list[str], ycheck: bool, ytol: float, limit: int
+) -> None:
     last = 0.0
     prev_mode, prev_val = _ABS, 0.0
     prev_line_dif = False  # did the previous line end in DIF mode?
@@ -156,4 +182,3 @@ def decode_xydata(
                     prev_mode, prev_val = _ABS, val
             first = False
         prev_line_dif = line_dif
-    return y

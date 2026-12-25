@@ -8,44 +8,146 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- **Reflectivity uncertainty says when the model does not fit:** if even the best sample is far from the data (reduced χ² above 4), or many samples are far worse than the best one, the panel, the notes and the report say so beside the convergence statement. When another orientation of the magnetic angles predicts the same data (30° and 150° with spin-flip data alone), the result names it.
+- **Reflectometry: a second magnetic domain with its own magnetic profile.** The second domain can stay a scaled copy of the first (the default) or take a magnetic SLD and angle per magnetic layer, with the structure shared. (#2065)
 - **Identify phases (XRD search/match).** Analyze > Identify phases matches observed peaks against the built-in phases, your CIF files and reference patterns, using intensities computed from the structure. It handles mixtures, textured films on a substrate and a sample shift, says how far the evidence goes and what else fits, and saves the result with labeled peaks.
 - **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
 - **Installed app: native file dialogs and real file paths.** The installed Windows, macOS and Linux app now opens and saves through the system dialogs: Save writes in place (Ctrl+S, no download), re-import reads the original file again, relink and Pack Project work, and a project open in two windows is locked. Until now only `qz --desktop` had this. Set `QZ_NATIVE_BRIDGE=0` to switch it off. Copying a figure as a vector graphic is still `qz --desktop` only.
 - **`qz --desktop` asks before closing with unsaved changes**, with the same Save, Don't save or Cancel choices as the installed app. It needs pywebview 5.4 or later.
-- Help ▸ About Quantized shows the version and build, and `qz` warns when a source checkout may serve an out-of-date interface.
-- A plot with no data in view offers Back and Show all data.
+- **Origin projects: reference lines.** The lines an Origin graph draws across a plot at a fixed X or Y value (Axis dialog, Reference Lines) now open with the graph, with their colour, width and dash, on single graphs and on every panel of a page, on screen and in the export. An axis begin or end line stays on the frame when the range changes, and a line outside the shown range is silent. A line's label, a line that Origin places by a formula, a filled band between two lines and the lines of a layer the plot cannot carry (a third Y axis, a second X axis on top, X and Y exchanged) are not drawn yet; you are told (#2051).
 - **Peak tracking** follows one peak through a series of scans and adds its position, width, height and area per scan to the Library. A linear baseline through each search window's ends is subtracted by default, and a width that stops at the window limit is flagged.
 - **Relaxation time fits** compare the Arrhenius and Vogel-Fulcher-Tammann laws on temperature and relaxation-time columns.
 - **Tied curve-fit parameters.** A parameter can be tied to others with an expression (Start values & bounds > Ties).
 - **Error propagation** combines quantities with uncertainties through an expression and shows each input's contribution. Inputs are treated as independent; combining two parameters of one fit shows a warning that their correlation is ignored.
 - **Curve-fit posterior sampling** (MCMC) gives parameter intervals, traces, correlations and warnings about the chain.
+- **Ctrl+Z also undoes zooms and pans.** It takes back whichever came last, an edit or a view change of the graph in front, and an import, delete or data edit is never undone while a newer zoom exists. A wheel burst, a drag or a range typed in the Inspector is one step. Zooms inside stacked, facet and break plots count too, until those panels are drawn again. When the last zoom was on another graph, Ctrl+Z leaves your data alone and says where the zoom is. Previous view and Next view work as before, now for each graph separately.
+- Undo and redo name view changes too ("Undid: zoom"), and a run of presses shows one notice.
+- Importing several files at once is one undo step, and so is an Origin project with the graph it opens.
+- Smart autoscale is one undo step that also brings back the previous limits.
 - **Add to current graph** on Library rows and the selection bar.
 - Restoring from the Trash puts items back in their original order, reconnects the formulas, figures, graphs and reports that used the restored data, and brings back the empty workbooks of a folder deleted with its datasets.
 - **Gestures on the plot's axes.** Drag an axis to pan it, drag its end to stretch it, and use the mouse wheel over it to zoom. Each axis can also be focused and driven with the arrow keys, +, - and Home.
 - Tools docked on the same side are tabs beside Style instead of squeezing each other, and they come back after reopening the project. A tab closes with a middle click.
 - Analysis results and reports open as tabs beside the plot, and a docked window can be shown alongside that edge's tabs.
 - Magnetometry corrections (`quantized.api.apply_corrections` and `POST /api/corrections/apply`): a `momentColumns` parameter chooses which columns a moment unit applies to: `moment` (default), `all`, or `recorded`. Columns left unscaled that might have been expected are named in the result's `correction_notes` metadata (BUG-044).
+- Help has a new "What moved" topic that shows where every renamed or moved menu command is now, and command search shows each command's menu path.
+- **Shorter right-click menus.** Each lists only the clicked object's commands: the graph, a curve, an axis, the legend, a legend row, a shape or note, a window title bar, and in the Library a row, a selection, a folder, empty space and the Trash. Axis commands are on the axis, point commands under Points, and Delete, Rename and other keys are shown beside their rows. Axis scale, tick format, link group and similar rows show the current choice.
+- A curve's menu can draw it as line, scatter or line + symbol, fit that curve, and remove it from the graph; Shift+F10 opens it for the selected curve. A legend and empty Library space have their own menus, and Trash rows offer Restore and Delete permanently.
+- The command palette gained Distance, Peak width and Live fit, which left the graph's right-click menu.
+- A single dataset exported from its Library row is saved under its own name. Select all in the Library's empty-space menu takes only the datasets the list shows.
+- Help > About Quantized shows the version and build, and `qz` warns when a source checkout may serve an out-of-date interface.
+- A graph with no data in view offers Back and Show all data.
 
 ### Recheck results made with earlier versions
 
+- **Reflectivity uncertainty with a free magnetic angle** could report the wrong orientation (for example 0° for an antiparallel layer) as converged. Re-estimate the uncertainty of fits that have a free angle, and check that the fit's own χ² is good: the least-squares fit can stop at the wrong orientation too. From a start far from any solution, or with a model far from the data, a run can still end in a wrong orientation; it then normally warns that the draws or the best fit are far from the data. A run with a free angle now shows one of several orientations that predict the same data instead of a mix of them, so its median and intervals can differ from before.
+- ARIMA could stop short of the best fit, sometimes without a warning: with d of 1 or 2 on a trending or drifting series (for example an innovation variance of 30 instead of 1.3), with d = 2 or several AR and MA terms on any series, and with d = 0 on a clean ramp or another smooth series (variance 0.93 instead of 0.02). Parameters, forecasts and limits change. Refit differenced models, and undifferenced ones of a series with a strong trend.
+- ARIMA on a strongly drifting series: in rare cases rounding alone decided whether the best fit broke down, and a much worse one was then reported, or none. Such a fit is now repeated in a nearby unit.
+- Kaplan-Meier median (the Kaplan-Meier test and Life distribution) was one failure time too late for many samples whose survival reaches exactly one half, for example 11 instead of 10 for 20 units failing at 1 to 20. Recheck reported medians. Where the curve stays at one half, the median is the start of that interval.
+- Stationarity (KPSS): the verdict at alpha = 0.01 no longer says "not rejected" for a statistic beyond the 1% critical value, and an alpha above 0.10 no longer rejects every series. Where the published table cannot decide (alpha below 0.01 or above 0.10) the verdict now says so.
+- DOE effects (Pareto / half-normal): an incomplete two-level design whose factor columns are still balanced but no longer orthogonal is refused, as are partly aliased terms in a complete Plackett-Burman design. Its "effects" were differences of means that mixed several factors.
+- Life distributions (right-censored, interval-censored and Fit Life by X): standard errors and Wald intervals were wrong when the fitted sigma is small against the location: a steep Weibull (shape above about 10), a tight lognormal or loglogistic, or a smallest-extreme-value fit far from zero. Interval-censored fits were the worst (under 1% at Weibull shape 10, several times too large or small at shape 100); right-censored and by-X fits needed far steeper data (for times near 5e5: up to several percent at shape 3000, and from under 1% to over 100% at shape 10000, depending on the sample), and by-X fits were also affected when the regressor is far from zero against its range (several percent or more for levels such as 2000 to 2009). Smallest-extreme-value estimates themselves were wrong for some data with very large times (about 1e11); other estimates and log-likelihoods did not change.
+- Blocked factorials: the standard block generators of 2^(8-1), 2^(8-2), 2^(9-2), 2^(9-3), 2^(10-3) and 2^(11-4) in 16 blocks and of 2^(9-3) in 8 blocks confounded one or two more two-factor interactions with blocks than necessary. Regenerate such a design to get the better split; existing worksheets keep their blocks.
+- Curve and global fits of very small or very large data (y varying by less than about 1e-4 or more than 1e5, x below 0.01 or above 1e5) could stop away from the best fit and still say converged, use up their evaluations at the right answer, or fail with a math range error. They now fit about as well as data of ordinary size; start values many decades from the answer can still end elsewhere, so check R². Between those limits the fitted values are unchanged, except for the polynomials named below.
+- Parameter errors and confidence bands were wrong or missing for a narrow peak far from zero, a small peak on a large baseline (above about 1000 times its height) and fits against epoch seconds. They now match the exact values. SRichards1 errors with d within about 1e-4 of 1 were 1000 times too small and more; they now have the right order of magnitude, but can still be up to 4 times too small. Where double precision cannot give a band, as for most polynomials on epoch seconds, the whole band is blank and says why. The errors of parameters that cannot be told apart are blank; so are the optional Hessian errors of a narrow peak on a sloped background very far from zero.
+- R² of fits to data varying by less than about 1e-8 (or as small once multiplied by their weights) was wrong, and a fit worse than a constant was not reported there.
+- **Histograms of data with one far value.** An automatic bin rule that asked for more than 10,000 bins now uses 10,000, so the bars differ from earlier versions; a note under the plot and in the export says so.
 - **Fit curves of some Origin `.opj` graphs were data columns.** Where a graph plots a column from another sheet of a workbook, earlier versions drew the same column of the first sheet, or nothing: a graph's "fit" could be a data column. Open the graph again from a new import and recheck values read from it. (#2064)
 - **RSM relaxation** is now defined on lattice parameters, (a_film − a_sub)/(a_bulk − a_sub); it was linear in Qx, which was right only at 0 and 1 (the gap grows with the mismatch). Only values from the API or library are affected: the RSM panel sends no bulk position.
 - **R-centred cells** (plane spacing table, Pawley): reflections are indexed in the standard obverse setting, so sapphire's 25.6° line reads (012), not (102). d and 2θ are unchanged for hexagonal-axes cells.
+- **Q in 1/nm written other than as `1/nm`, `nm^-1` or `nm⁻¹`** (for example `1/nanometre`, `nm^{-1}`, `1 / nm` or `rad/nm`) could be read as 1/Å, ten times off in Q. Check reflectivity fits made without choosing Q (nm⁻¹), SANS results made without choosing 1/nm, and reflectivity FFT thicknesses with Neutron (x is Q) ticked. A reference pattern from a file headed `Q (1/nm)` or `Q (nm^-1)`, whose second column was not named as an intensity, was imported as 2θ.
 - **Plane spacing table, hexagonal cells (γ = 120° or 60°):** multiplicities at the edge of the Max hkl range, such as (330) at Max hkl 5, missed symmetry-equivalent planes. Pawley peak multiplicities from the API were short too when hkl_max was set below a/d_min.
 - The integration centroid is unbiased and no longer noisy or blank for weak peaks.
 - RSM peak widths in Qx and Qz are correct for peaks aligned with the Q axes, not only with the scan angles.
 - The MCMC effective sample size was several times too small.
 - Constrained fit parameters could be computed from the wrong free parameter.
+- Surface fit R² read close to 1 for any fit of data with very small z values; recheck R² on such fits.
+- Plane, paraboloid and polynomial surface fits could return wrong coefficients, fitted surface and errors when x or y was far from zero or in very small units. Recheck the errors of such fits even where the surface looked right.
+- Peak and decay surface fit standard errors were wrong or missing for x, y smaller than about 1e-4.
+- The in-plane lattice net (and the mismatch from it) could be wrong for very skewed input cells.
+- On I-MR charts, moving-range point numbers were one lower than the observation that ends the range. They now match, and the I-MR figure export works.
+- Control charts of a constant column could flag every point because of rounding, and capability from constant subgroups could report an enormous index. The chart is now drawn flat with a warning that its limits mean nothing; capability is refused.
+- The CUSUM "probably starting at point" could be too early with decimal data.
+- A value exactly on a control limit or center line could be flagged, or counted in a run, because of rounding.
+- Math extras box minimise/maximise could stop near its starting point on very small-magnitude expressions or variables and report convergence.
+- Constrained minimise/maximise could return the starting values as the solution, or treat a violated small constraint as satisfied, for very small-magnitude problems.
+- Constrained minimise/maximise could label a slack constraint ACTIVE when another unknown was large.
+- The equation-system solver could report a solution while an equation was unsatisfied.
+- Root finding could report a pole as a root, miss very small-magnitude roots, or silently list only the first 50.
+- Enclosed area did not warn for a curve crossing itself at a sampled point.
+- B-spline resampling with repeated X gave a wrong residual and under-weighted repeated points when smoothing. A smoothing below the scatter among repeated X alone, which no curve can reach, is now refused.
+- Ternary scatter export accepted rows of all-negative components and plotted them as positive. Negative rows are now refused, and the ternary window and its export say when rows were rescaled from a sum other than 1 or 100.
+- Histograms on a log X axis could leave the smallest or largest value out of every bin. Recheck counts, percentages and fits from log-X histograms.
+- On a log X axis, a fitted curve over a count, percent or probability histogram was drawn at the wrong height.
+- The Q-Q statistics box on a log axis tested the raw values for normality instead of ln(value). Recheck A-D and p read from those plots.
+- Control charts: on data with a large offset, a point lying on the center line could be counted on one side of it by the run rule (WE4) because of rounding; it now counts on neither side.
 - Fit diagnostics were wrong for small-magnitude data; R² and the F-test now follow the fit's weights.
 - The coincidence-lattice search no longer misses matches whose mismatch is mostly in the cell angle.
 - Natural-neighbour (and 'cubic') gridding is now accurate for maps with large axis offsets or very small axis spans.
 - RSM relaxation is left blank when the reflection cannot measure in-plane strain.
+- Small-angle power-law worksheets and figures of slit- or pinhole-smeared data drew the unsmeared law; they now draw the fitted, smeared curve.
+- Small-angle batch: a worksheet's own slit column (dQl) was ignored if the first sheet had none, so slit data were run as not smeared. A Guinier row is now refused and a power law is smeared.
+- Curve Fit with a small-angle model on Q in 1/nm fitted it as 1/Å (radius ten times too small under an Å label). It is now refused; use the Small-angle scattering window.
+- Map stack fit: a hyphen in a file name such as film-10K was read as a minus sign in the guessed layer values, and T_1.5K was read as 1. V-5, V0, V5 still reads as -5, 0, 5; a series with only negative values (V-5, V-3, V-1) reads as positive, so check the guess.
+- Map stack fit: error maps for names ending in a decimal (T_1.5_err) were not paired and were ticked as data layers.
+- Continuous wavelet transform (Morlet) with a centre frequency other than 1: PyWavelets rounds it to a multiple of 1/16, so the frequency axis was out (4 % at C = 0.3, 25 % at C = 0.1, far more for very small or large C). The chosen value is now used.
+- Transition temperatures with a hand-set window narrower than 7 points: the stated error of the steepest slope could be too small. The window used is now that floor, with a note.
+- Transition temperatures: two similar transitions close together were reported as one of them, at random, with a small error. They are now refused as two features, with both temperatures.
+- Transition temperatures (susceptibility and Fisher peaks): a single bad reading on a paramagnet gave a confident Néel temperature. Auto can still report the steepest slope at such a reading.
+- Transition temperatures on rounded or coarsely digitised data: a smooth background or flat trace could return a confident transition temperature. On such data the noise is now at least the rounding itself, so other temperatures can move within their error.
+- **Compare models, the model scan, the standard curve and the Bumps fit ignored the panel's Fit range** (and picked rows) and used every row. They now use the same rows as the Fit button.
+- **Errors of tied fit parameters** were wrong when a tie divides by a very small fitted value (rate = 1/tau with tau below about 1 ns in seconds: 100 times too small at 100 ps).
+- **Confidence and prediction bands** were wrong when a fitted parameter was very small in its units, such as a lifetime of nanoseconds in seconds (up to 36 % off).
+- **Compare models** fitted registry models differently from the Fit button (no retry from the default start, no default holds) and ranked fits that had not converged, with ΔAICc and F-test p-values. It now fits them as Fit does and marks unconverged ones, which get neither.
+- **`qz run` did not report fits that failed.** A fit step that did not converge, or whose peak was not where the data are, was listed as ok with its parameters in the summary; `run-report.json` and the console now say so.
+- **Fit report statistics** from the API or library could read RSS 0 and R² 1 when a residual was not a number, and R² of about −1e15 for constant data; both are now left blank.
+- **Quadratic standard curve that turns within the standards**: a response outside their range is reached on both sides; it is now reported as ambiguous instead of as one of the two, marked only "extrapolated". When one side is more than ten times nearer the standards than the other, that one is still read and marked "extrapolated".
+- **4-parameter logistic standard curve**: when the standards do not determine a parameter (it stops on the fit's limit), the interval and standard errors are no longer given; they described the limit, not the data.
+- **Standard curve with flat standards** (every response equal) is refused; it could report a concentration such as 5e16, or 0 for the constant itself.
+- **Standard curve in small or large units.** A 4-parameter logistic on very small numbers (picomolar concentrations in mol/L, or responses near 1e-8) stopped on its start values and read unknowns off that curve.
+- **Better starting values for hysteresis loops, approach to saturation, delayed rises and sawtooth waves.** The automatic guess for Tanh Hysteresis, Two-Component (F+P), Approach to Saturation and Langevin + Background was the same fixed numbers for any data, and for ExpAssocDelay1 and SawtoothWave it could miss the onset or the period, so a fit could stop on a wrong curve and still report success.
+- **Several automatic fits that came back as the wrong curve now find the right one.** When the automatic start and the model's default start both fit poorly, a third start derived from the data is tried (exponentials, peaks, power laws, sigmoids, Langevin, two delayed rises) and used when it fits at least twice as well, or when the earlier fit had not converged and it fits no worse; a warning says so. Examples that returned a wrong curve, sometimes marked converged: a rising exponential decay (negative amplitude), a Tanh on x near 1000, a peak or dip at the edge of the range. Refit results from such data.
+- **Automatic starting values no longer depend on the row order.** For the built-in line, decay, sigmoid, peak and power models the guess read the first and last rows as the ends of the x axis, so a sweep recorded from high to low x, or unsorted data, could start from nonsense (a negative Gaussian width, a fit to the wrong slope).
+- Quantile regression standard errors at quantiles other than 0.5 can differ from earlier versions (coefficients do not): the points the line passes through were given an arbitrary sign by rounding, and are now treated as zero residuals, as documented.
+- Curve Fit's Advanced tab: the ODR/York, robust/quantile and piecewise/convolution/ODE fits ignored the panel's Fit range (and a curve's own row limit) and fitted every row. They now read the same rows as the Fit button.
+- Piecewise-linear fits could place two breakpoints with no data between them and report a slope for that empty segment (common with 2 or 3 breakpoints on noisy data). Every segment now holds at least two X values; fixed breakpoints that cannot satisfy this are refused.
+- Convolution fits with a measured resolution column could shift fitted peak positions by up to 1/16 of the X step when the profile's centre fell between data points.
+- Find X from Y on an X axis with very small values (e.g. seconds around 1e-12) returned an inaccurate crossing: the root finder's tolerance was a fixed 2e-12.
+- Geometric ellipse fits of very small-valued points (around 1e-13) returned the quick algebraic fit unrefined while reporting it as the orthogonal-distance fit.
+- Convolution fits of very small Y values (around 1e-13) returned the starting guess as the fitted parameters.
+- Piecewise-linear fits with very small Y values (around 1e-9) left the breakpoint at its coarse starting position (6.50 instead of 6.30 on a test line) with a tenfold larger uncertainty.
+- Tukey bisquare fits depended on the data's magnitude: with Y around 1e-9 the iteration stopped early (not the converged robust line), and around 1e-13 the fit was refused.
+- Robust-loss fits (soft-L1, Huber, Cauchy) depended on the size of the Y values: around 1e-9 the solver stopped near its starting values, and around 1e9 a parameter that started at 0 stayed there, and both were reported as the fit.
+- Quantile regression depended on the size of the Y values: around 1e-9 it returned coefficients of zero. Ordinary data give the same coefficients.
+- **PearsonVII with m at or below 0.5** (reachable only with the bounds removed) reported an area for a shape that has none; it is now undefined.
+- **Giddings at x = 0** was undefined (NaN), so a fit to a trace starting at time zero failed; it now takes the function's limit there.
+- **SANS cylinder at negative Q** returned the zero-angle intensity; it now gives the value at |Q|, as the sphere and shell do.
+- **Weibull3 with w2 below 1** drew a flat line at y0 (or an unrelated curve at w2 = 0.5) although the function is undefined there; it is now reported as undefined.
+- Pixel extraction across maps in different units (V and mV, um and nm) put them in one column under the first map's unit. It is now refused unless "Allow maps with different units" is ticked. A column that mixes units then carries none.
+- Gap masking: a complete image with pixels much longer than wide lost most of its cells (70 % at ten times longer).
+- Small-angle model fit with a contrast given by hand: the automatic start scale ignored it and the fit could settle far from the answer (for example a radius of about 230 instead of 100 Å) with no warning.
+- Small-angle model fit with an error column: points at or below zero were silently dropped, which biased the background upwards (0.013 instead of 0 on a background-subtracted sphere). They are now fitted; without errors they are still left out, with a warning that counts them.
+- Map peak fit: a peak too broad for its fit window could be reported as a good fit with the background stopped at a hidden limit (for a 100-pixel sigma: background 75 instead of 5, volume 8 % of the true value). Such a peak is now reported as not fitted, with the reason.
+- Map volume, pixel rule, computed directly on an unevenly spaced grid: every pixel was given the median step's area. Each pixel now has its own width. The app refuses such maps, as before.
+- Map volume with "skip empty cells" and an automatic background: cells around a hole inside the region counted as its border, so the background was read off the peak and the volume could come out negative.
+- Fits stacked across a map: with the layers listed in any order but ascending X (a cooling series, or files named 10, 100, 20) the automatic start values were wrong and the pixel fits could end far from the data while reading as converged. Layers are now sorted by their X value first.
+- `/api/spectral/fft` read unevenly spaced X (random sampling, a gap) as evenly spaced, so peaks came out at the wrong frequency and amplitude with no warning. It now uses the same rule as the plot's FFT gadget: jittered or rounded X is read at the mean step, anything less even is refused (about 15 % jitter, a drifting step or one missing row included: interpolate first).
+- A 2-D map (image, RSM or gridded data) whose worksheet had been sorted was redrawn from the row order: the axes and the pixels were scrambled with no error. The grid is now rebuilt from the X and Y values.
+- Small-angle model fit: data with Q in 1/nm were fitted as if Q were in 1/Å, so the radius came back ten times too small under its Å label and the scale a thousand times too large. Q, dQ, the slit length and the range are now converted first.
+- Small-angle sphere with a spread of radii: the size average used too few points once particle size, spread and Q were large together, and could be out by up to about 75 % (radius 500 Å, 10 % wide, Q to 0.5 Å⁻¹; radius 1000 Å, 10 %, to 0.3 Å⁻¹). Recheck any such curve or fit; small particles (for example 100 Å to 0.3 Å⁻¹) are unchanged.
+- Small-angle power law without an error column: one point at or below zero decided the whole fit (a clean Q⁻⁴ curve could read an exponent above 20). Such points are now left out of that fit, with a warning that counts them.
 - RSM peak positions, widths and the strain derived from them are no longer quantised to pixels or biased in Q space.
 - Line cuts, box integrals and projections of snapshot/coupled RSMs, and Q-space projections of any RSM, now put intensity at the right position.
 - Pawley refinement no longer produces absurd intensities and R_wp for nearly degenerate reflections (e.g. c/a within 1e-4 of 1).
 - Simultaneous peak fit reported Split Pearson VII and TCH-pV areas (and their errors) about 20 % too large.
 - Fixed wrong material-preset SLDs (Al2O3, Si3N4, TiN, HfO2, Pt, Ta and others) and X-ray absorption values.
+- **Force-curve header numbers with a comma between digits** ("5,339 N/m") were cut at the comma and used (5 N/m). They are now not read: type the value.
+- **SIMS files with two isotopes of one element** (10B and 11B, 28Si and 30Si), or an atom and its molecule (O and O2), imported both under one name ("B" and "B (2)"), so comparing or aligning files by species name could put one against the other. Such columns now keep their numbers; other names are unchanged. Re-import such files.
+- **SIMS depth unit from a file banner:** with a depth header that named no unit, a banner line such as "Raster size: 250 um" made the depth axis µm (1000× on every depth and dose). Other lengths in a banner, such as a wafer thickness, still can: check the unit after import. A "Depth (m)" or "(pm)" header read as nm. Re-import such files.
+- **Force curves from a WSxM file whose two directions keep different Z arrays:** the force-curve window read both lines against one Z. Each line is now read against its own.
+- **Force-curve units:** a deflection in N, µN or mN was analysed as volts, and a Z in pm or mm as nm; choosing another Z or deflection column kept the previous column's unit, and "Analyse all pairs" read every pair in the picked pair's unit. Each column's own unit is now used (a unit you corrected stays for columns that state the same one). A unit the tool cannot read, or an approach and a retract in different units, is refused.
+- **Force-curve modulus with a deepest indentation set:** the limit was judged from the first guess of the contact point and allowed 20 % over, so points far beyond it could be fitted (on a soft sample that stiffens past the limit, 42 MPa where the answer is 20 MPa). The limit now applies to the indentation past the fitted contact point. Where no part of the curve inside the limit is enough to determine a modulus, none is given: raise the limit.
 - Unit converter: prefixed angular rates (krad/s, Mrad/s, urad/s, mdeg/s) and prefixed rpm were off by 2π against Hz, rpm and energy units.
 - **Instrument files that could be read wrong.** XRDML scans could get the wrong axis; NetCDF files ignored CF packing (scale, offset, fill values); JCAMP-DX files with scale factors could be mis-scaled; OPUS spectra could lose their y scaling factor; ORSO files mixing Q units were not converted; a SIMS depth header in ångström was read as nm; NCNR cross-section columns could be misnamed. Re-import files of these kinds if the numbers matter.
 - The Hall sweep card now states field in T and R_xy in ohm. Recheck any result made from Oe data: R_H and mobility were 1e4 too small and n (and the sheet density) 1e4 too large.
@@ -56,6 +158,16 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Ion projected range and straggle (Thin Film calculator) were wrong by many orders of magnitude (2e-5 nm instead of about 100 nm for 100 keV Ar in Si): recheck any Rp, straggle or peak concentration derived from them.
 - Hall sweep without a film thickness no longer reports R_H or mobility (they silently assumed 1 cm) and reports sheet carrier density instead: recheck any R_H or mobility taken with the thickness blank.
 - Vogel-Fulcher fits of data reaching below about 10 K had T0 limits that were too tight, and below 1 K forced T0 negative: refit low-temperature relaxation data.
+- **Recipes saved after a unit-converting correction** recorded the converted units, so Batch and `qz run` refused the very file they were recorded on. They now record the file's own units; save such a recipe again.
+- **Batch and replay of a filter or resample run on hand-picked rows**: the same row numbers were read on every other file. Such a step now fails on any worksheet but the one it was recorded on (or, for a step on a derived sheet, the same sheet made again from it).
+- **Recorded fits on a longer file**: a fit of the whole data keeps the X extent of the file it was recorded on, so a replay elsewhere can leave points out. The numbers are unchanged, but the app's run log, `qz run` and the exported script now say how many.
+- **Blank cells in formula columns and Clean data**: a blank cell from an imported or corrected file was read as 0 by formula columns, and Fill missing and Standardize did not treat it as a gap. It is now missing in both: formulas give a blank, Fill fills it, Standardize leaves it out.
+- **Exported pipeline scripts** run on another file read columns by position without checking them, so a reordered file gave wrong values with no error. The script now stops unless the recorded columns are there by name and unit (`--match position` ignores names). Export the script again.
+- **Batch and Repeat last action** with Fill missing values, Standardize, Remove duplicates or an inverse FFT, on a file whose columns are in another order: they read by position, so another quantity could be processed without a message. Batch now matches those columns by name; Repeat refuses. The same held for a step after a resample or one of these (a fit of the resampled sheet, say): its columns are now matched too. Save such a recipe again.
+- **Batch, folder run and Apply recipe**: after a step failed on a file, the later steps still ran, so a summary row could hold a fit of uncorrected data. The file now stops at the failed step, keeps nothing and reports no values. A batch that included the background file itself "subtracted" nothing from it and reported success; it now fails that file, in Run pipeline and `qz run` too.
+- **Recipes in `qz run`**: a correction setting saved as empty failed the file (the app treats it as not set); a correction, filter or resample setting from a newer version was silently ignored and now refuses the recipe; a fit on a different number of points from the recorded one now says so.
+- **Range-limited filters and resampling, replayed by `qz run` or the exported script**: the recorded range was ignored, so they ran on every row and gave different numbers from the app. A recorded X unit was not checked either.
+- **Recipes with a step that reads a column they add, run on a file with a different number of columns** (Batch, folder run, Apply recipe, `qz run` and exported scripts): the step could read one of the file's own columns, or another added one, and give wrong values. Such a file is now laid out like the recording one, on a copy without its extra columns. A recipe saved earlier did not record the number of columns: it is refused where the number is wrong, and also where it could be wrong, unless you match columns by position. Save the recipe again.
 - NbN preset thermodynamic critical field corrected from 80 kOe to 2.33 kOe: recheck any NbN Hc or depairing-current result (about 34x too high).
 - Critical fields with your own Tc on a preset material now use it for Hc1 and Hc2: recheck those values.
 - **Field converted to tesla or millitesla in Corrections.** Oe or A/m to T or mT came out 1000 times too large (1000 Oe gave 100 T). Re-apply any correction that converted the field to T or mT.
@@ -87,6 +199,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The FFT filter with the Hann or Blackman window pulled roughly the first and last 3 to 5 % of rows towards the mean or trend. Recheck those rows; they are now left blank.
 - The plot's FFT gadget could report shifted frequencies or reduced amplitudes on unevenly spaced X. Small jitter and rounded X are now transformed on an even grid with the mean step; a gap or larger unevenness is refused.
 - A spectrogram added after changing the signal range held the previous rows while recording the new range.
+- **Polynomials of degree 4 and above fitted with Curve Fit** could stop short of the best fit, sometimes while marked converged, even on ordinary X ranges such as 20 to 80: refit them.
 - **Region stats, Integrate and FWHM on plots of more than 10,000 points** read a thinned copy of the data. They now use every point, on linear and log axes (a 100,000-point exponential: mean 2.42 was really 0.997, area 242.9 was 99.7).
 - Integrate, FWHM and region statistics on waterfall or offset curves report the data's values, not the shifted ones (decade ×10^n offsets too), and the FWHM marker stays on the measured curve after a rename.
 - Append and Dataset math leave out excluded and filtered rows (a step recorded in a pipeline before this replays with every row, as recorded).
@@ -105,6 +218,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Changed
 
 - `qz` now stops quickly only when you close the last tab or quit the browser. A tab the browser put to sleep or discarded, a crash, or a suspended computer no longer stops the server: it waits 24 hours of awake time (`QZ_AUTO_SHUTDOWN_IDLE_HOURS`), so the server also stays that long if you close an already discarded tab. Reloading a crashed tab no longer opens it read-only. Checked in Chromium browsers, not yet in Firefox. If a new launch finds port 8000 still taken, the page now says why its autosave is empty.
+- **Combine scans of a polarized measurement uses one scale per scan for all cross sections** ("One scale for all cross sections", on for ++/-- and the like; untick it for one per column). Saved steps keep the scales they were made with. A project saved with the option on opens only in this version or later. (#2068)
 - Editing and moving around a large worksheet is much faster (cell edits about 3-4x faster at 1M rows x 7).
 - Editing large worksheets uses far less memory (heap growth over repeated cell edits is about 3-4x lower).
 - The import wizard previews large numeric files about 35% faster (1M x 8 CSV: preview 11.7 s -> 7.3 s, guess 5.6 s -> 3.7 s; 100k x 8: 1.19 s -> 0.80 s).
@@ -124,18 +238,21 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Fit Y by X, the test chooser, Statistical tests and Outlier screening can be docked, and now open docked beside the plot on a wide screen; Float takes them out.
 - New floating tool windows cascade instead of opening on top of each other.
 - A single pasted column imports with the row number as X, taken from its place in the copied block, and the paste message counts rows and columns correctly.
+- Signal Processing (FFT, filter, correlation) and the spectrogram accept X that is only jittered or rounded (every row within a fifth of a step of an even grid) without ticking Resample, as the plot's FFT gadget does. Equal steps and a ticked Resample give the same numbers as before.
+- Transition temperature: when a smoothing window set by hand moves the onset, the 10 % and 90 % points or the width by more than their stated error, the result row says so. The numbers are not changed.
 - The command palette now opens on your recent and suggested commands, shows where each command sits in the menus, finds things by nicknames ("settings", "save as png", "vsm"), searches your data with "@" and help with "?", and keeps a second command ready with Ctrl+Enter. Commands that cannot run now are listed on request, and one you name stays in view with the reason.
 - Choosing a fit model is now one searchable list: recently used models first, each with its formula and number of parameters; type "gauss", "exp decay" or part of a formula to find it.
 - Accessibility: clearer keyboard focus on fields, screen readers get a summary of what a plot shows, and Windows High Contrast keeps toggle and selection states.
 - Many greyed-out buttons now tell you why when you hover, focus or click them, selected options look selected instead of looking like the main action, and button tooltips all use the same style.
 - Delete and other destructive buttons now look destructive before you hover them, every button shows the same keyboard focus ring, and the title-bar and legend-swatch tooltips match the control's name.
+- The force-curve window says that its modulus assumes a rigid tip.
 - Confirm and settings dialogs now end with Cancel followed by the action button on the right, and pressing Enter while Cancel is focused cancels instead of confirming.
 - **One Delete, with Undo.** Deleting one item or many from the Library moves it to the Trash with no confirmation (unless "Confirm before deleting" is on), and a Trash row in the Library restores it to where it was. "Remove all" is now "Delete all" and its items go to the Trash too. The Trash belongs to the open project and is emptied when you close it.
 - The Trash keeps the last 200 deletes (for up to 7 days and 128 MiB), drops a whole delete at once, and says when items leave it.
 - Drag the legend from anywhere on it, including its rows, to move it; drag a row onto another to reorder. A row dropped on an axis edge still re-plots its curve: the lit edge says which axis, and the status line says what the drop did. From the keyboard the legend is one tab stop: arrows walk the rows, Space shows or hides the curve, Enter renames it (it used to show or hide it), Ctrl+Up/Down reorders (the reorder buttons are no longer tab stops) and Shift+arrows move the legend. A graph without a title offers "Add title".
 - **One Action bar for every window.** The tools for the graph, worksheet or map you are working on now sit in one fixed row under the menu bar, with Undo, Copy, Export and Layout always in reach (docked window layout), so graphs are taller and no longer jump when you switch windows. Window title bars have one menu for docking, floating and tiling, and double-click maximizes. The status bar shows the cursor position and an Undo link for your last edit.
 - The Grayed excluded rows toggle moved from the status bar to View > Appearance, in the classic layout too.
-- Smart auto-scale moved from the plot toolbar to the Plot menu and the command palette (docked window layout).
+- Smart autoscale moved from the plot toolbar to the Plot menu and the command palette (docked window layout).
 - Double-clicking a floating graph's title now maximizes it; Rename is in the window's menu.
 - The Measure and Select tools sit in two Action bar menus, Snapshot and Inset in the Layout menu, Save as PNG under Export and Copy data under Copy.
 - Escape with no tool armed returns a Stacked, Polar or Statistics graph to Overlay, with an Undo notice. Facet grids, axis breaks and multi-panel pages are left as they are.
@@ -148,15 +265,76 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - In `quantized.api.apply_corrections` and `POST /api/corrections/apply`, a mass or volume normalisation now converts only moment columns (emu or A·m² units, or a blank unit under a Moment/Magnetization label), no longer temperature, field or other columns. Pass `momentColumns: "all"` for the old behaviour. Corrections sent by the app and every `qz run` recipe keep the old every-column rule unless the step sets `momentColumns`.
 - The ECS fit model now says that, with Origin's definition, the peak area is A(1 + a4/4) rather than A.
 - A `.csv` with no number, date or time in any cell (prose, junk, a list of words) is refused instead of imported as categories. Numbers written with units or symbols keep the file, and the same words in a `.txt` still open.
+- The document is now called a "project" everywhere, the right panel is "Format", and "graph" names the graph itself. Old names still work in search.
+- Save messages, file dialogs and desktop refusals say project; a first save suggests project.dwk.
+- Menu, toolbar and button names are now consistent (Autoscale, Export PNG, Add to report, Re-import), without bracketed explanations; "…" now means a command will ask for something first. Old names still work in search.
+- The File menu is reorganised: New and Open recent flyouts, one Export data group, and project actions under Project.
+- The Edit menu has Copy as and Paste special (format painter, workbook) and Duplicate.
+- The Data menu is reorganised into Columns, Rows, Reshape, Combine, Summarize, Worksheet and Recalculate, with Sort and Filter at the top.
+- The Library header has labelled **Import** (with import as sheets, import & append and the import wizard) and **New** (folder, workbook, note) buttons, and the selection bar is pinned at the bottom, so selecting rows no longer moves the list. In that bar **Plot** is now **Overlay**, as the command is called elsewhere, and a button that cannot act says why.
+- Library rows whose data is on the focused graph carry a ◉ mark.
+- Each dataset and workbook row in the Library has a **+** (on hover or keyboard focus) that adds it to the current graph, or says why it cannot.
+- Dropping Library rows on the main graph now works in the stacked, polar and statistics views too; a map view or frozen graph says why it cannot take them.
+- **Library rows drag from anywhere in the row**, not only the grip. A line and a label show where the drop will land: reorder folders, workbooks and sheets, move into a folder or out again. Selected datasets drag together, Alt+Up and Alt+Down move the focused row, and each move is one undo step. Clicks and row buttons never start a drag.
+- The Insert menu is now inside Plot, which is regrouped (Plot type, New plot, Axes, Templates, Plot tools and more); plot tools and basic plot types are searchable commands.
+- The Analyze menu is reorganised: recent and suggested tools first, general maths, then one group per technique; Calculators and the digitizer moved here from Tools.
+- The View menu is reorganised around panels, Layout and Appearance; Recent hints is now View > Notifications.
+- View lists Show worksheet and Show plot again; the classic layout has Show workflow and Reset window positions; Reset layout also resets tool window positions; Plot > Insert lists Distance annotation.
+- The Window menu is shorter: opening, arranging and per-window settings each have their own submenu, and open windows are listed at the bottom.
+- Hints, tips and docs name the current menu places.
+- Export PNG, Copy data and Copy figure stay on the plot toolbar however narrow the graph is; the quick export dialog greys DPI for vector formats.
 
 ### Fixed
 
+- Export: the automatic place of a reference-line label keeps off the curves of every Y axis, not only its own, as on screen. (#2068)
+- Export: a region shade on the right axis lies under the left axis' curves too, as on screen. (#2068)
+- Detector map to reflectivity: saving a second curve no longer repeats a name in the Library; the new one is named by what differs (sample, map file or setting), or numbered. (#2068)
+- Reflectometry: after Restore setup the status chip says "Starting values" instead of repeating the saved fit's verdict; it shows a verdict only while the table holds the fitted values. (#2068)
+- Polarized reflectivity text and CSV files: `dR++`, `dR--`, `dR+-`, `dR-+` (and pp/mm or up/down spellings) open as the error bars of their own R column. When the name does not single out one column, none is chosen. (#2068)
+- Formulas accept function names typed as Excel writes them (`=SUM(A)`, `Sqrt(A)`); they are stored in the app's own spelling. Column names, units and constants keep their exact case. A function that answers differently in Excel (`LOG`, `ATAN2`, `ROUND` and others) is refused with what to type instead, and so are extra arguments, which used to be ignored. (#2068)
+- **Reflectometry: Undo works while a second magnetic domain is on.** It did nothing for an edit of the sample, such as a typed thickness. (#2065)
+- Fit Life by X no longer fails with "did not converge" when the stress values are far from zero compared with their range (for example a linear fit on 2000 to 2009) or span thousands of units.
+- Interval-censored life fits whose data cannot determine the spread (for example every unit inspected once, at the same time) are refused with that reason; they failed with "float division by zero", or returned a sigma with an enormous error.
+- ACF/PACF and ARIMA refuse a constant series such as 0.1 repeated, which was analysed as rounding noise.
+- Interval-censored lognormal life fits work with times below 1e-12.
+- Smallest-extreme-value life fits no longer refuse data because of its unit of time (microseconds, or 1e9 cycles); a smallest-extreme-value fit whose scale is too small against its location for reliable standard errors is refused with that reason.
+- Blocking a large fractional factorial (for example 2^(9-4) or 2^(11-4) in 16 blocks) no longer hangs.
+- **Origin graphs: open symbols.** An open symbol is drawn as Origin draws it: white inside where its fill colour is automatic, in its fill colour where it has one, and empty only where the fill is None or the symbol is hollow. Hollow and dot-centre symbols were drawn solid, and an open symbol let the line show through. The symbol's own edge thickness is drawn too. (#2051)
+- **Origin graphs: several column plots in one layer.** Column plots that share a layer with each other or with line plots are drawn as bars, a plot group side by side, or stacked where Origin stacks the layer. They were drawn as lines through the bar tops. (#2051)
+- **Origin graphs: a histogram with a line over it** opens as the histogram, and the list of what was left out names the line. Such a page showed the line alone. (#2051)
+- **Origin graphs: one panel of a page of several, opened on its own, exports as it looks on screen** (#2051). Its figure export was a small plot in a corner of an empty page, with the titles and notes printed over it. It now fills the figure, at the text and symbol sizes the screen shows. The size dialog opens at the preset's size, not the whole Origin page's. A page that is one graph, and a page exported whole, are unchanged. A project saved by 0.61.0 with such a panel open keeps the old export until the panel is opened again from the Library.
+- A Q axis in 1/nm (nm^-1, nm⁻¹, 1/nanometre) is now recognized as Q by Combine scans, the reflectivity (including the FFT thickness) and SANS tools, the technique suggestion and reference-pattern import. A bare Å (a length) is no longer taken for Q by Combine scans.
+- Exported figures no longer depend on a `figure.dpi` set in the computer's matplotlib configuration file, which could move ticks, legends and tables in the output.
+- A file dropped on the window while the app is still loading no longer opens in the browser in place of the app; it is imported once the app is ready.
+- An Origin graph opened in a window that showed a page of several panels before it is exported at its own page size and shape. It kept the earlier page's, so the same graph could export differently depending on what had been open (#2051).
+- **X and Y exchanged, or horizontal bars: symbols and lines are drawn where the data is** (#2051). Square, triangle, diamond, plus, cross and star symbols, Origin's other symbol shapes, steps with the riser at the midpoint, spline and other connect lines, doubled lines and lines with a gap at the symbols, stacked areas and histogram bars were drawn mirrored on a turned plot, so the screen differed from the export and symbols fell outside a small window. Circles, plain lines and bars were already right.
 - **Origin `.opj` import: curves are drawn from the sheet the graph names.** A graph that plots columns of a second or later sheet (fit curves, for one) now draws those columns, with their own X, error bars and names, and no longer asks you to check them. Where that sheet's columns were not imported, the curve stays as before and the note says so. (#2064)
 - **Origin `.opj` import: more legends are read.** A legend Origin keeps in a text box (not the object named Legend) now captions its curves instead of leaving column letters, and formatting that wraps several entries no longer leaves a bracket or a code on a caption. (#2064)
 - **Origin `.opju` import: curves on a second Y axis read right (#2048).** When one Origin layer held two Y scales, every curve was drawn on the first one, so the values of the attached curves read wrong. Each curve now has its own scale and axis title, on screen and in exports. Where the second scale cannot be read, or the layer cannot be shown with two scales (for example bars over text categories, or stacks on both sides), those curves stay on the first scale and the import note says so. The legend lists the curves of the right-hand axis last. Older `.opj` files are not covered.
+- Rise/fall time no longer fails when a given reference level is reached but never passed.
+- Profiler desirability limits no longer collapse for a large response with a small spread.
+- A reflectivity uncertainty run with a fixed seed no longer stops with a numba error in a script that imported bumps before quantized.
+- Curve intersection now says when the two curves' units differ.
+- SPC point tables show the worksheet row of each point when rows are skipped.
+- Math extras result cards are removed when their input data changes.
+- Math extras no longer calls filled outside points blank.
+- The ternary scatter colour bar names the colour column.
+- Figure labels taken from the X column include its unit.
+- A histogram with a fitted curve now shows density bars on screen, as the exported figure does.
+- Exporting a violin plot that is shown as box plots now exports box plots.
+- The Distribution tool no longer cuts a fitted curve flat at the tallest bar.
+- Corner and scatter-matrix figures no longer run out of memory when one far value stretches the Freedman-Diaconis bin rule.
 - **Origin import: two layers on small-number or log axes are paired (#2048).** On graphs with more than two layers, or with the two layers drawn from different books, two layers on one frame whose Y ranges were both very small, or the same limits with one of them log, were taken for one scale, and one panel covered the other. They are now drawn as a left and a right axis.
+- **Origin projects: legend text.** A legend that names only some of a graph's plots (for example the bars but not their error bars) now shows the text typed in Origin for those plots and no row for the others; before, every plot got a row with its column name. A column plotted twice in one graph, or a plot Origin hides, no longer moves the following captions to the wrong curves (#2051).
 - Desktop window (`qz --desktop`): Save As no longer overwrites a project that another window has saved and still has open. A fresh lock was read as abandoned because its time was sent in seconds. A window that only opened a project does not hold it. (#2040)
 - Desktop window: a project is saved without asking only if this window wrote it and the file has not changed since. Before, undoing back to a project could let Ctrl+S overwrite what another window had saved there. (#2040)
+- Small-angle fits (power law and models) of background-subtracted data with errors: a correct fit could be reported as not describing the data, with no curve drawn.
+- The dimensionless Kratky worksheet no longer gets a bogus unit.
+- The Sobel filter now says its values are 8 times the change per pixel.
+- Transition temperature, batch table: the notes on a row with a number (such as a smoothing window too wide for the step) were dropped; they are now in the table's warnings.
+- Local-overlap map correlation refused maps sitting on a large constant offset ("no offset has enough valid overlap").
+- Interpolated map arithmetic: one blank cell in B also blanked neighbouring points that did not use it.
+- Small-angle model fit: when no Guinier region gives a start size, the result now says the fit began at the model's default size and asks for a start radius.
 - Desktop window (`qz --desktop`): a save that could not write the file you chose now says so. Before, it could report "saved workspace" after writing only a download. (#2040)
 - Desktop window (`qz --desktop`): Save As onto the project you already have open writes it. Before, it was refused as locked by another instance. (#2040)
 - Desktop window (`qz --desktop`): Ctrl+S on a project you opened now asks for the file in the Save dialog and writes it. Before, it refused and said another instance had the project open. (#2040)
@@ -167,8 +345,25 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Batch integration leaves a spectrum unshifted, and says it is not aligned, when no feature matching the reference can be found.
 - A custom fit equation such as a*x + (-8)^(1/3) no longer fails with an internal error.
 - The GaussMod model no longer turns undefined on data far to the right of the peak.
+- Opening another project now asks first when the open one holds only notes, results log entries, collections, recipes, templates, sample profiles or recode mappings.
+- Opening a project with damaged figures, pages, reports, analysis results, collections, smart folders, saved graphs, plot recipes, sample profiles, recode mappings or notes now says what could not be read, before a save would remove it. A file from a newer release is named as such.
+- Append Project keeps a derived or new-version worksheet linked to its own source; before, a renumbered source could leave it pointing at a different open worksheet.
+- Analysis results with more than 10,000 rows or values no longer lose their saved settings and tables when a project is reopened; settings or tables that cannot be read are now reported.
+- Crash recovery: a previous session still waiting for an answer is no longer deleted by further work, age or size limits, by restoring a newer one, or by choosing Keep or Cancel; it stays behind the status bar's label. At most three sessions wait: the oldest and the two newest. An autosave this version cannot read is kept and reported once (the browser's one-slot fallback storage cannot keep it).
+- Pack Project now keeps the focused window's latest remembered view for its technique, as Save does.
+- A packed project opened without its folder (browser file picker, drag and drop, crash recovery) no longer loses the links to its source files when saved again.
 - ODE model fits of very small signals stopped short of the optimum while reporting success.
 - A surface fit could silently leave a parameter at its start value when the start lay midway between its bounds.
+- A linear standard curve whose responses average zero has its standard errors and intervals; they were blank with no reason given.
+- Curve fit: **Logistic (Origin)** and **Logistic5** now fit data that includes x = 0 (a zero-dose control); before, the model was undefined there and the fit stayed at its start values with a warning.
+- Find Y from X now says when the fitted curve has no finite value at that X, instead of showing nothing.
+- Piecewise fit: a trailing comma in 'Fixed at' no longer adds a breakpoint held at x = 0.
+- York regression no longer fails with 'did not converge' on some data whose point errors differ by orders of magnitude; it now finds the minimum directly when the published iteration cycles.
+- A straight line fitted to exact data from typed start values was marked as not converged ('the fit stalled'), although it lies on the data.
+- Orthogonal (Deming) regression now refuses non-finite data and Y errors that average zero, instead of returning blank results or silently fitting a different model.
+- Find X from Y no longer reports a pole (1/x, tan x) as a place where the curve reaches Y.
+- Curve Fit states the units the Brillouin (field in tesla) and Debye / Einstein (mJ/(mol K)) models assume.
+- Curve Fit now shows the Beta and Weibull3 note that data outside the peak's support stay in the fit, unlike Origin.
 - Gridding merged maps with slightly offset motor positions now uses every point.
 - Box statistics of a rotated or 0/360-wrapping ROI now give peak and centroid positions on the map's own axes.
 - SNIP background and peak search on traces with repeated x values or NaN gaps.
@@ -187,6 +382,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The Import Wizard says a binary file is not a text file instead of previewing garbage.
 - A long dataset name in the status bar truncates instead of hiding the message.
 - Calculator history for Langevin and domain wall showed the wrong units (mu_B/T, SI); the inputs were always emu/Oe and erg, so results are unchanged.
+- Renaming a worksheet or workbook in the Library keeps the row height, so the list no longer jumps.
+- **Move for several selected Library rows really moves them.** The selection bar said "moved" and left the rows where they were. It now also lists nested folders, tells two folders of one name apart, and one Undo takes the whole move back (also from the right-click menu).
+- Dropping a workbook or folder on a folder in the Tiles or Details view moves it; the folder lit up but nothing happened. Several selected rows can be dropped there together.
 - A Hall sweep without thickness shows the sheet density, with R_H and n blank.
 - Undefined results (critical fields, critical angle, sputter yield, mismatch stress) now read as not available.
 - FFT spectra with an odd zero-padded length read the highest-frequency bin at half its amplitude or power.
@@ -262,6 +460,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Spectroscopy extras, FFT gadget and batch peak-trend worksheets now carry their units; the baseline fields name their units (SNIP window in X units, rolling-ball radius in points).
 - The only graph's close button, which is off, no longer has a dashed box around it.
 - Deleting a fit result takes its curve off the plot, also after switching datasets, and Undo brings both back. The worksheet keeps its saved fit.
+- Fit polynomials, baselines, detrending and surfaces correctly when X is far from zero (years, timestamps), and fit polynomials of degree 4 and above correctly on ordinary ranges too.
+- Curve Fit, Equation fit and Surface fit now show when the listed parameters cannot rebuild the curve, with a centred form that can.
+- A polynomial that the X values cannot fully determine says so in Fit Y by X and Baseline, and reports no F or p.
+- A Linear fit on timestamp X now reports standard errors.
+- A fit started on a still-loading book is now dropped if you switch dataset before it arrives (standard curve, surface, ellipse, optical gap).
+- A dataset no longer stays marked out of date after your newer corrections replace a running recalculation.
 - Exported date, time and probability axes put their ticks where the plot shows them (from the plot window's own export; a smaller export page may label fewer date ticks).
 - Exports of an axis with a divide-by factor pad their labels as the plot does (2.5, 5.0) and write large values out (25000000, not 2.5e+07).
 - A shaded error band now widens the exported axis range as it does on screen, and turns with the plot when X and Y are exchanged.
@@ -269,6 +473,26 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - A log or reciprocal X axis whose data reach zero or below no longer leaves the plot blank.
 - An export of a log X plot whose data reach zero or below now takes the plot's Y range, also with X and Y exchanged.
 - A fill under a curve no longer disappears from the plot when a fill between curves uses the same curve.
+- SQLite query import gives the large value limit only to queries whose functions all run in linear time, including those a table runs for them (computed columns, virtual tables, integrity checks), and shares it between the result columns.
+- NetCDF import skips variable-length array variables, and classic files have the same variable-count limit as NetCDF-4. A classic file whose variables fit within its own size is read whole; otherwise they share the NetCDF-4 read budget, and a negative declared size is refused.
+- MATLAB v5 import limits the total cell and struct entries in one file, and no longer reads top-level variables it does not import (cells, text, sparse matrices, objects, struct arrays), which makes such files faster to import.
+- Excel import checks the size of every part that is read whole, and no longer loads external-link data.
+- Exported figure width and height are limited to 100 inches and RSM profile bins to 1,000,000. An automatic histogram bin rule makes at most 10,000 bins, on screen and in an export alike, and a note says when it was cut.
+- Long header lines in ORSO, refl1d, EMSA and Nanonis files are read in linear time.
+- Very large request settings are now refused with a message instead of tying up the app: confidence-band points (500,000), curve search grid (1,000,000), FFT zero padding (4,194,304), baseline iterations (10,000), typed histogram bin counts in a drawn figure (10,000), median filter windows that would take about a minute or 512 MB, uniform filter windows over twice the map size, Gaussian sigma (1,000 pixels), equation length (2,000 characters), figure preview size (400 megapixels) and dataset metadata nesting (100 levels).
+- The API schema and documentation pages now require the session token, like the rest of the API.
+- Deeply nested request bodies and preference values are refused with a message instead of failing with a server error.
+- Cancelling a job that has not started yet now releases it at once.
+- Exporting or importing very long text cells and column headers is no longer slow.
+- On Windows, network (UNC) and device paths sent to the data import, search and source-watch routes are refused before the system resolves them, unless picked in a file dialog or inside an allowed network folder. The desktop app's own file bridge still resolves the locations you pick, so it can report an offline share.
+- HDF5/NeXus and MATLAB v7.3 import refuses an external link without opening the file it points to.
+- Quick Convert asks for an output folder when an input is in a folder outside your data folders.
+- A working directory that is a drive or filesystem root no longer counts as a data folder.
+- SQLite import limits one value or row to 64 MiB (1 MiB for a query that searches or rewrites text with functions such as instr or replace; JSON reading functions and LIKE filters keep the large limit, and a LIKE or GLOB pattern may be 100 bytes long) and a result to 256 MiB of text, says what to change when a value is too large, and also interrupts a slow query from a timer.
+- **Import limits hold per file, not per part.** The sheets of one workbook share a budget of blank cells, and a sheet over a limit is reported as too large instead of as having no data; NetCDF-4 datasets share one read budget and are limited in number; JCAMP records share one ordinate budget; Bruker force files are limited to 256 channels and a total sample count (never below what their data blocks hold); MATLAB v5 cell, struct and char arrays may not declare far more entries than their bytes hold; XML documents have an element limit; in `.xlsx` only worksheet parts skip the part-size limit.
+- Long runs of one character in imported cells and header lines are read in linear time.
+- Reading accounting-style cells and wrapped ORSO header values takes time in proportion to their length, and a wrapped header value is limited to 1 million characters.
+- A deeply nested recipe file, or a damaged `.xlsx` that raised an internal type error, is reported as a readable error.
 - Set Column Values preview matches Apply, and a cell formula such as `log10 (A1)` evaluates.
 - CSV/TSV re-import keeps rows and headers starting with `#` or `%` and blank TSV rows; a one-column sheet without a comment now has one `Name (unit)` header row (CSV, XLSX), so ordinary names and units survive re-import, and one-column Excel sheets with at least three values import, reading a unit row as the unit. Excel import now reads a date column with blank cells as a date channel, listed after the other channels so their positions do not change.
 - Excel import names the sparse columns it leaves out; file conversion keeps text columns.
@@ -278,6 +502,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Stepwise regression that keeps no predictor showed no result; it now shows the intercept-only model.
 - A missing sample mass or volume in an `emu/g`, `emu/cm³` or `kA/m` conversion is refused by `quantized.api.apply_corrections` and `POST /api/corrections/apply`, and reported as a warning by `qz run`, instead of silently doing nothing.
 - The Import Wizard's guess for a large file with a text column no longer takes many seconds.
+- View > Layout > Docked windows no longer switches the layout off when it is already in use.
 
 ## [0.61.0] - 2026-12-24
 

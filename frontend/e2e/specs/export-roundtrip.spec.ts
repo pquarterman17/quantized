@@ -118,7 +118,7 @@ test("ordered scatter survives Publication Preview save/reopen and real PDF/SVG/
   const legendHitbox = figureBuilder.locator('[data-element="legend"]');
   await expect(legendHitbox).toBeVisible();
   await legendHitbox.click({ button: "right" });
-  await page.getByRole("menuitem", { name: "Properties…" }).click();
+  await page.getByRole("menuitem", { name: "Format…" }).click();
   await expect(figureBuilder.getByLabel("legend position")).toBeVisible();
   await figureBuilder.getByPlaceholder("(none)").first().fill("Round-trip figure");
   const autoLabels = figureBuilder.getByPlaceholder("auto");

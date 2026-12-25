@@ -17,6 +17,7 @@ import type { HistoryEntry } from "../store/history";
 import { namedHistoryLabel } from "./historyLabel";
 import { askParams } from "../store/paramDialog";
 import { toast } from "../store/toasts";
+import { stepEdit } from "../store/undoRoute";
 import type { AppState } from "../store/useApp";
 
 export const UNDO_HISTORY_LIMIT = 20;
@@ -61,7 +62,7 @@ export function jumpBackInHistory(get: () => AppState, stepsBack: number, seq?: 
   }
   const n = Math.min(Math.max(0, Math.floor(stepsBack)), get().history.length);
   if (n === 0) return 0;
-  for (let i = 0; i < n; i++) get().undo();
+  for (let i = 0; i < n; i++) stepEdit(get());
   const stateAfter = get().history[get().history.length - 1]?.label;
   const msg = `jumped back ${stepsText(n)}${stateAfter ? ` to: ${stateAfter}` : " to the start"} — Redo returns`;
   get().setStatus(msg);

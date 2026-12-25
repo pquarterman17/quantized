@@ -1,4 +1,4 @@
-// The bar's Layout menu: what the old Window row held (arrange, the Style / Data / Analysis windows, minimized graphs,
+// The bar's Layout menu: what the old Window row held (arrange, the Format window, the Data and Analysis panels, minimized graphs,
 // the way back to the classic layout), then the options of the graph the bar acts on. Built when it opens.
 
 import { actionRedo, actionUndo } from "../../lib/glyphs";
@@ -25,7 +25,7 @@ export function useMinimizedControl(): BarMenuSpec | null {
   return { type: "menu", id: "minimized", name, text: name, desc: "Restore a minimized graph", items: () => restoreRows(small, datasets) };
 }
 
-const PANELS = [["style", "Style window"], ["data", "Data window"], ["analysis", "Analysis window"]] as const;
+const PANELS = [["style", "Format window"], ["data", "Data panel"], ["analysis", "Analysis panel"]] as const;
 
 /** The Layout menu's group. `graph`: the bar acts on a graph with data, so its own options are listed too. `off`:
  *  why there is no desk to arrange. */
@@ -58,12 +58,13 @@ export function useLayoutGroup(cmd: BarCommands, graph: boolean, off: string | n
       ...restoreRows(small, datasets),
       ...(graph ? [{ separator: true } as const, ...cmd.items(["window-snapshot", "inset-mode"]), ...(isPage ? pageItems() : [])] : []),
       { separator: true },
-      ...cmd.items(["window-layout-classic"]),
+      // An action here, not the View menu's checked choice between the two layouts.
+      ...cmd.items(["window-layout-classic"]).map((row) => ({ ...row, checked: undefined })),
     ];
   };
   return {
     id: "layout", label: "Layout",
-    controls: [{ type: "menu", id: "layout", name: "Layout", text: "Layout", desc: "Arrange the windows, and open or close Style, Data and Analysis", off, items }],
+    controls: [{ type: "menu", id: "layout", name: "Layout", text: "Layout", desc: "Arrange the windows, and open or close Format, Data and Analysis", off, items }],
   };
 }
 

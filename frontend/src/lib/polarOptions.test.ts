@@ -27,7 +27,7 @@ describe("readPolarOptions: a saved value is validated when it is read", () => {
     expect(readPolarOptions({ unit: "rad", labelUnit: "rad" })).toEqual({ unit: "rad", labelUnit: "rad" });
     expect(readPolarOptions({ unit: "deg", labelUnit: "gon" })).toEqual({});
   });
-  it("survives the workspace sanitizer untouched and a non-object is dropped there", () => {
+  it("survives the project sanitizer untouched and a non-object is dropped there", () => {
     expect(sanitizePlotView({ polar: { zero: 90 } }).polar).toEqual({ zero: 90 });
     expect(sanitizePlotView({ polar: "x" }).polar).toBeUndefined();
     expect(sanitizePlotView({}).polar).toBeUndefined();

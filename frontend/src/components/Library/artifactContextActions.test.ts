@@ -37,7 +37,7 @@ describe("artifact lifecycle context actions — PR E-b2", () => {
     const hierarchy = buildLibraryHierarchy({ folders: [], workbooks: [], datasets: [], reports: [report] });
     const node = hierarchy.byKey.get("report:r1") as Extract<ArtifactNode, { kind: "report" }>;
     const labels = buildArtifactMenu(node).flatMap((i) => ("label" in i ? [i.label] : []));
-    expect(labels).toEqual(["Open", "Rename…", "Show source in Library", "Delete"]);
+    expect(labels).toEqual(["Open", "Show source", "Rename…", "Delete"]);
   });
 
   it("keeps result duplication explicit and deletes only the catalog record, without asking", async () => {
@@ -49,7 +49,7 @@ describe("artifact lifecycle context actions — PR E-b2", () => {
     useApp.setState({ analysisResults: [result], openAnalysisResultId: "a1" });
     const hierarchy = buildLibraryHierarchy({ folders: [], workbooks: [], datasets: [], analysisResults: [result] });
     const node = hierarchy.byKey.get("analysis-result:a1") as Extract<ArtifactNode, { kind: "analysis-result" }>;
-    expect(action(buildArtifactMenu(node), "Duplicate").title).toBe("use Rerun as New from the result workspace");
+    expect(action(buildArtifactMenu(node), "Duplicate").title).toBe("use Rerun as New from the result");
 
     action(buildArtifactMenu(node), "Delete").run();
     // The delete runs through the lazy analysis-result seam: wait on the state.
@@ -117,13 +117,13 @@ describe("artifact.addToReport — ported from PR #454", () => {
   } as unknown as Extract<ArtifactNode, { kind: "editable-figure" }>;
 
   it("is available only for canonical editable figures", () => {
-    expect(action(buildArtifactMenu(editableNode), "Add to Report…")).toBeDefined();
+    expect(action(buildArtifactMenu(editableNode), "Add to report…")).toBeDefined();
 
     const report = {
       ...editableNode, key: "report:r1", entityId: "r1", kind: "report", name: "Report",
       entity: { id: "r1", name: "Report" },
     } as unknown as Extract<ArtifactNode, { kind: "report" }>;
-    expect(buildArtifactMenu(report).some((i) => "label" in i && i.label === "Add to Report…")).toBe(false);
+    expect(buildArtifactMenu(report).some((i) => "label" in i && i.label === "Add to report…")).toBe(false);
   });
 
   it("loads lib/sendFigureToReport lazily (runLazy) and runs it against the clicked figure's id", async () => {
@@ -133,7 +133,7 @@ describe("artifact.addToReport — ported from PR #454", () => {
     runSendEditableFigureToReport.mockClear().mockImplementation(async (getState: typeof useApp.getState, id: string) => {
       getState().setStatus(`ran for ${id}`);
     });
-    action(buildArtifactMenu(editableNode), "Add to Report…").run();
+    action(buildArtifactMenu(editableNode), "Add to report…").run();
     await vi.waitFor(() => expect(useApp.getState().status).toBe("ran for fig1"));
     expect(runSendEditableFigureToReport).toHaveBeenCalledWith(useApp.getState, "fig1");
   });
@@ -150,7 +150,7 @@ describe("artifact.duplicate for analysis results (result lifecycle row 12)", ()
     return hierarchy.byKey.get(`analysis-result:${result.id}`) as Extract<ArtifactNode, { kind: "analysis-result" }>;
   };
 
-  it("duplicates a linked result and its output through the workspace's own action", async () => {
+  it("duplicates a linked result and its output through the project's own action", async () => {
     const output = { id: "out", name: "Out", data: { time: [0], values: [[1]], labels: ["Y"], units: [""], metadata: {} } };
     const result = { ...base, id: "lk", outputs: [{ datasetId: "out", role: "linked-worksheet" as const }] };
     useApp.setState({ datasets: [output as never], analysisResults: [result as never] });

@@ -10,6 +10,7 @@
 // The ratchet: one FEATURES case per gated entry of the classification maps
 // (a new gated field without a case fails here), and a kitchen-sink save whose
 // every key path 0.34 never wrote must belong to a classified field.
+import { WORKSPACE_VERSION_POST_061 } from "./workspaceRungSets";
 import { makeStep } from "./pipelineStep";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -42,10 +43,10 @@ import {
 } from "./workspace";
 import {
   CLASSIFICATIONS, featuresV038WouldDrop, featuresV041WouldDrop, featuresV045WouldDrop, featuresV046WouldDrop, GATED_VALUES, NEW_SINCE_V038, NEW_SINCE_V041,
-  NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3, NEW_SINCE_V049, NEW_SINCE_V050,
+  NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3, NEW_SINCE_V049, NEW_SINCE_V050, NEW_SINCE_V061,
   REPORT_FIGURE_SPEC, SERIES_STYLE, type OvList,
 } from "./workspaceForwardCompat";
-import { featuresV046Rc3WouldDrop, featuresV049WouldDrop, featuresV050WouldDrop } from "./workspaceForwardCompatV11";
+import { featuresV046Rc3WouldDrop, featuresV049WouldDrop, featuresV050WouldDrop, featuresV061WouldDrop } from "./workspaceForwardCompatV11";
 import { GATED_METADATA_KEYS, V11_METADATA_KEYS } from "./workspaceMetadataGate";
 import { PAGE_BLOCK, PAGE_FREE_PLACEMENT, PAGE_LEGEND, PAGE_LINK_GROUP, PAGE_PINNED, PAGE_SHARED_AXES, PANEL_CHANNEL_CELLS, POLAR_RADIANS, STACK_SIGNED } from "./workspaceValueGates";
 import { createPageDocument } from "./pageDocumentActions";
@@ -350,6 +351,10 @@ const FEATURES: Record<string, (ws: LoadedWorkspace) => void> = {
       parameters: { recipe: { rows: [{ twoTheta: 30, fwhm: 0.2 }, { twoTheta: 45, fwhm: 0.25 }, { twoTheta: 60, fwhm: 0.3 }], twoThetaWindow: { from: 40 }, wavelengthA: 1.5406, kFactor: 0.9, instrumentalBroadeningDeg: 0, sourceKind: "manual" } },
     }];
   },
+  // Combine scans with one scale for all cross sections: v0.61.0 ignores the flag and recalculates with one scale each.
+  "CombineOptions.sharedScale": (ws) => {
+    ws.macroSteps = [...(ws.macroSteps ?? []), { id: "s-comb", kind: "transform", label: "Combine", code: "", enabled: true, params: { op: "combine", channels: ["R++", "R--"], nScans: 1, specs: [{}], options: { sharedScale: true }, with: [] } } as never];
+  },
   "CorrectionRecipe.fitRange": (ws) => {
     const recipe = { kind: "signal-correction", version: 1, operation: "Detrend", xUnit: "", channels: [{ index: 0, label: "R1", unit: "" }], params: { signalChannels: [0], detrendOrder: 1 }, inputRows: "analysis-view", fitRange: { rows: [1, 8] } };
     Object.assign(dataset(ws, "c"), { derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: recipe as never });
@@ -560,7 +565,7 @@ describe("forward compatibility with v0.34.0", () => {
   it("ratchet: every gated field is either one v0.38.0 already read or listed as new since", () => {
     // The gated fields v0.38.0's own map listed (`git show v0.38.0:frontend/src/lib/workspaceForwardCompat.ts`).
     // A field gated after this pin must go into NEW_SINCE_V038 (or this list, if a later release reads it).
-    const readBy038 = gatedEntries().filter((g) => !NEW_SINCE_V038.has(g) && !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g) && !NEW_SINCE_V049.has(g) && !NEW_SINCE_V050.has(g));
+    const readBy038 = gatedEntries().filter((g) => !NEW_SINCE_V038.has(g) && !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g) && !NEW_SINCE_V049.has(g) && !NEW_SINCE_V050.has(g) && !NEW_SINCE_V061.has(g));
     expect(readBy038).toEqual(READ_BY_V038);
     for (const f of NEW_SINCE_V038) expect(gatedEntries()).toContain(f);
   });
@@ -569,9 +574,9 @@ describe("forward compatibility with v0.34.0", () => {
     // v0.41.0's classification maps are this build's minus NEW_SINCE_V041 and NEW_SINCE_V045
     // (`git show v0.41.0:frontend/src/lib/workspaceForwardCompat.ts`): it read
     // exactly READ_BY_V038 plus NEW_SINCE_V038.
-    const readBy041 = gatedEntries().filter((g) => !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g) && !NEW_SINCE_V049.has(g) && !NEW_SINCE_V050.has(g));
+    const readBy041 = gatedEntries().filter((g) => !NEW_SINCE_V041.has(g) && !NEW_SINCE_V045.has(g) && !NEW_SINCE_V046.has(g) && !NEW_SINCE_V046RC3.has(g) && !NEW_SINCE_V049.has(g) && !NEW_SINCE_V050.has(g) && !NEW_SINCE_V061.has(g));
     expect(readBy041).toEqual([...READ_BY_V038, ...NEW_SINCE_V038].sort());
-    for (const f of [...NEW_SINCE_V041, ...NEW_SINCE_V045, ...NEW_SINCE_V046, ...NEW_SINCE_V046RC3, ...NEW_SINCE_V049, ...NEW_SINCE_V050]) expect(gatedEntries()).toContain(f);
+    for (const f of [...NEW_SINCE_V041, ...NEW_SINCE_V045, ...NEW_SINCE_V046, ...NEW_SINCE_V046RC3, ...NEW_SINCE_V049, ...NEW_SINCE_V050, ...NEW_SINCE_V061]) expect(gatedEntries()).toContain(f);
     for (const f of NEW_SINCE_V041) expect(NEW_SINCE_V038.has(f)).toBe(false);
   });
 
@@ -617,8 +622,10 @@ describe("forward compatibility with v0.34.0", () => {
     expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 12 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
     expect(WORKSPACE_VERSION_POST_050).toBe(13); // above everything v0.50.0 accepts (1-12)
     expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 13 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
-    expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: 14 }), VIEWPORT)).toThrow("unsupported workspace version: 14");
-    for (const bad of [0, "4", true, null, 4.5]) expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: bad }), VIEWPORT)).toThrow("unsupported workspace version");
+    expect(WORKSPACE_VERSION_POST_061).toBe(14); // above everything v0.61.0 accepts (1-13)
+    expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 14 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
+    expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: 15 }), VIEWPORT)).toThrow("unsupported project file version: 15");
+    for (const bad of [0, "4", true, null, 4.5]) expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: bad }), VIEWPORT)).toThrow("unsupported project file version");
   });
 
   it("a Category axis alone reads as plain numbers in v0.46.0 (not gated); with limits, ticks, notes, shapes or lines it is v11", () => {
@@ -634,7 +641,7 @@ describe("forward compatibility with v0.34.0", () => {
     expect(v11((v) => { v.xLim = [0, 3]; })).toBe(base); // limits on a plain axis are as before
   });
 
-  it("a workspace with none of the gated fields stays v4, so v0.34.0 still opens it", () => {
+  it("a project with none of the gated fields stays v4, so v0.34.0 still opens it", () => {
     const text = serializeWorkspace(load());
     expect(featuresV034WouldDrop(JSON.parse(text))).toEqual([]);
     expect(version(text)).toBe(4);
@@ -673,7 +680,7 @@ describe("forward compatibility with v0.34.0", () => {
   for (const [name, edit] of Object.entries(FEATURES)) {
     // v9 for a field v0.42-v0.45 drop (they accept v8); v8 for one v0.39-v0.41 drop (they accept v7); v7 for one v0.35-v0.38
     // drop too (they accept v6); v6 otherwise.
-    const want = NEW_SINCE_V050.has(name) ? 13 : NEW_SINCE_V049.has(name) ? 12 : NEW_SINCE_V046RC3.has(name) ? 11 : NEW_SINCE_V046.has(name) ? 10 : NEW_SINCE_V045.has(name) ? 9 : NEW_SINCE_V041.has(name) ? 8 : NEW_SINCE_V038.has(name) ? 7 : 6;
+    const want = NEW_SINCE_V061.has(name) ? 14 : NEW_SINCE_V050.has(name) ? 13 : NEW_SINCE_V049.has(name) ? 12 : NEW_SINCE_V046RC3.has(name) ? 11 : NEW_SINCE_V046.has(name) ? 10 : NEW_SINCE_V045.has(name) ? 9 : NEW_SINCE_V041.has(name) ? 8 : NEW_SINCE_V038.has(name) ? 7 : 6;
     it(`${name}: saved as v${want} (older releases refuse it rather than dropping it), and this build keeps it`, () => {
       const ws = load();
       edit(ws);
@@ -686,6 +693,7 @@ describe("forward compatibility with v0.34.0", () => {
       expect(featuresV046Rc3WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 11);
       expect(featuresV049WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 12);
       expect(featuresV050WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 13);
+      expect(featuresV061WouldDrop(JSON.parse(text)).includes(name)).toBe(want === 14);
       expect(version(text)).toBe(want);
       const back = parseWorkspace(text, VIEWPORT);
       expect(back.migrationWarnings).toEqual([]);
@@ -1126,6 +1134,8 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "FigureDataState.frozenAt",
       "InsetView.stat",
       "MapViewState.look",
+      "OverrideRefLine.edge",
+      "OverrideRefLine.show_value",
       "PlotView.axesParked",
       "PlotView.legendLook",
       "PlotView.moreLegends",
@@ -1136,6 +1146,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "PlotView.waterfallFill",
       "PlotWindow.pageId",
       "RecipeVisual.legendFrameXY",
+      "RefLine.edge",
       "RefLine.look",
       "RegionShade.opacity",
       "Shape.look",
@@ -1382,7 +1393,7 @@ function populate(ws: LoadedWorkspace): void {
   const refLine: Required<RefLine> = {
     id: "pr", axis: "x", value: 1, label: "l", groupId: "g", groupLabel: "gl",
     stick: { intensity: 1, baseline: 0, height: 1, color: "#000", visible: true, showLabel: true },
-    look: { c: "#ff0000", w: 2, ds: "dotted", o: 0.5, lp: "m", la: "b", sv: true },
+    look: { c: "#ff0000", w: 2, ds: "dotted", o: 0.5, lp: "m", la: "b", sv: true }, edge: "to",
   };
   const shade: Required<RegionShade> = { id: "pg", x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, fullHeight: true, opacity: 0.4 };
   const inset: Required<InsetView> = { x: [0, 1], y: [0, 1], y2: [0, 1], yZoom: true, at: [0.1, 0.1, 0.3, 0.3], lines: true, stat: "bar" };
@@ -1406,7 +1417,7 @@ function populate(ws: LoadedWorkspace): void {
     kind: "rect", x1: 0, y1: 0, x2: 1, y2: 1, anchor: "page", stroke: "#000", fill: "#fff", opacity: 0.5, width: 2, dash: true,
     x3: 2, y3: 2, length: 1, orient: "h", text: "t", triangle: true, arc: true, pts: [[0, 0], [1, 1]],
   };
-  const ovRefLine: Required<OvList<"ref_lines">> = { axis: "x", value: 1, label: "l", group_id: "g", group_label: "gl", stick };
+  const ovRefLine: Required<OvList<"ref_lines">> = { axis: "x", value: 1, label: "l", group_id: "g", group_label: "gl", stick, edge: "to", show_value: true };
   const ovShade: Required<OvList<"region_shades">> = { x1: 0, x2: 1, y1: 0, y2: 1, fill: "#ccc", axis: 0, full_height: true };
   const ovInset: Required<OvList<"inset">> = { x: [0, 1], y: [0, 1], y2: [0, 1], at: [0.1, 0.1, 0.3, 0.3], lines: true };
   const legend: Required<NonNullable<FigureOverrides["legend"]>> = { show: true, loc: "best", frame: true, anchor: [0, 0], title: "t" };
@@ -1544,7 +1555,7 @@ describe("kitchen sink: the gate itself", () => {
     expect(featuresV034WouldDrop(doc(ann))).toEqual([]);
   });
 
-  it("is found in a view, a plot-spec decor and recipe decorations alike", () => {
+  it("is found in a view, a graph-spec decor and recipe decorations alike", () => {
     for (const root of ["$.plotWindows[].view", "$.plotRecipes[].visual.decorations", "$.savedPlotSpecs[].spec.decor", "$.figureDocs[].publication.overrides"]) {
       expect(classify(`${root}.annotations[].dot`)).toBe("Annotation.dot=gated");
     }

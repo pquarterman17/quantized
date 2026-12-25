@@ -23,13 +23,13 @@ describe("General pane", () => {
     expect(screen.getByRole("textbox", { name: "Undo steps" })).toHaveValue("50");
     expect(screen.getByRole("textbox", { name: "Autosave delay" })).toHaveValue("0.8");
     expect(screen.getByRole("switch", { name: "Warn before closing with unsaved changes" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("switch", { name: "Confirm before replacing the workspace" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("switch", { name: "Confirm before replacing the project" })).toHaveAttribute("aria-checked", "true");
   });
 
-  it("On startup defaults to the welcome screen, writes Reopen last session, and Reset restores the default", () => {
+  it("On startup defaults to the welcome screen, writes Reopen last project, and Reset restores the default", () => {
     render(<PrefsGeneralPane />);
     expect(screen.getByRole("radio", { name: "Welcome screen" })).toHaveAttribute("aria-checked", "true");
-    fireEvent.click(screen.getByRole("radio", { name: "Reopen last session" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Reopen last project" }));
     expect(workflowPrefsSlot.load().onStartup).toBe("reopen");
     PREFS_TABS.find((t) => t.id === "General")?.reset?.extra?.();
     expect(workflowPrefsSlot.load().onStartup).toBe("welcome");
@@ -51,7 +51,7 @@ describe("General pane", () => {
   it("each switch writes its pref", () => {
     render(<PrefsGeneralPane />);
     fireEvent.click(screen.getByRole("switch", { name: "Warn before closing with unsaved changes" }));
-    fireEvent.click(screen.getByRole("switch", { name: "Confirm before replacing the workspace" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Confirm before replacing the project" }));
     fireEvent.click(screen.getByRole("switch", { name: "Show first-run hints" }));
     const p = workflowPrefsSlot.load();
     expect([p.confirmUnsavedClose, p.confirmReplaceWorkspace, p.showFirstRunHints]).toEqual([false, false, false]);

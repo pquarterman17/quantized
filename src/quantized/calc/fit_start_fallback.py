@@ -23,8 +23,11 @@ A fit is poor when any of these holds:
   difference of white noise has variance ``6 sigma**2``, and curvature of the
   signal only raises the estimate, so this errs towards "not poor".
 
-The result carries ``start``: ``"auto"`` or ``"catalogue"``, the start whose
-fit was kept. When the catalogue start won, ``warnings`` also says so (it does
+While it is still poor, a second data-driven start (``fit_guess_rescue``) is
+tried the same way.
+
+The result carries ``start``: ``"auto"``, ``"catalogue"`` or ``"data"``, the
+start whose fit was kept. When another start won, ``warnings`` also says so (it does
 not change ``exitFlag``: the kept fit's own convergence decides that).
 """
 
@@ -36,6 +39,8 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import ArrayLike
+
+from .fit_metrics import exact_fit_ss
 
 __all__ = [
     "MIN_NOISE_POINTS",
@@ -98,6 +103,27 @@ def fit_is_poor(
     return floor is not None and _ssr(result) > NOISE_FACTOR * floor
 
 
+def _trustworthy(
+    alt: dict[str, Any], best: dict[str, Any], p0_catalogue: Sequence[float]
+) -> bool:
+    """Whether a fit from the second data-derived start may replace ``best``.
+
+    It searches widely, and on data the model does not describe it can lower the
+    residual a little by running to parameters of 1e9. So it must fit
+    :data:`STALL_FACTOR` times better, and converge if ``best`` did (or fit a
+    hundred times better). A smaller
+    gain only replaces an unconverged fit, with parameters in range.
+    """
+    much_better = _ssr(alt) * STALL_FACTOR <= _ssr(best)
+    if best["exitFlag"] != 0:
+        # The solver can leave an exact fit unflagged, so a hundredfold gain counts too.
+        converged = alt["exitFlag"] != 0 or _ssr(alt) * 100.0 <= _ssr(best)
+        return bool(much_better and converged)
+    scale = np.maximum(1.0, np.abs(np.asarray(p0_catalogue, dtype=float)))
+    in_range = np.all(np.abs(np.asarray(alt["params"], dtype=float)) <= RUNAWAY * scale)
+    return bool(much_better or in_range)
+
+
 def pooled_fit_is_poor(
     result: dict[str, Any],
     p0_catalogue: Sequence[float],
@@ -136,34 +162,55 @@ def fit_with_start_fallback(
     y: ArrayLike,
     *,
     weighted: bool = False,
+    rescue: Callable[[], Sequence[float] | None] | None = None,
 ) -> dict[str, Any]:
-    """``run(p0)`` from the auto-guess, retried from the catalogue start if poor.
+    """``run(p0)`` from the auto-guess, retried from other starts while poor.
 
     ``run`` fits with every request option already bound and returns the
-    ``curve_fit`` dict. Keeps the fit with the lower ``chiSq`` (the residual sum
-    of squares the fit minimises, weighted when the fit is). If the catalogue
-    fit raises, or is not finite, the auto-guess fit stands.
+    ``curve_fit`` dict. The catalogue start is tried first and then, while the
+    fit kept so far is still poor, ``rescue()`` (a second data-driven start,
+    ``fit_guess_rescue.rescue_start``; None = there is none). Keeps the fit with
+    the lowest ``chiSq`` (the residual sum of squares the fit minimises,
+    weighted when the fit is). A retry that raises, or is not finite, changes
+    nothing.
     """
     best = run(p0_auto)
     best["start"] = "auto"
-    if list(p0_auto) == list(p0_catalogue) or not fit_is_poor(
-        best, p0_catalogue, x, y, weighted=weighted
-    ):
+
+    def poor() -> bool:
+        return fit_is_poor(best, p0_catalogue, x, y, weighted=weighted)
+
+    if not poor():
         return best
-    try:
-        alt = run(p0_catalogue)
-    except (ValueError, ArithmeticError, np.linalg.LinAlgError):
-        return best
-    alt_ssr, best_ssr = _ssr(alt), _ssr(best)
-    if not math.isfinite(alt_ssr) or (math.isfinite(best_ssr) and alt_ssr >= best_ssr):
-        return best
-    alt["start"] = "catalogue"
-    alt["warnings"] = [
-        *alt["warnings"],
-        "the auto-guess start fitted poorly, so the model's catalogue start values were "
-        f"used instead (residual sum of squares {alt_ssr:.6g} versus {best_ssr:.6g})",
-    ]
-    return alt
+    retries: list[tuple[str, str, Callable[[], Sequence[float] | None]]] = []
+    if list(p0_auto) != list(p0_catalogue):
+        retries.append(("catalogue", "the model's catalogue start values were",
+                        lambda: p0_catalogue))
+    if rescue is not None:
+        retries.append(("data", "a second start derived from the data was", rescue))
+    for label, what, build in retries:
+        if label != "catalogue" and not poor():
+            break
+        try:
+            start = build()
+            if start is None:
+                continue
+            alt = run(start)
+        except (ValueError, ArithmeticError, np.linalg.LinAlgError):
+            continue
+        alt_ssr, best_ssr = _ssr(alt), _ssr(best)
+        if not math.isfinite(alt_ssr) or (math.isfinite(best_ssr) and alt_ssr >= best_ssr):
+            continue
+        if label == "data" and not _trustworthy(alt, best, p0_catalogue):
+            continue
+        alt["start"] = label
+        alt["warnings"] = [
+            *alt["warnings"],
+            f"the auto-guess start fitted poorly, so {what} used instead (residual sum of "
+            f"squares {alt_ssr:.6g} versus {best_ssr:.6g})",
+        ]
+        best = alt
+    return best
 
 
 def flag_stalled_user_start(
@@ -189,9 +236,10 @@ def flag_stalled_user_start(
     (Origin's FarazdaghiHarris start ``a = -3975, b = 3977, c = 5e-6`` is a
     cancelling pair on one) and "converged" is false: ``exitFlag`` becomes 0 and
     ``warnings`` names the lower residual and the start that reached it.
-    ``auto_start`` is only called when the fit is poor. ``is_poor`` replaces the
-    single-curve :func:`fit_is_poor` test for a fit of several curves at once
-    (the global fit pools the noise floor of every dataset). ``use_catalogue``
+    ``auto_start`` is only called when the fit is poor. An unweighted fit that lies on the data
+    to nine digits has not stalled, however much closer another start comes.
+    ``is_poor`` replaces the single-curve :func:`fit_is_poor` test for a fit of several curves
+    at once (the global fit pools the noise floor of every dataset). ``use_catalogue``
     False (a custom equation has no catalogue start) tries the automatic start only.
     ``extra_starts`` are further ``(label, start())`` alternatives, tried last and built only when
     needed (a global fit that mixes registry and equation members has a catalogue row for the
@@ -201,6 +249,8 @@ def flag_stalled_user_start(
     if result["exitFlag"] == 0 or not poor(result):
         return result
     own = _ssr(result)
+    if not weighted and own <= exact_fit_ss(y):
+        return result
     try:
         candidates = [("automatic", list(auto_start()))]
     except (ValueError, ArithmeticError, np.linalg.LinAlgError):

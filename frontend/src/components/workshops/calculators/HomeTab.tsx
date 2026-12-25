@@ -20,7 +20,7 @@ export default function HomeTab({ onPick }: { onPick: (tab: CalcTab) => void }) 
         Materials-science calculators: pick a domain; results save to History, pin reused ones to Favorites.
       </p>
 
-      {TAB_GROUPS.filter((g) => g.group !== "Session").map((g) => (
+      {TAB_GROUPS.filter((g) => g.group !== "History").map((g) => (
         <div key={g.group} style={{ marginTop: 10 }}>
           <div className="qzk-field-lbl" style={{ marginTop: 0, marginBottom: 6 }}>
             {g.group}
