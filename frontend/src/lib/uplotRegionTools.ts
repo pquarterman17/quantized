@@ -199,7 +199,7 @@ export function fwhmPlugin(
   result: FwhmResult | null,
   color: string,
   bandColor: string,
-  opts?: { onFwhm?: (r: FwhmResult) => void; interactive?: boolean; drawn?: Drawn },
+  opts?: { onFwhm?: (r: FwhmResult) => void; interactive?: boolean; drawn?: Drawn; plotted?: readonly number[] },
 ): uPlot.Plugin {
   // Live band in DATA x-coords while dragging (null = not dragging).
   let band: { x0: number; x1: number } | null = null;
@@ -237,7 +237,7 @@ export function fwhmPlugin(
                   // the series' own name decides whether its band is a dip (a transmittance), as everywhere in Peaks
                   const dir = resolvePeakDirection("auto", { labels: [String(u.series[col]?.label ?? "")] }, 0).direction;
                   const r = t && dpx >= 6 ? fwhm(t.xs, t.ys as (number | null)[], t.x(x0), t.x(x1), dir) : null;
-                  if (r) onFwhm({ ...r, curve: String(u.series[col]?.label ?? "") });
+                  if (r) onFwhm({ ...r, curve: String(u.series[col]?.label ?? ""), col, channel: opts.plotted?.[col - 1] });
                   else u.redraw();
                 };
                 ownerDoc(u.over).addEventListener("mousemove", onMove);
@@ -273,8 +273,11 @@ export function fwhmPlugin(
           return;
         }
         if (!result) return;
-        // The curve it was measured on, found by name: columns move when the plotted channels change.
-        const col = result.curve == null ? firstVisibleCol(u) : u.series.findIndex((s, i) => i > 0 && String(s.label ?? "") === result.curve);
+        // The curve it was measured on: its column while that still shows the same channel, else wherever the channel is now.
+        const { channel, col: was } = result;
+        const named = () => u.series.findIndex((s, i) => i > 0 && String(s.label ?? "") === result.curve);
+        const col = channel == null ? (result.curve == null ? firstVisibleCol(u) : named())
+          : was && opts?.plotted?.[was - 1] === channel ? was : (opts?.plotted?.indexOf(channel) ?? -1) + 1;
         if (col < 1 || !u.data[col]) return; // that curve is no longer plotted
         const scale = u.series[col]?.scale ?? "y";
         const t = trueCurve(rowsOf(u, opts?.drawn), col, opts?.drawn); // the result is in data values

@@ -1,4 +1,5 @@
-// Region stats, Integrate and FWHM: the rows they read and the curve they report. References are hand sums of the typed values.
+// Region stats, Integrate and FWHM: the rows they read, the curve the FWHM marker sits on, the cost of the
+// shading, and decade offsets. References are hand sums of the typed values.
 import type uPlot from "uplot";
 import { describe, expect, it } from "vitest";
 
@@ -33,6 +34,14 @@ function drag(u: uPlot, plugin: uPlot.Plugin, to: number): void {
   document.dispatchEvent(new MouseEvent("mouseup", { clientX: to }));
 }
 
+/** Where the FWHM draw hook puts its marker dot. */
+function dots(u: uPlot, result: FwhmResult, opts: Parameters<typeof fwhmPlugin>[3]): number[][] {
+  const at: number[][] = [];
+  const ctx = new Proxy({}, { get: (_t, k) => (k === "arc" ? (px: number, py: number) => at.push([px, py]) : () => {}), set: () => true });
+  (fwhmPlugin(result, "#000", "#000", opts).hooks.draw as Ready)({ ...u, ctx } as unknown as uPlot);
+  return at;
+}
+
 const X = [0, 1, 2, 3, 4];
 const Y = [0, 2, 8, 2, 0]; // mean 2.4, area 12
 
@@ -54,5 +63,25 @@ describe("a log axis", () => {
     expect(got.stats?.series[0].mean).toBeCloseTo(2.4, 12);
     expect(got.area).toBe(12);
     expect(got.peak).toMatchObject({ height: 8, center: 2, fwhm: 4 / 3 });
+  });
+});
+
+describe("the FWHM marker", () => {
+  const drawn = { series: [{ label: "a", unit: "" }, { label: "b", unit: "" }] };
+  const two = [X, Y.map((v) => v / 2), Y];
+  const hiddenFirst = (labels: string[]) => {
+    const u = stub(two, labels);
+    u.series[1].show = false;
+    return u;
+  };
+
+  it("stays on the measured curve after a rename and among equal names", () => {
+    const { peak } = measure(hiddenFirst(["same", "same"]), drawn, drawn.series, [3, 7]);
+    expect(peak).not.toBeNull();
+    expect(dots(stub(two, ["same", "same"]), peak!, { drawn, plotted: [3, 7] })).toEqual([[2, 8]]);
+    expect(dots(stub(two, ["other", "renamed"]), peak!, { drawn, plotted: [3, 7] })).toEqual([[2, 8]]);
+    // the channel moved to the first column; then it left the plot
+    expect(dots(stub([X, Y], ["renamed"]), peak!, { drawn, plotted: [7] })).toEqual([[2, 8]]);
+    expect(dots(stub([X, Y], ["same"]), peak!, { drawn, plotted: [3] })).toEqual([]);
   });
 });

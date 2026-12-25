@@ -17,6 +17,6 @@ export function regionPlugins(tool: PlotTool, h: BuildOptsArgs, drawn: PlotPaylo
   const integ = tool === "integ";
   if (integ || h.integral) out.push(integratePlugin(h.integral ?? null, accent, soft, integ ? { onIntegrate: full ? h.onIntegrate : undefined, interactive: true, drawn } : undefined));
   const peak = tool === "fwhm";
-  if (peak || h.fwhmResult) out.push(fwhmPlugin(h.fwhmResult ?? null, accent, capture, { onFwhm: peak && full ? h.onFwhm : undefined, interactive: peak, drawn }));
+  if (peak || h.fwhmResult) out.push(fwhmPlugin(h.fwhmResult ?? null, accent, capture, { onFwhm: peak && full ? h.onFwhm : undefined, interactive: peak, drawn, plotted: h.plotted }));
   return out;
 }
