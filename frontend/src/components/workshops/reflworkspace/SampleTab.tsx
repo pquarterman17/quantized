@@ -11,6 +11,7 @@ import ResultsPane from "./ResultsPane";
 import SimulatePane from "./SimulatePane";
 import { applyFitted } from "./reflWsModelOps";
 import { withSecondKept } from "./reflWsMixtureOps";
+import { tableValues } from "./reflWsTableState";
 import type { useReflWsSession } from "./useReflWsSession";
 import type { WsModel } from "./reflWsTypes";
 
@@ -20,6 +21,8 @@ export default function SampleTab({ s, model, chipHost, selectedLayerId }: { s: 
   const { run } = s;
   const presets: SldPreset[] = s.presets;
   const shown = (s.showingLive ? (run.history.records.find((r) => r.id === run.liveRecord?.id) ?? run.liveRecord) : run.history.selected) ?? null;
+  const saved = s.showingLive ? null : run.history.selected;
+  const table = tableValues(model, saved);
   return (
     <div className="qzk-wsw-tab" data-testid="ws-sample-tab">
       <ModelPane fitStale={s.run.stale} badges={s.badges} validate={s.validate} presets={presets} onSlabs={(loaded) => s.loadModel(withSecondKept(loaded, model))} />
@@ -32,6 +35,7 @@ export default function SampleTab({ s, model, chipHost, selectedLayerId }: { s: 
         running={run.busy}
         chipHost={chipHost}
         stale={s.showingLive && run.stale}
+        table={table}
         error={run.error}
         blocked={s.problems[0] ?? null}
         uncertainty={shown && <ReflUncertainty dream={run.dream} record={shown} runDream={run.runDream} blockedReason={run.dreamBlocked(shown)} names={s.ctx} />}

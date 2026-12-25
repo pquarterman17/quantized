@@ -70,7 +70,7 @@ A constraint sets one parameter from others with an expression, such as L2.thick
 
 ### Fit status
 
-Good or poor says whether the model matches the data; not converged means the optimiser gave up; click the chip for details.
+Good or poor says whether the model matches the data; not converged means the optimiser gave up. Starting values or not fitted: the table does not hold the saved fit's values. Click the chip for details.
 
 ### DREAM uncertainty
 
