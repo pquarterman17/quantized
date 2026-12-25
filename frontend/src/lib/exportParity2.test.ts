@@ -219,7 +219,7 @@ describe("6. Decor: annotations, shapes, legend, grid/spines, log ticks", () => 
     const body = await exportBody();
     expect(body.overrides?.legend).toEqual({
       show: true,
-      loc: "hand",
+      loc: "axes",
       anchor: [0.3, 0.7],
       pin: [0, 0],
       title: "Nb/Au",

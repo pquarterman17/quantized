@@ -39,7 +39,7 @@ import { plotStyle } from "./plotStylePrefs";
 // Moved-out siblings (module-size ratchet), re-exported so no importer changed.
 export { cycleAxisScale, cycleTickMode, isAxisScale, scaleFromLog } from "./plotviewAxis";
 export type { LegendXY } from "./legendHand";
-export { LEGEND_POS, legendPlaceOrNull, legendXYOrNull, nearestLegendCorner, sanitizeAnnotations, sanitizeRefLines, sanitizeShapes } from "./plotviewDecor";
+export { LEGEND_POS, legendFrameXYOrNull, legendPlaceOrNull, legendXYOrNull, nearestLegendCorner, sanitizeAnnotations, sanitizeRefLines, sanitizeShapes } from "./plotviewDecor";
 export type { InsetView } from "./plotviewDecor";
 export { cascadeGeometry, cascadeLayout, cycleWindow, dedupeWindowTitle, displayedWindowTitle, dropGeometry, nextLinkGroup, nextPlotBg, tileLayout, zOrderIds } from "./plotWindows";
 

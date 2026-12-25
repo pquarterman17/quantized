@@ -1,5 +1,5 @@
 // A free legend position on the export wire (`overrides.legend` / `polar.legend`): the ONE conversion, used by every export builder.
-// A hand placement goes out as `loc: "hand"` (calc/figure_legend_hand.py). An older two-number position is a fraction of the STAGE,
+// A hand placement goes out as `loc: "axes"` with `pin` (calc/figure_legend_hand.py). An older two-number position is a fraction of the STAGE,
 // which only the screen knows: it is measured from the box that shows it now. Lazy: export builders only.
 //
 // `loc: "custom"` is NOT used here any more: it means the box's centre as a fraction of the figure, y up (the Figure Builder's drag).
@@ -7,7 +7,7 @@
 import { focusedDoc, trackedDocs } from "./focusedDoc";
 import { handPlace, type LegendXY } from "./legendHand";
 
-export interface FreeLegendWire { loc: "hand"; anchor: [number, number]; pin: [number, number] }
+export interface FreeLegendWire { loc: "axes"; anchor: [number, number]; pin: [number, number] }
 
 /** The placement of the boxes on screen drawn from these numbers (`--lg-k`; the export gets a copy of the view, so the
  *  array is no name), or null when there is none, or several that disagree. */
@@ -25,5 +25,5 @@ function onScreen(xy: LegendXY): LegendXY | null {
  *  top left: close to the screen's place, not exact. The saved value is never rewritten here. */
 export function freeLegendWire(xy: LegendXY): FreeLegendWire {
   const [x, y, px = 0, py = 0] = xy.length === 4 ? xy : (onScreen(xy) ?? xy);
-  return { loc: "hand", anchor: [x, y], pin: [px, py] };
+  return { loc: "axes", anchor: [x, y], pin: [px, py] };
 }

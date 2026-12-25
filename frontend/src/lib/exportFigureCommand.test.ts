@@ -81,7 +81,7 @@ describe("liveViewOverrides", () => {
 
   it("maps a free legendXY to loc:hand (an older pair: its top left) (MAIN #18)", () => {
     const ov = liveViewOverrides(fakeGet({ legendXY: [0.25, 0.75] }));
-    expect(ov?.legend).toEqual({ show: true, loc: "hand", anchor: [0.25, 0.75], pin: [0, 0] });
+    expect(ov?.legend).toEqual({ show: true, loc: "axes", anchor: [0.25, 0.75], pin: [0, 0] });
   });
 
   it("sends show:false when the screen legend is hidden, ignoring legendPos/legendXY", () => {
@@ -93,7 +93,7 @@ describe("liveViewOverrides", () => {
     const corner = liveViewOverrides(fakeGet({ legendTitle: "Nb/Au" }));
     expect(corner?.legend).toEqual({ show: true, loc: "upper right", title: "Nb/Au" });
     const free = liveViewOverrides(fakeGet({ legendTitle: "Nb/Au", legendXY: [0.2, 0.8] }));
-    expect(free?.legend).toEqual({ show: true, loc: "hand", anchor: [0.2, 0.8], pin: [0, 0], title: "Nb/Au" });
+    expect(free?.legend).toEqual({ show: true, loc: "axes", anchor: [0.2, 0.8], pin: [0, 0], title: "Nb/Au" });
   });
 
   it("maps a frame anchor to loc:axes + anchor, winning over legendXY (decode #52)", () => {

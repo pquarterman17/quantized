@@ -62,7 +62,7 @@ def test_the_override_placement_survives_the_combined_rebuild(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     # "nw" on screen -> matplotlib "upper left" (code 2); a free-placed legend
-    # keeps its place against the plot frame (``loc: "hand"``, its top-left corner here).
+    # keeps its place against the plot frame (``loc: "axes"``, its top-left corner here).
     corner = next(c for c in CASES if c["name"] == "y2 series after the primary")
     legend = _figure(monkeypatch, corner["request"]).axes[0].get_legend()
     assert legend._loc == 2  # noqa: SLF001 -- matplotlib keeps the resolved loc here

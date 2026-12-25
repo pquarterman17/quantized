@@ -14,14 +14,16 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
-from quantized.calc.figure_legend_hand import seat_by_hand
+from quantized.calc.figure_legend_hand import _sides, _stacked, seat_by_hand
 from quantized.calc.figure_legend_row import reflow
 from quantized.calc.figure_legend_seat import seat_before_layout
 from quantized.calc.figure_title_fit import MIN_PT
 from quantized.calc.figure_warnings import note_figure_warning
 from quantized.heavy_import import heavy_imports
 
-__all__ = ["clear_tick_labels", "fit_outside_legend", "fit_outside_legends", "keep_on_page"]
+__all__ = [
+    "clear_tick_labels", "fit_outside_legend", "fit_outside_legends", "fit_placed", "keep_on_page",
+]
 
 _CENTER_LEFT = 6  # matplotlib's code: "outside right"
 _UPPER_LEFT = 2
@@ -47,7 +49,7 @@ def fit_outside_legends(
         if leg is None or not leg.get_visible() or leg._bbox_to_anchor is None:
             continue
         if hasattr(leg, "_qz_hand"):  # dragged: it places itself; only its size is fitted here
-            fit_outside_legend(fig, leg, placed=True)
+            fit_placed(fig, leg)
             continue
         if getattr(leg, "_qz_above", None) is not None:
             continue  # seated below, after the legends beside have their size
@@ -57,7 +59,7 @@ def fit_outside_legends(
         if leg._loc == _UPPER_LEFT and 0.0 <= at.x0 <= 1.0 and 0.0 <= at.y0 <= 1.0:
             if not _on_page(fig, leg):
                 seat_by_hand(leg, (float(at.x0), 1.0 - float(at.y0), 0, 0))
-                fit_outside_legend(fig, leg, placed=True)
+                fit_placed(fig, leg)
             continue
         if leg._loc == _CENTER_LEFT and at.x0 >= 1.0:
             fit_outside_legend(fig, leg, placed=placed)
@@ -67,26 +69,59 @@ def fit_outside_legends(
         seat_before_layout(fig, lay)
 
 
+def fit_placed(fig: Any, leg: Any, row: list[Any] | None = None) -> None:
+    """Fit a legend placed by hand. One standing inside its frame is fitted to the frame (a
+    broken axis: its panel, else its whole ``row``), so it covers no tick number; if that cannot
+    be done, to the page. A polar legend stands in a corner beside the circle: the page only."""
+    if not any(_sides(leg._qz_hand)) and leg.axes.name != "polar":
+        rend = fig.canvas.get_renderer()
+        box = leg.axes.get_window_extent(rend)
+        wides = [box.width]
+        if row:
+            boxes = [a.get_window_extent(rend) for a in row]
+            wides.append(max(b.x1 for b in boxes) - min(b.x0 for b in boxes))
+        for wide in wides:
+            if fit_outside_legend(fig, leg, placed=True, frame=(wide, box.height)):
+                return
+    fit_outside_legend(fig, leg, placed=True)
+
+
 def _on_page(fig: Any, leg: Any) -> bool:
     bb, page = leg.get_window_extent(fig.canvas.get_renderer()), fig.bbox
     return bool(bb.x0 >= 0 and bb.y0 >= 0 and bb.x1 <= page.width and bb.y1 <= page.height)
 
 
 def fit_outside_legend(
-    fig: Any, leg: Any, *, above: bool = False, placed: bool = False, taken: float = 0.0
-) -> None:
+    fig: Any, leg: Any, *, above: bool = False, placed: bool = False, taken: float = 0.0,
+    frame: tuple[float, float] | None = None,
+) -> bool:
     """Fit ``leg``, which stands right of its axes (``above``: over them), to the page.
-    ``taken``: the pixels of the page's height something else has (a figure title)."""
+    ``taken``: the pixels of the page's height something else has (a figure title).
+    ``placed``: it was put where it is; with ``frame`` (pixels), it must also fit that, or it is
+    left as it came. True when it fits."""
     n = len(leg.get_texts())
     if n == 0:
-        return
+        return True
     rend = fig.canvas.get_renderer()
     page = fig.bbox
     pad = 2 * _PAD * rend.points_to_pixels(float(leg.get_texts()[0].get_fontsize())) + taken
     size0, cols = float(leg._fontsize), max(1, int(getattr(leg, "_ncols", 1)))
 
+    hand = getattr(leg, "_qz_hand", None)
+    stacked = hand is not None and _stacked(hand)
+    beside = hand is not None and any(_sides(hand)[:2])
+    above = above or stacked  # more columns make it lower, as for a legend above
+
     def fits(share: float) -> bool:
-        if placed:
+        if placed:  # where it takes room from the plot, no more than the automatic one may
+            bb = leg.get_window_extent(rend)
+            most = min(share, _STEPS[0][1]) if share >= 1.0 else share
+            if frame is not None and (bb.width > frame[0] or bb.height > frame[1]):
+                return False
+            if (stacked and bb.height > most * page.height) or (
+                beside and bb.width > most * page.width
+            ):
+                return False
             return _on_page(fig, leg)
         bb = leg.get_window_extent(rend)
         room = (page.width - pad, share * page.height) if above else (
@@ -94,16 +129,23 @@ def fit_outside_legend(
         return bool(bb.width <= room[0] and bb.height <= room[1])
 
     if fits(1.0):  # whole on the page as it is: how much room it takes is the layout's business
-        return
+        return True
     for scale, share in _STEPS:
         size = max(MIN_PT, size0 * scale)
-        for ncol in _columns(leg, n, cols, above=above, page=page, pad=pad, rend=rend, size=size):
+        tries = _columns(leg, n, cols, above=above, page=page, pad=pad, rend=rend, size=size)
+        if placed:  # too wide where it stands: fewer columns, before smaller text
+            tries = [*tries, *(c for c in range(cols - 1, 0, -1) if c not in tries)]
+        for ncol in tries:
             _relay(leg, size, ncol)
             if fits(share):
-                return
+                return True
         if size <= MIN_PT:
             break
+    if frame is not None:
+        _relay(leg, size0, cols)  # as it came, for the fit to the page
+        return False
     note_figure_warning(_TOO_MANY)
+    return False
 
 
 def clear_tick_labels(fig: Any, leg: Any) -> bool:

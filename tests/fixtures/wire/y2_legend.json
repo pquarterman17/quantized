@@ -1022,7 +1022,7 @@
         "overrides": {
           "legend": {
             "show": true,
-            "loc": "hand",
+            "loc": "axes",
             "anchor": [
               0.3,
               0.4

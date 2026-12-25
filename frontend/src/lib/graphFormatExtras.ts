@@ -8,7 +8,7 @@
 import type { LegendXY } from "./legendHand";
 import { type HalfLim } from "./axisLim";
 import { sanitizeHalfLim } from "./axisLimRead";
-import { fontStyleOrNull, legendPlaceOrNull, legendXYOrNull } from "./plotviewDecor";
+import { fontStyleOrNull, legendFrameXYOrNull, legendPlaceOrNull } from "./plotviewDecor";
 import { sanitizeLegendSize } from "./plotviewSanitize";
 import type { LegendLook } from "./legendLookRead";
 import type { PlotBg, PlotView } from "./plotview";
@@ -85,7 +85,7 @@ export function sanitizeExtras(v: unknown): FormatExtras | undefined {
     yStep: step(o.yStep),
     y2Step: step(o.y2Step),
     legendXY: legendPlaceOrNull(o.legendXY),
-    legendFrameXY: legendXYOrNull(o.legendFrameXY, true),
+    legendFrameXY: legendFrameXYOrNull(o.legendFrameXY),
     legendSize: sanitizeLegendSize(o.legendSize),
     legendFont: fontStyleOrNull(o.legendFont) ?? null,
     titleFont: fontStyleOrNull(o.titleFont) ?? null,

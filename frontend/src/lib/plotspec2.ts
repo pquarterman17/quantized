@@ -83,7 +83,7 @@ import { validateSeriesDisplay } from "./plotspecSeriesDisplay";
 import { sanitizeSeriesRamp, type SeriesRamp } from "./seriesRampRead";
 import { PANEL_FITS, type PanelFit } from "./panelLayout";
 import { sanitizePageSetup, type PageSetup } from "./pagesetup";
-import { LEGEND_POS, legendPlaceOrNull, legendXYOrNull, type LegendXY, sanitizeAnnotations, sanitizeShapes, type LegendPos } from "./plotview";
+import { LEGEND_POS, legendFrameXYOrNull, legendPlaceOrNull, type LegendXY, sanitizeAnnotations, sanitizeShapes, type LegendPos } from "./plotview";
 import { axisFmtParam } from "./types";
 // ── Display block ───────────────────────────────────────────────────────
 
@@ -331,7 +331,7 @@ function validateLegendBlock(v: unknown): LegendBlock | null {
   }
   const xy = legendPlaceOrNull(o.xy);
   if (xy) out.xy = xy;
-  const frameXY = legendXYOrNull(o.frameXY);
+  const frameXY = legendFrameXYOrNull(o.frameXY);
   if (frameXY) out.frameXY = frameXY;
   if (typeof o.title === "string") out.title = o.title;
   return out;

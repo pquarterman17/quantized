@@ -38,7 +38,7 @@ describe("handPlace, a box longer than the frame", () => {
 
 describe("the wire", () => {
   it("sends a hand placement as loc hand", () => {
-    expect(freeLegendWire([0.95, 0.05, 1, 0])).toEqual({ loc: "hand", anchor: [0.95, 0.05], pin: [1, 0] });
+    expect(freeLegendWire([0.95, 0.05, 1, 0])).toEqual({ loc: "axes", anchor: [0.95, 0.05], pin: [1, 0] });
   });
 
   const rect = (r: { left: number; top: number; width: number; height: number }) => () => ({ ...r, right: r.left + r.width, bottom: r.top + r.height }) as DOMRect;
@@ -76,18 +76,18 @@ describe("the wire", () => {
 
   it("never measures a box drawn from other numbers", () => {
     shown([0.7, 0.11], 350);
-    expect(freeLegendWire([0.7, 0.1])).toEqual({ loc: "hand", anchor: [0.7, 0.1], pin: [0, 0] });
+    expect(freeLegendWire([0.7, 0.1])).toEqual({ loc: "axes", anchor: [0.7, 0.1], pin: [0, 0] });
   });
 
   it("falls back when two boxes drawn from the same numbers disagree", () => {
     const xy: [number, number] = [0.7, 0.1];
     shown(xy, 350);
     shown(xy, 200, "qzk-bg-stage");
-    expect(freeLegendWire(xy)).toEqual({ loc: "hand", anchor: [0.7, 0.1], pin: [0, 0] });
+    expect(freeLegendWire(xy)).toEqual({ loc: "axes", anchor: [0.7, 0.1], pin: [0, 0] });
   });
 
   it("sends an older position nothing shows as the same frame fraction from the top left", () => {
-    expect(freeLegendWire([0.7, 0.1])).toEqual({ loc: "hand", anchor: [0.7, 0.1], pin: [0, 0] });
+    expect(freeLegendWire([0.7, 0.1])).toEqual({ loc: "axes", anchor: [0.7, 0.1], pin: [0, 0] });
   });
 });
 
@@ -108,19 +108,20 @@ describe("the stored value", () => {
   });
 
   it("keeps its pin through the persisted-override sanitizer", () => {
-    const legend = { show: true, loc: "hand", anchor: [0.9, 0.1] as [number, number], pin: [1, 0] as [number, number] };
+    const legend = { show: true, loc: "axes", anchor: [0.9, 0.1] as [number, number], pin: [1, 0] as [number, number] };
     expect(sanitizeFigureOverrides({ legend })?.legend).toEqual(legend);
     expect(sanitizeFigureOverrides({ legend: { ...legend, pin: [2, 0] } })?.legend).not.toHaveProperty("pin");
   });
 
   it("does not let a free box's width depend on where it stands", () => {
     expect(legendBoxStyle(null, [0.95, 0.9, 1, 1], null)).toMatchObject({ width: "max-content" });
-    expect(legendBoxStyle(null, [0.2, 0.3], null)).toMatchObject({ width: "max-content" });
+    // an older two-number place is drawn as the release that saved it drew it: no width of ours
+    expect(legendBoxStyle(null, [0.2, 0.3], null)).not.toHaveProperty("width");
     expect(legendBoxStyle(null, [0.2, 0.3], [120, 80])).toMatchObject({ width: 120, height: 80 });
   });
 
   it("is not copied into a figure document's own overrides by a legend edit", () => {
-    const effective = { legend: { show: true, loc: "hand", anchor: [0.9, 0.1] as [number, number], pin: [1, 0] as [number, number] } };
+    const effective = { legend: { show: true, loc: "axes", anchor: [0.9, 0.1] as [number, number], pin: [1, 0] as [number, number] } };
     const next = { legend: { ...effective.legend, frame: true } };
     expect(publicationOverridesDelta(effective, next, null)?.legend).toEqual({ show: true, frame: true });
   });

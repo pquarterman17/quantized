@@ -126,7 +126,7 @@ export default function LegendResizeHandles({ boxRef }: Props) {
       // The preview's px styles go first: React then writes only what the new placement changes.
       Object.assign(boxRef.current!.style, gesture.original);
       const origin = stage.getBoundingClientRect(), { left, top, width, height } = gesture.latest;
-      commitLegendBounds(handPlace(origin.left + left, origin.top + top, width, height, stage), [width, height]);
+      commitLegendBounds(() => handPlace(origin.left + left, origin.top + top, width, height, stage), [width, height]);
     } else if (boxRef.current) Object.assign(boxRef.current.style, gesture.original);
   };
 

@@ -10,6 +10,7 @@ import type { V034Class } from "./workspaceForwardCompat";
 type Classify<T> = Record<keyof T, V034Class>;
 const V = "v034" as const;
 const K = "kept-by-034" as const;
+const S = "safe-drop" as const;
 
 // The export-request object persisted in figure documents (publication deltas,
 // templates). `layers` is wire-only: sanitizeFigureOverrides never persists it.
@@ -31,7 +32,7 @@ export const REFERENCE_STICK: Classify<ReferenceStick> = {
 export const OVERRIDE_STICK: Classify<NonNullable<OvList<"ref_lines">["stick"]>> = {
   intensity: V, baseline: V, height: V, color: V, visible: V, show_label: V,
 };
-export const OVERRIDE_LEGEND: Classify<NonNullable<FigureOverrides["legend"]>> = { show: V, loc: V, frame: V, anchor: V, pin: V, title: V };
+export const OVERRIDE_LEGEND: Classify<NonNullable<FigureOverrides["legend"]>> = { show: V, loc: V, frame: V, anchor: V, pin: S, title: V }; // pin: SAFE-DROP, see below
 export const OVERRIDE_TICKS: Classify<NonNullable<FigureOverrides["ticks"]>> = { dir: V, len: V, minor: V };
 export const OVERRIDE_SPINES: Classify<NonNullable<FigureOverrides["spines"]>> = { top: V, right: V };
 /** `margins` and `page_pad` share one shape (asserted below). */
@@ -60,3 +61,12 @@ type _OverrideAnnotationIsAnnotation = Exclude<
   keyof Annotation
 > extends never ? true : never;
 export const OVERRIDE_ANNOTATION_OK: _OverrideAnnotationIsAnnotation = true;
+
+// NESTED KEY `overrides.legend.pin` (a legend placed by hand: `loc: "axes"`, `anchor` = the pinned point, `pin` = which
+// point): SAFE-DROP, classified by hand against `git show v0.61.0:` figureOverridesParse.ts (no `pin`), figure_overrides.py and
+// PolarLegendSpec (`axes` is known, extra keys are ignored): that release draws a saved report figure with the box hung by its
+// top left at the anchor, and drops `pin` on a re-save; the figure never fails to render. Not gated, so no new rung.
+
+// NEW VALUE: `legendXY` of four numbers, a legend placed by hand (`PlotView`, a plot recipe, a Graph Builder block, a graph format;
+// lib/legendHand.ts): SAFE-DROP against v0.61.0, whose reader takes a pair only: it shows the legend at its corner, never at a
+// wrong place, and loses the hand place if the file is saved there. Where a legend stands, never a value. Not gated.

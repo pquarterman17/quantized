@@ -40,7 +40,7 @@ describe("a legend Origin draws above the frame", () => {
     useApp.setState(originLegendState({ ...FIG, legend_above: 0.5, legend_columns: 4 }));
     useApp.getState().setLegendXY([0.1, 0.1]);
     expect(useApp.getState().legendLook?.columns).toBe(4);
-    commitLegendBounds([0.2, 0.2], [200, 60]);
+    commitLegendBounds(() => [0.2, 0.2, 0, 0], [200, 60]);
     expect(useApp.getState().legendLook?.columns).toBe(4);
   });
 

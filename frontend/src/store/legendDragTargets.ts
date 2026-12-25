@@ -7,7 +7,7 @@
 // One undo step: `setSeriesOrder` is one. Document-level so the eager bundle holds only the drag's state (lib/legendDrag);
 // on EVERY document the app is shown in, so a graph in a desktop window of its own takes the drag too.
 
-import { commitLegendPlace, legendPlaceAt } from "./legendMove";
+import { commitLegendPlace, legendPlaceAt, settle } from "./legendMove";
 import { armMoveDrop } from "./legendMoveDrop";
 import { resolveAxisZone } from "../lib/dragaxis";
 import { listenEachDocument } from "../lib/focusedDoc";
@@ -110,6 +110,8 @@ export function armLegendDragTargets(): void {
         e.preventDefault();
         e.stopPropagation(); // not an axis band's drop as well
         commitLegendPlace(to.patch);
+        const [left, top] = [e.clientX - d!.grab![0], e.clientY - d!.grab![1]];
+        settle(() => legendPlaceAt(d!.box!, left, top)?.patch); // the box leaves the outside column: place it again
       }
       if (t && d?.plotted) {
         e.preventDefault();

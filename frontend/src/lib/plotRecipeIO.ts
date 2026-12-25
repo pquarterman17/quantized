@@ -16,7 +16,7 @@ import { sanitizeYAxes } from "./multiYRead";
 
 import {
   legendPlaceOrNull,
-  legendXYOrNull,
+  legendFrameXYOrNull,
   sanitizeAnnotations,
   sanitizeShapes,
   LEGEND_POS,
@@ -297,7 +297,7 @@ function sanitizeVisual(v: unknown): RecipeVisual {
     showLegend: typeof o.showLegend === "boolean" ? o.showLegend : fb.showLegend,
     legendPos: (LEGEND_POS as readonly string[]).includes(o.legendPos as string) ? (o.legendPos as LegendPos) : fb.legendPos,
     legendXY: legendPlaceOrNull(o.legendXY),
-    ...(legendXYOrNull(o.legendFrameXY) ? { legendFrameXY: legendXYOrNull(o.legendFrameXY)! } : {}),
+    ...(legendFrameXYOrNull(o.legendFrameXY) ? { legendFrameXY: legendFrameXYOrNull(o.legendFrameXY)! } : {}),
     legendSize: sanitizeLegendSize(o.legendSize),
     legendTitle: typeof o.legendTitle === "string" ? o.legendTitle : null,
     legendStatic: typeof o.legendStatic === "boolean" ? o.legendStatic : fb.legendStatic,

@@ -19152,14 +19152,14 @@ export interface components {
             ] | null;
             /**
              * Loc
-             * @description A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left), `custom` (anchor = a fraction of the figure), `hand` (dragged: `anchor` + `pin`) or `auto`: outside, right of the circle.
+             * @description A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left; with `pin`, a dragged one: the pinned point), `custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle.
              * @default auto
              * @enum {string}
              */
-            loc?: "auto" | "upper right" | "upper left" | "lower right" | "lower left" | "axes" | "custom" | "hand";
+            loc?: "auto" | "upper right" | "upper left" | "lower right" | "lower left" | "axes" | "custom";
             /**
              * Pin
-             * @description `hand`: the pinned edges.
+             * @description `axes`, dragged: the pinned edges.
              */
             pin?: [
                 number,

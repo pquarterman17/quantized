@@ -2,7 +2,7 @@
 
 The screen records the box against the plot frame at the moment of the drag::
 
-    {"loc": "hand", "anchor": [x, y], "pin": [px, py]}
+    {"loc": "axes", "anchor": [x, y], "pin": [px, py]}
 
 ``anchor`` is a point of the box as fractions of the FRAME (x right, y DOWN); ``pin`` says which
 point: ``px`` 0 the left edge, 1 the right; ``py`` 0 the top edge, 1 the bottom. The screen pins
@@ -37,6 +37,7 @@ __all__ = [
 ]
 
 _GAP_PT = 2.0  # between a box outside the frame and the labels it steps past
+_KEEP = 0.35  # of the plot area, what room made for a legend leaves it at least
 _EDGE = 0.005  # frame fractions: a screen pixel or so of rounding
 
 
@@ -52,8 +53,12 @@ class HandAnchor(tuple):  # type: ignore[type-arg]
 
 
 def usable_legend(legend: Mapping[str, Any]) -> Mapping[str, Any]:
-    """``legend`` as it can be drawn: a ``hand`` placement without a usable anchor and pin (a
-    file saved without them) gets the automatic place instead of failing the export."""
+    """``legend`` as it is to be drawn. ``axes`` with a ``pin`` is a hand placement (``loc``
+    ``hand`` from here on; without a pin it hangs by its top left, as an imported legend does,
+    which is also how a release that knows no pin draws it). An unusable one gets the automatic
+    place instead of failing the export."""
+    if legend.get("loc") == "axes" and legend.get("pin") is not None:
+        legend = {**legend, "loc": "hand"}
     if legend.get("loc") != "hand":
         return legend
     anchor, pin = legend.get("anchor"), legend.get("pin")
@@ -97,6 +102,12 @@ def _sides(place: tuple[float, float, int, int]) -> tuple[bool, bool, bool, bool
     )
 
 
+def _stacked(place: tuple[float, float, int, int]) -> bool:
+    """Whether the box takes room above or below the plot (outside a corner: beside only)."""
+    left, right, below, above = _sides(place)
+    return (below or above) and not (left or right)
+
+
 def _clamp(v: float, lo: float, hi: float) -> float:
     return min(max(v, lo), hi)
 
@@ -135,10 +146,10 @@ def _hand_class() -> Any:
                 self._qz_measuring = False
             if box is None:
                 return box
-            left, right, below, above = _sides(self._qz_hand)
+            left, right, _, _ = _sides(self._qz_hand)
             frame = self.axes.get_window_extent(renderer)
             x0, y0, x1, y1 = box.extents
-            if not (below or above):
+            if not _stacked(self._qz_hand):
                 y0, y1 = max(y0, frame.y0), min(y1, frame.y1)
             if not (left or right):
                 x0, x1 = max(x0, frame.x0), min(x1, frame.x1)
@@ -171,12 +182,13 @@ def _hand_class() -> Any:
                         y0 = max(y0, o.y1 + gap)
             if self._qz_stepping and self.axes.name == "polar":
                 angles = _tick_boxes(self.axes.get_xticklabels(), renderer)
-                hit = _over((x0, y0, width, height), angles)
-                if hit:  # sideways, away from the circle
-                    if x0 + width / 2 >= (frame.x0 + frame.x1) / 2:
-                        x0 = max(o.x1 for o in hit) + gap
-                    else:
-                        x0 = min(o.x0 for o in hit) - gap - width
+                out = x0 + width / 2 >= (frame.x0 + frame.x1) / 2
+                for _ in angles:  # sideways, away from the circle, past each label in the way
+                    hit = _over((x0, y0, width, height), angles)
+                    if not hit:
+                        break
+                    past = max(o.x1 for o in hit) if out else min(o.x0 for o in hit) - width
+                    x0 = past + gap if out else past - gap
             if not self._qz_measuring:
                 page = self.figure.bbox
                 x0 = _clamp(x0, 0.0, max(0.0, page.width - width))
@@ -232,6 +244,8 @@ def make_room(fig: Any, legend: Any) -> None:
     if not hasattr(legend, "_qz_hand"):
         return
     _, right, below, above = _sides(legend._qz_hand)
+    stacked = _stacked(legend._qz_hand)
+    above, below = above and stacked, below and stacked
     if not (right or below or above):
         return
     renderer = fig.canvas.get_renderer()
@@ -239,12 +253,15 @@ def make_room(fig: Any, legend: Any) -> None:
     frame = legend.axes.get_window_extent(renderer)
     gap = 2 * _GAP_PT / 72.0 * fig.dpi
     pars, wide, high = fig.subplotpars, float(fig.bbox.width), float(fig.bbox.height)
+    keep = _KEEP * min(pars.top - pars.bottom, pars.right - pars.left)
+    top, bottom, side = pars.top, pars.bottom, pars.right
     if above:
-        fig.subplots_adjust(top=pars.top - (box.y1 - frame.y1 + gap) / high)
+        top = max(top - (box.y1 - frame.y1 + gap) / high, bottom + keep)
     if below:
-        fig.subplots_adjust(bottom=pars.bottom + (frame.y0 - box.y0 + gap) / high)
+        bottom = min(bottom + (frame.y0 - box.y0 + gap) / high, top - keep)
     if right:
-        fig.subplots_adjust(right=pars.right - max(0.0, box.x1 - frame.x1 + gap) / wide)
+        side = max(side - max(0.0, box.x1 - frame.x1 + gap) / wide, pars.left + keep)
+    fig.subplots_adjust(top=top, bottom=bottom, right=side)
 
 
 def shrink_off_labels(fig: Any, legend: Any) -> None:

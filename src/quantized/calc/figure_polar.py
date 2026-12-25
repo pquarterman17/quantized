@@ -56,6 +56,7 @@ from quantized.calc.figure_legend_order import draw_legend, tag_series_slots
 from quantized.calc.figure_legend_outside import (
     clear_tick_labels,
     fit_outside_legend,
+    fit_placed,
     keep_on_page,
 )
 from quantized.calc.figure_legend_seat import seat_before_layout
@@ -340,7 +341,7 @@ def render_polar_figure(
         leg = ax.get_legend()
         dragged = hasattr(leg, "_qz_hand")  # it places itself: figure_legend_hand
         if dragged:
-            fit_outside_legend(fig, leg, placed=True)
+            fit_placed(fig, leg)
         above = getattr(leg, "_qz_above", None) is not None
         if above:
             seat_before_layout(fig, fig.tight_layout)  # the layout then leaves it room

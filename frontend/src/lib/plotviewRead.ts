@@ -8,7 +8,7 @@ import { sanitizePageSetup } from "./pagesetup";
 import { boolViewFields, sanitizeLegendSize, sanitizeRegionShades, sanitizeStatMarksByMode, sanitizeStatPicks, uniqueIds } from "./plotviewSanitize";
 import { axisScaleOrDefault, y2ScaleOrDefault } from "./plotviewAxis";
 import { frameOf } from "./panelFrame";
-import { LEGEND_POS, fontStyleOrNull, isRange, legendPlaceOrNull, legendXYOrNull, sanitizeAnnotations, sanitizeRefLines, sanitizeShapes } from "./plotviewDecor";
+import { LEGEND_POS, fontStyleOrNull, isRange, legendFrameXYOrNull, legendPlaceOrNull, sanitizeAnnotations, sanitizeRefLines, sanitizeShapes } from "./plotviewDecor";
 import { axisLabelOffsetsOrDefault, axisLabelStylesOrDefault, sanitizeInset } from "./plotviewDecorRead";
 import type { LegendLook } from "./legendLookRead";
 import type { MoreLegend } from "./moreLegends";
@@ -60,7 +60,7 @@ export function sanitizePlotView(v: unknown): PlotView {
     legendXY: legendPlaceOrNull(o.legendXY),
     legendSize: sanitizeLegendSize(o.legendSize),
     // Same fraction shape + clamp-not-drop convention as `legendXY` (decode #52).
-    legendFrameXY: legendXYOrNull(o.legendFrameXY, true),
+    legendFrameXY: legendFrameXYOrNull(o.legendFrameXY),
     legendTitle: typeof o.legendTitle === "string" ? o.legendTitle : null,
     // Graph layers: every reader validates each in full (lib/graphLayers.sanitizeLayers).
     inset: sanitizeInset(o.inset), layers: Array.isArray(o.layers) ? o.layers : [],

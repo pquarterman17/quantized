@@ -1,7 +1,8 @@
 // Moving the legend box by hand: a drag that starts anywhere on it that is not a draggable row (rows move it through
-// their own drag, store/legendDragTargets), and Shift+arrows on a focused row. The place is written inside the plot
-// frame (or to a corner position when dropped near one), or in the margin when pushed out past the frame; a drag is
-// ONE undo step, Escape puts the box back. Lazy.
+// their own drag, store/legendDragTargets), and Shift+arrows on a focused row. Dropped near a corner position, it takes
+// that corner; anywhere else, inside the plot frame or out of it, it is kept as a hand placement against the frame
+// (lib/legendHand). The first placement can re-lay the plot out, so every way of moving the box ends in `settle`. A drag
+// is ONE undo step, Escape puts the box back. Lazy: loaded through lib/legendDrag.
 
 import { setActiveGestureCancel } from "../lib/gestureCancel";
 import { handPlace } from "../lib/legendHand";
@@ -20,25 +21,27 @@ const current = (): Place => {
 };
 
 /** The store fields that put `box`'s top-left at client point `(left, top)`, and where it then stands (client px). A
- *  box reaching more than `slack` px out of the plot frame goes to the margin, as fractions of the stage; so does one on
- *  a stage with no frame (a polar plot). */
-export function legendPlaceAt(box: HTMLElement, left: number, top: number, slack = SNAP_PX): { patch: Place; rect: Box } | null {
+ *  box reaching more than `slack` px out of the plot frame is not snapped to anything; one off the stage is brought back
+ *  to it. `legendPos`: the corner setting to leave as it is (a free place never changes it). */
+export function legendPlaceAt(box: HTMLElement, left: number, top: number, slack = SNAP_PX, legendPos = current().legendPos): { patch: Place; rect: Box } | null {
   const stage = box.parentElement;
-  const over = stage?.querySelector(".u-over")?.getBoundingClientRect();
+  const over = stage?.querySelector(".u-over")?.getBoundingClientRect(); // none on a polar plot
   const outer = stage?.getBoundingClientRect();
   if (!stage || !outer?.width || !outer.height) return null;
-  const size = box.getBoundingClientRect();
-  const { legendPos } = current();
-  if (!over?.width || pastFrame({ left, top, width: size.width, height: size.height }, over, slack)) {
-    const at = { left: outer.left + clamp01((left - outer.left) / outer.width) * outer.width, top: outer.top + clamp01((top - outer.top) / outer.height) * outer.height };
-    const xy = handPlace(at.left, at.top, size.width, size.height, stage);
-    return { rect: { ...at, width: size.width, height: size.height }, patch: { legendPos, legendXY: xy, legendFrameXY: null } };
+  const { width, height } = box.getBoundingClientRect();
+  let at = { left, top };
+  if (!over?.width || pastFrame({ left, top, width, height }, over, slack)) {
+    at = { left: outer.left + clamp01((left - outer.left) / outer.width) * outer.width, top: outer.top + clamp01((top - outer.top) / outer.height) * outer.height };
+  } else {
+    const to = placeLegend({ left, top, width, height }, over);
+    at = { left: to.left, top: to.top };
+    if ("corner" in to) {
+      // Preview a north corner where it will be drawn: below the floating toolbar, where there is one.
+      const tools = to.corner.startsWith("n") && stage.querySelector(":scope > .qzk-float-tools");
+      return { patch: { legendPos: to.corner, legendXY: null, legendFrameXY: null }, rect: { left: at.left, top: tools ? Math.max(at.top, outer.top + BELOW_TOOLS_PX) : at.top, width, height } };
+    }
   }
-  const at = placeLegend({ left, top, width: size.width, height: size.height }, over);
-  const patch: Place = "corner" in at ? { legendPos: at.corner, legendXY: null, legendFrameXY: null } : { legendPos, legendXY: null, legendFrameXY: at.xy };
-  // Preview a north corner where it will be drawn: below the floating toolbar, where there is one.
-  const tools = "corner" in at && at.corner.startsWith("n") && stage.querySelector(":scope > .qzk-float-tools");
-  return { patch, rect: { left: at.left, top: tools ? Math.max(at.top, outer.top + BELOW_TOOLS_PX) : at.top, width: size.width, height: size.height } };
+  return { rect: { ...at, width, height }, patch: { legendPos, legendXY: handPlace(at.left, at.top, width, height, stage), legendFrameXY: null } };
 }
 
 /** Write `next` as one undo step (nothing when the box did not move). `before` is restored first, so the step's
@@ -52,15 +55,17 @@ export function commitLegendPlace(next: Place, before: Place = current()): void 
 
 let settling = 0;
 
-/** The first placement of a drag can re-lay the plot out (the box leaves the outside column), which changes the frame and
- *  the box it was worked out from. Place again for a few frames, so the box ends where the pointer holds it, also after a
- *  one-move flick that is already let go. */
-function settle(box: HTMLElement, left: number, top: number, passes = 8): void {
+/** The first placement of a move can re-lay the plot out (the box leaves the outside column), which changes the frame and
+ *  the box it was worked out from. What is kept is the pointer: `place` works the stored place out again from the layout
+ *  of the moment, for a few frames. It stops when anything else has set the legend since (undo, reset, another move). */
+export function settle(place: () => Place | null | undefined, passes = 12): void {
   cancelAnimationFrame(settling);
+  const mine = JSON.stringify(current());
   settling = requestAnimationFrame(() => {
-    const at = legendPlaceAt(box, left, top);
-    if (at && JSON.stringify(at.patch) !== JSON.stringify(current())) useApp.setState(at.patch);
-    if (passes) settle(box, left, top, passes - 1);
+    if (JSON.stringify(current()) !== mine) return;
+    const next = place();
+    if (next && JSON.stringify(next) !== mine) useApp.setState(next);
+    if (passes) settle(place, passes - 1);
   });
 }
 
@@ -70,15 +75,16 @@ export function dragLegend(press: { x: number; y: number }, box: HTMLElement): v
   const start = box.getBoundingClientRect();
   const [gx, gy] = [press.x - start.left, press.y - start.top]; // the box keeps this grip under the pointer
   const before = current();
-  let next: Place | null = null;
+  let at: (() => Place | undefined) | null = null; // the box where the pointer last held it
   const move = (e: MouseEvent) => {
     // A click with a little hand jitter is not a drag (it must not spoil the double-click that opens the popup).
-    if (!next && Math.hypot(e.clientX - press.x, e.clientY - press.y) < DRAG_PX) return;
-    const at = legendPlaceAt(box, e.clientX - gx, e.clientY - gy);
-    if (!at) return;
-    next = at.patch;
+    if (!at && Math.hypot(e.clientX - press.x, e.clientY - press.y) < DRAG_PX) return;
+    const [left, top] = [e.clientX - gx, e.clientY - gy];
+    at = () => legendPlaceAt(box, left, top, SNAP_PX, before.legendPos)?.patch;
+    const next = at();
+    if (!next) return;
     useApp.setState(next);
-    settle(box, e.clientX - gx, e.clientY - gy);
+    settle(at);
   };
   const stop = () => {
     doc.removeEventListener("mousemove", move);
@@ -87,7 +93,9 @@ export function dragLegend(press: { x: number; y: number }, box: HTMLElement): v
   };
   const up = () => {
     stop();
-    if (next) commitLegendPlace(next, before);
+    if (!at) return;
+    commitLegendPlace(at() ?? current(), before); // what stands on screen
+    settle(at);
   };
   doc.addEventListener("mousemove", move);
   doc.addEventListener("mouseup", up);
@@ -101,9 +109,11 @@ export function dragLegend(press: { x: number; y: number }, box: HTMLElement): v
 /** Shift+arrow on the legend: move it by `(dx, dy)` px. A run of presses is one undo step. */
 export function nudgeLegend(box: HTMLElement, dx: number, dy: number): void {
   const r = box.getBoundingClientRect();
-  // Past the snap distance in one press, so a box standing in a corner can leave it.
-  const at = legendPlaceAt(box, r.left + dx, r.top + dy, 0); // no snap distance to overshoot: a press past the frame leaves it
-  if (!at || JSON.stringify(at.patch) === JSON.stringify(current())) return;
+  // No snap distance to overshoot: a press past the frame leaves it, and one press leaves a corner.
+  const at = () => legendPlaceAt(box, r.left + dx, r.top + dy, 0)?.patch;
+  const next = at();
+  if (!next || JSON.stringify(next) === JSON.stringify(current())) return;
   useApp.getState().recordHistoryCoalesced("move legend", "legend:nudge");
-  useApp.setState(at.patch);
+  useApp.setState(next);
+  settle(at);
 }

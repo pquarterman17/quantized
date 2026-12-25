@@ -32,6 +32,13 @@ def screen_to_hand(left: float, top: float, w: float, h: float) -> tuple[list[fl
     return [left + px * w, top + py * h], [px, py]
 
 
+def _drawn(axis: Any) -> list[Any]:
+    """The tick labels drawn: matplotlib keeps one for a tick just past the limits too."""
+    lo, hi = sorted(axis.get_view_interval())
+    pairs = zip(axis.get_majorticklocs(), axis.get_majorticklabels(), strict=False)
+    return [t for at, t in pairs if lo - 1e-9 <= at <= hi + 1e-9]
+
+
 @pytest.fixture
 def boxes(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[dict[str, Any]]]:
     """Every first legend drawn: its box as frame fractions, in pixels, and the page."""
@@ -50,7 +57,7 @@ def boxes(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[dict[str, Any]]]:
         texts = [*self.figure.texts]
         for ax in self.figure.axes:
             texts += [ax.title, ax.xaxis.label, ax.yaxis.label]
-            texts += [*ax.get_xticklabels(), *ax.get_yticklabels()] if ax.axison else []
+            texts += [*_drawn(ax.xaxis), *_drawn(ax.yaxis)] if ax.axison else []
         covered = [
             t.get_text()
             for t in texts
@@ -86,7 +93,7 @@ def boxes(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[dict[str, Any]]]:
 
 def _hand(left: float, top: float, w: float = SIZE[0], h: float = SIZE[1]) -> dict[str, Any]:
     anchor, pin = screen_to_hand(left, top, w, h)
-    return {"show": True, "loc": "hand", "anchor": anchor, "pin": pin}
+    return {"show": True, "loc": "axes", "anchor": anchor, "pin": pin}
 
 
 def _single(legend: dict[str, Any], series: Any, page: tuple[float, float], **kw: Any) -> None:
@@ -156,9 +163,9 @@ def test_inside_placements(
         renderer(_hand(left, top), series, page)
         box = boxes[-1]
         assert box["on_page"], (left, top)
-        if renderer is not _polar:  # a polar box steps sideways off the angle labels
+        if renderer is not _polar:  # a polar box steps off the angle labels
             _check_axis(box["left"], box["right"], left, SIZE[0], box["on_page"])
-        _check_axis(box["top"], box["bottom"], top, SIZE[1], box["on_page"])
+            _check_axis(box["top"], box["bottom"], top, SIZE[1], box["on_page"])
 
 
 @pytest.mark.parametrize("renderer", RENDERERS, ids=lambda f: f.__name__.strip("_"))
@@ -192,7 +199,7 @@ def test_the_old_wire_put_a_top_placement_at_the_bottom(boxes: list[dict[str, An
 
 @pytest.mark.parametrize(
     "bad",
-    [{"anchor": [0.1, 0.1]}, {"anchor": [0.1], "pin": [0, 0]}, {"anchor": [0, 0], "pin": [2, 0]}],
+    [{"anchor": [0.1], "pin": [0, 0]}, {"anchor": [0, 0], "pin": [2, 0]}, {"pin": [0, 0]}],
 )
 def test_a_hand_place_without_anchor_and_pin_gets_the_automatic_place(
     boxes: list[dict[str, Any]], bad: dict[str, Any]
@@ -200,7 +207,7 @@ def test_a_hand_place_without_anchor_and_pin_gets_the_automatic_place(
     for renderer in (_single, _polar):
         renderer({"show": True, "loc": "auto"}, TWO, PAGES[1])
         auto = boxes[-1]
-        renderer({"show": True, "loc": "hand", **bad}, TWO, PAGES[1])
+        renderer({"show": True, "loc": "axes", **bad}, TWO, PAGES[1])
         assert boxes[-1]["left"] == pytest.approx(auto["left"])
         assert boxes[-1]["top"] == pytest.approx(auto["top"])
 
@@ -220,7 +227,7 @@ def test_a_box_standing_on_the_frame_line_stays_outside(
 ) -> None:
     if renderer is _broken and side == "left":  # left of the last segment is the row itself
         return
-    renderer({"show": True, "loc": "hand", "anchor": anchor, "pin": pin}, TWO, PAGES[1])
+    renderer({"show": True, "loc": "axes", "anchor": anchor, "pin": pin}, TWO, PAGES[1])
     box = boxes[-1]
     assert box["on_page"]
     edge = {"above": "bottom", "below": "top", "right": "left", "left": "right"}[side]
@@ -242,7 +249,7 @@ def test_a_tall_hand_legend_is_reflowed_and_leaves_the_plot_its_size(
 ) -> None:
     _single({"show": True, "loc": "auto"}, MANY, page)
     auto = boxes[-1]
-    _single({"show": True, "loc": "hand", "anchor": anchor, "pin": pin}, MANY, page)
+    _single({"show": True, "loc": "axes", "anchor": anchor, "pin": pin}, MANY, page)
     assert boxes[-1]["on_page"]
     assert boxes[-1]["frame_h"] >= 0.9 * auto["frame_h"]
 
@@ -256,7 +263,7 @@ def test_a_tall_hand_legend_is_reflowed_and_leaves_the_plot_its_size(
 def test_a_broken_axis_makes_room_for_a_legend_outside(
     boxes: list[dict[str, Any]], page: tuple[float, float], anchor: list[float], pin: list[int]
 ) -> None:
-    legend = {"show": True, "loc": "hand", "anchor": anchor, "pin": pin}
+    legend = {"show": True, "loc": "axes", "anchor": anchor, "pin": pin}
     _broken(legend, TWO, page)
     render_figure(
         X, TWO, fmt="png", width_in=page[0], height_in=page[1], title="A title",
@@ -268,7 +275,7 @@ def test_a_broken_axis_makes_room_for_a_legend_outside(
 
 
 def test_a_broken_axis_measures_against_the_last_segment(boxes: list[dict[str, Any]]) -> None:
-    _broken({"show": True, "loc": "hand", "anchor": [0.02, 0.02], "pin": [0, 0]}, TWO, PAGES[1])
+    _broken({"show": True, "loc": "axes", "anchor": [0.02, 0.02], "pin": [0, 0]}, TWO, PAGES[1])
     assert boxes[-1]["x0"] > 0.5  # the screen draws it in the last panel
     assert boxes[-1]["left"] == pytest.approx(0.02, abs=_TOL)
 
@@ -315,6 +322,101 @@ def test_a_dragged_polar_legend_with_no_width_left_steps_past_the_angle_label(
     boxes: list[dict[str, Any]], page: tuple[float, float], place: str
 ) -> None:
     anchor, pin = DRAGGED[place]
-    _polar({"show": True, "loc": "hand", "anchor": anchor, "pin": pin}, MOMENTS, page)
+    _polar({"show": True, "loc": "axes", "anchor": anchor, "pin": pin}, MOMENTS, page)
     assert boxes[-1]["angles"] == []
     assert boxes[-1]["on_page"]
+
+
+@pytest.mark.parametrize("page", [(3.4, 3.0), (7.0, 4.5), (10.0, 7.0)], ids=lambda p: f"{p[0]}in")
+@pytest.mark.parametrize("renderer", [_single, _y2, _broken], ids=lambda f: f.__name__)
+@pytest.mark.parametrize("rows", [9, 16, 25])
+@pytest.mark.parametrize(
+    ("anchor", "pin"),
+    [([0.3, -0.04], [0, 1]), ([0.3, 1.02], [0, 0]), ([1.03, 0.0], [0, 0]), ([1.02, 1.05], [0, 0])],
+    ids=["above", "below", "right", "corner"],
+)
+def test_room_for_a_tall_legend_never_fails_nor_crushes_the_plot(
+    boxes: list[dict[str, Any]],
+    renderer: Any,
+    page: tuple[float, float],
+    rows: int,
+    anchor: list[float],
+    pin: list[int],
+) -> None:
+    renderer({"show": True, "loc": "axes", "anchor": anchor, "pin": pin}, MANY[:rows], page)
+    assert boxes[-1]["on_page"]
+    assert boxes[-1]["frame_h"] >= 0.2
+
+
+@pytest.mark.parametrize("page", [(3.4, 3.0), (7.0, 4.5)], ids=lambda p: f"{p[0]}in")
+@pytest.mark.parametrize("loc", ["hand", "outside"])
+def test_a_reflow_keeps_the_title_and_the_look(
+    monkeypatch: pytest.MonkeyPatch, page: tuple[float, float], loc: str
+) -> None:
+    seen: list[tuple[str, list[tuple[str, str]], int]] = []
+    original = Legend.draw
+
+    def draw(self: Legend, renderer: Any) -> None:
+        original(self, renderer)
+        texts = [(str(t.get_color()), str(t.get_fontweight())) for t in self.get_texts()]
+        seen.append((self.get_title().get_text(), texts, int(self._ncols)))
+
+    draw._supports_rasterization = True  # type: ignore[attr-defined]
+    monkeypatch.setattr(Legend, "draw", draw)
+    legend: dict[str, Any] = {"show": True, "title": "Sample"}
+    if loc == "hand":
+        legend |= {"loc": "axes", "anchor": [1.03, 0.0], "pin": [0, 0]}
+    else:
+        legend |= {"loc": "auto"}
+    fonts = {"legend": {"color": "#cc0000", "bold": True}}
+    render_figure(
+        X, MANY, fmt="png", width_in=page[0], height_in=page[1],
+        overrides={"legend": legend, "text_fonts": fonts},
+    )
+    title, texts, columns = seen[-1]
+    assert columns > 1  # it was reflowed
+    assert title == "Sample"
+    assert set(texts) == {("#cc0000", "bold")}
+
+
+@pytest.mark.parametrize("renderer", [_single, _broken], ids=lambda f: f.__name__)
+@pytest.mark.parametrize("page", [(3.4, 3.0), (7.0, 4.5)], ids=lambda p: f"{p[0]}in")
+def test_a_wide_legend_inside_the_frame_takes_fewer_columns(
+    boxes: list[dict[str, Any]], renderer: Any, page: tuple[float, float]
+) -> None:
+    six = BIG + [("a long measured channel name 5", np.sin(X) + 3)]
+    legend = {"show": True, "loc": "axes", "anchor": [0.015, 0.017], "pin": [0, 0]}
+    renderer({**legend, "columns": 3}, six, page)
+    box = boxes[-1]
+    assert box["on_page"]
+    if not (renderer is _broken and page == (3.4, 3.0)):  # there a panel is narrower than a name
+        assert box["right"] <= 1.0 + _TOL
+    assert box["covered"] == []
+
+
+@pytest.mark.parametrize("page", [(6.0, 4.0), (7.0, 4.5), (10.0, 7.0)], ids=lambda p: f"{p[0]}in")
+@pytest.mark.parametrize("rows", [8, 12, 16])
+@pytest.mark.parametrize(
+    ("anchor", "pin"), [([0.015, 0.017], [0, 0]), ([0.985, 0.017], [1, 0])], ids=["nw", "ne"]
+)
+def test_a_tall_polar_legend_steps_clear_without_shrinking(
+    monkeypatch: pytest.MonkeyPatch,
+    boxes: list[dict[str, Any]],
+    page: tuple[float, float],
+    rows: int,
+    anchor: list[float],
+    pin: list[int],
+) -> None:
+    sizes: list[float] = []
+    inner = Legend.draw
+
+    def draw(self: Legend, renderer: Any) -> None:
+        inner(self, renderer)
+        sizes.append(float(self.get_texts()[0].get_fontsize()))
+
+    draw._supports_rasterization = True  # type: ignore[attr-defined]
+    monkeypatch.setattr(Legend, "draw", draw)
+    _polar({"show": True, "loc": "axes", "anchor": anchor, "pin": pin}, MANY[:rows], page)
+    assert boxes[-1]["angles"] == []
+    assert boxes[-1]["on_page"]
+    assert sizes[-1] == pytest.approx(9.0)

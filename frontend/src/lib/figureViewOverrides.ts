@@ -37,7 +37,7 @@ import { useApp } from "../store/useApp";
 
 /** Screen-parity overrides (MAIN #18): annotations (with their pointer-tool
  *  `size` override) + the legend's screen position — free `legendXY`
- *  maps to `loc: "hand"` (`lib/legendHandWire.ts`); a
+ *  maps to `loc: "axes"` (`lib/legendHandWire.ts`); a
  *  corner `legendPos` maps through `legendPosToLoc`. A page-anchored
  *  annotation (MAIN #21) carries `anchor: "page"` through so the backend
  *  renders it as figure-fraction placement instead of axes-data coords —
@@ -85,7 +85,7 @@ datasets: readonly Dataset[] = useApp.getState().datasets,
   const legendTitle = st.legendTitle ? { title: st.legendTitle } : {};
   // Precedence matches the screen (decode #52): a frame anchor (`legendFrameXY`,
   // an AXES fraction — `loc: "axes"`, exact via ax.transAxes) beats a free
-  // position (`legendXY` → `loc: "hand"`, lib/legendHandWire.ts), which beats
+  // position (`legendXY` → `loc: "axes"`, lib/legendHandWire.ts), which beats
   // the corner preset.
   const legend: FigureOverrides["legend"] = st.showLegend
     ? st.legendFrameXY

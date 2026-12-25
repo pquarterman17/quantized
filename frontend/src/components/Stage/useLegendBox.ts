@@ -1,9 +1,9 @@
 import { useRef, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 
+import { dragLegendBox } from "../../lib/legendDrag";
 import type { LegendXY } from "../../lib/legendHand";
 import { frameAnchorStyle } from "../../lib/uplotFrameVars";
 import { openFigureDialog } from "../../store/figureDialogs";
-import { dragLegend } from "../../store/legendMove";
 import { useApp, type PlotTool } from "../../store/useApp";
 
 const OWN_DRAG = ".it[data-live], button, input, [class*='qzk-legend-resize'], [role='menu']";
@@ -22,7 +22,7 @@ export function useLegendBox(tool: PlotTool) {
     const box = boxRef.current;
     if (tool !== "pointer" || e.button !== 0 || !box || (e.target as HTMLElement).closest(OWN_DRAG)) return;
     e.preventDefault();
-    dragLegend({ x: e.clientX, y: e.clientY }, box);
+    dragLegendBox({ x: e.clientX, y: e.clientY }, box);
   };
 
   // A row's swatch and label handle their own double-click (PlotLegend). Everything else on
@@ -43,9 +43,10 @@ export function useLegendBox(tool: PlotTool) {
 /** A free position's CSS: a hand placement pins the box's recorded edge to the plot frame (the stage where there is none). */
 function freeStyle(xy: LegendXY): CSSProperties {
   const [x, y, px, py] = xy;
-  // `max-content`: a free box is as wide as its rows wherever it stands (a saved size still wins)
-  const style: Record<string, string | number> = { left: "auto", right: "auto", top: "auto", bottom: "auto", width: "max-content" };
+  const style: Record<string, string | number> = { left: "auto", right: "auto", top: "auto", bottom: "auto" };
+  // An older save is drawn as the release that wrote it drew it; `--lg-k`: the export measures this box.
   if (px === undefined) return { ...style, left: `${x * 100}%`, top: `${y * 100}%`, "--lg-k": String(xy) } as CSSProperties;
+  style.width = "max-content"; // a hand-placed box is as wide as its rows wherever it stands (a saved size wins)
   const at = (near: string, far: string, size: string, f: number, p: number) => {
     const v = `calc(var(--qz-frame-${near}, 0px) + var(--qz-frame-${size}, 100%) * ${f})`;
     style[p ? far : near] = p ? `calc(100% - ${v})` : v;

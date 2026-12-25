@@ -64,7 +64,7 @@ from quantized.calc.figure_legend_order import (
     preset_legend_kwargs,
     tag_series_slots,
 )
-from quantized.calc.figure_legend_outside import fit_outside_legend
+from quantized.calc.figure_legend_outside import fit_placed
 from quantized.calc.figure_legend_seat import seat_row_legend, span_row
 from quantized.calc.figure_marks import BREAK_MARKS_NOT_DRAWN, warn_marks_not_drawn
 from quantized.calc.figure_overlay_scale import tag_overlay
@@ -362,9 +362,11 @@ def render_breaks_impl(
         reserve_title_room(fig, sup, fonts)  # a big plot title shrinks the plot, never overlaps it
     dragged = axes[-1].get_legend()
     if hasattr(dragged, "_qz_hand"):  # above, below or right of the plot: it gets room there
-        fit_outside_legend(fig, dragged, placed=True)
+        fit_placed(fig, dragged, list(axes))
         if not ov.get("margins"):
             make_room(fig, dragged)
+            if x_title is not None:  # the row may have moved: its title stays under its middle
+                x_title.set_x((fig.subplotpars.left + fig.subplotpars.right) / 2)
     seat_row_legend(fig, sup, placed=bool(ov.get("margins")))  # a legend above the whole row
     keep_ylabel_clear(fig, axes[0].yaxis.label, sup)  # a gap under the plot title
     keep_xlabel_clear(fig, axes, x_title)  # a title over the tick labels is raised clear of them

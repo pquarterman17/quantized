@@ -55,7 +55,37 @@ describe("a drag that changes the layout under the box", () => {
     document.dispatchEvent(new MouseEvent("mousemove", { clientX: 305, clientY: 205 }));
     document.dispatchEvent(new MouseEvent("mouseup"));
     vi.advanceTimersByTime(500);
-    expect(useApp.getState().legendFrameXY).toEqual([(300 - 50) / 700, (200 - 40) / 400]);
+    // one stored form for a place set by hand, inside the frame too: where the pointer let go
+    expect(useApp.getState().legendXY).toEqual([300 / 800, 200 / 500, 0, 0]);
+    expect(useApp.getState().legendFrameXY).toBeNull();
     vi.useRealTimers();
+  });
+
+  it("settles a nudge and a release against the layout of the moment", () => {
+    vi.useFakeTimers();
+    const box = stage(300, 200);
+    let width = 100;
+    box.getBoundingClientRect = () => rect(300, 200, width, 50)();
+    nudgeLegend(box, 16, 0);
+    width = 300; // the box re-flows once it is free: it then hangs by its right edge
+    vi.advanceTimersByTime(500);
+    expect(useApp.getState().legendXY).toEqual([616 / 800, 200 / 500, 1, 0]);
+    vi.useRealTimers();
+  });
+
+  it("does not place the box again once it was undone or reset", () => {
+    vi.useFakeTimers();
+    const box = stage(300, 200);
+    nudgeLegend(box, 16, 0);
+    useApp.setState({ legendXY: null });
+    vi.advanceTimersByTime(500);
+    expect(useApp.getState().legendXY).toBeNull();
+    vi.useRealTimers();
+  });
+
+  it("leaves the corner setting alone for a free place", () => {
+    useApp.setState({ legendPos: "sw" });
+    expect(legendPlaceAt(stage(300, 200), 300, 200)?.patch.legendPos).toBe("sw");
+    expect(legendPlaceAt(stage(300, 200), 690, 200)?.patch.legendPos).toBe("sw");
   });
 });

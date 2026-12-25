@@ -277,3 +277,6 @@ export function sanitizeRefLines(value: unknown): RefLine[] {
   }
   return lines;
 }
+
+/** THE reader of a saved `legendFrameXY`: its "above the frame" form `[align, -columns]` passes. */
+export const legendFrameXYOrNull = (v: unknown): [number, number] | null => legendXYOrNull(v, true);

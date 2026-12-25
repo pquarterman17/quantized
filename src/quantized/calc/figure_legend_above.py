@@ -28,9 +28,10 @@ _LOCS = {0.0: "lower left", 0.5: "lower center", 1.0: "lower right"}
 
 def is_above(legend: Mapping[str, Any] | None) -> bool:
     """Whether a legend override stands above its axes."""
-    if not legend or legend.get("loc") != "axes":
-        return False
-    return float((legend.get("anchor") or (0, 0))[1]) <= -1
+    if not legend or legend.get("loc") != "axes" or legend.get("pin") is not None:
+        return False  # with a pin it is a place set by hand, not this form
+    anchor = legend.get("anchor") or (0, 0)
+    return len(anchor) == 2 and float(anchor[1]) <= -1
 
 
 def above_kwargs(legend: Mapping[str, Any]) -> dict[str, Any]:

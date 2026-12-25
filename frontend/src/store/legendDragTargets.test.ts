@@ -51,6 +51,6 @@ describe("a legend row dragged over the plot", () => {
     expect(legendDrag()?.moving).toBe(true);
     fire("drop", 400, 200);
     expect(stageDrop).not.toHaveBeenCalled();
-    expect(useApp.getState().legendFrameXY).not.toBeNull();
+    expect(useApp.getState().legendXY).toHaveLength(4);
   });
 });
