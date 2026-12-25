@@ -2,7 +2,7 @@
 // F6 / Shift+F6 cycle focus through the windows (WORKSPACE_LAYOUT_PLAN
 // "Keyboard and accessibility", D13): Library, then the left stack (top to
 // bottom), the centre (left to right), the right stack, the bottom (left to
-// right) and the floating windows (back to front). Focus lands on the
+// right), the floating windows (back to front) and the Action bar. Focus lands on the
 // window's title bar (`focusTitleBar`); Tab enters it.
 // F6 is free in the app's shortcut map; it is claimed only while windows mode
 // is on (this hook lives in the lazy host) and, like every app shortcut, never
@@ -10,25 +10,35 @@
 
 import { useEffect } from "react";
 
+import { activate } from "../../../lib/windowLayout/ops";
+
 import { isModalOpen, listenForAppShortcuts } from "../../../lib/appShortcuts";
 import { isEditingTarget } from "../../../lib/editingTarget";
 import type { WindowLayoutV1, WindowRef } from "../../../lib/windowLayout/types";
-import { canPlotBesideData, focusRef, isShown, plotBesideDataWindows, plotIdOf, plotWindowOf } from "../../../store/windowLayoutActions";
+import { applyLayout, canPlotBesideData, focusRef, isShown, plotBesideDataWindows, plotIdOf, plotWindowOf } from "../../../store/windowLayoutActions";
+import { useActionBar } from "../../../store/actionBar";
 import { closeFromChrome } from "./chromeActions";
 import { cycleTarget, readingOrder } from "./layoutGeometry";
 import { isSingleWindow, popOutOf } from "../../../store/popouts";
 
-type Stop = WindowRef | "library";
+type Stop = WindowRef | "library" | "bar";
 
 const FRAME = "[data-wl-window], .qzk-plotwin, [data-tool-window]";
 
-/** The window (or the Library) that holds `el`, if any. */
+/** The window (or the Library, or the Action bar) that holds `el`, if any. */
 export function stopOf(el: Element | null): Stop | null {
   if (!el) return null;
   if (el.closest(".qzk-library")) return "library";
+  if (el.closest(".qzk-actionbar")) return "bar";
   const frame = el.closest(FRAME);
   const ref = frame?.querySelector("[data-wl-focus]")?.getAttribute("data-wl-focus");
   return (ref as WindowRef | undefined) ?? null;
+}
+
+/** The window a key pressed at `el` acts on: from the Action bar, the window the bar acts on. */
+export function windowAt(el: Element | null): Exclude<Stop, "bar"> | null {
+  const stop = stopOf(el);
+  return stop === "bar" ? (useActionBar.getState().target.ref as WindowRef | null) : stop;
 }
 
 const TITLE_BARS = ".qzk-wl-title, .qzk-plotwin-titlebar, .qzk-win-title";
@@ -44,6 +54,12 @@ export function focusTitleBar(ref: WindowRef): boolean {
     return true;
   }
   const mark = document.querySelector<HTMLElement>(`[data-wl-focus="${CSS.escape(ref)}"]`);
+  // Behind another tab: bring it forward, then focus it once it is shown.
+  if (mark?.closest("[hidden]")) {
+    applyLayout((l) => activate(l, ref));
+    focusTitleBarSoon(ref);
+    return true;
+  }
   const bar = mark?.closest<HTMLElement>(TITLE_BARS) ?? mark;
   if (!bar) return false;
   if (!bar.hasAttribute("tabindex")) bar.tabIndex = -1;
@@ -67,6 +83,10 @@ function focusStop(stop: Stop): void {
     lib?.querySelector<HTMLElement>('[tabindex="0"], input, button')?.focus();
     return;
   }
+  if (stop === "bar") {
+    document.querySelector<HTMLElement>(".qzk-actionbar [data-bar-stop][tabindex='0']")?.focus(); // own-document: main-only (the bar is App's row)
+    return;
+  }
   focusRef(stop);
   focusTitleBar(stop);
 }
@@ -88,7 +108,7 @@ export function useLayoutKeyboard(layout: WindowLayoutV1 | null, libraryShown: b
         return;
       }
       if (e.key !== "F6" || e.ctrlKey || e.metaKey || e.altKey) return;
-      const order: Stop[] = [...(libraryShown ? (["library"] as const) : []), ...readingOrder(layout, (r) => isShown(layout, r))];
+      const order: Stop[] = [...(libraryShown ? (["library"] as const) : []), ...readingOrder(layout, (r) => isShown(layout, r)), "bar"];
       const next = cycleTarget(order, stopOf(document.activeElement), e.shiftKey ? -1 : 1);
       if (!next) return;
       e.preventDefault();
@@ -105,7 +125,7 @@ export function useCloseWindowKey(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.altKey || e.key.toLowerCase() !== "w" || isModalOpen() || isEditingTarget(e.target)) return;
-      const stop = stopOf(document.activeElement);
+      const stop = windowAt(document.activeElement);
       const id = stop && stop !== "library" ? plotIdOf(stop) : null;
       const kind = id === null ? undefined : plotWindowOf(id)?.kind;
       if (!stop || stop === "library" || !kind || kind === "plot") return; // a plot is the focused window: the menu's handler closes it

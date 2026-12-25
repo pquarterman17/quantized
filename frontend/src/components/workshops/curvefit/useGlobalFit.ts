@@ -75,7 +75,7 @@ import { isMultiModel, memberSpec, modelOfMember, unionModel } from "./globalMem
 import { wholeSheetRowsRefusal } from "../../../lib/curveRowsGate";
 
 /** The model to fit: a registry model, or a saved equation (`equation` set). */
-export type GlobalModel = Pick<FitModel, "name" | "paramNames" | "p0" | "lb" | "ub"> & { equation?: string };
+export type GlobalModel = Pick<FitModel, "name" | "paramNames" | "p0" | "lb" | "ub" | "hold"> & { equation?: string };
 
 export interface GlobalFitRun {
   fit: GlobalFitResult;
@@ -341,7 +341,7 @@ export function useGlobalFit(baseModel: GlobalModel | null, catalog: readonly Fi
           mode === "compare" && !shared.some(Boolean) ? model.paramNames.map(() => true) : shared,
           members.length,
         ),
-        ...(multi ? {} : holdWire(rows, parsed, edited)),
+        ...(multi ? {} : holdWire(rows, parsed, edited, model.hold)),
         ...(multi ? {} : { lower: boundsForWire(parsed.lower), upper: boundsForWire(parsed.upper) }),
       };
       const { job_id } = await (mode === "compare" ? compareDatasetsJob(req) : globalFitJob(req));

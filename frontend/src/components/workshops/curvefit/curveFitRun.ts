@@ -21,6 +21,7 @@ import { activeCorrectionNames, fitSpecFrom, fullPlottedX } from "../../../lib/f
 import { bindFitRowIdentity } from "../../../lib/fitRowIdentity";
 import { autoStartRows, boundsForWire, rowsAreDefault, type FitParamRow } from "../../../lib/fitParams";
 import { dyForFit, weightRequestFields } from "../../../lib/fitweights";
+import { holdsChosen } from "../../../lib/fitHolds";
 import { fitResolution, sansQRefusal, smearingSentence } from "../../../lib/fitResolution";
 import { useAnalysisSelection, toolSelectionOf } from "../../../store/analysisSelection";
 import { rememberCurveFitOverlay } from "../../../store/curveFitOverlay";
@@ -137,7 +138,7 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
           lower: parsed.lower,
           upper: parsed.upper,
           // Sent whenever something is tied: omitted, the server would apply the model's own holds.
-          ...(parsed.fixed.some(Boolean) || parsed.constraints ? { fixed: parsed.fixed } : {}),
+          ...(holdsChosen(parsed.fixed, model?.hold) || parsed.constraints ? { fixed: parsed.fixed } : {}),
           ...(parsed.constraints ? { constraints: parsed.constraints } : {}),
         }
       : {}),
@@ -192,6 +193,8 @@ export async function fitOnce(a: FitRunArgs): Promise<Fitted | null> {
       ? { p0: parsed.p0, lower: boundsForWire(parsed.lower), upper: boundsForWire(parsed.upper), fixed: parsed.fixed, ...(parsed.constraints ? { constraints: parsed.constraints } : {}) }
       : undefined,
   );
+  // All-free flags too when the model holds by default (fitSpecFrom keeps only a held set).
+  if (custom && holdsChosen(parsed.fixed, model?.hold)) spec.fixed = parsed.fixed;
   // Same recipe into the typed step (#6) so a template/pipeline batch replays
   // THESE channels + weighting, and the pipeline view can edit the model
   // without losing the provenance.

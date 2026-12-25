@@ -7,6 +7,7 @@ import { writeFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { popOut as moveOut } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -22,7 +23,7 @@ type St = any; // the store, driven directly
 type Q = { __qz: { useApp: { getState: () => St; setState: (p: unknown) => void } } };
 
 async function popOut(page: Page, context: import("@playwright/test").BrowserContext, ref: string) {
-  const [popup] = await Promise.all([context.waitForEvent("page"), page.locator(ref).first().getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), moveOut(page.locator(ref).first())]);
   return popup;
 }
 

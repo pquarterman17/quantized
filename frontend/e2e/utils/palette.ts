@@ -77,7 +77,8 @@ export async function runPaletteCommand(page: Page, label: string): Promise<void
     // open-effect keys off — the only thing that re-snapshots menuCommands
     // and re-arms a clean query, instead of reusing whatever this loop's
     // previous attempt left behind.
-    await page.keyboard.press("Escape");
+    // Only when it is open: Escape elsewhere closes the focused tool window.
+    if (await page.getByPlaceholder("Type a command…").isVisible()) await page.keyboard.press("Escape");
     await page.keyboard.press("Control+k");
     await page.getByPlaceholder("Type a command…").fill(label, { timeout: 2_000 });
     const item = page.locator(".qz-cmdk-item", { hasText: label }).first();

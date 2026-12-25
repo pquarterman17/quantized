@@ -14,6 +14,7 @@
 
 import { expect, test } from "@playwright/test";
 
+import { actionBar, pickInBar } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -24,9 +25,9 @@ test.describe("Region-tool arm / drag / Esc-cancel @core", () => {
     await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("linear-ramp.csv"));
     await waitForDatasetCount(page, 1);
 
-    const integrateBtn = page.getByRole("button", { name: "Integrate" });
-    await integrateBtn.click();
-    await expect(integrateBtn).toHaveAttribute("aria-pressed", "true");
+    const measure = actionBar(page).getByRole("button", { name: /^Measure/ }); // names the armed tool: "Measure: Integrate"
+    await pickInBar(page, "Measure", "Integrate");
+    await expect(measure).toHaveAccessibleName("Measure: Integrate");
 
     // The tool HUD, by its own class — see the note at the other assertion
     // below: a bare `getByRole("status")` is ambiguous now that the app has
@@ -36,7 +37,7 @@ test.describe("Region-tool arm / drag / Esc-cancel @core", () => {
 
     await page.keyboard.press("Escape");
 
-    await expect(integrateBtn).toHaveAttribute("aria-pressed", "false");
+    await expect(measure).toHaveAccessibleName("Measure");
     await expect(hud).toHaveCount(0);
   });
 
@@ -45,8 +46,8 @@ test.describe("Region-tool arm / drag / Esc-cancel @core", () => {
     await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("linear-ramp.csv"));
     await waitForDatasetCount(page, 1);
 
-    const integrateBtn = page.getByRole("button", { name: "Integrate" });
-    await integrateBtn.click();
+    const measure = actionBar(page).getByRole("button", { name: /^Measure/ }); // names the armed tool: "Measure: Integrate"
+    await pickInBar(page, "Measure", "Integrate");
 
     const plotOver = page.locator(".qzk-stage .u-over");
     const box = (await plotOver.boundingBox())!;
@@ -62,7 +63,7 @@ test.describe("Region-tool arm / drag / Esc-cancel @core", () => {
     await expect(page.locator(".qzk-result-chip")).toHaveCount(0);
     // ...and the tool is still armed (first Esc during a drag only cancels
     // the gesture — see lib/gestureCancel.ts) so the HUD is still showing.
-    await expect(integrateBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(measure).toHaveAccessibleName("Measure: Integrate");
     // Target the HUD specifically. A bare `getByRole("status")` only ever
     // worked because the tool HUD happened to be the sole live region on
     // screen; the app has several (`Stage/ToolHud`, the WhatIsThis badge, and

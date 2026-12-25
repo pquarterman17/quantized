@@ -5,7 +5,7 @@
 // window's frame), docked in the centre, or floating under 1280 px (D6).
 // Every assertion reads the store or the DOM.
 
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { dock, emptyLayout } from "../../../lib/windowLayout/ops";
@@ -17,6 +17,7 @@ import type { Dataset } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
 import { lineInsteadOfMap } from "../../../store/firstPlotNotice";
 import { NO_DATASET, notAMap } from "../../../store/windowLayoutMap";
+import { bar } from "../../ActionBar/barTestkit";
 import LayoutHost from "./LayoutHost";
 
 vi.mock("../../Stage/PlotStage", () => ({ default: () => <div data-testid="plot-stage" /> }));
@@ -71,7 +72,7 @@ beforeEach(() => {
 afterEach(() => width(1024));
 
 describe("a Map request in windows mode opens a map window", () => {
-  it("1440 px: the map window docks in the centre beside the plot, with the Map toolbar on the plot", async () => {
+  it("1440 px: the map window docks in the centre beside the plot, with its tools in the Action bar", async () => {
     render(<LayoutHost />);
     act(() => s().setStageTab("map"));
     expect(s().stageTab).toBe("plot"); // the tab is put back at once (the Style window follows it)
@@ -79,11 +80,12 @@ describe("a Map request in windows mode opens a map window", () => {
     const ref = `plot:${mapWindows()[0].id}` as const;
     expect(L().placements[ref]).toMatchObject({ slot: "centre", open: true });
     const frame = screen.getByRole("region", { name: "rsm.xrdml" });
-    // Toolbar placement: the map's own toolbar is inside the map window's frame, never in the layout toolbar.
-    const contours = await within(frame).findByRole("button", { name: "Contours" });
-    expect(contours.closest(".qzk-float-tools")).not.toBeNull();
-    expect(contours.closest("[data-wl-window]")).toBe(frame.closest("[data-wl-window]") ?? frame);
-    expect(within(screen.getByRole("toolbar", { name: "Window layout" })).queryByRole("button", { name: "Contours" })).toBeNull();
+    // Toolbar placement: the map's tools are in the Action bar, which names the map window; none float over the map.
+    const contours = await screen.findByRole("button", { name: "Contours" });
+    expect(bar().contains(contours)).toBe(true);
+    expect(bar().getAttribute("aria-label")).toBe("Actions for rsm.xrdml");
+    expect(frame.classList.contains("focused")).toBe(true); // the active-looking window is the one the bar acts on
+    expect(frame.querySelector(".qzk-float-tools")).toBeNull();
     expect(screen.queryByText(/view is not in the window layout yet/)).toBeNull();
   });
 

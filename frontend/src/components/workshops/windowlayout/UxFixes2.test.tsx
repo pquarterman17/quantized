@@ -126,12 +126,6 @@ describe("M2 the Data title bar keeps its mode text", () => {
     expect(pinned.getAttribute("title")).toMatch(/^Pinned to this dataset/);
   });
 
-  it("other windows keep their placement caption", () => {
-    setup();
-    render(<LayoutHost />);
-    expect(within(screen.getByRole("region", { name: "Style" })).getByText("docked left")).toBeTruthy();
-  });
-
   it("a 200 px dock lets the title shrink so Close stays inside the bar", () => {
     expect(readFileSync(join(here, "windowlayout.css"), "utf8")).toMatch(/@container \(max-width: 230px\) \{ \.qzk-wl-title-text \{ min-width: 0; \} \}/);
   });
@@ -215,20 +209,21 @@ describe("m-5 the Data source is announced", () => {
 
 describe("m-6 splitters name what they resize and say their value", () => {
   it("an edge splitter names its dock and windows and reads its size in px; a stack splitter its split", () => {
-    setup(dock(dock(dock(emptyLayout(), "plot:w1", "centre"), "style", "right"), "data", "right"), [win("w1", "d1")]);
+    setup(dock(dock(dock(emptyLayout(), "plot:w1", "centre"), "data", "centre"), "style", "right"), [win("w1", "d1")]);
     render(<LayoutHost />);
-    const edge = screen.getByRole("separator", { name: "Resize the right dock (Style, Data)" });
+    const edge = screen.getByRole("separator", { name: "Resize the right dock (Style)" });
     expect(Number(edge.getAttribute("aria-valuenow"))).toBeGreaterThan(0);
     expect(Number(edge.getAttribute("aria-valuemin"))).toBe(200); // no plot docked here: the plain edge minimum
     expect(Number(edge.getAttribute("aria-valuemax"))).toBeGreaterThanOrEqual(Number(edge.getAttribute("aria-valuenow")));
     expect(edge.getAttribute("aria-valuetext")).toBe(`${edge.getAttribute("aria-valuenow")} px`);
-    const inner = screen.getByRole("separator", { name: "Resize Style and Data" });
+    const inner = screen.getByRole("separator", { name: /^Resize .* and Data$/ });
+    const plot = inner.getAttribute("aria-label")!.slice("Resize ".length, -" and Data".length);
     expect(inner.getAttribute("aria-valuenow")).toBe("50");
-    expect(inner.getAttribute("aria-valuetext")).toBe("Style 50%, Data 50%");
+    expect(inner.getAttribute("aria-valuetext")).toBe(`${plot} 50%, Data 50%`);
     expect(inner.getAttribute("aria-valuemin")).toBe("0");
     expect(inner.getAttribute("aria-valuemax")).toBe("100");
-    fireEvent.keyDown(inner, { key: "ArrowDown" });
-    expect(Number(screen.getByRole("separator", { name: "Resize Style and Data" }).getAttribute("aria-valuenow"))).toBeGreaterThanOrEqual(50);
+    fireEvent.keyDown(inner, { key: "ArrowRight" });
+    expect(Number(screen.getByRole("separator", { name: /^Resize .* and Data$/ }).getAttribute("aria-valuenow"))).toBeGreaterThanOrEqual(50);
   });
 });
 

@@ -29,6 +29,9 @@ def flat_render_kwargs(req: Any, resolved: _ResolvedFigure, dpi: int) -> dict[st
     x_fmt = _x_tick_fmt(req.x_fmt, resolved)
     y_fmt = _y_tick_fmt(req.y_fmt, resolved)
     y2_fmt = secondary_tick_fmt(req.y2_fmt, resolved.secondary.y2)
+    if not (overrides or {}).get("x_breaks"):
+        x_fmt = _drawn(x_fmt, req.x_ticks_at)
+    y_fmt, y2_fmt = _drawn(y_fmt, req.y_ticks_at), _drawn(y2_fmt, req.y2_ticks_at)
     return dict(
         title=req.title,
         x_label=resolved.x_label,
@@ -59,6 +62,14 @@ def flat_render_kwargs(req: Any, resolved: _ResolvedFigure, dpi: int) -> dict[st
         svg_text_as_paths=req.svg_text_as_paths,
         origin_page=req.origin_page.model_dump() if req.origin_page else None,
     )
+
+
+def _drawn(fmt: dict[str, Any] | None, at: list[float] | None) -> dict[str, Any] | None:
+    """``fmt`` with the screen's tick positions, on a date, clock or probability axis."""
+    if not fmt or not at:
+        return fmt
+    timed = fmt.get("mode") in ("date", "time", "datetime", "clock")
+    return {**fmt, "at": at} if timed or fmt.get("prob") else fmt
 
 
 def _hint(

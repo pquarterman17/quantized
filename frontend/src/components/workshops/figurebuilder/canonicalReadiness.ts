@@ -18,9 +18,8 @@ import { ghosterFor } from "../../../lib/excludedRowsExport";
 import type { FigureDocument } from "../../../lib/figureDocument";
 import { buildFigureSpecFromDocument, resolveFigureDocumentData } from "../../../lib/figureSpec";
 import { withPanelLayers } from "../../../lib/layerPanelsSpec";
-import type { LiveTickSteps } from "../../../lib/liveTickSteps";
 import { rowsSignature } from "../../../lib/figureCurveRows";
-import { withLiveTickHints } from "../../../lib/liveTickStepsSpec";
+import { withLiveTickHints, type LiveTickSteps } from "../../../lib/liveTickStepsSpec";
 import type { DataStruct, Dataset, DefaultTrace, PeakOverlay } from "../../../lib/types";
 import type { ExcludedDisplay } from "../../../store/useApp";
 
