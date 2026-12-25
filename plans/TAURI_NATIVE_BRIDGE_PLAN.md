@@ -194,7 +194,7 @@ JS IPC, OS file associations / single instance, native file-drop paths.
   The packaged Windows checklist ("Owner acceptance") is still to be run by the
   owner; it does not cover `qz --desktop`, which needs its own Windows pass
   (open, Save As, Ctrl+S, figure export, close with unsaved changes with all
-  three answers, close with the page frozen). PR #2040 (open, not merged)
+  three answers, close with the page frozen). PR #2040 (merged)
   repairs saving and project locks found by trying the packaged app.
 
 - 2026-12-23 **PR 6** (close guard: `close_guard.rs`, `close_flow.rs`,

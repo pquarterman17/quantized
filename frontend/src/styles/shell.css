@@ -208,6 +208,8 @@ body {
 .qzk-ctx.fit .qzk-ctx-swatches { padding-block: 2px; }
 /* Non-interactive section label (e.g. the hit-tested series name). */
 .qzk-ctx-header { padding: 4px 9px 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+/* A menu's title: the first row's focus ring (2px, 2px out) needs room below it. */
+[role="menu"] > .qzk-ctx-header:first-child { margin-bottom: var(--space-2); }
 /* Submenu affordance + toggle check glyph, pinned to the item's right edge. */
 .qzk-ctx-arrow { margin-left: auto; opacity: 0.7; }
 .qzk-ctx-hassub { justify-content: space-between; }

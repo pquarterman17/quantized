@@ -56,6 +56,8 @@ async function timed(page, fn, arg) {
       await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const total = performance.now() - t0;
       await new Promise((r) => setTimeout(r, 0));
+      // Entries not yet delivered to the callback are lost on disconnect: take them first.
+      tasks.push(...obs.takeRecords().map((e) => e.duration));
       obs.disconnect();
       return { total, longest: Math.max(0, ...tasks) };
     },
@@ -129,6 +131,8 @@ const journeys = {
       const { panLatencies: pan, zoomLatencies: zoom } = await measureGestureLatencies(page);
       out(`plot ${label}: pan median/p95`, `${ms(median(pan))} / ${ms(p95(pan))}`);
       out(`plot ${label}: zoom median/p95`, `${ms(median(zoom))} / ${ms(p95(zoom))}`);
+      // The autosave the gestures set off holds its text (about 7 MB at 100,000 x 8) until written.
+      await page.waitForTimeout(12000);
       out(`plot ${label}: heap`, mb((await heap(cdp)).heap));
       await profiled(cdp, "plot", async () => {
         line(`plot ${label}: replot (y log toggle)`, await timed(page, async () => {
