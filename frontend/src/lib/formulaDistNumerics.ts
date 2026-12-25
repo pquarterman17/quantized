@@ -80,6 +80,11 @@ export function gammaPQ(a: number, x: number): Pair {
   if (Number.isNaN(a) || Number.isNaN(x) || !(a > 0)) return [NaN, NaN];
   if (x <= 0) return [0, 1];
   if (x === Infinity) return [1, 0];
+  // Past this size the exponent below keeps too few digits: only the far tails are certain.
+  if (a > 1e10) {
+    const z = (x - a) / Math.sqrt(a);
+    return z < -40 ? [0, 1] : z > 40 ? [1, 0] : [NaN, NaN];
+  }
   const pre = Math.exp(-x + a * Math.log(x) - lgamma(a));
   // An underflowed prefactor decides the answer, converged or not.
   if (pre === 0) return x < a + 1 ? [0, 1] : [1, 0];

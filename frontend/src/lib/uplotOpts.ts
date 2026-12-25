@@ -803,11 +803,11 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     plugins.push(
       t.fwhmPlugin(args.fwhmResult ?? null, accentColor, captureSoftColor, {
         onFwhm: payload.decimated ? undefined : args.onFwhm,
-        interactive: true,
+        interactive: true, drawn: payload,
       }),
     );
   } else if (t && args.fwhmResult) {
-    plugins.push(t.fwhmPlugin(args.fwhmResult, accentColor, captureSoftColor));
+    plugins.push(t.fwhmPlugin(args.fwhmResult, accentColor, captureSoftColor, { drawn: payload }));
   }
   // Gadget frame (#33 fit → #34 the rest): only draws/drags while its tool is active (the gadget
   // is cleared on tool switch — see PlotStage — so there is no draw-only branch). Cursors mode

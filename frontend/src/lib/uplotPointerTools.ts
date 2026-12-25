@@ -173,7 +173,7 @@ export function measurePlugin(
 export function statsPlugin(
   onStats: (s: RegionStats | null) => void,
   color: string,
-  series?: readonly { aff?: [number, number]; hosted?: [number, number, string]; muted?: boolean }[], // per-curve Y offsets (lib/curveOffsets.ts): the statistics are of the true values
+  series?: readonly { aff?: [number, number]; hosted?: [number, number, string]; muted?: boolean; selected?: boolean }[], // per-curve Y offsets (lib/curveOffsets.ts): the statistics are of the true values
   yShift?: readonly number[], // the waterfall lift, taken back off the same way
 ): uPlot.Plugin {
   // Live band in DATA x-coords (null = nothing selected yet).
@@ -192,9 +192,12 @@ export function statsPlugin(
       visible.push(u.series[s]?.show !== false);
     }
     const raw = u.data as unknown as (number | null)[][];
-    const data = raw.map((col, s) =>
-      s === 0 ? col : (trueColumn(raw, s, readAff(series?.[s - 1]), yShift, series?.[s - 1]?.muted) as (number | null)[]),
-    );
+    const data = raw.map((col, s) => {
+      if (s === 0) return col;
+      const meta = series?.[s - 1];
+      const src = meta?.selected ? s - (series?.length ?? 0) / 2 : s; // highlightSelectedPayload appends one mark per curve
+      return trueColumn(raw, s, readAff(meta), yShift, meta?.muted, src) as (number | null)[];
+    });
     onStats(computeRegionStats(data, labels, band.x0, band.x1, visible));
   };
 

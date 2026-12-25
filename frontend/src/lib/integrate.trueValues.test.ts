@@ -7,7 +7,7 @@ import { frequencyTable } from "./frequencyCount";
 import { histCounts, histEdges } from "./histSeries";
 import { trapz, trueColumn } from "./integrate";
 import { statsPlugin } from "./uplotPointerTools";
-import { integratePlugin } from "./uplotRegionTools";
+import { fwhmPlugin, integratePlugin } from "./uplotRegionTools";
 import type { RegionStats } from "./regionStats";
 
 const X = [0, 1, 2, 3];
@@ -79,5 +79,27 @@ describe("integrate tool", () => {
     // drawn at x * 2 + 1 and y * 2 + 5 (a per-curve offset and factor)
     const drawn = { series: [{ label: "a", unit: "", aff: [2, 5] as [number, number] }], blockRows: 4, xAff: [[2, 1] as [number, number]] };
     expect(area(X.map((v) => 2 * v + 1), Y.map((v) => 2 * v + 5), drawn, 7)).toBe(7.5);
+  });
+});
+
+describe("selected rows and the FWHM tool on shifted curves", () => {
+  it("a selected-row mark takes its own curve's waterfall lift off", () => {
+    const lifted = Y.map((v) => v + 10);
+    const got = regionStats([X, Y, lifted, Y, lifted], [{}, {}, { selected: true }, { selected: true }] as never, [0, 0, 10]);
+    expect(got?.series.map((s) => s.mean)).toEqual([2.5, 2.5, 2.5, 2.5]);
+  });
+
+  it("FWHM reads the data, not the offset curve", () => {
+    // triangle, height 10 at x = 5, half maximum at 2.5 and 7.5; drawn at 2y + 1
+    const x = Array.from({ length: 11 }, (_, i) => i);
+    const y = x.map((v) => 10 - 2 * Math.abs(v - 5));
+    let got: { height: number; center: number; fwhm: number } | null = null;
+    const over = document.createElement("div");
+    const u = { over, data: [x, y.map((v) => 2 * v + 1)], series: [{}, {}], posToVal: (px: number) => px, valToPos: (v: number) => v * 100, redraw: () => {} } as unknown as uPlot;
+    const drawn = { series: [{ aff: [2, 1] }] } as never;
+    (fwhmPlugin(null, "#000", "#000", { interactive: true, onFwhm: (r) => (got = r), drawn }).hooks.ready as (u: uPlot) => void)(u);
+    over.dispatchEvent(new MouseEvent("mousedown", { button: 0, clientX: 0 }));
+    document.dispatchEvent(new MouseEvent("mouseup", { clientX: 10 }));
+    expect(got).toMatchObject({ height: 10, center: 5, fwhm: 5 });
   });
 });

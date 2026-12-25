@@ -27,21 +27,25 @@ function firstVisibleCol(u: uPlot): number {
   return u.series.length > 1 ? 1 : 0;
 }
 
-/** The area of drawn column `col` over the dragged band [x0, x1] (screen x), in the data's own values: the curve's
- *  Y lift / offset / factor and, in a per-curve X-offset layout, its X map are undone first (lib/curveStage.ts). */
-function trueArea(
-  data: readonly (readonly (number | null | undefined)[])[],
-  col: number,
-  x0: number,
-  x1: number,
-  drawn?: Pick<PlotPayload, "series" | "yShift" | "xAff" | "blockRows">,
-): number {
-  const ys = trueColumn(data, col, readAff(drawn?.series[col - 1]), drawn?.yShift);
+type Drawn = Pick<PlotPayload, "series" | "yShift" | "xAff" | "blockRows">;
+
+/** Drawn column `col` in the data's own values (lift / offset / factor / per-curve X map undone, lib/curveStage.ts),
+ *  with the maps that put a data value back on screen. */
+function trueCurve(data: readonly (readonly (number | null | undefined)[])[], col: number, drawn?: Drawn) {
+  const a = readAff(drawn?.series[col - 1]);
+  const ys = trueColumn(data, col, a, drawn?.yShift);
   const block = drawn?.blockRows ? Math.floor(Math.max(0, ys.findIndex((v) => v != null)) / drawn.blockRows) : 0;
   const [f, o] = drawn?.xAff?.[block] ?? [1, 0];
-  const xs = data[0] as (number | null)[];
-  const own = f === 1 && o === 0 ? xs : xs.map((v) => (v == null ? v : (v - o) / f));
-  return trapz(own, ys, (x0 - o) / f, (x1 - o) / f);
+  const raw = data[0] as (number | null)[];
+  const xs = f === 1 && o === 0 ? raw : raw.map((v) => (v == null ? v : (v - o) / f));
+  const [k, c] = a ?? [1, drawn?.yShift?.[col] ?? 0];
+  return { xs, ys, x: (v: number) => (v - o) / f, sx: (v: number) => v * f + o, sy: (v: number) => v * k + c };
+}
+
+/** The area of drawn column `col` over the dragged band [x0, x1] (screen x), in the data's own values. */
+function trueArea(data: readonly (readonly (number | null | undefined)[])[], col: number, x0: number, x1: number, drawn?: Drawn): number {
+  const t = trueCurve(data, col, drawn);
+  return trapz(t.xs, t.ys, t.x(x0), t.x(x1));
 }
 
 /**
@@ -62,7 +66,7 @@ export function integratePlugin(
     onIntegrate?: (r: { xlo: number; xhi: number; area: number }) => void;
     interactive?: boolean;
     /** The drawn payload: its waterfall lift and curve offsets/factors are taken back off before integrating. */
-    drawn?: Pick<PlotPayload, "series" | "yShift" | "xAff" | "blockRows">;
+    drawn?: Drawn;
   },
 ): uPlot.Plugin {
   // Live band in DATA x-coords while dragging (null = not dragging).
@@ -190,7 +194,7 @@ export function fwhmPlugin(
   result: FwhmResult | null,
   color: string,
   bandColor: string,
-  opts?: { onFwhm?: (r: FwhmResult) => void; interactive?: boolean },
+  opts?: { onFwhm?: (r: FwhmResult) => void; interactive?: boolean; drawn?: Drawn },
 ): uPlot.Plugin {
   // Live band in DATA x-coords while dragging (null = not dragging).
   let band: { x0: number; x1: number } | null = null;
@@ -224,11 +228,10 @@ export function fwhmPlugin(
                     u.valToPos(x1, "x", true) - u.valToPos(x0, "x", true),
                   );
                   const col = firstVisibleCol(u);
-                  const xs = u.data[0] as (number | null)[];
-                  const ys = (col ? u.data[col] : null) as (number | null)[] | null;
+                  const t = col ? trueCurve(u.data as never, col, opts.drawn) : null;
                   // the series' own name decides whether its band is a dip (a transmittance), as everywhere in Peaks
                   const dir = resolvePeakDirection("auto", { labels: [String(u.series[col]?.label ?? "")] }, 0).direction;
-                  const r = ys && dpx >= 6 ? fwhm(xs, ys, x0, x1, dir) : null;
+                  const r = t && dpx >= 6 ? fwhm(t.xs, t.ys as (number | null)[], t.x(x0), t.x(x1), dir) : null;
                   if (r) onFwhm(r);
                   else u.redraw();
                 };
@@ -267,11 +270,12 @@ export function fwhmPlugin(
         if (!result) return;
         const col = firstVisibleCol(u);
         const scale = u.series[col]?.scale ?? "y";
-        const cx = u.valToPos(result.center, "x", true);
-        const apexY = u.valToPos(result.height, scale, true);
-        const halfY = u.valToPos(result.half, scale, true);
-        const px1 = u.valToPos(result.x1, "x", true);
-        const px2 = u.valToPos(result.x2, "x", true);
+        const t = trueCurve(u.data as never, col, opts?.drawn); // the result is in data values
+        const cx = u.valToPos(t.sx(result.center), "x", true);
+        const apexY = u.valToPos(t.sy(result.height), scale, true);
+        const halfY = u.valToPos(t.sy(result.half), scale, true);
+        const px1 = u.valToPos(t.sx(result.x1), "x", true);
+        const px2 = u.valToPos(t.sx(result.x2), "x", true);
         ctx.save();
         ctx.beginPath();
         ctx.rect(left, top, width, height);

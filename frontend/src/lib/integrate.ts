@@ -15,8 +15,9 @@ export function trueColumn(
   a: readonly [number, number] | undefined,
   yShift?: readonly number[],
   muted?: boolean,
+  src: number = s, // the column whose lift this one carries (a "(selected)" mark takes its curve's)
 ): readonly (number | null | undefined)[] {
-  const shift = a ? 0 : (yShift?.[s] ?? (muted && yShift ? yShift[s - yShift.length + 1] : 0) ?? 0);
+  const shift = a ? 0 : (yShift?.[src] ?? (muted && yShift ? yShift[src - yShift.length + 1] : 0) ?? 0);
   if (!a && !shift) return cols[s];
   return Array.from(cols[s], (v) => (v == null ? v : a ? (v - a[1]) / a[0] : v - shift));
 }
