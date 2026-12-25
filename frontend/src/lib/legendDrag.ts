@@ -37,7 +37,7 @@ type Mover = typeof import("../store/legendMove");
 let mover: Mover | undefined;
 const loadMover = () => import("../store/legendMove").then((m) => (mover = m));
 /** Run `use` with the box mover: at once when it is here already, so a press is not late for the pointer. */
-export const withLegendMove = (use: (m: Mover) => void): void => (mover ? use(mover) : void loadMover().then(use, onLoadFailure));
+export const withLegendMove = (run: (m: Mover) => void): void => (mover ? run(mover) : void loadMover().then(run, onLoadFailure));
 /** A press on the box: start its drag. A button let go before the mover arrived starts nothing. */
 export function dragLegendBox(press: { x: number; y: number }, box: HTMLElement): void {
   if (mover) return mover.dragLegend(press, box);
