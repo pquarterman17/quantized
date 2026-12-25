@@ -27,8 +27,10 @@ export function modelValues(m: WsModel, user: readonly WsConstraint[]): (name: s
       const [, second, index, field] = hit;
       const i = Number(index);
       if (!second) return m.layers[i]?.[field as LayerField]?.value ?? NaN;
-      const own = (field === "msld" || field === "mangle") && mix?.own?.includes(m.layers[i]?.id ?? "");
-      return own ? (mix?.layers[i]?.[field as "msld"].value ?? NaN) : value(`L${i}.${field}`, seen);
+      const id = m.layers[i]?.id ?? "";
+      // By id: a layer operation leaves the second stack's rows in their old order until they are derived again.
+      const own = (field === "msld" || field === "mangle") && mix?.own?.includes(id) ? mix.layers.find((l) => l.id === `dom-${id}`) : undefined;
+      return own ? own[field as "msld"].value : value(`L${i}.${field}`, seen);
     }
     if ((hit = KNOT.exec(name))) return m.layers[Number(hit[1])]?.graded?.[hit[3] === "sld" ? "knots" : "isld"]?.[Number(hit[2])] ?? NaN;
     if (name === "scale" || name === "background") return m.globals[name].value;
@@ -58,7 +60,7 @@ export function shownOwnLayers(m: WsModel, user: readonly WsConstraint[] = m.con
     const second = mix.layers[i];
     if (!second || !mix.own?.includes(l.id)) return [];
     const nonzero = [value(`L${i}.msld`), value(`B.L${i}.msld`)].some((v) => v !== 0);
-    const theirs = mix.from?.[l.id] === undefined || second.mangle.value !== mix.moment?.angle.value || second.mangle.vary;
+    const theirs = mix.from?.[l.id] === undefined || mix.turned?.includes(l.id) || second.mangle.value !== mix.moment?.angle.value || second.mangle.vary;
     return nonzero || l.msld.vary || second.msld.vary || theirs ? [i] : [];
   });
 }

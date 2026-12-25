@@ -5,9 +5,9 @@
 // A switch keeps every number: own values start as the copy's and are held; values the user has set are remembered for the way back, and so
 // are the constraints that only the mode being left understands.
 
-import { DOMAIN_MOMENT, isDomainTie, ownSeed, syncDomain, twin } from "./reflWsDomain";
+import { DOMAIN_MOMENT, isDomainTie, ownSeed, syncDomain } from "./reflWsDomain";
 import { modelValues } from "./reflWsDomainValues";
-import { remapSecondRefs } from "./reflWsLayerOps";
+import { renumber } from "./reflWsLayerOps";
 import type { WsConstraint, WsLayer, WsMixture, WsModel, WsParam } from "./reflWsModel";
 
 export type ProfileMode = "copy" | "own";
@@ -24,41 +24,34 @@ function swapAside(m: WsModel, mix: WsMixture, leaving: (c: WsConstraint) => boo
   const user = m.constraints.filter((c) => !isDomainTie(c));
   const out = user.filter(leaving);
   const stay = user.filter((c) => !leaving(c));
-  const ids = mix.layers.map((l) => l.id);
-  const back = mix.aside
-    ? remapSecondRefs(mix.aside.constraints, (i) => {
-        const at = ids.indexOf(mix.aside?.layers[i] ?? "");
-        return at < 0 ? null : at;
-      })
-    : [];
+  const ids = m.layers.map((l) => l.id);
+  const back = mix.aside ? renumber(mix.aside.constraints, { from: mix.aside.layers, to: ids }) : [];
   const taken = new Set(stay.map((c) => c.id));
   const restored = back.map((c, k) => (taken.has(c.id) ? { ...c, id: `${c.id}-kept${k}` } : c));
   return { constraints: [...stay, ...restored], aside: out.length ? { layers: ids, constraints: out } : undefined };
 }
 
-const differs = (a: WsParam, seed: WsParam): boolean => a.vary || a.min !== null || a.max !== null || a.value !== seed.value;
+const isHeld = (p: WsParam): boolean => !p.vary && p.min === null && p.max === null;
 
-/** The own values to remember, by first-stack layer id: all of them when any is not what a fresh start would give, else none. */
+/** What the user set, per value, by first-stack layer id (none: undefined). Everything else is seeded again on return. */
 function typed(m: WsModel, mix: WsMixture): WsMixture["ownKept"] {
-  const value = modelValues(m, m.constraints.filter((c) => !isDomainTie(c)));
+  const angle = (mix.moment ?? DOMAIN_MOMENT).angle.value;
   const cells: NonNullable<WsMixture["ownKept"]> = {};
-  let any = false;
   m.layers.forEach((l, i) => {
     const second = mix.layers[i];
     if (!second || !mix.own?.includes(l.id)) return;
-    const from = mix.from?.[l.id];
-    const seed = ownSeed(value(`L${i}.msld`), mix.moment ?? DOMAIN_MOMENT);
-    any ||= from === undefined || differs(second.msld, seed.msld) || differs(second.mangle, seed.mangle);
-    cells[l.id] = { msld: second.msld, mangle: second.mangle, ...(from !== undefined ? { from } : {}) };
+    const msld = mix.from?.[l.id] === undefined || !isHeld(second.msld);
+    const mangle = mix.turned?.includes(l.id) || !isHeld(second.mangle) || second.mangle.value !== angle;
+    if (msld || mangle) cells[l.id] = { ...(msld ? { msld: second.msld } : {}), ...(mangle ? { mangle: second.mangle } : {}) };
   });
-  return any ? cells : undefined;
+  return Object.keys(cells).length ? cells : undefined;
 }
 
 /** The model with its second domain in the other form; `restored` says that the user's earlier own values are back. */
 export function setProfileMode(m: WsModel, mode: ProfileMode): { model: WsModel; restored: boolean } {
   const mix = m.mixture;
   if (!mix || (mix.domain !== true && !mix.own) || mode === profileMode(m)) return { model: m, restored: false };
-  const { domain: _d, own: _o, from: _f, ownKept, aside: _a, ...rest } = mix;
+  const { domain: _d, own: _o, from: _f, turned: _t, ownKept, aside: _a, ...rest } = mix;
   if (mode === "copy") {
     const { constraints, aside } = swapAside(m, mix, onlyOwn);
     const kept = typed(m, mix);
@@ -67,13 +60,19 @@ export function setProfileMode(m: WsModel, mode: ProfileMode): { model: WsModel;
   }
   const { constraints, aside } = swapAside(m, mix, onlyCopy);
   const own = m.layers.flatMap((l) => (ownKept?.[l.id] ? [l.id] : []));
-  const layers = mix.layers.map((l): WsLayer => {
-    const id = own.find((x) => twin(x) === l.id);
-    const cell = id ? ownKept?.[id] : undefined;
-    return cell ? { ...l, msld: cell.msld, mangle: cell.mangle } : l;
+  const value = modelValues({ ...m, constraints }, constraints);
+  const from: Record<string, number> = {};
+  const layers = mix.layers.map((l, i): WsLayer => {
+    const id = m.layers[i]?.id ?? "";
+    const cell = ownKept?.[id];
+    if (!cell) return l;
+    const first = value(`L${i}.msld`);
+    const seed = ownSeed(first, mix.moment ?? DOMAIN_MOMENT);
+    if (!cell.msld) from[id] = first;
+    return { ...l, msld: cell.msld ?? seed.msld, mangle: cell.mangle ?? seed.mangle };
   });
-  const from = Object.fromEntries(own.flatMap((id) => (ownKept?.[id]?.from !== undefined ? [[id, ownKept[id].from as number]] : [])));
-  const next: WsMixture = { ...rest, layers, own, from, ...(aside ? { aside } : {}) };
+  const turned = own.filter((id) => ownKept?.[id]?.mangle);
+  const next: WsMixture = { ...rest, layers, own, from, ...(turned.length ? { turned } : {}), ...(aside ? { aside } : {}) };
   return { model: syncDomain({ ...m, mixture: next, constraints }), restored: own.length > 0 };
 }
 
@@ -83,8 +82,12 @@ export function setOwnValue(m: WsModel, at: number, field: OwnField, patch: Part
   const layer = mix?.own ? mix.layers[at] : undefined;
   if (!mix || !layer) return m;
   const next: WsParam = { ...layer[field], ...patch };
-  if (JSON.stringify(next) === JSON.stringify(layer[field]) && (field !== "msld" || mix.from?.[m.layers[at]?.id ?? ""] === undefined)) return m;
+  // Setting the number it already has still makes it the user's.
+  const theirs = field === "msld" ? mix.from?.[m.layers[at]?.id ?? ""] === undefined : mix.turned?.includes(m.layers[at]?.id ?? "");
+  if (JSON.stringify(next) === JSON.stringify(layer[field]) && theirs) return m;
   // A value the user has set stops following the first stack.
   const { [m.layers[at]?.id ?? ""]: _set, ...others } = mix.from ?? {};
-  return { ...m, mixture: { ...mix, layers: mix.layers.map((l, i) => (i === at ? { ...l, [field]: next } : l)), ...(field === "msld" ? { from: others } : {}) } };
+  const id = m.layers[at]?.id ?? "";
+  const turned = field === "mangle" && !mix.turned?.includes(id) ? { turned: [...(mix.turned ?? []), id] } : {};
+  return { ...m, mixture: { ...mix, ...turned, layers: mix.layers.map((l, i) => (i === at ? { ...l, [field]: next } : l)), ...(field === "msld" ? { from: others } : {}) } };
 }

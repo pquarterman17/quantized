@@ -82,18 +82,61 @@ export function remapSecondRefs(constraints: WsConstraint[], map: (i: number) =>
   return out;
 }
 
+/** Layer ids in stack order, as they were counted (`from`) and as they are now (`to`). */
+export interface Relayered {
+  from: readonly string[];
+  to: readonly string[];
+}
+
+const moved = ({ from, to }: Relayered): ((i: number) => number | null) => (i) => {
+  if (from[i] === undefined) return i; // a number no layer had: left as typed
+  const at = to.indexOf(from[i]);
+  return at < 0 ? null : at;
+};
+
+/** THE renumbering: every `L{i}` of `constraints` by the first stack's ids and every `B.L{i}` by the second's. A constraint
+ *  that names a layer which is gone is dropped. Nothing else rewrites a layer's number. */
+export function renumber(constraints: readonly WsConstraint[], first: Relayered, second: Relayered = first): WsConstraint[] {
+  return remapSecondRefs(remapConstraints([...constraints], moved(first)), moved(second));
+}
+
+/** Ids that have left the stack this session. A new row never takes one: something set aside may still name it. */
+const retired = new Set<string>();
+
+const isCopy = (m: WsModel): boolean => m.mixture?.domain === true || m.mixture?.own !== undefined;
+
+/** The one step after a layer operation on `prev` gave `next`, before anything reads it: the constraints in force, those a
+ *  second domain set aside and its remembered values all follow the layers by id. A domain's second stack counts as the
+ *  first does; a second stack entered by hand counts its own rows. */
+export function relayer(prev: WsModel, next: WsModel): WsModel {
+  const first = { from: prev.layers.map((l) => l.id), to: next.layers.map((l) => l.id) };
+  const second = isCopy(prev) ? first : { from: prev.mixture?.layers.map((l) => l.id) ?? [], to: next.mixture?.layers.map((l) => l.id) ?? [] };
+  if (first.from.join() === first.to.join() && second.from.join() === second.to.join()) return next;
+  for (const { from, to } of [first, second]) for (const id of from) if (!to.includes(id)) retired.add(id);
+  const renumbered = renumber(next.constraints, first, second);
+  const constraints = renumbered.length === next.constraints.length && renumbered.every((c, i) => c === next.constraints[i]) ? next.constraints : renumbered;
+  const mix = next.mixture;
+  if (!mix || (!mix.aside && !mix.ownKept)) return { ...next, constraints };
+  const aside = mix.aside && { layers: [...first.to], constraints: renumber(mix.aside.constraints, { from: mix.aside.layers, to: first.to }) };
+  const ownKept = mix.ownKept && Object.fromEntries(Object.entries(mix.ownKept).filter(([id]) => first.to.includes(id)));
+  return { ...next, constraints, mixture: { ...mix, ...(aside ? { aside } : {}), ...(ownKept ? { ownKept } : {}) } };
+}
+
 /** The constraints removing the film row `id` would drop. */
 export function constraintsLostByRemoving(model: WsModel, id: string): WsConstraint[] {
-  const at = model.layers.findIndex((l) => l.id === id);
-  if (at < 0) return [];
-  const kept = remapConstraints(model.constraints, (i) => (i === at ? null : i));
+  if (!model.layers.some((l) => l.id === id)) return [];
+  const ids = model.layers.map((l) => l.id);
+  const kept = renumber(model.constraints, { from: ids, to: ids.filter((x) => x !== id) });
   return model.constraints.filter((c) => !kept.some((k) => k.id === c.id));
 }
+
+/** Has this id been a row that left the stack? */
+export const isRetired = (id: string): boolean => retired.has(id);
 
 function nextLayerId(layers: WsLayer[]): string {
   let n = layers.length;
   const used = new Set(layers.map((l) => l.id));
-  while (used.has(`layer-${n}`)) n++;
+  while (used.has(`layer-${n}`) || retired.has(`layer-${n}`)) n++;
   return `layer-${n}`;
 }
 
@@ -125,22 +168,15 @@ export function insertLayer(m: WsModel, afterId: string): { model: WsModel; id: 
     sldProbe: undefined,
   };
   const layers = [...m.layers.slice(0, index), fresh, ...m.layers.slice(index)];
-  const constraints = remapConstraints(m.constraints, (i) => (i >= index ? i + 1 : i));
   const repeats = repeatsAfterInsert(m.repeats, layers, afterId, fresh.id) ?? null;
-  return { model: withLayers(m, layers, constraints, repeats), id: fresh.id };
+  return { model: relayer(m, withLayers(m, layers, m.constraints, repeats)), id: fresh.id };
 }
 
 /** Remove a film row (not the ambient, not the substrate). */
 export function deleteLayer(m: WsModel, id: string): WsModel {
   const at = m.layers.findIndex((l) => l.id === id);
   if (at <= 0 || at >= m.layers.length - 1) return m;
-  const constraints = remapConstraints(m.constraints, (i) => (i === at ? null : i > at ? i - 1 : i));
-  return withLayers(
-    m,
-    m.layers.filter((_, i) => i !== at),
-    constraints,
-    repeatsAfterDelete(m.repeats, id) ?? null,
-  );
+  return relayer(m, withLayers(m, m.layers.filter((_, i) => i !== at), m.constraints, repeatsAfterDelete(m.repeats, id) ?? null));
 }
 
 /** Move a film row to `toIndex` (clamped between the ambient and substrate). */
@@ -152,13 +188,7 @@ export function reorderLayer(m: WsModel, id: string, toIndex: number): WsModel {
   const layers = [...m.layers];
   const [row] = layers.splice(from, 1);
   layers.splice(to, 0, row);
-  const map = (i: number): number => {
-    if (i === from) return to;
-    if (from < to && i > from && i <= to) return i - 1;
-    if (from > to && i >= to && i < from) return i + 1;
-    return i;
-  };
-  return withLayers(m, layers, remapConstraints(m.constraints, map), repeatsAfterMove(m.repeats, m.layers, layers, id, to) ?? null);
+  return relayer(m, withLayers(m, layers, m.constraints, repeatsAfterMove(m.repeats, m.layers, layers, id, to) ?? null));
 }
 
 const same = (a: WsParam, b: WsParam): boolean =>

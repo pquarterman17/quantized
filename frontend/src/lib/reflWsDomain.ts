@@ -15,10 +15,9 @@
 // magnetic SLD and angle. A layer that becomes magnetic starts at factor x what the model gives for the first stack (constraints and ties applied)
 // and at the domain's angle, held. Until the user types, fits, limits or constrains it, the SLD follows that value (`mixture.from`).
 //
-// Constraints a user wrote about the second stack (`B.L2.mangle = ...`) are followed to the layer they named.
+// Constraints name layers by number; the layer operations renumber them (reflWsLayerOps `relayer`) before this reads the model.
 
 import { modelValues } from "./reflWsDomainValues";
-import { remapSecondRefs } from "./reflWsLayerOps";
 import { orderedGroups } from "./reflWsRepeat";
 import { DEAD_FIELDS } from "./reflWsDead";
 import type { WsConstraint, WsLayer, WsMixture, WsModel, WsMoment, WsParam, WsRepeat } from "./reflWsModel";
@@ -110,15 +109,17 @@ function ownLayers(m: WsModel, mix: WsMixture, had: readonly string[]): { layers
     if (!was) {
       if (!magnetic) return copy;
       own.push(l.id);
-      if (!tied) from[l.id] = first;
+      from[l.id] = first;
       return { ...copy, ...seed };
     }
+    // A constraint naming the value pauses the following; it does not end it (`from` keeps the value it last took).
     const last = mix.from?.[l.id];
-    const follows = last !== undefined && !tied && free(was.msld);
-    const msld = follows && last !== first ? seed.msld : was.msld;
-    if (follows && !magnetic && free(was.mangle) && was.mangle.value === moment.angle.value && !named(`B.L${i}.mangle`)) return copy;
+    const follows = last !== undefined && free(was.msld);
+    const msld = follows && !tied && last !== first ? seed.msld : was.msld;
+    const theirs = mix.turned?.includes(l.id) || !free(was.mangle) || was.mangle.value !== moment.angle.value;
+    if (follows && !magnetic && !theirs && !named(`B.L${i}.mangle`)) return copy;
     own.push(l.id);
-    if (follows) from[l.id] = first;
+    if (follows) from[l.id] = tied ? last : first;
     return { ...copy, msld, mangle: was.mangle };
   });
   return { layers, own, from };
@@ -139,17 +140,25 @@ export function rebaseOwn(m: WsModel): WsModel {
 }
 
 /** The model with its second stack brought back in line with the first (the same model when it already is, or when the
- *  second stack is not a domain). */
+ *  second stack is not a domain). A layer that just got values of its own can change what a constraint reading them
+ *  gives, so it is derived until it holds still. */
 export function syncDomain(m: WsModel): WsModel {
+  let at = derive(m);
+  for (let k = 0; k < 3; k++) {
+    const next = derive(at);
+    if (next === at) break;
+    at = next;
+  }
+  return at;
+}
+
+function derive(m: WsModel): WsModel {
   const mix = m.mixture;
   if (!mix || !isDomainMix(mix)) return m;
   const built = mix.own ? ownLayers(m, mix, mix.own) : null;
   const layers = built?.layers ?? m.layers.map(copyLayer);
   const repeats = m.repeats?.map((g) => ({ ...g, id: twin(g.id), layerIds: g.layerIds.map(twin), ...(g.topRoughness ? { topRoughness: fixed(g.topRoughness) } : {}), ...(g.drift ? { drift: { on: g.drift.on, thickness: fixed(g.drift.thickness), roughness: fixed(g.drift.roughness) } } : {}) }));
-  const user = m.constraints.filter((c) => !isDomainTie(c));
-  const at = new Map(layers.map((l, i) => [l.id, i]));
-  const followed = same(mix.layers.map((l) => l.id), layers.map((l) => l.id)) ? user : remapSecondRefs(user, (i) => at.get(mix.layers[i]?.id ?? "") ?? null);
-  const constraints = [...followed, ...domainTies(m.layers, m.repeats, built?.own)];
+  const constraints = [...m.constraints.filter((c) => !isDomainTie(c)), ...domainTies(m.layers, m.repeats, built?.own)];
   const { repeats: _old, ...rest } = mix;
   const moment = mix.moment ?? DOMAIN_MOMENT;
   if (same(mix.layers, layers) && same(mix.repeats, repeats) && same(m.constraints, constraints) && same(mix.own, built?.own) && same(mix.from, built?.from) && mix.moment) return m;

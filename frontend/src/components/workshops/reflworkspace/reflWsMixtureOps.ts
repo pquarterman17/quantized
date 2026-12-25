@@ -9,7 +9,7 @@
 
 import type { LayerField, WsConstraint, WsLayer, WsMixture, WsModel, WsParam } from "../../../lib/reflWsModel";
 import { isDomainMix, isDomainTie, setMoment, startDomain } from "../../../lib/reflWsDomain";
-import { remapSecondRefs, deleteLayer, insertLayer, remapConstraints, mixtureDefaultTies, patchLayerParam, renameLayer, reorderLayer } from "../../../lib/reflWsLayerOps";
+import { remapSecondRefs, deleteLayer, insertLayer, relayer, renumber, mixtureDefaultTies, patchLayerParam, renameLayer, reorderLayer } from "../../../lib/reflWsLayerOps";
 
 export type MixtureStart = "bare" | "copy" | "domain";
 
@@ -28,11 +28,6 @@ const back = (mix: WsMixture, next: WsModel): WsMixture => {
 
 export { remapSecondRefs, setMoment };
 
-const idMap = (before: WsLayer[], after: WsLayer[]): ((i: number) => number | null) => (i) => {
-  const at = after.findIndex((l) => l.id === before[i]?.id);
-  return at < 0 ? null : at;
-};
-
 /** The starting second stack: bare incident medium and substrate, or a copy of the first stack (flat layers). */
 export function startSecond(m: WsModel, how: MixtureStart): WsMixture {
   const base = how === "copy" || m.layers.length < 3 ? m.layers : [m.layers[0], m.layers[m.layers.length - 1]];
@@ -47,12 +42,8 @@ export function enableMixture(m: WsModel, stash: WsMixture | null, how: MixtureS
   if (m.mixture) return m;
   const { off, ...kept } = stash ?? { off: undefined };
   const second = stash ? (kept as WsMixture) : null;
-  const back = off
-    ? remapConstraints(off.constraints, (i) => {
-        const at = m.layers.findIndex((l) => l.id === off.layers[i]);
-        return at < 0 ? null : at;
-      })
-    : [];
+  const first = { from: off?.layers ?? [], to: m.layers.map((l) => l.id) };
+  const back = off ? renumber(off.constraints, first, isDomainMix(second) ? first : { from: off.second ?? [], to: second?.layers.map((l) => l.id) ?? [] }) : [];
   const set = new Set(back.map((c) => c.target));
   const base = back.length ? { ...m, constraints: [...m.constraints.filter((c) => !set.has(c.target)), ...back] } : m;
   if (isDomainMix(second) || (!second && how === "domain")) return startDomain(base, second);
@@ -68,7 +59,7 @@ export function disableMixture(m: WsModel): { model: WsModel; stash: WsMixture |
   const { mixture, ...rest } = m;
   const gone = (c: WsConstraint): boolean => /\bB\.|\bmix\./.test(`${c.target} ${c.expr}`);
   const user = m.constraints.filter((c) => !isDefaultTie(c) && gone(c));
-  const stash: WsMixture = { ...mixture, ...(user.length ? { off: { layers: m.layers.map((l) => l.id), constraints: user } } : {}) };
+  const stash: WsMixture = { ...mixture, ...(user.length ? { off: { layers: m.layers.map((l) => l.id), second: mixture.layers.map((l) => l.id), constraints: user } } : {}) };
   return { model: { ...rest, constraints: m.constraints.filter((c) => !gone(c) && !isDefaultTie(c)) }, stash };
 }
 
@@ -95,23 +86,19 @@ export function addSecondLayer(m: WsModel, afterId: string): { model: WsModel; i
   if (!r) return null;
   const id = `mix-${r.id}`;
   const layers = r.model.layers.map((l) => (l.id === r.id ? { ...l, id } : l));
-  const at = layers.findIndex((l) => l.id === id);
-  const map = (i: number): number => (i >= at ? i + 1 : i);
-  return { model: withSecond(m, back(m.mixture, { ...r.model, layers, repeats: r.model.repeats?.map((g) => ({ ...g, layerIds: g.layerIds.map((x) => (x === r.id ? id : x)) })) }), remapSecondRefs(m.constraints, map)), id };
+  return { model: relayer(m, withSecond(m, back(m.mixture, { ...r.model, layers, repeats: r.model.repeats?.map((g) => ({ ...g, layerIds: g.layerIds.map((x) => (x === r.id ? id : x)) })) }))), id };
 }
 
 export function removeSecondLayer(m: WsModel, layerId: string): WsModel {
   if (!m.mixture || derived(m)) return m;
   const next = deleteLayer(asModel(m, m.mixture), layerId);
-  if (next.layers === m.mixture.layers) return m;
-  return withSecond(m, back(m.mixture, next), remapSecondRefs(m.constraints, idMap(m.mixture.layers, next.layers)));
+  return next.layers === m.mixture.layers ? m : relayer(m, withSecond(m, back(m.mixture, next)));
 }
 
 export function moveSecondLayer(m: WsModel, layerId: string, toIndex: number): WsModel {
   if (!m.mixture || derived(m)) return m;
   const next = reorderLayer(asModel(m, m.mixture), layerId, toIndex);
-  if (next.layers === m.mixture.layers) return m;
-  return withSecond(m, back(m.mixture, next), remapSecondRefs(m.constraints, idMap(m.mixture.layers, next.layers)));
+  return next.layers === m.mixture.layers ? m : relayer(m, withSecond(m, back(m.mixture, next)));
 }
 
 export function setFraction(m: WsModel, patch: Partial<WsParam>): WsModel {
@@ -134,7 +121,7 @@ export function withSecondKept(loaded: WsModel, kept: WsModel): WsModel {
   if (!kept.mixture) return { ...loaded, data: kept.data };
   if (isDomainMix(kept.mixture)) {
     // Another stack: values of an own magnetic profile (and what was set aside) belong to the old rows.
-    const { ownKept: _k, aside: _a, ...mix } = kept.mixture;
+    const { ownKept: _k, aside: _a, from: _f, turned: _t, ...mix } = kept.mixture;
     return startDomain({ ...loaded, data: kept.data, mixture: { ...mix, ...(mix.own ? { own: [], layers: [] } : {}) }, constraints: [] });
   }
   return { ...loaded, data: kept.data, mixture: kept.mixture, constraints: mixtureDefaultTies(loaded.layers.length, kept.mixture.layers.length) };

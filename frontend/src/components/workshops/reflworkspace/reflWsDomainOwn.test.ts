@@ -172,8 +172,8 @@ describe("an own value starts from, and while untouched follows, what the model 
     const fitted = syncDomain(applyFitted(own(), { "L1.msld": 3e-6 }));
     expect(second(fitted, 1)).toBe(1.35e-6);
     expect(second(syncDomain({ ...fitted, layers: fitted.layers.map((l, i) => (i === 1 ? { ...l, msld: p(2e-6, true) } : l)) }), 1)).toBeCloseTo(1.8e-6, 12);
-    // a held number stays through a switch to the copy and back
-    expect(second(setProfileMode(setProfileMode(fitted, "copy").model, "own").model, 1)).toBe(1.35e-6);
+    // the person never set it, so a switch to the copy and back takes it from the current first stack
+    expect(second(setProfileMode(setProfileMode(fitted, "copy").model, "own").model, 1)).toBeCloseTo(2.7e-6, 12);
   });
 
   it("sets aside every constraint naming a second-domain magnetic value, on either side", () => {

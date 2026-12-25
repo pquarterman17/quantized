@@ -127,7 +127,7 @@ const SET_KEYS = ["scale", "background", "theta_offset", "sample_broadening"] as
 /** What a domain remembers of its other mode: values and constraints set aside (never read by a fit, so what cannot be read is dropped). */
 function remembered(v: Record<string, unknown>): Pick<WsMixture, "ownKept" | "aside"> {
   const { ownKept: k, aside: a } = v;
-  const kept = isObj(k) ? optional(() => Object.fromEntries(Object.entries(k).map(([id, c]) => [id, isObj(c) ? { msld: param(c.msld), mangle: param(c.mangle), ...(num(c.from) !== undefined ? { from: num(c.from) as number } : {}) } : bad()]))) : undefined;
+  const kept = isObj(k) ? optional(() => Object.fromEntries(Object.entries(k).map(([id, c]) => [id, isObj(c) ? paramCells(c, ["msld", "mangle"] as const) : bad()]))) : undefined;
   const aside = isObj(a) ? optional(() => ({ layers: list(a.layers, (x) => need(str(x), "layer id")), constraints: list(a.constraints, constraint) })) : undefined;
   return { ...(kept ? { ownKept: kept } : {}), ...(aside ? { aside } : {}) };
 }
@@ -137,10 +137,10 @@ const bad = (): never => {
 };
 
 /** A domain with its own magnetic profile. */
-function ownFields(v: Record<string, unknown>, stored: WsMoment | null): Pick<WsMixture, "own" | "from" | "moment" | "ownKept" | "aside"> {
+function ownFields(v: Record<string, unknown>, stored: WsMoment | null): Pick<WsMixture, "own" | "from" | "turned" | "moment" | "ownKept" | "aside"> {
   const f = v.from;
   const from = isObj(f) ? { from: Object.fromEntries(Object.entries(f).map(([id, x]) => [id, need(num(x), "from")])) } : {};
-  return { own: list(v.own, (x) => need(str(x), "layer id")), ...from, ...(stored ? { moment: stored } : {}), ...remembered(v) };
+  return { own: list(v.own, (x) => need(str(x), "layer id")), ...from, ...(v.turned !== undefined ? { turned: list(v.turned, (x) => need(str(x), "layer id")) } : {}), ...(stored ? { moment: stored } : {}), ...remembered(v) };
 }
 
 /** The stored model, or throws `Bad`. */
