@@ -15,6 +15,8 @@ export interface CurveSheetGroup {
   columns: string[];
   /** Is the book the binding names among this import's books? */
   bookImported: boolean;
+  /** It is the curves' X column that is on `recorded`, not their Y. */
+  xOnly: boolean;
 }
 
 function graphName(figure: OriginFigure): string {
@@ -32,10 +34,10 @@ export function curveSheetGroups(
   for (const figure of figures) {
     for (const note of (figure.curve_sheet_notes ?? []) as OriginCurveSheetNote[]) {
       const graph = graphName(figure);
-      const key = JSON.stringify([graph, note.book, note.recorded]);
+      const key = JSON.stringify([graph, note.book, note.recorded, note.axis]);
       let group = groups.get(key);
       if (!group) {
-        group = { graph, book: note.book, recorded: note.recorded, columns: [], bookImported: importedBooks.has(note.book) };
+        group = { graph, book: note.book, recorded: note.recorded, columns: [], bookImported: importedBooks.has(note.book), xOnly: note.axis === "x" };
         groups.set(key, group);
       }
       if (!group.columns.includes(note.y)) group.columns.push(note.y);
@@ -51,6 +53,9 @@ export function curveSheetLine(group: CurveSheetGroup): string {
   const n = group.columns.length;
   const one = n === 1;
   const which = `${one ? "1 curve" : `${n} curves`} of ${group.graph} (${group.book} column${one ? "" : "s"} ${group.columns.join(", ")})`;
+  if (group.xOnly) {
+    return `${which}: the file records the X column of ${one ? "this curve" : "these curves"} on ${group.recorded}, not on ${group.book}; check ${one ? "it" : "them"}, or use Recover to choose the sheet`;
+  }
   const head = `${which} ${one ? "is" : "are"} recorded on ${group.recorded}`;
   return group.bookImported
     ? `${head} but plotted from ${group.book}; check ${one ? "it" : "them"}, or use Recover to choose the sheet`
@@ -60,5 +65,5 @@ export function curveSheetLine(group: CurveSheetGroup): string {
 /** Is `curve` (by book + column) one the file records on another sheet?
  *  Returns that sheet's book key, or undefined. */
 export function recordedSheetOf(figure: OriginFigure, book: string, column: string): string | undefined {
-  return (figure.curve_sheet_notes ?? []).find((note) => note.book === book && note.y === column)?.recorded;
+  return (figure.curve_sheet_notes ?? []).find((note) => note.book === book && note.y === column && !note.axis)?.recorded;
 }
