@@ -242,8 +242,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
         const frames = placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, byPanel(), bg, plan, fontSize);
         if (frames && textLayer) {
           publishPageFrames(setPageText, textLayer, frames, plan);
-          const ink = pageInkColor(pageSetup?.background) ?? resolvePlotBg(bg).inkDimColor;
-          drawSharedTitles(textLayer, shared, frames, byPanel().map((u) => (u ? plotOutsets(u).l : 0)), baseInfo.map((b) => b?.yTitlePx ?? 14), ink);
+          drawSharedTitles(textLayer, shared, frames, byPanel().map((u) => (u ? plotOutsets(u).l : 0)), baseInfo.map((b) => b?.yTitlePx ?? 14), pageInkColor(pageSetup?.background) ?? resolvePlotBg(bg).inkDimColor);
           drawPanelTitles(textLayer, panels, frames, byPanel().map((u, i) => (u ? textOutsets(u, panels[i]) : statOutsets(plan, i))), width, fontSize, plan?.scale ?? 1, pageInkColor(pageSetup?.background, true) ?? resolvePlotBg(bg).inkColor);
         }
         if (frames) placeAgain(panels, byPanel, turn, () => place(width, height, turn + 1));
