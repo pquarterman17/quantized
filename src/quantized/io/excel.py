@@ -22,7 +22,6 @@ from openpyxl.packaging.relationship import get_dependents
 from openpyxl.utils.exceptions import InvalidFileException
 
 from quantized.datastruct import DataStruct
-from quantized.io._excel_grid import read_grid
 from quantized.io._column_marker import apply_marker, find_marker
 from quantized.io._date_columns import describe_date_columns
 from quantized.io._delimited_layout import (
@@ -32,6 +31,7 @@ from quantized.io._delimited_layout import (
     _walk_back_gappy_rows,
 )
 from quantized.io._excel_cells import has_formulas, times_to_seconds, uncached_formulas
+from quantized.io._excel_grid import read_grid
 from quantized.io._origin_ascii_header import origin_ascii_rows
 from quantized.io.base import CORRUPT_ARCHIVE_ERRORS, resolve_column
 from quantized.io.delimited import _extract_units

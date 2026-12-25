@@ -49,13 +49,14 @@ _DENIED_ACTIONS = {
 # frontend's worksheet transforms bound theirs.
 _MAX_COLUMNS = 1_000
 _MAX_CELLS = 5_000_000
-# Rows and cells do not bound bytes (one value can be 1e9 bytes), and neither the
-# progress handler nor interrupt() stops a single built-in function mid-call.
-# The value limit (SQLITE_LIMIT_LENGTH: one string, blob or row) bounds that
-# call. Only a query whose every function runs in linear time gets the large
-# one, so instrument databases' big blobs stay readable; any other function
-# (`instr`, `replace`, `json_patch`, ... or one added later) gets the small one.
-# LIKE and GLOB cost text x pattern, so their pattern is limited instead. So does a query reading a table whose functions the authorizer does
+# Rows and cells do not bound bytes (one value can be 1e9 bytes), and neither
+# the progress handler nor interrupt() stops a single built-in function
+# mid-call. The value limit (SQLITE_LIMIT_LENGTH: one string, blob or row)
+# bounds that call. Only a query whose every function runs in linear time gets
+# the large one, so instrument databases' big blobs stay readable; any other
+# function (`instr`, `replace`, `json_patch`, ... or one added later) gets the
+# small one. LIKE and GLOB cost text x pattern, so their pattern is limited
+# instead. So does a query reading a table whose functions the authorizer does
 # not report: one with a virtual generated column, a virtual table, or a schema
 # check pragma. The large one is shared between the result columns.
 _MAX_VALUE_BYTES = 64 * 1024 * 1024

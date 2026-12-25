@@ -227,7 +227,9 @@ def test_text_and_blob_bytes_share_the_result_budget(
     """Bytes as stored: a two-byte character counts twice, and blobs count too."""
     monkeypatch.setattr(sqlite_query, "_MAX_RESULT_TEXT_BYTES", 1000)
     db = _empty_db(tmp_path)
-    query = "select 1 as a, replace(printf('%.*c', {}, 'x'), 'x', '\u00e9') as t, zeroblob(500) as b"
+    query = (
+        "select 1 as a, replace(printf('%.*c', {}, 'x'), 'x', '\u00e9') as t, zeroblob(500) as b"
+    )
     assert query_sqlite(db, query.format(250)).values.shape[0] == 1
     with pytest.raises(ValueError, match="^query returned more than 1,000 bytes of text"):
         query_sqlite(db, query.format(251))
