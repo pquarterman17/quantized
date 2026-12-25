@@ -102,6 +102,7 @@ def apply_figure_layout(fig: Any, ov: Mapping[str, Any], *, default_tight: bool 
 
 #: The figure attribute ``calc.figure_render.savefig_bytes`` calls, right before it saves.
 SETTLE_ATTR = "_qz_settle_layout"
+_SETTLE_TURNS = 3
 
 
 def _arm_settle(fig: Any, ov: Mapping[str, Any], *, default_tight: bool) -> None:
@@ -112,23 +113,33 @@ def _arm_settle(fig: Any, ov: Mapping[str, Any], *, default_tight: bool) -> None
     a legend moved off a layer): the Y axis title of ``mpms_mvst`` with a marked transition ended
     up half off the left edge, ticks having grown from ``2, 4`` x10^-3 to ``0.002, 0.004``. At save
     time the tight box of the finished figure is checked once; if any of it is off the page the
-    layout is solved again with the text as it now is. Explicit ``margins`` are never touched.
+    layout is solved again with the text as it now is, and once more when that pushed another text
+    off (a wrapped title went off the top for a legend a hair too wide). The layout that leaves the
+    least off the page is kept. Explicit ``margins`` are never touched.
     """
     if ov.get("margins"):
         return
 
+    def off_page() -> float:
+        """The farthest any text stands off the page, in inches (0 or less: all of it is on)."""
+        page, box = fig.bbox_inches, fig.get_tightbbox(fig.canvas.get_renderer())
+        return float(max(page.x0 - box.x0, page.y0 - box.y0, box.x1 - page.x1, box.y1 - page.y1))
+
     def settle() -> None:
-        renderer = fig.canvas.get_renderer()
-        page = fig.bbox_inches
-        slack = 1e-3
-        box = fig.get_tightbbox(renderer)
-        if (
-            box.x0 < page.x0 - slack
-            or box.y0 < page.y0 - slack
-            or box.x1 > page.x1 + slack
-            or box.y1 > page.y1 + slack
-        ):
+        def place() -> list[Any]:
+            return [(ax, ax.get_position(original=True), ax.get_position()) for ax in fig.axes]
+
+        best = (off_page(), place())
+        for _ in range(_SETTLE_TURNS):  # one solve can move a wrapped title that it did not count
+            if best[0] <= 1e-3:
+                return
             _lay_out(fig, ov, default_tight=default_tight)
+            off = off_page()
+            if off < best[0]:
+                best = (off, place())
+        for ax, original, active in best[1]:
+            ax.set_position(original, which="original")
+            ax.set_position(active, which="active")
 
     setattr(fig, SETTLE_ATTR, settle)
 
