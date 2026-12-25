@@ -238,6 +238,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Math extras no longer calls filled outside points blank.
 - The ternary scatter colour bar names the colour column.
 - Figure labels taken from the X column include its unit.
+- A histogram with a fitted curve now shows density bars on screen, as the exported figure does.
 
 ## [0.61.0] - 2026-12-24
 
