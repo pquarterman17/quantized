@@ -18,7 +18,8 @@ The result says, for every constraint, the value of ``lhs - rhs``, its slack
 (inequalities: how far inside; negative means violated) and whether it is
 ACTIVE at the solution: an equality always is, an inequality is when its slack
 is within ``ACTIVE_TOL`` (1e-4, because trust-constr
-stops a little inside) or ``ACTIVE_REL`` (0.1 %) of the problem's scale. Bounds
+stops a little inside) or ``ACTIVE_REL`` (0.1 %) of the size of the terms in that
+constraint. Bounds
 the solution sits within ``ACTIVE_REL`` of (of the bound's range or size) are
 listed in ``at_bound``. ``converged`` needs the solver's success flag AND feasibility;
 a local solver cannot prove a global optimum.
@@ -96,6 +97,25 @@ def _violation(rels: Sequence[Relation], d: _Arr, tol: _Arr) -> float:
         if miss > t:
             worst = max(worst, miss)
     return worst
+
+
+def _term_sizes(evaluate: Callable[[_Arr], _Arr], at: _Arr, unit: _Arr) -> _Arr:
+    """``sum |x_k d/dx_k|`` of each expression at ``at``: the size of the terms in it.
+
+    Unlike the largest unknown of the whole problem, this is not inflated by
+    variables the constraint does not contain.
+    """
+    out = np.zeros(evaluate(at).size)
+    for k in range(at.size):
+        h = 1e-6 * max(abs(float(at[k])), float(unit[k]) * 1e-3)
+        up, down = at.copy(), at.copy()
+        up[k] += h
+        down[k] -= h
+        hi, lo = evaluate(up), evaluate(down)
+        with np.errstate(invalid="ignore", over="ignore"):
+            part = np.abs((hi - lo) / (2 * h) * at[k])
+        out += np.where((np.abs(hi) < BIG) & (np.abs(lo) < BIG), part, 0.0)
+    return out
 
 
 def _variable_scales(x0: _Arr, lo: _Arr, hi: _Arr) -> tuple[_Arr, _Arr]:
@@ -279,11 +299,12 @@ def minimize_constrained(
     scale = max(min(1.0, float(size[0])), abs(value))
     agree = sum(1 for r in feas if abs(float(r[2][0]) - value) <= 1e-6 * scale)
     status = []
-    magnitude = max(1.0, float(np.max(np.abs(point))))
-    for rel, v, t in zip(rels, d[1:], tol, strict=True):
+    terms = _term_sizes(comp.evaluate, point, unit)[1:]
+    for rel, v, t, term, per_unit in zip(rels, d[1:], tol, terms, size[1:], strict=True):
         slack = _slack(rel, float(v))
         sat = abs(float(v)) <= t if slack is None else slack >= -t
-        active = True if slack is None else slack <= max(ACTIVE_TOL, ACTIVE_REL * magnitude)
+        near = max(ACTIVE_TOL * min(1.0, float(per_unit)), ACTIVE_REL * float(term))
+        active = True if slack is None else slack <= near
         kind = {"=": "eq", "<=": "le", ">=": "ge"}[rel.op]
         status.append(ConstraintStatus(rel.text, kind, float(v), slack, bool(sat), bool(active)))
     span = np.where(np.isfinite(hi - lo), hi - lo, 1.0)

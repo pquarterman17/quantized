@@ -45,3 +45,10 @@ def test_a_small_magnitude_constraint_is_not_satisfied_by_ignoring_it() -> None:
     res = minimize_constrained("(x - 3)^2", ["x <= 1e-9"], guess={"x": 0})
     assert res.feasible
     assert res.point[0] == pytest.approx(1e-9, abs=1e-12)
+
+
+def test_a_slack_constraint_is_not_active_because_another_unknown_is_large() -> None:
+    # minimum at (1e6, 4): y <= 5 is one whole unit away from binding
+    res = minimize_constrained("(x-1e6)^2 + (y-4)^2", ["y <= 5"], guess={"x": 0, "y": 0})
+    assert res.constraints[0].slack == pytest.approx(1.0, abs=1e-3)
+    assert not res.constraints[0].active
