@@ -23,6 +23,7 @@ from matplotlib.figure import Figure
 from matplotlib.text import Text
 from matplotlib.ticker import FuncFormatter
 
+from quantized.calc.figure_drawn_ticks import TOUCHING_ONLY
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["MAX_LINES", "MAX_NAMES", "SCALES", "crowd_axis"]
@@ -162,6 +163,8 @@ def crowd_axis(fig: Figure, ax: Axes, axis: Any, horizontal: bool, rend: Any) ->
     if is_numbers(labs):
         # numbers are thinned when they come within the gap (screen: lib/tickLabelThin.ts)
         gap = 0.35 * float(labs[0].get_fontsize()) * fig.dpi / 72.0
+        if getattr(axis, TOUCHING_ONLY, False):  # the screen's own probability ticks
+            gap = 0.0
         return _thin(labs, rend, gap) if _crowded(labs, rend, gap) else 0
     if not _crowded(labs, rend):
         return 0  # names: a real overlap is the only trigger

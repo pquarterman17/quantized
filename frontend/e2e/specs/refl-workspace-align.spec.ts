@@ -7,6 +7,7 @@
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { popOut } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -178,7 +179,7 @@ test("in a window of its own the two plots still share one Q axis, and a handle 
   await open(page, "synthetic-domains.refl", [1440, 900]);
   const win = page.locator('[data-wl-window="tool:refl-workspace"], [data-tool-window="refl-workspace"]');
   await expect(win).toBeVisible();
-  const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
   await popup.waitForSelector(".qzk-win-popped");
   await expect(popup.getByTestId("ws-r-plot")).toBeVisible();
   await popup.waitForTimeout(1500);

@@ -17,20 +17,29 @@ async function openWorkspace(page: Page, file: string): Promise<void> {
   await expect(page.getByTestId("ws-r-plot")).toBeVisible();
 }
 
+type Box = { x: number; y: number; width: number; height: number };
+
 /** The plot area of the SLD plot and the strip's own span, in page px. */
-async function edges(page: Page): Promise<{ plotLeft: number; plotRight: number; stripLeft: number; stripRight: number }> {
+async function edges(page: Page) {
   await expect(page.getByTestId("ws-strip")).toBeVisible({ timeout: 30_000 });
-  const over = (await page.getByTestId("ws-sld-plot").locator(".u-over").boundingBox())!;
+  const over = (await page.getByTestId("ws-sld-plot").locator(".u-over").boundingBox()) as Box;
   const segs = page.getByTestId("ws-strip").locator(".qzk-wss-row").first().locator(".qzk-wss-seg");
   const first = (await segs.first().boundingBox())!;
   const last = (await segs.last().boundingBox())!;
-  return { plotLeft: over.x, plotRight: over.x + over.width, stripLeft: first.x, stripRight: last.x + last.width };
+  return { over, plotLeft: over.x, plotRight: over.x + over.width, stripLeft: first.x, stripRight: last.x + last.width };
 }
 
-async function aligned(page: Page, what: string): Promise<void> {
-  const e = await edges(page);
-  expect(Math.abs(e.stripLeft - e.plotLeft), `${what}: left edge`).toBeLessThanOrEqual(1);
-  expect(Math.abs(e.stripRight - e.plotRight), `${what}: right edge`).toBeLessThanOrEqual(1);
+/** Waits for the strip and the plot to agree, and hands back the plot area as it then was. */
+async function aligned(page: Page, what: string): Promise<Box> {
+  let over: Box | undefined;
+  // The strip follows the plot's frame one render behind it, and a plot being rebuilt has no box: read until they agree.
+  await expect(async () => {
+    const e = await edges(page);
+    over = e.over;
+    expect(Math.abs(e.stripLeft - e.plotLeft), `${what}: left edge`).toBeLessThanOrEqual(1);
+    expect(Math.abs(e.stripRight - e.plotRight), `${what}: right edge`).toBeLessThanOrEqual(1);
+  }).toPass({ timeout: 15_000 });
+  return over as Box;
 }
 
 for (const layout of ["classic", "windows"] as const) {
@@ -55,15 +64,13 @@ for (const layout of ["classic", "windows"] as const) {
       const film = page.getByTestId("ws-strip").getByRole("button", { name: /^Nickel/ }).first();
       const before = (await film.locator(".qzk-wss-seg").boundingBox())!;
       // Zoom the plot to its left half by dragging over it: the strip follows, and still ends where the plot area ends.
-      const over = (await page.getByTestId("ws-sld-plot").locator(".u-over").boundingBox())!;
+      const over = await aligned(page, "before the zoom");
       await page.mouse.move(over.x + over.width * 0.2, over.y + over.height * 0.5);
       await page.mouse.down();
       await page.mouse.move(over.x + over.width * 0.6, over.y + over.height * 0.5, { steps: 6 });
       await page.mouse.up();
-      await page.waitForTimeout(500);
+      await expect.poll(async () => Math.abs(((await film.locator(".qzk-wss-seg").boundingBox())?.width ?? before.width) - before.width), { message: "the strip zoomed with the plot" }).toBeGreaterThan(5);
       await aligned(page, "after a zoom");
-      const after = (await film.locator(".qzk-wss-seg").boundingBox())!;
-      expect(Math.abs(after.width - before.width), "the strip zoomed with the plot").toBeGreaterThan(5);
       await page.screenshot({ path: test.info().outputPath("zoomed.png") });
     });
 
@@ -86,7 +93,7 @@ for (const layout of ["classic", "windows"] as const) {
       await expect(strip.getByRole("button", { pressed: true })).toHaveCount(1);
       // plot -> strip and table: a click on the profile inside the film's depth range
       const film = (await strip.getByRole("button", { name: /^Nickel/ }).first().locator(".qzk-wss-seg").boundingBox())!;
-      const over = (await page.getByTestId("ws-sld-plot").locator(".u-over").boundingBox())!;
+      const over = await aligned(page, "before the click on the profile");
       await page.mouse.click(film.x + film.width / 2, over.y + over.height / 2);
       await expect(strip.getByRole("button", { name: /^Nickel/ }).first()).toHaveAttribute("aria-pressed", "true");
       await expect(selectedRow.getByLabel(/^Name of /)).toHaveValue("Nickel");
@@ -95,6 +102,7 @@ for (const layout of ["classic", "windows"] as const) {
       await page.keyboard.press("ArrowRight");
       await expect(strip.getByRole("button", { pressed: true })).toHaveCount(1);
       await expect(strip.getByRole("button", { name: /^Nickel/ }).first()).toHaveAttribute("aria-pressed", "false");
+      await expect(strip.getByRole("button", { pressed: true })).toBeFocused(); // focus follows the selection a frame later
       await page.keyboard.press("ArrowLeft");
       await expect(strip.getByRole("button", { name: /^Nickel/ }).first()).toHaveAttribute("aria-pressed", "true");
     });
