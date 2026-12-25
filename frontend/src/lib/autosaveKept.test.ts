@@ -91,7 +91,7 @@ describe("a waiting autosave is kept", () => {
     p = await page(backend, "reopen");
     expect(p.rec.getState().pending?.workspace.datasets[0]?.name).toBe("A");
     const { applyCancelRecovery } = await import("./applyRecoveryChoice");
-    await applyCancelRecovery();
+    applyCancelRecovery();
     await p.autosave.saveAutosave({ datasets: [ds("P")] } as never, Date.now());
     p.stop();
     p = await page(backend, "reopen");

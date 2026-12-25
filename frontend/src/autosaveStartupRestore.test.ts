@@ -97,7 +97,7 @@ describe("only Recover settles the pin in the startup recovery dialog (R5)", () 
   });
 
   it("Cancel keeps it", () => {
-    void applyCancelRecovery();
+    applyCancelRecovery();
     expect(autosaveHealth().restoreError).toBe("pending");
   });
 

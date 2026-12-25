@@ -74,8 +74,8 @@ export async function applyKeepLastProject(prompt: RecoveryPrompt): Promise<void
  *  survive untouched: the autosave generation stays in storage, the last
  *  project's file stays on disk, and the live session is whatever it was
  *  before the prompt appeared (nothing was auto-loaded) — "keeps both". */
-export async function applyCancelRecovery(): Promise<void> {
+export function applyCancelRecovery(): void {
   const prompt = useRecoveryChoice.getState().pending;
   useRecoveryChoice.getState().clearRecovery();
-  if (prompt) await keepOffering(prompt);
+  if (prompt) void keepOffering(prompt);
 }
