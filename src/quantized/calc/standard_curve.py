@@ -223,6 +223,22 @@ def _fit(model: _Model, name: str, x: _Arr, y: _Arr, raw_x: _Arr) -> tuple[_Arr,
     return np.asarray(popt, float), np.asarray(pcov, float), float(res @ res / dof), dof
 
 
+def _at_limit(model: _Model, p: _Arr, u: _Arr, v: _Arr) -> list[int]:
+    """Parameters the bounded fit left on a limit: the data did not determine them."""
+    lo, hi = (np.asarray(b, float) for b in model.bounds(u, v))
+    out = []
+    for i in range(p.size):
+        if not (math.isfinite(lo[i]) and math.isfinite(hi[i])):
+            continue
+        if lo[i] > 0:  # a positive quantity over decades (C): judged by ratio
+            hit = p[i] <= lo[i] * 1.01 or p[i] >= hi[i] / 1.01
+        else:
+            hit = min(p[i] - lo[i], hi[i] - p[i]) <= 1e-3 * (hi[i] - lo[i])
+        if hit:
+            out.append(i)
+    return out
+
+
 def _line_is_weak(p: _Arr, s2: float, dof: int, x: _Arr, tq: float) -> bool:
     sxx = float(((x - x.mean()) ** 2).sum())
     return bool(tq * tq * s2 / (p[1] ** 2 * sxx) >= _G_MAX)
@@ -281,7 +297,8 @@ def standard_curve(
     ``replicates`` is the number of readings averaged into each unknown response
     (``m`` in the module doc). Returns ``{model, paramNames, params, paramSE,
     n, dof, residualSE, r2, xRange, tCrit, confidence, unknowns}``; each unknown has
-    ``y, x, se, lower, upper, status, reason``. ``ValueError`` for input that
+    ``y, x, se, lower, upper, status, reason``; ``warnings`` lists a parameter left
+    on a fit limit (then no standard errors or intervals). ``ValueError`` for input that
     cannot be fitted (too few or non-finite standards, a bad model name)."""
     spec = STANDARD_MODELS.get(model)
     if spec is None:
@@ -309,11 +326,22 @@ def standard_curve(
     params, jac = sc.params(model, popt)
     with np.errstate(invalid="ignore"):  # an inestimable (infinite) covariance stays non-finite
         param_se = np.sqrt(np.diag(jac @ pcov @ jac.T))
+    pinned = _at_limit(spec, popt, u, v)
+    warnings: list[str] = []
+    if pinned:
+        names = ", ".join(spec.param_names[i] for i in pinned)
+        warnings.append(
+            f"parameter {names} ran to the limit of the {model} fit: the standards do not "
+            "determine it, so no standard errors or intervals are given")
+        param_se = np.full(popt.size, math.nan)
     readings = []
     for value in unknowns:
         out = _unknown(spec, model, (float(value) - sc.y0) / sc.sy, popt, pcov, s2, dof, u,
                        replicates, tq)
         out["y"] = float(value)
+        if pinned and out["x"] is not None:
+            out.update(se=None, lower=None, upper=None)
+            out["reason"] = out["reason"] or "a curve parameter ran to its limit: no interval"
         for key in ("x", "lower", "upper"):
             if out[key] is not None:
                 out[key] = float(sc.x0 + sc.sx * out[key])
@@ -333,4 +361,5 @@ def standard_curve(
         "tCrit": tq,
         "confidence": confidence,
         "unknowns": readings,
+        "warnings": warnings,
     }

@@ -200,3 +200,16 @@ def test_flat_standards_read_nothing(model: str) -> None:
     """A slope of zero determines no concentration (a line used to give about 5e16)."""
     with pytest.raises(ValueError, match="same response"):
         standard_curve([1, 2, 3, 4, 5, 6], [0.5] * 6, [0.7], model=model)
+
+
+def test_4pl_on_a_limit_gives_no_uncertainty() -> None:
+    """y = x^2 has no upper plateau: D stops on the fit's limit (max y + span)."""
+    x = np.arange(1.0, 7.0)
+    out = standard_curve(x, x**2, [16.0], model="4pl")
+    assert out["params"][3] == pytest.approx(36.0 + 35.0, rel=1e-3)  # the limit itself
+    assert out["warnings"] and "D" in out["warnings"][0]
+    reading = out["unknowns"][0]
+    assert reading["x"] == pytest.approx(4.0, abs=0.5)
+    assert reading["se"] is None and reading["lower"] is None and reading["upper"] is None
+    assert not any(np.isfinite(out["paramSE"]))
+    assert standard_curve(x, 2 * x, [7.0])["warnings"] == []
