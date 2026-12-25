@@ -22,9 +22,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Curve-fit posterior sampling** (MCMC) gives parameter intervals, traces, correlations and warnings about the chain.
 - **Add to current graph** on Library rows and the selection bar.
 - Restoring from the Trash puts items back in their original order, reconnects the formulas, figures, graphs and reports that used the restored data, and brings back the empty workbooks of a folder deleted with its datasets.
+- **Gestures on the plot's axes.** Drag an axis to pan it, drag its end to stretch it, and use the mouse wheel over it to zoom. Each axis can also be focused and driven with the arrow keys, +, - and Home.
 
 ### Recheck results made with earlier versions
 
+- **RSM relaxation** is now defined on lattice parameters, (a_film − a_sub)/(a_bulk − a_sub); it was linear in Qx, which was right only at 0 and 1 (the gap grows with the mismatch). Only values from the API or library are affected: the RSM panel sends no bulk position.
+- **R-centred cells** (plane spacing table, Pawley): reflections are indexed in the standard obverse setting, so sapphire's 25.6° line reads (012), not (102). d and 2θ are unchanged for hexagonal-axes cells.
+- **Plane spacing table, hexagonal cells (γ = 120° or 60°):** multiplicities at the edge of the Max hkl range, such as (330) at Max hkl 5, missed symmetry-equivalent planes. Pawley peak multiplicities from the API were short too when hkl_max was set below a/d_min.
 - The integration centroid is unbiased and no longer noisy or blank for weak peaks.
 - RSM peak widths in Qx and Qz are correct for peaks aligned with the Q axes, not only with the scan angles.
 - The MCMC effective sample size was several times too small.
@@ -103,6 +107,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Confirm and settings dialogs now end with Cancel followed by the action button on the right, and pressing Enter while Cancel is focused cancels instead of confirming.
 - **One Delete, with Undo.** Deleting one item or many from the Library moves it to the Trash with no confirmation (unless "Confirm before deleting" is on), and a Trash row in the Library restores it to where it was. "Remove all" is now "Delete all" and its items go to the Trash too. The Trash belongs to the open project and is emptied when you close it.
 - The Trash keeps the last 200 deletes (for up to 7 days and 128 MiB), drops a whole delete at once, and says when items leave it.
+- Drag the legend from anywhere on it, including its rows, to move it; drag a row onto another to reorder. A row dropped on an axis edge still re-plots its curve: the lit edge says which axis, and the status line says what the drop did. From the keyboard the legend is one tab stop: arrows walk the rows, Space shows or hides the curve, Enter renames it (it used to show or hide it), Ctrl+Up/Down reorders (the reorder buttons are no longer tab stops) and Shift+arrows move the legend. A graph without a title offers "Add title".
 
 ### Fixed
 
