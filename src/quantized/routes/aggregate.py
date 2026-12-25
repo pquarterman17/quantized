@@ -11,9 +11,10 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from quantized.calc.aggregate import confidence_band, dataset_algebra
+from quantized.calc.resample_align import MAX_GRID_POINTS
 from quantized.datastruct import DataStruct
 from quantized.routes._errors import CALC_ERRORS, call_calc
 from quantized.routes._offloop import OffloopJSONRoute
@@ -54,7 +55,7 @@ class ConfidenceBandRequest(BaseModel):
     datasets: list[dict[str, Any]]
     method: str = "mean"  # "mean" (+/- sample std) or "median" (IQR)
     channel: int = 0  # 0-based, clamped to each dataset's last channel
-    n_points: int = 0  # 0 -> the longest input length
+    n_points: int = Field(0, le=MAX_GRID_POINTS)  # 0 -> the longest input length
 
 
 @router.post("/confidence-band")

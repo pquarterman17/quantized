@@ -12,6 +12,7 @@
 // reports it (never dropped silently).
 
 import { categoricalLevels } from "./categorical";
+import { CHANNEL_KEYED_SIDECARS, isRecord } from "./rowSidecars";
 import type { DataStruct } from "./types";
 
 export type AppendMatch = "position" | "name";
@@ -60,6 +61,23 @@ export function alignColumnsByName(datasets: readonly DataStruct[]): NameAlignme
   return { labels, units, cols };
 }
 
+/** `metadata` with its per-cell records (imaginary parts, text and masked cells, notes) moved to the columns its values
+ *  moved to: they are keyed by channel number. A negative key (X notes, hidden rows) is no column and stays. */
+function realignSidecars(metadata: Record<string, unknown>, map: readonly number[]): Record<string, unknown> {
+  const out = { ...metadata };
+  for (const key of CHANNEL_KEYED_SIDECARS) {
+    const side = out[key];
+    if (!isRecord(side)) continue;
+    out[key] = Object.fromEntries(
+      Object.entries(side).flatMap(([k, v]) => {
+        const to = Number(k) < 0 ? Number(k) : map.indexOf(Number(k));
+        return to === -1 && Number(k) >= 0 ? [] : [[String(to), v]];
+      }),
+    );
+  }
+  return out;
+}
+
 /** Input `di` laid out on the shared columns: its values moved to their
  *  column, NaN where it has none. A missing column borrows the level table of
  *  the first input that has one (NaN is a blank under any table), so a
@@ -85,7 +103,7 @@ function realign(datasets: readonly DataStruct[], a: NameAlignment, di: number):
     values: d.values.map((row) => map.map((src) => (src >= 0 ? row?.[src] ?? Number.NaN : Number.NaN))),
     labels: a.labels,
     units: a.units,
-    metadata: d.metadata,
+    metadata: realignSidecars(d.metadata, map),
     ...(Object.keys(cat_levels).length ? { cat_levels } : {}),
     ...(Object.keys(level_order).length ? { level_order } : {}),
   };

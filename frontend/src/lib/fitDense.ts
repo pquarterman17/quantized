@@ -103,6 +103,23 @@ export function denseMatchesRows(d: DenseFit): boolean {
   return true;
 }
 
+/** Is the grid visibly NOT the row-aligned curve? Compares the rows whose X is on the grid, to 1e-6 of the rows' span.
+ *  True for parameters that cannot rebuild their own fit (a polynomial in powers of an offset X). */
+export function denseContradictsRows(d: DenseFit): boolean {
+  let lo = Infinity, hi = -Infinity, worst = 0;
+  const n = Math.min(d.rowX.length, d.rowY.length);
+  for (let i = 0; i < n; i++) {
+    const x = d.rowX[i], y = d.rowY[i];
+    if (!fin(x) || !fin(y)) continue;
+    lo = Math.min(lo, y);
+    hi = Math.max(hi, y);
+    const k = lowerBound(d.x, x);
+    const m = d.y[k];
+    if (d.x[k] === x && fin(m)) worst = Math.max(worst, Math.abs(m - y));
+  }
+  return worst > 1e-6 * (hi - lo || Math.abs(hi) || 1);
+}
+
 /** `[a, b]` with `final = a * orig + b` at every row both columns have a value, or null when the plot's column is not
  *  an affine copy of the one the grid was derived for. A row only `orig` has (the plot hid it) is no evidence. */
 export function denseAffine(orig: Col, final: Col): [number, number] | null {

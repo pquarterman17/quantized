@@ -12,9 +12,10 @@ import { useEffect, useRef, useState } from "react";
 
 import { dropGapRows, restoreGapRows } from "../../../lib/api/finitePairs";
 import { quantileFit, robustFit, type QuantileFitResult, type RobustFitResult } from "../../../lib/api/fitRobust";
-import { polynomialModel, withDenseModel, type DenseModel } from "../../../lib/fitDenseModel";
+import { withDenseModel, type DenseModel } from "../../../lib/fitDenseModel";
 import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
 import { fullPlottedX } from "../../../lib/fitselectionActions";
+import { polynomialEquation } from "../../../lib/polyEval";
 import { activeRowIndices, droppedRows, expandToFull } from "../../../lib/rowstate";
 import type { FitModel, FitOverlay } from "../../../lib/types";
 import { useActiveDataset, useApp } from "../../../store/useApp";
@@ -129,18 +130,19 @@ export function useRobustFit(modelName: string, model: FitModel | undefined): Ro
       };
       // The model again on a dense grid (lib/fitDense.ts): a library model by name, a polynomial as its equation.
       const params = out.kind === "robust" ? out.result.params : undefined; // a robust loss fit: the library model's parameters
+      const curve = out.kind === "quantile" || settings.mode !== "loss" ? polynomialEquation(out.pairs.x, { ...out.result }) : null;
       const src: DenseModel | null = settings.mode === "loss"
         ? (params?.length && params.every((v) => typeof v === "number" && Number.isFinite(v)) ? { model: modelName, params: params as number[] } : null)
-        : polynomialModel(out.result.coefficients);
+        : curve;
       const overlay = src ? await withDenseModel(plain, fullPlottedX(ds.data, d.xKey), src) : plain;
       if (signal.aborted) return null;
       ownOverlay.current = overlay;
       setFitOverlay(overlay);
       // Durable: the parameters and the recipe that names and redraws this curve smooth after a save and reopen.
       publishFitRecords(
-        out.kind === "quantile" ? polynomialFitRecordInput(ds, overlay, out.result, out.result.tau)
+        out.kind === "quantile" ? polynomialFitRecordInput(ds, overlay, out.result, out.result.tau, curve)
           : settings.mode === "loss" ? robustLossRecordInput(ds, overlay, out.result, settings.loss, modelName)
-          : polynomialFitRecordInput(ds, overlay, out.result),
+          : polynomialFitRecordInput(ds, overlay, out.result, undefined, curve),
       );
       return out;
     },

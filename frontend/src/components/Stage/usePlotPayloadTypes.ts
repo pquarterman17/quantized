@@ -73,6 +73,8 @@ export interface PlotPayloadParams {
    *  pre-existing caller that omits this prop) shows the cached full-range
    *  payload with NO extra fetch; so does a half-open limit (a side on auto). */
   xLim?: HalfLim | null;
+  /** The active plot tool: one that computes numbers from the drawn points keeps every row (lib/plotDecimate). */
+  tool?: string;
 }
 
 /** Would ANY overlay/selection/exclusion companion be appended onto the base

@@ -33,6 +33,7 @@ export type TransformWarningCode =
   | "aggregated"
   | "rows-dropped"
   | "missing-columns"
+  | "missing-rows"
   | "text-column-dropped"
   | "text-cells-dropped"
   // Resample / align (calc.resample_align, sent by the backend):
