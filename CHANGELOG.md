@@ -26,6 +26,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- Fits stacked across a map: with the layers listed in any order but ascending X (a cooling series, or files named 10, 100, 20) the automatic start values were wrong and the pixel fits could end far from the data while reading as converged. Layers are now sorted by their X value first.
 - The FFT on a plot region (and the `/api/spectral/fft` route) read unevenly spaced X (random sampling, a gap, a sweep loop sorted by X) as evenly spaced, so peaks came out at the wrong frequency and amplitude with no warning. It now refuses such data; the Signal Processing window can resample it.
 - A 2-D map (image, RSM or gridded data) whose worksheet had been sorted was redrawn from the row order: the axes and the pixels were scrambled with no error. The grid is now rebuilt from the X and Y values.
 - Small-angle model fit: data with Q in 1/nm were fitted as if Q were in 1/Å, so the radius came back ten times too small under its Å label and the scale a thousand times too large. Q, dQ, the slit length and the range are now converted first.
