@@ -26,6 +26,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- Small-angle power-law worksheets and figures of slit- or pinhole-smeared data drew the unsmeared law; they now draw the fitted, smeared curve.
+- Small-angle batch: a worksheet's own slit column (dQl) was ignored if the first sheet had none, so slit data were run as not smeared. A Guinier row is now refused and a power law is smeared.
+- Curve Fit with a small-angle model on Q in 1/nm fitted it as 1/Å (radius ten times too small under an Å label). It is now refused; use the Small-angle scattering window.
+- Map stack fit: a hyphen in a file name such as film-10K was read as a minus sign in the guessed layer values.
+- Map stack fit: error maps for names ending in a decimal (T_1.5_err) were not paired and were ticked as data layers.
 - Continuous wavelet transform (Morlet) with a centre frequency other than 1: PyWavelets rounds it to a multiple of 1/16, so the frequency axis was out (4 % at C = 0.3, 25 % at C = 0.1, far more for very small or large C). The chosen value is now used.
 - Transition temperatures with a hand-set window narrower than 7 points: the stated errors were far too small. The window used is now that floor, with a note.
 - Transition temperatures: two similar transitions close together were reported as one of them, at random, with a small error.
@@ -132,6 +137,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- The dimensionless Kratky worksheet no longer gets a bogus unit.
+- The Sobel filter now says its values are 8 times the change per pixel.
 - Transition temperature, batch table: the notes on a row with a number (such as a smoothing window too wide for the step) were dropped; they are now in the table's warnings.
 - Local-overlap map correlation refused maps sitting on a large constant offset ("no offset has enough valid overlap").
 - Interpolated map arithmetic: one blank cell in B also blanked neighbouring points that did not use it.
