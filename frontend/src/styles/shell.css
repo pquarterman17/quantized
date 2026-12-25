@@ -707,8 +707,11 @@ input.qzk-ds-name { height: 20px; min-height: 0; margin-block: -2px; padding-blo
 /* The row's "add to current graph" takes the type glyph's place on hover or
    focus, so nothing moves and nothing else is covered. Always in the
    accessibility tree; no hit area at rest (a first tap selects the row). */
-.qzk-add-slot { position: relative; flex-shrink: 0; display: inline-flex; justify-content: center; }
-.qzk-add-btn { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); padding: 0; opacity: 0; pointer-events: none; border: none; border-radius: var(--radius-sm); background: var(--surface-3); color: var(--text); font-size: 14px; line-height: 1; cursor: default; }
+/* 24px targets that touch neither the "⋯" button nor a workbook's caret before them, nor the name after. */
+.qzk-add-slot { position: relative; flex-shrink: 0; display: inline-flex; justify-content: center; min-width: 18px; }
+.qzk-group-caret + .qzk-add-slot { min-width: 20px; }
+.qzk-group-caret + .qzk-add-slot > .qzk-add-btn { left: 1px; }
+.qzk-add-btn { position: absolute; top: 50%; left: -1px; width: 24px; height: 24px; transform: translateY(-50%); padding: 0; opacity: 0; pointer-events: none; border: none; border-radius: var(--radius-sm); background: var(--surface-3); color: var(--text); font-size: 14px; line-height: 1; cursor: default; }
 :is(.qzk-ds, .qzk-folder-head):is(:hover, :focus, :focus-within) .qzk-add-btn { opacity: 1; pointer-events: auto; }
 .qzk-add-btn[aria-disabled="true"] { color: var(--text-faint); }
 .qzk-plotted-mark { flex-shrink: 0; color: var(--accent); font-size: 11px; line-height: 1; }

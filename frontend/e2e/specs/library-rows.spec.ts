@@ -175,3 +175,23 @@ test("the plotted mark stays clear of the hovered row's + tag, and Clear keeps t
   await expect(page.locator(".qzk-multiselect-bar")).toHaveCount(0);
   await expect(page.locator(".qzk-lib-tree [role='treeitem']:focus")).toHaveCount(1);
 });
+
+test("the row's + is a full-size target clear of the controls beside it @core", async ({ page }) => {
+  await load(page);
+  await page.evaluate(() => {
+    type S = { datasets: { id: string; workbookId?: string }[] };
+    const app = (window as unknown as { __qz: { useApp: { getState: () => S; setState: (p: Partial<S>) => void } } }).__qz.useApp;
+    const s = app.getState();
+    app.setState({ datasets: s.datasets.map((d, i) => (i === 1 ? { ...d, workbookId: s.datasets[0]!.workbookId } : d)) });
+  });
+  for (const target of [row(page, "dataset-c.csv"), page.locator(".qzk-workbook-row").first()]) {
+    await target.hover();
+    const box = async (selector: string) => (await target.locator(selector).first().boundingBox())!;
+    const plus = await box(".qzk-add-btn");
+    const before = (await target.locator(".qzk-group-caret").count()) ? await box(".qzk-group-caret") : await box(".qzk-menu-btn");
+    expect(Math.min(plus.width, plus.height)).toBeGreaterThanOrEqual(24);
+    expect(plus.x).toBeGreaterThanOrEqual(before.x + before.width);
+  }
+  const split = page.locator(".qzk-lib-actions").getByRole("button", { name: "More ways to import" });
+  expect((await split.boundingBox())!.width).toBeGreaterThanOrEqual(24);
+});
