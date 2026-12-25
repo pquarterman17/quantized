@@ -10,6 +10,7 @@ import { compileFormula } from "./formula";
 import { headlessFormulaProblem } from "./formulaHeadless";
 import { derivedExport, formulaAppends } from "./pipelineDerived";
 import { sheetStepEmit } from "./pipelineSheetSteps";
+import type { RecipeExpectations } from "./recipeExpect";
 import { transformCall } from "./transformScriptCall";
 import { channelIndexOf } from "./formulaRename";
 import { makeStep, type PipelineStep, type StepKind } from "./pipelineStep";
@@ -344,7 +345,7 @@ function stepLines(step: PipelineStep, n: number, inputIndex: number, g: Gen): E
 }
 
 /** Render the pipeline as a runnable Python script (see the module doc). */
-export function pipelineToPython(steps: readonly PipelineStep[]): string {
+export function pipelineToPython(steps: readonly PipelineStep[], expects?: RecipeExpectations): string {
   const inputs: string[] = [];
   const body: string[] = [];
   let stoppedAt = 0;
@@ -390,6 +391,11 @@ export function pipelineToPython(steps: readonly PipelineStep[]): string {
   const usesFits = body.some((l) => l.includes("fits.append"));
   const usesFormulas = body.some((l) => l.includes("add_formula_columns"));
   const bgs = gen.backgrounds;
+  // The steps read columns by position: the input is checked against the recorded ones before any of them runs.
+  // Only with one input: a second file is another sheet, whose layout the record does not hold.
+  const check = expects && inputs.length === 1 ? expects : undefined;
+  const first = body.indexOf(`${I}data = qz.load(args.inputs[0])`);
+  if (check && first >= 0) body.splice(first + 1, 0, `${I}data = qz.check_input(data, ${py(check)})  # the columns the steps read`);
   // Choosing a dataset in the Library is not recorded, so after a second
   // import (or an Origin project's many books) the app may have run later
   // steps on another dataset than the one this script holds.
@@ -474,6 +480,3 @@ export function pipelineToPython(steps: readonly PipelineStep[]): string {
     "",
   ].join("\n");
 }
-
-/** The exported script (Pipeline panel, Macro card): `pipelineToPython`. */
-export const pipelineToScript = pipelineToPython;

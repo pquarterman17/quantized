@@ -12,7 +12,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { EXTENSION_PENDING } from "./formulaExt";
-import { fitParamsForEdit, pipelineToPython, pipelineToScript, py } from "./pipeline";
+import { fitParamsForEdit, pipelineToPython, py } from "./pipeline";
+import { pipelineToScript } from "./pipelineScript";
 import { makeStep, type PipelineStep } from "./pipelineStep";
 import { resampleScriptParams, sigopScriptParams } from "./transformScriptParams";
 import { resampleParamsOf } from "./transformResample";

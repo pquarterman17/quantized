@@ -38,6 +38,7 @@ _EXPECTED = {
     "normalize",
     "resample",
     "replay_transform",
+    "check_input",
     "run_signal_op",
     "median_filter",
     "despike",

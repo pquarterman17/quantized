@@ -187,6 +187,7 @@ from quantized.io.report_export import figure_target, format_value_error, to_htm
 from quantized.io.report_export import render_report as _render_report_io
 from quantized.io.workspace_dwk_read import Workspace, WorkspaceDataset, WorkspaceVersionError
 from quantized.io.workspace_dwk_read import read_workspace as _read_workspace
+from quantized.recipe_params import conform_width, input_check
 from quantized.recipe_range import replay_transform as _replay_transform
 
 
@@ -194,6 +195,17 @@ def replay_transform(data: DataStruct, step: Mapping[str, Any]) -> DataStruct:
     """One recorded ``resample`` / ``sigop`` pipeline step's params on ``data``,
     with its X unit checked and its range applied, as the app replays it."""
     return _replay_transform(data, step)[0]
+
+
+def check_input(data: DataStruct, expects: Mapping[str, Any]) -> DataStruct:
+    """``data`` as a recorded pipeline reads it, or ``ValueError`` saying why it
+    cannot: the recorded columns must be there, by name and unit, at their
+    recorded positions (``qz run``'s default match). For a pipeline that adds
+    columns, the result is as wide as the recording input."""
+    problems, _notes = input_check(dict(expects), data)
+    if problems:
+        raise ValueError("input does not match the recorded pipeline: " + "; ".join(problems))
+    return conform_width(dict(expects), data)[0]
 
 
 def read_workspace(path: str | Path) -> Workspace:
@@ -336,6 +348,7 @@ __all__ = [
     # data + I/O
     "DataStruct",
     "load",
+    "check_input",
     "read_origin_books",
     "convert_origin_project",
     "save_table",

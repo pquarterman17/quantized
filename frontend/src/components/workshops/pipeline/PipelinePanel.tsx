@@ -8,7 +8,7 @@ import { plural } from "../../../lib/plural";
 import { useEffect, useRef, useState } from "react";
 
 import { saveBlob } from "../../../lib/download";
-import { pipelineToScript } from "../../../lib/pipeline";
+import { pipelineToScript } from "../../../lib/pipelineScript";
 import {
   pipelineEditImpact,
   type PipelineEditImpact,
