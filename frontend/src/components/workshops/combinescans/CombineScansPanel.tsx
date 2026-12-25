@@ -13,6 +13,7 @@ import { useApp } from "../../../store/useApp";
 import ToolWindow from "../../overlays/ToolWindow";
 import { Button, Select } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
+import HelpButton from "../../primitives/HelpButton";
 import { NumberField } from "../../primitives/NumberField";
 import SmallUPlot from "../SmallUPlot";
 import CombineTable from "./CombineTable";
@@ -85,6 +86,12 @@ export default function CombineScansPanel() {
             <Checkbox key={c} checked={m.channels.includes(c)} onChange={(on) => m.setChannels(on ? m.columns.filter((x) => x === c || m.channels.includes(x)) : m.channels.filter((x) => x !== c))}
               title="Each column is joined on its own; they are never mixed">{c}</Checkbox>
           ))}
+          {m.channels.length > 1 && (
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+              <Checkbox checked={o.sharedScale === true} onChange={(on) => m.setOptions({ sharedScale: on })} title="Beam, slits and monitor of a scan are the same for every cross section">One scale for all cross sections</Checkbox>
+              <HelpButton topic="One scale for all cross sections" label="one scale for all cross sections" />
+            </span>
+          )}
           <label className="qzk-field-lbl">Overlap</label>
           <Select aria-label="Overlap" options={OVERLAP} value={o.overlap} onChange={(e) => m.setOptions({ overlap: e.target.value as typeof o.overlap })} />
           <Checkbox checked={o.normalize} disabled={divideOn} onChange={(c) => m.setOptions({ normalize: c })} title="Divide by the plateau below the critical edge">Normalise to 1</Checkbox>

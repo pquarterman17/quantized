@@ -736,6 +736,10 @@ Each scan becomes a rate (counts over count time), then its own background scans
 
 Grids that differ in step on a steep slope are not matched: a pair is left out when slope times its x difference would bias the ratio by more than 1%.
 
+### One scale for all cross sections
+
+Beam, slits, attenuator and monitor of a scan are the same for all its cross sections (++ and --), so one factor per scan is fitted on all of them together: separate factors differ only by noise and put a false step into the spin asymmetry. It is on for cross sections of one measurement; untick it to fit each column on its own.
+
 ## Detector map to reflectivity
 
 ### Detector map to reflectivity

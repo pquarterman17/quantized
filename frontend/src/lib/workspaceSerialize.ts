@@ -66,7 +66,8 @@ import {
 } from "./workspace";
 import type { PlotWindow } from "./plotview";
 import { featuresV034WouldDrop, featuresV038WouldDrop, featuresV041WouldDrop, featuresV045WouldDrop, featuresV046WouldDrop } from "./workspaceForwardCompat";
-import { featuresV046Rc3WouldDrop, featuresV049WouldDrop, featuresV050WouldDrop } from "./workspaceForwardCompatV11";
+import { WORKSPACE_VERSION_POST_061 } from "./workspaceRungSets";
+import { featuresV046Rc3WouldDrop, featuresV049WouldDrop, featuresV050WouldDrop, featuresV061WouldDrop } from "./workspaceForwardCompatV11";
 import type { WindowLayoutV1 } from "./windowLayout/types";
 import { windowLayoutForSave } from "./workspaceWindowLayout";
 import { pageDraftForSave, type PageDraft } from "./pageDraft";
@@ -452,6 +453,8 @@ export function serializeWorkspace(
   if (featuresV049WouldDrop(doc).length) doc.version = WORKSPACE_VERSION_POST_049;
   // ... and as v13 when v0.50.0 (which accepts v12) would drop one too.
   if (featuresV050WouldDrop(doc).length) doc.version = WORKSPACE_VERSION_POST_050;
+  // ... and as v14 when v0.61.0 and earlier (which accept v13) would drop one too.
+  if (featuresV061WouldDrop(doc).length) doc.version = WORKSPACE_VERSION_POST_061;
   return stringifyWithCells((hole) => ({
     ...doc,
     datasets: doc.datasets.map((e) => ({ ...e, data: hole(e.data), raw: hole(e.raw) })),

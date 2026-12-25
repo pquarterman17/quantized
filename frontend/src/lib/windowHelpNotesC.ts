@@ -156,4 +156,12 @@ export const WINDOW_NOTES_C: readonly WindowNote[] = [
     detail:
       "The workflow follows the technique recorded when the worksheet was imported. A worksheet with no recorded technique shows general-purpose tools instead of a guess. Every action stays optional and editable, and Browse analysis tools lists everything else.",
   },
+  {
+    id: "combine-shared-scale",
+    window: "combinescans",
+    windowTitle: "Combine scans",
+    topic: "One scale for all cross sections",
+    detail:
+      "Beam, slits, attenuator and monitor of a scan are the same for all its cross sections (++ and --), so one factor per scan is fitted on all of them together: separate factors differ only by noise and put a false step into the spin asymmetry. It is on for cross sections of one measurement; untick it to fit each column on its own.",
+  },
 ];
