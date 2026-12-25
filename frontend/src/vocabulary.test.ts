@@ -93,5 +93,5 @@ describe("user-visible vocabulary", () => {
       }),
     );
     expect(bad).toEqual([]);
-  });
+  }, 60_000); // parses every source file
 });
