@@ -946,3 +946,6 @@
 .qz-model-none {
   padding: 8px;
 }
+
+/* The "?" popover (overlays/HelpPopover.tsx): beside its control, above tool windows. */
+.qzk-help-pop { position: fixed; z-index: 2100; display: flex; flex-direction: column; gap: 8px; width: min(320px, calc(100vw - 16px)); max-height: min(420px, calc(100vh - 16px)); overflow: auto; padding: 10px 12px; background: var(--surface-1); color: var(--text); border: 1px solid var(--glass-border); border-radius: var(--radius); box-shadow: var(--shadow); font-size: var(--font-size-sm); }
