@@ -124,3 +124,37 @@ test("the pinned bar never hides the row just selected @core", async ({ page }) 
   await expect(page.locator(".qzk-multiselect-bar")).toBeVisible();
   await expect.poll(async () => (await last.boundingBox())!.y + (await last.boundingBox())!.height <= (await page.locator(".qzk-lib-foot").boundingBox())!.y + 0.5).toBe(true);
 });
+
+test("keyboard moves and arrows keep the focused row above the pinned foot @core", async ({ page }) => {
+  await load(page);
+  await page.evaluate(() => {
+    type S = { datasets: { id: string; name: string }[]; workbooks: { id: string; name: string }[] };
+    const app = (window as unknown as { __qz: { useApp: { getState: () => S; setState: (p: Partial<S>) => void } } }).__qz.useApp;
+    const s = app.getState();
+    const extra = Array.from({ length: 40 }, (_, i) => ({ ...s.datasets[0]!, id: `x${i}`, name: `extra-${i}.csv`, workbookId: `wx${i}`, linkedCurves: undefined }));
+    app.setState({ datasets: [...s.datasets, ...extra], workbooks: [...s.workbooks, ...extra.map((d) => ({ id: d.workbookId, name: d.name }))] });
+  });
+  const clear = async () => {
+    await expect.poll(() => page.evaluate(() => {
+      const focused = document.activeElement!.getBoundingClientRect();
+      const foot = document.querySelector(".qzk-lib-foot")!.getBoundingClientRect();
+      return focused.bottom <= foot.top + 0.5;
+    })).toBe(true);
+  };
+  // Alt+Down carries the row past the bottom of the panel.
+  await row(page, "dataset-a.csv").click();
+  for (let i = 0; i < 25; i += 1) await page.keyboard.press("Alt+ArrowDown");
+  await clear();
+  // With the selection bar up, arrowing down stays clear of it.
+  await page.keyboard.press("Shift+F10");
+  await page.keyboard.press("Escape");
+  await page.locator(".qzk-library").evaluate((el) => (el.scrollTop = 0));
+  const first = page.locator(".qzk-lib-tree [data-ds-id]").first();
+  await first.click();
+  await page.locator(".qzk-lib-tree [data-ds-id]").nth(5).click({ modifiers: ["Shift"] });
+  await expect(page.locator(".qzk-multiselect-bar")).toBeVisible();
+  for (let i = 0; i < 25; i += 1) {
+    await page.keyboard.press("ArrowDown");
+    await clear();
+  }
+});

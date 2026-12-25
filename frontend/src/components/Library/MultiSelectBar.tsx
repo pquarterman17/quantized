@@ -27,6 +27,7 @@ import { plotSelectedTogether } from "../../lib/plotSelectedTogether";
 import { askParams } from "../overlays/ParamDialog";
 import { useApp } from "../../store/useApp";
 import { openCombineDialog } from "../../store/combineDialog";
+import { revealAboveFoot } from "./revealRow";
 import { Button } from "../primitives/ButtonSelect";
 
 export default function MultiSelectBar() {
@@ -37,10 +38,7 @@ export default function MultiSelectBar() {
   const bar = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const row = document.activeElement?.closest("[data-ds-id]");
-    const panel = bar.current?.closest(".qzk-library");
-    if (!row || !panel) return;
-    const covered = row.getBoundingClientRect().bottom - bar.current!.getBoundingClientRect().top;
-    if (covered > 0) panel.scrollTop += covered + 2;
+    if (row && bar.current) revealAboveFoot(row);
   }, [selectedIds]);
   if (n < 2) return null;
 

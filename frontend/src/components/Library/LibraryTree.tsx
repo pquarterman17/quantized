@@ -31,6 +31,7 @@ import ArtifactMenuView from "./ArtifactMenuView";
 import { useArtifactMenuState } from "./useArtifactMenuState";
 import { isEditorTarget, isTextEditorTarget, keyOfRow, NAV_KEYS, rowSelector } from "./libraryTreeDom";
 import LibraryTreeRow from "./LibraryTreeRow";
+import { revealAboveFoot } from "./revealRow";
 import { deleteRow } from "./libraryTreeDelete";
 import { moveRowByKey } from "./libraryMoveKeys";
 import { setShownRows } from "../../store/libraryMoveApply";
@@ -140,7 +141,14 @@ export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef
   const focusMoved = useEffectEvent(() => {
     const at = indexOfKey(rows, movedKeyRef.current);
     movedKeyRef.current = null;
-    if (at >= 0) focusRow(rows[at], at);
+    if (at < 0) return;
+    focusRow(rows[at], at);
+    // Already focused, so no focus event scrolls to where it landed.
+    requestAnimationFrame(() => {
+      const row = containerRef.current?.querySelector(rowSelector(rows[at]));
+      row?.scrollIntoView?.({ block: "nearest" });
+      if (row) revealAboveFoot(row);
+    });
   });
   useEffect(() => focusMoved(), [rows]);
 
@@ -196,6 +204,9 @@ export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef
     // The scroll-out fallback holder is not a row: keep the roving key it was
     // handed focus to stand in for, rather than clearing it to null.
     if (e.target === containerRef.current) return;
+    // Arrowing to a row must not leave it under the pinned bar (a click never moves the list).
+    const target = e.target as Element;
+    if (target.matches("[role='treeitem']:focus-visible")) revealAboveFoot(target);
     focusedKeyRef.current = keyOfRow(e.target as Element);
     if (focusedKeyRef.current != null) setFocusKey(focusedKeyRef.current);
   };
