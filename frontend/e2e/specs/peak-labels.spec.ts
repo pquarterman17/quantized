@@ -35,10 +35,19 @@ async function labelled(page: Page): Promise<Note[]> {
   return page.evaluate(() => (window as unknown as { __qz: { useApp: { getState(): { annotations: Note[] } } } }).__qz.useApp.getState().annotations);
 }
 
+/** What this spec reads from the live uPlot. */
+interface LivePlot {
+  axes: { font?: unknown }[];
+  ctx: CanvasRenderingContext2D;
+  bbox: { left: number; top: number; width: number; height: number };
+  data: unknown[];
+  valToPos(value: number, scale: string, canvasPixels: boolean): number;
+}
+
 test("labels every dip, each dot on its lowest point, no text on text, all inside the frame", async ({ page }) => {
   const notes = await labelled(page);
   const m = await page.evaluate((notes) => {
-    const u = (window as unknown as { __qz: { livePlot(): any } }).__qz.livePlot();
+    const u = (window as unknown as { __qz: { livePlot(): LivePlot } }).__qz.livePlot();
     const font = String(u.axes[1].font ?? u.axes[0].font);
     u.ctx.font = font;
     const fpx = parseFloat(font);
@@ -61,10 +70,11 @@ test("labels every dip, each dot on its lowest point, no text on text, all insid
       for (let i = 0; i < xs.length; i++) best = Math.min(best, Math.hypot(u.valToPos(xs[i]!, "x", true) - u.valToPos(n.x, "x", true), u.valToPos(ys[i]!, "y", true) - u.valToPos(n.y, "y", true)));
       lowest = Math.max(lowest, best);
     }
-    const meet = (a: any, b: any) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+    type Box = { x0: number; x1: number; y0: number; y1: number };
+    const meet = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
     let overlaps = 0;
-    boxes.forEach((a: any, i: number) => boxes.slice(i + 1).forEach((b: any) => { if (meet(a, b)) overlaps++; }));
-    const outside = boxes.filter((b: any) => b.x0 < frame.x0 || b.x1 > frame.x1 || b.y0 < frame.y0 || b.y1 > frame.y1).length;
+    boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => { if (meet(a, b)) overlaps++; }));
+    const outside = boxes.filter((b) => b.x0 < frame.x0 || b.x1 > frame.x1 || b.y0 < frame.y0 || b.y1 > frame.y1).length;
     return { lowest, overlaps, outside };
   }, notes);
   expect(m.overlaps).toBe(0);

@@ -30,6 +30,7 @@ import {
   defaultDecimateWidthHint,
   errorBindingsApplyToPlotted,
   shouldRefetchWindow,
+  toolReadsEveryRow,
 } from "../../lib/plotDecimate";
 import { applyGroupSplit, canvasGroupCol, groupSplitChannelMap } from "../../lib/plotGroupSplit";
 import { applyLogOffsets } from "../../lib/logOffset";
@@ -284,6 +285,7 @@ export function usePlotPayload(p: PlotPayloadParams): PlotPayloadResult {
   const decimateEligible =
     !!active &&
     active.data.time.length > DECIMATE_MIN_POINTS &&
+    !toolReadsEveryRow(p.tool) && // its numbers come from the drawn points
     !rowRange && !curvesKey && // a bucketed set holds almost none of a short window's rows
     !hasOverlayCompanions({
       ...overlays, // the PLACED overlays: one that is not drawn does not block decimation

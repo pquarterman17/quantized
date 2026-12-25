@@ -23,6 +23,8 @@ export interface BandsResult {
   piLo: Num[];
   piHi: Num[];
   level: number;
+  /** Why the limits are blank, when the server knows. */
+  warnings?: string[];
 }
 
 export function fitBands(req: BandsRequest, signal?: AbortSignal): Promise<BandsResult> {

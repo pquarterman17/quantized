@@ -28,6 +28,7 @@ from quantized.calc.axis_break_cut import cut_note
 from quantized.calc.figure_hist_opts import uses_options
 from quantized.calc.statplots import histogram_multi
 from quantized.calc.statplots_hist_opts import extra_note, histogram_options
+from quantized.calc.statplots_log import positive, rule_cut_note
 from quantized.calc.statplots_stack import stack_geometry
 
 __all__ = ["hist_cut_note", "hist_tops", "hist_value_domain"]
@@ -55,7 +56,8 @@ def hist_cut_note(
 ) -> str | None:
     """The footnote of a histogram request (``data``: one list per column; a lone sample is
     ``[sample]``): the cut note of its ``opts`` breaks, then the left-out values and the fit's
-    parameters of its opt-in bins and fit (``calc.statplots_hist_opts``, the screen's note)."""
+    parameters of its opt-in bins and fit (``calc.statplots_hist_opts``, the screen's note), and
+    a bin rule cut to the drawn limit."""
     o = opts or {}
     if len(data) < 1:
         return None
@@ -69,7 +71,15 @@ def hist_cut_note(
         if not o.get("breaks"):
             return opt_note
         return "\n".join(n for n in (_cut(data, bins, o), opt_note) if n) or None
-    return _cut(data, bins, o)
+    return "\n".join(n for n in (_cut(data, bins, o), _rule(data, bins, o)) if n) or None
+
+
+def _rule(data: Sequence[Any], bins: str | int, o: dict[str, Any]) -> str | None:
+    """The note of a bin rule that was cut, from the pooled values the edges came from."""
+    log = bool(o.get("log"))
+    pooled = np.concatenate([np.asarray(g, dtype=float).ravel() for g in data])
+    pooled = positive(pooled) if log else pooled[np.isfinite(pooled)]
+    return rule_cut_note(pooled, bins, log)
 
 
 def _cut(data: Sequence[Any], bins: str | int, o: dict[str, Any]) -> str | None:

@@ -15,7 +15,7 @@ from typing import Any
 
 __all__ = ["keep_y_titles_off_frames"]
 
-_UNIT = re.compile(r"\s*[(\[].*$")
+_UNIT = re.compile(r"(?<!\s)\s*[(\[].*$")
 
 
 def _crosses(fig: Any, ax: Any, others: list[Any], renderer: Any) -> bool:

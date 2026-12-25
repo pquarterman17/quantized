@@ -58,7 +58,7 @@ _GROUPED_RE = re.compile(
 #: a number by the comma-aware layout so its ROW stays data; the cell itself is
 #: converted only when it is a grouped number, and reported when it is not.
 _COMMA_NUMBERISH_RE = re.compile(
-    r"^[(]?[$€£¥]?[+-]?[$€£¥]?[\d.]*\d[\d.]*(?:,[\d.]+)+(?:[eE][+-]?\d+)?\)?$"
+    r"^[(]?[$€£¥]?[+-]?[$€£¥]?(?=\.*\d)[\d.]+(?:,[\d.]+)+(?:[eE][+-]?\d+)?\)?$"
 )
 
 Layout = tuple[int, int, int]
