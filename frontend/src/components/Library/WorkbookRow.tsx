@@ -22,6 +22,7 @@ import { plural } from "../../lib/plural";
 
 import FigureHint from "./FigureHint";
 import RowAddButton from "./RowAddButton";
+import PlottedMark from "./PlottedMark";
 import { openLibraryNode } from "./libraryOpen";
 import { useRowDragSource, useRowDrop } from "./useRowDrag";
 import { LIBRARY_NODE_GLYPH, LIBRARY_NODE_LABEL } from "./nodeIcons";
@@ -156,6 +157,7 @@ export default function WorkbookRow({ node, depth, expanded, hasChildren, onFocu
           {workbook.name}
         </span>
       )}
+      <PlottedMark ids={(s) => s.datasets.filter((d) => d.workbookId === workbook.id).map((d) => d.id)} />
       {workbook.originBook && (
         <span className="qzk-origin-kind" title={`Origin workbook "${workbook.originBook}"`}>
           Origin book

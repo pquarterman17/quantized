@@ -33,6 +33,7 @@ import { buildDatasetRowMenu } from "./datasetRowMenu";
 import { requestDatasetRemoval } from "../../lib/datasetRemoval";
 import DatasetRowPreview from "./DatasetRowPreview";
 import RowAddButton from "./RowAddButton";
+import PlottedMark from "./PlottedMark";
 import { useRowDragSource, useRowDrop } from "./useRowDrag";
 import { DatasetRowControls, DatasetRowName, DatasetRowTags, OriginSheetChip } from "./DatasetRowParts";
 import { recordWorkbookOpen } from "./libraryOpen";
@@ -309,6 +310,7 @@ export default function DatasetRow({
               {addEl}
             </span>
             {nameEl}
+            <PlottedMark ids={() => [d.id]} />
             <span className="qzk-ds-compact-meta" title={pendingTitle}>
               <OriginSheetChip dataset={d} />
               <span className="qzk-ds-counts">{pts} pts · {ch} ch</span>
@@ -324,6 +326,7 @@ export default function DatasetRow({
           <div className="qzk-ds-top">
             {controls}
             {nameEl}
+            <PlottedMark ids={() => [d.id]} />
           </div>
           {folderCaptionEl}
           <Sparkline data={d.data} />
