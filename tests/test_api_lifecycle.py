@@ -11,12 +11,12 @@ client = TestClient(app)
 
 
 def test_ws_accepts_and_tracks_presence() -> None:
-    before = app_mod._clients
+    before = app_mod.presence.clients
     with client.websocket_connect("/api/ws"):
         # the connection is accepted and counted while open
-        assert app_mod._clients == before + 1
+        assert app_mod.presence.clients == before + 1
     # ...and released on disconnect
-    assert app_mod._clients == before
+    assert app_mod.presence.clients == before
 
 
 def test_ws_open_does_not_block_http() -> None:
