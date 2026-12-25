@@ -212,6 +212,19 @@ def poly_design(x: NDArray[np.float64], degree: int) -> NDArray[np.float64]:
     return np.asarray(np.vander(x, degree + 1, increasing=True), dtype=float)
 
 
+def _centre_spread(v: NDArray[np.float64]) -> tuple[float, float]:
+    """Median and twice the median distance from it (the half-range of even data).
+
+    Not the range: one outlier of 1e6 squeezed the real scatter below the
+    solver's absolute tolerances. The range is the fallback when most values tie.
+    """
+    if not v.size:
+        return 0.0, 1.0
+    centre = float(np.median(v))
+    dist = np.abs(v - centre)
+    return centre, 2.0 * float(np.median(dist)) or float(np.max(dist)) or 1.0
+
+
 class ScaledPoly:
     """A polynomial problem in centred, unit-range variables.
 
@@ -223,10 +236,8 @@ class ScaledPoly:
     """
 
     def __init__(self, x: NDArray[np.float64], y: NDArray[np.float64], degree: int) -> None:
-        cx = 0.5 * float(np.min(x) + np.max(x)) if x.size else 0.0
-        hx = (0.5 * float(np.ptp(x)) if x.size else 0.0) or 1.0
-        self.cy = float(np.median(y)) if y.size else 0.0
-        self.sy = (float(np.max(np.abs(y - self.cy))) if y.size else 0.0) or 1.0
+        cx, hx = _centre_spread(x)
+        self.cy, self.sy = _centre_spread(y)
         self.design = poly_design((x - cx) / hx, degree)
         self.y = np.asarray((y - self.cy) / self.sy, dtype=float)
         p = degree + 1

@@ -221,3 +221,16 @@ def test_quantile_errors_count_the_interpolated_points_as_zero_residuals(tau: fl
     bread = np.linalg.inv(design.T @ design)
     cov = bread @ (design.T * d) @ design @ bread
     assert quantile_fit(x, y, tau)["errors"] == pytest.approx(np.sqrt(np.diag(cov)), rel=1e-8)
+
+
+@pytest.mark.parametrize("spike", [1e6, 1e8])
+def test_quantile_line_ignores_the_size_of_one_outlier(spike: float) -> None:
+    """The median line depends on which side an outlier is, not on how far:
+    scaling by the range pushed the real scatter below the solver's tolerance."""
+    x = np.linspace(0, 10, 50)
+    y = 1 + 2 * x + np.random.default_rng(0).normal(0, 0.01, 50)
+    near, far = y.copy(), y.copy()
+    near[7], far[7] = 30.0, spike
+    a = quantile_fit(x, near, 0.5)["coefficients"]
+    b = quantile_fit(x, far, 0.5)["coefficients"]
+    np.testing.assert_allclose(b, a, rtol=1e-8)
