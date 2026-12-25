@@ -62,7 +62,7 @@ import {
   resolvedSourceStillCurrent,
   sourceUnits,
 } from "./useMagTools";
-import { resolveMagInputs } from "./magInputs";
+import { magColumns, resolveMagInputs } from "./magInputs";
 import { useSampleProfiles, type SampleProfilesApi } from "./useSampleProfiles";
 import { EXTENSION } from "../../../lib/nameTail";
 
@@ -172,8 +172,16 @@ export function useMagNormalization(): MagNormalizationState {
   const visible = active && readout.owners.includes(active.id) ? readout : EMPTY;
 
   // A column that states no unit has none until the user says which it is (never assumed).
-  const [declaredMoment, setDeclaredMoment] = useState("");
-  const [declaredField, setDeclaredField] = useState("");
+  // A declaration belongs to the worksheet column it was made for, never to the next one.
+  const columns = active ? magColumns(active, xKey, yKeys, seriesOrder) : null;
+  const momentKey = `${active?.id}:${columns?.yKey}:${active?.data.labels[columns?.yKey ?? 0]}`;
+  const fieldKey = `${active?.id}:${columns?.xKey}:${active?.data.labels[columns?.xKey ?? -1]}`;
+  const [momentDecl, setMomentDecl] = useState({ key: "", unit: "" });
+  const [fieldDecl, setFieldDecl] = useState({ key: "", unit: "" });
+  const declaredMoment = momentDecl.key === momentKey ? momentDecl.unit : "";
+  const declaredField = fieldDecl.key === fieldKey ? fieldDecl.unit : "";
+  const setDeclaredMoment = (unit: string): void => setMomentDecl({ key: momentKey, unit });
+  const setDeclaredField = (unit: string): void => setFieldDecl({ key: fieldKey, unit });
   const srcRaw = active ? sourceUnits(active, xKey, yKeys, seriesOrder) : null;
   const momentUnitMissing = !!srcRaw && srcRaw.fromMoment === "";
   const fieldUnitMissing = !!srcRaw && srcRaw.fromField === "";

@@ -66,6 +66,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Projections of a reciprocal space map in Q are now the mean intensity per bin; the summed version carried the scan's point density as a sawtooth.
 - Material presets: X-ray SLD and absorption follow formula and density (absorption was zero for several materials), and neutron values for gold (4.46 to 4.51e-6), TiO2, TiN, Si3N4, HfO2 and polyethylene follow the Sears/NIST table.
 - A fit equation holding a negative number to a fractional power, such as `(-8)^(1/3)`, is now rejected with the term named; it silently used the real part of a complex root.
+- Hysteresis: a loop measured 0 -> -H -> +H could have its initial (virgin) curve read as a branch, giving about half the true Hc. Where the data shows that curve, Hc, Mr and loop area are now left blank, because one branch cannot give them; add the return sweep.
+- Hysteresis background subtraction could remove a wrong slope when one field end held only a single point, or readings all at one field. An end whose readings span less than 1 % of the tail window now gives no slope; if neither end does, only the vertical offset is removed (nothing if the two ends sit at different fields). Lower the high-field fraction to fit a slope.
+- Curie-Weiss: switching files could leave the previous file's sample mass or molar mass in the form, and a mass you typed could be replaced by the file header's after a fit.
+- Curie-Weiss batch ignored "Also fit χ₀" and reported the plain fit.
+- Curie-Weiss with "Also fit χ₀": the R² shown was that of the plain 1/χ line, not of the fit reported beside it.
+- Magnetometry Units: a unit declared for a column with no unit stayed selected on the next worksheet.
 
 ### Changed
 
@@ -189,6 +195,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Accessibility: form fields are named for screen readers, small buttons have larger click areas, and light-theme accent text meets contrast.
 - Accessibility: reflectometry workspace fields now show a focus outline from the keyboard.
 - Accessibility: the file name under a selected row in the Library's Details view meets contrast in the dark theme.
+- A typed Curie-Weiss fit range is no longer reset by renaming the worksheet or excluding rows; another X column or new temperatures still start from the default range.
+- The transition tab's smoothed curves worksheet now holds every temperature sweep, not only the first.
+- The series comparison summary is withdrawn when a source worksheet's data changes.
 - F2 renames the focused Library folder or item, and New folder opens ready to rename.
 - The Library's Details view sorts "Rows x cols" and dates by value, Escape or an outside click closes its Columns popup, Escape clears the Library filter, and Ctrl-click or Shift-click on a tile selects it instead of opening it.
 - Delete pressed on a button or dialog outside the Library no longer deletes data.
