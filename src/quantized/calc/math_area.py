@@ -110,13 +110,14 @@ def _crosses(px: _Arr, py: _Arr) -> bool:
 
     # Through a vertex visited twice: the two passes interleave around it.
     same = np.triu((px[:, None] == px[None, :]) & (py[:, None] == py[None, :]), 2)
-    for i, j in zip(*np.nonzero(same), strict=True):
-        ends = [(i - 1) % n, (i + 1) % n, (j - 1) % n, (j + 1) % n]
-        ang = np.arctan2(py[ends] - py[i], px[ends] - px[i])
-        out, c, d = np.mod(ang[1:] - ang[0], 2 * np.pi)
-        if len({0.0, float(out), float(c), float(d)}) == 4 and (c < out) != (d < out):
-            return True
-    return False
+    i, j = np.nonzero(same)  # all such pairs at once: a retraced curve has very many
+    if i.size == 0:
+        return False
+    ends = np.stack([(i - 1) % n, (i + 1) % n, (j - 1) % n, (j + 1) % n])
+    ang = np.arctan2(py[ends] - py[i], px[ends] - px[i])
+    out, c, d = np.mod(ang[1:] - ang[0], 2 * np.pi)
+    apart = (out != 0) & (c != 0) & (d != 0) & (out != c) & (out != d) & (c != d)
+    return bool(np.any(apart & ((c < out) != (d < out))))
 
 
 def polygon_area(

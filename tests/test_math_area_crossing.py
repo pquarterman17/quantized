@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
+import numpy as np
 import pytest
 
 from quantized.calc.math_area import polygon_area
@@ -29,3 +32,19 @@ def test_touching_without_crossing_is_not_flagged() -> None:
     assert not polygon_area([0, 4, 4, 2, 0], [0, 0, 2, 0, 2]).self_intersecting
     # a square with a doubled point
     assert not polygon_area([0, 1, 1, 1, 0], [0, 0, 0, 1, 1]).self_intersecting
+
+
+def test_a_retraced_loop_is_judged_without_visiting_each_coincident_pair() -> None:
+    # a triangle traced 666 times: 665,000 coincident vertex pairs, none a crossing
+    x, y = np.tile([0.0, 1.0, 0.0], 666), np.tile([0.0, 0.0, 1.0], 666)
+    calls = 0
+    real = np.arctan2
+
+    def counting(*args: object) -> object:
+        nonlocal calls
+        calls += 1
+        return real(*args)
+
+    with mock.patch.object(np, "arctan2", counting):
+        assert polygon_area(x, y).self_intersecting is False
+    assert calls == 1
