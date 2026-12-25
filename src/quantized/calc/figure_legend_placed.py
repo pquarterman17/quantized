@@ -33,6 +33,7 @@ from quantized.calc.figure_legend_screen import (
     grow,
     inner_disc,
     lay_names,
+    lay_with_plot,
     turned,
 )
 from quantized.calc.figure_legend_spot import Box, free_spot
@@ -48,13 +49,14 @@ Place = tuple[float, float, float, float]
 
 _GAP_PT = 2.0  # between the box and a text or frame it stands beside
 KEEP = 0.45  # of the plot's width and height without it, what a legend beside it leaves at least
+_KEEP_ROUND = 0.6  # and a circle that makes room: its numbers keep their size, and run together
 _EDGE = 0.005  # frame fractions: a screen pixel or so of rounding
 _FAR = 1e7  # pixels: no page edge, while a layout measures
 NEAR_PT = 36.0  # how far a box put by hand steps off a text before another layout is tried
 _SMALLER_PT = 900.0  # points of way a full step to no text is worth: 10 % smaller for 90 pt
 _OTHER_PT = 30.0  # and another column count
 _TURNED_PT = 6.0  # and, round a circle, each degree past _SIDE from the side it was put on
-_SIDE = 25.0
+_SIDE, _FAR_SIDE = 25.0, 90.0  # past the second it is no place for it at all
 _ROOMY_PT = 24.0  # a box moved further than this beside a circle: the plot makes room instead
 _WRAPPED_LEAST = 0.8  # of the text size, to match a box whose names wrap on screen
 # (text size, the share of the page a box outside the frame may take): the automatic legend's
@@ -113,7 +115,8 @@ def _placed_class() -> Any:
         # its size on screen, shares of the frame, when its names wrap in it (lay_names)
         _qz_width: float | None = None
         _qz_height: float | None = None
-        _qz_wider = 1.0  # and how much wider it has to be here (grow)
+        _qz_wider = 1.0  # and how much wider it may be here (grow)
+        _qz_unit: Any = None  # the frame it is measured by while the plot's size is not settled
         _qz_over = False  # whether it stood on the plot, not beside it
         _qz_roomy = False  # polar: at its place as well, the layout makes the room it needs
         _qz_reach = 0.0  # polar: how far from the centre it stood (figure_legend_screen.facing)
@@ -319,11 +322,13 @@ def _fit_hand(legend: Any, rend: Any, size0: float, cols: int, least: float) -> 
             nearer = legend._qz_covers == 1 and legend._qz_reach > 0  # than on screen
             if box[0] > page[0] + 0.5 or box[1] > page[1] + 0.5 or legend._qz_covers == 2 or nearer:
                 continue
+            if (turn := turned(legend, rend)) > _FAR_SIDE:
+                continue
             way, whole = (v / scale_px for v in legend._qz_way)
             if ncol == cols and size >= size0 and way <= NEAR_PT:
                 return True
             cost = whole + smaller + (0.0 if ncol == cols else _OTHER_PT)
-            cost += _TURNED_PT * max(0.0, turned(legend, rend) - _SIDE)
+            cost += _TURNED_PT * max(0.0, turn - _SIDE)
             if best is None or cost < best[0]:
                 best = (cost, size, ncol)
         if size <= least:
@@ -384,18 +389,17 @@ def fit_placed(legend: Any, lay: Callable[[], None] | None = None) -> bool:
 
     def covers(changed: bool) -> int:
         """What the box covers as laid out (over the marks as well: a plot under its floor)."""
-        if beside and changed:
+        if beside and changed and legend._qz_width is not None:
+            lay_with_plot(legend, rend, lay)  # type: ignore[arg-type]
+        elif beside and changed:
             lay()  # type: ignore[misc]
-            if legend._qz_width is not None:  # its size is a share of the plot's
-                for _ in range(2):
-                    lay_names(legend, rend)
-                    lay()  # type: ignore[misc]
         legend.get_window_extent(rend)  # places it
         if beside:
             now, was = _size(legend._qz_frame(rend)), legend._qz_plot
-            if now[0] < KEEP * was[0] or now[1] < KEEP * was[1]:
+            keep = _KEEP_ROUND if legend._qz_roomy else KEEP
+            if now[0] < keep * was[0] or now[1] < keep * was[1]:
                 return max(1, int(legend._qz_covers))
-        return int(legend._qz_covers)
+        return max(int(turned(legend, rend) > _FAR_SIDE), int(legend._qz_covers))
 
     room = tuple(round(v) for v in _room(legend, rend, STEPS[0][1]))
     fitted = legend.__dict__.get("_qz_fit")
@@ -430,7 +434,8 @@ def fit_placed(legend: Any, lay: Callable[[], None] | None = None) -> bool:
         for ncol in counts(legend, rend, cols, most):
             _relay(legend, size, ncol)
             box = _size(legend.get_window_extent(rend))
-            if box[0] > most[0] + 0.5 or box[1] > most[1] + 0.5:
+            shrinks = legend._qz_roomy and legend._qz_width is not None  # with the plot, in covers
+            if not shrinks and (box[0] > most[0] + 0.5 or box[1] > most[1] + 0.5):
                 continue
             over = covers(True)
             if over == 0:
@@ -445,7 +450,7 @@ def fit_placed(legend: Any, lay: Callable[[], None] | None = None) -> bool:
     _relay(legend, best[1], best[2])
     legend.get_window_extent(rend)
     if lay is not None and not outside and legend._qz_place is not None and (
-        legend._qz_covers == 2 or (legend._qz_covers == 1 and legend._qz_reach > 0)
+        legend._qz_covers == 2 or (covers(False) > 0 and legend._qz_reach > 0)
     ):  # every spot covers a text (a long list on a small circle): the plot makes room beside it
         _, y, _, py = legend._qz_place
         frame, box = legend._qz_frame(rend), legend.get_window_extent(rend)

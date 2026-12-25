@@ -25,12 +25,14 @@ from quantized.calc.figure_legend_texts import disc_boxes
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["ON_THE_CIRCLE", "facing", "fits_screen_box", "grow", "inner_disc", "lay_names",
-           "turned", "wrap_name"]
+           "lay_with_plot", "turned", "wrap_name"]
 
 _HYPHEN = re.compile(r"(?<=\w-)(?=[^\W\d_])")  # where a browser breaks a word
 ON_THE_CIRCLE = 0.5  # a box that comes nearer to the centre than this was put on the marks
 _IN_FRAME = 0.97  # the most of its frame a box on the plot is made to take
+_BESIDE = 0.42  # round a circle: the most of the page's width a box grows to
 _HIGHER = 1.3  # how much higher a box gets before it also gets wider
+_ROUNDS = 8  # of a plot and a box that depend on each other
 _STEPS = 0.94  # flat boxes reach this much further out than the circle they stand for
 
 
@@ -93,24 +95,24 @@ def _shares(widths: Sequence[float], room: float) -> list[float]:
     return out
 
 
-def _wanted(legend: Any, rend: Any) -> tuple[float, float]:
-    """The box's width and height on screen, in pixels of this page (a height not sent: 0), as
-    much wider as :func:`grow` found it has to be."""
-    frame = legend._qz_frame(rend)
+def _wanted(legend: Any, rend: Any) -> tuple[float, float, float]:
+    """The box's width and height on screen, in pixels of this page (a height not sent: 0), and the
+    width its names may take: as much more as :func:`grow` found they need."""
+    frame = legend._qz_unit or legend._qz_frame(rend)
     wide, high = legend._qz_width, legend._qz_height or 0.0
-    most = float(legend.figure.bbox.width / frame.width)
+    most = _BESIDE * float(legend.figure.bbox.width / frame.width)
     if legend.axes.name != "polar":
         most = 1.0
         if legend._qz_over:  # one drawn past two edges of its frame would cover the axis numbers
             wide, high = min(wide, _IN_FRAME), min(high, _IN_FRAME)
-    wide = max(wide, min(wide * legend._qz_wider, most))
-    return wide * float(frame.width), high * float(frame.height)
+    room = max(wide, min(wide * legend._qz_wider, most))
+    return wide * float(frame.width), high * float(frame.height), room * float(frame.width)
 
 
 def fits_screen_box(legend: Any, rend: Any, higher: float = 1.0) -> bool:
     """Whether the box, its names wrapped, is no wider than it was on screen, and no more than
     ``higher`` times as high (one that was no higher than the frame: than that)."""
-    wide, high = _wanted(legend, rend)
+    _, high, wide = _wanted(legend, rend)
     box, frame = legend.get_window_extent(rend), float(legend._qz_frame(rend).height)
     if legend.axes.name != "polar":
         higher = min(higher, max(1.0, frame / high)) if high else higher
@@ -122,9 +124,13 @@ def grow(legend: Any, rend: Any) -> None:
     higher alone at first, then as much wider as well."""
     legend._qz_wider = 1.0
     lay_names(legend, rend)
-    while not fits_screen_box(legend, rend, _HIGHER * legend._qz_wider) and legend._qz_wider < 6:
+    room = 0.0
+    while not fits_screen_box(legend, rend, _HIGHER * legend._qz_wider):
         legend._qz_wider *= 1.06
         lay_names(legend, rend)
+        if _wanted(legend, rend)[2] <= room + 0.01:
+            break  # as wide as it may be: the rest is height
+        room = _wanted(legend, rend)[2]
 
 
 @lru_cache(maxsize=1)
@@ -147,6 +153,21 @@ def _sized_pack() -> type:
     return type("SizedPack", (VPacker,), {"width": size("_qz_wide"), "height": size("_qz_high")})
 
 
+def lay_with_plot(legend: Any, rend: Any, lay: Callable[[], None]) -> None:
+    """Lay out a figure that leaves room for a box whose size is a share of the plot's: each
+    changes the other, so it is tried from halfway until both agree."""
+    unit = legend._qz_frame(rend)
+    for _ in range(_ROUNDS):
+        legend._qz_unit = unit
+        lay_names(legend, rend)
+        lay()
+        now = legend._qz_frame(rend)
+        if abs(now.width - unit.width) < 1.0 and abs(now.height - unit.height) < 1.0:
+            break
+        unit = now.from_bounds(0, 0, (now.width + unit.width) / 2, (now.height + unit.height) / 2)
+    legend._qz_unit = None
+
+
 def lay_names(legend: Any, rend: Any) -> None:
     """Wrap the names of ``legend`` in the width it had on screen and give the box its size there.
     A legend whose names did not wrap on screen is left alone."""
@@ -158,7 +179,7 @@ def lay_names(legend: Any, rend: Any) -> None:
     whole: dict[str, str] = legend.__dict__.setdefault("_qz_whole", {})
     known: dict[str, float] = {}
     em = float(legend._fontsize) * legend.figure.dpi / 72.0
-    wide, high = _wanted(legend, rend)
+    wide, high, most = _wanted(legend, rend)
 
     def measure(text: Any) -> Callable[[str], float]:
         def width(line: str) -> float:
@@ -185,7 +206,7 @@ def lay_names(legend: Any, rend: Any) -> None:
     for rows in column_sizes(len(texts), int(legend._ncols)):
         columns.append(texts[at:at + rows])
         at += rows
-    room = wide - em * (
+    room = most - em * (
         2 * legend.borderpad + (len(columns) - 1) * legend.columnspacing
         + len(columns) * (legend.handlelength + legend.handletextpad)
     )
@@ -198,7 +219,7 @@ def lay_names(legend: Any, rend: Any) -> None:
             wrap(text, max(share, *words, 0.0))
     title = legend.get_title()
     if title.get_visible() and title.get_text():
-        wrap(title, wide - 2 * em * legend.borderpad)
+        wrap(title, most - 2 * em * legend.borderpad)
     pack = legend._legend_box
     pack.__class__ = _sized_pack()
     pack.align = "left"

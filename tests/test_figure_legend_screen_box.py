@@ -34,6 +34,7 @@ def drawn(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
                     box.width / frame.width, box.height / frame.height),
             "names": [t.get_text() for t in self.get_texts()],
             "size": float(self._fontsize),
+            "frame": float(frame.width / page.width),
             "on_page": box.x0 >= -1 and box.y0 >= -1 and box.x1 <= page.x1 + 1
             and box.y1 <= page.y1 + 1,
         })
@@ -100,6 +101,33 @@ def test_a_legend_beside_the_circle_stays_beside_it_on_its_side(
     assert reach >= 0.9  # the outer curve is the rim, or just inside it
     turn = (math.degrees(math.atan2(ny - 0.5, nx - 0.5)) - way) % 360.0
     assert min(turn, 360.0 - turn) <= 40.0
+    assert drawn[-1]["on_page"]
+
+
+def _polar(legend: dict[str, Any], names: list[str], page: tuple[float, float]) -> None:
+    theta = np.linspace(0.0, 360.0, len(X))
+    series = [(n, np.full(len(X), 1.0 + 0.1 * i)) for i, n in enumerate(names)]
+    render_polar_figure(theta, series, legend=legend, width_in=page[0], height_in=page[1])
+
+
+@pytest.mark.parametrize("page", [(7.0, 5.0), (10.0, 7.5)])
+def test_a_box_wider_than_the_circle_keeps_its_share_as_the_circle_makes_room(
+    drawn: list[dict[str, Any]], page: tuple[float, float]
+) -> None:
+    """The box is a share of the circle, and the circle gets smaller to make room for the box."""
+    box = (-0.62, 0.53, 1.64, 0.34)
+    names = [f"{i} Moment after field cooling, sample on SrTiO3 substrate" for i in range(8)]
+    _polar({**_wire(box, width=box[2]), "columns": 2}, names, page)
+    assert drawn[-1]["box"] == pytest.approx(box, abs=0.03)
+    assert drawn[-1]["on_page"]
+
+
+def test_the_circle_stays_readable_on_a_small_page(drawn: list[dict[str, Any]]) -> None:
+    page, names = (3.5, 2.6), [f"{i} a sample cooled in field" for i in range(4)]
+    _polar({"show": True, "loc": "upper left"}, names, page)
+    alone = drawn[-1]["frame"]
+    _polar({**_wire((0.14, 0.94, 0.88, 0.07)), "columns": 2}, names, page)
+    assert drawn[-1]["frame"] >= 0.55 * alone
     assert drawn[-1]["on_page"]
 
 
