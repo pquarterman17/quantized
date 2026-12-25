@@ -224,7 +224,7 @@ define("GCAS", PEAK, "y0,xc,A,w,a3,a4", _gcas, lin="y0,A", kinds=f"{_PK} a3=c3 a
 
 
 def _pearson7(x, y0, xc, a, w, m):  # type: ignore[no-untyped-def]
-    if m < 0.5:  # no finite area; gammaln would drop the sign of Gamma(m - 1/2)
+    if m <= 0.5:  # no finite area; below, gammaln would drop the sign of Gamma(m - 1/2)
         return np.full(x.shape, np.nan)
     k = 2 ** (1 / m) - 1
     norm = 2 * np.exp(gammaln(m) - gammaln(m - 0.5)) * np.sqrt(k) / (math.sqrt(math.pi) * w)

@@ -58,7 +58,8 @@ def test_giddings_at_time_zero_is_its_limit() -> None:
 
 
 def test_pearson_vii_has_no_area_form_below_m_half() -> None:
-    assert np.isnan(evaluate("PearsonVII", [0.0, 1.0], [0.0, 0.0, 1.0, 1.0, 0.3])).all()
+    for m in (0.3, 0.5):  # at 1/2 the area integral still diverges
+        assert np.isnan(evaluate("PearsonVII", [0.0, 1.0], [0.0, 0.0, 1.0, 1.0, m])).all()
 
 
 @pytest.mark.parametrize("name", ["Beta", "Weibull3"])
