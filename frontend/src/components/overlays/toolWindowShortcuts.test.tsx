@@ -121,6 +121,8 @@ describe("plain-key shortcuts and tool windows", () => {
   it.each(PLAIN)("$name: acts from the Stage", async ({ combo, acted }) => {
     render(<Shell />);
     focusStage();
+    // Delete is the one key a focused control keeps to itself (lib/deleteSelection): press it on the page.
+    if (combo.key === "Delete" || combo.key === "Backspace") act(() => (document.activeElement as HTMLElement).blur());
     press(combo);
     await waitFor(() => expect(acted()).toBe(true)); // F / Y / P launch through a lazy module
   });

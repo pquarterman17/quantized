@@ -11,7 +11,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import FolderRow from "./FolderRow";
 import { DATASET_DND, FOLDER_DND, WORKBOOK_DND } from "./dnd";
-import { askConfirm } from "../overlays/ConfirmDialog";
 import { childFolders } from "../../lib/foldertree";
 import type { Dataset, FolderNode } from "../../lib/types";
 import { useApp } from "../../store/useApp";
@@ -19,7 +18,6 @@ import { useApp } from "../../store/useApp";
 // GUI_INTERACTION #8: destructive registry actions (Delete folder [+
 // datasets]) now confirm first — stub the shared ConfirmDialog like every
 // other askConfirm-gated store test does (see store/useApp.test.ts).
-vi.mock("../overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 
 function folderTransfer(id: string) {
   return {
@@ -330,33 +328,19 @@ describe("FolderRow — bulk-ops context menu (project-organization plan item 8)
     expect(useApp.getState().activeId).toBe("d3"); // plot unaffected
   });
 
-  it("'Delete folder and N datasets…' confirms, then destroys the folder and its datasets", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(true);
+  it("'Delete folder and N datasets' deletes both at once, with one undo step", async () => {
     open(fld("grp", null, 0), 2);
-    fireEvent.click(screen.getByText("Delete folder and 2 datasets…"));
-    expect(askConfirm).toHaveBeenCalledOnce();
-    // the askConfirm promise, then folderOps' dynamic import — wait on state.
+    useApp.setState({ history: [] });
+    fireEvent.click(screen.getByText("Delete folder and 2 datasets"));
     await waitFor(() => expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["d3"]));
     expect(useApp.getState().folders).toEqual([]);
+    expect(useApp.getState().history).toHaveLength(1);
   });
 
-  it("declining the confirm leaves the folder and its datasets untouched", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
-    open(fld("grp", null, 0), 2);
-    fireEvent.click(screen.getByText("Delete folder and 2 datasets…"));
-    await Promise.resolve();
-    const s = useApp.getState();
-    expect(s.datasets.map((d) => d.id).sort()).toEqual(["d1", "d2", "d3"]);
-    expect(s.folders.map((f) => f.id)).toEqual(["grp"]);
-  });
-
-  it("gates the bulk items on an empty folder", () => {
+  it("hides the bulk items on an empty folder", () => {
     useApp.setState({ datasets: [], folders: [fld("empty", null, 0)] });
     open(fld("empty", null, 0), 0);
-    // GUI_INTERACTION #8: menu items carry role="menuitem" now, not the
-    // button's implicit "button" role.
-    expect(screen.getByRole("menuitem", { name: "Select all in folder (0)" })).toHaveAttribute("aria-disabled", "true");
-    expect(screen.queryByText(/Delete folder and/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Select all in folder|Delete folder and|consolidated CSV/)).not.toBeInTheDocument();
     // No corrections on the active dataset / no saved templates → gated items absent.
     expect(screen.queryByText(/Apply active corrections/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Run analysis template/)).not.toBeInTheDocument();

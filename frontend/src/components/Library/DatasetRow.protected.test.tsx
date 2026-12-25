@@ -40,7 +40,7 @@ describe("Library row of a protected sheet", () => {
     vi.mocked(askConfirm).mockResolvedValue(true);
     const { container } = render(<DatasetRow dataset={locked} {...props} />);
     fireEvent.contextMenu(container.querySelector(".qzk-ds")!);
-    fireEvent.click(screen.getByText("Move to trash"));
+    fireEvent.click(screen.getByText("Delete"));
     await act(async () => {
       await Promise.resolve();
     });
