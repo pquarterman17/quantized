@@ -9479,7 +9479,7 @@ not been reproduced locally.
 ## UX-010 — overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing
 
 **Priority:** P2 — a basic comparison task  
-**State:** Open. Checked 2026-12-24: a Plot > Create > "Overlay in one plot" entry exists (two or more datasets selected); a drop on the main stage is still not handled  
+**State:** Fixed on branch `claude/gui-library-rows` (not on main). The plain plot already took a Library drop; the stacked, polar, statistics, map and frozen views of the main graph did not, and now add the data or say why not. Left: a drag started from the Details view, before any Tree drag, gets no message over those views  
 **Reported:** 2026-12-23 by Claude (agent), codebase audit
 
 **Where:** Library multi-select context menu; Plot menu; `components/windows/PlotWindowFrame.tsx`, `components/windows/WindowCanvas.tsx`.
@@ -9487,7 +9487,7 @@ not been reproduced locally.
 **Repro:** Load two datasets and try to overlay them. The action sits near the bottom of a multi-select context menu of about 35 items and the Plot menu has no entry. Drag a Library row onto the MAIN plot: nothing happens and nothing is said (only plot windows accept the drop).
 
 - [x] Add a Plot menu entry — Plot > Create > "Overlay in one plot" (`appMenuPlacement.ts`)
-- [ ] Accept the drop on the main plot, or say why it is refused
+- [x] Accept the drop on the main plot, or say why it is refused (`stageDrop.ts`; `library-row-drag.spec.ts`)
 
 **In review (not on main):** branch `claude/reviewed-gui-library` adds "Add to current graph" on Library rows and the selection bar; no PR yet.
 

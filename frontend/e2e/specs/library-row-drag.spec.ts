@@ -147,3 +147,51 @@ test.describe("Library whole-row drag @core", () => {
     await expect(row(page, "dataset-c.csv")).toBeFocused();
   });
 });
+
+test.describe("Library row onto the main plot (UX-010) @core", () => {
+  type Graph = { datasets: { id: string; linkedCurves?: unknown[] }[]; activeId: string; history: unknown[] };
+  const graph = (page: Page) =>
+    page.evaluate(() => {
+      const s = (window as unknown as { __qz: { useApp: { getState: () => Graph } } }).__qz.useApp.getState();
+      return { curves: s.datasets.find((d) => d.id === s.activeId)?.linkedCurves?.length ?? 0, steps: s.history.length };
+    });
+  const over = async (page: Page, source: string, target: Locator) => {
+    const b = (await target.boundingBox())!;
+    await dragOver(page, row(page, source), target, b.height / 2);
+  };
+
+  test("adds the data, highlighted during the drag, as one undo step", async ({ page }) => {
+    await load(page);
+    await row(page, "dataset-a.csv").dblclick();
+    const before = await graph(page);
+    await over(page, "dataset-b.csv", page.locator(".u-over").first());
+    await expect(page.locator(".qzk-graph-drop-add, .dropping-add").first()).toBeVisible();
+    await page.mouse.up();
+    await expect.poll(async () => (await graph(page)).curves).toBeGreaterThanOrEqual(2);
+    expect((await graph(page)).steps).toBe(before.steps + 1);
+    await expect(page.locator(".qzk-graph-drop-add")).toHaveCount(0);
+    await page.keyboard.press("Control+z");
+    await expect.poll(async () => (await graph(page)).curves).toBe(0);
+  });
+
+  test("adds in a view the plot does not take itself (stacked panels)", async ({ page }) => {
+    await load(page);
+    await row(page, "dataset-a.csv").dblclick();
+    await page.evaluate(() => (window as unknown as { __qz: { useApp: { setState: (s: unknown) => void } } }).__qz.useApp.setState({ polarMode: true }));
+    await expect(page.locator(".u-over")).toHaveCount(0);
+    await over(page, "dataset-b.csv", page.locator(".qzk-wl-body[data-graph-drop]"));
+    await expect(page.locator(".qzk-stage-drop")).toHaveText("+ Add as curves");
+    await page.mouse.up();
+    await expect.poll(async () => (await graph(page)).curves).toBeGreaterThanOrEqual(2);
+    await expect(page.locator(".qzk-stage-drop")).toHaveCount(0);
+  });
+
+  test("on the graph's own data says it is already there", async ({ page }) => {
+    await load(page);
+    await row(page, "dataset-a.csv").dblclick();
+    await over(page, "dataset-a.csv", page.locator(".u-over").first());
+    await page.mouse.up();
+    await expect(page.getByText("That data is already on the graph.")).toBeVisible();
+    expect((await graph(page)).curves).toBe(0);
+  });
+});

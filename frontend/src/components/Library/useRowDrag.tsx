@@ -16,6 +16,7 @@ import { createPortal } from "react-dom";
 
 import { DATASET_DND, FOLDER_DND, WORKBOOK_DND } from "./dnd";
 import { idList } from "../../lib/dndIds";
+import { watchStageDrop } from "./stageDrop";
 import type { DragSubject, MovePlan } from "../../lib/libraryMove";
 import { commitMove, liveDrag, planFor, selectedWith } from "../../store/libraryMoveApply";
 import { useDragEndReset } from "../Stage/useDragEndReset";
@@ -84,6 +85,7 @@ export function useRowDragSource(
       if (ids) dt.setData(WORKBOOK_DND, JSON.stringify(ids));
       else if (subject.kind === "workbook") dt.setData(WORKBOOK_DND, subject.id);
       dt.effectAllowed = "move";
+      watchStageDrop();
       if (ids) countBadge(dt, ids.length);
       setActiveDrag({ kind: subject.kind, id: subject.id, ...(subject.datasetId ? { datasetId: subject.datasetId } : {}), ...(ids ? { ids } : {}) });
     },

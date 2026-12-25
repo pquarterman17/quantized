@@ -207,7 +207,8 @@ export async function addDatasetsToGraph(targetId: string, ids: readonly string[
   const curves = all.slice(0, maxCurves); // a many-sheet file: the first sheets' curves, said in a toast
   if (curves.length < all.length) toast(`added the first ${curves.length} of ${all.length} curves — add the rest from Layer Contents`, "info");
   if (!target || curves.length === 0) {
-    toast(target ? "nothing to plot from the dropped data (a map, or the graph itself)" : "that graph is gone", "danger");
+    const why = sources.every((d) => d.id === targetId) ? "That data is already on the graph." : "A 2-D map has no curves to add to a graph.";
+    toast(target ? why : "that graph is gone", target ? "info" : "danger");
     return false;
   }
   // Past ~300k overlaid rows autosave may stop fitting: say so before building it.
