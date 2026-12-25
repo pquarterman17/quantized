@@ -70,6 +70,14 @@ def test_a_fit_that_ran_out_of_evaluations_is_carried_on_to_its_end() -> None:
     assert done["success"] and done["chi2"] < short["chi2"] and done["multistart"] == "kept"
 
 
+def test_both_fits_of_a_check_are_carried_on() -> None:
+    """With 6 evaluations neither fit ends by itself, and the answer was "can't tell"."""
+    out = check_part(_off(_model(30.0)), _data(_model(30.0), 1), {"kind": "layer", "layer": 2},
+                     max_nfev=6, starts=1)
+    assert out["fits"]["with"]["success"] and out["refit"]["ok"]
+    assert out["verdict"]["state"] == "supported"
+
+
 def test_a_fit_that_still_does_not_end_keeps_the_verdict_back() -> None:
     out = check_part(_off(_model(30.0)), _data(_model(30.0), 1), {"kind": "layer", "layer": 2},
                      max_nfev=1)

@@ -42,7 +42,7 @@ def test_robust_loss_matches_scipy_and_recovers_truth(loss: str) -> None:
     ref = least_squares(
         lambda p: _decay(x, p) - y, out["lsParams"], loss=loss, f_scale=0.1, x_scale="jac"
     )
-    # Both runs stop at the solver's 1e-8: measured 0.0 (scipy 1.18), 1.7e-9 (1.17, Python 3.11).
+    # Both runs stop at the solver's 1e-8; measured at most 1.7e-9 apart (scipy 1.17 and 1.18).
     np.testing.assert_allclose(out["params"], ref.x, rtol=1e-8, atol=1e-8)
     truth = np.array([3.0, 1.2, 0.5])
     # Plain least squares is dragged by the two outliers; the robust fit is not.
