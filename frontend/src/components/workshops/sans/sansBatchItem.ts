@@ -16,6 +16,8 @@ export const POWER_BATCH_HEADERS = ["Exponent n", "± error", "Constant P", "Bac
 export interface SansBatchSettings {
   mode: "guinier" | "power";
   qName: string; iName: string; diName: string | null; dqlName: string | null; dqName: string | null;
+  /** "none" was picked as the slit column of a worksheet that has one: no worksheet's slit is used. */
+  slitOff?: boolean;
   qUnit: QUnit;
   form: "sphere" | "rod" | "disc"; auto: boolean; qMin: number | null; qMax: number | null;
   nFixed: number | null; bgMode: "fit" | "zero" | "hold"; bgValue: number | null;
@@ -35,8 +37,9 @@ export async function sansBatchItem(dataset: Dataset, s: SansBatchSettings): Pro
   const dql = s.dqlName ? columnByName(data, s.dqlName) : null;
   const dqc = s.dqName ? columnByName(data, s.dqName) : null;
   // A worksheet's own dQl column counts even when the panel's worksheet has none: slit data are never run as if
-  // not smeared (the Guinier route refuses them with its reason, the power law smears the model).
-  const slit = dql ?? guessPicks(data).dql;
+  // not smeared (the Guinier route refuses them with its reason, the power law smears the model). "None" picked by hand
+  // on a worksheet that has one is a choice, and holds for the batch.
+  const slit = dql ?? (s.slitOff ? null : guessPicks(data).dql);
   const rows = data.time.map((_, k) => k).filter((k) => [q, i, di, dql, dqc].every((c) => c === null || Number.isFinite(columnValues(data, c)[k]!)));
   if (rows.length === 0) throw new Error("no row has a finite value in every column the batch reads.");
   const pick = (c: number): number[] => rows.map((k) => columnValues(data, c)[k]!);

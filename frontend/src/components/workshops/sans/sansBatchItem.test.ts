@@ -50,4 +50,12 @@ describe("sansBatchItem", () => {
     await sansBatchItem(ds, { ...S, mode: "power" });
     expect(powerMock).toHaveBeenCalledWith(expect.objectContaining({ slit_length: 0.117 }));
   });
+  it("keeps 'none' picked by hand as the slit column: the worksheet's own dQl is not used", async () => {
+    const ds = sheet("Å⁻¹");
+    ds.data.values.forEach((r) => { r[2] = 0.117; });
+    powerMock.mockReset();
+    powerMock.mockResolvedValue({ exponent: 3, exponent_err: 0.1, constant: 1, background: 0, q_first: 0.01, q_last: 0.04, n_points: 4, warnings: [] });
+    await sansBatchItem(ds, { ...S, mode: "power", slitOff: true });
+    expect(powerMock).toHaveBeenCalledWith(expect.objectContaining({ slit_length: undefined }));
+  });
 });
