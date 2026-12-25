@@ -10,19 +10,20 @@ the edge NEAREST its frame edge, so a box whose text is wider or narrower here t
 grows away from that edge and keeps its distance to it. ``anchor`` is the box's top left corner,
 by which a release that knows neither hangs it; without a ``point`` it is the pinned point. How
 such a box is settled on the page is :mod:`quantized.calc.figure_legend_placed`. ``columns`` (the
-box's columns on screen) and ``width`` (its width as a share of the frame's, sent when its names
-wrap there) say where that settle starts. Pure layer.
+box's columns on screen), ``width`` (its width as a share of the frame's, sent when its names
+wrap there or it has a size of its own) and ``size`` (its width and height, shares of the frame's)
+say where that settle starts. Pure layer.
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Mapping
-from typing import Any
+from collections.abc import Mapping, Sequence
+from typing import Any, TypeGuard
 
 from quantized.calc.figure_legend_above import is_above
 
-__all__ = ["HandAnchor", "hand_kwargs", "screen_layout", "usable_legend"]
+__all__ = ["HandAnchor", "hand_kwargs", "screen_box", "screen_layout", "usable_legend"]
 
 
 class HandAnchor(tuple):  # type: ignore[type-arg]
@@ -36,6 +37,11 @@ class HandAnchor(tuple):  # type: ignore[type-arg]
         return self
 
 
+def _pair(v: Any) -> TypeGuard[Sequence[float]]:
+    return isinstance(v, (list, tuple)) and len(v) == 2 and all(
+        isinstance(n, (int, float)) and math.isfinite(n) for n in v)
+
+
 def usable_legend(legend: Mapping[str, Any]) -> Mapping[str, Any]:
     """``legend`` as it is to be drawn. ``axes`` with a ``pin`` is a hand placement (``loc``
     ``hand`` from here on; without a pin it hangs by its top left, as an imported legend does,
@@ -46,14 +52,13 @@ def usable_legend(legend: Mapping[str, Any]) -> Mapping[str, Any]:
         return {**legend, "loc": "axes"}
     if legend.get("loc") == "axes" and legend.get("pin") is not None:
         point = legend.get("point")
-        legend = {**legend, "loc": "hand", **({} if point is None else {"anchor": point})}
+        corner = {} if point is None else {"anchor": point, "corner": legend.get("anchor")}
+        legend = {**legend, "loc": "hand", **corner}
     if legend.get("loc") != "hand":
         return legend
     anchor, pin = legend.get("anchor"), legend.get("pin")
     if (
-        isinstance(anchor, (list, tuple))
-        and len(anchor) == 2
-        and all(isinstance(v, (int, float)) and math.isfinite(v) for v in anchor)
+        _pair(anchor)
         and isinstance(pin, (list, tuple))
         and len(pin) == 2
         and all(v in (0, 1) for v in pin)
@@ -70,6 +75,22 @@ def screen_layout(legend: Mapping[str, Any]) -> tuple[int | None, float | None]:
         cols if type(cols) is int and cols >= 1 else None,
         float(width) if isinstance(width, (int, float)) and 0 < width < math.inf else None,
     )
+
+
+def screen_box(
+    legend: Mapping[str, Any], place: tuple[float, float, float, float]
+) -> tuple[float, float, float, float] | None:
+    """The box a ``hand`` legend standing at ``place`` had on screen: its left, top, width and
+    height, shares of the frame. A request with no ``size`` still tells it when the pinned
+    ``point`` is the corner across from ``anchor``. None when it cannot be known."""
+    size, (x, y, px, py) = legend.get("size"), place
+    corner = legend.get("corner", legend.get("anchor"))
+    if size is None and px == py == 1 and legend.get("point") is not None and _pair(corner):
+        size = [x - corner[0], y - corner[1]]
+    if not _pair(size) or min(size) <= 0:
+        return None
+    wide, high = float(size[0]), float(size[1])
+    return x - px * wide, y - py * high, wide, high
 
 
 def hand_kwargs(ax: Any, legend: Mapping[str, Any]) -> dict[str, Any]:
