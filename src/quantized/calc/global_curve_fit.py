@@ -27,14 +27,13 @@ from scipy.optimize import minimize
 from quantized.datastruct import DataStruct
 
 from .fit_covariance import COVARIANCE_METHODS
-from .fit_difference import step_rules
+from .fit_difference import free_covariance, step_rules
 from .fit_scaling import is_ordinary, r_squared, solver_units
 from .fit_simplex import function_tolerance, initial_simplex, nudge_inside, stalled_parameters
 from .fitting import (
     _bound_jacobian,
     _bound_to_free,
     _free_to_bound,
-    free_covariance,
     free_hessian_covariance,
 )
 from .global_fit_diagnosis import unconverged_reasons
@@ -337,7 +336,7 @@ def global_curve_fit(
         rules = step_rules(data, all(is_ordinary(*d) for d in data), y_scale, gain)
         s2 = chi_sq_red * gain**2  # cancels the gain in JᵀWJ
         cov_j, whiten = free_covariance(
-            resid_super, sp_opt, slots, super_lb, super_ub, s2, rules)
+            resid_super, sp_opt, slots, super_lb, super_ub, s2, rules, unit)
         cov_h: NDArray[np.float64] | None = None
         if covariance == "hessian" or n_free <= 20:
             bjac = np.array([_bound_jacobian(float(pf_opt[j]), super_lb[s], super_ub[s])

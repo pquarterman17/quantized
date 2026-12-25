@@ -22,13 +22,10 @@ from scipy.optimize import minimize
 from .fit_covariance import (
     COVARIANCE_METHODS,
     hessian_covariance,
-    jtj_covariance,
 )
 from .fit_difference import (
     StepRules,
-    careful_covariance,
-    careful_jacobian,
-    only_round_off,
+    free_covariance,
     step_rules,
     whitened_hessian_covariance,
 )
@@ -309,7 +306,7 @@ def curve_fit(
     rules = step_rules(data, is_ordinary(xv, yv, w), y_scale, gain)
     s2_solve = s2 * gain**2  # cancels the gain in JᵀWJ
     err_jtj, cov_jtj, whiten = _jtj_errors(
-        resid_bound, p_opt, free_idx, lb, ub, m, s2_solve, est, rules)
+        resid_bound, p_opt, free_idx, lb, ub, m, s2_solve, est, rules, unit)
     # The Hessian costs O(n_free^2) model evaluations: always run when it is
     # the selected method, otherwise only as a cheap side-by-side (<= 20 free).
     est_hess = est and (covariance == "hessian" or n_free <= _HESSIAN_SIDE_MAX)
@@ -412,39 +409,21 @@ def _jtj_errors(
     s2: float,
     estimate: bool,
     rules: StepRules,
+    unit: NDArray[np.float64],
 ) -> tuple[NDArray[np.float64], NDArray[np.float64] | None, bool]:
     """Origin/scipy errors: ``(JᵀWJ)⁻¹·s2`` in the bounded parameters; and whether the
-    Hessian needs the axes of that covariance (:func:`free_covariance`)."""
+    Hessian needs the axes of that covariance (``fit_difference.free_covariance``)."""
     errors = np.full(m, np.nan)
     if not estimate:
         return errors, None, False
-    cov_free, whiten = free_covariance(resid_bound, p_opt, free_idx, lb, ub, s2, rules)
+    cov_free, whiten = free_covariance(
+        resid_bound, p_opt, free_idx, lb, ub, s2, rules, unit)
     if cov_free is None:
         return errors, None, whiten
     covar = np.zeros((m, m))
     covar[np.ix_(free_idx, free_idx)] = cov_free
     errors[free_idx] = np.sqrt(np.diag(cov_free))
     return errors, covar, whiten
-
-
-def free_covariance(
-    resid: Callable[[NDArray[np.float64]], NDArray[np.float64]],
-    p: NDArray[np.float64],
-    idx: list[int],
-    lb: NDArray[np.float64],
-    ub: NDArray[np.float64],
-    s2: float,
-    rules: StepRules,
-) -> tuple[NDArray[np.float64] | None, bool]:
-    """Covariance of ``p[idx]``, and whether the plain Hessian's steps cannot be
-    trusted there either (x far from zero, or a step that had to be reduced)."""
-    got = careful_jacobian(resid, p, idx, lb, ub, rules)
-    if rules.wide:
-        cov = careful_covariance(got, s2)
-    else:
-        hidden = rules.baseline and only_round_off(got)
-        cov = None if hidden else jtj_covariance(got.jac, s2)
-    return cov, rules.wide or got.reduced
 
 
 def _hessian_errors(

@@ -113,7 +113,7 @@ with non-zero weight: `spread` = rms of y about its mean, `X = max|x|`.
 > ordinary = spread in `[2^-14, 2^17]` (6e-5 to 1.3e5) and X in `[2^-7, 2^17]` (8e-3 to
 > 1.3e5); a zero or non-finite value counts as inside. x further than `2^13` spans from zero (epoch
 seconds) does not make data non-ordinary by itself, and the spread may then be as small as
-`2^-20` (1e-6, with `G = 1`): there the solve is limited by the model's own round-off,
+`2^-20` (1e-6, with `G = 1` down to `q = 2^-40`): there the solve is limited by the model's own round-off,
 which no unit helps, and stays as it was.
 
 Then `S = 1`, `G = 1` (unless tiny weights put `q` below `2^-28`), no probe is
@@ -155,7 +155,8 @@ Parameters and flag are never affected; only errors, covariance and bands.
   agree to 1e-10 and need every digit. The effect sets the width, not the value of the
   parameter, which can be near 0 by chance.
 * **Rank.** On a large offset the columns are brought to unit length before the
-  singular-value test (elsewhere the units `S` see to that), with the threshold still
+  singular-value test (elsewhere the units `S` see to that; if
+  the test fails in them it is repeated in the caller's units, as it was), with the threshold still
   `eps max(shape)`; and what the linear columns leave of the
   non-linear ones must exceed five times their error, which is measured there with a
   second step: the round-off of the model itself (a phase of 1e6 radians) does not show in
@@ -182,10 +183,11 @@ is not, alone. A band's step never grows. If the model raises at a trial step
 (a band has no bounds to stay inside) the forward step stands; where it is NaN the step is
 narrowed further.
 
-**Far from x = 0** (`2^13` spans, or a single point beyond `x = 2^13`) `J cov Jᵀ` cancels. A limit is NaN
-where a bound on its round-off exceeds 10 % of the variance (in practice an error of
-1 to 3 %); prediction limits survive where the scatter of the data dominates that.
-Such bands used to be NaN throughout, because the errors were. On other data nothing
+**Far from x = 0** (`2^13` spans, or a single point beyond `x = 2^13`) `J cov Jᵀ` cancels. A
+limit is NaN where a bound on its round-off, or the largest change of the variance on the
+grid when every step is taken 0.6 times as wide, exceeds 10 % of the variance; prediction limits survive where the
+scatter of the data dominates that. Such bands used to be NaN throughout, because the
+errors were. On other data nothing
 is blanked: nearly dependent parameters (`ExpDecay1`) keep a band that can be far too
 wide, as before, because the bound cannot tell it from the right band of a quartic.
 
@@ -246,6 +248,8 @@ No guard is removed or relaxed.
 * a width whose start is close to its unit has a logarithm near 0 and so a small first step.
   With a peak centred outside the data `Pseudo-Voigt` can then stop at eta = 1, as it does at
   ordinary scale for a width started near 1;
+* **the band of a frequency and phase between about 1e3 and 8192 spans from zero**: the
+  errors are right, the band is up to 100 times too wide (it was up to 1500 times);
 * a small peak on a steep slope sampled coarsely (the slope is the data's spread);
 * `batch_fit` and `global_fit` with `weights="1/y2"`: `y²` has an absolute floor of 2e-16 there, so
   for y below about 1e-8 the weights become uniform, as before;
@@ -353,3 +357,7 @@ the covariance axes, now caught. One effect split over two positions can still l
 determined between 128 and 8192 spans, less often than before.
 On x far from zero the previous engine is right down to y of 1e-6, and units there cost the
 flag in half the fits; the unchanged range now reaches that far.
+
+Round 11: bands far from zero were tested for round-off but not for the error of their
+difference columns (a power law beside a peak at 1e6 spans: 40 times too wide); and a
+position-like constant with a unit 1e11 times another lost all errors to the rank test.

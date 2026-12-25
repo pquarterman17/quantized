@@ -677,3 +677,43 @@ def test_small_y_far_from_zero_is_solved_as_before(offset: float, span: float) -
         out, old = (f(x, y, _line, [0, y.mean()]) for f in (curve_fit, old_curve_fit))
         assert np.array_equal(out["params"], old["params"])
         assert (out["exitFlag"], out["nIter"]) == (old["exitFlag"], old["nIter"])
+
+
+@pytest.mark.parametrize("offset", [1e4, 1e5, 1e6])
+@pytest.mark.parametrize("shape", ["power", "pole", "line"])
+def test_a_band_far_from_zero_is_right_or_blank(offset: float, shape: str) -> None:
+    def curve(x: Arr, p: Arr) -> Arr:
+        tail = {"power": lambda: p[3] * (x / offset) ** p[4],
+                "pole": lambda: p[3] * offset / (x + p[4]),
+                "line": lambda: p[3] * (x - offset) + p[4]}[shape]()
+        return np.asarray(_gauss(x, p) + tail, dtype=float)
+
+    x = offset + np.linspace(0, 1, 80)
+    p = np.array([5, offset + 0.5, 0.1, 2.0, {"power": 1.5, "pole": 3.0, "line": 1.0}[shape]])
+    for seed in range(3):
+        y = curve(x, p) + 0.02 * _noise(80, seed)
+        out = curve_fit(x, y, curve, list(p), max_iter=200)
+        if out["covar"] is None:
+            continue
+        band = fit_bands(x, curve, out["params"], out["covar"], 80, 5)
+        # Any such tail is a straight line over one span: the oracle fits that.
+        near = curve_fit(x - offset, y, lambda u, q: _gauss(u, q) + q[3] * u + q[4],
+                         [5, 0.5, 0.1, out["yFit"][-1] - out["yFit"][0], y[0]])
+        want = fit_bands(x - offset, lambda u, q: _gauss(u, q) + q[3] * u + q[4], near["params"],
+                         near["covar"], 80, 5)
+        ratio = (band["ciHi"] - band["yFit"]) / (want["ciHi"] - want["yFit"])
+        assert np.all(np.isnan(ratio) | ((ratio > 0.75) & (ratio < 1.35)))
+
+
+def test_errors_beside_a_constant_in_a_far_larger_unit_are_kept() -> None:
+    x = 4e7 + np.linspace(0, 1e4, 60)
+
+    def peak(xx: Arr, p: Arr) -> Arr:
+        return _gauss(xx, p) + p[3] / (xx + p[4])
+
+    p = np.array([5, 4e7 + 5e3, 1e3, 4e7, 10.0])
+    for seed in range(3):
+        y = peak(x, p) + 0.02 * _noise(60, seed)
+        out, old = (f(x, y, peak, list(p), max_iter=300) for f in (curve_fit, old_curve_fit))
+        if np.isfinite(old["errors"]).all():
+            assert_allclose(out["errors"][:3], old["errors"][:3], rtol=0.1)

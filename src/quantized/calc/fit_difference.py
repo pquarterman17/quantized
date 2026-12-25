@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from numpy.typing import NDArray
 
-from .fit_covariance import _resolved_step
+from .fit_covariance import _resolved_step, jtj_covariance
 from .fit_scaling import centred_norm, far_offset
 
 __all__ = ["Jacobian", "StepRules", "band_jacobian", "careful_covariance",
@@ -284,6 +284,25 @@ def _hessian_along(cost: Callable[[Arr], float], x0: Arr, axes: Arr, f0: float) 
             hess[i, j] = hess[j, i] = (
                 cost(x0 + a + b) - cost(x0 + a - b) - cost(x0 - a + b) + cost(x0 - a - b)) / 4
     return hess
+
+
+def free_covariance(
+    resid: Callable[[Arr], Arr], p: Arr, idx: list[int], lb: Arr, ub: Arr, s2: float,
+    rules: StepRules, unit: Arr,
+) -> tuple[Arr | None, bool]:
+    """Covariance of ``p[idx]`` in a solve in ``unit``, and whether the plain Hessian's
+    steps cannot be trusted there either (x far from zero, or a reduced step)."""
+    got = careful_jacobian(resid, p, idx, lb, ub, rules)
+    if rules.wide:
+        return careful_covariance(got, s2), True
+    if rules.baseline and only_round_off(got):
+        return None, got.reduced
+    cov, own = jtj_covariance(got.jac, s2), unit[idx]
+    if cov is None and bool(np.any(own != 1)):
+        # Units apart by 1e12 and more can hide what the caller's units show, too.
+        cov = jtj_covariance(got.jac / own, s2)
+        cov = None if cov is None else cov / np.outer(own, own)
+    return cov, got.reduced
 
 
 def careful_covariance(got: Jacobian, s2: float) -> Arr | None:

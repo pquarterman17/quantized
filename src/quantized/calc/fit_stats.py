@@ -270,22 +270,30 @@ def fit_bands(
                 "ciHi": nan_col, "piLo": nan_col, "piHi": nan_col, "level": level}
 
     y_fit = np.asarray(model_fcn(xg, pp), dtype=float)
-    dp = np.maximum(np.abs(pp) * 1e-7, 1e-10)
-    jac = np.zeros((m, p_count))
-    for j in range(p_count):
-        p_plus = pp.copy()
-        p_plus[j] += dp[j]
-        jac[:, j] = (np.asarray(model_fcn(xg, p_plus), dtype=float) - y_fit) / dp[j]
+    steps = np.maximum(np.abs(pp) * 1e-7, 1e-10)
+    sigma = np.sqrt(np.maximum(np.diag(cov), 0.0))
 
-    jac = band_jacobian(lambda p: np.asarray(model_fcn(xg, p), dtype=float), xg, pp,
-                        np.sqrt(np.maximum(np.diag(cov), 0.0)), y_fit, dp, jac)
-    var_ci = np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0)
-    # Far from x = 0 the terms cancel; a width that may be their round-off is unknown.
+    def variance(dp: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+        jac = np.zeros((m, p_count))
+        for j in range(p_count):
+            p_plus = pp.copy()
+            p_plus[j] += dp[j]
+            jac[:, j] = (np.asarray(model_fcn(xg, p_plus), dtype=float) - y_fit) / dp[j]
+        jac = band_jacobian(lambda p: np.asarray(model_fcn(xg, p), dtype=float), xg, pp,
+                            sigma, y_fit, dp, jac)
+        return np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0), jac
+
+    var_ci, jac = variance(steps)
+    # Far from x = 0 the terms cancel; a width that may be their round-off, or that
+    # another difference step does not reproduce, is unknown.
     noise = np.zeros(m)
     seen = np.unique(xg[np.isfinite(xg)])
     if far_offset(xg) or (seen.size == 1 and abs(seen[0]) > _FAR_POINT):
         noise = _EPS * np.sum((np.abs(jac) @ np.abs(cov)) * np.abs(jac), axis=1)
-    lost = noise > _LOST * var_ci
+        # Whether two steps agree at one point is chance: the worst point speaks for all.
+        change = np.abs(variance(0.6 * steps)[0] - var_ci)
+        noise = np.maximum(noise, np.max(change[np.isfinite(change)], initial=0.0))
+    lost = ~(noise <= _LOST * var_ci)
     t_crit = float(student_t.ppf(1 - (1 - level) / 2, max(n_points - n_free, 1)))
     half_ci = t_crit * np.where(lost, np.nan, np.sqrt(var_ci))
     if mse is None:
@@ -298,7 +306,7 @@ def fit_bands(
         # prediction limit (NaN), never a made-up one.
         obs_ok = np.where(np.isfinite(obs) & (obs >= 0), obs, np.nan) * np.ones(m)
         half_pi = t_crit * np.sqrt(var_ci + obs_ok)
-        half_pi[noise > _LOST * (var_ci + obs_ok)] = np.nan
+        half_pi[~(noise <= _LOST * (var_ci + obs_ok))] = np.nan
         pi_lo, pi_hi = y_fit - half_pi, y_fit + half_pi
 
     return {
