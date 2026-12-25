@@ -22,6 +22,8 @@ export interface FwhmResult {
   x2: number;
   /** x2 − x1. */
   fwhm: number;
+  /** The plot column it was measured on (set by the on-plot tool). */
+  col?: number;
 }
 
 /** `fwhm`, or for a DIP (`direction` "down", an absorption band of a transmittance, lib/peakDirection) the same estimate

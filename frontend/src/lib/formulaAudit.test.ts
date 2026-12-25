@@ -83,6 +83,8 @@ describe("distributions that do not converge are blank, not a number", () => {
     expect(DIST_FUNCS.chi2cdf(1e6, 1e6)).toBeCloseTo(0.5001880631955, 8);
     // An underflowed tail is exact (scipy 0) however large the parameter.
     expect(DIST_FUNCS.chi2cdf(9.999e11, 1e12)).toBe(0);
+    // Near the centre the exponent has too few digits left at this size: blank (scipy 0.54; this gave 0).
+    expect(DIST_FUNCS.chi2cdf(1e15 + 0.1 * Math.sqrt(2e15), 1e15)).toBeNaN();
     expect(DIST_FUNCS.fcdf(1.2, 3, 1e6)).toBeCloseTo(0.6919772428742, 8);
   });
 });

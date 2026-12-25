@@ -103,3 +103,26 @@ describe("selected rows and the FWHM tool on shifted curves", () => {
     expect(got).toMatchObject({ height: 10, center: 5, fwhm: 5 });
   });
 });
+
+describe("the FWHM marker and waterfalls with an X step", () => {
+  // two blocks of 3 rows; block 1 is slid by 5 along X and lifted by 100
+  const x = [0, 1, 2, 5, 6, 7];
+  const data = [x, [null, null, null, 100, 104, 100]];
+  const drawn = { series: [{}], yShift: [0, 100], blockRows: 3, xStep: 5 } as never;
+
+  it("reads the unshifted X and redraws on the measured curve", () => {
+    let got: import("./peakwidth").FwhmResult | null = null;
+    const over = document.createElement("div");
+    const u = { over, data, series: [{}, {}], posToVal: (px: number) => px, valToPos: (v: number) => v, redraw: () => {} } as unknown as uPlot;
+    (fwhmPlugin(null, "#000", "#000", { interactive: true, onFwhm: (r) => (got = r), drawn }).hooks.ready as (u: uPlot) => void)(u);
+    over.dispatchEvent(new MouseEvent("mousedown", { button: 0, clientX: 5 }));
+    document.dispatchEvent(new MouseEvent("mouseup", { clientX: 12 }));
+    expect(got).toMatchObject({ center: 1, height: 4, col: 1 });
+
+    const dots: number[][] = [];
+    const ctx = new Proxy({}, { get: (_t, k) => (k === "arc" ? (px: number, py: number) => dots.push([px, py]) : () => {}), set: () => true });
+    const plot = { ...u, ctx, bbox: { left: 0, top: 0, width: 500, height: 500 }, series: [{}, { show: false }] } as unknown as uPlot;
+    (fwhmPlugin(got, "#000", "#000", { drawn }).hooks.draw as (u: uPlot) => void)(plot);
+    expect(dots).toEqual([[6, 104]]); // the apex, where the curve is drawn
+  });
+});

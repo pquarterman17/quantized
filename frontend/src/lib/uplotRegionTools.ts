@@ -27,18 +27,21 @@ function firstVisibleCol(u: uPlot): number {
   return u.series.length > 1 ? 1 : 0;
 }
 
-type Drawn = Pick<PlotPayload, "series" | "yShift" | "xAff" | "blockRows">;
+type Drawn = Pick<PlotPayload, "series" | "yShift" | "xAff" | "blockRows" | "xStep">;
 
 /** Drawn column `col` in the data's own values (lift / offset / factor / per-curve X map undone, lib/curveStage.ts),
  *  with the maps that put a data value back on screen. */
 function trueCurve(data: readonly (readonly (number | null | undefined)[])[], col: number, drawn?: Drawn) {
-  const a = readAff(drawn?.series[col - 1]);
-  const ys = trueColumn(data, col, a, drawn?.yShift);
+  const meta = drawn?.series[col - 1];
+  const a = readAff(meta);
+  const src = meta?.selected ? col - (drawn?.series.length ?? 0) / 2 : col; // a selected-row mark takes its curve's lift
+  const ys = trueColumn(data, col, a, drawn?.yShift, meta?.muted, src);
   const block = drawn?.blockRows ? Math.floor(Math.max(0, ys.findIndex((v) => v != null)) / drawn.blockRows) : 0;
-  const [f, o] = drawn?.xAff?.[block] ?? [1, 0];
+  const [f, o] = drawn?.xAff?.[block] ?? [1, block * (drawn?.xStep ?? 0)]; // as the cursor read-out does
   const raw = data[0] as (number | null)[];
   const xs = f === 1 && o === 0 ? raw : raw.map((v) => (v == null ? v : (v - o) / f));
-  const [k, c] = a ?? [1, drawn?.yShift?.[col] ?? 0];
+  const i = ys.findIndex((v) => v != null);
+  const [k, c] = a ?? [1, i < 0 ? 0 : (data[col][i] as number) - (ys[i] as number)];
   return { xs, ys, x: (v: number) => (v - o) / f, sx: (v: number) => v * f + o, sy: (v: number) => v * k + c };
 }
 
@@ -232,7 +235,7 @@ export function fwhmPlugin(
                   // the series' own name decides whether its band is a dip (a transmittance), as everywhere in Peaks
                   const dir = resolvePeakDirection("auto", { labels: [String(u.series[col]?.label ?? "")] }, 0).direction;
                   const r = t && dpx >= 6 ? fwhm(t.xs, t.ys as (number | null)[], t.x(x0), t.x(x1), dir) : null;
-                  if (r) onFwhm(r);
+                  if (r) onFwhm({ ...r, col });
                   else u.redraw();
                 };
                 ownerDoc(u.over).addEventListener("mousemove", onMove);
@@ -268,7 +271,7 @@ export function fwhmPlugin(
           return;
         }
         if (!result) return;
-        const col = firstVisibleCol(u);
+        const col = result.col ?? firstVisibleCol(u); // the curve it was measured on, whatever is hidden now
         const scale = u.series[col]?.scale ?? "y";
         const t = trueCurve(u.data as never, col, opts?.drawn); // the result is in data values
         const cx = u.valToPos(t.sx(result.center), "x", true);

@@ -67,12 +67,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Integrate, FWHM and region statistics on waterfall or offset curves report the data's values, not the shifted ones.
 - Append and Dataset math leave out excluded and filtered rows.
 - Remove duplicates no longer drops rows that differ only in a text column or an imaginary part; Append by name keeps imaginary parts, text, masks and notes with the right column; Fill right no longer writes category codes as numbers.
-- Derivative and integral units of `a/b` and `a*b` columns (such as `emu/g`) are now correct; units with brackets or `·` are unchanged.
+- Derivative and integral units of `a/b` and `a*b` columns (such as `emu/g`) are now correct; units with brackets are unchanged.
 - Log-log derivative with repeated X values, and reference-background subtraction with descending X, gave wrong values.
 - Torr and psi conversion factors now match the NIST definitions (101325/760 Pa and 6894.757293 Pa).
 - Savitzky-Golay smoothing with wide windows or high orders returned wrong values.
 - A histogram bin width that divides the range exactly could drop the maximum, add an empty bin or refuse the histogram.
-- Formulas: `between()` with infinite bounds returns 1/0; a long name no longer replaces a `let()` name or fit parameter; `str(v, "%d")` rounds negative ties away from zero; a distribution that does not converge, or has parameters too large to compute (above about 1e10), is blank instead of wrong; an edit that makes a column complex blanks all of it; Recalculate follows cell formulas that read other worksheets; exported scripts compute `gcd`/`lcm` correctly for huge numbers.
+- Formulas: `between()` with infinite bounds returns 1/0; a long name no longer replaces a `let()` name or fit parameter; `str(v, "%d")` rounds negative ties away from zero; a distribution that does not converge is blank instead of wrong, as are gamma, chi-square and Poisson CDFs (and gamma/chi-square inverses) with a shape above about 1e10; an edit that makes a column complex blanks all of it; Recalculate follows cell formulas that read other worksheets; exported scripts compute `gcd`/`lcm` correctly for huge numbers.
 - Export: Excel keeps full precision and date columns with blanks, CSV/TSV keep microseconds, and consolidated CSV no longer merges close timestamps.
 
 ### Changed
@@ -182,7 +182,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - `qz run` honours tied fit parameters, and refuses a recipe whose fit, correction or formula step has a parameter it cannot replay instead of ignoring it.
 - `qz run`, exported scripts, fit templates and re-runs match the app for automatic start values and smeared fits.
 - Set Column Values preview matches Apply, and a cell formula such as `log10 (A1)` evaluates.
-- CSV/TSV re-import keeps rows and headers starting with `#` or `%` and blank TSV rows; one-column sheets without a comment keep their name and unit (CSV, XLSX; their header is now one `Name (unit)` row), and one-column Excel sheets import.
+- CSV/TSV re-import keeps rows and headers starting with `#` or `%` and blank TSV rows; a one-column sheet without a comment now has one `Name (unit)` header row (CSV, XLSX), so ordinary names and units survive re-import, and one-column Excel sheets import.
 - Excel import names the sparse columns it leaves out; file conversion keeps text columns.
 - Append warns when category names are lost or a dataset contributes no rows; stack, unstack and join keep the X axis name and unit.
 - Unknown interpolation method names are refused instead of silently running another method.
