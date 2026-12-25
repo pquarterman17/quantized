@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 
 import { EMPTY_MAP_VIEWS } from "../../lib/mapView";
 import type { Dataset } from "../../lib/types";
-import { useAnnotationTextDialog } from "../../store/annotationTextDialog";
+import { closeInPlaceText, useInPlaceText } from "../../store/inPlaceText";
 import { useFigureDialog } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
 import { applyMapLook } from "../../store/mapLookApply";
@@ -46,7 +46,7 @@ afterAll(() => {
   if (heightSpy) Object.defineProperty(HTMLElement.prototype, "clientHeight", heightSpy);
 });
 beforeEach(() => {
-  useAnnotationTextDialog.getState().close();
+  closeInPlaceText();
   useFigureDialog.setState({ open: null });
   useApp.getState().loadWorkspace({ datasets: [grid("ds-a")], activeId: "ds-a" });
   useApp.setState({ mapViews: EMPTY_MAP_VIEWS, mapRes: 50, history: [], future: [], status: "" });
@@ -64,14 +64,14 @@ describe("the colour bar opens the Colour map popup", () => {
     const canvas = await ready();
     fireEvent.doubleClick(canvas, { clientX: W - mapMargins(W).right + 16 + 7, clientY: H / 2 });
     expect(useFigureDialog.getState().open).toEqual({ kind: "colorMap", datasetId: "ds-a", windowId: undefined });
-    expect(useAnnotationTextDialog.getState().resolve).toBeNull();
+    expect(useInPlaceText.getState().spec).toBeNull();
   });
 
   it("a double-click on the map itself still asks for a text label", async () => {
     const canvas = await ready();
     fireEvent.doubleClick(canvas, { clientX: 150, clientY: 150 });
     expect(useFigureDialog.getState().open).toBeNull();
-    await waitFor(() => expect(useAnnotationTextDialog.getState().resolve).not.toBeNull());
+    await waitFor(() => expect(useInPlaceText.getState().spec?.label).toBe("Map label"));
   });
 
   it("the bar's place follows its look: left, the old right-hand spot is the plot, the left edge is the bar", async () => {

@@ -15,7 +15,7 @@ import { commitPolarOptions } from "../../../store/polarActions";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { Select } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
-import ApplyButtons from "./ApplyButtons";
+import ApplyButtons, { BAD_FIELD } from "./ApplyButtons";
 import { Num, parse, txt } from "./NumField";
 
 const ZERO_AT = [
@@ -152,7 +152,7 @@ export default function PolarDialog({ part, onClose }: { part: "angle" | "radius
         {`Zero stands at ${shown.zero}°, the angle grows ${shown.sign === 1 ? "counter-clockwise" : "clockwise"}, the radius runs from ${Number(shown.rFrom.toPrecision(6))} to ${Number(shown.rTo.toPrecision(6))}.`}
       </div>
       <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 4 }}>
-        <ApplyButtons disabled={invalid} onOk={() => { apply(); if (!invalid) onClose(); }} onApply={apply} onCancel={onClose} />
+        <ApplyButtons disabledReason={invalid && BAD_FIELD} onOk={() => { apply(); if (!invalid) onClose(); }} onApply={apply} onCancel={onClose} />
       </div>
     </div>
   );

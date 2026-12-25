@@ -13,7 +13,7 @@ import { mapViewFor } from "../../lib/mapView";
 import { useMapGridOpts } from "../../lib/mapGridOpts";
 import { hasQSpace, rsmAxisKeys } from "../../lib/mapdataFetch";
 import type { Dataset } from "../../lib/types";
-import { askAnnotationText } from "../../store/annotationTextDialog";
+import { typeNewText } from "../../store/inPlaceNewText";
 import { useActiveDataset, useApp } from "../../store/useApp";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { onColourBar } from "./mapBarHit";
@@ -192,13 +192,11 @@ export default function MapStage({ dataset, windowId }: MapStageProps) {
     // `dsId` and `cutSpace` are read from THIS render, i.e. from the moment the
     // double-click happened, and deliberately so: the x/y below are the hit
     // test of that click, expressed in the axes that were on screen then. A
-    // label filed against a space or a dataset the user moved to WHILE the
-    // modal text dialog was open would be a correct string at a meaningless
-    // position. (The dialog is modal, so neither can actually change mid-
-    // gesture; the capture is what keeps it true if that ever stops holding.)
-    onAnnotate: (x, y) => {
-      void askAnnotationText("Map label", "").then((text) => {
-        if (text != null && text.trim()) addMapAnnotation(dsId, x, y, text.trim(), cutSpace);
+    // label filed against a space or a dataset the user moved to WHILE it was
+    // being typed would be a correct string at a meaningless position.
+    onAnnotate: (x, y, at) => {
+      void typeNewText(at, "Map label").then(({ text }) => {
+        if (text) addMapAnnotation(dsId, x, y, text, cutSpace);
       });
     },
   });

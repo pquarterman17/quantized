@@ -10,7 +10,8 @@ import { useApp } from "../../store/useApp";
 import { pressEscape } from "../../test/pressEscape";
 import { PLOT_TEMPLATES } from "../../lib/plotTemplates";
 import { loadObjectMenus } from "./objectMenusLoader";
-import { textBoxSizeFor, useShapeDraw } from "./useShapeDraw";
+import { textBoxSizeFor } from "./annotationShapeActions";
+import { useShapeDraw } from "./useShapeDraw";
 
 vi.mock("../../store/annotationTextDialog", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../store/annotationTextDialog")>()),
