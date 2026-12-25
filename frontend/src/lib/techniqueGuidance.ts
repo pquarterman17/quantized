@@ -3,21 +3,9 @@
 // `metadata.technique_override` (lib/windowLayout/analysisGuide), saved with the
 // dataset.
 
-import type { Dataset, Technique } from "./types";
+import type { Dataset } from "./types";
+import { SHORT_LABEL } from "./techniqueWorkflow";
 import { effectiveTechnique, techniqueSuggestions, type TechniqueSuggestion } from "./windowLayout/analysisGuide";
-
-export const SHORT_LABEL: Readonly<Record<Technique, string>> = {
-  "xrd.powder": "XRD",
-  "xrd.rsm": "XRD map",
-  reflectometry: "Reflectivity",
-  sans: "SANS",
-  sims: "SIMS",
-  "magnetometry.mvsh": "Magnetometry",
-  "magnetometry.mvst": "Magnetometry",
-  transport: "Transport",
-  spectroscopy: "Spectroscopy",
-  generic: "General",
-};
 
 /** The chip's text: "Unknown" until the import or the user has said what it is. */
 export function chipLabel(ds: Dataset): string {

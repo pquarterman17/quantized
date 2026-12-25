@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import AppOverlays from "./AppOverlays";
 import Library from "./components/Library/Library";
 import MenuBar from "./components/Shell/MenuBar";
-import StatusBar from "./components/Shell/StatusBar";
+import StatusBar, { StatusPart } from "./components/Shell/StatusBar";
 import TitleBar from "./components/Shell/TitleBar";
 import WorkspaceErrorBoundary from "./components/Shell/WorkspaceErrorBoundary";
 import { usePanelLayout } from "./components/Shell/usePanelLayout";
@@ -54,7 +54,6 @@ const Inspector = lazyRegion(
 
 // UX-D: window-wide file drop. Lazy so its listeners cost the eager bundle
 // ~nothing; they attach milliseconds after first paint.
-const TechniqueBanner = lazyRegion<object>(() => import("./components/Shell/TechniqueBanner"), "What is this?", null);
 const WindowFileDrop = lazyRegion(() => import("./components/Shell/WindowFileDrop"), "File drop");
 
 // WORKSPACE_LAYOUT_PLAN P1: the dockable-window host replaces Stage + Inspector
@@ -75,7 +74,6 @@ export default function App() {
   const leftCollapsed = useApp((s) => s.leftCollapsed);
   const rightCollapsed = useApp((s) => s.rightCollapsed);
   const windowsMode = useApp((s) => s.layoutMode === "windows");
-  const hasData = useApp((s) => s.datasets.length > 0);
   // UX-F: a docked analysis window takes the Inspector's column (store/toolDock.ts).
   const dock = useToolDock();
   const setStatus = useApp((s) => s.setStatus);
@@ -291,7 +289,7 @@ export default function App() {
       <TitleBar />
       {/* The window layout's one toolbar row; the windows' host draws into it (GUI redesign 4.1). */}
       {windowsMode && <div className="qzk-actionbar" id="qz-actionbar">{!layoutHost && <IdleActionBar />}</div>}
-      {hasData && <TechniqueBanner />}
+      <StatusPart part="ask" />
       <WorkspaceErrorBoundary resetKey={workspaceResetKey}>
         <main className={mainCls} style={mainStyle}>
           <Library viewMode={libraryViewMode} onViewModeChange={changeLibraryViewMode} />

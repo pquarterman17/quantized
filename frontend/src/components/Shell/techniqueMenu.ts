@@ -1,18 +1,12 @@
 // The status-bar technique chip's menu: the tools for the dataset's technique,
 // the general tools (always listed), and the correction. Loaded on first use.
 
-import { TECHNIQUE_WORKFLOWS, type TechniqueActionId } from "../../lib/techniqueWorkflow";
-import { SHORT_LABEL } from "../../lib/techniqueGuidance";
+import { GENERAL_TOOLS, SHORT_LABEL, TECHNIQUE_WORKFLOWS, type TechniqueActionId } from "../../lib/techniqueWorkflow";
 import { effectiveTechnique } from "../../lib/windowLayout/analysisGuide";
 import type { Dataset } from "../../lib/types";
 import { runCommandById, runTechniqueWorkspaceAction, techniqueActionDefinition } from "../../store/techniqueWorkspaceRun";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
-import { techniqueRows } from "./techniqueRows";
-
-/** Tools that work on any data: listed whatever the technique. */
-export const GENERAL_TOOLS: readonly TechniqueActionId[] = [
-  "configure-figure", "graph-builder", "signal-processing", "data-filter", "curvefit", "stats-chooser",
-];
+import { techniqueRows } from "../../store/techniqueOverride";
 
 /** Rows that keep the menu within the context-menu cap of 14. */
 const SPECIFIC_MAX = 6;

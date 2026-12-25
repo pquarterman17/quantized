@@ -1,5 +1,5 @@
 // What the Analysis window's buttons do (WORKSPACE_LAYOUT_PLAN P4): set the
-// technique override on the dataset, open a tool through the SAME launch path
+// technique override on the dataset (./techniqueOverride), open a tool through the SAME launch path
 // as the Analysis Center (store/analysisCenterRun.ts), and reopen a guide
 // step. Lazy (the Analysis window's own chunk). It imports nothing of the
 // layout host: what it needs from the layout (open Data, bring a tool window
@@ -9,15 +9,13 @@
 
 import type { AnalysisTool } from "../lib/analysisCenter";
 import { plotIntentStageTab } from "../lib/stagetab";
-import { TECHNIQUE_WORKFLOWS } from "../lib/techniqueWorkflow";
-import { TECHNIQUE_OVERRIDE_KEY } from "../lib/windowLayout/analysisGuide";
 import type { StepId } from "../lib/windowLayout/analysisGuide";
-import type { DataStruct, Technique } from "../lib/types";
 import { markLayoutReturn } from "./layoutReturn";
 import { useAnalysisCenter } from "./analysisCenter";
 import { launchAnalysisCenterTool, openAnalysisResult } from "./analysisCenterRun";
-import { resolvePendingEdit } from "./pendingEdit";
 import { useApp } from "./useApp";
+
+export { setTechniqueOverride } from "./techniqueOverride";
 
 /** Why the guide's actions cannot run on `datasetId` now, or null. Tools act on
  *  the active worksheet, so a window pinned to another dataset says so instead
@@ -27,35 +25,6 @@ export function notActiveReason(datasetId: string): string | null {
   if (s.activeId === datasetId) return null;
   const name = s.datasets.find((d) => d.id === datasetId)?.name ?? "the pinned dataset";
   return `Tools run on the focused graph's dataset; focus a graph of ${name} to run them on it.`;
-}
-
-const withMeta = (data: DataStruct, technique: Technique | null): DataStruct => {
-  const metadata = { ...data.metadata };
-  if (technique) metadata[TECHNIQUE_OVERRIDE_KEY] = technique;
-  else delete metadata[TECHNIQUE_OVERRIDE_KEY];
-  return { ...data, metadata };
-};
-
-/** Save (or clear, with null) the guide's technique override on the dataset,
- *  as one undo step. A lazy Origin preview loads its full data first (its load
- *  replaces the data, which would drop a choice written into the preview). */
-export function setTechniqueOverride(datasetId: string, technique: Technique | null): string {
-  const s = useApp.getState();
-  const ds = s.datasets.find((d) => d.id === datasetId);
-  if (!ds) return "That dataset is no longer in the project.";
-  if (resolvePendingEdit(useApp.getState, ds, "set the technique", () => void setTechniqueOverride(datasetId, technique))) {
-    return "Loading the full worksheet; the technique is saved once it has loaded.";
-  }
-  if ((ds.data.metadata?.[TECHNIQUE_OVERRIDE_KEY] ?? null) === technique) return "No change.";
-  s.recordHistory("set technique");
-  useApp.setState((st) => ({
-    datasets: st.datasets.map((d) =>
-      d.id === datasetId ? { ...d, data: withMeta(d.data, technique), ...(d.raw ? { raw: withMeta(d.raw, technique) } : {}) } : d,
-    ),
-  }));
-  return technique
-    ? `Technique set to ${TECHNIQUE_WORKFLOWS[technique].label} for ${ds.name}. Ctrl+Z undoes.`
-    : `Technique reset to what the import recorded for ${ds.name}. Ctrl+Z undoes.`;
 }
 
 /** Open a tool from the list for `datasetId`. `focusOpen` brings the tool's
@@ -122,10 +91,4 @@ export function runStep(step: StepId, datasetId: string, openData: (datasetId: s
   else if (latest) openAnalysisResult(latest.id);
   else return "Run an analysis first; a report is built from its result.";
   return null;
-}
-
-/** `setTechniqueOverride`, its sentence said in the status line (the chip, the banner and Analyze's flyout). */
-export function chooseTechnique(datasetId: string, technique: Technique | null): void {
-  const said = setTechniqueOverride(datasetId, technique);
-  useApp.getState().setStatus(said);
 }

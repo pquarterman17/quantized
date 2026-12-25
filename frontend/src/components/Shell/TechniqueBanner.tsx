@@ -5,7 +5,7 @@
 import { askCandidates } from "../../lib/techniqueGuidance";
 import { TECHNIQUE_WORKFLOWS } from "../../lib/techniqueWorkflow";
 import type { Technique } from "../../lib/types";
-import { chooseTechnique } from "../../store/analysisWindowActions";
+import { chooseTechnique } from "../../store/techniqueOverride";
 import { useTechniqueAsk } from "../../store/techniqueAsk";
 import { useShownDataset } from "../../store/useShownDataset";
 import { Button } from "../primitives/ButtonSelect";

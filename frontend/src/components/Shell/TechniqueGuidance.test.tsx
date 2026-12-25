@@ -3,11 +3,12 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { GENERAL_TOOLS } from "../../lib/techniqueWorkflow";
 import { useTechniqueAsk } from "../../store/techniqueAsk";
 import { useApp } from "../../store/useApp";
 import TechniqueBanner from "./TechniqueBanner";
 import TechniqueChip from "./TechniqueChip";
-import { GENERAL_TOOLS, techniqueMenuItems } from "./techniqueMenu";
+import { techniqueMenuItems } from "./techniqueMenu";
 
 const load = (meta: Record<string, unknown> = {}) =>
   useApp.getState().addDataset({

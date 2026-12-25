@@ -31,7 +31,6 @@ function savedAtLabel(savedAt: number | null): string {
 const STATUS_TTL_MS = 15_000;
 
 export const StatusPart = lazyRegion(() => import("./StatusParts"), "Status bar control");
-const TechniqueChip = lazyRegion<object>(() => import("./TechniqueChip"), "Technique", null);
 
 export default function StatusBar() {
   const status = useApp((s) => s.status);
@@ -210,7 +209,6 @@ export default function StatusBar() {
           <span>{` · ${active.data.time.length} pts · ${active.data.labels.length} ch`}</span>
         </span>
       )}
-      {active && <TechniqueChip />}
       <span className="qzk-status-count">
         {count} dataset{plural(count)}
         {graphs > 0 && ` · ${graphs} graph${plural(graphs)}`}
