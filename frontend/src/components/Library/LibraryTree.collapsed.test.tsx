@@ -193,7 +193,7 @@ describe("regression 4: workbook actions and selection", () => {
     const labels = menuLabels();
     for (const want of [
       "Rename…", "Re-import all", "Re-import available sources", "Combine…",
-      "Copy", "Duplicate", "Reveal source", "Properties…", "Move to trash", "Quick Plot",
+      "Copy", "Duplicate", "Reveal source", "Properties…", "Delete", "Quick Plot",
       "Plot (make active)", "Add tag…",
     ]) expect(labels.some((l) => l.startsWith(want))).toBe(true);
     // Browse is a Tiles-view command: a row that cannot run it does not list it.
@@ -231,9 +231,8 @@ describe("regression 4: workbook actions and selection", () => {
   it("Delete from the menu deletes the workbook and its sheet", async () => {
     render(<Harness />);
     fireEvent.contextMenu(sheetRow("d1"), { clientX: 5, clientY: 5 });
-    fireEvent.click(screen.getByText("Move to trash")); // M8: a lone sheet moves to the trash
-    expect(askConfirm).toHaveBeenCalledOnce();
-    await act(() => Promise.resolve());
+    fireEvent.click(screen.getByText("Delete"));
+    expect(askConfirm).not.toHaveBeenCalled();
     const s = useApp.getState();
     expect(s.workbooks.some((w) => w.id === "w1")).toBe(false);
     expect(s.datasets.some((d) => d.id === "d1")).toBe(false);
@@ -243,8 +242,7 @@ describe("regression 4: workbook actions and selection", () => {
     render(<Harness />);
     sheetRow("d1").focus();
     fireEvent.keyDown(sheetRow("d1"), { key: "Delete" });
-    expect(askConfirm).toHaveBeenCalledOnce();
-    await act(() => Promise.resolve());
+    expect(askConfirm).not.toHaveBeenCalled();
     expect(useApp.getState().workbooks.some((w) => w.id === "w1")).toBe(false);
   });
 });
@@ -265,7 +263,7 @@ describe("multi-selection removal of collapsed rows leaves no ghost workbooks", 
     render(<Harness />);
     act(() => useApp.getState().selectIds(["d1", "d2"]));
     fireEvent.contextMenu(sheetRow("d1"), { clientX: 5, clientY: 5 });
-    fireEvent.click(screen.getByText("Move 2 datasets to trash"));
+    fireEvent.click(screen.getByText("Delete 2 items"));
     await act(() => Promise.resolve());
     expectClean();
   });

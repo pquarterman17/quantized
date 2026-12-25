@@ -13,14 +13,14 @@ import { applyPlotPreset } from "../../../lib/figureDialogActions";
 import { FAMILY_VISIBLE, type PresetFamily } from "../../../lib/plotPresetFamilies";
 import { plotPresetUnavailable, type PlotPresetDef } from "../../../lib/plotTypePresets";
 import type { Dataset } from "../../../lib/types";
+import { Button } from "../../primitives/ButtonSelect";
 
 function PresetTile({ p, active, onClose }: { p: PlotPresetDef; active: Dataset | null; onClose: () => void }) {
   const hintId = useId();
   const reason = plotPresetUnavailable(p.id, active);
   return (
-    <button
+    <Button
       type="button"
-      className="qz-btn"
       aria-label={p.label}
       aria-disabled={reason ? true : undefined}
       aria-describedby={reason ? hintId : undefined}
@@ -35,7 +35,7 @@ function PresetTile({ p, active, onClose }: { p: PlotPresetDef; active: Dataset 
       <span aria-hidden="true" style={{ fontSize: 14, lineHeight: 1 }}>{p.glyph}</span>
       <span style={{ fontSize: 11 }}>{p.label}</span>
       {reason && <span id={hintId} hidden>{reason}</span>}
-    </button>
+    </Button>
   );
 }
 
@@ -50,9 +50,8 @@ function FamilyTiles({ family, active, onClose }: { family: PresetFamily; active
       <div id={listId} style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
         {shown.map((p) => <PresetTile key={p.id} p={p} active={active} onClose={onClose} />)}
         {hidden > 0 && (
-          <button
+          <Button
             type="button"
-            className="qz-btn"
             aria-expanded={open}
             aria-controls={listId}
             aria-label={open ? `Show fewer ${family.label} variants` : `Show ${hidden} more ${family.label} variants`}
@@ -60,7 +59,7 @@ function FamilyTiles({ family, active, onClose }: { family: PresetFamily; active
             style={{ padding: "4px 8px", height: "auto", fontSize: 11, cursor: "default" }}
           >
             {open ? "fewer" : `+${hidden} more`}
-          </button>
+          </Button>
         )}
       </div>
     </div>

@@ -8,6 +8,8 @@ value and its own sigma and needs no count time. Pure numpy.
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -31,7 +33,7 @@ class ScanInput:
     exposure: float | F | None = None
     err: F | None = None  # measured error, same unit as y (wins over Poisson)
     attenuation: float | F = 1.0  # factor the importer already multiplied counts by
-    x_unit: str = "deg"
+    x_unit: str = ""
     quantity: str = "intensity"
     curve: str = ""
     dx: F | None = None
@@ -160,6 +162,27 @@ def background_for(
     return mean, wts, sig, n_av, one_sided
 
 
+_ANGSTROM = ("å", "a", "aa", "ang", "angs", "angstrom", "angstroms", "ångström", "ångstrom")
+_NANOMETRE = ("nm", "nanometer", "nanometers", "nanometre", "nanometres")
+
+
+def _per_angstrom(s: ScanInput) -> float:
+    """The factor taking this scan's Q to Å⁻¹ (the wavelength's unit; ORSO and canSAS may use
+    nm⁻¹). An empty unit is Å⁻¹; a unit that is neither is refused, never guessed."""
+    # NFKC folds the angstrom sign and superscripts; spaces, braces and ^ are only spelling.
+    unit = unicodedata.normalize("NFKC", s.x_unit).lower().replace("\u2212", "-")
+    unit = re.sub(r"[\s{}()^*_]", "", unit)
+    for lengths, factor in ((_ANGSTROM, 1.0), (_NANOMETRE, 0.1)):
+        if any(unit in (f"1/{n}", f"{n}-1", f"inv{n}", f"inverse{n}", f"rad/{n}")
+               for n in lengths):
+            return factor
+    if not unit:
+        return 1.0
+    raise ValueError(
+        f"{s.name}: the footprint needs Q in inverse angstrom or inverse nm, but this scan's x "
+        f"unit is {s.x_unit!r}")
+
+
 def prepare(s: ScanInput, bgs: list[ScanInput], opt: Options) -> tuple[Pts, dict[str, Any]]:
     x, rate, sm, t, cnt, att = rate_of(s)
     npt = x.size
@@ -177,7 +200,8 @@ def prepare(s: ScanInput, bgs: list[ScanInput], opt: Options) -> tuple[Pts, dict
     if opt.footprint:
         if s.footprint_done:
             raise ValueError(f"{s.name}: the footprint was already corrected in this data")
-        th = incidence_angle_deg(x, opt.x_mode, opt.wavelength)
+        to_angstrom = _per_angstrom(s) if opt.x_mode == "q" else 1.0
+        th = incidence_angle_deg(x * to_angstrom, opt.x_mode, opt.wavelength)
         k0 = 1.0 / beam_fraction(
             th, beam_width=opt.beam_width, sample_length=opt.sample_length, profile=opt.profile
         )

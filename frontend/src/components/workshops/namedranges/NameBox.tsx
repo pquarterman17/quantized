@@ -15,6 +15,7 @@ import { goToNamedRange } from "../../../store/namedRangeGoTo";
 import { describeBlock, planNameBox, rangeNamingBlock, selectedBlock, visibleRanges } from "./nameBoxModel";
 import { openNamedRangesManager } from "./openManager";
 import "./namedRanges.css";
+import { Button } from "../../primitives/ButtonSelect";
 
 interface Props {
   ds: Dataset;
@@ -104,14 +105,13 @@ export default function NameBox({ ds, view, cursorRange, hidden, onClearCursor, 
           <option value="workbook">Whole workbook</option>
         </select>
       )}
-      <button
-        className="qz-btn"
+      <Button
         disabled={plan.kind !== "define" && plan.kind !== "go"}
         onClick={run}
         title={plan.kind === "refused" ? plan.reason : plan.kind === "go" ? "Select this named range" : "Name the selected cells"}
       >
         {plan.kind === "go" ? "Select" : "Define"}
-      </button>
+      </Button>
       {visible.length > 0 && (
         <select
           className="qz-select"
@@ -133,9 +133,9 @@ export default function NameBox({ ds, view, cursorRange, hidden, onClearCursor, 
           ))}
         </select>
       )}
-      <button className="qz-btn" onClick={() => openNamedRangesManager(okBlock ? { datasetId: ds.id, block: okBlock } : undefined)} title="List, rename, retarget and delete named ranges">
+      <Button onClick={() => openNamedRangesManager(okBlock ? { datasetId: ds.id, block: okBlock } : undefined)} title="List, rename, retarget and delete named ranges">
         Named ranges…
-      </button>
+      </Button>
       <span className={`qzk-ds-meta qzk-namebox-note${warn ? " warning" : ""}`} role="status">
         {hint}
       </span>

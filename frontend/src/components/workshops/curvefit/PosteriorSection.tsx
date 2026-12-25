@@ -71,15 +71,15 @@ export default function PosteriorSection({ active, model, result, fitData, stale
 
   return (
     <div style={{ marginTop: 8 }}>
-      <button type="button" className="qz-btn" aria-expanded={open} onClick={() => setOpen((v) => !v)} title="Sample the parameters' posterior distribution (MCMC)">
+      <Button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} title="Sample the parameters' posterior distribution (MCMC)">
         {open ? "▾" : "▸"} Posterior sample (MCMC)
-      </button>
+      </Button>
       {open && (
         <div style={{ marginTop: 6 }}>
           <form onSubmit={(e) => { e.preventDefault(); if (!problem) void c.start(); }} style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
             <label><span className="qzk-field-lbl">Steps</span><NumberField aria-label="Posterior steps" value={steps} width={80} onChange={setSteps} /></label>
             <label><span className="qzk-field-lbl">Burn-in</span><NumberField aria-label="Posterior burn-in" value={burnIn} width={72} onChange={setBurnIn} /></label>
-            <Button type="submit" size="sm" variant="primary" disabled={c.busy || problem !== null} title={problem ?? undefined}>
+            <Button type="submit" size="sm" variant="primary" disabled={c.busy || problem !== null} disabledReason={c.busy ? "Still working; wait for it to finish." : problem}>
               {c.busy ? "Sampling…" : "Sample posterior"}
             </Button>
           </form>

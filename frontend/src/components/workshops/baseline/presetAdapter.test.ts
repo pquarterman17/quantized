@@ -16,7 +16,7 @@ const adapter = createBaselineAdapter({
   setMethod: (m) => { state.method = m; }, setParams: (patch) => { state.params = { ...state.params, ...patch }; },
 });
 const sample: BaselineSettings = {
-  method: "region", lam: 2e5, p: 0.2, radius: 30, order: 3, maxWindowDeg: 0.7,
+  method: "region", lam: 2e5, p: 0.2, radius: 30, order: 3, maxWindowDeg: 0.7, fitX: 0,
   regionXMin: 10, regionXMax: 20, regionYMin: -1.5, regionYMax: null, maxIter: 12, anchorMethod: "spline",
 };
 

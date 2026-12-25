@@ -21,6 +21,7 @@ import type { Scene3d } from "./scene3d";
 import { useOrbit } from "./useOrbit";
 import { FIGURE_FAMILY } from "../../../lib/figureFont";
 import { observeResize, pxRatioOf } from "../../../lib/ownDocument";
+import { Button } from "../../primitives/ButtonSelect";
 
 export interface Map3dCanvasProps {
   scene: Scene3d;
@@ -118,9 +119,9 @@ export default function Map3dCanvas({ scene, view: stored, onCommit, home, child
   return (
     <div data-map3d-interactive="" style={{ position: "absolute", inset: 0, display: "grid", gridTemplateRows: "auto 1fr", background: "var(--axes-bg)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", padding: "4px 8px", fontSize: 11 }}>
-        <button type="button" className="qz-btn" onClick={orbit.resetView} title="Reset view (0 or Home)" aria-label="Reset 3-D view">
+        <Button type="button" onClick={orbit.resetView} title="Reset view (0 or Home)" aria-label="Reset 3-D view">
           {actionReset} Reset view
-        </button>
+        </Button>
         <span className="qzk-helptext" data-map3d-angles="">{angles}</span>
         {/* Announced once per COMMITTED view, never per pointer move. */}
         <span className="qz-sr-only" aria-live="polite" data-map3d-announce="">{say(stored)}</span>

@@ -66,6 +66,10 @@ describe("Library row menu size (P1-7)", () => {
     expect(items.filter((i) => "separator" in i).length).toBeLessThanOrEqual(5);
   });
 
+  it("the multi-selection menu offers Metadata to factors", () => {
+    expect(labels(build(["d1", "d2"], false))).toContain("Metadata → factors…");
+  });
+
   it("the workbook row menu has at most 16 entries too, and no dead Browse outside Tiles", () => {
     const d = ds("d1", { workbookId: "wb" });
     const h = buildLibraryHierarchy({ folders, workbooks: [{ id: "wb", name: "W", folderId: "f1" }], datasets: [d, ds("d2", { workbookId: "wb" })] });
@@ -82,7 +86,7 @@ describe("Library row menu size (P1-7)", () => {
       "Plot (make active)", "Plot in new window", "Open worksheet in window", "Quick Plot", "Configure Quick Plot…", "Show workflow",
       "Rename…", "Add tag…", "Duplicate", "Copy", "Re-import from source", "Auto-update from source", "Re-import all",
       "Re-import available sources", "Reveal source", 'Move to "Beta"', "New folder with this…", "Move up", "Move down",
-      "Apply corrections to all", "Create derived worksheet", "Split by column value…", "Combine…", "Properties…", "Move to trash",
+      "Apply corrections to all", "Create derived worksheet", "Split by column value…", "Combine…", "Properties…", "Delete", "Add to current graph",
     ]) expect(all, want).toContain(want);
   });
 

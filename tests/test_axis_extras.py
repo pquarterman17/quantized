@@ -28,7 +28,7 @@ def test_divide_scales_labels_and_shows_the_factor() -> None:
     apply_tick_formats(ax, None, {"mode": "auto", "digits": 2, "divide": 1e-3})
     _drawn(ax)
     labels = [t.get_text() for t in ax.get_yticklabels() if t.get_text()]
-    assert "1" in labels and "3" in labels
+    assert "1.0" in labels and "3.0" in labels  # padded to the step, as the canvas writes them
     assert ax.yaxis.get_offset_text().get_text() == "×10⁻³"
     plt.close(fig)
 

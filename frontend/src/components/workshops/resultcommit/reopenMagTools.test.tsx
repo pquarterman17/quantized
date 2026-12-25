@@ -295,6 +295,15 @@ describe("Curie-Weiss: reopen, adjust, replace", () => {
   });
   contract("curie-weiss", "Curie–Weiss");
 
+  it("keeps the recorded masses when the plotted channel changes after a reopen", () => {
+    act(() => { expect(openCommittedResultInTool(resultId())).toBe(true); });
+    const hook = renderHook(() => useCurieWeiss());
+    expect(hook.result.current.molarMass).toBe(200);
+    act(() => { useApp.setState({ yKeys: [1] }); });
+    expect(hook.result.current.molarMass).toBe(200);
+    expect(hook.result.current.sampleMass).toBeGreaterThan(0);
+  });
+
   it("reopens with the recorded basis, mass, molar mass and fit range (not the defaults)", () => {
     act(() => { expect(openCommittedResultInTool(resultId())).toBe(true); });
     const { result } = renderHook(() => useCurieWeiss());

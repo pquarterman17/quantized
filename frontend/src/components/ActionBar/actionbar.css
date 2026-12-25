@@ -1,0 +1,42 @@
+/* The Action bar (GUI redesign 4.1). Lazy with the window layout. App keeps the 36 px row (shell.css), so nothing here
+   may change its height; tokens only. */
+.qzk-actionbar-in, .qzk-actionbar-sets, .qzk-actionbar-slot, .qzk-actionbar-pane { display: contents; }
+.qzk-bar-row { position: relative; flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; padding: 0 var(--space-3); overflow: hidden; }
+.qzk-bar-group { display: flex; align-items: center; flex: none; }
+.qzk-bar-form { display: flex; align-items: center; gap: 1px; padding: 0 var(--space-2); border-right: 1px solid var(--border-soft); }
+/* The right cluster has its rules on the left, where the free space is. */
+.qzk-bar-target ~ .qzk-bar-group > .qzk-bar-form { border-right: none; border-left: 1px solid var(--border-soft); }
+.qzk-bar-more { display: flex; flex: none; padding: 0 var(--space-2); }
+/* The free space names the window the bar acts on; a longer name never moves a control. */
+.qzk-bar-target { flex: 1 1 0; min-width: 64px; padding: 0 var(--space-4); overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-size-sm); color: var(--accent-text); }
+
+.qzk-bar-btn { min-width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); padding: 0 var(--space-2); border: none; border-radius: var(--radius-sm); background: transparent; color: var(--text-dim); font: inherit; font-size: var(--font-size-sm); white-space: nowrap; cursor: default; }
+.qzk-bar-btn.labelled { padding: 0 var(--space-3); }
+.qzk-bar-btn:hover { background: var(--surface-3); color: var(--text); }
+.qzk-bar-btn[aria-pressed="true"], .qzk-bar-btn.on { background: var(--accent-soft); color: var(--accent-text); }
+/* An armed tool is a capture mode: amber, as on the plot itself. */
+.qzk-bar-group[data-bar-group="pointer"] .qzk-bar-btn[aria-pressed="true"], .qzk-bar-group:is([data-bar-group="measure"], [data-bar-group="select"], [data-bar-group="annotate"], [data-bar-group="regions"], [data-bar-group="cuts"]) :is(.qzk-bar-btn.on, .qzk-bar-btn[aria-pressed="true"]) { background: var(--capture-soft); color: var(--capture); }
+.qzk-bar-btn[aria-expanded="true"] { background: var(--surface-3); color: var(--text); }
+.qzk-bar-btn[aria-disabled="true"], .qzk-bar-btn[aria-disabled="true"]:hover { background: transparent; color: var(--text-faint); opacity: 0.5; }
+.qzk-bar-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.qzk-bar-caret { font-size: var(--type-nano); color: inherit; }
+.qzk-bar-btn.caret { min-width: 16px; padding: 0 var(--space-1); }
+.qzk-bar-split { display: inline-flex; }
+.qzk-bar-split > .qzk-bar-btn:first-child { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.qzk-bar-split > .qzk-bar-btn.caret { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+/* The menu that stands in for View as keeps one width whatever it says. */
+.qzk-bar-btn[data-bar-menu="view-as"] { min-width: 92px; }
+
+.qzk-bar-formula, .qzk-bar-pick { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--font-size-sm); color: var(--text-dim); }
+.qzk-bar-row .qz-input, .qzk-bar-row .qz-select, .qzk-bar-row input { height: 24px; font-size: var(--font-size-sm); }
+.qzk-bar-formula .formula { width: 200px; }
+.qzk-bar-formula .name { width: 110px; }
+.qzk-bar-formula.small .formula { width: 120px; }
+.qzk-bar-formula.small .name { width: 80px; }
+.qzk-bar-formula [aria-invalid="true"] { border-color: var(--danger); }
+.qzk-bar-pick .qz-select { max-width: 92px; }
+.qzk-bar-pick .width { width: 46px; }
+.qzk-bar-row input:disabled { opacity: 0.4; }
+
+/* What takes over the row while it lasts. */
+.qzk-actionbar .qzk-wl-notice, .qzk-actionbar .qzk-wl-modebar { padding: 0 var(--pad-lg); min-height: 0; }

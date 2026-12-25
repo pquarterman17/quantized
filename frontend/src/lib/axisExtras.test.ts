@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 
 import { applyAxisExtras, divideLabel, lnSplits } from "./axisExtras";
 import { loadAxisExtras } from "./axisExtrasHook";
-import { axisFmtParam, sanitizeAxisExtras, type AxisFormat } from "./types";
+import { axisFmtParam, type AxisFormat } from "./types";
+import { sanitizeAxisExtras } from "./axisFormatRead";
 import { buildOpts } from "./uplotOpts";
 
 type Values = (u: uPlot, splits: number[], axisIdx: number, space: number, incr: number) => (string | number | null)[];

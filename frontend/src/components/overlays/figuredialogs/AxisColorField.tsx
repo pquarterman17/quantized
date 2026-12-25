@@ -1,3 +1,4 @@
+import { Button } from "../../primitives/ButtonSelect";
 // A colour field of the figure popups: the swatch the other popups use (a native colour input) beside a text field
 // that takes "#rrggbb", with "theme" -- no colour of its own -- as the empty choice and a button to get back to it.
 // One component for every `#rrggbb` field of the axis popup (axis line, grid, minor grid, tick labels, special ticks).
@@ -37,9 +38,9 @@ export default function AxisColorField({ value, onChange, label, fallback = "#80
         placeholder="theme"
         onChange={(e) => onChange(e.target.value)}
       />
-      <button type="button" className="qz-btn" aria-label={`${label}: theme`} title={unused ? undefined : "Use the theme's color"} disabled={unused} onClick={() => onChange("")}>
+      <Button type="button" aria-label={`${label}: theme`} title={unused ? undefined : "Use the theme's color"} disabled={unused} onClick={() => onChange("")}>
         Theme
-      </button>
+      </Button>
     </span>
   );
 }

@@ -41,7 +41,7 @@ describe("RelaxationPanel", () => {
   it("refuses a temperature column in Celsius", () => {
     useApp.setState({ datasets: [ds("°C")] });
     render(<RelaxationPanel />);
-    expect((screen.getByRole("button", { name: "Fit both laws" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Fit both laws" }).getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText(/need kelvin/)).toBeTruthy();
     expect(temperatureRefusal("K")).toBeNull();
     expect(temperatureRefusal("degC")).not.toBeNull();

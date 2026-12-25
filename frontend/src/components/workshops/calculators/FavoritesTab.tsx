@@ -32,7 +32,7 @@ export default function FavoritesTab() {
         <div key={e.id} className="qz-meta-row" style={{ alignItems: "baseline", gap: 8 }}>
           <IconButton
             active
-            aria-label="unpin from favorites"
+            label="unpin from favorites"
             onClick={() => toggleFavorite(e.id)}
           >
             ★

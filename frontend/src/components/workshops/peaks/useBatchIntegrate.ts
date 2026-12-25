@@ -47,7 +47,7 @@ import {
   sameGrid,
   seriesFor,
   seriesYKey,
-  seriesXKey,
+  seriesUnits, seriesXKey,
   trendStruct,
   windowsFromPeaks,
   windowsLeftOut,
@@ -79,6 +79,8 @@ interface BatchRun {
   fps: Map<string, string>;
   /** The X column each read dataset was integrated against (resolved by name; null = time axis). */
   xKeys: Record<string, InputX>;
+  /** Units of the integrated columns, from the first dataset read. */
+  units?: { x: string; y: string };
   ranAt: string;
 }
 
@@ -165,6 +167,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
     const metaOf = new Map<string, Record<string, unknown>>();
     const fps = new Map<string, string>();
     const xKeys: Record<string, InputX> = {};
+    let units: { x: string; y: string } | undefined;
     const hadPending = picked.some((dsId) => datasets.find((d) => d.id === dsId)?.pending);
     for (const dsId of picked) {
       const name = datasets.find((d) => d.id === dsId)?.name ?? dsId;
@@ -175,6 +178,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
         metaOf.set(dsId, ds.data.metadata ?? {});
         fps.set(dsId, analysisDataFingerprint(ds));
         xKeys[dsId] = seriesXKey(ds, channels, matchBy);
+        units ??= seriesUnits(ds, channels, matchBy);
         // Each dataset's own Y column decides (Automatic): a transmittance is integrated as dips.
         series.push({ name, x: s.x, y: s.y, direction: resolvePeakDirection(point, ds.data, seriesYKey(ds, channels, matchBy)).direction });
         outcomes.push({ datasetId: dsId, name, ok: true, leftOut: windowsLeftOut(ds, channels, ws, matchBy), direction: series[series.length - 1]!.direction, ...(s.notes.length ? { note: s.notes.join("; ") } : {}) });
@@ -204,7 +208,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
     stamp.record(launchKey);
     setRun({
       rows: batchIntegrateRows(outcomes, res, ws), outcomes, windows: ws, channels, matchBy, baseline,
-      aligned: res?.aligned ?? false, metaOf, fps, xKeys, ranAt: new Date().toISOString(),
+      aligned: res?.aligned ?? false, metaOf, fps, xKeys, units, ranAt: new Date().toISOString(),
     });
     setPhase("done");
   };
@@ -214,7 +218,7 @@ export function useBatchIntegrate(seedPeaks: readonly { center: number; fwhm: nu
   };
 
   const buildTrend = (r: BatchRun) => trendStruct(r.rows, r.windows, r.outcomes, r.metaOf, xField ? pathFromId(xField) : null, {
-    baseline: r.baseline, aligned: r.aligned, point, ranAt: r.ranAt, matchBy: r.matchBy, channels: { x: r.channels.xLabel, y: r.channels.yLabel },
+    baseline: r.baseline, aligned: r.aligned, point, ranAt: r.ranAt, matchBy: r.matchBy, channels: { x: r.channels.xLabel, y: r.channels.yLabel }, units: r.units,
   });
   // Replace's column check (lane RPL) runs before the button, on the table it would write.
   const primaryId = run?.outcomes.find((o) => o.ok && run.fps.has(o.datasetId))?.datasetId;

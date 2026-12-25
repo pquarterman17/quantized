@@ -11,6 +11,7 @@
 @import "./shell.css";
 @import "./panelStrips.css";
 @import "./platform.css";
+@import "./a11yModes.css";
 
 html,
 body,

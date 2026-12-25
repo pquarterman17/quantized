@@ -23,7 +23,7 @@ export default function SavedRoisCard({ roi }: { roi: RoiCutsState }) {
   return (
     <Card title="Saved ROIs" count={roi.savedRois.length || undefined} defaultOpen={false}>
       <div style={{ display: "flex", gap: 8 }}>
-        <NumberField
+        <NumberField aria-label="ROI name"
           numeric={false}
           width={140}
           value={name}

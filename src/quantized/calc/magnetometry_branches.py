@@ -115,6 +115,47 @@ class Branches:
     notes: list[str] = field(default_factory=list)
 
 
+def _lies_inside_loop(
+    h: NDArray[np.float64],
+    m: NDArray[np.float64],
+    first: tuple[int, int],
+    asc: tuple[int, int],
+) -> bool:
+    """Whether the low-field rows of ``first`` run inside the loop, beyond their scatter.
+
+    Point symmetry turns the ascending branch into the descending one. A real descending
+    branch lies on that reflection; an initial curve lies between it and the ascending
+    branch. False when the data cannot tell, so the run stays a branch. One reading is
+    not enough: with a small remanence, noise alone puts it in the middle.
+    """
+    s1, e1 = first
+    near = np.abs(h[s1:e1]) < 0.1 * float(np.max(np.abs(h)))
+    h1, m1 = h[s1:e1][near], m[s1:e1][near]
+    if h1.size < 3:
+        return False
+    up = np.argsort(h[asc[0] : asc[1]])
+    ha, ma = h[asc[0] : asc[1]][up], m[asc[0] : asc[1]][up]
+    # The middle of the loop from the two ends of the ascending branch, at matching fields (the
+    # whole data holds one end twice, which tilts a sample with no plateau).
+    reach = min(float(ha[-1]), -float(ha[0]))
+    k = max(3, ha.size // 50)
+    top = ma[ha <= reach][-k:]
+    bottom = ma[ha >= -reach][:k]
+    if reach <= 0 or top.size < 3 or bottom.size < 3:
+        return False
+    mid = 0.5 * float(np.median(top) + np.median(bottom))
+    reflected = 2.0 * mid - np.interp(-h1, ha, ma)
+    gap = float(np.mean(reflected - np.interp(h1, ha, ma)))
+    diff = reflected - m1
+    inside = float(np.mean(diff))
+    # Point scatter: of the whole sweep (moment noise) or of these rows (field jitter too).
+    local = float(np.std(np.diff(diff), ddof=1))
+    scatter = max(_readback_scatter(m) * np.sqrt(2.0), local / np.sqrt(2.0))
+    error = scatter * np.sqrt(1.0 / h1.size + 1.0 / k)
+    # A sample with no hysteresis has no loop to be inside of: the opening must show too.
+    return bool(gap > 4.0 * error and inside > 4.0 * error and inside > 0.25 * gap)
+
+
 def split_branches(
     h: NDArray[np.float64], m: NDArray[np.float64], *, virgin_detect: bool = True
 ) -> Branches:
@@ -131,12 +172,32 @@ def split_branches(
         if abs(h[s1]) < 0.1 * float(np.max(np.abs(h))) and first == 0:
             vh, vm = h[s1:e1], m[s1:e1]
             asc = asc[1:]
+    virgin_note = ""
+    if virgin_detect and asc and desc and desc[0] == 0:
+        # The same initial curve measured toward negative field. It starts inside the loop: far
+        # closer to the middle of the moment range than the ascending branch is at that field,
+        # and its low-field rows stay inside (a sweep from remanence does not).
+        s1, e1 = runs[0]
+        s2, e2 = runs[max(asc, key=lambda k: travel[k])]
+        mid = 0.5 * float(np.max(m) + np.min(m))
+        up = np.argsort(h[s2:e2])
+        remanence = abs(float(np.interp(h[s1], h[s2:e2][up], m[s2:e2][up])) - mid)
+        if abs(h[s1]) < 0.1 * float(np.max(np.abs(h))) and abs(m[s1] - mid) < min(
+            0.5 * remanence, 0.05 * float(np.ptp(m))
+        ) and _lies_inside_loop(h, m, (s1, e1), (s2, e2)):
+            vh, vm = h[s1:e1], m[s1:e1]
+            desc = desc[1:]
+            if not desc:
+                virgin_note = (
+                    "The only descending sweep starts at zero field and zero moment: it is the "
+                    "initial (virgin) curve, not a loop branch."
+                )
 
     def ranked(ks: list[int]) -> list[tuple[int, int]]:
         return [runs[k] for k in sorted(ks, key=lambda k: -abs(travel[k]))]
 
     asc_runs, desc_runs = ranked(asc), ranked(desc)
-    notes: list[str] = []
+    notes: list[str] = [virgin_note] if virgin_note else []
     if len(runs) > 3 and (len(asc_runs) > 1 or len(desc_runs) > 1):
         notes.append(
             f"The field changes direction {len(runs) - 1} times; the longest run of each direction is the branch used."  # noqa: E501
