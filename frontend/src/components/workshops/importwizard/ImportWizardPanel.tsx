@@ -22,10 +22,11 @@ import { highlightDelimiter, inWizard, countLines, looksBinary, rawLines, RAW_LI
 import { offersUnwrap } from "../../../lib/importTimeFormats";
 import type { ImportDecimal } from "../../../lib/importTypes";
 import type { ImportColumnRole } from "../../../lib/types";
-import { useWizardHandoff } from "../../../lib/importFailureToast";
+import { useWizardHandoff } from "../../../lib/wizardHandoff";
 import { useApp } from "../../../store/useApp";
 import { askParams } from "../../overlays/ParamDialog";
 import { askConfirm } from "../../overlays/ConfirmDialog";
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import { Button, Select } from "../../primitives";
 import { Checkbox } from "../../primitives/Checkbox";
@@ -158,6 +159,7 @@ export default function ImportWizardPanel() {
         </div>
       ) : (
         <>
+          <div data-enter="own">
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 10 }}>
             <label className="qzk-field">
               <span>Delimiter</span>
@@ -293,22 +295,27 @@ export default function ImportWizardPanel() {
             </div>
           )}
 
-          <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-            <Button
-              variant="primary"
-              size="sm"
-              disabled={!w.preview || w.importing || !!w.xConflict || w.categoricalBlocked}
-              onClick={() => void w.doImport()}
-            >
-              {w.importing ? "Importing…" : "Import"}
-            </Button>
+          </div>
+
+          <ToolFooter
+            primary={{
+              label: "Import",
+              run: () => void w.doImport(),
+              busy: w.importing,
+              busyLabel: "Importing…",
+              disabledReason: !w.preview
+                ? "Waiting for a preview."
+                : w.xConflict || (w.categoricalBlocked ? "Review the large categorical column first." : null),
+              shownReason: w.xConflict,
+            }}
+          >
             <Button size="sm" disabled={!w.settings} onClick={() => void onSaveAsFilter()}>
               Save as filter…
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>
               Cancel
             </Button>
-          </div>
+          </ToolFooter>
         </>
       )}
     </ToolWindow>
