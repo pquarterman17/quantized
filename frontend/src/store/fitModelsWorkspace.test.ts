@@ -212,7 +212,7 @@ describe("store load/append merge the project's fit models", () => {
 
   it("undo of an open restores the previous project's carry (it is project content)", () => {
     useApp.getState().loadWorkspace(parseWorkspace(projectText([FUTURE], "a1")));
-    useApp.getState().recordHistory("open workspace");
+    useApp.getState().recordHistory("open project");
     useApp.getState().loadWorkspace(parseWorkspace(projectText([{ version: 8, name: "B's" }], "b1")));
     useApp.getState().undo();
     expect(useApp.getState().fitModelCarry).toEqual([FUTURE]);

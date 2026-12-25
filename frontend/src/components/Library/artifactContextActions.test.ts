@@ -49,7 +49,7 @@ describe("artifact lifecycle context actions — PR E-b2", () => {
     useApp.setState({ analysisResults: [result], openAnalysisResultId: "a1" });
     const hierarchy = buildLibraryHierarchy({ folders: [], workbooks: [], datasets: [], analysisResults: [result] });
     const node = hierarchy.byKey.get("analysis-result:a1") as Extract<ArtifactNode, { kind: "analysis-result" }>;
-    expect(action(buildArtifactMenu(node), "Duplicate").title).toBe("use Rerun as New from the result workspace");
+    expect(action(buildArtifactMenu(node), "Duplicate").title).toBe("use Rerun as New from the result");
 
     action(buildArtifactMenu(node), "Delete").run();
     // The delete runs through the lazy analysis-result seam: wait on the state.
@@ -150,7 +150,7 @@ describe("artifact.duplicate for analysis results (result lifecycle row 12)", ()
     return hierarchy.byKey.get(`analysis-result:${result.id}`) as Extract<ArtifactNode, { kind: "analysis-result" }>;
   };
 
-  it("duplicates a linked result and its output through the workspace's own action", async () => {
+  it("duplicates a linked result and its output through the project's own action", async () => {
     const output = { id: "out", name: "Out", data: { time: [0], values: [[1]], labels: ["Y"], units: [""], metadata: {} } };
     const result = { ...base, id: "lk", outputs: [{ datasetId: "out", role: "linked-worksheet" as const }] };
     useApp.setState({ datasets: [output as never], analysisResults: [result as never] });

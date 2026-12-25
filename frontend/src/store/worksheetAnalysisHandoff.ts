@@ -15,7 +15,7 @@ export function openWorksheetGraphBuilder(data: DataStruct, datasetId: string, c
   return true;
 }
 
-/** Worksheet gesture -> shared analysis contract -> Analysis Center. */
+/** Worksheet gesture -> shared analysis contract -> All analyses. */
 export function openWorksheetAnalysisSelection(
   datasetId: string,
   columns: readonly number[],
@@ -29,7 +29,7 @@ export function openWorksheetAnalysisSelection(
 
 /** Worksheet "Use as row range": the selected rows, which must be one
  *  contiguous block, become the analysis input's row window and open the
- *  Analysis Center on it. The columns are chosen there; nothing is persisted. */
+ *  All analyses on it. The columns are chosen there; nothing is persisted. */
 export function openWorksheetRowRange(datasetId: string, rows: Iterable<number>, into?: "plot"): void {
   const block = contiguousRowRange(rows);
   const app = useApp.getState();
@@ -38,7 +38,7 @@ export function openWorksheetRowRange(datasetId: string, rows: Iterable<number>,
   if (!seedWorksheetAnalysisSelection(datasetId, [], [], block.range)) return;
   if (app.activeId !== datasetId) app.setActive(datasetId);
   useApp.getState().setStageTab("analysis");
-  useApp.getState().setStatus(`${rowRangeLabel(block.range)} set as the analysis row range — choose the columns in the Analysis Center`);
+  useApp.getState().setStatus(`${rowRangeLabel(block.range)} set as the analysis row range — choose the columns in All analyses`);
 }
 
 /** Worksheet "Plot only these rows": the focused plot draws just this block
@@ -46,8 +46,8 @@ export function openWorksheetRowRange(datasetId: string, rows: Iterable<number>,
  *  focused plot shows: its range is positions on THAT sheet. */
 function plotOnlyRows(datasetId: string, range: RowRange): void {
   const app = useApp.getState();
-  if (app.activeId !== datasetId) return app.setStatus("Plot only these rows: the focused plot shows another worksheet. Plot this one first.");
+  if (app.activeId !== datasetId) return app.setStatus("Plot only these rows: the focused graph shows another worksheet. Plot this one first.");
   setPlotRowRange(range);
   app.setStageTab("plot");
-  useApp.getState().setStatus(`The plot draws only ${rowRangeLabel(range)} of this worksheet (clear it from the chip on the plot)`);
+  useApp.getState().setStatus(`The graph draws only ${rowRangeLabel(range)} of this worksheet (clear it from the chip on the graph)`);
 }

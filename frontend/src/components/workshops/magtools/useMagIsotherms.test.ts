@@ -112,7 +112,7 @@ describe("useMagIsotherms: ΔS_M(T)", () => {
     await prefilled(result);
     act(() => result.current.setFieldsText("8"));
     await act(async () => { await result.current.run(); });
-    expect(result.current.shown?.error).toMatch(/not normalized.*Magnetometry tools > Units/);
+    expect(result.current.shown?.error).toMatch(/not normalized.*Background, units and Curie-Weiss > Units/);
     expect(magneticEntropyChange).not.toHaveBeenCalled();
     expect(useApp.getState().datasets).toHaveLength(2);
   });

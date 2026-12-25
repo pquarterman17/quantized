@@ -67,7 +67,7 @@ describe("PeaksPanel ▸ derivative finder modes", () => {
     fireEvent.change(await screen.findByLabelText("Finder"), { target: { value: "derivative1" } });
     fireEvent.click(screen.getByRole("button", { name: "Find again" }));
     await waitFor(() => expect(vi.mocked(findPeaks).mock.calls.at(-1)![0]).toMatchObject({ finder: "derivative1" }));
-    fireEvent.click(screen.getByRole("button", { name: "Defaults" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset to defaults" }));
     await waitFor(() => expect(Object.keys(vi.mocked(findPeaks).mock.calls.at(-1)![0]).sort()).toEqual(["x", "y"]));
     expect(screen.getByLabelText("Finder")).toHaveValue("residual");
   });

@@ -26,7 +26,7 @@ export const MODES: { value: TickMode; label: string }[] = [
   { value: "eng", label: "Engineering" },
 ];
 export const GRID_LINES: { value: AxisDraft["gridLines"]; label: string }[] = [
-  { value: "plot", label: "As the plot (Grid on/off)" },
+  { value: "plot", label: "As the graph (Grid on/off)" },
   { value: "none", label: "None" },
   { value: "major", label: "Major" },
   { value: "minor", label: "Minor" },

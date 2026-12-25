@@ -30,7 +30,7 @@ import { hasMeasureSubset, measureColumns, measureRangeKey, measureWords, second
 import { curveUnitNote, measureDigest, measureOutput, measureRows } from "./curveMeasureOutput";
 import { DEFAULT_SETTINGS, runMeasure, type MeasureMode, type MeasureResult, type MeasureSettings } from "./curveMeasureRun";
 
-export const CURVE_MEASURE_PRODUCER = { id: "curve-measure", label: "Curve measurements", version: 1 } as const;
+export const CURVE_MEASURE_PRODUCER = { id: "curve-measure", label: "Crossings and rise time", version: 1 } as const;
 const MODES: readonly MeasureMode[] = ["intersect", "level", "step"];
 const DIRECTIONS = ["both", "rising", "falling"] as const;
 const EDGES = ["auto", "rise", "fall"] as const;

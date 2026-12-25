@@ -1,6 +1,6 @@
 // Human-readable names for the publication style presets (UX audit 7, lane
 // UX-H), shared by every preset picker: the export view, the quick Export
-// dialog, Batch figures, Multi-panel export, Send to report and the map's
+// dialog, Batch figures, Multi-panel figure, Send to report and the map's
 // 3-D view. The preset ids ("aps", "nature", ...) and their calibrated values
 // live in src/quantized/calc/figure_styles.py and are NOT changed here: this
 // module maps an id to the label a lab scientist recognises ("APS · single

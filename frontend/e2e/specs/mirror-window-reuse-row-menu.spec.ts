@@ -1,6 +1,6 @@
 // Acceptance pass 5 (C3, C12, u8) in a real browser, in the window layout:
 // - Mirror column… on the sheet the Data window already shows adds NO second worksheet
-//   window ("dataset-b.csv (2)"), and "Plot | Data side by side" twice leaves one Data window;
+//   window ("dataset-b.csv (2)"), and "Graph and worksheet side by side" twice leaves one Data window;
 // - Go to Source opens the source's window with the mirrored column SCROLLED INTO VIEW (jsdom has
 //   no layout, so only a browser can say the column is on screen);
 // - right-click on the row-number gutter offers the selected-row actions, Mask row still first.
@@ -23,8 +23,8 @@ test("mirror column: no duplicate window, Go to Source scrolls the column into v
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-b.csv"));
   await waitForDatasetCount(page, 2);
 
-  await pickLayout(page, /Plot \| Data side by side/);
-  await pickLayout(page, /Plot \| Data side by side/);
+  await pickLayout(page, /Graph and worksheet side by side/);
+  await pickLayout(page, /Graph and worksheet side by side/);
   const dataWindow = page.locator('[data-wl-window="data"]');
   await expect(dataWindow).toHaveCount(1);
   const windows = () => page.locator("[data-wl-window^='plot:']");

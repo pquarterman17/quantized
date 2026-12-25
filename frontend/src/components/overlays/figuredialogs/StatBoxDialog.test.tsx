@@ -156,7 +156,7 @@ describe("Box look popup", () => {
     expect(looks()).toEqual({ "*": { gap: 80, width: 40 } });
   });
 
-  it("writes the pitch to the page's own field when the plot has sub-groups", () => {
+  it("writes the pitch to the page's own field when the graph has sub-groups", () => {
     useApp.setState({ statPicks: { dist2Extra: { groupRow: "comments" } } });
     useFigureDialog.setState({ open: { kind: "statBox", label: "B" } });
     render(<FigureDialogs />);
@@ -186,6 +186,6 @@ describe("Box look popup", () => {
     render(<FigureDialogs />);
     fireEvent.click(screen.getByRole("tab", { name: "Labels" }));
     expect(screen.getByLabelText("Label row under the axis")).toBeDisabled();
-    expect(screen.getByText("A plot grouped by a column names its boxes by group.")).toBeInTheDocument();
+    expect(screen.getByText("A graph grouped by a column names its boxes by group.")).toBeInTheDocument();
   });
 });

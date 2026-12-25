@@ -1,4 +1,4 @@
-// Math extras: each job sends the right request, a worksheet result lands as a
+// Area, interpolation and solver: each job sends the right request, a worksheet result lands as a
 // NEW derived dataset with provenance, cards show the numbers, refusals show
 // the reason, and the panel is reachable lazily from its command.
 

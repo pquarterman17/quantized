@@ -157,7 +157,7 @@ describe("the command and the store", () => {
 
   it("is a checked Plot > Axes command that toggles the view", () => {
     const a = command();
-    expect(a).toMatchObject({ group: "Plot", section: "Axes", label: "Exchange X–Y axes" });
+    expect(a).toMatchObject({ group: "Plot", section: "Axes", label: "Exchange X and Y axes" });
     expect((a.checked as () => boolean)()).toBe(false);
     a.run();
     expect(useApp.getState().exchangeXY).toBe(true);
@@ -220,7 +220,7 @@ describe("the command and the store", () => {
     const base = { series: null, zone: "plot", hasY2: false } as unknown as PlotMenuContext;
     const toggle = vi.fn();
     const entry = (ex: PlotMenuContext["exchange"]) =>
-      buildPlotMenu({ ...base, exchange: ex } as PlotMenuContext).find((i) => "label" in i && i.label === "Exchange X–Y axes");
+      buildPlotMenu({ ...base, exchange: ex } as PlotMenuContext).find((i) => "label" in i && i.label === "Exchange X and Y axes");
     expect(entry({ on: true, toggle })).toMatchObject({ checked: true, disabled: false });
     expect(entry({ on: false, blocker: "Not available for maps", toggle })).toMatchObject({ disabled: true, title: "Not available for maps" });
     expect(entry(undefined)).toBeUndefined();

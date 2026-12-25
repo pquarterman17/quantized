@@ -1,6 +1,6 @@
 """Response screening: many Y x X tests at once with multiplicity control.
 
-GAP_AUDIT_9 G26, after JMP 19 *Response Screening* (Analyze > Screening).
+GAP_AUDIT_9 G26, after JMP 19 *Response Screening* (JMP: Analyze > Screening).
 Every response column (Y, continuous) is tested against every factor column
 (X). The test follows the X modeling type:
 

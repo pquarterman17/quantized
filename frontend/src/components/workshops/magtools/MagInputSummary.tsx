@@ -42,7 +42,7 @@ export default function MagInputSummary({ use, fitRows = "analysis-view" }: { us
     const counts = inputs.ok && inputs.countsKnown ? inputs : null;
     const tally = counts && counts.excludedCount + counts.filteredCount > 0
       ? ` (${counts.excludedCount.toLocaleString()} excluded, ${counts.filteredCount.toLocaleString()} filtered-out)` : "";
-    return `Every worksheet row is converted${tally}; excluded and filtered-out rows stay excluded in the output. Selected rows are not used. The plot X range is not applied.`;
+    return `Every worksheet row is converted${tally}; excluded and filtered-out rows stay excluded in the output. Selected rows are not used. The graph X range is not applied.`;
   };
   return <AnalysisInputSummary inputs={inputs} note={note} />;
 }

@@ -265,7 +265,7 @@ export function createWindowsSlice(set: SliceSet, get: SliceGet): WindowsSlice {
         if (!target) return {}; // id not found
         if (target.kind === "plot" && s.plotWindows.filter((w) => w.kind === "plot").length <= 1) return {};
         const remaining = s.plotWindows.filter((w) => w.id !== id);
-        const worksheetSelections = dropWorksheetSelection(s.worksheetSelections, id), sessionPatch = s.figurePublicationSession?.target === "window" && s.figurePublicationSession.windowId === id ? (toast("Publication Preview closed — its plot window was closed", "danger"), { figurePublicationSession: null, figureBuilderOpen: false }) : {}; // #14: no leak; item 3a: a window-target session can't outlive its target window closing
+        const worksheetSelections = dropWorksheetSelection(s.worksheetSelections, id), sessionPatch = s.figurePublicationSession?.target === "window" && s.figurePublicationSession.windowId === id ? (toast("Publication Preview closed — its graph window was closed", "danger"), { figurePublicationSession: null, figureBuilderOpen: false }) : {}; // #14: no leak; item 3a: a window-target session can't outlive its target window closing
         if (s.focusedWindowId !== id) return { plotWindows: remaining, worksheetSelections, ...sessionPatch };
         const next = remaining.filter((w) => w.kind === "plot").reduce((a, b) => (b.z > a.z ? b : a));
         return _focusHandoff(

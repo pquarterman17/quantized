@@ -1,5 +1,5 @@
 // Time series as a saved result (owner decision 2026-11-25): Run -> Save
-// result -> the book's Copy / Send to report / Open as worksheet act on the
+// result -> the book's Copy / Add to report / Open as worksheet act on the
 // saved result; a data change makes the shown run stale; a Library reopen
 // restores the tool, channel and options.
 
@@ -45,7 +45,7 @@ async function runAndSave() {
   render(<TimeSeriesPanel />);
   fireEvent.click(screen.getByRole("button", { name: "Run" }));
   await screen.findByText("lag 2");
-  expect(screen.getByRole("button", { name: "Send to report: Correlogram" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Add to report: Correlogram" })).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "Save result" }));
   await waitFor(() => expect(useApp.getState().analysisResults).toHaveLength(1));
   return useApp.getState().analysisResults[0]!;
@@ -66,12 +66,12 @@ describe("Time series result book", () => {
     expect(screen.getByRole("button", { name: "Add as worksheet" })).toBeEnabled();
   });
 
-  it("offers Copy table, Send to report and Open as worksheet on the saved result", async () => {
+  it("offers Copy table, Add to report and Open as worksheet on the saved result", async () => {
     const saved = await runAndSave();
     fireEvent.click(screen.getByRole("button", { name: "Copy table: Ljung–Box" }));
     await waitFor(() => expect(useApp.getState().status).toMatch(/^copied /));
     expect(copyTextMock).toHaveBeenCalledWith(expect.stringContaining("9.5"));
-    fireEvent.click(screen.getByRole("button", { name: "Send to report: Ljung–Box" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to report: Ljung–Box" }));
     await waitFor(() => expect(sent).toEqual([[saved.id, 1]]));
     fireEvent.click(screen.getByRole("button", { name: "Open as worksheet: Correlogram" }));
     await waitFor(() => expect(useApp.getState().datasets.some((d) => d.name.endsWith("Correlogram (frozen)"))).toBe(true));

@@ -82,7 +82,7 @@ function StickButton({ c, wavelength, compact = false }: { c: XrdMatchCandidate;
   const shown = useMemo(() => overlayGroups(refLines).has(stickLabel(c, wavelength)), [refLines, c, wavelength]);
   if (c.source === "pattern") return <span className="qzk-ds-meta">on plot</span>;
   return (
-    <Button size="sm" aria-pressed={shown} aria-label={`Show the lines of ${phaseTitle(c)} on the plot`} disabled={c.lines.length === 0}
+    <Button size="sm" aria-pressed={shown} aria-label={`Show the lines of ${phaseTitle(c)} on the graph`} disabled={c.lines.length === 0}
       onClick={() => togglePhaseSticks(c, wavelength)}>
       {compact ? "Lines" : shown ? "Lines shown on plot" : "Show lines on plot"}
     </Button>
@@ -102,7 +102,7 @@ function CandidateTable({ result: r }: { result: XrdMatchResult }) {
             <th title="Peaks matched, of all peaks searched">Peaks</th>
             <th title="Strong reference lines with a peak, of those expected in the scan">Strong</th>
             <th title="Peaks this phase alone leaves unexplained">Left</th>
-            <th aria-label="On the plot" />
+            <th aria-label="On the graph" />
           </tr>
         </thead>
         <tbody>

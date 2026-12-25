@@ -53,7 +53,7 @@ export function useAxisLabelEdit(tool: string): {
     const axis = open.axis;
     const st = styles[axis] ?? {};
     const items: ContextMenuItem[] = [
-      { label: "Properties…", run: () => openFigureDialog({ kind: "axis", axis }) },
+      { label: "Format axis…", run: () => openFigureDialog({ kind: "axis", axis }) },
       { separator: true },
       {
         label: "Format",

@@ -236,7 +236,7 @@ describe("executeSteps with transform steps", () => {
     expect(byId("src").formulas).toBeUndefined();
   });
 
-  it("a second input that is no longer in the workspace fails that step by name", async () => {
+  it("a second input that is no longer in the project fails that step by name", async () => {
     await runTransform(
       useApp.getState,
       { op: "join", leftKey: 0, rightKey: 0, mode: "inner", with: { id: "oth", name: "oth.dat" } },
@@ -247,17 +247,17 @@ describe("executeSteps with transform steps", () => {
     const steps = useApp.getState().macroSteps;
     useApp.setState({ datasets: [SRC] });
     const { log } = await executeSteps(steps, "src");
-    expect(log[steps[0].id]).toEqual({ status: "failed", note: 'the recorded input "oth.dat" is not in this workspace' });
+    expect(log[steps[0].id]).toEqual({ status: "failed", note: 'the recorded input "oth.dat" is not in this project' });
     expect(useApp.getState().datasets).toHaveLength(1);
   });
 
-  it("a resample onto a dataset's x that is no longer in the workspace fails by name, never guesses a grid", async () => {
+  it("a resample onto a dataset's x that is no longer in the project fails by name, never guesses a grid", async () => {
     const step = makeStep("transform", "Resample src onto gone.dat's x", "qz.transform()", {
       op: "resample", mode: "match", with: { id: "gone", name: "gone.dat" }, method: "linear",
       outOfRange: "nan", sortUnsorted: false,
     });
     const { log } = await executeSteps(saved([step]), "src");
-    expect(Object.values(log)[0]).toEqual({ status: "failed", note: 'the recorded input "gone.dat" is not in this workspace' });
+    expect(Object.values(log)[0]).toEqual({ status: "failed", note: 'the recorded input "gone.dat" is not in this project' });
     expect(useApp.getState().datasets).toHaveLength(2);
   });
 
@@ -338,7 +338,7 @@ describe("recorded references replay to the right datasets (PR #431 review)", ()
     // ...and refuses, naming it, when that input is gone.
     useApp.setState({ datasets: [SRC, THIRD] });
     const again = await executeSteps(saved([step]), "src");
-    expect(Object.values(again.log)[0]).toEqual({ status: "failed", note: 'the recorded input "oth.dat" is not in this workspace' });
+    expect(Object.values(again.log)[0]).toEqual({ status: "failed", note: 'the recorded input "oth.dat" is not in this project' });
   });
 
   /** Record "split X by T", then "X(5 K) − X(10 K)" on the split's children. */

@@ -111,6 +111,6 @@ export async function sendMapToReport(s: StoreGet, read: () => RunMapExportArgs 
   } catch (e) {
     return refuse(s, `Add to report failed: ${e instanceof Error ? e.message : "error"}`);
   }
-  toast(`sent to report: ${name}`, "ok");
+  toast(`added to report: ${name}`, "ok");
   return true;
 }

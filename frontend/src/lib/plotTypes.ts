@@ -46,13 +46,13 @@ export const PLOT_TYPES: readonly PlotTypeDef[] = [
   { id: "lineSymbol", label: "Line + Symbol", glyph: GLYPHS.plotLineSymbol, description: "Connected lines with a marker at each point." },
   { id: "area", label: "Area", glyph: GLYPHS.plotArea, description: "Lines filled down to zero." },
   { id: "column", label: "Column / Bar", glyph: GLYPHS.plotColumn, description: "One bar per category (the X column's levels), side by side per series." },
-  { id: "stackedColumn", label: "Stacked Column", glyph: GLYPHS.plotStackedColumn, description: "Bars stacked per category, one segment per series." },
+  { id: "stackedColumn", label: "Stacked column", glyph: GLYPHS.plotStackedColumn, description: "Bars stacked per category, one segment per series." },
   { id: "columnX", label: "Column per X row", glyph: GLYPHS.plotColumnX, description: "One bar per row at its X value, one series per Y column; the Series card color fills the bars." },
-  { id: "barH", label: "Horizontal Bar", glyph: GLYPHS.plotBarH, description: "Bars from zero at each X, turned on their side (X up the left axis)." },
-  { id: "stackedColumnX", label: "Stacked Column per X row", glyph: GLYPHS.plotStackedColumnX, description: "Per-row bars, each Y column stacked on the ones before it." },
-  { id: "stackedBarH", label: "Horizontal Stacked Bar", glyph: GLYPHS.plotStackedBarH, description: "Per-row bars on their side, each Y column stacked on the ones before it." },
-  { id: "stackedArea", label: "Stacked Area", glyph: GLYPHS.plotStackedArea, description: "Each Y column filled on top of the ones before it." },
-  { id: "floatColumn", label: "Floating Column", glyph: GLYPHS.plotFloatColumn, description: "Each bar spans two Y columns, low to high; further columns pair up the same way." },
+  { id: "barH", label: "Horizontal bar", glyph: GLYPHS.plotBarH, description: "Bars from zero at each X, turned on their side (X up the left axis)." },
+  { id: "stackedColumnX", label: "Stacked column per X row", glyph: GLYPHS.plotStackedColumnX, description: "Per-row bars, each Y column stacked on the ones before it." },
+  { id: "stackedBarH", label: "Horizontal stacked bar", glyph: GLYPHS.plotStackedBarH, description: "Per-row bars on their side, each Y column stacked on the ones before it." },
+  { id: "stackedArea", label: "Stacked area", glyph: GLYPHS.plotStackedArea, description: "Each Y column filled on top of the ones before it." },
+  { id: "floatColumn", label: "Floating column", glyph: GLYPHS.plotFloatColumn, description: "Each bar spans two Y columns, low to high; further columns pair up the same way." },
   { id: "box", label: "Box", glyph: GLYPHS.plotBox, description: "Box-and-whisker per category." },
   { id: "histogram", label: "Histogram", glyph: GLYPHS.plotHistogram, description: "Distribution of one column's values." },
   { id: "cdf", label: "CDF", glyph: GLYPHS.plotCdf, description: "Cumulative distribution of one or more columns, with an optional fit and confidence band." },
@@ -105,7 +105,7 @@ export function plotTypeUnavailable(id: PlotTypeId, dataset: Dataset | null): st
     // The grid gate is lazy (lib/mapdata.ts): before it has run, "no" means
     // "not known yet", never "unavailable" (the gallery warms it and re-renders).
     if (!mapGateResolved(dataset.data)) return MAP_GATE_CHECKING;
-    return "Needs X, Y, Z on a grid; else Plot > Contour from scattered XYZ.";
+    return "Needs X, Y, Z on a grid; else Plot > More plot types > Contour from XYZ.";
   }
   const columns = dataset.data.labels.length;
   if ((id === "doubleY" || id === "waterfall" || id === "stacked" || id === "floatColumn") && columns < 2) return "Needs at least two Y columns.";

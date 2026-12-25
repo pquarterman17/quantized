@@ -65,7 +65,7 @@ export const PLOT_VIEW_FIELD_CONTRACT = {
   legendFont: canonical("legend.font", "The legend's text size, bold and italic."),
   moreLegends: canonical("legend.more", "The legends after the first: place, title, look and the curves each lists."),
   legendLook: canonical("legend.look", "The legend box: frame, background, text family and colour, columns, swatch, row gap, and which rows it lists in what order."),
-  titleFont: canonical("plot.titleFont", "The plot title's text size, bold and italic."),
+  titleFont: canonical("plot.titleFont", "The graph title's text size, bold and italic."),
   plotTemplate: canonical("style.templateId", "Keep the selected template identity without reapplying it over later edits."),
   showAxisBox: canonical("axes.box.visible"),
   xReversed: canonical("axes.x.reversed"),
@@ -128,7 +128,7 @@ export const PLOT_VIEW_FIELD_CONTRACT = {
   waterfallFill: canonical("plot.waterfall.fill"),
   plotFrame: canonical("plot.frame", "A frame of its own round the plot area (colour, width in points; lib/panelFrame.ts); a panel or a cell of a window holds the same record as its `frame`."),
   axesParked: canonical("plot.axesParked"),
-  rowRange: canonical("plot.rowRange", "Worksheet row positions the plot draws (ROW_RANGE_CONTRACT 3.3); null = every row."),
+  rowRange: canonical("plot.rowRange", "Worksheet row positions the graph draws (ROW_RANGE_CONTRACT 3.3); null = every row."),
   panelViews: canonical("plot.panelViews", "Each imported panel's own range, scale, step, titles, tick format and grid over the import's, by panel key (docs/panels_own_contract.md)."),
   panelRowRanges: canonical("plot.panelRowRanges", "Each panel's own worksheet row window on a page of panels (ROW_RANGE_CONTRACT 3.6), by panel key."),
   chart: canonical("plot.chart"),
@@ -234,7 +234,7 @@ export const FIGURE_SPEC_FIELD_CONTRACT = {
   ),
   plots2: derived(
     null,
-    "G15: built at request time by the Plot stage's own picks (workshops/plots2/plots2Request.ts); a session-only view (lib/plots2Mode.ts), nothing stored on the document.",
+    "G15: built at request time by the Plot stage's own picks (workshops/plots2/plots2Request.ts); a screen-only view (lib/plots2Mode.ts), nothing stored on the document.",
   ),
   excluded_rows: derived(
     null,

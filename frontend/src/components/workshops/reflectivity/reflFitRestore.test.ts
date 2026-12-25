@@ -134,7 +134,7 @@ describe("fit-curve datasets", () => {
   });
 });
 
-describe("workspace save -> reopen", () => {
+describe("project save -> reopen", () => {
   it("keeps the fit history, non-finite values and null stderr intact", () => {
     const d = makeDataset("xrr");
     const rec = recordFor(d);

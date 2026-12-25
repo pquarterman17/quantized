@@ -42,7 +42,7 @@ describe("an empty live graph", () => {
   });
   it("says so plainly when every curve was removed on purpose, not that sources are missing", () => {
     expect(emptyGraphReason({ ...empty, linkedCurves: [] })).toBe(EMPTY_LAYER_REASON);
-    expect(EMPTY_LAYER_REASON).toContain("Layer contents");
+    expect(EMPTY_LAYER_REASON).toContain("Graph data");
   });
   it("figure export refuses with the reason instead of building a request", () => {
     useApp.setState({ datasets: [empty] });

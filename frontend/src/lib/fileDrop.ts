@@ -20,7 +20,7 @@ export function importDroppedFiles<T>(e: Event & { dataTransfer: DataTransfer | 
   if (taken.has(e)) return undefined;
   taken.add(e);
   const files = Array.from(e.dataTransfer?.files ?? []);
-  if (files.some((f) => /\.dwk$/i.test(f.name))) return void runLazy("Opening workspace…", () => import("./dropWorkspace")).then((m) => m.openDroppedWorkspace(files), onLoadFailure);
+  if (files.some((f) => /\.dwk$/i.test(f.name))) return void runLazy("Opening project…", () => import("./dropWorkspace")).then((m) => m.openDroppedWorkspace(files), onLoadFailure);
   return files.length ? importFiles(files) : undefined;
 }
 

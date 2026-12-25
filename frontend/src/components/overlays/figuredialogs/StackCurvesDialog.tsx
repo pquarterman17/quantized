@@ -31,7 +31,7 @@ export default function StackCurvesDialog({ onClose }: { onClose: () => void }) 
   const [unit, setUnit] = useState<StackUnit>("data");
   const [step, setStep] = useState("1");
   const [list, setList] = useState("1, 2");
-  const inSession = useApplySession("stack curves");
+  const inSession = useApplySession("offset curves");
 
   const log = view.yScale === "log";
   const channels = useMemo(

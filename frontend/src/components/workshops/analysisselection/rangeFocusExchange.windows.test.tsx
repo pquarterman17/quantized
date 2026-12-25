@@ -1,7 +1,7 @@
 // Two shared-range rules found by acceptance pass 21, pinned through the real windows.
 //  1. The edge lines follow the FOCUSED tool in both layouts: the classic frame carries data-tool-window, the windowed
 //     layout's frame data-wl-window="tool:<id>"; a click in either one makes that tool the focused one.
-//  2. With Exchange X-Y on, the plot's horizontal axis shows a Y column: every tool's drag, "Use visible range" and
+//  2. With Exchange X-Y on, the graph's horizontal axis shows a Y column: every tool's drag, "Use visible range" and
 //     offers are disabled by the section itself (the reason names the column), and no edge lines are drawn.
 
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
@@ -110,7 +110,7 @@ describe("edge lines follow focus", () => {
 
 describe("Exchange X-Y", () => {
   const drag = () => screen.getByRole("button", { name: "Drag on plot" });
-  const reason = /plot's horizontal axis shows R1 \(Exchange X–Y\)/;
+  const reason = /graph's horizontal axis shows R1 \(Exchange X and Y axes\)/;
 
   async function refused(testId: string) {
     await screen.findByTestId(testId);
@@ -137,7 +137,7 @@ describe("Exchange X-Y", () => {
   it("Baseline", async () => { render(<BaselinePanel />); await refused("baseline-range"); });
   it("Peaks", async () => { render(<PeaksPanel />); await refused("peaks-range"); });
   it("Curve Fit", async () => { render(<CurveFitPanel />); await refused("cf-fit-range"); });
-  it("Curve measurements", async () => { render(<CurveMeasurePanel />); await refused("curve-measure-range"); });
+  it("Crossings and rise time", async () => { render(<CurveMeasurePanel />); await refused("curve-measure-range"); });
   it("the Peak analyzer", async () => { render(<PeakWizardPanel />); await refused("peakwizard-range"); });
   it("Signal processing is unchanged: still refused, now by the section's own rule", async () => {
     render(<SignalProcessingPanel />);

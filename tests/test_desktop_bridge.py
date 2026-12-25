@@ -1356,7 +1356,7 @@ def test_write_refuses_a_payload_declared_source_with_no_project_open(tmp_path: 
     path = _grant_write(api, raw)  # the dialog cannot know yet -- it grants
     out = api.write_project_file(path, _workspace_json_declaring(str(raw)))
     assert out["ok"] is False
-    assert "data source of this workspace" in out["error"]
+    assert "data source of this project" in out["error"]
     assert raw.read_text(encoding="utf-8") == raw_bytes
     assert [p.name for p in tmp_path.iterdir()] == ["raw.csv"]  # no temp, no stray
 
@@ -1380,7 +1380,7 @@ def test_write_refuses_a_workbook_only_source_with_no_project_open(tmp_path: Pat
     )
     out = api.write_project_file(path, content)
     assert out["ok"] is False
-    assert "data source of this workspace" in out["error"]
+    assert "data source of this project" in out["error"]
     assert raw.read_bytes() == original
 
 
@@ -1394,7 +1394,7 @@ def test_write_refuses_an_alias_spelling_of_a_payload_declared_source(tmp_path: 
     alias = str(sub / ".." / "raw.csv")  # same file, different spelling
     out = api.write_project_file(path, _workspace_json_declaring(alias))
     assert out["ok"] is False
-    assert "data source of this workspace" in out["error"]
+    assert "data source of this project" in out["error"]
     assert raw.read_text(encoding="utf-8") == "T,M\n"
 
 
@@ -1423,7 +1423,7 @@ def test_write_refuses_a_relinked_source_the_cached_set_does_not_know(tmp_path: 
     # The user relinked the dataset to new.csv; the payload says so, the cache does not.
     out = api.write_project_file(path, _workspace_json_declaring(str(new)))
     assert out["ok"] is False
-    assert "data source of this workspace" in out["error"]
+    assert "data source of this project" in out["error"]
     assert new.read_text(encoding="utf-8") == "new\n"
 
 

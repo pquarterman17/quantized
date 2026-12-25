@@ -32,7 +32,7 @@ export interface PhaseIdSettings {
   /** "" = any; else the elements the sample may contain. */
   elements: string;
   builtin: boolean;
-  /** Reference sticks on the plot are candidates. */
+  /** Reference sticks on the graph are candidates. */
   sticks: boolean;
 }
 

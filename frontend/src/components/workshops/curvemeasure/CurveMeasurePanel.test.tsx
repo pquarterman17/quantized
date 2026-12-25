@@ -1,4 +1,4 @@
-// Curve measurements: the panel's three modes, units in the readout, refusals
+// Crossings and rise time: the panel's three modes, units in the readout, refusals
 // shown plainly, and the commit (a linked worksheet, one undo step, no
 // duplicate). The backend is mocked; the calc has its own analytic tests.
 

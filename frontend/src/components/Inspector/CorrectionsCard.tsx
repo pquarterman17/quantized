@@ -369,7 +369,7 @@ export default function CorrectionsCard({ active }: { active: Dataset | null }) 
           {busy ? "Applying…" : "Apply"}
         </Button>
         <Button variant="ghost" size="sm" disabled={busy || !active.raw} onClick={onReset}>
-          Reset
+          Reset to defaults
         </Button>
       </div>
       {refusal && (

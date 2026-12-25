@@ -2,7 +2,7 @@
 // host: the guide for the focused plot's dataset (technique, the five steps
 // with status, the tool list with greyed tools and reasons), the technique
 // override saved on the dataset, a step click reopening its step, follow and
-// pin, the toolbar / Window-menu toggle, the classic Analysis Center and
+// pin, the toolbar / Window-menu toggle, the classic All analyses and
 // Workflow views routed here, and Dock all placing it. Every assertion reads
 // the store or the DOM, never a mock call count.
 
@@ -109,10 +109,10 @@ const stepItem = (name: string) => step(name).closest("li")!;
 const technique = () => frame().querySelector(".qzk-wl-an-technique")!.textContent;
 const tool = (id: string) => within(frame()).getByTestId(`an-tool-${id}`);
 
-describe("the guide for the focused plot's dataset", () => {
+describe("the guide for the focused graph's dataset", () => {
   it("shows the technique, the five steps with status, and the next one highlighted", async () => {
     await mount();
-    expect(source()).toBe("Pattern one · following the plot");
+    expect(source()).toBe("Pattern one · following the graph");
     expect(technique()).toBe("Powder XRD (recorded at import)");
     const items = within(frame()).getAllByRole("listitem").filter((li) => li.classList.contains("qzk-wl-an-step"));
     expect(items.map((li) => li.querySelector(".qzk-wl-an-steplabel")!.textContent)).toEqual(["Inspect", "Clean", "Plot", "Analyze", "Report"]);
@@ -163,7 +163,7 @@ describe("the guide for the focused plot's dataset", () => {
     await mount();
     fireEvent.click(step("Inspect"));
     expect(L().placements.data?.open).not.toBe(true);
-    expect(s().status).toMatch(/^The Data window shows another dataset/);
+    expect(s().status).toMatch(/^The Data panel shows another dataset/);
   });
 
   it("Analyze with no result yet moves to the tool list", async () => {
@@ -214,20 +214,20 @@ describe("technique override, saved on the dataset", () => {
   });
 });
 
-describe("follows the focused plot, with a pin", () => {
-  const pin = () => within(frame()).getByRole("button", { name: /^Pin the Analysis window/ });
+describe("follows the focused graph, with a pin", () => {
+  const pin = () => within(frame()).getByRole("button", { name: /^Pin the Analysis panel/ });
 
   it("follows a focus change; the pin keeps it; tools then refuse to run on the unfocused dataset", async () => {
     await mount();
     act(() => s().focusWindow("w2"));
-    expect(source()).toBe("Loop two · following the plot");
+    expect(source()).toBe("Loop two · following the graph");
     fireEvent.click(pin());
     expect(L().pins).toEqual({ analysis: "d2" });
     act(() => s().focusWindow("w1"));
     expect(source()).toBe("Loop two · pinned");
-    expect(tool("curvefit").textContent).toContain("focus a plot of Loop two to run them on it");
+    expect(tool("curvefit").textContent).toContain("focus a graph of Loop two to run them on it");
     fireEvent.click(pin());
-    expect(source()).toBe("Pattern one · following the plot");
+    expect(source()).toBe("Pattern one · following the graph");
   });
 
   it("a pin to a removed dataset fails closed and offers Unpin", async () => {
@@ -243,8 +243,8 @@ describe("opening it", () => {
   it("Layout > Analysis window, the Window-menu command and the classic views open it; Dock all puts it right", async () => {
     seed(false);
     render(<LayoutHost />);
-    expect(layoutChecked("Analysis window")).toBe(false);
-    pickLayout("Analysis window");
+    expect(layoutChecked("Analysis panel")).toBe(false);
+    pickLayout("Analysis panel");
     expect(L().placements.analysis?.open).toBe(true);
     const cmd = useCommands.getState().menuCommands.find((c) => c.id === "layout-toggle-analysis");
     act(() => runAction(cmd!));

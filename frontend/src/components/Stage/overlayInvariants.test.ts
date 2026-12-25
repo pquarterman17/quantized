@@ -254,13 +254,13 @@ describe("I3 -- provenance is what was really fitted, separate from where marker
     expect(useApp.getState().datasets[0].fitSpec).toMatchObject({ xKey: 1, yKey: 2 });
   });
 
-  it("a quick fit of a curve on the TIME column records time, not the plot's X", () => {
+  it("a quick fit of a curve on the TIME column records time, not the graph's X", () => {
     // Plot X = T2: R1's own X is the time column (T1), recorded as null.
     const spec = qfitSpec(SHEET, { xKey: 1, yKeys: [0], seriesOrder: null, hiddenChannels: [] }, "Linear", null, ON_R1);
     expect(spec).toMatchObject({ xKey: null, yKey: 0 });
   });
 
-  it("a fully legacy spec's re-fit never promotes the live plot's channels to provenance", () => {
+  it("a fully legacy spec's re-fit never promotes the live graph's channels to provenance", () => {
     const legacy: FitSpec = { model: "Linear", params: [1, 0] };
     const ds: Dataset = { ...SHEET, fitSpec: legacy };
     useApp.setState({ datasets: [ds] });
@@ -326,11 +326,11 @@ describe("I4 -- plot-open and fit-draw are separate, and every consumer honours 
     ["R2 recorded against T1 (its curve is drawn on T2)", { xKey: null, yKey: 2 }],
   ];
   for (const [what, spec] of refusals) {
-    it(`${what}: Open shows the plot without the fit; Send to report refuses and changes nothing`, async () => {
+    it(`${what}: Open shows the graph without the fit; Send to report refuses and changes nothing`, async () => {
       saveFit({ ...base, ...spec });
       expect(await prepareAnalysisResultPlot("analysis-fit-own", 0)).not.toBeNull();
       expect(useApp.getState().fitOverlay).toBeNull();
-      expect(useApp.getState().status).toContain("opened the plot without the fit");
+      expect(useApp.getState().status).toContain("opened the graph without the fit");
       expect(useApp.getState().status).toContain("Re-fit");
       expect(mocks.fitBands).not.toHaveBeenCalled();
 

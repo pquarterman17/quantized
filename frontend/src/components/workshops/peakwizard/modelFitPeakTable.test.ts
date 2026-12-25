@@ -211,7 +211,7 @@ describe("a published model-fit table across a .dwk save/reopen", () => {
     expect(restored.peakTable?.provenance.producer).toBe("model_fit");
   });
 
-  it("an old workspace's table (no model-fit fields) reopens without gaining any", () => {
+  it("an old project's table (no model-fit fields) reopens without gaining any", () => {
     const legacy = peakTableFromFit(
       { peaks: [{ center: 30, fwhm: 0.2, height: 9, bg: 1, eta: null, area: 2, status: "fitted", model: "Gaussian" }],
         bgCoeffs: [1], R2: 0.9, rmse: 0.1, nPeaks: 1, model: "Gaussian" },

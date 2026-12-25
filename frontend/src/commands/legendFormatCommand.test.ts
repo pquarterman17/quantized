@@ -12,7 +12,7 @@ beforeEach(() => useFigureDialog.setState({ open: null }));
 describe("Legend… command", () => {
   it("is in the Plot group and opens the legend dialog", () => {
     const cmd = buildPlotCommands(useApp.getState).find((c) => c.id === "legend-format")!;
-    expect(cmd).toMatchObject({ group: "Plot", label: "Legend…" });
+    expect(cmd).toMatchObject({ group: "Plot", label: "Format legend…" });
     void cmd.run();
     expect(useFigureDialog.getState().open).toEqual({ kind: "legend" });
   });

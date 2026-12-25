@@ -171,6 +171,6 @@ A missing or wrong token gets `401`. Uploads are capped at 512 MiB per multipart
 
 ## More
 
-- [[Workspaces & Reproducibility|Workspaces-and-Reproducibility]] for pipelines, templates and `.dwk` files
+- [[Projects & Reproducibility|Workspaces-and-Reproducibility]] for pipelines, templates and `.dwk` files
 - [[Plugins]] to add parsers, fit models and steps
 - [Headless recipes](https://github.com/pquarterman17/quantized/blob/main/docs/headless-recipes.md), [pipeline replay](https://github.com/pquarterman17/quantized/blob/main/docs/pipeline-studio-replay.md)

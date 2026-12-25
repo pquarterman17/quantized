@@ -22,7 +22,7 @@ export default function GadgetHysteresisPointer({ m }: { m: Extract<GadgetMeasur
   if (!loop) return null;
   return (
     <Button size="sm" onClick={() => setOpen(true)} title="Open the Hysteresis tool on this curve: coercivity, remanence, saturation and squareness, without the noise counting as crossings">
-      Coercivity and remanence: Analyze › Spectroscopy &amp; magnetometry › Hysteresis analysis…
+      Coercivity and remanence: Analyze › Magnetometry › Hysteresis analysis…
     </Button>
   );
 }

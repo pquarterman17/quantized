@@ -156,7 +156,7 @@ async function stageOneSource(
         return {
           ...base,
           outcome: "disk_changed",
-          message: "could not verify the file on disk — retry Reimport",
+          message: "could not verify the file on disk — retry Re-import",
         };
       }
     }
@@ -207,7 +207,7 @@ function revalidateRow(
       datasetName: row.datasetName,
       sourcePath: row.sourcePath,
       outcome: "changed",
-      message: "dataset changed before commit — re-run Reimport",
+      message: "dataset changed before commit — re-run Re-import",
     };
   }
   if (diskChanged.has(row.datasetId)) {
@@ -216,7 +216,7 @@ function revalidateRow(
       datasetName: row.datasetName,
       sourcePath: row.sourcePath,
       outcome: "disk_changed",
-      message: "file changed on disk since staging — re-run Reimport",
+      message: "file changed on disk since staging — re-run Re-import",
     };
   }
   return row;
@@ -407,12 +407,12 @@ async function runCommitInner(
     // refreshing the report with whatever revalidation just found
     // (including a freshly-detected mid-stage race).
     set({ reimportAllRows: revalidated, reimportAllCommitted: null });
-    toast(`reimport all: ${failed.length} problem${plural(failed.length)} — nothing changed`, "danger");
+    toast(`re-import all: ${failed.length} problem${plural(failed.length)} — nothing changed`, "danger");
     return;
   }
   if (committable.length === 0) {
     set({ reimportAllRows: revalidated, reimportAllCommitted: null });
-    toast("nothing to reimport — no source staged cleanly", "danger");
+    toast("nothing to re-import — no source staged cleanly", "danger");
     return;
   }
 
