@@ -18,7 +18,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { dropGapRows, restoreGapRows } from "../../../lib/api/finitePairs";
 import { odrFit, yorkFit, type OdrResult, type YorkResult } from "../../../lib/api/fitStats";
 import { withDenseModel } from "../../../lib/fitDenseModel";
-import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
+import { selectedFitData } from "../../../lib/fitselection";
+import { useAdvancedFitRows } from "./advancedFitInputs";
 import { fullPlottedX } from "../../../lib/fitselectionActions";
 import { activeRowIndices, analysisData, droppedRows, expandToFull } from "../../../lib/rowstate";
 import type { Dataset, FitOverlay } from "../../../lib/types";
@@ -38,6 +39,7 @@ import { xErrorChannel } from "./xErrorChannel";
 /** |column| over the analysis rows, kept rows only; null if any is not a
  *  positive finite number. */
 function sigmas(ds: Dataset, channel: number, keep: readonly number[]): number[] | null {
+  // `keep`: positions in the analysis view.
   const data = analysisData(ds);
   if (!data) return null;
   const out = keep.map((i) => Math.abs(data.values[i]?.[channel] ?? Number.NaN));
@@ -81,12 +83,13 @@ export function useOdrFit(): OdrFitState {
   const errKeys = useEffectiveErrKeys();
   const ownOverlay = useRef<FitOverlay | null>(null);
   const [chosen, setWeighting] = useState<OdrWeighting>("deming");
+  const rows = useAdvancedFitRows(active?.id);
   // York needs a Y-error column on the plotted Y as well as the X-error one.
   const plotted = useMemo(() => (active ? selectedFitData(active, xKey, yKeys, seriesOrder) : null), [active, xKey, yKeys, seriesOrder]);
   const yorkBlocked = plotted && errKeys[plotted.yKey] != null
     ? null : "York needs a Y-error column on the plotted Y as well as an X-error column.";
   const weighting: OdrWeighting = yorkBlocked ? "deming" : chosen;
-  const key = active ? JSON.stringify([datasetInputsToken(active), xKey, yKeys, seriesOrder, errKeys, weighting]) : "";
+  const key = active ? JSON.stringify([datasetInputsToken(active), xKey, yKeys, seriesOrder, errKeys, weighting, rows.key]) : "";
 
   const preview = useWorkbenchPreview<OdrRun | null>({
     key,
@@ -96,16 +99,16 @@ export function useOdrFit(): OdrFitState {
     run: async (signal) => {
       if (!active) return null;
       const ds = await resolveDataset(active.id);
-      const d = ds ? selectedFitData(ds, xKey, yKeys, seriesOrder) : null;
+      const { fit: d, refusal } = ds ? rows.read(ds) : { fit: null, refusal: null };
       const xCh = xErrorChannel(ds);
-      const refused = ds && !d ? fitSelectionRefusal(ds, xKey, yKeys, seriesOrder) : null;
-      if (refused) throw new Refusal(refused);
+      if (refusal) throw new Refusal(refusal);
       if (!ds || !d || xCh == null) throw new Refusal("no X-error column is designated for this dataset");
       const pairs = dropGapRows(d.x, d.y);
-      const xErr = sigmas(ds, xCh, pairs.keep);
+      const sent = pairs.keep.map((i) => d.analysisRows?.[i] ?? i);
+      const xErr = sigmas(ds, xCh, sent);
       if (!xErr) throw new Refusal("the X-error column has non-positive or invalid values");
       const yCh = errKeys[d.yKey];
-      const yErr = yCh != null ? sigmas(ds, yCh, pairs.keep) : null;
+      const yErr = yCh != null ? sigmas(ds, yCh, sent) : null;
       if (weighting === "york" && !yErr) throw new Refusal("the Y-error column has non-positive or invalid values");
       const r = weighting === "york" && yErr
         ? await yorkFit({ x: pairs.x, y: pairs.y, x_error: xErr, y_error: yErr }, signal)
@@ -113,7 +116,7 @@ export function useOdrFit(): OdrFitState {
       // The inputs changed (or the panel closed) while the request ran: its answer is not theirs.
       if (signal.aborted) return null;
       const n = ds.data.time.length;
-      const kept = activeRowIndices(n, droppedRows(ds));
+      const kept = d.sourceRows ?? activeRowIndices(n, droppedRows(ds)); // the rows the fit read
       const aligned = restoreGapRows(pairs.x.map((x) => r.slope * x + r.intercept), pairs);
       const plain: FitOverlay = { datasetId: ds.id, binding: { yKey: d.yKey, xKey: d.xKey }, y: kept.length === n ? aligned : expandToFull(aligned, kept, n), curveFit: true };
       // The line on a dense grid: straight on a linear X, a curve on a log one (lib/fitDense.ts).

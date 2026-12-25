@@ -156,6 +156,12 @@ def _debye_einstein(x: NDArray[np.float64], p: NDArray[np.float64]) -> NDArray[n
     return np.asarray(gamma * tk + (n_d * c_d + n_e * c_e) * 1000, dtype=float)
 
 
+_HEAT_UNITS = (
+    "x is T in K and y is C in mJ/(mol K), so gamma is in mJ/(mol K^2) and theta in K; "
+    "n counts atoms (oscillators) per formula unit. Convert J/(mol K) data first."
+)
+
+
 # ── Hysteresis (magnetic M-H loop descriptors) ──────────────────────────
 def _tanh_hysteresis(x: NDArray[np.float64], p: NDArray[np.float64]) -> NDArray[np.float64]:
     """M = Ms·tanh((H - Hc)/Hw). Soft-ferromagnet loop. p = [Ms, Hc, Hw]."""
@@ -212,13 +218,14 @@ register_model("Langevin + Background", "Hysteresis", _langevin_bg, ["Ms", "μ/k
 
 register_model("Langevin", "Magnetic", _langevin, ["A", "B"], [1, 1], [0, 0], [_INF, _INF])
 register_model("Brillouin", "Magnetic", _brillouin, ["Ms", "J", "g", "T"], [1, 0.5, 2, 300],
-               [0, 0.5, 0, 0], [_INF, 7, 10, 1000])
+               [0, 0.5, 0, 0], [_INF, 7, 10, 1000],
+               note="x is the field in tesla (not Oe) and T is in K; Ms is in the units of y.")
 register_model("Stoner-Wohlfarth", "Magnetic", _stoner_wohlfarth, ["Ms", "Hc", "Hk"],
                [1, 100, 500], [0, 0, 0], [_INF, _INF, _INF])
 register_model("Debye", "Thermal", _debye, ["gamma", "thetaD", "n"], [5, 200, 1],
-               [0, 1, 0.1], [_INF, _INF, 20])
+               [0, 1, 0.1], [_INF, _INF, 20], note=_HEAT_UNITS)
 register_model("Einstein", "Thermal", _einstein, ["gamma", "thetaE", "n"], [5, 150, 1],
-               [0, 1, 0.1], [_INF, _INF, 20])
+               [0, 1, 0.1], [_INF, _INF, 20], note=_HEAT_UNITS)
 register_model("Debye+Einstein", "Thermal", _debye_einstein,
                ["gamma", "thetaD", "n_D", "thetaE", "n_E"], [5, 200, 0.8, 150, 0.2],
-               [0, 1, 0, 1, 0], [_INF, _INF, 20, _INF, 20])
+               [0, 1, 0, 1, 0], [_INF, _INF, 20, _INF, 20], note=_HEAT_UNITS)

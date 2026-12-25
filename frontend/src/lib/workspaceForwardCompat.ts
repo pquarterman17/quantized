@@ -125,8 +125,8 @@ import {
 export type { OvList } from "./workspaceForwardCompatOverrides";
 import { STAT_MARKS, STAT_PICKS } from "./workspaceForwardCompatStat";
 import { metadataFeaturesOf } from "./workspaceMetadataGate";
-import { GATED_METADATA_FEATURES, NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3, NEW_SINCE_V049, NEW_SINCE_V050 } from "./workspaceRungSets";
-export { NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3, NEW_SINCE_V049, NEW_SINCE_V050 }; // the rung sets live in workspaceRungSets.ts
+import { GATED_METADATA_FEATURES, NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3, NEW_SINCE_V049, NEW_SINCE_V050, NEW_SINCE_V061 } from "./workspaceRungSets";
+export { NEW_SINCE_V038, NEW_SINCE_V041, NEW_SINCE_V045, NEW_SINCE_V046, NEW_SINCE_V046RC3, NEW_SINCE_V049, NEW_SINCE_V050, NEW_SINCE_V061 }; // the rung sets live in workspaceRungSets.ts
 import type { WorkspaceDocKey } from "./workspaceSerialize";
 import { checkResultRecipe, checkSignalRecipe, RECIPE_GATED_FEATURES } from "./workspaceRecipeCompat"; // NESTED recipe fields: see its header
 import { stackSignedChannels, stackSignedNegative, STACK_SIGNED, categoryOrdinalsOn, CATEGORY_ORDINALS, TOP_RANGE_AUTO, topRangeAutoOn, TOP_X_CURVES, topXCurvesOn, FILTER_CONDITIONS, checkResultRange, checkSavedRois, checkTemplates, checkValueGates, COMPLEX_COLUMN, complexColumnOn, fitRangePicksOn, groupShapesOn, FIT_RANGE_ROW_IDS, FIT_TEMPLATE_ROW_RANGE, RESULT_ROW_RANGE, RESULT_X_RANGE, SAVED_ROI_PLAIN_BOX, SAVED_ROI_POLYGON, STAT_MODE_PARETO, STAT_RIGHT_AXIS, POLAR_RADIANS, RESULT_SPC_BASELINE, PAGE_BLOCK, PAGE_FREE_PLACEMENT, PAGE_PINNED, PAGE_LINK_GROUP, PAGE_SHARED_AXES, PAGE_LEGEND, addPageGates, PANEL_CHANNEL_CELLS, panelChannelCellsOn } from "./workspaceValueGates";

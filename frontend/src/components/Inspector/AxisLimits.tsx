@@ -13,6 +13,7 @@ import { useEffect, useState } from "react";
 
 import type { HalfLim } from "../../lib/axisLim";
 import { limFieldDisplay, limFieldUnchanged, parseLimFields } from "../../lib/axisLimFields";
+import { commitTypedLim } from "../../store/typedLimits";
 import { useApp } from "../../store/useApp";
 import { NumberField } from "../primitives/NumberField";
 
@@ -21,8 +22,8 @@ type Lim = HalfLim | null;
 export default function AxisLimits() {
   const xLim = useApp((s) => s.xLim);
   const yLim = useApp((s) => s.yLim);
-  const setXLim = useApp((s) => s.setXLim);
-  const setYLim = useApp((s) => s.setYLim);
+  const setXLim = (lim: Lim) => commitTypedLim("x", lim);
+  const setYLim = (lim: Lim) => commitTypedLim("y", lim);
 
   const [xMin, setXMin] = useState("");
   const [xMax, setXMax] = useState("");

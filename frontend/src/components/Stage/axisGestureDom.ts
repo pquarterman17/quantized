@@ -10,6 +10,7 @@ import type uPlot from "uplot";
 
 import { keyIntent, panPx, rangeFromPx, stretchPx, wheelIntent, zoneAt, zoomPx, type AxisDomain, type AxisZone, type PxSpan } from "../../lib/axisGesture";
 import { setActiveGestureCancel } from "../../lib/gestureCancel";
+import { pendingViews } from "../../lib/pendingView";
 import { ownerDoc } from "../../lib/ownDocument";
 
 /** A gesture burst ends after this long with no further event. */
@@ -109,7 +110,10 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
     if (el.getAttribute("aria-label") !== text) el.setAttribute("aria-label", text);
   };
 
-  const flush = () => {
+  const settleBurst = (drop?: boolean) => {
+    pendingViews.delete(settleBurst);
+    if (drop && burst) window.clearTimeout(burst.timer);
+    if (drop) burst = null;
     if (!burst) return;
     const { a, verb, range, timer } = burst;
     burst = null;
@@ -117,6 +121,7 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
     const said = adapter.commit(a.u, a.key, range, verb);
     adapter.announce(said ?? `${adapter.name(a.u, a.key)}, ${valueText(a.u, a.key, range[0])} to ${valueText(a.u, a.key, range[1])}`);
   };
+  const flush = () => settleBurst();
   /** One step of a wheel / key burst. A step on another axis commits the previous burst first. */
   const step = (a: Axis, verb: "pan" | "zoom", px: PxSpan) => {
     if (burst && (burst.a.u !== a.u || burst.a.key !== a.key || burst.verb !== verb)) flush();
@@ -125,6 +130,7 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
     paint(a, range);
     if (burst) window.clearTimeout(burst.timer);
     burst = { a, verb, range, timer: window.setTimeout(flush, BURST_MS) };
+    pendingViews.add(settleBurst);
     label(a.u, a.key, a.el);
   };
 
@@ -171,7 +177,13 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
       const fixed = zone === "start" ? a.len : zone === "end" ? 0 : null;
       last = fixed === null || Math.abs(at - fixed) >= 8 ? at : last;
     };
+    const held = (drop?: boolean) => { // Ctrl+Z waits for the release (lib/pendingView)
+      if (drop) cancel();
+      return dragging;
+    };
+    pendingViews.add(held);
     const finish = () => {
+      pendingViews.delete(held);
       doc.removeEventListener("mousemove", move);
       doc.removeEventListener("mouseup", up);
       delete doc.documentElement.dataset.qzAxisDrag;
@@ -186,10 +198,11 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
     };
     doc.addEventListener("mousemove", move);
     doc.addEventListener("mouseup", up);
-    setActiveGestureCancel(() => {
+    const cancel = () => {
       finish();
       a.u.batch(() => others.forEach(([k, r]) => r && a.u.setScale(k, { min: r[0], max: r[1] })));
-    });
+    };
+    setActiveGestureCancel(cancel);
   };
 
   const wheel = (e: WheelEvent) => {

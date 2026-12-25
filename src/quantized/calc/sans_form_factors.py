@@ -144,8 +144,8 @@ def cylinder_intensity(
     if radius <= 0 or length <= 0:
         return np.full(qa.shape, np.nan)
     v = math.pi * radius**2 * length
-    flat = qa.ravel()
-    qmax = float(np.max(np.abs(flat))) if flat.size else 0.0
+    flat = np.abs(qa.ravel())  # I(-q) = I(q); the small-argument guards below assume q >= 0
+    qmax = float(np.max(flat)) if flat.size else 0.0
     n = int(min(max(60, 1.3 * qmax * (length + radius) + 60), 3000))
     t, wt = _legendre(n)  # cached: finding thousands of nodes takes seconds
     u = 0.5 * (t + 1.0)  # [0, 1]

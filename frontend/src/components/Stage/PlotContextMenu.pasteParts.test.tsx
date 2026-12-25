@@ -1,7 +1,8 @@
-// Plan item 42: the graph's right-click menu offers "Paste format, choose parts…", and it reaches the
+// Plan item 42: the graph's right-click menu offers "Paste format (choose parts)…", and it reaches the
 // parts dialog and the store through the real lazy path.
 
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { clickMenuItem } from "../../test/contextMenuNav";
+import { cleanup, render, waitFor } from "@testing-library/react";
 import { act } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
@@ -40,14 +41,14 @@ beforeEach(() => {
   useApp.setState({ ...defaultPlotView(), datasets: [ds], activeId: "a", history: [], future: [], status: "" });
 });
 
-describe("PlotContextMenu: Paste format, choose parts…", () => {
+describe("PlotContextMenu: Paste format (choose parts)…", () => {
   it("opens the parts dialog and pastes only the ticked part, as one undo step", async () => {
     useApp.setState({ yScale: "log", showGrid: false });
     copyStageFormat(useApp.getState);
     useApp.setState({ yScale: "linear", showGrid: true });
     vi.mocked(askParams).mockImplementation((_t, fields) => Promise.resolve(Object.fromEntries(fields.map((f) => [f.key, f.key === "scalesY"]))));
-    render(<PlotContextMenu x={300} y={250} plotRef={{ current: fakePlot() }} payload={payload} plotted={[0]} hidden={[false]} actions={actions} onClose={vi.fn()} />);
-    fireEvent.click(screen.getByText("Paste format, choose parts…"));
+    render(<PlotContextMenu x={450} y={120} plotRef={{ current: fakePlot() }} payload={payload} plotted={[0]} hidden={[false]} actions={actions} onClose={vi.fn()} />);
+    clickMenuItem("Paste format, choose parts…");
     await waitFor(() => expect(useApp.getState().yScale).toBe("log"));
     await act(async () => {});
     expect(useApp.getState().showGrid).toBe(true); // the grid part was not ticked

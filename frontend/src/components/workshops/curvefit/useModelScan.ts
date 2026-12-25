@@ -25,13 +25,13 @@ import { cancelJob, pollJob, JobCancelledError } from "../../../lib/jobs";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { trackJob } from "../../../store/pendingOpActions";
 import { toast } from "../../../store/toasts";
-import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
 import { sansQRefusal } from "../../../lib/fitResolution";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { afterCommit } from "../workbench/afterCommit";
 import { Refusal, type Failure, failureOf } from "../workbench/refusal";
 import { useLatestRun } from "../workbench/useLatestRun";
 import { useRunStamp } from "../workbench/useRunStamp";
+import { useAdvancedFitRows } from "./advancedFitInputs";
 
 /** The completed job's result payload — same shape as the synchronous
  *  POST /api/fitting/scan (lib/api.ts's ScanResponse). */
@@ -86,8 +86,9 @@ export function useModelScan(): ModelScanState {
   const seriesOrder = useApp((s) => s.seriesOrder);
   // The saved-equation library by revision (one storage read per write, not per render).
   const library = useSyncExternalStore(subscribeCustomModels, customModelsRevision);
+  const rows = useAdvancedFitRows(active?.id);
   const stamp = useRunStamp(
-    active ? JSON.stringify([datasetInputsToken(active), xKey, yKeys, seriesOrder, library]) : "",
+    active ? JSON.stringify([datasetInputsToken(active), xKey, yKeys, seriesOrder, library, rows.key]) : "",
   );
 
   async function scan(): Promise<void> {
@@ -114,11 +115,9 @@ export function useModelScan(): ModelScanState {
       // Another dataset is active now: its channels and its key are not this scan's.
       if (!stillActive()) return;
       const launchKey = stamp.launchKey();
-      const state = useApp.getState();
-      const d = selectedFitData(ds, state.xKey, state.yKeys, state.seriesOrder);
+      const { fit: d, refusal } = rows.read(ds);
       if (!d) {
-        const why = fitSelectionRefusal(ds, state.xKey, state.yKeys, state.seriesOrder);
-        if (why) throw new Refusal(why);
+        if (refusal) throw new Refusal(refusal);
         return;
       }
       const badQ = sansQRefusal(ds, scope?.models ?? [], d.xKey);

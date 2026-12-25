@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { pendingViews, settleViews } from "../../lib/pendingView";
 import { attachAxisGestures, type AxisAdapter } from "./axisGestureDom";
 
 /** A stage with one X axis strip over a 0..100 scale, 100 px wide. */
@@ -131,6 +132,46 @@ describe("a wheel burst on an axis", () => {
     expect(commit).not.toHaveBeenCalled();
     vi.advanceTimersByTime(500);
     expect(commit).toHaveBeenCalledTimes(1);
+    detach();
+  });
+});
+
+describe("an unfinished gesture on an axis (lib/pendingView)", () => {
+  it("a burst is recorded when settled, dropped when its graph is gone, and once either way", () => {
+    vi.useFakeTimers();
+    const { el, commit, detach } = setup();
+    wheel(el);
+    settleViews();
+    expect(commit).toHaveBeenCalledTimes(1);
+    wheel(el);
+    settleViews(true);
+    vi.runAllTimers();
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(pendingViews.size).toBe(0);
+    detach();
+  });
+
+  it("arrows held on a focused axis stay one burst", () => {
+    vi.useFakeTimers();
+    const { el, commit, detach } = setup();
+    for (let i = 0; i < 5; i++) el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    expect(commit).not.toHaveBeenCalled();
+    vi.runAllTimers();
+    expect(commit).toHaveBeenCalledTimes(1);
+    detach();
+  });
+
+  it("a held drag answers that it cannot end yet, and lets go when its graph is gone", () => {
+    const { el, commit, detach } = setup();
+    const mouse = (type: string, x: number, on: EventTarget = document) => on.dispatchEvent(new MouseEvent(type, { clientX: x, button: 0, bubbles: true, cancelable: true }));
+    mouse("mousedown", 50, el);
+    expect(settleViews()).toBe(false);
+    mouse("mousemove", 70);
+    expect(settleViews()).toBe(true);
+    expect(settleViews(true)).toBe(false);
+    mouse("mouseup", 70);
+    expect(commit).not.toHaveBeenCalled();
+    expect(pendingViews.size).toBe(0);
     detach();
   });
 });

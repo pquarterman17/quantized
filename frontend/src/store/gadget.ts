@@ -28,15 +28,12 @@
 
 import type { FftSpectralResult, IntegrateResponse } from "../lib/api";
 import type { DerivativeResult } from "../lib/differentiate";
-import { fitStepParams } from "../lib/fitStepParams";
 import { computeCursorReadout } from "../lib/gadgetCursors";
 import type { GadgetMeasure } from "../lib/gadgetMeasure";
-import { lit } from "../lib/macro";
 import type { Measurement } from "../lib/measure";
 import type { RegionContext } from "../lib/plotRangeSelection";
 import {
   gadgetCurve,
-  qfitSpec,
   selectRoiRows,
   type GadgetMode,
 } from "../lib/quickfit";
@@ -232,26 +229,12 @@ export function createGadgetSlice(set: SliceSet, get: SliceGet): GadgetSlice {
       if (get().qfitRoi) get().setQfitRoi(get().qfitRoi);
     },
     runQuickFit: viaRun((r) => r.runQuickFit(), "fit"),
+    // The body lives in store/gadgetRun.ts, like commitGadgetFft's: a result only lands through that runner, so with
+    // one on screen it is already loaded and this stays synchronous.
     commitQfit: () => {
-      const s = get();
-      const active = s.datasets.find((d) => d.id === s.activeId) ?? null;
-      if (!active || !s.qfitResult) return;
-      // Durable fit spec (audit P1 #3): records the curve the gadget FITTED
-      // (`qfitResultCurve`: the then first visible curve on its own X -- not
-      // whatever is first visible now), reused as the step params so
-      // a template batch replays those channels, not time/values[0]. The ROI only
-      // shaped which rows the user previewed (preview-only — never encoded).
-      // The model that PRODUCED the result, never the picker's current value.
-      const model = s.qfitResultModel ?? s.qfitModel;
-      const spec = qfitSpec(active, s, model, s.qfitResult, s.qfitResultCurve);
-      get().recordMacro(`Fit ${model}`, `qz.fit(${lit(model)})`, {
-        kind: "fit",
-        params: fitStepParams(model, spec),
-      });
-      get().setFitSpec(active.id, spec);
-      // qfitResult is transient and can only land through gadgetRun, so the
-      // runner is already loaded whenever a real quick fit is committed.
-      runner?.publishFitResult(active.id);
+      if (!get().qfitResult) return;
+      if (runner) return runner.commitQfit();
+      void viaRun((r) => r.commitQfit(), "fit")();
     },
     // ── ROI gadget family (#34) — generalizes the frame above ─────────────────
     // Mode switch: re-triggers a live ROI's compute for the new mode (mirrors

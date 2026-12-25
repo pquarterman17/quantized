@@ -109,3 +109,17 @@ def test_the_moved_symbols_on_the_frame_stay_whole(monkeypatch: pytest.MonkeyPat
     _, crossed = _render(monkeypatch, [_CROSSED], style)
     a, b = (np.where(_orange(p).any(0))[0] for p in (without, crossed))
     assert (b.min(), b.max()) == (a.min(), a.max())
+
+
+@pytest.mark.parametrize("sided", [{}, {"full_height": False}])
+def test_a_right_axis_shade_lies_under_the_left_axis_curve(
+    monkeypatch: pytest.MonkeyPatch, sided: dict[str, Any]
+) -> None:
+    def blue(pixels: Any) -> int:
+        return int((np.abs(pixels - (31, 119, 180)).sum(2) < 25).sum())
+
+    plain = blue(_render(monkeypatch, [])[1])
+    fig, shaded = _render(monkeypatch, [], shade={"opacity": 0.9, **sided})
+    assert plain > 100
+    assert blue(shaded) > 0.95 * plain  # the left axis' flat curve keeps its colour
+    assert int((np.abs(shaded - _ORANGE).sum(2) < 25).sum()) > 100

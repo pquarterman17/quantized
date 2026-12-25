@@ -249,16 +249,18 @@ def fit_ellipse(
         p, cov, converged = p_alg, None, True
         dist = _orth_distances(p, xa, ya)
     else:
+        # Refine in the centred / scaled coordinates: the solver tolerances are
+        # absolute, so a tiny ellipse never left the algebraic start.
         # initial per-point curve parameter: angle in the ellipse frame
-        cth, sth = math.cos(p_alg[4]), math.sin(p_alg[4])
-        u = (xa - p_alg[0]) * cth + (ya - p_alg[1]) * sth
-        v = -(xa - p_alg[0]) * sth + (ya - p_alg[1]) * cth
-        t0 = np.arctan2(v / p_alg[3], u / p_alg[2])
-        q0 = np.concatenate([p_alg, t0])
+        cth, sth = math.cos(thn), math.sin(thn)
+        u = (xn - cxn) * cth + (yn - cyn) * sth
+        v = -(xn - cxn) * sth + (yn - cyn) * cth
+        t0 = np.arctan2(v / bn, u / an)
+        q0 = np.concatenate([[cxn, cyn, an, bn, thn], t0])
         res = least_squares(
-            lambda q: _residuals(q, xa, ya),
+            lambda q: _residuals(q, xn, yn),
             q0,
-            jac=lambda q: _jacobian(q, xa, ya),
+            jac=lambda q: _jacobian(q, xn, yn),
             method="trf",
             x_scale="jac",
             max_nfev=max_nfev,
@@ -268,7 +270,10 @@ def fit_ellipse(
         )
         p = np.asarray(res.x[:5], dtype=float)
         converged = bool(res.success)
-        cov = _param_cov(np.asarray(res.x, dtype=float), xa, ya)
+        cov = _param_cov(np.asarray(res.x, dtype=float), xn, yn)
+        unit = np.array([scale, scale, scale, scale, 1.0])
+        p = p * unit + np.array([mx, my, 0.0, 0.0, 0.0])
+        cov = None if cov is None else cov * np.outer(unit, unit)
         p, cov = _normalise_axes(p, cov)
         if cov is not None and p[2] - p[3] < 2.0 * math.hypot(cov[2, 2] ** 0.5, cov[3, 3] ** 0.5):
             # The axes cannot be told apart from a circle, whose tilt is free.
@@ -276,7 +281,7 @@ def fit_ellipse(
             cov[4, :] = cov[:, 4] = math.nan
         # At the optimum each point's own curve parameter is its foot point, so
         # the final residual pairs are the orthogonal distances.
-        dist = np.hypot(res.fun[0::2], res.fun[1::2])
+        dist = scale * np.hypot(res.fun[0::2], res.fun[1::2])
 
     se = np.sqrt(np.diag(cov)) if cov is not None else np.full(5, nan)
     out.update(

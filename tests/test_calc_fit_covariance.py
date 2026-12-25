@@ -251,8 +251,10 @@ def test_stalled_fit_is_not_reported_converged(monkeypatch: pytest.MonkeyPatch) 
     coordinate) the start-at-lo+1 fit freezes; it must not claim success."""
     import quantized.calc.fitting as fitting_mod
 
-    def scipy_default(x0: NDArray[np.float64], transformed: list[bool]) -> NDArray[np.float64]:
-        return initial_simplex(x0, [False] * len(transformed))
+    def scipy_default(
+        x0: NDArray[np.float64], transformed: list[bool], zero_step: float
+    ) -> NDArray[np.float64]:
+        return initial_simplex(x0, [False] * len(transformed), zero_step)
 
     monkeypatch.setattr(fitting_mod, "initial_simplex", scipy_default)
     x = np.linspace(0.0, 30.0, 80)
@@ -287,7 +289,7 @@ def test_perfect_fit_starting_at_the_optimum_is_not_stalled() -> None:
 
 
 def test_jacobian_stays_inside_the_bounds_near_an_edge() -> None:
-    from quantized.calc.fit_covariance import residual_jacobian
+    from quantized.calc.fit_difference import residual_jacobian
 
     def resid(p: NDArray[np.float64]) -> NDArray[np.float64]:
         with np.errstate(invalid="ignore"):
@@ -295,9 +297,9 @@ def test_jacobian_stays_inside_the_bounds_near_an_edge() -> None:
 
     p = np.array([1e-12, 0.0])
     lo, hi = np.array([0.0, -np.inf]), np.array([np.inf, np.inf])
-    jac = residual_jacobian(resid, p, [0, 1], lo, hi)
+    jac = residual_jacobian(resid, p, [0, 1], lo, hi).jac
     assert np.all(np.isfinite(jac))  # central differences would step to sqrt(<0) = NaN
     np.testing.assert_allclose(jac[:, 1], [1.0, 1.0])
     near_top = residual_jacobian(lambda q: np.asarray(np.sqrt(1 - q), dtype=float),
-                                 np.array([1 - 1e-12]), [0], np.array([0.0]), np.array([1.0]))
+                                 np.array([1 - 1e-12]), [0], np.array([0.0]), np.array([1.0])).jac
     assert np.all(np.isfinite(near_top))

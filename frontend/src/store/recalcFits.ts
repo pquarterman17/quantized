@@ -80,6 +80,9 @@ export async function recomputeStaleFits(set: SliceSet, get: SliceGet, automatic
       // result from one the recalc graph regenerated over changed data.
       commitRecomputedFit(set, get, d, spec, pairs, { yKey: sel.yKey, xKey: sel.xKey }, r, sel.sourceRows, dy, starts);
       refreshFitRefsLater(id, get); // P2.5: fit() columns follow the refit
+      // Rows added past the fitted X extent stay out of the refit: said, not silent.
+      const outside = (await import("../lib/fitWindowNote")).fitWindowNote(d, spec);
+      if (outside) get().setStatus(`refit "${d.name}": ${outside}`);
     } catch (e) {
       get().setStatus(
         `recalc fit failed: ${e instanceof Error ? e.message : "error"}`,

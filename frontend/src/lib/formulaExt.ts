@@ -78,6 +78,9 @@ export interface FormulaExtension {
   cells: {
     /** Why `text` cannot be a formula as typed (its syntax or a name), or null. */
     problem(text: string): string | null;
+    /** The line refusing `text` as it is being typed, or pasted from elsewhere (lib/formulaExcel.ts); null. */
+    typed(text: string): string | null;
+    pasted(text: string): string | null;
     /** Why a formula at (row, col) closes a cycle with the others `cf` holds, or null. */
     cycleReason(d: Dataset, cf: CellFormulas, row: number, col: number): string | null;
     /** The worksheet names and column indices (-1 = X) a formula reads, as typed (`sheet` undefined: its own sheet). */

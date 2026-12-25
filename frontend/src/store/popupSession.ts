@@ -33,8 +33,9 @@ interface Opened {
   labels: Set<string>;
 }
 
-/** `fallbackLabel` names the entry when the Applies pushed differently-labelled steps. */
-export function createPopupSession(get: () => AppState, fallbackLabel: string): PopupSession {
+/** `fallbackLabel` names the entry when the Applies pushed differently-labelled steps. `ranges`: the X / Y limits are the
+ *  gesture's to undo; false for one that spans other work (an import), where a zoom made meanwhile is its own step. */
+export function createPopupSession(get: () => AppState, fallbackLabel: string, ranges = true): PopupSession {
   let opened: Opened | null = null;
 
   const settle = (o: Opened) => {
@@ -46,7 +47,7 @@ export function createPopupSession(get: () => AppState, fallbackLabel: string): 
     get().foldHistorySince(o.since, label, o.snapshot);
     o.top = get().history.at(-1)?.seq;
     const nav = navigationView(get());
-    if (JSON.stringify(nav) !== o.nav) markNavUndoable(o.snapshot, nav);
+    if (ranges && JSON.stringify(nav) !== o.nav) markNavUndoable(o.snapshot, nav);
   };
 
   return {

@@ -5,9 +5,10 @@ coefficients when x is far from zero (years, timestamps): they are large and
 cancel, so it settles far from the data. A polynomial is linear in its
 parameters, so this solves it directly in ``u = (x - centre) / half_range``.
 The result replaces the simplex's only when that is materially worse, or when
-no standard errors can be estimated at the simplex's answer (a straight line on
-timestamps: near-optimal, but its numeric Jacobian is rank deficient). That
-leaves every well-conditioned fit exactly as it was.
+``resolves`` says the simplex's answer may not stand: no standard errors can be
+estimated there, or the data are not of ordinary size, or x is far from zero
+(``fit_scaling``: a straight line on timestamps is near-optimal, not exact).
+That leaves every ordinary, well-conditioned fit exactly as it was.
 """
 
 from __future__ import annotations
@@ -71,7 +72,7 @@ def _powers(model_fcn: _ModelFn, x: _Arr, m: int) -> list[int] | None:
             probe = np.linspace(0.7, -1.3, m)
             mixed = 2.9 * (-1.0) ** np.arange(m)
             return powers if all(_adds_up(at(p), p, cols) for p in (probe, -probe, mixed)) else None
-    except (ValueError, ArithmeticError, IndexError, TypeError):
+    except Exception:  # a strict model may raise anything outside its domain
         return None
 
 
@@ -87,11 +88,12 @@ def solve_polynomial_model(
     resolves: Callable[[], bool],
 ) -> PolySolution | None:
     """The exact weighted fit, if ``model_fcn`` is a polynomial and ``params``
-    (the simplex's answer) is materially worse than it, or ``resolves()`` (can
-    errors be estimated at ``params``?) is False. ``None`` otherwise, including
-    when the exact fit would break a bound."""
+    (the simplex's answer) is materially worse than it, or ``resolves()`` (may a
+    near-optimal ``params`` stand?) is False. ``None`` otherwise, including
+    when the exact fit would break a bound. Everything is in the caller's units."""
     used = w > 0
-    if not (np.all(np.isfinite(x)) and np.all(np.isfinite(y[used]))):
+    # A search left at an infinite or NaN start was given no start: that is not converged.
+    if not all(np.all(np.isfinite(v)) for v in (x, y[used], params)):
         return None
     powers = _powers(model_fcn, x, params.size)
     free = np.flatnonzero(~fixed)
@@ -153,7 +155,10 @@ def solve_polynomial_model(
         total = float(np.sum(w[used] * (y[used] - np.average(y[used], weights=w[used])) ** 2))
         if np.isfinite(cost) and cost - best <= _MATERIAL * total and resolves():
             return None
-        again = np.asarray(model_fcn(x, out), dtype=float) * np.ones_like(x)
+        try:
+            again = np.asarray(model_fcn(x, out), dtype=float) * np.ones_like(x)
+        except Exception:  # outside a strict model's domain: the search's answer stands
+            return None
         # Linear at the probes need not mean linear at the solution (a clamp such
         # as max(a, -5) * x): report nothing the model itself cannot produce.
         if not _adds_up(again, out, [x**j for j in powers]):

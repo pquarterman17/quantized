@@ -1,0 +1,7 @@
+{
+ "rule": "A reference line's label with no place of its own keeps off the curves of EVERY Y axis, not only its line's: here the right-axis curve runs through the first label row at the top of the plot, so the label stands clear of it. y and y2 both run 0 to 1.",
+ "x": [0, 2.5, 5, 7.5, 10],
+ "left": [0.2, 0.2, 0.2, 0.2, 0.2],
+ "right": [0.93, 0.93, 0.93, 0.93, 0.93],
+ "line_x": 3
+}

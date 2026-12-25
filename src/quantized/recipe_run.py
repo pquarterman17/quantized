@@ -61,12 +61,14 @@ import quantized.api as qz
 from quantized.calc.column_formula import formula_problem
 from quantized.datastruct import DataStruct
 from quantized.io.error_seed import seed_error_roles
+from quantized.recipe_layout import conform_width, width_bounds, width_check
 from quantized.recipe_params import (
     input_check,
     resample_params,
     sigop_params,
     step_params_problem,
 )
+from quantized.recipe_range import range_of, replay_transform
 
 __all__ = [
     "Recipe",
@@ -218,9 +220,11 @@ def _step_problem(step: Mapping[str, Any]) -> str | None:
         try:
             if op == "resample":
                 resample_params(p)
+                range_of(p)
                 return None
             if op == "sigop":
                 sigop_params(p)
+                range_of(p)
                 return None
         except ValueError as exc:
             return str(exc)
@@ -248,7 +252,9 @@ def recipe_problems(recipe: Recipe, *, backgrounds: int = 0) -> list[str]:
     return out
 
 
-def _fit(data: DataStruct, p: Mapping[str, Any]) -> tuple[dict[str, Any], int]:
+def _fit(
+    data: DataStruct, p: Mapping[str, Any], notes: list[str]
+) -> tuple[dict[str, Any], int]:
     if isinstance(p.get("yKey"), int):
         x = np.asarray(
             data.column(p["xKey"]) if isinstance(p.get("xKey"), int) else data.time, dtype=float
@@ -268,7 +274,14 @@ def _fit(data: DataStruct, p: Mapping[str, Any]) -> tuple[dict[str, Any], int]:
         and all(math.isfinite(v) for v in rng)
         and rng[0] <= rng[1]
     ):
-        keep &= (x >= float(rng[0])) & (x <= float(rng[1]))
+        inside = (x >= float(rng[0])) & (x <= float(rng[1]))
+        # The first file's X extent, not a range the user chose: say what it leaves out.
+        if not p.get("fitRange") and (keep & ~inside).any():
+            notes.append(
+                f"{int((keep & ~inside).sum())} points outside the recorded fit window "
+                f"(X {rng[0]:g} to {rng[1]:g}) left out"
+            )
+        keep &= inside
     if not keep.any():
         raise ValueError("no finite X/Y pairs are available to fit")  # the app's message
     kwargs: dict[str, Any] = {}
@@ -286,15 +299,6 @@ def _fit(data: DataStruct, p: Mapping[str, Any]) -> tuple[dict[str, Any], int]:
             if isinstance(p.get(key), list):
                 kwargs[key] = p[key]
     return qz.fit_model(str(p["model"]), x[keep], y[keep], **kwargs), int(keep.sum())
-
-
-def _transform(data: DataStruct, p: Mapping[str, Any]) -> tuple[DataStruct, list[str]]:
-    if p["op"] == "resample":
-        res = qz.resample(data, **resample_params(p))
-        return res.data, [str(w.get("text", "")) for w in res.warnings]
-    method, channels, args = sigop_params(p)
-    sig = qz.run_signal_op(data, method, channels, args)
-    return sig.data, list(sig.warnings)
 
 
 def run_recipe(
@@ -318,12 +322,19 @@ def run_recipe(
     problems_in, notes_in = input_check(recipe.expects, data, match)
     if problems_in:
         raise ValueError("input does not match the recipe: " + "; ".join(problems_in))
-    run = RecipeRun(data=data)
-    run.warnings.extend(f"input: {w}" for w in notes_in)
-    raw = base = data
+    bounds = width_bounds([s for s in recipe.steps if _enabled(s)], recipe.expects)
+    shifted, unsure = width_check(bounds, data.n_channels, match)
+    if shifted:
+        raise ValueError("input does not match the recipe: " + shifted)
     # The roles the app seeds on import and sends with every correction
     # (io/error_seed.py); a transform's output gets none, as in the app.
-    roles = seed_error_roles(data)
+    seeded = seed_error_roles(data)
+    data, width_notes = conform_width(recipe.expects, data)
+    run = RecipeRun(data=data)
+    run.warnings.extend(f"input: {w}" for w in [*notes_in, *unsure, *width_notes])
+    raw = base = data
+    width = data.n_channels
+    roles = seeded and [r for r in seeded if r["channel"] < width and r["target"] < width]
     formulas: list[tuple[str, str]] = []
     bg_next = 0
     blocked = ""
@@ -374,7 +385,8 @@ def run_recipe(
                         )
                 base = qz.apply_corrections(
                     raw,
-                    params,
+                    # A null is "not set", as the app's route reads it.
+                    {k: v for k, v in params.items() if v is not None},
                     bg_dataset=bg,
                     bg_interp=interp,
                     error_bindings=roles,
@@ -382,17 +394,25 @@ def run_recipe(
             elif kind == "reset":
                 base = raw
             elif kind == "fit":
-                fit, n_fit = _fit(run.data, p)
+                notes: list[str] = []
+                fit, n_fit = _fit(run.data, p, notes)
+                run.warnings.extend(f"{label}: {note}" for note in notes)
                 run.fits.append((label, fit))
                 if p.get("statsVersion") != 2:
                     run.warnings.append(
                         f"{label}: recorded with the legacy (v1) fit statistics; "
                         "this uses the current ones"
                     )
+                if isinstance(p.get("nPoints"), int) and n_fit != p["nPoints"]:
+                    run.warnings.append(
+                        f"{label}: fit {n_fit} points; the app fit {p['nPoints']} when recorded "
+                        "(rows excluded or filtered in the app are not recorded)"
+                    )
                 run.log.append(f"{label}: fit {n_fit} points, R2={fit.get('R2', math.nan):.6g}")
+                run.warnings.extend(f"{label}: {w}" for w in _fit_flags(fit))
                 continue
             else:  # transform: a new dataset; its formula columns become plain values
-                out, warns = _transform(run.data, p)
+                out, warns = replay_transform(run.data, p)
                 run.warnings.extend(f"{label}: {w}" for w in warns if w)
                 raw = base = out
                 formulas = []
@@ -402,6 +422,17 @@ def run_recipe(
         except (ValueError, KeyError, IndexError, TypeError) as exc:
             raise ValueError(f"{label} failed: {exc}") from exc
     return run
+
+
+def _fit_flags(fit: Mapping[str, Any]) -> list[str]:
+    """What the app's batch flags on a fit step (``executeSteps.ts`` ``fitLog``):
+    not converged, with why, and a peak that is not where the data are."""
+    out: list[str] = []
+    if fit.get("exitFlag") == 0:
+        why = "; ".join(str(w) for w in fit.get("warnings") or [])
+        out.append(f"the fit did not converge{f': {why}' if why else ''}")
+    out.extend(str(n["text"]) for n in fit.get("peakRangeNotes") or [])
+    return out
 
 
 def extract_outputs(outputs: Sequence[str], fit: Mapping[str, Any] | None) -> list[float]:

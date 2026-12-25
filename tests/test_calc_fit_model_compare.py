@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 
 from quantized.calc.fit_model_compare import compare_models
+from quantized.calc.fit_model_run import fit_model
 from quantized.calc.fit_stats import fit_compare
 
 
@@ -91,3 +92,31 @@ def test_invalid_input_raises(kwargs: dict[str, object], match: str) -> None:
 def test_length_mismatch_raises() -> None:
     with pytest.raises(ValueError, match="same length"):
         compare_models([0.0, 1.0, 2.0], [0.0, 1.0], models=["Linear", "Quadratic"])
+
+
+def _two_peaks() -> tuple[np.ndarray, np.ndarray]:
+    x = np.linspace(0.1, 10.0, 40)
+    y = np.exp(-(((x - 3) / 0.3) ** 2)) + 0.6 * np.exp(-(((x - 7) / 0.3) ** 2))
+    return x, y + 0.01 * np.sin(37.0 * x)
+
+
+def test_registry_candidates_are_the_fit_buttons_fit() -> None:
+    x, y = _two_peaks()
+    for entry in compare_models(x, y, models=["Gunary", "Rational5"])["results"]:
+        want = fit_model(entry["name"], x, y)
+        assert entry["params"] == pytest.approx(want["params"].tolist(), rel=1e-12)
+        assert entry["converged"] is (want["exitFlag"] == 1)
+
+
+def test_an_unconverged_fit_does_not_compete() -> None:
+    x, y = _two_peaks()
+    out = compare_models(x, y, models=["Linear", "Gunary", "Dhyperbl"])
+    rows = {e["name"]: e for e in out["results"]}
+    bad = [e for e in rows.values() if not e["converged"]]
+    assert [e["name"] for e in bad] == ["Dhyperbl"]  # its poles collapse here
+    for e in bad:
+        assert e["warnings"]
+        assert all(math.isnan(e[k]) for k in ("dAIC", "dAICc", "dBIC", "fStat", "fPvalue"))
+    good = [e for e in rows.values() if e["converged"]]
+    assert min(e["dAICc"] for e in good) == 0.0
+    assert rows[out["reference"]]["converged"]

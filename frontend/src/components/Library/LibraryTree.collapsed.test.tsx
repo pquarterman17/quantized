@@ -121,7 +121,7 @@ describe("regression 1: drag and Move to folder move the WORKBOOK", () => {
   it("the menu's Move to folder moves the workbook (a dataset move would no-op)", () => {
     render(<Harness />);
     fireEvent.contextMenu(sheetRow("d2"), { clientX: 5, clientY: 5 });
-    clickMenuItem('Move to "Project"');
+    clickMenuItem("Project");
     expect(useApp.getState().workbooks.find((w) => w.id === "w2")!.folderId).toBe("f1");
     expect(useApp.getState().datasets.find((d) => d.id === "d2")!.folderId).toBe("f1");
   });
@@ -130,7 +130,7 @@ describe("regression 1: drag and Move to folder move the WORKBOOK", () => {
     render(<Harness />);
     act(() => useApp.getState().selectIds(["d1", "d2"]));
     fireEvent.contextMenu(sheetRow("d1"), { clientX: 5, clientY: 5 });
-    clickMenuItem('Move 2 selected to "Project"');
+    clickMenuItem("Project");
     expect(useApp.getState().workbooks.map((w) => w.folderId)).toEqual(["f1", "f1"]);
   });
 });
@@ -174,7 +174,7 @@ describe("mixed selection Move", () => {
     render(<Harness />);
     act(() => useApp.getState().selectIds(["d1", "b"]));
     fireEvent.contextMenu(sheetRow("d1"), { clientX: 5, clientY: 5 });
-    clickMenuItem('Move 2 selected to "Project"');
+    clickMenuItem("Project");
     const s = useApp.getState();
     expect(s.workbooks.find((w) => w.id === "w1")!.folderId).toBe("f1");
     expect(s.workbooks.find((w) => w.id === "w3")!.folderId).toBeUndefined();
@@ -192,9 +192,9 @@ describe("regression 4: workbook actions and selection", () => {
     fireEvent.contextMenu(sheetRow("d1"), { clientX: 5, clientY: 5 });
     const labels = menuLabels();
     for (const want of [
-      "Rename…", "Re-import all", "Re-import available sources", "Combine…",
+      "Rename…", "Re-import all sheets", "Re-import available", "Combine…",
       "Copy", "Duplicate", "Reveal source", "Properties…", "Delete", "Quick Plot",
-      "Plot (make active)", "Add tag…",
+      "Plot", "Tag…",
     ]) expect(labels.some((l) => l.startsWith(want))).toBe(true);
     // Browse is a Tiles-view command: a row that cannot run it does not list it.
     expect(labels).not.toContain("Browse");
