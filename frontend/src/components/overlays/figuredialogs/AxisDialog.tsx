@@ -336,7 +336,7 @@ export default function AxisDialog({ axis, scope, tab, onClose }: { axis: AxisId
                 return <option key={o.value} value={o.value} disabled={o.value !== "panel" && n === 0}>{o.value === "panel" ? o.label : `${o.label} (${n + 1})`}</option>;
               })}
             </select>
-            <Button type="button" variant="ghost" disabled={!ctx.all.some((p) => p.own)} title="Every panel of this plot back to what the import decoded" onClick={() => {
+            <Button type="button" variant="ghost" disabled={!ctx.all.some((p) => p.own)} title="Every panel of this graph back to what the import decoded" onClick={() => {
               inSession(() => resetAllPanelViews(ctx.key));
               setGrid(currentPanelGrid(ctx.key));
               setFrame(frameDraftOf(currentPanelFrame(ctx.key)));

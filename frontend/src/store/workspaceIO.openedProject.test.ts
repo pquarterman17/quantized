@@ -70,7 +70,7 @@ describe("Ctrl+S on a project opened from disk", () => {
     await state().saveWorkspace();
     expect(api.save_file_dialog).not.toHaveBeenCalled();
     expect(api.write_project_file).toHaveBeenCalledTimes(1);
-    expect(state().status).toBe(`saved workspace to ${P.path} — 1 dataset`);
+    expect(state().status).toBe(`saved project to ${P.path} — 1 dataset`);
     expect(state().projectDirty).toBe(false);
   });
 

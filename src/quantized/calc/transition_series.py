@@ -12,6 +12,7 @@ that wobbles by a few tenths of a kelvin does not cut a branch in two.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -152,4 +153,10 @@ def noise_sigma(t: NDArray[np.float64], m: NDArray[np.float64]) -> float:
     res = m[1:-1][ok] - (m[:-2][ok] * b + m[2:][ok] * a) / (a + b)
     norm = np.sqrt(1.0 + (b / (a + b)) ** 2 + (a / (a + b)) ** 2)
     res = res / norm
-    return float(1.4826 * np.median(np.abs(res - np.median(res))))
+    sigma = float(1.4826 * np.median(np.abs(res - np.median(res))))
+    # Rounded or digitised readings: most neighbours are equal, so the median departure is 0 and
+    # every last-digit step looked like a feature. The noise is at least the rounding itself.
+    values = np.unique(m)
+    if values.size < 0.5 * m.size and values.size > 1:
+        sigma = max(sigma, float(np.min(np.diff(values))) / math.sqrt(12.0))
+    return sigma

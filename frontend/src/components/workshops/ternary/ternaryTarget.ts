@@ -5,7 +5,8 @@
 // state always post the same body to the same route.
 
 import { exportTernaryFigure } from "../../../lib/api/figures";
-import { postDownload } from "../../../lib/api/http";
+import { toastFigureWarnings } from "../../../lib/api/figureRenderInfo";
+import { postDownloadHeaders } from "../../../lib/api/http";
 import type { DataStruct } from "../../../lib/types";
 import type { TernaryField } from "../../../lib/ternaryProject";
 import type { AuxFigureFormat } from "./AuxFigureFrame";
@@ -40,5 +41,5 @@ export function sendTernary(target: TernaryTarget, fmt: AuxFigureFormat, signal:
   const body = { ...(target.spec as object), fmt };
   return target.route === TERNARY_ROUTE
     ? exportTernaryFigure(body as Parameters<typeof exportTernaryFigure>[0], signal)
-    : postDownload(target.route, body, `ternary.${fmt}`, signal);
+    : postDownloadHeaders(target.route, body, `ternary.${fmt}`, signal).then(toastFigureWarnings);
 }

@@ -62,7 +62,7 @@ describe("general tools on a SIMS element read its measured depths", () => {
     expect(ranged?.sourceRows).toEqual(OWN_IN_RANGE.map((x) => GRID.indexOf(x)));
   });
 
-  it("the Analysis Center's inputs read the same rows and say so; two elements on different depths are refused", () => {
+  it("All analyses's inputs read the same rows and say so; two elements on different depths are refused", () => {
     const one = resolveAnalysisInputs({ datasets: [DS], activeId: DS.id, xKey: null, yKeys: [0], policy: ROW_POLICY.selection, curveRows: null });
     expect(one.ok && one.data.time).toEqual(NX);
     expect(one.ok && one.measuredOnly).toBe(true);

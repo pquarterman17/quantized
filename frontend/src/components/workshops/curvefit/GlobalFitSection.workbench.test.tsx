@@ -47,18 +47,18 @@ describe("GlobalFitSection freshness", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fit globally" }));
     await screen.findByRole("table", { name: "Global fit per series" });
     expect(screen.queryByText(/Out of date/)).toBeNull();
-    expect(screen.getByRole("button", { name: "→ Report" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add to report" })).toBeEnabled();
 
     fireEvent.click(screen.getByLabelText("Share m across all series"));
     expect(await screen.findByText(/Out of date/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "→ Report" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add to report" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Show A fit" })).toBeDisabled();
     expect(reportEmit).not.toHaveBeenCalled();
     expect(globalFitJob).toHaveBeenCalledTimes(1); // an edit never refits
 
     fireEvent.click(screen.getByRole("button", { name: "Fit globally" }));
     await waitFor(() => expect(screen.queryByText(/Out of date/)).toBeNull());
-    expect(screen.getByRole("button", { name: "→ Report" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add to report" })).toBeEnabled();
   });
 
   it("fewer than two series is a refusal alert; a failed job is an error alert", async () => {

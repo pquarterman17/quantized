@@ -290,7 +290,7 @@ export default function RecipeLibraryPanel() {
       {collection.recipes.length === 0 ? (
         <div className="qz-recipe-library-empty">
           <strong>No saved recipes yet</strong>
-          <span>Save a plot, Quick Plot setup, analysis, peak setup, graph style, or fit model to find it here.</span>
+          <span>Save a graph, Quick Plot setup, analysis, peak setup, graph style, or fit model to find it here.</span>
         </div>
       ) : rows.length === 0 ? (
         <div className="qz-recipe-library-empty">No recipes match these filters.</div>

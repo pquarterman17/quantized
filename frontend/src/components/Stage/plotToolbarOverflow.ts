@@ -3,7 +3,8 @@
 // narrow app window its outer groups used to sit past the stage edge, where
 // up to 15 of 23 buttons could not be clicked. Now the trailing groups that do
 // not fit collapse, right to left, into the dock's "⋯" menu; Navigate always
-// stays. Every tool therefore stays one or two clicks away, and the dock keeps
+// stays. The pinned trailing group (Export) never collapses: the groups before
+// it give way instead (GUI_REDESIGN_PLAN 1.8). Every tool therefore stays one or two clicks away, and the dock keeps
 // a fixed height, so the legend and mini-toolbar offsets below it hold.
 //
 // A collapsed group stays mounted (absolutely positioned, `visibility:
@@ -25,13 +26,15 @@ export interface DockChrome {
   opts: number;
 }
 
-/** How many leading groups fit in `avail` px, never fewer than one. With k
- *  groups showing the dock holds k groups, k separators (one after each
- *  group, the last one before "⋯") and the "⋯" button: 2k + 1 flex items. */
-export function fitToolGroups(avail: number, groupWidths: readonly number[], c: DockChrome): number {
-  let used = c.pad + c.opts;
+/** How many leading groups fit in `avail` px beside the last `pinned` groups,
+ *  never fewer than one. With n groups showing the dock holds n groups, n
+ *  separators (one after each group, the last one before "⋯") and the "⋯"
+ *  button: 2n + 1 flex items. */
+export function fitToolGroups(avail: number, groupWidths: readonly number[], c: DockChrome, pinned = 0): number {
+  const head = groupWidths.slice(0, groupWidths.length - pinned);
+  let used = groupWidths.slice(head.length).reduce((sum, w) => sum + w + c.sep + 2 * c.gap, c.pad + c.opts);
   let k = 0;
-  for (const w of groupWidths) {
+  for (const w of head) {
     const next = used + w + c.sep + 2 * c.gap;
     if (next > avail && k > 0) break;
     used = next;
@@ -49,10 +52,11 @@ function px(v: string): number {
   return Number.isFinite(n) ? n : 0;
 }
 
-/** Measure the dock and return how many groups to show. Returns `total` when
+/** Measure the dock and return how many leading groups to show (the `pinned`
+ *  trailing ones always show). Returns `total` when
  *  the stage has no layout (jsdom, a hidden tab), so nothing is ever hidden
  *  on a guess. `labelsKey` re-measures when the group captions or the button labels change group widths. */
-export function useToolGroupFit(barRef: RefObject<HTMLDivElement | null>, total: number, labelsKey: string): number {
+export function useToolGroupFit(barRef: RefObject<HTMLDivElement | null>, total: number, labelsKey: string, pinned = 0): number {
   const [visible, setVisible] = useState(total);
 
   useLayoutEffect(() => {
@@ -76,13 +80,13 @@ export function useToolGroupFit(barRef: RefObject<HTMLDivElement | null>, total:
         gap: px(cs.columnGap),
         opts: optsEl?.offsetWidth ?? 0,
       };
-      setVisible(fitToolGroups(avail, groups.map((g) => g.offsetWidth), chrome));
+      setVisible(fitToolGroups(avail, groups.map((g) => g.offsetWidth), chrome, pinned));
     };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const ro = observeResize(host, measure);
     return () => ro();
-  }, [barRef, total, labelsKey]);
+  }, [barRef, total, labelsKey, pinned]);
 
   return visible;
 }

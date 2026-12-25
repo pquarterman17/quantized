@@ -102,7 +102,7 @@ describe("another project is opened while a save of this one is still running", 
     await vi.waitFor(() => expect(shell.locks.has(A.path)).toBe(false));
 
     expect(shell.order).toEqual([`write lands ${A.path}`, `release ${A.path}`]);
-    expect(useApp.getState().status).toBe(`saved the previous workspace to ${A.path} — 1 dataset`);
+    expect(useApp.getState().status).toBe(`saved the previous project to ${A.path} — 1 dataset`);
     expect(useToasts.getState().toasts.some((t) => /lock was lost|save refused/.test(t.msg))).toBe(false);
     expect(useApp.getState().currentProject).toEqual(B);
     // B then takes its own lock.

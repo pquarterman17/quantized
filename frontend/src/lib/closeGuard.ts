@@ -3,7 +3,7 @@
 // plans/TAURI_NATIVE_BRIDGE_PLAN.md). The page arms the guard and answers over
 // `POST /api/desktop/window/*`, and the shell asks by dispatching the DOM
 // event below. Lazy, installed by App.tsx only, so the splash, DiraCulator,
-// Quick Convert and pop-outs never arm. Browser tabs: a no-op.
+// Convert files and pop-outs never arm. Browser tabs: a no-op.
 
 import { toast } from "../store/toasts";
 import { useApp, type AppState } from "../store/useApp";

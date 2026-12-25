@@ -1,4 +1,4 @@
-// The default layout's Analysis window uses the Analysis Center's search: a combobox over tools AND saved
+// The default layout's Analysis window uses All analyses's search: a combobox over tools AND saved
 // results (analysis results, curve fits and fit report sheets), opened the way the Library opens them.
 
 import { fireEvent, render, screen, within } from "@testing-library/react";
@@ -69,7 +69,7 @@ const savedGroup = () => within(screen.getByRole("group", { name: "Saved results
 
 beforeEach(() => resetOriginReviewForTests());
 
-describe("the Analysis window search is the Analysis Center's", () => {
+describe("the Analysis window search is All analyses's", () => {
   it("is a combobox; tools and saved results are separate groups; ArrowDown then Enter opens a saved result", async () => {
     seed([saved("r1", "Peak area summary")], [D1]);
     const box = await field();

@@ -53,7 +53,7 @@ describe("Profiler result book", () => {
         algorithm: { id: "profile-model", version: 1 }, inputs: { items: [{ datasetId: "film" }] } } });
     expect(saved.tables!.map((t) => t.title)).toEqual(["Current prediction", "Factor settings", "Prediction trace: T"]);
     expect(within(book()).getByRole("button", { name: "Save result" })).toBeDisabled();
-    fireEvent.click(within(book()).getByRole("button", { name: "Send to report: Current prediction" }));
+    fireEvent.click(within(book()).getByRole("button", { name: "Add to report: Current prediction" }));
     await waitFor(() => expect(sent).toEqual([[saved.id, 0]]));
     fireEvent.click(within(book()).getByRole("button", { name: "Copy table: Prediction trace: T" }));
     await waitFor(() => expect(useApp.getState().status).toMatch(/^copied /));

@@ -1,4 +1,4 @@
-// Quick Convert: OS file drops on the drop zone.
+// Convert files: OS file drops on the drop zone.
 //
 // The full app listens for file drags on `document` (Shell/WindowFileDrop) and
 // would import a file dropped here into the workspace. Native capture listeners

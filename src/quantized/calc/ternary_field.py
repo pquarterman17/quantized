@@ -42,6 +42,8 @@ __all__ = [
     "heat_cells",
     "normalise_rows",
     "ternary_xy",
+    "unit_sum_note",
+    "unusual_sums",
 ]
 
 _SQRT3_2 = float(np.sqrt(3) / 2)
@@ -50,6 +52,19 @@ MAX_LEVELS = 64
 MAX_HEAT_DIV = 200
 
 Floats = NDArray[np.float64]
+
+
+def unusual_sums(sums: ArrayLike) -> bool:
+    """True when some row sum is neither about 1 (fractions) nor about 100 (percent)."""
+    s = np.asarray(sums, dtype=float).reshape(-1)
+    near_1 = np.isclose(s, 1.0, rtol=0.01, atol=1e-3)
+    near_100 = np.isclose(s, 100.0, rtol=0.01, atol=0.1)
+    return bool(s.size and not (near_1 | near_100).all())
+
+
+def unit_sum_note(what: str = "rows") -> str:
+    """The sentence for compositions that summed to neither 1 nor 100."""
+    return f"Some {what} did not sum to 1 or 100; each was divided by its own sum."
 
 
 def ternary_xy(abc: ArrayLike) -> tuple[Floats, Floats]:

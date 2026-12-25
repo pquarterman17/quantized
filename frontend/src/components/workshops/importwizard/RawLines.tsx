@@ -1,4 +1,4 @@
-// Import wizard — the numbered raw-lines strip (UX audit 8 #7). Rendered
+// Import with options — the numbered raw-lines strip (UX audit 8 #7). Rendered
 // from the preview when there is one, and from the file text the wizard holds
 // when the preview request failed, so the lines are on screen exactly when
 // the user has to fix the settings. Line numbers are 1-based, the same base

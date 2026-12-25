@@ -80,7 +80,7 @@ describe("what v0.46.0 would misread is written at version 11", () => {
   });
 });
 
-describe("the plot path finds the engine when a project with conditions is opened", () => {
+describe("the graph path finds the engine when a project with conditions is opened", () => {
   it("loading the codec registers it (no condition is ever read before its engine)", async () => {
     vi.resetModules();
     const { slot } = await import("./filterEngineSlot");

@@ -41,7 +41,7 @@ def _workspace_json(marker: str = "x") -> str:
     return '{"format": "quantized-workspace", "version": 4, "datasets": [{"id": "' + marker + '"}]}'
 
 
-def _write_consented(tmp_path: Path, name: str = "workspace.dwk") -> tuple[DesktopApi, str]:
+def _write_consented(tmp_path: Path, name: str = "project.dwk") -> tuple[DesktopApi, str]:
     """A `DesktopApi` with `name` write-consented via a real save dialog —
     the same path every lock method requires (see this module's own
     docstring: locking gated behind the identical `consented_write_path`

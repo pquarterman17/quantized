@@ -69,7 +69,7 @@ function setup(layout = dock(dock(dock(dock(emptyLayout(), "plot:w1", "centre"),
 const dataFrame = () => screen.getByRole("region", { name: "Data" });
 
 describe("M1 a window never opens out of sight on a small screen", () => {
-  it("turning the layout on at 1024 px floats the plot and starts Style closed (D6, U2), and leaves classic's geometry and maximize exactly as they were, also after switching back", async () => {
+  it("turning the layout on at 1024 px floats the graph and starts Style closed (D6, U2), and leaves classic's geometry and maximize exactly as they were, also after switching back", async () => {
     const before = { geometry: { x: 40, y: 40, w: 480, h: 360 }, winState: "maximized" as const };
     setup(undefined, [win("w1", "d1", before)]);
     useApp.setState({ windowLayout: null, layoutMode: "classic" });
@@ -118,11 +118,11 @@ describe("M2 the Data title bar keeps its mode text", () => {
     render(<LayoutHost />);
     const frame = dataFrame();
     expect(frame.querySelector(".qzk-wl-where")).toBeNull();
-    expect(within(frame).getByTestId("data-source").textContent).toBe("sample-d1 · following the plot");
-    const pin = within(frame).getByRole("button", { name: "Pin the Data window (following the plot)" });
-    expect(pin.getAttribute("title")).toMatch(/following the plot/);
+    expect(within(frame).getByTestId("data-source").textContent).toBe("sample-d1 · following the graph");
+    const pin = within(frame).getByRole("button", { name: "Pin the Data panel (following the graph)" });
+    expect(pin.getAttribute("title")).toMatch(/following the graph/);
     fireEvent.click(pin);
-    const pinned = within(frame).getByRole("button", { name: "Pin the Data window (pinned)" });
+    const pinned = within(frame).getByRole("button", { name: "Pin the Data panel (pinned)" });
     expect(pinned.getAttribute("title")).toMatch(/^Pinned to this dataset/);
   });
 
@@ -144,13 +144,13 @@ describe("m-1 title-bar buttons never shrink", () => {
 });
 
 describe("m-2 the linked chip", () => {
-  it("shows while the Data window follows the plot's own dataset, and not when pinned or following the Library", () => {
+  it("shows while the Data window follows the graph's own dataset, and not when pinned or following the Library", () => {
     setup();
     render(<LayoutHost />);
     expect(within(dataFrame()).getByTestId("data-linked").textContent).toBe("linked");
-    fireEvent.click(within(dataFrame()).getByRole("button", { name: /^Pin the Data window/ }));
+    fireEvent.click(within(dataFrame()).getByRole("button", { name: /^Pin the Data panel/ }));
     expect(within(dataFrame()).queryByTestId("data-linked")).toBeNull();
-    fireEvent.click(within(dataFrame()).getByRole("button", { name: /^Pin the Data window/ })); // follow again
+    fireEvent.click(within(dataFrame()).getByRole("button", { name: /^Pin the Data panel/ })); // follow again
     expect(within(dataFrame()).getByTestId("data-linked")).toBeTruthy();
     act(() => s().setWindowLayout({ ...L(), data: { pinned: null, follow: "library" } }));
     expect(within(dataFrame()).queryByTestId("data-linked")).toBeNull();
@@ -196,13 +196,13 @@ describe("m-4 the switch-on toast", () => {
 });
 
 describe("m-5 the Data source is announced", () => {
-  it("says what the Data window shows when the focus, the pin or the dataset changes, and nothing at the first render", () => {
+  it("says what the Data panel shows when the focus, the pin or the dataset changes, and nothing at the first render", () => {
     setup();
     render(<LayoutHost />);
     expect(live()).toBe("");
     act(() => s().focusWindow("w2"));
-    expect(live()).toBe("Data shows sample-d2, following the plot");
-    fireEvent.click(within(dataFrame()).getByRole("button", { name: /^Pin the Data window/ }));
+    expect(live()).toBe("Data shows sample-d2, following the graph");
+    fireEvent.click(within(dataFrame()).getByRole("button", { name: /^Pin the Data panel/ }));
     expect(live()).toBe("Data shows sample-d2, pinned");
   });
 });
@@ -211,7 +211,7 @@ describe("m-6 splitters name what they resize and say their value", () => {
   it("an edge splitter names its dock and windows and reads its size in px; a stack splitter its split", () => {
     setup(dock(dock(dock(emptyLayout(), "plot:w1", "centre"), "data", "centre"), "style", "right"), [win("w1", "d1")]);
     render(<LayoutHost />);
-    const edge = screen.getByRole("separator", { name: "Resize the right dock (Style)" });
+    const edge = screen.getByRole("separator", { name: "Resize the right dock (Format)" });
     expect(Number(edge.getAttribute("aria-valuenow"))).toBeGreaterThan(0);
     expect(Number(edge.getAttribute("aria-valuemin"))).toBe(200); // no plot docked here: the plain edge minimum
     expect(Number(edge.getAttribute("aria-valuemax"))).toBeGreaterThanOrEqual(Number(edge.getAttribute("aria-valuenow")));

@@ -31,7 +31,7 @@ export function SpacingTab({ look, set, gap, setGap, pitch, setPitch, hasSubgrou
         <Num label="Gap between groups" value={gap} lo={0} hi={300} unit="%" placeholder="auto" off={!scopeAll} title="Empty space between neighbouring groups in percent of a slot; empty keeps the slots evenly spaced" onSet={setGap} />
         <span className="qzk-ds-meta">of a slot; empty = even slots</span>
       </div>
-      <div style={rowStyle} title={hasSubgroups ? undefined : "This plot has no sub-groups: pick a second grouping column, or group an Origin page by Comments."}>
+      <div style={rowStyle} title={hasSubgroups ? undefined : "This graph has no sub-groups: pick a second grouping column, or group an Origin page by Comments."}>
         <span className="qzk-field-lbl" style={label}>Pitch inside a group</span>
         <Num label="Pitch inside a group" value={pitch} lo={30} hi={100} scale={100} unit="%" placeholder="100" off={!hasSubgroups || !scopeAll} title="Distance between the boxes of one group in percent of a slot, 30 to 100" onSet={setPitch} />
         <span className="qzk-ds-meta">{hasSubgroups ? "of a slot" : "needs sub-groups"}</span>

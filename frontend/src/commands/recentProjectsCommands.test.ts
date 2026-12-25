@@ -88,7 +88,7 @@ describe("useRecentProjectsCommands — published registry entries", () => {
   });
 
   it("publishes one command per entry, in File ▸ Recent Projects", () => {
-    useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/workspace.dwk");
+    useRecentProjects.getState().pushRecentProject("project.dwk", "/p/workspace.dwk");
     renderHook(() => useRecentProjectsCommands());
     const a = action("recent-project-/p/workspace.dwk");
     expect(a.label).toBe("Open recent project: workspace.dwk");
@@ -117,7 +117,7 @@ describe("useRecentProjectsCommands — published registry entries", () => {
 describe("useRecentProjectsCommands — reopening an entry", () => {
   it("does not read or revoke grants while an import is running", async () => {
     useImportBatch.setState({ running: true });
-    const outcome = await openRecentProject("workspace.dwk", "/p/workspace.dwk");
+    const outcome = await openRecentProject("project.dwk", "/p/workspace.dwk");
     expect(outcome).toBe("cancelled");
     expect(pathState).not.toHaveBeenCalled();
     expect(readProject).not.toHaveBeenCalled();
@@ -126,7 +126,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
   it("ok: reads the project and loads it straight away on an empty session", async () => {
     vi.mocked(pathState).mockResolvedValue("ok");
     vi.mocked(readProject).mockResolvedValue({ path: "/p/workspace.dwk", content: WS });
-    useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/workspace.dwk");
+    useRecentProjects.getState().pushRecentProject("project.dwk", "/p/workspace.dwk");
     renderHook(() => useRecentProjectsCommands());
     await act(async () => { action("recent-project-/p/workspace.dwk").run(); });
     expect(readProject).toHaveBeenCalledWith("/p/workspace.dwk");
@@ -136,10 +136,10 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
   it("records the project identity on a successful reopen (P1.2 box 1)", async () => {
     vi.mocked(pathState).mockResolvedValue("ok");
     vi.mocked(readProject).mockResolvedValue({ path: "/p/workspace.dwk", content: WS });
-    useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/workspace.dwk");
+    useRecentProjects.getState().pushRecentProject("project.dwk", "/p/workspace.dwk");
     renderHook(() => useRecentProjectsCommands());
     await act(async () => { action("recent-project-/p/workspace.dwk").run(); });
-    expect(useApp.getState().currentProject).toEqual({ name: "workspace.dwk", path: "/p/workspace.dwk" });
+    expect(useApp.getState().currentProject).toEqual({ name: "project.dwk", path: "/p/workspace.dwk" });
     expect(useApp.getState().projectDirty).toBe(false);
   });
 
@@ -149,7 +149,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
   it("resolves a packed project's bundle-relative source under the project's own directory", async () => {
     vi.mocked(pathState).mockResolvedValue("ok");
     vi.mocked(readProject).mockResolvedValue({ path: "/p/workspace.dwk", content: WS_WITH_BUNDLE_SOURCE });
-    useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/workspace.dwk");
+    useRecentProjects.getState().pushRecentProject("project.dwk", "/p/workspace.dwk");
     renderHook(() => useRecentProjectsCommands());
     await act(async () => { action("recent-project-/p/workspace.dwk").run(); });
     const ds = useApp.getState().datasets.find((d) => d.id === "r1");
@@ -162,7 +162,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
       path: "C:\\Users\\me\\proj\\workspace.dwk",
       content: WS_WITH_BUNDLE_SOURCE,
     });
-    useRecentProjects.getState().pushRecentProject("workspace.dwk", "C:\\Users\\me\\proj\\workspace.dwk");
+    useRecentProjects.getState().pushRecentProject("project.dwk", "C:\\Users\\me\\proj\\workspace.dwk");
     renderHook(() => useRecentProjectsCommands());
     await act(async () => { action("recent-project-C:\\Users\\me\\proj\\workspace.dwk").run(); });
     const ds = useApp.getState().datasets.find((d) => d.id === "r1");
@@ -178,8 +178,8 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
   // bogus root-anchored path.
   it("degrades a packed project's bundle-relative source when opened.path has no directory separator", async () => {
     vi.mocked(pathState).mockResolvedValue("ok");
-    vi.mocked(readProject).mockResolvedValue({ path: "workspace.dwk", content: WS_WITH_BUNDLE_SOURCE });
-    useRecentProjects.getState().pushRecentProject("workspace.dwk", "workspace.dwk");
+    vi.mocked(readProject).mockResolvedValue({ path: "project.dwk", content: WS_WITH_BUNDLE_SOURCE });
+    useRecentProjects.getState().pushRecentProject("project.dwk", "project.dwk");
     renderHook(() => useRecentProjectsCommands());
     await act(async () => { action("recent-project-workspace.dwk").run(); });
     const ds = useApp.getState().datasets.find((d) => d.id === "r1");
@@ -191,7 +191,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
     vi.mocked(readProject).mockResolvedValue({ path: "/p/workspace.dwk", content: WS });
     vi.mocked(askConfirm).mockResolvedValue(false);
     useApp.setState({ datasets: [{ id: "a", name: "a.dat", data: { time: [0], values: [[1]], labels: ["y"], units: [""], metadata: {} } }] });
-    useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/workspace.dwk");
+    useRecentProjects.getState().pushRecentProject("project.dwk", "/p/workspace.dwk");
     renderHook(() => useRecentProjectsCommands());
     await act(async () => { action("recent-project-/p/workspace.dwk").run(); });
     expect(askConfirm).toHaveBeenCalledOnce();
@@ -204,7 +204,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
   it("refreshes (not duplicates) the Recent Projects entry on a successful reopen (DEFECT A)", async () => {
     vi.mocked(pathState).mockResolvedValue("ok");
     vi.mocked(readProject).mockResolvedValue({ path: "/p/workspace.dwk", content: WS });
-    useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/workspace.dwk");
+    useRecentProjects.getState().pushRecentProject("project.dwk", "/p/workspace.dwk");
     renderHook(() => useRecentProjectsCommands());
     await act(async () => { action("recent-project-/p/workspace.dwk").run(); });
     const recent = useRecentProjects.getState().recentProjects;
@@ -219,7 +219,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
     useApp.setState({
       datasets: [{ id: "a", name: "a.dat", data: { time: [0], values: [[1]], labels: ["y"], units: [""], metadata: {} } }],
     });
-    useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/workspace.dwk");
+    useRecentProjects.getState().pushRecentProject("project.dwk", "/p/workspace.dwk");
     const before = useRecentProjects.getState().recentProjects[0].at;
     renderHook(() => useRecentProjectsCommands());
     await act(async () => { action("recent-project-/p/workspace.dwk").run(); });
@@ -229,7 +229,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
 
   it("offline: toasts and does NOT attempt a read", async () => {
     vi.mocked(pathState).mockResolvedValue("offline");
-    useRecentProjects.getState().pushRecentProject("workspace.dwk", "/mnt/share/workspace.dwk");
+    useRecentProjects.getState().pushRecentProject("project.dwk", "/mnt/share/workspace.dwk");
     renderHook(() => useRecentProjectsCommands());
     await act(async () => { action("recent-project-/mnt/share/workspace.dwk").run(); });
     expect(readProject).not.toHaveBeenCalled();
@@ -260,7 +260,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
 
   it("permission denied: says the file is present but unreadable — never 'not found', no read, no dialog", async () => {
     vi.mocked(pathState).mockResolvedValue("permission_denied");
-    useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/workspace.dwk");
+    useRecentProjects.getState().pushRecentProject("project.dwk", "/p/workspace.dwk");
     renderHook(() => useRecentProjectsCommands());
     await act(async () => { action("recent-project-/p/workspace.dwk").run(); });
     expect(readProject).not.toHaveBeenCalled();
@@ -275,7 +275,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
     it("asks before opening any dialog and does NOT attempt a read; declining does nothing", async () => {
       vi.mocked(pathState).mockResolvedValue("missing");
       vi.mocked(askConfirm).mockResolvedValue(false);
-      useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/workspace.dwk");
+      useRecentProjects.getState().pushRecentProject("project.dwk", "/p/workspace.dwk");
       renderHook(() => useRecentProjectsCommands());
       await act(async () => { action("recent-project-/p/workspace.dwk").run(); });
       expect(readProject).not.toHaveBeenCalled();
@@ -288,7 +288,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
       vi.mocked(pathState).mockResolvedValue("missing");
       vi.mocked(askConfirm).mockResolvedValue(true);
       vi.mocked(openProject).mockResolvedValue(CANCELLED);
-      useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/old/workspace.dwk");
+      useRecentProjects.getState().pushRecentProject("project.dwk", "/p/old/workspace.dwk");
       renderHook(() => useRecentProjectsCommands());
       await act(async () => { action("recent-project-/p/old/workspace.dwk").run(); });
       expect(openProject).toHaveBeenCalledWith("/p/old");
@@ -301,7 +301,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
       vi.mocked(pathState).mockResolvedValue("missing");
       vi.mocked(askConfirm).mockResolvedValue(true);
       vi.mocked(openProject).mockResolvedValue({ path: "/p/new/renamed.dwk", content: WS });
-      useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/old/workspace.dwk");
+      useRecentProjects.getState().pushRecentProject("project.dwk", "/p/old/workspace.dwk");
       renderHook(() => useRecentProjectsCommands());
       await act(async () => { action("recent-project-/p/old/workspace.dwk").run(); });
       expect(useApp.getState().currentProject).toEqual({ name: "renamed.dwk", path: "/p/new/renamed.dwk" });
@@ -312,7 +312,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
     it("invalid: same locate offer, with its own explanation", async () => {
       vi.mocked(pathState).mockResolvedValue("invalid");
       vi.mocked(askConfirm).mockResolvedValue(false);
-      useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/workspace.dwk");
+      useRecentProjects.getState().pushRecentProject("project.dwk", "/p/workspace.dwk");
       renderHook(() => useRecentProjectsCommands());
       await act(async () => { action("recent-project-/p/workspace.dwk").run(); });
       expect(askConfirm).toHaveBeenCalledWith(expect.any(String), expect.stringMatching(/not usable/), "Locate…");
@@ -324,7 +324,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
       vi.mocked(askConfirm).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
       vi.mocked(openProject).mockResolvedValue({ path: "/p/new/renamed.dwk", content: WS });
       useApp.setState({ datasets: [{ id: "a", name: "a.dat", data: { time: [0], values: [[1]], labels: ["y"], units: [""], metadata: {} } }] });
-      useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/old/workspace.dwk");
+      useRecentProjects.getState().pushRecentProject("project.dwk", "/p/old/workspace.dwk");
       renderHook(() => useRecentProjectsCommands());
       await act(async () => { action("recent-project-/p/old/workspace.dwk").run(); });
       expect(askConfirm).toHaveBeenCalledTimes(2);
@@ -341,11 +341,11 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
       vi.mocked(pathState).mockResolvedValue("ok");
       vi.mocked(readProject).mockResolvedValue(null);
       vi.mocked(openProject).mockResolvedValue({ path: "/p/workspace.dwk", content: WS });
-      useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/workspace.dwk");
+      useRecentProjects.getState().pushRecentProject("project.dwk", "/p/workspace.dwk");
       renderHook(() => useRecentProjectsCommands());
       await act(async () => { action("recent-project-/p/workspace.dwk").run(); });
       expect(openProject).toHaveBeenCalledWith("/p");
-      expect(useApp.getState().currentProject).toEqual({ name: "workspace.dwk", path: "/p/workspace.dwk" });
+      expect(useApp.getState().currentProject).toEqual({ name: "project.dwk", path: "/p/workspace.dwk" });
       expect(useRecentProjects.getState().recentProjects).toHaveLength(1);
       expect(useToasts.getState().toasts.some((t) => /could not be reopened/.test(t.msg))).toBe(false);
     });
@@ -365,7 +365,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
       vi.mocked(pathState).mockResolvedValue("ok");
       vi.mocked(readProject).mockResolvedValue(null);
       vi.mocked(openProject).mockResolvedValue(CANCELLED);
-      useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/workspace.dwk");
+      useRecentProjects.getState().pushRecentProject("project.dwk", "/p/workspace.dwk");
       renderHook(() => useRecentProjectsCommands());
       await act(async () => { action("recent-project-/p/workspace.dwk").run(); });
       expect(useToasts.getState().toasts).toHaveLength(0);
@@ -376,7 +376,7 @@ describe("useRecentProjectsCommands — reopening an entry", () => {
       vi.mocked(pathState).mockResolvedValue("ok");
       vi.mocked(readProject).mockResolvedValue(null);
       vi.mocked(openProject).mockResolvedValue(null);
-      useRecentProjects.getState().pushRecentProject("workspace.dwk", "/p/workspace.dwk");
+      useRecentProjects.getState().pushRecentProject("project.dwk", "/p/workspace.dwk");
       renderHook(() => useRecentProjectsCommands());
       await act(async () => { action("recent-project-/p/workspace.dwk").run(); });
       expect(useToasts.getState().toasts.some((t) => /could not be reopened/.test(t.msg))).toBe(true);

@@ -91,7 +91,7 @@ function saveFocusedFigureAs(): void {
  *  PlotViewport (SnapshotPlotWindow), which cannot represent those canvases. */
 export const SNAPSHOT_ALT_MODE_REASON =
   "Snapshot to New Window only freezes a single XY plot, not a polar, stats, stacked, faceted or broken-axis view.";
-const SNAPSHOT_EMPTY_REASON = "Nothing to snapshot: show a plot on the Plot tab first.";
+const SNAPSHOT_EMPTY_REASON = "Nothing to snapshot: show a graph on the Plot tab first.";
 
 /** Snapshot to New Window (item 11): freeze the focused window's CURRENT
  *  composed display payload — read from the PlotStage seam
@@ -225,14 +225,15 @@ export function useWindowCommands(): void {
       {
         id: "figure-save",
         group: "File",
-        label: "Save editable figure",
+        label: "Save figure",
         ...FIGURE_NEEDS,
         run: saveFocusedFigure,
       },
       {
         id: "figure-save-as",
         group: "File",
-        label: "Save editable figure as…",
+        label: "Save figure as…",
+        opensDialog: true,
         ...FIGURE_NEEDS,
         run: saveFocusedFigureAs,
       },
@@ -240,6 +241,7 @@ export function useWindowCommands(): void {
         id: "figure-save-recipe",
         group: "File",
         label: "Save as plot recipe…",
+        opensDialog: true,
         ...FIGURE_NEEDS,
         // Dynamic import (bundle-size budget, MAIN_PLAN #29): this command
         // only ever runs after an explicit user gesture, so its
@@ -322,7 +324,7 @@ export function useWindowCommands(): void {
       {
         id: "window-focus-next",
         group: "Window",
-        label: "Focus next window",
+        label: "Next window",
         shortcut: "⌃Tab",
         ...FOCUS_NEEDS,
         run: () => cycleFocus(1),
@@ -330,7 +332,7 @@ export function useWindowCommands(): void {
       {
         id: "window-focus-prev",
         group: "Window",
-        label: "Focus previous window",
+        label: "Previous window",
         shortcut: "⌃⇧Tab",
         ...FOCUS_NEEDS,
         run: () => cycleFocus(-1),

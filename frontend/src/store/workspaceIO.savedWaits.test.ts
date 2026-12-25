@@ -121,7 +121,7 @@ beforeEach(() => {
 afterEach(() => setShell(null));
 
 describe("another project is opened while a Save As is still waiting", () => {
-  const CANCELLED_MSG = "save cancelled — the workspace was replaced or cleared before a.dwk was written";
+  const CANCELLED_MSG = "save cancelled — the project was replaced or cleared before a.dwk was written";
 
   it("during the drive check: no dialog opens", async () => {
     const shell = bridge();
@@ -196,7 +196,7 @@ describe("giving an old lock back does not hold up 'saved'", () => {
     const release = held();
     shell.hold.release.set(A.path, release);
     await state().saveWorkspaceToFile();
-    expect(state().status).toBe(`saved workspace to ${X.path} — 1 dataset`);
+    expect(state().status).toBe(`saved project to ${X.path} — 1 dataset`);
     expect(state().currentProject).toEqual(X);
     expect(state().projectDirty).toBe(false);
     expect(useProjectLock.getState()).toMatchObject({ path: X.path, status: "held-by-me" });
@@ -217,7 +217,7 @@ describe("giving an old lock back does not hold up 'saved'", () => {
     release.give(undefined);
     await back;
     expect(state().currentProject).toEqual(A);
-    expect(state().status).toBe(`saved workspace to ${A.path} — 1 dataset`);
+    expect(state().status).toBe(`saved project to ${A.path} — 1 dataset`);
     await settle();
     expect(shell.locks.has(A.path)).toBe(true);
     expect(useProjectLock.getState()).toMatchObject({ path: A.path, status: "held-by-me" });
@@ -231,7 +231,7 @@ describe("giving an old lock back does not hold up 'saved'", () => {
     const first = state().saveWorkspace();
     await vi.waitFor(() => expect(shell.calls).toContain(`write ${A.path}`), PATIENCE);
     await state().saveWorkspaceToFile();
-    expect(state().status).toBe(`saved workspace to ${X.path} — 1 dataset`);
+    expect(state().status).toBe(`saved project to ${X.path} — 1 dataset`);
     expect(state().currentProject).toEqual(X);
     expect(shell.locks.has(A.path)).toBe(true); // the running write still needs it
     // Ctrl+S on the new file does not queue behind the old one.
@@ -306,7 +306,7 @@ describe("Save As after the project's folder was deleted", () => {
     shell.locks.delete(A.path); // the lock file went with the folder
     shell.chosen.path = A.path;
     await state().saveWorkspaceToFile();
-    expect(state().status).toBe(`saved workspace to ${A.path} — 1 dataset`);
+    expect(state().status).toBe(`saved project to ${A.path} — 1 dataset`);
     expect(state().projectDirty).toBe(false);
     expect(useProjectLock.getState()).toMatchObject({ path: A.path, status: "held-by-me" });
   });
@@ -337,7 +337,7 @@ describe("the drive note stays while any step of the command waits for the drive
     stop();
     read.give(null);
     await saving;
-    expect(status()).toBe(`saved workspace to ${A.path} — 1 dataset`);
+    expect(status()).toBe(`saved project to ${A.path} — 1 dataset`);
   });
 
   it("taking the lock after an open says it too", async () => {
@@ -384,7 +384,7 @@ describe("a second Ctrl+S is still waiting when the project is replaced", () => 
     await done;
     expect(shell.api.write_project_file).toHaveBeenCalledTimes(1);
     expect(status()).toBe(
-      "the earlier save of a.dwk finished, but the changes made after it were not saved: the workspace was replaced or cleared first",
+      "the earlier save of a.dwk finished, but the changes made after it were not saved: the project was replaced or cleared first",
     );
     expect(statusTitle(status())).toContain(A.path);
     expect(useToasts.getState().toasts.some((t) => t.msg === status() && t.kind === "danger")).toBe(true);
@@ -424,6 +424,6 @@ describe("Save As waiting on the chosen file's lock", () => {
     await shows(CHECKING_DRIVE);
     read.give(null);
     await saving;
-    expect(status()).toBe(`saved workspace to ${X.path} — 1 dataset`);
+    expect(status()).toBe(`saved project to ${X.path} — 1 dataset`);
   });
 });

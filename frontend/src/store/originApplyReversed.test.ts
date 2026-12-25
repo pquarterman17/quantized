@@ -192,7 +192,7 @@ describe("a cross-book double-Y pair", () => {
   });
 });
 
-describe("a spatial page keeps each panel's own pair and starts the plot-level flags forward", () => {
+describe("a spatial page keeps each panel's own pair and starts the graph-level flags forward", () => {
   it("a previous reversed single plot does not leak its flags into the panels", () => {
     apply([layer("L1", 1, ["B1"], { ...REV_X, ...REV_Y })]);
     expect(useApp.getState().xReversed).toBe(true);

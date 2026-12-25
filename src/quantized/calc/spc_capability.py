@@ -45,7 +45,7 @@ def _within_sigma(g: np.ndarray | None, x: np.ndarray, method: str) -> tuple[flo
     if g is not None:
         n = g.shape[1]
         if method == "sd":
-            return float(g.std(axis=1, ddof=1).mean() / K.c4(n)), f"S-bar / c4 (subgroup size {n})"
+            return float(K.row_std(g).mean() / K.c4(n)), f"S-bar / c4 (subgroup size {n})"
         if method != "range":
             raise ValueError("sigma_method must be 'range' or 'sd'")
         return float(
@@ -126,7 +126,7 @@ def process_capability(
         raise ValueError(f"need at least {MIN_N} observations")
     n = len(x)
     mean = float(x.mean())
-    s_overall = float(x.std(ddof=1))
+    s_overall = float(K.row_std(x[None, :])[0])
     s_within, within_method = _within_sigma(g, x, sigma_method)
     if not (s_overall > 0 and s_within > 0):
         raise ValueError("the data have no variation (sigma is 0), so capability is undefined")

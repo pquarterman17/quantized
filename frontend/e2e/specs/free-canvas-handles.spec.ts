@@ -17,8 +17,8 @@ async function openFreePage(page: Page) {
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dense-scatter.csv"));
   await waitForDatasetCount(page, 1);
-  await runPaletteCommand(page, "Multi-panel export");
-  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel export/) });
+  await runPaletteCommand(page, "Multi-panel figure");
+  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel figure/) });
   await expect(win).toBeVisible();
   await win.getByLabel("Placement").selectOption("free");
   const canvas = win.getByRole("group", { name: "Page layout" });

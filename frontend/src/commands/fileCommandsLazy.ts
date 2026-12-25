@@ -109,7 +109,7 @@ export async function runSendToOrigin(
     const { available } = await originComStatusFn();
     if (!available) {
       const msg =
-        "Origin COM unavailable (needs Windows + QZ_ORIGIN_COM=1 + a running Origin) — use Export Origin (.ogs) instead";
+        "Origin COM unavailable (needs Windows + QZ_ORIGIN_COM=1 + a running Origin) — use Export Origin script (.ogs) instead";
       s().setStatus(msg);
       toast(msg, "danger");
       return;
@@ -217,7 +217,7 @@ export async function runRemoveAll(s: StoreGet): Promise<void> {
   const subject =
     n > 0
       ? `${n === 1 ? "the dataset" : `all ${n} datasets`}, plus every folder, report, and imported figure`
-      : "every folder, workbook, report, page, and saved figure in this dataset-free session";
+      : "every folder, workbook, report, page, and saved figure in this dataset-free project";
   const ok = await askConfirm(
     "Delete everything?",
     `This deletes ${subject}. The items go to the Trash. Edit ▸ Undo brings them back while this delete is still in the undo history.`,
@@ -284,9 +284,9 @@ export async function runClearAutosave(s: StoreGet): Promise<void> {
   );
   if (!ok) return;
   const failed = await clearAutosave();
-  if (failed === null) return s().setStatus("autosaved workspace cleared (current library unchanged)");
-  s().setStatus(`couldn't clear the autosaved workspace — ${failed}`, "danger");
-  toast(`couldn't clear the autosaved workspace — ${failed}`, "danger");
+  if (failed === null) return s().setStatus("autosaved project cleared (current library unchanged)");
+  s().setStatus(`couldn't clear the autosaved project — ${failed}`, "danger");
+  toast(`couldn't clear the autosaved project — ${failed}`, "danger");
 }
 
 type Native = Parameters<typeof replaceWorkspace>[2];
@@ -297,7 +297,7 @@ export async function confirmReplaceWorkspace(s: StoreGet, ws: LoadedWorkspace, 
     if (!(ok && replaceWorkspace(s, ws, native))) declineProjectRead(native?.path);
   };
   if (!needsReplaceConfirm(s)) return load(true);
-  void askConfirm("Replace the current workspace?", replaceConfirmMessage(s().datasets.length), "Replace", true).then(load);
+  void askConfirm("Replace the current project?", replaceConfirmMessage(s().datasets.length), "Replace", true).then(load);
 }
 
 /** "Open without layout…": the same flow through replaceWorkspaceSafely. */
@@ -307,7 +307,7 @@ export async function confirmReplaceWorkspaceSafely(s: StoreGet, ws: LoadedWorks
   };
   if (!needsReplaceConfirm(s)) return load(true);
   const extra = skipLayoutNote(s().layoutMode === "windows");
-  void askConfirm("Replace the current workspace?", replaceConfirmMessage(s().datasets.length, extra), "Replace", true).then(load);
+  void askConfirm("Replace the current project?", replaceConfirmMessage(s().datasets.length, extra), "Replace", true).then(load);
 }
 
 /** "Append workspace (.dwk)…": merge, and record the Recent Projects entry at the merge. */

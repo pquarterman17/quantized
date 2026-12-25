@@ -189,7 +189,7 @@ describe("clustering result book", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Start rows" }), { target: { value: "1, 4, 7" } });
     fireEvent.click(screen.getByRole("button", { name: "Run" }));
     await screen.findByText(/started from your centres/);
-    expect(screen.getByRole("button", { name: "Send to report: Clusters" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add to report: Clusters" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Save result" }));
     await waitFor(() => expect(useApp.getState().analysisResults).toHaveLength(1));
     return useApp.getState().analysisResults[0]!;
@@ -208,7 +208,7 @@ describe("clustering result book", () => {
     expect(saved.tables![2]!.rows[3]).toEqual([4, 2]);
     expect(screen.getByRole("button", { name: "Save result" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Save result" })).toHaveAttribute("title", "This clustering result is already saved.");
-    expect(screen.getByRole("button", { name: "Send to report: Clusters" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add to report: Clusters" })).toBeEnabled();
     expect(clusterRecipe(saved)).toMatchObject({ tool: "kmeans", columns: [0, 1, 2], options: { start: "rows", startRows: "1, 4, 7", k: 3 } });
   });
 

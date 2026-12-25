@@ -96,7 +96,7 @@ describe("parseWorkspaceFile — fallback path (no Worker)", () => {
   it("rejects with the same message parseWorkspace throws on the wrong format", async () => {
     const bad = JSON.stringify({ format: "something-else", version: 1, datasets: [] });
     await expect(parseWorkspaceFile(fakeFile(bad), VIEWPORT)).rejects.toThrow(
-      "not a quantized workspace (.dwk) file",
+      "not a quantized project (.dwk) file",
     );
   });
 });
@@ -124,7 +124,7 @@ describe("parseWorkspaceFile — worker path (Worker available)", () => {
     useFakeWorker();
     const bad = JSON.stringify({ format: "something-else", version: 1, datasets: [] });
     await expect(parseWorkspaceFile(fakeFile(bad), VIEWPORT)).rejects.toThrow(
-      "not a quantized workspace (.dwk) file",
+      "not a quantized project (.dwk) file",
     );
   });
 

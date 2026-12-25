@@ -75,6 +75,7 @@ def test_auto_turns_labels_upright_when_the_slots_are_too_narrow_for_45() -> Non
     assert {t.get_rotation() for t in ax.get_xticklabels()} == {90.0}
 
 
+@pytest.mark.usefixtures("shipped_mpl_defaults")
 def test_auto_wraps_when_every_wrapped_line_fits() -> None:
     labels = ["Anneal temperature 450 C", "Anneal temperature 500 C"]
     ax = _axis((3, 3), 2)

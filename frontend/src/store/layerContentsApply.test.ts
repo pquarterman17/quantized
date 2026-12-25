@@ -1,4 +1,4 @@
-// Gap audit 3 N1: Layer Contents removes, reorders, re-binds and adds curves
+// Gap audit 3 N1: Graph data removes, reorders, re-binds and adds curves
 // of a live graph as ONE undo step; every per-curve setting follows its curve,
 // a re-bind never lands on a column the user did not pick, and Undo restores
 // the graph exactly.
@@ -39,7 +39,7 @@ beforeEach(async () => {
   });
 });
 
-describe("Layer Contents apply", () => {
+describe("Graph data apply", () => {
   it("removes and reorders curves; styles, labels and hidden state follow; one undo step", () => {
     const rows = layerRowsOf(graph().linkedCurves!);
     // Draft: c, a  (b removed)
@@ -117,7 +117,7 @@ describe("Layer Contents apply", () => {
   });
 });
 
-describe("Layer Contents review fixes (gap audit 3 N1)", () => {
+describe("Graph data review fixes (gap audit 3 N1)", () => {
   const roles = () => graph().data.metadata.error_roles;
   const pair = (channel: number, target: number) => ({ channel, target, axis: "y", side: "both" });
 
@@ -165,6 +165,6 @@ describe("Layer Contents review fixes (gap audit 3 N1)", () => {
     appendCurvesTo(graph().id, [newCurve(c, null, 1)]); // the graph moves on
     expect(applyLayerContents(graph().id, [rows[1], rows[0]], drafted)).toBe(false);
     expect(curveIds()).toEqual(["a0", "b0", "c0", "c1"]);
-    expect(useToasts.getState().toasts.map((t) => t.msg).join(" ")).toMatch(/changed while Layer Contents was open/);
+    expect(useToasts.getState().toasts.map((t) => t.msg).join(" ")).toMatch(/changed while Graph data was open/);
   });
 });

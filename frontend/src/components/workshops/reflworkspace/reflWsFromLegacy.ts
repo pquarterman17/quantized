@@ -29,7 +29,7 @@ import { SECOND, FRACTION, type MixtureModel } from "../reflectivity/reflMixture
 import { stackToModelLayers } from "../reflectivity/reflStackSeed";
 import { parseSlabs } from "../reflectivity/reflSlabsImport";
 import { defaultLayerName, type ModelLayer, type Radiation } from "../reflectivity/reflModelTypes";
-import { mixtureDefaultTies, remapConstraints } from "./reflWsLayerOps";
+import { mixtureDefaultTies, relayer } from "./reflWsLayerOps";
 import { wireNames } from "./reflWsCompile";
 import type { Dataset } from "../../../lib/types";
 
@@ -179,8 +179,7 @@ export function withSldLayer(model: WsModel, sld: number): WsModel {
   };
   const layers = [...model.layers.slice(0, at), film, model.layers[at]];
   // The new row sits before the substrate: constraints that name the substrate by position follow it.
-  const constraints = remapConstraints(model.constraints, (i) => (i >= at ? i + 1 : i));
-  return { ...model, layers, constraints };
+  return relayer(model, { ...model, layers });
 }
 
 /** A saved fit as a model: a version 2 record carries its model; a version 1

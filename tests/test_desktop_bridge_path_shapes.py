@@ -202,7 +202,7 @@ def test_declared_source_uses_filesystem_identity_for_unicode_spellings(tmp_path
     f_nfc = tmp_path / composed
     f_nfc.write_text("nfc", encoding="utf-8")
     api = DesktopApi()
-    project = tmp_path / "workspace.dwk"
+    project = tmp_path / "project.dwk"
     project.write_text(_workspace_json_declaring(str(f_nfc)), encoding="utf-8")
     api.attach(FakeWindow([str(project)]))
     api.open_project_file()
@@ -240,7 +240,7 @@ def test_nfc_nfd_alias_is_guarded_on_a_normalization_insensitive_filesystem(
     if not aliases_same_file:
         pytest.skip("this filesystem treats NFC and NFD names as distinct")
 
-    project = tmp_path / "workspace.dwk"
+    project = tmp_path / "project.dwk"
     project.write_text(_workspace_json_declaring(str(raw)), encoding="utf-8")
     api = DesktopApi()
     api.attach(FakeWindow([str(project)]))
@@ -609,7 +609,7 @@ def test_write_project_file_refuses_cleanly_when_the_directory_vanishes_after_co
     else, and never raise into the js_api boundary."""
     sub = tmp_path / "share_mount" / "project"
     sub.mkdir(parents=True)
-    dest = sub / "workspace.dwk"
+    dest = sub / "project.dwk"
     api = DesktopApi()
     path = _grant_write(api, dest)
     # The "share" (share_mount) is removed entirely -- exactly what an
@@ -665,7 +665,7 @@ def test_save_dialog_refuses_a_hardlinked_alias_of_the_open_projects_source(
     os.link(raw, alias)  # SAME inode, a second directory entry
     assert os.stat(raw).st_ino == os.stat(alias).st_ino
 
-    project = tmp_path / "workspace.dwk"
+    project = tmp_path / "project.dwk"
     project.write_text(_workspace_json_declaring(str(raw)), encoding="utf-8")
     api = DesktopApi()
     api.attach(FakeWindow([str(project)]))
@@ -691,7 +691,7 @@ def test_write_refuses_a_hardlinked_alias_declared_only_by_the_payload(tmp_path:
 
     out = DesktopApi().write_project_file(granted, _workspace_json_declaring(str(raw)))
     assert out["ok"] is False
-    assert "data source of this workspace" in out["error"]
+    assert "data source of this project" in out["error"]
     assert raw.read_text(encoding="utf-8") == "T,M\n1,10\n"
 
 
@@ -748,7 +748,7 @@ def test_unrelated_hardlinked_destination_remains_a_valid_project_save(tmp_path:
     raw.write_text("source", encoding="utf-8")
     unrelated = tmp_path / "unrelated.bin"
     unrelated.write_text("unrelated", encoding="utf-8")
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     os.link(unrelated, dest)
     assert os.stat(unrelated).st_ino == os.stat(dest).st_ino
 
@@ -767,7 +767,7 @@ def test_unreachable_source_resolution_does_not_block_an_ordinary_destination(
 ) -> None:
     """Offline-source errors keep the normal save path's skip-on-error rule."""
     source = tmp_path / "offline.csv"
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     dest.write_text("old project", encoding="utf-8")
     resolved_dest = os.path.realpath(str(dest))
     payload = {"datasets": [{"source": {"kind": "path", "path": str(source)}}]}
@@ -788,7 +788,7 @@ def test_missing_source_is_skipped_but_an_unexpected_identity_error_fails_closed
 ) -> None:
     unrelated = tmp_path / "unrelated.bin"
     unrelated.write_text("unrelated", encoding="utf-8")
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     os.link(unrelated, dest)
     missing = tmp_path / "offline.csv"
     payload = {"datasets": [{"source": {"kind": "path", "path": str(missing)}}]}

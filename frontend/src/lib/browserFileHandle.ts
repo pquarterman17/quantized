@@ -1,6 +1,6 @@
 // Browser "Save in place" through the File System Access API (audit-6 lane O,
 // P11/B9). A plain browser tab cannot learn a durable path, so before this
-// module every Save downloaded a fresh `workspace.dwk`. Where the API exists
+// module every Save downloaded a fresh generic file. Where the API exists
 // (Chromium), the first Save As picks a file handle and keeps it, and every
 // later Ctrl+S overwrites THAT file. Firefox / Safari have no
 // `showSaveFilePicker`: callers fall back to the download, unchanged.
@@ -86,10 +86,10 @@ export const canPickSaveFile = (): boolean => typeof picker() === "function";
 export const hasSaveHandle = (): boolean => held !== null;
 
 /** The file name a Save As / download should offer: the kept handle's own name,
- *  else the opened workspace's, else the project's, else `workspace.dwk`. */
+ *  else the opened workspace's, else the project's, else `project.dwk`. */
 export function defaultSaveName(projectName?: string | null): string {
   const named = openedName && openedName.epoch === liveEpoch() ? openedName.name : null;
-  const base = held?.handle.name ?? named ?? projectName ?? "workspace";
+  const base = held?.handle.name ?? named ?? projectName ?? "project";
   return /\.(dwk|json)$/i.test(base) ? base : `${base}.dwk`;
 }
 
@@ -187,7 +187,7 @@ export async function saveAsPicked(
     try {
       handle = await pick({
         suggestedName: defaultSaveName(projectName),
-        types: [{ description: "Quantized workspace", accept: { "application/json": [".dwk"] } }],
+        types: [{ description: "Quantized project", accept: { "application/json": [".dwk"] } }],
         excludeAcceptAllOption: true,
       });
     } catch (e) {
@@ -222,7 +222,7 @@ export async function checkHandle(): Promise<Extract<BrowserSave, { kind: "stale
   };
   // A different document (Open, restore, Remove all, or an undo across one): never write it
   // into this file. Undoing back to the saved document makes the epochs match again.
-  if (cur.epoch !== useApp.getState().docEpoch) return drop(`the workspace changed since ${handle.name} was chosen`, false);
+  if (cur.epoch !== useApp.getState().docEpoch) return drop(`the project changed since ${handle.name} was chosen`, false);
   try {
     let perm = (await handle.queryPermission?.({ mode: "readwrite" })) ?? "granted";
     if (perm !== "granted") perm = (await handle.requestPermission?.({ mode: "readwrite" })) ?? "denied";

@@ -2,7 +2,7 @@
 // export view (the Publication preview); pick a format, press its one primary
 // Export button, read back the request and the downloaded file, close.
 // Specs that verify "what the export carries" go through here so they cover
-// the path users actually take; `"Export figure (quick dialog)…"` is the
+// the path users actually take; `"Quick export figure…"` is the
 // power-user dialog and keeps its own coverage.
 
 import { readFile } from "node:fs/promises";

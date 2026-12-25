@@ -170,7 +170,7 @@ function replaceWorkspaceImpl(s: StoreGet, ws: LoadedWorkspace, native: ProjectI
   // belong to a workspace that is gone. Over real content (or under older
   // steps) the entry stays, the safety net for an accidental replace, and its
   // Undo says so with a Redo toast (store/projectFollowsHistory).
-  if (hasWorkspaceContent(s) || s().history.length > 0) s().recordHistory(skipLayout ? "open workspace without layout" : "open workspace");
+  if (hasWorkspaceContent(s) || s().history.length > 0) s().recordHistory(skipLayout ? "open project without layout" : "open project");
   else if (s().future.length) useApp.setState({ future: [] });
   // C1 (review F4): an open relink panel refers to the OUTGOING project's
   // datasets, and the backend independently revokes its directory grants at
@@ -274,7 +274,7 @@ export function replaceConfirmMessage(n: number, extra = ""): string {
   const subject =
     n > 0
       ? `the ${n} dataset${plural(n)} currently loaded, plus every folder, report and saved figure`
-      : `the current session's folders, workbooks, and saved figures, reports, and pages`;
+      : `the current project's folders, workbooks, and saved figures, reports, and pages`;
   const name = waitingSave(useApp.getState().docEpoch);
   const pending = name ? ` A second save of ${name} is still waiting for the first: replacing before it is written loses the changes made since.` : "";
   return `Opening this file discards ${subject}.${extra}${pending} Save your work first if you need it.`;

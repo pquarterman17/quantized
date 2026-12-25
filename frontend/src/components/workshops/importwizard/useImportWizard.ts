@@ -1,4 +1,4 @@
-// Import wizard (ORIGIN_GAP_PLAN #40) — state hook. Reads a picked file's text
+// Import with options (ORIGIN_GAP_PLAN #40) — state hook. Reads a picked file's text
 // client-side (never uploaded until Import), asks the backend to guess starting
 // settings, then re-previews (debounced) on every settings edit — delimiter,
 // header/units/data-start lines, and per-column name/unit/role. "Import" parses
@@ -396,7 +396,7 @@ export function useImportWizard(): ImportWizardState {
       addDataset({ id, name: file.name, data: coded.data, ...(coded.columnProps ? { columnProps: coded.columnProps } : {}), ...(errorRoles.length ? { errorRoles } : {}) });
       pushRecent(file.name, file.size);
       rememberImport(settings); // Preferences ▸ General (opt-in)
-      setStatus(`imported ${file.name} via Import wizard${coded.missing ? ` — ${coded.missing} cell${coded.missing === 1 ? "" : "s"} missing by the code` : ""}`);
+      setStatus(`imported ${file.name} via Import with options${coded.missing ? ` — ${coded.missing} cell${coded.missing === 1 ? "" : "s"} missing by the code` : ""}`);
       toast(`imported ${file.name}`, "ok");
       notifyParserNotes([{ name: file.name, notes: parserNotes(data) }]);
       setImported(true);

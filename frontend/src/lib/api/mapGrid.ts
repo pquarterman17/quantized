@@ -38,6 +38,8 @@ export interface ExtractRequest {
   maps: { name: string; dataset: DataStruct }[];
   x: number;
   y: number;
+  /** Tabulate maps whose axis or value units differ (refused otherwise). */
+  allow_mismatch?: boolean;
 }
 
 export const gridXyz = (body: GridRequest, signal?: AbortSignal): Promise<DataStruct> =>

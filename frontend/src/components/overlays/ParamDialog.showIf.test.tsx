@@ -35,3 +35,21 @@ describe("ParamField.showIf", () => {
     expect(await p).toEqual({ mode: "Plain", depth: 7, note: "" }); // hidden, and still there
   });
 });
+
+describe("ParamField.disabledIf", () => {
+  it("greys the field while the named answer holds, and still returns its value", async () => {
+    render(<ParamDialog />);
+    let p!: Promise<ParamValues | null>;
+    act(() => {
+      p = askParams("Out", [
+        { key: "fmt", label: "Format", type: "select", default: "pdf", options: ["pdf", "png"] },
+        { key: "dpi", label: "DPI", type: "number", default: 300, disabledIf: { key: "fmt", is: ["pdf"] } },
+      ], { confirmLabel: "Go" });
+    });
+    expect((screen.getByLabelText("DPI") as HTMLInputElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Format"), { target: { value: "png" } });
+    expect((screen.getByLabelText("DPI") as HTMLInputElement).disabled).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Go" }));
+    expect(await p).toEqual({ fmt: "png", dpi: 300 });
+  });
+});

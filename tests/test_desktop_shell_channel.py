@@ -232,7 +232,7 @@ def test_dialog_request_shape_and_filters(make_shell: Any, tmp_path: Path) -> No
     assert (saved["kind"], saved["title"], saved["multiple"]) == ("save", "Save As", False)
     assert (saved["directory"], saved["filename"]) == ("", "w\u00f6rk.dwk")
     assert saved["filters"][0] == {
-        "name": "Quantized workspaces",
+        "name": "Quantized projects",
         "extensions": ["dwk", "json"],
     }
     assert (folder["kind"], folder["directory"], folder["filters"]) == ("folder", "", [])

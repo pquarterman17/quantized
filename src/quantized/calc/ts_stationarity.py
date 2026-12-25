@@ -6,7 +6,9 @@ J. Econometrics 54 (1992) 159-178: residuals e_t of a regression on a constant
 partial sums S_t, statistic eta = sum(S_t^2) / (n^2 s^2(l)) with the Bartlett
 long-run variance s^2(l). Critical values are the paper's Table 1; the p-value
 is linear interpolation between them and is only a bound outside 0.01..0.10
-(reported via ``p_bound``). The automatic lag is the Hobijn, Franses & Ooms
+(reported via ``p_bound``); the verdict treats it as that bound, so an
+alpha outside 0.01..0.10 on the open side is "undetermined", never a rejection
+or an acceptance read off the capped number. The automatic lag is the Hobijn, Franses & Ooms
 (2004, Statistica Neerlandica 58, 483) data-dependent bandwidth, as used by
 statsmodels ``kpss(nlags="auto")``; ``"legacy"`` is ceil(12 (n/100)^(1/4)).
 
@@ -159,10 +161,36 @@ def stationarity(
     return out
 
 
+def _kpss_rejects(kpss: dict[str, Any], alpha: float) -> bool | None:
+    """Whether KPSS rejects at ``alpha``; ``None`` when the table cannot say.
+
+    The p-value is only bracketed outside the published table (0.01..0.10):
+    ``p_bound`` "less" means p < 0.01, "greater" means p > 0.10. Such a bound
+    decides the test only when ``alpha`` is on the far side of it.
+    """
+    p = float(kpss["p_value"])
+    if kpss["p_bound"] == "less":
+        return True if alpha >= p else None
+    if kpss["p_bound"] == "greater":
+        return False if alpha <= p else None
+    return p < alpha
+
+
+def _kpss_open(kpss: dict[str, Any], alpha: float) -> str:
+    side = "below" if kpss["p_bound"] == "less" else "above"
+    return (
+        f"the KPSS p-value is only known to be {side} {kpss['p_value']:g} (its published "
+        f"table ends there), so it cannot be compared with alpha = {alpha:g}"
+    )
+
+
 def _verdict(adf: dict[str, Any] | None, kpss: dict[str, Any] | None, alpha: float) -> str:
     adf_stat = adf is not None and adf["p_value"] < alpha  # rejects unit root
-    kpss_non = kpss is not None and kpss["p_value"] < alpha  # rejects stationarity
+    kpss_non = None if kpss is None else _kpss_rejects(kpss, alpha)  # rejects stationarity
     if adf and kpss:
+        if kpss_non is None:
+            adf_text = "rejects a unit root" if adf_stat else "cannot reject a unit root"
+            return f"undetermined: {_kpss_open(kpss, alpha)}; ADF {adf_text}"
         if adf_stat and not kpss_non:
             return "stationary: ADF rejects a unit root and KPSS does not reject stationarity"
         if not adf_stat and kpss_non:
@@ -175,4 +203,6 @@ def _verdict(adf: dict[str, Any] | None, kpss: dict[str, Any] | None, alpha: flo
             "stationary (ADF rejects a unit root)" if adf_stat else "unit root not rejected by ADF"
         )
     assert kpss is not None
+    if kpss_non is None:
+        return f"undetermined: {_kpss_open(kpss, alpha)}"
     return "stationarity rejected by KPSS" if kpss_non else "stationarity not rejected by KPSS"

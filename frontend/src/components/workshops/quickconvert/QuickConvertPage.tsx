@@ -12,7 +12,7 @@ import QuickConvertView from "./QuickConvertView";
 
 export default function QuickConvertPage() {
   useEffect(() => {
-    document.title = "Quick convert";
+    document.title = "Convert files";
   }, []);
   // In a desktop window, closing asks while a conversion runs (lib/closeGuard.ts).
   useEffect(() => {
@@ -34,7 +34,7 @@ export default function QuickConvertPage() {
       <a className="qzk-qc-back" href="/">
         ← Back to Quantized
       </a>
-      <h1>Quick convert</h1>
+      <h1>Convert files</h1>
       <p className="qzk-qc-dim">Convert data files to CSV, Excel, HDF5 and more, without opening the full app.</p>
       <QuickConvertView prefill />
     </main>

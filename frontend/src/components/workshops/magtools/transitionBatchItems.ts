@@ -48,6 +48,8 @@ export async function transitionBatchItem(
     const r = b?.results[0];
     if (!b || !r) { cells.push("", null, null); continue; }
     if (!r.ok) warnings.push(`${b.label}: ${r.reason}`);
+    // The row's own notes (a window too wide or too narrow, a better method) travel with its number.
+    else warnings.push(...(r.notes ?? []).map((n) => `${b.label}: ${n}`));
     cells.push(b.label, r.ok ? r.t ?? null : null, r.ok ? r.err ?? null : null);
     if (r.ok && width === null && r.width != null) width = r.width;
   }

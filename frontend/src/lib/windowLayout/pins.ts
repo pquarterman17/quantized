@@ -29,7 +29,7 @@ export type FollowSource =
   | { kind: "none"; mode: "plot"; reason: string }
   | { kind: "missing"; mode: "pinned"; pinned: string; reason: string };
 
-export const FOLLOW_NO_PLOT = "The focused plot shows no dataset; focus a plot window to see its analysis.";
+export const FOLLOW_NO_PLOT = "The focused graph shows no dataset; focus a graph window to see its analysis.";
 export const FOLLOW_PIN_GONE = "The pinned dataset was removed, so there is nothing to show until you unpin the window.";
 
 /** What a follow window shows: its pin, else the focused plot's dataset. A pin

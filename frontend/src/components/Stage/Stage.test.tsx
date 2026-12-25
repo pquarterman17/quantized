@@ -86,13 +86,13 @@ describe("Map tab visibility", () => {
     expect(screen.getByRole("tab", { name: "Workflow" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("shows the Analysis Center inside the selected Workflow stage", async () => {
+  it("shows All analyses inside the selected Workflow stage", async () => {
     useApp.setState({ stageTab: "analysis" });
     render(<Stage />);
     expect(await screen.findByRole("button", { name: "analysis-center" })).toBeInTheDocument();
-    // UX11 N13: Analyze > Analysis Center… names the tab it opens the same way.
-    expect(screen.getByRole("tab", { name: "Analysis Center" })).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("tabpanel", { name: "Analysis Center" })).toBeInTheDocument();
+    // UX11 N13: Analyze > All analyses… names the tab it opens the same way.
+    expect(screen.getByRole("tab", { name: "All analyses" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tabpanel", { name: "All analyses" })).toBeInTheDocument();
   });
 
   it("keeps the plot canvas mounted when a snapshot window clears activeId", () => {

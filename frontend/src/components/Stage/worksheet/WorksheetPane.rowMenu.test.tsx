@@ -70,7 +70,7 @@ describe("row-number gutter right-click menu", () => {
     expect(excluded()).toEqual([0, 3, 4, 5]);
   });
 
-  it("Use as row range sets the analysis row window and opens the Analysis Center on it", () => {
+  it("Use as row range sets the analysis row window and opens All analyses on it", () => {
     render(<WorksheetPane datasetId="d" />);
     fireEvent.click(gutter(1));
     fireEvent.click(gutter(3), { shiftKey: true });

@@ -69,7 +69,7 @@ export function UnsavedCloseDialog({ unsaved, name, jobs, onChoose }: CloseQuest
         tabIndex={-1}
         onMouseDown={(e) => e.stopPropagation()}
       >
-        <h2 id={titleId}>{unsaved ? `Save changes to ${name ?? "this workspace"}?` : "Close Quantized?"}</h2>
+        <h2 id={titleId}>{unsaved ? `Save changes to ${name ?? "this project"}?` : "Close Quantized?"}</h2>
         <div id={messageId}>
           {unsaved && <p>There are changes that have not been saved to a file.</p>}
           {line && <p aria-live="polite">{line}</p>}

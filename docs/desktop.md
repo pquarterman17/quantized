@@ -36,17 +36,17 @@ macOS Quit command, or **Update & Restart**) asks **Save changes to …?** with
 **Save**, **Don't save** and **Cancel** when:
 
 - a named project has changed since it was last saved; or
-- a workspace never saved to a file has changed since it was restored or
-  opened. Selecting another dataset or moving a plot window counts as a change.
+- a project never saved to a file has changed since it was restored or
+  opened. Selecting another dataset or moving a graph window counts as a change.
 
-**Save** is the ordinary Save (Save As for an unnamed workspace). If it fails or
+**Save** is the ordinary Save (Save As for an unnamed project). If it fails or
 you cancel its dialog, the app stays open. **Don't save** does what closing a
 browser tab does: the autosave is written and kept, so the next launch can still
 offer the unsaved work. The project file is not touched.
 
 Preferences ▸ General ▸ "Warn before closing with unsaved changes" turns the
 question off. It never appears for DiraCulator, for popped-out windows, on the
-loading screen, or with no dataset in an unnamed workspace (project notes typed
+loading screen, or with no dataset in an unnamed project (project notes typed
 there are not kept). `qz --desktop` asks the same question when its window is
 closed (no tray and no updater there).
 
@@ -125,7 +125,7 @@ figure uses the browser clipboard path, whatever `QZ_WIN_CLIPBOARD` says.
 
 ### Smoke test (owner, once, before making it default-on)
 
-With the flag set, open a dataset, right-click the plot and choose
+With the flag set, open a dataset, right-click the graph and choose
 **Copy figure**; the message must read "copied … as vector (SVG) + PNG".
 Paste into Microsoft 365 PowerPoint: the figure must arrive as a graphic that
 stays sharp at 400 % zoom and offers *Graphics Format ▸ Convert to Shape*.

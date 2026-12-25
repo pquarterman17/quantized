@@ -50,7 +50,7 @@ function rectsOverlap(
 }
 
 test.describe("Window arrange, tile, cascade, maximize/restore, and close", () => {
-  test("the visible Sheet shortcut reveals a side-by-side plot and worksheet workspace", async ({ page }) => {
+  test("the visible Sheet shortcut reveals a side-by-side plot and worksheet project", async ({ page }) => {
     await gotoApp(page);
     await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("linear-ramp.csv"));
     await waitForDatasetCount(page, 1);

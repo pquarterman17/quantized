@@ -123,7 +123,7 @@ describe("M2 the mode gives way before the dataset name", () => {
     expect(css).toMatch(/\.qzk-wl-data-mode \{ flex: 0 100 auto; min-width: 0;/);
     setup(dock(dock(emptyLayout(), "plot:w1", "centre"), "analysis", "right"));
     render(<LayoutHost />);
-    expect(screen.getByTestId("analysis-source").getAttribute("title")).toBe("two-peaks.csv · following the plot");
+    expect(screen.getByTestId("analysis-source").getAttribute("title")).toBe("two-peaks.csv · following the graph");
   });
 });
 
@@ -172,7 +172,7 @@ describe("M5 Escape in a floating Style window", () => {
   it("does not close it (a docked one never did)", async () => {
     setup(float(float(emptyLayout(), "plot:w1"), "style"));
     render(<LayoutHost />);
-    const frame = await screen.findByRole("dialog", { name: "Style" });
+    const frame = await screen.findByRole("dialog", { name: "Format" });
     const bar = frame.querySelector(".qzk-win-title") as HTMLElement;
     bar.focus();
     fireEvent.keyDown(bar, { key: "Escape" });
@@ -225,7 +225,7 @@ describe("m-3 focus after docking from the window menu", () => {
   it("the window's title bar takes focus where it lands", async () => {
     setup(dock(dock(emptyLayout(), "plot:w1", "centre"), "style", "right"));
     render(<LayoutHost />);
-    pickInWindow(screen.getByRole("region", { name: "Style" }), "Dock left");
+    pickInWindow(screen.getByRole("region", { name: "Format" }), "Dock left");
     await expect.poll(() => document.activeElement?.closest('[data-wl-window="style"]') !== null).toBe(true);
     expect(L().placements.style!.slot).toBe("left");
   });
@@ -235,7 +235,7 @@ describe("m-7 a pin to a removed dataset names it", () => {
   it("Analysis keeps the name it showed", async () => {
     setup(dock(dock(emptyLayout(), "plot:w1", "centre"), "analysis", "right"));
     render(<LayoutHost />);
-    fireEvent.click(await screen.findByRole("button", { name: /^Pin the Analysis window/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Pin the Analysis panel/ }));
     expect(screen.getByTestId("analysis-source").textContent).toBe("two-peaks.csv · pinned");
     act(() => useApp.setState({ datasets: [mk("d2", "other.csv")] }));
     expect(screen.getByTestId("analysis-source").textContent).toBe("two-peaks.csv · pinned, removed");
@@ -254,7 +254,7 @@ describe("m-4 / m-9 floating chrome and captions", () => {
     expect(css).toMatch(/font-size: max\(var\(--type-nano\), 10px\);/);
   });
 
-  it("the singleton windows and tools first float below a plot's title bar", () => {
+  it("the singleton windows and tools first float below a graph's title bar", () => {
     const layer = readFileSync(join(here, "FloatLayer.tsx"), "utf8");
     const tool = readFileSync(join(here, "FloatingTool.tsx"), "utf8");
     expect(layer).toContain("y={deskTop + PLOT_BAR_CLEAR}");

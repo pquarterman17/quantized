@@ -25,7 +25,7 @@ export default function TransitionBatch({ active, yKey, method, compare, window 
   const picked: TransitionMethod = method;
   const blocked = !active ? "Select a dataset first."
     : !channel ? "The selected response has no name, so other worksheets cannot be matched to it."
-      : plotXKey !== null ? "The batch reads each worksheet's own temperature axis; set the plot X to the worksheet's X axis first." : null;
+      : plotXKey !== null ? "The batch reads each worksheet's own temperature axis; set the graph X to the worksheet's X axis first." : null;
   const runItem = useCallback(async (dataset: Dataset) => {
     if (!channel) throw new Error("Pick a response first.");
     return transitionBatchItem(dataset, channel, picked, window);

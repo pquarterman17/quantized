@@ -72,6 +72,7 @@ def test_validate_overrides_tolerates_absent_shapes_key() -> None:
 # ── Arrow / line endpoints (data anchor, the default) ───────────────────
 
 
+@pytest.mark.usefixtures("shipped_mpl_defaults")
 def test_arrow_bbox_spans_its_two_data_coordinate_endpoints() -> None:
     fig, ax = _draw({"shapes": [{"kind": "arrow", "x1": 1, "y1": 2, "x2": 4, "y2": 8}]})
     arrows = _shape_patches(ax, FancyArrowPatch)

@@ -12,7 +12,6 @@ import { useReflWorkspace } from "../../../store/reflWorkspace";
 import HelpButton from "../../primitives/HelpButton";
 import BufferedNumberField from "../../primitives/BufferedNumberField";
 import FitToggle from "./FitToggle";
-import DomainMomentRows from "./DomainMomentRows";
 import LayerCheckPanel from "./LayerCheckPanel";
 import { applyFitted } from "./reflWsModelOps";
 import LayerTable from "./LayerTable";
@@ -22,6 +21,8 @@ import SlabsImport from "./SlabsImport";
 import type { SldPreset } from "../../../lib/types";
 import { tiedCells } from "./layerLook";
 import { isPolarized, toFriendly } from "./modelPaneView";
+import DomainProfile from "./DomainProfile";
+import { isDomainMix } from "../../../lib/reflWsDomain";
 import type { MixtureStart } from "./reflWsMixtureOps";
 import type { WsModel } from "./reflWsTypes";
 import { PARAM_CELL_WIDTH } from "./modelPaneView";
@@ -50,7 +51,7 @@ export default function MixturePane({
   const [start, setStart] = useState<MixtureStart>("domain");
   const selectedLayerId = useReflWorkspace((s) => s.selectedLayerId);
   const mix = model.mixture;
-  const domain = mix?.domain === true;
+  const domain = isDomainMix(mix);
   const view: WsModel | null = mix ? { ...model, layers: mix.layers, samples: [model.samples[0]], constraints: model.constraints, repeats: mix.repeats } : null;
   const edits: RowEdits = {
     select: (id) => useReflWorkspace.getState().selectLayer(id),
@@ -88,7 +89,7 @@ export default function MixturePane({
               onLoad={(loaded) => edit((m) => ops.loadSecond(m, loaded.layers))}
             />
           )}
-          {domain && <DomainMomentRows model={model} edit={edit} />}
+          {domain && <DomainProfile model={model} edit={edit} />}
           <LayerCheckPanel part={{ kind: "domain" }} layerId={null} button="Do I need the second domain?" removeWord="Turn it off" onRemove={(r) => { onToggle(false, start); const m = useReflWorkspace.getState().model; if (m) useReflWorkspace.setState({ model: applyFitted(m, Object.fromEntries(r.fits.without.parameters.map((q) => [q.name, q.value]))) }); }} />
           {!domain && <LayerTable
             model={view}

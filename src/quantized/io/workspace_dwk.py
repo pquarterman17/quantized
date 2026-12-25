@@ -196,7 +196,7 @@ def datasets_workspace_json(
     writes. ``sources`` (index-aligned) records each one's input file so
     Re-import works. Deterministic (ids ``ds-1``…)."""
     if not entries:
-        raise ValueError("a workspace needs at least one dataset")
+        raise ValueError("a project needs at least one dataset")
     datasets: list[dict[str, Any]] = []
     for i, (name, ds) in enumerate(entries, start=1):
         entry: dict[str, Any] = {"id": f"ds-{i}", "name": name, "data": _data(ds)}
@@ -218,7 +218,7 @@ def workspace_json(ws: OriginWorkspace) -> str:
     """The ``.dwk`` text for one project (see the module doc). Deterministic:
     the same input gives the same text (ids ``ds-1``…, ``f-1``…)."""
     if not ws.books:
-        raise ValueError("a workspace needs at least one book")
+        raise ValueError("a project needs at least one book")
     stem = ws.file_name.rsplit(".", 1)[0] if "." in ws.file_name else ws.file_name
     multi = ws.listed > 1
     folders: list[dict[str, Any]] = []

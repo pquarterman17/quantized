@@ -336,7 +336,7 @@ def test_a_declined_second_open_undoes_only_its_own_offer(tmp_path: Path, theirs
     if theirs:
         _theirs(path)
     api.open_project_file()
-    api.project_lock_release(path, "")  # "Replace the current workspace?": Cancel
+    api.project_lock_release(path, "")  # "Replace the current project?": Cancel
     stale = api.project_lock_read(path)["record"]["token"]
     token = api.project_lock_takeover(path, stale)["record"]["token"]
     assert api.write_project_file(path, _doc("x"), token, quick=True)["ok"] is not theirs

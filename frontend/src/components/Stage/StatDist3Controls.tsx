@@ -183,8 +183,8 @@ export function variantNotes(
   if (st.mode === "lollipop" && st.dist2.lollipopStat !== "mean" && st.dist2.lollipopWhisker !== "none") out.push("Whiskers are drawn for the mean only: none on a median lollipop.");
   if (plainFacetHist && st.dist2.histPercent && !st.dist2.histStack) out.push("100 % needs the stacked histogram.");
   if (plot.yBreaks) out.push(...yBreakNotes(st));
-  if (plot.breaks) out.push("This plot is not drawn with axis breaks: the breaks stay saved but do not apply here.");
-  if (plot.inset) out.push("This plot is not drawn with an inset: the inset stays saved but does not apply here.");
+  if (plot.breaks) out.push("This graph is not drawn with axis breaks: the breaks stay saved but do not apply here.");
+  if (plot.inset) out.push("This graph is not drawn with an inset: the inset stays saved but does not apply here.");
   if (st.mode === "histogram" && st.facetCol != null && resolveRug(st.rug)) out.push("The rug is not drawn on a faceted histogram.");
   if (st.mode === "histogram" && st.facetCol != null && st.dist2.extra?.histCum) out.push("The cumulative line is not drawn on a faceted histogram.");
   if (plainFacetHist && !st.dist2.histSplit && st.fit) out.push("The distribution fit is not drawn on a faceted histogram.");

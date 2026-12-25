@@ -49,11 +49,11 @@ import type { AppState } from "./useApp";
 
 type SliceGet = () => AppState;
 
-/** Shared "saved workspace [to PATH] — N dataset(s)" status/toast text —
+/** Shared "saved project [to PATH] — N dataset(s)" status/toast text —
  *  used by every successful save branch below (native Save As, quick Save,
  *  and the browser-download fallback) so the phrasing can't drift between them. */
 function savedMsg(n: number, path?: string, previous = false): string {
-  return `saved ${previous ? "the previous workspace" : "workspace"}${path ? ` to ${path}` : ""} — ${n} dataset${n === 1 ? "" : "s"}`;
+  return `saved ${previous ? "the previous project" : "project"}${path ? ` to ${path}` : ""} — ${n} dataset${n === 1 ? "" : "s"}`;
 }
 
 /** What a save wrote, taken with its content. `doc` (`docEpoch`) changes on every Open / restore /
@@ -154,7 +154,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): 
   // A pick that must not be written (a file imported from, not a project name) says why and asks again.
   let destination;
   for (;;) {
-    destination = await pickSaveDestination(projectSaveName(get()) ?? "workspace.dwk", folder); // UX9-I: the project's name, else the dataset's
+    destination = await pickSaveDestination(projectSaveName(get()) ?? "project.dwk", folder); // UX9-I: the project's name, else the dataset's
     if (destination === CANCELLED) return; // the user backed out — do nothing, never fall back
     if (moved()) return cancel();
     const why = badPick(get, destination);
@@ -347,17 +347,17 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
     const now = get().currentProject; // that save may have named it
     return now === null ? runSaveWorkspaceToFile(get) : quickSaveTo(get, now);
   };
-  const name = pressed?.name ?? "this workspace";
+  const name = pressed?.name ?? "this project";
   return saveOnce(`${doc} ${pressed?.path ?? ""}`, () => get().dirtyRevision, run, { docEpoch: doc, name });
 }
 
 /** The document changed (an Open, Remove all, a restore) while this save was still preparing. */
 function sayCancelled(get: SliceGet, project: ProjectIdentity | null, doc: number): void {
   const wrote = landed?.doc === doc && (!project || landed.path === project.path) ? landed : null;
-  const name = project?.name ?? (wrote ? baseName(wrote.path) : "the workspace");
+  const name = project?.name ?? (wrote ? baseName(wrote.path) : "the project");
   const msg = wrote
-    ? `the earlier save of ${name} finished, but the changes made after it were not saved: the workspace was replaced or cleared first`
-    : `save cancelled — the workspace was replaced or cleared before ${name} was written`;
+    ? `the earlier save of ${name} finished, but the changes made after it were not saved: the project was replaced or cleared first`
+    : `save cancelled — the project was replaced or cleared before ${name} was written`;
   fail(get, msg, wrote?.path);
 }
 

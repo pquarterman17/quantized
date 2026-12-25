@@ -24,7 +24,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from quantized.calc.ternary_field import ternary_xy
+from quantized.calc.ternary_field import ternary_xy, unit_sum_note, unusual_sums
 
 __all__ = [
     "MAX_SERIES",
@@ -73,14 +73,7 @@ def normalise_path_rows(rows: Any, what: str = "data") -> tuple[Floats, bool]:
         raise ValueError(f"{what}: all composition components must be non-negative")
     out = np.full(arr.shape, np.nan)
     out[~gap] = live / sums[:, None] if live.size else live
-    near_1 = np.isclose(sums, 1.0, rtol=0.01, atol=1e-3)
-    unit = near_1 | np.isclose(sums, 100.0, rtol=0.01, atol=0.1)
-    return out, bool(live.size and not unit.all())
-
-
-def unit_sum_note(what: str = "rows") -> str:
-    """The sentence for compositions that summed to neither 1 nor 100."""
-    return f"Some {what} did not sum to 1 or 100; each was divided by its own sum."
+    return out, unusual_sums(sums)
 
 
 def valid_runs(abc: Floats) -> list[tuple[int, int]]:

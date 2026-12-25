@@ -100,7 +100,7 @@ export default function ErrorRolesCard({ active }: { active: Dataset | null }) {
       title="Error columns"
       defaultOpen={false}
       count={roles.length || undefined}
-      helpTopic="Import wizard"
+      helpTopic="Import with options"
     >
       <div ref={containerRef} tabIndex={-1} onKeyDown={absorbStrayDeleteOnContainer}>
       {roles.length === 0 ? (

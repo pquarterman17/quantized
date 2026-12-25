@@ -125,7 +125,7 @@ async function applyRead(name: string, path: string, opened: OpenProjectResult, 
       projectDir: parentDirectory(opened.path) || undefined,
     });
   } catch (e) {
-    toast(`${name}: ${e instanceof Error ? e.message : "invalid workspace file"}`, "danger");
+    toast(`${name}: ${e instanceof Error ? e.message : "invalid project file"}`, "danger");
     return "failed";
   }
   const s = useApp.getState;
@@ -141,7 +141,7 @@ async function applyRead(name: string, path: string, opened: OpenProjectResult, 
     return apply() ? "applied" : "cancelled";
   }
   const ok = await askConfirm(
-    "Replace the current workspace?",
+    "Replace the current project?",
     replaceConfirmMessage(s().datasets.length),
     "Replace",
     true,

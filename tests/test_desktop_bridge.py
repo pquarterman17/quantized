@@ -95,7 +95,7 @@ def _open_project_declaring(tmp_path: Path, *source_paths: str) -> DesktopApi:
     open_project_file) a `.dwk` that declares `source_paths` as dataset
     sources — the ONLY way `set_declared_sources` gets populated, per the
     P1-A fix. Returns the API instance with that project now "open"."""
-    project = tmp_path / "workspace.dwk"
+    project = tmp_path / "project.dwk"
     project.write_text(_workspace_json_declaring(*source_paths), encoding="utf-8")
     api = DesktopApi()
     api.attach(FakeWindow([str(project)]))
@@ -719,13 +719,13 @@ def test_save_file_dialog_defaults_to_the_cwd_without_a_hint(tmp_path: Path) -> 
 def test_save_file_dialog_cancel_returns_none_and_grants_nothing() -> None:
     api = DesktopApi()
     api.attach(FakeWindow(None))
-    out = api.save_file_dialog("workspace.dwk")
+    out = api.save_file_dialog("project.dwk")
     assert out["path"] is None
     assert "error" not in out
 
 
 def test_save_file_dialog_without_a_window_reports_rather_than_raises() -> None:
-    out = DesktopApi().save_file_dialog("workspace.dwk")
+    out = DesktopApi().save_file_dialog("project.dwk")
     assert out["path"] is None
     assert "error" in out
 
@@ -733,16 +733,16 @@ def test_save_file_dialog_without_a_window_reports_rather_than_raises() -> None:
 def test_save_file_dialog_reports_a_dialog_failure() -> None:
     api = DesktopApi()
     api.attach(FakeWindow(RuntimeError("no display")))
-    out = api.save_file_dialog("workspace.dwk")
+    out = api.save_file_dialog("project.dwk")
     assert out["path"] is None
     assert "no display" in out["error"]
 
 
 def test_write_project_file_lands_content_at_a_granted_path(tmp_path: Path) -> None:
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     api = DesktopApi()
     api.attach(FakeWindow([str(dest)]))
-    save_out = api.save_file_dialog("workspace.dwk")
+    save_out = api.save_file_dialog("project.dwk")
     content = _workspace_json("1")
     write_out = api.write_project_file(save_out["path"], content)
     assert write_out["ok"] is True
@@ -777,10 +777,10 @@ def test_write_project_file_overwrite_leaves_no_stray_temp_file(tmp_path: Path) 
     """Atomic-ish shape: temp file + os.replace, never a leftover partial
     write sitting next to the target (P1.2 owns full crash-recovery; this
     slice only guarantees the write itself isn't torn)."""
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     api = DesktopApi()
     api.attach(FakeWindow([str(dest)]))
-    save_out = api.save_file_dialog("workspace.dwk")
+    save_out = api.save_file_dialog("project.dwk")
     second = _workspace_json("second")
     api.write_project_file(save_out["path"], _workspace_json("first"))
     api.write_project_file(save_out["path"], second)
@@ -806,7 +806,7 @@ def test_write_project_file_reports_an_os_error_rather_than_raising(tmp_path: Pa
 
 
 def test_open_project_file_reads_content_and_grants_read_consent(tmp_path: Path) -> None:
-    f = _csv(tmp_path, "workspace.dwk")
+    f = _csv(tmp_path, "project.dwk")
     f.write_text('{"v": 1}', encoding="utf-8")
     api = DesktopApi()
     api.attach(FakeWindow([str(f)]))
@@ -840,7 +840,7 @@ def test_open_project_file_rejects_a_directory(tmp_path: Path) -> None:
 
 
 def test_read_project_file_reuses_an_open_grant_without_a_new_dialog(tmp_path: Path) -> None:
-    f = _csv(tmp_path, "workspace.dwk")
+    f = _csv(tmp_path, "project.dwk")
     f.write_text('{"v": 2}', encoding="utf-8")
     api = DesktopApi()
     api.attach(FakeWindow([str(f)]))
@@ -852,10 +852,10 @@ def test_read_project_file_reuses_an_open_grant_without_a_new_dialog(tmp_path: P
 def test_read_project_file_reuses_a_write_grant_from_a_prior_save(tmp_path: Path) -> None:
     """Reopening a project saved earlier THIS session (e.g. a Recent Projects
     click) must not require a fresh dialog when only a write grant exists."""
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     api = DesktopApi()
     api.attach(FakeWindow([str(dest)]))
-    save_out = api.save_file_dialog("workspace.dwk")
+    save_out = api.save_file_dialog("project.dwk")
     content = _workspace_json("3")
     api.write_project_file(save_out["path"], content)
     out = api.read_project_file(save_out["path"])
@@ -883,10 +883,10 @@ def test_read_project_file_refuses_an_unconsented_path(tmp_path: Path) -> None:
 def test_write_project_file_refuses_invalid_json_and_leaves_prior_file_untouched(
     tmp_path: Path,
 ) -> None:
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     api = DesktopApi()
     api.attach(FakeWindow([str(dest)]))
-    save_out = api.save_file_dialog("workspace.dwk")
+    save_out = api.save_file_dialog("project.dwk")
     good = _workspace_json("good")
     assert api.write_project_file(save_out["path"], good)["ok"] is True
 
@@ -904,10 +904,10 @@ def test_write_project_file_refuses_a_payload_missing_the_workspace_shape(
     """Well-formed JSON that simply isn't a workspace (wrong `format`, no
     `datasets` array) must be refused the same way — valid JSON alone is not
     "structurally sound"."""
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     api = DesktopApi()
     api.attach(FakeWindow([str(dest)]))
-    save_out = api.save_file_dialog("workspace.dwk")
+    save_out = api.save_file_dialog("project.dwk")
     good = _workspace_json("good")
     api.write_project_file(save_out["path"], good)
 
@@ -945,10 +945,10 @@ def test_write_project_file_preserves_the_prior_file_when_os_replace_fails(
     in for a permission error or a hostile filesystem event mid-write). The
     previous good generation must survive byte-for-byte and no temp file may
     be left behind."""
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     api = DesktopApi()
     api.attach(FakeWindow([str(dest)]))
-    save_out = api.save_file_dialog("workspace.dwk")
+    save_out = api.save_file_dialog("project.dwk")
     good = _workspace_json("good")
     api.write_project_file(save_out["path"], good)
 
@@ -970,10 +970,10 @@ def test_write_project_file_preserves_the_prior_file_when_the_disk_is_full(
     """Mocked OS failure mode #2: the write itself fails partway through
     (`ENOSPC` — disk full). Same preservation guarantee as the `os.replace`
     failure above, exercised on the earlier failure point."""
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     api = DesktopApi()
     api.attach(FakeWindow([str(dest)]))
-    save_out = api.save_file_dialog("workspace.dwk")
+    save_out = api.save_file_dialog("project.dwk")
     good = _workspace_json("good")
     api.write_project_file(save_out["path"], good)
 
@@ -1016,10 +1016,10 @@ def test_write_project_file_fsyncs_the_temp_file_before_os_replace(
     asserts the FIRST `fsync` precedes the rename -- that first one is the
     temp file's, since the directory can only be fsynced after the replace
     it is meant to make durable has already happened."""
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     api = DesktopApi()
     api.attach(FakeWindow([str(dest)]))
-    save_out = api.save_file_dialog("workspace.dwk")
+    save_out = api.save_file_dialog("project.dwk")
 
     calls: list[str] = []
     real_fsync = os.fsync
@@ -1053,10 +1053,10 @@ def test_write_project_file_preserves_the_prior_file_when_fsync_fails(
     reported, and no `.qz-write-*` stray is left behind (the failure is
     inside the `with os.fdopen(...)` block, before `os.replace`, so the
     `finally` cleanup still runs)."""
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     api = DesktopApi()
     api.attach(FakeWindow([str(dest)]))
-    save_out = api.save_file_dialog("workspace.dwk")
+    save_out = api.save_file_dialog("project.dwk")
     good = _workspace_json("good")
     api.write_project_file(save_out["path"], good)
 
@@ -1085,10 +1085,10 @@ def test_write_project_file_directory_fsync_failure_does_not_fail_the_save(
     reported failure -- the file fsync before the replace is what is
     load-bearing; the directory fsync only narrows a smaller window
     further."""
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     api = DesktopApi()
     api.attach(FakeWindow([str(dest)]))
-    save_out = api.save_file_dialog("workspace.dwk")
+    save_out = api.save_file_dialog("project.dwk")
 
     real_open = os.open
 
@@ -1135,7 +1135,7 @@ def test_write_project_file_refuses_to_overwrite_a_declared_source(tmp_path: Pat
     assert out["ok"] is False
     assert "data source of the open project" in out["error"]
     assert raw.read_text(encoding="utf-8") == raw_bytes
-    leftovers = [p for p in tmp_path.iterdir() if p.name not in ("raw.csv", "workspace.dwk")]
+    leftovers = [p for p in tmp_path.iterdir() if p.name not in ("raw.csv", "project.dwk")]
     assert leftovers == []
 
 
@@ -1188,10 +1188,10 @@ def test_write_project_file_still_saves_a_non_source_path_in_the_same_directory(
 def test_write_project_file_removes_a_stray_qz_write_temp_before_the_next_save(
     tmp_path: Path,
 ) -> None:
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     api = DesktopApi()
     api.attach(FakeWindow([str(dest)]))
-    save_out = api.save_file_dialog("workspace.dwk")
+    save_out = api.save_file_dialog("project.dwk")
     good = _workspace_json("good")
     api.write_project_file(save_out["path"], good)
 
@@ -1225,10 +1225,10 @@ def test_write_project_file_stray_cleanup_is_best_effort_and_never_blocks_the_sa
     """A stray file that fails to unlink (permissions, a race with another
     process) must not turn a perfectly good save into a reported failure —
     cleanup is opportunistic, not load-bearing."""
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     api = DesktopApi()
     api.attach(FakeWindow([str(dest)]))
-    save_out = api.save_file_dialog("workspace.dwk")
+    save_out = api.save_file_dialog("project.dwk")
     api.write_project_file(save_out["path"], _workspace_json("good"))
 
     stray = tmp_path / ".qz-write-cannotremove"
@@ -1271,10 +1271,10 @@ def test_write_project_file_a_concurrent_save_never_deletes_the_others_in_flight
     still be on disk while save 2 runs its own cleanup pass on the exact
     same directory. Proves save 1's temp survives that pass, and save 1
     itself still completes successfully once released."""
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     api = DesktopApi()
     api.attach(FakeWindow([str(dest)]))
-    save_out = api.save_file_dialog("workspace.dwk")
+    save_out = api.save_file_dialog("project.dwk")
     path = save_out["path"]
 
     real_replace = os.replace
@@ -1356,7 +1356,7 @@ def test_write_refuses_a_payload_declared_source_with_no_project_open(tmp_path: 
     path = _grant_write(api, raw)  # the dialog cannot know yet -- it grants
     out = api.write_project_file(path, _workspace_json_declaring(str(raw)))
     assert out["ok"] is False
-    assert "data source of this workspace" in out["error"]
+    assert "data source of this project" in out["error"]
     assert raw.read_text(encoding="utf-8") == raw_bytes
     assert [p.name for p in tmp_path.iterdir()] == ["raw.json"]  # no temp, no stray
 
@@ -1380,7 +1380,7 @@ def test_write_refuses_a_workbook_only_source_with_no_project_open(tmp_path: Pat
     )
     out = api.write_project_file(path, content)
     assert out["ok"] is False
-    assert "data source of this workspace" in out["error"]
+    assert "data source of this project" in out["error"]
     assert raw.read_bytes() == original
 
 
@@ -1394,7 +1394,7 @@ def test_write_refuses_an_alias_spelling_of_a_payload_declared_source(tmp_path: 
     alias = str(sub / ".." / "raw.json")  # same file, different spelling
     out = api.write_project_file(path, _workspace_json_declaring(alias))
     assert out["ok"] is False
-    assert "data source of this workspace" in out["error"]
+    assert "data source of this project" in out["error"]
     assert raw.read_text(encoding="utf-8") == "T,M\n"
 
 
@@ -1423,7 +1423,7 @@ def test_write_refuses_a_relinked_source_the_cached_set_does_not_know(tmp_path: 
     # The user relinked the dataset to new.json; the payload says so, the cache does not.
     out = api.write_project_file(path, _workspace_json_declaring(str(new)))
     assert out["ok"] is False
-    assert "data source of this workspace" in out["error"]
+    assert "data source of this project" in out["error"]
     assert new.read_text(encoding="utf-8") == "new\n"
 
 
@@ -1431,7 +1431,7 @@ def test_write_project_file_payload_check_leaves_an_ordinary_save_alone(tmp_path
     raw = tmp_path / "raw.csv"
     raw.write_text("T,M\n", encoding="utf-8")
     api = DesktopApi()
-    dest = tmp_path / "workspace.dwk"
+    dest = tmp_path / "project.dwk"
     path = _grant_write(api, dest)
     content = _workspace_json_declaring(str(raw))  # declares raw.csv, saves ELSEWHERE
     out = api.write_project_file(path, content)

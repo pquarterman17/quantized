@@ -10,7 +10,7 @@ export default function WorksheetToolbarStatus({ plotLinked, vars }: { plotLinke
         <span
           className="qzk-ds-meta"
           style={{ color: "var(--accent)" }}
-          title="This worksheet's dataset is the live plot's — row selection highlights plotted points, and Set As › X / Plot as Y edit it directly"
+          title="This worksheet's dataset is the live graph's — row selection highlights plotted points, and Set as › X / Plot as Y edit it directly"
         >
           ⧟ Linked to plot
         </span>

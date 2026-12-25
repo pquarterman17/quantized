@@ -83,11 +83,11 @@ const frame = (name: string) => screen.getByRole("region", { name });
 beforeEach(() => seed(desk(), twoWindows()));
 
 describe("LayoutHost renders the regions of a layout", () => {
-  it("docked windows are named regions in their slot; a floating plot window is a classic frame", async () => {
+  it("docked windows are named regions in their slot; a floating graph window is a classic frame", async () => {
     const { container } = render(<LayoutHost />);
     const a = frame("Graph A");
     expect(a.closest("[data-slot]")?.getAttribute("data-slot")).toBe("centre");
-    expect(frame("Style").closest("[data-slot]")?.getAttribute("data-slot")).toBe("right");
+    expect(frame("Format").closest("[data-slot]")?.getAttribute("data-slot")).toBe("right");
     expect(await within(a).findByTestId("plot-stage")).toBeTruthy();
     const floating = container.querySelector(".qzk-wl-float .qzk-plotwin");
     expect(floating?.textContent).toContain("Graph B");
@@ -117,15 +117,15 @@ describe("the title bar", () => {
     render(<LayoutHost />);
     const names = (title: string) => within(frame(title)).getAllByRole("button").map((b) => b.getAttribute("aria-label")).filter((n) => n?.includes(title));
     expect(names("Graph A")).toEqual(["Graph A window menu", "Maximize Graph A", "Close Graph A"]);
-    expect(names("Style")).toEqual(["Style window menu", "Close Style"]); // a side panel is not maximized
-    expect(placeOf(frame("Style"))).toEqual(["Dock right"]);
+    expect(names("Format")).toEqual(["Format window menu", "Close Format"]); // a side panel is not maximized
+    expect(placeOf(frame("Format"))).toEqual(["Dock right"]);
   });
 
   it("the menu reaches every place from the keyboard: Tab from the title bar, Enter, arrows", () => {
     render(<LayoutHost />);
-    const menuButton = within(frame("Style")).getByRole("button", { name: "Style window menu" });
+    const menuButton = within(frame("Format")).getByRole("button", { name: "Format window menu" });
     expect(menuButton.tabIndex).toBe(0);
-    openWindowMenu(frame("Style"));
+    openWindowMenu(frame("Format"));
     const labels = screen.getAllByRole("menuitemcheckbox").map((i) => (i.textContent ?? "").replace("✓", "").trim());
     expect(labels).toEqual(["Dock center", "Dock left", "Dock bottom", "Dock right", "Float"]);
     expect(document.activeElement).toBe(screen.getAllByRole("menuitemcheckbox")[0]); // Up and Down walk them from here
@@ -150,18 +150,18 @@ describe("the title bar", () => {
     fireEvent.doubleClick(bar());
     expect(frame("Graph A").classList.contains("maximized")).toBe(false);
     fireEvent.click(within(frame("Graph A")).getByRole("button", { name: "Maximize Graph A" }));
-    fireEvent.pointerDown(frame("Style")); // as F6 or its command would bring it forward
+    fireEvent.pointerDown(frame("Format")); // as F6 or its command would bring it forward
     expect(frame("Graph A").classList.contains("maximized")).toBe(false);
   });
 
   it("docks to another slot, and Float floats it", async () => {
     const { container } = render(<LayoutHost />);
-    pickInWindow(frame("Style"), "Dock left");
+    pickInWindow(frame("Format"), "Dock left");
     expect(L().placements.style!.slot).toBe("left");
-    expect(frame("Style").closest("[data-slot]")?.getAttribute("data-slot")).toBe("left");
+    expect(frame("Format").closest("[data-slot]")?.getAttribute("data-slot")).toBe("left");
     checkInvariants(L());
 
-    pickInWindow(frame("Style"), "Float");
+    pickInWindow(frame("Format"), "Float");
     expect(L().placements.style).toMatchObject({ slot: null, lastSlot: "left", open: true });
     expect(L().z.at(-1)).toBe("style");
     // Floating Style is a tool window (the existing move/resize frame).
@@ -169,7 +169,7 @@ describe("the title bar", () => {
     expect(container.querySelector('[data-slot="left"]')).toBeNull();
   });
 
-  it("a floating plot window carries the same menu, and docking a maximized one is safe to float back", () => {
+  it("a floating graph window carries the same menu, and docking a maximized one is safe to float back", () => {
     render(<LayoutHost />);
     const floating = document.querySelector<HTMLElement>(".qzk-wl-float .qzk-plotwin")!;
     pickInWindow(floating, "Dock bottom");
@@ -184,13 +184,13 @@ describe("the title bar", () => {
 
   it("Close keeps a singleton's placement, and Layout > Style window reopens it where it was", () => {
     render(<LayoutHost />);
-    fireEvent.click(within(frame("Style")).getByRole("button", { name: "Close Style" }));
+    fireEvent.click(within(frame("Format")).getByRole("button", { name: "Close Format" }));
     expect(L().placements.style).toMatchObject({ open: false, slot: "right" });
-    expect(screen.queryByRole("region", { name: "Style" })).toBeNull();
-    expect(layoutChecked("Style window")).toBe(false);
-    pickLayout("Style window");
+    expect(screen.queryByRole("region", { name: "Format" })).toBeNull();
+    expect(layoutChecked("Format window")).toBe(false);
+    pickLayout("Format window");
     expect(L().placements.style).toMatchObject({ open: true, slot: "right" });
-    expect(frame("Style")).toBeTruthy();
+    expect(frame("Format")).toBeTruthy();
   });
 });
 
@@ -208,7 +208,7 @@ describe("toolbar arrange commands", () => {
     expect(document.querySelectorAll(".qzk-wl-float .qzk-plotwin")).toHaveLength(2);
   });
 
-  it("Dock all puts the focused plot in the center and Style on the right", () => {
+  it("Dock all puts the focused graph in the center and Style on the right", () => {
     seed(float(float(emptyLayout(), "plot:w1"), "style"), twoWindows());
     render(<LayoutHost />);
     pickLayout("Dock all");
@@ -230,10 +230,10 @@ describe("toolbar arrange commands", () => {
     checkInvariants(L());
   });
 
-  it("Plot | Data is enabled while a plot window is focused (P3; DataWindow.test.tsx covers what it does)", () => {
+  it("Plot | Data is enabled while a graph window is focused (P3; DataWindow.test.tsx covers what it does)", () => {
     render(<LayoutHost />);
     openBarMenu("Layout");
-    expect(row("Plot | Data side by side").getAttribute("aria-disabled")).not.toBe("true");
+    expect(row("Graph and worksheet side by side").getAttribute("aria-disabled")).not.toBe("true");
   });
 });
 
@@ -271,7 +271,7 @@ describe("fail-closed edges of the preview", () => {
     expect(document.querySelector('[data-tool-window="other-panel"]')?.hasAttribute("data-docked")).toBe(false);
   });
 
-  it("⌘] and the Inspector toggle act on the Style window while the host is mounted", () => {
+  it("⌘] and the Format panel toggle act on the Style window while the host is mounted", () => {
     const { unmount } = render(<LayoutHost />);
     expect(inspectorShown()).toBe(true);
     act(() => toggleInspector());
@@ -295,7 +295,7 @@ describe("fail-closed edges of the preview", () => {
     // (A Map request opens a map window, plan P5, MapWindow.test.tsx; the intent itself: worksheetOpen.test.tsx.)
   });
 
-  it("a floated plot window comes in front of the floating ones, and Dock all ends a Tile all grid", () => {
+  it("a floated graph window comes in front of the floating ones, and Dock all ends a Tile all grid", () => {
     render(<LayoutHost />);
     pickInWindow(frame("Graph A"), "Float");
     const z = (id: string) => s().plotWindows.find((w) => w.id === id)!.z;
@@ -335,10 +335,10 @@ describe("layout upkeep", () => {
     render(<LayoutHost />);
     await waitFor(() => expect(s().windowLayout).not.toBeNull());
     expect(L().placements["plot:w1"]!.slot).toBe("centre");
-    expect(await screen.findByRole("region", { name: "Style" })).toBeTruthy();
+    expect(await screen.findByRole("region", { name: "Format" })).toBeTruthy();
   });
 
-  it("a new plot window docks to the center; a removed one loses its placement", () => {
+  it("a new graph window docks to the center; a removed one loses its placement", () => {
     render(<LayoutHost />);
     act(() => useApp.setState({ plotWindows: [...s().plotWindows, win({ id: "w3", title: "Graph C" })] }));
     expect(L().placements["plot:w3"]).toMatchObject({ slot: "centre", open: true });

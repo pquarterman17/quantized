@@ -85,7 +85,7 @@ IMPORT_FILE_TYPES: tuple[str, ...] = (
 # under the hood — see lib/workspace.ts's serialization — so ".json" stays
 # openable too, mirroring the frontend's ".dwk,.json" browser-input accept).
 PROJECT_FILE_TYPES: tuple[str, ...] = (
-    "Quantized workspaces (*.dwk;*.json)",
+    "Quantized projects (*.dwk;*.json)",
     "All files (*.*)",
 )
 
@@ -298,7 +298,7 @@ class DesktopDialogBridge:
             chosen = self._window.create_file_dialog(
                 dialog_kind("SAVE_DIALOG", SAVE_DIALOG_DEFAULT),
                 directory=start_directory(directory),
-                save_filename=suggested_name or "workspace.dwk",
+                save_filename=suggested_name or "project.dwk",
                 file_types=PROJECT_FILE_TYPES,
             )
         except Exception as exc:  # noqa: BLE001 - reported to JS, never raised into it

@@ -61,7 +61,7 @@ export function columnEditItems(col: number, ctx: ColumnEditContext): ContextMen
       submenu: FILL_KINDS.map(([kind, label]) => ({ label, run: () => ctx.fill(kind) })),
     },
     ...(ctx.samplingInterval ? [{ label: "Set sampling interval…", title: "Write the X column as a first X plus a step per row (Origin's Set Sampling Interval).", run: ctx.samplingInterval }] : []),
-    { label: n > 1 ? `Format (${n} columns)…` : "Format…", title: "Show the column as a number in a chosen notation, or as a date, a time of day, a month or a weekday.", run: ctx.numberFormat },
+    { label: n > 1 ? `Format ${n} columns…` : "Format column…", title: "Show the column as a number in a chosen notation, or as a date, a time of day, a month or a weekday.", run: ctx.numberFormat },
     ...(ctx.legendFromParams && col >= 0
       ? [{ label: n > 1 ? `Legend labels from parameters (${n} columns)…` : "Legend label from parameters…", run: ctx.legendFromParams }]
       : []),
@@ -93,7 +93,7 @@ export function columnEditItems(col: number, ctx: ColumnEditContext): ContextMen
       ? [{ label: n > 1 ? `Sort ${n} columns by label…` : "Sort columns by label…", title: "Reorder columns by Long Name, Units, Comments or a user parameter (one undo step)", run: ctx.sortColumns }]
       : []),
     { separator: true },
-    { label: "Sort worksheet…", title: "Sort every row by one or more columns (one undo step)", run: ctx.sortWorksheet },
+    { label: "Sort…", title: "Sort every row by one or more columns (one undo step)", run: ctx.sortWorksheet },
     { label: "Set row count…", title: "Add blank rows at the end, or cut the rows past a count", run: ctx.setRowCount },
   ];
 }

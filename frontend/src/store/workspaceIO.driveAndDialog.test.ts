@@ -99,7 +99,7 @@ describe("Ctrl+S after the project's folder was deleted (the drive is there)", (
     expect(useApp.getState().currentProject).toEqual({ name: "run.dwk", path: "/work/elsewhere/run.dwk" });
     expect(useApp.getState().projectDirty).toBe(false);
     expect(useProjectLock.getState()).toMatchObject({ path: "/work/elsewhere/run.dwk", status: "held-by-me" });
-    expect(status()).toBe("saved workspace to /work/elsewhere/run.dwk — 1 dataset");
+    expect(status()).toBe("saved project to /work/elsewhere/run.dwk — 1 dataset");
   });
 
   it("looks at the drive once for that save", async () => {
@@ -231,7 +231,7 @@ describe("a drive that takes long to answer", () => {
     answer({ state: "ok", path: OLD.path });
     await saving;
     expect(api.write_project_file).toHaveBeenCalledTimes(1);
-    expect(status()).toBe(`saved workspace to ${OLD.path} — 1 dataset`);
+    expect(status()).toBe(`saved project to ${OLD.path} — 1 dataset`);
   });
 
   it("Save As checks first too, says so, and does not open its dialog on the silent drive", async () => {

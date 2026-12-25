@@ -19,7 +19,8 @@ Q_A = np.array([0.01, 0.02, 0.03, 0.12])  # Å⁻¹
     [("Å⁻¹", 1.0), ("1/Ang", 1.0), ("nm⁻¹", 10.0), ("1/nm", 10.0), ("nm^-1", 10.0),
      ("1/nanometer", 10.0),
      ("nanometre^-1", 10.0), ("", 1.0), ("A-1", 1.0), ("Å^{-1}", 1.0), ("Ang^-1", 1.0),
-     ("1/angstrom", 1.0), ("\u212b\u207b\u00b9", 1.0), ("inv_nm", 10.0), ("1 / nm", 10.0)],
+     ("1/angstrom", 1.0), ("\u212b\u207b\u00b9", 1.0), ("inv_nm", 10.0), ("1 / nm", 10.0),
+     ("[1/nm]", 10.0), ("1/nm.", 10.0), ("[1/Å]", 1.0), ("1/Ang.", 1.0)],
 )
 def test_footprint_uses_the_incidence_angle_whatever_the_q_unit(
     unit: str, per_angstrom: float

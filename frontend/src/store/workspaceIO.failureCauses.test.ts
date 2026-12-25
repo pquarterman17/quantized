@@ -224,7 +224,7 @@ describe("Save As onto this window's own lock after the store lost track of it",
     expect(toasts().some((t) => /another instance/.test(t.msg))).toBe(false);
     expect(api.project_lock_acquire).not.toHaveBeenCalled();
     expect(api.write_project_file).toHaveBeenCalledWith(P.path, expect.any(String), "on-disk", false);
-    expect(status()).toBe(`saved workspace to ${P.path} — 1 dataset`);
+    expect(status()).toBe(`saved project to ${P.path} — 1 dataset`);
     expect(useApp.getState().projectDirty).toBe(false);
     expect(useProjectLock.getState()).toMatchObject({ path: P.path, status: "held-by-me", needsSaveDialog: false });
   });

@@ -13,9 +13,11 @@ export interface LayerGuess {
 }
 
 const PREFERRED = /temp|field|time|bias|power|angle|dose|pressure|voltage|current/i;
-const NUMBER = /-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g;
+// "-" is a minus sign only at the start of the name or after a space or one of _ = ( [ @ : , ; elsewhere ("film-10K") it is a hyphen.
+const NUMBER = /(?:(?<![^\s_=(\[@:,])-)?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?/g;
 
-const stem = (name: string): string => name.replace(/\.(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{1,5}$/, "");
+// An extension has a letter in it; ".5K" after a digit ("T_1.5K") is a decimal and its unit.
+const stem = (name: string): string => name.replace(/(?!(?<=\d)\.\d)\.(?=[A-Za-z0-9]*[A-Za-z])[A-Za-z0-9]{1,5}$/, "");
 
 function fromMetadata(layers: readonly Dataset[]): LayerGuess | null {
   const first = layers[0]?.data.metadata ?? {};
@@ -34,7 +36,14 @@ function fromNames(layers: readonly Dataset[]): LayerGuess | null {
   if (sameCount) {
     for (let i = 0; i < tokens[0]!.length; i++) if (new Set(tokens.map((t) => Number(t[i]))).size > 1) pos = i;
   }
-  const values = tokens.map((t) => t[pos >= 0 ? pos : t.length - 1]!);
+  const at = tokens.map((t) => (pos >= 0 ? pos : t.length - 1));
+  let values = tokens.map((t, k) => t[at[k]!]!);
+  // "V-5", "V0", "V5": the same text comes before a number with a hyphen and one without, so the hyphen is a minus sign.
+  const heads = layers.map((d, k) => [...stem(d.name).matchAll(NUMBER)][at[k]!]!).map((m) => m.input.slice(0, m.index));
+  const plain = new Set(heads.filter((h) => !h.endsWith("-")));
+  if (heads.some((h) => h.endsWith("-") && plain.has(h.slice(0, -1)))) {
+    values = values.map((v, k) => (heads[k]!.endsWith("-") && plain.has(heads[k]!.slice(0, -1)) ? `-${v}` : v));
+  }
   if (new Set(values.map(Number)).size < 2) return null;
   return { values, source: "names", label: "the file names" };
 }

@@ -14,7 +14,7 @@ export default function PrefsInteractionPane() {
   const { persistentTool, menuRecents } = interactionPrefsSlot.use();
   return (
     <>
-      <PrefRow label="Mouse wheel" hint="over the plot">
+      <PrefRow label="Mouse wheel" hint="over the graph">
         <SegmentedControl
           options={["Zoom", "Off"]}
           value={wheelZoom ? "Zoom" : "Off"}
@@ -22,7 +22,7 @@ export default function PrefsInteractionPane() {
         />
       </PrefRow>
       <div className="qzk-pref-note">
-        Drag the plot to box-zoom; double-click to autoscale. Right-click the plot, a dataset, a legend entry, or a
+        Drag the graph to box-zoom; double-click to autoscale. Right-click the graph, a dataset, a legend entry, or a
         worksheet column for context actions.
       </div>
       <WindowLayoutPref />
