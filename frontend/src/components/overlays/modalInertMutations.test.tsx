@@ -17,14 +17,14 @@
 import { act, render, screen } from "@testing-library/react";
 import { useRef } from "react";
 import { createPortal } from "react-dom";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { create } from "zustand";
 
 import ConfirmDialog, { askConfirm } from "./ConfirmDialog";
 import PreferencesDialog from "./PreferencesDialog";
 import Toaster from "./Toaster";
 import { useDialogFocus } from "./useDialogFocus";
-import StatusBar from "../Shell/StatusBar";
+import StatusBar, { StatusPart } from "../Shell/StatusBar";
 import SymbolPalette from "../primitives/SymbolPalette";
 import { MODAL_LAYER_ATTR, openModalCount } from "../../lib/modalInert";
 import { HEALTHY } from "../../lib/autosaveGenerations";
@@ -107,6 +107,8 @@ const reset = () => {
   useToasts.setState({ toasts: [] });
   reportAutosaveHealth(HEALTHY);
 };
+// The status bar's parts load after the app; one arriving mid-test would write `inert` of its own.
+beforeAll(() => StatusPart.preload());
 beforeEach(reset);
 afterEach(reset);
 

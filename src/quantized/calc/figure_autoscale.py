@@ -73,7 +73,7 @@ from quantized.calc.figure_connect import ROWS_ATTR
 from quantized.calc.figure_orient import TransposedAxes
 from quantized.calc.figure_overlay_scale import is_overlay
 from quantized.calc.figure_ticks import _pow10
-from quantized.calc.figure_warnings import note_figure_warning
+from quantized.calc.figure_warnings import set_keyed_figure_warning
 
 __all__ = [
     "flat_auto_range",
@@ -197,7 +197,7 @@ def _x_scanned(axes: list[Any], turned: bool = False) -> bool:
         lines = [ln for ln in a.lines if ln.get_transform() == a.transData and id(ln) not in caps]
         if not lines:
             continue
-        xs = _col(lines[0], 1 if turned else 0)
+        xs = lines[0].__dict__.get(_XS, _col(lines[0], 1 if turned else 0))
         if xs.size and not np.all(np.isfinite(xs)):
             return True  # a blank x anywhere: the canvas scans (`xSortedFast`)
         finite = xs[np.isfinite(xs)]
@@ -259,21 +259,41 @@ def _real(ax: Any, axis: str) -> tuple[Any, str, bool]:
 def mask_nonpositive(ax: Any, axis: str) -> None:
     """NaN every value <= 0 in the drawn copy of ``ax``'s data lines along
     ``axis`` (see the module doc)."""
+    i = 0 if axis == "x" else 1  # the logical axis: 0 = X
     ax, axis, _ = _real(ax, axis)
     dropped = 0
     for line in ax.lines:
         if line.get_transform() != ax.transData:
             continue
         v = np.asarray(line.get_xdata() if axis == "x" else line.get_ydata(), dtype=float)
+        # as the canvas counts: data rows with a point to hide, never an error bar's cap, and
+        # for a fitted connector its rows, not the samples of the path through them
+        data = getattr(line, ROWS_ATTR, None)  # logical (x, y), whatever way the plot is turned
+        if data is not None:
+            at, other = (np.asarray(data[k], dtype=float) for k in (i, 1 - i))
+        else:
+            at, other = v, np.asarray(line.get_ydata() if axis == "x" else line.get_xdata())
+        shown = np.isfinite(other) if i == 0 else True  # a blank X still hides a Y
+        caps = {id(c) for e in ax.containers if isinstance(e, ErrorbarContainer) for c in e[1]}
+        rows = np.flatnonzero((at <= 0) & shown) if id(line) not in caps else at[:0]
+        ax.figure.__dict__.setdefault(_HIDDEN, set()).update((id(line), int(r)) for r in rows)
+        dropped += rows.size
         if v.size and np.any(v <= 0):
+            if i == 0:  # the canvas still reads these rows as finite (``scan_of``)
+                line.__dict__[_XS] = v
             masked = np.where(v > 0, v, np.nan)
-            dropped += int(np.count_nonzero(v <= 0))
             line.set_xdata(masked) if axis == "x" else line.set_ydata(masked)
     if dropped:  # said, not swallowed: a log axis silently thinning a curve
-        note_figure_warning(
-            f"{dropped} point(s) with a value <= 0 are not drawn on the log "
-            f"{axis} axis."
-        )
+        _note_hidden(ax.figure)
+
+
+def _note_hidden(fig: Any) -> None:
+    """The screen's own note (``lib/logAxisNotice.ts``): one count for the figure, a point
+    hidden by both of its axes counted once."""
+    n = len(fig.__dict__[_HIDDEN])
+    set_keyed_figure_warning(
+        fig, f"{n} non-positive point{'' if n == 1 else 's'} hidden on the log axis"
+    )
 
 
 def _drawn(xy: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -347,6 +367,11 @@ def _values(
                 for seg in c.get_segments():
                     ends.append(np.asarray(seg, dtype=float).reshape(-1, 2)[:, i])
 
+    for a in axes:
+        for patch in getattr(a, "patches", ()):
+            if getattr(patch, BAND_ATTR, False):  # a shaded error band ranges like error bars
+                ends.append(np.asarray(patch.get_path().vertices, dtype=float)[:, i])
+
     def cat(parts: list[NDArray[np.float64]]) -> NDArray[np.float64]:
         v = np.concatenate(parts) if parts else np.empty(0)
         return np.asarray(v[np.isfinite(v)], dtype=float)
@@ -356,6 +381,10 @@ def _values(
 
 
 _OURS = "_qz_autoscaled"
+_HIDDEN = "_qz_log_hidden"
+_XS = "_qz_x_before_mask"
+#: Marks the patch of a shaded error band (``figure_errorbars``).
+BAND_ATTR = "_qz_error_band"
 
 
 def _remember(ax: Any, axis: str, lim: Any) -> None:

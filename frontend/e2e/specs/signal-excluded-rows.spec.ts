@@ -32,7 +32,7 @@ test("the derivative leaves an excluded spike out, and reads it only when asked"
 
   const derive = async (useAll: boolean, count: number) => {
     await runPaletteCommand(page, "Signal processing…");
-    const create = page.getByRole("button", { name: "Create new worksheet" });
+    const create = page.getByRole("button", { name: "Create worksheet" });
     await page.getByRole("combobox", { name: "Operation", exact: true }).selectOption("derivative-first");
     const box = page.getByRole("checkbox", { name: "Use excluded/filtered rows" });
     await expect(box).not.toBeChecked();

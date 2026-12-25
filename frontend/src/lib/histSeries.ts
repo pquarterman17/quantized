@@ -56,7 +56,8 @@ export function histEdges(spec: HistBins): number[] | string {
   if (n < 1) return "the bin width is above the range, so no whole bin fits";
   if (n > MAX_BINS) return `a bin width of ${spec.width} makes ${n} bins; at most ${MAX_BINS}`;
   const edges = Array.from({ length: n + 1 }, (_, k) => spec.begin + spec.width * k);
-  if (spec.lastBin === "clip" && up !== down) edges[n] = spec.end;
+  // A width that divides the range ends ON `end`: 0 + 0.3 * 3 is 0.8999999999999999, which left a value of exactly 0.9 outside.
+  if (up === down || spec.lastBin === "clip") edges[n] = spec.end;
   return edges;
 }
 
@@ -172,6 +173,7 @@ export const histPaths: uPlot.Series.PathBuilder = (u, seriesIdx, idx0, idx1) =>
   const floor = u.valToPos(Math.max(0, u.scales[scale]?.min ?? 0), scale, true);
   const path = new Path2D();
   const boxes: number[][] = [];
+  const turned = u.scales?.x?.ori === 1;
   const [xmin, xmax] = [u.scales.x?.min, u.scales.x?.max];
   const ends = xmin == null || xmax == null ? [-Infinity, Infinity] : [u.valToPos(xmin, "x", true), u.valToPos(xmax, "x", true)];
   const [lo, hi] = [Math.min(...ends), Math.max(...ends)];
@@ -182,8 +184,10 @@ export const histPaths: uPlot.Series.PathBuilder = (u, seriesIdx, idx0, idx1) =>
     const [left, right] = [Math.max(lo, Math.min(a, b)), Math.min(hi, Math.max(a, b))];
     if (right <= left) continue;
     const top = u.valToPos(y, scale, true);
-    path.rect(left, Math.min(top, floor), right - left, Math.abs(floor - top));
-    boxes.push([left, Math.min(top, floor), right - left, Math.abs(floor - top)]);
+    // a turned plot (X and Y exchanged): the bins run down the canvas and the heights across it, as `barPaths` lays bars
+    const r = turned ? [Math.min(top, floor), left, Math.abs(floor - top), right - left] : [left, Math.min(top, floor), right - left, Math.abs(floor - top)];
+    path.rect(r[0], r[1], r[2], r[3]);
+    boxes.push(r);
   }
   recordBars(u, seriesIdx, boxes);
   return { stroke: path, fill: path };

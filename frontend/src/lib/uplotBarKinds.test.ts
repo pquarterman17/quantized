@@ -123,6 +123,21 @@ describe("bars side by side", () => {
     expect(r[0][2]).toBeCloseTo(0.3, 9); // the slot is the whole column's gap, not a lone index
   });
 
+  it("a group at a LONE X is one X unit wide, as the export draws it, and its whiskers follow (F-1803)", () => {
+    // four columns of one row: Origin's picture of such a page is a cluster 0.8 of a unit wide, the export's too; the canvas drew 12 px slivers
+    const p = { ...payload([0, 0]), data: [[1], [5], [4]] } as unknown as PlotPayload;
+    const st: SeriesStyle[] = [{ bars: true, barSide: true, barWidth: 0.8 }, { bars: true, barSide: true }];
+    const s = series(st, p);
+    const u = fakeU(p);
+    const [a, b] = [rects(s[1].paths, u, 1)[0], rects(s[2].paths, u, 2)[0]];
+    expect(a[2]).toBeCloseTo(0.4, 9); // half of 0.8 of ONE unit each
+    expect(a[0]).toBeCloseTo(0.6, 9);
+    expect(b[0]).toBeCloseTo(1.0, 9);
+    const shift = (i: number) => (s[i] as unknown as { qzSideShift: (u: uPlot) => number }).qzSideShift(u);
+    expect(shift(1)).toBeCloseTo(-0.2, 9);
+    expect(shift(2)).toBeCloseTo(0.2, 9);
+  });
+
   it("without the flag the bars keep the shared path", () => {
     const flat = series([{ bars: true }, { bars: true }], payload([0, 0]));
     const side = series([{ bars: true, barSide: true }, { bars: true, barSide: true }], payload([0, 0]));

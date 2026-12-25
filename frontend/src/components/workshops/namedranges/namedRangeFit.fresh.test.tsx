@@ -60,7 +60,9 @@ const ds: Dataset = {
 };
 
 const stale = () => [...screen.queryAllByText(/Inputs changed|Out of date/)];
-const fit = async () => act(async () => void fireEvent.click(screen.getByRole("button", { name: "Fit" })));
+// The panel's own button, not the Action bar's Fit menu.
+const panelFit = () => screen.getAllByRole("button", { name: /^(Fit|Refit)$/ }).find((b) => !b.closest("[role='toolbar']"))!;
+const fit = async () => act(async () => void fireEvent.click(panelFit()));
 
 describe("a fit run from a named range", () => {
   beforeEach(() => {

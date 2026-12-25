@@ -30,6 +30,9 @@ from datetime import UTC, datetime
 
 from quantized.csv_safe import neutralize_formula, safe_comment_line
 from quantized.heavy_import import heavy_imports
+from quantized.io._delimiter_vote import COMMENT_CHARS
+from quantized.io._header_units import _extract_units
+from quantized.io.table_export_exact import keep_full_precision, write_row
 from quantized.io.table_export_formulas import ExportFormula, live_formulas
 from quantized.io.table_export_time import check_pattern, clock_text, excel_format
 from quantized.io.table_looks import ExportLooks, apply_looks, apply_merges
@@ -223,7 +226,10 @@ def _date_text(value: float | str | None) -> str:
     if stamp is None:
         return ""
     text = stamp.strftime("%Y-%m-%d %H:%M:%S")
-    return f"{text}.{stamp.microsecond // 1000:03d}" if stamp.microsecond else text
+    ms, sub_ms = divmod(stamp.microsecond, 1000)
+    if sub_ms:  # keep the microseconds rather than truncate to milliseconds
+        return f"{text}.{stamp.microsecond:06d}"
+    return f"{text}.{ms:03d}" if ms else text
 
 
 def _date_only(column: ExportColumn) -> bool:
@@ -250,9 +256,23 @@ def _cell_text(column: ExportColumn, value: float | str | None, date_only: bool 
     return _number_text(value)
 
 
+def _lone_header(sheet: ExportSheet) -> str | None:
+    """``"Name (unit)"`` for a one-column sheet with a unit and nothing else to
+    say, when the importers split it back exactly. A units ROW under one name is
+    read as the name (one cell is not evidence of a units row)."""
+    column = sheet.columns[0]
+    if len(sheet.columns) != 1 or not column.unit or column.comment or sheet.label_rows:
+        return None
+    joined = f"{column.name} ({column.unit})"
+    return joined if _extract_units(joined) == (column.unit, column.name) else None
+
+
 def _header_rows(sheet: ExportSheet) -> list[list[str]]:
     """The Long Name row, the Units row when any column has a unit, the Comments row
     when any column has a comment, then each label row."""
+    lone = _lone_header(sheet)
+    if lone:
+        return [[neutralize_formula(lone)]]
     rows = [[neutralize_formula(c.name) for c in sheet.columns]]
     if any(c.unit for c in sheet.columns):
         rows.append([neutralize_formula(c.unit) for c in sheet.columns])
@@ -274,11 +294,25 @@ def format_delimited(sheet: ExportSheet, delimiter: str = ",", *, header: bool =
     for line in sheet.preamble if header else ():
         out.write(safe_comment_line(line, delimiter) + "\n")  # carries file-derived text
     if header:
-        writer.writerows(_header_rows(sheet))
+        rows = _header_rows(sheet)
+        noted = -1  # the comments row's place: after the names and any units
+        if any(col.comment for col in sheet.columns):
+            noted = 1 + any(col.unit for col in sheet.columns)
+        for i, row in enumerate(rows):
+            if i == noted and row[0].lstrip().startswith(tuple(COMMENT_CHARS)):
+                writer.writerow(row)  # a reader skips it, and keeps the names and units above
+            else:
+                write_row(out, writer, row, delimiter)
     only = [_date_only(c) for c in sheet.columns]
+    started = False
     for r in range(n_rows):
         cols = zip(sheet.columns, only, strict=True)
-        writer.writerow([_cell_text(c, c.cells[r], d) for c, d in cols])
+        cells = [_cell_text(c, c.cells[r], d) for c, d in cols]
+        started = started or any(cells)
+        if started or len(cells) == 1:
+            write_row(out, writer, cells, delimiter)
+        else:  # blank rows above the data: every import skips them, and quoted they hid the header
+            writer.writerow(cells)
     return out.getvalue()
 
 
@@ -341,6 +375,8 @@ def format_xlsx(sheets: Sequence[ExportSheet], *, header: bool = True) -> bytes:
                     row_cells[0].number_format = excel_format(c.kind, c.pattern)
         if sheet.looks and sheet.looks.merges:
             apply_merges(ws, sheet.looks, first)
+    for ws in wb.worksheets:
+        keep_full_precision(ws)  # last: everything above reads the cells as numbers
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()

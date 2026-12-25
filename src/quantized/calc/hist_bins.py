@@ -108,7 +108,9 @@ def hist_edges(spec: HistSpec) -> NDArray[np.float64]:
     if n > MAX_WIDTH_BINS:
         raise HistRefusal(f"a bin width of {spec.width:g} makes {n} bins; at most {MAX_WIDTH_BINS}")
     edges = spec.begin + spec.width * np.arange(n + 1, dtype=float)
-    if spec.last_bin == "clip" and up != down:
+    # A width that divides the range ends ON ``end``: ``0 + 0.3 * 3`` is 0.8999999999999999,
+    # which left a value of exactly 0.9 outside its own bins.
+    if up == down or spec.last_bin == "clip":
         edges[-1] = spec.end
     return edges
 

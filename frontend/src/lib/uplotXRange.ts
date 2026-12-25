@@ -1,7 +1,7 @@
 // The canvas' X autoscale range when uPlot's own cannot be trusted. Split out
 // of `lib/uplotOpts.ts` (shrink-only pin) — `buildOpts` is the only caller.
 
-import type uPlot from "uplot";
+import uPlot from "uplot";
 
 import type { PlotPayload } from "./plotdata";
 import { flatView, type Positive } from "./uplotErrorRange";
@@ -137,6 +137,18 @@ export function fullXExtents(payload: PlotPayload, hidden: boolean[] | undefined
   });
   // `exact`: a row window of an ascending x, whose export holds only those rows and so, like any ascending x, is unpadded.
   return min > max ? null : exact && min < max ? [min, max] : padXDomain([min, max], positiveOnly);
+}
+
+/** The autoscale of a log or reciprocal X whose data reach zero or below: uPlot reads an ascending x's range off its ENDS,
+ *  and a first x <= 0 left the whole plot blank. The export's range of the positive x (`rangeLog` on log, the data on
+ *  reciprocal). Null when every x is positive (uPlot's own path) or none is. */
+export function positiveXRange(payload: PlotPayload, hidden: boolean[] | undefined, scale: "log" | "reciprocal", withBars: PlotPayload = payload): [number, number] | null {
+  if (!(payload.data[0] as (number | null)[]).some((v) => v != null && v <= 0)) return null;
+  const xs = withBars.data[0] as (number | null)[]; // the X error bars' ends range too
+  const pos = xs.filter((v): v is number => v != null && v > 0);
+  if (scale === "log" && pos.length && pos.every((v) => v === pos[0])) return uPlot.rangeLog(pos[0], pos[0], 10, false) as [number, number];
+  const ext = fullXExtents(withBars, hidden, scale === "log" ? true : "reciprocal", true);
+  return ext && scale === "log" ? (uPlot.rangeLog(ext[0], ext[1], 10, false) as [number, number]) : ext;
 }
 
 /** A FIXED Y/Y2 limit as the scale options. uPlot draws a scale whose min is

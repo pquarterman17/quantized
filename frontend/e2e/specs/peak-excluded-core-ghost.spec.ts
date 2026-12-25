@@ -33,12 +33,14 @@ test("an excluded strong line leaves no ghost peak, and the notice says why", as
     const s = (window as unknown as { __qz: { useApp: { getState(): { activeId: string; setRowsExcluded(id: string, r: number[]): void } } } }).__qz.useApp.getState();
     s.setRowsExcluded(s.activeId, rowsToExclude);
   }, core);
+  const searched = page.waitForResponse((r) => /^\/api\/peaks\/find(-xrd)?$/.test(new URL(r.url()).pathname));
   await runPaletteCommand(page, "Find peaks…");
   const win = page.locator(".qzk-win").filter({ has: page.getByText("Peaks", { exact: true }) }).first();
   await expect(win).toBeVisible();
-  await page.waitForTimeout(3000);
-  await page.screenshot({ path: test.info().outputPath(`u12-ghost-${process.env.U12_GHOST_TAG ?? "after"}.png`) });
+  await (await searched).finished();
   const notice = page.locator("[data-peak-rejected]");
+  if (process.env.U12_GHOST_TAG !== "before") await expect(notice).toBeVisible(); // the answer is on screen
+  await page.screenshot({ path: test.info().outputPath(`u12-ghost-${process.env.U12_GHOST_TAG ?? "after"}.png`) });
   // no listed peak sits at the edge of the removed rows
   const listed = await page.evaluate(() => (window as unknown as { __qz: { useApp: { getState(): { foundPeaks?: { center: number }[]; peaks?: { center: number }[] } } } }).__qz.useApp.getState());
   void listed;

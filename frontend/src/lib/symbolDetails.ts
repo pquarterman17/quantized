@@ -15,11 +15,12 @@
 
 import type uPlot from "uplot";
 
-import { MIN_MARKER_PX } from "./markers";
+import { bodyIsEdge, openBody } from "./contrastColor";
+import { glyphCentre, MIN_MARKER_PX } from "./markers";
 import { plotStyle } from "./plotStylePrefs";
 import { isOpenKind, kindSubpath, validKind } from "./symbolGeometry";
-import { validEdgeWidth } from "./symbolLook";
-import { paintSpec } from "./symbolPainter";
+import { originEdged, validEdgeWidth } from "./symbolLook";
+import { isClosedShape, paintSpec } from "./symbolPainter";
 import { validAlpha, validEvery, validText } from "./symbolSanitize";
 import type { SeriesStyle } from "./types";
 import { translucent } from "./uplotFill";
@@ -58,7 +59,7 @@ function kindPoints(points: uPlot.Series.Points, style: SeriesStyle, stroke: str
       const xv = xd[i];
       const yv = yd[i];
       if (xv == null || yv == null) continue;
-      const pts = kindSubpath(kind, u.valToPos(xv, "x", true), u.valToPos(yv, yScale, true), r);
+      const pts = kindSubpath(kind, ...glyphCentre(u, xv, yv, yScale), r);
       pts.forEach(([px, py], j) => (j === 0 ? path.moveTo(px, py) : path.lineTo(px, py)));
       if (!open) path.closePath();
     }
@@ -80,22 +81,29 @@ export function symbolPoints(
   if (!style || !points.show) return points;
   if ((validText(style.markerText) || (style as { markerTexts?: unknown }).markerTexts) && !style.bars) return { ...points, show: false }; // the text replaces the glyph (item 24)
   const alpha = validAlpha(style.markerAlpha) ? style.markerAlpha : undefined; // as the export (review L5)
+  // A body that differs from its edge is drawn in its stored colour: the EDGE is what stands out from the page, so a white body
+  // (Origin's open symbol, F-1800) stays white on a light canvas, where the contrast rule of a line would turn it into the ink.
+  const own = style.markerEdge ?? style.color ?? stroke;
+  const body = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) && !bodyIsEdge(own, c) ? openBody(own, style.markerEdge ? color(style.markerEdge) : stroke, c) : color(c));
   // An inside (a dot, a plus, an X, a line, half in the other colour) or a jitter: the painter stamps the symbols (`symbolPainter.ts`).
   const shown = style.marker === true;
   const kind = shown && validKind(style.markerKind) ? style.markerKind : undefined;
   const shape = kind ?? (shown ? (style.markerShape ?? "circle") : "circle");
   const size = shown ? Math.max(style.markerSize ?? plotStyle.markerSize, MIN_MARKER_PX) : plotStyle.markerSize;
-  const paint = paintSpec(style, shape, size, validEdgeWidth(style.markerEdgeWidth) ? style.markerEdgeWidth : 1, {
+  const edgeW = validEdgeWidth(style.markerEdgeWidth) ? style.markerEdgeWidth : 1;
+  // An edge that is Origin's own lies INSIDE the size (F-1800): the painter draws the glyph that much smaller, so its outer width is the size.
+  const inside = shown && originEdged(style) && isClosedShape(shape);
+  const paint = paintSpec(style, shape, inside ? Math.max(size - edgeW, 0) : size, edgeW, {
     edge: style.markerEdge ? color(style.markerEdge) : stroke,
-    fill: style.markerFill === "hollow" ? null : style.markerFillColor ? color(style.markerFillColor) : stroke,
-  });
+    fill: style.markerFill === "hollow" ? null : style.markerFillColor ? body(style.markerFillColor) : stroke,
+  }, inside);
   if (paint) return { show: false, qzPaint: paint } as uPlot.Series.Points; // native points off, as for a text symbol
   const out = kindPoints(points, style, stroke);
   if (style.markerEdge || style.markerFillColor || alpha != null) {
     out.stroke = style.markerEdge ? color(style.markerEdge) : stroke;
     // A closed glyph already has a fill; the circle (no `paths`) gets one.
     if (style.markerFill !== "hollow" && (!points.paths || points.fill)) {
-      const face = style.markerFillColor ? color(style.markerFillColor) : stroke;
+      const face = style.markerFillColor ? body(style.markerFillColor) : stroke;
       out.fill = alpha != null && alpha < 1 ? translucent(face, Math.round(alpha * 100)) : face;
     }
   }

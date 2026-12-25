@@ -1,13 +1,16 @@
-// One dock slot's windows (WORKSPACE_LAYOUT_PLAN D3): several windows on an
-// edge stack along it (left/right top to bottom, bottom left to right) and
-// several in the centre share it side by side ("row") or as a grid ("Tile
-// all"). Each window's length is its placement `share`; the splitters between
+// One dock slot's windows (WORKSPACE_LAYOUT_PLAN D3): two or more non-plot
+// windows on an edge share one cell as tabs (./DockTabs) unless stacked; plot windows stack
+// along the edge (left/right top to bottom, bottom left to right) and several
+// in the centre share it side by side ("row") or as a grid ("Tile all"). Each
+// cell's length is its windows' placement `share`; the splitters between
 // neighbours move the boundary (layoutGeometry.resizeShares).
 
 import { Fragment, useRef } from "react";
 
+import { activeTab, tabsOf } from "../../../lib/windowLayout/ops";
 import type { Slot, WindowLayoutV1, WindowRef } from "../../../lib/windowLayout/types";
 import { applyLayout } from "../../../store/windowLayoutActions";
+import DockTabs from "./DockTabs";
 import { gridColumns, resizeShares } from "./layoutGeometry";
 import LayoutWindowFrame from "./LayoutWindowFrame";
 import Splitter from "./Splitter";
@@ -31,17 +34,24 @@ export default function DockRegion({
     const box = boxRef.current?.getBoundingClientRect();
     return (axis === "x" ? box?.width : box?.height) ?? 0;
   };
+  // The tabbed windows are ONE cell, where the first of them sits; its front tab stands for it.
+  const tabbed = tabsOf(layout, slot).filter((r) => refs.includes(r));
+  const front = tabbed.length > 1 ? activeTab(layout, slot) : null;
+  const active = front && tabbed.includes(front) ? front : tabbed[0];
+  const cells: { ref: WindowRef; members: readonly WindowRef[] }[] = [];
+  for (const r of refs) {
+    if (tabbed.length < 2 || !tabbed.includes(r)) cells.push({ ref: r, members: [r] });
+    else if (r === tabbed[0]) cells.push({ ref: active, members: tabbed });
+  }
   const cols = gridColumns(refs.length);
-  // The previous window's percentage of the pair's length: the splitter's own value.
-  // Each window's flex-grow is its share OF THE WINDOWS SHOWN. A minimized window keeps its share in the layout but is
+  const shareOf = (r: WindowRef) => layout.placements[r]?.share ?? 1;
+  const cellShare = (c: (typeof cells)[number]) => c.members.reduce((sum, r) => sum + shareOf(r), 0);
+  // Each cell's flex-grow is its share OF THE WINDOWS SHOWN. A minimized window keeps its share in the layout but is
   // not in `refs`; a lone survivor with share 0.5 then got `flex: 0.5` and filled only half of the slot (acceptance
   // pass 13, U4), because flex-grow below 1 in total leaves the rest of the space empty.
-  const total = refs.reduce((sum, r) => sum + (layout.placements[r]?.share ?? 1), 0) || 1;
-  const grow = (r: WindowRef) => (layout.placements[r]?.share ?? 1) / total;
-  const share = (a: WindowRef, b: WindowRef) => {
-    const [x, y] = [layout.placements[a]?.share ?? 1, layout.placements[b]?.share ?? 1];
-    return Math.round((x / (x + y)) * 100);
-  };
+  const total = cells.reduce((sum, c) => sum + cellShare(c), 0) || 1;
+  // The previous cell's percentage of the pair's length: the splitter's own value.
+  const share = (a: (typeof cells)[number], b: (typeof cells)[number]) => Math.round((cellShare(a) / (cellShare(a) + cellShare(b))) * 100);
 
   return (
     <div
@@ -51,23 +61,31 @@ export default function DockRegion({
       data-axis={axis}
       style={grid ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}
     >
-      {refs.map((ref, i) => (
-        <Fragment key={ref}>
-          {i > 0 && !grid && (
-            <Splitter
-              axis={axis}
-              label={`Resize ${titleOf(refs[i - 1])} and ${titleOf(ref)}`}
-              value={share(refs[i - 1], ref)}
-              valueText={`${titleOf(refs[i - 1])} ${share(refs[i - 1], ref)}%, ${titleOf(ref)} ${100 - share(refs[i - 1], ref)}%`}
-              range={[0, 100]}
-              onCommit={(delta) => applyLayout((l) => resizeShares(l, slot, refs[i - 1], ref, delta, length()))}
-            />
-          )}
-          <div className="qzk-wl-cell" style={grid ? undefined : { flex: `${grow(ref)} 1 0` }}>
-            <LayoutWindowFrame refId={ref} slot={slot} title={titleOf(ref)} />
-          </div>
-        </Fragment>
-      ))}
+      {cells.map((cell, i) => {
+        const { ref } = cell;
+        const before = cells[Math.max(0, i - 1)];
+        const prev = before.ref;
+        const pct = share(before, cell);
+        return (
+          <Fragment key={cell.members.length > 1 ? "tabs" : ref}>
+            {i > 0 && !grid && (
+              <Splitter
+                axis={axis}
+                label={`Resize ${titleOf(prev)} and ${titleOf(ref)}`}
+                value={pct}
+                valueText={`${titleOf(prev)} ${pct}%, ${titleOf(ref)} ${100 - pct}%`}
+                range={[0, 100]}
+                onCommit={(delta) => applyLayout((l) => resizeShares(l, slot, prev, ref, delta, length()))}
+              />
+            )}
+            <div className="qzk-wl-cell" style={grid ? undefined : { flex: `${cellShare(cell) / total} 1 0` }}>
+              {cell.members.length > 1
+                ? <DockTabs slot={slot} refs={cell.members} active={ref} titleOf={titleOf} />
+                : <LayoutWindowFrame refId={ref} slot={slot} title={titleOf(ref)} />}
+            </div>
+          </Fragment>
+        );
+      })}
     </div>
   );
 }

@@ -17,7 +17,7 @@
 
 import type uPlot from "uplot";
 
-import { RANGE_EDGE_HI, RANGE_EDGE_LO, RANGE_EDGE_PREFIX } from "./rangeEdgeIds";
+import { FIGURE_REF_PREFIX, RANGE_EDGE_HI, RANGE_EDGE_LO, RANGE_EDGE_PREFIX } from "./rangeEdgeIds";
 import { useRangeDrag } from "../store/rangeDragLive";
 import { pickRefLine, type RefLineHit } from "./refLineHit";
 import { readShadeOpacity } from "./objectLookRead";
@@ -28,6 +28,7 @@ import { flatLabelPlace, refLabelBoxes, refLabelRows } from "./refLabelRows";
 import { labelReach, noteCrossed, tickReach, type Reach } from "./noteFace";
 import { hasLabelLook, refLabelSpec, refLabelText, refLineStyle, type RefLabelSpec } from "./refLineLook";
 import { drawReferenceStick } from "./referenceStickOverlay";
+import { edgePx, edgeValue } from "./refLineEdge";
 import type { RefLine, RegionShade } from "./types";
 import { REGION_SHADE_ALPHA } from "./uplotOverlays";
 import { pointerOff, pointerVal, scaleVertical } from "./uplotPointerPx";
@@ -195,7 +196,7 @@ export function refLinePlugin(
                 const cands = lines.filter((ln) => keep(ln) && onThisPlot(u, ln)).map((ln) => ({
                   id: ln.id,
                   axis: ln.axis,
-                  px: u.valToPos(ln.value, ln.axis),
+                  px: ln.edge ? edgePx({ left: 0, top: 0, width: rect.width, height: rect.height }, scaleVertical(u, ln.axis), ln.edge) : u.valToPos(ln.value, ln.axis),
                 }));
                 // Each scale's offset along its own axis: X is vertical on a turned plot (uplotPointerPx).
                 const at = { clientX, clientY };
@@ -272,8 +273,15 @@ export function refLinePlugin(
         const reach = tickReach(u);
         labelReach.set(u, reach); // the ticks drawn after this plugin repaint the labels if they reach further (lib/noteFace.ts)
         const base = labelMetrics(ctx, "Hg", fontPx);
-        const named = lines.flatMap((ln) => {
-          const x = ln.axis === "x" && !ln.stick && ln.label && !hasLabelLook(ln) ? u.valToPos(ln.id === dragId ? dragValue : liveEdge(ln.id, ln.value), "x", true) : NaN;
+        // What is drawn: a line being dragged or a range edge at its live value; a frame-edge line at its end of the box, whatever the
+        // scale shows (its value is that end's limit, for the label).
+        const now = lines.map((ln) => {
+          if (ln.id === dragId) return { ...ln, edge: undefined, value: dragValue };
+          return { ...ln, value: ln.edge ? edgeValue(u.scales[ln.axis], ln.edge) : liveEdge(ln.id, ln.value) };
+        });
+        const posOf = (ln: RefLine): number => (ln.edge ? edgePx(u.bbox, ln.axis !== "x", ln.edge) : u.valToPos(ln.value, ln.axis, true));
+        const named = now.flatMap((ln) => {
+          const x = ln.axis === "x" && !ln.stick && ln.label && !hasLabelLook(ln) ? posOf(ln) : NaN;
           return x >= left && x <= left + width ? [{ ln, x, width: ctx.measureText(ln.label!).width + 2 * REF_PAD_EM * fontPx }] : [];
         });
         const top1 = refLabelSpec("x");
@@ -282,10 +290,10 @@ export function refLinePlugin(
         const rowBox = (row: number, at: number, w: number) => ({ left: at, top: top + reach.top + top1.dy * pr + row * (rowH + REF_ROW_GAP * pr), width: w, height: rowH });
         // A place on a drawn curve or its markers is skipped while another side or row is free (the export's twin: calc/figure_refline_curves.py).
         // So is a label whose place the user chose: that one stays, the automatic ones keep off it.
-        const placed: Rect[] = lines.flatMap((ln) => {
+        const placed: Rect[] = now.flatMap((ln) => {
           const text = !ln.stick && hasLabelLook(ln) && onThisPlot(u, ln) ? refLabelText(ln) : undefined;
           if (!text) return [];
-          const at = u.valToPos(ln.id === dragId ? dragValue : liveEdge(ln.id, ln.value), ln.axis, true);
+          const at = posOf(ln);
           const [lo, size] = ln.axis === "x" ? [left, width] : [top, height];
           return at >= lo && at <= lo + size ? [refLabelAt(ctx, ln, text, refLabelSpec(ln.axis, ln.look?.lp, ln.look?.la), at, u.bbox, fontPx, reach).box] : [];
         });
@@ -299,15 +307,16 @@ export function refLinePlugin(
         const boxes: Rect[] = []; // every label drawn: the automatic legend keeps off them (lib/legendAutoPlace)
         const flat: Rect[] = [...placed, ...spots.map((s, i) => rowBox(s.row, s.left, named[i].width))]; // what the next horizontal line's label keeps off
         refLabelBoxes.set(u, boxes);
-        for (const ln of lines) {
-          // Use the live drag value for the line under the cursor.
-          const value = ln.id === dragId ? dragValue : liveEdge(ln.id, ln.value);
+        for (const ln of now) {
+          const value = ln.value;
           if (!Number.isFinite(value) || !onThisPlot(u, ln)) continue;
+          // An imported line outside the shown range is silent, as in Origin; a line the person added says where it went.
+          const marked = !ln.stick && !ln.id.startsWith(FIGURE_REF_PREFIX);
           ctx.beginPath();
           if (ln.axis === "x") {
-            const px = u.valToPos(value, "x", true);
+            const px = posOf(ln);
             if (px < left || px > left + width) {
-              if (!ln.stick) drawOffScaleRefLine(ctx, ln, value, px < left ? "low" : "high", u.bbox);
+              if (marked) drawOffScaleRefLine(ctx, ln, value, px < left ? "low" : "high", u.bbox);
               continue;
             }
             if (ln.stick) {
@@ -334,9 +343,9 @@ export function refLinePlugin(
             }
           } else {
             applyRefStyle(ctx, ln, color, plotRatio(u));
-            const py = u.valToPos(value, ln.axis, true);
+            const py = posOf(ln);
             if (py < top || py > top + height || !Number.isFinite(py)) {
-              drawOffScaleRefLine(ctx, ln, value, py < top ? "high" : "low", u.bbox);
+              if (marked) drawOffScaleRefLine(ctx, ln, value, py < top ? "high" : "low", u.bbox);
               continue;
             }
             ctx.moveTo(left, py);
