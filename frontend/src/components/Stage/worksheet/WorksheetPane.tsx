@@ -46,7 +46,6 @@ import SheetTabs from "./SheetTabs";
 import { exportSheet } from "./exportSheetLaunch";
 import { useAddColumnRefusal } from "./useAddColumnRefusal";
 import { useCellRules } from "./useCellRules";
-import LookButton from "./LookButton";
 import { lookSelectionOf } from "./lookScope";
 import { useSheetCursorSeam } from "./useSheetCursorSeam";
 import { useShowFormulas } from "./formulaView";
@@ -61,7 +60,7 @@ import ReportSheetBanner from "./ReportSheetBanner";
 import WorksheetFilterBar from "./WorksheetFilterBar";
 import { useBookLoad } from "./useBookLoad";
 import WorksheetMenus, { type WorksheetMenu } from "./WorksheetMenus";
-import WorksheetToolbar from "./WorksheetToolbar";
+import WorksheetToolbar from "./WorksheetToolbarHost";
 import type { ScvTarget } from "../../../lib/setColumnValues";
 import { isDeleteKey } from "../../../lib/deleteKey";
 import { contiguousRowRange, rowRangeRefusal } from "../../../lib/rowRange";
@@ -167,6 +166,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
   // number. The cell cursor (./useGridCursor.ts) takes the keys first; what it
   // leaves acts on the row × column selection.
   const onKeyDown = (e: React.KeyboardEvent) => {
+    if (!e.currentTarget.contains(e.target as Node)) return; // the sheet's controls in the Action bar: a portal, not the grid
     if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === "f" || e.key === "h")) {
       e.preventDefault();
       setFind((f) => ({ replace: e.key === "h" || (f?.replace ?? false), tick: (f?.tick ?? 0) + 1 }));
@@ -239,7 +239,7 @@ function WorksheetPaneView({ ds, windowId, sheetTabs }: { ds: Dataset; windowId?
         onClearColSelection={view.clearColSelection}
         plotLinked={view.plotLinked}
         columnView={{ ...colVis.controls, sheet: { ds, showFormulas: formulas.on, toggleFormulas: formulas.toggle } }}
-        look={<LookButton ds={ds} selection={lookSelectionOf(view, cursor.range, colVis.hiddenSet)} />}
+        look={{ ds, selection: lookSelectionOf(view, cursor.range, colVis.hiddenSet) }}
       />
 
       {(hasRanges || cursor.range || view.selected.size > 0 || view.selectedCols.size > 0) && (
