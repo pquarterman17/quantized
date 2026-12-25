@@ -14,6 +14,7 @@ from numpy.typing import ArrayLike, NDArray
 
 from quantized.calc.fit_constraints import active_ties, free_bounds, tied_curve_fit
 from quantized.calc.fit_holds import check_start_rows
+from quantized.calc.fit_model_run import fit_from_start
 from quantized.calc.fit_models import FIT_MODELS, default_fixed, evaluate, with_domain_bounds
 from quantized.calc.fit_start_auto import start_with_auto
 from quantized.calc.fitting import curve_fit
@@ -36,7 +37,8 @@ def fit_model(
     with the same rules for unweighted or direct ``weights``.
 
     ``p0`` defaults to the model's automatic initial guess from the data,
-    exactly as the app's fit does (a ``None`` entry is guessed too); bounds
+    exactly as the app's fit does (a ``None`` entry is guessed too), and like it
+    retries a poor automatic fit from the model's catalogue start; bounds
     default to unbounded, and a ``None`` entry in ``lower``/``upper`` is an
     open side (as the endpoint reads a JSON ``null``). A HELD parameter
     (``fixed``) whose start lies outside its own bounds is refused with
@@ -71,14 +73,17 @@ def fit_model(
     start = start_with_auto(model, p0, xs, ys, lo, hi)
     ties = active_ties(constraints)
     check_start_rows(names, start, held, free_bounds(ties, lo), free_bounds(ties, hi))
-    if ties:
-        result = tied_curve_fit(
-            xs, ys, model_fcn, start, ties, names,
-            lower=lo, upper=hi, fixed=held, weights=weights,
-        )
-    else:
-        result = curve_fit(
-            xs, ys, model_fcn, start, lower=lo, upper=hi, fixed=held, weights=weights
-        )
+
+    def run(p: Sequence[float]) -> dict[str, Any]:
+        if ties:
+            return tied_curve_fit(
+                xs, ys, model_fcn, p, ties, names,
+                lower=lo, upper=hi, fixed=held, weights=weights,
+            )
+        return curve_fit(xs, ys, model_fcn, p, lower=lo, upper=hi, fixed=held, weights=weights)
+
+    result = fit_from_start(
+        model, run, start, auto=p0 is None, fixed=held, x=xs, y=ys, weighted=weights is not None
+    )
     result["paramNames"] = names
     return result

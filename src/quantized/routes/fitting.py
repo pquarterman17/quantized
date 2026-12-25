@@ -17,7 +17,6 @@ from numpy.typing import NDArray
 from pydantic import BaseModel
 
 from quantized.calc.fit_autoguess import auto_guess
-from quantized.calc.fit_collapse import flag_pole_collapse
 from quantized.calc.fit_constraints import active_ties, free_bounds, tied_curve_fit
 from quantized.calc.fit_equation import (
     EquationSyntaxError,
@@ -31,10 +30,9 @@ from quantized.calc.fit_equation_init import auto_start
 from quantized.calc.fit_findxy import find_x, find_y
 from quantized.calc.fit_holds import check_start_rows, check_vector_lengths
 from quantized.calc.fit_model_formulas import model_catalog
+from quantized.calc.fit_model_run import fit_from_start
 from quantized.calc.fit_models import FIT_MODELS, default_fixed, evaluate, with_domain_bounds
-from quantized.calc.fit_peak_range import attach_peak_range_notes
 from quantized.calc.fit_scan import scan_models
-from quantized.calc.fit_start_fallback import fit_with_start_fallback, flag_stalled_user_start
 from quantized.calc.fitting import curve_fit
 from quantized.calc.sans_resolution_args import smearing_fields
 from quantized.jobs import AbortFn, JobQueueFullError, ProgressFn, jobs
@@ -150,36 +148,12 @@ def fit(req: FitRequest, response: Response) -> dict[str, Any]:
                 **stats_kwargs(req),
             )
 
-        # An auto-guess is a heuristic: if it fits poorly, also try the
-        # catalogue start and keep the lower residual (calc.fit_start_fallback).
-        # Held parameters keep the start they were checked against, so skip then.
-        if auto and not (req.fixed and any(req.fixed)):
-            result = fit_with_start_fallback(
-                run, p0, FIT_MODELS[req.model]["p0"], x, y, weighted=weights is not None
-            )
-        elif auto:
-            result = run(p0)  # held parameters keep the start they were checked against
-        else:
-            # The user's own start stands, but a fit that stalled on it is not
-            # presented as converged (calc.fit_start_fallback). A held parameter
-            # keeps the user's value in every alternative start, so the
-            # comparison is between fits of the same problem.
-            held = list(req.fixed or [])
-
-            def keep_held(start: Sequence[float]) -> list[float]:
-                return [float(p0[j]) if j < len(held) and held[j] else float(v)
-                        for j, v in enumerate(start)]
-
-            result = flag_stalled_user_start(
-                lambda start: run(keep_held(start)), run(p0),
-                lambda: keep_held(auto_guess(req.model, x, y)),
-                keep_held(FIT_MODELS[req.model]["p0"]), x, y, weighted=weights is not None,
-            )
-        if not (req.fixed and any(req.fixed)):
-            # A fit that ended with its poles on top of each other is not converged.
-            result = flag_pole_collapse(req.model, result, x, y)
-        # A peak fitted where the data are not: a note beside the result, never a failure.
-        result = attach_peak_range_notes(req.model, result, x)
+        # Which start is kept and what is flagged: calc.fit_model_run, shared
+        # with quantized.api.fit_model so `qz run` gives the screen's answer.
+        result = fit_from_start(
+            req.model, run, p0, auto=auto, fixed=req.fixed, x=x, y=y,
+            weighted=weights is not None,
+        )
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     out = fit_response(result, (x, y), weights, req.return_residuals, req.display_points)

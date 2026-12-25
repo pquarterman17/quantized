@@ -26,6 +26,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **`qz run` and `quantized.api.fit_model` could fit differently from the app.** They lacked the app's retry from the model's default start, its stalled-fit and pole-collapse flags, and its peak-range notes; on some data the residual was many times the app's. Rerun recipes and scripts that fit.
+
 - **Fit report statistics** from the API or library could read RSS 0 and R² 1 when a residual was not a number, and R² of about −1e15 for constant data; both are now left blank.
 
 - **Quadratic standard curve that turns within the standards**: a response outside their range is reached on both sides; it is now reported as ambiguous instead of as one of the two, marked only "extrapolated".
