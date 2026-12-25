@@ -466,7 +466,7 @@ describe("PeaksPanel — manual durable fitted-peak edits", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     const fitted = await screen.findByRole("table", { name: "fitted peaks" });
     fireEvent.click(within(fitted).getAllByRole("row")[2]);
-    fireEvent.click(screen.getByRole("button", { name: "Remove selected" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove selected peaks" }));
 
     await waitFor(() => expect(useApp.getState().datasets[0].peakTable?.peaks).toHaveLength(1));
     expect(useApp.getState().datasets[0].data).toEqual(DATA);

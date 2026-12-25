@@ -1,4 +1,4 @@
-// F4.2c (a) for "Send figure to report…": both send paths (the focused plot
+// F4.2c (a) for "Add figure to report…": both send paths (the focused plot
 // and the Library's saved figure) ask "greyed or omitted?" when the figure has
 // masked rows, never otherwise, and the block's spec draws what was chosen.
 // Driven through the real parameter-dialog store; every wait is on dialog
@@ -74,11 +74,11 @@ afterEach(() => {
   useApp.setState({ datasets: [], activeId: null, reports: [], editableFigures: [] });
 });
 
-describe.each(SENDS)("Send to report from %s honours the excluded-rows choice", (_name, send) => {
+describe.each(SENDS)("Add to report from %s honours the excluded-rows choice", (_name, send) => {
   it("never asks without excluded rows", async () => {
     seed();
     const run = send();
-    await answer("Send figure to report", { target: NEW_REPORT });
+    await answer("Add figure to report", { target: NEW_REPORT });
     await run;
     expect(useParamDialog.getState().title).toBeNull();
     expect(sentSpec()?.dataset.time).toEqual([0, 1, 2, 3]);
@@ -87,7 +87,7 @@ describe.each(SENDS)("Send to report from %s honours the excluded-rows choice", 
   it("greyed: the kept rows plus one grey '(left out)' companion", async () => {
     seed([1]);
     const run = send();
-    await answer("Send figure to report", { target: NEW_REPORT });
+    await answer("Add figure to report", { target: NEW_REPORT });
     await answer("Excluded rows", { mode: EXCLUDED_GREY_OPTION });
     await run;
     const spec = sentSpec()!;
@@ -99,7 +99,7 @@ describe.each(SENDS)("Send to report from %s honours the excluded-rows choice", 
   it("omitted: only the kept rows", async () => {
     seed([1]);
     const run = send();
-    await answer("Send figure to report", { target: NEW_REPORT });
+    await answer("Add figure to report", { target: NEW_REPORT });
     await answer("Excluded rows", { mode: EXCLUDED_OMIT_OPTION });
     await run;
     const spec = sentSpec()!;
@@ -110,7 +110,7 @@ describe.each(SENDS)("Send to report from %s honours the excluded-rows choice", 
   it("dismissing the question adds nothing and says the send was cancelled", async () => {
     seed([1]);
     const run = send();
-    await answer("Send figure to report", { target: NEW_REPORT });
+    await answer("Add figure to report", { target: NEW_REPORT });
     await answer("Excluded rows", null);
     await run;
     expect(useApp.getState().reports).toEqual([]);
@@ -118,14 +118,14 @@ describe.each(SENDS)("Send to report from %s honours the excluded-rows choice", 
   });
 });
 
-describe.each(SENDS)("Send to report from %s draws the Preferences default trace", (_name, send) => {
+describe.each(SENDS)("Add to report from %s draws the Preferences default trace", (_name, send) => {
   afterEach(() => useApp.getState().setPref("defaultTrace", "Line"));
 
   it("an unstyled series sends as the canvas draws it: markers at 5 px, no line", async () => {
     seed();
     useApp.getState().setPref("defaultTrace", "Scatter");
     const run = send();
-    await answer("Send figure to report", { target: NEW_REPORT });
+    await answer("Add figure to report", { target: NEW_REPORT });
     await run;
     expect(sentSpec()?.series_styles?.[0]).toMatchObject({ width: 0, marker: true, marker_size: 5 });
   });

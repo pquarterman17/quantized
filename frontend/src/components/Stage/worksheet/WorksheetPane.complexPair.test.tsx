@@ -74,7 +74,7 @@ describe("the pair is written and marked", () => {
   });
 });
 
-describe("the column menu offers the plots for a marked pair only", () => {
+describe("the column menu offers the graphs for a marked pair only", () => {
   it("either half offers Argand and Nyquist; an ordinary pair of columns offers neither", async () => {
     await writePair();
     render(<WorksheetPane datasetId="b" />);
@@ -105,7 +105,7 @@ describe("the column menu offers the plots for a marked pair only", () => {
   });
 });
 
-describe("the plots", () => {
+describe("the graphs", () => {
   it("Argand plots Im against Re", async () => {
     await writePair();
     render(<WorksheetPane datasetId="b" />);

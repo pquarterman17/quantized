@@ -19,7 +19,7 @@ export function PointsTab({ look, set, base, pointsShown, jitter }: TabProps & {
     for (const k of Object.keys(next)) if (next[k] === undefined) delete next[k];
     set({ points: Object.keys(next).length ? (next as PointsLook) : undefined } as Partial<BoxLook>);
   };
-  const why = pointsShown ? undefined : "Points are shown by the plot's Points setting: set it to All.";
+  const why = pointsShown ? undefined : "Points are shown by the graph's Points setting: set it to All.";
   return (
     <div style={{ marginTop: 8 }} title={why}>
       {why && <div className="qzk-ds-meta">{why}</div>}

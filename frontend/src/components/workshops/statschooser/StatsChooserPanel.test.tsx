@@ -178,7 +178,7 @@ describe("StatsChooserPanel", () => {
       expect.objectContaining({ paired: false }),
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "→ Report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     expect(emitMock).toHaveBeenCalledWith(
       expect.objectContaining({ kind: "stats_table" }),

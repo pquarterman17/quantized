@@ -116,7 +116,7 @@ describe("worksheet row reveal", () => {
     expect(gutter(102)).not.toBeNull(); // still at the top of the filtered view
     expect(useApp.getState().selection).toBeNull();
     // Clearing the filter retires the notice.
-    fireEvent.click(screen.getByRole("button", { name: "Clear" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear filter" }));
     expect(screen.queryByText(/hidden by the worksheet filter/)).toBeNull();
   });
 

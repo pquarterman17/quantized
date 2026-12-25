@@ -191,7 +191,7 @@ export default function StatMarksControls({ mode, marks, setMarks, grouped, stac
           <Picker label="compare">
             <Select
               aria-label="significance marks"
-              title="Significance brackets or compact letters from the post-hoc test (opt-in; the test and correction are named under the plot)"
+              title="Significance brackets or compact letters from the post-hoc test (opt-in; the test and correction are named under the graph)"
               options={COMPARE}
               value={marks.comparisons}
               onChange={(e) => setMarks({ comparisons: e.target.value as StatMarks["comparisons"] }, "set significance marks")}

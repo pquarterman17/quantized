@@ -34,7 +34,7 @@ export default function PeakWizardFooter({ w, nextBlock, onDone }: {
   const report: ToolPrimary = {
     label: "Add to report",
     busy: w.reportBusy,
-    busyLabel: "Reporting…",
+    busyLabel: "Adding…",
     run: () => void w.toReport(),
     disabledReason: integrate ? (w.integrateResult ? null : "Integrate first.") : w.canReportFit ? null : (w.reportBlock ?? "Run the fit first (step 4)."),
     shownReason: w.reportBlock,

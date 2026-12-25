@@ -56,7 +56,7 @@ export default function StripPlot({ frame, angle, geo, view, onClose }: {
         {angle.included
           ? <span className="qzk-rm-faint" title="Counts per second in the band and the background taken off them; a channel with no counts sits on the bottom of the axis.">signal {fmt(angle.signal ?? 0)} counts/s, background {fmt(angle.background ?? 0)} counts/s</span>
           : <span className="qzk-rm-warn">Left out: {angle.reason}</span>}
-        <button type="button" className="qzk-rm-x" aria-label="Close the strip plot" title="Close this plot." onClick={onClose}>✕</button>
+        <button type="button" className="qzk-rm-x" aria-label="Close the strip plot" title="Close this graph." onClick={onClose}>✕</button>
       </div>
       <SmallUPlot payload={payload} yLog yRange={yRange} compact label="Counts across the detector at one sample angle" height={160} xRange={view} shades={shades} refLines={lines} looks={LOOKS} />
     </section>

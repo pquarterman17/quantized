@@ -44,7 +44,7 @@ export const browseGraphCommands: Action[] = [
     id: "graph-browser",
     group: "Plot",
     section: "Layout",
-    label: "Graph browser…",
+    label: "Graph browser",
     description: "Step the graph through columns or sheets, collect picked points, scroll an axis or filter to the plotted range.",
     keywords: "browse graph slider scroller axis scrollbar pick points data slicer filter",
     run: () => useAnalysisExtras.getState().show("graph-browser"),

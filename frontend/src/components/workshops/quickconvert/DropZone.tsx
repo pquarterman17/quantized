@@ -1,4 +1,4 @@
-// Quick Convert: the drop target plus the two ways to add files without dragging.
+// Convert files: the drop target plus the two ways to add files without dragging.
 // "Add files…" browses the machine Quantized runs on (real paths, so "same folder
 // as the input" works); "Upload…" uses the system file dialog (a browser hands
 // over the bytes only, so those files need an output folder).

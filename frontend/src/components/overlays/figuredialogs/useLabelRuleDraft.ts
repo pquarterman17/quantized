@@ -14,7 +14,7 @@ export function useLabelRuleDraft() {
   const data = useApp((s) => s.datasets.find((d) => d.id === s.activeId)?.data);
   const [rule, setRule] = useState<LabelRule>({ row: picks.dist2Extra?.labelRow ?? "", prefix: picks.dist2Extra?.labelPrefix ?? "" });
   const choices = statLabelChoices(data);
-  const why = picks.cols?.group != null ? "A plot grouped by a column names its boxes by group." : null;
+  const why = picks.cols?.group != null ? "A graph grouped by a column names its boxes by group." : null;
   const changed = (): boolean => rule.row !== (picks.dist2Extra?.labelRow ?? "") || rule.prefix !== (picks.dist2Extra?.labelPrefix ?? "");
   const write = (undoLabel: string): void => {
     if (!changed()) return;

@@ -16,15 +16,15 @@ import { runPaletteCommand } from "../utils/palette";
 
 type Qz = { __qz: { useApp: { getState: () => { seriesStyles: Record<number, Record<string, unknown>> } } } };
 
-async function stacked(page: Page, type: "Stacked Column per X row" | "Horizontal Stacked Bar"): Promise<void> {
-  await runPaletteCommand(page, "Plot type…");
+async function stacked(page: Page, type: "Stacked column per X row" | "Horizontal stacked bar"): Promise<void> {
+  await runPaletteCommand(page, "Change plot type…");
   await page.getByRole("button", { name: type, exact: true }).click();
   await page.keyboard.press("Escape");
 }
 
 for (const [type, slug, horizontal] of [
-  ["Stacked Column per X row", "vertical", false],
-  ["Horizontal Stacked Bar", "sideways", true],
+  ["Stacked column per X row", "vertical", false],
+  ["Horizontal stacked bar", "sideways", true],
 ] as const) {
   test(`a mixed-sign ${slug} stack keeps its negatives apart on screen and in the export`, async ({ page }) => {
     await gotoApp(page);

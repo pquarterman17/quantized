@@ -9,27 +9,27 @@ describe("importFailureHint", () => {
     },
   );
 
-  it("still points a text-like file at the Import wizard", () => {
-    expect(importFailureHint("scan.csv")).toContain("Import wizard");
-    expect(importFailureHint("noext")).toContain("Import wizard");
+  it("still points a text-like file at the Import with options", () => {
+    expect(importFailureHint("scan.csv")).toContain("Import with options");
+    expect(importFailureHint("noext")).toContain("Import with options");
   });
 
   it("names a server that is down instead of pointing at the wizard (soak issue 7)", () => {
     const line = importSummary(0, 1, "scan.csv: Failed to fetch", "scan.csv");
-    expect(line).not.toContain("Import wizard");
+    expect(line).not.toContain("Import with options");
     expect(line).toContain("qz server is not responding");
     expect(line).toContain("reload this page");
   });
 
   it("names a stale token after a qz relaunch and says to reload", () => {
     const line = importSummary(0, 1, "scan.csv: missing or invalid API token", "scan.csv");
-    expect(line).not.toContain("Import wizard");
+    expect(line).not.toContain("Import with options");
     expect(line).toContain("qz was relaunched");
     expect(line).toContain("reload this page");
   });
 
   it("keeps the wizard hint for a genuine parse failure", () => {
-    expect(importSummary(0, 1, "scan.csv: could not detect columns", "scan.csv")).toContain("Import wizard");
+    expect(importSummary(0, 1, "scan.csv: could not detect columns", "scan.csv")).toContain("Import with options");
   });
 
   it("names the platform shortcut and never shows the Mac glyph off macOS (UX-Q)", () => {
@@ -41,7 +41,7 @@ describe("importFailureHint", () => {
   it("keeps the status line short: the file and what to do, never the parser's text", () => {
     const technical = "scan.csv: could not detect columns in line 3 of /a/very/long/path";
     expect(importSummary(0, 1, technical, "scan.csv")).not.toContain("detect columns");
-    expect(importSummary(0, 1, "a.h5: bad superblock", "a.h5")).toBe("Import failed: a.h5 — see Help ▸ Recent hints");
-    expect(importSummary(1, 3, technical, "scan.csv", 2)).toBe("Imported 1 of 3; import failed: 2 files — see Help ▸ Recent hints");
+    expect(importSummary(0, 1, "a.h5: bad superblock", "a.h5")).toBe("Import failed: a.h5 — see View ▸ Notifications");
+    expect(importSummary(1, 3, technical, "scan.csv", 2)).toBe("Imported 1 of 3; import failed: 2 files — see View ▸ Notifications");
   });
 });

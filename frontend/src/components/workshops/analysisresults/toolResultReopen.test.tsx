@@ -81,7 +81,7 @@ describe("freshness in the Library", () => {
     const panel = openBook(tsResult(), [changed]);
     expect(within(panel).getByText("Out of date")).toBeInTheDocument();
     expect(within(panel).getByRole("button", { name: "Review and rerun" })).toBeEnabled();
-    expect(within(panel).getByRole("button", { name: "Send to report: Correlogram" })).toBeDisabled();
+    expect(within(panel).getByRole("button", { name: "Add to report: Correlogram" })).toBeDisabled();
   });
 
   it("deleting the Fit Model result leaves the profile Source missing", () => {

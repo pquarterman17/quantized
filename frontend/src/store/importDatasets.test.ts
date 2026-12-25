@@ -1490,7 +1490,7 @@ describe("a failed upload (UX-C)", () => {
     await useApp.getState().importFiles([file]);
     const t = useToasts.getState().toasts.find((x) => x.kind === "danger");
     expect(t?.msg).toBe("Couldn't read garbage.dat — the format wasn't recognised.");
-    t?.actions?.find((a) => a.label === "Open import wizard")?.onClick();
+    t?.actions?.find((a) => a.label === "Import with options…")?.onClick();
     expect(useApp.getState().importWizardOpen).toBe(true);
     const { useWizardHandoff } = await import("../lib/importFailureToast");
     expect(useWizardHandoff.getState().file).toBe(file);

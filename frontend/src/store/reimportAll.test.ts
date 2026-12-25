@@ -187,7 +187,7 @@ describe("commitReimportAll(\"available\") — partial commit", () => {
 
     expect(useApp.getState().datasets).toBe(before);
     expect(useApp.getState().history).toHaveLength(0);
-    expect(toast).toHaveBeenCalledWith(expect.stringContaining("nothing to reimport"), "danger");
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining("nothing to re-import"), "danger");
   });
 });
 

@@ -107,7 +107,7 @@ describe("opening a tool after a Tree single-click (P0-1 repro A) and from anoth
     expect(useApp.getState().activeId).toBe("mpms");
   });
 
-  it("a plot tool opened over the Analysis Center or the Worksheet switches the stage to the plot", () => {
+  it("a plot tool opened over All analyses or the Worksheet switches the stage to the plot", () => {
     for (const tab of ["analysis", "technique", "worksheet"] as const) {
       useApp.setState({ stageTab: tab, hysteresisOpen: false });
       useApp.setState({ hysteresisOpen: true });

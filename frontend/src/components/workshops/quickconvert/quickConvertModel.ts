@@ -1,4 +1,4 @@
-// Quick Convert: the pure part (names, plain-language errors, one row's status).
+// Convert files: the pure part (names, plain-language errors, one row's status).
 // No React, no fetch: unit-tested on its own (quickConvertModel.test.ts).
 
 import type { ConvertEntry, FilePreview } from "../../../lib/api/convertQuick";

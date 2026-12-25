@@ -25,9 +25,9 @@ const STEPS: { dir: 1 | -1; size: StepSize; glyph: string }[] = [
 export default function FitPreviewControls({ on, setOn, state, rows, setRow }: FitPreviewControlsProps) {
   return (
     <div style={{ marginBottom: 8 }}>
-      <label style={{ display: "flex", gap: 6, alignItems: "center" }} title="Draw the model at these start values on the plot as a dotted preview (never a fit result)">
-        <input type="checkbox" checked={on} aria-label="Preview initial guess on the plot" onChange={(e) => setOn(e.target.checked)} />
-        Preview initial guess on the plot
+      <label style={{ display: "flex", gap: 6, alignItems: "center" }} title="Draw the model at these start values on the graph as a dotted preview (never a fit result)">
+        <input type="checkbox" checked={on} aria-label="Preview initial guess on the graph" onChange={(e) => setOn(e.target.checked)} />
+        Preview initial guess on the graph
       </label>
       {on && state.message && (
         <div role="status" className="qzk-ds-meta" style={{ color: "var(--text-faint)", marginTop: 4 }}>

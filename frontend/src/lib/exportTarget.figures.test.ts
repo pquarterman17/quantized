@@ -83,7 +83,7 @@ describe("quick export is pinned to the figure window it was opened from", () =>
     vi.mocked(askParams).mockImplementationOnce(async () => { useApp.setState({ activeId: "other" }); return ANSWERS; });
     await runExportFigureCommand(useApp.getState);
     expect(exportFigure).not.toHaveBeenCalled();
-    expect(app().status).toContain("active plot changed");
+    expect(app().status).toContain("active graph changed");
   });
 });
 

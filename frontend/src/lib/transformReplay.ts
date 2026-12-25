@@ -104,7 +104,7 @@ export async function replayTransform(
     const r = resolveRecorded(params, map, target);
     if (params.inputIsTarget === false && !s().datasets.some((d) => d.id === r.primaryId)) {
       const name = String((params.input as { name?: unknown } | undefined)?.name ?? r.primaryId);
-      throw new Error(`the recorded input "${name}" is not in this workspace`);
+      throw new Error(`the recorded input "${name}" is not in this project`);
     }
     out = await runTransform(s, transformParamsOf(r.params), r.primaryId, undefined, signal, options);
     if (!out) throw new Error("transform produced no output");

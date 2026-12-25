@@ -39,6 +39,6 @@ export default function AnalysisResultSnapshotToolbar({ result, source, recipeRe
     <Button disabled={!result.tables?.length || state !== "current" || busy !== null}
       title={reportBlocked
         ?? (summaryTitle ? `Adds only the “${summaryTitle}” table to the report; Export all tables includes every table.` : undefined)}
-      onClick={onReport}>{busy === "report" ? "Adding…" : "Send summary to report"}</Button>
+      onClick={onReport}>{busy === "report" ? "Adding…" : "Add summary to report"}</Button>
   </>;
 }

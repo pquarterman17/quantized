@@ -10,7 +10,7 @@ export const legendFormatCommand: Action = {
   id: "legend-format",
   group: "Plot",
   section: "Layout",
-  label: "Legend…",
+  label: "Format legend…",
   run: () => openFigureDialog({ kind: "legend" }),
 };
 
@@ -29,7 +29,7 @@ export const stackCurvesCommand: Action = {
   id: "stack-curves",
   group: "Plot",
   section: "Layout",
-  label: "Stack curves…",
+  label: "Offset curves…",
   run: () => openFigureDialog({ kind: "stackCurves" }),
 };
 
@@ -39,6 +39,6 @@ export const pasteFormatPartsCommand = (run: () => void): Action => ({
   id: "paste-format-parts",
   group: "Plot",
   section: "Display",
-  label: "Paste format (choose parts)…",
+  label: "Paste format, choose parts…",
   run,
 });

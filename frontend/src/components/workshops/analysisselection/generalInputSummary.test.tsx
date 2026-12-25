@@ -70,7 +70,7 @@ describe("general tools show the shared summary", () => {
     expect(taucMock).not.toHaveBeenCalled();
   });
 
-  it("Magnetometry tools: Background fits the analysis view and subtracts from every row, Units converts every row, Curie-Weiss the analysis view", () => {
+  it("Background, units and Curie-Weiss: Background fits the analysis view and subtracts from every row, Units converts every row, Curie-Weiss the analysis view", () => {
     useApp.setState({ magToolsOpen: true } as never);
     render(<MagToolsPanel />);
     expect(screen.getByLabelText("Analysis input")).toHaveTextContent("Excluded and filtered-out rows are left out (1 excluded row, 0 filtered-out rows).");

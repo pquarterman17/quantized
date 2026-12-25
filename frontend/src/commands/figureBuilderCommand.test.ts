@@ -96,7 +96,7 @@ describe("Publication Preview command", () => {
     });
     expect(useApp.getState().figureBuilderOpen).toBe(true);
     expect(setStatus).toHaveBeenCalledWith(
-      'no plot window is focused — previewing "Sample data"; Apply will save it as a new editable figure',
+      'no graph window is focused — previewing "Sample data"; Apply will save it as a new editable figure',
     );
   });
 
@@ -110,7 +110,7 @@ describe("Publication Preview command", () => {
     await runAndSettle(command);
     expect(beginFigurePublicationEdit).toHaveBeenCalled();
     expect(setStatus).toHaveBeenCalledWith(
-      "no plot window is focused — previewing the active dataset; Apply is unavailable in this mode",
+      "no graph window is focused — previewing the active dataset; Apply is unavailable in this mode",
     );
     expect(setFigureBuilderOpen).toHaveBeenCalledWith(true);
     expect(useApp.getState().figurePublicationSession).toBeNull();
@@ -166,11 +166,11 @@ describe("Publication Preview command", () => {
     const command = withCommandDocs(buildFileCommands(useApp.getState)).find((item) => item.id === "figure-page");
 
     expect(command).toMatchObject({
-      label: "Multi-panel export…",
+      label: "Multi-panel figure…",
       description: expect.stringContaining("Temporarily compose"),
     });
 
-    command?.run(); // synchronous: Multi-panel export is not behind the lazy opener
+    command?.run(); // synchronous: Multi-panel figure is not behind the lazy opener
     expect(setFigurePageOpen).toHaveBeenCalledWith(true);
   });
 
@@ -232,7 +232,7 @@ describe("Publication Preview command", () => {
     useApp.setState({ composition: null });
   });
 
-  it("Export figure… on a focused plot window opens a session on THAT window", async () => {
+  it("Export figure… on a focused graph window opens a session on THAT window", async () => {
     useApp.setState({ datasets: [sampleDataset()], activeId: "d1" });
     useApp.getState().createWindow("d1");
     const focused = useApp.getState().focusedWindowId;
@@ -266,7 +266,7 @@ describe("Publication Preview command", () => {
   it("keeps the quick dialog reachable as its own command", async () => {
     const called = quickCalled();
     const command = withCommandDocs(buildFileCommands(useApp.getState)).find((item) => item.id === "export-figure-quick");
-    expect(command?.label).toBe("Export figure (quick dialog)…");
+    expect(command?.label).toBe("Quick export figure…");
     await runAndSettle(command);
     await called;
     expect(quick.run).toHaveBeenCalledTimes(1);

@@ -25,7 +25,7 @@ export default function StatTrayToggle({ open, onToggle, onShortStage }: { open:
   }, []);
   return (
     <span ref={ref} style={{ display: "contents" }}>
-    <Button size="sm" aria-expanded={open} aria-label={`${open ? "Fewer" : "More"} statistics plot options`} title={open ? "Fold the options away" : "Show every option of this plot"} onClick={onToggle}>
+    <Button size="sm" aria-expanded={open} aria-label={`${open ? "Fewer" : "More"} statistics plot options`} title={open ? "Fold the options away" : "Show every option of this graph"} onClick={onToggle}>
       {open ? "Fewer ▴" : "More ▾"}
     </Button>
     </span>

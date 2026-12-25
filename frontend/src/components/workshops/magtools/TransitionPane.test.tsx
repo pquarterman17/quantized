@@ -51,7 +51,7 @@ beforeEach(() => {
 });
 
 describe("Transition tab", () => {
-  it("runs on the plotted M(T), shows value and error, marks the plot and creates the table", async () => {
+  it("runs on the plotted M(T), shows value and error, marks the graph and creates the table", async () => {
     setup([sheet("a", mt())]);
     render(<TransitionPane />);
     fireEvent.click(screen.getByRole("button", { name: /Find the transition/ }));
@@ -59,13 +59,13 @@ describe("Transition tab", () => {
     const call = vi.mocked(magneticTransitionTemperature).mock.calls[0]![0];
     expect(call.methods).toEqual(["auto"]);
     expect(call.temperature).toHaveLength(40);
-    fireEvent.click(screen.getByRole("button", { name: "Mark on the plot" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark on the graph" }));
     const s = useApp.getState();
     expect(s.refLines).toHaveLength(1);
     expect(s.refLines[0]).toMatchObject({ axis: "x", value: 119.8, groupId: "transition:a" });
     expect(s.refLines[0]!.label).toMatch(/Tc = 119\.8 ± 2\.1 K \(steepest slope\)/);
     expect(s.regionShades).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Mark on the plot" })); // again: replaced, not stacked
+    fireEvent.click(screen.getByRole("button", { name: "Mark on the graph" })); // again: replaced, not stacked
     expect(useApp.getState().refLines).toHaveLength(1);
     expect(useApp.getState().regionShades).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: /Create table worksheet/ }));
@@ -81,7 +81,7 @@ describe("Transition tab", () => {
     render(<TransitionPane />);
     fireEvent.click(screen.getByRole("button", { name: /Find the transition/ }));
     await screen.findByText(/No steepest change stands out of the noise/);
-    fireEvent.click(screen.getByRole("button", { name: "Mark on the plot" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark on the graph" }));
     expect(useApp.getState().refLines).toHaveLength(0);
     expect(screen.getByText(/every method refused/)).toBeTruthy();
   });

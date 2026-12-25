@@ -196,7 +196,7 @@ describe("map view `.dwk` persistence (P2.8)", () => {
   // Review round 2, finding 12: `loadWorkspace` passed no live-id set, so a
   // hand-built WorkspaceState (tests, any future import path) could install an
   // entry naming a dataset the load does not have.
-  it("loadWorkspace ALSO drops a dangling entry on a hand-built workspace", () => {
+  it("loadWorkspace ALSO drops a dangling entry on a hand-built project", () => {
     useApp.getState().loadWorkspace({ datasets: [makeDataset("a", "rsm")], mapViews: FULL });
     expect(useApp.getState().mapViews).toEqual({ a: VIEW_A });
   });

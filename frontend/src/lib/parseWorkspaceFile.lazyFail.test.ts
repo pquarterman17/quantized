@@ -28,7 +28,7 @@ afterEach(() => {
   vi.doUnmock("./parseWorkspaceFile");
 });
 
-describe("Open workspace: the parse chunk will not load", () => {
+describe("Open project: the parse chunk will not load", () => {
   it("reports it as an open failure, clears the busy op and opens nothing", async () => {
     vi.doMock("./parseWorkspaceFile", () => {
       throw new Error("network error");
@@ -57,7 +57,7 @@ describe("Open workspace: the parse chunk will not load", () => {
       folders: [],
     });
     retry?.([{ text: () => Promise.resolve(ws) } as unknown as File]);
-    await vi.waitFor(() => expect(useApp.getState().status).toMatch(/^loaded workspace/));
+    await vi.waitFor(() => expect(useApp.getState().status).toMatch(/^loaded project/));
     expect(useApp.getState().datasets.map((d) => d.name)).toEqual(["retry.dat"]);
   });
 });

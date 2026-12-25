@@ -617,8 +617,8 @@ describe("forward compatibility with v0.34.0", () => {
     expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 12 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
     expect(WORKSPACE_VERSION_POST_050).toBe(13); // above everything v0.50.0 accepts (1-12)
     expect(parseWorkspace(JSON.stringify({ ...dwk034, version: 13 }), VIEWPORT).datasets.length).toBeGreaterThan(0);
-    expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: 14 }), VIEWPORT)).toThrow("unsupported workspace version: 14");
-    for (const bad of [0, "4", true, null, 4.5]) expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: bad }), VIEWPORT)).toThrow("unsupported workspace version");
+    expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: 14 }), VIEWPORT)).toThrow("unsupported project file version: 14");
+    for (const bad of [0, "4", true, null, 4.5]) expect(() => parseWorkspace(JSON.stringify({ ...dwk034, version: bad }), VIEWPORT)).toThrow("unsupported project file version");
   });
 
   it("a Category axis alone reads as plain numbers in v0.46.0 (not gated); with limits, ticks, notes, shapes or lines it is v11", () => {
@@ -634,7 +634,7 @@ describe("forward compatibility with v0.34.0", () => {
     expect(v11((v) => { v.xLim = [0, 3]; })).toBe(base); // limits on a plain axis are as before
   });
 
-  it("a workspace with none of the gated fields stays v4, so v0.34.0 still opens it", () => {
+  it("a project with none of the gated fields stays v4, so v0.34.0 still opens it", () => {
     const text = serializeWorkspace(load());
     expect(featuresV034WouldDrop(JSON.parse(text))).toEqual([]);
     expect(version(text)).toBe(4);
@@ -1547,7 +1547,7 @@ describe("kitchen sink: the gate itself", () => {
     expect(featuresV034WouldDrop(doc(ann))).toEqual([]);
   });
 
-  it("is found in a view, a plot-spec decor and recipe decorations alike", () => {
+  it("is found in a view, a graph-spec decor and recipe decorations alike", () => {
     for (const root of ["$.plotWindows[].view", "$.plotRecipes[].visual.decorations", "$.savedPlotSpecs[].spec.decor", "$.figureDocs[].publication.overrides"]) {
       expect(classify(`${root}.annotations[].dot`)).toBe("Annotation.dot=gated");
     }

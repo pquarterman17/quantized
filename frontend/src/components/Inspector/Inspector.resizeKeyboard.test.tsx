@@ -10,13 +10,13 @@ import { floatingX } from "../overlays/floatingX";
 import { INSPECTOR_PANEL_WIDTH_DEFAULT, loadPrefs } from "../../store/prefs";
 import { useApp } from "../../store/useApp";
 
-const NAME = "Resize Inspector panel";
+const NAME = "Resize Format panel";
 
 beforeEach(() => {
   useApp.getState().setPref("inspectorPanelWidth", 320);
 });
 
-describe("Inspector splitter keyboard", () => {
+describe("Format panel splitter keyboard", () => {
   it("is a focusable separator exposing its width", () => {
     render(<Inspector />);
     const sep = screen.getByRole("separator", { name: NAME });

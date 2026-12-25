@@ -92,7 +92,7 @@ describe("dataset-removal pruning (item 19's 'a removed dataset drops out of the
     expect(win?.panel?.datasetIds).toEqual(["a"]);
   });
 
-  it("a plain plot window's datasetId still nulls out (pruning didn't regress it)", () => {
+  it("a plain graph window's datasetId still nulls out (pruning didn't regress it)", () => {
     useApp.getState().setActive("a");
     useApp.getState().removeDataset("a");
     const focused = useApp.getState().plotWindows.find((w) => w.id === useApp.getState().focusedWindowId);

@@ -60,7 +60,7 @@ export async function commitTransformOutput(
   if (!primary) throw new Error("the input dataset is unavailable");
   const refs = refsOf(p);
   const missing = refs.find((r) => !s().datasets.some((d) => d.id === r.id));
-  if (missing) throw new Error(`the recorded input "${missing.name}" is not in this workspace`);
+  if (missing) throw new Error(`the recorded input "${missing.name}" is not in this project`);
   const got = await s().resolveDatasets(refs.map((r) => r.id));
   const others = refs.map((r) => {
     const ds = got.find((d) => d.id === r.id);

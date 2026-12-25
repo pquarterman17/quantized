@@ -78,10 +78,10 @@ describe("PlotContextMenu: masking brushed points (#7)", () => {
   });
 });
 
-describe("PlotContextMenu: Plot Details (#8)", () => {
-  it("the curve's Plot Details… opens the dialog on its channel", () => {
+describe("PlotContextMenu: Format curve (#8)", () => {
+  it("the curve's Format curve… opens the dialog on its channel", () => {
     open(250); // on the curve
-    fireEvent.click(screen.getByText("Plot Details…"));
+    fireEvent.click(screen.getByText("Format curve…"));
     expect(useFigureDialog.getState().open).toEqual({ kind: "plotDetails", channel: 0 });
   });
 });

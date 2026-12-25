@@ -139,7 +139,7 @@ describe("psdScaling raises the version; plain recipes and Distribution CI setti
     }
   });
 
-  it("a workspace with an off-default CI setting AND a genuinely gated field is still gated at v9", () => {
+  it("a project with an off-default CI setting AND a genuinely gated field is still gated at v9", () => {
     const ws = load();
     Object.assign(ws.datasets.find((x) => x.id === "c")!, {
       derivedFrom: { datasetId: "a", pipeline: "signal" }, analysisRecipe: sanitizeSpectralRecipe({ ...base, psdScaling: "spectrum" }),
