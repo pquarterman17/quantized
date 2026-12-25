@@ -31,6 +31,9 @@ const FPMIN = 1e-300;
 const MAXIT = 100000;
 const SQRT2 = Math.SQRT2;
 const SQRT_2PI = Math.sqrt(2 * Math.PI);
+/** A series or fraction still changing by more than this after MAXIT terms
+ *  (parameters past about 1e9) has no value: blank, never its partial sum. */
+const CONVERGED = 1e-12;
 
 /** [lower, upper] tail probabilities of a CDF at one point. */
 export type Pair = readonly [number, number];
@@ -72,12 +75,34 @@ export function normInv(p: number): number {
 
 // ── incomplete gamma ────────────────────────────────────────────────────
 
+/** u − ln(1+u), without cancellation near 0. */
+function logGap(u: number): number {
+  if (Math.abs(u) > 1e-2) return u - Math.log1p(u);
+  let s = 0;
+  for (let k = 14; k > 1; k--) s = s * u + (k % 2 ? -1 : 1) / k;
+  return s * u * u;
+}
+
+/** Temme's uniform expansion (DLMF 8.12): relative error about 1e-13 for a > 1e6, in constant time. */
+function gammaLarge(a: number, x: number): Pair {
+  const mu = (x - a) / a;
+  const half = logGap(mu); // η²/2
+  const eta = Math.sign(mu) * Math.sqrt(2 * half);
+  const z = eta * Math.sqrt(a / 2);
+  const c0 = Math.abs(eta) > 1e-3 ? 1 / mu - 1 / eta : -1 / 3 + eta * (1 / 12 - eta * (2 / 135 - eta / 864));
+  const r = (Math.exp(-a * half) / Math.sqrt(2 * Math.PI * a)) * (c0 + (-1 / 540 - eta / 288) / a);
+  return [0.5 * erfc(-z) - r, 0.5 * erfc(z) + r];
+}
+
 /** [P(a, x), Q(a, x)], the regularized incomplete gamma functions. */
 export function gammaPQ(a: number, x: number): Pair {
   if (Number.isNaN(a) || Number.isNaN(x) || !(a > 0)) return [NaN, NaN];
   if (x <= 0) return [0, 1];
   if (x === Infinity) return [1, 0];
+  if (a > 1e6) return gammaLarge(a, x);
   const pre = Math.exp(-x + a * Math.log(x) - lgamma(a));
+  // An underflowed prefactor decides the answer, converged or not.
+  if (pre === 0) return x < a + 1 ? [0, 1] : [1, 0];
   if (x < a + 1) {
     let ap = a;
     let del = 1 / a;
@@ -88,6 +113,7 @@ export function gammaPQ(a: number, x: number): Pair {
       sum += del;
       if (Math.abs(del) < Math.abs(sum) * EPS) break;
     }
+    if (!(Math.abs(del) <= Math.abs(sum) * CONVERGED)) return [NaN, NaN];
     const p = Math.min(sum * pre, 1);
     return [p, 1 - p];
   }
@@ -95,6 +121,7 @@ export function gammaPQ(a: number, x: number): Pair {
   let c = 1 / FPMIN;
   let d = 1 / b;
   let h = d;
+  let last = 0;
   for (let i = 1; i < MAXIT; i++) {
     const an = -i * (i - a);
     b += 2;
@@ -105,8 +132,10 @@ export function gammaPQ(a: number, x: number): Pair {
     d = 1 / d;
     const del = d * c;
     h *= del;
-    if (Math.abs(del - 1) < EPS) break;
+    last = Math.abs(del - 1);
+    if (last < EPS) break;
   }
+  if (!(last <= CONVERGED)) return [NaN, NaN];
   const q = Math.min(pre * h, 1);
   return [1 - q, q];
 }
@@ -122,6 +151,7 @@ function betaCf(a: number, b: number, x: number): number {
   if (Math.abs(d) < FPMIN) d = FPMIN;
   d = 1 / d;
   let h = d;
+  let last = 0;
   for (let m = 1; m < MAXIT; m++) {
     const m2 = 2 * m;
     let aa = (m * (b - m) * x) / ((qam + m2) * (a + m2));
@@ -139,9 +169,10 @@ function betaCf(a: number, b: number, x: number): number {
     d = 1 / d;
     const del = d * c;
     h *= del;
-    if (Math.abs(del - 1) < EPS) break;
+    last = Math.abs(del - 1);
+    if (last < EPS) break;
   }
-  return h;
+  return last <= CONVERGED ? h : NaN;
 }
 
 export const lbeta = (a: number, b: number): number => lgamma(a) + lgamma(b) - lgamma(a + b);
@@ -211,6 +242,7 @@ export function invert(pair: (x: number) => Pair, pdf: (x: number) => number, p:
   x = Math.min(Math.max(x, a), b);
   for (let it = 0; it < 2000; it++) {
     const r = resid(x);
+    if (Number.isNaN(r)) return NaN; // no CDF here: never bisect on to a made-up quantile
     if (r === 0) return x;
     if (r < 0) a = x;
     else b = x;

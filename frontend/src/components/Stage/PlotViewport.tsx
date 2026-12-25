@@ -19,6 +19,7 @@ import {
   hasErrorMapEntries,
   shouldDecimate,
   xExtent,
+  toolReadsEveryRow,
 } from "../../lib/plotDecimate";
 import { classifyLimChange, type Lim } from "../../lib/plotLimApply";
 import { frameVarsPlugin } from "../../lib/uplotFrameVars"; import { loadedAnnotations } from "../../lib/annotationsLoader";
@@ -222,7 +223,7 @@ export default function PlotViewport(props: PlotViewportProps) {
     // (differently-scoped) eligibility checks run normally).
     const fullX = displayPayload.data[0] as (number | null)[];
     const decimate =
-      !displayPayload.decimated &&
+      !displayPayload.decimated && !toolReadsEveryRow(args.tool) &&
       loadPlotPerfPrefs().decimateDensePlots &&
       shouldDecimate(fullX.length, w) &&
       decimationEligible({

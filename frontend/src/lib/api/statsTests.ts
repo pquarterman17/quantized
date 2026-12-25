@@ -176,7 +176,7 @@ export interface StepwiseResult {
   criterion_value: number;
   direction: string;
   history: { action: string; index: number | null; criterion: number }[];
-  model: MultiRegressionResult;
+  model: MultiRegressionResult | null;
   n_candidates: number;
 }
 

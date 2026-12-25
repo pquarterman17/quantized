@@ -262,7 +262,7 @@ export default function SignalProcessingPanel() {
   return (
     <ToolWindow id="signal-processing" title="Signal processing" width={620} y={90} dockable onClose={close}>
       <div className="qz-signal-workbench">
-        <p className="qz-signal-intro">Transform selected signals with a live preview; Apply creates a new linked worksheet and never overwrites the source.</p>
+        <p className="qz-signal-intro">Transform selected signals with a live preview; Create worksheet makes a new linked worksheet and never overwrites the source.</p>
         <AnalysisRangeSection toolId={SIGNAL_TOOL} active={active} noun="Signal range" testId="signal-range" {...guard} />
         {!active ? <p className="qz-error">Select a dataset to begin.</p> : sigop ? <SigopBody active={active} method={sigop} onPick={pick} onClose={close} /> : spectrogram ? <SpectrogramBody key={spectrogramScope} active={active} onPick={pick} onClose={close} /> : (
           <>
@@ -353,7 +353,7 @@ export default function SignalProcessingPanel() {
             {/* Worksheet audit #15: the same setup on each selected Library sheet. */}
             <BatchApplyLauncher groupName={operationLabel(settings.operation)} setup={recipe} build={() => buildSignalRecipeTemplate(`${operationLabel(settings.operation)} (Signal Processing)`, active, recipe!)} disabledReason={crossWorksheet ? "A cross-worksheet correlation is tied to its two worksheets." : validation || (recipe ? "" : "Set up the operation first.")} />
             {/* A disabled control always says why (worksheet audit #9). */}
-            <WorkbenchActions onCancel={close} commitLabel="Create new worksheet" busyLabel="Creating…" busy={busy} disabledReason={validation || outputError || previewError || (!displayedPreview ? "Waiting for the live preview…" : null)} onCommit={() => void commit()}>
+            <WorkbenchActions onCancel={committing.abort} commitLabel="Create worksheet" busyLabel="Creating…" busy={busy} shownReason={validation || outputError || previewError} disabledReason={validation || outputError || previewError || (!displayedPreview ? "Waiting for the live preview…" : null)} onCommit={() => void commit()}>
               <Button disabled={Boolean(validation) || !recipe || crossWorksheet} title={crossWorksheet ? "Cross-worksheet recipes retain project-specific source links and cannot yet be saved as reusable templates." : validation || undefined} onClick={() => void saveRecipe()}>Save recipe…</Button>
             </WorkbenchActions>
           </>

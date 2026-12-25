@@ -1,8 +1,7 @@
 // The named-model fit wrapper, split out of lib/apiLazy.ts and re-exported from
 // lib/api.ts (bundle diet slice 35). It reaches the solver-limit prefs through
-// lib/fitSolverBody.ts, and a lazy-only half that statically imports that module
-// is written into the entry chunk anyway, taking its other six wrappers with it.
-// This one function stays eager; the rest of apiLazy.ts does not.
+// lib/fitSolverBody.ts. Nothing at startup calls it: vite.config.ts lists this
+// module as declarations only, so it loads with its callers (slice 44).
 
 import { fitSolverExtra } from "./fitSolverBody";
 import { postJSON } from "./api/http";

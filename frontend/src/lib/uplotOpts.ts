@@ -40,7 +40,7 @@ import { padMarkerScales } from "./bubblePad";
 import { ERROR_CAP_HALF_PX, emptyLogRange, errorRange, errorReach, fullYExtents, positiveRule, withXBarRows } from "./uplotErrorRange";
 import { marks } from "./marksLoader";
 import { categoryPadRange } from "./categoryXRange";
-import { fixedXScale, fixedYScale, fullXExtents, scannedXRange, xIsAscending, xSortedFast } from "./uplotXRange";
+import { fixedXScale, fixedYScale, fullXExtents, positiveXRange, scannedXRange, xIsAscending, xSortedFast } from "./uplotXRange";
 export { xIsAscending }; // its home moved to ./uplotXRange; PlotViewport and the tests still import it from here
 import { dateTickTexts } from "./dateTickText";
 import { dateAwareXFmt, type Annotation, type AxisFormat, type AxisLabelStyle, type AxisScale, type DefaultTrace, type RefLine, type RegionShade, type SeriesStyle, type Shape } from "./types";
@@ -782,32 +782,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
     plugins.push(t.measurePlugin(args.onMeasure, cssVar("--accent") || "#8b5cf6"));
   }
   if (t) plugins.push(...t.gesturePlugins(tool, args, accentColor)); // Lasso Mask and Pick points
-  if (t && tool === "stats" && args.onStats) {
-    plugins.push(t.statsPlugin(args.onStats, accentColor, payload.series));
-  }
-  // Integrate / FWHM: when the tool is active, the plugin owns the drag AND draws
-  // the committed result; otherwise a draw-only instance keeps a prior result
-  // shaded across tool switches (it clears only on dataset change / chip clear).
-  if (t && tool === "integ") {
-    plugins.push(
-      t.integratePlugin(args.integral ?? null, accentColor, accentSoftColor, {
-        onIntegrate: args.onIntegrate,
-        interactive: true,
-      }),
-    );
-  } else if (t && args.integral) {
-    plugins.push(t.integratePlugin(args.integral, accentColor, accentSoftColor));
-  }
-  if (t && tool === "fwhm") {
-    plugins.push(
-      t.fwhmPlugin(args.fwhmResult ?? null, accentColor, captureSoftColor, {
-        onFwhm: args.onFwhm,
-        interactive: true,
-      }),
-    );
-  } else if (t && args.fwhmResult) {
-    plugins.push(t.fwhmPlugin(args.fwhmResult, accentColor, captureSoftColor));
-  }
+  if (t) plugins.push(...t.regionPlugins(tool, args, payload, accentColor, accentSoftColor, captureSoftColor)); // Region stats, Integrate, FWHM
   // Gadget frame (#33 fit → #34 the rest): only draws/drags while its tool is active (the gadget
   // is cleared on tool switch — see PlotStage — so there is no draw-only branch). Cursors mode
   // swaps the ROI band for two draggable lines; every other mode shares the band, and the
@@ -948,7 +923,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const blank = (r: number) => payload.data.every((c, k) => !k || c[r] == null);
   const loopX = (!xAscending || payload.blockRows || blank(0) || blank(payload.data[0].length - 1)) && !xLim
     ? fullXExtents(withXBarRows(payload, reach, args.hidden), args.hidden, positiveRule(xScale), windowAscending)
-    : null;
+    : !xLim && (xScale === "log" || xScale === "reciprocal") ? positiveXRange(payload, args.hidden, xScale, withXBarRows(payload, reach, args.hidden)) : null;
   const scales: uPlot.Scales = {
     x: {
       time: isDateMode(xFmt?.mode),

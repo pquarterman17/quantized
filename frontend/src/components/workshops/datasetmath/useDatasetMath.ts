@@ -12,6 +12,8 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { commitTransformOutput } from "../../../store/commitTransformOutput";
+import type { DataStruct, Dataset } from "../../../lib/types";
+import { measuredAnalysisData } from "../../../lib/measuredCut";
 import { analyzeAlgebra, needsConfirm, type TransformWarning } from "../../../lib/transformWarnings";
 import { useApp } from "../../../store/useApp";
 import { useWorkbenchCommit } from "../workbench/useWorkbenchCommit";
@@ -50,6 +52,9 @@ export interface DatasetMathState {
   compute: () => Promise<void>;
 }
 
+/** The rows the combine reads (lib/transformRun's `rowsOf`, not imported: that chunk loads on Create). */
+const rowsOf = (d: Dataset): DataStruct => measuredAnalysisData(d) ?? d.data;
+
 export function useDatasetMath(): DatasetMathState {
   const datasets = useApp((s) => s.datasets);
   const activeId = useApp((s) => s.activeId);
@@ -79,7 +84,7 @@ export function useDatasetMath(): DatasetMathState {
   const pickA = datasets.find((d) => d.id === idA);
   const pickB = datasets.find((d) => d.id === idB);
   const warnings = useMemo(
-    () => (pickA && pickB && idA !== idB ? analyzeAlgebra(pickA.data, pickB.data, operation, pickA.name, pickB.name) : []),
+    () => (pickA && pickB && idA !== idB ? analyzeAlgebra(rowsOf(pickA), rowsOf(pickB), operation, pickA.name, pickB.name) : []),
     [pickA, pickB, idA, idB, operation],
   );
   const unitsAcknowledged = ackFor === pickKey;

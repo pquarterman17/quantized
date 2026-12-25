@@ -33,6 +33,13 @@ describe("Toolbar button labels preference", () => {
     expect(loadToolbarPrefs()).toEqual({ showGroupLabels: false, showButtonLabels: true });
   });
 
+  it("says the plot toolbar settings do not reach the Action bar", () => {
+    useApp.getState().setPrefsOpen(true);
+    render(<PreferencesDialog />);
+    fireEvent.click(screen.getByRole("tab", { name: "Plot" }));
+    expect(screen.getAllByText(/classic layout and separate windows only/i)).toHaveLength(2);
+  });
+
   it("an old stored blob without the field reads as off", () => {
     localStorage.setItem("qz.toolbarPrefs", JSON.stringify({ showGroupLabels: false }));
     expect(loadToolbarPrefs()).toEqual({ showGroupLabels: false, showButtonLabels: false });
