@@ -98,6 +98,7 @@ def test_a_converged_fit_is_not_traded_for_a_runaway_one() -> None:
     n = int(rng.integers(30, 200))
     x = np.linspace(0, 10, n)
     noise = rng.choice([0.005, 0.03, 0.1])
+    rng.uniform(size=4)  # the draws this data set was found with
     y = np.exp(-x / 2) + rng.uniform(0, 0.1) * x + rng.normal(0, noise, n)
     r = fit_model("Exponential Decay", x, y)
     assert r["exitFlag"] != 0
