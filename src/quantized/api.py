@@ -187,6 +187,13 @@ from quantized.io.report_export import figure_target, format_value_error, to_htm
 from quantized.io.report_export import render_report as _render_report_io
 from quantized.io.workspace_dwk_read import Workspace, WorkspaceDataset, WorkspaceVersionError
 from quantized.io.workspace_dwk_read import read_workspace as _read_workspace
+from quantized.recipe_range import replay_transform as _replay_transform
+
+
+def replay_transform(data: DataStruct, step: Mapping[str, Any]) -> DataStruct:
+    """One recorded ``resample`` / ``sigop`` pipeline step's params on ``data``,
+    with its X unit checked and its range applied, as the app replays it."""
+    return _replay_transform(data, step)[0]
 
 
 def read_workspace(path: str | Path) -> Workspace:
@@ -348,6 +355,7 @@ __all__ = [
     "normalize",
     # resample + signal operations + Reduce XY + dataset math
     "resample",
+    "replay_transform",
     "run_signal_op",
     "median_filter",
     "despike",

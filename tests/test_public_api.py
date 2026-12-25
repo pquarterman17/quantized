@@ -37,6 +37,7 @@ _EXPECTED = {
     "cumulative_integral",
     "normalize",
     "resample",
+    "replay_transform",
     "run_signal_op",
     "median_filter",
     "despike",

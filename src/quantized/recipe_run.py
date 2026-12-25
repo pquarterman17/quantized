@@ -69,6 +69,7 @@ from quantized.recipe_params import (
     sigop_params,
     step_params_problem,
 )
+from quantized.recipe_range import range_of, replay_transform
 
 __all__ = [
     "Recipe",
@@ -213,9 +214,11 @@ def _step_problem(step: Mapping[str, Any]) -> str | None:
         try:
             if op == "resample":
                 resample_params(p)
+                range_of(p)
                 return None
             if op == "sigop":
                 sigop_params(p)
+                range_of(p)
                 return None
         except ValueError as exc:
             return str(exc)
@@ -308,15 +311,6 @@ def _fit(data: DataStruct, p: Mapping[str, Any]) -> tuple[dict[str, Any], int]:
     return qz.fit_model(str(p["model"]), x[keep], y[keep], **kwargs), int(keep.sum())
 
 
-def _transform(data: DataStruct, p: Mapping[str, Any]) -> tuple[DataStruct, list[str]]:
-    if p["op"] == "resample":
-        res = qz.resample(data, **resample_params(p))
-        return res.data, [str(w.get("text", "")) for w in res.warnings]
-    method, channels, args = sigop_params(p)
-    sig = qz.run_signal_op(data, method, channels, args)
-    return sig.data, list(sig.warnings)
-
-
 def run_recipe(
     recipe: Recipe,
     data: DataStruct,
@@ -349,7 +343,7 @@ def run_recipe(
     run.warnings.extend(f"input: {w}" for w in [*notes_in, *width_notes])
     raw = base = data
     width = data.n_channels
-    roles = [r for r in seeded if r["channel"] < width and r["target"] < width] if seeded else seeded
+    roles = seeded and [r for r in seeded if r["channel"] < width and r["target"] < width]
     formulas: list[tuple[str, str]] = []
     bg_next = 0
     blocked = ""
@@ -404,7 +398,7 @@ def run_recipe(
                 run.log.append(f"{label}: fit {n_fit} points, R2={fit.get('R2', math.nan):.6g}")
                 continue
             else:  # transform: a new dataset; its formula columns become plain values
-                out, warns = _transform(run.data, p)
+                out, warns = replay_transform(run.data, p)
                 run.warnings.extend(f"{label}: {w}" for w in warns if w)
                 raw = base = out
                 formulas = []

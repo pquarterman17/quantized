@@ -11,6 +11,7 @@ import { headlessFormulaProblem } from "./formulaHeadless";
 import { derivedExport, formulaAppends } from "./pipelineDerived";
 import { sheetStepEmit } from "./pipelineSheetSteps";
 import { resampleScriptParams, sigopScriptParams } from "./transformScriptParams";
+import { stepNeedsXUnit } from "./signalXUnit";
 import { channelIndexOf } from "./formulaRename";
 import { makeStep, type PipelineStep, type StepKind } from "./pipelineStep";
 
@@ -284,6 +285,13 @@ function expressionLines(step: PipelineStep, g: Gen): Emit {
  *  validators (what a replay would send), or why it is not reproduced. */
 function transformCall(p: Record<string, unknown>): string | { unmapped: string } {
   try {
+    // A recorded range, or an X unit the step's numbers depend on: the API call that checks and applies them.
+    if ((p.op === "sigop" || (p.op === "resample" && p.mode !== "match")) && (p.fitRange != null || (p.xUnit !== undefined && stepNeedsXUnit(p)))) {
+      if (p.op === "sigop") sigopScriptParams(p); else resampleScriptParams(p);
+      if ((p.fitRange as { rowIds?: unknown } | null | undefined)?.rowIds) return { unmapped: "it ran on rows picked by hand, which belong to the recording worksheet" };
+      const { input: _i, inputIsTarget: _t, outputs: _o, ...step } = p;
+      return `qz.replay_transform(data, ${py(step)})`;
+    }
     if (p.op === "sigop") {
       const s = sigopScriptParams(p);
       return `qz.run_signal_op(data, ${py(s.method)}, ${py(s.channels)}, ${py(s.args)}).data`;

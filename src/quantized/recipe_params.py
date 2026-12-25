@@ -39,6 +39,16 @@ _STEP_KEYS = {
     )),
     "correction": frozenset(("params", "bg")),  # store/correctionsRun.ts
     # store/computedColumnsRun.ts, computedErrorRun.ts, derivedColumnRun.ts
+    # lib/transformResample.ts, transformSigop.ts, transformRun.recordedProvenance.
+    # One not listed would be ignored (a range, a unit), so it refuses the recipe.
+    "resample": frozenset((
+        "op", "mode", "nPoints", "step", "start", "stop", "with", "method", "outOfRange",
+        "sortUnsorted", "acceptedXUnits", "fitRange", "input", "inputIsTarget", "outputs",
+    )),
+    "sigop": frozenset((
+        "op", "method", "channels", "args", "xUnit", "fitRange",
+        "input", "inputIsTarget", "outputs",
+    )),
     "expression": frozenset((
         "name", "expr", "errorOf", "errorSource", "derived", "unit", "unitExpr", "fits",
         "propagate", "sigmaName", "sigmaExpr", "sigmaUnit", "allowUnitMismatch",
@@ -64,7 +74,7 @@ def _whole(v: Any) -> bool:
 
 def step_params_problem(kind: str, raw: Mapping[str, Any]) -> str | None:
     """Why a step's recorded params cannot all be honoured, or ``None``."""
-    known = _STEP_KEYS.get(kind)
+    known = _STEP_KEYS.get(str(raw.get("op")) if kind == "transform" else kind)
     # A worksheet operation (no name/expr) is refused under its own message.
     if known is None or (kind == "expression" and "name" not in raw):
         return None

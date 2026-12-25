@@ -405,3 +405,18 @@ describe("py (Python literals)", () => {
     expect(py(-Infinity)).toBe('float("-inf")');
   });
 });
+
+describe("a transform's recorded range and X unit reach the script", () => {
+  const median = { op: "sigop", method: "median", channels: [0], args: { window: 3 } };
+  const script = (params: Record<string, unknown>) => pipelineToPython([makeStep("transform", "m", "", params)]);
+
+  it("passes them to the API call that applies them", () => {
+    expect(script({ ...median, fitRange: { rows: [2, 7] } })).toContain('qz.replay_transform(data, {"op": "sigop", "method": "median", "channels": [0], "args": {"window": 3}, "fitRange": {"rows": [2, 7]}})');
+    expect(script({ ...median, args: { xMin: 1 }, xUnit: "s" })).toContain('"xUnit": "s"');
+    expect(script(median)).toContain("qz.run_signal_op(");
+  });
+
+  it("does not reproduce rows picked by hand", () => {
+    expect(script({ ...median, fitRange: { rowIds: [1, 2] } })).toContain("NOT REPRODUCED");
+  });
+});
