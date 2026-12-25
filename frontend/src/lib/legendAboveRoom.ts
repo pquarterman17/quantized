@@ -9,6 +9,7 @@ import type { Outsets } from "./framedLayout";
 import { flag, GAP, nameOf, drawnTexts, say, settleBox, statedColumns, toBox } from "./legendSettle";
 import { freeSpot, type Box } from "./legendSpot";
 import type { SpatialPanel } from "./multipanel";
+import { NOTE_PAD_PX } from "./noteKeepInFrame";
 import { ownerDoc } from "./ownDocument";
 
 /** The share of its slot's height a legend above the frame may take (the export's, `figure_legend_seat._SHARE`). */
@@ -155,13 +156,16 @@ export function seatPage(host: HTMLElement): void {
 /** Whether a frame is in the page's top row: the one the layout gives room over (`framedRects`). */
 const outermost = (frame: Box, all: readonly Box[]): boolean => frame[1] <= Math.min(...all.map((f) => f[1])) + 1;
 
-/** Fit a page panel's legend that is not above its frame and has `stated` columns: fewer until no name breaks. */
+/** Fit a page panel's legend that is not above its frame and has `stated` columns: fewer until no name breaks and the box is no wider
+ *  than its frame (a grid's tracks never wrap: it just grows). */
 export function fitPanelLegend(el: HTMLElement, stated: number): void {
   const layer = el.parentElement!;
   const most = Math.min(stated, el.querySelectorAll(".it[data-display]").length || 1);
   const wraps = () => [...el.querySelectorAll<HTMLElement>(".it")].some((it) => it.offsetHeight > 1.7 * parseFloat(getComputedStyle(it).fontSize));
+  const over = el.closest(".qzk-spatial-panel")?.querySelector<HTMLElement>(".u-over");
+  const wide = () => el.scrollWidth > el.clientWidth + 1 || (!!over?.offsetWidth && el.offsetWidth > over.offsetWidth - 2 * NOTE_PAD_PX);
   for (let n = most; n > 0; n--) {
     say(layer, n < stated ? n : null);
-    if (!wraps()) return;
+    if (!wraps() && !wide()) return;
   }
 }

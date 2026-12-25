@@ -219,3 +219,17 @@ it("a panel's legend at Origin's own place takes fewer columns until no name bre
   fitPanelLegend(el, 4);
   expect(said(layer, 4).columns).toBe(2);
 });
+
+it("a panel's column legend wider than its frame takes fewer columns", () => {
+  const layer = document.createElement("div"), panel = document.createElement("div"), over = document.createElement("div");
+  panel.className = "qzk-spatial-panel";
+  over.className = "u-over";
+  const el = legendEl(4, 2, "left: 0");
+  layer.appendChild(el);
+  panel.append(over, layer);
+  document.body.appendChild(panel);
+  vi.spyOn(over, "offsetWidth", "get").mockReturnValue(163);
+  vi.spyOn(el, "offsetWidth", "get").mockImplementation(() => (said(layer, 2).columns > 1 ? 215 : 130));
+  fitPanelLegend(el, 2);
+  expect(said(layer, 2).columns).toBe(1);
+});
