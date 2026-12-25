@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 import pytest
 from scipy.optimize import least_squares
 
 from quantized.calc.sans_fit_check import curve_describes_data
 from quantized.calc.sans_form_factors import sphere_intensity
-from quantized.calc.sans_model_fit import fit_sans_model
+from quantized.calc.sans_model_fit import fit_sans_model, smeared_curve
 from quantized.calc.sans_powerlaw import power_law_fit
 
 
@@ -90,11 +92,37 @@ def test_a_power_law_on_subtracted_data_is_said_to_describe_them() -> None:
         assert power_law_fit(q, i, e)["describes_data"], seed
 
 
-def test_one_missed_minimum_does_not_hide_a_good_fit() -> None:
+def _one_size_fit(true: np.ndarray, seed: int, background: float) -> dict[str, Any]:
+    q = np.geomspace(0.006, 0.4, 150)
+    noise = np.random.default_rng(seed).normal(0, 0.02, q.size)
+    return fit_sans_model("SANS sphere", q, true + background + noise, np.full(q.size, 0.02))
+
+
+@pytest.mark.parametrize("radius", [100.0, 200.0])
+@pytest.mark.parametrize("sample", ["10 % size spread", "8 % resolution"])
+def test_a_one_size_fit_of_a_real_sample_is_drawn(sample: str, radius: float) -> None:
+    """The default fit (one size, no resolution column) misses the filled-in minima but finds the
+    radius: its curve is shown whether or not a background was subtracted."""
+    q = np.geomspace(0.006, 0.4, 150)
+    if sample.startswith("10"):
+        true = sphere_intensity(q, 0.01, radius, 3.0, 0.1)
+    else:
+        true = smeared_curve("SANS sphere", q, [0.01, radius, 3.0, 0.0, 0.0], 0.08 * q)
+    for seed in range(3):
+        for background in (0.0, 0.2):
+            res = _one_size_fit(true, seed, background)
+            assert res["params"][1] == pytest.approx(radius, rel=0.05)
+            assert res["describes_data"], (seed, background)
+
+
+def test_a_curve_far_from_subtracted_data_is_not_called_described() -> None:
     y = np.r_[np.linspace(100.0, 1.0, 199), -0.01]
-    curve = y.copy()
-    curve[120] = y[120] / 10.0
     di = np.full(y.size, 0.01)
-    assert curve_describes_data(curve, y, di=di)
-    curve[100:140] = y[100:140] / 10.0
-    assert not curve_describes_data(curve, y, di=di)
+    assert curve_describes_data(y, y, di=di)
+    missed = y.copy()
+    missed[120] /= 10.0  # one fringe minimum
+    assert curve_describes_data(missed, y, di=di)
+    assert not curve_describes_data(y / 10.0, y, di=di)
+    assert not curve_describes_data(np.zeros(y.size), y, di=di)
+    assert not curve_describes_data(np.where(y > 33.0, y / 10.0, y), y, di=di)  # the strongest
+    assert not curve_describes_data(np.where(y < 5.0, -1.0, y), y, di=di)  # below every point
