@@ -37,6 +37,10 @@ const BANNED: readonly RegExp[] = [
   /\b(Math extras|Curve measurements|Spectroscopy extras)\b/i,
   /\bSave editable figure\b/i,
   /\bImport wizard\b/i,
+  // Recovery copy is the user's own unsaved work, not another project.
+  /\bprevious project's autosave\b/i,
+  /\b(recover(ed)?|discard|append(ed)?|hold) (the )?previous project\b/i,
+  /\boptions's\b/,
 ];
 
 /** Phrases that keep a banned word because it names something else. */

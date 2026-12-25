@@ -287,8 +287,8 @@ function ImportingTab() {
     <div className="qzk-help-list">
       <div className="qzk-help-detail" style={{ marginBottom: 6 }}>
         Import via File ▸ Import data…, or drag a file onto the window. Any
-        delimited text file also works through the Import with options's
-        preview.
+        delimited text file also imports through Import with options, which
+        shows a preview.
       </div>
       {formatsByCategory().map(([category, formats]) => (
         <div key={category} className="qzk-help-fmt-group">

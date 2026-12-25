@@ -45,7 +45,7 @@ const recovered = () =>
     }),
   );
 
-const prompts = () => useToasts.getState().toasts.filter((t) => t.msg.startsWith("Recovered previous project"));
+const prompts = () => useToasts.getState().toasts.filter((t) => t.msg.startsWith("Recovered unsaved work"));
 const lastPrompt = () => prompts().at(-1);
 const pending = () => autosaveHealth().restoreError;
 
@@ -69,7 +69,7 @@ afterEach(() => {
 
 describe("the late-restore prompt", () => {
   it("asks — Append / Replace / Discard — and applies nothing meanwhile", () => {
-    expect(lastPrompt()?.msg).toMatch(/^Recovered previous project \(1 dataset, .*\) — Append, Replace or Discard\?$/);
+    expect(lastPrompt()?.msg).toMatch(/^Recovered unsaved work \(1 dataset, .*\) — Append, Replace or Discard\?$/);
     expect(lastPrompt()?.actions?.map((a) => a.label)).toEqual(["Append", "Replace", "Discard"]);
     expect(useApp.getState().datasets.map((d) => d.name)).toEqual(["mine.dat"]);
     expect(pending()).toMatch(/Append, Replace or Discard/);
@@ -172,7 +172,7 @@ describe("Append", () => {
     await act(async () => {
       expect(await appendRecovered()).toBe(false);
     });
-    expect(pending()).toMatch(/^Couldn't append the previous project \(chunk gone\)/);
+    expect(pending()).toMatch(/^Couldn't append your unsaved work \(chunk gone\)/);
     await act(async () => {
       expect(await replaceRecovered()).toBe(true); // still there to answer
     });
@@ -185,7 +185,7 @@ describe("Discard", () => {
     await act(async () => {
       expect(await discardRecovered()).toBe(false);
     });
-    expect(askConfirm).toHaveBeenCalledWith("Discard the previous project?", expect.any(String), "Discard", true);
+    expect(askConfirm).toHaveBeenCalledWith("Discard your unsaved work from last time?", expect.any(String), "Discard", true);
     expect(pending()).toMatch(/Append, Replace or Discard/);
   });
 

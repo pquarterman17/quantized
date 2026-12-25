@@ -19,7 +19,7 @@ const LONG_FAILURE =
 async function raise(page: Page, which: "failure" | "restore" | "three"): Promise<void> {
   await page.evaluate(([w, long]) => {
     const t = (window as unknown as Qz).__qz.toast;
-    const prompt = () => t("Recovered previous project (3 datasets, 12/19/2026, 9:41:07 PM) \u2014 Append, Replace or Discard?", "info",
+    const prompt = () => t("Recovered unsaved work (3 datasets, 12/19/2026, 9:41:07 PM) \u2014 Append, Replace or Discard?", "info",
       { actions: ["Append", "Replace", "Discard"].map((label) => ({ label, onClick: () => undefined })), ttlMs: 600_000 });
     if (w === "failure") t(long as string, "danger", { ttlMs: 600_000 });
     else if (w === "restore") prompt();
@@ -105,7 +105,7 @@ for (const size of SIZES) for (const styleOpen of [true, false]) for (const libr
     await shot("restore");
     expect(await audit(page)).toEqual([]);
     await page.getByRole("button", { name: "Discard" }).click();
-    await expect(page.locator(".qzk-toast", { hasText: /Recovered previous project/ })).toHaveCount(0);
+    await expect(page.locator(".qzk-toast", { hasText: /Recovered unsaved work/ })).toHaveCount(0);
 
     await raise(page, "three");
     await expect(page.locator(".qzk-toast")).toHaveCount(3);

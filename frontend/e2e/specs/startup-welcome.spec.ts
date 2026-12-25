@@ -51,7 +51,7 @@ test("a fresh start shows the welcome screen, and Restore brings the session bac
   const restore = page.getByRole("button", { name: /Restore last project \(mh-vsm-300K/ });
   await expect(restore).toBeVisible();
   await expect(page.locator("[data-ds-id]")).toHaveCount(0);
-  await expect(page.getByText("⚠ previous project not restored")).toBeVisible(); // status bar keeps it visible
+  await expect(page.getByText("⚠ unsaved work not restored")).toBeVisible(); // status bar keeps it visible
   expect(await generations(page)).toBeGreaterThan(0); // nothing deleted
 
   // A second launch without answering still finds it (the pin keeps it out of the rotation).

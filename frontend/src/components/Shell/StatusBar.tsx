@@ -177,7 +177,7 @@ export default function StatusBar() {
           title={health.restoreError}
           onClick={() => retryAutosaveRestoreNow() || void runLazy("Loading restore prompt…", () => import("../../lib/lateRestore")).then((m) => m.reofferLateRestore(), onLoadFailure)}
         >
-          {health.restoreKept ? "⚠ previous project kept — Replace or Discard" : "⚠ previous project not restored"}
+          {health.restoreKept ? "⚠ unsaved work kept — Replace or Discard" : "⚠ unsaved work not restored"}
         </button>
       ) : (
         health.savedAt != null && (

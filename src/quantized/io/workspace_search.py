@@ -237,17 +237,17 @@ def _parse(raw: bytes) -> Mapping[str, Any]:
     try:
         doc = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError, RecursionError, ValueError) as exc:
-        raise ValueError("not a valid workspace file (bad JSON)") from exc
+        raise ValueError("not a valid project file (bad JSON)") from exc
     if not isinstance(doc, Mapping) or doc.get("format") != WORKSPACE_FORMAT:
-        raise ValueError("not a quantized workspace (.dwk) file")
+        raise ValueError("not a quantized project (.dwk) file")
     version = doc.get("version")
     known = sorted(WORKSPACE_VERSIONS)
     if isinstance(version, int) and not isinstance(version, bool) and version > known[-1]:
         raise ValueError(
-            f"workspace version {version} is newer than this build reads ({known[0]}-{known[-1]})"
+            f"project file version {version} is newer than this build reads ({known[0]}-{known[-1]})"
         )
     if version not in WORKSPACE_VERSIONS or isinstance(version, bool):
-        raise ValueError(f"unsupported workspace version: {version!r}")
+        raise ValueError(f"unsupported project file version: {version!r}")
     return doc
 
 
@@ -325,7 +325,7 @@ def scan_folder(
         except (AttributeError, TypeError, KeyError, IndexError):
             # A hand-edited or damaged file with a wrongly typed field (a figure's
             # ``plot`` as a string, ...) must cost only that file, never the scan.
-            skipped.append(Skipped(e.path, "malformed workspace (unexpected field types)"))
+            skipped.append(Skipped(e.path, "malformed project (unexpected field types)"))
             continue
         if total:
             matches.append(

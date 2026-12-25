@@ -34,7 +34,7 @@ function offerLater(picked: NonNullable<Picked>): void {
   void import("./lateRestore").then(
     (m) => m.offerLateRestore(picked),
     (e: unknown) => {
-      autosaveRestorePending(`Couldn't show the recovery prompt (${why(e)}) — reload to try again; the previous project is kept`);
+      autosaveRestorePending(`Couldn't show the recovery prompt (${why(e)}) — reload to try again; your unsaved work is kept`);
       report();
     },
   );
@@ -45,7 +45,7 @@ function holdForWelcomeLazy(picked: NonNullable<Picked>, crashed: boolean): void
   void import("./lateRestore").then(
     (m) => m.holdForWelcome(picked, crashed),
     (e: unknown) => {
-      autosaveRestorePending(`Couldn't hold the previous project (${why(e)}) — reload to try again; it is kept`);
+      autosaveRestorePending(`Couldn't hold your unsaved work (${why(e)}) — reload to try again; it is kept`);
       report();
     },
   );
@@ -65,7 +65,7 @@ export function applyRestored(picked: Picked, contended: boolean, unclean: boole
   // A session held for the welcome screen is the newest; the older carried one
   // stays pinned in storage behind it, offered again once this one is answered.
   if (carried && !onlyCarried && !held) {
-    autosaveRestorePending("The previous project's autosave is waiting: choose Append, Replace or Discard", carried.at + 1);
+    autosaveRestorePending("Unsaved work from last time is waiting: choose Append, Replace or Discard", carried.at + 1);
     report();
     offerLater(carried);
   }
