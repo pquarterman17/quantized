@@ -133,6 +133,7 @@ from collections.abc import Sequence
 
 from quantized.io.origin_project.curve_style_color import apply_increment_colors, style_fields
 from quantized.io.origin_project.curve_style_drawless import drawless_reason, with_drop_lines
+from quantized.io.origin_project.opj_curve_sheets import SheetColumns, bind_curve
 from quantized.io.origin_project.opj_plot3d import plot_3d_reason
 from quantized.io.origin_project.opj_row_numbered import (
     X_NOT_RESOLVED,
@@ -140,14 +141,11 @@ from quantized.io.origin_project.opj_row_numbered import (
 )
 from quantized.io.origin_project.opju_curve_token_x import (
     HIDDEN_IN_ORIGIN,
-    bind_x,
     field_hidden,
-    field_x_id,
     record_field,
 )
 from quantized.io.origin_project.opju_error_bars import error_link, link_error_plots
 from quantized.io.origin_project.opju_plot_gates import error_bar_reason
-from quantized.io.origin_project.opju_plot_kinds import rowless_kind
 from quantized.io.origin_project.windows import _cstring, _is_window_header
 
 __all__ = [
@@ -355,44 +353,6 @@ def _plot_type(payload: bytes) -> dict[str, str]:
     return {"plotType": kind} if kind else {}
 
 
-def _record_x(
-    record: bytes, book: str, inferred: str | None, id_map: dict[int, tuple[str, str]]
-) -> tuple[str | None, str, bool]:
-    """``(X column name, omit reason, recorded)`` for a curve of ``book``
-    whose X was inferred as ``inferred``: the X id the anchor record itself
-    stores at offsets 35-36 (``opju_curve_token_x.bind_x``, the same record
-    the ``.opju`` token serializes) when its marker validates, else
-    ``inferred``. ``recorded`` is True only for the record's own X -- the
-    curve then carries ``xRecorded`` exactly like a ``.opju`` curve, so the
-    frontend draws it against that X, never its nearest-preceding X (A2).
-
-    A record X of 0 on a box / histogram plot keeps ``inferred`` (those were
-    drawn before; ``opju_plot_kinds.rowless_kind``). See
-    ``docs/origin_re/curve_bindings_opj.md`` for the evidence."""
-    if not book:
-        return inferred, "", False
-    tx, reason = bind_x(field_x_id(record_field(record)), book, None, id_map)
-    if reason and rowless_kind(reason, record) is not None:
-        return inferred, "", False
-    if tx is None:
-        return inferred, reason, False
-    return id_map[tx][1], "", True
-
-
-def _nearest_preceding_x(order: Sequence[tuple[str, int]], y_short: str) -> str | None:
-    """The X-designated column (byte ``3``) nearest-preceding ``y_short`` in
-    worksheet column order, or ``None`` when ``y_short`` is not on this sheet
-    or no X precedes it. Origin's real rule: a Y column plots against the
-    closest X-designated column to its left."""
-    prev_x: str | None = None
-    for short, desig in order:
-        if short == y_short:
-            return prev_x
-        if desig == _DESIGNATION_X:
-            prev_x = short
-    return None
-
-
 def extract_curves(
     blocks: Sequence[tuple[int, bytes]],
     start: int,
@@ -401,6 +361,7 @@ def extract_curves(
     x_columns: dict[str, str],
     col_order: dict[str, list[tuple[str, int]]] | None = None,
     omitted: list[tuple[int, dict[str, str]]] | None = None,
+    sheets: SheetColumns | None = None,
 ) -> list[dict[str, str | float]]:
     """Every curve's ``{book, x, y}`` binding found in ``blocks[start:end)``.
 
@@ -435,18 +396,9 @@ def extract_curves(
         if npayload[:8] != _DATAPLOT_MAGIC:
             continue
         cid = struct.unpack_from("<H", payload, 4)[0]
-        book, col = id_map.get(cid, ("", ""))
-        # Per-curve X: the nearest preceding X-designated column on the book's
-        # sheet (Origin's real multi-X pairing); fall back to the book-level
-        # designated X only when that can't be resolved.
-        x: str | None = None
-        if book and col_order is not None and book in col_order:
-            x = _nearest_preceding_x(col_order[book], col)
-        if book and x is None:
-            x = x_columns.get(book)
-        # The record's OWN X (offsets 35-38, opju_curve_token_x) outranks the
-        # inference above, exactly as in `.opju` (module docstring).
-        x, x_reason, recorded = _record_x(payload, book, x, id_map)
+        book, col, x, x_reason, recorded, order, marks = bind_curve(
+            payload, cid, id_map, x_columns, col_order, sheets
+        )
         # A real plot (anchor + DataPlot) whose binding does not resolve stays
         # in plot order -- colour increments and legend captions count it --
         # and is left out below with a named reason: never guessed, never silent.
@@ -457,13 +409,14 @@ def extract_curves(
             or (COLUMN_NOT_RESOLVED if not book else "")
             or x_reason
             or (X_NOT_RESOLVED if x is None else "")
-            or row_numbered_reason(payload, book, col, x, recorded, col_order)
+            or row_numbered_reason(payload, book, col, x, recorded, order)
             or drawless_reason(payload)
         )
         curve: dict[str, str | float] = {"book": book, "x": x or "", "y": col}
         if recorded:
             curve["xRecorded"] = True  # the record names the X: it wins (A2)
         drawn = {**curve, **style_fields(payload), **_plot_type(payload)}
+        drawn.update(marks)  # opj_curve_sheets.layer_sheet_notes takes them off
         out.append(with_drop_lines(drawn, payload))
         records.append(payload)
         cids.append(cid)
