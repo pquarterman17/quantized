@@ -33,8 +33,8 @@ __all__ = ["Mechanics", "fit_mechanics"]
 #: 20 to 500 nm, adhesion 0 to 10 nN, noise 0.1 and 0.5 nm) the error / stated error had an
 #: rms of 1.24 without it (1.37 and 1.05 in the two sets).
 WIDEN = 1.25
-#: Most times the points inside an indentation limit are chosen again from the fit.
-MAX_RESELECT = 60
+#: Most windows tried to place an indentation limit.
+MAX_WINDOWS = 40
 
 
 @dataclass(frozen=True)
@@ -143,41 +143,45 @@ def fit_mechanics(
         return best
 
     best = solve(p0_guess)
-    # The limit is an indentation past the FITTED contact point, and the first guess can lie
-    # well off it (a soft foot): choose the points again from each fit until they stay the same.
-    seen: set[bytes] = set()
-    last_end: float | None = None
-    for step in range(MAX_RESELECT if max_indent_nm else 0):
-        if best is None:
-            break
-        # base travel at which the fitted model reaches the limit: judging each point by its
-        # own noisy indentation would keep the upward noise at the limit and raise the modulus
-        deepest = max_indent_nm or 0.0
-        fa = float(best.x[2]) if dmt else 0.0
-        travel = deepest + (float(best.x[1]) * geom * deepest**power - fa) / k
-        origin = float(best.x[0])
-        if dmt:
-            # the jump-in lands at the bottom of the dip, at an indentation between zero and
-            # that of zero force: a short window must not carry the origin outside that
-            zero_force = (fa / max(float(best.x[1]) * geom, 1e-12)) ** (1.0 / power)
-            origin = min(max(origin, p0_guess - zero_force), p0_guess)
-        end = origin + travel
-        # half steps once it has gone round a while: a full step can overshoot back and forth
-        end = end if step < 8 or last_end is None else 0.5 * (end + last_end)
-        last_end = end
-        again = base & (pp <= end)
-        changed = int(np.count_nonzero(again != sel))
-        # noise can make a few points at the limit flip in and out for ever
-        if changed == 0 or (again.tobytes() in seen and changed <= max(3, len(pp) // 50)):
-            break
-        seen.add(sel.tobytes())
-        if np.count_nonzero(again) < 12:
-            return _fail(model, "too few points inside the indentation limit")
-        sel = again
-        best = solve(float(best.x[0]))
-    else:
-        if max_indent_nm:
-            return _fail(model, "the points inside the indentation limit do not settle")
+    if max_indent_nm and best is not None:
+        deepest = max_indent_nm
+
+        def limit_end(fit: OptimizeResult) -> float:
+            """Base travel at which the fitted model reaches the limit (not each point's own
+            noisy indentation: that keeps the upward noise there and raises the modulus)."""
+            a_fit, fa = float(fit.x[1]) * geom, float(fit.x[2]) if dmt else 0.0
+            origin = float(fit.x[0])
+            if dmt:
+                # the jump-in lands between zero indentation and that of zero force
+                zero_force = (fa / max(a_fit, 1e-12)) ** (1.0 / power)
+                origin = min(max(origin, p0_guess - zero_force), p0_guess)
+            return float(origin + deepest + (a_fit * deepest**power - fa) / k)
+
+        # The window must end where the fit to that very window reaches the limit. Iterating on
+        # this can swing for ever, so bracket it from the deepest window down and halve.
+        top = float(np.max(pp[base]))
+        if top > limit_end(best):
+            lo, hi, found = min(p0_guess, top), top, None
+            for _ in range(MAX_WINDOWS):
+                end = lo + (hi - lo) * (0.5 if found is not None else 0.8)
+                window = base & (pp <= end)
+                if np.count_nonzero(window) < 12:
+                    break
+                if found is not None and np.array_equal(window, found[0]):
+                    break
+                sel = window
+                trial = solve(p0_guess)
+                if trial is None:
+                    break
+                if limit_end(trial) >= end:
+                    found, lo = (window, trial), end
+                elif found is None:
+                    hi, lo = end, min(lo, end - 0.25 * deepest)
+                else:
+                    hi = end
+            if found is None:
+                return _fail(model, "too few points inside the indentation limit")
+            sel, best = found
     if best is None:
         return _fail(model, "the fit did not run")
     p0, a = float(best.x[0]), float(best.x[1])
@@ -212,8 +216,9 @@ def fit_mechanics(
     if a_se > 0.5 * a:
         return _fail(
             model,
-            "the modulus is not determined (error over half its value): try a higher load, "
-            "or DMT if the tip is attracted.",
+            "the modulus is not determined (error over half its value): try a higher load"
+            + (" or a deeper indentation limit" if max_indent_nm else "")
+            + ", or DMT if the tip is attracted.",
             max_ind,
             n,
         )

@@ -69,7 +69,7 @@ export const DEFL_UNITS = ["V", "mV", "nm", "\u00b5m", "m", "nN", "pN"] as const
 
 /** Units some exports spell out. */
 const SPELLED: Record<string, string> = {
-  volt: "V", volts: "V", millivolts: "mV", nanometer: "nm", nanometers: "nm", nanometre: "nm", nanometres: "nm",
+  volt: "V", volts: "V", millivolt: "mV", millivolts: "mV", micrometre: "\u00b5m", micrometres: "\u00b5m", angstroms: "\u00c5", nanometer: "nm", nanometers: "nm", nanometre: "nm", nanometres: "nm",
   micron: "\u00b5m", microns: "\u00b5m", micrometer: "\u00b5m", micrometers: "\u00b5m", nanonewton: "nN", nanonewtons: "nN",
 };
 
