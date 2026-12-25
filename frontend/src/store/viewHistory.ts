@@ -46,6 +46,8 @@ const y2Patch = ({ y2Lim, yN }: ViewSnapshot, s: { yAxes: ExtraYAxis[] }) => ({
   ...(yN ? { yAxes: s.yAxes.map((a, i) => (i + 3 in yN ? { ...a, lim: yN[i + 3], step: null } : a)) } : {}),
 });
 
+const drawn = (v: ViewSnapshot): string => JSON.stringify([v.xLim, v.yLim, v.y2Lim, v.yN]);
+
 /** Was `step` made on the graph now in front? */
 export const isOwnStep = (s: AppState, step: ViewHistoryEntry): boolean =>
   step.win === s.focusedWindowId && step.ds === s.activeId && step.doc === s.docEpoch;
@@ -71,6 +73,7 @@ export function createViewHistorySlice(set: SliceSet, get: () => AppState): View
       const step = ownStep(s, next);
       if (!step) return { status: `No ${next ? "later" : "earlier"} view of this graph` };
       const to = next ? step.after : step.before;
+      const noted = viewPairing.current?.walked(s, step, next); // before the move numbers the step again
       return {
         ...endRun(s),
         ...movedStep(s, step, next),
@@ -79,7 +82,7 @@ export function createViewHistorySlice(set: SliceSet, get: () => AppState): View
         xStep: next ? null : step.live.xStep,
         yStep: next ? null : step.live.yStep,
         ...y2Patch(to, s),
-        ...viewPairing.current?.walked(s, step, next),
+        ...noted,
         status: next ? "Forward to next plot view" : "Back to previous plot view",
       };
     });
@@ -88,13 +91,7 @@ export function createViewHistorySlice(set: SliceSet, get: () => AppState): View
     viewFuture: [],
     recordView: (before, after) =>
       set((s) => {
-        if (
-          before.xLim?.[0] === after.xLim?.[0] && before.xLim?.[1] === after.xLim?.[1] &&
-          before.yLim?.[0] === after.yLim?.[0] && before.yLim?.[1] === after.yLim?.[1] &&
-          (before.xLim === null) === (after.xLim === null) &&
-          (before.yLim === null) === (after.yLim === null) &&
-          String(before.y2Lim) === String(after.y2Lim) && JSON.stringify(before.yN) === JSON.stringify(after.yN)
-        ) return {};
+        if (drawn(before) === drawn(after)) return {};
         // A reset of a view that is on auto already (a double-click reports itself twice) moves nothing.
         if (!(after.xLim || after.yLim || s.xLim || s.yLim || s.y2Lim || s.yAxes.some((a) => a.lim))) return {};
         // A committed half-open limit (a side on auto) is what Back restores, not the live numbers.

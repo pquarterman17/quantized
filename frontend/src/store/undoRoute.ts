@@ -175,14 +175,14 @@ const set = (patch: Partial<AppState>): void => useApp.setState(patch);
 function moveView(step: ViewHistoryEntry, redo?: boolean): void {
   if (viewPairing.current?.through(useApp.getState, set, redo ? "forward" : "back")) return;
   const now = useApp.getState();
-  const to = redo ? stateAfter(step) : stateBefore(step);
+  const to = redo ? stateAfter(step, now) : stateBefore(step);
   (redo ? noteRedone : noteUndone)(step, now);
   set({ ...endRun(now), ...movedStep(now, step, redo), ...showStored(now, step, to), status: `${redo ? "Redid" : "Undid"} ${stepName(step)}` });
 }
 
 /** Undo or redo the top edit. One that takes the X / Y range with it (an axis drag, the Axis popup) moves the graph in
  *  front, so its own is brought there first. */
-function stepEdit(s: AppState, redo?: boolean): void {
+export function stepEdit(s: AppState, redo?: boolean): void {
   const { snapshot } = (redo ? s.future : s.history).at(-1)!;
   if (ownsNav(snapshot) && snapshot.docEpoch === s.docEpoch && snapshot.focusedWindowId) s.focusWindow(snapshot.focusedWindowId);
   if (redo) s.redo();

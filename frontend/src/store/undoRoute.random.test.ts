@@ -37,7 +37,7 @@ function play(seed: number, steps: number): void {
     axisDrag: () => commitViewAxis(any(["x", "y"]), range(), "pan", { xLim: [0, 4], yLim: [0, 40] } as never),
     typed: () => commitTypedLim(any(["x", "y"] as const), range()),
     popup: () => createPopupSession(app, "format axis").run(() => (app().setXScale(any(["linear", "log"] as const)), app().setXLim(range()))),
-    reset: () => app().recordView({ xLim: app().xLim, yLim: app().yLim }, { xLim: null, yLim: null }),
+    reset,
     title: () => app().setPlotTitle(`t${++n}`),
     scale: () => app().setXScale(any(["linear", "log"] as const)),
     rightLimits: () => app().setY2Lim(range()),
@@ -49,7 +49,9 @@ function play(seed: number, steps: number): void {
     close: () => app().plotWindows.length > 1 && app().closeWindow(any(app().plotWindows).id),
     back: () => {
       const [was, n] = [picture(), sizes()[2]];
-      const onAuto = !app().xLim && !app().yLim; // a zoom dropped by showing other data: Redo brings the zoom, not auto
+      // A zoom dropped by showing other data: Redo brings the zoom, not auto. An edit that chose auto is no such case.
+      const zoomed = app().viewHistory.filter((e) => e.win === app().focusedWindowId && e.ds === app().activeId).at(-1);
+      const onAuto = !app().xLim && !app().yLim && zoomed && !app().history.some((e) => ownsNav(e.snapshot) && e.seq > stampOf(zoomed));
       app().backView();
       if (sizes()[2] === n) return expect(picture(), say()).toEqual(was);
       redoLast();
@@ -100,6 +102,8 @@ function play(seed: number, steps: number): void {
   }
 }
 
+const reset = () => app().recordView({ xLim: app().xLim, yLim: app().yLim, y2Lim: app().y2Lim }, { xLim: null, yLim: null, y2Lim: null });
+
 /** Edits and view steps of ONE graph: undone to the start and redone to the end, each state is met again in order. */
 function unwind(seed: number): void {
   const r = random(seed);
@@ -107,12 +111,16 @@ function unwind(seed: number): void {
   const seen = [picture()];
   let n = 0;
   for (let i = 0; i < 30; i++) {
-    const k = Math.floor(r() * 5);
+    const k = Math.floor(r() * 7);
     if (k === 0) zoom(range(), range());
     else if (k === 1) zoom(range(), range(), range());
     else if (k === 2) app().setPlotTitle(`t${++n}`);
     else if (k === 3) app().setCellValue("b", 0, 0, 100 + ++n);
-    else app().setY2Lim(range());
+    else if (k === 4) app().setY2Lim(range());
+    else if (k === 5) reset();
+    else createPopupSession(app, "format axis").run(() => (app().setXScale(r() < 0.5 ? "log" : "linear"), app().setXLim(r() < 0.3 ? null : range())));
+    // A reset of a view on auto is no step: its state would be met twice.
+    if (app().history.length + app().viewHistory.length === seen.length - 1) { i--; continue; }
     seen.push(picture());
   }
   for (let i = 29; i >= 0; i--) (undoLast(), expect(picture(), `seed ${seed}, undo to ${i}`).toEqual(seen[i]));

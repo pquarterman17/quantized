@@ -178,7 +178,7 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
       last = fixed === null || Math.abs(at - fixed) >= 8 ? at : last;
     };
     const held = (drop?: boolean) => { // Ctrl+Z waits for the release (lib/pendingView)
-      if (drop) finish();
+      if (drop) cancel();
       return dragging;
     };
     pendingViews.add(held);
@@ -198,10 +198,11 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
     };
     doc.addEventListener("mousemove", move);
     doc.addEventListener("mouseup", up);
-    setActiveGestureCancel(() => {
+    const cancel = () => {
       finish();
       a.u.batch(() => others.forEach(([k, r]) => r && a.u.setScale(k, { min: r[0], max: r[1] })));
-    });
+    };
+    setActiveGestureCancel(cancel);
   };
 
   const wheel = (e: WheelEvent) => {

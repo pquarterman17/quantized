@@ -269,6 +269,34 @@ describe("exactness", () => {
     expect([app().xLim, app().y2Lim, app().history.length, app().viewHistory.length]).toEqual([[0, 4], null, 0, 0]);
   });
 
+  it("a right range set, then a reset: undone one by one, it goes back to auto", () => {
+    app().setY2Lim([2, 8]);
+    app().recordView({ xLim: [0, 4], yLim: [0, 40], y2Lim: [2, 8] }, { xLim: null, yLim: null, y2Lim: null });
+    undoLast();
+    expect(app().y2Lim).toEqual([2, 8]);
+    undoLast();
+    expect([app().y2Lim, app().history.length]).toEqual([null, 0]);
+  });
+
+  it("Next view does not bring back the range of an Axis popup edit undone since", () => {
+    zoom([1, 2]);
+    createPopupSession(app, "format axis").run(() => (app().setXScale("log"), app().setXLim([5, 6])));
+    app().backView();
+    undoLast();
+    expect(app().xScale).toBe("linear");
+    app().forwardView();
+    expect(app().xLim).toEqual([1, 2]);
+  });
+
+  it("Previous view and Redo over a smart auto-scale return to its auto axes", () => {
+    zoom([1, 2]);
+    smartScale([[1, 10, 1000], [1, 2, 3]]);
+    const was = picture();
+    app().backView();
+    redoLast();
+    expect(picture()).toEqual(was);
+  });
+
   it("one set after a zoom that did move it returns too", () => {
     zoom([1, 2], [3, 4], [5, 6]);
     app().setY2Lim([2, 8]);

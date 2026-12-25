@@ -7,7 +7,7 @@ import type { PlotView, PlotWindow } from "../lib/plotview";
 import { endRun, stampOf, takesNav, viewPairing } from "./historyNav";
 import type { HistorySnapshot } from "./historySnapshot";
 import { useApp, type AppState } from "./useApp";
-import { noteRedone, noteUndone, same, showStored, stateAfter, stateBefore, wasUndoneFrom } from "./viewExact";
+import { madeAt, noteMade, noteRedone, noteUndone, same, showStored, stateAfter, stateBefore, wasUndoneFrom } from "./viewExact";
 import { movedStep, ownStep, type StoredView } from "./viewHistory";
 import { plotWindowDatasetId, plotWindowView, syncPlotWindow } from "./windowDocuments";
 
@@ -32,8 +32,10 @@ export const pairedStep = (snap: HistorySnapshot): ViewHistoryEntry | undefined 
 // nothing, so they go, as under Back view (`through`).
 useApp.subscribe((s, prev) => {
   const step = s.viewHistory.at(-1);
-  if (pairing || !step || s.viewHistory === prev.viewHistory) return;
+  if (!step || s.viewHistory === prev.viewHistory) return;
   if (prev.viewHistory.includes(step) || prev.viewFuture.includes(step)) return; // Back / Next view, not a new step
+  noteMade(step, stampOf(step));
+  if (pairing) return;
   const live = (e: HistoryEntry): boolean => paired.get(e.snapshot)?.win !== step.win;
   if (s.history.every(live) && s.future.every(live)) return;
   const history = s.history.filter(live);
@@ -83,6 +85,9 @@ viewPairing.current = {
   mirror: (from, to) => {
     const step = paired.get(from);
     if (step) paired.set(to, step);
+    const { history, future } = useApp.getState();
+    const at = madeAt(from) ?? [history.at(-1), future.at(-1), ...history, ...future].find((e) => e?.snapshot === from)?.seq;
+    if (at !== undefined) noteMade(to, at);
   },
   // Undo / redo of a paired entry moves the view entry too, when the limits go back with it.
   stacks: (s, snap, dir) => {
@@ -96,22 +101,28 @@ viewPairing.current = {
       .filter((e) => e !== own && stampOf(e) > top.seq && e.doc === patch.docEpoch && (e.after.y2Lim !== undefined || e.after.yN))
       .sort((a, b) => stampOf(a) - stampOf(b));
     if (!steps.length || !patch.plotWindows) return {};
+    // A step made since `top` met the store as the edit left it when it was MADE; an older one, when it was moved.
+    const isNew = (e: ViewHistoryEntry): boolean => (madeAt(e) ?? 0) > top.seq;
+    const since = (e: ViewHistoryEntry): number => (isNew(e) ? madeAt(e)! : stampOf(e));
+    // Zooms the snapshot was taken under, and that are taken back now: made BEFORE the edit, moved after it.
+    const under = (e: ViewHistoryEntry): boolean => s.viewFuture.includes(e) && (madeAt(e) ?? Infinity) < (madeAt(top.snapshot) ?? top.seq);
     let front: Partial<AppState> = {};
     const plotWindows = patch.plotWindows.map((w) => {
       const was = s.plotWindows.find((l) => l.id === w.id);
       const ds = plotWindowDatasetId(w);
-      const first = steps.find((e) => e.win === w.id && e.ds === ds);
+      const mine = steps.filter((e) => e.win === w.id && e.ds === ds);
+      const [first] = [...mine].sort((a, b) => since(a) - since(b));
       if (!was || !first || plotWindowDatasetId(was) !== ds) return w;
       const isFront = w.id === patch.focusedWindowId;
-      const back = withoutUndone(isFront ? (patch as PlotView) : plotWindowView(w), steps.filter((e) => e.win === w.id && e.ds === ds && s.viewFuture.includes(e)));
-      const kept = keptExtraY(back, w.id === s.focusedWindowId ? s : plotWindowView(was), s.viewHistory.includes(first) ? stateBefore(first) : stateAfter(first));
+      const back = withoutUndone(isFront ? (patch as PlotView) : plotWindowView(w), mine.filter(under));
+      const kept = keptExtraY(back, w.id === s.focusedWindowId ? s : plotWindowView(was), isNew(first) || s.viewHistory.includes(first) ? stateBefore(first) : stateAfter(first));
       if (isFront) front = kept;
       return withExtraY(w, kept);
     });
     return { ...front, plotWindows };
   },
   walked: (s, step, next) => {
-    const back = next && wasUndoneFrom(step);
+    const back = next && wasUndoneFrom(step, s);
     (next ? noteRedone : noteUndone)(step, s);
     return back ? showStored(s, step, back) : {};
   },
