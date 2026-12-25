@@ -44,6 +44,8 @@ class CorrectionParams(BaseModel):
     moment_unit: str | None = Field(default=None, alias="momentUnit")
     sample_mass: float | None = Field(default=None, alias="sampleMass")
     sample_volume: float | None = Field(default=None, alias="sampleVolume")
+    # Which columns momentUnit applies to (calc.corrections_mag): moment / all / recorded.
+    moment_columns: str | None = Field(default=None, alias="momentColumns")
     smooth_enabled: bool | None = Field(default=None, alias="smoothEnabled")
     smooth_window: int | None = Field(default=None, alias="smoothWindow")
     smooth_method: str | None = Field(default=None, alias="smoothMethod")
