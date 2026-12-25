@@ -194,6 +194,10 @@ define("Weibull3", PEAK, "y0,xc,A,w1,w2", _weibull3, lin="y0,A", kinds="xc=pkx w
 
 
 def _ecs(x, y0, xc, a, w, a3, a4):  # type: ignore[no-untyped-def]
+    # The a4 term is (u^4 - 6u^3 + 3) as Origin documents ECS
+    # (docs.originlab.com/origin-help/ecs-fitfunc), NOT the Hermite He4
+    # (u^4 - 6u^2 + 3) of the Edgeworth-Cramer series and of GCAS below. Looks
+    # like an Origin typo, kept for parity: do not "fix" without an owner call.
     u = (x - xc) / w
     series = (1 + (a3 / 6) * u * (u**2 - 3) + (a4 / 24) * (u**4 - 6 * u**3 + 3)
               + (10 * a3**2 / 720) * (u**6 - 15 * u**4 + 45 * u**2 - 15))
@@ -208,7 +212,8 @@ def _gcas(x, y0, xc, a, w, a3, a4):  # type: ignore[no-untyped-def]
 
 define("ECS", PEAK, "y0,xc,A,w,a3,a4", _ecs, lin="y0,A",
        kinds="xc=pkxs w=pkw a3=c3w a4=c3w",
-       lb={"A": 0.0, "w": 0.0})
+       lb={"A": 0.0, "w": 0.0},
+       ui_note="Origin's definition (a4 term u^4 - 6u^3 + 3): the peak area is A(1 + a4/4), not A.")
 define("GCAS", PEAK, "y0,xc,A,w,a3,a4", _gcas, lin="y0,A", kinds=f"{_PK} a3=c3 a4=c3", lb=_W)
 
 

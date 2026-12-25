@@ -191,6 +191,20 @@ describe("describeResult", () => {
     expect(pc.sentence).toBe("Strongest partial correlation: a and c, r = -0.9, holding the 1 other column fixed (N = 12).");
   });
 
+  it("shows a stepwise search that keeps no predictor as the intercept alone", () => {
+    const data = {
+      selected: [], criterion: "bic", criterion_value: 1, direction: "backward", n_candidates: 2,
+      history: [{ action: "start", index: null, criterion: 3 }],
+      model: { ...REG, coeffs: [4.25], se: [0.2], tStats: [21], pValues: [1e-9], ciLow: [3.8], ciHigh: [4.7], R2: 0, R2adj: 0, fStat: null, fPvalue: null },
+    };
+    const out = describeResult({ id: "stepwise", data }, ["Tc", "a", "b"], 0.05);
+    expect(out.sentence).toBe("Backward BIC selection keeps none of the 2 predictors: the model is the intercept alone, Tc = 4.25.");
+    expect(out.tables[0].rows).toEqual([["(intercept)", 4.25, 0.2, 21, 1e-9, 3.8, 4.7]]);
+    // Fewer than 2 rows: no model at all, and no crash.
+    const none = describeResult({ id: "stepwise", data: { ...data, model: null } }, ["Tc", "a", "b"], 0.05);
+    expect(none.tables.map((t) => t.title)).toEqual(["Steps"]);
+  });
+
   it("answers both power questions in one sentence", () => {
     const power = describeResult(
       { id: "power", data: { power: 0.693, effect_size: 0.8, n: 20, kind: "two-sample", alpha: 0.05, tails: 2 } },

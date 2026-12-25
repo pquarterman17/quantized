@@ -23,6 +23,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Add to current graph** on Library rows and the selection bar.
 - Restoring from the Trash puts items back in their original order, reconnects the formulas, figures, graphs and reports that used the restored data, and brings back the empty workbooks of a folder deleted with its datasets.
 - **Gestures on the plot's axes.** Drag an axis to pan it, drag its end to stretch it, and use the mouse wheel over it to zoom. Each axis can also be focused and driven with the arrow keys, +, - and Home.
+- Magnetometry corrections (`quantized.api.apply_corrections` and `POST /api/corrections/apply`): a `momentColumns` parameter chooses which columns a moment unit applies to: `moment` (default), `all`, or `recorded`. Columns left unscaled that might have been expected are named in the result's `correction_notes` metadata (BUG-044).
 
 ### Recheck results made with earlier versions
 
@@ -83,6 +84,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The FFT filter with the Hann or Blackman window pulled roughly the first and last 3 to 5 % of rows towards the mean or trend. Recheck those rows; they are now left blank.
 - The plot's FFT gadget could report shifted frequencies or reduced amplitudes on unevenly spaced X. Small jitter and rounded X are now transformed on an even grid with the mean step; a gap or larger unevenness is refused.
 - A spectrogram added after changing the signal range held the previous rows while recording the new range.
+- `qz run` and exported scripts reused the counting time of the recording file for a √Y error column. Recheck error bars (and anything weighted by them) made from files counted for a different time.
+- `qz run` and exported scripts did not try the app's fallback start after a poor automatic guess, so they could land on different fit parameters. Re-run headless fits that used automatic starts.
+- Unticking a model's default Hold was not saved or sent, so the parameter was still held. Re-run fits where you freed one.
 
 ### Changed
 
@@ -120,6 +124,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Double-clicking a floating graph's title now maximizes it; Rename is in the window's menu.
 - The Measure and Select tools sit in two Action bar menus, Snapshot and Inset in the Layout menu, Save as PNG under Export and Copy data under Copy.
 - Escape with no tool armed returns a Stacked, Polar or Statistics graph to Overlay, with an Undo notice. Facet grids, axis breaks and multi-panel pages are left as they are.
+- In `quantized.api.apply_corrections` and `POST /api/corrections/apply`, a mass or volume normalisation now converts only moment columns (emu or A·m² units, or a blank unit under a Moment/Magnetization label), no longer temperature, field or other columns. Pass `momentColumns: "all"` for the old behaviour. Corrections sent by the app and every `qz run` recipe keep the old every-column rule unless the step sets `momentColumns`.
+- The ECS fit model now says that, with Origin's definition, the peak area is A(1 + a4/4) rather than A.
+- A `.csv` with no number, date or time in any cell (prose, junk, a list of words) is refused instead of imported as categories. Numbers written with units or symbols keep the file, and the same words in a `.txt` still open.
 
 ### Fixed
 
@@ -237,6 +244,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - A log or reciprocal X axis whose data reach zero or below no longer leaves the plot blank.
 - An export of a log X plot whose data reach zero or below now takes the plot's Y range, also with X and Y exchanged.
 - A fill under a curve no longer disappears from the plot when a fill between curves uses the same curve.
+- Stepwise regression that keeps no predictor showed no result; it now shows the intercept-only model.
+- A missing sample mass or volume in an `emu/g`, `emu/cm³` or `kA/m` conversion is refused by `quantized.api.apply_corrections` and `POST /api/corrections/apply`, and reported as a warning by `qz run`, instead of silently doing nothing.
+- The Import Wizard's guess for a large file with a text column no longer takes many seconds.
 
 ## [0.61.0] - 2026-12-24
 
