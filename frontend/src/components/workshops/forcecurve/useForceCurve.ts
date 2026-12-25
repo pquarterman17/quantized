@@ -11,7 +11,7 @@ import { useActiveDataset } from "../../../store/useApp";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
 import { pickColumns, pickUnit, useLoadColumns, validPick, type PickColumn } from "../analysisextras/columnPicks";
 import { DEFAULT_SETTINGS, forceBody, type ForceSettings } from "./forceRequest";
-import { columnUnit, DEFL_UNITS, guessForcePicks, Z_UNITS, type ForcePicks } from "./forceGuess";
+import { columnUnit, DEFL_UNITS, guessForcePicks, retractZ, Z_UNITS, type ForcePicks } from "./forceGuess";
 
 const PRODUCER = { id: "force-curve", label: "Force curve", version: 1 } as const;
 
@@ -67,7 +67,7 @@ export function useForceCurve(): ForceState {
   const active = useActiveDataset();
   const columns = useMemo(() => pickColumns(active), [active]);
   const load = useLoadColumns(false);
-  const [picks, setPicksRaw] = useState<ForcePicks>(() => guessForcePicks(columns));
+  const [picks, setPicksRaw] = useState<ForcePicks>(() => guessForcePicks(columns, active?.data.metadata));
   const [s, setS] = useState<ForceSettings>(DEFAULT_SETTINGS);
   const [header, setHeader] = useState<ForceHeader | null>(null);
   const [busy, setBusy] = useState(false);
@@ -79,12 +79,13 @@ export function useForceCurve(): ForceState {
   const z = validPick(columns, picks.z, -1);
   const defl = validPick(columns, picks.defl, 0);
   const retract = picks.layout === "columns" && picks.retract !== null ? validPick(columns, picks.retract, 0) : null;
+  const zr = retractZ(active?.data.metadata, columns, z, defl, retract);
   const label = (i: number | null): string => (i === null ? "" : columns.find((c) => c.index === i)?.label ?? "");
 
   // A new worksheet: guess the picks and units afresh.
   useEffect(() => {
     if (!active) return;
-    const g = guessForcePicks(pickColumns(active));
+    const g = guessForcePicks(pickColumns(active), active.data.metadata);
     setPicksRaw(g);
     setStored(null);
     setError(null);
@@ -129,9 +130,9 @@ export function useForceCurve(): ForceState {
       setBusy(true);
       void (async () => {
         try {
-          const picked = [z, defl, ...(retract === null ? [] : [retract])];
+          const picked = [z, defl, ...(retract === null ? [] : [retract]), ...(zr === null ? [] : [zr])];
           const got = await load(active.id, picked);
-          const body = forceBody(s, got.columns[0]!, got.columns[1]!, retract === null ? null : got.columns[2]!);
+          const body = forceBody(s, got.columns[0]!, got.columns[1]!, retract === null ? null : got.columns[2]!, zr === null ? null : got.columns[3]!);
           if (typeof body === "string") throw new Error(body);
           const res = await forceAnalyze(body);
           if (mine === ticket.current) { setStored({ key: settingsKey, res }); setError(null); }

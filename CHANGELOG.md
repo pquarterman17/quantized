@@ -26,6 +26,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Force curves from a WSxM file whose two directions keep different Z arrays:** the force-curve window read both lines against one Z. Each line is now read against its own.
 - **Force-curve units:** a deflection in newtons (or pN-to-N spellings the pickers do not list) was analysed as volts, and a Z in pm or mm as nm; choosing another Z or deflection column also kept the previous column's unit. The column's own unit is now used, and one the tool cannot read is refused.
 - **Force-curve modulus with a deepest indentation set:** the limit was judged from the first guess of the contact point and allowed 20 % over, so points far beyond it could be fitted (on a soft sample that stiffens past the limit, 42 MPa where the answer is 20 MPa). The limit now applies to the indentation past the fitted contact point.
 - **RSM relaxation** is now defined on lattice parameters, (a_film − a_sub)/(a_bulk − a_sub); it was linear in Qx, which was right only at 0 and 1 (the gap grows with the mismatch). Only values from the API or library are affected: the RSM panel sends no bulk position.

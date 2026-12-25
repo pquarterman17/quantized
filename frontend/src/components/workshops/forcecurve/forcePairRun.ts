@@ -10,11 +10,13 @@ import { FORCE_SUMMARY_HEADERS, forceSummaryValues } from "./forceTable";
 
 export interface PairRow { label: string; values: (string | number | null)[] }
 
-export async function analysePairs(pairs: ForcePair[], z: number[], cols: Map<number, number[]>, s: ForceSettings): Promise<PairRow[]> {
+export async function analysePairs(pairs: (ForcePair & { z?: number | null; zr?: number | null })[], z: number[], cols: Map<number, number[]>, s: ForceSettings): Promise<PairRow[]> {
   const rows: PairRow[] = [];
   for (const p of pairs) {
     try {
-      const body = forceBody({ ...s, layout: "columns" }, z, cols.get(p.defl)!, cols.get(p.retract)!);
+      // no own Z on the sheet: the panel's Z; else the pair's own (-1 = the sheet's X axis)
+      const zOf = (c: number | null | undefined): number[] => (c === null || c === undefined ? z : cols.get(c)!);
+      const body = forceBody({ ...s, layout: "columns" }, zOf(p.z), cols.get(p.defl)!, cols.get(p.retract)!, p.z === p.zr ? null : zOf(p.zr));
       if (typeof body === "string") throw new Error(body);
       const res = await forceAnalyze(body as ForceBody);
       rows.push({ label: p.label, values: forceSummaryValues(res) });

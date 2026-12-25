@@ -29,8 +29,26 @@ function partnerName(label: string): string | null {
   return null;
 }
 
+/** The Z column that column `index` is drawn against, on a sheet whose lines keep their own Z
+ *  (a WSxM file whose directions differ: `column_designations` marks each further Z "X"); null
+ *  when the sheet says nothing of the kind, -1 for the sheet's own X axis. */
+export function ownZ(metadata: Record<string, unknown> | undefined, columns: readonly PickColumn[], index: number): number | null {
+  const marks = metadata?.["column_designations"] as Record<string, unknown> | undefined;
+  if (!metadata?.["wsxm_curves"] || !marks) return null;
+  const xs = columns.filter((c) => c.index >= 0 && c.index < index && marks[c.label] === "X");
+  return xs.length ? xs[xs.length - 1]!.index : -1;
+}
+
+/** The retract's own Z column, when the Z picked is the approach's own and the retract's differs. */
+export function retractZ(metadata: Record<string, unknown> | undefined, columns: readonly PickColumn[], z: number, defl: number, retract: number | null): number | null {
+  if (retract === null) return null;
+  const a = ownZ(metadata, columns, defl);
+  const r = ownZ(metadata, columns, retract);
+  return a === null || r === null || a === r || z !== a ? null : r;
+}
+
 /** Z and deflection picks, and a retract column when the file keeps one per direction. */
-export function guessForcePicks(columns: readonly PickColumn[]): ForcePicks {
+export function guessForcePicks(columns: readonly PickColumn[], metadata?: Record<string, unknown>): ForcePicks {
   const named = (re: RegExp, skip: number[] = []): number | undefined =>
     columns.find((c) => c.index >= 0 && !skip.includes(c.index) && re.test(c.label))?.index;
   const zNamed = named(Z_NAME);
@@ -41,7 +59,7 @@ export function guessForcePicks(columns: readonly PickColumn[]): ForcePicks {
   if (FORWARD.test(label)) {
     const partner = partnerName(label);
     const found = partner ? columns.find((c) => c.index >= 0 && c.label.toLowerCase() === partner.toLowerCase()) : undefined;
-    if (found) return { z, defl, retract: found.index, layout: "columns" };
+    if (found) return { z: ownZ(metadata, columns, defl) ?? z, defl, retract: found.index, layout: "columns" };
   }
   return { z, defl, retract: null, layout: "trace" };
 }

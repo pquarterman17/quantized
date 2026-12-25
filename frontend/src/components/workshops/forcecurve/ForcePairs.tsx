@@ -9,11 +9,13 @@ import { Button, Select } from "../../primitives";
 import { DataTable } from "../../primitives/DataTable";
 import { FORCE_SUMMARY_HEADERS } from "./forceTable";
 import { analysePairs, cell, pairsCsv, pairStats, type PairRow } from "./forcePairRun";
-import { forcePairs } from "./forceGuess";
+import { forcePairs, ownZ } from "./forceGuess";
+import { useActiveDataset } from "../../../store/useApp";
 import type { ForceState } from "./useForceCurve";
 
 export default function ForcePairs({ g, loadPairs }: { g: ForceState; loadPairs: (cols: number[]) => Promise<{ z: number[]; cols: Map<number, number[]> }> }) {
   const pairs = forcePairs(g.columns);
+  const metadata = useActiveDataset()?.data.metadata;
   const [rows, setRows] = useState<PairRow[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -22,8 +24,10 @@ export default function ForcePairs({ g, loadPairs }: { g: ForceState; loadPairs:
   async function runAll(): Promise<void> {
     setBusy(true); setErr(null);
     try {
-      const got = await loadPairs([...new Set(pairs.flatMap((p) => [p.defl, p.retract]))]);
-      setRows(await analysePairs(pairs, got.z, got.cols, g.s));
+      // a sheet whose lines keep their own Z: each pair is read against it
+      const own = pairs.map((p) => ({ ...p, z: ownZ(metadata, g.columns, p.defl), zr: ownZ(metadata, g.columns, p.retract) }));
+      const got = await loadPairs([...new Set(own.flatMap((p) => [p.defl, p.retract, ...[p.z, p.zr].filter((c): c is number => c !== null)]))]);
+      setRows(await analysePairs(own, got.z, got.cols, g.s));
     } catch (e) { setErr(e instanceof Error ? e.message : "failed"); } finally { setBusy(false); }
   }
   const st = rows ? pairStats(rows) : null;

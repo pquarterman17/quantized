@@ -16,6 +16,7 @@ import ForceResults from "./ForceResults";
 import ForceSteps from "./ForceSteps";
 import { batchBlocked, runForceItem } from "./forceBatch";
 import { FORCE_SUMMARY_HEADERS } from "./forceTable";
+import { retractZ } from "./forceGuess";
 import { useForceCurve } from "./useForceCurve";
 
 export default function ForceCurvePanel() {
@@ -23,17 +24,18 @@ export default function ForceCurvePanel() {
   const g = useForceCurve();
   const active = useActiveDataset();
   const load = useLoadColumns(false);
-  const [curve, setCurve] = useState<{ z: number[]; y: number[]; yr: number[] | null } | null>(null);
+  const [curve, setCurve] = useState<{ z: number[]; y: number[]; yr: number[] | null; zr: number[] | null } | null>(null);
   const { z, defl, retract } = g.picks;
+  const zr = retractZ(active?.data.metadata, g.columns, z, defl, retract);
   // The same finite columns the analysis read, kept for the figure export.
   useEffect(() => {
     if (!active || !g.result) return;
     let live = true;
-    load(active.id, [z, defl, ...(retract === null ? [] : [retract])]).then((got) => {
-      if (live) setCurve({ z: got.columns[0]!, y: got.columns[1]!, yr: retract === null ? null : got.columns[2]! });
+    load(active.id, [z, defl, ...(retract === null ? [] : [retract]), ...(zr === null ? [] : [zr])]).then((got) => {
+      if (live) setCurve({ z: got.columns[0]!, y: got.columns[1]!, yr: retract === null ? null : got.columns[2]!, zr: zr === null ? null : got.columns[3]! });
     }, () => undefined);
     return () => { live = false; };
-  }, [active, g.result, z, defl, retract, load]);
+  }, [active, g.result, z, defl, retract, zr, load]);
   const blocked = useMemo(() => batchBlocked(g.s), [g.s]);
   return (
     <ToolWindow id="force-curve" title="Force curve" width={520} onClose={() => hide("force-curve")}>
