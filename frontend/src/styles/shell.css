@@ -119,6 +119,15 @@ body {
 .qzk-menu-label { padding: 3px 9px; font-size: var(--font-size-sm); text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--text-faint); }
 .qzk-menu-trunc { overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
 
+/* Gestures on an axis strip (Stage/axisGestureDom.ts): the cursor says which third does what (set in JS, per
+   axis direction), a light tint shows the strip is live, and a drag keeps its cursor wherever the pointer goes. */
+.qzk-stage .u-axis[data-qz-axis] { border-radius: 3px; user-select: none; }
+.qzk-stage .u-axis[data-qz-axis]:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.qzk-stage .u-axis[data-qz-axis]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+:root[data-qz-axis-drag="grabbing"] * { cursor: grabbing !important; }
+:root[data-qz-axis-drag="ew-resize"] * { cursor: ew-resize !important; }
+:root[data-qz-axis-drag="ns-resize"] * { cursor: ns-resize !important; }
+
 /* Per-tool plot cursors (pointer/H/Z/D/M tool model). uPlot's .u-over is the
    interactive layer; set the cursor there (and on the stage) to reflect the
    active tool. Pointer (MAIN #18, the default) is a plain arrow — the
@@ -582,7 +591,9 @@ body {
 .qzk-fig-item.selected { background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)); border-color: var(--accent); }
 .qzk-folder-head.selected { box-shadow: inset 0 0 0 1px var(--accent); }
 .qzk-folder-head.dropinto { box-shadow: inset 0 0 0 2px var(--accent); background: var(--surface-2); }
-.qzk-folder-rename { flex: 1; min-width: 0; }
+/* The box must not make the header taller: a press elsewhere blurs and commits it, and rows that move up under
+   the pointer cancel the drag that press was starting (density-chrome.spec.ts). The margins eat the row padding. */
+.qzk-folder-rename { flex: 1; min-width: 0; height: 22px; margin-block: -3px; padding-block: 0; }
 
 /* Drop-between reorder indicators (project-organization plan item 3b): a thin
    accent line at the row's top/bottom edge shows where a dragged dataset (any
@@ -1143,6 +1154,14 @@ body {
    bubbled from a child .it row — see PlotLegend's onBoxMouseDown). */
 .qzk-stage.tool-pointer .qzk-legend { cursor: move; user-select: none; }
 .qzk-stage.tool-pointer .qzk-legend .it { cursor: default; }
+/* A graph with no title offers one, just above the plot frame, while the pointer or the keyboard is on the graph
+   (Stage/AddTitle.tsx). DOM only, so no export or copied figure holds it. */
+.qzk-add-title { position: absolute; z-index: 4; left: calc(var(--qz-frame-left, 0px) + var(--qz-frame-width, 100%) / 2); top: calc(var(--qz-frame-top, 80px) - 22px); transform: translateX(-50%); height: 20px; padding: 0 10px; border: 1px dashed var(--border-strong); border-radius: 4px; background: var(--surface-1); color: var(--text-dim); font: inherit; font-size: 12px; line-height: 18px; white-space: nowrap; opacity: 0; }
+.qzk-stage:hover > .qzk-add-title, .qzk-add-title:focus-visible { opacity: 1; }
+.qzk-add-title:hover { color: var(--text); border-color: var(--accent); }
+.qzk-add-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Where a legend row dragged onto the plot would put the box (store/legendDragTargets). */
+.qzk-legend-drop-outline { position: fixed; z-index: 10000; pointer-events: none; border: 1.5px dashed var(--accent); border-radius: 6px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
 /* GUI_INTERACTION #3 sub-item 1: a legend entry is ALSO a channel-chip drag
    source (drag onto an axis band to re-plot it there — lib/dragaxis.ts) in
    every tool mode, not just pointer — `grab` beats the row's own
@@ -1261,6 +1280,11 @@ body {
 .qzk-axis-zone.y { top: 0; left: 0; bottom: 0; width: clamp(32px, 16%, 88px); }
 .qzk-axis-zone.y2 { top: 0; right: 0; bottom: 0; width: clamp(32px, 16%, 88px); }
 .qzk-axis-zone.y2.top { left: 0; bottom: auto; width: auto; height: clamp(32px, 22%, 88px); }
+/* The lit band says what a drop there does (a legend row dragged a little too far re-plots instead of moving the box). */
+.qzk-axis-zone.active::after { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--text); font-size: 12px; font-weight: 600; pointer-events: none; }
+.qzk-axis-zone.x.active::after, .qzk-axis-drop-zones:has(.top) .qzk-axis-zone.y.active::after { content: "Use as X"; }
+.qzk-axis-zone.y.active::after, .qzk-axis-drop-zones:has(.top) .qzk-axis-zone.x.active::after { content: "Plot on Y"; }
+.qzk-axis-zone.y2.active::after { content: "Plot on Y2"; }
 
 /* ── Graph Builder wells + preview (gap #51) ── */
 .qzk-zone-wells { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -1944,3 +1968,8 @@ html[data-qz-drag="fit-table"] .qzk-graph-drop-add::after { content: "+ Put the 
 .qzk-win-popped .qzk-wl-tool-float:has(.qzk-wsw) { flex: 1 1 0; height: auto; min-height: 0; }
 /* A plot window out in a window of its own: its body fills the frame, the plot is drawn to it. */
 .qzk-win-popped .qzk-wl-plot-out { flex: 1 1 0; min-height: 0; }
+
+/* The Library's Trash row: pinned to the bottom of the scrolling panel. */
+.qzk-lib-trash { display: flex; flex: none; align-items: center; gap: 6px; margin-top: auto; position: sticky; bottom: calc(-1 * var(--pad)); z-index: 3; min-height: 28px; padding: 4px 7px; border: 0; border-top: 1px solid var(--border-soft); background: var(--surface-1); color: var(--text-dim); font: inherit; font-size: var(--font-size-sm); text-align: left; cursor: default; }
+.qzk-lib-trash:hover, .qzk-lib-trash:focus-visible { background: var(--surface-2); color: var(--text); }
+.qzk-lib-trash-count { margin-left: auto; font-family: var(--font-mono); }

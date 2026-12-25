@@ -31,7 +31,7 @@ export default function PrefsFilesPane() {
       </PrefRow>
       <UploadCachePref />
       <OpjMatrixPref />
-      <PrefRow label="Confirm before removing data">
+      <PrefRow label="Confirm before deleting">
         <Switch
           aria-label="Confirm removal"
           checked={p.confirmRemove}

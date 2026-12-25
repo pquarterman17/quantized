@@ -20,6 +20,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Tied curve-fit parameters.** A parameter can be tied to others with an expression (Start values & bounds > Ties).
 - **Error propagation** combines quantities with uncertainties through an expression and shows each input's contribution. Inputs are treated as independent; combining two parameters of one fit shows a warning that their correlation is ignored.
 - **Curve-fit posterior sampling** (MCMC) gives parameter intervals, traces, correlations and warnings about the chain.
+- **Add to current graph** on Library rows and the selection bar.
+- Restoring from the Trash puts items back in their original order, reconnects the formulas, figures, graphs and reports that used the restored data, and brings back the empty workbooks of a folder deleted with its datasets.
+- **Gestures on the plot's axes.** Drag an axis to pan it, drag its end to stretch it, and use the mouse wheel over it to zoom. Each axis can also be focused and driven with the arrow keys, +, - and Home.
 
 ### Recheck results made with earlier versions
 
@@ -98,6 +101,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Many greyed-out buttons now tell you why when you hover, focus or click them, selected options look selected instead of looking like the main action, and button tooltips all use the same style.
 - Delete and other destructive buttons now look destructive before you hover them, every button shows the same keyboard focus ring, and the title-bar and legend-swatch tooltips match the control's name.
 - Confirm and settings dialogs now end with Cancel followed by the action button on the right, and pressing Enter while Cancel is focused cancels instead of confirming.
+- **One Delete, with Undo.** Deleting one item or many from the Library moves it to the Trash with no confirmation (unless "Confirm before deleting" is on), and a Trash row in the Library restores it to where it was. "Remove all" is now "Delete all" and its items go to the Trash too. The Trash belongs to the open project and is emptied when you close it.
+- The Trash keeps the last 200 deletes (for up to 7 days and 128 MiB), drops a whole delete at once, and says when items leave it.
+- Drag the legend from anywhere on it, including its rows, to move it; drag a row onto another to reorder. A row dropped on an axis edge still re-plots its curve: the lit edge says which axis, and the status line says what the drop did. From the keyboard the legend is one tab stop: arrows walk the rows, Space shows or hides the curve, Enter renames it (it used to show or hide it), Ctrl+Up/Down reorders (the reorder buttons are no longer tab stops) and Shift+arrows move the legend. A graph without a title offers "Add title".
 
 ### Fixed
 
@@ -195,6 +201,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - A typed Curie-Weiss fit range is no longer reset by renaming the worksheet or excluding rows; another X column or new temperatures still start from the default range.
 - The transition tab's smoothed curves worksheet now holds every temperature sweep, not only the first.
 - The series comparison summary is withdrawn when a source worksheet's data changes.
+- F2 renames the focused Library folder or item, and New folder opens ready to rename.
+- The Library's Details view sorts "Rows x cols" and dates by value, Escape or an outside click closes its Columns popup, Escape clears the Library filter, and Ctrl-click or Shift-click on a tile selects it instead of opening it.
+- Delete pressed on a button or dialog outside the Library no longer deletes data.
 
 ## [0.61.0] - 2026-12-24
 

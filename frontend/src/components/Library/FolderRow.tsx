@@ -45,12 +45,13 @@
 // small label near the pointer naming the exact outcome ("Move inside X" /
 // "Place before X" / "Place after X"), updated on every dragover.
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 
 import { plural } from "../../lib/plural";
 import { FOLDER_DND, WORKBOOK_DND } from "./dnd";
 import FigureHint from "./FigureHint";
 import { buildFolderRowMenu } from "./folderRowMenu";
+import { useRenameRequest } from "../../lib/renameActive";
 import { LIBRARY_NODE_GLYPH, LIBRARY_NODE_LABEL } from "./nodeIcons";
 import ContextMenu from "../overlays/ContextMenu";
 import { isContextMenuKeyEvent } from "../../lib/contextActions";
@@ -125,7 +126,20 @@ export default function FolderRow({ folder, depth, count, expanded, hintNode, on
   const selected = selection?.kind === "folder" && selection.id === folder.id;
   const commit = () => {
     if (rename != null) renameFolder(folder.id, rename);
+    fresh.current = undefined; // only the box that opened on a just-made folder may undo it
     setRename(null);
+  };
+  // F2 and "New folder" (lib/renameActive.ts). Escape on a just-made folder undoes it.
+  const fresh = useRef<number | undefined>(undefined);
+  useRenameRequest(`folder:${folder.id}`, (ask) => {
+    fresh.current = ask.fresh ? useApp.getState().history.at(-1)?.seq : undefined;
+    setRename(folder.name);
+  });
+  const cancelRename = () => {
+    setRename(null);
+    const s = useApp.getState();
+    if (fresh.current !== undefined && s.history.at(-1)?.seq === fresh.current) s.undo();
+    fresh.current = undefined;
   };
   const expand = () => {
     if (!expanded) toggle(folder.id);
@@ -321,13 +335,14 @@ export default function FolderRow({ folder, depth, count, expanded, hintNode, on
           className="qz-input qzk-folder-rename"
           aria-label={`Rename "${folder.name}"`}
           autoFocus
+          onFocus={(e) => e.currentTarget.select()}
           value={rename}
           onClick={(e) => e.stopPropagation()}
           onChange={(e) => setRename(e.target.value)}
           onBlur={commit}
           onKeyDown={(e) => {
             if (e.key === "Enter") commit();
-            if (e.key === "Escape") setRename(null);
+            if (e.key === "Escape") cancelRename();
           }}
         />
       ) : (
