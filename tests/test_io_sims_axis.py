@@ -155,3 +155,14 @@ def test_a_long_blank_run_in_a_banner_line_is_read_quickly() -> None:
     started = time.perf_counter()
     assert _unit_words("1" + " " * 200_000 + "a").startswith("1")
     assert time.perf_counter() - started < 20.0
+
+
+def test_one_isotope_in_two_columns_keeps_its_name(tmp_path: Path) -> None:
+    """Counts and concentration of the same species: nothing to tell apart."""
+    path = tmp_path / "same.csv"
+    rows = "".join(f"{i},1,2,3,4\n" for i in range(5))
+    path.write_text(
+        "SIMS\nDepth (nm),11B (counts),11B (atoms/cc),75As (counts),As75 (atoms/cc)\n" + rows,
+        encoding="utf-8",
+    )
+    assert import_sims(path).labels == ("B", "B (2)", "As", "As (2)")
