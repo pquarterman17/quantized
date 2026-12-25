@@ -84,6 +84,10 @@ class _DividedFormatter(Formatter):
             self.inner.set_axis(axis)
 
     def __call__(self, x: float, pos: int | None = None) -> str:
+        inner: Any = self.inner
+        if getattr(inner, "picks_on_axis_values", False):  # a log axis' labels
+            inner.divisor = self.divide
+            return str(inner(x, pos))
         v = x / self.divide
         if self.inner is None:
             linear = getattr(self.axis, "get_scale", lambda: "")() == "linear"
@@ -182,6 +186,9 @@ def _apply_one(ax: Any, which: str, axis: Any, scale: str, fmt: Mapping[str, Any
         axis.set_major_formatter(
             _DividedFormatter(keep, divide, fmt.get("divideMark") is not False)
         )
+        minor_labels = axis.get_minor_formatter()
+        if getattr(minor_labels, "picks_on_axis_values", False):
+            minor_labels.divisor = divide
     prefix, suffix = _affix(fmt.get("prefix")), _affix(fmt.get("suffix"))
     if prefix or suffix:
         axis.set_major_formatter(_AffixFormatter(axis.get_major_formatter(), prefix, suffix))
