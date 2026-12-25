@@ -61,7 +61,7 @@ export default function TickFormat() {
         <NumberField
           value={String(fmt.digits)}
           width={44}
-          title="Decimal / mantissa digits"
+          title="Decimal / mantissa digits" aria-label="Decimal / mantissa digits"
           onChange={(v) => {
             const digits = normalizeTickDigits(v);
             if (digits !== null) set({ ...fmt, digits });

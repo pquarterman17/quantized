@@ -66,7 +66,7 @@ describe("Offset curves", () => {
   it("a waterfall is in charge: Apply is disabled with the reason", () => {
     useApp.setState({ yKeys: [0, 2], waterfall: 0.2 });
     open();
-    expect((screen.getByRole("button", { name: "OK" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "OK" })).toBeDisabled();
     expect(screen.getByRole("status").textContent).toMatch(/waterfall is in charge/);
   });
 
@@ -85,7 +85,7 @@ describe("Offset curves with one measurement", () => {
     useApp.setState({ datasets: [pnr], activeId: "p", yKeys: [0, 1] });
     open();
     expect(screen.getByRole("status").textContent).toMatch(/all cross sections of one measurement/);
-    expect((screen.getByRole("button", { name: "OK" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "OK" })).toBeDisabled();
   });
   it("steps two fields once each: ++ and -- of a field take the same offset", () => {
     const pnr: Dataset = {
