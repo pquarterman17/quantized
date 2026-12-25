@@ -27,10 +27,10 @@ export function RestoreBanner({ what, at, onClose }: { what: string; at: number;
 let remove: (() => void) | null = null;
 
 /** Show the banner until it is dismissed, the project is saved, or another replaces it.
- *  `doc`: the restored project (its `docEpoch`); one replaced while this chunk loaded gets no banner. */
-export function showRestoreBanner(what: string, at: number, doc = useApp.getState().docEpoch): () => void {
+ *  `replaced`: the restored project is gone already (it was replaced while this chunk loaded): no banner. */
+export function showRestoreBanner(what: string, at: number, replaced?: () => boolean): () => void {
   remove?.();
-  if (useApp.getState().docEpoch !== doc) return () => {};
+  if (replaced?.()) return () => {};
   const host = document.body.appendChild(document.createElement("div")); // own-document: main-only (startup restore is the main window's)
   const root = createRoot(host);
   const close = () => {

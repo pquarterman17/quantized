@@ -117,7 +117,7 @@ function restorePicked(picked: Picked, older: Picked | undefined, contended: boo
   setStatus(`restored ${what} from autosave`);
   // Never a silent restore.
   const doc = useApp.getState().docEpoch;
-  void runLazy("Loading restore notice…", () => import("../components/overlays/RestoreBanner")).then((m) => m.showRestoreBanner(what, autosaveAt, doc), onLoadFailure);
+  void runLazy("Loading restore notice…", () => import("../components/overlays/RestoreBanner")).then((m) => m.showRestoreBanner(what, autosaveAt, () => useApp.getState().docEpoch !== doc), onLoadFailure);
   notifyMigrationWarnings(restored.migrationWarnings);
   return true;
 }

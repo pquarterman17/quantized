@@ -28,9 +28,9 @@ describe("restore banner", () => {
   });
 
   it("is not shown over a project that replaced the restored one while the notice loaded", async () => {
-    const restored = useApp.getState().docEpoch;
-    useApp.setState({ docEpoch: restored + 1 }); // an Open landed first
-    await act(async () => void showRestoreBanner("1 dataset", 0, restored));
+    await act(async () => void showRestoreBanner("1 dataset", 0, () => true)); // an Open landed first
     expect(banner()).toBeNull();
+    await act(async () => void showRestoreBanner("1 dataset", 0, () => false));
+    expect(banner()).not.toBeNull();
   });
 });
