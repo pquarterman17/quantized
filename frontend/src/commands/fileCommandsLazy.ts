@@ -48,13 +48,11 @@ import type { LoadedWorkspace } from "../lib/workspace";
 import { loadSampleDataset } from "../lib/sampleDataset";
 import {
   hasWorkspaceContent,
-  needsReplaceConfirm,
   recordNativeOpen,
-  replaceConfirmMessage,
   replaceWorkspace,
   replaceWorkspaceSafely,
-  skipLayoutNote,
 } from "../lib/openWorkspaceReplace";
+import { mayReplace, type Ticket } from "../lib/saveGuard";
 import { importPathsAppended } from "../store/importPathsAppended";
 import { useImportBatch } from "../store/importBatch";
 import { runCancellable } from "../store/pendingOpActions";
@@ -289,21 +287,15 @@ export async function runClearAutosave(s: StoreGet): Promise<void> {
 
 type Native = Parameters<typeof replaceWorkspace>[2];
 
-/** "Open workspace (.dwk)…" once the file has parsed: replace-and-confirm. */
-export async function confirmReplaceWorkspace(s: StoreGet, ws: LoadedWorkspace, native?: Native): Promise<void> {
-  if (!needsReplaceConfirm(s)) return void replaceWorkspace(s, ws, native);
-  void askConfirm("Replace the current project?", replaceConfirmMessage(s().datasets.length), "Replace", true).then(
-    (ok) => ok && replaceWorkspace(s, ws, native),
-  );
+/** "Open…" once the file has parsed: replace, asking first when `accepted` (the
+ *  answer given before the picker) no longer describes the project. */
+export async function confirmReplaceWorkspace(s: StoreGet, ws: LoadedWorkspace, native?: Native, accepted?: Ticket): Promise<void> {
+  if (await mayReplace({ opening: true }, accepted)) replaceWorkspace(s, ws, native);
 }
 
 /** "Open without layout…": the same flow through replaceWorkspaceSafely. */
-export async function confirmReplaceWorkspaceSafely(s: StoreGet, ws: LoadedWorkspace, native?: Native): Promise<void> {
-  if (!needsReplaceConfirm(s)) return void replaceWorkspaceSafely(s, ws, native);
-  const extra = skipLayoutNote(s().layoutMode === "windows");
-  void askConfirm("Replace the current project?", replaceConfirmMessage(s().datasets.length, extra), "Replace", true).then(
-    (ok) => ok && replaceWorkspaceSafely(s, ws, native),
-  );
+export async function confirmReplaceWorkspaceSafely(s: StoreGet, ws: LoadedWorkspace, native?: Native, accepted?: Ticket): Promise<void> {
+  if (await mayReplace({ opening: true }, accepted)) replaceWorkspaceSafely(s, ws, native);
 }
 
 /** "Append workspace (.dwk)…": merge, and record the Recent Projects entry at the merge. */

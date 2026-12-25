@@ -43,6 +43,8 @@ export default function StatusBar() {
   const graphs = useApp((s) => (s.datasets.length ? s.plotWindows.filter((w) => w.kind === "plot").length : 0));
   const active = useShownDataset(); // the dataset the Stage shows (worksheet tab: worksheetId)
   const health = useAutosaveStatus((s) => s.health);
+  // "saved" only when a project file holds every change; otherwise the autosave is all there is.
+  const saved = useApp((s) => !s.projectDirty && !!(s.currentProject || s.browserFileName));
   const visibleOps = useVisiblePendingOps();
   const selStats = useSelectionStats((s) => s.text);
   useEffect(() => {
@@ -185,6 +187,8 @@ export default function StatusBar() {
         >
           {health.restoreKept ? "⚠ unsaved work kept — Replace or Discard" : "⚠ unsaved work not restored"}
         </button>
+      ) : saved ? (
+        <span style={{ color: "var(--text-faint)" }}>saved</span>
       ) : (
         health.savedAt != null && (
           <span

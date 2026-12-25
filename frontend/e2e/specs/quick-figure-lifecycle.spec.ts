@@ -234,11 +234,10 @@ test("Quick Figure survives create -> edit -> save/close -> reopen -> project sa
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await chooseFiles(
     page,
-    () => page.getByRole("menuitem", { name: "Open project…", exact: true }).click(),
+    () => page.getByRole("menuitem", { name: "Open…", exact: true }).click(),
     savedPath!,
   );
-  // Replacing a non-empty workspace confirms first (hasWorkspaceContent).
-  await page.getByRole("button", { name: "Replace", exact: true }).click();
+  // Just saved, so nothing is unsaved: no question before the picker.
 
   await expect.poll(() => page.evaluate(() => (window as unknown as QzWindow).__qz.useApp.getState().datasets.length)).toBe(1);
   await expect.poll(() => editableFigures(page).then((figs) => figs.some((f) => f.id === docId))).toBe(true);

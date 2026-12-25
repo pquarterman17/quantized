@@ -94,17 +94,19 @@ test("a grouped box plot's summary table stays open across a reload", async ({ p
 
   await gotoApp(page);
   // The launch shows the welcome screen (owner decision 2026-11-26); restoring
-  // the import's own autosave makes the workspace non-empty, so opening a file
-  // confirms with Replace, deterministically.
+  // the import's own autosave leaves work that is in no file, so Open asks first,
+  // deterministically.
   await restoreLastSession(page);
   await waitForDatasetCount(page, 1);
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await chooseFiles(
     page,
-    () => page.getByRole("menuitem", { name: "Open project…", exact: true }).click(),
+    async () => {
+      await page.getByRole("menuitem", { name: "Open…", exact: true }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Don't save" }).click();
+    },
     savedPath!,
   );
-  await page.getByRole("button", { name: "Replace", exact: true }).click();
   await waitForDatasetCount(page, 1);
   await expect(page.getByTestId("stat-summary-dock")).toBeVisible();
   expect(await showSummaryInStore(page)).toBe(true);

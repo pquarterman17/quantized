@@ -183,7 +183,7 @@ test.describe("the path a user takes", () => {
     await fresh.setViewportSize({ width: 1440, height: 900 });
     await gotoApp(fresh);
     await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-    await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open project…", exact: true }).click(), path!);
+    await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open…", exact: true }).click(), path!);
     await waitForDatasetCount(fresh, 1);
     await runPaletteCommand(fresh, "Reflectometry workspace…");
     await expect(fresh.getByTestId("ws-r-plot")).toBeVisible();

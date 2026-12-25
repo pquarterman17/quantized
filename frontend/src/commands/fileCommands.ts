@@ -60,6 +60,7 @@ let demoCounter = 0;
 // (P1.1 C3's native-open wiring pushed this module over the ceiling; see
 // that file's header for the extraction note).
 const lazyHalf = () => import("./fileCommandsLazy");
+const endProject = (label: "new project" | "close project") => void runLazy("Closing the project…", () => import("../lib/closeProject")).then((m) => m.closeProject(label), onLoadFailure);
 
 /** Build the File-group curated palette actions against the live store
  *  handle (`useApp.getState`) — store setters are stable, so callers build
@@ -184,6 +185,8 @@ export function buildFileCommands(s: StoreGet): Action[] {
       label: "Convert files…",
       run: () => import("./quickConvertCommand").then((m) => m.runQuickConvert()),
     },
+    { id: "new-project", group: "File", label: "New project", run: () => endProject("new project") },
+    { id: "close-project", group: "File", label: "Close project", run: () => endProject("close project") },
     {
       id: "open-workspace",
       group: "File",
@@ -194,7 +197,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       // restore, which must never prompt). P3.4 slice 4: `replaceWorkspace`
       // stages every restored window except the active/linked ones behind a
       // placeholder until its drain turn, instead of mounting all at once.
-      run: openWorkspaceCommand(s, "open", (ws, native) => lazyHalf().then((m) => m.confirmReplaceWorkspace(s, ws, native))),
+      run: openWorkspaceCommand(s, "open", (ws, native, ok) => lazyHalf().then((m) => m.confirmReplaceWorkspace(s, ws, native, ok)), {}),
     },
     {
       id: "open-workspace-safe",
@@ -202,7 +205,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
       label: "Open without window layout…",
       // Same replace-and-confirm flow as "open-workspace" above, via
       // replaceWorkspaceSafely (skipLayout: true).
-      run: openWorkspaceCommand(s, "open", (ws, native) => lazyHalf().then((m) => m.confirmReplaceWorkspaceSafely(s, ws, native))),
+      run: openWorkspaceCommand(s, "open", (ws, native, ok) => lazyHalf().then((m) => m.confirmReplaceWorkspaceSafely(s, ws, native, ok)), { skipsLayout: true }),
     },
     {
       id: "append-workspace",

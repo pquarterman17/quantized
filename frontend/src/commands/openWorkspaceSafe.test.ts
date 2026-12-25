@@ -19,7 +19,9 @@ import { defaultPlotView } from "../lib/plotview";
 import { WORKSPACE_FORMAT } from "../lib/workspace";
 import { useApp } from "../store/useApp";
 import type { DataStruct } from "../lib/types";
+import { answer, openUnsavedCloseDialog as asked } from "../test/saveQuestion";
 
+vi.mock("../components/overlays/UnsavedCloseDialog", () => import("../test/saveQuestion"));
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 vi.mock("../lib/openFilePicker", async (orig) => ({
   ...(await orig<typeof import("../lib/openFilePicker")>()),
@@ -37,7 +39,12 @@ const data: DataStruct = {
 /** Drive the picker's callback with a one-file .dwk payload, then let the
  *  whole async chain settle: file.text() -> dispatch -> askConfirm -> apply. */
 async function pickWorkspaceFile(json: string) {
+  // Unsaved work: the question is answered before the picker opens.
+  await vi.dynamicImportSettled();
+  for (let i = 0; i < 6; i++) await Promise.resolve();
   const cb = vi.mocked(openFilePicker).mock.calls.at(-1)?.[0];
+  // "Cancel" on the question: no picker opens at all, which is the whole answer.
+  if (!cb && asked.mock.calls.length) return;
   if (!cb) throw new Error("openFilePicker was never called");
   cb([{ text: () => Promise.resolve(json) } as unknown as File]);
   // The no-Worker parse fallback loads the `.dwk` parse core with a dynamic
@@ -90,6 +97,7 @@ function openWorkspaceSafe() {
 }
 
 beforeEach(() => {
+  asked.mockReset().mockImplementation(() => answer("discard"));
   vi.mocked(askConfirm).mockReset();
   vi.mocked(openFilePicker).mockReset();
   useApp.setState({
@@ -111,47 +119,47 @@ beforeEach(() => {
 
 describe("Open Without Layout — confirms before replacing, then skips the saved layout", () => {
   it("asks before discarding a non-empty library, same as Open workspace", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     openWorkspaceSafe();
     await pickWorkspaceFile(WS);
-    expect(askConfirm).toHaveBeenCalledOnce();
+    expect(asked).toHaveBeenCalledOnce();
   });
 
   it("the confirm message says the layout will be skipped", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     openWorkspaceSafe();
     await pickWorkspaceFile(WS);
-    expect(vi.mocked(askConfirm).mock.calls[0][1]).toMatch(/layout/i);
+    expect(asked.mock.calls[0]![1]).toMatch(/layout/i);
   });
 
   it("classic keeps its sentence: everything opens in one default window", async () => {
     useApp.setState({ layoutMode: "classic" });
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     openWorkspaceSafe();
     await pickWorkspaceFile(WS);
-    expect(vi.mocked(askConfirm).mock.calls[0][1]).toContain("everything opens in one default window.");
+    expect(asked.mock.calls[0]![1]).toContain("everything opens in one default window.");
   });
 
   it("windows mode says the project opens with the remembered desk (UX pass 5 m3), not 'everything opens in one default window'", async () => {
     useApp.setState({ layoutMode: "windows" });
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     openWorkspaceSafe();
     await pickWorkspaceFile(WS);
-    const message = vi.mocked(askConfirm).mock.calls[0][1];
+    const message = asked.mock.calls[0]![1];
     expect(message).toContain("arranged like your last desk");
     expect(message).not.toContain("everything opens in one default window");
     useApp.setState({ layoutMode: "classic" });
   });
 
   it("declining leaves the current library untouched", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     openWorkspaceSafe();
     await pickWorkspaceFile(WS);
     expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["a", "b"]);
   });
 
   it("accepting restores datasets and workbooks but collapses to ONE fresh window, leaving toolWindowLayout untouched", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(true);
+    asked.mockImplementation(() => answer("discard"));
     openWorkspaceSafe();
     await pickWorkspaceFile(WS);
     const s = useApp.getState();
@@ -168,7 +176,7 @@ describe("Open Without Layout — confirms before replacing, then skips the save
   });
 
   it("still restores the new PR E2 session fields (librarySelection/workbookLastChild/expandedWorkbookIds)", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(true);
+    asked.mockImplementation(() => answer("discard"));
     openWorkspaceSafe();
     await pickWorkspaceFile(WS);
     const s = useApp.getState();
@@ -181,7 +189,7 @@ describe("Open Without Layout — confirms before replacing, then skips the save
     useApp.setState({ datasets: [], activeId: null, selectedIds: [] });
     openWorkspaceSafe();
     await pickWorkspaceFile(WS);
-    expect(askConfirm).not.toHaveBeenCalled();
+    expect(asked).not.toHaveBeenCalled();
     expect(useApp.getState().plotWindows).toHaveLength(1);
     expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["r1"]);
   });
@@ -211,21 +219,21 @@ describe("Open without layout — confirms for a dataset-free session that still
       editableFigures: [], pages: [], reports: [],
       techniqueViewMemory: { "magnetometry.mvsh": { yScale: "linear" } } as never,
     });
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     openWorkspaceSafe();
     await pickWorkspaceFile(WS);
-    expect(askConfirm).toHaveBeenCalledOnce();
+    expect(asked).toHaveBeenCalledOnce();
   });
 
   it("asks before discarding it (0 datasets is NOT the same as an empty session)", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     openWorkspaceSafe();
     await pickWorkspaceFile(WS);
-    expect(askConfirm).toHaveBeenCalledOnce();
+    expect(asked).toHaveBeenCalledOnce();
   });
 
   it("declining preserves the figure, page, and report", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     openWorkspaceSafe();
     await pickWorkspaceFile(WS);
     const s = useApp.getState();
@@ -235,7 +243,7 @@ describe("Open without layout — confirms for a dataset-free session that still
   });
 
   it("accepting replaces them", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(true);
+    asked.mockImplementation(() => answer("discard"));
     openWorkspaceSafe();
     await pickWorkspaceFile(WS);
     const s = useApp.getState();

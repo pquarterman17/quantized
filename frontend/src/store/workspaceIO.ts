@@ -136,7 +136,7 @@ async function acquireDestinationLock(
   }
 }
 
-export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
+export async function runSaveWorkspaceToFile(get: SliceGet, nameFirst = false): Promise<void> {
   // P1.7 PR 3: gather state (resolve pending books, fold the live view) at
   // exactly the point the pre-existing flow always did — but hold off on the
   // actual `JSON.stringify` until AFTER the destination below is picked, so
@@ -307,7 +307,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet): Promise<void> {
   const browser = await import("./browserSave");
   const name = projectSaveName(get());
   if (!hasDesktopShell() && (await browser.browserSaveAs(content, name, browserReport(get, () => snap), snap.doc))) return; // never the browser picker in a desktop window
-  browser.browserDownload(content, name, snap.doc);
+  if (!(await browser.browserDownload(content, name, snap.doc, nameFirst))) return;
   if (!hasDesktopShell()) markClean(get, snap); // the downloaded file IS this workspace
   sayOk(get, snap);
 }
@@ -355,7 +355,7 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
     let saved: Written | undefined;
     return browser.quickSave(
       () => serializeCurrentWorkspace(get, undefined, (w) => (saved = w)),
-      () => runSaveWorkspaceToFile(get),
+      () => runSaveWorkspaceToFile(get, get().browserFileName === null),
       browserReport(get, () => saved),
     );
   }

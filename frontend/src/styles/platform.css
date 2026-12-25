@@ -946,3 +946,8 @@
 .qz-model-none {
   padding: 8px;
 }
+
+/* The autosave restore notice sits below the lost-connection one. */
+.qzk-restore-banner {
+  top: 120px;
+}

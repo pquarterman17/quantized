@@ -379,10 +379,10 @@ test("build a 2×2 page from four saved figures, link then unlink axes, rearrang
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   await chooseFiles(
     page,
-    () => page.getByRole("menuitem", { name: "Open project…", exact: true }).click(),
+    () => page.getByRole("menuitem", { name: "Open…", exact: true }).click(),
     savedPath!,
   );
-  await page.getByRole("button", { name: "Replace", exact: true }).click(); // replacing non-empty content confirms first
+  // Just saved, so nothing is unsaved: no question before the picker.
 
   await waitForDatasetCount(page, 2);
   await expect.poll(() => pagesState(page).then((p) => p.length)).toBe(1);

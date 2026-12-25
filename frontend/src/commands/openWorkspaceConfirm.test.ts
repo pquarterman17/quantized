@@ -22,7 +22,9 @@ import { WORKSPACE_FORMAT } from "../lib/workspace";
 import { useApp } from "../store/useApp";
 import { useImportBatch } from "../store/importBatch";
 import type { DataStruct, Dataset } from "../lib/types";
+import { answer, openUnsavedCloseDialog as asked } from "../test/saveQuestion";
 
+vi.mock("../components/overlays/UnsavedCloseDialog", () => import("../test/saveQuestion"));
 vi.mock("../components/overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 vi.mock("../lib/openFilePicker", async (orig) => ({
   ...(await orig<typeof import("../lib/openFilePicker")>()),
@@ -41,7 +43,12 @@ const ds = (id: string): Dataset => ({ id, name: `${id}.dat`, data });
 /** Drive the picker's callback with a one-file .dwk payload, then let the
  *  whole async chain settle: file.text() -> dispatch -> askConfirm -> apply. */
 async function pickWorkspaceFile(json: string) {
+  // Unsaved work: the question is answered before the picker opens.
+  await vi.dynamicImportSettled();
+  for (let i = 0; i < 6; i++) await Promise.resolve();
   const cb = vi.mocked(openFilePicker).mock.calls.at(-1)?.[0];
+  // "Cancel" on the question: no picker opens at all, which is the whole answer.
+  if (!cb && asked.mock.calls.length) return;
   if (!cb) throw new Error("openFilePicker was never called");
   cb([{ text: () => Promise.resolve(json) } as unknown as File]);
   // The no-Worker parse fallback loads the `.dwk` parse core with a dynamic
@@ -64,6 +71,7 @@ function openWorkspace() {
 }
 
 beforeEach(() => {
+  asked.mockReset().mockImplementation(() => answer("discard"));
   vi.mocked(askConfirm).mockReset();
   vi.mocked(openFilePicker).mockReset();
   useImportBatch.setState({ running: false });
@@ -78,9 +86,9 @@ beforeEach(() => {
 
 describe("Open project — confirms before replacing the library", () => {
   it("does not replace the project when an import starts while confirmation is open", async () => {
-    vi.mocked(askConfirm).mockImplementation(async () => {
+    asked.mockImplementation(() => {
       useImportBatch.setState({ running: true });
-      return true;
+      return answer("discard");
     });
     openWorkspace();
     await pickWorkspaceFile(WS);
@@ -88,35 +96,35 @@ describe("Open project — confirms before replacing the library", () => {
   });
 
   it("asks before discarding a non-empty library", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     openWorkspace();
     await pickWorkspaceFile(WS);
-    expect(askConfirm).toHaveBeenCalledOnce();
+    expect(asked).toHaveBeenCalledOnce();
   });
 
   it("declining keeps every dataset", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     openWorkspace();
     await pickWorkspaceFile(WS);
     expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["a", "b"]);
   });
 
   it("counts what would be lost, so the prompt is not generic", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     openWorkspace();
     await pickWorkspaceFile(WS);
-    expect(vi.mocked(askConfirm).mock.calls[0][1]).toContain("2 datasets");
+    expect(asked.mock.calls[0]![1]).toContain("2 datasets");
   });
 
   it("does NOT prompt when the library is already empty (nothing to lose)", async () => {
     useApp.setState({ datasets: [], activeId: null, selectedIds: [] });
     openWorkspace();
     await pickWorkspaceFile(WS);
-    expect(askConfirm).not.toHaveBeenCalled();
+    expect(asked).not.toHaveBeenCalled();
   });
 
   it("records an undo entry so the replace is recoverable", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(true);
+    asked.mockImplementation(() => answer("discard"));
     const before = useApp.getState().history.length;
     openWorkspace();
     await pickWorkspaceFile(WS);
@@ -125,7 +133,7 @@ describe("Open project — confirms before replacing the library", () => {
   });
 
   it("clears the project identity — a browser-picked file has no durable path (P1.2 box 1)", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(true);
+    asked.mockImplementation(() => answer("discard"));
     useApp.getState().setCurrentProject({ name: "old.dwk", path: "/old.dwk" });
     openWorkspace();
     await pickWorkspaceFile(WS);
@@ -135,7 +143,7 @@ describe("Open project — confirms before replacing the library", () => {
   it("the autosave restore path still calls loadWorkspace WITHOUT prompting", () => {
     // The reason the guard is on the command and not in the store action.
     useApp.getState().loadWorkspace({ datasets: [ds("restored")], folders: [] });
-    expect(askConfirm).not.toHaveBeenCalled();
+    expect(asked).not.toHaveBeenCalled();
     expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["restored"]);
   });
 });
@@ -167,24 +175,24 @@ describe("Open project — confirms for a dataset-free project that still holds 
   });
 
   it("asks before discarding it (0 datasets is NOT the same as an empty session)", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     openWorkspace();
     await pickWorkspaceFile(WS);
-    expect(askConfirm).toHaveBeenCalledOnce();
+    expect(asked).toHaveBeenCalledOnce();
   });
 
   it("asks for a session holding only a note, in words that cover it", async () => {
     useApp.setState({ editableFigures: [], pages: [], reports: [], analysisResults: [], projectNotes: [{ id: "n1", name: "log", text: "t", created: 1, updated: 1 }] });
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     openWorkspace();
     await pickWorkspaceFile(WS);
-    expect(askConfirm).toHaveBeenCalledOnce();
-    expect(vi.mocked(askConfirm).mock.calls[0]![1]).toContain("notes");
+    expect(asked).toHaveBeenCalledOnce();
+    expect(asked.mock.calls[0]![1]).toContain("notes");
     useApp.setState({ projectNotes: [] });
   });
 
   it("declining preserves the figure, page, and report", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
+    asked.mockImplementation(() => answer("cancel"));
     openWorkspace();
     await pickWorkspaceFile(WS);
     const s = useApp.getState();
@@ -195,7 +203,7 @@ describe("Open project — confirms for a dataset-free project that still holds 
   });
 
   it("accepting replaces them (the incoming empty doc carries none)", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(true);
+    asked.mockImplementation(() => answer("discard"));
     openWorkspace();
     await pickWorkspaceFile(WS);
     const s = useApp.getState();

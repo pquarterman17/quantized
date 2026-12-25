@@ -55,6 +55,8 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     description: "Convert data files to CSV, Excel, HDF5 and more, without loading them into the project.",
     keywords: "convert converter export csv xlsx hdf5 nexus mat json npz batch many bulk folder files",
   },
+  "new-project": { description: "Start an empty project." },
+  "close-project": { description: "Return to the welcome screen." },
   "open-workspace": { description: "Replace the current project with a previously saved Quantized project." },
   "open-workspace-safe": {
     description: "Replace the current project with a saved project, skipping its saved window layout.",

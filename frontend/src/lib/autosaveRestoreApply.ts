@@ -16,6 +16,7 @@ import { useApp } from "../store/useApp";
 import { stageWorkspaceRestore } from "../store/windowHydration";
 import { autosaveHealth, autosaveRestorePending, autosaveState, type loadAutosaveGeneration } from "./autosave";
 import { autosaveRestoreSettled, holdSession } from "./autosavePins";
+import { onLoadFailure, runLazy } from "./runLazy";
 import { shouldOfferRecoveryChoice, type LastProjectRef } from "./recoveryChoice";
 import { decideStartup } from "./startupDecision";
 import { workflowPrefsSlot } from "./workflowPrefs";
@@ -114,6 +115,8 @@ function restorePicked(picked: Picked, older: Picked | undefined, contended: boo
   // BUG-010: this setStatus overwrites loadWorkspace's own migrationNotice
   // status-line fold: the toast below is the only channel that survives it.
   setStatus(`restored ${what} from autosave`);
+  // Never a silent restore.
+  void runLazy("Loading restore notice…", () => import("../components/overlays/RestoreBanner")).then((m) => m.showRestoreBanner(what, autosaveAt), onLoadFailure);
   notifyMigrationWarnings(restored.migrationWarnings);
   return true;
 }

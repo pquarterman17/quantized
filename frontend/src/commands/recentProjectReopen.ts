@@ -10,11 +10,8 @@ import { askConfirm } from "../components/overlays/ConfirmDialog";
 import { CANCELLED, openProject, pathState, readProject, type OpenProjectResult } from "../lib/desktopBridge";
 import { baseName, parentDirectory } from "../lib/importEntry";
 import { rejectIfImportRunning } from "../lib/importRunningGuard";
-import {
-  needsReplaceConfirm,
-  replaceConfirmMessage,
-  replaceWorkspace,
-} from "../lib/openWorkspaceReplace";
+import { replaceWorkspace } from "../lib/openWorkspaceReplace";
+import { askToLoseWork, mayReplace } from "../lib/saveGuard";
 import { currentViewport } from "../lib/currentViewport";
 import { workspaceCodec } from "../lib/workspaceCodecLazy";
 import { useRecentProjects } from "../store/recentProjects";
@@ -64,6 +61,9 @@ async function pickProjectNear(
  *    — `read_project_file`'s documented contract — rather than a dead end. */
 export async function openRecentProject(name: string, path: string): Promise<ReopenProjectOutcome> {
   if (rejectIfImportRunning()) return "cancelled";
+  // Save / Don't save / Cancel comes before the dialogs and the read.
+  const accepted = await askToLoseWork({ opening: true });
+  if (!accepted) return "cancelled";
   const state = await pathState(path);
   if (state === "offline") {
     toast(`${name}: the drive or share is not available right now — reconnect and try again`, "danger");
@@ -128,16 +128,6 @@ export async function openRecentProject(name: string, path: string): Promise<Reo
     if (replaced && relocating && opened.path !== path) useRecentProjects.getState().removeRecentProject(path);
     return replaced;
   };
-  if (!needsReplaceConfirm(s)) {
-    return apply() ? "applied" : "cancelled";
-  }
-  const ok = await askConfirm(
-    "Replace the current project?",
-    replaceConfirmMessage(s().datasets.length),
-    "Replace",
-    true,
-  );
-  if (!ok) return "cancelled";
+  if (!(await mayReplace({ opening: true }, accepted))) return "cancelled";
   return apply() ? "applied" : "cancelled";
 }
-
