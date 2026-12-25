@@ -23,6 +23,8 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.special import j1
 
+from .sans_resolution import _legendre
+
 __all__ = ["cylinder_intensity", "shell_intensity", "sphere_intensity", "sphere_amplitude"]
 
 F64 = NDArray[np.float64]
@@ -77,7 +79,7 @@ def sphere_intensity(
     qmax = float(np.max(np.abs(flat[np.isfinite(flat)]), initial=0.0))
     cycles = qmax * (hi - lo) / math.pi
     n = int(min(max(_PD_NODES, math.ceil(_PD_NODES_PER_CYCLE * cycles) + 24), _PD_NODES_MAX))
-    t, wt = np.polynomial.legendre.leggauss(n)
+    t, wt = _legendre(n)  # cached: finding thousands of nodes takes seconds
     rr = 0.5 * (hi - lo) * t + 0.5 * (hi + lo)
     w = 0.5 * (hi - lo) * wt * np.exp(-0.5 * ((rr - radius) / (pd * radius)) ** 2)
     vols = _vol_sphere(rr)
@@ -131,7 +133,7 @@ def cylinder_intensity(
     flat = qa.ravel()
     qmax = float(np.max(np.abs(flat))) if flat.size else 0.0
     n = int(min(max(60, 1.3 * qmax * (length + radius) + 60), 3000))
-    t, wt = np.polynomial.legendre.leggauss(n)
+    t, wt = _legendre(n)  # cached: finding thousands of nodes takes seconds
     u = 0.5 * (t + 1.0)  # [0, 1]
     w = 0.5 * wt
     s = np.sqrt(np.maximum(1.0 - u * u, 0.0))
