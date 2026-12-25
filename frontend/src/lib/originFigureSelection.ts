@@ -136,6 +136,12 @@ export function figurePolarState(figure: OriginFigure): { polarMode?: true } {
   return figure.coordinates === "polar" && (figure.curves ?? []).length > 0 ? { polarMode: true } : {};
 }
 
+/** The arrows of an XYXY vector curve over its end columns `x2` and `y2` (channels), as a style (item 55). */
+export function arrowsOver(curve: OriginCurve, x2: number, y2: number): SeriesStyle {
+  const w = curve.lineWidth;
+  return { vectors: { form: "xyxy", x2, y2, ...(curve.vector?.open ? { open: true } : {}), ...(typeof w === "number" && w >= 0.25 && w <= 20 ? { width: w } : {}) } };
+}
+
 /** `style` plus a bubble's size column / a colour-mapped scatter's colour
  *  column (`OriginCurve.sizeBy` / `colorBy`, column names of the curve's own
  *  sheet) as dataset channels. A column the dataset does not hold is left
@@ -147,10 +153,7 @@ function withMarkerColumns(
 ): SeriesStyle | null {
   const v = curve.vector;
   const ends = v ? [letters.indexOf(v.x2), letters.indexOf(v.y2)] : [-1, -1];
-  if (v && ends[0] >= 0 && ends[1] >= 0) { // item 55: an XYXY vector plot is a curve of arrows over its end columns
-    const w = curve.lineWidth;
-    return { ...(style ?? {}), vectors: { form: "xyxy", x2: ends[0], y2: ends[1], ...(v.open ? { open: true } : {}), ...(typeof w === "number" && w >= 0.25 && w <= 20 ? { width: w } : {}) } };
-  }
+  if (v && ends[0] >= 0 && ends[1] >= 0) return { ...(style ?? {}), ...arrowsOver(curve, ends[0], ends[1]) };
   const size = curve.sizeBy ? letters.indexOf(curve.sizeBy) : -1;
   const color = curve.colorBy ? letters.indexOf(curve.colorBy) : -1;
   if (size < 0 && color < 0) return style;

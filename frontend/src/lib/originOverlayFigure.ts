@@ -19,6 +19,7 @@ import { curveErrorBindings } from "./originCurveErrorRoles";
 import { hostedReadMap, hostedYMap, onHostY } from "./originHostedLayers";
 import { yAxisColumns } from "./originMultiYLayers";
 import { originSheetName } from "./grouping";
+import { bindVectorEnds } from "./originOverlayVectors";
 import { assembleOverlay, ORIGIN_OVERLAY_VERSION, textColumnLabels, type OverlayBound } from "./originOverlay";
 import { stampFillBetween } from "./originOverlayFill";
 import { framesCoincide } from "./originPanels";
@@ -275,6 +276,7 @@ export function buildOverlayDataset(
 ): DataStruct | null {
   const main = boundCurves(figure, overlayBooks(figure, datasets));
   stampFillBetween(figure, main.bound, main.cols); // a band between plots, whichever books they come from (F-1380)
+  const ends = bindVectorEnds(figure, main.bound, main.cols); // the arrows' end columns (F-1676)
   const hostedParts = hosted.map((h) => ({ fig: h, map: hostedYMap(figure, h), bound: boundCurves(h, overlayBooks(h, datasets)).bound }));
   const hostedBound = hostedParts.flatMap((p) => onHostY(p.bound, p.map, p.fig.show_legend !== false));
   const extraBound = yExtra.map((e) => boundCurves(e, overlayBooks(e, datasets)).bound); // listed in the one legend like the right layer's (Origin's TEP pictures list every curve)
@@ -311,6 +313,7 @@ export function buildOverlayDataset(
   if (right.bound.length && (!topX || topX.ownY)) extra.origin_overlay_y2 = right.bound.map((_, i) => n + i);
   if (Object.keys(errorCols).length) extra.origin_overlay_errors = errorCols;
   if (roles.length) extra.origin_overlay_error_roles = roles;
+  if (ends.length) extra.origin_overlay_ends = ends;
   if (extraBound.length) extra.origin_overlay_yn = yAxisColumns(n + right.bound.length, extraBound);
   if (hostedBound.length) extra.origin_overlay_hosted = hostedReadMap(n + right.bound.length + extraBound.flat().length, hostedParts);
   return Object.keys(extra).length ? { ...out, metadata: { ...out.metadata, ...extra } } : out;
@@ -352,7 +355,8 @@ function onOneFrame(a: OriginFigure, b: OriginFigure): boolean {
 /** An overlay's Origin error-bar columns (`origin_overlay_errors` and
  *  `origin_overlay_error_roles`, stamped by `buildOverlayDataset`): curve
  *  column -> symmetric error column, the asymmetric / X bindings, and the
- *  error columns themselves (whiskers, never their own series). */
+ *  error columns themselves (whiskers, never their own series), with the end
+ *  columns of vector curves (`origin_overlay_ends`), hidden the same way. */
 export function overlayErrorState(data: DataStruct | null | undefined): {
   errKeys: Record<number, number>; roles: ErrorBinding[]; errorColumns: number[];
 } {
@@ -365,7 +369,8 @@ export function overlayErrorState(data: DataStruct | null | undefined): {
     }
   }
   const roles = sanitizeBindings(meta["origin_overlay_error_roles"], data?.labels.length ?? 0) ?? [];
-  const cols = new Set([...Object.values(errKeys), ...roles.map((e) => e.channel)]);
+  const ends = meta["origin_overlay_ends"];
+  const cols = new Set([...Object.values(errKeys), ...roles.map((e) => e.channel), ...(Array.isArray(ends) ? (ends as number[]) : [])]);
   return { errKeys, roles, errorColumns: [...cols].sort((a, b) => a - b) };
 }
 

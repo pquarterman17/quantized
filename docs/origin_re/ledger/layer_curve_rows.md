@@ -1,6 +1,6 @@
 # Origin decode ledger: every curve and layer of a page (`origin-layers`)
 
-Rows F-1660 to F-1675, split out at the 450-line ceiling of [DECODE_LEDGER.md](../DECODE_LEDGER.md). Row IDs are
+Rows F-1660 to F-1676, split out at the 450-line ceiling of [DECODE_LEDGER.md](../DECODE_LEDGER.md). Row IDs are
 unique across the ledger and this folder. All COM reads are Origin 2026b. The census behind them compares every curve
 Origin lists with the app's screen and export: `tools/plot_corpus/curve_census.py`.
 
@@ -22,3 +22,4 @@ Origin lists with the app's screen and export: `tools/plot_corpus/curve_census.p
 | F-1673 | error-bar direction byte 23 = `0x43` | both ways, as `3`. No other value with bit `0x40` exists, so none is read | 8 records of 4 projects; 152 bar ends in Origin's exports within 1 px | `opju_error_bars.py` | `test_io_origin_error_bars.py`, `test_io_origin_error_bars_realdata.py` |
 | F-1674 | colour of a group member with an edge thickness | dword 362 holds, as for any plot (corrects F-1802). The colour ramp of that page is its other layer. The bars' transparency is not decoded: Origin draws them paler | Origin's exports of the three graphs: one colour for all 43 bars of each | `curve_style_symbol.py` | `test_io_origin_symbol_fill.py`, `test_io_origin_layer_curves.py` |
 | F-1675 | a scatter of symbols under 0.05 pt with labels on | is its text labels (`only_text_labels`): no dots are drawn; a layer of nothing else is no panel and is named | 55 plots in each of 3 projects, all 0.01 pt; next size in the corpus 0.5 pt; Origin's exports | `curve_style_drawless.py`, `lib/originFigures.ts` | `test_io_origin_curve_drawless.py`, `originLeftOutLayers.test.ts` |
+| F-1676 | a vector curve on an overlay | its two end columns ride in the overlay, hidden, and its arrows are drawn over them; before, a line joined the arrows' tails. An end column that is not there: no arrow | the 2 graphs of the corpus with a vector curve on a joined page, against Origin's exports on screen and in the export | `lib/originOverlayVectors.ts` | `originOverlayVectors.test.ts`, `test_io_origin_map_reason.py` |
