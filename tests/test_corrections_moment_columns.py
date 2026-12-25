@@ -95,3 +95,42 @@ def test_other_moment_spellings_are_recognised(label: str, unit: str) -> None:
     out = apply_corrections(data, {"isMag": True, "momentUnit": "emu/g", "sampleMass": 4.0})
     assert out.values[0, 0] == pytest.approx(2.0)
     assert out.units[0] == "emu/g"
+
+
+def _mag(labels: list[str], units: list[str], **kw: Any) -> DataStruct:
+    data = DataStruct.create([0.0], [[8.0] * len(labels)], labels=labels, units=units, metadata={})
+    return apply_corrections(
+        data, {"isMag": True, "momentUnit": "emu/g", "sampleMass": 4.0, **kw}
+    )
+
+
+def test_columns_left_unscaled_are_named() -> None:
+    out = _mag(
+        ["Moment", "Long Scan Std Dev", "AC X'", "Temperature"], ["emu", "", "emu/Oe", "K"]
+    )
+    np.testing.assert_allclose(out.values[0], [2.0, 8.0, 8.0, 8.0])
+    (note,) = out.metadata["correction_notes"]
+    assert "'Long Scan Std Dev' (no unit)" in note and "(emu/Oe)" in note
+    assert "Temperature" not in note
+    assert "correction_notes" not in _mag(["Moment", "T"], ["emu", "K"]).metadata
+    bound = apply_corrections(
+        DataStruct.create([0.0], [[8.0, 4.0]], labels=["Moment", "Std Dev"], units=["emu", ""],
+                          metadata={}),
+        {"isMag": True, "momentUnit": "emu/g", "sampleMass": 4.0},
+        error_bindings=[{"channel": 1, "target": 0, "axis": "y", "side": "both"}],
+    )
+    assert "correction_notes" not in bound.metadata
+
+
+@pytest.mark.parametrize("label", ["Moment (emu/g)", "Magnetization [kA/m]"])
+def test_a_label_already_normalised_is_not_divided_again(label: str) -> None:
+    out = _mag(["Moment", label], ["emu", ""])
+    np.testing.assert_allclose(out.values[0], [2.0, 8.0])
+    assert out.units[1] == "" and label in out.metadata["correction_notes"][0]
+    assert _mag(["Moment (emu)"], [""]).values[0, 0] == pytest.approx(2.0)
+
+
+@pytest.mark.parametrize("target", ["emu/cm\u00b3", "kA/m"])
+def test_messages_print_the_unit_readably(target: str) -> None:
+    with pytest.raises(ValueError, match=f"'{target}' needs a sample volume"):
+        _mag(["Moment"], ["emu"], momentUnit=target)

@@ -18,12 +18,16 @@ Which columns a moment unit applies to is ``params["momentColumns"]``:
   every numeric column, and a missing mass or volume changes nothing.
 
 In the first two, a missing mass or volume (or no moment column) is refused.
+
+Under ``"moment"`` a numeric column with a blank or emu-based unit that is left
+alone (a standard deviation with no error role, emu/Oe, ...) is named in the
+returned note, so the mix of units is not silent.
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from typing import Any
 
 import numpy as np
@@ -39,6 +43,11 @@ _MOMENT_LABEL = re.compile(
     r"\s*(?:(?:dc|ac|vsm|long|longitudinal|magnetic|total)\s+)*(?:moment|magneti[sz]ation)\b",
     re.IGNORECASE,
 )
+# A label that already says the moment is normalised: "(emu/g)", "[kA/m]".
+_NORMALISED_LABEL = re.compile(
+    r"[(\[]\s*(?:[munp\u00b5]?emu\s*/|kA\s*/|A\s*/\s*m|A\s*[\u00b7.*]?\s*m\^?[2\u00b2]\s*/)",
+    re.IGNORECASE,
+)
 
 #: ``momentUnit`` values the step understands ("" / "emu" leave the values).
 _MOMENT_UNITS = ("", "emu", "emu (raw)", "emu/g", "emu/cm³", "kA/m", "A·m²")
@@ -46,11 +55,25 @@ _MOMENT_UNITS = ("", "emu", "emu (raw)", "emu/g", "emu/cm³", "kA/m", "A·m²")
 
 def _is_moment(unit: str, label: str, target: str) -> bool:
     if not unit.strip():
-        return _MOMENT_LABEL.match(label) is not None
+        return bool(_MOMENT_LABEL.match(label)) and not _NORMALISED_LABEL.search(label)
     canonical = canonical_unit(unit.replace("(raw)", ""))
     if canonical not in RAW_MOMENT_TO_EMU:
         return False
     return target != "A·m²" or canonical.endswith("emu")
+
+
+def _left_alone_note(
+    target: str, columns: Sequence[int], units: Sequence[str], labels: Sequence[str]
+) -> str | None:
+    """Name the columns a reader might expect ``target`` to have converted."""
+    named = [
+        f"{labels[k]!r} ({units[k].strip() or 'no unit'})"
+        for k in columns
+        if not units[k].strip() or "emu" in units[k].lower()
+    ]
+    if not named:
+        return None
+    return f"{target} was applied to moment columns only; left unscaled: {', '.join(named)}"
 
 
 def apply_mag_units(
@@ -62,11 +85,14 @@ def apply_mag_units(
     labels: Sequence[str],
     scale_errors: Callable[..., None],
     set_signal_unit: Callable[[int, str], None],
-) -> tuple[np.ndarray, str | None]:
+    error_channels: Collection[int] = (),
+) -> tuple[np.ndarray, str | None, str | None]:
     """Convert x (field, from Oe) and the numeric channels (moment, from emu).
 
     ``values`` is changed in place and ``set_signal_unit`` relabels each scaled
-    channel. Returns ``(time, x_unit)``; ``x_unit`` is None when x is unchanged.
+    channel. Returns ``(time, x_unit, note)``; ``x_unit`` is None when x is
+    unchanged. ``note`` names columns left unscaled (``error_channels``, scaled
+    with their targets, are not listed).
     """
     m_unit = params.get("momentUnit") or ""
     if m_unit not in _MOMENT_UNITS:
@@ -101,21 +127,27 @@ def apply_mag_units(
             factor, per = 1.0 / params["sampleVolume"], "cm³"
         elif choice != "recorded":
             raise ValueError(
-                f"{ascii(m_unit)} needs a sample volume (sampleVolume, in cm^3) above zero"
+                f"'{m_unit}' needs a sample volume (sampleVolume, in cm^3) above zero"
             )
     elif m_unit == "A·m²":
         factor = 1e-3
     if factor is None:
-        return time, x_unit
+        return time, x_unit, None
+    note: str | None = None
     if choice == "moment":
+        others = [
+            k for k in numeric
+            if k not in error_channels and not _is_moment(units[k], labels[k], m_unit)
+        ]
+        note = _left_alone_note(m_unit, others, units, labels)
         numeric = [k for k in numeric if _is_moment(units[k], labels[k], m_unit)]
         if not numeric:
             raise ValueError(
-                f"no moment column to convert to {ascii(m_unit)}: none has an emu or A.m^2 "
+                f"no moment column to convert to '{m_unit}': none has an emu or A.m^2 "
                 'unit (set the column units, or momentColumns="all")'
             )
     if not numeric:
-        return time, x_unit
+        return time, x_unit, None
 
     values[:, numeric] = values[:, numeric] * factor
     if choice == "moment":  # only the errors bound to the converted columns
@@ -131,4 +163,4 @@ def apply_mag_units(
             set_signal_unit(k, unit_quotient(old, per))
         else:
             set_signal_unit(k, unit_product("1e-3", old))
-    return time, x_unit
+    return time, x_unit, note
