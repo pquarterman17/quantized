@@ -96,9 +96,11 @@ def test_fftfilter_bandpass_golden_agrees_with_independent_computation(
     gain[nz] = 1.0 / (1.0 + ((f[nz] ** 2 - 8 * 15) / (f[nz] * (15 - 8))) ** 8)
     spectrum = np.fft.fft(detrended * window) * gain
     filtered = np.fft.ifft(spectrum).real / np.maximum(window, 0.01)
+    filtered[window < 0.01] = np.nan  # blank where the window cannot be undone
     out = g["output"]
     np.testing.assert_allclose(out["transfer"], gain, rtol=1e-9, atol=1e-12)
-    np.testing.assert_allclose(out["yFiltered"], filtered, rtol=1e-9, atol=1e-9)
+    got = np.asarray(out["yFiltered"], dtype=float)  # null -> NaN
+    np.testing.assert_allclose(got, filtered, rtol=1e-9, atol=1e-9)
     np.testing.assert_allclose(out["powerFilt"], np.abs(spectrum) ** 2 / n, rtol=1e-8, atol=1e-9)
 
 

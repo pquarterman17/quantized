@@ -15,11 +15,12 @@ export default function PeakAnalysisInputs({ params, onPoint, used }: Props) {
   const fallback = useActiveDataset();
   const id = useAnalysisSelection((state) => toolSelectionOf(state, "peaks")?.items[0]?.datasetId);
   const active = useApp((state) => (id ? state.datasets.find((d) => d.id === id) : undefined)) ?? fallback;
-  return <>
+  // data-enter="own": these settings re-find as they change, so Enter in one must not fit the old list.
+  return <div data-enter="own">
     <AnalysisInputReview toolId="peaks" singleY supportsBatch />
     <AnalysisRangeSection toolId="peaks" active={active} noun="Peak range" testId="peaks-range" />
     <PeakPointSetting point={params.point} onPoint={onPoint} used={used} />
     <PeakBatchSection params={params} />
     <PeakByLevelSection params={params} />
-  </>;
+  </div>;
 }

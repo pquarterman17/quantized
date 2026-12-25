@@ -24,6 +24,7 @@ import { originTextColumns, type TextColumn } from "./originTextColumns";
 import { joinLooks } from "./looksReshape";
 import { sidecarRowCount } from "./rowSidecars";
 import type { DataStruct } from "./types";
+import { xFromColumn } from "./xAxisMeta";
 
 export type JoinMode = "inner" | "left" | "right" | "full";
 /** `-1` = X, `0..` = channel, a string = a text sidecar column's name. */
@@ -294,7 +295,8 @@ export function joinWorksheets(
     metadata: withImag({
       worksheet_transform: "join",
       join_mode: mode,
-      ...(text ? { join_key: "text", x_column_name: "Row" } : {}),
+      // A numeric key IS the new X, so X carries its name and unit.
+      ...(text ? { join_key: "text", x_column_name: "Row" } : xFromColumn(left, leftKey as number)),
       left_metadata: left.metadata,
       right_metadata: right.metadata,
       ...(Object.keys(text_columns).length ? { text_columns } : {}),

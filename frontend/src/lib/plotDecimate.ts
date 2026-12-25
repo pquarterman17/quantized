@@ -186,6 +186,13 @@ export function defaultDecimateWidthHint(): number {
   return typeof window !== "undefined" ? window.innerWidth : 1280;
 }
 
+/** The plot tools whose NUMBERS are computed from the drawn points (region
+ *  statistics, ∫ area, FWHM). A min/max-decimated row set gives a wrong N,
+ *  mean, SD and area, so these tools keep every row. */
+export function toolReadsEveryRow(tool: string | undefined): boolean {
+  return tool === "stats" || tool === "integ" || tool === "fwhm";
+}
+
 /** Pre-fetch-safe subset of `decimationEligible` (P3.4 server-side payload
  *  decimation) -- the checks answerable BEFORE the network round trip. Two
  *  of `decimationEligible`'s five checks need the fetched payload itself
