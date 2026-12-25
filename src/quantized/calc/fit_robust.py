@@ -39,7 +39,7 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import least_squares
 
-__all__ = ["LOSSES", "auto_f_scale", "bisquare_irls", "clean_xy", "poly_design", "robust_curve_fit"]
+__all__ = ["LOSSES", "ScaledPoly", "auto_f_scale", "bisquare_irls", "clean_xy", "poly_design", "robust_curve_fit"]
 
 LOSSES = ("linear", "soft_l1", "huber", "cauchy")
 MAX_POLY_DEGREE = 8
@@ -201,6 +201,45 @@ def poly_design(x: NDArray[np.float64], degree: int) -> NDArray[np.float64]:
     if not 1 <= degree <= MAX_POLY_DEGREE:
         raise ValueError(f"polynomial degree must be 1..{MAX_POLY_DEGREE}, got {degree}")
     return np.asarray(np.vander(x, degree + 1, increasing=True), dtype=float)
+
+
+class ScaledPoly:
+    """A polynomial problem in centred, unit-range variables.
+
+    ``t = (x - cx) / hx`` and ``v = (y - cy) / sy``. A polynomial in ``t`` is
+    the same curve as one in ``x``, so the fitted values do not change, but the
+    solver no longer depends on the data's magnitude (LP and convergence
+    tolerances are absolute) or on an x offset (raw powers of x = 1000 are
+    numerically rank deficient).
+    """
+
+    def __init__(self, x: NDArray[np.float64], y: NDArray[np.float64], degree: int) -> None:
+        cx = 0.5 * float(np.min(x) + np.max(x)) if x.size else 0.0
+        hx = (0.5 * float(np.ptp(x)) if x.size else 0.0) or 1.0
+        self.cy = float(np.median(y)) if y.size else 0.0
+        self.sy = (float(np.max(np.abs(y - self.cy))) if y.size else 0.0) or 1.0
+        self.design = poly_design((x - cx) / hx, degree)
+        self.y = np.asarray((y - self.cy) / self.sy, dtype=float)
+        p = degree + 1
+        # x-coefficients = to_x @ t-coefficients (binomial expansion of t^k).
+        self.to_x = np.zeros((p, p))
+        for k in range(p):
+            for j in range(k + 1):
+                self.to_x[j, k] = math.comb(k, j) * (-cx) ** (k - j) / hx**k
+
+    def coefficients(self, beta: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Coefficients of ``1, x, ...`` in the data's units."""
+        out = np.asarray(self.sy * (self.to_x @ beta), dtype=float)
+        out[0] += self.cy
+        return out
+
+    def fitted(self, beta: NDArray[np.float64]) -> NDArray[np.float64]:
+        return np.asarray(self.cy + self.sy * (self.design @ beta), dtype=float)
+
+    def errors(self, cov_t: NDArray[np.float64]) -> NDArray[np.float64]:
+        """Standard errors of the x-coefficients from a covariance of the
+        t-coefficients already expressed in squared y units."""
+        return np.asarray(np.sqrt(np.diag(self.to_x @ cov_t @ self.to_x.T)), dtype=float)
 
 
 def _tukey_w(z: NDArray[np.float64], c: float) -> NDArray[np.float64]:
