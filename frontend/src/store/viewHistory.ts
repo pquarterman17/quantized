@@ -46,6 +46,7 @@ const y2Patch = ({ y2Lim, yN }: ViewSnapshot, s: { yAxes: ExtraYAxis[] }) => ({
   ...(yN ? { yAxes: s.yAxes.map((a, i) => (i + 3 in yN ? { ...a, lim: yN[i + 3], step: null } : a)) } : {}),
 });
 
+const limsOf = (v: ViewSnapshot) => [v.xLim, v.yLim, v.y2Lim, ...Object.values(v.yN ?? {})];
 const drawn = (v: ViewSnapshot): string => JSON.stringify([v.xLim, v.yLim, v.y2Lim, v.yN]);
 
 /** Was `step` made on the graph now in front? */
@@ -93,7 +94,7 @@ export function createViewHistorySlice(set: SliceSet, get: () => AppState): View
       set((s) => {
         if (drawn(before) === drawn(after)) return {};
         // A reset of a view that is on auto already (a double-click reports itself twice) moves nothing.
-        if (!(after.xLim || after.yLim || s.xLim || s.yLim || s.y2Lim || s.yAxes.some((a) => a.lim))) return {};
+        if (![...limsOf(after), s.xLim, s.yLim, s.y2Lim, ...s.yAxes.map((a) => a.lim)].some(Boolean)) return {};
         // A committed half-open limit (a side on auto) is what Back restores, not the live numbers.
         const open = (lim: HalfLim | null, live: HalfLim | null) => (lim && !fixedLim(lim) ? lim : live);
         const step: ViewHistoryEntry = {

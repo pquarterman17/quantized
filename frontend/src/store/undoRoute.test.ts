@@ -503,6 +503,13 @@ describe("what counts as a step", () => {
     expect([app().xScale, app().xLim]).toEqual(["linear", [1, 2]]);
   });
 
+  it("a zoom of the right axis alone is one", () => {
+    app().recordView({ xLim: null, yLim: null, y2Lim: null }, { xLim: null, yLim: null, y2Lim: [1, 2] });
+    expect(app().y2Lim).toEqual([1, 2]);
+    undoLast();
+    expect(app().y2Lim).toBeNull();
+  });
+
   it("a reset of a view already on auto is not one", () => {
     app().recordView({ xLim: [0, 4], yLim: [0, 40] }, { xLim: null, yLim: null });
     expect(app().viewHistory).toHaveLength(0);
