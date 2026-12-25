@@ -112,8 +112,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- A legend you placed by hand now exports where it stands on screen, measured from the plot frame. It used to land in the wrong place on every kind of plot. (#@@PR@@)
-- **Origin import: a legend that Origin draws above the plot stays above it (#@@PR@@).** It was moved into a corner of the plot, where it could cover curves and labels. A legend that Origin writes in several columns keeps them, also when you move or resize it. Where there is no room above, it takes fewer columns or smaller text, or stands inside the plot.
+- **A legend you place by hand exports where it stands on screen (#@@PR@@).** It used to land in the wrong place on every kind of plot. The box now stays whole on the plot window and on the exported page, and never on a number, an axis title or an angle label: a long list is laid out in columns, then its text is made smaller.
+- **Origin import: a legend that Origin draws above the plot stays above it (#@@PR@@).** It was moved into a corner of the plot, where it could cover curves and labels. The plot makes room for it, on screen and in every export, and a legend that Origin writes in several columns keeps them. Where there is no room above, it takes fewer columns or smaller text, or stands inside the plot. It no longer makes the plot's numbers smaller or runs over the next panel.
 - Polar export: a long radial axis title no longer prints over the 180° label (#@@PR@@).
 - **Origin `.opj` pages: panel letters outside a plot stay beside their own panel (#@@PR@@).** Some appeared inside a neighbouring panel.
 - An exported Origin page keeps a panel letter that would have fallen off its edge (#@@PR@@).
