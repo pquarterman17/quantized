@@ -43,15 +43,19 @@ def model_curve(name: str) -> tuple[Arr, Arr] | None:
     return None
 
 
+def noisy(name: str, clean: Arr) -> Arr:
+    """``clean`` with 2 % noise, the same on every call."""
+    rng = np.random.default_rng(sum(ord(c) for c in name))
+    return np.asarray(clean + 0.02 * np.ptp(clean) * rng.standard_normal(clean.size))
+
+
 def ordinary_fits(name: str) -> Iterator[tuple[str, Arr, Arr, list[float]]]:
     """``(label, x, y, start)``: catalogue and automatic start, clean and 2 % noise."""
     curve = model_curve(name)
     if curve is None:
         return
     x, clean = curve
-    seed = sum(ord(c) for c in name)
-    noise = 0.02 * np.ptp(clean) * np.random.default_rng(seed).standard_normal(x.size)
-    for tag, y in (("clean", clean), ("noisy", clean + noise)):
+    for tag, y in (("clean", clean), ("noisy", noisy(name, clean))):
         yield f"{tag}/catalogue", x, y, [float(v) for v in FIT_MODELS[name]["p0"]]
         yield f"{tag}/automatic", x, y, auto_guess(name, x, y)
 

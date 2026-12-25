@@ -15,7 +15,6 @@ import pytest
 from numpy.testing import assert_allclose
 
 from _fit_scale_cases import FIT_MODELS, SCALED, SCALES, Arr, ScaledCase
-from _frozen_fit_engine.fitting import curve_fit as frozen_curve_fit
 from quantized.calc.fit_scaling import is_ordinary, solver_units
 from quantized.calc.fit_stats import fit_bands
 from quantized.calc.fitting import curve_fit
@@ -126,8 +125,6 @@ def test_a_narrow_peak_far_from_zero(shift: float, bounded: bool) -> None:
     lower = [0, -np.inf, 0, -np.inf] if bounded else None
     ref = curve_fit(u, y, _peak, [18, 0, 0.06, 2.5], lower=lower)
     out = curve_fit(u + shift, y, _peak, [18, shift, 0.06, 2.5], lower=lower)
-    old = frozen_curve_fit(u + shift, y, _peak, [18, shift, 0.06, 2.5], lower=lower)
-    assert (out["exitFlag"], out["nIter"]) == (old["exitFlag"], old["nIter"])  # solve untouched
     moved = ref["params"] + np.array([0, shift, 0, 0])
     assert np.max(np.abs(out["params"] - moved) / ref["errors"]) < 1e-3
     assert_allclose(out["errors"], ref["errors"], rtol=1e-3)

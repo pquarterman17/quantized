@@ -1,437 +1,273 @@
-"""Difference steps for the fit Jacobian where ``eps^(1/3) |p|`` is the wrong length.
+"""Difference steps for fit errors and bands, sized by what they do to the curve.
 
-Pure calc layer (docs/fit_scaling_design.md, section 4). ``fit_covariance.
-residual_jacobian`` takes steps proportional to ``|p|`` and grows them against
-the norm of the data. That is wrong for a narrow line at a large position (the step
-is wider than the line), a small signal on a large baseline (the step grows past
-the signal) and x far from zero (columns that agree to 1e-10). :func:`step_rules`
-says which of these a data set can have; :func:`careful_jacobian` handles them and
-otherwise returns exactly what ``residual_jacobian`` does.
+Pure calc layer (docs/fit_scaling_design.md). A step proportional to ``|p|`` is too
+wide for a narrow line at a large position, and one grown until it shows against the
+norm of the data passes a small signal on a large baseline. Both show in the
+same way: a single step moves the curve by a visible part of its spread, and not in a
+straight line. Such a step is cut (:func:`balanced_effect`); every other one is the step
+used before.
 """
 
 from __future__ import annotations
 
 import math
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 from numpy.typing import NDArray
 
-from .fit_covariance import _resolved_step, jtj_covariance
-from .fit_scaling import centred_norm, far_offset
+from .fit_covariance import jtj_covariance
+from .fit_scaling import centred_norm
 
-__all__ = ["Jacobian", "StepRules", "band_jacobian", "baseline_steps", "careful_covariance",
-           "careful_jacobian", "only_round_off",
-           "step_rules",
-           "whitened_hessian_covariance"]
+__all__ = ["Jacobian", "band_jacobian", "residual_jacobian"]
 
 Arr = NDArray[np.float64]
+Curve = Callable[[Arr], Arr]
+
 _EPS = float(np.finfo(float).eps)
-_BASELINE = 2.0**11
-_AWAY = 2.0**7  # |x| / span from which a step in |p| can be wider than a feature
-_CURVED = 2.0**-6  # second / first difference: a derivative error of about 2e-4
-_SMOOTH = 2.0**-12  # what a shrunk step aims for: an error below 1e-7
-_CURVED_FORWARD = 2.0**-9  # the same for a one-sided difference, whose error is the bend
-_LINEAR = 1e-9
-_HESSIAN_STEPS = (0.05, 0.0125)  # standard deviations
-_HESSIAN_AGREE = 0.03
-_DISTINCT = 1e-8  # least independent part of a non-linear column on offset x
-_TRIES = 24
-_JUMP = 1e4  # a step 8 times narrower lowers the bend of a smooth model 8 to 64 times
-_NOISE = 1e5 * _EPS  # an effect this far above round-off gives a usable difference
+_TINY = float(np.finfo(float).tiny)
+_STEP = _EPS ** (1 / 3)
+_WIDEST = 1e-2  # most a step may move the curve, as a fraction of its spread
+_WIDEST_BAND = 1e-3  # ... for a band's one-sided step, whose error is of first order
+_CUTS = 8
+_LINEAR = 1e-9  # curvature of a model that is linear in a parameter, to round-off
+_ONE_WAY = 0.1  # effect one way over the other, of a step that left where the parameter is
+_FAR_LINEAR = 1e4  # spreads a linear parameter is moved by, to bring out every digit
+_DISTINCT = 1e-5  # least independent part of a non-linear column on x far from zero
+_HESSIAN_DISTINCT = 1e-7  # least eigenvalue of the normalised JᵀJ for a Hessian with cut steps
+_HESSIAN_STEP = 0.05  # standard deviations of a parameter, the others held
+
+
+def balanced_effect(size: float, spread: float) -> float:
+    """The change of a curve of norm ``size`` and ``spread`` (its norm about the mean)
+    for which a central difference has as much round-off as curvature error."""
+    return float(spread * (_EPS * max(size / spread, 1.0)) ** (1 / 3))
+
+
+def _straight(above: Arr, below: Arr) -> bool:
+    """Whether the changes of a curve for steps of a parameter up and down are those of a
+    model linear in it, to round-off."""
+    first = float(np.linalg.norm(above - below))
+    return 0 < first < math.inf and bool(np.linalg.norm(above + below) <= _LINEAR * first)
 
 
 @dataclass(frozen=True)
-class StepRules:
-    """``ref``: norm a step's effect is judged against. ``armed``: check curvature.
-    ``wide``: x is far from zero, linear parameters get a wide step and the columns
-    are normalised before the rank test. ``scaled``: data far from order 1, where a
-    step that grew past the parameter itself is checked as well. ``baseline``: y is
-    far from zero compared with its spread; linear parameters get a wide step too."""
-
-    ref: float
-    full: float
-    armed: bool
-    wide: bool
-    scaled: bool
-    baseline: bool
-
-
-@dataclass
 class Jacobian:
-    """``jac``, the columns that proved linear, the round-off of each relative to its own
-    size, and whether any step was reduced."""
+    """``jac`` with, per column, whether its step had to be ``cut`` and whether it is
+    exactly ``linear`` (looked for only where x is far from zero, ``offset``)."""
 
     jac: Arr
-    linear: list[bool] = field(default_factory=list)
-    noise: list[float] = field(default_factory=list)
-    ends: list[tuple[float, float]] = field(default_factory=list)  # offsets differenced
-    reduced: bool = False
+    cut: NDArray[np.bool_]
+    linear: NDArray[np.bool_]
+    offset: bool
+    error: float = 0.0  # relative, of a column with a balanced step
+
+    def covariance(self, s2: float) -> Arr | None:
+        """``(JᵀJ)⁻¹ s2``. On x far from zero a slope and an intercept have nearly the same
+        column: there the columns are brought to unit length first, and what the linear ones
+        leave of the others must exceed the error of a difference, else ``None``."""
+        if not self.offset and not self.cut.any():
+            return jtj_covariance(self.jac, s2)
+        norms = np.linalg.norm(self.jac, axis=0)
+        if not norms.size or not np.all(np.isfinite(norms)) or not np.all(norms > 0):
+            return None
+        unit = self.jac / norms
+        if not self.offset:
+            if np.linalg.svd(unit, compute_uv=False)[-1] < 3 * self.error:
+                return None  # parameters that differ by no more than the error of their columns
+            return jtj_covariance(self.jac, s2)
+        rest = unit[:, ~self.linear]
+        if self.linear.any():
+            q, _ = np.linalg.qr(unit[:, self.linear])
+            rest = rest - q @ (q.T @ rest)
+        if rest.size and float(np.linalg.svd(rest, compute_uv=False)[-1]) < _DISTINCT:
+            return None
+        cov = jtj_covariance(unit, s2)
+        return None if cov is None else np.asarray(cov / np.outer(norms, norms), dtype=float)
+
+    def hessian_steps(self, s2: float) -> Arr | None:
+        """Widest second-difference step of each parameter: ``inf`` where the usual one
+        holds. ``None`` when, beside a cut step, the parameters are too nearly dependent
+        for second differences."""
+        most = np.full(self.cut.size, math.inf)
+        if not self.offset and not self.cut.any():
+            return most
+        norms = np.linalg.norm(self.jac, axis=0)
+        if not np.all(np.isfinite(norms)) or not np.all(norms > 0):
+            return None
+        if np.linalg.svd(self.jac / norms, compute_uv=False)[-1] ** 2 < _HESSIAN_DISTINCT:
+            return None
+        most[self.cut] = _HESSIAN_STEP * math.sqrt(s2) / norms[self.cut]
+        return np.asarray(np.maximum(most, _TINY), dtype=float)
 
 
-def _broken(steps: Sequence[tuple[float, float]]) -> bool:
-    """Whether the (bend, size of the effect) of successive steps, each 8 times narrower,
-    show a model that is not smooth there. The bend of a smooth one falls with its effect.
-    At a kink the effect falls alone. A jump has an effect that does not depend on the
-    step until the step no longer crosses it, when effect or bend vanish at once. (A bend
-    far above 1 is a symmetric effect, a step wider than the whole feature.)"""
-    if len(steps) < 2:
-        return False
-    (bend0, size0), (bend1, size1) = steps[-2:]
-    if not (math.isfinite(bend0) and math.isfinite(bend1) and size1 > 0):
-        return False
-    kink = 6 < size0 / size1 < 12 and bend1 > bend0 / 2 > _CURVED / 4
-    steady = len(steps) > 2 and 0.9 < steps[-3][1] / size0 < 1.1
-    return kink or bend1 * _JUMP < bend0 < 4 or (steady and size1 * _JUMP < size0)
+def _resolved_step(
+    resid: Curve, p: Arr, k: int, r0: Arr, ref: float, spread: float, sign: float
+) -> tuple[float, bool]:
+    """Difference step for ``p[k]``: ``eps^(1/3)·|p|``, grown x10 until the
+    residual change it causes is itself resolved (``>= eps^(1/3)·ref``).
+
+    A step proportional to ``|p|`` collapses for a parameter that merely
+    happens to sit near zero (a slope of 4e-6 on unit-scale data): the
+    residual then changes by less than its own round-off and the standard
+    error came out 1.7e-3 wrong (review item 14). Growing the step until the
+    EFFECT is measurable needs no guess about the parameter's "natural"
+    scale: a genuinely small-scale parameter (tau = 1e-6 s) already has a
+    resolved effect at the first step and is not touched.
+
+    A step that moves the curve by more than ``_WIDEST`` of its ``spread``, in a parameter
+    the model is not linear in, is cut until it has the balanced effect; the flag
+    returned says so. And a step grown past the parameter itself that has an effect
+    one way only is taken back: a decay that is over before the first point has no effect
+    on the data, however slow a decay the step would turn it into.
+    """
+    h = first = float(_STEP * abs(float(p[k])) if p[k] != 0 else _STEP * 1e-8)
+    fine = balanced_effect(ref, spread)
+    target = _STEP * ref if _STEP * ref <= _WIDEST * spread else fine
+
+    def change(step: float) -> Arr:
+        trial = p.copy()
+        trial[k] += sign * step
+        return np.asarray(np.asarray(resid(trial), dtype=float) - r0, dtype=float)
+
+    for _ in range(24):
+        diff = change(h)
+        if not np.all(np.isfinite(diff)) or float(np.linalg.norm(diff)) >= target:
+            break
+        h *= 10.0
+    if h > max(abs(float(p[k])), first) and p[k] != 0:
+        ways = sorted(float(np.linalg.norm(d)) for d in (diff, change(-h)))
+        if ways[0] < _ONE_WAY * ways[1]:
+            return first, False
+    cut = False
+    for _ in range(_CUTS):
+        effect = float(np.linalg.norm(diff))
+        if not _WIDEST * spread < effect < math.inf or _straight(diff, change(-h)):
+            break
+        h, cut = h * fine / effect, True
+        diff = change(h)
+    return h, cut
 
 
-def step_rules(
-    data: Sequence[tuple[Arr, Arr, Arr]], ordinary: bool, full: float, gain: float = 1.0
-) -> StepRules:
-    """Rules for data sets ``(x, y, w)`` whose residuals are multiplied by ``gain``;
-    ``full`` is the norm of the weighted data, ``gain`` included."""
-    centred = math.sqrt(sum(centred_norm(y, w) ** 2 for _, y, w in data)) * gain
-    baseline = 0 < _BASELINE * centred < full
-    ref = max(centred, _NOISE / _EPS ** (1 / 3) * full) if baseline else full
-    xs = [x[w > 0] for x, _, w in data]
-    wide = any(far_offset(x) for x in xs)
-    return StepRules(
-        ref=ref, full=full, wide=wide, scaled=not ordinary,
-        baseline=baseline,
-        armed=baseline or any(far_offset(x, _AWAY) for x in xs),
-    )
-
-
-def bend(up: Arr, mid: Arr, dn: Arr) -> float:
-    """Second over first difference (``inf`` where undefined, 0 without any effect)."""
-    first = float(np.linalg.norm(up - dn))
-    second = float(np.linalg.norm(up - 2 * mid + dn))
-    if not (math.isfinite(first) and math.isfinite(second)):
-        return math.inf
-    return second / first if first > 0 else (math.inf if second > 0 else 0.0)
-
-
-def careful_jacobian(
-    resid: Callable[[Arr], Arr], p: Arr, idx: Sequence[int], lower: Arr, upper: Arr,
-    rules: StepRules,
-) -> Jacobian:
-    """``residual_jacobian`` with the steps ``rules`` allows to change."""
-    p = np.asarray(p, dtype=float)
-    r0 = np.asarray(resid(p), dtype=float)
-    out = Jacobian(np.zeros((r0.size, len(idx))))
-    ref = max(float(np.linalg.norm(r0)), rules.ref, float(np.finfo(float).tiny))
-    floor = _NOISE * max(rules.full, float(np.linalg.norm(r0)))
-
-    def at(k: int, h: float) -> Arr:
-        q = p.copy()
-        q[k] += h
-        return np.asarray(resid(q), dtype=float)
-
-    def keep(j: int, change: Arr, h: float, ends: tuple[float, float]) -> None:
-        out.jac[:, j] = change / h
-        out.ends[j] = ends
-        effect = float(np.linalg.norm(change))
-        out.noise[j] = _EPS * rules.full / effect if effect > 0 else math.inf
-
-    for j, k in enumerate(idx):
-        pk, lo, hi = float(p[k]), float(lower[k]), float(upper[k])
-        out.linear.append(False)
-        out.noise.append(0.0)
-        out.ends.append((0.0, 0.0))
-        if rules.wide or rules.baseline:
-            got = _linear_step(lambda h, k=k: at(k, h), pk, lo, hi, r0, ref)  # type: ignore[misc]
-            if got is not None:
-                keep(j, *got, (0.0, 0.0))
-                out.linear[-1] = True
-                continue
-        sign = -1.0 if pk + _EPS ** (1 / 3) * max(abs(pk), 1e-300) > hi else 1.0
-        h = _resolved_step(resid, p, k, r0, ref, sign)
-        # A step grown past the parameter itself (one with next to no effect) is suspect
-        # too; ordinary data keep the previous result (design note, section 6).
-        check = rules.armed or (rules.scaled and h > abs(pk) > 0)
-        one_sided = (pk + h > hi and pk - h >= lo) or (pk - h < lo and pk + h <= hi)
-        if one_sided:
-            back = pk + h > hi
-            keep(j, r0 - at(k, -h) if back else at(k, h) - r0, h, (-h, 0.0) if back else (0.0, h))
-            wanted, h = h, min(pk - lo, hi - pk)  # the widest central step the box allows
-            if not check or h < 1e-3 * wanted or pk + h == pk:
-                continue
-            up, dn = at(k, h), at(k, -h)
-            size, off = float(np.linalg.norm(up - dn)), (up - dn) / (2 * h) - out.jac[:, j]
-            if not size >= floor or not np.linalg.norm(off) * 2 * h > _CURVED * size:
-                continue  # unresolved, or the one-sided step was narrow enough
-            keep(j, up - dn, 2 * h, (-h, h))
-            out.reduced = True
+def _linear_column(
+    curve: Curve, p: Arr, k: int, mid: Arr, spread: float,
+    lo: float = -math.inf, hi: float = math.inf,
+) -> Arr | None:
+    """The derivative by ``p[k]`` over a quarter of its value either way, or as much more
+    as moves the curve by ``_FAR_LINEAR`` of its ``spread``, where the curve is linear in
+    ``p[k]`` over that range (a slope, an intercept, an amplitude): exact to round-off.
+    Else ``None``."""
+    h, ok = abs(float(p[k])) / 4 or 1e-8, np.isfinite(mid)
+    for _ in range(4):
+        up, dn = p.copy(), p.copy()
+        up[k], dn[k] = p[k] + h, p[k] - h
+        if dn[k] < lo or up[k] > hi:
+            break
+        try:
+            with np.errstate(all="ignore"):
+                above, below = (np.asarray(curve(q), dtype=float) for q in (up, dn))
+        except (ValueError, ArithmeticError):
+            break  # outside a strict model's domain
+        effect = float(np.linalg.norm((above - below)[ok]))
+        if 0 < effect < _FAR_LINEAR * spread:
+            h *= 2 * _FAR_LINEAR * spread / effect
+        elif _straight((above - mid)[ok], (below - mid)[ok]):
+            return np.asarray((above - below) / float(up[k] - dn[k]), dtype=float)
         else:
-            up, dn = at(k, h), at(k, -h)
-            keep(j, up - dn, 2 * h, (-h, h))
-        if not check:
-            continue
-        # Too wide a step is shrunk well past the first acceptable one, while its effect
-        # stays above round-off: these columns must be good enough for the rank test.
-        # A model with a kink or a jump there keeps its first step (:func:`_broken`).
-        limit, seen = _CURVED, []
-        for _ in range(_TRIES):
-            now = bend(up, r0, dn)
-            size = max(float(np.linalg.norm(up - r0)), float(np.linalg.norm(dn - r0)))
-            seen.append((now, size))
-            if _broken(seen):
-                break
-            if limit != _CURVED and (not size >= floor or pk + h == pk):
-                if math.isfinite(size) and pk + h != pk:
-                    # Hardly any effect at all: the narrowest difference says so, the
-                    # over-wide one would invent some.
-                    keep(j, up - dn, (pk + h) - (pk - h), (-h, h))
-                    out.reduced = True
-                break
-            if now <= limit:
-                if limit == _CURVED:
-                    break  # fine as it was
-                keep(j, up - dn, (pk + h) - (pk - h), (-h, h))
-                out.reduced = True
-                if now <= _SMOOTH:
-                    break
-            limit = _CURVED / 2
-            h /= 8
-            up, dn = at(k, h), at(k, -h)
-    if rules.wide:
-        # Far from zero the round-off of the model itself (a phase of 1e6 radians) can exceed
-        # that of the data: measure what a column is worth with a second step.
-        for j, k in enumerate(idx):
-            if not out.linear[j]:
-                low, high = (0.6 * e for e in out.ends[j])
-                column = (at(k, high) - at(k, low)) / ((p[k] + high) - (p[k] + low))
-                out.noise[j] = float(np.linalg.norm(column - out.jac[:, j])
-                                     / np.linalg.norm(out.jac[:, j]))
-    return out
-
-
-def _linear_step(
-    at: Callable[[float], Arr], pk: float, lo: float, hi: float, r0: Arr, ref: float
-) -> tuple[Arr, float] | None:
-    """``(change, distance)`` of a central difference wide enough to move the curve by
-    ``ref``, for a parameter the model is linear in; else ``None``. The effect sets the
-    width, not the value of the parameter, which can be near 0 by chance."""
-    h = abs(pk) / 4 or 1e-8
-    side = 1.0 if hi - pk >= pk - lo else -1.0
-    try:
-        for _ in range(8):
-            if not lo <= pk + side * h <= hi:
-                return None
-            up = at(side * h)
-            effect = float(np.linalg.norm(up - r0))
-            if not effect < ref:
-                break
-            h *= min(2 * ref / effect, 1e6) if effect > 0 else 1e6
-        else:
-            return None  # next to no effect at any width
-        # Beside a bound: from the parameter itself, tested against the point half way.
-        central = lo <= pk - h and pk + h <= hi
-        near, mid = (-side * h, 0.0) if central else (0.0, side * h / 2)
-        dn, middle = (at(near), r0) if central else (r0, at(mid))
-    except (ValueError, ArithmeticError):
-        return None  # outside the model's domain
-    first = float(np.linalg.norm(up - dn))
-    second = float(np.linalg.norm(up - 2 * middle + dn))
-    if math.isfinite(first) and first > 0 and second <= _LINEAR * first:
-        return up - dn, (pk + side * h) - (pk + near)
+            break
     return None
 
 
-def whitened_hessian_covariance(
-    cost: Callable[[Arr], float], x0: Arr, cov: Arr, s2: float, logarithmic: Sequence[bool]
-) -> Arr | None:
-    """``hessian_covariance`` from second differences along the axes of ``cov`` (the
-    Gauss-Newton covariance at ``x0``, same coordinates), a fraction of a standard
-    deviation each: well conditioned where the parameters are not. ``None`` where a
-    ``logarithmic`` (bounded) coordinate has no finite scale of its own, or where two
-    fractions disagree (the valley curves within the step, or round-off rules)."""
-    norm = np.sqrt(np.diag(cov))
-    if not bool(np.all(np.isfinite(cov))) or not bool(np.all(norm > 0)):
-        return None
-    if bool(np.any(norm[np.asarray(logarithmic)] > 1)):
-        return None  # on its bound, a parameter is unlimited as a logarithm
-    lam, vec = np.linalg.eigh(cov / np.outer(norm, norm))
-    if not bool(np.all(lam > 0)):
-        return None
-    axes = norm[:, None] * vec * np.sqrt(lam)
-    f0 = cost(x0)
-    wide, narrow = (_hessian_along(cost, x0, step * axes, f0) / step**2 for step in _HESSIAN_STEPS)
-    if not bool(np.all(np.isfinite(wide))) or not bool(np.all(np.isfinite(narrow))):
-        return None
-    if not bool(np.all(np.linalg.eigvalsh(narrow) > 0)):
-        return None
-    first, second = (np.diag(axes @ np.linalg.pinv(h / 2) @ axes.T) for h in (wide, narrow))
-    if not bool(np.all(np.abs(first - second) <= _HESSIAN_AGREE * np.abs(second))):
-        return None
-    try:
-        out = axes @ np.linalg.inv(narrow / 2) @ axes.T * s2
-    except np.linalg.LinAlgError:  # singular to round-off
-        return None
-    return np.asarray((out + out.T) / 2, dtype=float)
+def residual_jacobian(
+    resid: Curve,
+    p: Arr,
+    idx: Sequence[int],
+    lower: Arr | None = None,
+    upper: Arr | None = None,
+    scale: float = 0.0,
+    spread: float = 0.0,
+    offset: bool = False,
+) -> Jacobian:
+    """Finite-difference Jacobian of ``resid(p)`` w.r.t. ``p[idx]``.
+
+    Central differences with the step of ``_resolved_step``: ``eps^(1/3)·|p|``
+    at least, grown until the residual change is resolved against
+    ``max(|resid|, scale)`` (``scale`` = the norm of the weighted data, so a
+    perfect fit, whose residual is ~0, still has a reference), and cut where it is
+    too wide against ``spread`` (the same norm about the mean). A parameter
+    within one step of its ``lower``/``upper`` bound uses a one-sided
+    difference that stays inside the box, so a model only defined there
+    (``sqrt(w)`` with ``w >= 0``) is never evaluated outside it. ``offset``: x is
+    far from zero, so linear parameters get a step wide enough for every digit.
+    """
+    p = np.asarray(p, dtype=float)
+    r0 = np.asarray(resid(p), dtype=float)
+    n = len(idx)
+    jac, cut, linear = np.zeros((r0.size, n)), np.zeros(n, dtype=bool), np.zeros(n, dtype=bool)
+    size = float(np.linalg.norm(r0))
+    ref = max(size, float(scale), _TINY)
+    spread = max(size, spread) or ref
+    for j, k in enumerate(idx):
+        lo = -math.inf if lower is None else float(lower[k])
+        hi = math.inf if upper is None else float(upper[k])
+        column = _linear_column(resid, p, k, r0, spread, lo, hi) if offset else None
+        if column is not None:
+            jac[:, j], linear[j] = column, True
+            continue
+        sign = -1.0 if p[k] + _STEP * max(abs(float(p[k])), 1e-300) > hi else 1.0
+        h, cut[j] = _resolved_step(resid, p, k, r0, ref, spread, sign)
+        up, dn = p.copy(), p.copy()
+        up[k] += h
+        dn[k] -= h
+        # A cut step may be a few float spacings of p[k]: divide by the distance really made.
+        above, below = (up[k] - p[k], p[k] - dn[k]) if cut[j] else (h, h)
+        if up[k] > hi and dn[k] >= lo:  # backward difference
+            jac[:, j] = (r0 - np.asarray(resid(dn), dtype=float)) / below
+        elif dn[k] < lo and up[k] <= hi:  # forward difference
+            jac[:, j] = (np.asarray(resid(up), dtype=float) - r0) / above
+        else:
+            jac[:, j] = (
+                np.asarray(resid(up), dtype=float) - np.asarray(resid(dn), dtype=float)
+            ) / (above + below)
+    return Jacobian(jac, cut, linear, offset, (balanced_effect(ref, spread) / spread) ** 2)
 
 
-def _hessian_along(cost: Callable[[Arr], float], x0: Arr, axes: Arr, f0: float) -> Arr:
-    """Central second differences of ``cost`` for steps of the columns of ``axes``."""
-    n = x0.size
-    hess = np.empty((n, n))
-    for i in range(n):
-        a = axes[:, i]
-        hess[i, i] = cost(x0 + a) - 2 * f0 + cost(x0 - a)
-        for j in range(i + 1, n):
-            b = axes[:, j]
-            hess[i, j] = hess[j, i] = (
-                cost(x0 + a + b) - cost(x0 + a - b) - cost(x0 - a + b) + cost(x0 - a - b)) / 4
-    return hess
-
-
-def free_covariance(
-    resid: Callable[[Arr], Arr], p: Arr, idx: list[int], lb: Arr, ub: Arr, s2: float,
-    rules: StepRules, unit: Arr,
-) -> tuple[Arr | None, bool]:
-    """Covariance of ``p[idx]`` in a solve in ``unit``, and whether the plain Hessian's
-    steps cannot be trusted there either (x far from zero, or a reduced step)."""
-    got = careful_jacobian(resid, p, idx, lb, ub, rules)
-    if rules.wide:
-        return careful_covariance(got, s2), True
-    if rules.baseline and only_round_off(got):
-        return None, got.reduced
-    cov, own = jtj_covariance(got.jac, s2), unit[idx]
-    if cov is None and bool(np.any(own != 1)):
-        # Units apart by 1e12 and more can hide what the caller's units show, too.
-        cov = jtj_covariance(got.jac / own, s2)
-        cov = None if cov is None else cov / np.outer(own, own)
-    return cov, got.reduced
-
-
-def careful_covariance(got: Jacobian, s2: float) -> Arr | None:
-    """``jtj_covariance`` for x far from zero: the columns are brought to unit length
-    first, so a slope beside an intercept 1e9 times smaller in effect is not a rank
-    deficiency, and non-linear columns must differ by more than their own error."""
-    jac = got.jac
-    if jac.size == 0 or not np.all(np.isfinite(jac)):
-        return None
-    norms = np.linalg.norm(jac, axis=0)
-    if not np.all(norms > 0):
-        return None
-    a = jac / norms
-    lin = np.asarray(got.linear, dtype=bool)
-    if not bool(lin.all()):
-        # What the linear columns leave of the others must stand above their measured
-        # error, or the errors reported would be noise.
-        rest = a[:, ~lin]
-        if bool(lin.any()):
-            q, _ = np.linalg.qr(a[:, lin])
-            rest = rest - q @ (q.T @ rest)
-        _, sv, vt = np.linalg.svd(rest, full_matrices=False)
-        error = float(np.linalg.norm(vt[-1] * np.asarray(got.noise)[~lin]))
-        if not float(sv[-1]) > max(_DISTINCT, 5 * error):
-            return None
-    _, sv, vt = np.linalg.svd(a, full_matrices=False)
-    if sv.size == 0 or sv[-1] <= _EPS * max(jac.shape) * sv[0]:
-        return None
-    vs = vt.T / sv / norms[:, None]
-    return np.asarray(vs @ vs.T * s2, dtype=float)
-
-
-def only_round_off(got: Jacobian) -> bool:
-    """Whether two parameters differ by no more than the round-off of their differences:
-    on a large baseline, one effect split over two parameters would look determined."""
-    norms = np.linalg.norm(got.jac, axis=0)
-    if not np.all(np.isfinite(got.jac)) or not np.all(norms > 0):
-        return False
-    _, sv, vt = np.linalg.svd(got.jac / norms, full_matrices=False)
-    return float(sv[-1]) <= 3 * float(np.linalg.norm(vt[-1] * np.asarray(got.noise)))
-
-
-def baseline_steps(
-    model: Callable[[Arr], Arr], p: Arr, sigma: Arr, y: Arr, steps: Arr
-) -> Arr:
-    """``steps`` of a band, widened where the curve lies on so large a baseline that a
-    step's effect is lost in its round-off (1e-7 of a position near 0).
-
-    Such a step grows until its effect is the geometric mean of the round-off and the
-    spread of the curve, where a forward difference is best, or it is 1/1024 of the
-    standard error."""
+def band_jacobian(model: Curve, p: Arr, y: Arr, offset: bool) -> Arr:
+    """Derivatives of the curve ``y = model(p)`` by every parameter: forward differences
+    over ``max(1e-7 |p|, 1e-10)``. A step that moves the curve by more than
+    ``_WIDEST_BAND`` of its spread (a position far from zero, a time constant of 1e-9) is
+    cut to a central difference with the balanced effect. ``offset`` as above."""
+    jac = np.zeros((y.size, p.size))
     ok = np.isfinite(y)
-    size, spread = float(np.linalg.norm(y[ok])), centred_norm(y[ok], np.ones(int(ok.sum())))
-    if not 0 < _BASELINE * spread < size:
-        return steps
-    out = steps.copy()
-    wanted = math.sqrt(_EPS * size * spread)
-    for k in map(int, np.flatnonzero(sigma / 1024 > steps)):
-        h, most = float(steps[k]), float(sigma[k]) / 1024
-        for _ in range(4):
+    size = float(np.linalg.norm(y[ok]))
+    spread = centred_norm(y[ok], np.ones(int(ok.sum())))
+    if offset:
+        spread = spread or size  # one point has none
+    for j in range(p.size):
+        column = _linear_column(model, p, j, y, spread) if offset else None
+        if column is not None:
+            jac[:, j] = column
+            continue
+        h = max(abs(float(p[j])) * 1e-7, 1e-10)
+
+        def change(step: float, j: int = j) -> tuple[Arr, float]:
             q = p.copy()
-            q[k] += h
-            try:
-                moved = float(np.linalg.norm((np.asarray(model(q), dtype=float) - y)[ok]))
-            except (ValueError, ArithmeticError):
-                break  # a strict model: keep the last step that worked
-            if not math.isfinite(moved):
-                break
-            out[k] = h
-            if moved >= wanted / 2 or h >= most:
-                break
-            h = min(most, h * min(max(wanted / max(moved, 1e-300), 2.0), 1e3))
-    return out
+            q[j] += step
+            return np.asarray(np.asarray(model(q), dtype=float) - y, dtype=float), q[j]
 
-
-def band_jacobian(
-    model: Callable[[Arr], Arr], x: Arr, p: Arr, sigma: Arr, y: Arr, steps: Arr, forward: Arr
-) -> Arr:
-    """``forward`` (a band's forward differences, one column per parameter, taken with
-    ``steps``) with the columns replaced whose step is wrong for the parameter.
-
-    A step the model curves across (it is wide for a position far from zero, and its
-    floor of 1e-10 is wide for a time constant of 1e-9) is shrunk, at the cost of one
-    evaluation for each parameter whose step is not small against its standard error.
-    No step grows here, so a parameter without effect on the grid keeps a column of
-    zeros."""
-    out = forward.copy()
-    ok = np.isfinite(x) & np.isfinite(y)
-    base = y[ok]
-    floor = _NOISE * float(np.linalg.norm(base))
-
-    def at(k: int, h: float) -> Arr:
-        q = p.copy()
-        q[k] += h
-        return np.asarray(model(q), dtype=float)
-
-    for k in map(int, np.flatnonzero(sigma > 0)):
-        h, column = float(steps[k]), forward[:, k]
+        above, _ = change(h)
+        jac[:, j] = above / h
         try:
-            if h > sigma[k] / 64:
-                up, dn = y + column * h, at(k, -h)
-                bent = float(np.linalg.norm((up - 2 * y + dn)[ok]))
-                if bent > floor or not math.isfinite(bent):
-                    column = _shrunk(lambda d, k=k: at(k, d), float(p[k]), h, column,  # type: ignore[misc]
-                                     (up, y, dn), ok, floor)
+            for _ in range(_CUTS):
+                effect = float(np.linalg.norm(above[ok]))
+                if not 0 < _WIDEST_BAND * spread < effect < math.inf:
+                    break
+                if _straight(above[ok], change(-h)[0][ok]):
+                    break
+                h *= balanced_effect(size, spread) / effect
+                (above, up), (below, dn) = change(h), change(-h)
+                jac[:, j] = (above - below) / (up - dn)
         except (ValueError, ArithmeticError):
-            continue  # the model is undefined beside the solution: a band has no bounds
-        if bool(np.all(np.isfinite(column[ok]))):
-            out[:, k] = column
-    return out
-
-
-def _shrunk(
-    at: Callable[[float], Arr], pk: float, h: float, column: Arr,
-    values: tuple[Arr, Arr, Arr], ok: NDArray[np.bool_], floor: float,
-) -> Arr:
-    """``column``, or the central difference of the first narrower step the model does
-    not curve across (or that has hardly any effect left)."""
-    up, mid, dn = values
-    base, first = mid[ok], column
-    seen: list[tuple[float, float]] = []
-    for i in range(_TRIES):
-        size = max(float(np.linalg.norm(up[ok] - base)), float(np.linalg.norm(dn[ok] - base)))
-        seen.append((bend(up[ok], base, dn[ok]), size))
-        if _broken(seen):
-            return first
-        if (i and size < floor) or seen[-1][0] <= _CURVED_FORWARD or pk + h / 8 == pk:
-            break
-        h /= 8
-        up, dn = at(h), at(-h)
-        column = (up - dn) / ((pk + h) - (pk - h))
-    return column
+            pass  # a strict model at the edge of its domain: the last step that worked
+    return jac

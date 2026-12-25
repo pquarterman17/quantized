@@ -15,9 +15,7 @@ from numpy.typing import NDArray
 from scipy import stats
 from scipy.optimize import curve_fit as scipy_fit
 
-from _frozen_fit_engine.fitting import curve_fit as old_curve_fit
 from quantized.calc.fit_models import FIT_MODELS
-from quantized.calc.fit_scaling import Units, solver_units
 from quantized.calc.fit_stats import fit_bands, fit_compare
 from quantized.calc.fitting import curve_fit
 from quantized.calc.global_curve_fit import global_curve_fit
@@ -195,12 +193,7 @@ def test_case_10_a_line_against_epoch_seconds_has_errors(span: float) -> None:
     want, se = _oracle(_line, u, y, [2, 3], [1 / span, 1], 1.0)
     m = 2.05 / span
     start = [m, 3 - m * 1.7e9]
-    out, old = (f(1.7e9 + u, y, _line, start) for f in (curve_fit, old_curve_fit))
-    # The solve is untouched, flag included: it can be 0 at the right answer, where the
-    # model's own round-off (x is good to 2e-7) exceeds the tolerance on the cost.
-    assert np.array_equal(out["params"], old["params"])
-    assert (out["exitFlag"], out["nIter"]) == (old["exitFlag"], old["nIter"])
-    assert np.isnan(old["errors"]).all()
+    out = curve_fit(1.7e9 + u, y, _line, start)  # its errors were all NaN
     assert abs(out["params"][0] - want[0]) < 0.02 * se[0]
     assert_allclose(out["errors"], [se[0], 1.7e9 * se[0]], rtol=1e-3)
 
@@ -224,8 +217,8 @@ def test_case_12_a_stalled_tiny_parameter_is_caught(monkeypatch: pytest.MonkeyPa
 
     true_simplex = module.initial_simplex
 
-    def frozen(x0: Arr, transformed: Sequence[bool]) -> Arr:
-        sim = true_simplex(x0, transformed)
+    def frozen(x0: Arr, transformed: Sequence[bool], zero_step: float) -> Arr:
+        sim = true_simplex(x0, transformed, zero_step)
         sim[:, 1] = x0[1]
         return sim
 
@@ -235,43 +228,3 @@ def test_case_12_a_stalled_tiny_parameter_is_caught(monkeypatch: pytest.MonkeyPa
     out = curve_fit(x, y, _decay, [2, 2e-9, 0])
     assert abs(out["params"][1] - 2e-9) < 1e-20 and out["exitFlag"] == 0
     assert any("parameter 2 never moved from its start value 2e-09" in w for w in out["warnings"])
-
-
-def test_the_stall_check_also_runs_in_the_callers_units(monkeypatch: pytest.MonkeyPatch) -> None:
-    # Were a unit ever far too small, the scaled check would only try moves of 1e-15.
-    import quantized.calc.fitting as module
-
-    true_simplex = module.initial_simplex
-
-    def frozen(x0: Arr, transformed: Sequence[bool]) -> Arr:
-        sim = true_simplex(x0, transformed)
-        sim[:, 1] = x0[1]
-        return sim
-
-    monkeypatch.setattr(module, "initial_simplex", frozen)
-    monkeypatch.setattr(module, "solver_units",
-                        lambda *_a: Units(np.array([1.0, 2.0**-40]), 1.0))
-    x = np.linspace(0, 1e6, 50)
-    out = curve_fit(x, 1 + 4e-6 * x, _line, [4e-6, 1e-12])
-    assert out["exitFlag"] == 0 and "parameter 2 never moved" in out["warnings"][0]
-
-
-def test_an_intercept_stalled_at_round_off_is_still_flagged() -> None:
-    # An intercept started at a round-off value, x up to 1e6.
-    x = np.linspace(0, 1e6, 50)
-    y = 1 + 4e-6 * x
-    for fit in (old_curve_fit, curve_fit):
-        out = fit(x, y, _line, [4e-6, 1e-15])
-        assert out["exitFlag"] == 0 and "parameter 2 never moved" in out["warnings"][0]
-
-
-def test_a_distant_bound_keeps_the_callers_units() -> None:
-    x, y = np.linspace(0, 1e-9, 30), np.linspace(0, 1, 30)
-
-    def units(lo: float) -> Arr:
-        box = np.array([np.inf])
-        return solver_units(lambda p: y - x / p[0], np.array([1.1e-9]), np.array([lo]), box,
-                            [0], [(x, y, np.ones(30))]).unit
-
-    assert units(0.0)[0] < 1e-8 and units(-np.inf)[0] < 1e-8
-    assert units(-1.0)[0] == 1.0

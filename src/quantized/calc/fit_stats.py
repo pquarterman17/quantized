@@ -19,16 +19,16 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.special import betainc
 from scipy.stats import t as student_t
 
-from .fit_difference import band_jacobian, baseline_steps
+from .fit_difference import band_jacobian
 from .fit_metrics import information_criteria, negligible_ss
-from .fit_scaling import far_offset
+from .fit_scaling import far_from_zero
 from .moments import excess_kurtosis_g2
 
 __all__ = ["fit_bands", "fit_compare", "observation_variance_on_grid", "residual_diagnostics"]
 
 _EPS = float(np.finfo(float).eps)
-_FAR_POINT = 2.0**13  # a one-point grid has no span to compare its x with
-_LOST = 0.1  # (bound on) round-off over variance beyond which a band limit is not shown
+#: largest share of a band variance that may be round-off
+_BAND_NOISE = 1e-2
 ModelFn = Callable[[NDArray[np.float64], NDArray[np.float64]], NDArray[np.float64]]
 
 
@@ -246,10 +246,6 @@ def fit_bands(
     * the Student-t quantile uses the residual dof ``n_points - n_free``;
       MATLAB used ``n_free`` (3 dof for a Gaussian: a CI ~1.6x too wide).
 
-    A step too wide for the model (a position far from zero, a tiny parameter) is
-    replaced (``fit_difference.band_jacobian``). Far from x = 0 a limit that may be
-    only round-off is NaN.
-
     Both now match statsmodels ``get_prediction`` (linear) and the delta
     method on scipy's ``pcov`` (nonlinear).
     """
@@ -270,34 +266,17 @@ def fit_bands(
                 "ciHi": nan_col, "piLo": nan_col, "piHi": nan_col, "level": level}
 
     y_fit = np.asarray(model_fcn(xg, pp), dtype=float)
-    steps = np.maximum(np.abs(pp) * 1e-7, 1e-10)
-    sigma = np.sqrt(np.maximum(np.diag(cov), 0.0))
+    offset = far_from_zero(xg)
+    jac = band_jacobian(
+        lambda p: np.asarray(model_fcn(xg, p), dtype=float), pp, y_fit, offset)
 
-    def variance(dp: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-        jac = np.zeros((m, p_count))
-        for j in range(p_count):
-            p_plus = pp.copy()
-            p_plus[j] += dp[j]
-            jac[:, j] = (np.asarray(model_fcn(xg, p_plus), dtype=float) - y_fit) / dp[j]
-        jac = band_jacobian(lambda p: np.asarray(model_fcn(xg, p), dtype=float), xg, pp,
-                            sigma, y_fit, dp, jac)
-        return np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0), jac
-
-    steps = baseline_steps(lambda p: np.asarray(model_fcn(xg, p), dtype=float), pp, sigma,
-                           y_fit, steps)
-    var_ci, jac = variance(steps)
-    # Far from x = 0 the terms cancel; a width that may be their round-off, or that
-    # another difference step does not reproduce, is unknown.
-    noise = np.zeros(m)
-    seen = np.unique(xg[np.isfinite(xg)])
-    if far_offset(xg) or (seen.size == 1 and abs(seen[0]) > _FAR_POINT):
-        noise = _EPS * np.sum((np.abs(jac) @ np.abs(cov)) * np.abs(jac), axis=1)
-        # Whether two steps agree at one point is chance: the worst point speaks for all.
-        change = np.abs(variance(0.6 * steps)[0] - var_ci)
-        noise = np.maximum(noise, np.max(change[np.isfinite(change)], initial=0.0))
-    lost = ~(noise <= _LOST * var_ci)
+    var_ci = np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0)
+    # J cov J' that cancels below its own round-off has no limits, not wrong ones.
+    round_off = np.zeros(m)
+    if offset:
+        round_off = _EPS * np.sum((np.abs(jac) @ np.abs(cov)) * np.abs(jac), axis=1)
     t_crit = float(student_t.ppf(1 - (1 - level) / 2, max(n_points - n_free, 1)))
-    half_ci = t_crit * np.where(lost, np.nan, np.sqrt(var_ci))
+    half_ci = t_crit * np.sqrt(np.where(round_off > _BAND_NOISE * var_ci, np.nan, var_ci))
     if mse is None:
         pi_lo, pi_hi = nan_col, nan_col
     else:
@@ -307,8 +286,8 @@ def fit_bands(
         # A point whose observation variance is unknown or invalid has no
         # prediction limit (NaN), never a made-up one.
         obs_ok = np.where(np.isfinite(obs) & (obs >= 0), obs, np.nan) * np.ones(m)
-        half_pi = t_crit * np.sqrt(var_ci + obs_ok)
-        half_pi[~(noise <= _LOST * (var_ci + obs_ok))] = np.nan
+        var_pi = var_ci + obs_ok
+        half_pi = t_crit * np.sqrt(np.where(round_off > _BAND_NOISE * var_pi, np.nan, var_pi))
         pi_lo, pi_hi = y_fit - half_pi, y_fit + half_pi
 
     return {

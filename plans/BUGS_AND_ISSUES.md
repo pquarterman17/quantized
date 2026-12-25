@@ -158,7 +158,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-044 | P3 | Corrections (magnetometry) | Dividing by mass or volume scales every numeric column, so a temperature column is labelled `K/g`; `emu/g` with no mass entered is a silent no-op; the conversion assumes Oe and emu input | — | **Open** 2026-12-23. Owner: leave as is for now |
 | BUG-045 | P3 | Save As | Opening another project while a slow Save As is still writing leaves the current project pointing at the saved path | — | **Fixed** 2026-12-24: a save landing after a project switch leaves the open project alone |
 | BUG-046 | P3 | Peaks / e2e | `peak-dips.spec.ts` "Up searches the same data for peaks" failed twice in one CI run and passed on re-run with the same app build | — | **Fixed** 2026-12-24: the test raced, the app was correct; the spec now holds the first search and waits on state |
-| BUG-047 | P2 | Curve fit engine | The general fitter is sensitive to the scale of the data and parameters: fits of very small data can return the start values as converged, a collapsed fit can be reported converged, errors and bands are wrong or missing in several scaled cases, and inseparable parameters get no warning | — | Fixed on `claude/fit-engine-scale`, awaiting independent review, except the warning for inseparable parameters and surface fits, which stay open; design in `docs/fit_scaling_design.md` |
+| BUG-047 | P2 | Curve fit engine | The general fitter is sensitive to the scale of the data and parameters: fits of very small data can return the start values as converged, a collapsed fit can be reported converged, errors and bands are wrong or missing in several scaled cases, and inseparable parameters get no warning | — | **Fixed** 2026-12-25 after an independent review that kept the core and removed most of the rules, except what is listed below; design in `docs/fit_scaling_design.md` |
 
 ---
 
@@ -10124,17 +10124,18 @@ problem equals the unscaled one for ordinary data bit for bit; keep every existi
 replacement is shown to catch the same cases at every data scale; classify redundancy from the model's
 structure, never from thresholds on raw parameter magnitudes; count model evaluations in tests.
 
-**Redesign (branch `claude/fit-engine-scale`):** units for the parameters and one gain for the cost, applied and
-undone once ([design](../docs/fit_scaling_design.md)). The cases fixed each have a test in `tests/test_calc_fit_bug047.py`.
-Still open: a warning for inseparable parameters (needs its own design), surface fits (own solver), and what
-section 6 of the design lists (starts of order 1 on 1e-9 data for non-linear parameters; the flag on epoch seconds; a tiny parameter
-bounded at 0 on ordinary axes).
+**Redesign:** units for the parameters and one gain for the cost, applied and undone once, and difference steps
+sized by their effect on the curve ([design](../docs/fit_scaling_design.md), with the measurements). The cases fixed each
+have a test in `tests/test_calc_fit_bug047.py`.
 
 - [x] Design note first (what is scaled, where, and how it is undone in every returned quantity)
-- [x] Sweep of every registered model against the previous engine, and of 14 models at x and y scales 1e-9 to 1e9
-- [ ] Independent review before merge
+- [x] Sweep of every registered model against the previous engine, ordinary and at random x and y units
+- [x] Independent review before merge
+- [ ] The simplex's first step of a position is 5 % of its value: a peak seconds wide on epoch seconds, or 0.1 wide at
+  1e4 on a sloped background, can stop off the data and be called converged (as before)
+- [ ] Owner decision: measured units for ordinary data as well. An offset started at 0 succeeds in 86 of 120 fits there and in
+  840 of 840 in other units, but every ordinary fit would change in its last digits
 - [ ] A parameter of 1e-23 bounded at 0 on ordinary axes is still moved to 1e-3 before the fit
-- [ ] Owner decision: lower the upper limit of the unchanged range (y spread 1.3e5) so zero-started parameters on
-  y of 1e3 to 1e5 get units too; it changes such fits
+- [ ] Band of a position near 0 on a baseline above 1e4 spreads can be too wide
 - [ ] Warning for inseparable parameters: separate design
 - [ ] Surface fits without bounds at 1e-6 and 1e-9 x/y scale
