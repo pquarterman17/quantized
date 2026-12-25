@@ -145,6 +145,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Fixed
 
 - Curve fit: **Logistic (Origin)** and **Logistic5** now fit data that includes x = 0 (a zero-dose control); before, the model was undefined there and the fit stayed at its start values with a warning.
+- York regression no longer fails with 'did not converge' on data whose point errors differ widely (about 9% of randomly generated cases); it now finds the minimum directly when the published iteration cycles.
 - Orthogonal (Deming) regression now refuses non-finite data and Y errors that average zero, instead of returning blank results or silently fitting a different model.
 - Find X from Y no longer reports a pole (1/x, tan x) as a place where the curve reaches Y.
 - **Origin `.opju` import: curves on a second Y axis read right (#2048).** When one Origin layer held two Y scales, every curve was drawn on the first one, so the values of the attached curves read wrong. Each curve now has its own scale and axis title, on screen and in exports. Where the second scale cannot be read, or the layer cannot be shown with two scales (for example bars over text categories, or stacks on both sides), those curves stay on the first scale and the import note says so. The legend lists the curves of the right-hand axis last. Older `.opj` files are not covered.
