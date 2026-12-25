@@ -185,7 +185,7 @@ def test_log_axis_reports_non_positive_points_it_cannot_draw() -> None:
     r = client.post("/api/export/figure", json={"dataset": d, "fmt": "svg", "y_log": True})
     assert r.status_code == 200
     warnings = json.loads(r.headers["X-Figure-Warnings"])
-    assert any("4 point(s)" in w and "log y axis" in w for w in warnings), warnings
+    assert warnings == ["4 non-positive points hidden on the log axis"]  # the canvas' own note
 
 
 def test_log_axis_with_all_positive_data_has_no_warning() -> None:

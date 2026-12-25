@@ -237,6 +237,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Modified-polynomial baseline: a "Fit against X" option (off by default) for unevenly spaced X.
 - SNIP now refuses a trace with negative values and none above zero instead of returning a baseline equal to the data.
 - Spectroscopy extras, FFT gadget and batch peak-trend worksheets now carry their units; the baseline fields name their units (SNIP window in X units, rolling-ball radius in points).
+- Exported date, time and probability axes put their ticks where the plot shows them (from the plot window's own export; a smaller export page may label fewer date ticks).
+- Exports of an axis with a divide-by factor pad their labels as the plot does (2.5, 5.0) and write large values out (25000000, not 2.5e+07).
+- A shaded error band now widens the exported axis range as it does on screen, and turns with the plot when X and Y are exchanged.
+- Exports now report points a log axis cannot draw in the same words as the plot, counting each point once (line and symbol series).
+- A log or reciprocal X axis whose data reach zero or below no longer leaves the plot blank.
+- An export of a log X plot whose data reach zero or below now takes the plot's Y range, also with X and Y exchanged.
+- A fill under a curve no longer disappears from the plot when a fill between curves uses the same curve.
 - Stepwise regression that keeps no predictor showed no result; it now shows the intercept-only model.
 - A missing sample mass or volume in an `emu/g`, `emu/cm³` or `kA/m` conversion is refused by `quantized.api.apply_corrections` and `POST /api/corrections/apply`, and reported as a warning by `qz run`, instead of silently doing nothing.
 - The Import Wizard's guess for a large file with a text column no longer takes many seconds.

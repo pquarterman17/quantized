@@ -13646,6 +13646,8 @@ export interface components {
             x_step?: number | null;
             /** X Step Hint */
             x_step_hint?: number | null;
+            /** X Ticks At */
+            x_ticks_at?: number[] | null;
             x_time?: components["schemas"]["XTime"] | null;
             y2_cat?: components["schemas"]["CatAxis"] | null;
             y2_fmt?: components["schemas"]["TickFormatSpec"] | null;
@@ -13659,6 +13661,8 @@ export interface components {
             y2_step?: number | null;
             /** Y2 Step Hint */
             y2_step_hint?: number | null;
+            /** Y2 Ticks At */
+            y2_ticks_at?: number[] | null;
             y2_time?: components["schemas"]["XTime"] | null;
             /**
              * Y Axes
@@ -13682,6 +13686,8 @@ export interface components {
             y_step?: number | null;
             /** Y Step Hint */
             y_step_hint?: number | null;
+            /** Y Ticks At */
+            y_ticks_at?: number[] | null;
             y_time?: components["schemas"]["XTime"] | null;
         };
         /** FileMatchOut */
