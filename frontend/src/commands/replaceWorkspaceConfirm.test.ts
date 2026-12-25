@@ -44,7 +44,7 @@ describe("replace-workspace confirm", () => {
     expect(needsReplaceConfirm(s)).toBe(true);
     await confirmReplaceWorkspace(s, ws);
     await tick();
-    expect(asked).toHaveBeenCalledWith(null, expect.stringContaining("1 dataset"));
+    expect(asked).toHaveBeenCalledWith(expect.objectContaining({ unsaved: true, name: null, message: expect.stringContaining("1 dataset") }));
     expect(replaceWorkspace).toHaveBeenCalledTimes(1);
   });
 

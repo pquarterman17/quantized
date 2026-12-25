@@ -60,3 +60,39 @@ test("save, close with the question, and reopen a project @core", async ({ page 
   await expect(page.locator(".qzk-project")).toHaveText("hysteresis.dwk");
   await expect(dot).toHaveCount(0);
 });
+
+test("a project reopened from the autosave says so, and closing it asks first", async ({ page }) => {
+  // Preferences > General > On startup = Reopen last project, kept away from the server's shared prefs file.
+  await page.route("**/api/prefs", (route) => route.abort());
+  await page.addInitScript(() => {
+    try {
+      const p = JSON.parse(localStorage.getItem("qz.workflowPrefs") ?? "{}") as Record<string, unknown>;
+      localStorage.setItem("qz.workflowPrefs", JSON.stringify({ ...p, onStartup: "reopen" }));
+    } catch {
+      /* storage blocked: the welcome screen, and the test fails on the missing notice */
+    }
+  });
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("mh-vsm-300K.txt"));
+  await waitForDatasetCount(page, 1);
+  await expect(page.locator(".qzk-statusbar").getByText(/^autosaved/)).toBeVisible();
+
+  await gotoApp(page);
+  await waitForDatasetCount(page, 1);
+  const notice = page.getByRole("status").filter({ hasText: "Restored 1 dataset from the autosave" });
+  await expect(notice).toContainText("This is the recovery copy, not a project file.");
+  await expect(page.locator(".qzk-statusbar").getByText("saved", { exact: true })).toHaveCount(0);
+
+  // Close project from the notice: the work is in no file, so it asks; Escape keeps it and the notice.
+  await notice.getByRole("button", { name: "Close project" }).click();
+  const question = page.getByRole("alertdialog", { name: "Save changes to this project?" });
+  await expect(question.getByRole("button", { name: "Save", exact: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(question).toHaveCount(0);
+  await waitForDatasetCount(page, 1);
+  await expect(notice).toBeVisible();
+
+  await notice.getByRole("button", { name: "Dismiss restore notice" }).click();
+  await expect(notice).toHaveCount(0);
+  await waitForDatasetCount(page, 1);
+});

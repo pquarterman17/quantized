@@ -15,6 +15,7 @@ import { waitingSave } from "../store/saveOnce";
 import { toast } from "../store/toasts";
 import { useApp } from "../store/useApp";
 import { flushAutosaveNow } from "../useWorkspaceAutosave";
+import { hasDesktopShell } from "./desktopBridge";
 import { hasWorkspaceContent, skipLayoutNote } from "./openWorkspaceReplace";
 import { plural } from "./plural";
 import { workflowPrefsSlot } from "./workflowPrefs";
@@ -71,7 +72,7 @@ export async function askToLoseWork(options: GuardOptions = {}, accepted?: Ticke
   const choice = await openUnsavedCloseDialog({ unsaved: true, name, jobs: [], message }).choice;
   if (choice === "cancel" || (choice === "save" && !(await save()))) return null;
   // A slow save outlives the click that answered; the picker needs a fresh one.
-  if (choice === "save" && options.picker && navigator.userActivation?.isActive === false) {
+  if (choice === "save" && options.picker && !hasDesktopShell() && navigator.userActivation?.isActive === false) {
     if (!(await askConfirm("Project saved", "Continue to choose the project to open.", "Continue"))) return null;
   }
   return ticket();

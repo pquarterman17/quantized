@@ -15,6 +15,10 @@ import { maybeUnsaved, type ProjectIdentity } from "../store/project";
 import type { Ticket } from "./saveGuard";
 import { rejectIfImportRunning } from "./importRunningGuard";
 
+/** "<verb> failed: …" in the status line: nothing was opened. */
+const failed = (s: StoreGet, verb: string) => (e: unknown) =>
+  s().setStatus(`${verb} failed: ${e instanceof Error ? e.message : "error"}`, "danger");
+
 /** Shared Open/Append-workspace flow (the only difference between the
  *  "open-workspace"/"open-workspace-safe"/"append-workspace" File commands
  *  that call this): pick a .dwk, parse it, and hand the result to `dispatch`
@@ -93,9 +97,7 @@ export function openWorkspaceCommand(
     // The desktop branch (bundle diet slice 34) loads with the working-folder store it reads first.
     void runLazy("Loading working folders…", () => import("./openWorkspaceNative"))
       .then((module) => module.openNativeWorkspace(s, verb, label, then, viaPicker), onLoadFailure)
-      .catch((e: unknown) =>
-        s().setStatus(`${verb} failed: ${e instanceof Error ? e.message : "error"}`, "danger"),
-      );
+      .catch(failed(s, verb));
   };
 
   return () => {
@@ -108,7 +110,7 @@ export function openWorkspaceCommand(
     // A question that cannot be shown reports like any failed open: nothing is replaced.
     void import("./saveGuard")
       .then((guard) => guard.askThenPick(replaces, pick))
-      .catch((e: unknown) => s().setStatus(`${verb} failed: ${e instanceof Error ? e.message : "error"}`, "danger"));
+      .catch(failed(s, verb));
   };
 }
 
@@ -129,6 +131,6 @@ export function openWorkspaceFile(
     .then((ws) => ws && dispatch({ ...ws, fileName: file.name }))
     .catch((e: unknown) => {
       endOp(op); // no-op once openWorkspaceRun ended it
-      s().setStatus(`${verb} failed: ${e instanceof Error ? e.message : "error"}`, "danger");
+      failed(s, verb)(e);
     });
 }

@@ -113,7 +113,7 @@ describe("Open project — confirms before replacing the library", () => {
     asked.mockImplementation(() => answer("cancel"));
     openWorkspace();
     await pickWorkspaceFile(WS);
-    expect(asked.mock.calls[0]![1]).toContain("2 datasets");
+    expect(asked.mock.calls[0]![0].message).toContain("2 datasets");
   });
 
   it("does NOT prompt when the library is already empty (nothing to lose)", async () => {
@@ -187,7 +187,7 @@ describe("Open project — confirms for a dataset-free project that still holds 
     openWorkspace();
     await pickWorkspaceFile(WS);
     expect(asked).toHaveBeenCalledOnce();
-    expect(asked.mock.calls[0]![1]).toContain("notes");
+    expect(asked.mock.calls[0]![0].message).toContain("notes");
     useApp.setState({ projectNotes: [] });
   });
 

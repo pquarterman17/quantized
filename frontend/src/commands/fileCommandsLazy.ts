@@ -287,6 +287,8 @@ export async function runClearAutosave(s: StoreGet): Promise<void> {
   toast(`couldn't clear the autosaved project — ${failed}`, "danger");
 }
 
+export { closeProject } from "../lib/closeProject";
+
 type Native = Parameters<typeof replaceWorkspace>[2];
 
 /** "Open…" once the file has parsed: replace, asking first when `accepted` (the

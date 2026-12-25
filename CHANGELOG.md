@@ -8,8 +8,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
-- **One project model.** File > New > Project starts an empty project and File > Close project returns to the welcome screen; both are one undo step. Opening another project (Open…, Open recent, a dropped .dwk), New and Close now ask **Save, Don't save or Cancel** before anything else, and only when there is unsaved work; this replaces the "Replace the current project?" question. Opening asks nothing after a save.
-- The status bar says **saved** only when a project file holds every change, and **autosaved** when only the recovery copy does. A project reopened automatically from the autosave shows a notice with Save as… and Close project.
+- **One project model.** File > New > Project starts an empty project and File > Close project returns to the welcome screen; both are one undo step. Opening another project (Open…, Open recent, a dropped .dwk), New and Close now ask **Save, Don't save or Cancel** before anything else, and only when there is unsaved work; this replaces the "Replace the current project?" question on those paths (bringing back recovered work from the status bar still asks it). Opening asks nothing after a save. In the installed app, Save writes the project's own file before going on, and cancelling the Save dialog keeps the project open. Preferences > General > "Confirm before replacing the project" still turns the question off for opening; New and Close project always ask.
+- The status bar says **saved** only when a project file holds every change, and **autosaved** when only the recovery copy does. A project reopened automatically from the autosave (Preferences > General > On startup = Reopen last project) shows a notice that it is the recovery copy, with Save as… and Close project.
 - Selecting Library rows and opening folders no longer marks the project as changed (they are still kept).
 - In a browser without a save dialog (Firefox, Safari), the first Save asks what to call the project.
 - File > Open project… is now **File > Open…**.

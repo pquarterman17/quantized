@@ -140,50 +140,30 @@ function liveViewChanged(state: object, prev: object): boolean {
 //   not edit: which Library rows are selected, and which folders and workbooks
 //             are expanded. Theme, panels and preferences are not in the file.
 // Unsure whether something is work -> it is an edit.
-const NAVIGATION = ["selectedIds", "librarySelection", "workbookLastChild", "expandedFolders", "expandedWorkbookIds"] as const;
+const NAVIGATION: readonly string[] = ["selectedIds", "librarySelection", "workbookLastChild", "expandedFolders", "expandedWorkbookIds"];
 
-export function isProjectEdit(state: AutosaveState, prev: AutosaveState): boolean {
-  return shouldAutosave({ ...state, ...Object.fromEntries(NAVIGATION.map((k) => [k, prev[k]])) }, prev);
-}
+/** Every saved field compared by reference (the focused window's live view and
+ *  the baseline preview have their own rules below). */
+const SAVED_KEYS = [
+  "datasets", "folders", "activeId", "selectedIds", "expandedFolders", "originFigures", "originFidelity",
+  "smartFolders", "reports", "analysisResults", "macroSteps", "recalcMode", "figureDocs", "editableFigures", "pages",
+  "pageSession", "plotWindows", "focusedWindowId", "toolWindowLayout", "windowLayout", "layoutMode",
+  "savedPlotSpecs", "quickPlotTemplates", "librarySelection", "workbookLastChild", "expandedWorkbookIds",
+  "workbooks", "savedRois", "mapViews", "collections", "savedSampleProfiles", "savedRecodeMappings", "projectNotes",
+  "projectComment", "resultsLog", "visibleDetailsColumns", "ternaryFigures", "namedRanges", "plotRecipes",
+  "fitModelCarry", "fitOverlay",
+] as const satisfies readonly (keyof AutosaveState)[];
 
-export function shouldAutosave(state: AutosaveState, prev: AutosaveState): boolean {
-  if (liveViewChanged(state, prev)) return true;
-  return !(
-    state.datasets === prev.datasets &&
-    state.folders === prev.folders &&
-    state.activeId === prev.activeId &&
-    state.selectedIds === prev.selectedIds &&
-    state.expandedFolders === prev.expandedFolders &&
-    state.originFigures === prev.originFigures &&
-    state.originFidelity === prev.originFidelity &&
-    state.smartFolders === prev.smartFolders &&
-    state.reports === prev.reports && state.analysisResults === prev.analysisResults &&
-    state.macroSteps === prev.macroSteps &&
-    state.recalcMode === prev.recalcMode &&
-    state.figureDocs === prev.figureDocs &&
-    state.editableFigures === prev.editableFigures &&
-    state.pages === prev.pages && state.pageSession === prev.pageSession &&
-    state.plotWindows === prev.plotWindows &&
-    state.focusedWindowId === prev.focusedWindowId &&
-    state.toolWindowLayout === prev.toolWindowLayout && state.windowLayout === prev.windowLayout && state.layoutMode === prev.layoutMode &&
-    state.savedPlotSpecs === prev.savedPlotSpecs &&
-    state.quickPlotTemplates === prev.quickPlotTemplates &&
-    state.librarySelection === prev.librarySelection &&
-    state.workbookLastChild === prev.workbookLastChild &&
-    state.expandedWorkbookIds === prev.expandedWorkbookIds &&
-    state.workbooks === prev.workbooks &&
-    state.savedRois === prev.savedRois &&
-    state.mapViews === prev.mapViews &&
-    state.collections === prev.collections &&
-    state.savedSampleProfiles === prev.savedSampleProfiles &&
-    state.savedRecodeMappings === prev.savedRecodeMappings &&
-    state.projectNotes === prev.projectNotes && state.projectComment === prev.projectComment && state.resultsLog === prev.resultsLog &&
-    state.visibleDetailsColumns === prev.visibleDetailsColumns &&
-    state.ternaryFigures === prev.ternaryFigures &&
-    state.namedRanges === prev.namedRanges &&
-    state.plotRecipes === prev.plotRecipes && state.fitModelCarry === prev.fitModelCarry &&
-    state.fitOverlay === prev.fitOverlay &&
+function changed(state: AutosaveState, prev: AutosaveState, skip: readonly string[]): boolean {
+  return (
+    liveViewChanged(state, prev) ||
+    SAVED_KEYS.some((k) => state[k] !== prev[k] && !skip.includes(k)) ||
     // An estimated-baseline PREVIEW is not saved: only a fitted background counts.
-    (state.baselineOverlay === prev.baselineOverlay || (!state.baselineOverlay?.fitOf && !prev.baselineOverlay?.fitOf))
+    (state.baselineOverlay !== prev.baselineOverlay && !!(state.baselineOverlay?.fitOf || prev.baselineOverlay?.fitOf))
   );
 }
+
+/** A change the unsaved dot counts: anything saved except navigation. */
+export const isProjectEdit = (state: AutosaveState, prev: AutosaveState): boolean => changed(state, prev, NAVIGATION);
+
+export const shouldAutosave = (state: AutosaveState, prev: AutosaveState): boolean => changed(state, prev, []);

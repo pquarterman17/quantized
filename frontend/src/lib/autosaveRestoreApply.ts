@@ -116,7 +116,8 @@ function restorePicked(picked: Picked, older: Picked | undefined, contended: boo
   // status-line fold: the toast below is the only channel that survives it.
   setStatus(`restored ${what} from autosave`);
   // Never a silent restore.
-  void runLazy("Loading restore notice…", () => import("../components/overlays/RestoreBanner")).then((m) => m.showRestoreBanner(what, autosaveAt), onLoadFailure);
+  const doc = useApp.getState().docEpoch;
+  void runLazy("Loading restore notice…", () => import("../components/overlays/RestoreBanner")).then((m) => m.showRestoreBanner(what, autosaveAt, doc), onLoadFailure);
   notifyMigrationWarnings(restored.migrationWarnings);
   return true;
 }

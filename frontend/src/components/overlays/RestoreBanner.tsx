@@ -16,7 +16,7 @@ export function RestoreBanner({ what, at, onClose }: { what: string; at: number;
   return (
     // `data-live-region`: still reachable with a dialog open (lib/modalInert.ts).
     <div className="qzk-conn-banner qzk-restore-banner" role="status" data-live-region="">
-      <span>{`Restored ${what} from the autosave of ${new Date(at).toLocaleString()}. Not saved to a project file.`}</span>
+      <span>{`Restored ${what} from the autosave of ${new Date(at).toLocaleString()}. This is the recovery copy, not a project file.`}</span>
       <Button onClick={() => void saveAs()}>Save as…</Button>
       <Button onClick={() => void runLazy("Closing the project…", () => import("../../lib/closeProject")).then((m) => m.closeProject("close project"), onLoadFailure)}>Close project</Button>
       <Button aria-label="Dismiss restore notice" onClick={onClose}>✕</Button>
@@ -26,9 +26,11 @@ export function RestoreBanner({ what, at, onClose }: { what: string; at: number;
 
 let remove: (() => void) | null = null;
 
-/** Show the banner until it is dismissed, the project is saved, or another replaces it. */
-export function showRestoreBanner(what: string, at: number): () => void {
+/** Show the banner until it is dismissed, the project is saved, or another replaces it.
+ *  `doc`: the restored project (its `docEpoch`); one replaced while this chunk loaded gets no banner. */
+export function showRestoreBanner(what: string, at: number, doc = useApp.getState().docEpoch): () => void {
   remove?.();
+  if (useApp.getState().docEpoch !== doc) return () => {};
   const host = document.body.appendChild(document.createElement("div")); // own-document: main-only (startup restore is the main window's)
   const root = createRoot(host);
   const close = () => {

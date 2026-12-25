@@ -129,7 +129,7 @@ describe("Open Without Layout — confirms before replacing, then skips the save
     asked.mockImplementation(() => answer("cancel"));
     openWorkspaceSafe();
     await pickWorkspaceFile(WS);
-    expect(asked.mock.calls[0]![1]).toMatch(/layout/i);
+    expect(asked.mock.calls[0]![0].message).toMatch(/layout/i);
   });
 
   it("classic keeps its sentence: everything opens in one default window", async () => {
@@ -137,7 +137,7 @@ describe("Open Without Layout — confirms before replacing, then skips the save
     asked.mockImplementation(() => answer("cancel"));
     openWorkspaceSafe();
     await pickWorkspaceFile(WS);
-    expect(asked.mock.calls[0]![1]).toContain("everything opens in one default window.");
+    expect(asked.mock.calls[0]![0].message).toContain("everything opens in one default window.");
   });
 
   it("windows mode says the project opens with the remembered desk (UX pass 5 m3), not 'everything opens in one default window'", async () => {
@@ -145,7 +145,7 @@ describe("Open Without Layout — confirms before replacing, then skips the save
     asked.mockImplementation(() => answer("cancel"));
     openWorkspaceSafe();
     await pickWorkspaceFile(WS);
-    const message = asked.mock.calls[0]![1];
+    const message = asked.mock.calls[0]![0].message;
     expect(message).toContain("arranged like your last desk");
     expect(message).not.toContain("everything opens in one default window");
     useApp.setState({ layoutMode: "classic" });

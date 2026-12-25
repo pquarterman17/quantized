@@ -60,7 +60,7 @@ let demoCounter = 0;
 // (P1.1 C3's native-open wiring pushed this module over the ceiling; see
 // that file's header for the extraction note).
 const lazyHalf = () => import("./fileCommandsLazy");
-const endProject = (label: "new project" | "close project") => void runLazy("Closing the project…", () => import("../lib/closeProject")).then((m) => m.closeProject(label), onLoadFailure);
+const endProject = (label: "new project" | "close project") => void lazyHalf().then((m) => m.closeProject(label), onLoadFailure);
 
 /** Build the File-group curated palette actions against the live store
  *  handle (`useApp.getState`) — store setters are stable, so callers build
