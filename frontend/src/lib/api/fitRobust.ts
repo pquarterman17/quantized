@@ -14,6 +14,10 @@ export interface RobustFitResult {
   /** Nonlinear fits: model parameters. Polynomial fits: coefficients, lowest power first. */
   params?: Num[];
   coefficients?: Num[];
+  /** Polynomial fits: the same polynomial in u = (x - xCenter) / xScale. */
+  xCenter?: number;
+  xScale?: number;
+  coeffsScaled?: Num[];
   errors: Num[];
   paramNames?: string[];
   yFit: Num[];
@@ -38,6 +42,9 @@ export function robustFit(req: RobustFitRequest, signal?: AbortSignal): Promise<
 
 export interface QuantileFitResult {
   coefficients: Num[];
+  xCenter?: number;
+  xScale?: number;
+  coeffsScaled?: Num[];
   errors: Num[];
   yFit: Num[];
   residuals: Num[];

@@ -43,9 +43,14 @@ def origin_import_job_response(
 ) -> Response:
     """Queue the import of the Origin project at ``path``; the payload itself if
     it finishes within ``INLINE_WAIT_S``, else ``{"job_id": ...}``. ``upload_token``
-    (a staged upload, pinned in flight) is released when the job ends.
+    (a staged upload, pinned in flight) is released when the job ends, or when it is
+    cancelled before it starts.
 
     Blocking (waits up to ``INLINE_WAIT_S``): call from a worker thread."""
+
+    def release() -> None:
+        if upload_token is not None:
+            clear_in_flight(upload_token)
 
     def run(progress: ProgressFn, abort: AbortFn) -> object:
         try:
@@ -57,14 +62,12 @@ def origin_import_job_response(
         except CALC_ERRORS_IO as exc:
             return Rejected(str(exc))
         finally:
-            if upload_token is not None:
-                clear_in_flight(upload_token)
+            release()
 
     try:
-        job_id = jobs.submit(run, interactive=True)
+        job_id = jobs.submit(run, interactive=True, on_discard=release)
     except JobQueueFullError as exc:
-        if upload_token is not None:
-            clear_in_flight(upload_token)
+        release()
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     deadline = time.monotonic() + INLINE_WAIT_S
     job = jobs.get(job_id)

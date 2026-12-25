@@ -43,7 +43,7 @@ _MANTISSA = (
     r"|[0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)"
 )
 _NUMBER = re.compile(rf"[+-]?{_MANTISSA}{_EXP}(?: ?%)?")
-_PART = rf"(?:[0-9]+\.?[0-9]*|\.[0-9]+){_EXP}"
+_PART = rf"(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+){_EXP}"
 _COMPLEX = re.compile(rf"[+-]? *{_PART} *[+-] *(?:{_PART})?[ij]|[+-]? *(?:{_PART})?[ij]")
 
 

@@ -18,6 +18,7 @@ Pure layer: ndarray/DataStruct in -> out. No fastapi/pydantic imports.
 from __future__ import annotations
 
 import dataclasses
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO
@@ -42,6 +43,9 @@ MAX_DATASET_ELEMENTS = 1 << 26
 # allows a chunk larger than its dataset (unlimited maxshape): a 2-element
 # dataset can declare a multi-GiB chunk that a ~500 KB file inflates.
 MAX_CHUNK_BYTES = 64 << 20
+# The per-dataset caps do not add up across datasets: one NetCDF-4 file shares
+# the HDF5 reader's whole-file element budget, over a bounded number of them.
+MAX_DATASETS = 4096
 
 _PURE_DIMENSION = "This is a netCDF dimension but not a netCDF variable"
 
@@ -92,12 +96,51 @@ class _ClampedReader:
         return getattr(self._fh, name)
 
 
+def _budgeted_netcdf3(netcdf_file: Any, file_size: int) -> Any:
+    """``netcdf_file`` that checks each variable when its header entry is read,
+    before its data is (scipy reads every variable on open, and many may name
+    the same bytes of the file). A negative size is refused. Variables whose
+    bytes add up to no more than the file holds are always read; past that
+    they share the file's read budget."""
+    with heavy_imports("h5py", "quantized.io._hdf5_walk"):
+        from quantized.io._hdf5_walk import Budget  # noqa: PLC0415 (it imports this module)
+
+    class Budgeted(netcdf_file):  # type: ignore[misc]
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            # __dict__: scipy records any other attribute as a file attribute
+            self.__dict__.update(_qz_elements=0, _qz_bytes=0, _qz_count=0)
+            super().__init__(*args, **kwargs)
+
+        def _read_var(self) -> Any:
+            out = super()._read_var()
+            name, _dims, shape, _attrs, _typecode, itemsize = out[:6]
+            self.__dict__["_qz_count"] += 1
+            if self._qz_count > MAX_DATASETS:
+                raise ValueError(
+                    f"more than {MAX_DATASETS} variables; not read. Export fewer variables."
+                )
+            if shape and shape[0] is None:  # a record variable
+                shape = (self._recs, *shape[1:])
+            if any(n is None or n < 0 for n in shape):
+                raise ValueError(f"variable {name!r} declares a negative or unset size; not read")
+            size = math.prod(shape)
+            # __dict__ again, for the same reason as in __init__
+            self.__dict__["_qz_elements"] += max(size, (size * itemsize + 7) // 8)
+            self.__dict__["_qz_bytes"] += size * itemsize
+            if self._qz_bytes > file_size:
+                Budget().take(name, self._qz_elements)
+            return out
+
+    return Budgeted
+
+
 def _read_netcdf3(path: Path) -> _NcData:
     with heavy_imports("scipy.io"):
         from scipy.io import netcdf_file  # noqa: PLC0415
 
     with path.open("rb") as fh:
-        f = netcdf_file(_ClampedReader(fh, path.stat().st_size), "r", mmap=False)
+        size = path.stat().st_size
+        f = _budgeted_netcdf3(netcdf_file, size)(_ClampedReader(fh, size), "r", mmap=False)
         try:
             variables = {}
             for name, var in f.variables.items():
@@ -115,16 +158,35 @@ def _read_netcdf3(path: Path) -> _NcData:
 
 
 def _read_netcdf4(path: Path) -> _NcData:
-    with heavy_imports("h5py"):
+    with heavy_imports("h5py", "quantized.io._hdf5_walk"):
         import h5py  # noqa: PLC0415
 
+        from quantized.io._hdf5_walk import Budget  # noqa: PLC0415 (it imports this module)
+
+    budget = Budget()
+    datasets = 0
     variables: dict[str, _Var] = {}
     with h5py.File(path, "r") as h:
         def _collect(name: str, obj: Any) -> None:
-            if isinstance(obj, h5py.Dataset) and obj.ndim <= 1:
+            nonlocal datasets
+            if not isinstance(obj, h5py.Dataset):
+                return
+            datasets += 1
+            if datasets > MAX_DATASETS:
+                raise ValueError(
+                    f"more than {MAX_DATASETS} datasets; not read. Export fewer variables."
+                )
+            if obj.ndim <= 1:
                 if _as_str(obj.attrs.get("NAME", "")).startswith(_PURE_DIMENSION):
                     return  # a bare netCDF-4 dimension: HDF5 bookkeeping, not data
+                # Variable-length values (strings, sequences, also inside a compound)
+                # have no size the header bounds: one fill value repeats for every
+                # element. Only numbers are imported, so more than one is not read.
+                if obj.dtype.hasobject and obj.size > 1:
+                    return
                 _check_dataset(name, obj)
+                # a wide element counts as the float64 values it occupies
+                budget.take(name, max(int(obj.size), (obj.size * obj.dtype.itemsize + 7) // 8))
                 data = np.asarray(obj[()])
                 if data.dtype.kind in "fiu":
                     data = cf_decode(data, obj.attrs, netcdf=True)

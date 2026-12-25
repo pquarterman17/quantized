@@ -39,6 +39,8 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import least_squares
 
+from quantized.calc._polyfit_stable import centred_basis
+
 __all__ = ["LOSSES", "auto_f_scale", "bisquare_irls", "clean_xy", "poly_design", "robust_curve_fit"]
 
 LOSSES = ("linear", "soft_l1", "huber", "cauchy")
@@ -196,11 +198,18 @@ def robust_curve_fit(
     }
 
 
-def poly_design(x: NDArray[np.float64], degree: int) -> NDArray[np.float64]:
-    """Monomial design matrix, columns ``1, x, ..., x^degree`` (intercept first)."""
+def poly_design(
+    x: NDArray[np.float64], degree: int
+) -> tuple[NDArray[np.float64], float, float, NDArray[np.float64]]:
+    """:func:`centred_basis` for a robust fit: the design is in the centred,
+    scaled variable (raw powers of an offset x are rank deficient in floats);
+    refuses a degree out of range or too few distinct x values."""
     if not 1 <= degree <= MAX_POLY_DEGREE:
         raise ValueError(f"polynomial degree must be 1..{MAX_POLY_DEGREE}, got {degree}")
-    return np.asarray(np.vander(x, degree + 1, increasing=True), dtype=float)
+    out = centred_basis(x, degree)
+    if x.size > degree and np.linalg.matrix_rank(out[0]) <= degree:
+        raise ValueError("design is rank deficient (too few distinct x values for this degree)")
+    return out
 
 
 def _tukey_w(z: NDArray[np.float64], c: float) -> NDArray[np.float64]:
@@ -231,12 +240,10 @@ def bisquare_irls(
     xv, yv = clean_xy(x, y)
     if not (math.isfinite(c) and c > 0):
         raise ValueError("c must be a positive finite number")
-    X = poly_design(xv, degree)
+    X, centre, half, basis = poly_design(xv, degree)  # X in u = (x - centre) / half
     n, p = X.shape
     if n <= p:
         raise ValueError(f"need more points than coefficients (n={n}, coefficients={p})")
-    if np.linalg.matrix_rank(X) < p:
-        raise ValueError("design is rank deficient (too few distinct x values for this degree)")
     ols = np.asarray(np.linalg.lstsq(X, yv, rcond=None)[0], dtype=float)
     beta = ols
     converged = False
@@ -252,7 +259,7 @@ def bisquare_irls(
         new = np.asarray(np.linalg.lstsq(X * sw[:, None], yv * sw, rcond=None)[0], dtype=float)
         step = float(np.max(np.abs(new - beta)))
         beta = new
-        if step <= tol * (1.0 + float(np.max(np.abs(beta)))):
+        if step <= tol * (1.0 + float(np.max(np.abs(beta)))):  # in u: x-offset invariant
             converged = True
             break
     r = yv - X @ beta
@@ -267,10 +274,14 @@ def bisquare_irls(
         k = 1 + p / n * float(np.var(dpsi)) / m_**2
         ss_psi = float(np.sum((z * _tukey_w(z, c)) ** 2))
         cov = k**2 * (ss_psi * scale**2 / (n - p)) / m_**2 * np.linalg.inv(X.T @ X)
-        errs = np.asarray(np.sqrt(np.diag(cov)), dtype=float)
+        errs = np.asarray(np.sqrt(np.diag(basis @ cov @ basis.T)), dtype=float)
     w = _tukey_w(z, c)
     return {
-        "coefficients": beta,
+        "coefficients": basis @ beta,
+        # The same polynomial in u = (x - xCenter) / xScale: evaluate THIS form.
+        "xCenter": centre,
+        "xScale": half,
+        "coeffsScaled": beta,
         "errors": errs,
         "yFit": X @ beta,
         "residuals": r,
@@ -281,6 +292,6 @@ def bisquare_irls(
         "degree": int(degree),
         "iterations": it,
         "converged": converged,
-        "olsCoefficients": ols,
+        "olsCoefficients": basis @ ols,
         "nPoints": n,
     }
