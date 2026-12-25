@@ -16,7 +16,7 @@ const view = (doc: Document): Window => doc.defaultView ?? window;
 
 /** The plot window the text is in (its stage), else the viewport: the box and its button never leave it. */
 function windowOf(spec: InPlaceSpec, doc: Document): { left: number; top: number; width: number; height: number } {
-  const [cx, cy] = [spec.box.left + spec.box.width / 2, spec.box.top + spec.box.height / 2];
+  const [cx, cy] = spec.within ? [spec.within.x, spec.within.y] : [spec.box.left + spec.box.width / 2, spec.box.top + spec.box.height / 2];
   const at = typeof doc.elementFromPoint === "function" ? doc.elementFromPoint(cx, cy) : null;
   const host = at?.closest(".qzk-stage, .qzk-window");
   const r = host?.getBoundingClientRect();

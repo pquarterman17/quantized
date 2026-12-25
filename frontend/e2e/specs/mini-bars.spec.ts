@@ -207,6 +207,58 @@ test.describe("Mini-bars @core", () => {
     await expect(axisBar(page)).toBeVisible();
   });
 
+  test("with a bar up the plot keeps its own: the data cursor, a double-click, a right-click, a legend drag onto the bar, a click on empty plot", async ({ page }) => {
+    await open(page, "two-channel.csv");
+    await selectCurve(page);
+    const o = await box(over(page));
+    const onCurve = async () => {
+      await over(page).hover();
+      const pt = await box(page.locator(".qzk-stage .u-cursor-pt").first());
+      return { x: pt.x + pt.width / 2, y: pt.y + pt.height / 2 };
+    };
+
+    // The data cursor still follows the pointer.
+    await page.mouse.move(o.x + o.width * 0.7, o.y + o.height * 0.3);
+    await expect(page.locator(".qzk-stage .u-cursor-pt").first()).toBeVisible();
+
+    // A double-click on the curve opens its popup; closing it leaves the bar.
+    const at = await onCurve();
+    await page.mouse.dblclick(at.x, at.y);
+    await expect(page.getByRole("dialog", { name: "Format curves" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(curveBar(page)).toBeVisible();
+
+    // A right-click on the curve opens its menu; Escape closes the menu only.
+    await page.mouse.click(at.x, at.y, { button: "right" });
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect(curveBar(page)).toBeVisible();
+
+    // A legend row dragged and let go over the bar: the legend lands there, and the bar moves off it and stays off the curve.
+    const b = await box(curveBar(page));
+    const row = await box(page.locator(".qzk-stage .qzk-legend .it[data-channel='1'] .qzk-legend-label"));
+    await page.mouse.move(row.x + row.width / 2, row.y + row.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 10 });
+    await page.mouse.up();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { legendXY: unknown } } } }).__qz.useApp.getState().legendXY)).not.toBeNull();
+    await expect(curveBar(page)).toBeVisible();
+    await expect
+      .poll(async () => {
+        const [l, n] = [await box(page.locator(".qzk-stage .qzk-legend").first()), await box(curveBar(page))];
+        return l.x < n.x + n.width && l.x + l.width > n.x && l.y < n.y + n.height && l.y + l.height > n.y;
+      })
+      .toBe(false);
+    await expect.poll(() => covered(page).then((c) => c.hits)).toBe(0);
+    await shot(page, "curve-bar-legend-dropped");
+
+    // A click on empty plot closes the bar with the selection.
+    await page.mouse.click(o.x + o.width - 20, o.y + o.height * 0.5);
+    await expect(curveBar(page)).toHaveCount(0);
+  });
+
   test("two curves: Hide and Show, Fit takes this curve, and the bar goes with another tool", async ({ page }) => {
     await open(page, "two-channel.csv");
     await expect(async () => {

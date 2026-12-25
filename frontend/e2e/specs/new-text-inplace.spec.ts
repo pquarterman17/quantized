@@ -63,6 +63,22 @@ test.describe("New text typed in place @core", () => {
     await expect.poll(() => state(page).then((s) => s.notes)).toEqual([]);
   });
 
+  test("at the right edge of the graph the box and More… stay inside the graph", async ({ page }) => {
+    const o = await open(page);
+    await page.mouse.click(o.x + o.width - 10, o.y + o.height * 0.7, { button: "right" });
+    await page.getByRole("menuitem", { name: "Add text here" }).click();
+    await expect(box(page)).toBeFocused();
+    const stage = (await page.locator(".qzk-stage").first().boundingBox())!;
+    for (const part of [box(page), page.getByTestId("inplace-text-more")]) {
+      const b = (await part.boundingBox())!;
+      expect(b.x).toBeGreaterThanOrEqual(stage.x);
+      expect(b.x + b.width).toBeLessThanOrEqual(stage.x + stage.width);
+      expect(b.y).toBeGreaterThanOrEqual(stage.y);
+    }
+    await shot(page, "text-edge");
+    await page.keyboard.press("Escape");
+  });
+
   test("the text-box tool: a click opens the box there, a click elsewhere keeps the text", async ({ page }) => {
     const o = await open(page);
     await page.evaluate(() => (window as unknown as Qz).__qz.useApp.getState().setDrawShapeKind("textbox"));

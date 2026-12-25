@@ -722,3 +722,8 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   (`store/liveEditRun.ts`); a mini-bar beside a selected curve or axis (`Stage/minibar/`), placed off the object; new text
   is typed at the click. Decided on the way: where no free spot exists the bar goes over the title or the axis numbers, and
   a graph with no room shows none; More… on an empty text box opens the old dialog, which has the symbol palette.
+  Review (branch `claude/reviewed-redesign-format-minibars`): text typed at a click by the graph's edge now keeps its box
+  and More… inside that graph; a browser test holds the plot's own gestures with a bar up (data cursor, double-click,
+  right-click, legend drag onto the bar, click on empty plot). Known limits: on a graph full of curve the bar lies over
+  the X axis numbers, so that part of the axis is not draggable until Escape; a range typed end by end from automatic
+  is two view steps (each end is a completed edit).

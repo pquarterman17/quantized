@@ -30,6 +30,7 @@ export function typeNewText(at: TypeAt, label: string, opts: { size?: number; mo
       // A note is drawn right of its point, standing on it.
       box: { left: at.x + 6, top: at.y - height, width: 180, height },
       cover: { left: at.x, top: at.y, width: -4, height: -4 }, // nothing is drawn there yet: paint over nothing
+      within: at, // the box stands right of the click, which may be at the window's edge
       text: "",
       label,
       font: { size, family: getComputedStyle(focusedDoc().documentElement).getPropertyValue("--font-ui") || undefined },
