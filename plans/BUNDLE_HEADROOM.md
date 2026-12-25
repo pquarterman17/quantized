@@ -4402,6 +4402,19 @@ With the Action bar (#2052) merged: 812,401 B. Pin 820,862 -> 816,042. First use
   `lib/errorPairs.ts`. Both were on slice 43's list; their callers load on demand. Bodies moved verbatim.
 - Measured with the desktop saves (#2071) and the legends (#2080) merged: 796.9 -> 796.1 kB, 0.8 kB under the pin.
 
+### Slice 45 — lazy halves of 23 startup modules, 6.4 kB (2026-12-25)
+
+Functions that only lazy chunks call still sat in the startup chunk, because the
+bundler places code by module. Each moved to a sibling module that its old home
+re-exports with `export * from`, so no importer changed
+(`architecture.test.ts`, `REEXPORTED_LAZY_HALVES`, lists the pairs; the halves
+the bundler would otherwise keep are in `vite.config.ts`, `DECLARATIONS_ONLY`).
+The bodies of Data > Sort and Add column load on the pick. No pin change.
+794.4 -> 788.0 kB eager.
+
+To find more: walk the startup chunk's modules for top-level declarations that
+no startup code reaches.
+
 ## What this does NOT change
 
 Vendor is 26% and fixed. `useApp.ts` at 36.5 kB is the largest app module and

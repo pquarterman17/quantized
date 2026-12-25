@@ -78,6 +78,21 @@ const DECLARATIONS_ONLY = [
   "lib/axisDivideReserve.ts",
   "lib/clipboardExtras.ts",
   "lib/plotviewDecor.ts",
+  // The startup chunk's lazy halves (re-exported with `export * from`) that the bundler would otherwise keep.
+  "components/Stage/useDockClearanceHook.ts",
+  "components/Stage/useWindowSeriesCycle.ts",
+  "components/primitives/Badge.tsx",
+  "lib/axisFormatLazy.ts",
+  "lib/curveRowsGateSheet.ts",
+  "lib/errorRolesEffective.ts",
+  "lib/mapViewRead.ts",
+  "lib/quickfitSpec.ts",
+  "lib/richSpansAst.ts",
+  "lib/workspaceCodecReport.ts",
+  "store/computedColumnsData.ts",
+  "store/figureLifecycleDirty.ts",
+  "store/toolDockWindow.ts",
+  "store/windowDocumentsErrors.ts",
 ];
 const declarationsOnly = (id: string): boolean => DECLARATIONS_ONLY.some((p) => id.split("\\").join("/").endsWith(`/src/${p}`));
 
