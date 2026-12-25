@@ -23,7 +23,8 @@ def _data(*labels: str, unit: str = "emu") -> DataStruct:
 
 
 def test_a_matching_file_passes_at_the_recorded_width() -> None:
-    assert qz.check_input(_data("M", "extra"), EXPECTS).labels == ("M",)
+    with pytest.warns(UserWarning, match="left out"):
+        assert qz.check_input(_data("M", "extra"), EXPECTS).labels == ("M",)
 
 
 @pytest.mark.parametrize(("data", "why"), [(_data("T"), "needs M"), (_data("M", unit="K"), "K")])
@@ -33,4 +34,5 @@ def test_a_missing_column_or_another_unit_is_refused(data: DataStruct, why: str)
 
 
 def test_position_match_ignores_a_renamed_column() -> None:
-    assert qz.check_input(_data("renamed"), EXPECTS, match="position").n_channels == 1
+    with pytest.warns(UserWarning, match="by position"):
+        assert qz.check_input(_data("renamed"), EXPECTS, match="position").n_channels == 1

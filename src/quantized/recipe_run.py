@@ -244,9 +244,15 @@ def _input_refs(recipe: Recipe) -> tuple[set[int], bool]:
                 refs.add(n - 1)
         elif kind == "fit":
             refs.update(p[k] for k in ("xKey", "yKey") if isinstance(p.get(k), int))
+        elif kind == "correction":
+            chosen = (p.get("params") or {}).get("signalChannels")
+            if isinstance(chosen, list):
+                refs.update(c for c in chosen if isinstance(c, int))
         elif kind == "transform":
-            if isinstance(p.get("channels"), list):
-                refs.update(c for c in p["channels"] if isinstance(c, int))
+            args = p.get("args") if isinstance(p.get("args"), Mapping) else {}
+            named = [args.get(k) for k in ("magnitudeChannel", "phaseChannel")]
+            channels = p.get("channels") if isinstance(p.get("channels"), list) else []
+            refs.update(c for c in [*channels, *named] if isinstance(c, int))
             break  # later steps read its output
     return refs, adds
 

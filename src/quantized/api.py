@@ -57,6 +57,7 @@ is heavier than ``import quantized``; the FastAPI server never imports it.
 
 from __future__ import annotations
 
+import warnings
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -205,10 +206,13 @@ def check_input(
     recorded positions (``qz run``'s ``--match``; ``"position"`` compares units
     only). For a pipeline that adds
     columns, the result is as wide as the recording input."""
-    problems, _notes = input_check(dict(expects), data, match)
+    problems, notes = input_check(dict(expects), data, match)
     if problems:
         raise ValueError("input does not match the recorded pipeline: " + "; ".join(problems))
-    return conform_width(dict(expects), data)[0]
+    out, width_notes = conform_width(dict(expects), data)
+    for note in [*notes, *width_notes]:  # matched by position, columns left out: never silent
+        warnings.warn(note, stacklevel=2)
+    return out
 
 
 def read_workspace(path: str | Path) -> Workspace:
