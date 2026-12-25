@@ -69,6 +69,22 @@ export function magneticSeries(mags: MagKey[], z: ReturnType<typeof onUnion>, ac
   });
 }
 
+/** The best-fit angle on the turn its band is drawn on. A band near antiparallel runs past ±180 (a best fit of -179 is its
+ *  181), so each layer (a run of one angle) is moved by whole turns to within half a turn of the middle of the band's median
+ *  over that layer's depths. */
+function onBandTurn(z: readonly number[], angle: readonly (number | null)[], band: WsMagBand): (number | null)[] {
+  const out = [...angle];
+  for (let from = 0, to = 0; from < out.length; from = to) {
+    for (to = from + 1; to < out.length && angle[to] === angle[from]; to++);
+    const a = angle[from];
+    if (a == null) continue;
+    const inside = band.angle.median.filter((v, k): v is number => v != null && band.z[k] >= z[from] && band.z[k] <= z[to - 1]).sort((x, y) => x - y);
+    if (!inside.length) continue;
+    out.fill(a + 360 * Math.round((inside[Math.floor(inside.length / 2)] - a) / 360), from, to);
+  }
+  return out;
+}
+
 /** The magnetisation angle against depth, degrees from the guide field: one curve per stack, below the SLD plot. */
 export function anglePanel(input: WsPlotInput): PanelSpec | null {
   const mags = magneticKeys(input);
@@ -79,7 +95,7 @@ export function anglePanel(input: WsPlotInput): PanelSpec | null {
     const index = m.chips[1].index;
     if (m.band) addBand(acc.series, acc.cols, acc.looks, acc.bands, index, edges(z.x, m.band.z, m.band.angle));
     acc.series.push({ label: `angle ${[m.profile.set, m.profile.stack].filter(Boolean).join(" ")}`, unit: "°", kind: "line" });
-    acc.cols.push(onUnionOf(z.x, m.profile.z, m.profile.angle));
+    acc.cols.push(onUnionOf(z.x, m.profile.z, m.band ? onBandTurn(m.profile.z, m.profile.angle, m.band) : m.profile.angle));
     acc.looks.push({ index, ...(m.dash ? { dash: true } : {}) });
   });
   // The angle is blank outside the magnetic layers, and a plot trims its x range to where something is drawn. This plot shares

@@ -2,13 +2,14 @@
 // popup, the legend switch hides it, and the circle gives an outside legend the room it measures.
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Dataset } from "../../lib/types";
 import { useFigureDialog } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
 import FigureDialogs from "../overlays/figuredialogs/FigureDialogs";
 import PolarStage from "./PolarStage";
+import { preloadLegendMove } from "../../lib/legendMoveLoader";
 
 const st = () => useApp.getState();
 const ds: Dataset = {
@@ -33,6 +34,8 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
+
+beforeAll(async () => void (await preloadLegendMove())); // the legend fetches its box move when it mounts
 
 describe("polar legend on the stage", () => {
   it("lists every curve and goes with the legend switch", () => {

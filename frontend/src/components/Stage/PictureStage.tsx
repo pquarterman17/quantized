@@ -9,6 +9,7 @@ import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { useApp } from "../../store/useApp";
 import { drawPicture, type PictureInk } from "./pictureDraw";
 import { observeResize, pxRatioOf } from "../../lib/ownDocument";
+import { Button } from "../primitives/ButtonSelect";
 
 const actions = () => runLazy("Loading picture tools…", () => import("../../store/pictureActions"));
 
@@ -70,13 +71,13 @@ export default function PictureStage({ datasetId }: { datasetId: string }) {
         <span title={block.notes.join("; ")}>
           {block.width} × {block.height} px, true colour{reduced ? `, stored at ${block.shownWidth} × ${block.shownHeight}` : ""}
         </span>
-        <button type="button" className="qz-btn qz-ghost qz-sm" title="The value at each edge of the picture, and the axis titles" onClick={() => run((m) => m.askLimits(datasetId))}>Set X and Y…</button>
-        <button type="button" className="qz-btn qz-ghost qz-sm" aria-pressed={block.scaleBar !== undefined} aria-disabled={noBar && !block.scaleBar ? true : undefined} title={noBar ?? "A scale bar in the X unit"} onClick={() => run((m) => m.toggleScaleBar(datasetId))}>Scale bar</button>
+        <Button type="button" variant="ghost" size="sm" title="The value at each edge of the picture, and the axis titles" onClick={() => run((m) => m.askLimits(datasetId))}>Set X and Y…</Button>
+        <Button type="button" variant="ghost" size="sm" aria-pressed={block.scaleBar !== undefined} aria-disabled={noBar && !block.scaleBar ? true : undefined} title={noBar ?? "A scale bar in the X unit"} onClick={() => run((m) => m.toggleScaleBar(datasetId))}>Scale bar</Button>
         {block.scaleBar && noBar ? <span role="status" style={{ color: "var(--danger, #c0392b)" }}>{noBar}</span> : null}
-        <button type="button" className="qz-btn qz-ghost qz-sm" title="A text at a point of the picture" onClick={() => run((m) => m.askNote(datasetId))}>Add note…</button>
-        {block.texts?.length ? <button type="button" className="qz-btn qz-ghost qz-sm" title={`Remove the ${block.texts.length} note(s)`} onClick={() => run((m) => m.clearNotes(datasetId))}>Clear notes</button> : null}
-        <button type="button" className="qz-btn qz-ghost qz-sm" title="A new matrix of the picture's luminance" onClick={() => run((m) => m.greyMatrix(datasetId))}>Grey matrix</button>
-        <button type="button" className="qz-btn qz-ghost qz-sm" title="The figure as PNG, PDF or SVG" onClick={() => run((m) => m.exportPicture(datasetId))}>Export…</button>
+        <Button type="button" variant="ghost" size="sm" title="A text at a point of the picture" onClick={() => run((m) => m.askNote(datasetId))}>Add note…</Button>
+        {block.texts?.length ? <Button type="button" variant="ghost" size="sm" title={`Remove the ${block.texts.length} note(s)`} onClick={() => run((m) => m.clearNotes(datasetId))}>Clear notes</Button> : null}
+        <Button type="button" variant="ghost" size="sm" title="A new matrix of the picture's luminance" onClick={() => run((m) => m.greyMatrix(datasetId))}>Grey matrix</Button>
+        <Button type="button" variant="ghost" size="sm" title="The figure as PNG, PDF or SVG" onClick={() => run((m) => m.exportPicture(datasetId))}>Export…</Button>
       </div>
       <div ref={hostRef} style={{ position: "absolute", inset: 0, top: 30 }}>
         <canvas ref={canvasRef} role="img" aria-label={`Picture ${ds.name}`} style={{ width: "100%", height: "100%", display: "block" }} />

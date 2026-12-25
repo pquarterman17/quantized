@@ -79,7 +79,7 @@ export function WorkbenchActions({
     <div className="qz-dialog-actions">
       {onCancel && <Button onClick={onCancel}>{cancelLabel}</Button>}
       {children}
-      <Button variant="primary" disabled={Boolean(disabledReason) || busy} title={disabledReason || undefined} onClick={onCommit}>
+      <Button variant="primary" disabled={Boolean(disabledReason) || busy} disabledReason={disabledReason ?? (busy && "Still working; wait for it to finish.")} title={disabledReason || undefined} onClick={onCommit}>
         {busy ? busyLabel : commitLabel}
       </Button>
     </div>

@@ -10,7 +10,7 @@ import { listenForAppShortcuts } from "./lib/appShortcuts";
 import { accessMenuBar, MENUBAR_MNEMONICS } from "./lib/menubarAccess";
 import { cancelActiveGesture } from "./lib/gestureCancel";
 import { useEscapeSurface } from "./lib/escapeStack";
-import { isEditingTarget } from "./lib/editingTarget";
+import { isEditingTarget, isForeignControl } from "./lib/editingTarget";
 import { runImportEntry } from "./lib/importEntry";
 import { onLoadFailure, runLazy } from "./lib/runLazy";
 import { handleRepeatKey } from "./lib/repeatKeys";
@@ -73,7 +73,7 @@ export function useGlobalShortcuts(): void {
         e.preventDefault();
         // lib/deleteSelection resolves WHAT is deleted (a selected plot object, else the Library's datasets),
         // the same resolver Edit > Delete runs; the confirm/remove flow stays lib/datasetRemoval's.
-        originKey("delete");
+        originKey(isForeignControl(e.target) ? "delete-foreign" : "delete");
         return;
       }
       // Esc is not handled in this listener at all any more (P3.3 round 4).

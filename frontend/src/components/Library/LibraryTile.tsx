@@ -69,6 +69,10 @@ interface Props {
    *  and reading it here would add a file to the getState()-in-render
    *  ratchet's pinned file count. */
   onDelete: (node: LibraryNode) => void;
+  /** F2 on this tile. */
+  onRename: (node: LibraryNode) => void;
+  /** Ctrl/Cmd/Shift-click: add to or drop from the selection; never navigates. */
+  onToggleSelect: (node: LibraryNode, range: boolean) => void;
   onMoveFocus: (key: LibraryNodeKey, delta: number) => void;
 }
 
@@ -85,6 +89,8 @@ export default function LibraryTile({
   onFocus,
   onMenu,
   onDelete,
+  onRename,
+  onToggleSelect,
   onMoveFocus,
 }: Props) {
   const dnd = useTileDragDrop(node, dndContext);
@@ -107,8 +113,8 @@ export default function LibraryTile({
       // disjoint (drag-target props vs. click/keyboard), so this changes
       // nothing yet.
       {...dnd.rowProps}
-      onClick={() => onSelect(node)}
-      onDoubleClick={() => onOpen(node)}
+      onClick={(event) => (event.ctrlKey || event.metaKey || event.shiftKey ? onToggleSelect(node, event.shiftKey) : onSelect(node))}
+      onDoubleClick={(event) => { if (!(event.ctrlKey || event.metaKey || event.shiftKey)) onOpen(node); }}
       onFocus={() => onFocus(node.key)}
       onContextMenu={(event) => {
         event.preventDefault();
@@ -122,6 +128,9 @@ export default function LibraryTile({
         } else if (event.key === "Enter") {
           event.preventDefault();
           onOpen(node);
+        } else if (event.key === "F2") {
+          event.preventDefault();
+          onRename(node);
         } else if (isDeleteKey(event)) {
           event.preventDefault();
           onDelete(node);

@@ -26,6 +26,7 @@ import Card from "../primitives/Card";
 import ChannelsFilterBar from "./ChannelsFilterBar";
 import { pickSeriesYError } from "../../store/pickSeriesYError";
 import { useWaterfallReveal } from "./useWaterfallReveal";
+import { IconButton } from "../primitives/IconButton";
 
 /** Above this many columns the card switches to one compact line per channel. */
 const COMPACT_ABOVE = 12;
@@ -288,16 +289,14 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
               )}
               {compact ? roleSelect : axisSelect}
               {compact && (
-                <button
-                  type="button"
-                  className="qz-icon-btn"
-                  aria-label={`${lab} more options`}
+                <IconButton
+                  label={`${lab} more options`}
                   aria-expanded={expanded}
-                  title="Y axis, modeling type and error column"
+                  description="Y axis, modeling type and error column"
                   onClick={() => setOpen((o) => { const n = new Set(o); if (!n.delete(i)) n.add(i); return n; })}
                 >
                   ⋯
-                </button>
+                </IconButton>
               )}
             </div>
             {expanded && (

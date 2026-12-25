@@ -6,6 +6,7 @@ import { NumberField } from "../../primitives/NumberField";
 import { Select } from "../../primitives";
 import AnnotationLookFields from "./AnnotationLookFields";
 import PropertyNumberField from "./PropertyNumberField";
+import { Button } from "../../primitives/ButtonSelect";
 
 type Annotation = NonNullable<FigureOverrides["annotations"]>[number];
 type AnnotationFrame = NonNullable<Annotation["frame"]>;
@@ -138,8 +139,7 @@ export default function AnnotationEditor({
             onValue={(pad) => updateAnnotationFrame(index, { pad })}
           />
           <AnnotationLookFields annotation={annotation} index={index} update={(change) => updateAnnotation(index, change)} />
-          <button
-            className="qz-btn qz-ghost qz-sm"
+          <Button variant="ghost" size="sm"
             aria-label={`Remove annotation ${index + 1}`}
             title="Remove annotation"
             onClick={() =>
@@ -149,7 +149,7 @@ export default function AnnotationEditor({
             }
           >
             Remove
-          </button>
+          </Button>
         </div>
       ))}
       <NumberField
@@ -162,8 +162,7 @@ export default function AnnotationEditor({
       />
       <NumberField aria-label="new annotation x" value={annX} width={56} placeholder="x" onChange={setAnnX} />
       <NumberField aria-label="new annotation y" value={annY} width={56} placeholder="y" onChange={setAnnY} />
-      <button
-        className="qz-btn qz-sm"
+      <Button size="sm"
         disabled={
           !annText.trim() ||
           !annX.trim() ||
@@ -179,7 +178,7 @@ export default function AnnotationEditor({
         }}
       >
         + Add
-      </button>
+      </Button>
     </div>
   );
 }

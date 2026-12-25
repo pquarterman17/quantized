@@ -1,10 +1,11 @@
 # TAURI_NATIVE_BRIDGE_PLAN — native file/project bridge for the installed app
 
-**Status:** PRIORITY (owner, 2026-12-23): next after the 2026-12-23 numeric-correctness
-fixes. Closes PRIMARY_SOFTWARE_AUDIT_PLAN P1.1. Design verified by reading the repo;
-the design pass compiled and ran nothing. The design pass read a v0.39.0 checkout; the core premise (no bridge in
-the Tauri shell, `hasDesktopShell()` = `window.pywebview` present) was rechecked on v0.59.0, but PR 1 must re-read
-`src-tauri/src/main.rs` and the new `popout.rs` before any code. **[A]** marks an assumption to confirm during implementation.
+**Status:** CODE COMPLETE, MANUAL ACCEPTANCE OWED (2026-12-24). PR 1 to 6 merged in PR #2023, PR 7 in PR #2035.
+The owner acceptance checklist below has not been run on a packaged Windows release candidate, and `qz --desktop`
+has not been tried in a real window on Windows or macOS. Closes PRIMARY_SOFTWARE_AUDIT_PLAN P1.1 once accepted.
+Design history: priority set by the owner 2026-12-23; the design was verified by reading the repo (the design pass
+compiled and ran nothing, on a v0.39.0 checkout; the core premise was rechecked on v0.59.0). **[A]** marks an
+assumption made at design time.
 
 ## Problem
 
@@ -158,7 +159,7 @@ JS IPC, OS file associations / single instance, native file-drop paths.
   that cannot open and the causes of a failed write are each said as what they are.
   **Unverified until run by hand:** all of it in the packaged app and in a real `qz --desktop` window.
 
-- 2026-12-24 **PR 7** (`qz --desktop` on the routes, `js_api` removed, Python
+- 2026-12-24 **PR 7**, merged as PR #2035 (`qz --desktop` on the routes, `js_api` removed, Python
   close guard `desktop_close_guard.py` + `desktop_pywebview.py`,
   `routes/desktop_clipboard.py`; Linux shutdown fix `src-tauri/src/shutdown.rs`).
   Deviations: the reused-server window is opened with `?bridge=0` (the other
@@ -181,6 +182,17 @@ JS IPC, OS file associations / single instance, native file-drop paths.
   clipboard write through the route, how long WKWebView lets a dialog request
   stay open (it may cut it at 60 s; `js_api` had no limit), and the shell cookie
   there. Also unverified: the Linux Tauri shutdown on a real desktop.
+  Merged with it: only the `qz --desktop` window itself is a bridge client (any
+  other page on the same server is refused on the desktop routes), the close
+  prompt follows the "Warn before closing with unsaved changes" preference, and
+  the installed app's tray cannot bring the window back while it is closing.
+  The PR description records that no real pywebview window was exercised in
+  its review, so treat the Linux run above as an implementation-time check only.
+  The packaged Windows checklist ("Owner acceptance") is still to be run by the
+  owner; it does not cover `qz --desktop`, which needs its own Windows pass
+  (open, Save As, Ctrl+S, figure export, close with unsaved changes with all
+  three answers, close with the page frozen). PR #2040 (open, not merged)
+  repairs saving and project locks found by trying the packaged app.
 
 - 2026-12-23 **PR 6** (close guard: `close_guard.rs`, `close_flow.rs`,
   `routes/desktop_window.py`, `lib/closeGuard.ts`). Deviations: the routes are

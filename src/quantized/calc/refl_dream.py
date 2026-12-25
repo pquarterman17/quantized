@@ -73,6 +73,7 @@ from quantized.calc.refl_domain import moment_notes, sign_notes, swap_notes
 from quantized.calc.refl_domain_moment import moment_degeneracies, moment_factor_sign_notes
 from quantized.calc.refl_dream_bands import PERCENTILES, derived_posteriors, posterior_bands
 from quantized.calc.refl_dream_check import check_reproduces, finite, interval
+from quantized.calc.refl_dream_magnetic import angle_table_notes
 from quantized.calc.refl_fit import channel_model, channel_residuals
 from quantized.calc.refl_grad import exact_jacobian
 from quantized.calc.refl_graded import ReflStack, model_stack
@@ -430,6 +431,7 @@ def sample_reflectivity(
         warnings.append("the bounds, not the data, limit the 95% interval (it ends at a "
                         "bound, or spans most of the range; widen the bound, or fix or tie "
                         "the parameter) for: " + ", ".join(edge))
+    warnings.extend(angle_table_notes([params.names[i] for i in params.free], draws))
     out_params = [{"name": n, "tie": params.tie[i], **stats[params.root[i]]}
                   for i, n in enumerate(params.names) if params.root[i] in stats]
     out_params += derived_posteriors(params, kept.reshape(-1, n_free),

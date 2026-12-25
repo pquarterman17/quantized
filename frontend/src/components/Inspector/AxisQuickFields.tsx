@@ -17,6 +17,7 @@ import PageAxisGate from "./PageAxisGate";
 import { NumberField } from "../primitives/NumberField";
 import RichLabelInput from "../primitives/RichLabelInput";
 import { setAxisTitleText } from "../../store/axisTitleText";
+import { Button } from "../primitives/ButtonSelect";
 
 export const AXIS_NAMES: Record<AxisId, string> = { x: "X axis", y: "Y axis", y2: "Y2 (right) axis" };
 const SHORT: Record<AxisId, string> = { x: "X", y: "Y", y2: "Y2" };
@@ -101,9 +102,9 @@ export default function AxisQuickFields({ axis }: { axis: AxisId }) {
       <span className="qzk-field-lbl">Title</span>
       <RichLabelInput value={title} name={`Selected ${short} axis title`} placeholder="auto" onCommit={setTitle} />
       </PageAxisGate>
-      <button type="button" className="qz-btn" onClick={() => openFigureDialog({ kind: "axis", axis })}>
+      <Button type="button" onClick={() => openFigureDialog({ kind: "axis", axis })}>
         {AXIS_NAMES[axis]} settings…
-      </button>
+      </Button>
     </div>
   );
 }

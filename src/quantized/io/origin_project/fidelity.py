@@ -266,6 +266,8 @@ def _figure_fidelity(fig: dict[str, Any]) -> FigureFidelity:
         # frontend words it against the books that were actually imported.
         omissions.append("curve_sheet_mismatch")
     omissions.extend(_left_out_codes(_omitted_reasons(fig)))
+    if fig.get("second_y_unread"):  # opju_second_axis: attached curves, scale not read
+        omissions.append("second_axis_curves_drawn_on_first_scale")
     if fig.get("marker_encoding_not_decoded"):
         # bubble / colour-mapped scatter: X/Y drawn, size/colour map not
         # (`opju_layer_kind`)

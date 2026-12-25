@@ -5,6 +5,7 @@
 import type { AxisDraft } from "../../../lib/axisDialogModel";
 import { hasSeededRange } from "../../../lib/statPageAxes";
 import { useApp } from "../../../store/useApp";
+import { Button } from "../../primitives/ButtonSelect";
 
 interface Props {
   axis: "x" | "y" | "y2";
@@ -19,13 +20,13 @@ export default function AxisAutoRange({ axis, name, draft, set }: Props) {
   const on = !!draft.autoRange && draft.from.trim() === "" && draft.to.trim() === "";
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-      <button
-        type="button" className="qz-btn qz-sm" aria-label={`${name} Auto range`} aria-pressed={on}
+      <Button
+        type="button" size="sm" aria-label={`${name} Auto range`} aria-pressed={on}
         title="Scale this axis to its data: clears From and To and the range the imported page saved (Apply to take effect)"
         onClick={() => { set("from", ""); set("to", ""); set("autoRange", true); }}
       >
         Auto
-      </button>
+      </Button>
       {on && <span className="qzk-helptext" role="note" style={{ color: "var(--text-faint)" }}>The saved range is dropped when you press Apply.</span>}
     </div>
   );

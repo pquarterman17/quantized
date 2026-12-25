@@ -7,6 +7,10 @@ every Origin function and for most MATLAB-parity models. The Hysteresis
 models start from fixed defaults. Plugins can add more models
 (see [plugins.md](plugins.md)), and the equation builder covers anything else.
 
+The model picker shows each model's formula from
+`calc/fit_model_formulas.py`; a new model needs an entry there (a test checks
+it against the model).
+
 There are two families:
 
 - **MATLAB-parity models.** These are ported from `quantized_matlab`'s

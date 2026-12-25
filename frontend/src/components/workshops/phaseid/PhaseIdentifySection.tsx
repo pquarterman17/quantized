@@ -24,7 +24,8 @@ export default function PhaseIdentifySection() {
       <CandidateInputs p={p} />
       <MatchInputs p={p} />
       <div className="qz-phid-actions">
-        <Button variant={canAccept && !answer.savedId ? "default" : "primary"} disabled={!!p.problem || p.busy !== null} title={p.problem ?? undefined}
+        {/* Not `loading`: it hides the label, which names the running stage. */}
+        <Button variant={canAccept && !answer.savedId ? "default" : "primary"} disabled={!!p.problem || p.busy !== null} disabledReason={p.problem} aria-busy={p.busy === "finding" || p.busy === "matching"}
           onClick={() => { reveal.arm(); void p.identify(); }}>
           {p.busy ? BUSY[p.busy] : "Identify phases"}
         </Button>
@@ -36,7 +37,7 @@ export default function PhaseIdentifySection() {
           <PhaseIdResults answer={answer}>
             {canAccept && (
               <div className="qz-phid-actions">
-                <Button variant="primary" disabled={p.busy !== null || answer.savedId !== null} onClick={() => void p.accept()}>
+                <Button variant="primary" disabledReason={answer.savedId ? "Already saved in the Library." : p.busy !== null && "Wait for the running step to finish."} aria-busy={p.busy === "saving"} onClick={() => void p.accept()}>
                   {answer.savedId ? "Accepted" : p.busy === "saving" ? "Saving…" : "Accept"}
                 </Button>
                 <span className="qzk-ds-meta">{answer.savedId ? "Saved in the Library; the peaks are labeled." : "Labels the peaks and saves the result in the Library."}</span>

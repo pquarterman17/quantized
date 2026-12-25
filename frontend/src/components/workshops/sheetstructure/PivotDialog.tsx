@@ -15,6 +15,7 @@ import { useApp } from "../../../store/useApp";
 import ToolWindowFrame from "../../overlays/ToolWindowFrame";
 import RowsLeftOutLines from "../analysisselection/RowsLeftOutLines";
 import "./sheetStructure.css";
+import { Button } from "../../primitives/ButtonSelect";
 
 type Mode = "wide" | "long";
 const NO_LABELS: string[] = [];
@@ -148,12 +149,12 @@ export default function PivotDialog({ datasetId, onClose }: { datasetId: string;
           </p>
         )}
         <div className="qzk-ss-row">
-          <button className="qz-btn qz-primary" disabled={!preview || "error" in preview} onClick={apply}>
+          <Button variant="primary" disabled={!preview || "error" in preview} disabledReason={!preview ? "Choose the columns to pivot." : "error" in preview && preview.error} onClick={apply}>
             Create worksheet
-          </button>
-          <button className="qz-btn" onClick={onClose}>
+          </Button>
+          <Button onClick={onClose}>
             Close
-          </button>
+          </Button>
         </div>
       </div>
     </ToolWindowFrame>

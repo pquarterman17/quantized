@@ -82,7 +82,7 @@ function SansPanelBody() {
           <SansSettings s={s} />
           <AnalysisRangeSection toolId="sans" active={s.active} noun="Q range" xOnly testId="sans-range"
             xName={columnName(s.active, s.picks.q)} dragDisabled={plotXMismatch(s.active, s.picks.q, plotX)} />
-          <Button variant="primary" size="sm" style={{ marginTop: 10 }} disabled={s.busy} onClick={() => void s.compute()}>
+          <Button variant="primary" size="sm" style={{ marginTop: 10 }} disabled={s.busy} disabledReason={s.busy && "Still working; wait for it to finish."} onClick={() => void s.compute()}>
             {s.busy ? "Working…" : "Run"}
           </Button>
           {s.error && (

@@ -15,6 +15,7 @@ export function PlacementSelect({ id, value, onChange }: { id: string; value: Pa
   return (
     <Select
       id={id}
+      aria-label="Placement"
       options={[{ value: "grid", label: "grid" }, { value: "free", label: "free (each panel at its own place)" }]}
       value={value}
       onChange={(e) => onChange(e.target.value as PagePlacement)}

@@ -28,6 +28,7 @@ import FigureHint from "./FigureHint";
 import { WORKBOOK_DND } from "./dnd";
 import { openLibraryNode } from "./libraryOpen";
 import { LIBRARY_NODE_GLYPH, LIBRARY_NODE_LABEL } from "./nodeIcons";
+import { useRenameRequest } from "../../lib/renameActive";
 import { buildWorkbookRowMenu } from "./workbookRowMenu";
 import { isContextMenuKeyEvent } from "../../lib/contextActions";
 import type { LibraryNode } from "../../lib/libraryHierarchy";
@@ -61,6 +62,7 @@ export default function WorkbookRow({ node, depth, expanded, hasChildren, onFocu
     if (rename != null) renameWorkbook(workbook.id, rename);
     setRename(null);
   };
+  useRenameRequest(node.key, () => setRename(workbook.name));
   const select = () => useApp.getState().setLibrarySelection({ kind: "workbook", id: workbook.id });
 
   const onKeyDown = (e: React.KeyboardEvent) => {
