@@ -29,6 +29,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- Pixel extraction across maps in different units (V and mV, um and nm) put them in one column under the first map's unit. It is now refused; the API takes allow_mismatch.
 - Gap masking: a complete image with pixels much longer than wide lost up to 60 % of its cells.
 - Small-angle model fit with a contrast given by hand: the automatic start scale ignored it and the fit could settle far from the answer (radius 220 instead of 100 Å) with no warning.
 - Small-angle model fit with an error column: points at or below zero were silently dropped, which biased the background upwards (0.013 instead of 0 on a background-subtracted sphere). They are now fitted; without errors they are still left out, with a warning that counts them.

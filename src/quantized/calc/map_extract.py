@@ -58,13 +58,24 @@ def bilinear_at(g: MapGrid, x: float, y: float) -> tuple[float, float, float, fl
 
 
 def extract_pixel(
-    maps: Sequence[tuple[str, MapGrid]], x: float, y: float
+    maps: Sequence[tuple[str, MapGrid]], x: float, y: float, *, allow_mismatch: bool = False
 ) -> DataStruct:
     """One row per map: the value at ``(x, y)`` (see the module docstring)."""
     if not maps:
         raise ValueError("choose at least one map")
     if not (np.isfinite(x) and np.isfinite(y)):
         raise ValueError("the location must be two finite numbers")
+    if not allow_mismatch:
+        head, a = maps[0]
+        for name, g in maps[1:]:
+            # a blank unit is unknown (a formula result), not a different one
+            pairs = ((g.x_unit, a.x_unit), (g.y_unit, a.y_unit), (g.z_unit, a.z_unit))
+            if any(u and v and u != v for u, v in pairs):
+                raise ValueError(
+                    f"map {name!r} is in X [{g.x_unit}], Y [{g.y_unit}], values [{g.z_unit}] "
+                    f"but {head!r} is in [{a.x_unit}], [{a.y_unit}], [{a.z_unit}]; one column "
+                    "and one location cannot hold both. Convert them to the same units first"
+                )
     rows: list[list[float]] = []
     notes: list[str] = []
     names: list[str] = []
