@@ -48,6 +48,11 @@ GRID = 24  # candidate breakpoints per free breakpoint (coarse global search)
 REFINE_STARTS = 5
 _MIN_SEG = 2  # at least this many points between neighbouring breakpoints / ends
 
+_EMPTY_SEG = (
+    f"a segment would hold fewer than {_MIN_SEG} distinct x values: "
+    "use fewer breakpoints or move the fixed ones"
+)
+
 F64 = NDArray[np.float64]
 
 
@@ -69,8 +74,14 @@ def _candidates(x: F64) -> F64:
     if inner.size > GRID:
         idx = np.unique(np.linspace(0, inner.size - 1, GRID).round().astype(int))
         inner = inner[idx]
-    # Midpoints between data keep the start strictly inside the smooth region.
     return np.asarray(inner, dtype=float)
+
+
+def _admissible(ux: F64, psi: ArrayLike) -> bool:
+    """Every segment holds at least ``_MIN_SEG`` distinct x values (ends count)."""
+    edges = np.concatenate([[ux[0]], np.sort(np.asarray(psi, dtype=float)), [ux[-1]]])
+    held = np.searchsorted(ux, edges[1:] + 1e-9, "right") - np.searchsorted(ux, edges[:-1] - 1e-9)
+    return bool(np.all(held >= _MIN_SEG))
 
 
 def _full(x: F64, y: F64, fixed: F64, free: Sequence[float]) -> tuple[F64, F64]:
@@ -147,7 +158,10 @@ def piecewise_fit(
     cy, sy = float(np.median(yv)), float(np.max(np.abs(yv - np.median(yv)))) or 1.0
     xv, yv, fixed = (xv - cx) / hx, (yv - cy) / sy, (fixed - cx) / hx
 
+    ux = np.unique(xv)
     if k_free == 0:
+        if not _admissible(ux, fixed):
+            raise ValueError(_EMPTY_SEG)
         beta, psi = _full(xv, yv, fixed, [])
         free_psi: F64 = np.empty(0)
     else:
@@ -157,18 +171,21 @@ def piecewise_fit(
         scored: list[tuple[float, tuple[float, ...]]] = []
         for combo in itertools.combinations(cand.tolist(), k_free):
             allpsi = np.sort(np.concatenate([fixed, np.asarray(combo)]))
-            if np.any(np.diff(allpsi) <= 0):
+            if np.any(np.diff(allpsi) <= 0) or not _admissible(ux, allpsi):
                 continue
             scored.append((_rss_for(xv, yv, np.concatenate([fixed, combo])), combo))
         if not scored:
-            raise ValueError("no admissible breakpoint placement on the grid")
+            raise ValueError(_EMPTY_SEG)
         scored.sort(key=lambda t: t[0])
-        best: tuple[float, F64] | None = None
+        # The refinement is free to empty a segment (its slope would then rest on
+        # no data), so only admissible solutions compete, with the best grid one.
+        beta0, _ = _full(xv, yv, fixed, scored[0][1])
+        best: tuple[float, F64] = (scored[0][0], np.concatenate([beta0, scored[0][1]]))
         for _, combo in scored[:REFINE_STARTS]:
             cand_fit = _refine(xv, yv, fixed, combo)
-            if best is None or cand_fit[0] < best[0]:
+            refined = np.concatenate([fixed, cand_fit[1][2 + k :]])
+            if cand_fit[0] < best[0] and _admissible(ux, refined):
                 best = cand_fit
-        assert best is not None
         z = best[1]
         n_beta = 2 + k
         beta, free_psi = z[:n_beta], z[n_beta:]

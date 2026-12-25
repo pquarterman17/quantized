@@ -170,3 +170,21 @@ def test_measured_resolution_does_not_shift_the_peak(centre: float) -> None:
     out = convolve_model(_gauss, x, [1.0, 4.2, 0.8], resolution=res)
     # A symmetric profile keeps the peak's centroid wherever its own centre is.
     assert float((out * x).sum() / out.sum()) == pytest.approx(4.2, abs=5e-5)
+
+
+def test_piecewise_never_reports_a_segment_without_data() -> None:
+    rng = np.random.default_rng(5)
+    for i in range(30):
+        k, n = 1 + i % 3, int(rng.integers(12, 40))
+        x = np.sort(rng.uniform(0, 10, n))
+        y = rng.normal(size=n) + rng.choice([0, 1]) * x
+        got = piecewise_fit(x, y, k)
+        for seg in got["slopes"]:
+            held = int(np.sum((x >= seg["xStart"] - 1e-8) & (x <= seg["xEnd"] + 1e-8)))
+            assert held >= 2, (i, seg)
+
+
+def test_piecewise_refuses_fixed_breakpoints_with_no_data_between_them() -> None:
+    x = np.linspace(0.0, 10.0, 21)  # nothing strictly between 5.2 and 5.4
+    with pytest.raises(ValueError, match="fewer than 2 distinct x"):
+        piecewise_fit(x, x, 2, [5.2, 5.4])
