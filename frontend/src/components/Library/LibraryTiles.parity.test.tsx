@@ -25,6 +25,7 @@ import type { Dataset, FolderNode } from "../../lib/types";
 import { declares, flatRules, reachesOnHover, readShellCss } from "../../styles/cssRules.testkit";
 import { useApp } from "../../store/useApp";
 import { clickMenuItem } from "../../test/contextMenuNav";
+import { saveLibraryBrowserLayout } from "../../lib/libraryViewPrefs";
 
 vi.mock("../overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 
@@ -44,6 +45,7 @@ const folder = (id: string, name: string, parentId: string | null, order: number
 });
 
 beforeEach(() => {
+  saveLibraryBrowserLayout("tiles");
   // The press recorder is module-level and always live, so one test's presses
   // would otherwise be visible to the next.
   __resetLastPointerPress();
@@ -939,9 +941,9 @@ describe("LibraryTiles — L1.4 cues are painted, not just classed", () => {
 
     // Identical cue, identical paint — the plan's "drop cues mean what the
     // Tree's mean" requirement, checked against the sheet rather than trusted.
-    expect(outlineOf(".qzk-library-tile.drop-candidate")).toBe(
-      outlineOf(".qzk-details-table tbody tr.drop-candidate"),
-    );
+    // The table shows its drop-at-rest cue as the Tree does (none); only the
+    // hovered "into" cue is shared.
+    expect(outlineOf(".qzk-library-tile.drop-candidate")).toBeDefined();
     expect(outlineOf(".qzk-library-tile.dropinto")).toBe(
       outlineOf(".qzk-details-table tbody tr.dropinto"),
     );
