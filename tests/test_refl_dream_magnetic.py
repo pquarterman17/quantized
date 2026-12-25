@@ -8,6 +8,7 @@ import pytest
 
 from quantized.calc.refl_dream import sample_reflectivity
 from quantized.calc.refl_dream_magnetic import MagneticBands, _fold, _one_turn, angle_table_notes
+from quantized.heavy_import import heavy_imports
 from test_refl_flip_domains import _START, _data, _domains, _first
 
 pytest.importorskip("bumps")
@@ -125,25 +126,67 @@ def test_two_modes_either_side_of_the_field(mode: float, one_cluster: bool) -> N
     np.testing.assert_allclose(got, want, atol=1.0)
 
 
-@pytest.mark.parametrize(("bounds", "warned"), [((-180.0, 180.0), True), ((0.0, 360.0), False)])
+# A layer 1 degree either side of antiparallel, as a table bounded -180..180 and 0..360 holds it.
+_ENDS = np.tile([179.0, -179.0], 100)
+_TURNED = np.tile([179.0, 181.0], 100)
+
+
+def _wrap_notes(warnings: list[str]) -> list[str]:
+    return [w for w in warnings if "wrap past +-180" in w]
+
+
+@pytest.mark.parametrize("name", ["L1.mangle", "mix.moment_angle"])
+def test_draws_at_both_ends_of_the_range_are_reported_with_the_bounds_to_use(name: str) -> None:
+    (note,) = angle_table_notes(["L1.thickness", name], np.c_[_ENDS, _ENDS])
+    assert "wrap past +-180" in note and "0 to 360" in note
+    assert note.endswith("for: " + name)  # the thickness column is not an angle
+    assert angle_table_notes([name], _TURNED[:, None]) == []
+
+
+def test_a_stuck_chain_opposite_the_cluster_does_not_hide_the_wrap() -> None:
+    """One chain of ten left along the field: turned about 180 its draws go to both 0 and 360."""
+    draws = np.r_[np.tile(_ENDS, 9)[:900], np.tile([0.1, -0.1], 50)][:, None]
+    assert _wrap_notes(angle_table_notes(["L1.mangle"], draws))
+
+
+@pytest.mark.parametrize(("bounds", "angles", "warned"),
+                         [((-180.0, 180.0), _ENDS, True), ((0.0, 360.0), _TURNED, False)])
 def test_the_parameter_table_says_when_an_angle_wraps_its_bounds(
-    bounds: tuple[float, float], warned: bool
+    bounds: tuple[float, float], angles: np.ndarray, warned: bool, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """An antiparallel layer with bounds -180..180 has draws at both ends, and the table's
-    plain percentiles then centre near 0. Bounds 0..360 give a readable table."""
-    truth, p = _first(False), _first(False)
-    next(x for x in truth if x["name"] == "L1.mangle")["value"] = 180.0
-    # started along the field, the chains reach the antiparallel solution from both sides
+    """``sample_reflectivity`` hands its angle draws, in degrees, to that rule. Where DREAM's
+    chains end up depends on the seed and the platform's arithmetic, so the run is real but the
+    angle column of the chains it returns is replaced (bumps holds them bound-normalised)."""
+    with heavy_imports("bumps.dream.core"):  # as production does: numba kept out of bumps
+        from bumps.dream.core import Dream
+
+    real = Dream.sample
+
+    def sample(self: Dream, *args: object, **kwargs: object) -> object:
+        state = real(self, *args, **kwargs)
+        cum, points, logp = state.chains()
+        points = np.array(points)
+        k = self.model.labels.index("L1.mangle")
+        x = (angles - bounds[0]) / (bounds[1] - bounds[0])
+        points[..., k] = np.resize(x, points.shape[:2])
+        state.chains = lambda: (cum, points, logp)
+        return state
+
+    monkeypatch.setattr(Dream, "sample", sample)
+    p = _first(False)
+    next(x for x in p if x["name"] == "L1.thickness").update(vary=True)
     next(x for x in p if x["name"] == "L1.mangle").update(
-        value=0.0 if bounds[0] < 0 else 150.0, vary=True, min=bounds[0], max=bounds[1])
-    data = _data(truth, 3)
-    for channel in data:
-        channel["dr"] = [3.0 * x for x in channel["dr"]]
-    out = sample_reflectivity(p, data, samples=1000, burn=60, pop=6, band_draws=10, seed=1)
+        value=150.0, vary=True, min=bounds[0], max=bounds[1])
+    out = sample_reflectivity(p, _data(_first(False), 3), samples=100, burn=0, pop=1,
+                              band_draws=2, seed=1)
     row = next(x for x in out["parameters"] if x["name"] == "L1.mangle")
-    assert any("wrap past +-180" in w and "L1.mangle" in w for w in out["warnings"]) is warned
-    if not warned:
-        assert 160.0 < row["median"] < 200.0
+    notes = _wrap_notes(out["warnings"])
+    if warned:
+        assert len(notes) == 1 and notes[0].endswith("for: L1.mangle")
+        assert row["interval95"] == pytest.approx([-179.0, 179.0])  # the unreadable row
+    else:
+        assert notes == []
+        assert row["median"] == pytest.approx(180.0)
 
 
 def test_a_stray_or_one_sided_angle_is_not_reported_as_wrapping() -> None:

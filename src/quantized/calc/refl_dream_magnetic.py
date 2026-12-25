@@ -77,9 +77,11 @@ def angle_table_notes(names: list[str], draws: NDArray[np.float64]) -> list[str]
     for name, col in zip(names, draws.T, strict=True):
         if not name.endswith((".mangle", "mix.moment_angle")):
             continue
-        plain = np.ptp(np.percentile(col, (2.5, 97.5)))
-        turned = np.ptp(np.percentile(_one_turn(col[:, None]), (2.5, 97.5)))
-        if plain - turned > 1.0:  # degrees; a stray draw moves the width far less
+        turned = _one_turn(col[:, None])
+        # Degrees; a stray draw moves a width far less. The central 68% too: draws opposite
+        # the cluster (a stuck chain) turn to both ends of it and keep the 95% width.
+        if any(np.ptp(np.percentile(col, q)) - np.ptp(np.percentile(turned, q)) > 1.0
+               for q in ((2.5, 97.5), (16.0, 84.0))):
             wrapped.append(name)
     if not wrapped:
         return []
