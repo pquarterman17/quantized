@@ -5,6 +5,7 @@ import type { MoreLegend } from "./moreLegends";
 import { originLegendBoxes } from "./originLegendBoxes";
 import { originLegendOrder } from "./originLegendOrder";
 import type { OriginFigure } from "./originFigureTypes";
+import { plotTitlePx } from "./originStatText";
 
 /** Fraction of `v` along [lo, hi], in log10 space on a log axis (the same
  *  model the backend used to decode the position — see annotation_marks.py).
@@ -71,11 +72,13 @@ export function originLegendFrameXY(
  *  `set({...})` in place of the bare `legendPos` conditional — one call site
  *  per apply branch, so the coupled legend fields never drift apart. */
 export function originLegendState(
-  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title" | "show_legend" | "legend_boxes" | "legend_order">,
+  fig: Parameters<typeof originLegendPos>[0] & Pick<OriginFigure, "legend_title" | "plot_title" | "text_pt" | "show_legend" | "legend_boxes" | "legend_order">,
   curveChannels?: Record<number, number>,
 ): {
   /** The decoded plot title (F-141), "" when the file proves none: always present, like the fields below. */
   plotTitle: string;
+  /** The title's size, only where the file states one (the apply starts from the default view: `originApplyReset`). */
+  titleFont?: { size: number };
   showLegend: boolean;
   legendPos?: "ne" | "nw" | "se" | "sw";
   legendTitle: string | null;
@@ -85,11 +88,13 @@ export function originLegendState(
   legendLook: LegendLook | undefined;
   moreLegends: MoreLegend[] | undefined;
 } {
+  const size = plotTitlePx(fig);
   const pos = originLegendPos(fig);
   const boxes = originLegendBoxes(fig, curveChannels, originLegendFrameXY);
   const rows = originLegendOrder(fig, curveChannels); // the text's own row order (F-872)
   return {
     plotTitle: fig.plot_title ?? "",
+    ...(size ? { titleFont: { size } } : {}),
     showLegend: fig.show_legend !== false, // a page Origin draws no legend on (F-149) hides it; else shown, clearing a stale hide
     ...(pos ? { legendPos: pos } : {}),
     legendTitle: fig.legend_title ? fig.legend_title : null,
