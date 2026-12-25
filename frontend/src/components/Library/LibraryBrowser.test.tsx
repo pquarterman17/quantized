@@ -85,6 +85,21 @@ describe("Library browser table", () => {
     expect(useLibraryBrowser.getState().open).toBe(false);
   });
 
+  it("choosing Table keeps a filter; choosing Tiles clears it, because tiles show one location", () => {
+    render(<LibraryWorkspace />);
+    const filter = screen.getByLabelText("Filter Library browser") as HTMLInputElement;
+    fireEvent.change(filter, { target: { value: "b.csv" } });
+    fireEvent.change(screen.getByLabelText("Show kind"), { target: { value: "data" } });
+    fireEvent.click(screen.getByRole("button", { name: "Table" }));
+    expect(filter.value).toBe("b.csv");
+    expect((screen.getByLabelText("Show kind") as HTMLSelectElement).value).toBe("data");
+    expect(document.querySelectorAll("tr[data-ds-id]")).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "Tiles" }));
+    expect(filter.value).toBe("");
+    expect((screen.getByLabelText("Show kind") as HTMLSelectElement).value).toBe("all");
+    expect(screen.getByRole("button", { name: "Tiles" })).toHaveAttribute("aria-pressed", "true");
+  });
+
   it("rows drag whole, and a sorted table offers no reorder", () => {
     render(<LibraryWorkspace />);
     expect(sheetRow("a")).toHaveAttribute("draggable", "true");

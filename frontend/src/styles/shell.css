@@ -374,6 +374,12 @@ body {
    its cell at the default 210px panel. Narrow containers get a compact glyph;
    ≥300px containers get the full text. The accessible name is always on the
    button itself. */
+/* The browser's Name column: fixed layout sizes columns from the header row, so
+   the width goes on the th. Narrow (both side panels docked) it takes the room
+   the hidden columns gave up, or every name is cut to a few letters. */
+@container (min-width: 300px) {
+  .qzk-library-workspace .qzk-details-table th:first-child { width: 42%; }
+}
 @container (min-width: 680px) {
   .qzk-library-workspace .qzk-details-table th:first-child { width: 26%; }
 }

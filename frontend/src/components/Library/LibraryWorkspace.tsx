@@ -63,6 +63,8 @@ export default function LibraryWorkspace({ onClose }: { onClose?: () => void }) 
   const pick = (next: LibraryBrowserLayout): void => {
     saveLibraryBrowserLayout(next);
     setLayout(next);
+    // Tiles show one location, so they drop a filter; the table keeps it.
+    if (next === "table") return;
     setQuery("");
     setKind("all");
   };
