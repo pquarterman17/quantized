@@ -38,7 +38,7 @@ from quantized.server_ports import url_host
 __all__ = ["CONVERT_PATH", "gui_command", "prepare_prefill"]
 
 CONVERT_PATH = "/convert"
-_WINDOW = {"title": "Quick Convert", "width": 820, "height": 700}
+_WINDOW = {"title": "Convert files", "width": 820, "height": 700}
 
 
 def prepare_prefill(files: list[Path], environ: dict[str, str] | None = None) -> list[str]:
@@ -90,7 +90,7 @@ def gui_command(
     os.environ.setdefault("QZ_AUTO_SHUTDOWN", "1")  # before quantized.app reads it
     url = launch_url(f"http://{url_host(host)}:{resolved}", token, CONVERT_PATH)
     _open_when_healthy(url, host, resolved)
-    print(f"[qz] quick convert -> {url}   (closing the tab stops it)")
+    print(f"[qz] convert files -> {url}   (closing the tab stops it)")
     import uvicorn  # noqa: PLC0415
 
     uvicorn.run("quantized.app:app", host=host, port=resolved, log_level="warning")

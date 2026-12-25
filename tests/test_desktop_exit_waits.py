@@ -234,9 +234,9 @@ def test_every_job_a_route_queues_has_a_name_for_the_close_prompt() -> None:
 def test_the_job_list_says_what_each_job_is_and_how_far() -> None:
     from quantized.jobs import Job
 
-    job = Job(id="c", label="Quick Convert", total=40, unit="files", status="running")
+    job = Job(id="c", label="Convert files", total=40, unit="files", status="running")
     snap = job.snapshot()
-    assert (snap["label"], snap["total"], snap["unit"]) == ("Quick Convert", 40, "files")
+    assert (snap["label"], snap["total"], snap["unit"]) == ("Convert files", 40, "files")
     assert "label" not in Job(id="x").snapshot()
 
 
