@@ -116,6 +116,14 @@ describe("Legend dialog", () => {
     expect(st().history).toHaveLength(1);
   });
 
+  it("Reset position returns a hand-placed legend to the automatic place it had", () => {
+    useApp.setState({ legendXY: [0.9, 0.1, 1, 0], legendPos: "auto" });
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Reset position" }));
+    expect(st().legendXY).toBeNull();
+    expect(st().legendPos).toBe("auto");
+  });
+
   it("Reset position clears a frame anchor, falling back to the pinned corner", () => {
     useApp.setState({ legendFrameXY: [0.2, 0.8], legendXY: null, legendPos: "sw" });
     open();

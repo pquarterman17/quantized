@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { SpatialPanel } from "../../lib/multipanel";
-import { framedBandPlanFor } from "./spatialFrameFit";
+import { framedBandPlanFor, placeFramedPanels } from "./spatialFrameFit";
 
 const panel = (row: number, gap: number, xLim: [number, number] = [0, 1]) =>
   ({ row, col: 0, xLim, pageRect: { left: 0.1, top: 0.05 + row * (0.27 + gap), width: 0.8, height: 0.27 }, pageAspect: 4 / 3 }) as unknown as SpatialPanel;
@@ -27,5 +27,15 @@ describe("framedBandPlanFor: gaps too narrow for the X numbers", () => {
   });
   it("wide gaps need no plan", () => {
     expect(plan([0, 1].map((r) => panel(r, 0.2)))).toBeNull();
+  });
+});
+
+// round three, finding 7: a top inset of 0 clipped away the whole legend standing above a panel cut at the page's edge
+describe("placeFramedPanels: a panel cut at the page edge", () => {
+  it("cuts only the right and bottom, never what stands above", () => {
+    const div = document.createElement("div");
+    const past = { ...panel(0, 0.02), pageRect: { left: 0.5, top: 0.2, width: 0.6, height: 0.6 } } as SpatialPanel;
+    placeFramedPanels(900, 700, [past], "page", null, [div], [{ setSize: () => {}, root: div, over: div } as never]);
+    expect(div.style.clipPath).toMatch(/^inset\(-9999px [\d.]+px [\d.]+px -9999px\)$/);
   });
 });

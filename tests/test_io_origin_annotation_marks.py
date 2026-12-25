@@ -602,8 +602,7 @@ def test_realdata_the_panel_letter_stands_alone() -> None:
     if not path.is_file():
         pytest.skip("hc2convert.opj not in the corpus")
     figs = [f for f in extract_figures(path.read_bytes()) if f["name"] == "Graph34"]
-    assert [m["text"] for f in figs for m in f["annotation_marks"] if "(" in m["text"]] == [
-        "(a)",
-        "(b)",
-    ]
+    # outside every frame: a label of its own panel (F-1608), no longer a mark in the plot
+    letters = [[n["text"] for n in f.get("page_notes", [])] for f in figs]
+    assert letters == [["(a)"], ["(b)"]]
     assert not [a for f in figs for a in f["annotations"] if '="' in a]

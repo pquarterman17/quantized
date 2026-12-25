@@ -63,6 +63,8 @@ from quantized.calc.figure_legend_order import (
     preset_legend_kwargs,
     tag_series_slots,
 )
+from quantized.calc.figure_legend_placed import room_for_placed
+from quantized.calc.figure_legend_seat import seat_row_legend, span_row
 from quantized.calc.figure_marks import BREAK_MARKS_NOT_DRAWN, warn_marks_not_drawn
 from quantized.calc.figure_overlay_scale import tag_overlay
 from quantized.calc.figure_overrides import (
@@ -348,6 +350,8 @@ def render_breaks_impl(
             style_legend(drawn, fonts)
             if drawn is not None and (legend_ov or {}).get("loc") in (None, "auto"):
                 drawn._qz_app_placed = True  # the app's corner, not the user's
+            if getattr(drawn, "_qz_above", None) is not None:
+                span_row(drawn, axes)
     mark_break_row(fig, axes)  # a table beside the row narrows every segment in proportion
     draw_panel_layers(axes, ov)  # layers on the segments they name (calc.figure_panel_layers)
     # Page setup margins (calc.figure_layout): a broken figure never laid
@@ -355,6 +359,10 @@ def render_breaks_impl(
     apply_figure_layout(fig, ov, default_tight=False)
     if not ov.get("margins"):
         reserve_title_room(fig, sup, fonts)  # a big plot title shrinks the plot, never overlaps it
+    if not ov.get("margins") and room_for_placed(fig, axes[-1].get_legend(), x_title):
+        clear_seam_labels(fig, axes)  # the row is narrower than when its numbers were chosen
     keep_ylabel_clear(fig, axes[0].yaxis.label, sup)  # a gap under the plot title
     keep_xlabel_clear(fig, axes, x_title)  # a title over the tick labels is raised clear of them
+    # a legend above the whole row, once the row is where it stays: its floors are measured there
+    seat_row_legend(fig, sup, placed=bool(ov.get("margins")))
     return savefig_bytes(fig, fmt, dpi=dpi, transparent=transparent)

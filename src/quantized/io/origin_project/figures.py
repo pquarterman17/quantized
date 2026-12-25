@@ -160,6 +160,7 @@ from quantized.io.origin_project.container import walk_blocks
 from quantized.io.origin_project.figure_geometry import layer_off_page, opj_page_size
 from quantized.io.origin_project.figure_layers import _build_layer, _is_layer_block
 from quantized.io.origin_project.figure_text import distribute_legend_layers
+from quantized.io.origin_project.legend_place import note_legend_place
 from quantized.io.origin_project.opj_curve_sheets import curve_sheet_columns, layer_sheet_notes
 from quantized.io.origin_project.opj_curves import (
     book_column_designations,
@@ -168,7 +169,7 @@ from quantized.io.origin_project.opj_curves import (
 )
 from quantized.io.origin_project.opj_layer_hidden import layer_hidden
 from quantized.io.origin_project.opj_ordinal_ids import with_ordinal_ids
-from quantized.io.origin_project.opj_page_marks import place_window_marks
+from quantized.io.origin_project.opj_page_marks import pin_outside_marks, place_window_marks
 from quantized.io.origin_project.opju_curve_sheets import without_captions
 from quantized.io.origin_project.opju_scale_wire import with_scale_types
 from quantized.io.origin_project.windows import _is_window_header
@@ -242,6 +243,7 @@ def extract_figures(b: bytes) -> list[dict[str, Any]]:
         # Composite (multi-layer) legends: dotted ``\l(layer.plot)`` entries
         # live in ONE legend object but caption every layer's curves —
         # distribute them across this window's dicts (item 41).
+        note_legend_place(window_figs)  # a legend above its frame (legend_place)
         distribute_legend_layers(window_figs)
         # Free text onto the panel Origin draws it on (page-attached labels,
         # titles placed beside another layer): opj_page_marks.
@@ -254,6 +256,7 @@ def extract_figures(b: bytes) -> list[dict[str, Any]]:
         # a layer Origin hides (``layer.show`` = 0) draws nothing, whatever it holds (F-1031);
         # dropped last so every other layer keeps its own place and number
         shown = [not layer_hidden(blocks[k][1]) for k in layer_starts]
+        pin_outside_marks(window_figs, shown)  # panel letters beside their panels
         figures.extend(f for f, ok in zip(window_figs, shown, strict=True) if ok)
         i = win_end
     return figures
