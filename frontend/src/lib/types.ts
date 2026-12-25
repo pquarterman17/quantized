@@ -6,7 +6,7 @@ import type { ErrorBinding } from "./errorRoles";
 import type { FitSpec } from "./fitTypes";
 import type { CorrectionParams } from "./correctionTypes";
 import type { DerivedSpec, SheetLinked } from "./formulaTypes";
-import type { DatasetSource } from "./datasetSource";
+import type { DatasetSource, HeldBundleSource } from "./datasetSource";
 import type { PeakTable } from "./peakTable";
 import type { RecodeSpec } from "./recode";
 import type { FactorSpec } from "./metadataFactor";
@@ -381,6 +381,8 @@ export interface Dataset {
    *  to "Re-import from file…" instead (`store/reimport.ts`). Round-trips
    *  through .dwk. Shape + P1.7 provenance fields: `lib/datasetSource.ts`. */
   source?: DatasetSource;
+  /** An unresolved bundle link, written back on save (lib/datasetSource.ts). */
+  heldSource?: HeldBundleSource;
   /** P1.7 box 5: "Import as new version" (a changed source; never an in-place refresh, L0.32) — the original dataset's id. Round-trips `.dwk`. */
   versionOf?: string;
   /** Containing WORKBOOK id (LIBRARY_WORKBOOK_UX_PLAN PR A1 — the

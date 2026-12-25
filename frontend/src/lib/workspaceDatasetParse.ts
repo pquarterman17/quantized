@@ -21,7 +21,7 @@ import { verifyMasks } from "./maskCheck";
 import { beforeDates, inFileOrder } from "./bookFileOrder";
 import { decodeDataStruct, isWireCellArray, type WireDataStruct } from "./nonFiniteCells";
 import { noteLegacyNulls, readLegacyNullStruct, type LegacyNullTally } from "./legacyNullCells";
-import { parseDatasetSource } from "./datasetSource";
+import { heldBundleSource, parseDatasetSource } from "./datasetSource";
 import { sanitizeFilter } from "./datafilter";
 import "./filterEngine"; // a project can hold conditions: the engine registers itself with the plot path (lib/filterEngineSlot.ts)
 import { sanitizeColumnDesignations } from "./columnDesignationsSanitize";
@@ -316,6 +316,7 @@ export function parseWorkspaceDataset(
   if (pending) ds.pending = { ...pending, ...(inFileOrder(ds.data) && { fileOrder: true }), ...(beforeDates(ds.data) && { rawDates: true }) };
   const source = parseDatasetSource(dd.source, projectDir);
   if (source) ds.source = source;
+  else ds.heldSource = heldBundleSource(dd.source);
   // P1.7 box 5: see the serializer's matching comment in workspace.ts.
   if (typeof dd.versionOf === "string" && dd.versionOf) ds.versionOf = dd.versionOf;
   if (typeof dd.folderId === "string") ds.folderId = dd.folderId;

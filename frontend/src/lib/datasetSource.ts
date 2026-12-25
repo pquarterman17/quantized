@@ -6,7 +6,7 @@
 // itself in lib/types.ts (`Dataset.source`'s own doc comment — the "where a
 // path is/isn't knowable" matrix); this file only owns the SHAPE.
 
-import { resolveBundlePath } from "./bundlePath";
+import { resolveBundlePath, isBundleRelativePath } from "./bundlePath";
 
 /** Where a dataset's data can be re-read from on demand: a real path the
  *  path-based `/api/parsers/import` route already validated (MAIN_PLAN #10).
@@ -65,6 +65,20 @@ export interface DatasetSource {
    *  packed project's "Show original location" affordance survives a
    *  round trip. */
   packedFrom?: string;
+}
+
+/** A bundle-relative entry this open could not resolve (no project folder:
+ *  browser picker, drag-and-drop, autosave recovery). Never used as a path;
+ *  a save writes it back as it was, so the link is not lost by re-saving. */
+export interface HeldBundleSource extends Omit<DatasetSource, "kind"> {
+  kind: "bundle";
+}
+
+export function heldBundleSource(v: unknown): HeldBundleSource | undefined {
+  const o = v as Partial<HeldBundleSource> | null | undefined;
+  return o?.kind === "bundle" && typeof o.path === "string" && isBundleRelativePath(o.path)
+    ? (o as HeldBundleSource)
+    : undefined;
 }
 
 /** Validate a persisted `Dataset.source` (MAIN_PLAN #10) for

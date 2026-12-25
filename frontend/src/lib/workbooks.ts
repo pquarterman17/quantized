@@ -38,7 +38,7 @@
 // keep singleton groups. An agreement test (workbooks.test.ts) asserts the
 // two partitions never diverge on the shared (multi-sheet) subset.
 
-import { parseDatasetSource } from "./datasetSource";
+import { heldBundleSource, parseDatasetSource, type HeldBundleSource } from "./datasetSource";
 import { originSheetNumber, importStem } from "./grouping";
 import { orderBetween } from "./order";
 import type { Dataset, FolderNode } from "./types";
@@ -59,6 +59,8 @@ export interface WorkbookNode {
   /** Import provenance, carried from the members that established this
    *  workbook. Absent when unknowable (uploads, hand-created data). */
   source?: { kind: "path"; path: string };
+  /** See `heldBundleSource` (lib/datasetSource.ts). */
+  heldSource?: HeldBundleSource;
   importedAt?: string;
   /** Base Origin book name ("Book4", no "@N") for workbooks recovered from
    *  an Origin project import. */
@@ -352,6 +354,7 @@ export function sanitizeWorkbooks(
     if (typeof o.shortName === "string" && /^[A-Za-z_][A-Za-z0-9_]{0,30}$/.test(o.shortName) && !out.some((w) => w.shortName?.toLowerCase() === (o.shortName as string).toLowerCase())) node.shortName = o.shortName;
     const parsedSource = parseDatasetSource(o.source, projectDir);
     if (parsedSource) node.source = { kind: "path", path: parsedSource.path };
+    else node.heldSource = heldBundleSource(o.source);
     out.push(node);
   }
   return out;

@@ -320,7 +320,8 @@ export function mergeWorkspace(
     }
     usedNames.add(name);
 
-    const next: Dataset = { ...d, id, name, folderId: undefined, workbookId: undefined };
+    // `heldSource` is relative to the OTHER project's folder: not carried.
+    const next: Dataset = { ...d, id, name, folderId: undefined, workbookId: undefined, heldSource: undefined };
     if (Array.isArray(d.reflFits)) next.reflFits = remapReflectivityHistory(d.reflFits, idMap);
     if (d.folderId !== undefined) droppedFolderRefs++;
     if (d.workbookId !== undefined) {

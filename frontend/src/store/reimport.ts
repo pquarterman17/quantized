@@ -195,6 +195,7 @@ export function applyReimportMerge(
         ...d,
         data: newData,
         pending: undefined,
+        heldSource: undefined, // the new rows did not come from it
         ...(ds.corrections ? { raw: merge.freshRaw } : {}),
         // A shape change makes ROW-indexed state stale — excludedRows
         // indexes rows that may no longer exist. Clear it; an unchanged row
