@@ -28,6 +28,31 @@ describe("Library background menu", () => {
     expect(screen.queryByRole("menuitem", { name: "Import data…" })).toBeNull(); // closed after a pick
   });
 
+  it("lists the Library's own commands, with the tree's folding when it has one", async () => {
+    useApp.setState({ datasets: [], selectedIds: [], trashOpen: false } as Partial<ReturnType<typeof useApp.getState>>);
+    render(<Host onNewFolder={vi.fn()} onImport={vi.fn()} />);
+    fireEvent.contextMenu(screen.getByTestId("empty"));
+    await screen.findByRole("menuitem", { name: "New folder" });
+    const rows = screen.getAllByRole("menuitem").map((e) => e.querySelector(".qzk-ctx-label")?.textContent);
+    expect(rows).toEqual(["Import data…", "Paste data", "New folder", "New workbook", "New note", "Select all", "Trash…", "Help with the Library…"]);
+    expect(screen.getByRole("menuitem", { name: "Select all" })).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Trash…" }));
+    expect(useApp.getState().trashOpen).toBe(true);
+  });
+
+  it("Expand all / Collapse all run the tree's own folding, and say why they cannot", async () => {
+    const folding = { canExpand: true, canCollapse: false, expandAll: vi.fn(), collapseAll: vi.fn() };
+    function Folding() {
+      const m = useLibraryBackgroundMenu(vi.fn(), vi.fn(), folding);
+      return <aside onContextMenu={m.onContextMenu}>{m.node}<div data-testid="empty">empty</div></aside>;
+    }
+    render(<Folding />);
+    fireEvent.contextMenu(screen.getByTestId("empty"));
+    expect(await screen.findByRole("menuitem", { name: "Collapse all" })).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Expand all" }));
+    expect(folding.expandAll).toHaveBeenCalledOnce();
+  });
+
   it("yields to a row's own menu and to the search field", () => {
     render(<Host onNewFolder={vi.fn()} onImport={vi.fn()} />);
     fireEvent.contextMenu(screen.getByTestId("row"));

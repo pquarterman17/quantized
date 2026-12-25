@@ -13,6 +13,7 @@ import fs from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 import { dropFileOnto } from "../utils/dnd";
+import { runPaletteCommand } from "../utils/palette";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { clickMenuPath } from "../utils/menu";
 
@@ -65,14 +66,13 @@ test.describe("Metadata → factors (P2.5)", () => {
     await dropFileOnto(page, library, qdFile("sample-s2.dat", "S2"));
     await waitForDatasetCount(page, 2);
 
-    // ── Select both rows (click, Ctrl+click) and open the workshop from the row menu ──
+    // ── Select both rows (click, Ctrl+click) and open the workshop (Data menu) ──
     const row = (name: string) => page.locator("[data-ds-id]").filter({ hasText: name }).first();
     await row("sample-s1.dat").click(); // a plain click collapses the selection to this row
     await expect.poll(async () => (await state(page)).selectedIds.length).toBe(1);
     await row("sample-s2.dat").click({ modifiers: ["Control"] });
     await expect.poll(async () => (await state(page)).selectedIds.length).toBe(2);
-    await row("sample-s1.dat").click({ button: "right" });
-    await clickMenuPath(page, "Metadata → factors…"); // a multi-selection has its own flat bulk menu
+    await runPaletteCommand(page, "Metadata → factors…"); // Data > Combine: it seeds from the selection
 
     const panel = page.locator(".qzk-win").filter({ hasText: "Metadata → factors" });
     await expect(panel).toBeVisible();
@@ -89,7 +89,7 @@ test.describe("Metadata → factors (P2.5)", () => {
 
     // ── Merge the two, with the source column ──
     await row("sample-s1.dat").click({ button: "right" });
-    await clickMenuPath(page, "Merge 2 selected");
+    await clickMenuPath(page, "Merge into one dataset");
     const reshape = page.locator(".qzk-win").filter({ hasText: "Reshape & combine" });
     await expect(reshape).toBeVisible();
     await reshape.getByRole("checkbox", { name: /naming each row's source dataset/ }).check();

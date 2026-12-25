@@ -37,7 +37,7 @@ describe("artifact lifecycle context actions — PR E-b2", () => {
     const hierarchy = buildLibraryHierarchy({ folders: [], workbooks: [], datasets: [], reports: [report] });
     const node = hierarchy.byKey.get("report:r1") as Extract<ArtifactNode, { kind: "report" }>;
     const labels = buildArtifactMenu(node).flatMap((i) => ("label" in i ? [i.label] : []));
-    expect(labels).toEqual(["Open", "Rename…", "Show source in Library", "Delete"]);
+    expect(labels).toEqual(["Open", "Show source", "Rename…", "Delete"]);
   });
 
   it("keeps result duplication explicit and deletes only the catalog record, without asking", async () => {
@@ -101,10 +101,8 @@ describe("artifact lifecycle context actions — PR E-b2", () => {
     const items = buildArtifactMenu(node);
 
     expect(action(items, "Open").disabled).toBe(true);
-    for (const off of ["Rename…", "Duplicate", "Delete"]) {
-      expect(action(items, off).disabled).toBe(true);
-      expect(action(items, off).title).toMatch(/source (project|import)/);
-    }
+    // What can never apply to a recovered figure is not listed at all.
+    for (const off of ["Rename…", "Duplicate", "Delete"]) expect(items.map((i) => ("label" in i ? i.label : ""))).not.toContain(off);
   });
 });
 
@@ -117,13 +115,13 @@ describe("artifact.addToReport — ported from PR #454", () => {
   } as unknown as Extract<ArtifactNode, { kind: "editable-figure" }>;
 
   it("is available only for canonical editable figures", () => {
-    expect(action(buildArtifactMenu(editableNode), "Add to Report…")).toBeDefined();
+    expect(action(buildArtifactMenu(editableNode), "Add to report…")).toBeDefined();
 
     const report = {
       ...editableNode, key: "report:r1", entityId: "r1", kind: "report", name: "Report",
       entity: { id: "r1", name: "Report" },
     } as unknown as Extract<ArtifactNode, { kind: "report" }>;
-    expect(buildArtifactMenu(report).some((i) => "label" in i && i.label === "Add to Report…")).toBe(false);
+    expect(buildArtifactMenu(report).some((i) => "label" in i && i.label === "Add to report…")).toBe(false);
   });
 
   it("loads lib/sendFigureToReport lazily (runLazy) and runs it against the clicked figure's id", async () => {
@@ -133,7 +131,7 @@ describe("artifact.addToReport — ported from PR #454", () => {
     runSendEditableFigureToReport.mockClear().mockImplementation(async (getState: typeof useApp.getState, id: string) => {
       getState().setStatus(`ran for ${id}`);
     });
-    action(buildArtifactMenu(editableNode), "Add to Report…").run();
+    action(buildArtifactMenu(editableNode), "Add to report…").run();
     await vi.waitFor(() => expect(useApp.getState().status).toBe("ran for fig1"));
     expect(runSendEditableFigureToReport).toHaveBeenCalledWith(useApp.getState, "fig1");
   });

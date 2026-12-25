@@ -13,7 +13,7 @@ import {
 import { buildMenuItems } from "../../lib/contextActions";
 import type { LibraryNode } from "../../lib/libraryHierarchy";
 import { useApp } from "../../store/useApp";
-import { joinGroups, submenuItem } from "./rowMenuGroups";
+import { joinGroups, keyed, submenuItem } from "./rowMenuGroups";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
 
 export function buildWorkbookRowMenu(
@@ -31,13 +31,13 @@ export function buildWorkbookRowMenu(
   const moveItems: ContextMenuItem[] = [
     ...folders.map(
       (f): ContextMenuItem => ({
-        label: `Move to "${f.name}"`,
+        label: f.name,
         run: () => moveWorkbookToFolder(workbook.id, f.id),
         disabled: workbook.folderId === f.id,
       }),
     ),
     ...(workbook.folderId
-      ? [{ label: "Move to top level", run: () => moveWorkbookToFolder(workbook.id, null) } as ContextMenuItem]
+      ? [{ label: "Top level", run: () => moveWorkbookToFolder(workbook.id, null) } as ContextMenuItem]
       : []),
   ];
 
@@ -48,17 +48,23 @@ export function buildWorkbookRowMenu(
   // command, so it is offered only where it can run (no permanently dead row).
   return joinGroups(
     [
+      ...core(["workbook.open", "workbook.quickPlot"]),
+      ...submenuItem("More ways to open", [
+        ...core(["workbook.configureQuickPlot", "workbook.quickPlotWith"]),
+        ...(onBrowse ? core(["workbook.browse"]) : []),
+      ]),
       ...(onFocus ? [{ label: "Focus on this workbook", run: onFocus } as ContextMenuItem] : []),
-      ...core(["workbook.open", "workbook.quickPlot", "workbook.configureQuickPlot", "workbook.quickPlotWith"]),
-      ...(onBrowse ? core(["workbook.browse"]) : []),
     ],
-    core(["workbook.rename", "workbook.shortName", "workbook.addSheet", "workbook.copy", "workbook.duplicate"]),
+    [
+      ...keyed(core(["workbook.rename"]), "F2"),
+      ...core(["workbook.shortName", "workbook.addSheet", "workbook.copy", "workbook.duplicate"]),
+    ],
     [
       ...submenuItem("Source", [...core(["workbook.reimportAll", "workbook.reimportAvailable"]), ...source(["workbook.revealSource"])]),
-      ...submenuItem("Move", moveItems),
+      ...submenuItem("Move to", moveItems),
       ...core(["workbook.combine"]),
       ...source(["workbook.properties"]),
     ],
-    buildMenuItems(workbookDeleteActions, target),
+    keyed(buildMenuItems(workbookDeleteActions, target), "Del"),
   );
 }

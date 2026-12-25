@@ -10,7 +10,15 @@ import { lazyRegion } from "../../lib/lazyRegion";
 
 const LibraryBackgroundMenu = lazyRegion(() => import("./LibraryBackgroundMenu"), "Library menu");
 
-export function useLibraryBackgroundMenu(onNewFolder: () => void, onImport: () => void): {
+/** The tree's folding pair, as Library.tsx holds it (useLibraryFocus). */
+export interface TreeFolding {
+  canExpand: boolean;
+  canCollapse: boolean;
+  expandAll: () => void;
+  collapseAll: () => void;
+}
+
+export function useLibraryBackgroundMenu(onNewFolder: () => void, onImport: () => void, folding?: TreeFolding): {
   onContextMenu: (e: MouseEvent) => void;
   node: ReactNode;
 } {
@@ -20,6 +28,6 @@ export function useLibraryBackgroundMenu(onNewFolder: () => void, onImport: () =
     e.preventDefault();
     setAt({ x: e.clientX, y: e.clientY });
   };
-  const node = at ? <LibraryBackgroundMenu x={at.x} y={at.y} onNewFolder={onNewFolder} onImport={onImport} onClose={() => setAt(null)} /> : null;
+  const node = at ? <LibraryBackgroundMenu x={at.x} y={at.y} folding={folding} onNewFolder={onNewFolder} onImport={onImport} onClose={() => setAt(null)} /> : null;
   return { onContextMenu, node };
 }

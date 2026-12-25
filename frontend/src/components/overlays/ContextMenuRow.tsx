@@ -12,7 +12,7 @@ type Leaf = Extract<ContextMenuItem, { run: () => void }>;
 
 /** `aria-keyshortcuts` from a display label ("Ctrl+Shift+Z" -> "Control+Shift+Z"); undefined for Mac glyphs. */
 function keyShortcutsOf(label?: string): string | undefined {
-  return label && /^[A-Za-z0-9+]+$/.test(label) ? label.replace(/^Ctrl\b/, "Control").replace(/\+Ctrl\b/, "+Control") : undefined;
+  return label && /^[A-Za-z0-9+]+$/.test(label) ? label.replace(/^Del$/, "Delete").replace(/^Ctrl\b/, "Control").replace(/\+Ctrl\b/, "+Control") : undefined;
 }
 
 /** How many disabled rows must share a reason before the list says it once, at its top. */

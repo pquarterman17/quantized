@@ -244,7 +244,7 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
       focusActive={libraryFocus.focusActive || contentFilter !== "all"}
     />
   );
-  const background = useLibraryBackgroundMenu(newFolder, onImport);
+  const background = useLibraryBackgroundMenu(newFolder, onImport, libraryFocus);
   return (
     <aside
       ref={panelRef}

@@ -364,11 +364,11 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
       clientY: 30,
     });
 
-    expect(screen.getByRole("menuitem", { name: "Plot (make active)" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Plot" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Duplicate" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Rename…" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("menuitem", { name: "Plot (make active)" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Plot" }));
     expect(useApp.getState().activeId).toBe("a");
     expect(onClose).toHaveBeenCalledOnce();
   });
@@ -392,7 +392,7 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
     // merge / panel actions stay reachable), matching the tile Delete key.
     expect(useApp.getState().selectedIds).toEqual(["a", "b"]);
     expect(screen.getByRole("menuitem", { name: "Delete 2 items" })).toBeInTheDocument();
-    expect(findMenuItem("Panel: overlay (separate scales)")).toBeInTheDocument();
+    expect(findMenuItem("Overlay with separate Y scales")).toBeInTheDocument();
   });
 
   it("a multi-selection stage action from a tile menu returns to the Stage (owner decision)", () => {
@@ -410,13 +410,13 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
       clientX: 20,
       clientY: 30,
     });
-    clickMenuItem("Panel: overlay (separate scales)");
+    clickMenuItem("Overlay with separate Y scales");
 
     expect(useApp.getState().plotWindows.length).toBe(windowsBefore + 1);
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("tile 'Plot (make active)' keeps plot intent for an Origin-book dataset (no worksheet-tab detour)", () => {
+  it("tile 'Plot' keeps plot intent for an Origin-book dataset (no worksheet-tab detour)", () => {
     const onClose = vi.fn();
     const originSheet = worksheet("ob", "w1");
     originSheet.data.metadata = { origin_book: "Book1" };
@@ -433,7 +433,7 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
       clientX: 20,
       clientY: 30,
     });
-    fireEvent.click(screen.getByRole("menuitem", { name: "Plot (make active)" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Plot" }));
 
     // dataset.plot is the UNCONDITIONAL plot-intent action (setActive's
     // documented contract) — the stage-return hook must only close the
@@ -477,8 +477,8 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
     workbook.focus();
 
     fireEvent.keyDown(workbook, { key: "F10", shiftKey: true });
-    const browse = screen.getByRole("menuitem", { name: "Browse" });
-    expect(browse).not.toBeDisabled();
+    const browse = findMenuItem("Browse"); // in "More ways to open"
+    expect(browse).not.toHaveAttribute("aria-disabled", "true");
     fireEvent.click(browse);
 
     expect(screen.getByRole("list", { name: "Run items" })).toBeInTheDocument();

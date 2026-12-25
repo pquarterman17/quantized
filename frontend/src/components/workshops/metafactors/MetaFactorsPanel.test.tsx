@@ -57,8 +57,8 @@ describe("opening", () => {
     };
     runEntry(C, false);
     expect(useMetaFactorsDialog.getState().seed).toEqual(["c"]); // a row outside the selection: just that row
-    runEntry(A, true);
-    expect(useMetaFactorsDialog.getState().seed).toEqual(["a", "b"]);
+    // The bulk row menu does not repeat it: Data > Metadata → factors (above) is the selection's entry.
+    expect(() => runEntry(A, true)).toThrow("no Metadata → factors… entry");
   });
 });
 

@@ -17,6 +17,7 @@ import { defaultPlotView } from "../../lib/plotview";
 import type { Dataset, FolderNode } from "../../lib/types";
 import { LIBRARY_VIEW_PREFS_KEY, type LibraryViewMode } from "../../lib/libraryViewPrefs";
 import { useImportBatch } from "../../store/importBatch";
+import { clickMenuItem } from "../../test/contextMenuNav";
 import { useApp } from "../../store/useApp";
 
 const dsWith = (id: string, folderId?: string): Dataset => ({
@@ -183,7 +184,7 @@ describe("Library — focused project exploration", () => {
     render(<Library />);
     const workbook = (await screen.findByText("Book A")).closest('[data-lib-row="workbook:w1"]')!;
     fireEvent.contextMenu(workbook, { clientX: 20, clientY: 20 });
-    fireEvent.click(screen.getByText("Focus on this workbook"));
+    clickMenuItem("Focus on this workbook");
 
     expect(screen.queryByText("Book B")).not.toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Focused Library location" })).toHaveTextContent("Book A");

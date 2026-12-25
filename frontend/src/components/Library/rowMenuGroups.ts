@@ -1,14 +1,14 @@
 // Grouping helpers for the Library row menus (UX audit 10, P1-7): the dataset
 // and workbook rows offered 24-30 flat entries and 9 separators. The rarely
 // used families (source / re-import, move, derive, multi-selection) now sit in
-// one submenu each, so a row menu stays at 16 top-level entries or fewer.
+// one submenu each, so a row menu stays at 14 top-level entries or fewer (GUI_REDESIGN_PLAN section 5).
 // Pure, so the item-count ceiling is unit-testable without rendering.
 
 import type { ContextMenuItem } from "../overlays/ContextMenu";
 
 /** Largest number of top-level entries (separators and the Help footer not
  *  counted) a Library row menu may have. Pinned by rowMenuGroups.test.ts. */
-export const ROW_MENU_MAX_ITEMS = 16;
+export const ROW_MENU_MAX_ITEMS = 14;
 
 const isSeparator = (i: ContextMenuItem): boolean => "separator" in i;
 
@@ -41,5 +41,10 @@ export function joinGroups(...groups: readonly (readonly ContextMenuItem[])[]): 
   return tidySeparators(out);
 }
 
+/** Print `key` at the right of the rows of `items` (menus show the chords that already work). */
+export const keyed = (items: ContextMenuItem[], key: string): ContextMenuItem[] =>
+  items.map((i) => ("run" in i ? { ...i, shortcutLabel: key } : i));
+
 /** How many entries a menu shows at its top level. */
 export const topLevelCount = (items: readonly ContextMenuItem[]): number => items.filter((i) => !isSeparator(i)).length;
+
