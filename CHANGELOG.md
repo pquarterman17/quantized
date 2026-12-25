@@ -42,7 +42,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 ### Recheck results made with earlier versions
 
 - **Reflectivity uncertainty with a free magnetic angle** could report the wrong orientation (for example 0° for an antiparallel layer) as converged. Re-estimate the uncertainty of fits that have a free angle, and check that the fit's own χ² is good: the least-squares fit can stop at the wrong orientation too. From a start far from any solution, or with a model far from the data, a run can still end in a wrong orientation; it then normally warns that the draws or the best fit are far from the data. A run with a free angle now shows one of several orientations that predict the same data instead of a mix of them, so its median and intervals can differ from before.
-- A reflectivity uncertainty run with a fixed seed no longer stops with a numba error in a script that imported bumps before quantized.
 - ARIMA could stop short of the best fit, sometimes without a warning: with d of 1 or 2 on a trending or drifting series (for example an innovation variance of 30 instead of 1.3), with d = 2 or several AR and MA terms on any series, and with d = 0 on a clean ramp or another smooth series (variance 0.93 instead of 0.02). Parameters, forecasts and limits change. Refit differenced models, and undifferenced ones of a series with a strong trend.
 - ARIMA on a strongly drifting series: in rare cases rounding alone decided whether the best fit broke down, and a much worse one was then reported, or none. Such a fit is now repeated in a nearby unit.
 - Kaplan-Meier median (the Kaplan-Meier test and Life distribution) was one failure time too late for many samples whose survival reaches exactly one half, for example 11 instead of 10 for 20 units failing at 1 to 20. Recheck reported medians. Where the curve stays at one half, the median is the start of that interval.
@@ -273,6 +272,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Origin `.opju` import: curves on a second Y axis read right (#2048).** When one Origin layer held two Y scales, every curve was drawn on the first one, so the values of the attached curves read wrong. Each curve now has its own scale and axis title, on screen and in exports. Where the second scale cannot be read, or the layer cannot be shown with two scales (for example bars over text categories, or stacks on both sides), those curves stay on the first scale and the import note says so. The legend lists the curves of the right-hand axis last. Older `.opj` files are not covered.
 - Rise/fall time no longer fails when a given reference level is reached but never passed.
 - Profiler desirability limits no longer collapse for a large response with a small spread.
+- A reflectivity uncertainty run with a fixed seed no longer stops with a numba error in a script that imported bumps before quantized.
 - Curve intersection now says when the two curves' units differ.
 - SPC point tables show the worksheet row of each point when rows are skipped.
 - Math extras result cards are removed when their input data changes.
