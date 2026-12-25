@@ -9496,7 +9496,7 @@ have the browser open the file instead of importing it.
 ## UX-010 — overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing
 
 **Priority:** P2 — a basic comparison task  
-**State:** Fixed 2026-12-25 (PRs #2044, #2082)  
+**State:** Fixed 2026-12-25 (PRs #2044, #2082). Left: a drag started from the Details view, before any Tree drag, gets no message over the stacked, polar, statistics, map and frozen views  
 **Reported:** 2026-12-23 by Claude (agent), codebase audit
 
 **Where:** Library multi-select context menu; Plot menu; `components/windows/PlotWindowFrame.tsx`, `components/windows/WindowCanvas.tsx`.

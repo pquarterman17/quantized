@@ -45,7 +45,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 5.2 Legend and title | merged (PR #2046) |
 | 5.3 Mini-bars and live Format | not started |
 | 5.4 Undo reaches the view step | merged (PR #2077); the model is written in `store/undoRoute.ts` |
-| 5.5 Library | the row part is merged: whole-row drag with an insertion line, one row look, row counts (PR #2082) and "Add to current graph" (PR #2044). Left: the Library browser |
+| 5.5 Library | the row part is merged (PR #2082): whole-row drag, row "+", plotted mark, pinned selection bar, labelled Import and New. Left: Details in the stage as one Library browser, graphs listed as graphs |
 | 6.1 Palette | merged (PR #2039) |
 | 6.2 Curve fit model picker | merged (PR #2039) |
 | 6.3 to 6.7 | not started |
