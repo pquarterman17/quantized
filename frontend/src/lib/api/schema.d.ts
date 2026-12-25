@@ -1250,7 +1250,7 @@ export interface paths {
         put?: never;
         /**
          * Write Project File
-         * @description Multipart: ``args`` is ``{"path", "lock_token"}`` JSON, ``content`` the
+         * @description Multipart: ``args`` is ``{"path", "lock_token", "quick"}`` JSON, ``content`` the
          *     project file, so a large workspace is not JSON-escaped past the body cap.
          */
         post: operations["write_project_file_api_desktop_write_project_file_post"];
@@ -13644,6 +13644,8 @@ export interface components {
             x_step?: number | null;
             /** X Step Hint */
             x_step_hint?: number | null;
+            /** X Ticks At */
+            x_ticks_at?: number[] | null;
             x_time?: components["schemas"]["XTime"] | null;
             y2_cat?: components["schemas"]["CatAxis"] | null;
             y2_fmt?: components["schemas"]["TickFormatSpec"] | null;
@@ -13657,6 +13659,8 @@ export interface components {
             y2_step?: number | null;
             /** Y2 Step Hint */
             y2_step_hint?: number | null;
+            /** Y2 Ticks At */
+            y2_ticks_at?: number[] | null;
             y2_time?: components["schemas"]["XTime"] | null;
             /**
              * Y Axes
@@ -13680,6 +13684,8 @@ export interface components {
             y_step?: number | null;
             /** Y Step Hint */
             y_step_hint?: number | null;
+            /** Y Ticks At */
+            y_ticks_at?: number[] | null;
             y_time?: components["schemas"]["XTime"] | null;
         };
         /** FileMatchOut */
@@ -17088,6 +17094,10 @@ export interface components {
              * @default 0.000001
              */
             tol?: number;
+            /** X */
+            x?: (number | null)[] | null;
+            /** X Channel */
+            x_channel?: number | null;
             /** Y */
             y?: number[] | null;
             /** Y Channel */
@@ -21357,7 +21367,7 @@ export interface components {
             x: number[];
             /**
              * Xunit
-             * @default deg
+             * @default
              */
             xUnit?: string;
             /** Y */

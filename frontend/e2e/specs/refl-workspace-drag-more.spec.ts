@@ -79,12 +79,15 @@ test.describe("more dragging", () => {
     await drag(page, await centre(grips.nth(2)), 6, 0);
     const t1 = await num(cell(page, `${layer} thickness`));
     expect(t1).not.toBe(t0);
-    const after = await widths(new RegExp(`^${layer},`));
-    expect(after.length).toBeGreaterThanOrEqual(before.length);
-    // The periods at the two edges of the plot are cut by it; the ones between are whole.
-    const whole = after.slice(1, -1);
-    for (const w of whole) expect(Math.abs(w - whole[0]), "every period is the same thickness").toBeLessThan(0.3);
-    expect(whole[0]).not.toBe(before.slice(1, -1)[0]);
+    // The strip is drawn from the live profile, which follows the drag: read it until it holds (reads only).
+    await expect(async () => {
+      const after = await widths(new RegExp(`^${layer},`));
+      expect(after.length).toBeGreaterThanOrEqual(before.length);
+      // The periods at the two edges of the plot are cut by it; the ones between are whole.
+      const whole = after.slice(1, -1);
+      for (const w of whole) expect(Math.abs(w - whole[0]), "every period is the same thickness").toBeLessThan(0.3);
+      expect(whole[0]).not.toBe(before.slice(1, -1)[0]);
+    }).toPass({ timeout: 15_000 });
     await page.getByRole("button", { name: "Undo", exact: true }).click();
     expect(await num(cell(page, `${layer} thickness`))).toBe(t0);
   });

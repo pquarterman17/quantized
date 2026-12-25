@@ -11,8 +11,11 @@ import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
 import { NumberField } from "../../primitives/NumberField";
 import { Button, Select } from "../../primitives";
+import { Checkbox } from "../../primitives/Checkbox";
 import OverlayOutputsButton from "../OverlayOutputsButton";
 import { lazyRegion } from "../../../lib/lazyRegion";
+import { xUnitOf } from "../../../lib/errorRoles";
+import type { Dataset } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
 import { WorkbenchMessage, WorkbenchPreviewFrame } from "../workbench/WorkbenchParts";
 import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
@@ -64,9 +67,9 @@ const FIELDS: Record<BaselineMethod, ParamField[]> = {
     { label: "Smoothness λ", key: "lam" },
     { label: "Asymmetry p", key: "p", step: 0.001 },
   ],
-  rollingball: [{ label: "Radius", key: "radius" }],
+  rollingball: [{ label: "Radius (points)", key: "radius" }],
   modpoly: [{ label: "Poly order", key: "order" }],
-  snip: [{ label: "Window (°)", key: "maxWindowDeg", step: 0.1 }],
+  snip: [{ label: "Window (X units)", key: "maxWindowDeg", step: 0.1 }],
   region: [
     { label: "Box x-min", key: "regionXMin", allowEmpty: true, placeholder: "auto" },
     { label: "Box x-max", key: "regionXMax", allowEmpty: true, placeholder: "auto" },
@@ -85,6 +88,12 @@ const FIELDS: Record<BaselineMethod, ParamField[]> = {
   quadratic: [],
   poly: [{ label: "Poly order", key: "order" }],
 };
+
+/** SNIP's window is in the X column's own units: name them when known. */
+function windowLabel(fallback: string, active: Dataset | null, xKey: number | null): string {
+  const unit = !active ? "" : xKey === null ? xUnitOf(active.data.metadata) : (active.data.units[xKey] ?? "");
+  return unit ? `Window (${unit})` : fallback;
+}
 
 function BaselinePanelBody() {
   const setOpen = useApp((s) => s.setBaselineOpen);
@@ -130,27 +139,36 @@ function BaselinePanelBody() {
           alignItems: "center",
         }}
       >
-        {FIELDS[method].map((f) => (
-          <span key={f.key} style={{ display: "contents" }}>
-            <label className="qzk-field-lbl" style={{ margin: 0 }}>
-              {f.label}
-            </label>
-            <NumberField
-              value={Number.isFinite(params[f.key] as number) ? (params[f.key] as number) : ""}
-              width={88}
-              step={f.step}
-              placeholder={f.placeholder}
-              onChange={(v) => {
-                if (f.allowEmpty && v.trim() === "") {
-                  setParams({ [f.key]: Number.NaN });
-                  return;
-                }
-                setParams({ [f.key]: Number(v) || 0 });
-              }}
-            />
-          </span>
-        ))}
+        {FIELDS[method].map((f) => {
+          const label = f.key === "maxWindowDeg" ? windowLabel(f.label, active, binding?.xKey ?? null) : f.label;
+          return (
+            <span key={f.key} style={{ display: "contents" }}>
+              <label className="qzk-field-lbl" style={{ margin: 0 }}>
+                {label}
+              </label>
+              <NumberField aria-label={label}
+                value={Number.isFinite(params[f.key] as number) ? (params[f.key] as number) : ""}
+                width={88}
+                step={f.step}
+                placeholder={f.placeholder}
+                onChange={(v) => {
+                  if (f.allowEmpty && v.trim() === "") {
+                    setParams({ [f.key]: Number.NaN });
+                    return;
+                  }
+                  setParams({ [f.key]: Number(v) || 0 });
+                }}
+              />
+            </span>
+          );
+        })}
       </div>
+
+      {method === "modpoly" && (
+        <Checkbox checked={params.fitX === 1} onChange={(on) => setParams({ fitX: on ? 1 : undefined })}>
+          Fit against X (for unevenly spaced X)
+        </Checkbox>
+      )}
 
       {method === "region" && (
         <Button
@@ -168,7 +186,7 @@ function BaselinePanelBody() {
           <label className="qzk-field-lbl" style={{ marginTop: 10 }}>
             Interpolation
           </label>
-          <Select
+          <Select aria-label="Interpolation"
             options={ANCHOR_METHODS}
             value={params.anchorMethod}
             onChange={(e) => setParams({ anchorMethod: e.target.value })}
@@ -189,7 +207,7 @@ function BaselinePanelBody() {
       )}
 
       <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-        <Button variant="primary" size="sm" disabled={!active || busy} onClick={() => void compute()}>
+        <Button variant="primary" size="sm" disabled={!active || busy} disabledReason={!active ? "Select a dataset first." : busy && "Still working; wait for it to finish."} onClick={() => void compute()}>
           {busy ? "Estimating…" : "Estimate"}
         </Button>
         {method === "anchor" ? (

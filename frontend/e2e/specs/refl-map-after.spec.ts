@@ -8,6 +8,7 @@
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import { popOut } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -167,7 +168,7 @@ test("in a window of its own, at 150 % scaling: drag an edge there and save", as
   await gotoApp(page);
   await drop(page, "map_good", 1);
   const win = await openWindow(page);
-  const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
   await popup.waitForSelector(".qzk-win-popped");
   const view = popup.getByTestId("refl-map-view");
   await expect(view).toBeVisible();

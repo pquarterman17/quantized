@@ -130,7 +130,7 @@ export default function GlobalFitSection({ model, catalog = [] }: { model: Globa
         <Button
           variant="primary"
           size="sm"
-          disabled={s.busy}
+          disabled={s.busy} disabledReason={s.busy && "Still working; wait for it to finish."}
           title="Fit the model to every picked series at once"
           onClick={() => void s.run()}
         >

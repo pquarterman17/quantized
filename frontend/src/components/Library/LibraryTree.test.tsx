@@ -9,7 +9,7 @@
 // mirrors that exact wiring so the test exercises the real reactive path
 // (expansion toggles re-flattening the hierarchy) instead of a frozen array.
 
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import LibraryTree from "./LibraryTree";
@@ -263,12 +263,11 @@ describe("LibraryTree — Delete/Backspace routes to the focused row's OWN delet
     vi.mocked(askConfirm).mockReset().mockResolvedValue(true);
   });
 
-  it("Delete on a selected workbook row runs the workbook's own delete flow, gated by confirm (PR M lift)", async () => {
+  it("Delete on a selected workbook row runs the workbook's own delete (to the Trash, no dialog)", async () => {
     render(<Harness />);
     fireEvent.click(workbookRow("w1")); // WorkbookRow.select: librarySelection = {kind:"workbook", id:"w1"}
     fireEvent.keyDown(workbookRow("w1"), { key: "Delete" });
-    expect(askConfirm).toHaveBeenCalledOnce(); // PR M: workbookDeleteBlockers is lifted, confirm gates instead
-    await act(() => Promise.resolve());
+    expect(askConfirm).not.toHaveBeenCalled();
     const s = useApp.getState();
     expect(s.workbooks.some((w) => w.id === "w1")).toBe(false); // workbook deleted
     expect(s.datasets.some((d) => d.id === "d1")).toBe(false); // member sent to trash
@@ -276,12 +275,11 @@ describe("LibraryTree — Delete/Backspace routes to the focused row's OWN delet
     expect(s.datasets.some((d) => d.id === "solo")).toBe(true); // the unrelated selected/active dataset untouched
   });
 
-  it("Backspace on a selected folder row runs the folder's own (reparent) confirm flow", async () => {
+  it("Backspace on a selected folder row runs the folder's own (reparent) delete", async () => {
     render(<Harness />);
     fireEvent.click(folderRow("f1")); // FolderRow's onClick: librarySelection = {kind:"folder", id:"f1"}
     fireEvent.keyDown(folderRow("f1"), { key: "Backspace" });
-    expect(askConfirm).toHaveBeenCalledOnce();
-    await act(() => Promise.resolve());
+    expect(askConfirm).not.toHaveBeenCalled();
     expect(useApp.getState().folders.find((f) => f.id === "f1")).toBeUndefined();
     expect(useApp.getState().datasets.some((d) => d.id === "solo")).toBe(true); // survives
   });
@@ -572,6 +570,9 @@ describe("LibraryTree — L0.25 select/open/disclosure contract, every node kind
       editableFigures: [createFigureDocument({ id: "fig1", name: "My Figure", datasetId: "d1", view: defaultPlotView() })],
       figureDocs: [],
       pages: [],
+      confirmRemove: false,
+      history: [],
+      trash: [],
       reports: [{ id: "rep1", name: "My Report", datasetId: "d1", report: { title: "R", sections: [] } }],
       expandedFolders: ["f1"],
       expandedWorkbookIds: ["w1"],
@@ -661,31 +662,20 @@ describe("LibraryTree — L0.25 select/open/disclosure contract, every node kind
     const report = row("report:rep1");
     fireEvent.contextMenu(report, { clientX: 12, clientY: 18 });
     expect(screen.getByRole("menuitem", { name: "Open" })).toBeEnabled();
-    expect(screen.getByRole("menuitem", { name: "Duplicate" })).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByRole("menuitem", { name: "Duplicate" })).toHaveAttribute(
-      "title",
-      "report duplication is not available yet",
-    );
+    expect(screen.queryByRole("menuitem", { name: "Duplicate" })).toBeNull(); // nothing to offer for a report
     fireEvent.keyDown(document, { key: "Escape" });
     report.focus();
     fireEvent.keyDown(report, { key: "F10", shiftKey: true });
     expect(screen.getByRole("menuitem", { name: "Delete" })).toBeEnabled();
   });
 
-  it("Delete on a focused artifact row routes to the registry's confirmed delete", () => {
-    // The swallowed-keystroke fall-through was explicitly "until a registry
-    // action defines artifact deletion" — E-b2 is that registry, so the key
-    // now routes through the SAME confirm the menu uses.
-    vi.mocked(askConfirm).mockResolvedValue(true as never);
+  it("Delete on a focused artifact row deletes it to the Trash", async () => {
     render(<Harness />);
     row("report:rep1").focus();
     fireEvent.keyDown(row("report:rep1"), { key: "Delete" });
-    expect(askConfirm).toHaveBeenCalledWith(
-      'Delete "My Report"?',
-      expect.stringContaining("cannot be recovered"),
-      "Delete",
-      true,
-    );
+    expect(askConfirm).not.toHaveBeenCalled();
+    await waitFor(() => expect(useApp.getState().reports.some((r) => r.id === "rep1")).toBe(false));
+    expect(useApp.getState().trash.map((e) => e.kind)).toContain("report");
   });
 
   it("folder: the caret toggles disclosure WITHOUT selecting; a body double-click is the folder's open (toggle)", () => {

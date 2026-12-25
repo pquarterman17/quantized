@@ -54,9 +54,9 @@ export default function GraphBrowserPanel() {
   const picked = usePickedPoints((s) => s.points);
   const [open, setOpen] = useState<Section>("browse");
   const section = (id: Section, title: string) => (
-    <button type="button" className="qz-btn qz-ghost" aria-expanded={open === id} onClick={() => setOpen(id)} style={{ width: "100%", textAlign: "left", marginTop: 8 }}>
+    <Button type="button" variant="ghost" aria-expanded={open === id} onClick={() => setOpen(id)} style={{ width: "100%", textAlign: "left", marginTop: 8 }}>
       {title}
-    </button>
+    </Button>
   );
   return (
     <ToolWindow id="graph-browser" title="Graph browser" width={360} onClose={() => hide("graph-browser")}>

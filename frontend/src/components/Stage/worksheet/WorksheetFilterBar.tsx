@@ -3,14 +3,17 @@
 // "plots, fits and statistics", the same filter the Data filter window edits. The line at the end always says which rows each
 // part of the filter reaches.
 
-import { useState } from "react";
+import { useContext, useEffect, useState } from "react";
 
 import { type FilterDraft, draftOf, opsFor } from "../../../lib/filterDraft";
 import { type Join, hasGroups, inUse } from "../../../lib/filterEdit";
 import type { Dataset } from "../../../lib/types";
+import { BarWindow } from "../../../lib/barPlacement";
+import { onSheetFilterRequest } from "./sheetFilterRequest";
 import FilterChips from "./FilterChips";
 import FilterCondition from "./FilterCondition";
 import { type FilterList, type SheetFilter } from "./useSheetFilter";
+import { Button } from "../../primitives/ButtonSelect";
 
 export interface WorksheetFilterBarProps {
   ds: Dataset;
@@ -28,6 +31,8 @@ type Open = { kind: "add" } | { kind: "edit"; list: FilterList; i: number } | nu
 
 export default function WorksheetFilterBar({ ds, filter, shownCount, droppedBySaved, totalCount, maskedCount, canExtract, onExtract }: WorksheetFilterBarProps) {
   const [open, setOpen] = useState<Open>(null);
+  const barWindow = useContext(BarWindow);
+  useEffect(() => onSheetFilterRequest(barWindow, () => setOpen((o) => o ?? { kind: "add" })), [barWindow]); // the Action bar's Filter
   const [join, setJoin] = useState<Join>("and");
   const total = filter.saved.length + filter.view.length;
   const fresh: FilterDraft = { col: -1, op: opsFor(ds, -1)[0], v1: "", v2: "" };
@@ -88,19 +93,19 @@ export default function WorksheetFilterBar({ ds, filter, shownCount, droppedBySa
         />
       )}
       {!open && (
-        <button type="button" className="qz-btn" title="Add a condition on a column." onClick={() => setOpen({ kind: "add" })}>
+        <Button type="button" title="Add a condition on a column." onClick={() => setOpen({ kind: "add" })}>
           + condition
-        </button>
+        </Button>
       )}
       {total > 0 && (
-        <button type="button" className="qz-btn" title="Delete every condition of the filter." onClick={filter.clear}>
+        <Button type="button" title="Delete every condition of the filter." onClick={filter.clear}>
           Clear
-        </button>
+        </Button>
       )}
       {canExtract && (
-        <button className="qz-btn" onClick={onExtract}>
+        <Button onClick={onExtract}>
           Extract →
-        </button>
+        </Button>
       )}
       <span className="qzk-ds-meta" data-filter-status style={{ color: "var(--text-faint)" }}>
         {savedUsed ? `Plots, fits and statistics use ${totalCount - droppedBySaved} of ${totalCount} rows` : `${totalCount} rows`}

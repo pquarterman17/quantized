@@ -25,6 +25,7 @@
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from "react";
 
+import { renameRow } from "./renameRow";
 import { deleteArtifactConfirmed, isArtifactNode } from "./artifactContextActions";
 import ArtifactMenuView from "./ArtifactMenuView";
 import { useArtifactMenuState } from "./useArtifactMenuState";
@@ -47,6 +48,7 @@ import { workbookDeleteActions } from "../../lib/workbookContextActions";
 import { useApp } from "../../store/useApp";
 import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import { isDeleteKey } from "../../lib/deleteKey";
+import { useScrollToRequest } from "../../lib/libraryScrollTo";
 
 function toggleExpand(node: LibraryNode): void {
   const s = useApp.getState();
@@ -173,6 +175,7 @@ export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef
     if (idx >= 0) virt.ensureVisible(idx);
   });
   useEffect(() => showSelected(), [selectedKey, virt.virtualized]); // the STABLE key: see the note above
+  useScrollToRequest((key) => indexOfKey(rows, key) >= 0 && virt.ensureVisible(indexOfKey(rows, key)));
 
   const onFocusCapture = (e: React.FocusEvent) => {
     // The scroll-out fallback holder is not a row: keep the roving key it was
@@ -326,13 +329,11 @@ export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef
         deleteArtifactConfirmed(node);
         return;
       }
-      // Every remaining row kind consumes the key (P1 review fix): a
-      // mismatched-selection row has no dataset selection of its own, so
-      // falling through would hand Delete to the global handler against an
-      // UNRELATED dataset.
+      // Every other row kind consumes the key (P1 review fix), so it never reaches the global handler.
       e.preventDefault();
       return;
     }
+    if (e.key === "F2" && !e.shiftKey && !e.altKey) return (e.preventDefault(), renameRow(rows[idx].node)); // the FOCUSED row
     if (e.key === "Enter") {
       e.preventDefault();
       openLibraryNode(rows[idx].node);

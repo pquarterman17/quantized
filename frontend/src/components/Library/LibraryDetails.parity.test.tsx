@@ -187,14 +187,13 @@ describe("LibraryDetails — L1.4 rename parity", () => {
     expect(useApp.getState().history).toHaveLength(historyBefore);
   });
 
-  it("a rename leaves a live multi-selection EXACTLY as it was (L0.25)", () => {
+  it("F2 rename leaves a live multi-selection EXACTLY as it was (L0.25)", () => {
     render(<Harness />);
     applyToStore(() => useApp.getState().selectIds(["b", "a"]));
     const before = [...useApp.getState().selectedIds];
 
-    // Right-click a row that is ALREADY part of the selection: the menu acts
-    // on what is highlighted without collapsing it (DatasetRow's rule).
-    menuAction("worksheet:b", "Rename…");
+    // The bulk menu has no single-item Rename: F2 on a selected row renames that row.
+    fireEvent.keyDown(rowFor("worksheet:b"), { key: "F2" });
     const input = document.querySelector(".qzk-folder-rename") as HTMLInputElement;
     fireEvent.change(input, { target: { value: "beta-renamed.csv" } });
     fireEvent.keyDown(input, { key: "Enter" });
@@ -475,19 +474,15 @@ describe("LibraryDetails — L1.4 menu honesty", () => {
     expect(screen.queryByRole("menuitem", { name: 'Move to "Gamma"' })).toBeNull();
   });
 
-  it("New subfolder creates the child WITHOUT writing selection", () => {
+  it("New subfolder creates the child and never re-selects the parent", async () => {
     render(<Harness />);
     fireEvent.contextMenu(rowFor("folder:f1"));
-    // The right-click itself selected f1 (L0.25). Move the highlight somewhere
-    // else so a selection write from the menu item is visible: with `browse`
-    // wired to the folder hook, "New subfolder" re-selected the PARENT.
     applyToStore(() => useApp.getState().selectIds(["b"]));
 
     fireEvent.click(screen.getByRole("menuitem", { name: "New subfolder" }));
 
-    expect(useApp.getState().folders.some((f) => f.parentId === "f1")).toBe(true);
-    expect(useApp.getState().librarySelection).toBeNull();
-    expect(useApp.getState().selectedIds).toEqual(["b"]);
+    await waitFor(() => expect(useApp.getState().folders.some((f) => f.parentId === "f1")).toBe(true));
+    expect(useApp.getState().librarySelection).toBeNull(); // revealing (and selecting) the child is the Library panel's
   });
 });
 

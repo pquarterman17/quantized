@@ -98,7 +98,7 @@ export default function BatchCard({ roi }: { roi: RoiCutsState }) {
         <Button
           variant="primary"
           size="sm"
-          disabled={!!reason}
+          disabled={!!reason} disabledReason={reason ?? (batch.busy && "Still working; wait for it to finish.")}
           title={reason}
           onClick={() =>
             void batch.applyToSelected(roi.boxRect, {

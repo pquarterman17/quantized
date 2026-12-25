@@ -169,8 +169,8 @@ function StyleRow({
         {label}
         {overridden && (
           <IconButton
-            aria-label="Reset style"
-            title="Reset to default"
+            label="Reset style"
+            description="Reset to default"
             style={{ marginLeft: "auto" }}
             onClick={(e) => {
               e.preventDefault();

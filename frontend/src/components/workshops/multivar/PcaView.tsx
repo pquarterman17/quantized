@@ -126,13 +126,13 @@ export default function PcaView({ m }: { m: MultivarState }) {
           />
 
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 12 }}>
-            <Select
+            <Select aria-label="X principal component"
               options={pca.explained.map((_, i) => ({ value: String(i), label: `X: PC${i + 1}` }))}
               value={String(m.pcX)}
               onChange={(e) => m.setPcX(Number(e.target.value))}
               style={{ flex: 1 }}
             />
-            <Select
+            <Select aria-label="Y principal component"
               options={pca.explained.map((_, i) => ({ value: String(i), label: `Y: PC${i + 1}` }))}
               value={String(m.pcY)}
               onChange={(e) => m.setPcY(Number(e.target.value))}

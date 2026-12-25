@@ -111,8 +111,8 @@ export default function AnimationExportDialog({ seedDatasetIds, onClose }: { see
       <div className="qzk-ds-meta">The By value or dataset name is drawn as the figure title of each frame.</div>
       {preview && <div role="status">{preview}</div>}
       <div style={{ display: "flex", gap: 6 }}>
-        <Button onClick={() => void showFrames()} disabled={!ready}>Preview frames</Button>
-        <Button variant="primary" onClick={() => void run()} disabled={!ready}>Export animation</Button>
+        <Button onClick={() => void showFrames()} disabled={!ready} disabledReason={!ready && "Finish the animation settings first."}>Preview frames</Button>
+        <Button variant="primary" onClick={() => void run()} disabled={!ready} disabledReason={!ready && "Finish the animation settings first."}>Export animation</Button>
         {busy && <Button onClick={() => controller.current?.abort()}>Cancel</Button>}
       </div>
     </ToolWindow>

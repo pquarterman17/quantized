@@ -120,6 +120,10 @@ export function buildHistoryActions(undoLabel: string | null, redoLabel: string 
   ];
 }
 
+/** Keystrokes already acted on. Two mounts can listen at once (the idle Action bar beside a crashed workspace's
+ *  recovery screen): one press is one step. */
+const handled = new WeakSet<Event>();
+
 export function useHistoryCommands(): void {
   const undoLabel = useApp((s) => (s.history.length ? namedHistoryLabel(s.history, s.history.length - 1, s.datasets) : null));
   const redoLabel = useApp((s) => s.future[s.future.length - 1]?.label ?? null);
@@ -135,6 +139,8 @@ export function useHistoryCommands(): void {
       // Ctrl+Y is redo too (the Windows/Origin convention; soak test).
       if (!(e.metaKey || e.ctrlKey) || (key !== "z" && key !== "y") || isEditing(e.target)) return;
       e.preventDefault();
+      if (handled.has(e)) return;
+      handled.add(e);
       if (e.shiftKey || key === "y") runRedo();
       else runUndo();
     };

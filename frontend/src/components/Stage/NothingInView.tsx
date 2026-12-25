@@ -3,6 +3,7 @@
 // the one on screen: a typed range or a dataset switch records none, so Back would skip past it.
 
 import { useApp } from "../../store/useApp";
+import { Button } from "../primitives/ButtonSelect";
 
 interface Props {
   /** A muted second line: the range that holds the view, or why it cannot be cleared here. */
@@ -31,8 +32,8 @@ export default function NothingInView({ detail, onShowAll, live = true }: Props)
       <span className="qzk-helptext">{detail}</span>
       {(canGoBack || onShowAll) && (
         <div style={{ display: "flex", gap: "var(--space-3, 8px)" }}>
-          {canGoBack && <button type="button" className="qz-btn" onClick={backView}>Back</button>}
-          {onShowAll && <button type="button" className="qz-btn" onClick={onShowAll}>Show all data</button>}
+          {canGoBack && <Button type="button" onClick={backView}>Back</Button>}
+          {onShowAll && <Button type="button" onClick={onShowAll}>Show all data</Button>}
         </div>
       )}
     </div>

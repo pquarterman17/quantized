@@ -46,7 +46,7 @@ function RelaxationBody() {
           </label>
         </div>
         {c.hasData && <ActiveRowsLeftOut />}
-        <Button type="submit" variant="primary" size="sm" disabled={c.busy || c.block !== null} title={c.block ?? undefined} style={{ marginTop: 10, width: "100%" }}>
+        <Button type="submit" variant="primary" size="sm" disabled={c.busy || c.block !== null} disabledReason={c.busy ? "Still working; wait for it to finish." : c.block} style={{ marginTop: 10, width: "100%" }}>
           {c.busy ? "Fitting…" : "Fit both laws"}
         </Button>
       </form>

@@ -5,6 +5,7 @@
 // polar map's contract. Lives in workshops/plots2/ and reaches the shared
 // aux-figure frame the way polarmap/ does.
 
+import { useInBar } from "../../../lib/barPlacement";
 import PlotRowRangeChip from "../../Stage/PlotRowRangeChip";
 import AuxFigureFrame from "../ternary/AuxFigureFrame";
 import { setPlots2Mode, type Plots2Kind } from "../../../lib/plots2Mode";
@@ -24,7 +25,8 @@ export default function Plots2Stage({ kind }: { kind: Plots2Kind }) {
   const m = usePlots2(kind);
   const { picks } = m;
   const menu = useAuxFigureMenu({ problem: m.problem, onExport: () => void m.exportNow(), onBack: () => setPlots2Mode(null) });
-  const back = (
+  const inBar = useInBar(); // View as is the way back there
+  const back = inBar ? null : (
     <div className="qzk-glass qzk-float-tools">
       <button aria-label="Cartesian plot" className="qzk-tool-btn active" title="Back to a cartesian plot" onClick={() => setPlots2Mode(null)}>
         ✺
@@ -43,7 +45,7 @@ export default function Plots2Stage({ kind }: { kind: Plots2Kind }) {
   }
   return (
     <div className="qzk-stage">
-      <div style={{ position: "absolute", inset: 0, overflow: "auto", padding: "52px 12px 12px" }} aria-label={TITLES[kind]} onContextMenu={menu.onContextMenu}>
+      <div style={{ position: "absolute", inset: 0, overflow: "auto", padding: inBar ? 12 : "52px 12px 12px" }} aria-label={TITLES[kind]} onContextMenu={menu.onContextMenu}>
         {menu.node}
         <Plots2Controls kind={kind} columns={m.columns} groupColumns={m.groupColumns} picks={picks} setPick={m.setPick} />
         <AuxFigureFrame

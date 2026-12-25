@@ -13,6 +13,7 @@ import { insertIntoSimilar } from "../../../store/insertSimilar";
 import { useApp } from "../../../store/useApp";
 import ToolWindowFrame from "../../overlays/ToolWindowFrame";
 import "./sheetStructure.css";
+import { Button } from "../../primitives/ButtonSelect";
 
 export default function InsertSimilarDialog({ datasetId, onClose }: { datasetId: string; onClose: () => void }) {
   const datasets = useApp((s) => s.datasets);
@@ -108,12 +109,12 @@ export default function InsertSimilarDialog({ datasetId, onClose }: { datasetId:
           </p>
         )}
         <div className="qzk-ss-row">
-          <button className="qz-btn qz-primary" disabled={chosen.length === 0 || !name.trim()} onClick={apply}>
+          <Button variant="primary" disabled={chosen.length === 0 || !name.trim()} disabledReason={chosen.length === 0 ? "Choose at least one sheet." : !name.trim() && "Name the new column."} onClick={apply}>
             Insert into {chosen.length} sheet{chosen.length === 1 ? "" : "s"}
-          </button>
-          <button className="qz-btn" onClick={onClose}>
+          </Button>
+          <Button onClick={onClose}>
             Cancel
-          </button>
+          </Button>
         </div>
       </div>
     </ToolWindowFrame>

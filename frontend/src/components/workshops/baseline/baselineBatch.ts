@@ -16,7 +16,7 @@ import { commitAnalysisOutput } from "../../../store/analysisOutputCommit";
 import type { AppState } from "../../../store/useApp";
 import { EXTENSION } from "../../../lib/nameTail";
 
-export const BASELINE_BATCH_PRODUCER = { id: "baseline-batch", label: "Baseline subtract (batch)", version: 1 } as const;
+export const BASELINE_BATCH_PRODUCER = { id: "baseline-batch", label: "Baseline subtract (batch)", version: 2 } as const;
 
 export interface BaselineSource {
   xKey: number | null;

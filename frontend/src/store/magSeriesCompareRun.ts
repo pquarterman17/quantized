@@ -14,6 +14,8 @@ const PRODUCER = { id: "mag-compare", label: "Series comparison", version: 1 } a
 export interface CompareReadout {
   owners: readonly string[];
   key: string;
+  /** The sources' rows / data the readout describes (the caller's token of them). */
+  inputs?: string;
   summary: string[];
   warning: string | null;
   error: string | null;
@@ -31,7 +33,9 @@ export function pickCompareIds(activeId: string | null, selectedIds: readonly st
 
 export const compareKey = (ids: readonly string[], channel: string): string => JSON.stringify([ids, channel]);
 
-export async function runMagSeriesCompare(ids: readonly string[], channel: string): Promise<CompareReadout> {
+export async function runMagSeriesCompare(
+  ids: readonly string[], channel: string, inputsOf?: (datasets: ReturnType<typeof useApp.getState>["datasets"]) => string,
+): Promise<CompareReadout> {
   const key = compareKey(ids, channel);
   const fail = (error: string): CompareReadout => ({ owners: ids, key, summary: [], warning: null, error });
   try {
@@ -73,7 +77,7 @@ export async function runMagSeriesCompare(ids: readonly string[], channel: strin
       warnings.push("Only some worksheets have committed uncertainty; the others have none.");
     }
     return {
-      owners: [...ids, outcome.outputId], key,
+      owners: [...ids, outcome.outputId], key, inputs: inputsOf?.(useApp.getState().datasets),
       summary: series.map((s, i) => {
         const f = plan.series[i]!;
         const conv = f.x_factor === 1 && f.y_factor === 1 ? "no conversion" : `X x${f.x_factor.toPrecision(6)}, Y x${f.y_factor.toPrecision(6)}`;
