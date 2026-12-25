@@ -159,6 +159,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-045 | P3 | Save As | Opening another project while a slow Save As is still writing leaves the current project pointing at the saved path | — | **Fixed** 2026-12-24: a save landing after a project switch leaves the open project alone |
 | BUG-046 | P3 | Peaks / e2e | `peak-dips.spec.ts` "Up searches the same data for peaks" failed twice in one CI run and passed on re-run with the same app build | — | **Fixed** 2026-12-24: the test raced, the app was correct (confirmed by removing the app's guard under a held first search: the spec then fails) |
 | BUG-047 | P2 | Curve fit engine | The general fitter is sensitive to the scale of the data and parameters: fits of very small data can return the start values as converged, a collapsed fit can be reported converged, errors and bands are wrong or missing in several scaled cases, and inseparable parameters get no warning | — | Open: a fix chain was written, failed three independent reviews and was backed out of PR #2023 (2026-12-24); it is preserved at `b45748d15` for a redesign |
+| BUG-049 | P3 | Import / window drop | A file dropped on the window in the first moments, before the lazily loaded drop handler has arrived, is handled by the browser, which opens the file in place of the app | — | **Open** 2026-12-25: found while forcing the BUG-035 races; not yet fixed |
 
 ---
 
@@ -10145,3 +10146,14 @@ structure, never from thresholds on raw parameter magnitudes; count model evalua
 - [ ] Design note first (what is scaled, where, and how it is undone in every returned quantity)
 - [ ] Land as its own PR with a base-versus-new sweep over every registered model at x and y scales 1e-9, 1, 1e9
 - [ ] Independent review before merge
+
+## BUG-049 — a file dropped before the drop handler has loaded opens in the browser
+
+**Found:** 2026-12-25, while forcing the races behind BUG-035.
+
+**What happens.** The window drop handler is a lazily loaded chunk. Until it arrives nothing
+cancels the browser's own handling of a dropped file, so the browser navigates to the file.
+
+**Options.** Register a tiny eager listener that only cancels the browser default until the real
+handler takes over (preferred: a few bytes of the eager bundle), or load the whole handler
+eagerly.
