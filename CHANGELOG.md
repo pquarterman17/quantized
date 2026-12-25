@@ -213,7 +213,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The Library's Details view sorts "Rows x cols" and dates by value, Escape or an outside click closes its Columns popup, Escape clears the Library filter, and Ctrl-click or Shift-click on a tile selects it instead of opening it.
 - Delete pressed on a button or dialog outside the Library no longer deletes data.
 - Modified-polynomial baseline: a "Fit against X" option (off by default) for unevenly spaced X.
-- SNIP now refuses a trace with no value above zero instead of returning a baseline equal to the data.
+- SNIP now refuses a trace with negative values and none above zero instead of returning a baseline equal to the data.
 - Spectroscopy extras, FFT gadget and batch peak-trend worksheets now carry their units; the baseline fields name their units (SNIP window in X units, rolling-ball radius in points).
 
 ## [0.61.0] - 2026-12-24

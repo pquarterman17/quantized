@@ -117,3 +117,10 @@ def test_workbench_filter_output_with_blank_ends_can_be_processed_again() -> Non
     assert values[500] == pytest.approx(4.0, abs=0.01)  # cos(5 pi) + 5
     again = client.post("/api/spectral/workbench", json={**body, "dataset": out})
     assert again.status_code == 200, again.text
+
+
+def test_snip_route_accepts_an_all_zero_trace() -> None:
+    body = {"x": list(range(20)), "y": [0.0] * 20, "method": "snip"}
+    res = client.post("/api/baseline/estimate", json=body)
+    assert res.status_code == 200, res.text
+    assert res.json()["baseline"] == [0.0] * 20

@@ -137,9 +137,10 @@ class XrdLowAngleRequest(LeanBaseline, XYSource):
 def estimate(req: EstimateRequest, response: Response) -> dict[str, Any]:
     """SNIP / polynomial background, optionally peak-masked and refined."""
     x, y = source_xy(req, response)
-    if req.method == "snip" and len(y) > 0 and max(y) <= 0:
-        # SNIP clips in sqrt space: with no positive value the background is the
-        # trace itself and subtracting it leaves all zeros.
+    if req.method == "snip" and len(y) > 0 and max(y) <= 0 and min(y) < 0:
+        # SNIP clips in sqrt space: with negative values and no positive one the
+        # background is the trace itself and subtracting it leaves all zeros.
+        # An all-zero (blank) trace passes: its zero baseline is right.
         raise HTTPException(
             status_code=422,
             detail="SNIP needs positive (counts-like) data and this trace has no value above "
