@@ -17,6 +17,7 @@ const TOOLS: readonly (readonly [PlotTool, string, string])[] = [
 export const plotMenuCommands: Action[] = TOOLS.map(([tool, label, description]): Action => ({
   id: `tool-${tool}`,
   group: "Plot",
+  section: "Display",
   label,
   description,
   shortcut: keyForTool(tool) ?? undefined,

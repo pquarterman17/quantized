@@ -2,7 +2,6 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { datasetAlgebra } from "../../../lib/api/datasetAlgebra";
-import { useDatasetMathSeed } from "../../../lib/datasetMathSeed";
 import type { DataStruct } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
 import { useDatasetMath } from "./useDatasetMath";
@@ -185,9 +184,9 @@ describe("useDatasetMath", () => {
 describe("useDatasetMath — the Library's bulk row", () => {
   it("opens on the pair the row handed over, once", () => {
     const [first, second] = useApp.getState().datasets.map((d) => d.id);
-    useDatasetMathSeed.setState({ pair: [second!, first!] });
+    useApp.getState().setDatasetMathOpen(true, `pair:${second}|${first}`);
     const { result } = renderHook(() => useDatasetMath());
     expect([result.current.idA, result.current.idB]).toEqual([second, first]);
-    expect(useDatasetMathSeed.getState().pair).toBeNull();
+    expect(useApp.getState().datasetMathMode).toBe("combine");
   });
 });

@@ -28,10 +28,11 @@ describe("editAxis", () => {
 
 describe("fitCurve", () => {
   it("fits the plotted dataset's curve even when other datasets are selected in the Library", () => {
-    useApp.setState({ selectedIds: ["b", "c"] });
+    useApp.setState({ selectedIds: ["b", "c"], selection: { datasetId: "a", rows: [1] } });
     fitCurve(useApp.getState, "a", 1);
     const items = useAnalysisSelection.getState().selection?.items;
     expect(items?.map((i) => [i.datasetId, i.yKeys])).toEqual([["a", [1]]]);
+    expect(items?.[0]?.rowIds).toBeNull(); // brushed rows are never applied on their own
     expect(useApp.getState().curveFitOpen).toBe(true);
   });
 });

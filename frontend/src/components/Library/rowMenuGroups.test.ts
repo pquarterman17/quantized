@@ -10,7 +10,6 @@ import { ROW_MENU_MAX_ITEMS, joinGroups, submenuItem, tidySeparators, topLevelCo
 import { buildLibraryHierarchy, collapsedSheetOf, type LibraryNode } from "../../lib/libraryHierarchy";
 import type { Dataset, FolderNode } from "../../lib/types";
 import { useApp } from "../../store/useApp";
-import { useDatasetMathSeed } from "../../lib/datasetMathSeed";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
 
 const folders: FolderNode[] = [
@@ -139,8 +138,8 @@ describe("bulk Dataset math… and Plot's chord", () => {
   it("hands the panel the two selected datasets, the plotted one first", () => {
     useApp.setState({ datasets: [ds("d0"), ds("d1"), ds("d2")], activeId: "d2", selectedIds: ["d1", "d2"] });
     run(ds("d1"), "Dataset math…");
-    expect(useDatasetMathSeed.getState().pair).toEqual(["d2", "d1"]);
-    useDatasetMathSeed.setState({ pair: null });
+    expect(useApp.getState().datasetMathMode).toBe("pair:d2|d1");
+    useApp.getState().setDatasetMathOpen(false);
   });
 
   it("shows no Enter beside Plot on an Origin book, whose Enter may open the worksheet", () => {

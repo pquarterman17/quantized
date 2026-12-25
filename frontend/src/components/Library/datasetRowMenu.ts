@@ -18,7 +18,6 @@ import {
 } from "../../lib/datasetContextActions";
 import { addToCurrentGraph, addToGraphBlock } from "../../lib/addToGraph";
 import { exportSelection, moveSelectionDialog, tagSelectionDialog } from "../../lib/bulkLibraryActions";
-import { useDatasetMathSeed } from "../../lib/datasetMathSeed";
 import { datasetCombineSeparateActions } from "../../lib/combineSeparateActions";
 import { datasetDerivedWorksheetActions } from "../../lib/derivedWorksheetActions";
 import { datasetSourceRowsActions } from "../../lib/sourceRowsAction";
@@ -55,8 +54,7 @@ const PANEL_ROWS: readonly (readonly [string, string])[] = [
 function openDatasetMath(ids: readonly string[]): void {
   const s = useApp.getState();
   const [a, b] = s.activeId === ids[1] ? [ids[1], ids[0]] : ids;
-  useDatasetMathSeed.setState({ pair: [a!, b!] });
-  s.setDatasetMathOpen(true);
+  s.setDatasetMathOpen(true, `pair:${a}|${b}`);
 }
 
 /** One "Move to" destination list, shared by the single and the bulk menu. */

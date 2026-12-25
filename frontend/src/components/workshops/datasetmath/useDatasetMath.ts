@@ -11,8 +11,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { useDatasetMathSeed } from "../../../lib/datasetMathSeed";
-
 import { commitTransformOutput } from "../../../store/commitTransformOutput";
 import { analyzeAlgebra, needsConfirm, type TransformWarning } from "../../../lib/transformWarnings";
 import { useApp } from "../../../store/useApp";
@@ -64,13 +62,16 @@ export function useDatasetMath(): DatasetMathState {
   // Cancel and unmount (Close) abort the pending Combine: it commits nothing.
   const committing = useWorkbenchCommit();
   const [error, setError] = useState<string | null>(null);
-  const seed = useDatasetMathSeed((s) => s.pair);
+  // The Library's bulk row names the two datasets in the mode: take them, then carry on as "combine".
+  const mode = useApp((s) => s.datasetMathMode);
+  const setOpen = useApp((s) => s.setDatasetMathOpen);
   useEffect(() => {
-    if (!seed) return;
-    setIdA(seed[0]);
-    setIdB(seed[1]);
-    useDatasetMathSeed.setState({ pair: null });
-  }, [seed]);
+    if (!mode.startsWith("pair:")) return;
+    const [a, b] = mode.slice("pair:".length).split("|");
+    setIdA(a!);
+    setIdB(b!);
+    setOpen(true);
+  }, [mode, setOpen]);
   // Keyed to the pick it acknowledged: changing A, B or the operation asks again.
   const [ackFor, setAckFor] = useState<string | null>(null);
   const pickKey = `${idA}\u0000${idB}\u0000${operation}`;

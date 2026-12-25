@@ -89,6 +89,26 @@ test.describe("context menus at 700 px @core", () => {
     });
     const stage = (await page.locator(".qzk-stage .u-wrap").first().boundingBox())!;
     await check(page, "shape", "Format shape", () => page.mouse.click(stage.x + stage.width * 0.55, stage.y + stage.height * 0.65, { button: "right" }));
+
+    await app(page, (s) => {
+      const st = s.getState();
+      const id = st.addAnnotation(0.25, 0.4, "Tc onset");
+      st.updateAnnotation(id, { anchor: "page" });
+    });
+    // The note is canvas text at a page fraction of an inner box: find it with a few probes, then photograph.
+    let hit: { x: number; y: number } | null = null;
+    for (let fx = 0.22; fx <= 0.36 && !hit; fx += 0.02) {
+      for (let fy = 0.3; fy <= 0.5 && !hit; fy += 0.02) {
+        const at = { x: stage.x + stage.width * fx, y: stage.y + stage.height * fy };
+        await page.mouse.click(at.x, at.y, { button: "right" });
+        await expect(menu(page)).toBeVisible();
+        if ((await menu(page).innerText()).includes("Format text")) hit = at;
+        await page.keyboard.press("Escape");
+        await expect(menu(page)).toHaveCount(0);
+      }
+    }
+    expect(hit, "the note was found").not.toBeNull();
+    await check(page, "note", "Format text", () => page.mouse.click(hit!.x, hit!.y, { button: "right" }));
   });
 
   test("window title bar", async ({ page }) => {

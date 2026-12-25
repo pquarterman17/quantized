@@ -25,7 +25,7 @@ export function fitCurve(get: Get, id: string | undefined, channel: number): voi
   const s = get();
   if (id) {
     const selection = captureAnalysisSelection(
-      { datasets: s.datasets, activeId: id, selectedIds: [], xKey: s.xKey, yKeys: [channel], seriesOrder: null, errKeys: s.errKeys, selection: s.selection, range: null },
+      { datasets: s.datasets, activeId: id, selectedIds: [], xKey: s.xKey, yKeys: [channel], seriesOrder: null, errKeys: s.errKeys, selection: null, range: null }, // picked rows are offered by the fit window, never applied on their own
       "plot",
     );
     useAnalysisSelection.getState().setSelection("curvefit", selection);
@@ -49,4 +49,5 @@ export function removeCurve(get: Get, channel: number, plotted: readonly number[
     ...(onY2 && !y2Keys?.length ? { y2Lim: null, y2Scale: null, y2Step: null, y2AxisLabel: "" } : {}),
   });
   s.recordMacro(`Y channels → ${yKeys.join(",")}`, `qz.setYKeys([${yKeys.join(", ")}])`);
+  if (onY2) s.recordMacro(`Y2 channels → ${y2Keys?.join(",") || "none"}`, `qz.setY2Keys(${y2Keys?.length ? `[${y2Keys.join(", ")}]` : "None"})`);
 }
