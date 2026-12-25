@@ -51,7 +51,8 @@ export type BrowserSave =
   | { kind: "saved"; name: string; unverified?: true }
   | { kind: "cancelled" }
   | { kind: "stale"; reason: string }
-  | { kind: "failed"; reason: string };
+  | { kind: "failed"; reason: string }
+  | { kind: "refused"; reason: string };
 
 /** `epoch` = the document (`useApp.docEpoch`) the handle was saved under. It changes on every
  *  Open / restore / Remove all and is restored by undo/redo, so the handle follows the DOCUMENT. */
@@ -140,20 +141,43 @@ function keep(handle: FsHandle, stamp: string | null, epoch: number, was: Held |
   return stamp === null ? { kind: "saved", name: handle.name, unverified: true } : { kind: "saved", name: handle.name };
 }
 
-/** Save As: ask the user for a file, write it, keep the handle. */
-export async function saveAsPicked(content: string, projectName?: string | null, docEpoch?: number): Promise<BrowserSave> {
+/** Why the picked file must not be written, or null. A browser shows no paths, so a file imported
+ *  from is known by its name, whatever the case: the data files the datasets here came from. */
+function badName(name: string): string | null {
+  const wanted = name.toLowerCase();
+  const imported = useApp.getState().datasets.some((d) => [d.name, d.source?.path].some((n) => n?.split(/[\\/]/).pop()?.toLowerCase() === wanted));
+  if (imported) return `${name} is a file you imported from. Choose another name.`;
+  return /\.(dwk|json)$/i.test(name) ? null : `${name} is not a project file name (use .dwk). Choose another name.`;
+}
+
+/** Save As: ask the user for a file, write it, keep the handle. A refused pick is told to
+ *  `refused` and the picker opens again. */
+export async function saveAsPicked(
+  content: string,
+  projectName?: string | null,
+  docEpoch?: number,
+  refused?: (why: string) => void,
+): Promise<BrowserSave> {
   const pick = picker();
   if (!pick) return { kind: "failed", reason: "this browser cannot pick a save location" };
   let handle: FsHandle;
   const was = held;
   const epoch = docEpoch ?? liveEpoch(); // the epoch the CONTENT was serialized under, when the caller knows it
-  try {
-    handle = await pick({
-      suggestedName: defaultSaveName(projectName),
-      types: [{ description: "Quantized workspace", accept: { "application/json": [".dwk"] } }],
-    });
-  } catch (e) {
-    return errName(e) === "AbortError" ? { kind: "cancelled" } : { kind: "failed", reason: errMsg(e) };
+  let why: string | null = null;
+  for (;;) {
+    try {
+      handle = await pick({
+        suggestedName: defaultSaveName(projectName),
+        types: [{ description: "Quantized workspace", accept: { "application/json": [".dwk"] } }],
+      });
+    } catch (e) {
+      if (errName(e) === "AbortError") return { kind: "cancelled" };
+      // A browser may not open a second picker without a new key press: the refusal stands.
+      return why === null ? { kind: "failed", reason: errMsg(e) } : { kind: "refused", reason: why };
+    }
+    why = badName(handle.name);
+    if (why === null) break;
+    refused?.(why);
   }
   try {
     return keep(handle, await writeThrough(handle, content), epoch, was);
