@@ -29,6 +29,7 @@ export function lookSwatch(style: SeriesStyle, shape: string, cx: number, cy: nu
   const stroke = { stroke: edge, strokeWidth: common.strokeWidth ?? 1 };
   const over: ReactElement =
     interior === "dot" ? h("circle", { cx, cy, r: r * 0.3, fill: edge })
+    : interior === "smalldot" ? h("circle", { cx, cy, r: Math.max(r * 0.08, 0.5), fill: edge })
     : interior === "halfleft" ? h("rect", { x: cx, y: cy - big, width: big, height: 2 * big, fill: edge })
     : interior === "halfright" ? h("rect", { x: cx - big, y: cy - big, width: big, height: 2 * big, fill: edge })
     : interior === "halftop" ? h("rect", { x: cx - big, y: cy, width: 2 * big, height: big, fill: edge })

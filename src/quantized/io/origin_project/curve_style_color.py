@@ -105,6 +105,7 @@ from quantized.io.origin_project.curve_style_fill_between import (
 )
 from quantized.io.origin_project.curve_style_look import MEMBER_ROLES, look_fields
 from quantized.io.origin_project.curve_style_offset import offset_fields
+from quantized.io.origin_project.curve_style_symbol import symbol_look_fields
 from quantized.io.origin_project.curve_style_unset import draws_no_line
 
 __all__ = [
@@ -406,7 +407,7 @@ def style_fields(record: bytes) -> dict[str, str | float]:
     out.update(look_fields(record, symbols=shown, line=style != "scatter"))
     out.update(offset_fields(record))  # where Origin draws the curve (F-450), never its data
     if shown:
-        _split_symbol_colors(record, out)
+        symbol_look_fields(record, out, ORIGIN_PALETTE)  # open symbols, edge, two colours (F-1800)
     if record[_STYLE_BYTE_OFF] in BAR_PLOT_BYTES:
         out.pop("color", None)  # a bar's body is its FILL, not the line colour read above (F-650)
         out.update(bar_fields(record, ORIGIN_PALETTE))
@@ -424,36 +425,6 @@ def _explicit_rgb(record: bytes, off: int) -> str | None:
     if kind == 0 and field < len(ORIGIN_PALETTE):
         return ORIGIN_PALETTE[field]  # disk is 0-based
     return ocolor_to_rgb(field) if kind == 1 else None
-
-
-def _own_symbol_color(record: bytes, out: dict[str, str | float], sym: str) -> None:
-    """The symbols are drawn in ``sym``, not in the line's colour: their edge and, for a solid
-    symbol whose own fill colour (302) is automatic, the fill too, as Origin fills it (F-542;
-    ``RunTime_TEP`` Graph1: a blue line with triangles that are green all over in its picture)."""
-    out["markerEdge"] = sym
-    fill = int(struct.unpack_from("<I", record, _FILL_COLOR_OFF)[0])
-    if out.get("markerFill") == "solid" and fill in _FILL_SENTINELS:
-        out["markerFillColor"] = sym
-
-
-def _split_symbol_colors(record: bytes, out: dict[str, str | float]) -> None:
-    """A symbol colour that is not the line's: ``color`` becomes the LINE colour (offset 362) and
-    ``markerEdge`` the symbol's (306), where both are explicit and differ (20 of the 287 ungrouped
-    line + symbol plots with a read-back; every line colour read equals Origin's ``get %C -c``,
-    262 of 262). The symbol FILL colour (302) is NOT read: no solid symbol of the corpus has a fill
-    that differs from its edge (the 5 plots whose fill does are open symbols, which ignore it).
-    A group member is split too: the read-back of its LINE colour is its own (49 of 49 members that
-    hold both equal ``get %C -c``), but the edge colour read back is the group's, so its
-    ``markerEdge`` is the old symbol-colour reading, not proven by the read-back (as in F-403)."""
-    sym = out.get("color")
-    if out.get("style") != "line_symbol" or not isinstance(sym, str):
-        return
-    if record[_COLOR_TERM_OFF] != 0xFF or out.get("markerFill") == "hollow":
-        return
-    line = _explicit_rgb(record, _LINE_COLOR_OFF)
-    if line and line != sym:
-        out["color"] = line
-        _own_symbol_color(record, out, sym)
 
 
 def apply_increment_colors(
