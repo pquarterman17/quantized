@@ -84,20 +84,6 @@ def _admissible(ux: F64, psi: ArrayLike) -> bool:
     return bool(np.all(held >= _MIN_SEG))
 
 
-def _distinct(x: F64) -> F64:
-    """The x values that count as different positions (x runs over -1..1 here).
-
-    Two sweeps of one x with read-back jitter are not two points: a segment
-    between two such values took a slope of 1e5. A value counts when it is more
-    than 2e-4 (1e-4 of the range) past the last one that counted."""
-    values = np.unique(x)
-    kept, at = [], 0
-    while at < values.size:
-        kept.append(values[at])
-        at = int(np.searchsorted(values, values[at] + 2e-4, "right"))
-    return np.asarray(kept, dtype=float)
-
-
 def _full(x: F64, y: F64, fixed: F64, free: Sequence[float]) -> tuple[F64, F64]:
     psi = np.concatenate([fixed, np.asarray(free, dtype=float)])
     beta = np.linalg.lstsq(_design(x, psi), y, rcond=None)[0]
@@ -132,7 +118,7 @@ def _refine(x: F64, y: F64, fixed: F64, free0: Sequence[float]) -> tuple[float, 
     return float(np.sum(sol.fun**2)), np.asarray(sol.x, dtype=float)
 
 
-_POLISH_MAX_N = 5_000
+_POLISH_MAX_N = 5_000  # past this the search takes minutes
 
 
 def _polish(
@@ -140,7 +126,17 @@ def _polish(
 ) -> tuple[float, F64]:
     """A search that never leaves the admissible region: :func:`_refine` can, and
     its whole solution is then dropped, leaving a grid point well above the optimum."""
-    ux = _distinct(x)
+    ux = np.unique(x)
+    k_total = fixed.size + len(starts[0])
+
+    def steepest(z: F64) -> float:
+        psi = np.concatenate([fixed, z[2 + k_total :]])
+        changes = z[2 : 2 + k_total][np.argsort(psi)]
+        return float(np.max(np.abs(z[1] + np.concatenate([[0.0], np.cumsum(changes)]))))
+
+    # A lower residual bought with a steeper segment than any found so far is a
+    # needle between two near-equal x values, not a better fit.
+    limit = steepest(best[1]) * 1.5
 
     def rss(free: F64) -> float:
         psi = np.concatenate([fixed, free])
@@ -153,7 +149,9 @@ def _polish(
                        options={"xatol": 1e-9, "fatol": 1e-12, "maxiter": 400})
         if sol.fun < best[0] * (1.0 - 1e-6):
             beta, _ = _full(x, y, fixed, sol.x)
-            best = float(sol.fun), np.concatenate([beta, sol.x])
+            z = np.concatenate([beta, sol.x])
+            if steepest(z) <= limit:
+                best = float(sol.fun), z
     return best
 
 
@@ -197,7 +195,7 @@ def piecewise_fit(
     cy, sy = float(np.median(yv)), float(np.max(np.abs(yv - np.median(yv)))) or 1.0
     xv, yv, fixed = (xv - cx) / hx, (yv - cy) / sy, (fixed - cx) / hx
 
-    ux = _distinct(xv)
+    ux = np.unique(xv)
     if k_free == 0:
         if not _admissible(ux, fixed):
             raise ValueError(_EMPTY_SEG)
@@ -225,7 +223,7 @@ def piecewise_fit(
             refined = np.concatenate([fixed, cand_fit[1][2 + k :]])
             if cand_fit[0] < best[0] and _admissible(ux, refined):
                 best = cand_fit
-        if n <= _POLISH_MAX_N:  # on big data the search takes minutes
+        if n <= _POLISH_MAX_N:
             best = _polish(xv, yv, fixed, [c for _, c in scored[:REFINE_STARTS]], best)
         z = best[1]
         n_beta = 2 + k

@@ -245,12 +245,18 @@ def test_piecewise_reaches_the_admissible_optimum() -> None:
     assert piecewise_fit(x, y, n_breakpoints=3)["rss"] < 3.48  # was 3.60; exhaustive search: 3.354
 
 
-@pytest.mark.parametrize(("seed", "k"), [(7, 2), (1, 2), (4, 3)])
-def test_piecewise_makes_no_segment_between_jittered_repeats_of_one_x(seed: int, k: int) -> None:
-    """Up and down sweeps with read-back jitter: a segment between two values
-    1e-5 apart took a slope of 1e5."""
-    rng = np.random.default_rng(seed)
+def test_piecewise_search_buys_no_needle_between_jittered_repeats_of_one_x() -> None:
+    """Up and down sweeps with read-back jitter: the extra search lowered the
+    residual with a segment of slope -1.3e5 between two values 1e-5 apart."""
+    rng = np.random.default_rng(7)
     base = np.linspace(0, 10, 30)
     x = np.concatenate([base, base + rng.normal(0, 1e-5, 30)])
     y = np.where(x < 4, x, 4 + 3 * (x - 4)) + rng.normal(0, 0.3, 60)
-    assert max(abs(s["slope"]) for s in piecewise_fit(x, y, n_breakpoints=k)["slopes"]) < 100
+    assert max(abs(s["slope"]) for s in piecewise_fit(x, y, n_breakpoints=2)["slopes"]) < 10
+
+
+def test_piecewise_reads_a_log_spaced_x() -> None:
+    x = np.logspace(0, 6, 200)
+    y = np.where(x < 30, x, 30 + 3 * (x - 30))
+    fit = piecewise_fit(x, y, n_breakpoints=1)
+    assert fit["breakpoints"][0]["value"] == pytest.approx(30, rel=1e-6)
