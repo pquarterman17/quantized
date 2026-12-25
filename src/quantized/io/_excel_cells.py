@@ -124,7 +124,7 @@ def uncached_formulas(sheet_xml: IO[bytes]) -> int:
 def sparse_columns_note(
     headers: list[str], data: NDArray[np.float64], used: set[int], text: Container[str]
 ) -> list[str]:
-    """Names the columns with numbers in too few rows to be a channel, so none is dropped silently."""
+    """Names the columns with numbers in too few rows to be a channel: none is dropped silently."""
     left_out = [
         f"'{name}'"
         for c, name in enumerate(headers)
