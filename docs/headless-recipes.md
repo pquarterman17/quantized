@@ -41,7 +41,7 @@ pins all three on one pipeline):
 | Step | Replayed as |
 | --- | --- |
 | import | the input file |
-| correction | `apply_corrections` on the uncorrected base, formula columns recomputed after; a background subtraction needs `--background` |
+| correction | `apply_corrections` on the uncorrected base, formula columns recomputed after; a background subtraction needs `--background`. A mass or volume moment unit converts every numeric column, as recorded, unless the step's `params` set `momentColumns` (`"moment"` or `"all"`) |
 | reset | back to the base |
 | expression | a formula column, for the element-wise formula subset (below) |
 | fit | `fit_model` on the recorded channels, X window, starts, bounds, held and tied parameters |

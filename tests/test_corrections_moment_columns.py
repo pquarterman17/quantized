@@ -134,3 +134,9 @@ def test_a_label_already_normalised_is_not_divided_again(label: str) -> None:
 def test_messages_print_the_unit_readably(target: str) -> None:
     with pytest.raises(ValueError, match=f"'{target}' needs a sample volume"):
         _mag(["Moment"], ["emu"], momentUnit=target)
+
+
+@pytest.mark.parametrize(("target", "want"), [("emu/g", "emu (raw)/g"), ("A·m²", "1e-3*emu (raw)")])
+def test_a_recorded_replay_keeps_the_old_emu_raw_label(target: str, want: str) -> None:
+    out = _mag(["m"], ["emu (raw)"], momentColumns="recorded", momentUnit=target)
+    assert out.units[0] == want

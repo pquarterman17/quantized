@@ -157,7 +157,8 @@ def apply_mag_units(
         scale_errors("y", factor)
     for k in numeric:
         old = units[k].strip()
-        if old in ("", "emu", "emu (raw)"):
+        # A recorded replay keeps the labels it always had ("emu (raw)/g").
+        if old in ("", "emu") or (old == "emu (raw)" and choice != "recorded"):
             set_signal_unit(k, m_unit)
         elif per:  # not labelled emu: say what was actually done to it
             set_signal_unit(k, unit_quotient(old, per))
