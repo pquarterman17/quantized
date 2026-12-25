@@ -23,8 +23,6 @@ from collections.abc import Mapping
 from functools import cache
 from typing import Any
 
-from quantized.calc.figure_legend_row import reflow
-from quantized.calc.figure_title_fit import MIN_PT
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
@@ -270,6 +268,9 @@ def shrink_off_labels(fig: Any, legend: Any) -> None:
     place puts it (the page had no width for the step)."""
     if not hasattr(legend, "_qz_hand"):
         return
+    with heavy_imports("matplotlib.legend"):  # both import matplotlib at their top
+        from quantized.calc.figure_legend_row import reflow
+        from quantized.calc.figure_title_fit import MIN_PT
     renderer, ax = fig.canvas.get_renderer(), legend.axes
     ax.apply_aspect()
 

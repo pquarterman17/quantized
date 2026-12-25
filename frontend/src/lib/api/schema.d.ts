@@ -19159,7 +19159,7 @@ export interface components {
             loc?: "auto" | "upper right" | "upper left" | "lower right" | "lower left" | "axes" | "custom";
             /**
              * Pin
-             * @description `axes`, dragged: the pinned edges.
+             * @description Dragged: the pinned edges.
              */
             pin?: [
                 number,

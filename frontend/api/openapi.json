@@ -26575,7 +26575,7 @@
                 "type": "null"
               }
             ],
-            "description": "`axes`, dragged: the pinned edges.",
+            "description": "Dragged: the pinned edges.",
             "title": "Pin"
           },
           "show": {
