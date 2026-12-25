@@ -99,3 +99,12 @@ def test_individuals_chart_exports_with_moving_range_at_its_observation(
     )
     assert r.status_code == 200, r.text
     assert "spc-points-Moving range" in r.content.decode()
+
+
+def test_x_axis_says_observation_on_charts_of_single_values() -> None:
+    names = {"imr": "Observation", "ewma": "Observation", "cusum": "Observation"}
+    for chart, want in names.items():
+        res = control_chart(chart, values=[1.0, 2.0, 1.5, 1.7, 1.2])
+        with render_scope({}):
+            fig = new_figure()
+            assert draw_spc_chart(fig, res["panels"])[-1].get_xlabel() == want
