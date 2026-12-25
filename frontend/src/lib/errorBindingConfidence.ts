@@ -21,6 +21,7 @@
 // store/quickPlotRun.ts's cheap `seedIsSettled` keeps the common Quick Plot
 // synchronous without pulling the grade into the eager bundle.
 
+import { spinErrorPairs } from "./errorSpinPairs";
 import { figureSeedErrorBindings, isDeclaredBinding, inferErrorBindingsFromLabels, xUnitOf, type ErrorBinding } from "./errorRoles";
 import { flatNorm } from "./errorLabelCandidates";
 import { classifyErrorLabelInLabels, type ClassifiedLabel } from "./errorLabelClassify";
@@ -52,6 +53,7 @@ export function bindingConfidence(header: HeaderEvidence, unit: UnitEvidence): C
  *  SAME decisions `inferErrorBindingsFromLabels` makes, from one shared
  *  classification pass. */
 function isNameDriven(classified: readonly (ClassifiedLabel | null)[], labels: readonly string[], channel: number): boolean {
+  if (spinErrorPairs(labels).has(channel)) return true; // `dR++` of `R++`: the name itself
   const info = classified[channel];
   if (!info) return false;
   if (info.axis === "x") return true;

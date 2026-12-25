@@ -35,6 +35,8 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy import stats
 
+from .fit_metrics import negligible_ss
+
 __all__ = ["anova_table", "correlation_matrix", "fit_report", "parameter_inference"]
 
 
@@ -110,10 +112,13 @@ def anova_table(
     # A zero-weight point carries no information (Origin's direct weighting
     # allows w = 0): it is excluded from N and every df, as in the fit itself.
     n = _n_effective(w)
+    yv, rv, w = yv[w > 0], rv[w > 0], w[w > 0]  # NaN * 0 is NaN: drop, do not multiply
     ss_res = float(np.sum(w * rv**2))
     ss_unc = float(np.sum(w * yv**2))
     w_mean = float(np.sum(w * yv) / np.sum(w)) if np.sum(w) > 0 else math.nan
     ss_cor = float(np.sum(w * (yv - w_mean) ** 2))
+    if ss_cor <= negligible_ss(np.sqrt(w) * yv):
+        ss_cor = 0.0  # constant data: what is left is round-off of the mean
     ss_reg = ss_unc - ss_res
     df_reg, df_res = int(n_free), n - int(n_free)
     ms_reg = ss_reg / df_reg if df_reg > 0 else math.nan
@@ -184,7 +189,8 @@ def fit_report(
     n = int(yv.size) if weights is None else _n_effective(np.asarray(weights, dtype=float).ravel())
     dof = n - int(n_free)
     anova = anova_table(yv, rv, n_free, weights)
-    ss_res = float(anova[1]["ss"] or 0.0)
+    # A residual that is not finite leaves the sum unknown (null), never 0.
+    ss_res = math.nan if anova[1]["ss"] is None else float(anova[1]["ss"])
     ss_cor = anova[3]["ss"]
     red_chi = ss_res / dof if dof > 0 else math.nan
     r2 = 1.0 - ss_res / ss_cor if ss_cor else math.nan

@@ -18,6 +18,7 @@ from scipy.integrate import quad
 from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_guess_tools import MAX_GUESS_POINTS, prepare
 from quantized.calc.fit_models import FIT_MODELS, evaluate
+from quantized.calc.fitting import curve_fit
 
 
 def _at(name: str, x: float, p: list[float]) -> float:
@@ -335,3 +336,21 @@ def test_psdvoigt_mu_is_unbounded_like_origin() -> None:
     want = 1.2 * evaluate("Lorentz", x, [0, 2, 1.3, 4]) - 0.2 * evaluate(
         "Gauss", x, [0, 2, 1.3 / math.sqrt(2 * math.log(2)), 4])
     assert_allclose(evaluate("PsdVoigt1", x, [0, 2, 4, 1.3, 1.2]), want, rtol=1e-12)
+
+
+@pytest.mark.parametrize(
+    ("name", "params"),
+    [("Logistic (Origin)", [5.0, 100.0, 3.0, 1.5]), ("Logistic5", [5.0, 100.0, 3.0, 1.5, 0.7])],
+)
+def test_logistic_in_x_is_defined_and_fits_at_zero_dose(name: str, params: list[float]) -> None:
+    """(x/x0)^p -> 0 at x = 0 for p > 0, so y(0) is the low asymptote, not NaN."""
+    x = np.array([0.0, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0])
+    s = params[4] if len(params) == 5 else 1.0
+    a1, a2, x0, p = params[:4]
+    want = [a1] + [a1 + (a2 - a1) * (1.0 + (v / x0) ** (-p)) ** (-s) for v in x[1:]]
+    np.testing.assert_allclose(evaluate(name, x, params), want, rtol=1e-12)
+    assert math.isnan(_at(name, -1.0, params))
+    spec = FIT_MODELS[name]
+    start = [v * 1.1 for v in params]
+    result = curve_fit(x, np.array(want), spec["fcn"], start, lower=spec["lb"], upper=spec["ub"])
+    np.testing.assert_allclose(result["params"], params, rtol=1e-4)

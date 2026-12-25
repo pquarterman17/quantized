@@ -172,7 +172,11 @@ def test_backend_accepts_the_frontends_current_workspace_format_and_version() ->
     assert int(post_050.group(1)) in WORKSPACE_VERSIONS, (
         "the frontend's WORKSPACE_VERSION_POST_050 is not in backend WORKSPACE_VERSIONS"
     )
-    top = int(post_050.group(1))
+    # v0.51.0-v0.61.0 read v13; this constant sits by its rung set (workspace.ts is full).
+    rungs = path.with_name("workspaceRungSets.ts").read_text(encoding="utf-8")
+    post_061 = re.search(r"WORKSPACE_VERSION_POST_061\s*=\s*(\d+)", rungs)
+    assert post_061 is not None, "WORKSPACE_VERSION_POST_061 missing"
+    top = int(post_061.group(1))
     assert max(WORKSPACE_VERSIONS) == top, "the backend ceiling is the top frontend rung"
 
     # The end-to-end proof, not just the two constants in isolation: a

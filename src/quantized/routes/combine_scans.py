@@ -43,6 +43,8 @@ class ScanModel(BaseModel):
     scale: float | None = None
     # indices (into ``backgrounds``) of the background scans for THIS scan
     bg: list[int] | None = None
+    # which scan (file) this column is from; needed by ``sharedScale``
+    scan: int | None = None
 
 
 class OptionsModel(BaseModel):
@@ -61,6 +63,8 @@ class OptionsModel(BaseModel):
     min_pairs: int = Field(default=3, ge=1, alias="minPairs")
     normalize: bool = False
     plateau: tuple[float, float] | None = None
+    # one scale per scan for all its curves; off keeps older recipes as they were
+    shared_scale: bool = Field(default=False, alias="sharedScale")
 
 
 class CombineRequest(BaseModel):
@@ -90,6 +94,7 @@ def _scan(m: ScanModel) -> ScanInput:
         footprint_done=m.footprint_done,
         scale=m.scale,
         bg=m.bg,
+        scan=m.scan,
     )
 
 

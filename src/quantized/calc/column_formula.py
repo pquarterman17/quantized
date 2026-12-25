@@ -42,6 +42,7 @@ from ..datastruct import DataStruct
 from .column_formula_complex import REAL_PART_FUNCS, SOURCES, make_ops
 from .column_formula_dist import DIST_FUNCS
 from .column_formula_extra import EXTRA_FUNCS
+from .column_formula_names import canonical_calls, unknown_call
 from .column_formula_signal import WHOLE_COLUMN_FUNCS, whole_call
 
 __all__ = [
@@ -287,7 +288,7 @@ def _chain(first: Fn, rest: list[tuple[str, Fn]], binop: Callable[..., Any]) -> 
 def _compile(src: str) -> tuple[Fn, list[str]]:
     """``src`` as a function of the column environment, plus every column name
     (``x`` or a letter) it reads, in first-seen order."""
-    toks = _tokens(src)
+    toks = _tokens(canonical_calls(src, (*_FUNCS, *SOURCES, *WHOLE_COLUMN_FUNCS)))
     if not toks:
         raise ValueError("empty expression")
     # A formula with a complex SOURCE (complex(), polar(), `2i`) compiles through the complex
@@ -363,7 +364,7 @@ def _compile(src: str) -> tuple[Fn, list[str]]:
             fn, pos = whole_call(name, toks, pos, refs)
             return fn
         if name not in _FUNCS and name not in SOURCES:
-            raise ValueError(f'the function "{name}" is evaluated only in the app')
+            raise ValueError(unknown_call(name))
         nxt = toks[pos + 1] if pos + 1 < len(toks) else None
         bare = peek()
         if (

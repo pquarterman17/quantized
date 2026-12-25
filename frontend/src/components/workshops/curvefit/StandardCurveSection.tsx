@@ -87,6 +87,9 @@ export default function StandardCurveSection() {
           <div className="qzk-ds-meta" style={{ fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums" }}>
             {r.paramNames.map((n, i) => `${n} = ${fmt(r.params[i])}`).join(", ")} · R² = {fmt(r.r2)} · n = {r.n}
           </div>
+          {r.warnings?.map((w) => (
+            <div key={w} className="qzk-ds-meta" style={{ marginTop: 4, color: "var(--danger)" }}>{w}</div>
+          ))}
           <table className="qz-table" style={{ marginTop: 4 }}>
             <thead>
               <tr>
@@ -102,8 +105,8 @@ export default function StandardCurveSection() {
                   <td>{fmt(u.y)}</td>
                   <td>{u.x == null ? "none" : fmt(u.x)}</td>
                   <td>{u.lower == null || u.upper == null ? "" : `${fmt(u.lower)} to ${fmt(u.upper)}`}</td>
-                  <td style={{ color: u.status === "ok" ? undefined : "var(--danger)" }}>
-                    {u.status === "ok" ? "" : u.status}
+                  <td style={{ color: u.status === "ok" && u.lower != null ? undefined : "var(--danger)" }}>
+                    {u.status === "ok" ? (u.lower == null ? u.reason : "") : u.status}
                   </td>
                 </tr>
               ))}

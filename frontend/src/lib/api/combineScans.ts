@@ -18,6 +18,9 @@ export interface CombineWireScan {
   xUnit: string;
   scale?: number | null;
   bg?: number[];
+  /** The cross section, and which scan (file) it is from: both only with `sharedScale`. */
+  curve?: string;
+  scan?: number;
 }
 
 export interface CombineWireOptions {
@@ -32,6 +35,8 @@ export interface CombineWireOptions {
   overlap: "join" | "first" | "last" | "both";
   normalize: boolean;
   plateau: [number, number] | null;
+  /** One scale per scan for all its curves; absent = one per curve. */
+  sharedScale?: boolean;
 }
 
 export interface CombineScanInfo {
@@ -53,9 +58,22 @@ export interface CombineSeam {
   err: number;
   /** [x, ratio] of each point used, after the factor: 1 means a clean join. */
   seam: [number, number][];
+  /** With one scale for all curves: the curves it was fitted on (`nPairs` is then theirs together). */
+  fittedOn?: string[];
+}
+
+/** One scan's scale, whichever curves have it (`scan` = its place among the scans sent). */
+export interface CombineChainScan {
+  scan: number;
+  name: string;
+  scale: number;
+  scaleErr: number;
+  scaleSource: CombineScanInfo["scaleSource"];
 }
 
 export interface CombineCurve {
+  /** With one scale for all curves: every scan in chain order, also one this curve has no points in. */
+  allScans?: CombineChainScan[];
   x: number[];
   y: number[];
   err: number[];

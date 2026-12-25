@@ -1,13 +1,14 @@
 """Fit several models to one selection and compare them (Curve Fit "Compare").
 
 Pure calc layer, no new fitting or statistics math. Every candidate runs
-through the same engines as the AICc quick-scan (``calc.fit_scan``'s registry
-and custom-equation runners, i.e. the ``/api/fitting/fit`` and
-``/equation/fit`` paths), unweighted. The metrics are
+unweighted: a registry model through ``calc.fit_model_run.fit_model`` (the Fit
+button's own fit), a custom equation through ``calc.fit_scan``'s runner. The metrics are
 ``calc.fit_stats.fit_compare`` (the golden port of MATLAB ``fitCompare``) on
 each fit's residuals: R², adjusted R², AIC/AICc/BIC, RMSE, plus the nested
 F-test against one REFERENCE candidate. What this module adds is only the
-bookkeeping: deltas vs the best candidate and the choice of reference.
+bookkeeping: deltas vs the best candidate and the choice of reference. A fit
+that did not converge is listed with its ``warnings`` but does not compete: it
+is never the best, has no deltas and takes part in no F-test.
 
 The F-test is meaningful only when the reference is NESTED in the other model
 (e.g. Linear inside Quadratic). ``fit_compare`` checks only that the
@@ -24,7 +25,9 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from quantized.calc.fit_scan import _equation_runner, _registry_runner
+from quantized.calc.fit_model_run import fit_model
+from quantized.calc.fit_models import FIT_MODELS
+from quantized.calc.fit_scan import _equation_runner
 from quantized.calc.fit_stats import fit_compare
 
 __all__ = ["compare_models"]
@@ -45,13 +48,17 @@ def _fit_one(
     try:
         with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
             if kind == "registry":
-                result, names = _registry_runner(name, xv, yv, None)
+                if name not in FIT_MODELS:
+                    raise ValueError(f"unknown model: {name}")
+                result = fit_model(name, xv, yv)
+                names = result["paramNames"]
             else:
                 result, names = _equation_runner(equation, guesses, xv, yv, None)
     except Exception as exc:  # per-candidate containment, as in fit_scan
         empty = dict.fromkeys(_METRICS)
         return {"name": name, "kind": kind, "error": str(exc), "k": None, "params": None,
-                "paramNames": None, "chiSqRed": None, "_res": None, **empty,
+                "paramNames": None, "chiSqRed": None, "converged": None, "warnings": [],
+                "_res": None, **empty,
                 **{d: None for _, d in _DELTAS}}
     return {
         "name": name,
@@ -61,6 +68,8 @@ def _fit_one(
         "params": [float(v) for v in np.asarray(result["params"], dtype=float)],
         "paramNames": names,
         "chiSqRed": float(result["chiSqRed"]),
+        "converged": int(result["exitFlag"]) == 1,
+        "warnings": [str(w) for w in result["warnings"]],
         "_res": np.asarray(result["residuals"], dtype=float),
     }
 
@@ -91,7 +100,7 @@ def compare_models(
 
     Returns ``{"n", "reference", "results"}``; results keep the input order
     (registry models, then equations). Each entry has ``name/kind/error/k/
-    params/paramNames/chiSqRed`` plus ``R2/adjR2/aic/aicc/bic/rmse`` and
+    params/paramNames/chiSqRed/converged/warnings`` plus ``R2/adjR2/aic/aicc/bic/rmse`` and
     ``fStat/fPvalue`` (vs the reference; NaN for the reference itself or a
     candidate that is not larger than it) and ``dAIC/dAICc/dBIC`` (vs the
     lowest value among successful fits). Failed fits carry ``error`` and
@@ -115,21 +124,22 @@ def compare_models(
             _fit_one(label, "equation", xv, yv, str(eq.get("equation", "")), eq.get("guesses"))
         )
     ok = [e for e in entries if e["error"] is None]
-    ref = _pick_reference(ok, reference)
+    good = [e for e in ok if e["converged"]]
+    ref = _pick_reference(ok if reference is not None else good or ok, reference)
     if reference is not None and ref is None:
         raise ValueError(f"reference {reference!r} is not a successfully fitted candidate")
 
     for e in ok:
         kw: dict[str, Any] = {}
-        if ref is not None and e is not ref:
+        if ref is not None and e is not ref and ref["converged"] and e["converged"]:
             kw = {"resid_ref": ref["_res"], "n_params_ref": float(ref["k"])}
         metrics = fit_compare(yv, e["_res"], int(e["k"]), **kw)
         e.update({k: metrics[k] for k in _METRICS})
     for key, dkey in _DELTAS:
-        finite = [float(e[key]) for e in ok if math.isfinite(float(e[key]))]
+        finite = [float(e[key]) for e in good if math.isfinite(float(e[key]))]
         best = min(finite) if finite else math.nan
         for e in ok:
-            e[dkey] = float(e[key]) - best
+            e[dkey] = float(e[key]) - best if e["converged"] else math.nan
     for e in entries:
         del e["_res"]
     return {"n": int(xv.size), "reference": ref["name"] if ref else None, "results": entries}

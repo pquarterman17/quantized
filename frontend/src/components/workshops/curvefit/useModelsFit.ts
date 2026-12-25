@@ -7,6 +7,7 @@
 // Same shell as useRobustFit: manual run, a result fitted under changed inputs
 // or settings is `stale`, validation failures are refusals, and the fitted
 // curve becomes the fit overlay (the existing fit result path).
+// The rows are the Fit button's (advancedFitInputs.ts, through selectedFitData).
 
 import { useEffect, useRef, useState } from "react";
 
@@ -17,7 +18,7 @@ import {
 } from "../../../lib/api/fitModels";
 import type { DenseValues } from "../../../lib/fitDense";
 import { withDenseGrid } from "../../../lib/fitDenseModel";
-import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
+import { useAdvancedFitRows } from "./advancedFitInputs";
 import { fullPlottedX } from "../../../lib/fitselectionActions";
 import { activeRowIndices, analysisData, droppedRows, expandToFull } from "../../../lib/rowstate";
 import type { FitModel, FitOverlay } from "../../../lib/types";
@@ -76,8 +77,8 @@ function breakCount(text: string): number {
 }
 
 function fixedList(text: string): number[] {
-  if (text.trim() === "") return [];
-  const v = text.split(",").map((t) => Number(t.trim()));
+  // An empty entry (a trailing comma) is nothing, not Number("") = a breakpoint at 0.
+  const v = text.split(",").map((t) => t.trim()).filter((t) => t !== "").map(Number);
   if (v.some((n) => !Number.isFinite(n))) throw new Refusal("fixed breakpoints must be numbers separated by commas");
   return v;
 }
@@ -101,8 +102,9 @@ export function useModelsFit(modelName: string, model: FitModel | undefined): Mo
   const yKeys = useApp((s) => s.yKeys);
   const seriesOrder = useApp((s) => s.seriesOrder);
   const [settings, setSettings] = useState<ModelsSettings>(DEFAULTS);
+  const rows = useAdvancedFitRows(active?.id);
   const ownOverlay = useRef<FitOverlay | null>(null);
-  const key = active ? JSON.stringify([datasetInputsToken(active), xKey, yKeys, seriesOrder, settings, modelName]) : "";
+  const key = active ? JSON.stringify([datasetInputsToken(active), xKey, yKeys, seriesOrder, settings, modelName, rows.key]) : "";
 
   const preview = useWorkbenchPreview<ModelsRun | null>({
     key,
@@ -112,9 +114,8 @@ export function useModelsFit(modelName: string, model: FitModel | undefined): Mo
     run: async (signal) => {
       if (!active) return null;
       const ds = await resolveDataset(active.id);
-      const d = ds ? selectedFitData(ds, xKey, yKeys, seriesOrder) : null;
-      const refused = ds && !d ? fitSelectionRefusal(ds, xKey, yKeys, seriesOrder) : null;
-      if (refused) throw new Refusal(refused);
+      const { fit: d, refusal } = ds ? rows.read(ds) : { fit: null, refusal: null };
+      if (refusal) throw new Refusal(refusal);
       if (!ds || !d) throw new Refusal("no data to fit");
       const badQ = settings.mode === "convolution" ? sansQRefusal(ds, modelName, d.xKey) : null; // the one mode that fits the picked model
       if (badQ) throw new Refusal(badQ);
@@ -195,7 +196,7 @@ export function useModelsFit(modelName: string, model: FitModel | undefined): Mo
       // The inputs changed (or the panel closed) while the request ran: its answer is not theirs.
       if (signal.aborted) return null;
       const n = ds.data.time.length;
-      const kept = activeRowIndices(n, droppedRows(ds));
+      const kept = d.sourceRows ?? activeRowIndices(n, droppedRows(ds)); // the rows the fit read
       const aligned = restoreGapRows(yFit.map((v) => v ?? Number.NaN), pairs);
       const plain: FitOverlay = {
         datasetId: ds.id, binding: { yKey: d.yKey, xKey: d.xKey },

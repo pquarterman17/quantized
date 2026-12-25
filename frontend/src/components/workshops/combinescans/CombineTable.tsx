@@ -36,7 +36,8 @@ export default function CombineTable({ rows, datasets, curve, setRow }: Props) {
           const d = datasets.find((x) => x.id === r.id);
           const j = scans.findIndex((s) => s.id === r.id);
           const k = j >= 0 && curve ? curve.order.indexOf(j) : -1;
-          const info = k >= 0 ? curve?.scans[k] : undefined;
+          // A scan the shown curve has no points in still has its scale (one for all cross sections).
+          const info = k >= 0 ? curve?.scans[k] : j >= 0 ? curve?.allScans?.find((s) => s.scan === j) : undefined;
           return (
             <tr key={r.id}>
               <td style={{ width: 14 }}>

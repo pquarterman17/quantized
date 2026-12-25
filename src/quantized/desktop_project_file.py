@@ -62,7 +62,7 @@ WORKSPACE_FORMAT = "quantized-workspace"
 # 13 = a doc using a feature v0.50.0 would drop (WORKSPACE_VERSION_POST_050).
 # A newer file is refused (v14+). The ladder rule: once a release that reads the
 # top rung ships, a new gated field needs a new rung (lib/workspaceForwardCompat.ts).
-WORKSPACE_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13)
+WORKSPACE_VERSIONS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)
 
 
 def extract_declared_source_paths(content: str, base_dir: str | None = None) -> list[str]:

@@ -2,7 +2,8 @@
 
 Pure calc layer. Minimises the check loss ``sum rho_tau(y - X b)`` with
 ``rho_tau(u) = u (tau - [u<0])`` (Koenker & Bassett 1978, *Econometrica* 46,
-33-50) as a linear program solved by scipy's HiGHS (``linprog``):
+33-50) as a linear program solved by scipy's HiGHS (``linprog``), with x centred
+(``poly_design``) and y in units of its spread (HiGHS tolerances are absolute):
 
     min  tau 1'u + (1 - tau) 1'v   s.t.  X b + u - v = y,  u, v >= 0,  b free.
 
@@ -38,10 +39,12 @@ from scipy.optimize import linprog
 from scipy.sparse import csr_matrix, hstack, identity
 from scipy.stats import norm
 
-from quantized.calc.fit_robust import clean_xy, poly_design
+from quantized.calc.fit_robust import centre_spread, clean_xy, in_data_units, poly_design
 from quantized.calc.highs_thread import run_on_highs_thread
 
 __all__ = ["quantile_fit"]
+
+_ZERO = 1e-9  # a residual this small (in units of the y half-range) is a fitted point
 
 
 def _check_loss(u: NDArray[np.float64], tau: float) -> float:
@@ -86,18 +89,25 @@ def quantile_fit(x: ArrayLike, y: ArrayLike, tau: float = 0.5, degree: int = 1) 
         raise ValueError("tau must be strictly between 0 and 1")
     xv, yv = clean_xy(x, y)
     X, centre, half, basis = poly_design(xv, degree)  # X in u = (x - centre) / half
+    cy, sy = centre_spread(yv)
+    v = (yv - cy) / sy
     n, p = X.shape
     if n <= p:
         raise ValueError(f"need more points than coefficients (n={n}, coefficients={p})")
     tau = float(tau)
-    beta = _solve(X, yv, tau)
-    e = yv - X @ beta
-    iqr = float(np.percentile(e, 75) - np.percentile(e, 25))
+    beta_v = _solve(X, v, tau)
+    # A vertex solution interpolates p points: make those residuals exactly zero
+    # rather than rounding noise of arbitrary sign (the sandwich reads the sign).
+    r_v = v - X @ beta_v
+    raw = sy * r_v
+    e = np.where(np.abs(r_v) <= _ZERO, 0.0, raw)
+    # The density keeps the raw residuals: zeroed, data lying on the curve have no bandwidth.
+    iqr = float(np.percentile(raw, 75) - np.percentile(raw, 25))
     bw = _hall_sheather(n, tau)
     h = min(float(np.std(yv)), iqr / 1.34) * float(norm.ppf(tau + bw) - norm.ppf(tau - bw))
     errs: NDArray[np.float64] = np.full(p, np.nan)
     if h > 0 and math.isfinite(h):
-        f0 = float(np.sum(_epanechnikov(e / h)) / (n * h))
+        f0 = float(np.sum(_epanechnikov(raw / h)) / (n * h))
         if f0 > 0:
             d = np.where(e > 0, (tau / f0) ** 2, ((1 - tau) / f0) ** 2)
             xtxi = np.linalg.pinv(X.T @ X)
@@ -105,14 +115,15 @@ def quantile_fit(x: ArrayLike, y: ArrayLike, tau: float = 0.5, degree: int = 1) 
             errs = np.asarray(np.sqrt(np.diag(basis @ cov @ basis.T)), dtype=float)
     v1 = _check_loss(e, tau)
     v0 = _check_loss(yv - np.quantile(yv, tau), tau)
+    beta = in_data_units(beta_v, cy, sy)
     return {
-        "coefficients": basis @ beta,
+        "coefficients": in_data_units(basis @ beta_v, cy, sy),
         # The same polynomial in u = (x - xCenter) / xScale: evaluate THIS form.
         "xCenter": centre,
         "xScale": half,
         "coeffsScaled": beta,
         "errors": errs,
-        "yFit": X @ beta,
+        "yFit": cy + sy * (X @ beta_v),
         "residuals": e,
         "tau": tau,
         "degree": int(degree),
