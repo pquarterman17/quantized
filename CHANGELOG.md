@@ -242,6 +242,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Figure labels taken from the X column include its unit.
 - A histogram with a fitted curve now shows density bars on screen, as the exported figure does.
 - A Freedman-Diaconis histogram that would need more than 100,000 bins is refused with the reason instead of running out of memory.
+- Exporting a violin plot that is shown as box plots now exports box plots.
 
 ## [0.61.0] - 2026-12-24
 
