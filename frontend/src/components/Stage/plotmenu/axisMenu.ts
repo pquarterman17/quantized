@@ -3,11 +3,11 @@
 import type { ContextMenuItem } from "../../overlays/ContextMenu";
 import { choice, joinGroups } from "../../Library/rowMenuGroups";
 import type { MenuAxis, PlotMenuContext } from "../../../lib/plotMenu";
-import type { AxisScale, TickMode } from "../../../lib/types";
+import { dialogTickRow, TICK_CHOICES } from "../../../lib/tickModeNames";
+import type { AxisScale } from "../../../lib/types";
 
 const NAMES: Record<MenuAxis, string> = { x: "X axis", y: "Y axis", y2: "Y2 axis" };
 const SCALES: readonly [AxisScale, string][] = [["linear", "Linear"], ["log", "Log"], ["reciprocal", "Reciprocal"]];
-const TICKS: readonly [TickMode, string][] = [["auto", "Auto"], ["fixed", "Fixed"], ["sci", "Scientific"], ["eng", "Engineering"]];
 
 export function axisMenu(ctx: PlotMenuContext, axis: MenuAxis): ContextMenuItem[] {
   const { linkAxis, breakAxis } = ctx;
@@ -22,7 +22,7 @@ export function axisMenu(ctx: PlotMenuContext, axis: MenuAxis): ContextMenuItem[
       { label: "Reverse", checked: ctx.reversed[axis], run: () => ctx.toggleReverse(axis) },
       {
         label: "Tick format",
-        submenu: TICKS.map(([value, label]) => choice(label, ctx.tickMode[axis] === value, () => ctx.setTickMode(axis, value))),
+        submenu: [...TICK_CHOICES.map(([value, label]) => choice(label, ctx.tickMode[axis] === value, () => ctx.setTickMode(axis, value))), ...dialogTickRow(ctx.tickMode[axis])],
       },
       // The right axis has neither: it follows X links and breaks through its own dialog.
       ...(axis === "y2"

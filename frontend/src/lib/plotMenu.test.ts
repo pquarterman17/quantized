@@ -245,6 +245,13 @@ describe("axis", () => {
   });
 });
 
+describe("a tick format only the Axis dialog sets", () => {
+  it.each([["date", "Date (UTC)"], ["time", "Time (UTC)"], ["datetime", "Date + time (UTC)"], ["clock", "Time of day"]] as const)("%s is named by a checked, disabled row", (mode, label) => {
+    const ticks = sub(buildPlotMenu(fullCtx({ zone: "x", tickMode: { x: mode, y: "auto", y2: "auto" } })), "Tick format");
+    expect(ticks.filter((i) => "checked" in i && i.checked)).toMatchObject([{ label, radio: true, disabled: true }]);
+  });
+});
+
 describe("the row of a choice that is already checked", () => {
   // The setters record an undo step, and drop the redo history, even for no change.
   const checkedRadios = (items: ContextMenuItem[]): (() => void)[] =>
