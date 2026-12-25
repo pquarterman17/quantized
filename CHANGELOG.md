@@ -26,6 +26,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Q in 1/nm written other than as `1/nm`, `nm^-1` or `nm⁻¹`** (for example `1/nanometre`, `nm^{-1}`, `1 / nm` or `rad/nm`) could be read as 1/Å, ten times off in Q. Check reflectivity fits made without choosing Q (nm⁻¹), SANS results made without choosing 1/nm, and reflectivity FFT thicknesses with Neutron (x is Q) ticked. A reference pattern from a file headed `Q (1/nm)` or `Q (nm^-1)`, whose second column was not named as an intensity, was imported as 2θ.
 - **RSM relaxation** is now defined on lattice parameters, (a_film − a_sub)/(a_bulk − a_sub); it was linear in Qx, which was right only at 0 and 1 (the gap grows with the mismatch). Only values from the API or library are affected: the RSM panel sends no bulk position.
 - **R-centred cells** (plane spacing table, Pawley): reflections are indexed in the standard obverse setting, so sapphire's 25.6° line reads (012), not (102). d and 2θ are unchanged for hexagonal-axes cells.
 - **Plane spacing table, hexagonal cells (γ = 120° or 60°):** multiplicities at the edge of the Max hkl range, such as (330) at Max hkl 5, missed symmetry-equivalent planes. Pawley peak multiplicities from the API were short too when hkl_max was set below a/d_min.
@@ -123,7 +124,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- A Q axis in 1/nm (nm^-1, nm⁻¹, 1/nanometre) is now recognized as Q by Combine scans, the reflectivity and SANS tools, the technique suggestion and reference-pattern import. A bare Å (a length) is no longer taken for Q by Combine scans.
+- A Q axis in 1/nm (nm^-1, nm⁻¹, 1/nanometre) is now recognized as Q by Combine scans, the reflectivity (including the FFT thickness) and SANS tools, the technique suggestion and reference-pattern import. A bare Å (a length) is no longer taken for Q by Combine scans.
 - Exported figures no longer depend on a `figure.dpi` set in the computer's matplotlib configuration file, which could move ticks, legends and tables in the output.
 - A file dropped on the window while the app is still loading no longer opens in the browser in place of the app; it is imported once the app is ready.
 - **Origin `.opju` import: curves on a second Y axis read right (#2048).** When one Origin layer held two Y scales, every curve was drawn on the first one, so the values of the attached curves read wrong. Each curve now has its own scale and axis title, on screen and in exports. Where the second scale cannot be read, or the layer cannot be shown with two scales (for example bars over text categories, or stacks on both sides), those curves stay on the first scale and the import note says so. The legend lists the curves of the right-hand axis last. Older `.opj` files are not covered.
