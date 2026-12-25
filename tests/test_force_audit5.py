@@ -1,0 +1,52 @@
+"""Force-curve numbers against curves built here from the textbook laws (the
+indentation of every point is solved with scipy's ``brentq``, independently of
+``calc.force_indent``)."""
+
+from __future__ import annotations
+
+import numpy as np
+import pytest
+from numpy.typing import NDArray
+from scipy.optimize import brentq
+
+from quantized.calc.force_curve import ForceSettings, analyze_force_curve
+
+E_PA, NU, R_M, K, SENS = 20e6, 0.3, 100e-9, 0.5, 60.0
+
+
+def _hertz_curve(
+    stiffen_nm: float, seed: int = 0, noise_nm: float = 0.05
+) -> tuple[tuple[NDArray[np.float64], ...], tuple[NDArray[np.float64], ...]]:
+    """Hertz sphere up to ``stiffen_nm`` of indentation, much stiffer beyond it.
+    Contact at Z = 0, Z grows toward the sample."""
+    es = E_PA / (1 - NU**2)
+    z = np.linspace(-300.0, 80.0, 1200)
+
+    def bend(p: float) -> float:
+        def balance(ind: float) -> float:
+            f = 4 / 3 * es * np.sqrt(R_M) * (ind * 1e-9) ** 1.5
+            if ind > stiffen_nm:
+                f *= 1 + 3 * (ind - stiffen_nm) / stiffen_nm
+            return float(f - K * (p - ind) * 1e-9)
+
+        return 0.0 if p <= 0 else float(p - brentq(balance, 0.0, p))
+
+    d = np.array([bend(float(p)) for p in z])
+    rng = np.random.default_rng(seed)
+    approach = (d + rng.normal(0, noise_nm, len(d))) / SENS
+    retract = (d[::-1] + rng.normal(0, noise_nm, len(d))) / SENS
+    return (z, approach), (z[::-1], retract)
+
+
+@pytest.mark.parametrize("limit", [5.0, 10.0, 15.0])
+def test_the_indentation_limit_is_measured_from_the_fitted_contact_point(limit: float) -> None:
+    approach, retract = _hertz_curve(stiffen_nm=limit)
+    st = ForceSettings(
+        spring_constant=K, sensitivity=SENS, model="hertz", tip_radius_nm=R_M * 1e9,
+        poisson=NU, fit_max_indent_nm=limit,
+    )  # fmt: skip
+    res = analyze_force_curve(approach, retract, st)
+    q = res.q["modulus"]
+    assert q.value == pytest.approx(E_PA / 1e6, rel=0.05)
+    deepest = float(q.source.split("indentation to ")[1].split()[0])
+    assert deepest <= limit * 1.02

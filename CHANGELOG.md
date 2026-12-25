@@ -26,6 +26,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Force-curve modulus with a deepest indentation set:** the limit was judged from the first guess of the contact point and allowed 20 % over, so points far beyond it could be fitted (on a soft sample that stiffens past the limit, 42 MPa where the answer is 20 MPa). The limit now applies to the indentation past the fitted contact point.
 - **RSM relaxation** is now defined on lattice parameters, (a_film − a_sub)/(a_bulk − a_sub); it was linear in Qx, which was right only at 0 and 1 (the gap grows with the mismatch). Only values from the API or library are affected: the RSM panel sends no bulk position.
 - **R-centred cells** (plane spacing table, Pawley): reflections are indexed in the standard obverse setting, so sapphire's 25.6° line reads (012), not (102). d and 2θ are unchanged for hexagonal-axes cells.
 - **Plane spacing table, hexagonal cells (γ = 120° or 60°):** multiplicities at the edge of the Max hkl range, such as (330) at Max hkl 5, missed symmetry-equivalent planes. Pawley peak multiplicities from the API were short too when hkl_max was set below a/d_min.

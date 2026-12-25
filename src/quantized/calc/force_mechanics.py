@@ -21,7 +21,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.optimize import least_squares
+from scipy.optimize import OptimizeResult, least_squares
 
 from quantized.calc.force_indent import deflection
 
@@ -33,6 +33,8 @@ __all__ = ["Mechanics", "fit_mechanics"]
 #: 20 to 500 nm, adhesion 0 to 10 nN, noise 0.1 and 0.5 nm) the error / stated error had an
 #: rms of 1.24 without it (1.37 and 1.05 in the two sets).
 WIDEN = 1.25
+#: Most times the points inside an indentation limit are chosen again from the fit.
+MAX_RESELECT = 60
 
 
 @dataclass(frozen=True)
@@ -97,8 +99,6 @@ def fit_mechanics(
     imax = int(np.argmax(dd))  # the rise ends at the peak; a typed maximum cuts it earlier
     sel = np.zeros(len(pp), dtype=bool)
     sel[: imax + 1] = True
-    if max_indent_nm:
-        sel &= (pp - p0_guess) - dd <= max_indent_nm * 1.2 + 1e-9
     dmt = model == "dmt"
     dip_note = None
     if dmt:
@@ -110,6 +110,9 @@ def fit_mechanics(
         else:
             dmt = False
             dip_note = "no pull-in seen: the adhesion is not fitted, so this is a Hertz modulus."
+    base = sel
+    if max_indent_nm:
+        sel = base & ((pp - p0_guess) - dd <= max_indent_nm)
     if np.count_nonzero(sel) < 12:
         return _fail(model, "too few points inside the indentation limit")
     n_par = 3 if dmt else 2
@@ -124,17 +127,46 @@ def fit_mechanics(
         fa = float(x[2]) if dmt else 0.0
         return np.asarray(dd[sel] - deflection(pp[sel] - x[0], k, x[1] * geom, fa, power))
 
-    best = None
-    for shift in (0.0, -0.05 * span, 0.05 * span, -0.15 * span):
-        lo = [p0_guess - 0.6 * span, 0.0] + ([0.0] if dmt else [])
-        hi = [p0_guess + 0.6 * span, a0 * 1e4 + 1.0] + ([max(fa0, 0.1) * 1e3] if dmt else [])
-        x0 = [min(max(p0_guess + shift, lo[0]), hi[0]), a0] + ([fa0] if dmt else [])
-        try:
-            r = least_squares(resid, x0, x_scale=x_scale, bounds=(lo, hi))
-        except ValueError:
-            continue
-        if best is None or r.cost < best.cost:
-            best = r
+    def solve(centre: float) -> OptimizeResult | None:
+        best = None
+        for shift in (0.0, -0.05 * span, 0.05 * span, -0.15 * span):
+            lo = [p0_guess - 0.6 * span, 0.0] + ([0.0] if dmt else [])
+            hi = [p0_guess + 0.6 * span, a0 * 1e4 + 1.0]
+            hi += [max(fa0, 0.1) * 1e3] if dmt else []
+            x0 = [min(max(centre + shift, lo[0]), hi[0]), a0] + ([fa0] if dmt else [])
+            try:
+                r = least_squares(resid, x0, x_scale=x_scale, bounds=(lo, hi))
+            except ValueError:
+                continue
+            if best is None or r.cost < best.cost:
+                best = r
+        return best
+
+    best = solve(p0_guess)
+    # The limit is an indentation past the FITTED contact point, and the first guess can lie
+    # well off it (a soft foot): choose the points again from each fit until they stay the same.
+    seen: set[bytes] = set()
+    for _ in range(MAX_RESELECT if max_indent_nm else 0):
+        if best is None:
+            break
+        # base travel at which the fitted model reaches the limit: judging each point by its
+        # own noisy indentation would keep the upward noise at the limit and raise the modulus
+        deepest = max_indent_nm or 0.0
+        fa = float(best.x[2]) if dmt else 0.0
+        travel = deepest + (float(best.x[1]) * geom * deepest**power - fa) / k
+        again = base & (pp - float(best.x[0]) <= travel)
+        changed = int(np.count_nonzero(again != sel))
+        # noise can make a few points at the limit flip in and out for ever
+        if changed == 0 or (again.tobytes() in seen and changed <= max(3, len(pp) // 50)):
+            break
+        seen.add(sel.tobytes())
+        if np.count_nonzero(again) < 12:
+            return _fail(model, "too few points inside the indentation limit")
+        sel = again
+        best = solve(float(best.x[0]))
+    else:
+        if max_indent_nm:
+            return _fail(model, "the points inside the indentation limit do not settle")
     if best is None:
         return _fail(model, "the fit did not run")
     p0, a = float(best.x[0]), float(best.x[1])
