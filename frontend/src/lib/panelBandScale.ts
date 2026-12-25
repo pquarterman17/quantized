@@ -158,7 +158,7 @@ function exactBand(total: number, a: AxisRaw, s: number, drop: number, k: number
   return drawn > 0 ? (total * axisBandPx(a, s, drop, k, horizontal, extra, fit)) / drawn : total;
 }
 
-export function scaledOuts(frames: readonly BandFrame[], s: number, xDrop: readonly number[], yDrop: readonly number[], k: number, xFit: readonly number[] = [], yFit: readonly number[] = []): Outsets4[] {
+export function scaledOuts(frames: readonly BandFrame[], s: number, xDrop: readonly number[], yDrop: readonly number[], k: number, xFit: readonly number[] = [], yFit: readonly number[] = [], exact = false): Outsets4[] {
   return frames.map((f, i) => {
     const r = bandRatio(s, f.bandK ?? k);
     const part = (total: number, tick: number, drop: number, extra: number, fit: number): number =>
@@ -166,9 +166,9 @@ export function scaledOuts(frames: readonly BandFrame[], s: number, xDrop: reado
       (drop & DROP_TITLE ? 0 : fit * (drop & DROP_LINES ? Math.max(0, total * (1 - tick) - extra) * r : titleBand(total * (1 - tick), extra, s, r)));
     const band = (total: number, raw: AxisRaw | undefined, tick: number, drop: number, horizontal: boolean, extra: number, fit: number): number =>
       raw ? exactBand(total, raw, s, drop, k, horizontal, extra, fit) : part(total, tick, drop, extra, fit);
-    // a MEASURED band as `scaledAxis` draws it: the numbers at their drawn font, the tick and gap, then the title's own part
+    // `exact`: a MEASURED band under a shrunk title as `scaledAxis` DRAWS it (numbers at their drawn font, tick, gap, title); the ratio estimate runs short
     const measured = (total: number, a: AxisRaw, drop: number, extra: number, fit: number): number => {
-      if (s >= 1 && !drop && fit >= 1) return total;
+      if (!exact || fit >= 1 || drop & DROP_TITLE) return exactBand(total, { ...a, size: Math.max(0, total - a.labelSize) }, s, drop, k, false, extra, fit);
       const raw = { ...a, size: Math.max(0, total - a.labelSize) };
       const text = Math.max(0, raw.size - (a.tick ?? UPLOT_TICK) - a.gap);
       const tick = a.tick === null ? UPLOT_TICK : Math.round(a.tick * s);
@@ -194,8 +194,8 @@ interface Fit {
   out: Outsets4[];
 }
 
-function evaluate(frames: readonly BandFrame[], rectsAt: RectsAt, s: number, xDrop: number[], yDrop: number[], k: number, xFit: number[], yFit: number[]): Fit | null {
-  const out = scaledOuts(frames, s, xDrop, yDrop, k, xFit, yFit);
+function evaluate(frames: readonly BandFrame[], rectsAt: RectsAt, s: number, xDrop: number[], yDrop: number[], k: number, xFit: number[], yFit: number[], exact = false): Fit | null {
+  const out = scaledOuts(frames, s, xDrop, yDrop, k, xFit, yFit, exact);
   const rects = rectsAt(out, s);
   if (!rects) return null;
   const tiled = frames.map((_, i) => i).filter((i) => !frames[i].inset);
@@ -231,10 +231,8 @@ function evaluate(frames: readonly BandFrame[], rectsAt: RectsAt, s: number, xDr
   return { bands, titles, rects, out };
 }
 
-/** The plan for a page, or null when every gap holds its bands and every title fits its space. `clip` is whether a
- *  title that outgrows its own panel is shortened (uPlot clips a title at its canvas; matplotlib does not). */
-/** The smallest a crowded title is taken to, against the page's scale: the size of its own tick numbers. A statistics panel's titles are not
- *  resized (its canvas draws them itself). */
+/** The plan for a page, or null when every gap holds its bands and every title fits its space. `clip`: shorten a title that outgrows its own panel. */
+/** The smallest a crowded title is taken to, against the page's scale: its tick numbers' size (a statistics panel draws its own titles: 1). */
 function titleFloor(f: BandFrame, x: boolean): number {
   const title = x ? f.xTitlePx : f.yTitlePx;
   const tick = (x ? (f.xTickPx ?? f.xRaw?.font) : (f.yTickPx ?? f.yRaw?.font)) ?? BAND_FLOOR * title;
@@ -303,6 +301,12 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
     else yDrop = tried;
     fit = next;
   });
+  // a title kept smaller must fit beside the numbers as they are drawn, else it goes
+  if (k === SCREEN_K) for (const b of evaluate(frames, rectsAt, scale, xDrop, yDrop, k, xFit, yFit, true)!.bands) {
+    if (b.axis !== "y" || yFit[b.i] >= 1 || yDrop[b.i] & DROP_TITLE || frames[b.i].yRaw?.size !== MEASURED) continue;
+    yDrop[b.i] |= DROP_TITLE;
+    fit = evaluate(frames, rectsAt, scale, xDrop, yDrop, k, xFit, yFit)!;
+  }
   // 3. a title longer than its own panel: shortened, or dropped when too little would remain
   const xChars: (number | null)[] = new Array(n).fill(null);
   const yChars: (number | null)[] = new Array(n).fill(null);

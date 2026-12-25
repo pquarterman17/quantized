@@ -1,5 +1,5 @@
 // A panel whose Y band uPlot MEASURES from its numbers (an imported page's): it shrinks with the page as a stated band does, and a curve
-// keeps its scale: where the gap to the neighbour cannot hold numbers and title, the title shrinks first and goes only if that is not enough.
+// keeps its scale: where the gap to the neighbour cannot hold numbers and title, the title goes first.
 import { describe, expect, it } from "vitest";
 
 import { DROP_TITLE, framedBandPlan, panelBandInfo, scaledAxis, type BandFrame } from "./panelBandScale";
@@ -16,14 +16,7 @@ describe("a measured Y band on a shrunk page", () => {
     { left: 300 + gap, top: 0, width: 300, height: 270 },
   ];
 
-  it("keeps the numbers, and the title too at a smaller size", () => {
-    const left = { ...frame(0), out: { l: 0, t: 0, r: 5, b: 0 } };
-    const plan = framedBandPlan([left, frame(70)], rectsAt)!;
-    expect(plan.yDrop).toEqual([0, 0]);
-    expect(plan.yFit?.[1]).toBeLessThan(1);
-  });
-
-  it("gives up the title, not the numbers, where no title size fits", () => {
+  it("keeps the numbers and gives up the title", () => {
     const left = { ...frame(0), out: { l: 0, t: 0, r: 25, b: 0 } };
     const plan = framedBandPlan([left, frame(70)], rectsAt)!;
     expect(plan.yDrop).toEqual([0, DROP_TITLE]);
