@@ -17,7 +17,7 @@
 
 import type uPlot from "uplot";
 
-import { RANGE_EDGE_HI, RANGE_EDGE_LO, RANGE_EDGE_PREFIX } from "./rangeEdgeIds";
+import { FIGURE_REF_PREFIX, RANGE_EDGE_HI, RANGE_EDGE_LO, RANGE_EDGE_PREFIX } from "./rangeEdgeIds";
 import { useRangeDrag } from "../store/rangeDragLive";
 import { pickRefLine, type RefLineHit } from "./refLineHit";
 import { readShadeOpacity } from "./objectLookRead";
@@ -29,7 +29,6 @@ import { labelReach, noteCrossed, tickReach, type Reach } from "./noteFace";
 import { hasLabelLook, refLabelSpec, refLabelText, refLineStyle, type RefLabelSpec } from "./refLineLook";
 import { drawReferenceStick } from "./referenceStickOverlay";
 import { edgePx, edgeValue } from "./refLineEdge";
-import { FIGURE_REF_PREFIX } from "./originRefLines";
 import type { RefLine, RegionShade } from "./types";
 import { REGION_SHADE_ALPHA } from "./uplotOverlays";
 import { pointerOff, pointerVal, scaleVertical } from "./uplotPointerPx";

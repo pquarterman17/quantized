@@ -26,10 +26,6 @@ export const validEdgeWidth = (v: unknown): v is number => typeof v === "number"
 export const originEdged = (s: SeriesStyle | undefined): boolean =>
   !!s?.originPt?.page && validEdgeWidth(s.markerEdgeWidth) && s.markerEdgeWidth === s.originPt.markerEdgeWidth && s.markerSize === s.originPt.markerSize;
 
-/** Whether a symbol body is stored in the colour of its edge: one solid symbol, which follows the edge through the theme's contrast
- *  rule (black on a dark canvas turns into the ink, both of it). A body that DIFFERS from the edge is drawn as stored (F-1800). */
-export const bodyIsEdge = (edge: string | undefined, body: string): boolean => edge?.toLowerCase() === body.toLowerCase();
-
 /** The look of a text symbol (item 55): a #rrggbb colour, bold, one of three generic font families. */
 export const validTextColor = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v);
 export const validTextFont = (v: unknown): v is "serif" | "sans-serif" | "monospace" => v === "serif" || v === "sans-serif" || v === "monospace";

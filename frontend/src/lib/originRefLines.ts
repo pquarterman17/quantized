@@ -5,6 +5,7 @@
 //
 // Lazy with the Origin apply (`store/originApplyRun.ts`, `lib/originSpatialPanels.ts`).
 
+import { FIGURE_REF_PREFIX } from "./rangeEdgeIds";
 import type { OriginFigure } from "./originFigureTypes";
 import type { RefLine } from "./plotDecorTypes";
 
@@ -18,8 +19,8 @@ export function refLinesLeftOut(name: string, family: readonly OriginFigure[], d
   return left.length ? `${name}: the reference lines of layer ${left.join(", ")} are not drawn` : "";
 }
 
-/** Id prefix of the reference lines an apply creates: the page's own, swapped on every apply (`keepOwnObjects`). */
-export const FIGURE_REF_PREFIX = "figref-";
+/** The page's own lines, swapped on every apply (`keepOwnObjects`). */
+export { FIGURE_REF_PREFIX };
 
 /** The reference lines of the given layer(s), ids generated from `key` (the figure entry id). `axes` tags each layer's
  *  Y scale as `originRegionShades` does: a layer drawn on the plot's right axis puts its Y lines on `y2`; its X lines

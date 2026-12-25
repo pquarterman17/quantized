@@ -15,10 +15,11 @@
 
 import type uPlot from "uplot";
 
+import { bodyIsEdge } from "./contrastColor";
 import { glyphCentre, MIN_MARKER_PX } from "./markers";
 import { plotStyle } from "./plotStylePrefs";
 import { isOpenKind, kindSubpath, validKind } from "./symbolGeometry";
-import { bodyIsEdge, originEdged, validEdgeWidth } from "./symbolLook";
+import { originEdged, validEdgeWidth } from "./symbolLook";
 import { isClosedShape, paintSpec } from "./symbolPainter";
 import { validAlpha, validEvery, validText } from "./symbolSanitize";
 import type { SeriesStyle } from "./types";

@@ -3,8 +3,7 @@
 // `windows/BackgroundLegend` (gap audit 2 #3), so a graph's legend cannot
 // look different depending on which window has focus.
 
-import { resolveDrawColor } from "../../lib/contrastColor";
-import { bodyIsEdge } from "../../lib/symbolLook";
+import { bodyIsEdge, resolveDrawColor } from "../../lib/contrastColor";
 import { translucent } from "../../lib/uplotFill";
 import { isFitSeries } from "../../lib/fitOverlayStyle";
 import type { PlotSeriesSpec } from "../../lib/plotdata";

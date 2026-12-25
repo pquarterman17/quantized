@@ -236,3 +236,7 @@ export function resolveDrawColor(color: string, isDarkBg: boolean, inkColor?: st
   }
   return shiftKeepingHue(rgb, isDarkBg, bgL, min);
 }
+
+/** Whether a symbol body is stored in the colour of its edge: one solid symbol, which follows the edge through the theme's contrast
+ *  rule (black on a dark canvas turns into the ink, both of it). A body that DIFFERS from the edge is drawn as stored (F-1800). */
+export const bodyIsEdge = (edge: string | undefined, body: string): boolean => edge?.toLowerCase() === body.toLowerCase();
