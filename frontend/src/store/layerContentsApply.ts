@@ -15,6 +15,7 @@
 //
 // Loaded on demand (the dialog chunk and the drop-onto-graph gesture).
 
+import { idList } from "../lib/dndIds";
 import { remapDatasetChannels, type ColumnShift } from "../lib/channelRemap";
 import { remapMetaErrorRoles } from "../lib/worksheetColumnOps";
 import { layerRowsChanged, layerRowsProblems, layerShifts, sameBinding, type LayerRow } from "../lib/layerContents";
@@ -227,9 +228,10 @@ export async function addDatasetsToGraph(targetId: string, ids: readonly string[
 
 /** A Library drop (a book, else one dataset) onto the graph `targetId` shows. */
 export function addDroppedToGraph(targetId: string, dropped: { book: string; dataset: string }): Promise<boolean> {
-  const ids = dropped.book
+  // A multi-selection drag carries its ids as a JSON array in the book slot.
+  const ids = idList(dropped.book) ?? (dropped.book
     ? useApp.getState().datasets.filter((d) => d.workbookId === dropped.book).map((d) => d.id)
-    : [dropped.dataset];
+    : [dropped.dataset]);
   return addDatasetsToGraph(targetId, ids);
 }
 

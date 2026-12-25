@@ -281,19 +281,17 @@ function fireDragStart(el: Element, dataTransfer: unknown) {
   fireEvent(el, evt);
 }
 
-describe("DatasetRow — drag starts only from the handle (GUI_INTERACTION_PLAN #13 sub-item 1)", () => {
-  it("does not arm a drag from the row body — only the grip handle", () => {
+describe("DatasetRow — drag source (GUI_INTERACTION_PLAN #13 sub-item 1)", () => {
+  it("the whole row is the drag handle; the grip is only a mark", () => {
     const { container } = render(<DatasetRow dataset={plain} {...baseProps} />);
     const row = container.querySelector(".qzk-ds")!;
-    const handle = container.querySelector(".qzk-drag-handle")!;
-    expect(row.getAttribute("draggable")).not.toBe("true");
-    expect(handle.getAttribute("draggable")).toBe("true");
+    const grip = container.querySelector(".qzk-drag-handle")!;
+    expect(row.getAttribute("draggable")).toBe("true");
+    expect(grip.getAttribute("draggable")).toBeNull();
+    expect(grip.getAttribute("aria-hidden")).toBe("true");
 
     const setData = vi.fn();
     fireDragStart(row, { setData });
-    expect(setData).not.toHaveBeenCalled();
-
-    fireDragStart(handle, { setData });
     expect(setData).toHaveBeenCalledWith(DATASET_DND, "plain");
   });
 

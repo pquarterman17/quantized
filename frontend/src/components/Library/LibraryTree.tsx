@@ -26,25 +26,25 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type RefObject } from "react";
 
 import { renameRow } from "./renameRow";
-import { deleteArtifactConfirmed, isArtifactNode } from "./artifactContextActions";
+import { isArtifactNode } from "./artifactContextActions";
 import ArtifactMenuView from "./ArtifactMenuView";
 import { useArtifactMenuState } from "./useArtifactMenuState";
 import { isEditorTarget, isTextEditorTarget, keyOfRow, NAV_KEYS, rowSelector } from "./libraryTreeDom";
-import { deleteCollapsedWorkbook } from "./collapsedWorkbook";
 import LibraryTreeRow from "./LibraryTreeRow";
+import { deleteRow } from "./libraryTreeDelete";
+import { moveRowByKey } from "./libraryMoveKeys";
+import { useDetailsDragDropContext } from "./useDetailsDragDrop";
+import { RootDrop } from "./useRowDrag";
 import { togglePage, usePageRows } from "./usePageRows";
 import { isRowSelected, openLibraryNode } from "./libraryOpen";
 import { selectLibraryNode } from "../../lib/librarySelect";
 import { focusRowWhenRendered, useListVirtualization } from "./useListVirtualization";
-import { subtreeCount, subtreeCountIndex } from "../../lib/foldertree";
-import { isContextMenuKeyEvent, runContextAction } from "../../lib/contextActions";
-import { folderDeleteActions } from "./folderRowMenu";
-import { requestDatasetRemoval } from "../../lib/datasetRemoval";
+import { subtreeCountIndex } from "../../lib/foldertree";
+import { isContextMenuKeyEvent } from "../../lib/contextActions";
 import { needsScrollOutFocusFallback, scrollOutFocusProps } from "../../lib/scrollOutFocus";
 import type { FlatLibraryNode, LibraryNode } from "../../lib/libraryHierarchy";
 import { indexOfKey, navigate, treeItemProps, treePositions } from "../../lib/libraryTreeNav";
 import { TYPEAHEAD_IDLE, typeahead, typeaheadChar } from "../../lib/libraryTreeTypeahead";
-import { workbookDeleteActions } from "../../lib/workbookContextActions";
 import { useApp } from "../../store/useApp";
 import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import { isDeleteKey } from "../../lib/deleteKey";
@@ -92,6 +92,9 @@ export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef
   const recoveringRef = useRef(false);
   const typeaheadRef = useRef(TYPEAHEAD_IDLE);
   const [artifactMenu, setArtifactMenu] = useArtifactMenuState();
+  useDetailsDragDropContext(); // ends a drag whose source row scrolled out of the window
+  const [announced, setAnnounced] = useState("");
+  const movedKeyRef = useRef<string | null>(null); // a row moved by Alt+arrow keeps focus
   const folderCounts = useMemo(() => subtreeCountIndex(folders, datasets), [folders, datasets]);
   // E-c3 "keep selection operations indexed": built once per render, not
   // once per row — see isSelected's doc in libraryOpen.ts.
@@ -128,6 +131,12 @@ export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef
     prevRowsRef.current = rows;
   });
   useEffect(() => recoverFocus(), [rows]);
+  const focusMoved = useEffectEvent(() => {
+    const at = indexOfKey(rows, movedKeyRef.current);
+    movedKeyRef.current = null;
+    if (at >= 0) focusRow(rows[at], at);
+  });
+  useEffect(() => focusMoved(), [rows]);
 
   // ORGANIC-SCROLL focus fallback (lib/scrollOutFocus). A mouse-wheel scroll
   // that unmounts the focused row orphans focus to <body> with no keystroke to
@@ -266,72 +275,21 @@ export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef
       setArtifactMenu({ x: rect.left + 8, y: rect.bottom, node: rows[idx].node });
       return;
     }
-    // P1 fix — delete-shortcut misfire: Delete/Backspace on a focused
-    // folder/workbook row routes to THAT row's own confirmed delete flow,
-    // never useGlobalShortcuts.ts's dataset removeSelected() fallback (which
-    // would otherwise remove an unrelated worksheet whenever a workbook/
-    // folder is librarySelection'd while some dataset is still
-    // selectedIds/activeId). Only acts when librarySelection STILL names the
-    // exact row the keydown landed on — the L0.25 coherence fix above keeps
-    // that true on every normal selection path; this is the belt.
-    // preventDefault() is the documented extension protocol (see
-    // useGlobalShortcuts.ts's header comment) — it stops the window-level
-    // handler from ALSO firing on the same keystroke.
     if (isDeleteKey(e)) {
-      const node = rows[idx].node;
-      const sel = useApp.getState().librarySelection;
-      if (sel && sel.kind === "workbook" && node.kind === "workbook" && sel.id === node.entityId) {
-        e.preventDefault();
-        // Honor the same L0.45 gate the menu shows disabled (a keystroke
-        // must never confirm-then-no-op; registry convention keeps run()
-        // dispatchable for disabled items, so the caller checks).
-        const del = workbookDeleteActions[0];
-        const target = { node, onRename: () => {} };
-        if (del.enabled?.(target) === false) return;
-        runContextAction(del, target);
-        return;
-      }
-      if (sel && sel.kind === "folder" && node.kind === "folder" && sel.id === node.entityId) {
-        e.preventDefault();
-        runContextAction(folderDeleteActions[0], {
-          folder: node.entity,
-          count: subtreeCount(folders, datasets, node.entityId),
-          onRename: () => {},
-          onExpand: () => {},
-        });
-        return;
-      }
-      // Worksheet rows (round-3 P1 fix): the tree consumes Delete here too
-      // and targets the FOCUSED row explicitly — roving focus moves without
-      // changing selectedIds, so deferring to the global selection-based
-      // handler could remove a DIFFERENT dataset (the stale selection, or
-      // the active plot as its fallback). A focused row that's part of the
-      // live multi-selection deletes the whole selection (Ctrl/Cmd batch
-      // semantics preserved); otherwise exactly this row. The shared
-      // lib/datasetRemoval.ts helper keeps confirmRemove/status/toast/
-      // Trash/one-Undo identical to the global path.
-      if (node.kind === "worksheet") {
-        e.preventDefault();
-        const ids = useApp.getState().selectedIds;
-        const targets = ids.length > 0 && ids.includes(node.entityId) ? ids : [node.entityId];
-        // A lone collapsed single-sheet row deletes the WORKBOOK, as its menu does.
-        if (rows[idx].workbook && targets.length === 1) deleteCollapsedWorkbook(rows[idx].workbook);
-        else requestDatasetRemoval(targets);
-        return;
-      }
-      // Artifact rows (E-b2): Delete routes through the SAME registry action
-      // as the lifecycle menu — shared confirm + dependency warning, and the
-      // helper honors the action's `enabled` gate (recovered Origin figures
-      // stay a consumed no-op). This closes the debt the swallowed-keystroke
-      // contract booked ("until a registry action defines one").
-      if (isArtifactNode(node)) {
-        e.preventDefault();
-        deleteArtifactConfirmed(node);
-        return;
-      }
-      // Every other row kind consumes the key (P1 review fix), so it never reaches the global handler.
-      e.preventDefault();
+      e.preventDefault(); // never the global dataset handler's (every row kind consumes it)
+      const app = useApp.getState();
+      deleteRow(rows[idx], { selection: app.librarySelection, selectedIds: app.selectedIds, folders, datasets });
       return;
+    }
+    if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+      const result = moveRowByKey(rows[idx], e.key === "ArrowUp" ? -1 : 1);
+      if (result) {
+        e.preventDefault();
+        e.stopPropagation(); // never also the graph's "next column" (useGlobalShortcuts)
+        if (result.moved) movedKeyRef.current = key;
+        setAnnounced(result.text);
+        return;
+      }
     }
     if (e.key === "F2" && !e.shiftKey && !e.altKey) return (e.preventDefault(), renameRow(rows[idx].node)); // the FOCUSED row
     if (e.key === "Enter") {
@@ -358,6 +316,7 @@ export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef
   };
 
   return (
+    <>
     <div
       className="qzk-lib-tree"
       role="tree"
@@ -392,5 +351,8 @@ export default function LibraryTree({ rows: hierarchyRows, onFilterTag, panelRef
       ))}
       {artifactMenu && <ArtifactMenuView menu={artifactMenu} onClose={() => setArtifactMenu(null)} />}
     </div>
+    <RootDrop />
+    <div className="qz-sr-only" role="status" aria-label="Library moves">{announced}</div>
+    </>
   );
 }

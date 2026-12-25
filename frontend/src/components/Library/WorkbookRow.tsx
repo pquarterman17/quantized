@@ -14,19 +14,15 @@
 // open, unlike FolderRow) — it's reached only through the context menu's
 // "Rename…", which opens the same inline input FolderRow uses.
 //
-// PR C review fix: the row is now a WORKBOOK_DND drag SOURCE (FolderRow.tsx
-// is the drop target) — the replacement for the retired worksheet→folder
-// drag, since folder placement is owned by the workbook, not any one
-// worksheet's own `folderId`. Same grip-handle-only convention as
-// FolderRow/DatasetRow (GUI_INTERACTION #13 sub-item 1): the drag can only
-// start from `.qzk-drag-handle`, never the row body's select/open click.
+// The whole row is the drag handle and a drop target for reordering
+// (useRowDrag.tsx, lib/libraryMove.ts).
 
 import { useState } from "react";
 import { plural } from "../../lib/plural";
 
 import FigureHint from "./FigureHint";
-import { WORKBOOK_DND } from "./dnd";
 import { openLibraryNode } from "./libraryOpen";
+import { useRowDragSource, useRowDrop } from "./useRowDrag";
 import { LIBRARY_NODE_GLYPH, LIBRARY_NODE_LABEL } from "./nodeIcons";
 import { useRenameRequest } from "../../lib/renameActive";
 import { buildWorkbookRowMenu } from "./workbookRowMenu";
@@ -52,7 +48,6 @@ export default function WorkbookRow({ node, depth, expanded, hasChildren, onFocu
   const toggle = useLibraryStore((s) => s.toggleWorkbookExpanded);
   const selection = useLibraryStore((s) => s.librarySelection);
   const renameWorkbook = useApp((s) => s.renameWorkbook);
-  const setActiveDrag = useLibraryStore((s) => s.setActiveDrag);
   const [rename, setRename] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const selected = selection?.kind === "workbook" && selection.id === workbook.id;
@@ -63,6 +58,8 @@ export default function WorkbookRow({ node, depth, expanded, hasChildren, onFocu
     setRename(null);
   };
   useRenameRequest(node.key, () => setRename(workbook.name));
+  const drag = useRowDragSource({ kind: "workbook", id: workbook.id }, rename != null);
+  const drop = useRowDrop(node.key, treeItem != null);
   const select = () => useApp.getState().setLibrarySelection({ kind: "workbook", id: workbook.id });
 
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -81,11 +78,13 @@ export default function WorkbookRow({ node, depth, expanded, hasChildren, onFocu
 
   return (
     <div
-      className={`qzk-folder-head qzk-workbook-row${selected ? " selected" : ""}`}
+      className={`qzk-folder-head qzk-workbook-row${selected ? " selected" : ""}${drop.dropClass}`}
       style={{ paddingLeft: 6 + depth * 14 }}
       data-lib-row={node.key}
       tabIndex={0}
       {...treeItem}
+      {...drag}
+      {...drop.dropProps}
       onClick={select}
       onDoubleClick={() => openLibraryNode(node)}
       onKeyDown={onKeyDown}
@@ -96,25 +95,8 @@ export default function WorkbookRow({ node, depth, expanded, hasChildren, onFocu
       }}
     >
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menuItems} help={{ label: "workbooks", query: "library workbooks" }} onClose={() => setMenu(null)} />}
-      {/* Dedicated drag handle (mirrors FolderRow/DatasetRow) — the ONLY
-       *  draggable element, so a drag only ever starts here. */}
-      <span
-        className="qzk-drag-handle"
-        draggable={rename == null}
-        // A drag can't be started from the keyboard: never a tree tab stop.
-        tabIndex={treeItem ? -1 : 0}
-        role="button"
-        aria-label="Drag to move"
-        title="Drag to move"
-        onDragStart={(e) => {
-          e.stopPropagation();
-          e.dataTransfer.setData(WORKBOOK_DND, workbook.id);
-          e.dataTransfer.effectAllowed = "move";
-          setActiveDrag({ kind: "workbook", id: workbook.id });
-        }}
-        onDragEnd={() => setActiveDrag(null)}
-        onClick={(e) => e.stopPropagation()}
-      >
+      {drop.cue}
+      <span className="qzk-drag-handle" aria-hidden="true">
         ⠿
       </span>
       <button

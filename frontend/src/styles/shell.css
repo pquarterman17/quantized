@@ -599,14 +599,14 @@ body {
    accent line at the row's top/bottom edge shows where a dragged dataset (any
    row) or folder (folder headers only) would land. Shared between .qzk-ds and
    .qzk-folder-head so both row kinds read identically mid-drag. */
-.qzk-ds.drop-above,
-.qzk-folder-head.drop-above { box-shadow: inset 0 2px 0 0 var(--accent); }
-.qzk-ds.drop-below,
-.qzk-folder-head.drop-below { box-shadow: inset 0 -2px 0 0 var(--accent); }
+.qzk-insert-line { position: fixed; z-index: 60; height: 2px; pointer-events: none; background: var(--accent); }
+/* "Out to the top level": no room at rest. */
+.qzk-lib-root-drop { flex: none; margin-top: calc(-1 * var(--pad)); height: 0; overflow: hidden; }
+.qzk-lib-root-drop.active { margin-top: 0; height: auto; padding: 6px; border: 1px dashed var(--accent); border-radius: var(--radius-sm); color: var(--text-dim); font-size: var(--font-size-sm); text-align: center; }
+.qzk-lib-root-drop.dropinto { background: var(--surface-2); border-style: solid; }
 
-/* Dedicated drag handle (GUI_INTERACTION_PLAN #13 sub-item 1) — the ONLY
-   draggable="true" element in a dataset/folder row, so a drag can only start
-   here; the rest of the row keeps its normal select/open click. Hidden at
+/* The grip mark: in the Tree the whole row drags and this only says so; in
+   Details and Tiles it is still the handle. Hidden at
    rest to keep resting density, revealed on row hover AND on the handle's
    own keyboard focus (so it's discoverable without a mouse). grab/grabbing
    matches the existing drag-handle convention (.qzk-panel-cell-hd). */
@@ -622,8 +622,7 @@ body {
    starts (store/libraryPanel.ts's `activeDrag`), not only the one under the
    pointer. Deliberately outline-only (no background) so it never fights the
    stronger `.dropinto`/`.drop-above`/`.drop-below` box-shadow the specific
-   hovered row shows instead (FolderRow drops the class there — see its
-   `!dropZone` guard). */
+   hovered row shows instead (FolderRow drops the class there). */
 .qzk-folder-head.drop-candidate { outline: 1px dashed var(--accent); outline-offset: -2px; }
 
 /* L1.4 review round — the Details renderer's share of both cues above. Its

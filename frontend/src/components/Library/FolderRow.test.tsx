@@ -176,12 +176,14 @@ describe("FolderRow — folder drop (project-organization plan item 3b)", () => 
   it("shows dropinto for the middle band and drop-above/below for the edge bands", () => {
     const { container } = render(<FolderRow folder={fld("b", null, 1)} {...baseProps} />);
     const row = container.querySelector(".qzk-folder-head")!;
+    act(() => useApp.setState({ activeDrag: { kind: "folder", id: "c" } }));
     setRowRect(row);
     fireDrag(row, "dragover", 105, folderTransfer("c")); // top edge
     expect(row).toHaveClass("drop-above");
     fireDrag(row, "dragover", 120, folderTransfer("c")); // middle
     expect(row).toHaveClass("dropinto");
-    fireDrag(row, "dragover", 135, folderTransfer("c")); // bottom edge
+    act(() => useApp.setState({ activeDrag: { kind: "folder", id: "a" } })); // "c" is already after "b"
+    fireDrag(row, "dragover", 135, folderTransfer("a")); // bottom edge
     expect(row).toHaveClass("drop-below");
   });
 
@@ -247,23 +249,21 @@ describe("FolderRow — folder drop (project-organization plan item 3b)", () => 
   });
 });
 
-describe("FolderRow — drag starts only from the handle (GUI_INTERACTION_PLAN #13 sub-item 1)", () => {
+describe("FolderRow — drag source (GUI_INTERACTION_PLAN #13 sub-item 1)", () => {
   beforeEach(() => {
     useApp.setState({ datasets: [], folders: [fld("a", null, 0)], expandedFolders: [] });
   });
 
-  it("does not arm a drag from the header body — only the grip handle", () => {
+  it("the whole row is the drag handle; the grip is only a mark", () => {
     const { container } = render(<FolderRow folder={fld("a", null, 0)} {...baseProps} />);
     const row = container.querySelector(".qzk-folder-head")!;
-    const handle = container.querySelector(".qzk-drag-handle")!;
-    expect(row.getAttribute("draggable")).not.toBe("true");
-    expect(handle.getAttribute("draggable")).toBe("true");
+    const grip = container.querySelector(".qzk-drag-handle")!;
+    expect(row.getAttribute("draggable")).toBe("true");
+    expect(grip.getAttribute("draggable")).toBeNull();
+    expect(grip.getAttribute("aria-hidden")).toBe("true");
 
     const setData = vi.fn();
     fireDragStart(row, { setData });
-    expect(setData).not.toHaveBeenCalled();
-
-    fireDragStart(handle, { setData });
     expect(setData).toHaveBeenCalledWith(FOLDER_DND, "a");
   });
 });
@@ -437,16 +437,18 @@ describe("FolderRow — drop-candidate resting highlight + floating drop label (
   });
 
   it("floats a zone-specific label near the pointer while a folder drag hovers it", () => {
-    const { container } = render(<FolderRow folder={fld("b", null, 1)} {...baseProps} />);
+    const { container } = render(<FolderRow folder={fld("a", null, 0)} {...baseProps} />);
     const row = container.querySelector(".qzk-folder-head")!;
+    act(() => useApp.setState({ activeDrag: { kind: "folder", id: "b" } }));
     setRowRect(row);
-    fireDrag(row, "dragover", 105, folderTransfer("a")); // top edge → "above"
-    expect(screen.getByText("Place before b")).toBeInTheDocument();
+    fireDrag(row, "dragover", 105, folderTransfer("b")); // top edge → "above"
+    expect(screen.getByText("Place before a")).toBeInTheDocument();
   });
 
   it("removes the label once the drag leaves the row", () => {
     const { container } = render(<FolderRow folder={fld("b", null, 1)} {...baseProps} />);
     const row = container.querySelector(".qzk-folder-head")!;
+    act(() => useApp.setState({ activeDrag: { kind: "folder", id: "a" } }));
     setRowRect(row);
     fireDrag(row, "dragover", 120, folderTransfer("a")); // middle → "into"
     expect(screen.getByText("Move inside b")).toBeInTheDocument();
@@ -457,6 +459,8 @@ describe("FolderRow — drop-candidate resting highlight + floating drop label (
   it("labels a workbook drop as 'Move inside' the target folder", () => {
     const { container } = render(<FolderRow folder={fld("a", null, 0)} {...baseProps} />);
     const row = container.querySelector(".qzk-folder-head")!;
+    useApp.setState({ workbooks: [{ id: "wb1", name: "Book" }] });
+    act(() => useApp.setState({ activeDrag: { kind: "workbook", id: "wb1" } }));
     fireDrag(row, "dragover", 0, workbookTransfer("wb1"));
     expect(screen.getByText("Move inside a")).toBeInTheDocument();
   });

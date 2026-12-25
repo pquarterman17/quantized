@@ -12,24 +12,11 @@
 //     now gates it behind an explicit toggle) was ~120+ synchronous SVG
 //     builds on one Tree render.
 //
-// GUI_INTERACTION_PLAN #13: the drag GESTURE starts only from the grip handle
-// (`.qzk-drag-handle`, the only `draggable` element) — the rest of the row
-// keeps its normal select/open behaviour. The full context menu lives in
-// datasetRowMenu.ts; the leading control cluster (drag handle/menu button/
-// stale dot/marks/sheet chip) and the name (static/rename-input) are their
-// own sibling component — DatasetRowParts.tsx — so the compact layout
-// doesn't duplicate them and this file stays under the component ceiling.
-// The handle's DATASET_DND payload is still a live drag
-// SOURCE for the plot-window rebind drop target (WindowCanvas.tsx/
-// PlotWindowFrame.tsx) — only the Library-internal row-as-drop-target
-// behavior below was retired (PR C review fix): this row no longer accepts
-// a DATASET_DND drop itself (it used to reorder/move-into-a-folder via
-// lib/foldertree's moveDatasetToFolder), because the tree places a worksheet
-// by its WORKBOOK (lib/libraryHierarchy.ts), not its own `folderId` — the
-// dropped-here `order`/`folderId` write was invisible in the tree and
-// diverged from the workbook's real placement, the same defect class
-// FolderRow's retired dataset-onto-folder drop had. Moving a worksheet
-// between workbooks is the split-workbook workflow (PR J).
+// The whole row is the drag handle (useRowDrag.tsx) and, in the Tree, a drop
+// target for reordering (lib/libraryMove.ts). The full context menu lives in
+// datasetRowMenu.ts; the leading control cluster (grip mark/menu button/
+// stale dot/marks/sheet chip) and the name (static/rename-input) are their own
+// sibling component, DatasetRowParts.tsx.
 //
 // GUI_INTERACTION #8: keyboard-reachable context menu — `tabIndex` + the
 // ContextMenu key (or Shift+F10) opens the SAME menu the "⋯" resting-cue
@@ -45,6 +32,7 @@ import { useEffect, useState } from "react";
 import { buildDatasetRowMenu } from "./datasetRowMenu";
 import { requestDatasetRemoval } from "../../lib/datasetRemoval";
 import DatasetRowPreview from "./DatasetRowPreview";
+import { useRowDragSource, useRowDrop } from "./useRowDrag";
 import { DatasetRowControls, DatasetRowName, DatasetRowTags, OriginSheetChip } from "./DatasetRowParts";
 import { recordWorkbookOpen } from "./libraryOpen";
 import { LIBRARY_NODE_GLYPH, LIBRARY_NODE_LABEL } from "./nodeIcons";
@@ -226,6 +214,12 @@ export default function DatasetRow({
     setMenu({ x: r.left, y: r.bottom });
   };
 
+  const drag = useRowDragSource(
+    workbook ? { kind: "workbook", id: workbook.entityId, datasetId: d.id } : { kind: "dataset", id: d.id },
+    rename != null || tag != null,
+  );
+  const drop = useRowDrop(workbook?.key ?? `worksheet:${d.id}`, treeItem != null);
+
   const menuItems = buildDatasetRowMenu(
     d,
     active,
@@ -259,7 +253,7 @@ export default function DatasetRow({
     <DatasetRowTags dataset={d} compact={treeMode} draft={tag} onDraft={setTag} onFilterTag={onFilterTag} tabIndex={innerTab} />
   );
 
-  const rowClassName = `qzk-ds${treeMode ? " qzk-ds-compact" : ""}${active ? " active" : ""}${selected ? " selected" : ""}${sheetNumber ? " qzk-ds-sheet" : ""}`;
+  const rowClassName = `qzk-ds${treeMode ? " qzk-ds-compact" : ""}${active ? " active" : ""}${selected ? " selected" : ""}${sheetNumber ? " qzk-ds-sheet" : ""}${drop.dropClass}`;
   // #38: a pending dataset's `data` is just the small downsampled preview —
   // show the TRUE row/channel counts (carried on the pending ref) instead of
   // the preview's, so the Library never under-reports a book's real size
@@ -268,7 +262,7 @@ export default function DatasetRow({
   const ch = d.pending ? d.pending.cols : d.data.labels.length;
   const pendingTitle = d.pending ? "full data loads on first view" : undefined;
   const controls = (
-    <DatasetRowControls dataset={d} stale={stale} onRecalc={() => void recalcNow()} sheetNumber={sheetNumber} onOpenMenu={openMenuAt} treeItem={treeItem} workbookId={workbook?.entityId} />
+    <DatasetRowControls dataset={d} stale={stale} onRecalc={() => void recalcNow()} sheetNumber={sheetNumber} onOpenMenu={openMenuAt} treeItem={treeItem} />
   );
   const nameEl = <DatasetRowName {...nameProps} />;
   const folderCaptionEl = folderCaption && (
@@ -285,6 +279,8 @@ export default function DatasetRow({
       data-lib-wb={workbook?.key}
       tabIndex={0}
       {...treeItem}
+      {...drag}
+      {...drop.dropProps}
       // UX-001: `active` = shown in the focused window (LibraryTree passes
       // `id === activeId`) -- semantic marker for the `.active` CSS class,
       // independent of multi-select's `selected`/`.selected`.
@@ -297,6 +293,7 @@ export default function DatasetRow({
       onDoubleClick={treeMode ? openExplicit : undefined}
       onContextMenu={onContextMenu}
     >
+      {drop.cue}
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menuItems} help={{ label: "Library items", query: "library items" }} onClose={() => setMenu(null)} />}
       {treeMode ? (
         <>
