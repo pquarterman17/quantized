@@ -13,6 +13,7 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
+from quantized.calc.fit_piecewise import piecewise_fit
 from quantized.calc.fit_quantile import quantile_fit
 from quantized.calc.fit_robust import bisquare_irls, robust_curve_fit
 
@@ -104,3 +105,22 @@ def test_bisquare_polynomial_with_offset_x_and_exact_data() -> None:
     assert got["yFit"] == pytest.approx(ref["yFit"], rel=1e-6)
     with pytest.raises(ValueError, match="residual scale is zero"):
         bisquare_irls(x, 1e6 + 3.0 * x)
+
+
+@pytest.mark.parametrize(("sx", "dx", "sy"), [(1, 0, 1e-9), (1, 0, 1e9), (1, 1.7e9, 1), (1e-9, 0, 1)])
+def test_piecewise_is_affine_equivariant(sx: float, dx: float, sy: float) -> None:
+    rng = np.random.default_rng(1)
+    x = np.linspace(0.0, 10.0, 41)
+    y = np.where(x < 6.3, 1 + 2 * x, 1 + 2 * 6.3 - (x - 6.3)) + rng.normal(size=41) * 0.02
+    got = piecewise_fit(x * sx + dx, y * sy)
+    bp, (s1, s2) = got["breakpoints"][0], got["slopes"]
+    assert (bp["value"] - dx) / sx == pytest.approx(6.3, abs=0.02)
+    assert [s1["slope"] * sx / sy, s2["slope"] * sx / sy] == pytest.approx([2, -1], abs=0.02)
+    ref = piecewise_fit(x, y)
+    assert bp["se"] / sx == pytest.approx(ref["breakpoints"][0]["se"], rel=1e-4)
+    assert s2["se"] * sx / sy == pytest.approx(ref["slopes"][1]["se"], rel=1e-4)
+    assert got["sigma"] / sy == pytest.approx(ref["sigma"], rel=1e-6)
+    assert got["yFit"] / sy == pytest.approx(ref["yFit"], rel=1e-6)
+    if dx == 0:
+        assert got["intercept"] / sy == pytest.approx(ref["intercept"], rel=1e-6)
+        assert got["interceptSe"] / sy == pytest.approx(ref["interceptSe"], rel=1e-4)

@@ -123,7 +123,8 @@ def piecewise_fit(
     Fail closed on bad counts, breakpoints outside (min x, max x), too few
     points or an unidentifiable fit.
     """
-    xv, yv = clean_xy(x, y)
+    x_data, y_data = clean_xy(x, y)
+    xv, yv = x_data, y_data
     if not 1 <= n_breakpoints <= MAX_BREAKPOINTS:
         raise ValueError(f"n_breakpoints must be 1..{MAX_BREAKPOINTS}, got {n_breakpoints}")
     fixed = np.asarray(fixed_breakpoints or [], dtype=float).ravel()
@@ -138,6 +139,13 @@ def piecewise_fit(
         raise ValueError(f"need more points than parameters (n={n}, parameters={p})")
     if np.unique(xv).size < p:
         raise ValueError("too few distinct x values for this many breakpoints")
+
+    # The model is affine in both axes, so fit in unit-range variables: the
+    # solver tolerances are absolute (y ~ 1e-9 stopped at the grid point) and a
+    # large x offset made the Jacobian numerically rank deficient.
+    cx, hx = 0.5 * float(xv.min() + xv.max()), 0.5 * float(np.ptp(xv))
+    cy, sy = float(np.median(yv)), float(np.max(np.abs(yv - np.median(yv)))) or 1.0
+    xv, yv, fixed = (xv - cx) / hx, (yv - cy) / sy, (fixed - cx) / hx
 
     if k_free == 0:
         beta, psi = _full(xv, yv, fixed, [])
@@ -181,16 +189,20 @@ def piecewise_fit(
     se = np.sqrt(np.abs(np.diag(cov)))
     # Order breakpoints by position; carry their slope-change index.
     order = np.argsort(psi)
+    # Back to the data's units.
+    psi_data = cx + hx * psi
+    psi_data[: fixed.size] = np.asarray(fixed_breakpoints or [], dtype=float).ravel()
+    slope_unit = sy / hx
     bp = [
         {
-            "value": float(psi[j]),
-            "se": float(se[2 + k + (j - fixed.size)]) if j >= fixed.size else 0.0,
+            "value": float(psi_data[j]),
+            "se": float(se[2 + k + (j - fixed.size)]) * hx if j >= fixed.size else 0.0,
             "fixed": bool(j < fixed.size),
-            "slopeChange": float(beta[2 + j]),
+            "slopeChange": float(beta[2 + j]) * slope_unit,
         }
         for j in order
     ]
-    edges = [float(xv.min())] + [b["value"] for b in bp] + [float(xv.max())]
+    edges = [float(x_data.min())] + [b["value"] for b in bp] + [float(x_data.max())]
     slopes = []
     for s in range(k + 1):
         w = np.zeros(cov.shape[0])
@@ -201,23 +213,28 @@ def piecewise_fit(
         var = float(w @ cov @ w)
         slopes.append(
             {
-                "slope": slope,
-                "se": math.sqrt(var) if var >= 0 else math.nan,
+                "slope": slope * slope_unit,
+                "se": math.sqrt(var) * slope_unit if var >= 0 else math.nan,
                 "xStart": edges[s],
                 "xEnd": edges[s + 1],
             }
         )
     tot = float(np.sum((yv - yv.mean()) ** 2))
+    # b0 is the first segment's line at x = 0 of the data (no hinge is active there).
+    at0 = np.zeros(cov.shape[0])
+    at0[0], at0[1] = 1.0, -cx / hx
+    intercept = cy + sy * float(at0[:2] @ beta[:2])
+    r2 = 1.0 - rss / tot if tot > 0 else math.nan
     return {
         "breakpoints": bp,
         "slopes": slopes,
-        "intercept": float(beta[0]),
-        "interceptSe": float(se[0]),
-        "yFit": y_fit,
-        "residuals": resid,
-        "rss": rss,
-        "rSquared": 1.0 - rss / tot if tot > 0 else math.nan,
-        "sigma": math.sqrt(s2),
+        "intercept": intercept,
+        "interceptSe": sy * math.sqrt(max(float(at0 @ cov @ at0), 0.0)) if np.isfinite(cov[0, 0]) else math.nan,
+        "yFit": cy + sy * y_fit,
+        "residuals": sy * resid,
+        "rss": sy**2 * rss,
+        "rSquared": r2,
+        "sigma": sy * math.sqrt(s2),
         "dof": n - p,
         "nPoints": n,
     }
