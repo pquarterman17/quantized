@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import pytest
 
+from quantized.calc.math_constrained import minimize_constrained
 from quantized.calc.math_solve import optimize_box
 
 
@@ -21,3 +22,26 @@ from quantized.calc.math_solve import optimize_box
 def test_box_minimum_of_a_small_magnitude_problem(expr: str, hi: float, at: float) -> None:
     res = optimize_box(expr, {"x": (0.0, hi)})
     assert res.point[0] == pytest.approx(at, abs=1e-6 * hi)
+
+
+@pytest.mark.parametrize("method", ["SLSQP", "trust-constr"])
+def test_constrained_minimum_of_a_small_magnitude_objective(method: str) -> None:
+    # the projection of (2, 2) onto x + y <= 2 is (1, 1), whatever multiplies the distance
+    res = minimize_constrained(
+        "1e-9*((x-2)^2 + (y-2)^2)", ["x + y <= 2"], guess={"x": 0, "y": 0}, method=method
+    )
+    assert res.point == pytest.approx([1.0, 1.0], abs=1e-3)
+    assert res.constraints[0].active
+
+
+def test_constrained_small_magnitude_variable_and_bound() -> None:
+    res = minimize_constrained("(x - 2e-9)^2", bounds={"x": (0.0, 1e-8)})
+    assert res.point[0] == pytest.approx(2e-9, abs=1e-13)
+    res = minimize_constrained("x", ["x >= 1e-9"], guess={"x": 1e-8})
+    assert res.point[0] == pytest.approx(1e-9, abs=1e-13)
+
+
+def test_a_small_magnitude_constraint_is_not_satisfied_by_ignoring_it() -> None:
+    res = minimize_constrained("(x - 3)^2", ["x <= 1e-9"], guess={"x": 0})
+    assert res.feasible
+    assert res.point[0] == pytest.approx(1e-9, abs=1e-12)

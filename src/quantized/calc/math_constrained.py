@@ -6,11 +6,13 @@ The objective and every constraint are text in the fit-equation language
 is an unknown; ``guess`` gives the starting value of each (a name with finite
 bounds and no guess starts at the middle of its bounds). ``bounds`` are
 optional and may cover only some unknowns. ``method`` is SLSQP or
-trust-constr (scipy).
+trust-constr (scipy). Both run on unknowns and values rescaled to order one,
+so the size of the numbers does not decide where they stop.
 
 With ``starts > 1`` (all unknowns need finite bounds) further starting points
 are drawn from the box with a fixed seed. Candidates are ranked feasible first
-(largest violation <= ``FEASIBLE_TOL``), then by objective value.
+(every violation <= ``FEASIBLE_TOL``, or that
+fraction of the constraint's own scale when it is smaller than one), then by objective value.
 
 The result says, for every constraint, the value of ``lhs - rhs``, its slack
 (inequalities: how far inside; negative means violated) and whether it is
@@ -27,7 +29,7 @@ Pure layer; expressions never reach ``eval``.
 from __future__ import annotations
 
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Literal
 
@@ -85,12 +87,55 @@ def _slack(rel: Relation, value: float) -> float | None:
     return -value if rel.op == "<=" else value
 
 
-def _violation(rels: Sequence[Relation], d: _Arr) -> float:
+def _violation(rels: Sequence[Relation], d: _Arr, tol: _Arr) -> float:
+    """The largest violation beyond each constraint's tolerance (0 = all satisfied)."""
     worst = 0.0
-    for rel, v in zip(rels, d, strict=True):
+    for rel, v, t in zip(rels, d, tol, strict=True):
         s = _slack(rel, float(v))
-        worst = max(worst, abs(float(v)) if s is None else max(0.0, -s))
+        miss = abs(float(v)) if s is None else max(0.0, -s)
+        if miss > t:
+            worst = max(worst, miss)
     return worst
+
+
+def _variable_scales(x0: _Arr, lo: _Arr, hi: _Arr) -> tuple[_Arr, _Arr]:
+    """``(base, unit)`` with ``x = base + unit * u``.
+
+    A bounded unknown runs over [0, 1]; an unbounded one is divided by its
+    starting value when that value is far from order one.
+    """
+    boxed = np.isfinite(lo) & np.isfinite(hi)
+    far = (x0 != 0) & ((np.abs(x0) < 1e-3) | (np.abs(x0) > 1e3))
+    with np.errstate(invalid="ignore"):
+        base = np.where(boxed, lo, 0.0)
+        unit = np.where(boxed, hi - lo, np.where(far, np.abs(x0), 1.0))
+    return np.asarray(base, dtype=float), np.asarray(unit, dtype=float)
+
+
+def _value_scales(
+    evaluate: Callable[[_Arr], _Arr], x0: _Arr, lo: _Arr, hi: _Arr, unit: _Arr
+) -> _Arr:
+    """How much each expression changes per unit of the scaled unknowns near ``x0``."""
+    here = evaluate(x0)
+    steps = []
+    for k in range(x0.size):
+        for h in (0.1, -0.1, 0.5, -0.5):
+            p = x0.copy()
+            p[k] = min(max(p[k] + h * unit[k], lo[k]), hi[k])
+            moved = abs(p[k] - x0[k]) / unit[k]
+            if moved > 0:
+                there = evaluate(p)
+                with np.errstate(invalid="ignore"):
+                    change = np.abs(there - here) / moved
+                steps.append(np.where((np.abs(there) < BIG) & (np.abs(here) < BIG), change, 0.0))
+    out = np.ones(here.size)
+    if steps:
+        table = np.array(steps)
+        for j in range(here.size):
+            seen = table[:, j][table[:, j] > 0]
+            if seen.size:
+                out[j] = float(np.median(seen))
+    return out
 
 
 def minimize_constrained(
@@ -154,19 +199,30 @@ def minimize_constrained(
     in_at = [k + 1 for k, r in enumerate(rels) if r.op != "="]
     in_sign = np.array([-1.0 if rels[k - 1].op == "<=" else 1.0 for k in in_at])
 
-    def fobj(v: _Arr) -> float:
-        val = float(comp.evaluate(v)[0])
-        return sign * val if abs(val) < BIG else BIG
+    # SLSQP and trust-constr stop on absolute tolerances: hand them unknowns and
+    # values of order one, whatever the size of the user's numbers.
+    base, unit = _variable_scales(x0, lo, hi)
+    size = _value_scales(comp.evaluate, x0, lo, hi, unit)
+    lu, hu = (lo - base) / unit, (hi - base) / unit
 
-    def f_eq(v: _Arr) -> _Arr:
-        return np.asarray(comp.evaluate(v)[eq_at], dtype=float)
+    def raw(u: _Arr) -> _Arr:
+        return comp.evaluate(base + unit * u)
 
-    def f_in(v: _Arr) -> _Arr:  # >= 0 when satisfied
-        d = comp.evaluate(v)[in_at]
-        return np.asarray(np.where(np.abs(d) >= BIG, -BIG, in_sign * d), dtype=float)
+    def fobj(u: _Arr) -> float:
+        val = float(raw(u)[0])
+        return sign * val / float(size[0]) if abs(val) < BIG else BIG
 
+    def f_eq(u: _Arr) -> _Arr:
+        return np.asarray(raw(u)[eq_at] / size[eq_at], dtype=float)
+
+    def f_in(u: _Arr) -> _Arr:  # >= 0 when satisfied
+        d = raw(u)[in_at]
+        return np.asarray(np.where(np.abs(d) >= BIG, -BIG, in_sign * d / size[in_at]), dtype=float)
+
+    tol = FEASIBLE_TOL * np.minimum(1.0, size[1:])
     runs: list[Any] = []
     for p0 in pts:
+        u0 = (p0 - base) / unit
         if method == "SLSQP":
             cons: list[dict[str, Any]] = []
             if eq_at:
@@ -175,47 +231,58 @@ def minimize_constrained(
                 cons.append({"type": "ineq", "fun": f_in})
             sl_bounds = [
                 (None if np.isinf(a) else a, None if np.isinf(b) else b)
-                for a, b in zip(lo, hi, strict=True)
+                for a, b in zip(lu, hu, strict=True)
             ]
-            res = minimize(fobj, p0, method="SLSQP", bounds=sl_bounds, constraints=cons)
+            res = minimize(
+                fobj,
+                u0,
+                method="SLSQP",
+                jac="3-point",
+                bounds=sl_bounds,
+                constraints=cons,
+                options={"ftol": 1e-12, "maxiter": 500},
+            )
         else:
             tc: list[NonlinearConstraint] = []
             if eq_at:
-                tc.append(NonlinearConstraint(f_eq, 0.0, 0.0, hess=BFGS()))
+                tc.append(NonlinearConstraint(f_eq, 0.0, 0.0, jac="3-point", hess=BFGS()))
             if in_at:
-                tc.append(NonlinearConstraint(f_in, 0.0, np.inf, hess=BFGS()))
+                tc.append(NonlinearConstraint(f_in, 0.0, np.inf, jac="3-point", hess=BFGS()))
             with warnings.catch_warnings():  # scipy nags about BFGS on linear problems
                 warnings.simplefilter("ignore", UserWarning)
                 res = minimize(
                     fobj,
-                    p0,
+                    u0,
                     method="trust-constr",
-                    bounds=Bounds(lo, hi),
+                    jac="3-point",
+                    bounds=Bounds(lu, hu),
                     constraints=tc,
                     hess=BFGS(),
+                    options={"gtol": 1e-10, "xtol": 1e-12, "barrier_tol": 1e-10, "maxiter": 3000},
                 )
-        pt = np.clip(np.asarray(res.x, dtype=float), lo, hi)
+        pt = np.clip(base + unit * np.asarray(res.x, dtype=float), lo, hi)
         d = comp.evaluate(pt)
-        runs.append((res, pt, d, _violation(rels, d[1:])))
+        runs.append((res, pt, d, _violation(rels, d[1:], tol)))
     ok = [r for r in runs if np.all(np.isfinite(r[1])) and abs(float(r[2][0])) < BIG]
     if not ok:
         raise ValueError("the expression is not finite anywhere the optimiser looked")
-    feas = [r for r in ok if r[3] <= FEASIBLE_TOL]
+    feas = [r for r in ok if r[3] == 0.0]
 
     def rank(r: Any) -> tuple[bool, float, float]:
-        bad = r[3] > FEASIBLE_TOL
+        bad = r[3] > 0.0
         return (bad, float(r[3]) if bad else 0.0, sign * float(r[2][0]))
 
     best = min(ok, key=rank)
-    res, point, d, viol = best
+    res, point, d, _ = best
+    viol = _violation(rels, d[1:], np.zeros(len(rels)))
     value = float(d[0])
-    scale = max(1.0, abs(value))
+    scale = max(min(1.0, float(size[0])), abs(value))
     agree = sum(1 for r in feas if abs(float(r[2][0]) - value) <= 1e-6 * scale)
     status = []
     magnitude = max(1.0, float(np.max(np.abs(point))))
-    for rel, v in zip(rels, d[1:], strict=True):
+    for rel, v, t in zip(rels, d[1:], tol, strict=True):
         slack = _slack(rel, float(v))
-        sat = abs(float(v)) <= FEASIBLE_TOL if slack is None else slack >= -FEASIBLE_TOL
+        sat = abs(float(v)) <= t if slack is None else slack >= -t
         active = True if slack is None else slack <= max(ACTIVE_TOL, ACTIVE_REL * magnitude)
         kind = {"=": "eq", "<=": "le", ">=": "ge"}[rel.op]
         status.append(ConstraintStatus(rel.text, kind, float(v), slack, bool(sat), bool(active)))
@@ -225,7 +292,7 @@ def minimize_constrained(
         for n, v, a, b, s in zip(names, point, lo, hi, span, strict=True)
         if min(v - a, b - v) <= ACTIVE_REL * max(float(s), abs(float(v)))
     ]
-    feasible = viol <= FEASIBLE_TOL
+    feasible = best[3] == 0.0
     return ConstrainedResult(
         names,
         [float(v) for v in point],

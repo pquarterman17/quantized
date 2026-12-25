@@ -87,6 +87,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The CUSUM "probably starting at point" could be too early with decimal data.
 - A value exactly on a control limit or center line could be flagged, or counted in a run, because of rounding.
 - Math extras box minimise/maximise could stop near its starting point on very small-magnitude expressions or variables and report convergence.
+- Constrained minimise/maximise could return the starting values as the solution, or treat a violated small constraint as satisfied, for very small-magnitude problems.
 
 ### Changed
 
