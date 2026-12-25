@@ -19344,6 +19344,11 @@ export interface components {
                 number
             ] | null;
             /**
+             * Columns
+             * @description Dragged: the columns on screen.
+             */
+            columns?: number | null;
+            /**
              * Loc
              * @description A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its top left; with `pin`, a dragged one: the pinned point), `custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle (with anchor = [align, -1]: above the frame).
              * @default auto
@@ -19377,6 +19382,11 @@ export interface components {
              * @description A bold heading above the rows.
              */
             title?: string | null;
+            /**
+             * Width
+             * @description Dragged, names wrapped: the box's width, a share of the frame's.
+             */
+            width?: number | null;
         };
         /**
          * PolarMapSpec

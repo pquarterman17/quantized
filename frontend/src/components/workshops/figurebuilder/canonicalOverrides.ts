@@ -61,7 +61,7 @@ export function publicationOverridesDelta(
   // copies none of its place into the delta, which merges over the view's on every render.
   const legend = writeSet.legend as (Record<string, unknown> & { loc?: string }) | undefined;
   if (legend?.pin) {
-    const { loc: _loc, anchor: _anchor, point: _point, pin: _pin, ...rest } = legend;
+    const { loc: _loc, anchor: _anchor, point: _point, pin: _pin, columns: _columns, width: _width, ...rest } = legend;
     writeSet.legend = rest;
   }
   return compactOverrides({ ...currentPublication, ...(writeSet as FigureOverrides) });

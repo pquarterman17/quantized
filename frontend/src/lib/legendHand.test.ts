@@ -92,6 +92,29 @@ describe("the wire", () => {
     expect(freeLegendWire([0.7, 0.1])).toEqual({ loc: "axes", anchor: [0.7, 0.1], pin: [0, 0] });
   });
 
+  /** Rows of a hand box on screen at these lefts and row height. */
+  const rowsIn = (box: HTMLElement, lefts: number[], high: number) => {
+    for (const left of lefts) {
+      const it = document.createElement("div");
+      it.className = "it";
+      it.style.fontSize = "15px";
+      it.getBoundingClientRect = rect({ left, top: 0, width: 60, height: high });
+      Object.defineProperty(it, "offsetHeight", { value: high });
+      box.appendChild(it);
+    }
+  };
+
+  it("sends the columns the box has on screen, and its width only where names wrap", () => {
+    const xy = [0.1, 0.9, 0, 1] as unknown as [number, number];
+    rowsIn(shown(xy, 100).firstElementChild as HTMLElement, [100, 170, 240, 100, 170, 240], 18);
+    expect(freeLegendWire(xy)).toMatchObject({ columns: 3 });
+    expect(freeLegendWire(xy).width).toBeUndefined();
+    document.body.replaceChildren();
+    const box = shown(xy, 100).firstElementChild as HTMLElement;
+    rowsIn(box, [100, 100], 36);
+    expect(freeLegendWire(xy)).toMatchObject({ columns: 1, width: box.getBoundingClientRect().width / FRAME.width });
+  });
+
   it("falls back when two boxes drawn from the same numbers disagree", () => {
     const xy: [number, number] = [0.7, 0.1];
     shown(xy, 350);
@@ -126,6 +149,9 @@ describe("the stored value", () => {
     const legend = { show: true, loc: "axes", anchor: [0.9, 0.1] as [number, number], pin: [1, 0] as [number, number] };
     expect(sanitizeFigureOverrides({ legend })?.legend).toEqual(legend);
     expect(sanitizeFigureOverrides({ legend: { ...legend, pin: [2, 0] } })?.legend).not.toHaveProperty("pin");
+    const laid = { ...legend, columns: 6, width: 0.4 };
+    expect(sanitizeFigureOverrides({ legend: laid })?.legend).toEqual(laid);
+    expect(sanitizeFigureOverrides({ legend: { ...legend, columns: 2.5, width: -1 } })?.legend).toEqual(legend);
   });
 
   it("does not let a free box's width depend on where it stands", () => {

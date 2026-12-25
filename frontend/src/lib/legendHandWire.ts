@@ -2,7 +2,8 @@
 // A hand placement goes out as `loc: "axes"` with the pinned point of the box and which point it is (`point`, `pin`:
 // calc/figure_legend_hand.py). `anchor` is the box's top left corner, measured from the box on screen: a release that reads neither
 // hangs the box by it, close to where it stood. An older two-number position is a fraction of the STAGE, which only the screen knows:
-// it is measured from the box that shows it now. Lazy: export builders only.
+// it is measured from the box that shows it now. The box's `columns` on screen ride along (and, when its names wrap there, its `width` as
+// a share of the frame's): the export starts from them (figure_legend_placed). An older release ignores both. Lazy: export builders only.
 //
 // `loc: "custom"` is NOT used here any more: it means the box's centre as a fraction of the figure, y up (the Figure Builder's drag).
 
@@ -10,9 +11,17 @@ import { focusedDoc, trackedDocs } from "./focusedDoc";
 import { handPlace, type LegendXY } from "./legendHand";
 import { frameOf } from "./legendSettle";
 
-export interface FreeLegendWire { loc: "axes"; anchor: [number, number]; point?: [number, number]; pin: [number, number] }
+export interface FreeLegendWire { loc: "axes"; anchor: [number, number]; point?: [number, number]; pin: [number, number]; columns?: number; width?: number }
 
-interface Shown { place: [number, number, number, number]; corner: [number, number] }
+interface Shown { place: [number, number, number, number]; corner: [number, number]; columns?: number; width?: number }
+
+/** How `box`, `wide` px of a frame `of` px, lays its rows out: its columns, and its width's share of the frame when a name wraps. */
+function layout(box: HTMLElement, wide: number, of: number): Pick<Shown, "columns" | "width"> {
+  const rows = [...box.querySelectorAll<HTMLElement>(".it:not(.qzk-legend-title)")].filter((it) => it.getBoundingClientRect().width > 0);
+  if (!rows.length) return {};
+  const wraps = rows.some((it) => it.offsetHeight > 1.7 * parseFloat(getComputedStyle(it).fontSize));
+  return { columns: new Set(rows.map((it) => Math.round(it.getBoundingClientRect().left))).size, ...(wraps ? { width: wide / of } : {}) };
+}
 
 /** The boxes on screen drawn from these numbers (`--lg-k`; the export gets a copy of the view, so the array is no name): the hand
  *  placement and the top left corner they have, or null when there is none, or several that disagree. */
@@ -22,9 +31,9 @@ function onScreen(xy: LegendXY): Shown | null {
     const r = b.getBoundingClientRect(), stage = b.parentElement;
     if (b.style.getPropertyValue("--lg-k") !== key || !stage || !r.width || !r.height) return [];
     const f = frameOf(stage);
-    return [{ place: handPlace(r.left, r.top, r.width, r.height, stage), corner: [(r.left - f[0]) / (f[2] - f[0]), (r.top - f[1]) / (f[3] - f[1])] }];
+    return [{ place: handPlace(r.left, r.top, r.width, r.height, stage), corner: [(r.left - f[0]) / (f[2] - f[0]), (r.top - f[1]) / (f[3] - f[1])], ...layout(b, r.width, f[2] - f[0]) }];
   });
-  const same = (s: Shown) => s.place.every((v, i) => Math.abs(v - all[0]!.place[i]!) < 0.005);
+  const same = (s: Shown) => s.columns === all[0]!.columns && s.place.every((v, i) => Math.abs(v - all[0]!.place[i]!) < 0.005);
   return all.length && all.every(same) ? all[0]! : null;
 }
 
@@ -34,7 +43,8 @@ export function freeLegendWire(xy: LegendXY): FreeLegendWire {
   const shown = onScreen(xy);
   const [x, y, px = 0, py = 0] = xy.length > 2 ? xy : (shown?.place ?? xy);
   const corner = px || py ? shown?.corner : undefined; // pinned by its top left, the point is that corner
-  return { loc: "axes", anchor: corner ?? [x, y], ...(corner ? { point: [x, y] as [number, number] } : {}), pin: [px, py] };
+  const { columns, width } = shown ?? {};
+  return { loc: "axes", anchor: corner ?? [x, y], ...(corner ? { point: [x, y] as [number, number] } : {}), pin: [px, py], ...(columns ? { columns } : {}), ...(width ? { width } : {}) };
 }
 
 /** The wire of an imported frame place `legendFrameXY`: THE one conversion too. Inside the frame it is the anchor. Above it (`[align, -1]`)

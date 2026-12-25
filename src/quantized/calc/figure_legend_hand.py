@@ -9,7 +9,9 @@ point: ``px`` 0 the left edge, 1 the right; ``py`` 0 the top edge, 1 the bottom.
 the edge NEAREST its frame edge, so a box whose text is wider or narrower here than on screen
 grows away from that edge and keeps its distance to it. ``anchor`` is the box's top left corner,
 by which a release that knows neither hangs it; without a ``point`` it is the pinned point. How
-such a box is settled on the page is :mod:`quantized.calc.figure_legend_placed`. Pure layer.
+such a box is settled on the page is :mod:`quantized.calc.figure_legend_placed`. ``columns`` (the
+box's columns on screen) and ``width`` (its width as a share of the frame's, sent when its names
+wrap there) say where that settle starts. Pure layer.
 """
 
 from __future__ import annotations
@@ -20,7 +22,7 @@ from typing import Any
 
 from quantized.calc.figure_legend_above import is_above
 
-__all__ = ["HandAnchor", "hand_kwargs", "usable_legend"]
+__all__ = ["HandAnchor", "hand_kwargs", "screen_layout", "usable_legend"]
 
 
 class HandAnchor(tuple):  # type: ignore[type-arg]
@@ -58,6 +60,16 @@ def usable_legend(legend: Mapping[str, Any]) -> Mapping[str, Any]:
     ):
         return legend
     return {**legend, "loc": "auto"}
+
+
+def screen_layout(legend: Mapping[str, Any]) -> tuple[int | None, float | None]:
+    """The ``columns`` and ``width`` a ``hand`` legend had on screen; None for one not sent or
+    unusable."""
+    cols, width = legend.get("columns"), legend.get("width")
+    return (
+        cols if type(cols) is int and cols >= 1 else None,
+        float(width) if isinstance(width, (int, float)) and 0 < width < math.inf else None,
+    )
 
 
 def hand_kwargs(ax: Any, legend: Mapping[str, Any]) -> dict[str, Any]:

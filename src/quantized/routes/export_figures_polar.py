@@ -78,6 +78,10 @@ class PolarLegendSpec(BaseModel):
         default=None, description="Dragged: the pinned point (`anchor` is then the top left)."
     )
     pin: tuple[int, int] | None = Field(default=None, description="Dragged: the pinned edges.")
+    columns: int | None = Field(default=None, description="Dragged: the columns on screen.")
+    width: float | None = Field(
+        default=None, description="Dragged, names wrapped: the box's width, a share of the frame's."
+    )
     title: str | None = Field(default=None, description="A bold heading above the rows.")
 
 
