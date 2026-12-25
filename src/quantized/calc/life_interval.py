@@ -14,7 +14,8 @@ exact ``ln g(z) - ln sigma [- ln t]``; otherwise ``ln(S(z_l) - S(z_u))``. The
 ``-ln t`` Jacobian of exact rows is kept for the log families, so the value is
 comparable with ``life_core.fit_ml`` (and with AICc / BIC across families).
 Intercept-only (one location, one scale); standard errors from a central
-finite-difference Hessian of the log-likelihood.
+finite-difference Hessian of the log-likelihood (steps scaled to sigma,
+``life_core.hessian_steps``).
 
 Oracle: ``lifelines`` ``fit_interval_censoring`` (tests). Method: Meeker &
 Escobar (1998) sec. 2.7 / 7.2; Lawless (2003) ch. 2. Provisional, owner to
@@ -30,7 +31,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy import optimize
 
-from quantized.calc.life_core import _STD, DISTRIBUTIONS, MLFit
+from quantized.calc.life_core import _STD, DISTRIBUTIONS, MLFit, hessian_steps
 
 __all__ = ["IntervalData", "check_interval_data", "fit_interval", "interval_loglik"]
 
@@ -140,9 +141,10 @@ def _start(data: IntervalData, log_time: bool) -> tuple[float, float]:
     return float(np.mean(y)), float(np.log(max(float(np.std(y)), 1e-3)))
 
 
-def _hessian(fun: Any, theta: NDArray[np.float64]) -> NDArray[np.float64]:
+def _hessian(
+    fun: Any, theta: NDArray[np.float64], h: NDArray[np.float64]
+) -> NDArray[np.float64]:
     k = theta.size
-    h = 1e-3 * np.maximum(1.0, np.abs(theta))
     f0 = fun(theta)
     hess = np.empty((k, k))
     for i in range(k):
@@ -186,7 +188,9 @@ def fit_interval(data: IntervalData, dist: str) -> MLFit:
     theta = np.asarray(best.x, dtype=float)
     if not np.isfinite(best.fun) or best.fun >= 1e299:
         raise ValueError(f"the {dist} likelihood did not converge; the data may not support it")
-    hess = _hessian(nll, theta)
+    finite = np.concatenate([data.lower, data.upper[np.isfinite(data.upper)]])
+    yy = np.log(finite[finite > 0.0]) if log_time else finite
+    hess = _hessian(nll, theta, hessian_steps(theta, np.ones((1, 1)), yy, fixed, 1e-3, dist))
     try:
         cov_free = np.linalg.inv(hess)
         if np.any(np.diag(cov_free) <= 0) or np.any(np.linalg.eigvalsh(hess) <= 0):
