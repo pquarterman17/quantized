@@ -15,11 +15,12 @@ import type uPlot from "uplot";
 
 import { connectDenseCached } from "./connectCurve";
 import type { ConnectKind } from "./seriesStyleTypes";
+import { orientPaths } from "./uplotOrient";
 
 type Cell = number | null | undefined;
 
 function connectPaths(kind: ConnectKind): uPlot.Series.PathBuilder {
-  return (u, seriesIdx) => {
+  return orientPaths((u, seriesIdx) => { // written upright; mirrored onto a turned plot
     const s = u.series[seriesIdx];
     const scaleKey = s.scale ?? "y";
     const xs = u.data[0] as Cell[];
@@ -53,7 +54,7 @@ function connectPaths(kind: ConnectKind): uPlot.Series.PathBuilder {
     }
     close();
     return { stroke, fill, clip: null, band: null };
-  };
+  });
 }
 
 const PATHS: Record<ConnectKind, uPlot.Series.PathBuilder> = {

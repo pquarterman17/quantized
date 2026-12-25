@@ -26,6 +26,10 @@ export interface RefLine {
    *  axis, never its neighbour lost (SAFE-DROP, `workspaceForwardCompat.ts`). A plot without a second Y axis draws no such line. */
   axis: "x" | "y" | "y2";
   value: number;
+  /** A line ON THE FRAME (an Origin axis begin / end line): drawn on the plot box's left or bottom edge ("from") or its right or top
+   *  edge ("to"), whatever the axis shows. `value` is then only the limit the page had at import, read by releases that drop this key
+   *  (they draw the line there: on the frame at the page's own range). A value the user types makes it an ordinary line. */
+  edge?: "from" | "to";
   /** Optional scientific identity for generated lines (for example hkl). */
   label?: string;
   /** Lines created by one analysis action can be removed as one undo step. */

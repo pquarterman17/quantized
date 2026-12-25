@@ -83,3 +83,10 @@ export function coveredLayerNotice(panels: readonly { sourceFigureIds?: string[]
   });
   return under.length ? `${figs[0]?.name || "this page"}: ${under.join(", ")}.` : null;
 }
+
+/** The plotted order of a layer split over its two Y scales: its second-scale bars first where Origin lists them before the lines, so
+ *  the screen and the export paint the lines over them (both paint in plotted order). Any other pair keeps `yKeys`. */
+export function barsBeneath(yKeys: number[], y2Keys: readonly number[], upper: OriginFigure | undefined): number[] {
+  const under = !!upper?.second_y_pair && !!upper.bars_beneath_lines && (upper.curves ?? []).every((c) => c.plotType === "column");
+  return under ? [...yKeys.filter((k) => y2Keys.includes(k)), ...yKeys.filter((k) => !y2Keys.includes(k))] : yKeys;
+}

@@ -44,6 +44,7 @@ def record(
     line_color: int = 0,
     role: int = STANDALONE,
     term: int = 0xFF,
+    fill_color: int = AUTO,
 ) -> bytes:
     buf = bytearray(519)
     buf[6] = role
@@ -54,7 +55,7 @@ def record(
     struct.pack_into("<H", buf, 25, size500)
     buf[76] = style
     buf[17] = 0 if style == 0xC9 else 1  # line.connect: a joined line (0 = no line, F-542)
-    struct.pack_into("<I", buf, 302, AUTO)
+    struct.pack_into("<I", buf, 302, fill_color)
     struct.pack_into("<I", buf, 306, symbol_color)
     buf[310] = term
     buf[313] = alpha_byte
@@ -99,11 +100,15 @@ def test_a_plain_line_from_hidden_symbols_keeps_its_dash() -> None:
 # ------------------------------------------------------------ symbol interior
 
 
-def test_interior_byte_is_solid_or_open() -> None:
+def test_interior_byte_is_solid_or_hollow() -> None:
+    """0 is solid and 3 hollow by the byte alone; what 1 (open) and 2 (dot centre) show depends on
+    the fill colour (F-1800, ``test_io_origin_symbol_fill.py``). The old reading, 1 = no fill, was
+    Origin's picture only for a fill colour of None."""
     assert marker_fill(record(interior=0)) == "solid"
-    assert marker_fill(record(interior=1)) == "hollow"
+    assert marker_fill(record(interior=3)) == "hollow"
+    assert marker_fill(record(interior=1)) is None and marker_fill(record(interior=2)) is None
     assert marker_fill(record(interior=8)) is None and marker_fill(record(interior=11)) is None
-    assert style_fields(record(interior=1))["markerFill"] == "hollow"
+    assert style_fields(record(interior=3))["markerFill"] == "hollow"
     assert style_fields(record(style=SCATTER, interior=0))["markerFill"] == "solid"
 
 
@@ -113,9 +118,11 @@ def test_no_symbols_no_interior() -> None:
 
 
 def test_unmapped_shape_still_gets_its_interior() -> None:
-    """A shape the app has no name for (kind 18, 20) draws its default marker, open or solid."""
-    out = style_fields(record(kind=20, interior=1))
+    """A shape the app has no name for draws its default marker with the record's interior. The
+    shaded sphere (kind 20) ignores the interior (F-715): it is never open."""
+    out = style_fields(record(kind=14, interior=3))
     assert out["markerFill"] == "hollow" and "symbol" not in out
+    assert style_fields(record(kind=20, interior=1))["markerFill"] == "solid"
 
 
 # ------------------------------------------------------------ symbol opacity
@@ -170,12 +177,14 @@ def test_a_group_member_is_split_like_any_plot() -> None:
         assert out["color"] == "#0000FF" and out["markerEdge"] == "#FF0000"
 
 
-def test_restyled_layout_and_open_symbols_are_not_split() -> None:
+def test_an_edge_thickness_or_an_open_symbol_does_not_stop_the_split() -> None:
+    """Byte 310 is the symbol's edge thickness, not a "restyled layout" (F-1800): the line colour
+    (362) and the edge colour (306) equal Origin's read-back for the 63 line + symbol plots that
+    state a thickness and for the open ones alike, so both are split as any plot is."""
     rec = record(symbol_color=0x01FF0000, line_color=0x010000FF, term=40, interior=0)
-    assert "markerEdge" not in style_fields(rec)
-    assert "markerEdge" not in style_fields(
-        record(symbol_color=0x01FF0000, line_color=0x010000FF, interior=1)
-    )
+    assert style_fields(rec)["markerEdge"] == "#0000FF"
+    out = style_fields(record(symbol_color=0x01FF0000, line_color=0x010000FF, interior=1))
+    assert out["color"] == "#FF0000" and out["markerEdge"] == "#0000FF"
 
 
 # ------------------------------------------------------------------ the tool
