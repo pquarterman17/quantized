@@ -17,7 +17,7 @@ from quantized.calc.figure_legend_spot import Box
 
 __all__ = ["axes_texts", "disc_boxes", "held_texts", "page_texts", "place_texts", "titles_of"]
 
-_SLABS = 12  # a circle as so many flat boxes
+_SLABS = 16  # a circle as so many flat boxes
 
 
 def _box(bb: Any) -> Box:
@@ -87,13 +87,14 @@ def page_texts(fig: Any, rend: Any) -> list[Box]:
 
 
 def disc_boxes(frame: Any) -> list[Box]:
-    """The circle in the square ``frame`` as flat boxes, none wider than the circle there."""
+    """The circle in the square ``frame`` as flat boxes, each as wide as the circle is at its
+    middle."""
     r = float(min(frame.width, frame.height)) / 2.0
     cx, cy = float(frame.x0 + frame.x1) / 2.0, float(frame.y0 + frame.y1) / 2.0
+    high = 2.0 * r / _SLABS
     out = []
     for k in range(_SLABS):
-        lo, hi = (-1.0 + 2.0 * k / _SLABS) * r, (-1.0 + 2.0 * (k + 1) / _SLABS) * r
-        half = max(0.0, r * r - max(abs(lo), abs(hi)) ** 2) ** 0.5
-        if half > 0:
-            out.append((cx - half, cy + lo, cx + half, cy + hi))
+        mid = (k + 0.5) * high - r
+        half = (r * r - mid * mid) ** 0.5
+        out.append((cx - half, cy + mid - high / 2.0, cx + half, cy + mid + high / 2.0))
     return out

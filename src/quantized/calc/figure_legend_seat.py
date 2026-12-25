@@ -352,8 +352,6 @@ def lay_with_legends(fig: Any, lay: Callable[[], None], *, follows: bool) -> Non
     it, a placed one outside the frame gets its room from it, and one inside is fitted to the frame
     it gives. ``follows``: whether ``lay`` moves the frame at all (not under typed margins)."""
     others = [g for g in _legends(fig) if by_rule(g) or _hold_on_page(fig, g)]
-    for legend in others:
-        fit_placed(legend, before=True)
     row = any(getattr(g, "_qz_row", None) is not None for g in _legends(fig))  # figure_break's own
     if row or not seat_before_layout(fig, lay if follows else None):
         lay()

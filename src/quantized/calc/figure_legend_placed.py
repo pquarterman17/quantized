@@ -28,13 +28,14 @@ from quantized.calc.figure_legend_texts import axes_texts, disc_boxes, held_text
 from quantized.heavy_import import heavy_imports
 
 __all__ = [
-    "Place", "by_rule", "fit_placed", "is_placed", "room_for_placed", "seat_by_place", "sides",
+    "KEEP", "Place", "by_rule", "fit_placed", "is_placed", "room_for_placed", "seat_by_place",
+    "sides",
 ]
 
 Place = tuple[float, float, float, float]
 
 _GAP_PT = 2.0  # between the box and a text or frame it stands beside
-_KEEP = 0.35  # of the plot area, what room made for a legend leaves it at least
+KEEP = 0.45  # of the plot's width and height without it, what a legend beside it leaves at least
 _EDGE = 0.005  # frame fractions: a screen pixel or so of rounding
 _FAR = 1e7  # pixels: no page edge, while a layout measures
 # (text size, the share of the page a box outside the frame may take): the automatic legend's
@@ -141,7 +142,10 @@ def _placed_class() -> Any:
             elif any(sides(place)):
                 shown = [a for a in fig.axes if a.get_visible()]
                 plots = [_bounds(a.get_window_extent(renderer)) for a in shown]
-            page = (-_FAR, -_FAR, _FAR, _FAR) if self._qz_measuring else _bounds(fig.bbox)
+            page = _bounds(fig.bbox)
+            if self._qz_measuring:  # no edge where the layout makes the room
+                far = _stacked(place)
+                page = (page[0], -_FAR, page[2], _FAR) if far else (-_FAR, page[1], _FAR, page[3])
             left, low, covers = free_spot(want, size, page, texts, plots, gap)
             # larger than the frame it stood in: off the texts, but not where it belongs
             return left, low, max(covers, 1) if within and not self._qz_paged else covers
@@ -238,17 +242,20 @@ def _room(legend: Any, rend: Any, share: float) -> tuple[float, float]:
 
 
 def _counts(legend: Any, rend: Any, cols: int, room: tuple[float, float]) -> list[int]:
-    """The column counts worth a try at the present text size, the stated ``cols`` first, then
-    fewer, then more: those whose rows and columns can fit the room, by one measured layout."""
+    """The column counts worth a try at the present text size, by one measured layout: the stated
+    ``cols`` first, then fewer, then more. Those that run over the room by more than a tenth are
+    left out, and of the greater ones with the same number of rows all but the first."""
     n = max(1, len(legend.get_texts()))
     box, now = legend.get_window_extent(rend), max(1, int(legend._ncols))
     row, col = float(box.height) / -(-n // now), float(box.width) / now
     out: list[int] = []
     for c in (*range(min(cols, n), 0, -1), *range(cols + 1, n + 1)):
-        fits = col * c <= 1.1 * room[0] and row * -(-n // c) <= 1.1 * room[1]
-        if fits and not (c > cols and any(-(-n // c) == -(-n // d) for d in out if d > cols)):
+        rows = -(-n // c)
+        if c > cols and any(d > cols and -(-n // d) == rows for d in out):
+            continue
+        if col * c <= 1.1 * room[0] and row * rows <= 1.1 * room[1]:
             out.append(c)
-    return out[:4]
+    return out[:6]
 
 
 def _least_over(legend: Any, rend: Any, room: tuple[float, float]) -> int:
@@ -260,14 +267,16 @@ def _least_over(legend: Any, rend: Any, room: tuple[float, float]) -> int:
         max(col * c / max(room[0], 1.0), row * -(-n // c) / max(room[1], 1.0)), c))
 
 
-def fit_placed(
-    legend: Any, lay: Callable[[], None] | None = None, *, before: bool = False
-) -> bool:
+def _size(bb: Any) -> tuple[float, float]:
+    return float(bb.width), float(bb.height)
+
+
+def fit_placed(legend: Any, lay: Callable[[], None] | None = None) -> bool:
     """Give a placed ``legend`` its columns and its size: as they were asked for where the box then
     stands in its room and covers nothing, else other columns, else smaller text, else (at
-    ``MIN_PT``) as it is, on the plot's marks. ``before``: no layout has run yet, so only the size
-    of a box that takes room from the plot is judged. ``lay`` runs the figure's layout after such
-    a box changed. True when it covers nothing."""
+    ``MIN_PT``) on the plot's marks, in the columns that cover no text. ``lay`` runs the figure's
+    layout, which leaves room for a box outside the frame: such a box leaves the plot ``KEEP`` of
+    the size it has without it, or takes no room. True when it covers nothing."""
     if not legend.get_visible() or not legend.get_texts():
         return True
     with heavy_imports("matplotlib.legend"):
@@ -276,73 +285,96 @@ def fit_placed(
     size0, cols = legend.__dict__.setdefault(
         "_qz_full", (float(legend._fontsize), max(1, int(legend._ncols))))
     outside = legend._qz_place is not None and any(sides(legend._qz_place))
-    if before and not outside:
-        return True
+    beside = outside and lay is not None
 
-    def stands(room: tuple[float, float], again: bool) -> bool:
-        box = legend.get_window_extent(rend)
-        if box.width > room[0] + 0.5 or box.height > room[1] + 0.5:
-            return False
-        if before:
-            return True
-        if again and outside and lay is not None:
-            lay()
-            legend.get_window_extent(rend)
-        return bool(legend._qz_covers == 0)
+    def covers(changed: bool) -> int:
+        """What the box covers as laid out (over the marks as well: a plot under its floor)."""
+        if beside and changed:
+            lay()  # type: ignore[misc]
+        legend.get_window_extent(rend)  # places it
+        if beside:
+            now, was = _size(legend._qz_frame(rend)), legend._qz_plot
+            if now[0] < KEEP * was[0] or now[1] < KEEP * was[1]:
+                return max(1, int(legend._qz_covers))
+        return int(legend._qz_covers)
 
-    last = (float(legend._fontsize), int(legend._ncols))
-    fit = (before, tuple(round(v) for v in _room(legend, rend, STEPS[0][1])))
-    if legend.__dict__.get("_qz_fit") == fit and stands(_room(legend, rend, 1.0), False):
-        return True  # as it was fitted, in the same room
-    legend._qz_fit = fit
+    room = tuple(round(v) for v in _room(legend, rend, STEPS[0][1]))
+    fitted = legend.__dict__.get("_qz_fit")
+    known = fitted is not None and fitted[0] == room and (not beside or hasattr(legend, "_qz_plot"))
+    if fitted is not None and known and covers(False) <= fitted[1]:
+        return bool(fitted[1] == 0)  # as it was fitted, in the same room
+    if beside:  # the plot as it is without it
+        legend.set_in_layout(False)
+        lay()  # type: ignore[misc]
+        legend._qz_plot = _size(legend._qz_frame(rend))
+        legend.set_in_layout(True)
+    best: tuple[int, float, int] | None = None
     for scale, share in STEPS:
         size = max(MIN_PT, min(size0, size0 * scale))
         _relay(legend, size, cols)
-        room = _room(legend, rend, share)
-        for ncol in _counts(legend, rend, cols, room):
+        most = _room(legend, rend, share)
+        for ncol in _counts(legend, rend, cols, most):
             _relay(legend, size, ncol)
-            changed = last != (size, ncol)
-            last = (size, ncol)
-            if stands(room, changed):
+            box = _size(legend.get_window_extent(rend))
+            if box[0] > most[0] + 0.5 or box[1] > most[1] + 0.5:
+                continue
+            over = covers(True)
+            if over == 0:
+                legend._qz_fit = (room, 0)
                 return True
+            if best is None or over < best[0] or (over == best[0] and size < best[1]):
+                best = (over, size, ncol)
         if size <= MIN_PT:
             break
-    room = _room(legend, rend, STEPS[-1][1])
-    _relay(legend, float(legend._fontsize), _least_over(legend, rend, room))
-    if outside and lay is not None and not before:
-        lay()
+    if best is None:
+        best = (2, float(legend._fontsize), _least_over(legend, rend, _room(legend, rend, 1.0)))
+    _relay(legend, best[1], best[2])
+    legend.get_window_extent(rend)
+    if legend._qz_covers == 2 and lay is not None and not outside and legend._qz_place is not None:
+        # every spot covers a text (a long list on a small circle): the plot makes room beside it
+        _, y, _, py = legend._qz_place
+        frame, box = legend._qz_frame(rend), legend.get_window_extent(rend)
+        right = box.x0 + box.x1 >= frame.x0 + frame.x1
+        seat_by_place(legend, (1.0, y, 0.0, py) if right else (0.0, y, 1.0, py))
+        return fit_placed(legend, lay)
+    if beside:  # no room beside the plot: over its marks, and the plot keeps its size
+        legend.set_in_layout(False)
+        lay()  # type: ignore[misc]
+        legend._qz_fit = (room, max(1, int(legend._qz_covers)))
     return False
 
 
-def room_for_placed(fig: Any, legend: Any, x_title: Any) -> None:
+def room_for_placed(fig: Any, legend: Any, x_title: Any) -> bool:
     """For a figure ``tight_layout`` does not lay out (a broken axis): shrink the plot area by what
     a placed legend above, below or right of its frame needs, with the legend fitted to it.
-    ``x_title``, the figure's own, stays under the middle of the row."""
+    ``x_title``, the figure's own, stays under the middle of the row. Whether the area changed."""
     if legend is None or not is_placed(legend):
-        return
+        return False
     _, right, below, above = sides(legend._qz_place)
     stacked = _stacked(legend._qz_place)
     above, below = above and stacked, below and stacked
     if not (right or below or above):
-        return
+        return False
     pars = fig.subplotpars
     x0, x1, y0, y1 = pars.left, pars.right, pars.bottom, pars.top
-    keep = _KEEP * min(y1 - y0, x1 - x0)
     gap, wide, high = 2 * _GAP_PT / 72.0 * fig.dpi, float(fig.bbox.width), float(fig.bbox.height)
 
     def lay() -> None:
         fig.subplots_adjust(left=x0, right=x1, bottom=y0, top=y1)
+        if x_title is not None:
+            x_title.set_x((x0 + x1) / 2)
+        if not legend.get_in_layout():
+            return
         renderer = fig.canvas.get_renderer()
         box = legend.get_tightbbox(renderer)
         frame = legend.axes.get_window_extent(renderer)
-        fig.subplots_adjust(
-            top=max(y1 - (box.y1 - frame.y1 + gap) / high, y0 + keep) if above else y1,
-            bottom=min(y0 + (frame.y0 - box.y0 + gap) / high, y1 - keep) if below else y0,
-            right=max(x1 - max(0.0, box.x1 - frame.x1 + gap) / wide, x0 + keep) if right else x1,
+        fig.subplots_adjust(  # never turned over: a plot under its floor is given up for later
+            top=max(y1 - (box.y1 - frame.y1 + gap) / high, y0 + 0.02) if above else y1,
+            bottom=min(y0 + (frame.y0 - box.y0 + gap) / high, y1 - 0.02) if below else y0,
+            right=max(x1 - max(0.0, box.x1 - frame.x1 + gap) / wide, x0 + 0.02) if right else x1,
         )
         if x_title is not None:
             x_title.set_x((fig.subplotpars.left + fig.subplotpars.right) / 2)
 
-    fit_placed(legend, before=True)
-    lay()
     fit_placed(legend, lay)
+    return bool(legend.get_in_layout())

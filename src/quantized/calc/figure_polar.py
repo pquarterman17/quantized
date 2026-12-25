@@ -62,6 +62,12 @@ from quantized.calc.figure_legend_placed import by_rule
 from quantized.calc.figure_legend_seat import lay_with_legends
 from quantized.calc.figure_marks import warn_marks_not_drawn
 from quantized.calc.figure_overrides import legend_kwargs
+from quantized.calc.figure_polar_room import (
+    beside_with_title,
+    circle_layout,
+    clear_radial_title,
+    seat_beside,
+)
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_ring_fit import RIM_GID
 from quantized.calc.figure_skip_rows import drop_skipped_rows
@@ -171,46 +177,6 @@ def _validate(
         raise ValueError(f"direction must be one of {DIRECTIONS}")
     if zero not in _ZERO_SCREEN_DEG:
         raise ValueError(f"zero must be one of {tuple(_ZERO_SCREEN_DEG)}")
-
-
-def _clear_radial_title(fig: Any, ax: Any) -> None:
-    """The radial title stands left of every angle label: matplotlib places it from the circle
-    alone, so a long one printed over "180". The pad grows by the overlap, measured (points)."""
-    if not ax.get_ylabel():
-        return
-    rend = fig.canvas.get_renderer()
-    ax.apply_aspect()
-    for axis in (ax.xaxis, ax.yaxis):  # places the numbers and the title: no draw of the figure
-        axis.get_tightbbox(rend)
-    title = ax.yaxis.label.get_window_extent(rend)
-    hit = [
-        box.x0 for t in ax.get_xticklabels()
-        if t.get_text() and (box := t.get_window_extent(rend)).overlaps(title)
-    ]
-    if hit:
-        over = (float(title.x1) - float(min(hit))) * 72.0 / fig.dpi
-        ax.yaxis.labelpad += over + 3.0
-
-
-def _title_on_page(fig: Any, ax: Any) -> None:
-    """After a layout: a radial title past the left edge of the page comes back onto it. The
-    layout measures a circle that stands in the middle of its slot and cannot see this. The
-    circle moves right by that much into the room the page has free on its right, and gets
-    smaller only by what that room does not give (the mirror of ``keep_on_page``)."""
-    if not ax.get_ylabel():
-        return
-    rend, wide = fig.canvas.get_renderer(), float(fig.bbox.width)
-    edge = rend.points_to_pixels(float(ax.yaxis.label.get_fontsize()) * 0.5)
-    for _ in range(4):
-        ax.apply_aspect()
-        ax.yaxis.get_tightbbox(rend)  # places the title: no draw of the figure
-        past = edge - float(ax.yaxis.label.get_window_extent(rend).x0)
-        if past <= 0.5:
-            return
-        free = wide - edge - float(ax.get_tightbbox(rend).x1)
-        less = past - min(past, max(0.0, free))
-        box, slot = ax.get_position(), ax.get_position(True)
-        ax.set_position((box.x0 + past / wide, slot.y0, box.width - less / wide, slot.height))
 
 
 def _draw_legend(
@@ -360,26 +326,25 @@ def render_polar_figure(
         apply_text_fonts(ax, text_fonts)  # the plot title's look, also with no legend
         # the caption's (X) and the radial title's (Y) look
         apply_axis_titles(fig, {"x": ax, "y": ax}, axis_titles)
-        _clear_radial_title(fig, ax)  # off the angle labels, before anything is laid out
-
-        def lay() -> None:  # the one layout: the circle in its room, its radial title on the page
-            fig.tight_layout()
-            _title_on_page(fig, ax)
-
-        leg = ax.get_legend()
+        clear_radial_title(fig, ax)  # off the angle labels, before anything is laid out
+        lay = circle_layout(fig, ax)
+        leg: Any = ax.get_legend()
         # right of the circle: any legend with an anchor but one above the frame, a dragged one and
         # an imported row of columns, which keep places of their own
         beside = getattr(leg, "_bbox_to_anchor", None) is not None and not (
             getattr(leg, "_qz_above", None) is not None or by_rule(leg)
         )
-        if beside:
+        if not beside:
+            lay_with_legends(fig, lay, follows=True)
+        elif not r_label:
             fit_outside_legend(fig, leg)
-        lay_with_legends(fig, lay, follows=True)
-        if beside:
+            fig.tight_layout()
             if clear_tick_labels(fig, leg):
-                lay()
+                fig.tight_layout()
             keep_on_page(fig, leg)
-            _title_on_page(fig, ax)
+        elif not beside_with_title(fig, ax, lay):  # the title needs the room: the legend gives way
+            seat_beside(leg, legend)
+            lay_with_legends(fig, lay, follows=True)
         return savefig_bytes(
             fig, fmt, dpi=resolved_dpi, transparent=transparent, svg_text_as_paths=svg_text_as_paths
         )

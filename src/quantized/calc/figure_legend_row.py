@@ -94,19 +94,30 @@ def reflow(leg: Legend, size: float, ncol: int) -> None:
     leg._ncols = ncol  # type: ignore[attr-defined]
     names = {t.get_text(): t for t in leg.get_texts()}
     leg._init_legend_box(handles, labels, True)  # type: ignore[attr-defined]
-    # the new box's title is blank and shown: it would add a line, and drop a real one
-    leg.set_title(title.get_text())  # hides the box again when there is none
-    _same_look(leg.get_title(), title, tsize)
+    placed = getattr(leg, "_qz_above", None) is not None or hasattr(leg, "_qz_spot")
+    if placed or title.get_text():
+        # the new box's title is blank and shown: it would drop a real one, and add a line (an
+        # automatic legend without a title keeps that line, as it was always fitted)
+        leg.set_title(title.get_text())  # hides the box again when there is none
+        _same_look(leg.get_title(), title, tsize)
+    else:
+        leg.get_title().set_fontsize(tsize)
     for text in leg.get_texts():  # each name keeps its colour, weight and family
         before = names.get(text.get_text())
-        if before is not None:
-            _same_look(text, before, float(before.get_fontsize()) * size / old)
+        if before is not None:  # and, placed, its share of the box's size (a page scales its text)
+            now = float(before.get_fontsize()) * size / old if placed else size
+            _same_look(text, before, now)
 
 
 def _same_look(text: Any, was: Any, size: float) -> None:
-    text.set_color(was.get_color())
-    text.set_fontproperties(was.get_fontproperties().copy())  # not update_from: that moves it
-    text.set_fontsize(size)
+    font, had = text.get_fontproperties(), was.get_fontproperties()
+    ways = ("get_family", "get_weight", "get_style")
+    if any(getattr(font, w)() != getattr(had, w)() for w in ways):
+        text.set_fontproperties(had.copy())  # not update_from: that moves it
+    if text.get_color() != was.get_color():
+        text.set_color(was.get_color())
+    if abs(float(text.get_fontsize()) - size) > 1e-6:
+        text.set_fontsize(size)
 
 
 def spot_op(
