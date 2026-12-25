@@ -12,6 +12,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Reflectivity "Do I need this?": a fit that ran out of steps is now carried on to its end. Before, the answer could be "can't tell" although the data clearly needed the layer; seen with Python 3.11. (#2089)
 - The legend showed the peak markers as a line although the plot draws dots; its sample is now a dot.
 - In a right-click menu with a title, the keyboard focus ring of the first row no longer touches the title.
 - **Equation system solver:** fewer false "dependent" warnings for systems whose equations or unknowns differ greatly in size (for example `1e-9*(a+b) = 3e-9` with `1e6*(a-b) = 1e6`). Rounding and tangent or double roots can still decide the verdict: a tangent or product root of a badly scaled system may go unwarned (for example `1e-9*x^2 + 1e-9*y^2 = 2e-9` with `1e6*x + 1e6*y = 2e6`), as may a dependent system whose solve did not converge.
