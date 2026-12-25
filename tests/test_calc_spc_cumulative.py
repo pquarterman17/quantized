@@ -8,6 +8,7 @@ owner checks them) plus hand-computed fixtures.
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 
 import numpy as np
 import pytest
@@ -253,3 +254,46 @@ def test_cusum_returns_to_zero_exactly_so_the_shift_start_is_right() -> None:
     assert up[1] == 0.0
     assert up == pytest.approx([0.25, 0.0, 0.25, 0.5])
     assert r["signals"] == [{"side": "upper", "first_signal": 3, "estimated_shift_start": 2}]
+
+
+def test_cusum_one_glitch_does_not_erase_the_earlier_sums() -> None:
+    x = [0.0] * 5 + [2.0] * 20
+    clean = cusum_chart(x, target=0.0, sigma=1.0)
+    for glitch in (1e15, 9.9e37, -9.9e37):
+        r = cusum_chart([*x, glitch], target=0.0, sigma=1.0)
+        for before, after in zip(clean["panels"], r["panels"], strict=True):
+            assert after["values"][:25] == before["values"]
+        assert r["signals"][0] == clean["signals"][0]
+
+
+def test_cusum_keeps_a_small_shift_on_a_large_offset() -> None:
+    x = [1e12 + v for v in [0.0] * 5 + [2e-3] * 20]
+    r = cusum_chart(x, target=1e12, sigma=1e-3)
+    assert r["signals"] == [{"side": "upper", "first_signal": 8, "estimated_shift_start": 5}]
+
+
+@pytest.mark.parametrize("estimate_target", [False, True])
+def test_cusum_zeros_and_values_match_exact_decimal_arithmetic(estimate_target: bool) -> None:
+    rng = np.random.default_rng(7)
+    k = Fraction(1, 2)
+    for trial in range(600):
+        places = int(rng.integers(1, 4))
+        step = Fraction(1, 10**places)
+        offset = int(rng.choice([0, 10, 1000, 10**6, 10**9]))
+        n = int(rng.integers(3, 40))
+        exact = [offset + int(u) * step for u in rng.integers(-4, 5, n)]
+        x = [float(v) for v in exact]
+        sigma = int(rng.integers(1, 4)) * step
+        target = sum(exact, Fraction(0)) / n if estimate_target else Fraction(offset)
+        r = cusum_chart(x, sigma=float(sigma), target=None if estimate_target else float(target))
+        for panel, sign in zip(r["panels"], (1, -1), strict=True):
+            total = Fraction(0)
+            for i, v in enumerate(exact):
+                total = max(Fraction(0), total + sign * (v - target) - k * sigma)
+                got = panel["values"][i]
+                if total == 0:
+                    assert got == 0.0, (trial, sign, i)
+                else:
+                    # each decimal (and the mean) is a few ulps off in binary, and they add up
+                    slack = 4 * n * float(np.spacing(offset + 1.0))
+                    assert got == pytest.approx(float(total), rel=1e-12, abs=slack), (trial, i)
