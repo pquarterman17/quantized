@@ -23,7 +23,10 @@ from typing import Any, TypeGuard
 
 from quantized.calc.figure_legend_above import is_above
 
-__all__ = ["HandAnchor", "hand_kwargs", "screen_box", "screen_layout", "usable_legend"]
+__all__ = ["MOST", "HandAnchor", "hand_kwargs", "screen_box", "screen_layout", "usable_legend"]
+
+
+MOST = 10.0  # frames: a box wider or higher than this is no box anybody saw on a screen
 
 
 class HandAnchor(tuple):  # type: ignore[type-arg]
@@ -73,7 +76,7 @@ def screen_layout(legend: Mapping[str, Any]) -> tuple[int | None, float | None]:
     cols, width = legend.get("columns"), legend.get("width")
     return (
         cols if type(cols) is int and cols >= 1 else None,
-        float(width) if isinstance(width, (int, float)) and 0 < width < math.inf else None,
+        float(width) if isinstance(width, (int, float)) and 0 < width <= MOST else None,
     )
 
 
@@ -87,7 +90,7 @@ def screen_box(
     corner = legend.get("corner", legend.get("anchor"))
     if size is None and px == py == 1 and legend.get("point") is not None and _pair(corner):
         size = [x - corner[0], y - corner[1]]
-    if not _pair(size) or min(size) <= 0:
+    if not _pair(size) or min(size) <= 0 or max(size) > MOST:
         return None
     wide, high = float(size[0]), float(size[1])
     return x - px * wide, y - py * high, wide, high

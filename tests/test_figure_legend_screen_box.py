@@ -11,7 +11,8 @@ from matplotlib.legend import Legend
 
 from quantized.calc.figure import render_figure
 from quantized.calc.figure_legend_hand import screen_box, usable_legend
-from quantized.calc.figure_legend_screen import facing, wrap_name
+from quantized.calc.figure_legend_lines import wrap_name
+from quantized.calc.figure_legend_screen import facing
 from quantized.calc.figure_polar import render_polar_figure
 
 X = np.linspace(0.0, 10.0, 60)
