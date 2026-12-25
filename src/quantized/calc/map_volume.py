@@ -24,7 +24,8 @@ Background, subtracted cell by cell:
   border ring;
 * ``plane``    -- ``a x + b y + c`` least-squares fitted to the border ring.
 
-The border ring is the region's outermost ``border`` cells (default 2), so
+The border ring is the outermost ``border`` cells (default 2) of the region's
+data (a hole inside, or a blank margin around them, is not a border), so
 the ROI is expected to enclose the feature with some flat margin around it.
 A fit that cannot be made (fewer than 3 ring cells, or all collinear) is
 refused.
@@ -41,7 +42,7 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
-from scipy.ndimage import binary_erosion
+from scipy.ndimage import binary_erosion, binary_fill_holes
 
 from quantized.calc._map_points import MapPoints, read_points
 from quantized.datastruct import DataStruct
@@ -203,7 +204,10 @@ def roi_volume(
     use = mask & ~bad
     if not use.any():
         raise ValueError("every cell in the region is empty")
-    surface, bg_info = _background(background or {}, gx, gy, gz, mask, border)
+    # The border runs round the cells that hold data, with the holes inside filled: a hole is not
+    # a border, and the blank margin of a map is not one either.
+    outline = np.asarray(binary_fill_holes(use), dtype=bool) & mask
+    surface, bg_info = _background(background or {}, gx, gy, gz, outline, border)
     if rule == "trapezoid":
         raw, bg_vol, area, n_cells = _trapezoid_sums(
             pts.ux, pts.uy, np.where(use, gz, 0.0), surface, use

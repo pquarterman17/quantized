@@ -61,6 +61,20 @@ def test_volume_background_is_not_read_around_an_empty_hole(kind: str) -> None:
     assert res["volume"] == pytest.approx(float(np.nansum(z - 5.0)), rel=1e-6)
 
 
+@pytest.mark.parametrize("kind", ["constant", "plane"])
+@pytest.mark.parametrize("border", [1, 2])
+def test_volume_background_inside_a_blank_margin(kind: str, border: int) -> None:
+    """A round measured area in a rectangular map, with the region drawn over all of it: the
+    border is that of the data, not the blank cells along the region's edge."""
+    u = np.arange(-20.0, 21.0)
+    gx, gy = np.meshgrid(u, u)
+    z = 5.0 + 100.0 * np.exp(-(gx**2 + gy**2) / 8.0)
+    z[np.hypot(gx, gy) > 15.0] = np.nan
+    region = {"kind": "rect", "x0": -20, "x1": 20, "y0": -20, "y1": 20}
+    res = roi_volume(_pts(z, u, u), region, {"kind": kind}, on_nan="skip", border=border)
+    assert res["volume"] == pytest.approx(800.0 * np.pi, rel=1e-6)  # 2 pi A s^2
+
+
 def test_volume_pixel_rule_on_an_uneven_grid() -> None:
     x, y = np.array([0.0, 1.0, 2.0, 10.0]), np.array([0.0, 1.0])
     region = {"kind": "rect", "x0": -1, "x1": 11, "y0": -1, "y1": 2}
