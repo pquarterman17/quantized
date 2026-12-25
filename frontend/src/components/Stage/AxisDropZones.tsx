@@ -19,13 +19,20 @@ import { CHANNEL_DND, decodeChannelDrag, resolveAxisZone, type AxisZone } from "
 import { dropOntoGraph, isLibraryDrag } from "./graphDrop";
 import { useDragEndReset } from "./useDragEndReset";
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
+import { legendDrag } from "../../lib/legendDrag";
+import { lazyRegion } from "../../lib/lazyRegion";
+import type { AxisGesturesProps } from "./AxisGestures";
 import { turnedOf } from "../../lib/uplotOrient";
 import { useApp } from "../../store/useApp";
 import { editPlotTitle, editTopTitle, topTitleBox } from "../../store/inPlaceTitles";
 import { isHtml } from "../../lib/ownDocument";
 
+const AxisGestures = lazyRegion(() => import("./AxisGestures"), "Axis gestures");
+
 interface Props {
   className: string;
+  /** The plot(s) whose axes take drag / wheel / keyboard gestures. */
+  axisPlots?: AxisGesturesProps["plots"];
   /** Inline style passthrough (item 18 — a per-window background override
    *  paints THIS window's plot area a fixed colour, independent of the
    *  `--axes-bg` the CSS class already sets). Omitted/undefined renders no
@@ -39,7 +46,7 @@ interface Props {
   children: React.ReactNode;
 }
 
-export default function AxisDropZones({ className, style, onContextMenu, onAxisDrop, children }: Props) {
+export default function AxisDropZones({ className, style, onContextMenu, onAxisDrop, children, axisPlots }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   // Nested-element enter/leave counter (the standard DnD pattern): entering
   // any descendant bubbles dragenter to us too, so depth only reaches 0 when
@@ -105,7 +112,7 @@ export default function AxisDropZones({ className, style, onContextMenu, onAxisD
         }
         if (!isChannelDrag(e)) return;
         e.preventDefault(); // required every dragover to keep the drop legal
-        const z = zoneAt(e);
+        const z = legendDrag()?.moving ? null : zoneAt(e); // a legend being moved onto the plot lights no band
         if (isColumn(e)) {
           e.stopPropagation(); // this stage is the target, not the window around it
           if (adding !== (z === null)) setAdding(z === null); // the middle adds as Y: say so
@@ -140,6 +147,7 @@ export default function AxisDropZones({ className, style, onContextMenu, onAxisD
       }}
     >
       {children}
+      {axisPlots && <AxisGestures plots={axisPlots} />}
       {adding && <div className="qzk-graph-drop-add" aria-hidden="true">+ Add as curves</div>}
       {depth > 0 && (
         <div className="qzk-axis-drop-zones" aria-hidden="true">

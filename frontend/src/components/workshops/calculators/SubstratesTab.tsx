@@ -20,6 +20,7 @@ import { Card, dual, resultLine, useCard } from "./shared";
 import PhasePresetPicker from "../structures/PhasePresetPicker";
 import OrientedMismatchCard from "./OrientedMismatchCard";
 import type { PhaseInfo } from "../../../lib/api/reference";
+import { Button } from "../../primitives/ButtonSelect";
 
 const CriticalThicknessModelsCard = lazy(() => import("./CriticalThicknessModelsCard"));
 const MaterialSources = lazy(() => import("./MaterialSources"));
@@ -282,9 +283,9 @@ export default function SubstratesTab() {
                 <span className="qzk-field-lbl" style={{ margin: 0 }}>
                   Å
                 </span>
-                <button className="qz-btn" onClick={() => void runMismatch()}>
+                <Button onClick={() => void runMismatch()}>
                   Mismatch
-                </button>
+                </Button>
               </span>
               {filmPhase && filmPhase.system !== "cubic" && (
                 <div className="qzk-ds-meta" role="note" style={{ marginTop: 6, color: "var(--warn)" }}>
@@ -315,9 +316,9 @@ export default function SubstratesTab() {
                   }}
                   aria-label="Poisson ratio"
                 />
-                <button className="qz-btn" onClick={() => void runCriticalThickness()}>
+                <Button onClick={() => void runCriticalThickness()}>
                   Calculate
-                </button>
+                </Button>
               </span>
               {resultLine(mb.result)}
             </Card>

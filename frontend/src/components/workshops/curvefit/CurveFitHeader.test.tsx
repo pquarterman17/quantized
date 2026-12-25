@@ -1,6 +1,7 @@
 // The Fit button names the batch when several worksheets are in scope (UX9-C).
 
 import { fireEvent, render, screen } from "@testing-library/react";
+import { openModelPicker } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { captureAnalysisSelection } from "../../../lib/analysisSelection";
@@ -69,7 +70,7 @@ describe("CurveFitFooter", () => {
     expect(screen.queryByRole("button", { name: "Fit active only" })).toBeNull();
   });
 
-  it("has exactly one model search above the Setup tab's input review (the select below it is the list, not a second search)", () => {
+  it("has exactly one model search above the Setup tab's input review (the model's own search is in its popover)", () => {
     seed(["a"]);
     const groups = [{ group: "Linear", options: [{ value: "Linear", label: "Linear" }] }];
     render(
@@ -78,7 +79,8 @@ describe("CurveFitFooter", () => {
         <AnalysisInputReview toolId="curvefit" singleY />
       </>,
     );
-    expect(screen.getAllByRole("searchbox")).toHaveLength(1);
+    expect(screen.queryByPlaceholderText(/search/i)).toBeNull();
+    openModelPicker();
     expect(screen.getAllByPlaceholderText(/search/i)).toHaveLength(1);
   });
 });

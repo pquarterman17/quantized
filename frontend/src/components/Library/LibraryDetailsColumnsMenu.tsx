@@ -5,6 +5,8 @@
 // `visibleColumns`/`columnsMenuOpen` (session-local, not yet .dwk-persisted;
 // see that file's header).
 
+import { useEffect, useRef } from "react";
+import { listen, ownerWin } from "../../lib/ownDocument";
 import { LIBRARY_DETAILS_COLUMNS, type LibraryDetailsColumnKey } from "../../lib/libraryDetailsColumns";
 
 interface Props {
@@ -15,9 +17,30 @@ interface Props {
 }
 
 export default function LibraryDetailsColumnsMenu({ open, visibleColumns, onToggleOpen, onToggleColumn }: Props) {
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  // Outside press closes it (focus follows the press).
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent): void => {
+      if (!root.current?.contains(e.target as Node)) onToggleOpen();
+    };
+    return listen(ownerWin(root.current), "pointerdown", onDown, true);
+  }, [open, onToggleOpen]);
   return (
-    <div className="qzk-details-colpicker">
+    <div
+      ref={root}
+      className="qzk-details-colpicker"
+      onKeyDown={(e) => {
+        if (!open || e.key !== "Escape") return;
+        e.preventDefault();
+        e.stopPropagation();
+        onToggleOpen();
+        button.current?.focus();
+      }}
+    >
       <button
+        ref={button}
         type="button"
         className="qzk-details-manual"
         aria-haspopup="true"

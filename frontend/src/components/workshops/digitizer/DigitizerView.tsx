@@ -9,6 +9,7 @@ import { NumberField } from "../../primitives/NumberField";
 import { Button } from "../../primitives";
 import { useApp } from "../../../store/useApp";
 import { type Mode, useDigitizer } from "./useDigitizer";
+import { IconButton } from "../../primitives/IconButton";
 
 const STEP: Record<Mode, string> = {
   x1: "Click the 1st point on the X axis, then enter its value.",
@@ -85,14 +86,12 @@ export default function DigitizerView() {
         <span style={{ flex: 1 }} />
         {/* A real button: the old <label> around a display:none input was
          *  neither focusable nor named, so the keyboard could not load. */}
-        <button
-          aria-label="Load image"
-          className="qz-icon-btn"
-          title="Load image"
+        <IconButton
+          label="Load image"
           onClick={() => fileRef.current?.click()}
         >
           ⤒
-        </button>
+        </IconButton>
         <input
           ref={fileRef}
           type="file"
@@ -183,7 +182,7 @@ export default function DigitizerView() {
               <Button
                 variant="primary"
                 size="sm"
-                disabled={!d.ready || d.traced.length < 2}
+                disabled={!d.ready || d.traced.length < 2} disabledReason={!d.ready ? "Load an image and calibrate both axes first." : d.traced.length < 2 && "Trace at least two points."}
                 onClick={() => {
                   d.create(name);
                   setOpen(false);

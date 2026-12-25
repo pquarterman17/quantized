@@ -20,7 +20,7 @@ import { overlaysNow } from "./windowOverlaysLazy";
 import type { LibrarySelection } from "./libraryPanel";
 import type { AppState } from "./useApp";
 
-export { mirrorNav } from "./historyNav";
+export { mirrorNav, viewPairing } from "./historyNav";
 
 const hasId = (items: readonly { id: string }[], id: string | null): boolean => items.some((item) => item.id === id);
 

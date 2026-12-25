@@ -33,7 +33,7 @@ import { nextToolZ, raiseToolWindow, registerToolWindow, type ToolZHandle } from
 import { workshopHelpTopic } from "../../lib/workshopHelp";
 import { useApp } from "../../store/useApp";
 import { clearOfLibrary, floatingX } from "./floatingX";
-import { useNewToolPlacement } from "./useNewToolPlacement";
+import { useCascade, useNewToolPlacement, useStanding } from "./useNewToolPlacement";
 import ToolWindowResizeGrip from "./ToolWindowResizeGrip";
 import ToolWindowTitleButtons, { ToolWindowHelpButton } from "./ToolWindowTitleButtons";
 import { titleHint, useRedockOnReturn } from "./useFrameOut";
@@ -89,7 +89,9 @@ export default function FrameBody({
   const setLayout = useApp((s) => s.setToolWindowLayout);
   const toggleCollapsed = useApp((s) => s.toggleToolWindowCollapsed);
   const placed = useNewToolPlacement(width, x === undefined && y === undefined && !dockable);
-  const fallback = defaultToolWindowLayout(placed?.x ?? clearOfLibrary(x ?? (dockable ? floatingX(width, id) : 120)), placed?.y ?? y ?? 90, width);
+  const base = { x: placed?.x ?? clearOfLibrary(x ?? (dockable ? floatingX(width, id) : 120)), y: placed?.y ?? y ?? 90 };
+  const at = useCascade(id, base, width, !stored);
+  const fallback = defaultToolWindowLayout(at.x, at.y, width);
   const layout = stored ?? fallback;
   // The window layout has no side column: this frame floats there (an analysis
   // tool is a layout window instead, ./ToolWindow.tsx, plan P4).
@@ -98,6 +100,7 @@ export default function FrameBody({
   const popped = out !== undefined; // out: in a window of its own (no drag, no grip, fills the window)
   useRedockOnReturn(id, popped, dock);
   const docked = dock.docked;
+  useStanding(id, layout.x, layout.y, !docked && !popped);
   // A docked window is never shown collapsed: the column would hold a bare bar.
   const collapsed = layout.collapsed && !docked && !popped; // out, a collapsed tool is shown open (the stored state is untouched)
   // P3.1: registry-driven by default (lib/workshopHelp.ts) so no panel needs

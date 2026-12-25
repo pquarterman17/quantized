@@ -423,16 +423,16 @@ export interface FolderNode {
   /** Folder Properties: the analysis template (`lib/template.ts`) that
    *  "Run analysis template on folder…" (folderOps.runTemplateOnFolder)
    *  pre-selects for this folder. A name, not an id — templates are
-   *  user-named and stored by name (`loadTemplates`); a stale name (the
-   *  template was renamed/deleted) just falls back to the picker's normal
-   *  default. Additive-optional; round-trips through .dwk. */
+   *  user-named and stored by name (`loadTemplates`); a stale name (renamed or
+   *  deleted) falls back to the picker's default. Optional; round-trips .dwk. */
   defaultTemplate?: string;
 }
 
-/** A registered fit model's metadata (from GET /api/fitting/models). */
+/** A registered fit model's metadata (GET /api/fitting/models); `formula` is calc/fit_model_formulas.py's. */
 export interface FitModel {
   name: string;
   category: string;
+  formula?: string;
   paramNames: string[];
   nParams: number;
   p0: number[];
@@ -486,7 +486,7 @@ export type ModelingType = "continuous" | "ordinal" | "nominal";
 // verbatim when the extras outgrew this file's line pin; re-exported here so
 // no importer changed.
 export type { AxisFormat, TickMode } from "./axisFormat";
-export { axisFmtParam, dateAwareXFmt, hasAxisExtras, sanitizeAxisExtras } from "./axisFormat";
+export { axisFmtParam, dateAwareXFmt, hasAxisExtras } from "./axisFormat";
 
 /** How an axis maps data values to pixel position (MAIN #12): `"linear"`
  *  (default) positions values proportionally; `"log"` positions by

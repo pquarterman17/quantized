@@ -29,6 +29,11 @@ const snap = (page: Page): Promise<Snap | null> =>
     return o ? { name: o.name ?? null, dense: o.dense?.x.length ?? 0, rows: o.y.length, finite: o.y.filter((v) => v !== null && Number.isFinite(v)).length, curveFit: o.curveFit === true } : null;
   });
 
+/** The live overlay's rows as text. A new fit is waited for as a CHANGE of this: the previous fit's overlay and result
+ *  text are still up until the new answer lands. */
+const overlayRows = (page: Page): Promise<string> =>
+  page.evaluate(() => JSON.stringify(((window as unknown as Qz).__qz.useApp.getState() as { fitOverlay: { y: unknown } | null }).fitOverlay?.y ?? null));
+
 async function saveAndReopen(page: Page, browser: Browser, datasets: number, shot?: string): Promise<Snap | null> {
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save workspace as…", { exact: true }).click()]);
@@ -73,8 +78,9 @@ test("robust, ODR, York and Quick Fit curves reopen named and smooth", async ({ 
 
   // ── ODR (Deming) and York ──
   await panel.getByRole("button", { name: "Fit line (ODR)" }).scrollIntoViewIfNeeded();
+  const beforeODR = await overlayRows(page);
   await panel.getByRole("button", { name: "Fit line (ODR)" }).click();
-  await expect.poll(async () => (await snap(page))?.rows ?? 0).toBeGreaterThan(0);
+  await expect.poll(() => overlayRows(page), { timeout: 15_000 }).not.toBe(beforeODR);
   await expect(panel.getByText("slope").first()).toBeVisible({ timeout: 15_000 });
   const odr = await saveAndReopen(page, browser, 1, "odr");
   console.log("REOPENED odr", JSON.stringify(odr));
@@ -82,7 +88,9 @@ test("robust, ODR, York and Quick Fit curves reopen named and smooth", async ({ 
   expect.soft(odr?.dense).toBeGreaterThan(odr!.rows);
 
   await panel.getByRole("combobox", { name: "Weighting" }).selectOption({ value: "york" });
+  const beforeYork = await overlayRows(page);
   await panel.getByRole("button", { name: "Fit line (York)" }).click();
+  await expect.poll(() => overlayRows(page), { timeout: 15_000 }).not.toBe(beforeYork);
   await expect(panel.getByText("MSWD").first()).toBeVisible({ timeout: 15_000 });
   const york = await saveAndReopen(page, browser, 1, "york");
   console.log("REOPENED york", JSON.stringify(york));
@@ -90,6 +98,7 @@ test("robust, ODR, York and Quick Fit curves reopen named and smooth", async ({ 
   expect.soft(york?.dense).toBeGreaterThan(york!.rows);
 
   // ── Quick Fit (the ROI gadget; its region is set through the store, a canvas drag is not what is under test) ──
+  const beforeQuick = await overlayRows(page);
   const quick = await page.evaluate(async () => {
     const st = (window as unknown as { __qz: { useApp: { getState: () => { setQfitRoi: (r: [number, number]) => void; setQfitModel: (m: string) => void; runQuickFit: () => Promise<void> } } } }).__qz.useApp.getState();
     st.setQfitModel("Linear");
@@ -98,6 +107,7 @@ test("robust, ODR, York and Quick Fit curves reopen named and smooth", async ({ 
     return true;
   });
   expect(quick).toBe(true);
+  await expect.poll(() => overlayRows(page), { timeout: 15_000 }).not.toBe(beforeQuick);
   await expect.poll(async () => (await snap(page))?.finite ?? 0, { timeout: 15_000 }).toBeGreaterThan(2);
   // A preview is not a result: no Quick Fit record in the Library's catalog, here or after the reopen below.
   const listed = (page2: Page) => page2.evaluate(() => ((window as unknown as Qz).__qz.useApp.getState() as { analysisResults: { producer: { id: string } }[] }).analysisResults.filter((r) => r.producer.id.startsWith("quick-fit")).length);

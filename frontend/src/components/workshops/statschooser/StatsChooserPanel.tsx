@@ -28,7 +28,7 @@ export default function StatsChooserPanel() {
   const faint = { color: "var(--text-faint)" } as const;
 
   return (
-    <ToolWindow id="statschooser" title="Test chooser" width={400} onClose={() => setOpen(false)}>
+    <ToolWindow id="statschooser" title="Test chooser" width={400} dockable onClose={() => setOpen(false)}>
       {!c.active ? (
         <div className="qzk-helptext" style={faint}>
           Select a dataset to analyze.
@@ -61,7 +61,7 @@ export default function StatsChooserPanel() {
           ) : (
             <div style={{ marginTop: 8 }}>
               <label className="qzk-field-lbl">Value</label>
-              <Select
+              <Select aria-label="Value"
                 options={colOptions}
                 value={String(c.valueCol)}
                 onChange={(e) => c.setValueCol(Number(e.target.value))}
@@ -69,7 +69,7 @@ export default function StatsChooserPanel() {
               <label className="qzk-field-lbl" style={{ marginTop: 6 }}>
                 Group by
               </label>
-              <Select
+              <Select aria-label="Group by"
                 options={byOptions}
                 value={String(c.byCol)}
                 onChange={(e) => c.setByCol(Number(e.target.value))}

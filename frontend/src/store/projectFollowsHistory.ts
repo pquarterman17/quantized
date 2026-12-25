@@ -32,7 +32,8 @@ import type { ProjectIdentity } from "./project";
 import { useProjectLock } from "./projectLock";
 import { isCurrentProjectLockOperation } from "./projectLockEpoch";
 import { closeProjectLockAwaitable, pendingProjectLockRelease, reserveProjectLock } from "./projectLockLifecycle";
-import { BROWSER_AUTOSAVE_LOCK_PATH, readOnlyOpenReason } from "./projectLockPaths";
+import { bindProjectLock } from "./projectLockBind";
+import { BROWSER_AUTOSAVE_LOCK_PATH } from "./projectLockPaths";
 import { toast } from "./toasts";
 import { useApp } from "./useApp";
 
@@ -120,9 +121,6 @@ function switchProject(target: ProjectIdentity | null): void {
   s.markProjectDirty(); // not byte-identical to the saved file (see the header)
   // A later swap / open supersedes this reservation: then acquire nothing (it would leak a lock).
   void released
-    .then(() => (isCurrentProjectLockOperation(reservation) ? useProjectLock.getState().openProject(target.path) : null))
-    .then((res) => {
-      if (res?.readOnly) toast(`"${target.name}": ${readOnlyOpenReason(res.status)}`, "info");
-    })
+    .then(() => bindProjectLock(target, () => isCurrentProjectLockOperation(reservation)))
     .catch(() => undefined); // openProject never throws; a failed release is already best-effort
 }

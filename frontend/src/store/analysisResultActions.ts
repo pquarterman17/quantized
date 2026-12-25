@@ -5,6 +5,7 @@ import { isFitResultForDataset } from "../lib/fitAnalysisResult";
 import { isCurveFitOverlay } from "./curveFitOverlay";
 import { retainedFit } from "./curveFitSession";
 import { rememberDroppedCurve } from "./droppedCurves";
+import { announceDeleted } from "./deleteNotice";
 import { signalAnalysisResult, type AnalysisResult } from "../lib/analysisResult";
 import { analysisFitTableCsv } from "../lib/analysisFitTable";
 import { analysisPeakTableCsv } from "../lib/analysisPeakTable";
@@ -31,6 +32,7 @@ import { nextAnalysisResultId, nextDatasetId } from "./idSeq";
 import { commitDerivedRecompute } from "./recalcDatasets";
 import { publishFitAnalysisResult } from "./publishFitAnalysisResult";
 import { useApp } from "./useApp";
+import { byteSize } from "./trash";
 import { referencedRecordState } from "../lib/resultInputsRecord";
 
 export { resolveAnalysisResultPlot } from "./analysisResultPlotResolve";
@@ -84,12 +86,13 @@ export function updateAnalysisResultNotes(id: string, notes: string): void {
   }));
 }
 
-export function removeAnalysisResult(id: string): void {
-  if (!useApp.getState().analysisResults.some((result) => result.id === id)) return;
+/** `announce`: the caller shows no notice of its own (the Library delete path does). */
+export function removeAnalysisResult(id: string, announce?: boolean): void {
+  const gone = useApp.getState().analysisResults.find((result) => result.id === id);
+  if (!gone) return;
   useApp.getState().recordHistory("delete analysis result");
   // The curve drawn for this result goes with it (the worksheet's saved fit stays).
   const { analysisResults, fitOverlay } = useApp.getState();
-  const gone = analysisResults.find((result) => result.id === id)!;
   const curveOf = fitOverlay && (fitOverlay.curveFit || isCurveFitOverlay(fitOverlay)) ? fitOverlay.datasetId : null;
   const dropCurve = curveOf !== null && isFitResultForDataset(gone, curveOf)
     && !analysisResults.some((result) => result.id !== id && isFitResultForDataset(result, curveOf));
@@ -100,6 +103,7 @@ export function removeAnalysisResult(id: string): void {
     kept.resultDeleted = true;
     if (dropCurve && isCurveFitOverlay(fitOverlay)) kept.overlay = fitOverlay; // with its band, for Undo
   }
+  useApp.getState().sendEntriesToTrash([{ kind: "analysisResult", at: Date.now(), bytes: byteSize(gone), result: gone }]);
   useApp.setState((state) => ({
     ...(dropCurve ? { fitOverlay: null } : {}),
     analysisResults: state.analysisResults.filter((result) => result.id !== id),
@@ -108,6 +112,7 @@ export function removeAnalysisResult(id: string): void {
       ? null
       : state.librarySelection,
   }));
+  if (announce) announceDeleted(useApp.getState().history, "analysis result");
 }
 
 /** Duplicate a snapshot result directly, or a single-output result together
@@ -399,6 +404,7 @@ export async function recalculateFitAnalysisResult(
       ...(spec.lower ? { lower: boundsFromWire(spec.lower, -1) } : {}),
       ...(spec.upper ? { upper: boundsFromWire(spec.upper, 1) } : {}),
       ...(spec.fixed ? { fixed: spec.fixed } : {}),
+      ...(spec.constraints ? { constraints: spec.constraints } : {}),
       ...statsVersionField(spec, opts.updateStatistics === true),
     });
     if (!Array.isArray(fitted.params) ||

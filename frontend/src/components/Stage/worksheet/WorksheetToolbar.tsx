@@ -21,26 +21,10 @@ import ContextMenu, { type ContextMenuItem } from "../../overlays/ContextMenu";
 import { rowSelectionGroup } from "./WorksheetRowSelectionGroup";
 import ColumnViewButton from "./ColumnViewButton";
 import { columnViewItems, type ColumnViewControls } from "./columnViewMenu";
+import { FORMULA_HELP } from "./formulaHelp";
 import type { BlockOpsApi } from "./useWorksheetBlockOps";
 import { useWorksheetToolbarFit } from "./worksheetToolbarOverflow";
-
-// JMP_GAP J11 formula language v2 quick reference — the hover tooltip on the
-// ƒx bar. Full grammar/NaN-propagation rules live in lib/formula.ts's module
-// header (the authoritative doc, since it can't drift from the parser);
-// this is the compact user-facing cheat sheet.
-const FORMULA_HELP = [
-  "Operators: + - * / // % ^ **   Comparisons: < <= > >= == !=   Logic: and or not",
-  "Functions: sin cos tan asin acos atan atan2 sinh cosh tanh exp log log10 log2 sqrt abs sign floor ceil hypot pow min max",
-  "if(cond, a, b), where, or cond ? a : b — NaN cond -> NaN · fit(\"Model\", \"A\") fitval(\"Model\", x)",
-  "Aggregates (scalar, same value every row): mean(A) sd(A) min(A) max(A) median(A) sum(A) count(A) — over rows i..j: sum(A[i:j])",
-  "Row: row() is 1-based · A[i] = row i (1-based) · lag(A, k) — NaN past the edge · diff(A) = A - lag(A, 1) · cumsum(A)",
-  "Distributions (pdf cdf inv): norm t chi2 f gam beta logn wbl exp · poiss binom (pdf, cdf) — e.g. normcdf(A) tcdf(A, 10, 1) gaminv(0.5, 2, 3); the picker lists each one's parameters",
-  "let(t, A * 2, t + 1) names a value · lookup xlookup match index offset choose · erfinv beta digamma besselj bessely · clamp wrap mod fact combin — the picker lists them all",
-  "Complex numbers (inside a formula only; each cell must come out real): complex(re, im) polar(r, theta) 2i · re im abs arg conj · exp log sqrt sin cos … — e.g. abs(complex(B, C)), degrees(arg(complex(B, C)))",
-  "Named range: mean(rng(\"Baseline\")) — inside an aggregate only; rng(\"Name\", 2) = its 2nd column · name cells in the Name box above the grid (Named ranges… lists them)",
-  "Variables: x and the channel letters A, B, C, … · col(A) · col(\"Long Name\") · another sheet: sheet(\"Name\", A)",
-  "Text: B == \"label\" · col(\"Text column\") != \"a\" · len num contains startswith endswith find regex_match parse_date; upper lower trim left right mid concat replace regex_extract str only inside those · Date (epoch s, UTC): year month day hour minute second weekday dayofyear make_date(y,m,d) datediff(a, b, \"day\") datedif(a, b, \"Y\") weeknum quarter · monthname weekdayname (text: inside len(), contains() …)",
-].join("\n");
+import { Button } from "../../primitives/ButtonSelect";
 
 export interface WorksheetToolbarProps {
   formula: string;
@@ -188,9 +172,9 @@ export default function WorksheetToolbar({
           >
             ± errors
           </button>
-          <button className="qz-btn" disabled={!formula.trim() || addColumnPending || !!addRefusal} title={addRefusal ?? undefined} onClick={() => onAddColumn(propagate)}>
+          <Button disabled={!formula.trim() || addColumnPending || !!addRefusal} title={addRefusal ?? undefined} onClick={() => onAddColumn(propagate)}>
             Add column
-          </button>
+          </Button>
           {addRefusal && <span role="alert" data-testid="formula-refusal" style={{ color: "var(--danger)", fontSize: 11 }}>{addRefusal}</span>}
         </>
       ),
@@ -203,12 +187,12 @@ export default function WorksheetToolbar({
           <button className={showStats ? "qz-btn qz-active" : "qz-btn"} aria-pressed={showStats} onClick={onToggleStats} title="Per-column statistics">
             Σ Stats
           </button>
-          <button className="qz-btn" onClick={onCopy} title="Copy visible rows to clipboard (TSV)">
+          <Button onClick={onCopy} title="Copy visible rows to clipboard (TSV)">
             ⧉ Copy
-          </button>
-          <button className="qz-btn" onClick={onExport} title="Save this worksheet (or its selected rows) as CSV, TSV or Excel, with Long Name and Units rows">
+          </Button>
+          <Button onClick={onExport} title="Save this worksheet (or its selected rows) as CSV, TSV or Excel, with Long Name and Units rows">
             ⇩ Export…
-          </button>
+          </Button>
         </>
       ),
       items: [
@@ -229,21 +213,21 @@ export default function WorksheetToolbar({
       label: "Block operations",
       node: (
         <>
-          <button className="qz-btn" onClick={blockOps.copyBlock} title="Copy the selected block (no header, pastes back cleanly)">
+          <Button onClick={blockOps.copyBlock} title="Copy the selected block (no header, pastes back cleanly)">
             ⧉ Block
-          </button>
-          <button className="qz-btn" onClick={blockOps.cutBlock} title="Copy the selected block, then blank it (⌘X)">
+          </Button>
+          <Button onClick={blockOps.cutBlock} title="Copy the selected block, then blank it (⌘X)">
             Cut
-          </button>
-          <button className="qz-btn" onClick={blockOps.pasteBlock} title="Paste clipboard cells at the top-left of the selection (⌘V)">
+          </Button>
+          <Button onClick={blockOps.pasteBlock} title="Paste clipboard cells at the top-left of the selection (⌘V)">
             Paste
-          </button>
-          <button className="qz-btn" onClick={blockOps.fillDown} title="Copy the top selected row down the rest of the selection">
+          </Button>
+          <Button onClick={blockOps.fillDown} title="Copy the top selected row down the rest of the selection">
             Fill ↓
-          </button>
-          <button className="qz-btn" onClick={blockOps.clearBlock} title="Blank every selected cell (undoable)">
+          </Button>
+          <Button onClick={blockOps.clearBlock} title="Blank every selected cell (undoable)">
             Clear
-          </button>
+          </Button>
         </>
       ),
       items: [
@@ -260,12 +244,12 @@ export default function WorksheetToolbar({
       label: "Row operations",
       node: (
         <>
-          <button className="qz-btn" onClick={blockOps.insertRows} title="Insert blank rows above the selection">
+          <Button onClick={blockOps.insertRows} title="Insert blank rows above the selection">
             +Rows
-          </button>
-          <button className="qz-btn" onClick={blockOps.deleteRows} title="Delete the selected rows (undoable; exclusions are remapped)">
+          </Button>
+          <Button onClick={blockOps.deleteRows} title="Delete the selected rows (undoable; exclusions are remapped)">
             −Rows
-          </button>
+          </Button>
         </>
       ),
       items: [btnItem("+Rows", blockOps.insertRows), btnItem("−Rows", blockOps.deleteRows)],
@@ -275,9 +259,9 @@ export default function WorksheetToolbar({
     groups.push({
       label: "Masked rows",
       node: (
-        <button className="qz-btn" onClick={onUnmaskAll} title="Clear all masked rows">
+        <Button onClick={onUnmaskAll} title="Clear all masked rows">
           Unmask ({maskedCount})
-        </button>
+        </Button>
       ),
       items: [btnItem(`Unmask (${maskedCount})`, onUnmaskAll)],
     });
@@ -294,21 +278,21 @@ export default function WorksheetToolbar({
           <span className="qzk-ds-meta" style={{ color: "var(--accent)" }}>
             {colWord}
           </span>
-          <button className="qz-btn" onClick={onPlotSelection} title="Plot the selected columns (designation-aware — replaces the current Y set)">
+          <Button onClick={onPlotSelection} title="Plot the selected columns (designation-aware — replaces the current Y set)">
             Plot selection
-          </button>
-          <button className="qz-btn" onClick={onAddSelectionToPlot} title="Add the selected columns to the current plot">
+          </Button>
+          <Button onClick={onAddSelectionToPlot} title="Add the selected columns to the current plot">
             Add to plot
-          </button>
-          <button className="qz-btn" onClick={onOpenInGraphBuilder} title="Open the selected columns in the Graph Builder (prefills the X/Y wells)">
+          </Button>
+          <Button onClick={onOpenInGraphBuilder} title="Open the selected columns in the Graph Builder (prefills the X/Y wells)">
             Graph Builder
-          </button>
-          <button className="qz-btn" onClick={onAnalyzeSelection} title="Review these columns and rows in the Analysis Center">
+          </Button>
+          <Button onClick={onAnalyzeSelection} title="Review these columns and rows in the Analysis Center">
             Analyze…
-          </button>
-          <button className="qz-btn" onClick={onClearColSelection} title="Clear the column selection">
+          </Button>
+          <Button onClick={onClearColSelection} title="Clear the column selection">
             Deselect columns
-          </button>
+          </Button>
         </>
       ),
       items: [
@@ -359,9 +343,8 @@ export default function WorksheetToolbar({
         </div>
       ))}
       <WorksheetToolbarStatus plotLinked={plotLinked} vars={vars} />
-      <button
+      <Button
         ref={optsBtnRef}
-        className="qz-btn"
         aria-label="Toolbar options"
         data-tool-opts=""
         disabled={visible >= groups.length}
@@ -372,7 +355,7 @@ export default function WorksheetToolbar({
         }}
       >
         ⋯
-      </button>
+      </Button>
       {optsFlyout && <ContextMenu x={optsFlyout.x} y={optsFlyout.y} items={overflowItems} onClose={() => setOptsFlyout(null)} />}
     </div>
   );

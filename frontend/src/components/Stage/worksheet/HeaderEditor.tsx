@@ -22,6 +22,7 @@ import type { Dataset } from "../../../lib/types";
 import { userParamRows, userParamValue } from "../../../lib/userParams";
 import { applyHeaderEdit } from "../../../store/userParamActions";
 import { useDialogFocus } from "../../overlays/useDialogFocus";
+import { Button } from "../../primitives/ButtonSelect";
 
 export interface HeaderEditTarget {
   col: number;
@@ -199,14 +200,13 @@ export default function HeaderEditor({
           {params.filter((p) => !removed.includes(p.name)).map((p) => (
             <div key={p.name} style={{ display: "flex", gap: 4, alignItems: "center" }}>
               <div style={{ flex: 1 }}>{field(p.name, values[p.name] ?? "", (v) => setValues((o) => ({ ...o, [p.name]: v })), undefined, `Parameter ${p.name}, ${name}`)}</div>
-              <button
-                className="qz-btn"
+              <Button
                 title={`Remove the parameter "${p.name}" from every column (when you press Apply)`}
                 aria-label={`Remove parameter ${p.name}`}
                 onClick={() => setRemoved((r) => [...r, p.name])}
               >
                 ×
-              </button>
+              </Button>
             </div>
           ))}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
@@ -216,12 +216,12 @@ export default function HeaderEditor({
         </>
       )}
       <div style={{ display: "flex", justifyContent: "flex-end", gap: 6 }}>
-        <button className="qz-btn" onClick={close}>
+        <Button onClick={close}>
           Cancel
-        </button>
-        <button className="qz-btn qz-primary" onClick={apply}>
+        </Button>
+        <Button variant="primary" onClick={apply}>
           Apply
-        </button>
+        </Button>
       </div>
     </div>
   );

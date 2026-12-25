@@ -96,6 +96,11 @@ def subtract_hysteresis_background_rows(
             "No high-field background was found on the fit rows (too few saturated-tail "
             "points, or the field span is degenerate): the moment is unchanged."
         )
+    elif slope == 0.0:
+        warning = (
+            "No high-field slope was found on the fit rows: only the vertical offset was "
+            "removed. Lower the high-field fraction to widen the tails."
+        )
     return np.asarray(mv - slope * hv - offset, dtype=float), slope, offset, warning
 
 

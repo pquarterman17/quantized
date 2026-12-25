@@ -246,9 +246,9 @@ describe("PeakTable — review: roving rows need a visible :focus-visible outlin
   it("components.css gives .qz-table rows a focus-visible outline matching LibraryDetails", () => {
     const cssPath = resolve(process.cwd(), "src/styles/components.css");
     const css = readFileSync(cssPath, "utf8");
-    expect(css).toMatch(
-      /\.qz-table\s+tr:focus-visible\s*\{\s*outline:\s*2px solid var\(--accent\);\s*outline-offset:\s*-2px;\s*\}/,
-    );
+    // The ring itself is the shared one (it covers `tr`); a row only pulls it inside its box.
+    expect(css).toMatch(/\.qz-table\s+tr:focus-visible\s*\{\s*--focus-ring-offset:\s*-2px;\s*\}/);
+    expect(css).toMatch(/:where\(button, summary, a, tr,[^{]*:focus-visible\s*\{\s*outline:\s*2px solid var\(--focus-ring\)/);
   });
 });
 

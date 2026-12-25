@@ -2,6 +2,7 @@
 // them (the browser's colour picker), and "Auto" for the colour the plot chooses. The value is a "#rrggbb" string, or
 // undefined for Auto. Controlled, so a popup holds it in its draft until Apply.
 import { SERIES_VARS, cssVar } from "../../../lib/uplotOpts";
+import { Button } from "../../primitives/ButtonSelect";
 
 /** "#rrggbb" for a CSS colour a swatch resolves to (an `rgb()` form is converted; anything else is not a free-colour value). */
 export function hexOf(css: string): string | undefined {
@@ -39,7 +40,7 @@ export default function ColorField({ label, value, onChange, autoLabel = "Auto" 
         onChange={(e) => onChange(e.target.value)}
         style={{ width: 26, height: 22, padding: 0 }}
       />
-      <button type="button" className="qz-btn qz-ghost qz-sm" aria-pressed={value === undefined} onClick={() => onChange(undefined)}>{autoLabel}</button>
+      <Button type="button" variant="ghost" size="sm" aria-pressed={value === undefined} onClick={() => onChange(undefined)}>{autoLabel}</Button>
     </div>
   );
 }

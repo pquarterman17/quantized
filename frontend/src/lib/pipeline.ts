@@ -64,7 +64,7 @@ export const STEP_FIELDS: Record<string, { key: string; label: string }[]> = {
  *  rather than applied to a model they do not describe. */
 export function fitParamsForEdit(step: PipelineStep, params: Record<string, unknown>): Record<string, unknown> {
   if (step.kind !== "fit" || params.model === step.params.model) return params;
-  const { lower: _l, upper: _u, fixed: _f, autoStart: _a, ...rest } = params;
+  const { lower: _l, upper: _u, fixed: _f, constraints: _c, autoStart: _a, ...rest } = params;
   return { ...rest, p0: null };
 }
 
@@ -203,6 +203,7 @@ function fitLines(n: number, p: Record<string, unknown>, label: string): Emit {
   if (typeof p.yKey !== "number") return { lines: [], changesData: false, unmapped: "the fitted Y channel was not recorded" };
   if (Array.isArray(p.rowIds)) return { lines: [], changesData: false, unmapped: "it fitted an explicit row selection, which quantized.api cannot select" };
   if (p.weight) return { lines: [], changesData: false, unmapped: "its weighting has no quantized.api equivalent here" };
+  if (p.smearing) return { lines: [], changesData: false, unmapped: "it smeared the model by a resolution column, which quantized.api cannot" };
   // `p0` (null = the model's own starts) is recorded since gap audit 4 lane E;
   // a step without the key cannot say whether the user edited the starts.
   const recorded = Object.hasOwn(p, "p0");

@@ -4,12 +4,15 @@
 // element that asked for them, not the main window.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { JSDOM } from "jsdom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { trackDocument } from "../../lib/focusedDoc";
 import IconSelect from "../primitives/IconSelect";
 import ContextMenu from "./ContextMenu";
-import TooltipLayer from "./TooltipLayer";
+import TooltipLayer, { loadTooltips } from "./TooltipLayer";
+
+// The delegate is its own chunk: fetched first, a layer attaches as it mounts.
+beforeAll(() => loadTooltips());
 
 type OtherWin = Window & typeof globalThis;
 const otherWindow = () => new JSDOM("<!doctype html><body><div id=host></div></body>").window as unknown as OtherWin;

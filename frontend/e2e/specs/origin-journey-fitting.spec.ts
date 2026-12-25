@@ -12,6 +12,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
+import { pickModel } from "../utils/pickModel";
 import { runPaletteCommand } from "../utils/palette";
 
 // Owner decision 2026-11-26: the window layout is now the default. This spec drives the CLASSIC layout
@@ -67,7 +68,7 @@ test.describe("Origin journey: fitting and peaks", () => {
     await expect(panel).toBeVisible();
 
     // Origin's built-in ExpDec1: y = y0 + A1*exp(-x/t1).
-    await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "ExpDec1" });
+    await pickModel(panel, "ExpDec1");
     await panel.getByRole("button", { name: /Start values & bounds/ }).click();
     await panel.getByLabel("Start value of y0").fill("0.2");
     await panel.getByLabel("Hold y0 fixed").check();
@@ -119,7 +120,7 @@ test.describe("Origin journey: fitting and peaks", () => {
     await rows.nth(3).click({ modifiers: ["Control"] });
     await runPaletteCommand(page, "Curve fit…");
     const panel = curveFit(page);
-    await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Linear" });
+    await pickModel(panel, "Linear");
     // Batch lives under the Advanced tab (UX-F).
     await panel.getByRole("tab", { name: "Advanced" }).click();
     const toggle = panel.getByRole("button", { name: /Batch · 4 worksheets/ });

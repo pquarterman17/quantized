@@ -1,5 +1,5 @@
 // The tab strip of an edge dock: Delete and a middle click close a tab, Ctrl+Tab cycles from inside
-// the panel, and the title-bar button takes a window out of the tabs.
+// the panel, and the window menu takes a window out of the tabs.
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { activeTab, dock, emptyLayout, tabsOf } from "../../../lib/windowLayout/ops";
 import type { WindowRef } from "../../../lib/windowLayout/types";
 import { useApp } from "../../../store/useApp";
+import { openWindowMenu, pickInWindow } from "../../ActionBar/barTestkit";
 import DockButtons from "./DockButtons";
 import DockTabs from "./DockTabs";
 
@@ -56,13 +57,14 @@ describe("dock tabs", () => {
     expect(activeTab(L(), "right")).toBe("tool:c");
   });
 
-  it("offers a title-bar button that takes a window out of the tabs and puts it back", () => {
+  it("offers a window menu row that takes a window out of the tabs and puts it back", () => {
     render(<DockButtons refId="tool:a" slot="right" title="a" />);
-    const out = screen.getByRole("button", { name: "Show a outside the tabs" });
-    fireEvent.click(out);
+    const bar = screen.getByRole("group", { name: "a placement" });
+    pickInWindow(bar, "Show outside the tabs");
     expect(tabsOf(L(), "right")).toEqual(["tool:b", "tool:c"]);
-    expect(out).toHaveAttribute("aria-pressed", "true");
-    fireEvent.click(out);
+    openWindowMenu(bar);
+    expect(screen.getByRole("menuitemcheckbox", { name: /Show outside the tabs/ })).toHaveAttribute("aria-checked", "true");
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: /Show outside the tabs/ }));
     expect(tabsOf(L(), "right")).toContain("tool:a");
   });
 });

@@ -114,7 +114,7 @@ export default function RsmPanel() {
               <label className="qzk-field-lbl" style={{ margin: 0 }}>
                 Peaks
               </label>
-              <NumberField value={nPeaks} width={64} onChange={(v) => setNPeaks(Math.max(1, Number(v) || 1))} />
+              <NumberField aria-label="Peaks" value={nPeaks} width={64} onChange={(v) => setNPeaks(Math.max(1, Number(v) || 1))} />
             </div>
           )}
 

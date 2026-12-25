@@ -50,7 +50,7 @@ export default function DistributionPanel() {
           <StatsInputReview inputs={d.inputs} rows={distributionRows(d.inputs, { col: d.col, byCol: d.byCol, fit: d.fitDist })} />
           <AnalysisRangeSection toolId="distribution" active={active} noun="Distribution range" rowsOnly />
           <label className="qzk-field-lbl">Column</label>
-          <Select
+          <Select aria-label="Column"
             options={colOptions}
             value={String(d.col)}
             onChange={(e) => d.setCol(Number(e.target.value))}
@@ -79,7 +79,7 @@ export default function DistributionPanel() {
               <label className="qzk-field-lbl" style={{ marginTop: 12 }}>
                 Distribution fit
               </label>
-              <Select
+              <Select aria-label="Distribution fit"
                 options={FIT_OPTIONS}
                 value={d.fitDist}
                 onChange={(e) => d.setFitDist(e.target.value as FitPick)}

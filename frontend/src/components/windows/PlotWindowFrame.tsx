@@ -58,8 +58,8 @@ export interface PlotWindowFrameProps {
    *  off-canvas), both live while dragging and reactively when the canvas
    *  itself resizes. Undefined (e.g. in isolation/tests) skips clamping. */
   bounds?: { width: number; height: number };
-  /** Extra title-bar controls (the window layout's dock buttons). */
-  titleExtra?: ReactNode;
+  /** The window layout's own title-bar controls, in place of the classic buttons. */
+  controls?: ReactNode;
   children: ReactNode;
 }
 
@@ -69,7 +69,7 @@ export default function PlotWindowFrame({
   datasetName,
   datasetMeta,
   bounds,
-  titleExtra,
+  controls,
   children,
 }: PlotWindowFrameProps) {
   const moveWindow = useWindowsStore((s) => s.moveWindow);
@@ -227,7 +227,7 @@ export default function PlotWindowFrame({
         onDoubleClick={() => toggleMaximizeWindow(win.id)}
       >
         {renaming != null ? (
-          <input
+          <input aria-label="Window title"
             className="qz-input qzk-plotwin-rename"
             autoFocus
             value={renaming}
@@ -242,8 +242,8 @@ export default function PlotWindowFrame({
         ) : (
           <span
             className="qzk-plotwin-title"
-            title={`${displayTitle} — double-click to rename`}
-            onDoubleClick={(e) => {
+            title={controls ? displayTitle : `${displayTitle} — double-click to rename`}
+            onDoubleClick={controls ? undefined : (e) => { // the layout: the whole bar maximizes, Rename is in its menu
               e.stopPropagation(); // renames, never also toggles maximize
               setRenaming(displayTitle);
             }}
@@ -294,8 +294,7 @@ export default function PlotWindowFrame({
           </Badge>
         )}
         {focused && win.kind === "plot" && datasetMeta && <FirstPlotSummary />}
-        {titleExtra}
-        <WindowTitleButtons win={win} />
+        {controls ?? <WindowTitleButtons win={win} />}
       </div>
       <div
         className="qzk-plotwin-body"

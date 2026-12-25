@@ -3,11 +3,12 @@
 // tool's sticky footer (./CurveFitFooter.tsx), so both stay in view however far
 // the results scroll.
 
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Button } from "../../primitives";
 import { onTabListKeyDown } from "../../../lib/tabListKeys";
-import ModelSelect from "./ModelSelect";
+import ModelCombobox from "../modelpicker/ModelCombobox";
+import { CUSTOM_GROUP, type ModelGroup, type ModelOption } from "../../../lib/fitModelCatalog";
 
 export type CurveFitTab = "setup" | "results" | "advanced";
 
@@ -36,17 +37,29 @@ export function CurveFitTabPanel({ id, tab, lazy = false, children }: { id: Curv
 
 /** The model row: label, the Global fit toggle and the model picker. */
 export function CurveFitModelPicker({
+  groups,
+  custom,
+  value,
+  onChange,
   globalMode,
   onGlobalMode,
-  ...select
-}: ComponentProps<typeof ModelSelect> & { globalMode: boolean; onGlobalMode: () => void }) {
+}: {
+  groups: readonly ModelGroup[];
+  /** "Custom equation…" and the saved equations, last, under their own heading. */
+  custom: readonly ModelOption[];
+  value: string;
+  onChange: (value: string) => void;
+  globalMode: boolean;
+  onGlobalMode: () => void;
+}) {
   return (
     <>
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
         <label className="qzk-field-lbl" style={{ margin: 0 }}>Model</label>
         <Button
           size="sm"
-          variant={globalMode ? "primary" : "ghost"}
+          variant="ghost"
+          pressed={globalMode}
           aria-pressed={globalMode}
           title="Fit one model to several series with shared parameters"
           onClick={onGlobalMode}
@@ -54,7 +67,7 @@ export function CurveFitModelPicker({
           Global fit
         </Button>
       </div>
-      <ModelSelect {...select} />
+      <ModelCombobox label="Model" value={value} onChange={onChange} groups={[...groups, { group: CUSTOM_GROUP, options: [...custom] }]} />
     </>
   );
 }

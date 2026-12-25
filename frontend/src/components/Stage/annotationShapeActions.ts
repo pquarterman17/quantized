@@ -203,7 +203,7 @@ export const annotationDeleteAction: ContextAction<AnnotationActionTarget> = {
   danger: true, // red, but NO confirm — cheap to recreate (see ContextAction.danger)
   run: (t) => {
     const s = useApp.getState();
-    s.removeAnnotation(t.id);
+    s.removeAnnotation(t.id, true);
     s.setSelectedAnnotationId(null);
   },
 };
@@ -317,7 +317,7 @@ export const shapeDeleteAction: ContextAction<ShapeActionTarget> = {
   danger: true,
   run: (t) => {
     const s = useApp.getState();
-    s.removeShape(t.id);
+    s.removeShape(t.id, true);
     s.setSelectedShapeId(null);
   },
 };

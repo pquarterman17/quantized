@@ -41,7 +41,7 @@ import { createPageDocument } from "../lib/pageDocumentActions";
 import { defaultPlotView } from "../lib/plotview";
 import type { ReportEntry } from "../lib/report";
 import type { Dataset } from "../lib/types";
-import { byteSize, dataStructByteEstimate, datasetByteEstimate, evictTrash, trashEntryId, TRASH_MAX_AGE_MS, TRASH_MAX_ENTRIES, type DatasetTrashEntry, type TrashEntry } from "./trash";
+import { byteSize, dataStructByteEstimate, datasetByteEstimate, evictTrash, trashEntryId, TRASH_MAX_AGE_MS, TRASH_MAX_BATCHES, type DatasetTrashEntry, type TrashEntry } from "./trash";
 import { editableFigureByteEstimate } from "./trashFigures";
 import { useApp } from "./useApp";
 
@@ -70,10 +70,10 @@ describe("evictTrash", () => {
   });
 
   it("keeps the newest N when the count cap bites", () => {
-    const many = Array.from({ length: TRASH_MAX_ENTRIES + 5 }, (_, i) => dsEntry(`d${i}`, i));
-    const kept = evictTrash(many, TRASH_MAX_ENTRIES + 5);
-    expect(kept).toHaveLength(TRASH_MAX_ENTRIES);
-    expect((kept[0] as DatasetTrashEntry).dataset.id).toBe(`d${TRASH_MAX_ENTRIES + 4}`); // newest first
+    const many = Array.from({ length: TRASH_MAX_BATCHES + 5 }, (_, i) => dsEntry(`d${i}`, i));
+    const kept = evictTrash(many, TRASH_MAX_BATCHES + 5);
+    expect(kept).toHaveLength(TRASH_MAX_BATCHES);
+    expect((kept[0] as DatasetTrashEntry).dataset.id).toBe(`d${TRASH_MAX_BATCHES + 4}`); // newest first
   });
 
   it("returns newest-first regardless of input order", () => {
@@ -88,13 +88,13 @@ describe("evictTrash", () => {
   it("caps total bytes, dropping the oldest first to fit", () => {
     const entries = [dsEntry("a", 1, 50), dsEntry("b", 2, 50), dsEntry("c", 3, 50)];
     // newest-first: c(50) fits, +b(50)=100 fits exactly, +a would be 150 > 100
-    const kept = evictTrash(entries, 3, TRASH_MAX_ENTRIES, TRASH_MAX_AGE_MS, 100);
+    const kept = evictTrash(entries, 3, TRASH_MAX_BATCHES, TRASH_MAX_AGE_MS, 100);
     expect(kept.map((e) => (e as DatasetTrashEntry).dataset.id)).toEqual(["c", "b"]);
   });
 
   it("ALWAYS keeps the newest entry even when it alone exceeds the byte cap", () => {
     const entries = [dsEntry("a", 1, 50), dsEntry("b", 2, 50), dsEntry("c", 3, 500)];
-    const kept = evictTrash(entries, 3, TRASH_MAX_ENTRIES, TRASH_MAX_AGE_MS, 100);
+    const kept = evictTrash(entries, 3, TRASH_MAX_BATCHES, TRASH_MAX_AGE_MS, 100);
     expect(kept.map((e) => (e as DatasetTrashEntry).dataset.id)).toEqual(["c"]);
   });
 });
@@ -248,7 +248,7 @@ describe("restoreFromTrash — workbook self-heal (P1 fix: dangling workbookId)"
     });
   });
 
-  it("restoring a dataset whose workbook no longer exists re-derives a fresh LIVE workbook (no dangling id)", async () => {
+  it("restoring a dataset whose workbook no longer exists brings that workbook back (no dangling id)", async () => {
     useApp.setState({
       datasets: [wbDs("a", "wb1")],
       workbooks: [{ id: "wb1", name: "Book" }],
@@ -260,7 +260,7 @@ describe("restoreFromTrash — workbook self-heal (P1 fix: dangling workbookId)"
     await expect(useApp.getState().restoreFromTrash("dataset:a")).resolves.toEqual({ ok: true });
     const restored = useApp.getState().datasets.find((d) => d.id === "a")!;
     expect(restored.workbookId).toBeTruthy();
-    expect(restored.workbookId).not.toBe("wb1"); // the deleted id never comes back
+    expect(restored.workbookId).toBe("wb1"); // the same workbook, as it stood when the sheet was deleted
     const live = useApp.getState().workbooks.find((w) => w.id === restored.workbookId);
     expect(live).toBeDefined(); // no dangling reference
     expect(useApp.getState().expandedWorkbookIds).toContain(restored.workbookId);
@@ -551,5 +551,23 @@ describe("sendEntriesToTrash", () => {
     const entry: TrashEntry = { kind: "report", at: 5, bytes: 3, report: { id: "r", name: "R", datasetId: null, report: { title: "T", sections: [] } } };
     useApp.getState().sendEntriesToTrash([entry], 5);
     expect(trashEntryId(useApp.getState().trash[0])).toBe("report:r");
+  });
+
+  it.each(["an undone delete", "another project"])("makes room from %s before anything the Trash lists", (hidden) => {
+    const MiB = 1024 * 1024;
+    const docEpoch = useApp.getState().docEpoch;
+    const report = (id: string, mib: number): TrashEntry => ({ kind: "report", at: 0, bytes: mib * MiB, report: { id, name: id, datasetId: null, report: { title: id, sections: [] } } });
+    useApp.setState({ trash: [], reports: [] });
+    const send = (e: TrashEntry, at: number) => useApp.getState().sendEntriesToTrash([{ ...e, at }], at);
+    const now = Date.now();
+    send(report("listed", 38), now - 2);
+    if (hidden === "another project") send({ ...report("hidden", 77), docs: [docEpoch - 1] }, now - 1);
+    else {
+      send(report("hidden", 77), now - 1);
+      useApp.setState({ reports: [{ id: "hidden" } as never] }); // live again, so not listed
+    }
+    send(report("newest", 26), now);
+    expect(useApp.getState().trash.map(trashEntryId)).toEqual(["report:newest", "report:listed"]);
+    useApp.setState({ reports: [] });
   });
 });

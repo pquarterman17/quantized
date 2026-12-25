@@ -28,7 +28,7 @@ from typing import Any
 from quantized.calc.refl_model import has_expr
 
 __all__ = ["MAX_THICKNESS_DRIFT", "block_param", "check_drift_model", "check_drift_value",
-           "drift_notes", "value_range"]
+           "check_row_drift", "drift_notes", "value_range"]
 
 MAX_THICKNESS_DRIFT = 2.0
 _BLOCK_PARAM = re.compile(
@@ -113,6 +113,22 @@ def check_drift_model(
                         f"{p['name']}: the roughness of {where} must be at least half the "
                         f"roughness drift ({half:g} A) so no period gets a negative "
                         "roughness; raise its roughness or reduce the drift")
+
+
+def check_row_drift(rows: Sequence[Sequence[float]], blocks: Sequence[Sequence[Any]]) -> None:
+    """:func:`check_drift_model`'s roughness rule for a plain layer array
+    (``calc.refl_repeat.raw_blocks``): every row of a drifting block needs a roughness of at
+    least half the drift. A block written once does not drift."""
+    for b in blocks:
+        if len(b) < 6 or b[2] < 2 or not b[5]:
+            continue
+        half = abs(float(b[5])) / 2.0
+        for i in range(b[0], b[1] + 1):
+            if float(rows[i][3]) < half:
+                raise ValueError(
+                    f"the roughness of layer {i} must be at least half the roughness drift "
+                    f"({half:g} A) so no period gets a negative roughness; raise its roughness "
+                    "or reduce the drift")
 
 
 def drift_notes(compacts: Iterable[tuple[str, Any, Sequence[Any]]]) -> list[str]:

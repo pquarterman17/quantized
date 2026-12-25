@@ -8,6 +8,7 @@
 
 import { expect, test } from "@playwright/test";
 
+import { pickLayout } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -22,9 +23,8 @@ test("mirror column: no duplicate window, Go to Source scrolls the column into v
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-b.csv"));
   await waitForDatasetCount(page, 2);
 
-  const preset = page.getByRole("button", { name: /Plot \| Data side by side/ });
-  await preset.click();
-  await preset.click();
+  await pickLayout(page, /Plot \| Data side by side/);
+  await pickLayout(page, /Plot \| Data side by side/);
   const dataWindow = page.locator('[data-wl-window="data"]');
   await expect(dataWindow).toHaveCount(1);
   const windows = () => page.locator("[data-wl-window^='plot:']");
