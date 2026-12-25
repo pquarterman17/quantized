@@ -38,10 +38,17 @@ export function tie(ws: WebSocket, wake: () => void): void {
   }
   if (installed) return;
   installed = true;
+  // A close, a reload and a navigation ask `beforeunload` first. A browser
+  // DISCARDING the tab does not, yet runs `pagehide` as for a close (Chromium),
+  // so only an unload that was asked about is a goodbye.
+  let asked = false;
+  window.addEventListener("beforeunload", () => { // own-document: main-only (the page itself, not a pop-out)
+    asked = true;
+  });
   // `persisted === false` exactly: a page entering the back/forward cache may
   // come back, and the desktop shell's synthetic `pagehide` has no flag.
   window.addEventListener("pagehide", (e) => { // own-document: main-only (the page itself, not a pop-out)
-    if (e.persisted === false && socket.readyState === socket.OPEN) socket.send("closing");
+    if (asked && e.persisted === false && socket.readyState === socket.OPEN) socket.send("closing");
   });
   window.addEventListener("pageshow", (e) => { // own-document: main-only (the page itself, not a pop-out)
     if (e.persisted) wake();
@@ -50,5 +57,8 @@ export function tie(ws: WebSocket, wake: () => void): void {
   document.addEventListener("resume", wake); // own-document: main-only (the page itself, not a pop-out)
   document.addEventListener("visibilitychange", () => { // own-document: main-only (the page itself, not a pop-out)
     if (document.visibilityState === "visible") wake();
+    // Still here and now hidden: that unload was cancelled. Only a hidden tab
+    // is discarded. (A real unload runs `pagehide` before this.)
+    else asked = false;
   });
 }

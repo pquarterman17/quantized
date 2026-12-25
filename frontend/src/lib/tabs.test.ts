@@ -37,6 +37,13 @@ async function settle(): Promise<void> {
   for (let i = 0; i < 5; i++) await Promise.resolve();
 }
 
+const beforeunload = () => window.dispatchEvent(new Event("beforeunload"));
+
+function visibility(state: "visible" | "hidden"): void {
+  vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+  document.dispatchEvent(new Event("visibilitychange"));
+}
+
 function pagehide(persisted: boolean | undefined): void {
   const e = new Event("pagehide");
   if (persisted !== undefined) Object.defineProperty(e, "persisted", { value: persisted });
@@ -72,8 +79,24 @@ describe("presence messages", () => {
     expect(was).toBe("earlier-page");
   });
 
+  it("stays silent on the pagehide of a discard, which nothing asked about", () => {
+    const ws = last();
+    pagehide(false);
+    expect(ws.sent).toHaveLength(1);
+  });
+
+  it("forgets a cancelled unload once the tab is hidden, where a discard can follow", () => {
+    const ws = last();
+    beforeunload(); // the user keeps the tab
+    visibility("hidden");
+    pagehide(false);
+    expect(ws.sent).toHaveLength(1);
+    visibility("visible");
+  });
+
   it("says closing on a real pagehide only", () => {
     const ws = last();
+    beforeunload();
     pagehide(true); // into the back/forward cache: may come back
     pagehide(undefined); // the desktop shell's synthetic event
     expect(ws.sent).toHaveLength(1);

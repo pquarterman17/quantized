@@ -58,7 +58,7 @@ async function openApp(page: Page): Promise<void> {
 
 test("closing the page stops the server", async ({ page }) => {
   await openApp(page);
-  await page.close();
+  await page.close({ runBeforeUnload: true }); // as a user's close does
   await expect.poll(() => said, { timeout: 30_000 }).toContain("stopping: the last tab was closed");
   await expect.poll(() => server.exitCode).not.toBeNull();
 });
@@ -70,6 +70,17 @@ test("a reload keeps the server", async ({ page }) => {
   await page.waitForTimeout(4_000);
   expect(server.exitCode).toBeNull();
   expect(said).not.toContain("stopping");
-  await page.close(); // the reloaded page replaced the first: a quick stop again
+  await page.close({ runBeforeUnload: true }); // the reloaded page replaced the first: a quick stop again
   await expect.poll(() => said, { timeout: 30_000 }).toContain("stopping: the last tab was closed");
+});
+
+// A browser discarding a tab runs `pagehide` without asking `beforeunload`.
+// Playwright's plain `close()` is that same sequence.
+test("a page unloaded without being asked, as a discarded tab is, keeps the server", async ({ page }) => {
+  await openApp(page);
+  await page.close();
+  // As above, nothing to wait ON; the page is gone, so not its own timer.
+  await new Promise((resolve) => setTimeout(resolve, 4_000));
+  expect(server.exitCode).toBeNull();
+  expect(said).not.toContain("stopping");
 });
