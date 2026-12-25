@@ -18,20 +18,17 @@
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import type uPlot from "uplot";
 
-import { lazyRegion } from "../../lib/lazyRegion";
 import { useEscapeSurface } from "../../lib/escapeStack";
 import { listenEachDocument } from "../../lib/focusedDoc";
 import type { PlotTool } from "../../lib/uplotOpts";
 import { selectionKey, usePlotSelection } from "../../store/plotSelection";
 import { selectPlotObject, useSelectionGuards } from "../../store/plotSelectionHooks";
 import { useApp } from "../../store/useApp";
+import ObjectMiniBar from "./minibar/ObjectMiniBar"; // ships in this lazy chunk: one of its own costs the entry a preload list
 import { clickedAt, type ClickedAt } from "./minibar/miniBarGeometry";
 import { haloGeometry, haloKey, pickAt } from "./plotPick";
 import "./plotSelection.css";
 import { isElement } from "../../lib/ownDocument";
-
-// The bar beside a selected curve or axis (GUI redesign 5.3), its own chunk: loaded by the first selection.
-const ObjectMiniBar = lazyRegion(() => import("./minibar/ObjectMiniBar"), "Plot");
 
 /** A press that moves further than this (CSS px) is a drag, not a click. */
 const CLICK_SLOP = 4;

@@ -35,7 +35,7 @@ import {
   type ShapeConv,
 } from "./annotationShapeActions";
 
-export { createAnnotationFromDialog, editAnnotationText } from "./annotationShapeActions";
+export { createAnnotationFromDialog, editAnnotationText, placeTextBox } from "./annotationShapeActions";
 
 // ── annotation object menu (was useAnnotationEdit's openMenu) ───────────
 

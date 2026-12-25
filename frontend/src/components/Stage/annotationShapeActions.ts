@@ -17,6 +17,7 @@
 import { clampAnnotationSize, MAX_ANNOTATION_SIZE, MIN_ANNOTATION_SIZE } from "../../lib/uplotOverlays";
 import type { ShapeAnchorConversion } from "../../lib/uplotShapes";
 import type { ContextAction } from "../../lib/contextActions";
+import { resolveTemplate } from "../../lib/plotTemplates";
 import type { Annotation } from "../../lib/types";
 import { parseScaleBarInput, scalebarEnd, scalebarGeometry } from "../../lib/annotationMeasure";
 import { isMeasureKind } from "../../lib/shapeMeasureFields";
@@ -141,6 +142,24 @@ export function createAnnotationFromDialog(opts: CreateAnnotationFromDialogOptio
     if (more) openFigureDialog({ kind: "note", id });
     return id;
   });
+}
+
+/** A fresh text box's default frame — a faint solid-ish backing so it reads
+ *  as "a box", not a bare label, the instant it lands (MAIN #27's flyout
+ *  discoverability requirement). */
+const DEFAULT_TEXTBOX_FRAME = { opacity: 0.9 };
+
+/** A fresh text box's font size: the active template's axis-title size (its
+ *  tick px + 2, see `uplotOpts.buildOpts`' `titlePx`), not the small
+ *  tick-label default. Screen px; the view->override mappers convert to pt. */
+export const textBoxSizeFor = (template: string): number => resolveTemplate(template).fontSize + 2;
+
+/** The text-box tool's click (useShapeDraw): type the text there, then create it (Bug 4: never an orphaned blank dot after a
+ *  cancel). The tool flip is part of the draw gesture itself (B1's ruling), so `flipToPointer` is omitted. A statistics plot
+ *  sizes the note itself (`pin`, the category slot it stands on). */
+export function placeTextBox(x: number, y: number, at?: TypeAt, pin?: string): void {
+  const own = pin ? { look: { pin } } : { size: textBoxSizeFor(useApp.getState().plotTemplate) };
+  void createAnnotationFromDialog({ x, y, title: "Text box", at, frame: DEFAULT_TEXTBOX_FRAME, ...own });
 }
 
 /** Copy an annotation in place, with its look (anchor dot, frame, size, anchor,
