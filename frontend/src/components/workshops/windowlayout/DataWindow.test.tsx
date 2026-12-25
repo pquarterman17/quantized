@@ -240,12 +240,12 @@ describe("selection is linked both ways with the graph", () => {
   });
 });
 
-describe("Plot | Data side by side", () => {
+describe("Graph and worksheet side by side", () => {
   it("opens Data and tiles it beside the focused graph in the centre, leaving the rest", () => {
     seed(false);
     render(<LayoutHost />);
     expect(screen.queryByRole("region", { name: "Data" })).toBeNull();
-    pickLayout("Plot | Data side by side");
+    pickLayout("Graph and worksheet side by side");
     const centre = document.querySelector('[data-slot="centre"]') as HTMLElement;
     expect(within(centre).getAllByRole("region").map((r) => r.getAttribute("data-wl-window"))).toEqual(["plot:w1", "data"]);
     expect(L().centre).toBe("row");
@@ -286,10 +286,10 @@ describe("Plot | Data side by side", () => {
 
   it("Layout > Data window closes and reopens the window where it was", () => {
     render(<LayoutHost />);
-    expect(layoutChecked("Data window")).toBe(true);
-    pickLayout("Data window");
+    expect(layoutChecked("Data panel")).toBe(true);
+    pickLayout("Data panel");
     expect(L().placements.data).toMatchObject({ open: false, slot: "right" });
-    pickLayout("Data window");
+    pickLayout("Data panel");
     expect(L().placements.data).toMatchObject({ open: true, slot: "right" });
   });
 });

@@ -123,9 +123,9 @@ describe("the title bar", () => {
 
   it("the menu reaches every place from the keyboard: Tab from the title bar, Enter, arrows", () => {
     render(<LayoutHost />);
-    const menuButton = within(frame("Style")).getByRole("button", { name: "Style window menu" });
+    const menuButton = within(frame("Format")).getByRole("button", { name: "Format window menu" });
     expect(menuButton.tabIndex).toBe(0);
-    openWindowMenu(frame("Style"));
+    openWindowMenu(frame("Format"));
     const labels = screen.getAllByRole("menuitemcheckbox").map((i) => (i.textContent ?? "").replace("✓", "").trim());
     expect(labels).toEqual(["Dock center", "Dock left", "Dock bottom", "Dock right", "Float"]);
     expect(document.activeElement).toBe(screen.getAllByRole("menuitemcheckbox")[0]); // Up and Down walk them from here
@@ -150,7 +150,7 @@ describe("the title bar", () => {
     fireEvent.doubleClick(bar());
     expect(frame("Graph A").classList.contains("maximized")).toBe(false);
     fireEvent.click(within(frame("Graph A")).getByRole("button", { name: "Maximize Graph A" }));
-    fireEvent.pointerDown(frame("Style")); // as F6 or its command would bring it forward
+    fireEvent.pointerDown(frame("Format")); // as F6 or its command would bring it forward
     expect(frame("Graph A").classList.contains("maximized")).toBe(false);
   });
 

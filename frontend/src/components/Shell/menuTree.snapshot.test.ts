@@ -97,6 +97,7 @@ describe("menu trees", () => {
   it("Plot", () => {
     expect(tree("Plot")).toMatchInlineSnapshot(`
       "Autoscale
+      Smart auto-scale
       Grid lines
       Legend
       ---
@@ -486,7 +487,7 @@ describe("menu trees", () => {
         Trash…
       Preferences…
       ---
-      Remove all…"
+      Delete all…"
     `);
   });
 });

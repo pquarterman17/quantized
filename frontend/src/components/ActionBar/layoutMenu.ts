@@ -58,7 +58,8 @@ export function useLayoutGroup(cmd: BarCommands, graph: boolean, off: string | n
       ...restoreRows(small, datasets),
       ...(graph ? [{ separator: true } as const, ...cmd.items(["window-snapshot", "inset-mode"]), ...(isPage ? pageItems() : [])] : []),
       { separator: true },
-      ...cmd.items(["window-layout-classic"]),
+      // An action here, not the View menu's checked choice between the two layouts.
+      ...cmd.items(["window-layout-classic"]).map((row) => ({ ...row, checked: undefined })),
     ];
   };
   return {

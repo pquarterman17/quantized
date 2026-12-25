@@ -243,8 +243,8 @@ describe("opening it", () => {
   it("Layout > Analysis window, the Window-menu command and the classic views open it; Dock all puts it right", async () => {
     seed(false);
     render(<LayoutHost />);
-    expect(layoutChecked("Analysis window")).toBe(false);
-    pickLayout("Analysis window");
+    expect(layoutChecked("Analysis panel")).toBe(false);
+    pickLayout("Analysis panel");
     expect(L().placements.analysis?.open).toBe(true);
     const cmd = useCommands.getState().menuCommands.find((c) => c.id === "layout-toggle-analysis");
     act(() => runAction(cmd!));

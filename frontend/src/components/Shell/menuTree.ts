@@ -172,6 +172,7 @@ export const MENU_TREE: Readonly<Record<string, readonly MenuEntry[]>> = {
   ],
   Plot: [
     "autoscale",
+    "smart-autoscale",
     "grid",
     "legend",
     "-",
