@@ -15,6 +15,7 @@ from matplotlib.text import Text
 from quantized.app import create_app
 from quantized.calc import figure_page as fp
 from quantized.calc.figure_page_panel_titles import TITLE_GID
+from quantized.calc.figure_warnings import collect_figure_warnings
 
 LONG = "Test #3-10 seconds (Samsung 30T)"
 
@@ -124,3 +125,60 @@ def test_the_route_takes_a_panel_title() -> None:
     assert f'id="{TITLE_GID}' in r.text
     panel["panel_title"] = {"text": "MB 1", "pt": 0}
     assert client.post("/api/export/figure-page", json=body).status_code == 422
+
+
+def _with_legend(title: str, names: list[str], top: float, **more: Any) -> fp.PagePanel:
+    x = np.linspace(0.0, 10.0, 20)
+    return fp.PagePanel(
+        x=x, series=[(n, x * (k + 1)) for k, n in enumerate(names)], row=0, col=0,
+        page_rect=(0.12, top, 0.8, 0.9 - top),
+        overrides={"legend": {"show": True, "loc": "axes", "anchor": [0.0, -1.0]}},
+        panel_title={"text": title, "pt": 7.0, "tick": 6.0, **more},
+    )
+
+
+@pytest.mark.parametrize("width", [3.5, 7.0, 10.0])
+@pytest.mark.parametrize("top", [0.03, 0.12, 0.25])
+@pytest.mark.parametrize("names", [["CDL-B", "CDL-D", "CDL-C"], ["A long name of a curve " * 2]])
+def test_a_title_and_a_legend_above_the_same_frame(
+    monkeypatch: pytest.MonkeyPatch, width: float, top: float, names: list[str]
+) -> None:
+    """Both are printed, neither on the other; the title stands beside the legend, as Origin prints
+    it, or over it."""
+    fig, texts = _drawn(monkeypatch, [_with_legend("Limited to 1 Layer", names, top)], width)
+    ax = fig.axes[0]
+    box, frame = ax.get_legend().get_window_extent(), ax.get_window_extent()
+    mine = [b for _, title, b in texts if title]
+    assert mine and " ".join(t for t, title, _ in texts if title) == "Limited to 1 Layer"
+    assert all(b.y0 >= frame.y1 and not _meets(b, box) for b in mine)
+    assert box.y0 >= frame.y1 - 1 or box.y1 <= frame.y1 + 1  # above the frame or in it, not across
+
+
+def test_a_legend_goes_inside_when_a_placed_panel_has_no_room_for_both(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    name = "A long name of a curve that is just as wide as its own plot is"
+    panel = _with_legend("A caption", [name], 0.09, held=True)
+    fig, texts = _drawn(monkeypatch, [panel], 5.0)
+    ax = fig.axes[0]
+    assert [t for t, title, _ in texts if title] == ["A caption"]
+    assert ax.get_legend().get_window_extent().y1 <= ax.get_window_extent().y1 + 1
+
+
+def test_a_title_left_off_is_said_once_for_the_page() -> None:
+    def notes(titles: list[str | None]) -> list[str]:
+        panels = _grid(titles, 1, 3)
+        for p in panels:
+            if p.panel_title:
+                object.__setattr__(p, "panel_title", {**p.panel_title, "held": True})
+        with collect_figure_warnings() as got:
+            fp.render_figure_page(panels, rows=1, cols=1, width_in=7.0, height_in=5.0)
+        return [n for n in got if "panel title" in n]
+
+    assert notes([LONG, None, None]) == [
+        "Panel (a): the panel title was left off, there was no room."
+    ]
+    assert notes([LONG, None, LONG]) == [
+        "Panels (a), (c): the panel titles were left off, there was no room."
+    ]
+    assert notes([None] * 3) == []

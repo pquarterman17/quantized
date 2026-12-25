@@ -5,12 +5,13 @@ from __future__ import annotations
 
 import json
 import random
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from quantized.calc.figure_panel_title import CAP, Panel, Rect, panel_titles
+from quantized.calc.figure_panel_title import CAP, Panel, Rect, legends_in_the_way, panel_titles
 
 F = json.loads(
     (Path(__file__).parent / "fixtures" / "wire" / "panel_titles.json").read_text(encoding="utf-8")
@@ -31,6 +32,7 @@ def _panels(c: dict[str, Any]) -> list[Panel]:
             parent=p.get("parent", -1),
             held=p.get("held", False),
             avoid=tuple(tuple(a) for a in p.get("avoid", ())),
+            riding=tuple(tuple(a) for a in p.get("riding", ())),
         )
         for p in c["panels"]
     ]
@@ -49,6 +51,14 @@ def test_the_rule_is_the_wire_case(c: dict[str, Any]) -> None:
         assert [got.px, got.left, got.top, got.width] == pytest.approx(
             [want["px"], want["left"], want["top"], want["width"]]
         )
+
+
+@pytest.mark.parametrize("c", F["cases"], ids=lambda c: c["name"])
+def test_a_legend_gives_way_only_to_a_title_with_no_other_place(c: dict[str, Any]) -> None:
+    rects, titles = panel_titles(_panels(c), c["top"], c["width"], _measure)
+    laid = [replace(p, rect=r) for p, r in zip(_panels(c), rects, strict=True)]
+    way = legends_in_the_way(laid, titles, c["top"], c["width"], _measure)
+    assert way == c.get("in_the_way", [])
 
 
 def _hit(a: Rect, b: Rect) -> bool:

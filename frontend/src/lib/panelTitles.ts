@@ -27,6 +27,8 @@ export interface TitledPanel {
   held: boolean;
   /** Boxes this title keeps clear of (page labels). */
   avoid: readonly PixelRect[];
+  /** Boxes that ride on its frame, from the frame's own corner: the panel's legend above it. The title stands beside one, else over it. */
+  riding?: readonly PixelRect[];
 }
 
 export interface PlacedTitle {
@@ -66,6 +68,7 @@ function shorten(line: string, room: number, px: number, measure: MeasureTitle):
 }
 
 const overlaps = (a0: number, a1: number, b0: number, b1: number): boolean => Math.min(a1, b1) - Math.max(a0, b0) > 1;
+const riders = (p: TitledPanel, at: PixelRect): PixelRect[] => (p.riding ?? []).map((b) => ({ ...b, left: at.left + b.left, top: at.top + b.top }));
 const right = (r: PixelRect): number => r.left + r.width;
 const bottom = (r: PixelRect): number => r.top + r.height;
 
@@ -137,9 +140,10 @@ function fitAt(p: TitledPanel, rect: PixelRect, high: number, beside: readonly P
 }
 
 /** The frames with room made for the titles (`reserve` false: as given) and each panel's placed title. `top` is the page's top edge, `pageW` its width. */
-export function panelTitles(ps: readonly TitledPanel[], top: number, pageW: number, measure: MeasureTitle, reserve = true): { rects: PixelRect[]; titles: (PlacedTitle | null)[] } {
-  const rects = ps.map((p) => p.rect);
-  if (!ps.some((p) => p.title.trim())) return { rects, titles: ps.map(() => null) };
+export function panelTitles(panels: readonly TitledPanel[], top: number, pageW: number, measure: MeasureTitle, reserve = true): { rects: PixelRect[]; titles: (PlacedTitle | null)[] } {
+  const rects = panels.map((p) => p.rect);
+  if (!panels.some((p) => p.title.trim())) return { rects, titles: panels.map(() => null) };
+  const ps = panels.map((p) => ({ ...p, avoid: p.avoid.filter((b) => b.top < p.rect.top) })); // a box in the frame moves down with its top
   const tiled = ps.map((_, i) => i).filter((i) => ps[i].parent < 0).sort((a, b) => rects[a].top - rects[b].top);
   const rows: number[][] = [];
   for (const i of tiled) {
@@ -155,7 +159,8 @@ export function panelTitles(ps: readonly TitledPanel[], top: number, pageW: numb
     for (const i of row) {
       const over = ps[i].title.trim() ? roomOver(ps, rects, i, top) : null;
       const cap = CAP * rects[i].height; // the band as it is with the top edge lowered all the way
-      const got = over && fit(ps[i], { ...rects[i], top: rects[i].top + cap }, over.free + cap, over.beside, pageW, measure);
+      const down = { ...rects[i], top: rects[i].top + cap };
+      const got = over && fit(ps[i], down, over.free + cap, [...over.beside, ...riders(ps[i], down)], pageW, measure);
       if (got) lower = Math.max(lower, rects[i].top + cap - ps[i].out.t - got.top - over.free);
     }
     lower = Math.min(lower, CAP * Math.min(...row.map((i) => rects[i].height)));
@@ -171,10 +176,19 @@ export function panelTitles(ps: readonly TitledPanel[], top: number, pageW: numb
   }
   const draw = (i: number, px: number): PlacedTitle | null => {
     const over = ps[i].title.trim() && ps[i].parent < 0 ? roomOver(ps, rects, i, top) : null;
-    return over && fit({ ...ps[i], px }, rects[i], over.free, over.beside, pageW, measure);
+    return over && fit({ ...ps[i], px }, rects[i], over.free, [...over.beside, ...riders(ps[i], rects[i])], pageW, measure);
   };
   const titles = ps.map((p, i) => draw(i, p.px));
   const least = new Map<number, number>();
   titles.forEach((t, i) => t && least.set(ps[i].px, Math.min(least.get(ps[i].px) ?? t.px, t.px)));
   return { rects, titles: titles.map((t, i) => (t && t.px > least.get(ps[i].px)! ? draw(i, least.get(ps[i].px)!) : t)) };
+}
+
+/** The panels whose legend above the frame takes their title's place (none left, or only a shortened one) where the title alone has one: such a
+ *  legend goes inside its frame, where it is still read. */
+export function legendsInTheWay(ps: readonly TitledPanel[], titles: readonly (PlacedTitle | null)[], top: number, pageW: number, measure: MeasureTitle): number[] {
+  const lost = ps.map((p, i) => !!p.riding?.length && !!p.title.trim() && (!titles[i] || titles[i]!.cut));
+  if (!lost.includes(true)) return [];
+  const alone = panelTitles(ps.map((p) => ({ ...p, riding: [] })), top, pageW, measure, false).titles;
+  return ps.map((_, i) => i).filter((i) => lost[i] && alone[i] && (!titles[i] || !alone[i]!.cut));
 }

@@ -5,8 +5,10 @@ and nothing else may be under it. Origin's page has that room; ours has less of 
 one fixed size whatever the page, ``figure_origin_text``), so the layout makes it. The rule:
 
 1. The title is centred on its frame and wrapped at spaces, at most ``MAX_LINES`` lines, over the
-   panel's own top numbers. It moves aside for a page label ("(a)") or a neighbour's numbers, or
-   stands over a text that leaves it no room beside.
+   panel's own top numbers. It moves aside for a page label ("(a)"), a neighbour's numbers or
+   the panel's own legend above the frame (as on Origin's page), or stands over one that leaves
+   it no room beside. A legend that would still cost the title its place, or part of its text,
+   goes inside its frame (:func:`legends_in_the_way`), where it is read as well.
 2. Where the free band above the frame is too low, the frame's TOP edge is lowered, never by more
    than ``CAP`` of its height, and every panel of its row with it, so a row stays level. The bottom
    and sides stay. A panel the user placed is never touched, nor is its row.
@@ -27,7 +29,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 
-__all__ = ["Panel", "PlacedTitle", "panel_titles"]
+__all__ = ["Panel", "PlacedTitle", "legends_in_the_way", "panel_titles"]
 
 CAP = 0.25  # of a frame's height: the most its top edge is lowered
 MAX_LINES = 3
@@ -55,6 +57,8 @@ class Panel:
     parent: int = -1
     held: bool = False
     avoid: tuple[Rect, ...] = field(default=())  # boxes this title keeps clear of
+    # the same, from the frame's own corner: they move with it (the panel's legend above it)
+    riding: tuple[Rect, ...] = field(default=())
 
 
 @dataclass(frozen=True)
@@ -118,6 +122,10 @@ def _room(
         else:
             return None
     return at - ps[i].out[1] - limit - PAD, beside
+
+
+def _riders(p: Panel, at: Rect) -> list[Rect]:
+    return [(at[0] + x, at[1] + y, w, h) for x, y, w, h in p.riding]
 
 
 def _fit(
@@ -200,6 +208,8 @@ def panel_titles(
     rects = [p.rect for p in panels]
     if not any(p.title.strip() for p in panels):
         return rects, [None] * len(panels)
+    # a box in the panel's own frame is no obstacle: it moves down with the frame's top
+    panels = [replace(p, avoid=tuple(b for b in p.avoid if b[1] < p.rect[1])) for p in panels]
     tiled = sorted((i for i, p in enumerate(panels) if p.parent < 0), key=lambda i: rects[i][1])
     rows: list[list[int]] = []
     for i in tiled:
@@ -229,7 +239,9 @@ def panel_titles(
             free, beside = found
             x, y, w, h = rects[i]
             cap = CAP * h  # the band as it is with the top edge lowered all the way
-            fit = _fit(panels[i], (x, y + cap, w, h - cap), free + cap, beside, page_w, measure)
+            down = (x, y + cap, w, h - cap)
+            near = beside + _riders(panels[i], down)
+            fit = _fit(panels[i], down, free + cap, near, page_w, measure)
             if fit is not None:
                 lower = max(lower, y + cap - panels[i].out[1] - fit.top - free)
         lower = min(lower, CAP * min(rects[i][3] for i in row))
@@ -247,6 +259,8 @@ def panel_titles(
     rooms: list[tuple[float, list[Rect]] | None] = []
     for i, p in enumerate(panels):
         found = _room(panels, rects, i, top) if p.title.strip() and p.parent < 0 else None
+        if found is not None:
+            found = (found[0], found[1] + _riders(p, rects[i]))
         rooms.append(found)
         out.append(_fit(p, rects[i], found[0], found[1], page_w, measure) if found else None)
     least: dict[float, float] = {}
@@ -258,3 +272,27 @@ def panel_titles(
             small = replace(p, px=least[p.px])
             out[i] = _fit(small, rects[i], found[0], found[1], page_w, measure)
     return rects, out
+
+
+def legends_in_the_way(
+    panels: Sequence[Panel],
+    titles: Sequence[PlacedTitle | None],
+    top: float,
+    page_w: float,
+    measure: Measure,
+) -> list[int]:
+    """The panels whose legend above the frame takes their title's place (none left, or only a
+    shortened one) where the title alone has one."""
+    lost = [
+        bool(p.riding) and bool(p.title.strip()) and (t is None or t.cut)
+        for p, t in zip(panels, titles, strict=True)
+    ]
+    if not any(lost):
+        return []
+    bare = [replace(p, riding=()) for p in panels]
+    _, alone = panel_titles(bare, top, page_w, measure, reserve=False)
+    return [
+        i
+        for i, (gone, t, a) in enumerate(zip(lost, titles, alone, strict=True))
+        if gone and a is not None and (t is None or not a.cut)
+    ]

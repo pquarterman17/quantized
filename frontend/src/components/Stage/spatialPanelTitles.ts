@@ -7,7 +7,8 @@ import type { SpatialPanel } from "../../lib/multipanel";
 import { ratioOf } from "../../lib/originTextSize";
 import { clearLabelAt, pageLabelXY, type PixelRect } from "../../lib/panelLayout";
 import { SCREEN_TICK_PX } from "../../lib/plotTemplates";
-import { panelTitles, TITLE_LINE, type PlacedTitle, type TitledPanel } from "../../lib/panelTitles";
+import { ridingLegend, yieldAbove } from "../../lib/legendAboveRoom";
+import { legendsInTheWay, panelTitles, TITLE_LINE, type PlacedTitle, type TitledPanel } from "../../lib/panelTitles";
 
 /** A title is never larger than this, px (the Stat Stage's own ceiling, `STAT_TEXT_MAX_PX.plotTitle`). */
 const MAX_PX = 36;
@@ -16,7 +17,7 @@ const BARE_TOP = 20;
 
 const measure = (text: string, px: number): number => titleWidth(text, figureFont(px)) ?? text.length * px * 0.55;
 
-function titled(panels: readonly SpatialPanel[], frames: readonly PixelRect[], out: readonly Outsets[], textPx: number, s: number): TitledPanel[] {
+function titled(panels: readonly SpatialPanel[], frames: readonly PixelRect[], out: readonly Outsets[], textPx: number, s: number, divs: readonly (HTMLElement | undefined)[] = []): TitledPanel[] {
   return panels.map((p, i) => ({
     rect: frames[i],
     out: { ...out[i], t: out[i].t > BARE_TOP ? out[i].t : 0 },
@@ -29,21 +30,24 @@ function titled(panels: readonly SpatialPanel[], frames: readonly PixelRect[], o
       const at = clearLabelAt(frames[j], pageLabelXY(frames[j], l), l.text, px);
       return { left: at.x, top: at.y, width: l.text.length * px * 0.6, height: px * 1.3 };
     })) : [],
+    riding: p.title ? ridingLegend(divs[i]) : [],
   }));
 }
 
 /** The layout's frames with room made for the panels' titles, in the layout's own px; the same array on a page without one. */
-export function titledRects(panels: readonly SpatialPanel[], at: NonNullable<ReturnType<typeof framedRects>>, out: readonly Outsets[], width: number, textPx: number, s: number): PixelRect[] {
+export function titledRects(panels: readonly SpatialPanel[], at: NonNullable<ReturnType<typeof framedRects>>, out: readonly Outsets[], width: number, textPx: number, s: number, divs?: readonly (HTMLElement | undefined)[]): PixelRect[] {
   if (!panels.some((p) => p.title)) return at.rects;
   const host = at.rects.map((r) => ({ ...r, left: r.left + at.ml, top: r.top + at.mt }));
-  return panelTitles(titled(panels, host, out, textPx, s), 0, width, measure).rects.map((r) => ({ ...r, left: r.left - at.ml, top: r.top - at.mt }));
+  return panelTitles(titled(panels, host, out, textPx, s, divs), 0, width, measure).rects.map((r) => ({ ...r, left: r.left - at.ml, top: r.top - at.mt }));
 }
 
 /** Draw every panel's title into `layer` (replacing the last ones) over its frame. */
-export function drawPanelTitles(layer: HTMLElement, panels: readonly SpatialPanel[], frames: readonly PixelRect[], out: readonly Outsets[], width: number, textPx: number | undefined, s: number, ink: string): (PlacedTitle | null)[] {
+export function drawPanelTitles(layer: HTMLElement, panels: readonly SpatialPanel[], frames: readonly PixelRect[], out: readonly Outsets[], width: number, textPx: number | undefined, s: number, ink: string, divs: readonly (HTMLElement | undefined)[] = []): (PlacedTitle | null)[] {
   layer.querySelector(".qz-panel-titles")?.remove();
   if (!panels.some((p) => p.title)) return [];
-  const { titles } = panelTitles(titled(panels, frames, out, textPx ?? SCREEN_TICK_PX, s), 0, width, measure, false);
+  const ps = titled(panels, frames, out, textPx ?? SCREEN_TICK_PX, s, divs);
+  const { titles } = panelTitles(ps, 0, width, measure, false);
+  legendsInTheWay(ps, titles, 0, width, measure).forEach((i) => yieldAbove(divs[i]!.parentElement!, divs[i]!));
   const box = document.createElement("div");
   box.className = "qz-panel-titles";
   box.style.cssText = "position:absolute;inset:0;pointer-events:none";

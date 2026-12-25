@@ -119,7 +119,7 @@ export function placeFramedPanels(
     placed = grown;
   }
   const { ml, mt, page } = placed;
-  const rects = titledRects(panels, placed, plots.map((u, i) => (u ? textOutsets(u, panels[i]) : out[i])), w, textPx, plan?.scale ?? 1);
+  const rects = titledRects(panels, placed, plots.map((u, i) => (u ? textOutsets(u, panels[i]) : out[i])), w, textPx, plan?.scale ?? 1, divs);
   // a layer that stands partly over an earlier one (an Origin inset hanging past its parent's frame) is painted above it
   // on the same opaque face as a contained inset; frames that only touch are not (the export's `rect_overlaps`)
   const over = rects.map((r, i) => inset[i] || rects.some((q, j) => {

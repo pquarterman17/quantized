@@ -281,9 +281,26 @@ def page_text_notes(fig: Any, panels: Sequence[Any], label_format: str) -> list[
         for i, p in enumerate(panels)
     ]
     names = [n if n else str(i + 1) for i, n in enumerate(names)]
-    return plan_notes(getattr(fig, "qz_band_plan", None), names) + text_issues(
-        fig, held[0], names, _skipped(panels)
-    )
+    return [
+        *plan_notes(getattr(fig, "qz_band_plan", None), names),
+        *_title_note(fig, names, panels),
+        *text_issues(fig, held[0], names, _skipped(panels)),
+    ]
+
+
+def _title_note(fig: Any, names: Sequence[str], panels: Sequence[Any]) -> list[str]:
+    """The panel titles that found no place (``figure_page_panel_titles``), in one sentence."""
+    titles = getattr(fig, "qz_panel_titles", None) or ()
+    off = [
+        n
+        for n, p, t in zip(names, panels, titles, strict=False)
+        if t is None and str((p.panel_title or {}).get("text") or "").strip()
+    ]
+    if not off:
+        return []
+    if len(off) == 1:
+        return [f"Panel {off[0]}: the panel title was left off, there was no room."]
+    return [f"Panels {', '.join(off)}: the panel titles were left off, there was no room."]
 
 
 def tighten_text(

@@ -3,8 +3,10 @@ page, every text measured with matplotlib's renderer.
 
 :func:`room_for_titles` runs once the page's text has settled and lowers the frames that need it;
 the page is then drawn again. :func:`draw_panel_titles` runs last, when every other text stands
-where it will be printed, and keeps clear of all of them. A title is drawn at Origin's ratio to the
-tick numbers (``figure_origin_text``) and shrinks with the page, as every imported text does.
+where it will be printed, and keeps clear of all of them. A legend above the frame is seated first
+for both (``figure_legend_seat``): Origin prints the title beside it. A title is drawn at Origin's
+ratio to the tick numbers (``figure_origin_text``) and shrinks with the page, as every imported
+text does.
 
 Pure layer: no fastapi / pydantic imports.
 """
@@ -17,11 +19,20 @@ from typing import Any
 
 from matplotlib.font_manager import FontProperties
 
+from quantized.calc.figure_legend_seat import seat_before_layout
+from quantized.calc.figure_legend_seat_clear import inside, twins
 from quantized.calc.figure_origin_text import fixed_pt
 from quantized.calc.figure_page_ink import page_ink_rc
 from quantized.calc.figure_page_layout import rect_inside
 from quantized.calc.figure_page_text_fit import panel_texts
-from quantized.calc.figure_panel_title import LINE_EM, Panel, PlacedTitle, Rect, panel_titles
+from quantized.calc.figure_panel_title import (
+    LINE_EM,
+    Panel,
+    PlacedTitle,
+    Rect,
+    legends_in_the_way,
+    panel_titles,
+)
 
 __all__ = ["TITLE_GID", "draw_panel_titles", "room_for_titles"]
 
@@ -51,6 +62,18 @@ class _Page:
         return float(w) * self.k
 
 
+def _over_frame(legend: Any) -> bool:
+    """Whether ``legend`` stands above its frame (``figure_legend_seat``): it moves with it."""
+    above = getattr(legend, "_qz_above", None) is not None
+    return above and legend.get_visible() and not getattr(legend, "_qz_inside", False)
+
+
+def _riding(fig: Any, ax: Any) -> list[Any]:
+    """The legends above the frame of ``ax``, its own or a second axis' on the same frame."""
+    found = [a.get_legend() for a in twins(fig, ax)]
+    return [g for g in found if g is not None and _over_frame(g)]
+
+
 def _text_boxes(page: _Page) -> list[Rect]:
     """The page labels, the notes and the legends: what a title moves aside for."""
     r = page.renderer
@@ -59,7 +82,8 @@ def _text_boxes(page: _Page) -> list[Rect]:
     out = [t for ax in fig.axes for t in ax.texts] + found
     boxes = [t.get_window_extent(r) for t in out if t.get_visible() and t.get_text().strip()]
     legends = [ax.get_legend() for ax in fig.axes]
-    boxes += [g.get_window_extent(r) for g in legends if g is not None and g.get_visible()]
+    boxes += [g.get_window_extent(r) for g in legends
+              if g is not None and g.get_visible() and not _over_frame(g)]
     return [page.box(b) for b in boxes]
 
 
@@ -90,6 +114,9 @@ def _panels(page: _Page, ordered: Sequence[Any], base_pt: float) -> list[Panel] 
         parent = next(
             (j for j, q in enumerate(around[:i]) if q and rect_inside(p.page_rect, [q])), -1
         )
+        above = [
+            page.box(g.get_window_extent(page.renderer)) for g in _riding(page.fig, ax)
+        ]
         title = p.panel_title or {}
         size = fixed_pt(base_pt, float(title.get("pt") or 0.0), title.get("tick")) * scale
         out.append(
@@ -100,6 +127,7 @@ def _panels(page: _Page, ordered: Sequence[Any], base_pt: float) -> list[Panel] 
                 px=min(_MAX_PX * scale, size * _CSS / 72.0),
                 parent=parent,
                 held=bool(title.get("held")),
+                riding=tuple((a - x, b - y, c, d) for a, b, c, d in above),
             )
         )
     return [replace(p, avoid=tuple(avoid)) if p.title else p for p in out]
@@ -114,6 +142,7 @@ def room_for_titles(fig: Any, ordered: Sequence[Any], base_pt: float) -> list[An
     every title already has it)."""
     if not _wanted(ordered):
         return None
+    seat_before_layout(fig)  # (seated anew once the frames are where they stay)
     page = _Page(fig)
     panels = _panels(page, ordered, base_pt)
     if panels is None:
@@ -140,6 +169,13 @@ def draw_panel_titles(
     if panels is None:
         return []
     _, titles = panel_titles(panels, 0.0, page.width, page.measure, reserve=False)
+    if taken := legends_in_the_way(panels, titles, 0.0, page.width, page.measure):
+        for i in taken:
+            for legend in _riding(fig, fig.qz_page_axes[0][i]):
+                inside(legend)
+        page = _Page(fig)
+        panels = _panels(page, ordered, base_pt) or panels
+        _, titles = panel_titles(panels, 0.0, page.width, page.measure, reserve=False)
     ink = page_ink_rc(background).get("axes.titlecolor")
     for t in titles:
         for k, line in enumerate(t.lines if t else ()):
