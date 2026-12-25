@@ -63,6 +63,7 @@ export function ImageFilterFields({ f, set }: Props) {
       {f.edgeMode === "constant" && <div style={gap}><NumberField aria-label="Edge value" placeholder="Edge value" value={f.cval} onChange={(v) => set({ cval: v })} /></div>}
       <div className="qzk-helptext" style={{ ...gap, ...faint }}>
         Sizes are in pixels; blank cells are refused.
+        {k === "sobel" && " Sobel values are 8 times the change per pixel; divide by 8 for the gradient."}
       </div>
     </>
   );

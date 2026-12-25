@@ -12,7 +12,8 @@ from quantized.datastruct import DataStruct
 def _dataset(*, irregular: bool = False) -> DataStruct:
     x = np.linspace(0.0, 2.55, 256)
     if irregular:
-        x = x + 0.001 * np.sin(np.linspace(0.0, 12.0, x.size))
+        # up to half a step off an even grid; a fifth or less counts as even (test_fft_audit5)
+        x = x + 0.005 * np.sin(np.linspace(0.0, 12.0, x.size))
     values = np.column_stack(
         [
             np.sin(2 * np.pi * 5 * x) + 0.2 * np.sin(2 * np.pi * 30 * x),

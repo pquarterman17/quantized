@@ -11,6 +11,7 @@ import { dropGapRows } from "../../../lib/api/finitePairs";
 import { compareModels, type CompareResult } from "../../../lib/api/fitStats";
 import { candidateGuesses, type CustomFitModel } from "../../../lib/fitmodels";
 import { fitSelectionRefusal, selectedFitData } from "../../../lib/fitselection";
+import { sansQRefusal } from "../../../lib/fitResolution";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { afterCommit } from "../workbench/afterCommit";
@@ -63,6 +64,8 @@ export function useCompareModels(initial: string[], customModels: readonly Custo
       if (!d) throw new Refusal(fitSelectionRefusal(ds, xKey, yKeys, seriesOrder) ?? "select a dataset to compare models on");
       const pairs = dropGapRows(d.x, d.y);
       const models = picked.filter((v) => !v.startsWith(CUSTOM_PREFIX));
+      const badQ = sansQRefusal(ds!, models, d.xKey);
+      if (badQ) throw new Refusal(badQ);
       const equations = customPicked
         .filter((m): m is CustomFitModel => m != null)
         .map((m) => ({ name: m.name, equation: m.equation, ...candidateGuesses(m) }));

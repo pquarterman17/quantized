@@ -1,6 +1,7 @@
 // Combine scans window: the pure model (rows the user edits -> the recorded
 // params, and what to show for each row). No React, no network.
 
+import { inverseLength } from "../../../lib/inverseLength";
 import type { CombineInput, CombineOptions, CombineParams, CombineScanSpec } from "../../../lib/transformCombine";
 import { DEFAULT_COMBINE_OPTIONS, fileExposure } from "../../../lib/transformCombine";
 import { measuredAnalysisData } from "../../../lib/measuredCut";
@@ -116,7 +117,7 @@ export function buildParams(rows: readonly Row[], options: CombineOptions, chann
 export function geometryDefaults(d: Dataset | undefined): Pick<CombineOptions, "xMode" | "wavelength"> & { angular: boolean } {
   const unit = String(d?.data.metadata["x_column_unit"] ?? "");
   const name = String(d?.data.metadata["x_column_name"] ?? "");
-  const q = /å|a\^?-1|1\/a|nm\^?-1|nm⁻/i.test(unit) && !/deg/i.test(unit);
+  const q = inverseLength(unit) !== null;
   const angular = q || /deg|°/i.test(unit);
   const wl = d?.data.metadata["wavelength_a"];
   return {
