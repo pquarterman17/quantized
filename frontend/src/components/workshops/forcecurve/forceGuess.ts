@@ -89,6 +89,20 @@ export function columnUnit(unit: string, allowed: readonly string[], fallback: s
   return unit.trim() ? knownUnit(unit, allowed) || unit.trim() : fallback;
 }
 
+/** The unit for a column picked after another one: a column that states the same unit as the one before (`from`)
+ *  keeps the unit set for that (the user may have corrected it); any other brings its own. */
+export function followUnit(unit: string, from: string, set: string, allowed: readonly string[], fallback: string): string {
+  return unit.trim() !== "" && unit.trim() === from.trim() ? set : columnUnit(unit, allowed, fallback);
+}
+
+/** Why an approach and a retract cannot share one deflection unit, or null. One unit is sent for both; when the user
+ *  set another than the approach column states, that is their statement for both and is not questioned. */
+export function retractUnitProblem(defl: string, retract: string, set: string): string | null {
+  const a = columnUnit(defl, DEFL_UNITS, ""), r = columnUnit(retract, DEFL_UNITS, "");
+  if (!a || !r || a === r || set !== a) return null;
+  return `The approach is in ${a} and the retract in ${r}: pick two columns in one unit.`;
+}
+
 export interface ForcePair { defl: number; retract: number; label: string }
 
 /** Every forward/backward (extend/retract) column pair of a worksheet, in column order. */

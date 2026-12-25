@@ -9,11 +9,20 @@ import { columnByName, columnValues, statsBatchData, unitOfColumn } from "../../
 import type { Dataset } from "../../../lib/types";
 import { parseField, pickColumns } from "../analysisextras/columnPicks";
 import type { AnalysisBatchOutcome } from "../analysisselection/AnalysisBatchControls";
-import { columnUnit, DEFL_UNITS, retractZ, Z_UNITS } from "./forceGuess";
+import { columnUnit, DEFL_UNITS, knownUnit, retractUnitProblem, retractZ, Z_UNITS } from "./forceGuess";
 import { forceBody, type ForceSettings } from "./forceRequest";
 import { forceSummaryValues } from "./forceTable";
 
-export interface BatchColumns { z: string; defl: string; retract: string | null }
+export interface BatchColumns {
+  z: string;
+  defl: string;
+  retract: string | null;
+  /** What the panel's own columns state: the unit set there answers for a unit the picker does not list. */
+  stated?: { z: string; defl: string };
+}
+
+const itemUnit = (own: string, stated: string | undefined, set: string, allowed: readonly string[]): string =>
+  !knownUnit(own, allowed) && own.trim() === stated?.trim() ? set : columnUnit(own, allowed, set);
 
 const finiteRows = (cols: number[][]): number[][] => {
   const keep = cols[0]!.map((_, i) => cols.every((c) => Number.isFinite(c[i])));
@@ -29,8 +38,10 @@ export async function runForceItem(dataset: Dataset, names: BatchColumns, s: For
   const picked = [zi, yi, ...(ri === null ? [] : [ri]), ...(zri === null ? [] : [zri])];
   const [z, y, yr, zr] = finiteRows(picked.map((i) => columnValues(data, i)));
   if (!z || z.length < 8) throw new Error("fewer than 8 rows with numbers in the picked columns");
-  const zUnit = columnUnit(unitOfColumn(data, names.z), Z_UNITS, s.zUnit);
-  const deflUnit = columnUnit(unitOfColumn(data, names.defl), DEFL_UNITS, s.deflUnit);
+  const zUnit = itemUnit(unitOfColumn(data, names.z), names.stated?.z, s.zUnit, Z_UNITS);
+  const deflUnit = itemUnit(unitOfColumn(data, names.defl), names.stated?.defl, s.deflUnit, DEFL_UNITS);
+  const problem = names.retract ? retractUnitProblem(unitOfColumn(data, names.defl), unitOfColumn(data, names.retract), deflUnit) : null;
+  if (problem) throw new Error(problem);
   const local: ForceSettings = { ...s, zUnit, deflUnit, spring: { ...s.spring }, sens: { ...s.sens } };
   if (s.spring.source === "file" || s.sens.source === "file") {
     const hints = await forceHeader(dataset.data.metadata ?? {});

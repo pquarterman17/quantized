@@ -60,7 +60,7 @@ export default function ForceCurvePanel() {
             summaryColumns={FORCE_SUMMARY_HEADERS}
             blockedReason={blocked}
             resultParameters={{ settings: JSON.stringify(g.s), z: g.names.z, defl: g.names.defl, retract: g.names.retract ?? "" }}
-            runItem={(dataset) => runForceItem(dataset, g.names, g.s)}
+            runItem={(dataset) => runForceItem(dataset, { ...g.names, stated: g.stated }, g.s)}
           />
         </>
       )}

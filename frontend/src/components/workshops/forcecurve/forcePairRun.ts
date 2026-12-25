@@ -4,19 +4,32 @@
 import { forceAnalyze, type ForceBody } from "../../../lib/api/forceCurve";
 import { csvTextCell } from "../../../lib/csvCell";
 import { fmtNum } from "../../../lib/format";
-import type { ForcePair } from "./forceGuess";
+import { retractUnitProblem, type ForcePair } from "./forceGuess";
 import { forceBody, type ForceSettings } from "./forceRequest";
 import { FORCE_SUMMARY_HEADERS, forceSummaryValues } from "./forceTable";
 
 export interface PairRow { label: string; values: (string | number | null)[] }
 
-export async function analysePairs(pairs: (ForcePair & { z?: number | null; zr?: number | null })[], z: number[], cols: Map<number, number[]>, s: ForceSettings): Promise<PairRow[]> {
+/** A pair with its own Z columns (null: the panel's Z) and the units its columns are read in. */
+export interface PairRun extends ForcePair {
+  z?: number | null;
+  zr?: number | null;
+  zUnit?: string;
+  deflUnit?: string;
+  /** What the two deflection columns state. */
+  stated?: { defl: string; retract: string };
+}
+
+export async function analysePairs(pairs: PairRun[], z: number[], cols: Map<number, number[]>, s: ForceSettings): Promise<PairRow[]> {
   const rows: PairRow[] = [];
   for (const p of pairs) {
     try {
       // no own Z on the sheet: the panel's Z; else the pair's own (-1 = the sheet's X axis)
       const zOf = (c: number | null | undefined): number[] => (c === null || c === undefined ? z : cols.get(c)!);
-      const body = forceBody({ ...s, layout: "columns" }, zOf(p.z), cols.get(p.defl)!, cols.get(p.retract)!, p.z === p.zr ? null : zOf(p.zr));
+      const deflUnit = p.deflUnit ?? s.deflUnit;
+      const problem = p.stated ? retractUnitProblem(p.stated.defl, p.stated.retract, deflUnit) : null;
+      if (problem) throw new Error(problem);
+      const body = forceBody({ ...s, layout: "columns", zUnit: p.zUnit ?? s.zUnit, deflUnit }, zOf(p.z), cols.get(p.defl)!, cols.get(p.retract)!, p.z === p.zr ? null : zOf(p.zr));
       if (typeof body === "string") throw new Error(body);
       const res = await forceAnalyze(body as ForceBody);
       rows.push({ label: p.label, values: forceSummaryValues(res) });

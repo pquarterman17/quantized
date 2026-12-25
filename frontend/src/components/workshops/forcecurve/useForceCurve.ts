@@ -11,7 +11,7 @@ import { useActiveDataset } from "../../../store/useApp";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
 import { pickColumns, pickUnit, useLoadColumns, validPick, type PickColumn } from "../analysisextras/columnPicks";
 import { DEFAULT_SETTINGS, forceBody, type ForceSettings } from "./forceRequest";
-import { columnUnit, DEFL_UNITS, guessForcePicks, knownUnit, ownZ, retractZ, Z_UNITS, type ForcePicks } from "./forceGuess";
+import { columnUnit, DEFL_UNITS, followUnit, guessForcePicks, knownUnit, ownZ, retractUnitProblem, retractZ, Z_UNITS, type ForcePicks } from "./forceGuess";
 
 const PRODUCER = { id: "force-curve", label: "Force curve", version: 1 } as const;
 
@@ -28,6 +28,7 @@ export interface ForceState {
   result: ForceResult | null;
   fileName: string;
   names: { z: string; defl: string; retract: string | null };
+  stated: { z: string; defl: string };
   addDisabledReason: string | null;
   addToLibrary: () => void;
 }
@@ -80,6 +81,8 @@ export function useForceCurve(): ForceState {
   const defl = validPick(columns, picks.defl, 0);
   const retract = picks.layout === "columns" && picks.retract !== null ? validPick(columns, picks.retract, 0) : null;
   const zr = retractZ(active?.data.metadata, columns, z, defl, retract);
+  /** What the picked columns say their units are ("" = nothing). */
+  const stated = { z: active ? pickUnit(active.data, z) : "", defl: active ? pickUnit(active.data, defl) : "" };
   const label = (i: number | null): string => (i === null ? "" : columns.find((c) => c.index === i)?.label ?? "");
 
   // A new worksheet: guess the picks and units afresh.
@@ -134,6 +137,8 @@ export function useForceCurve(): ForceState {
           const got = await load(active.id, picked);
           const body = forceBody(s, got.columns[0]!, got.columns[1]!, retract === null ? null : got.columns[2]!, zr === null ? null : got.columns[3]!);
           if (typeof body === "string") throw new Error(body);
+          const problem = retract === null ? null : retractUnitProblem(stated.defl, pickUnit(active.data, retract), s.deflUnit);
+          if (problem) throw new Error(problem);
           const res = await forceAnalyze(body);
           if (mine === ticket.current) { setStored({ key: settingsKey, res }); setError(null); }
         } catch (e) {
@@ -166,20 +171,21 @@ export function useForceCurve(): ForceState {
       const next = followed === null ? p : { ...p, z: followed };
       setPicksRaw((prev) => ({ ...prev, ...next }));
       if (p.layout) setS((prev) => ({ ...prev, layout: p.layout! }));
-      // another column brings its own unit; one that states none keeps a unit the picker lists
+      // another column brings its own unit (followUnit); one that states none keeps a unit the picker lists
       if (active && next.z !== undefined && next.z !== z) {
         const unit = pickUnit(active.data, next.z);
-        setS((prev) => ({ ...prev, zUnit: columnUnit(unit, Z_UNITS, knownUnit(prev.zUnit, Z_UNITS) || "nm") }));
+        setS((prev) => ({ ...prev, zUnit: followUnit(unit, stated.z, prev.zUnit, Z_UNITS, knownUnit(prev.zUnit, Z_UNITS) || "nm") }));
       }
       if (active && next.defl !== undefined && next.defl !== defl) {
         const unit = pickUnit(active.data, next.defl);
-        setS((prev) => ({ ...prev, deflUnit: columnUnit(unit, DEFL_UNITS, knownUnit(prev.deflUnit, DEFL_UNITS) || "V") }));
+        setS((prev) => ({ ...prev, deflUnit: followUnit(unit, stated.defl, prev.deflUnit, DEFL_UNITS, knownUnit(prev.deflUnit, DEFL_UNITS) || "V") }));
       }
     },
     s, set: (p) => setS((prev) => ({ ...prev, ...p })),
     header, busy, error, result,
     fileName: active?.name ?? "force curve",
     names: { z: label(z), defl: label(defl), retract: label(retract) || null },
+    stated,
     addDisabledReason: commit.disabledReason,
     addToLibrary: () => { if (!commit.disabledReason) commit.commit(); },
   };

@@ -9,13 +9,15 @@ import { Button, Select } from "../../primitives";
 import { DataTable } from "../../primitives/DataTable";
 import { FORCE_SUMMARY_HEADERS } from "./forceTable";
 import { analysePairs, cell, pairsCsv, pairStats, type PairRow } from "./forcePairRun";
-import { forcePairs, ownZ } from "./forceGuess";
+import { DEFL_UNITS, followUnit, forcePairs, knownUnit, ownZ, Z_UNITS } from "./forceGuess";
+import { pickUnit } from "../analysisextras/columnPicks";
 import { useActiveDataset } from "../../../store/useApp";
 import type { ForceState } from "./useForceCurve";
 
 export default function ForcePairs({ g, loadPairs }: { g: ForceState; loadPairs: (cols: number[]) => Promise<{ z: number[]; cols: Map<number, number[]> }> }) {
   const pairs = forcePairs(g.columns);
-  const metadata = useActiveDataset()?.data.metadata;
+  const data = useActiveDataset()?.data;
+  const metadata = data?.metadata;
   const [rows, setRows] = useState<PairRow[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -24,8 +26,16 @@ export default function ForcePairs({ g, loadPairs }: { g: ForceState; loadPairs:
   async function runAll(): Promise<void> {
     setBusy(true); setErr(null);
     try {
-      // a sheet whose lines keep their own Z: each pair is read against it
-      const own = pairs.map((p) => ({ ...p, z: ownZ(metadata, g.columns, p.defl), zr: ownZ(metadata, g.columns, p.retract) }));
+      // a sheet whose lines keep their own Z: each pair is read against it; and each pair in its own columns' units
+      const unit = (i: number): string => (data ? pickUnit(data, i) : "");
+      const own = pairs.map((p) => {
+        const z = ownZ(metadata, g.columns, p.defl), zr = ownZ(metadata, g.columns, p.retract);
+        return {
+          ...p, z, zr, stated: { defl: unit(p.defl), retract: unit(p.retract) },
+          zUnit: z === null ? g.s.zUnit : followUnit(unit(z), unit(g.picks.z), g.s.zUnit, Z_UNITS, g.s.zUnit),
+          deflUnit: followUnit(unit(p.defl), unit(g.picks.defl), g.s.deflUnit, DEFL_UNITS, knownUnit(g.s.deflUnit, DEFL_UNITS) || "V"),
+        };
+      });
       const got = await loadPairs([...new Set(own.flatMap((p) => [p.defl, p.retract, ...[p.z, p.zr].filter((c): c is number => c !== null)]))]);
       setRows(await analysePairs(own, got.z, got.cols, g.s));
     } catch (e) { setErr(e instanceof Error ? e.message : "failed"); } finally { setBusy(false); }
