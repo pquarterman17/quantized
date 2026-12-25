@@ -28,6 +28,7 @@ export async function chooseRadiation(page: Page, radiation: "X-ray" | "Neutron"
 /** Open every data set card that is closed, so its cross sections are on the page. */
 export async function openDataSets(page: Page): Promise<void> {
   await selectTab(page, "Data");
+  await expect(page.getByTestId("ws-data-set").first()).toBeVisible(); // a count read before the cards are there says "none closed"
   const closed = page.getByRole("button", { name: /^Open / });
   while ((await closed.count()) > 0) await closed.first().click();
 }
