@@ -31,6 +31,15 @@ describe("curveSheetGroups / curveSheetLine", () => {
     ]);
   });
 
+  it("says it is the X column that is on another sheet", () => {
+    const g = fig("Graph3", [["Book1@2", "B"]]);
+    g.curve_sheet_notes![0].axis = "x";
+    expect(curveSheetGroups([g], new Set(["Book1"])).map(curveSheetLine)).toEqual([
+      "1 curve of Graph3 (Book1 column B): the file records the X column of this curve on Book1@2, not on Book1; check it, or use Recover to choose the sheet",
+    ]);
+    expect(recordedSheetOf(g, "Book1", "B")).toBeUndefined(); // the Y is not on Book1@2
+  });
+
   it("says nothing for a figure without notes", () => {
     const plain: OriginFigure = { ...fig("Graph1", []), curve_sheet_notes: undefined };
     expect(curveSheetGroups([plain], new Set())).toEqual([]);
