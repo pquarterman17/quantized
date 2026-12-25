@@ -16,20 +16,34 @@ the equations do not pin the point down (``x + y = 3`` with ``2x + 2y = 6``): th
 point is still reported, with a warning that the solution is not unique.
 The rank is judged after the rows and columns of the Jacobian are scaled to
 comparable size, so ``1e-9*(a+b) = 3e-9`` with ``1e6*(a-b) = 1e6`` is not
-dependent. The line: a singular value of the scaled Jacobian counts as 0 at or
-below 1e-7 of the largest (for ``x + y``, ``x + (1+d)y`` that is ``d`` up to
-about 4e-7), or below the estimated error of the differenced derivatives. It is
-judged twice, and either failure warns: with the derivatives as they are (a
-rounding-only one is 0), and with those set to 0 that grow 100-fold when an
-unknown moves by 1e-4 of its size, or by 500 times the distance the end point
-may still be from the root if that is more and under half the size (a tangent or
-double root). The size is the unknown's value at the end point; it is 1 where
-that value cannot be told from 0 (at most 1e-100, or a further Newton step, or
-rounding in the terms, could move it by more than 10 %). The starting value does
-not enter this judgement, but it decides where the solver ends. So a root at
-exactly 0 whose derivative changes that much within 1e-4
-(``1e12*a + (1e12*a)^3 = 0``) is still called dependent, and at a point that is
-not converged the warning describes only that point.
+dependent. A singular value of the scaled Jacobian counts as 0 at or below the
+larger of two lines. It is judged twice, and either failure warns: with every
+derivative, and with the vanishing ones (a tangent or double root) set to 0. A
+derivative vanishes when moving each unknown by 3 times its uncertainty changes
+it by at least its whole size. The uncertainty is the Newton step left at the end
+point plus what rounding allows; the starting value only decides where that is.
+
+The thresholds, each with its reason:
+
+- 1e-7 of the largest singular value: well above the usual error of a central
+  difference (for ``x + (1+d)y`` it means ``d`` up to about 4e-7).
+- the derivatives' own error: a difference no larger than it cannot be seen.
+- 1 % agreement between two difference steps: rounding noise rarely repeats.
+- extra steps 1e-9 and 1e-12 for an unknown below 1e-6: next to 0 it may vary
+  over far less than the longer steps.
+- 4 machine epsilons of the terms: the rounding of a few additions.
+- 3 times the uncertainty: at a root of multiplicity 2 or more, this move changes
+  the vanishing derivative by more than itself, and a simple root's hardly at all.
+- a Newton step longer than the unknown is ignored: near a vanishing root it is a
+  fraction of the distance to the root, so the solver is stuck somewhere else.
+- uncertainty at most half the unknown: the move, 1.5 times the unknown at most,
+  can still cross a root at 0.
+
+Known limits: a tangent or product root of a badly scaled system may go
+unwarned (the solver stops too far from it for the derivatives to vanish), as
+``1e-9*x^2 + 1e-9*y^2 = 2e-9`` with ``1e6*x + 1e6*y = 2e6`` does, and so may a
+dependent system whose solve failed. At a point that is not converged the
+warning describes only that point.
 A solver that stops where every derivative is zero (``x^2 + 1 = 0`` at ``x = 0``)
 says the Jacobian is singular there and that the system may have no real solution.
 
@@ -87,7 +101,10 @@ def _derivative(
     used = np.full(point.size, np.inf)
     best = np.full(point.size, np.inf)
     seen = np.zeros(point.size, dtype=bool)
-    for h in (1e-6 * at, 1e-6 * max(1.0, at), 1e-3 * max(1.0, at)):
+    steps = [1e-6 * at, 1e-6 * max(1.0, at), 1e-3 * max(1.0, at)]
+    # next to 0 an unknown may vary over far less than 1e-6: two shorter steps
+    short = [1e-9, 1e-12] if at < 1e-6 else []
+    for h in steps + short:
         if h == 0.0:
             continue
         pair = []
@@ -104,7 +121,8 @@ def _derivative(
         off = np.where(
             usable & (peak > 0), np.abs(near - far) / np.where(peak > 0, peak, 1), np.inf
         )
-        take = (off <= 1e-2) & (off < best)
+        # a short step only fills what no longer one could: rounding grows as 1/h
+        take = (off <= 1e-2) & (off < best) & ((h not in short) | np.isinf(best))
         column = np.where(take, near, column)
         error = np.where(take, np.abs(near - far), error)
         used = np.where(take, h, used)
@@ -132,23 +150,22 @@ def _equilibrate(
     return out, np.exp(shift[:n]), np.exp(shift[n:])
 
 
-def _solution_sizes(
+def _uncertainty(
     jac: NDArray[np.float64], point: NDArray[np.float64], resid: NDArray[np.float64]
-) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-    """How large each unknown is at ``point``, for judging a vanishing derivative, and
-    how far from ``point`` its true value could still be.
-
-    Its value, or 1 where the value cannot be told from 0: a Newton step would still
-    change it by more than 10 %, or rounding in the equations' terms leaves it that
-    uncertain, as at a double root at 0, where the value left is only the solver's
-    error. The starting value plays no part.
-    """
+) -> NDArray[np.float64]:
+    """How far from ``point`` each unknown's true value could be: the Newton step that
+    would remove the residual, plus what rounding in the equations' terms allows. A step
+    longer than the unknown itself is left out: near a root where a derivative vanishes
+    it is a fraction of the distance, so the solver is stuck elsewhere. Never more than
+    half the unknown's own size."""
     scaled, row, col = _equilibrate(jac)
     inverse = col[:, None] * np.linalg.pinv(scaled) * row[None, :]
+    # the smallest float stands for a residual that underflowed to 0
+    rounding = 4 * np.finfo(float).eps * (np.abs(jac) @ np.abs(point)) + np.finfo(float).tiny
     at = np.abs(point)
-    rounding = 4 * np.finfo(float).eps * (np.abs(jac) @ at)
-    unsure = np.abs(inverse @ resid) + np.abs(inverse) @ rounding
-    return np.where((at <= 1e-100) | (unsure > 0.1 * at), 1.0, at), unsure
+    step = np.abs(inverse @ resid)
+    unsure = np.where(step <= at, step, 0.0) + np.abs(inverse) @ rounding
+    return np.asarray(np.minimum(unsure, 0.5 * at), dtype=float)
 
 
 def _rank(jac: NDArray[np.float64], error: NDArray[np.float64]) -> int:
@@ -185,16 +202,19 @@ def _rank_warning(
     if n == 1:
         return None
     # Equilibration would magnify a derivative that is vanishing (a tangent or a
-    # double root): one that grows 100-fold when an unknown moves by 1e-4 of its
-    # size (further if the point is not known that well) is counted as 0.
-    size, unsure = _solution_sizes(jac, point, evaluate(point))
-    move = np.where(unsure <= 1e-3 * size, np.maximum(1e-4 * size, 500 * unsure), 1e-4 * size)
-    flat = np.zeros((n, n), dtype=bool)
+    # double root). One vanishes if it cannot be told from 0 as well as the point is
+    # known: moving within 3 times that uncertainty changes it by all of itself.
+    move = 3 * _uncertainty(jac, point, evaluate(point))
+    change = np.zeros((n, n))
     for m in range(n):
-        moved = point.copy()
-        moved[m] += move[m]
-        near = np.column_stack([_derivative(evaluate, moved, k)[0] for k in range(n)])
-        flat |= np.abs(near) > 100 * np.abs(jac)
+        worst = np.zeros((n, n))
+        for side in (move[m], -move[m]):
+            moved = point.copy()
+            moved[m] += side
+            near = np.column_stack([_derivative(evaluate, moved, k)[0] for k in range(n)])
+            worst = np.fmax(worst, np.abs(near - jac))
+        change += worst
+    flat = (jac != 0) & (np.abs(jac) <= change)
     # with and without them: zeroing must not hide a dependence among what is left
     rank = min(_rank(jac, error), _rank(np.where(flat, 0.0, jac), np.where(flat, 0.0, error)))
     if rank == n:

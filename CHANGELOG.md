@@ -286,7 +286,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- **Equation system solver:** a system whose equations or unknowns differ greatly in size (for example `1e-9*(a+b) = 3e-9` with `1e6*(a-b) = 1e6`) is no longer warned as dependent because of its sizes. The solver still calls a system dependent when, at the point it reached, the equations are within about 1 part in 10 million of dependent after rescaling, or a derivative vanishes there (a tangent or double root, and also some flat places such as a root at exactly 0 of `1e12*a + (1e12*a)^3 = 0`).
+- **Equation system solver:** fewer false "dependent" warnings for systems whose equations or unknowns differ greatly in size (for example `1e-9*(a+b) = 3e-9` with `1e6*(a-b) = 1e6`). Rounding and tangent or double roots can still decide the verdict: a tangent or product root of a badly scaled system may go unwarned (for example `1e-9*x^2 + 1e-9*y^2 = 2e-9` with `1e6*x + 1e6*y = 2e6`), as may a dependent system whose solve did not converge.
 - Export: the automatic place of a reference-line label keeps off the curves of every Y axis, not only its own, as on screen. (#2068)
 - Export: a region shade on the right axis lies under the left axis' curves too, as on screen. (#2068)
 - Detector map to reflectivity: saving a second curve no longer repeats a name in the Library; the new one is named by what differs (sample, map file or setting), or numbered. (#2068)

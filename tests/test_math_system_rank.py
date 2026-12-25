@@ -141,3 +141,46 @@ def test_a_double_root_at_a_small_value_warns_from_a_far_start(
     r = solve_system(["(x - 0.001)^2 = 0", f"x + y = {total!r}"], guess)
     assert r.converged
     assert _dependent(r.warnings)
+
+
+@pytest.mark.parametrize(
+    ("equations", "guess"),
+    [
+        (["sin(1e5*x) = y", "y = 0"], {"x": 1e-6, "y": 0.1}),
+        (["y = (x/1e-6)^3 + x/1e-6", "y = 0"], {"x": 1e-6, "y": 1.0}),
+        *[
+            ([f"{k!r}*a + ({k!r}*a)^3 = 0", "a + b = 1"], {"a": 1 / k, "b": 0.0})
+            for k in (1e5, 1e6, 1e7, 1e8)
+        ],
+    ],
+)
+def test_a_simple_root_at_zero_of_a_small_unknown_has_no_warning(
+    equations: list[str], guess: dict[str, float]
+) -> None:
+    r = solve_system(equations, guess)
+    assert r.converged
+    assert r.warnings == []
+
+
+def test_a_product_root_of_a_rescaled_system_warns() -> None:
+    """Both unknowns are 0 at this root and the product's derivatives vanish there."""
+    x, y = "(5.4742229964015104e-08*x)", "(2.3509023893032885e-10*y)"
+    r = solve_system(
+        [
+            f"8.323775811743761e-07*{x}*{y} = 0",
+            f"0.031114651867109457*{x} = (-0.06839714012145796)*{y}",
+        ],
+        {"x": 1396957.5385734611, "y": 40947611.125953354},
+    )
+    assert _dependent(r.warnings)
+
+
+def test_known_limit_a_tangent_root_of_a_badly_scaled_system() -> None:
+    """Known limit: the line touches the circle at (1, 1), but the solver stops
+    about 6e-5 away, where the Jacobian is not yet singular, so there is no
+    warning (origin/main gave one)."""
+    r = solve_system(
+        ["1e-09*x^2 + 1e-09*y^2 = 2e-09", "1e6*x + 1e6*y = 2e6"], {"x": 1.05, "y": 0.95}
+    )
+    assert r.converged
+    assert r.warnings == []
