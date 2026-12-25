@@ -76,7 +76,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Curie-Weiss with "Also fit χ₀": the R² shown was that of the plain 1/χ line, not of the fit reported beside it.
 - Magnetometry Units: a unit declared for a column with no unit stayed selected on the next worksheet.
 - Figures made from an Origin `.opju` graph that has two Y scales in one layer: the curves of the second scale were drawn against the first, so values read off that axis were wrong.
-- The Baseline window's SNIP "Window" value was never sent to the calculation, which always used 2 (in X units). Recheck any SNIP baseline where you had typed another value.
+- The Baseline window's SNIP "Window" value was never sent to the calculation, which always used 2 (in X units). Recheck any SNIP baseline where you had typed another value. Saved Baseline presets and last-used settings with a SNIP window other than 2 now use that window, so they give a different baseline than before.
 - The FFT filter with the flat-top window returned wrong values (by several times the signal); it is now refused.
 - The FFT filter with the Hann or Blackman window pulled roughly the first and last 3 to 5 % of rows towards the mean or trend. Recheck those rows; they are now left blank.
 - The plot's FFT gadget could report shifted frequencies or reduced amplitudes on unevenly spaced X. Small jitter and rounded X are now transformed on an even grid with the mean step; a gap or larger unevenness is refused.
