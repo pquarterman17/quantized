@@ -28,6 +28,7 @@ import { buildPlotCommands, graphFormatCommand, sendFigureToReport } from "../..
 import { runAction } from "../../store/commands";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { requestPeakFitRange } from "../../store/peakFitRange";
+import { usePlotSelection } from "../../store/plotSelection";
 import { useApp, type AppState } from "../../store/useApp";
 import ContextMenu from "../overlays/ContextMenu";
 import { askParams } from "../overlays/ParamDialog";
@@ -110,8 +111,10 @@ export default function PlotContextMenu({ x, y, k, plotRef, payload, plotted, hi
     }
 
     const hitAt = hitTest(u, x, y, plotted, hidden, hasY2, HIT_PX);
-    // Shift+F10 / the Menu key has no position of its own: it always means the plot.
-    const { series: nearIdx, zone, dataX, dataY } = k ? { ...hitAt, series: null, zone: focusedAxis(doc) } : hitAt;
+    // Shift+F10 / the Menu key has no position of its own: it means the focused axis, else the selected curve, else the plot.
+    const focusSel = k ? usePlotSelection.getState().sel : null;
+    const selected = focusSel?.kind === "series" ? plotted.indexOf(focusSel.channel) : -1;
+    const { series: nearIdx, zone, dataX, dataY } = k ? { ...hitAt, series: selected < 0 ? null : selected, zone: focusedAxis(doc) } : hitAt;
 
     // Resolve the hit-tested series into the menu-spec shape.
     let series: MenuSeries | null = null;
@@ -240,7 +243,7 @@ export default function PlotContextMenu({ x, y, k, plotRef, payload, plotted, hi
       includeAll: () => st.clearRowExclusions(activeDs.id),
     } : undefined;
     // Gap audit 3 N2: mask / unmask the one point under the cursor.
-    const hit = activeDs && zone === "plot" ? pointNear(u, x, y, payload, plotted, activeDs, st.xKey, st.rowRange) : null;
+    const hit = activeDs && zone === "plot" && !k ? pointNear(u, x, y, payload, plotted, activeDs, st.xKey, st.rowRange) : null;
     const near = hit && "row" in hit ? hit.row : null;
     const pointUnder = hit && activeDs ? {
       row: near ?? -1,

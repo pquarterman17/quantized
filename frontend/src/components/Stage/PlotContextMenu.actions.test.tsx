@@ -8,6 +8,7 @@ import type uPlot from "uplot";
 
 import type { PlotPayload } from "../../lib/plotdata";
 import { useAnalysisSelection } from "../../store/analysisSelection";
+import { usePlotSelection } from "../../store/plotSelection";
 import { useApp } from "../../store/useApp";
 import { allMenuLabels, clickMenuItem } from "../../test/contextMenuNav";
 import PlotContextMenu from "./PlotContextMenu";
@@ -37,6 +38,7 @@ const onArea = () => open(150, 350);
 const onX = () => open(300, 420);
 
 beforeEach(() => {
+  usePlotSelection.setState({ sel: null });
   useApp.setState({
     datasets: [ds], activeId: "d1", selectedIds: [], xKey: null, yKeys: null, y2Keys: null, seriesStyles: {}, hiddenChannels: [],
     xReversed: false, xFmt: { mode: "auto", digits: 2 }, refLines: [], regionShades: [], curveFitOpen: false, history: [], future: [],
@@ -134,6 +136,15 @@ describe("legend box and keyboard", () => {
     render(<PlotContextMenu x={80} y={250} k plotRef={{ current: u }} payload={payload} plotted={[0, 1]} hidden={[false, false]} actions={actions} onClose={vi.fn()} />);
     expect(allMenuLabels()).toContain("Autoscale this axis");
     expect(screen.getByText("Y axis")).toBeInTheDocument();
+  });
+
+  it("from the keyboard with a curve selected it is that curve's menu, without rows for the point at the anchor", () => {
+    usePlotSelection.setState({ sel: { kind: "series", channel: 1 } });
+    render(<PlotContextMenu x={300} y={250} k plotRef={{ current: fakePlot() }} payload={payload} plotted={[0, 1]} hidden={[false, false]} actions={actions} onClose={vi.fn()} />);
+    expect(screen.getByText("B")).toBeInTheDocument();
+    const all = allMenuLabels();
+    expect(all).toEqual(expect.arrayContaining(["Fit this curve…", "Remove from graph"]));
+    expect(all.some((l) => /this point/.test(l))).toBe(false);
   });
 
   it("a right-click on the legend opens the legend's menu", () => {
