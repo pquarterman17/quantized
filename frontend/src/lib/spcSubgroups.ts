@@ -35,8 +35,11 @@ export interface TracedSubgroup {
 
 /** How the subgroups came out when something in the window is not usable. */
 export interface SubgroupTrace {
-  /** "column": subgroups named by a column; only `emptyNames` is filled. */
-  rule: SubgroupRows | "column";
+  /** "column": subgroups named by a column; only `emptyNames` is filled.
+   *  "points": no subgroups, one point per usable row; only `pointRows` is filled. */
+  rule: SubgroupRows | "column" | "points";
+  /** Rule "points": the worksheet row (1-based) of each point. */
+  pointRows?: number[];
   size: number;
   /** First worksheet row of subgroup 1 (1-based). */
   firstRow: number;
@@ -119,11 +122,24 @@ export const emptyNamedTrace = (emptyNames: string[]): SubgroupTrace => ({ rule:
 
 const listed = (names: readonly string[]): string => `${names.slice(0, 8).join(", ")}${names.length > 8 ? ", …" : ""}`;
 
+/** For a chart of one point per row: the worksheet row of each point, or undefined when point i is row i.
+ *  `columns` are the columns the chart reads; a row is used when all of them are finite. */
+export function pointRowTrace(columns: readonly (readonly number[])[], rows: TestRows): SubgroupTrace | undefined {
+  const n = Math.min(...columns.map((c) => c.length));
+  const pointRows: number[] = [];
+  for (let i = 0; i < n; i++) if (columns.every((c) => Number.isFinite(c[i]))) pointRows.push(rows.ids[i] + 1);
+  if (pointRows.every((r, i) => r === i + 1)) return undefined;
+  return { rule: "points", size: 0, firstRow: rows.from + 1, groups: [], short: [], empty: [], pointRows };
+}
+
 /** What the gaps did to the subgroups, in plain words (the panel's preview and the result say the same). */
 export function subgroupNotes(t: SubgroupTrace): string[] {
   if (t.rule === "column") {
     const names = t.emptyNames ?? [];
     return names.length ? [`No usable value in subgroup${names.length === 1 ? "" : "s"} ${listed(names)}: left off.`] : [];
+  }
+  if (t.rule === "points") {
+    return ["Point numbers are not worksheet rows (see the worksheet row column); blank, excluded or filtered rows are skipped, and a moving range or running sum continues across the gap."];
   }
   if (t.rule === "usable") {
     return [`Gaps are closed up: each subgroup holds ${t.size} consecutive usable rows, so it can mix rows from different batches.`];

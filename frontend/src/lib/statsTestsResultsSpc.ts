@@ -35,14 +35,14 @@ const PARAM_LABELS: Record<string, string> = {
 
 /** The subgroups behind the points, or undefined when there is nothing to trace (or it does not fit the answer). */
 function tracedPoints(r: ControlChartResult, trace?: SubgroupTrace): TracedSubgroup[] | undefined {
-  if (!trace || trace.rule === "column") return undefined;
+  if (!trace || trace.rule === "column" || trace.rule === "points") return undefined;
   const plotted = plottedSubgroups(trace);
   return plotted.length === r.n_subgroups ? plotted : undefined;
 }
 
 /** Summary lines that say which subgroups the gaps thinned or emptied. */
 function traceRows(trace?: SubgroupTrace): [string, Cell][] {
-  if (!trace) return [];
+  if (!trace || trace.rule === "points") return []; // "points" is a column of the point tables
   if (trace.rule === "column") return [["subgroups with no usable value", (trace.emptyNames ?? []).join(", ")]];
   return [
     ["subgroup boundaries", trace.rule === "usable" ? `every ${trace.size} usable rows, gaps closed up` : `every ${trace.size} worksheet rows from row ${trace.firstRow}`],
@@ -54,6 +54,7 @@ function traceRows(trace?: SubgroupTrace): [string, Cell][] {
 
 function chartTables(r: ControlChartResult, names?: string[], trace?: SubgroupTrace): ResultTable[] {
   const traced = tracedPoints(r, trace);
+  const pointRows = trace?.pointRows?.length === r.n_subgroups ? trace.pointRows : undefined;
   const sizes = r.subgroup_sizes ?? traced?.map((g) => g.n);
   const rows: [string, Cell][] = [
     ["chart", CHART_NAMES[r.chart] ?? r.chart], ["points / subgroups", r.n_subgroups],
@@ -84,8 +85,8 @@ function chartTables(r: ControlChartResult, names?: string[], trace?: SubgroupTr
     const withRules = r.chart !== "ewma" && r.chart !== "cusum";
     tables.push({
       title: `${p.name} chart points`,
-      columns: ["point", ...(traced || names ? ["subgroup"] : []), ...(traced ? ["worksheet rows"] : []), ...(sizes ? ["n"] : []), ...(r.phases ? ["phase"] : []), "value", "center", "LCL", "UCL", "beyond limits", ...(withRules ? ["rules"] : [])],
-      rows: p.values.map((value, i): Cell[] => [i + 1, ...(traced ? [traced[i].id, traced[i].rows] : names ? [names[i] ?? null] : []), ...(sizes ? [sizes[i] ?? null] : []), ...(r.phases ? [r.phases[i] ?? null] : []),
+      columns: ["point", ...(traced || names ? ["subgroup"] : []), ...(traced ? ["worksheet rows"] : []), ...(pointRows ? ["worksheet row"] : []), ...(sizes ? ["n"] : []), ...(r.phases ? ["phase"] : []), "value", "center", "LCL", "UCL", "beyond limits", ...(withRules ? ["rules"] : [])],
+      rows: p.values.map((value, i): Cell[] => [i + 1, ...(traced ? [traced[i].id, traced[i].rows] : names ? [names[i] ?? null] : []), ...(pointRows ? [pointRows[i]] : []), ...(sizes ? [sizes[i] ?? null] : []), ...(r.phases ? [r.phases[i] ?? null] : []),
         value, p.center_line ? p.center_line[i] : p.center, p.lcl[i], p.ucl[i], beyond.has(i) ? "yes" : "no", ...(withRules ? [(rules.get(i) ?? []).join(", ")] : [])]),
     });
   }
@@ -118,7 +119,10 @@ function describeChart(r: ControlChartResult, naming?: GroupNaming, trace?: Subg
     return idx.length ? [`${p.name} chart point${idx.length > 1 ? "s" : ""} ${idx.slice(0, 8).map(at).join(", ")}${idx.length > 8 ? ", …" : ""}`] : [];
   });
   const name = CHART_NAMES[r.chart] ?? r.chart;
-  if (r.chart === "ewma" || r.chart === "cusum") return describeMemory(r, name, hits, chartTables(r));
+  if (r.chart === "ewma" || r.chart === "cusum") {
+    const memory = describeMemory(r, name, hits, chartTables(r, undefined, trace));
+    return trace ? { ...memory, sentence: `${memory.sentence} ${subgroupNotes(trace).join(" ")}` } : memory;
+  }
   const sentence = hits.length === 0
     ? `${name} chart: no points beyond the ±3σ limits or tripping the selected run rules over ${r.n_subgroups} ${r.chart === "imr" ? "observations" : "points"}; the process looks stable on this evidence.`
     : `${name} chart: signals at ${hits.join("; ")}. Investigate those points for an assignable cause before trusting the limits.`;

@@ -29,7 +29,33 @@ describe("control chart request", () => {
     expect(buildTestRequest("control-chart", data, sel({ x: 0 }), params({ chart: "imr", rules: { ...DEFAULT_SPC.rules, we1: true, we4: true } }))).toEqual({
       ok: true, labels: ["m"],
       request: { id: "control-chart", body: { chart: "imr", rules: ["we1", "we4"], run_length: 8, values: [5, 6, 7, 8, 9, 4, 3] } },
+      trace: expect.objectContaining({ rule: "points", pointRows: [1, 2, 3, 5, 6, 7, 8] }),
     });
+  });
+
+  it("says which worksheet row each point is when rows were skipped", () => {
+    const built = buildTestRequest("control-chart", data, sel({ x: 0 }), params({ chart: "c" }));
+    const trace = built.ok ? built.trace : undefined;
+    const n = 7;
+    const zeros = Array<number>(n).fill(0);
+    const out = describeSpc({ id: "control-chart", data: {
+      chart: "c", n_subgroups: n, subgroup_size: null, sigma_within: null, grand_mean: 6, dispersion_mean: null, constants: null, out_of_control: 0,
+      panels: [{ name: "C", values: [5, 6, 7, 8, 9, 4, 3], center: 6, ucl: zeros, lcl: zeros, beyond_limits: [], violations: [], flagged: [] }],
+    } } as unknown as Parameters<typeof describeSpc>[0], 0.05, undefined, trace);
+    const points = out.tables[1];
+    expect(points.columns.slice(0, 2)).toEqual(["point", "worksheet row"]);
+    expect(points.rows[3].slice(0, 2)).toEqual([4, 5]); // row 4 is blank, so point 4 is worksheet row 5
+    expect(out.sentence).toContain("Point numbers are not worksheet rows");
+    const cusum = describeSpc({ id: "control-chart", data: {
+      chart: "cusum", n_subgroups: n, subgroup_size: 1, sigma_within: 1, grand_mean: 6, dispersion_mean: null, constants: null, out_of_control: 0,
+      panels: [{ name: "CUSUM C+", values: zeros, center: 0, ucl: zeros, lcl: zeros, beyond_limits: [], violations: [], flagged: [] }],
+    } } as unknown as Parameters<typeof describeSpc>[0], 0.05, undefined, trace);
+    expect(cusum.tables[1].columns).toContain("worksheet row");
+    expect(cusum.sentence).toContain("Point numbers are not worksheet rows");
+    // nothing skipped, nothing added
+    const full = { ...data, values: data.values.map((r) => [1, r[1], r[2]]) };
+    const whole = buildTestRequest("control-chart", full, sel({ x: 0 }), params({ chart: "imr" }));
+    expect(whole.ok && whole.trace).toBeFalsy();
   });
 
   it("subgroups by column keep first-appearance order; by size refuse an uneven split", () => {
