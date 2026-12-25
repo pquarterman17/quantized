@@ -227,33 +227,41 @@ export async function projectWriteAccess(path: string): Promise<{ writable: bool
   }
 }
 
-// -- project writes on their way, by path ----------------------------------
+// -- project writes and lock releases on their way, by path ----------------
 // A project's lock is given up only after its running write has landed or
 // failed. Opening another project while a large save was still travelling
 // released the lock first; the write then arrived, found no lock, and was
 // refused, so the project lost the edit the person had just saved. The save
 // bridge counts each write here and the desktop lock provider waits before
-// every release. Here, not in a module of its own: a new chunk would add
-// its name to the eager bundle's chunk list.
+// every release. Releases are counted too: nobody waits for one to say a save
+// landed, so taking the same path's lock again waits here. Here, not in a
+// module of its own: a new chunk would add its name to the eager bundle.
 
-const running = new Map<string, Set<Promise<unknown>>>();
+type Running = Map<string, Set<Promise<unknown>>>;
+const writing: Running = new Map();
+const releasing: Running = new Map();
 
-/** Count `write` as running for `path` until it settles. Returns `write`. */
-export function trackProjectWrite<T>(path: string, write: Promise<T>): Promise<T> {
-  const writes = running.get(path) ?? new Set<Promise<unknown>>();
-  running.set(path, writes);
-  writes.add(write);
+/** Count `work` as running for `path` until it settles. Returns `work`. */
+function track<T>(running: Running, path: string, work: Promise<T>): Promise<T> {
+  const all = running.get(path) ?? new Set<Promise<unknown>>();
+  running.set(path, all);
+  all.add(work);
   const done = (): void => {
-    writes.delete(write);
-    if (writes.size === 0 && running.get(path) === writes) running.delete(path);
+    all.delete(work);
+    if (all.size === 0 && running.get(path) === all) running.delete(path);
   };
-  write.then(done, done);
-  return write;
+  work.then(done, done);
+  return work;
 }
 
-/** Resolves once no write to `path` is running, however each one ended. */
-export async function projectWritesSettled(path: string): Promise<void> {
-  for (let writes = running.get(path); writes && writes.size > 0; writes = running.get(path)) {
-    await Promise.allSettled([...writes]);
+/** Resolves once nothing in `running` is left for `path`, however each ended. */
+async function settled(running: Running, path: string): Promise<void> {
+  for (let all = running.get(path); all && all.size > 0; all = running.get(path)) {
+    await Promise.allSettled([...all]);
   }
 }
+
+export const trackProjectWrite = <T>(path: string, write: Promise<T>): Promise<T> => track(writing, path, write);
+export const trackProjectRelease = <T>(path: string, release: Promise<T>): Promise<T> => track(releasing, path, release);
+export const projectWritesSettled = (path: string): Promise<void> => settled(writing, path);
+export const projectReleasesSettled = (path: string): Promise<void> => settled(releasing, path);

@@ -18,11 +18,13 @@
 
 import {
   acquireProjectLock,
+  projectReleasesSettled,
   projectWritesSettled,
   readProjectLock,
   refreshProjectLock,
   releaseProjectLock,
   takeOverProjectLock,
+  trackProjectRelease,
   type LockWireOutcome,
   type LockWireRecord,
 } from "./desktopLockBridge";
@@ -91,12 +93,16 @@ export function createDesktopLockProvider(): LockProvider {
     // believed — see this module's header and `store/projectLock.ts`'s own
     // "read is the one non-mutating, best-effort member" doc.
     read: async (path) => {
+      await projectReleasesSettled(path); // a lock on its way back is not "held"
       const out = await readProjectLock(path);
       if (out === null || out.unverifiable) return null;
       return toLockRecord(out.record);
     },
 
-    tryAcquire: async (path) => toCasResult(await acquireProjectLock(path)),
+    tryAcquire: async (path) => {
+      await projectReleasesSettled(path); // or the late release would take the new record
+      return toCasResult(await acquireProjectLock(path));
+    },
 
     refresh: async (path, token) => toCasResult(await refreshProjectLock(path, token)),
 
@@ -104,9 +110,7 @@ export function createDesktopLockProvider(): LockProvider {
 
     // Never under a running write of this project: the write carries this
     // lock's token, and would be refused as "lock lost" if the lock went first.
-    release: async (path, token) => {
-      await projectWritesSettled(path);
-      return releaseProjectLock(path, token);
-    },
+    release: (path, token) =>
+      trackProjectRelease(path, projectWritesSettled(path).then(() => releaseProjectLock(path, token))),
   };
 }

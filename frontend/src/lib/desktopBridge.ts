@@ -191,9 +191,11 @@ export async function pickNativeFiles(directory?: string): Promise<string[] | nu
  *  unreadable (a genuine read failure after a real pick) reports `null`
  *  instead: the browser picker can still open that same file from disk even
  *  when the backend's own read failed, so falling back there is strictly
- *  more useful than leaving the user stuck. */
+ *  more useful than leaving the user stuck. `failed` is told before such a
+ *  `null`, with the picked path when it was the read that failed. */
 export async function openProject(
   directory?: string,
+  failed?: (unreadable?: string) => void,
 ): Promise<OpenProjectResult | Cancelled | null> {
   const bridge = api();
   if (!bridge?.open_project_file) return null;
@@ -202,9 +204,13 @@ export async function openProject(
     const path = str(out.path);
     if (path === null) return CANCELLED;
     const content = str(out.content);
-    if (content === null) return null;
+    if (content === null) {
+      failed?.(path);
+      return null;
+    }
     return { path, content };
   } catch {
+    failed?.();
     return null;
   }
 }

@@ -59,7 +59,11 @@ export async function chooseImportSources(
     // actually removes the pain of a long network path — a native dialog
     // only fixes picking a file ONCE; starting in the right folder is what
     // makes the second and tenth time fast.
-    const paths = await pickNativeFiles(working.getState().current || undefined);
+    const current = working.getState().current;
+    // A share that stopped answering would hold the dialog back in silence (store/dialogStartFolder.ts).
+    const paths = await pickNativeFiles(
+      current ? await runLazy("Loading working folders…", () => import("../store/dialogStartFolder")).then((m) => m.dialogStartFolder(current), () => current) : undefined,
+    );
     if (paths !== null) {
       // Includes the empty (cancelled) case — deliberately NOT a fallback.
       if (paths.length > 0) {

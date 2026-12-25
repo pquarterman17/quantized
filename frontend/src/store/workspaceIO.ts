@@ -31,6 +31,7 @@ import { canRelease, classifyLock } from "../lib/lockState";
 import { workspaceCodecOrReport } from "../lib/workspaceCodecLazy";
 import { useProjectLock } from "./projectLock";
 import type { ProjectIdentity } from "./project";
+import { dialogStartFolder } from "./dialogStartFolder";
 import { acquireDestinationLock } from "./saveDestinationLock";
 import { downloadCopyAfterDialogFailure } from "./saveDialogFailed";
 import { checkProjectDrive, driveProblem, forgetLockOfGoneFolder, saveDialogFolder } from "./saveDriveCheck";
@@ -94,6 +95,10 @@ async function serializeCurrentWorkspace(
 
 /** `drive`: where the open project's drive stands, when the caller has just asked. */
 export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): Promise<void> {
+  // A save that waited goes on only if the document it was pressed on is still open.
+  const { docEpoch: pressedOn, currentProject: pressed } = get();
+  const moved = (): boolean => get().docEpoch !== pressedOn;
+  const cancel = (): void => sayCancelled(get, pressed?.name ?? "the workspace");
   // P1.7 PR 3: gather state (resolve pending books, fold the live view) at
   // exactly the point the pre-existing flow always did — but hold off on the
   // actual `JSON.stringify` until AFTER the destination below is picked, so
@@ -124,11 +129,13 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): 
   // would wait on it (store/saveDriveCheck.ts), so the drive is asked first.
   const project = get().currentProject;
   const checked = drive ?? (project && hasDesktopShell() ? await checkProjectDrive(project.path, get) : null);
-  const destination = await pickSaveDestination(
-    projectSaveName(get()) ?? "workspace.dwk", // UX9-I: the project's name, else the dataset's
-    saveDialogFolder(project, checked, useWorkingPaths.getState().current),
-  );
+  if (project && checked?.folderGone) forgetLockOfGoneFolder(project);
+  const working = useWorkingPaths.getState().current;
+  const folder = !project && hasDesktopShell() ? await dialogStartFolder(working) : saveDialogFolder(project, checked, working);
+  if (moved()) return cancel(); // before the dialog: it would offer the other project's name
+  const destination = await pickSaveDestination(projectSaveName(get()) ?? "workspace.dwk", folder); // UX9-I: the project's name, else the dataset's
   if (destination === CANCELLED) return; // the user backed out — do nothing, never fall back
+  if (moved()) return cancel();
   if (destination === DIALOG_FAILED) {
     // The dialog never opened. A copy is kept, and nothing is called saved.
     downloadCopyAfterDialogFailure(codec.serializeWorkspace(state), projectSaveName(get()), get().setStatus);
@@ -186,15 +193,19 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): 
       fail(get, msg);
       return; // a deliberate refusal, not a failure — no download fallback either
     }
+    // The new lock goes back unawaited: a slow drive must not delay what is said. Not when the file is the one now open.
+    const giveBack = (): void => void lock.provider.release(destination, acquired.record.token ?? "").catch(() => false);
+    if (moved()) {
+      if (!own && useProjectLock.getState().path !== destination) giveBack();
+      return cancel();
+    }
     const write = await saveProjectTo(destination, content, acquired.record.token);
     if (write !== null && write !== LOCK_LOST && !isSaveRefused(write) && !isSaveFailed(write)) {
       native = write;
       if (superseded(get, snap)) {
         // Another project was opened during the write: the locks are now ITS. Give back the
         // destination's, unless that is the very file now open, and move nothing else.
-        if (useProjectLock.getState().path !== destination) {
-          await lock.provider.release(destination, acquired.record.token ?? "").catch(() => false);
-        }
+        if (useProjectLock.getState().path !== destination) giveBack();
         return sayOk(get, snap, write.path);
       }
       // Success: release the OLD lock — a DIFFERENT path this instance
@@ -203,7 +214,8 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): 
       // lib/openWorkspaceReplace.ts's identical "switching releases the
       // old" rule for the ordinary open path.
       if (lock.path !== null && lock.path !== destination && canRelease(lock.record, lock.instanceId)) {
-        await lock.provider.release(lock.path, lock.record?.token ?? "").catch(() => false);
+        // Not awaited (nor anywhere here): it can take most of a minute. The provider makes a re-take of this path wait.
+        void lock.provider.release(lock.path, lock.record?.token ?? "").catch(() => false);
       }
       useProjectLock.setState({
         status: "held-by-me",
@@ -223,7 +235,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): 
       // instance acquired it) — release the JUST-acquired new lock and
       // leave the OLD lock completely untouched: the user is still
       // working in the prior project, this Save As simply didn't happen.
-      if (!own) await lock.provider.release(destination, acquired.record.token ?? "").catch(() => false);
+      if (!own) giveBack();
       if (isSaveRefused(write)) {
         // The WRITE refused the destination (P1.2 box 4's payload-derived
         // check: a declared source under a spelling neither the pre-check
@@ -318,7 +330,7 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
     );
   }
   const { docEpoch: doc, currentProject: pressed } = get();
-  return saveOnce(doc, () => get().dirtyRevision, async () => {
+  return saveOnce(`${doc} ${pressed?.path ?? ""}`, () => get().dirtyRevision, async () => {
     if (get().docEpoch !== doc) return sayCancelled(get, pressed?.name ?? "the workspace"); // it waited for a save
     const now = get().currentProject; // that save may have named it
     return now === null ? runSaveWorkspaceToFile(get) : quickSaveTo(get, now);
@@ -343,7 +355,6 @@ async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<voi
   if (get().docEpoch !== doc) return sayCancelled(get, project.name);
   const problem = driveProblem(project, drive);
   if (problem?.askWhere) {
-    forgetLockOfGoneFolder(project);
     return askWhereToSave(get, project.name, undefined, drive, problem.msg);
   }
   if (problem) {
@@ -353,6 +364,7 @@ async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<voi
   // A file not ours to overwrite, or one this window holds no lock on, goes to the Save dialog.
   const { needsSaveDialog, path: boundPath } = useProjectLock.getState();
   const access = await (await import("../lib/desktopLockBridge")).projectWriteAccess(project.path);
+  if (get().docEpoch !== doc) return sayCancelled(get, project.name);
   if (!access.writable || (needsSaveDialog && boundPath === project.path)) return askWhereToSave(get, project.name, access.reason, drive);
   // PR I2 (L0.47): quick-save is the ONE write that lands on a KNOWN path
   // with no fresh dialog — the exact write "never permit silent concurrent
@@ -375,7 +387,7 @@ async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<voi
     return;
   }
   if (cachedLock.path === project.path && !cachedLock.canWriteNow()) {
-    const msg = readOnlySaveReason(cachedLock.status);
+    const msg = readOnlySaveReason(cachedLock.status, cachedLock.record === null && !cachedLock.needsSaveDialog);
     fail(get, msg);
     return;
   }
@@ -404,6 +416,9 @@ async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<voi
   const lock = useProjectLock.getState();
   const token = lock.path === project.path ? (lock.record?.token ?? "") : "";
   const result = await saveProjectTo(project.path, content, token, true);
+  // Another file is the project now (an Open, or a Save As while this write ran): its lock and dialogs are not this write's.
+  const wrote = snap;
+  const elsewhere = (): boolean => superseded(get, wrote) || get().currentProject?.path !== project.path;
   if (result === LOCK_LOST) {
     // Drop to read-only honestly (a fresh read reports who, if anyone,
     // holds it now) and STOP — no retry loop, and specifically no fallback
@@ -423,12 +438,12 @@ async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<voi
     // normally, since that IS verified information.
     const current = await lock.provider.read(project.path).catch(() => null);
     const status = current === null ? "held-by-other-live" : classifyLock(current, lock.instanceId, Date.now());
-    if (!superseded(get, snap)) useProjectLock.setState({ status, record: current, needsSaveDialog: true, unverifiableHeartbeats: 0 });
+    if (!elsewhere()) useProjectLock.setState({ status, record: current, needsSaveDialog: true, unverifiableHeartbeats: 0 });
     const msg = "save refused — the project lock was lost (another instance may hold it now)";
     fail(get, msg);
     return;
   }
-  if (isSaveRefused(result) && isNotOurs(result.refused) && !superseded(get, snap)) {
+  if (isSaveRefused(result) && isNotOurs(result.refused) && !elsewhere()) {
     return askWhereToSave(get, project.name, result.refused, drive);
   }
   if (isSaveRefused(result)) {
