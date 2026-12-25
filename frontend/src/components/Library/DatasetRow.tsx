@@ -32,6 +32,7 @@ import { useEffect, useState } from "react";
 import { buildDatasetRowMenu } from "./datasetRowMenu";
 import { requestDatasetRemoval } from "../../lib/datasetRemoval";
 import DatasetRowPreview from "./DatasetRowPreview";
+import RowAddButton from "./RowAddButton";
 import { useRowDragSource, useRowDrop } from "./useRowDrag";
 import { DatasetRowControls, DatasetRowName, DatasetRowTags, OriginSheetChip } from "./DatasetRowParts";
 import { recordWorkbookOpen } from "./libraryOpen";
@@ -265,6 +266,7 @@ export default function DatasetRow({
     <DatasetRowControls dataset={d} stale={stale} onRecalc={() => void recalcNow()} sheetNumber={sheetNumber} onOpenMenu={openMenuAt} treeItem={treeItem} />
   );
   const nameEl = <DatasetRowName {...nameProps} />;
+  const addEl = <RowAddButton ids={() => [d.id]} name={d.name} tabIndex={innerTab} />;
   const folderCaptionEl = folderCaption && (
     <span className="qzk-ds-path" title={`in ${folderCaption}`}>
       {folderCaption}
@@ -300,8 +302,11 @@ export default function DatasetRow({
           <div className="qzk-ds-compact-row">
             {controls}
             {/* Node-type glyph, from the one shared vocabulary (UX-004). */}
-            <span className="qzk-ds-icon" aria-hidden="true" title={LIBRARY_NODE_LABEL.worksheet}>
-              {LIBRARY_NODE_GLYPH.worksheet}
+            <span className="qzk-add-slot">
+              <span className="qzk-ds-icon" aria-hidden="true" title={LIBRARY_NODE_LABEL.worksheet}>
+                {LIBRARY_NODE_GLYPH.worksheet}
+              </span>
+              {addEl}
             </span>
             {nameEl}
             <span className="qzk-ds-compact-meta" title={pendingTitle}>
@@ -329,6 +334,7 @@ export default function DatasetRow({
             </span>
             <span className="qzk-ds-actions">
               <Badge tone="accent">{ch} ch</Badge>
+              {addEl}
               {showReorder && (
                 <>
                   <IconButton

@@ -21,6 +21,7 @@ import { useState } from "react";
 import { plural } from "../../lib/plural";
 
 import FigureHint from "./FigureHint";
+import RowAddButton from "./RowAddButton";
 import { openLibraryNode } from "./libraryOpen";
 import { useRowDragSource, useRowDrop } from "./useRowDrag";
 import { LIBRARY_NODE_GLYPH, LIBRARY_NODE_LABEL } from "./nodeIcons";
@@ -127,8 +128,11 @@ export default function WorkbookRow({ node, depth, expanded, hasChildren, onFocu
       >
         {hasChildren ? (expanded ? "▾" : "▸") : "·"}
       </span>
-      <span className="qzk-workbook-icon" aria-hidden="true" title={LIBRARY_NODE_LABEL.workbook}>
-        {LIBRARY_NODE_GLYPH.workbook}
+      <span className="qzk-add-slot">
+        <span className="qzk-workbook-icon" aria-hidden="true" title={LIBRARY_NODE_LABEL.workbook}>
+          {LIBRARY_NODE_GLYPH.workbook}
+        </span>
+        <RowAddButton ids={(s) => s.datasets.filter((d) => d.workbookId === workbook.id).map((d) => d.id)} name={workbook.name} tabIndex={innerTabIndex(treeItem)} />
       </span>
       {rename != null ? (
         <input

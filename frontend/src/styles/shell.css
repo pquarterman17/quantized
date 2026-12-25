@@ -599,7 +599,9 @@ body {
    accent line at the row's top/bottom edge shows where a dragged dataset (any
    row) or folder (folder headers only) would land. Shared between .qzk-ds and
    .qzk-folder-head so both row kinds read identically mid-drag. */
-.qzk-insert-line { position: fixed; z-index: 60; height: 2px; pointer-events: none; background: var(--accent); }
+/* Thicker than a row's own accent border, with an end knob, so it reads over a selected row too. */
+.qzk-insert-line { position: fixed; z-index: 60; height: 3px; margin-top: -1px; pointer-events: none; background: var(--text); border-radius: 2px; }
+.qzk-insert-line::before { content: ""; position: absolute; left: -4px; top: -3px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--text); background: var(--surface-1); box-sizing: border-box; }
 /* "Out to the top level": no room at rest. */
 .qzk-lib-root-drop { flex: none; margin-top: calc(-1 * var(--pad)); height: 0; overflow: hidden; }
 .qzk-lib-root-drop.active { margin-top: 0; height: auto; padding: 6px; border: 1px dashed var(--accent); border-radius: var(--radius-sm); color: var(--text-dim); font-size: var(--font-size-sm); text-align: center; }
@@ -695,6 +697,14 @@ body {
 .qzk-menu-btn:focus-visible { opacity: 1; }
 .qzk-menu-btn:hover { background-color: var(--surface-3); color: var(--text); }
 .qzk-menu-btn:focus-visible { --focus-ring-offset: -4px; }
+/* The row's "add to current graph" takes the type glyph's place on hover or
+   focus, so nothing moves and nothing else is covered. Always in the
+   accessibility tree; no hit area at rest (a first tap selects the row). */
+.qzk-add-slot { position: relative; flex-shrink: 0; display: inline-flex; justify-content: center; }
+.qzk-add-btn { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); padding: 0; opacity: 0; pointer-events: none; border: none; border-radius: var(--radius-sm); background: var(--surface-3); color: var(--text); font-size: 14px; line-height: 1; cursor: default; }
+:is(.qzk-ds, .qzk-folder-head):is(:hover, :focus, :focus-within) .qzk-add-btn { opacity: 1; pointer-events: auto; }
+.qzk-add-btn[aria-disabled="true"] { color: var(--text-faint); }
+.qzk-ds-actions .qzk-add-btn { position: static; transform: none; opacity: 1; pointer-events: auto; background: transparent; }
 
 /* UX-021: 24x24 CSS px click targets for the Library's small controls, as
    invisible ::after boxes, so nothing looks or lays out differently. The

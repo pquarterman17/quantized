@@ -156,6 +156,7 @@ test.describe("Library row onto the main plot (UX-010) @core", () => {
       return { curves: s.datasets.find((d) => d.id === s.activeId)?.linkedCurves?.length ?? 0, steps: s.history.length };
     });
   const over = async (page: Page, source: string, target: Locator) => {
+    await expect(target).toBeVisible();
     const b = (await target.boundingBox())!;
     await dragOver(page, row(page, source), target, b.height / 2);
   };
@@ -164,7 +165,7 @@ test.describe("Library row onto the main plot (UX-010) @core", () => {
     await load(page);
     await row(page, "dataset-a.csv").dblclick();
     const before = await graph(page);
-    await over(page, "dataset-b.csv", page.locator(".u-over").first());
+    await over(page, "dataset-b.csv", page.locator(".qzk-wl-body[data-graph-drop]"));
     await expect(page.locator(".qzk-graph-drop-add, .dropping-add").first()).toBeVisible();
     await page.mouse.up();
     await expect.poll(async () => (await graph(page)).curves).toBeGreaterThanOrEqual(2);
@@ -189,7 +190,7 @@ test.describe("Library row onto the main plot (UX-010) @core", () => {
   test("on the graph's own data says it is already there", async ({ page }) => {
     await load(page);
     await row(page, "dataset-a.csv").dblclick();
-    await over(page, "dataset-a.csv", page.locator(".u-over").first());
+    await over(page, "dataset-a.csv", page.locator(".qzk-wl-body[data-graph-drop]"));
     await page.mouse.up();
     await expect(page.getByText("That data is already on the graph.")).toBeVisible();
     expect((await graph(page)).curves).toBe(0);

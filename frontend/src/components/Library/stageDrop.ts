@@ -11,12 +11,12 @@ import { idList } from "../../lib/dndIds";
 import { is2DMap } from "../../lib/mapdata";
 import { currentGraphTarget } from "../../lib/addToGraph";
 import { toast } from "../../store/toasts";
-import { useApp } from "../../store/useApp";
+import { stateNow } from "../../store/importNow";
 
 /** Why the view on screen cannot take the dragged datasets, or null. */
 function refusal(panel: Element, ids: readonly string[]): string | null {
   if (panel.querySelector("[data-map-host]")) return "A map view cannot take another dataset — switch to the Plot tab first.";
-  const s = useApp.getState();
+  const s = stateNow();
   const win = s.plotWindows.find((w) => w.id === s.focusedWindowId);
   if (win?.document?.data.mode === "frozen") return "This graph is a frozen snapshot, so data cannot be added to it.";
   const target = currentGraphTarget();
@@ -29,7 +29,7 @@ function refusal(panel: Element, ids: readonly string[]): string | null {
 
 /** The dataset ids in flight (readable during dragover from the store). */
 function draggedIds(): string[] {
-  const s = useApp.getState();
+  const s = stateNow();
   const drag = s.activeDrag;
   if (!drag || drag.kind === "folder" || drag.kind === "column") return [];
   if (drag.ids) return drag.ids;
@@ -82,7 +82,7 @@ function onDrop(e: DragEvent): void {
   const book = dt.getData(WORKBOOK_DND);
   const ids =
     idList(book) ??
-    (book ? useApp.getState().datasets.filter((d) => d.workbookId === book).map((d) => d.id) : [dt.getData(DATASET_DND)]);
+    (book ? stateNow().datasets.filter((d) => d.workbookId === book).map((d) => d.id) : [dt.getData(DATASET_DND)]);
   const why = refusal(panel, ids);
   if (why) return toast(why, "info");
   dropOntoGraph(currentGraphTarget()!, dt);

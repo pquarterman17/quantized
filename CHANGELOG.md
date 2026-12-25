@@ -81,6 +81,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- Each dataset and workbook row in the Library has a **+** (on hover or keyboard focus) that adds it to the current graph, or says why it cannot.
 - Dropping Library rows on the main graph now works in the stacked, polar and statistics views too; a map view or frozen graph says why it cannot take them.
 - **Library rows drag from anywhere in the row**, not only the grip. A line and a label show where the drop will land: reorder folders, workbooks and sheets, move into a folder or out again. Selected datasets drag together, Alt+Up and Alt+Down move the focused row, and each move is one undo step. Clicks and row buttons never start a drag.
 - Editing and moving around a large worksheet is much faster (cell edits about 3-4x faster at 1M rows x 7).
