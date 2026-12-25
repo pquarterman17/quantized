@@ -122,6 +122,7 @@ export const LEGACY_LABELS: Readonly<Record<string, string>> = {
   "right": "Toggle inspector panel Inspector",
   "preferences": "Settings Preferences",
   "quick-convert": "Quick Convert quick convert",
+  "remove-all": "Remove all",
 };
 
 export function withLegacyLabels(actions: Action[]): Action[] {

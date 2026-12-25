@@ -115,7 +115,7 @@ describe("PeaksPanel — Export CSV / Copy and the d column", () => {
     setup({ x_column_long: "Field", x_column_unit: "Oe" });
     render(<PeaksPanel />);
     await screen.findByRole("table", { name: "detected peaks" });
-    fireEvent.click(screen.getByRole("button", { name: /Fit all/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByText(/Poor fit \(RMSE over/);
     const buttons = await screen.findAllByRole("button", { name: "Export CSV" });
     fireEvent.click(buttons[buttons.length - 1]);

@@ -1135,6 +1135,7 @@ describe("derived and report-spec fields (measured against v0.34.0)", () => {
       "PlotView.polar",
       "PlotView.waterfallFill",
       "PlotWindow.pageId",
+      "RecipeVisual.legendFrameXY",
       "RefLine.look",
       "RegionShade.opacity",
       "Shape.look",

@@ -29,15 +29,17 @@ type Placed = { side: "left" | "bottom" | "other"; rotated: boolean } | undefine
 
 /** Where the plot's canvas draws each axis title, relative to the plot area:
  *  recorded fillText calls (e2e/utils/canvasRecorder.ts), since rich titles are
- *  canvas text, not DOM. */
+ *  canvas text, not DOM. No titles while there is no plot yet (first load waits for
+ *  the series): a poll then asks again. */
 async function screenTitles(page: Page, texts: string[]): Promise<Record<string, Placed>> {
   return page.evaluate((want) => {
     type Op = { op: string; text?: string; x?: number; y?: number; rotated?: boolean };
     const canvas = document.querySelector<HTMLCanvasElement>(".qzk-stage canvas");
-    const over = document.querySelector(".qzk-stage .u-over")?.getBoundingClientRect();
-    if (!canvas || !over) return {}; // not drawn yet: a poll asks again
+    const plot = document.querySelector(".qzk-stage .u-over");
+    if (!canvas || !plot) return {};
     const draws = (window as unknown as { __qzDraw: { log: (c: HTMLCanvasElement) => Op[] } }).__qzDraw.log(canvas);
     const c = canvas.getBoundingClientRect();
+    const over = plot.getBoundingClientRect();
     const k = canvas.width / c.width; // device px per CSS px
     const out: Record<string, Placed> = {};
     for (const text of want) {
@@ -188,10 +190,7 @@ test("Exchange X-Y axes refuses an inset, a Y break and a top X axis once exchan
   const history = (await live(page)((s) => s.history.length)) as number;
 
   // The magnifier inset button is disabled while exchanged, and its palette command does nothing.
-  // (the View group is in the toolbar's overflow at this width: Export is pinned on the bar)
-  await page.getByRole("button", { name: "Toolbar options" }).click();
-  await expect(page.getByRole("menuitemcheckbox", { name: /Magnifier inset/i })).toHaveAttribute("aria-disabled", "true");
-  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: /Magnifier inset/i }).first()).toBeDisabled();
   await runPaletteCommand(page, "Magnifier inset").catch(() => undefined);
   await page.keyboard.press("Escape");
   // The setters (what the Axis dialog, the Inspector and macros call) refuse before committing.

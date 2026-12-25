@@ -84,14 +84,14 @@ export default function PrefsPlotPane() {
           onChange={(v) => plotPerfPrefsSlot.save({ decimateDensePlots: v })}
         />
       </PrefRow>
-      <PrefRow label="Toolbar group labels" hint="the small captions above the plot toolbar's button groups">
+      <PrefRow label="Toolbar group labels" hint="the small captions above the plot toolbar's button groups; classic layout and separate windows only">
         <Switch
           aria-label="Toolbar group labels"
           checked={showGroupLabels}
           onChange={(v) => toolbarPrefsSlot.save({ ...toolbarPrefs, showGroupLabels: v })}
         />
       </PrefRow>
-      <PrefRow label="Toolbar button labels" hint="a short text name beside each icon in the plot toolbar; off keeps the icon-only toolbar">
+      <PrefRow label="Toolbar button labels" hint="a short text name beside each icon in the plot toolbar; off keeps the icon-only toolbar. Classic layout and separate windows only">
         <Switch
           aria-label="Toolbar button labels"
           checked={Boolean(toolbarPrefs.showButtonLabels)}

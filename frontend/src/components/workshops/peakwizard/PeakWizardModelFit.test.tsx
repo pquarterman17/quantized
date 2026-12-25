@@ -182,7 +182,7 @@ describe("Peak analyzer — model engine setup (step 3)", () => {
     await fitWith(modelFitResponse());
     await waitFor(() => expect(screen.getByLabelText("fit metrics")).toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: "Start from fit" }));
-    expect(screen.getByText(/cannot be\s+integrated or reported until you Re-fit/)).toBeInTheDocument();
+    expect(screen.getByText(/cannot be\s+integrated or reported until you Refit/)).toBeInTheDocument();
     expect(useApp.getState().fitOverlay).toBeNull();
     step("Report");
     expect(screen.getByText(/re-fit in step 4 before integrating or reporting/)).toBeInTheDocument();
@@ -354,7 +354,7 @@ describe("Peak analyzer — model fit results (step 4)", () => {
     const curve = useApp.getState().fitOverlay;
     const bg = useApp.getState().baselineOverlay; // the FITTED background, tagged with its fit
     if (bg) expect(bg.fitOf).toBe(curve);
-    fireEvent.click(screen.getByTitle("Close"));
+    fireEvent.click(screen.getByTitle("Close (Esc)"));
     expect(useApp.getState().baselineOverlay).toBe(bg);
     expect(useApp.getState().peakWizardOpen).toBe(false);
     expect(useApp.getState().fitOverlay).toBe(curve);
@@ -371,7 +371,7 @@ describe("Peak analyzer — model fit results (step 4)", () => {
     const curve = useApp.getState().fitOverlay;
     const bg = useApp.getState().baselineOverlay;
     expect(bg?.fitOf).toBe(curve);
-    fireEvent.click(screen.getByTitle("Close"));
+    fireEvent.click(screen.getByTitle("Close (Esc)"));
     cleanup();
     useApp.setState({ peakWizardOpen: true });
     render(<PeakWizardPanel />);

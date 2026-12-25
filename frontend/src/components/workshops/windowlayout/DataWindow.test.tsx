@@ -18,6 +18,7 @@ import { useCommands } from "../../../store/commands";
 import { useApp } from "../../../store/useApp";
 import { WindowLayoutPref } from "../../overlays/WindowLayoutPref";
 import { setDataChoice } from "./dataWindowChoice";
+import { bar, layoutChecked, pickInWindow, pickLayout } from "../../ActionBar/barTestkit";
 import LayoutHost from "./LayoutHost";
 
 vi.mock("../../Stage/PlotStage", () => ({ default: () => <div data-testid="plot-stage" /> }));
@@ -196,17 +197,23 @@ describe("a multi-dataset plot (D14)", () => {
   });
 });
 
+/** A real press: the pointer goes down first, which gives Data the Action bar. */
+const pressCell = (frame: HTMLElement, text: string) => {
+  fireEvent.pointerDown(within(frame).getByText(text));
+  fireEvent.click(within(frame).getByText(text));
+};
+
 describe("selection is linked both ways with the graph", () => {
   it("a row picked in the Data window is the graph's selection, and a graph selection shows on the rows", async () => {
     render(<LayoutHost />);
     const frame = dataFrame();
     await showsColumn("FieldOne");
-    expect(within(frame).getByText(/Linked to plot/)).toBeTruthy();
-    fireEvent.click(within(frame).getByText("2"));
+    expect(within(frame).getByTestId("data-linked")).toBeTruthy();
+    pressCell(frame, "2");
     expect(s().selection).toEqual({ datasetId: "d1", rows: [1] });
     // The plot's brush writes the same store selection (PlotSelectionLayer).
     act(() => s().setRowSelection([0, 2]));
-    expect(within(frame).getByText("2 selected")).toBeTruthy();
+    expect(within(bar()).getByRole("button", { name: "Selected rows (2)" })).toBeTruthy();
   });
 
   it("a window pinned to the graph's own dataset is not linked either (only following the graph links)", async () => {
@@ -214,9 +221,9 @@ describe("selection is linked both ways with the graph", () => {
     render(<LayoutHost />);
     const frame = dataFrame();
     await showsColumn("FieldOne");
-    expect(within(frame).queryByText(/Linked to plot/)).toBeNull();
-    fireEvent.click(within(frame).getByText("2"));
-    expect(within(frame).getByText("1 selected")).toBeTruthy();
+    expect(within(frame).queryByTestId("data-linked")).toBeNull();
+    pressCell(frame, "2");
+    expect(within(bar()).getByRole("button", { name: "Selected rows (1)" })).toBeTruthy();
     expect(s().selection).toBeNull();
     expect(s().worksheetSelections["layout-data"]).toBeTruthy();
   });
@@ -226,9 +233,9 @@ describe("selection is linked both ways with the graph", () => {
     render(<LayoutHost />);
     const frame = dataFrame();
     await showsColumn("MomentTwo");
-    expect(within(frame).queryByText(/Linked to plot/)).toBeNull();
-    fireEvent.click(within(frame).getByText("2"));
-    expect(within(frame).getByText("1 selected")).toBeTruthy();
+    expect(within(frame).queryByTestId("data-linked")).toBeNull();
+    pressCell(frame, "2");
+    expect(within(bar()).getByRole("button", { name: "Selected rows (1)" })).toBeTruthy();
     expect(s().selection).toBeNull();
   });
 });
@@ -238,7 +245,7 @@ describe("Plot | Data side by side", () => {
     seed(false);
     render(<LayoutHost />);
     expect(screen.queryByRole("region", { name: "Data" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Plot | Data side by side" }));
+    pickLayout("Plot | Data side by side");
     const centre = document.querySelector('[data-slot="centre"]') as HTMLElement;
     expect(within(centre).getAllByRole("region").map((r) => r.getAttribute("data-wl-window"))).toEqual(["plot:w1", "data"]);
     expect(L().centre).toBe("row");
@@ -277,13 +284,12 @@ describe("Plot | Data side by side", () => {
     expect(L().placements.data?.open).not.toBe(true);
   });
 
-  it("the Data toolbar toggle closes and reopens the window where it was", () => {
+  it("Layout > Data window closes and reopens the window where it was", () => {
     render(<LayoutHost />);
-    const toggle = screen.getByRole("button", { name: "Data" });
-    expect(toggle.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(toggle);
+    expect(layoutChecked("Data window")).toBe(true);
+    pickLayout("Data window");
     expect(L().placements.data).toMatchObject({ open: false, slot: "right" });
-    fireEvent.click(screen.getByRole("button", { name: "Data" }));
+    pickLayout("Data window");
     expect(L().placements.data).toMatchObject({ open: true, slot: "right" });
   });
 });
@@ -307,7 +313,7 @@ describe("a pinned Data window whose dataset is removed fails closed", () => {
 describe("a floating Data window", () => {
   it("floats as a tool window with the same title-bar source and pin", async () => {
     render(<LayoutHost />);
-    fireEvent.click(within(dataFrame()).getByRole("button", { name: "Dock right" }));
+    pickInWindow(dataFrame(), "Float");
     expect(L().placements.data!.slot).toBeNull();
     const floating = await screen.findByRole("dialog", { name: "Data" });
     expect(floating.getAttribute("data-tool-window")).toBe("data");
@@ -315,8 +321,8 @@ describe("a floating Data window", () => {
     expect(within(floating).getByRole("button", { name: /^Pin the Data panel/  })).toBeTruthy();
     await showsColumn("FieldOne", () => floating);
     // Floated together, Data does not land on top of Style.
-    fireEvent.click(screen.getByRole("button", { name: "Format" })); // opens Style (docked right)
-    fireEvent.click(screen.getByRole("button", { name: "Float all" }));
+    pickLayout("Format window"); // opens Style (docked right)
+    pickLayout("Float all");
     const style = await screen.findByRole("dialog", { name: "Format" });
     expect(floating.style.left).not.toBe(style.style.left);
   });

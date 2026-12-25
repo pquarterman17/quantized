@@ -11,6 +11,7 @@
 
 import { useMemo, useSyncExternalStore } from "react";
 
+import { useInBar } from "../../lib/barPlacement";
 import { polarLegendRows } from "../../lib/polarLegend";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import { getPolarMapMode, setPolarMapMode, subscribePolarMapMode } from "../../lib/polarMapMode";
@@ -45,6 +46,7 @@ export default function PolarStage() {
   const showLegend = useApp((s) => s.showLegend);
   // The plain polar plot's legend: one box, as the X-Y plot's, over the same rows the export lists (`lib/polarLegend`).
   const legend = showLegend && !own && !mapMode ? polarLegendRows(active, yKeys, seriesStyles) : null;
+  const inBar = useInBar(); // View as is the way back there
   const { inkColor, isDark } = resolvePlotBg();
 
   return (
@@ -103,9 +105,9 @@ export default function PolarStage() {
         <button aria-label={smith ? "Smith options" : radar ? "Radar options" : "Polar options"} className="qzk-tool-btn" disabled={mapMode && !own} title={smith ? "Input columns, Z0, grid and point labels (or double-click the chart)" : radar ? "Direction, first spoke, scale, rings and spoke names (or double-click the chart)" : mapMode ? "The polar map has no options here" : "Direction, zero, steps and radius range (or double-click the graph)"} onClick={() => openFigureDialog(smith ? { kind: "smith" } : radar ? { kind: "radar" } : { kind: "polar", part: "angle" })}>
           ⚙
         </button>
-        <button aria-label="Cartesian plot" className="qzk-tool-btn active" title="Back to a cartesian plot" onClick={() => { setPolarMapMode(false); setPolarMode(false); }}>
+        {!inBar && <button aria-label="Cartesian plot" className="qzk-tool-btn active" title="Back to a cartesian plot" onClick={() => { setPolarMapMode(false); setPolarMode(false); }}>
           ✺
-        </button>
+        </button>}
       </div>
       {legend && <PlotLegend {...legend} isDarkBg={isDark} inkColor={inkColor} polar />}
       <PlotRowRangeChip alt />

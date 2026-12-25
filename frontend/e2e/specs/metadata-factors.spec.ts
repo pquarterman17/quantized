@@ -72,7 +72,7 @@ test.describe("Metadata → factors (P2.5)", () => {
     await row("sample-s2.dat").click({ modifiers: ["Control"] });
     await expect.poll(async () => (await state(page)).selectedIds.length).toBe(2);
     await row("sample-s1.dat").click({ button: "right" });
-    await clickMenuPath(page, "Derive and combine", "Metadata → factors…");
+    await clickMenuPath(page, "Metadata → factors…"); // a multi-selection has its own flat bulk menu
 
     const panel = page.locator(".qzk-win").filter({ hasText: "Metadata to factors" });
     await expect(panel).toBeVisible();
@@ -89,7 +89,7 @@ test.describe("Metadata → factors (P2.5)", () => {
 
     // ── Merge the two, with the source column ──
     await row("sample-s1.dat").click({ button: "right" });
-    await clickMenuPath(page, "2 selected", "Merge 2 selected");
+    await clickMenuPath(page, "Merge 2 selected");
     const reshape = page.locator(".qzk-win").filter({ hasText: "Reshape & combine" });
     await expect(reshape).toBeVisible();
     await reshape.getByRole("checkbox", { name: /naming each row's source dataset/ }).check();

@@ -55,6 +55,11 @@ export const LAYOUT_TOOLS: Readonly<Record<string, readonly string[]>> = {
   // The reflectometry workspace (a wide window, opened by the stage-tab adapter; store/reflWsWindow): no Analyze command opens it by id.
   // Like origin-review its window is session-only: an older release drops the unknown `tool:` placement with the usual warning.
   "refl-workspace": [],
+  // The open result and the open report (GUI redesign 4.5): tabs of the dock beside the plot, not floating
+  // windows. Opened from the Library, the Results log or a finished analysis, never by an Analyze command,
+  // and session-only like the two above.
+  "analysis-result": [],
+  report: [],
 };
 
 /** Every layout tool id (the saved-layout sanitizer's `toolIds`). */

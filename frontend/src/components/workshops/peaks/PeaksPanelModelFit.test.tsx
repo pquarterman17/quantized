@@ -139,7 +139,7 @@ describe("PeaksPanel — a published model-fit table", () => {
       xKey: null, recipe: null, baseline: "none", bgAtCenter: [0.5, 0.5], fingerprint: peakDataFingerprint(DS),
     }, null);
     show({ ...DS, peakTable: table });
-    const fitAll = await screen.findByRole("button", { name: "Fit all together" });
+    const fitAll = await screen.findByRole("button", { name: "Fit peaks" });
     await waitFor(() => expect(fitAll).toBeEnabled());
 
     vi.mocked(askConfirm).mockResolvedValueOnce(false);
@@ -171,7 +171,7 @@ describe("PeaksPanel — a published model-fit table", () => {
         constrain: false, wavelengthA: null, fingerprint: peakDataFingerprint(DS) },
     );
     show({ ...DS, peakTable: legacy });
-    const fitAll = await screen.findByRole("button", { name: "Fit all together" });
+    const fitAll = await screen.findByRole("button", { name: "Fit peaks" });
     await waitFor(() => expect(fitAll).toBeEnabled());
     fireEvent.click(fitAll);
     await waitFor(() => expect(useApp.getState().datasets[0].peakTable).not.toBe(legacy));

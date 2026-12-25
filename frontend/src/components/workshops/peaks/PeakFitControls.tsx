@@ -1,11 +1,10 @@
-// Peaks workshop — fit controls sub-component. Picks the model + background
-// degree + linked-width mode + center constraint, then runs either a
-// simultaneous fit (all peaks share one background) or independent per-peak
-// fits. Owns only its own form state; the actual fit lives in usePeaks.
+// Peaks workshop — fit settings: model, background degree, linked-width mode
+// and center constraint. The footer runs the fit (all peaks sharing one
+// background, or each on its own); the actual fit lives in usePeaks.
 
 import { Checkbox } from "../../primitives/Checkbox";
 import { NumberField } from "../../primitives/NumberField";
-import { Button, Select } from "../../primitives";
+import { Select } from "../../primitives";
 import { usePeakComponentsPref } from "../../../store/peakComponentsPref";
 import { usePeakWeightPref } from "../../../store/peakWeightPref";
 import { usePeakBgPref } from "../../../store/peakBgPref";
@@ -26,16 +25,12 @@ const LINK_OPTIONS = [
 ];
 
 interface Props {
-  disabled: boolean;
-  fitting: boolean;
   /** The fit controls' state lives in the panel so a preset can load it. */
   opts: PeakFitOptions;
   onOpts: (opts: PeakFitOptions) => void;
-  onFitTogether: (opts: PeakFitOptions) => void;
-  onFitEach: (opts: PeakFitOptions) => void;
 }
 
-export default function PeakFitControls({ disabled, fitting, opts, onOpts, onFitTogether, onFitEach }: Props) {
+export default function PeakFitControls({ opts, onOpts }: Props) {
   const { model, bgDegree, linkMode, constrain } = opts;
   const setModel = (m: string) => onOpts({ ...opts, model: m });
   const setBgDegree = (n: number) => onOpts({ ...opts, bgDegree: n });
@@ -69,7 +64,7 @@ export default function PeakFitControls({ disabled, fitting, opts, onOpts, onFit
           onChange={(e) => setModel(e.target.value)}
         />
       </div>
-      <div style={{ ...row, justifyContent: "flex-start" }} title="Fit all together tries background degrees 1 to 6 and keeps the lowest one that still cuts the misfit by at least 5 % per degree, then shows it; unticked, the degree typed below is used as typed.">
+      <div style={{ ...row, justifyContent: "flex-start" }} title="Fit peaks tries background degrees 1 to 6 and keeps the lowest one that still cuts the misfit by at least 5 % per degree, then shows it; unticked, the degree typed below is used as typed.">
         <Checkbox checked={bgAuto} onChange={setBgAuto}>
           <span style={label}>Choose background degree from the data</span>
         </Checkbox>
@@ -80,7 +75,7 @@ export default function PeakFitControls({ disabled, fitting, opts, onOpts, onFit
           value={bgAuto ? "" : bgDegree}
           placeholder="auto"
           disabled={bgAuto}
-          title={bgAuto ? "Chosen from the data by Fit all together; untick the option above to type one." : "The polynomial degree of the background under the peaks."}
+          title={bgAuto ? "Chosen from the data by Fit peaks; untick the option above to type one." : "The polynomial degree of the background under the peaks."}
           width={56}
           type="number"
           min={0}
@@ -106,7 +101,7 @@ export default function PeakFitControls({ disabled, fitting, opts, onOpts, onFit
       </div>
       <div
         style={{ ...row, justifyContent: "flex-start" }}
-        title="Fit all together weights each point by 1/√counts (Poisson) so weak peaks on a scan spanning decades count as much as strong ones; off weights every point equally, and Fit each is not affected."
+        title="Fit peaks weights each point by 1/√counts (Poisson) so weak peaks on a scan spanning decades count as much as strong ones; off weights every point equally, and Fit each is not affected."
       >
         <Checkbox checked={weighted} onChange={setWeighted}>
           <span style={label}>Weight by counting statistics</span>
@@ -116,24 +111,6 @@ export default function PeakFitControls({ disabled, fitting, opts, onOpts, onFit
         <Checkbox checked={showParts} onChange={setShowParts}>
           <span style={label}>Show peak components</span>
         </Checkbox>
-      </div>
-      <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={disabled || fitting}
-          onClick={() => onFitTogether(opts)}
-        >
-          {fitting ? "Fitting…" : "Fit all together"}
-        </Button>
-        <Button
-          variant="default"
-          size="sm"
-          disabled={disabled || fitting}
-          onClick={() => onFitEach(opts)}
-        >
-          Fit each
-        </Button>
       </div>
     </div>
   );

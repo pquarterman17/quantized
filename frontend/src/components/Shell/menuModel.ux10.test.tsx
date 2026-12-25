@@ -86,7 +86,7 @@ describe("UX10-B menu model", () => {
     expectOff("Undo");
     expectOff("Redo");
     expectOff("Save figure");
-    expectOff("Remove all…");
+    expectOff("Delete all…");
     expectOff("Arrow");
     expectOff("Table…");
     expectOff("Merge selected datasets…");

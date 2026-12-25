@@ -28,6 +28,7 @@ export async function chooseRadiation(page: Page, radiation: "X-ray" | "Neutron"
 /** Open every data set card that is closed, so its cross sections are on the page. */
 export async function openDataSets(page: Page): Promise<void> {
   await selectTab(page, "Data");
+  await expect(page.getByTestId("ws-data-set").first()).toBeVisible(); // a count read before the cards are there says "none closed"
   const closed = page.getByRole("button", { name: /^Open / });
   while ((await closed.count()) > 0) await closed.first().click();
 }
@@ -84,7 +85,7 @@ export interface FitCapture {
 /** Run the fit and hand back what was sent and what the engine answered (its own free count, objective and values). */
 export async function runCaptured(page: Page): Promise<FitCapture> {
   let request: FitCapture["request"] = [];
-  let result: { n_free: number; reduced_chi2: number; parameters: { name: string; value: number; stderr: number | null }[] } | null = null;
+  let result = null as { n_free: number; reduced_chi2: number; parameters: { name: string; value: number; stderr: number | null }[] } | null;
   const onReq = (r: { url(): string; method(): string; postData(): string | null }): void => {
     if (r.method() === "POST" && r.url().endsWith("/api/reflectivity/fit/job")) request = (JSON.parse(r.postData() ?? "{}") as { parameters: FitCapture["request"] }).parameters;
   };

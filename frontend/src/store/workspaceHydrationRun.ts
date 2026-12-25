@@ -6,6 +6,7 @@
 // commands/fileCommandsLazy.ts) hold back for the bodies through
 // store/moreActionsReady.ts. store/moreActionsLazy.ts is the eager proxy;
 // store/workspaceHydration.ts keeps the interface, the doc comments and `docEpoch`.
+import { queueToolRestore } from "./toolRestore";
 import { bookDefaultHiddenChannels, defaultErrKeys } from "../lib/errorbars";
 import { migrateGroupsToFolders } from "../lib/foldertreeMigrate";
 import { sanitizeVisibleDetailsColumns } from "../lib/libraryDetailsColumnsSanitize";
@@ -97,6 +98,8 @@ export function createWorkspaceHydrationRun(set: SliceSet, get: SliceGet): Works
         const restoredView = restoredHasPlot
           ? hydrateView(plotWindows.find((w) => w.id === focusedWindowId)!.view)
           : null;
+        // The layout's open tool windows come back once the layout host draws it.
+        queueToolRestore(skipLayout ? {} : (ws.windowLayout?.placements ?? {}));
         return {
           docEpoch: ++epochSeq,
           datasets,

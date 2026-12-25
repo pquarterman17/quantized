@@ -5,6 +5,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { pickLayout } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -41,11 +42,11 @@ const STATES: Record<string, Setup> = {
   "one plot": async () => undefined,
   "two plots tiled": async (page) => {
     await runPaletteCommand(page, "New Graph Window");
-    await page.getByRole("button", { name: "Tile all" }).click();
+    await pickLayout(page, "Tile all");
   },
   "two plots side by side, Style closed": async (page) => {
     await runPaletteCommand(page, "New Graph Window");
-    await page.getByRole("button", { name: "Tile all" }).click();
+    await pickLayout(page, "Tile all");
     await page.getByTitle(/^Close/).last().click().catch(() => undefined);
   },
 };

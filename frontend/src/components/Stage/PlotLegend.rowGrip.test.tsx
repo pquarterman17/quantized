@@ -3,11 +3,12 @@
 // with no travel stays a click, and a live legend keeps its rows for channel drag-and-drop.
 
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PlotSeriesSpec } from "../../lib/plotdata";
 import { useApp } from "../../store/useApp";
 import PlotLegend from "./PlotLegend";
+import { preloadLegendMove } from "../../lib/legendMoveLoader";
 
 const series: PlotSeriesSpec[] = [
   { label: "Alpha", unit: "" },
@@ -36,6 +37,8 @@ function setup() {
   vi.spyOn(box, "getBoundingClientRect").mockReturnValue(rect(40, 30, 60, 40));
   return screen.getByText("Alpha");
 }
+
+beforeAll(async () => void (await preloadLegendMove())); // the legend fetches its box move when it mounts
 
 describe("a static legend moves from a row's text", () => {
   it("a drag that starts on a label moves the box by the pointer's travel and is one undo step", async () => {

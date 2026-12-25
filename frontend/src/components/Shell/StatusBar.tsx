@@ -1,12 +1,13 @@
-// Status bar: backend connection dot + status copy + pending-op indicator +
-// autosave health + active dataset + count.
+// Status bar. Left: connection dot, the last message, the last edit with its Undo, running work with Cancel. Then the
+// cursor's x and y. Right, never pushed off: autosave health, selection statistics, the dataset, the counts and the
+// notifications list. (What to do with excluded rows is a View setting: its command is `toggle-excluded-rows`.)
 
 import { useEffect } from "react";
 import { plural } from "../../lib/plural";
 
 import { StatusDot } from "../primitives";
-import ExcludedRowsToggle from "./ExcludedRowsToggle";
 import { useConnection } from "../../lib/lifecycle";
+import { lazyRegion } from "../../lib/lazyRegion";
 import { isAutosaveSizeError } from "../../lib/autosaveSizeFlag";
 import { useAutosaveStatus } from "../../store/autosaveStatus";
 import { useVisiblePendingOps } from "../../store/useVisiblePendingOps";
@@ -28,6 +29,8 @@ function savedAtLabel(savedAt: number | null): string {
  *  points hidden" stayed up after the plot changed). Errors stay until replaced. */
 const STATUS_TTL_MS = 15_000;
 
+export const StatusPart = lazyRegion(() => import("./StatusParts"), "Status bar control");
+
 export default function StatusBar() {
   const status = useApp((s) => s.status);
   const statusDanger = useApp((s) => s.statusDanger);
@@ -37,6 +40,7 @@ export default function StatusBar() {
   const stale = useConnection((s) => s.stale);
   const offline = useOfflineLabel(connected);
   const count = useApp((s) => s.datasets.length);
+  const graphs = useApp((s) => (s.datasets.length ? s.plotWindows.filter((w) => w.kind === "plot").length : 0));
   const active = useShownDataset(); // the dataset the Stage shows (worksheet tab: worksheetId)
   const health = useAutosaveStatus((s) => s.health);
   const visibleOps = useVisiblePendingOps();
@@ -62,6 +66,7 @@ export default function StatusBar() {
           {status}
         </span>
       </span>
+      <StatusPart part="last" />
       {/* P3.4 slice 2: the in-flight signal the 2026-07-26 audit's #2 gap
           named ("every command-palette export runs untracked") — an async
           command now shows here for as long as it runs, past the age-gate,
@@ -142,6 +147,7 @@ export default function StatusBar() {
         )}
       </span>
       <span className="qzk-spacer" style={{ flex: 1 }} />
+      <StatusPart part="cursor" />
       {/* MAIN #32: autosave health. A FAILING save stays visible until the next
           success — the pre-#32 warning was a status line that scrolled away,
           which is how a user ends up trusting an autosave that stopped working.
@@ -194,7 +200,6 @@ export default function StatusBar() {
           {selStats}
         </span>
       )}
-      <ExcludedRowsToggle />
       {active && (
         // A long name truncates (UX-017); its counts and the message keep their room.
         <span className="qzk-status-dataset" style={{ color: "var(--text-dim)" }} title={active.name}>
@@ -202,9 +207,11 @@ export default function StatusBar() {
           <span>{` · ${active.data.time.length} pts · ${active.data.labels.length} ch`}</span>
         </span>
       )}
-      <span>
+      <span className="qzk-status-count">
         {count} dataset{plural(count)}
+        {graphs > 0 && ` · ${graphs} graph${plural(graphs)}`}
       </span>
+      <StatusPart part="notes" />
     </footer>
   );
 }

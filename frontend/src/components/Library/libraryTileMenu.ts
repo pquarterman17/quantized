@@ -56,7 +56,7 @@ export interface TileMenuHooks {
 /** The default (Tiles) rename prompt: a modal name field committing through
  *  the shared `renameLibraryNode` dispatcher. `hooks.rename`, when supplied,
  *  replaces this prompt — never the dispatcher. */
-function renamePrompt(node: LibraryNode, hooks: TileMenuHooks): () => void {
+export function renamePrompt(node: LibraryNode, hooks: TileMenuHooks): () => void {
   const override = hooks.rename;
   if (override) return () => override(node);
   return () => {
@@ -111,7 +111,7 @@ export function buildLibraryTileMenu(node: LibraryNode, hooks: TileMenuHooks): C
     // A derived disclosure group: nothing to rename/move/delete. Its only
     // command is the Tiles navigation into it.
     const browse = hooks.browse;
-    return [{ label: "Browse", run: () => browse?.(node), disabled: browse == null, title: browse == null ? "available in Tiles view" : undefined }];
+    return browse ? [{ label: "Browse", run: () => browse(node) }] : [];
   }
   if (node.kind === "workbook") {
     const browse = hooks.browse;

@@ -204,10 +204,10 @@ test("a toast raised while a dialog is open is announced: not inert, and in the 
   await requestRemoveActive(page);
   await waitForDatasetCount(page, 0);
 
-  const toastMsg = page.locator(".qzk-toast", { hasText: "removed 1 dataset" });
+  const toastMsg = page.locator(".qzk-toast", { hasText: "Deleted linear-ramp.csv" });
   await expect(toastMsg).toBeVisible();
   expect(await inertAncestor(toastMsg)).toBe(false);
-  await expectInAxTree(page, /removed 1 dataset/, undefined, true);
+  await expectInAxTree(page, /Deleted linear-ramp.csv/, undefined, true);
   // ...while the background around it really is inert.
   expect(await inertAncestor(page.locator(".qzk-library"))).toBe(true);
   await expectInAxTree(page, /^Tiles$/, "button", false);
@@ -277,17 +277,17 @@ test("a confirmation asked over Preferences paints on top and is the active moda
   // outside a key event, still asks OVER Preferences.
   await requestRemoveActive(page);
 
-  const ask = page.getByRole("dialog", { name: "Remove 1 dataset?" });
+  const ask = page.getByRole("dialog", { name: 'Delete "linear-ramp.csv"?' });
   await expect(ask).toBeVisible();
   expect(await dialogStates(page)).toEqual([
     { name: "Preferences", inert: true },
-    { name: "Remove 1 dataset?", inert: false },
+    { name: 'Delete "linear-ramp.csv"?', inert: false },
   ]);
   // Painted on top: its own centre hits it (it used to render UNDER
   // Preferences, which covered it completely).
   const abox = (await ask.boundingBox())!;
   const onTop = await paintedOnTopAt(page, abox.x + abox.width / 2, abox.y + 20);
-  expect(onTop).toBe("Remove 1 dataset?");
+  expect(onTop).toBe('Delete "linear-ramp.csv"?');
 
   await ask.getByRole("button", { name: "Cancel" }).click();
   await expect(ask).toHaveCount(0);

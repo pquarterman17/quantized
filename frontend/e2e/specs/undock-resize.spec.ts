@@ -5,6 +5,7 @@
 
 import { expect, type Page, test } from "@playwright/test";
 
+import { pickInWindow, pickLayout } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -19,10 +20,10 @@ async function floatData(page: Page) {
   await page.locator("[data-ds-id]").first().click();
   await page.evaluate(() => (window as unknown as Qz).__qz.useApp.getState().setPref("layoutMode", "windows"));
   await expect(page.locator(".qzk-wl-desk")).toBeVisible();
-  await page.locator('[data-wl-toggle="data"]').click();
+  await pickLayout(page, "Data window");
   const docked = page.locator('[data-wl-window="data"]');
-  // Wide screens open it docked (undock with the pressed dock button); narrow ones float it already.
-  if (await docked.count()) await docked.locator('button[aria-pressed="true"]').click();
+  // Wide screens open it docked (undock it from its window menu); narrow ones float it already.
+  if (await docked.count()) await pickInWindow(docked, "Float");
   const win = page.locator('[data-tool-window="data"]');
   await expect(win).toBeVisible();
   return win;
@@ -92,7 +93,7 @@ for (const size of [
       expect(r.w).toBeGreaterThanOrEqual(200);
       expect(r.h).toBeGreaterThanOrEqual(120);
       // At the floor the title bar is whole (Close and the collapse chevron inside the frame) and the body scrolls.
-      for (const name of ["Close Data", "Move Data to its own window", "Collapse"]) {
+      for (const name of ["Close Data", "Data window menu", "Collapse"]) {
         const btn = win.getByRole("button", { name, exact: true });
         if (await btn.count()) expect((await btn.boundingBox())!.x + (await btn.boundingBox())!.width, name).toBeLessThanOrEqual(r.x + r.w);
       }
@@ -110,9 +111,9 @@ for (const size of [
       await drag(page, win, "se", 80, 40);
       await drag(page, win, "w", -40, 0);
       const set = await rect(win);
-      await page.locator('[data-wl-toggle="data"]').click();
+      await pickLayout(page, "Data window");
       await expect(win).toHaveCount(0);
-      await page.locator('[data-wl-toggle="data"]').click();
+      await pickLayout(page, "Data window");
       await expect(win).toBeVisible();
       expect(await rect(win)).toEqual(set);
       await page.reload();

@@ -70,6 +70,7 @@ import { createPortal } from "react-dom";
 import type { Composition } from "../../lib/composition";
 import { breakPanelsOf, facetPanelsOf, spatialPanelsOf } from "../../lib/composition";
 import { plainTextStyles } from "../../lib/facetTextRefusal";
+import { useInBar } from "../../lib/barPlacement";
 import { usePublishDockClearance } from "./useDockClearance";
 import FacetRefusalNote, { facetGridRefusal, NOTE_STRIP, withNoteStrip, withTitleBand } from "./FacetRefusalNote";
 import { runExportSpatialPageCommand } from "../../lib/exportPageCommand";
@@ -110,6 +111,7 @@ const PageTextLayer = lazyRegion(() => import("./PageTextLayer"), "Page labels")
 const PanelArrangeLayer = lazyRegion(() => import("./PanelArrangeLayer"), "Arrange panels");
 const StatPanelCell = lazyRegion(() => import("./StatPanelCell"), "Statistics panel");
 const PanelLayers = lazyRegion(() => import("./PanelLayers"), "Layers");
+const AxisGestures = lazyRegion(() => import("./AxisGestures"), "Axis gestures");
 const PanelRangeNotice = lazyRegion(() => import("./PanelRangeNotice"), "Plot"); // a fixed axis range with no point inside it, for the whole view
 
 export interface MultiPanelStageProps {
@@ -124,6 +126,7 @@ export interface MultiPanelStageProps {
 
 export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
   const dockRef = useRef<HTMLDivElement>(null);
+  const inBar = useInBar(); // View as and Layout carry these there
   usePublishDockClearance(dockRef); // the plot title starts below the floating toolbar, not under it
   const setStackMode = useApp((s) => s.setStackMode);
   const active = useActiveDataset();
@@ -277,6 +280,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
           )
         : null}
       <FacetRefusalNote note={textNote} />
+      <AxisGestures plots={plots} mode={spatialPanels ? "spatial" : facetGrid ? "facet" : isBreak ? "break" : "stack"} panelKeys={(spatialPanels ?? []).flatMap((p, i) => (datasets.some((d) => d.id === p.datasetId) ? [panelRangeKey(p, i)] : []))} />
       {!encodedFacets && <PanelRangeNotice composition={spatialWin?.composition ?? drawn} stack={stackPayload?.payload ?? null} stackChannels={stackPayload?.channels ?? []} spatialPanels={spatialPanels ? labelled : null} spatialPayloads={spatialPayloads} defaultTrace={defaultTrace} />}
       <PanelLayers plots={plots} composition={spatialWin?.composition ?? drawn} facetCount={encodedFacets?.panels.length} onNote={setLayerNote} />
       {spatialWin && <PanelRowChips windows={spatialWin.windows} lifted={!!rowRange} panelSheet={(i) => datasets.find((d) => d.id === spatialPanels?.[i]?.datasetId)} />}
@@ -300,7 +304,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
             ),
           )
         : null}
-      <div ref={dockRef} className="qzk-glass qzk-float-tools">
+      {!inBar && <div ref={dockRef} className="qzk-glass qzk-float-tools">
         <button
           aria-label="Single plot"
           className="qzk-tool-btn active"
@@ -373,7 +377,7 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
             )}
           </>
         )}
-      </div>
+      </div>}
       {tool === "cursor" && readout && (
         <div className="qzk-glass qzk-readout">
           <div style={{ color: "var(--text-dim)" }}>x = {readout.x.toPrecision(5)}</div>

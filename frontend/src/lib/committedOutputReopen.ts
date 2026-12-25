@@ -93,7 +93,7 @@ const REOPEN_FROM_VERSION: Readonly<Record<string, number>> = {
 /** Producers whose METHOD changed at a producer version. An older result still reopens with the settings it recorded
  *  (a setting added since reads as the value it was really computed with), but computing again can give a different
  *  number than the one saved, and the reopened tool says so. */
-const METHOD_CHANGED: Readonly<Record<string, { before: number; note: string }>> = {
+const METHOD_CHANGED: Readonly<Record<string, { before: number; note: string; when?: (settings: Record<string, unknown>) => boolean }>> = {
   "reflectivity-fft": {
     before: 3,
     note: "This result was saved before the Reflectivity FFT changed its method: points with R ≤ 0 are now left out of the log fit instead of clamped, "
@@ -106,7 +106,20 @@ const METHOD_CHANGED: Readonly<Record<string, { before: number; note: string }>>
       + "The tool now reads 2θ or Q from the file (check the X axis setting), skips peaks outside the resolvable range, and refuses a peak that does not stand out, "
       + "so computing again can give a different number than the one saved (a worksheet whose x is Q was read wrongly before).",
   },
+  "baseline-subtract": baselineChanged(),
+  "baseline-batch": baselineChanged(),
 };
+
+/** Baseline version 2: SNIP really uses the typed window (it always used 2). */
+function baselineChanged() {
+  return {
+    before: 2,
+    note: "This result was saved before SNIP used the typed window: it was computed with 2, whatever the field said. "
+      + "Computing again can give a different baseline than the one saved.",
+    when: (settings: Record<string, unknown>) =>
+      settings["method"] === "snip" && asRecord(settings["params"] as AnalysisResultValue | undefined)?.["maxWindowDeg"] !== 2,
+  };
+}
 
 export type ReopenSeed = Record<string, AnalysisResultValue>;
 
@@ -224,7 +237,7 @@ export function planReopen(result: AnalysisResult, datasets: readonly Dataset[])
     };
   }
   const changed = METHOD_CHANGED[result.producer.id];
-  const methodNote = changed && result.producer.version < changed.before ? changed.note : null;
+  const methodNote = changed && result.producer.version < changed.before && (changed.when?.(settings) ?? true) ? changed.note : null;
   const notice = [sourceNotice(result, toolLabel, sources as readonly Dataset[]), methodNote].filter(Boolean).join(" ") || null;
   const extra = asRecord(asRecord(result.parameters?.[REOPEN_PARAM])?.["extra"]);
   return { ...base, sourceId, seed: settings, extra, notice, replaceBlocked: replaceBlockedReason(result, output) };

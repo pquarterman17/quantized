@@ -1,7 +1,7 @@
 // A drag against the real stores: one Undo step, Escape leaves none, a click that never moves writes nothing, a refusal says why,
 // the keyboard's steps are one step, and the listeners are on the document the pane lives in.
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { appendSample } from "../../../lib/reflWsLayerOps";
 import { useReflWorkspace } from "../../../store/reflWorkspace";
@@ -10,7 +10,8 @@ import { axesOf, type Axes } from "./reflWsDrag";
 import { beginDrag, nudge, type DragArgs } from "./reflWsDragSession";
 import { resetDragForTests, useReflDrag } from "./reflWsDragState";
 import { starterModel } from "./reflWsModelOps";
-import { end, resetUndoForTests, undo, useReflUndo } from "./reflWsUndo";
+import { resetSlideForTests, slide, slideDown } from "./reflWsSlide";
+import { end, HOLD_MS, resetUndoForTests, undo, useReflUndo } from "./reflWsUndo";
 import { useReflWsLive } from "./useReflWsLive";
 import { useReflWsSettings } from "./useReflWsSettings";
 import type { WsModel } from "./reflWsTypes";
@@ -34,6 +35,7 @@ beforeEach(() => {
   useReflWorkspace.getState().setModel({ ...two, data: [row("S1"), row("S2")] });
   resetUndoForTests();
   resetDragForTests();
+  resetSlideForTests();
   end();
 });
 
@@ -147,3 +149,92 @@ describe("the keyboard", () => {
     expect(useReflDrag.getState().readout?.kind).toBe("refusal");
   });
 });
+
+describe("a pointer that rests mid-gesture", () => {
+  const edit = (): void => {
+    const m = model();
+    const layers = m.layers.map((l, i) => (i === 1 ? { ...l, thickness: { ...l.thickness, value: l.thickness.value + 1 } } : l));
+    useReflWorkspace.setState({ model: { ...m, layers } });
+  };
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+  const pause = (): void => void vi.advanceTimersByTime(HOLD_MS * 3);
+
+  it("does not split a drag: one Undo step goes back to the start", () => {
+    const t0 = model().layers[1].thickness.value;
+    beginDrag({ clientX: 100, clientY: 0 }, document.body, args());
+    move(120);
+    pause();
+    move(140);
+    up();
+    expect(steps()).toBe(1);
+    undo();
+    expect(model().layers[1].thickness.value).toBe(t0);
+  });
+
+  it("does not split a drag that Escape takes back", () => {
+    const t0 = model().layers[1].thickness.value;
+    beginDrag({ clientX: 100, clientY: 0 }, document.body, args());
+    move(120);
+    pause();
+    move(140);
+    escape();
+    expect(model().layers[1].thickness.value).toBe(t0);
+    expect(steps()).toBe(0);
+  });
+
+  it("does not split a slide on a slider", () => {
+    const set = (v: number) => () => {
+      const m = model();
+      useReflWorkspace.setState({ model: { ...m, layers: m.layers.map((l, i) => (i === 1 ? { ...l, thickness: { ...l.thickness, value: v } } : l)) } });
+    };
+    slideDown(document.body);
+    slide("Slide", set(210), "a");
+    pause();
+    slide("Slide", set(220), "b");
+    up();
+    expect(steps()).toBe(1);
+  });
+
+  it("is ended by a new press when its release was lost, so later edits are their own steps", () => {
+    beginDrag({ clientX: 100, clientY: 0 }, document.body, args());
+    move(120);
+    document.body.dispatchEvent(ptr("pointerdown", 0, 0));
+    useReflWorkspace.getState().setModel({ ...model() });
+    expect(steps()).toBe(2);
+  });
+
+  it("is ended by a new press on a slider, or by its window going away", () => {
+    for (const lose of [() => document.body.dispatchEvent(ptr("pointerdown", 0, 0)), () => window.dispatchEvent(new Event("pagehide"))]) {
+      for (const start of [() => (slideDown(document.body), slide("Slide", edit, "a")), () => (beginDrag({ clientX: 100, clientY: 0 }, document.body, args()), move(120))]) {
+        resetUndoForTests();
+        start();
+        lose();
+        edit();
+        expect(steps()).toBe(2);
+      }
+    }
+  });
+
+  it("is ended by a move with no button held, for a drag and for a slide", () => {
+    const hover = (): void => void document.dispatchEvent(Object.assign(ptr("pointermove", 300, 0), { buttons: 0 }));
+    for (const start of [() => (slideDown(document.body), slide("Slide", edit, "a")), () => (beginDrag({ clientX: 100, clientY: 0 }, document.body, args()), move(120))]) {
+      resetUndoForTests();
+      start();
+      hover();
+      edit();
+      expect(steps()).toBe(2);
+    }
+  });
+
+  it("is not given a time limit by a key step taken during it", () => {
+    beginDrag({ clientX: 100, clientY: 0 }, document.body, args());
+    move(120);
+    nudge(args(), 1, false);
+    pause();
+    move(140);
+    up();
+    expect(steps()).toBe(1);
+  });
+});
+

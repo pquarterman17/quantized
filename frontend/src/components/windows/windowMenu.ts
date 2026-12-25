@@ -89,6 +89,14 @@ export const windowCoreActions: ContextAction<WindowActionTarget>[] = [
   },
 ];
 
+/** Put a window in a link group, or out of them (null). A linked window needs its live plot to sync with. */
+export function setWindowLink(id: string, group: number | null): void {
+  forceHydrate(id);
+  useApp.getState().cycleWindowLinkGroup(id, group);
+}
+
+export const setWindowBackground = (id: string, bg: PlotWindow["bg"]): void => useApp.getState().setWindowBg(id, bg);
+
 /** Plain (no confirm/danger) — matches the existing ✕ button's directness. */
 export const windowCloseAction: ContextAction<WindowActionTarget> = {
   id: "window.close",

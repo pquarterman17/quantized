@@ -17,6 +17,7 @@ import { readAff } from "./hostedOwnY";
 import { nearestIndex } from "./plotHitTest";
 import type { PlotPayload } from "./plotdata";
 import { computeRegionStats, type RegionStats } from "./regionStats";
+import { restoreRestingCursor } from "./restingPointer";
 import { pointerVal, scaleVertical } from "./uplotPointerPx";
 import { shown, stackBase } from "./uplotStack";
 import { setScalesPx, type Readout, type ReadoutRow } from "./uplotTools";
@@ -305,7 +306,7 @@ export function unsortedCursorPlugin(): uPlot.Plugin {
  *  carries the running `total`. */
 /** `v` as the axis on scale `key` writes a tick (the column's pattern, else the automatic date or clock text, to the second), or
  *  undefined when that axis is not a date or time axis. The cursor shows dates, not seconds since 1970. */
-function timeText(u: uPlot, key: string, v: number): string | undefined {
+export function timeText(u: uPlot, key: string, v: number): string | undefined {
   const i = (u.axes ?? []).findIndex((a) => a.scale === key);
   const ax = u.axes?.[i];
   return (u.scales?.[key]?.time || (ax?.values as { text?: boolean } | undefined)?.text) && typeof ax?.values === "function" ? String(ax.values(u, [v], i, 0, 1)[0]) : undefined;
@@ -321,6 +322,7 @@ export function readoutPlugin(
 ): uPlot.Plugin {
   return {
     hooks: {
+      ready: restoreRestingCursor, // a rebuild under a resting pointer keeps the readout
       setCursor: (u: uPlot) => {
         // uPlot's cursor index is a binary search over x. It is wrong when x is in no order (`series[0].sorted` 0: a
         // loop, a stick plot) and when x starts blank (a null reads as 0). Both take the nearest row WITH an x, by a

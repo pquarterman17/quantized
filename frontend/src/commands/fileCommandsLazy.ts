@@ -60,6 +60,8 @@ import { useImportBatch } from "../store/importBatch";
 import { runCancellable } from "../store/pendingOpActions";
 import { beginOp, endOp, updateOp } from "../store/pendingOps";
 import { followProjectHistory, removeAllUndoBlock } from "../store/projectFollowsHistory";
+import { takeTrashNotice } from "../store/trash";
+import { trashEverything } from "../store/trashEverything";
 import { closeProjectLockAwaitable } from "../store/projectLockLifecycle";
 import { toast } from "../store/toasts";
 import { nextDatasetId } from "../store/useApp";
@@ -203,7 +205,7 @@ export async function runExportConsolidated(
   }
 }
 
-/** File ▸ Remove all… — confirm, then clear the whole session (undoable). */
+/** File ▸ Delete all… — confirm, then clear the whole session. Undoable, and the Library items go to the Trash. */
 export async function runRemoveAll(s: StoreGet): Promise<void> {
   const n = s().datasets.length;
   if (!hasWorkspaceContent(s)) {
@@ -215,19 +217,22 @@ export async function runRemoveAll(s: StoreGet): Promise<void> {
       ? `${n === 1 ? "the dataset" : `all ${n} datasets`}, plus every folder, report, and imported figure`
       : "every folder, workbook, report, page, and saved figure in this dataset-free project";
   const ok = await askConfirm(
-    "Remove everything?",
-    `This removes ${subject}. Edit ▸ Undo brings it back while it is still in the undo history.`,
-    "Remove all",
+    "Delete everything?",
+    `This deletes ${subject}. The items go to the Trash. Edit ▸ Undo brings them back while this delete is still in the undo history.`,
+    "Delete all",
     true,
   );
   if (!ok) return;
   // Re-check at commit time: an import may have started while the
   // confirmation dialog was open.
   if (rejectIfImportRunning()) return;
+  const trashAll = trashEverything();
   followProjectHistory(); // before the entry is pushed: the project follows this Remove all's undo/redo
   s().clearAll();
+  trashAll();
   void closeProjectLockAwaitable(); // after the clear: a throwing clear keeps the loaded project's lock
-  toastWithUndo("removed all datasets", "ok", historyTop(), removeAllUndoBlock);
+  const lost = takeTrashNotice();
+  toastWithUndo(lost ? `Deleted everything. ${lost}` : "Deleted everything", "ok", historyTop(), removeAllUndoBlock);
 }
 
 /** File ▸ Import & append as one dataset… — marks the import batch running

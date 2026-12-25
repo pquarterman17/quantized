@@ -21,8 +21,8 @@ import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import type { LibrarySelection } from "../../store/libraryPanel";
 import { openLibraryNode, opensInStage } from "./libraryOpen";
 import { selectLibraryNode } from "../../lib/librarySelect";
-import { deleteArtifactConfirmed, isArtifactNode } from "./artifactContextActions";
-import { buildLibraryTileMenu } from "./libraryTileMenu";
+import { deleteArtifactConfirmed, isArtifactNode, runArtifactAction } from "./artifactContextActions";
+import { buildLibraryTileMenu, renamePrompt } from "./libraryTileMenu";
 import { afterLibraryRule } from "./useResultOutOfDate";
 import LibraryTile from "./LibraryTile";
 import { focusTileWhenRendered, useTileVirtualization } from "./useTileVirtualization";
@@ -180,6 +180,17 @@ export default function LibraryWorkspace({ onClose }: Props) {
   const selectOrBrowse = (node: LibraryNode): void => {
     selectLibraryNode(node);
     if (isContainerKind(node.kind)) setContainerKey(node.key);
+  };
+
+  const toggleSelect = (node: LibraryNode, range: boolean): void => {
+    if (node.kind !== "worksheet") return selectLibraryNode(node);
+    const s = useApp.getState();
+    if (range) s.selectRange(node.entityId, items.flatMap((n) => (n.kind === "worksheet" ? [n.entityId] : [])));
+    else s.toggleSelected(node.entityId);
+  };
+  const renameFromTile = (node: LibraryNode): void => {
+    if (isArtifactNode(node)) runArtifactAction(node, "artifact.rename");
+    else if (node.kind !== "origin-group") renamePrompt(node, { open: openFromTile, stageReturn: close })();
   };
 
   const openTileMenu = (node: LibraryNode, x: number, y: number): void => {
@@ -355,6 +366,8 @@ export default function LibraryWorkspace({ onClose }: Props) {
               posInSet={virt.start + renderedIndex + 1}
               dndContext={dndContext}
               onSelect={selectOrBrowse}
+              onToggleSelect={toggleSelect}
+              onRename={renameFromTile}
               onOpen={openFromTile}
               onFocus={setRovingKey}
               onMenu={openTileMenu}

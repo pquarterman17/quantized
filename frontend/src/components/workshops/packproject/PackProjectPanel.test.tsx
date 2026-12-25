@@ -329,7 +329,7 @@ describe("PackProjectPanel — dismiss()", () => {
     });
     render(<PackProjectPanel />);
     await act(async () => {
-      fireEvent.click(screen.getByTitle("Close"));
+      fireEvent.click(screen.getByTitle("Close (Esc)"));
     });
     expect(vi.mocked(askConfirm).mock.calls[0][0]).toBe("Cancel packing?");
     expect(cancel).toHaveBeenCalledOnce();
@@ -350,7 +350,7 @@ describe("PackProjectPanel — dismiss()", () => {
     usePackProjectPanel.setState({ open: true });
     render(<PackProjectPanel />);
     await act(async () => {
-      fireEvent.click(screen.getByTitle("Close"));
+      fireEvent.click(screen.getByTitle("Close (Esc)"));
     });
     expect(askConfirm).toHaveBeenCalledOnce();
     expect(cancel).not.toHaveBeenCalled();
@@ -371,7 +371,7 @@ describe("PackProjectPanel — dismiss()", () => {
     usePackProjectPanel.setState({ open: true });
     render(<PackProjectPanel />);
     await act(async () => {
-      fireEvent.click(screen.getByTitle("Close"));
+      fireEvent.click(screen.getByTitle("Close (Esc)"));
     });
     expect(askConfirm).not.toHaveBeenCalled();
     expect(cancel).not.toHaveBeenCalled();

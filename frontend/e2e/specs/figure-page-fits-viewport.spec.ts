@@ -21,7 +21,7 @@ async function open(page: Page): Promise<Locator> {
 }
 
 /** After scrolling its content to the end, the element is inside the window and inside the viewport. */
-async function reachable(page: Page, el: Locator): Promise<boolean> {
+async function reachable(el: Locator): Promise<boolean> {
   await el.scrollIntoViewIfNeeded();
   return el.evaluate((node) => {
     const r = node.getBoundingClientRect();
@@ -48,7 +48,7 @@ for (const layout of ["windows", "classic"] as const) for (const height of HEIGH
     for (const name of [/^Export/, /Copy/]) {
       const btn = win.getByRole("button", { name }).first();
       await expect(btn).toBeVisible();
-      expect(await reachable(page, btn), `button ${name}`).toBe(true);
+      expect(await reachable(btn), `button ${name}`).toBe(true);
     }
     // a taller page: free placement, a 2 x 2 grid, every slot filled (the options column and the slot grid both grow)
     await win.getByLabel("Placement").selectOption("free");
@@ -60,11 +60,11 @@ for (const layout of ["windows", "classic"] as const) for (const height of HEIGH
     expect(box2.y + box2.height, "the window stays inside the screen").toBeLessThanOrEqual(height + 0.5);
     for (const name of [/^Export/, /Copy/]) {
       const btn = win.getByRole("button", { name }).first();
-      expect(await reachable(page, btn), `tall page: button ${name}`).toBe(true);
+      expect(await reachable(btn), `tall page: button ${name}`).toBe(true);
     }
     // the last control of the options column, and the preview area
     const dpi = win.getByLabel("DPI").first();
-    if (await dpi.count()) expect(await reachable(page, dpi), "DPI field").toBe(true);
+    if (await dpi.count()) expect(await reachable(dpi), "DPI field").toBe(true);
     await page.screenshot({ path: test.info().outputPath(`u12-page-${layout}-${height}-scrolled.png`) });
   });
 }
@@ -86,6 +86,6 @@ test("a window saved lower and taller than the screen is pulled back inside it",
   expect(b.y + b.height).toBeLessThanOrEqual(720 + 0.5);
   expect(b.y).toBeGreaterThanOrEqual(0);
   const btn = win.getByRole("button", { name: /^Export/ }).first();
-  expect(await reachable(page, btn)).toBe(true);
+  expect(await reachable(btn)).toBe(true);
 });
 

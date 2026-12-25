@@ -4,6 +4,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { pickLayout, popOut } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -30,19 +31,19 @@ test("two plots, the worksheet and the reflectometry workspace out together", as
   await runPaletteCommand(page, "Reflectometry workspace…");
   await runPaletteCommand(page, "New graph window");
   await expect.poll(() => page.locator('[data-wl-window^="plot:"], .qzk-plotwin').count()).toBeGreaterThanOrEqual(2);
-  await page.locator(".qzk-wl-toolbar").getByRole("button", { name: "Data", exact: true }).click();
+  await pickLayout(page, "Data window");
 
-  const out = async (sel: string, name: RegExp): Promise<Page> => {
-    const [popup] = await Promise.all([context.waitForEvent("page"), page.locator(sel).first().getByRole("button", { name }).click()]);
+  const out = async (sel: string): Promise<Page> => {
+    const [popup] = await Promise.all([context.waitForEvent("page"), popOut(page.locator(sel).first())]);
     watch(popup, "popup");
     await popup.waitForSelector(".qzk-win-popped");
     return popup;
   };
   const plotIds = await page.evaluate(() => (window as unknown as Q).__qz.useApp.getState().plotWindows.map((w) => w.id));
-  const plotA = await out(`[data-wl-window="plot:${plotIds[0]}"], [data-tool-window="plot:${plotIds[0]}"]`, /to its own window/);
-  const plotB = await out(`[data-wl-window="plot:${plotIds[1]}"], [data-tool-window="plot:${plotIds[1]}"]`, /to its own window/);
-  const data = await out('[data-wl-window="data"], [data-tool-window="data"]', /to its own window/);
-  const refl = await out('[data-tool-window="refl-workspace"], [data-wl-window="tool:refl-workspace"]', /to its own window/);
+  const plotA = await out(`[data-wl-window="plot:${plotIds[0]}"], [data-tool-window="plot:${plotIds[0]}"]`);
+  const plotB = await out(`[data-wl-window="plot:${plotIds[1]}"], [data-tool-window="plot:${plotIds[1]}"]`);
+  const data = await out('[data-wl-window="data"], [data-tool-window="data"]');
+  const refl = await out('[data-tool-window="refl-workspace"], [data-wl-window="tool:refl-workspace"]');
   expect(context.pages().length).toBe(5);
   // the desk says where the plots went, once, instead of standing empty
   await expect(page.getByText("2 plots are in windows of their own")).toBeVisible();
@@ -95,7 +96,7 @@ test("a graph in a window on a monitor of another scaling is drawn sharp there, 
   await runPaletteCommand(page, "New graph window");
   const id = await page.evaluate(() => (window as unknown as Q).__qz.useApp.getState().plotWindows.at(-1)!.id);
   const sel = `[data-wl-window="plot:${id}"], [data-tool-window="plot:${id}"]`;
-  const [popup] = await Promise.all([context.waitForEvent("page"), page.locator(sel).first().getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(page.locator(sel).first())]);
   await popup.waitForSelector(".qzk-win-popped canvas");
   // the ratio of the plot's canvas: device pixels per CSS pixel, on the plot's own canvas
   const ratio = () => popup.evaluate(() => {
@@ -121,7 +122,7 @@ test("the desk says where a graph went, and brings it back", async ({ page, cont
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("decay-err.csv"));
   await waitForDatasetCount(page, 1);
   const id = await page.evaluate(() => (window as unknown as Q).__qz.useApp.getState().plotWindows[0]!.id);
-  const [popup] = await Promise.all([context.waitForEvent("page"), page.locator(`[data-wl-window="plot:${id}"], [data-tool-window="plot:${id}"], .qzk-plotwin`).first().getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(page.locator(`[data-wl-window="plot:${id}"], [data-tool-window="plot:${id}"], .qzk-plotwin`).first())]);
   await popup.waitForSelector(".qzk-win-popped canvas");
   await expect(page.getByText("1 plot is in its own window")).toBeVisible();
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/desk-plot-out.png` });

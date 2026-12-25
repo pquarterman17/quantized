@@ -113,7 +113,7 @@ test.describe("Peak analyzer mixed-shape model fit", () => {
 
     // publish to the durable peak table (audit P2.1 uncertainties): one row
     // per peak with its shape, value and standard error, producer model_fit
-    await panel.getByRole("button", { name: "Publish to peak table" }).click();
+    await panel.getByRole("button", { name: "Save to peak table" }).click();
     await expect(panel.getByRole("status").filter({ hasText: /published 2 peaks/ })).toBeVisible();
     const table = await readPeakTable(page);
     expect(table?.producer).toBe("model_fit");

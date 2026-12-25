@@ -42,7 +42,7 @@ function FitBandsBody({ target }: { target: FitBandsTarget }) {
         <div className="qzk-ds-meta" style={{ marginTop: 6, color: "var(--text-faint)" }}>
           {b.busy && "computing band…"}
           {b.error && <span style={{ color: "var(--danger)" }}>{b.error}</span>}
-          {b.empty && "This fit has no parameter covariance, so it has no band."}
+          {b.empty && (b.emptyReason ?? "This fit has no parameter covariance, so it has no band.")}
           {b.halfWidth != null && (
             <>
               <span>

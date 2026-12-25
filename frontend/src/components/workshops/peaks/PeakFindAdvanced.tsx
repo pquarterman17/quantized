@@ -109,7 +109,7 @@ export default function PeakFindAdvanced({ value, onApply, busy, defaults = DEFA
   return (
     <details style={{ marginTop: 8 }}>
       <summary style={{ ...label, cursor: "default" }}>Advanced</summary>
-      <div style={{ marginTop: 6 }}>
+      <div data-enter="block" style={{ marginTop: 6 }}>
         <div style={row} title="Loosens or tightens the SNR and prominence thresholds.">
           <span style={label}>Sensitivity</span>
           <Select
@@ -150,7 +150,7 @@ export default function PeakFindAdvanced({ value, onApply, busy, defaults = DEFA
           </Checkbox>
         </div>
         <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
-          <Button size="sm" disabled={busy} onClick={() => onApply(draft)}>
+          <Button size="sm" disabled={busy} data-enter-action="" onClick={() => onApply(draft)}>
             Find again
           </Button>
           <Button size="sm" disabled={busy} onClick={() => onApply({ ...defaults })}>

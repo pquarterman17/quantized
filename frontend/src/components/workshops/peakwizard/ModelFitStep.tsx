@@ -1,6 +1,7 @@
 // Peak analyzer step ④ for the mixed-shape model engine (audit P2.4 slice 2):
-// run / cancel `/api/peaks/model-fit` over the wizard's fitted x-range, show
-// the backend's ASCII error detail verbatim, then the result and a preview.
+// `/api/peaks/model-fit` over the wizard's fitted x-range (run and cancel are
+// the footer's, ./PeakWizardFooter): the backend's ASCII error detail verbatim,
+// then the result and a preview.
 // "Start from fit" copies the fitted values into the step-③ start values.
 
 import { Button } from "../../primitives";
@@ -27,22 +28,6 @@ export default function ModelFitStep({ w }: { w: PeakWizardState }) {
         parameters (edit them in step 3){m.windowed ? " · fitted over ±3 FWHM around each peak" : ""}
       </div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        <Button
-          size="sm"
-          variant="primary"
-          disabled={m.busy || m.publishing || n === 0 || m.problems.length > 0}
-          title={m.problems.length > 0
-            ? "fix the parameter table (step 3) first"
-            : m.publishing ? "publishing to the peak table — wait for it to finish" : undefined}
-          onClick={() => void m.run()}
-        >
-          {m.busy ? "Fitting…" : r ? "Re-fit" : "Fit"}
-        </Button>
-        {m.busy && (
-          <Button size="sm" onClick={m.cancel}>
-            Cancel
-          </Button>
-        )}
         {r && !m.busy && (
           <Button size="sm" variant="ghost" title="use the fitted values as the next start" onClick={m.startFromResult}>
             Start from fit
@@ -55,14 +40,14 @@ export default function ModelFitStep({ w }: { w: PeakWizardState }) {
             title={m.publishBlock ?? "save these peaks, with their errors and shapes, as this dataset's peak table"}
             onClick={() => void m.publishToTable()}
           >
-            Publish to peak table
+            Save to peak table
           </Button>
         )}
       </div>
       <FitProgress w={w} free={free} />
       {r && !m.busy && m.publishBlock && !m.published && (
         <div className="qzk-ds-meta" style={{ ...faint, marginTop: 6 }}>
-          Not publishable: {m.publishBlock}
+          Not saveable: {m.publishBlock}
         </div>
       )}
       {m.publishNote && (
@@ -84,7 +69,7 @@ export default function ModelFitStep({ w }: { w: PeakWizardState }) {
       {r && m.stale && (
         <OutOfDateNote block>
           the parameters changed since this fit — its curves are off the graph and it cannot be
-          integrated or reported until you Re-fit.
+          integrated or reported until you Refit.
         </OutOfDateNote>
       )}
       {r && (

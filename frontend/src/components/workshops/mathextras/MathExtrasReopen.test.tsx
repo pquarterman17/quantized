@@ -58,7 +58,7 @@ describe("scattered interpolation: query points from a worksheet", () => {
     fireEvent.change(screen.getByLabelText("Query worksheet"), { target: { value: "q" } });
     fireEvent.change(screen.getByLabelText("Query X column"), { target: { value: "0" } });
     fireEvent.change(screen.getByLabelText("Query Y column"), { target: { value: "1" } });
-    click(/Apply/);
+    click(/Create dataset/);
     await waitFor(() => expect(outputs()).toHaveLength(1));
     const body = api.scatterInterp.mock.calls[0]![0];
     expect(body.queries).toEqual([[0.5, 1], [2, 2], [9, 3]]);
@@ -73,7 +73,7 @@ describe("scattered interpolation: query points from a worksheet", () => {
     pickMode("scatter");
     expect(screen.getByLabelText("Query points from")).toHaveValue("typed");
     fireEvent.change(screen.getByLabelText("Query points"), { target: { value: "0.5 0.5" } });
-    click(/Apply/);
+    click(/Create dataset/);
     await waitFor(() => expect(outputs()).toHaveLength(1));
     expect(results()[0]!.sources.map((s) => s.datasetId)).toEqual(["s"]);
   });
@@ -85,7 +85,7 @@ describe("scattered interpolation: query points from a worksheet", () => {
     fireEvent.change(screen.getByLabelText("Query worksheet"), { target: { value: "q" } });
     fireEvent.change(screen.getByLabelText("Query X column"), { target: { value: "0" } });
     fireEvent.change(screen.getByLabelText("Query Y column"), { target: { value: "0" } });
-    click(/Apply/);
+    click(/Create dataset/);
     expect(await screen.findByRole("alert")).toHaveTextContent(/different columns/);
     expect(api.scatterInterp).not.toHaveBeenCalled();
   });
@@ -98,7 +98,7 @@ describe("Open in Area, interpolation and solver", () => {
     fireEvent.change(screen.getByLabelText("Output sizing"), { target: { value: "spacing" } });
     fireEvent.change(screen.getByLabelText("Spacing"), { target: { value: "0.5" } });
     fireEvent.change(screen.getByLabelText("Interpolation"), { target: { value: "pchip" } });
-    click(/Apply/);
+    click(/Create dataset/);
     await waitFor(() => expect(outputs()).toHaveLength(1));
     view.unmount();
   };
@@ -123,7 +123,7 @@ describe("Open in Area, interpolation and solver", () => {
     expect(screen.getByRole("region", { name: "Editing a committed result" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Spacing"), { target: { value: "0.25" } });
     api.traceInterp.mockImplementation(async () => ({ ...OUT(), time: [0, 0.5, 1], values: [[0], [0.5], [1]] }));
-    click(/Apply/);
+    click(/Create dataset/);
     await waitFor(() => expect(api.traceInterp.mock.calls.at(-1)![0]).toMatchObject({ spacing: 0.25, kind: "pchip" }));
     await waitFor(() => expect(outputs()[0]!.data.time).toEqual([0, 0.5, 1]));
     expect(outputs()).toHaveLength(1); // replaced, not added
@@ -154,7 +154,7 @@ describe("Open in Area, interpolation and solver", () => {
     fireEvent.change(screen.getByLabelText("Query worksheet"), { target: { value: "q" } });
     fireEvent.change(screen.getByLabelText("Query X column"), { target: { value: "1" } });
     fireEvent.change(screen.getByLabelText("Query Y column"), { target: { value: "0" } });
-    click(/Apply/);
+    click(/Create dataset/);
     await waitFor(() => expect(outputs()).toHaveLength(1));
     cleanup();
     expect(reopen()).toBe(true);

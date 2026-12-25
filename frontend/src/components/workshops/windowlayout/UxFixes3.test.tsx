@@ -26,6 +26,7 @@ import { setTechniqueOverride } from "../../../store/analysisWindowActions";
 import { useApp } from "../../../store/useApp";
 import { reopenRef } from "../../../store/windowLayoutActions";
 import { checkInvariants } from "../../../test/windowLayoutInvariants";
+import { pickInWindow } from "../../ActionBar/barTestkit";
 import LayoutHost from "./LayoutHost";
 
 vi.mock("../../Stage/PlotStage", () => ({ default: () => <div data-testid="plot-stage" /> }));
@@ -220,11 +221,11 @@ describe("m-5 / m-6 the tool list", () => {
   });
 });
 
-describe("m-3 focus after a dock button", () => {
+describe("m-3 focus after docking from the window menu", () => {
   it("the window's title bar takes focus where it lands", async () => {
     setup(dock(dock(emptyLayout(), "plot:w1", "centre"), "style", "right"));
     render(<LayoutHost />);
-    fireEvent.click(within(screen.getByRole("region", { name: "Format" })).getByRole("button", { name: "Dock left" }));
+    pickInWindow(screen.getByRole("region", { name: "Format" }), "Dock left");
     await expect.poll(() => document.activeElement?.closest('[data-wl-window="style"]') !== null).toBe(true);
     expect(L().placements.style!.slot).toBe("left");
   });

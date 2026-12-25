@@ -8,6 +8,8 @@ coverage holds without the frozen JSON.
 
 from __future__ import annotations
 
+import itertools
+import math
 from collections.abc import Callable
 from typing import Any
 
@@ -36,6 +38,19 @@ _CASES: dict[str, dict[str, Any]] = {
 }
 
 
+def _hex_planes(hkl: list[int], a: float, c: float) -> int:
+    """Planes with this d, counted over a box far beyond any listed index."""
+
+    def inv_d2(h: int, k: int, l: int) -> float:
+        return 4.0 / 3.0 * (h * h + h * k + k * k) / a**2 + l * l / c**2
+
+    target = inv_d2(*hkl)
+    return sum(
+        math.isclose(inv_d2(*x), target, rel_tol=1e-10)
+        for x in itertools.product(range(-12, 13), repeat=3)
+    )
+
+
 @pytest.mark.golden
 def test_planespacings_golden(
     load_golden: Callable[[str], dict[str, Any]],
@@ -50,7 +65,15 @@ def test_planespacings_golden(
         assert got["n_reflections"] == exp["nReflections"], f"{case}: nReflections"
         # canonical hkl must match exactly (int tie-break parity)
         assert got["hkl"] == [list(row) for row in exp["hkl"]], f"{case}: hkl"
-        assert got["multiplicity"] == list(exp["multiplicity"]), f"{case}: multiplicity"
+        mult = list(exp["multiplicity"])
+        if case == "hex":
+            # Deliberate departure: MATLAB counted only planes inside the
+            # max_hkl box, which is not closed under the hexagonal equivalences.
+            brute = [_hex_planes(h, 4.758, 12.991) for h in got["hkl"]]
+            assert got["multiplicity"] == brute
+            assert sum(a != b for a, b in zip(brute, mult, strict=True)) == 16
+        else:
+            assert got["multiplicity"] == mult, f"{case}: multiplicity"
         np.testing.assert_allclose(got["d"], exp["d"], rtol=1e-9, atol=1e-12, err_msg=case)
         np.testing.assert_allclose(
             got["two_theta"],

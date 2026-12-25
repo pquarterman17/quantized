@@ -46,6 +46,14 @@ export interface SurfaceFitResult {
   n_free: number;
   dof: number;
   exit_flag: number;
+  /** Set when `params` cannot rebuild `z_fit` (offset X, Y); the same surface in
+   *  u = (x - xCenter) / xScale and v = (y - yCenter) / yScale follows. */
+  warnings?: string[];
+  xCenter?: number;
+  xScale?: number;
+  yCenter?: number;
+  yScale?: number;
+  coeffsScaled?: number[];
 }
 
 export const surfaceModels = (): Promise<SurfaceModelInfo[]> => getJSON("/api/surface-fit/models");

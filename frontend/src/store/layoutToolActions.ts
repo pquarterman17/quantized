@@ -44,11 +44,24 @@ const titleOf = (id: string): string => layoutTool(id)?.title ?? id;
 export function openToolPlacement(id: string): void {
   const ref = toolRef(id);
   // None of this is a user layout edit: the template is where tools GO, it does not learn from opening one.
-  if (!useApp.getState().windowLayout?.placements[ref] && isSmallScreen()) applyLayout((l) => float(l, ref), false);
+  if (!useApp.getState().windowLayout?.placements[ref] && isSmallScreen()) {
+    cascadeNewFloat(id);
+    applyLayout((l) => float(l, ref), false);
+  }
   else {
     applyLayout((l) => toolFirstPlacement(l, id, loadLayoutTemplate()), false);
     reopenRef(ref, false);
   }
+}
+
+/** A first-time floating tool steps 24 px off the ones already floating, instead of landing on them. */
+function cascadeNewFloat(id: string): void {
+  const s = useApp.getState();
+  const step = placementEntries(s.windowLayout!).filter(([r, p]) => r.startsWith("tool:") && p.open && p.slot === null).length;
+  if (!step || s.toolWindowLayout[id]) return;
+  const width = layoutTool(id)?.width ?? 360;
+  const top = Math.round(document.querySelector(".qzk-wl-desk")?.getBoundingClientRect().top ?? 90); // own-document: main-only (the desk is only in the main window)
+  s.setToolWindowLayout(id, { width, height: null, collapsed: false, x: Math.max(0, window.innerWidth - width - 24 * (step + 1)), y: top + 24 * (step + 1) }); // own-document: main-only (the desk is only in the main window)
 }
 
 const isSmallScreen = (): boolean => typeof window !== "undefined" && window.innerWidth < SMALL_SCREEN_PX;

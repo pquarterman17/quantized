@@ -6,6 +6,7 @@
 
 import { expect, test } from "@playwright/test";
 
+import { actionBar } from "../utils/actionBar";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 
 const csv = (i: number): { name: string; mimeType: string; buffer: Buffer } => ({
@@ -14,7 +15,7 @@ const csv = (i: number): { name: string; mimeType: string; buffer: Buffer } => (
   buffer: Buffer.from(`H,M\n${[0, 1, 2, 3, 4, 5].map((k) => `${k},${k * (i + 1)}`).join("\n")}\n`),
 });
 
-test("sheet rows are one line in the Library and the graph dock is one Tab stop", async ({ page }) => {
+test("sheet rows are one line in the Library and the Action bar is one Tab stop", async ({ page }) => {
   await gotoApp(page);
   const chooser = page.waitForEvent("filechooser");
   await page.getByRole("button", { name: "Import data" }).first().click();
@@ -75,14 +76,14 @@ test("sheet rows are one line in the Library and the graph dock is one Tab stop"
   expect(plusBox && toggleBox && (plusBox.x >= toggleBox.x + toggleBox.width || plusBox.x + plusBox.width <= toggleBox.x)).toBe(true);
   expect((await row0.boundingBox())?.height).toBeLessThanOrEqual(38);
 
-  // The dock: exactly one tabbable button, arrows move within it.
+  // The Action bar: exactly one tab stop, arrows move within it.
   await expect(page.locator(".qzk-stage .u-over")).toBeVisible();
-  const dock = page.getByRole("toolbar", { name: "Plot tools" });
+  const dock = actionBar(page);
   await expect(dock).toBeVisible();
-  const tabbable = dock.locator("button.qzk-tool-btn:not([tabindex='-1'])");
+  const tabbable = dock.locator("[data-bar-stop]:not([tabindex='-1'])");
   await expect(tabbable).toHaveCount(1);
   await tabbable.focus();
   await page.keyboard.press("ArrowRight");
-  await expect(dock.locator("button.qzk-tool-btn:focus")).toHaveCount(1);
+  await expect(dock.locator("[data-bar-stop]:focus")).toHaveCount(1);
   await expect(tabbable).toHaveCount(1);
 });

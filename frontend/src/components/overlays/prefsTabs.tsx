@@ -112,6 +112,7 @@ export const PREFS_TABS: readonly PrefsTabDef[] = [
       "Origin book click opens",
       "Origin upload cache",
       "Write matrix books as Origin matrices",
+      "Confirm before deleting",
       "Confirm before removing data",
       "Remember import wizard settings",
       "opj",

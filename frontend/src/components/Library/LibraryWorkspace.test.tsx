@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -87,6 +87,21 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
     expect(useApp.getState().activeId).toBe("a");
   });
 
+  it("Ctrl-click on a tile selects it without navigating into it", () => {
+    useApp.setState({
+      workbooks: [{ id: "w1", name: "Run" }],
+      datasets: [worksheet("a", "w1"), worksheet("b", "w1")],
+      librarySelection: { kind: "workbook", id: "w1" },
+      activeId: null,
+    });
+    render(<LibraryWorkspace onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("listitem", { name: "a.csv, Worksheet" }), { ctrlKey: true });
+    fireEvent.click(screen.getByRole("listitem", { name: "b.csv, Worksheet" }), { ctrlKey: true });
+    expect(useApp.getState().selectedIds).toEqual(["a", "b"]);
+    expect(useApp.getState().activeId).toBeNull();
+    expect(screen.getByRole("list", { name: "Run items" })).toBeInTheDocument();
+  });
+
   it("Escape returns to the unchanged plot and posts a canonical reveal target", async () => {
     const onClose = vi.fn();
     useApp.setState({
@@ -151,24 +166,16 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
     expect(onClose).not.toHaveBeenCalled(); // the workspace stays for more browsing
   });
 
-  it("Delete on a focused artifact tile routes to the registry's confirmed delete", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(true as never);
-    useApp.setState({
-      pages: [createPageDocument({ id: "pg1", name: "Summary Page", rows: 1, cols: 1 })],
-    });
+  it("Delete on a focused artifact tile deletes it to the Trash", async () => {
+    useApp.setState({ pages: [createPageDocument({ id: "pg1", name: "Summary Page", rows: 1, cols: 1 })] });
     render(<LibraryWorkspace onClose={vi.fn()} />);
     const tile = screen.getByRole("listitem", { name: "Summary Page, Figure page" });
     tile.focus();
 
     fireEvent.keyDown(tile, { key: "Delete" });
-    expect(askConfirm).toHaveBeenCalledWith(
-      'Delete "Summary Page"?',
-      expect.stringContaining("Undo can restore it"),
-      "Delete",
-      true,
-    );
-    await act(async () => {}); // let the confirmed run resolve
-    expect(useApp.getState().pages).toHaveLength(0);
+    await waitFor(() => expect(useApp.getState().pages).toHaveLength(0));
+    expect(askConfirm).not.toHaveBeenCalled();
+    expect(useApp.getState().trash.map((e) => e.kind)).toContain("page");
   });
 
   it("a page tile renders its generated thumbnail through the canonical cache pipe (E-c1)", async () => {
@@ -360,7 +367,7 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
     expect(screen.getByRole("menuitem", { name: "Plot (make active)" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Duplicate" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Rename…" })).toBeInTheDocument();
-    expect(screen.getByRole("menuitem", { name: "Move to trash" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Delete" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("menuitem", { name: "Plot (make active)" }));
     expect(useApp.getState().activeId).toBe("a");
     expect(onClose).toHaveBeenCalledOnce();
@@ -384,7 +391,7 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
     // row keeps the enclosing selection (that's how "Remove N selected" /
     // merge / panel actions stay reachable), matching the tile Delete key.
     expect(useApp.getState().selectedIds).toEqual(["a", "b"]);
-    expect(screen.getByRole("menuitem", { name: "Move 2 datasets to trash" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Delete 2 items" })).toBeInTheDocument();
     expect(findMenuItem("Panel: overlay (separate scales)")).toBeInTheDocument();
   });
 
@@ -456,7 +463,7 @@ describe("LibraryWorkspace — PR E wide Tile browser", () => {
     // The tree passes subtreeCount (datasets in the whole subtree) — 2 here,
     // not the 1 direct hierarchy child (the workbook). A wrong count on a
     // delete confirm is a destructive-action honesty bug.
-    expect(screen.getByRole("menuitem", { name: "Delete folder and 2 datasets…" })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Delete folder and 2 datasets" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Select all in folder (2)" })).toBeInTheDocument();
   });
 

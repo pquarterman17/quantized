@@ -40,6 +40,7 @@ import { useStatFigureMenu } from "./useStatFigureMenu";
 import PlotRowRangeChip from "./PlotRowRangeChip";
 import StatSummaryTable from "./StatSummaryTable";
 import { useStatGroupSelection } from "./useStatGroupSelection";
+import { useInBar } from "../../lib/barPlacement";
 import { useToolsClearance } from "./useToolsClearance";
 import { useStatAxisFields } from "./useStatAxisFields";
 import { statEditSources } from "../../store/inPlaceStatLegend";
@@ -141,7 +142,8 @@ export default function StatStage() {
   // it's actually open — the plot half of the link needs only rows/keys.
   const sel = useStatGroupSelection(active, st.axes, hideEmptyLevels, showSummary);
   const dockOpen = categorical && showSummary;
-  const [toolsRef, toolsClearance] = useToolsClearance(); // the plot and dock sit below the bar
+  const inBar = useInBar(); // the plot and dock sit below the bar
+  const [toolsRef, toolsClearance] = useToolsClearance();
   const [exporting, setExporting] = useState(false);
   const [noticeRoom, setNoticeRoom] = useState(0); // the band the notices take under the plot (StatNotices)
   const figureMenu = useStatFigureMenu(!!st.draw || !!st.drawFacets); // right-click: Copy figure / Export figure…
@@ -219,14 +221,14 @@ export default function StatStage() {
         className="qzk-glass qzk-float-tools"
         style={{ gap: 10, padding: "6px 10px", flexWrap: "wrap", alignItems: "center", maxWidth: "calc(100% - 24px)", justifyContent: "center", maxHeight: `${TRAY_OPEN_SHARE * 100}%`, overflow: "auto" }}
       >
-        <button
+        {!inBar && <button
           aria-label="Cartesian plot"
           className="qzk-tool-btn active"
           title="Back to a cartesian plot"
           onClick={() => setStatMode(false)}
         >
           ▦
-        </button>
+        </button>}
         {/* The flat plot's own toolbar entry (`INSET_MODE`): the palette's "Magnifier inset" is the same switch. */}
         <button
           aria-label={INSET_MODE.name}

@@ -73,7 +73,7 @@ describe("PeaksPanel — detected peak curation", () => {
     render(<PeaksPanel />);
     await waitFor(() => expect(rows()).toHaveLength(2));
     fireEvent.click(rows()[0]);
-    fireEvent.click(screen.getByRole("button", { name: "Fit all together" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await waitFor(() => expect(screen.getByRole("button", { name: "Fitting…" })).toBeDisabled());
     fireEvent.keyDown(rows()[0], { key: "Delete" });
     expect(rows()).toHaveLength(2);

@@ -3,6 +3,7 @@
 
 import { expect, test } from "@playwright/test";
 
+import { pickInWindow } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -18,7 +19,7 @@ test("a floating graph window at its floor keeps its title-bar buttons inside th
   await expect(page.locator(".qzk-wl-desk")).toBeVisible();
   const id = await page.evaluate(() => (window as unknown as Qz).__qz.useApp.getState().plotWindows[0]!.id);
   const docked = page.locator(`[data-wl-window="plot:${id}"]`);
-  if (await docked.count()) await docked.locator('.qzk-wl-dockbtn[aria-pressed="true"]').click(); // undock it
+  if (await docked.count()) await pickInWindow(docked, "Float");
   const win = page.locator(".qzk-plotwin").first();
   await expect(win).toBeVisible();
   await page.evaluate((i) => (window as unknown as Qz).__qz.useApp.getState().resizeWindow(i, 200, 260), id); // the smallest width a plot window is given (NEW_WINDOW_MIN_W)

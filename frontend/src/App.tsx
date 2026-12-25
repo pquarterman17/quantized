@@ -59,6 +59,8 @@ const WindowFileDrop = lazyRegion(() => import("./components/Shell/WindowFileDro
 // WORKSPACE_LAYOUT_PLAN P1: the dockable-window host replaces Stage + Inspector
 // in windows mode only, so classic users never fetch it.
 const LayoutHost = lazyRegion(() => import("./components/workshops/windowlayout/LayoutHost"), "Window layout");
+// The Action bar while a full-workspace view replaces the windows: the same bar, in the same chunk, with no target.
+const IdleActionBar = lazyRegion<object>(() => import("./components/workshops/windowlayout/LayoutHost").then((m) => ({ default: m.IdleActionBar })), "Action bar");
 
 // The strips a collapsed panel leaves, and the Esc / click-away handling of a drop-over: both only
 // matter once a panel is a strip or dropped over the plot, so neither is in the eager bundle.
@@ -285,6 +287,8 @@ export default function App() {
       {/* DOM (tab) order: menus first, then the title bar's icon buttons; CSS pins the visual rows. */}
       <MenuBar actions={actions} onOpenPalette={() => setCmdk(true)} />
       <TitleBar />
+      {/* The window layout's one toolbar row; the windows' host draws into it (GUI redesign 4.1). */}
+      {windowsMode && <div className="qzk-actionbar" id="qz-actionbar">{!layoutHost && <IdleActionBar />}</div>}
       <WorkspaceErrorBoundary resetKey={workspaceResetKey}>
         <main className={mainCls} style={mainStyle}>
           <Library viewMode={libraryViewMode} onViewModeChange={changeLibraryViewMode} />

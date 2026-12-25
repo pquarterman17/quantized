@@ -8,6 +8,7 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { pickInBar } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -74,7 +75,7 @@ test("probability Y with custom ticks crossing X = 0, a lasso mask, and linked Y
   expect(svg).toContain("95%");
 
   // ── Lasso mask: drag an outline around the upper part of the loop ──
-  await page.getByRole("button", { name: "Lasso mask" }).click();
+  await pickInBar(page, "Select", "Lasso mask");
   const over = page.locator(".qzk-stage .u-over").first();
   const box = (await over.boundingBox())!;
   const before = (await state(page)).history;

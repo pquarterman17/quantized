@@ -210,7 +210,7 @@ describe("PeakWizardPanel", () => {
       peakOverlay: { datasetId: "d1", binding: SINGLE_X, y: [] },
       baselineOverlay: { datasetId: "d1", binding: SINGLE_X, y: [] },
     });
-    fireEvent.click(screen.getByTitle("Close"));
+    fireEvent.click(screen.getByTitle("Close (Esc)"));
     const s = useApp.getState();
     expect(s.peakWizardOpen).toBe(false);
     expect(s.peakOverlay).toBeNull();

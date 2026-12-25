@@ -84,7 +84,7 @@ const NEEDS_ACTIVE: readonly string[] = [
   "export-csv", "export-hdf5", "export-origin", "send-to-origin", "export-worksheet", "export-page", "figure-save",
   "figure-save-as", "figure-save-recipe",
   // Plot: axes, display, layout, build and export
-  "autoscale", "axis-dialog", "xLog", "yLog", "xTickFormat", "yTickFormat", "y-axis-settings", "grid", "legend",
+  "autoscale", "smart-autoscale", "axis-dialog", "xLog", "yLog", "xTickFormat", "yTickFormat", "y-axis-settings", "grid", "legend",
   "stacked", "panel-fit", "arrange-panels", "label-panels", "page-setup", "statMode", "facet-by-column", "break-x-axis", "break-y-axis",
   "plot-in-new-window", "plot-setup", "layer-contents", "add-curve-from", "color-gradient", "stack-curves", "legend-format", "link-x-axis",
   "link-y-axis", "plot-type", "graph-template-save", "graph-template-apply", "graph-template-default",
@@ -170,7 +170,7 @@ const AUX_OWN_EXPORT: readonly string[] = [
 /** Second, everything that draws on or restyles the XY canvas: axes, legend, curves, layout, Insert tools. */
 const AUX_XY_ONLY: readonly string[] = [
   "tool-pointer", "tool-pan", "tool-zoom", "tool-cursor", "tool-measure", "tool-stats", "tool-integ", "tool-fwhm", "tool-qfit", "tool-select", "tool-lasso", "new-plot-line", "new-plot-scatter", "new-plot-lineSymbol", "new-plot-column", "new-plot-area", "new-plot-doubleY", "insert-title", "insert-refline", "insert-shade", "format-curves",
-  "autoscale", "axis-dialog", "y-axis-settings", "xLog", "yLog", "xTickFormat", "yTickFormat", "exchange-xy", "link-x-axis",
+  "autoscale", "smart-autoscale", "axis-dialog", "y-axis-settings", "xLog", "yLog", "xTickFormat", "yTickFormat", "exchange-xy", "link-x-axis",
   "link-y-axis", "scale-x-log", "scale-x-linear", "scale-y-log", "scale-y-linear", "view-back", "view-forward", "grid",
   "legend", "legend-format", "statMode", "inset-mode", "color-gradient", "stack-curves", "layer-contents", "add-curve-from", "copy-format",
   "paste-format", "paste-format-parts", "paste-format-many", "graph-template-save", "graph-template-apply", "graph-template-default",

@@ -4,6 +4,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { pickLayout, popOut } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -24,12 +25,12 @@ test("the Data window out beside its plot: a row excluded there shows in the gra
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
   await waitForDatasetCount(page, 1);
-  await page.locator(".qzk-wl-toolbar").getByRole("button", { name: "Data", exact: true }).click();
+  await pickLayout(page, "Data window");
   const win = page.locator('[data-wl-window="data"]');
   await expect(win.locator('[role="grid"]')).toBeVisible();
   const placed = (await state(page)).data;
 
-  const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
   watch(popup, "popup");
   await popup.waitForSelector(".qzk-win-popped");
   await expect(popup.locator('[role="grid"]')).toBeVisible();
@@ -71,10 +72,10 @@ test("the Analysis window goes out and comes back where it was", async ({ page, 
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
   await waitForDatasetCount(page, 1);
-  await page.locator(".qzk-wl-toolbar").getByRole("button", { name: "Analysis", exact: true }).click();
+  await pickLayout(page, "Analysis window");
   const win = page.locator('[data-wl-window="analysis"]');
   await expect(win).toBeVisible();
-  const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
   await popup.waitForSelector(".qzk-win-popped");
   await expect(page.locator('[data-wl-window="analysis"]')).toHaveCount(0);
   expect(await popup.title()).toMatch(/analysis/i);
@@ -87,9 +88,9 @@ test("a toast shows in the window in use only, over no data, and moves with the 
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
   await waitForDatasetCount(page, 1);
-  await page.locator(".qzk-wl-toolbar").getByRole("button", { name: "Data", exact: true }).click();
+  await pickLayout(page, "Data window");
   const win = page.locator('[data-wl-window="data"]');
-  const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
   await popup.waitForSelector(".qzk-win-popped");
   await popup.locator(".qzk-win-body").first().click({ position: { x: 4, y: 4 } }); // the popup is the window in use
   await page.evaluate(() => (window as unknown as { __qz: { toast: (m: string, k?: string) => void } }).__qz.toast("A notice for the window in use", "info"));

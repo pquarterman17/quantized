@@ -10,7 +10,7 @@ import { useApp } from "../../store/useApp";
 import { sendEditableFigureToReport } from "../../commands/sendEditableFigureToReport";
 import { buildMenuItems, runContextAction, type ContextAction, type MenuEntry } from "../../lib/contextActions";
 import type { LibraryNode } from "../../lib/libraryHierarchy";
-import { pagesReferencingFigure } from "../../lib/pageDocumentActions";
+import { requestLibraryDelete } from "../../lib/datasetRemoval";
 import { withAnalysisResultActions } from "../../store/analysisResultLazy";
 import { isCommittedOutputResult } from "../../lib/committedOutputGraph";
 import { reopenLabel } from "../../lib/committedOutputReopen";
@@ -108,12 +108,11 @@ const artifactActions: MenuEntry<ArtifactTarget>[] = [
   {
     id: "artifact.duplicate",
     label: "Duplicate",
+    hidden: (target) => target.node.kind === "report", // nothing to offer
     enabled: canDuplicate,
-    disabledReason: (target) => target.node.kind === "analysis-result"
-      ? analysisDuplicateBlock(target) ?? ""
-      : target.node.kind === "report"
-        ? "report duplication is not available yet"
-      : "recovered Origin figures are recreated from their source project",
+    disabledReason: (target) => target.node.kind === "origin-figure"
+      ? "recovered Origin figures are recreated from their source project"
+      : analysisDuplicateBlock(target) ?? "",
     run: (target) => {
       const state = useApp.getState();
       if (target.node.kind === "editable-figure") state.duplicateEditableFigure(target.node.entityId);
@@ -124,20 +123,6 @@ const artifactActions: MenuEntry<ArtifactTarget>[] = [
         withAnalysisResultActions((m) => { void m.duplicateAnalysisResult(id); });
       }
     },
-  },
-  {
-    id: "artifact.saveAsTemplate",
-    label: "Save as Template…",
-    hidden: (target) => target.node.kind !== "editable-figure",
-    enabled: () => false,
-    // H5c (frozen contract): an honest disabled stub, not a second create
-    // path. Reverse-mapping an arbitrary editable FigureDocument's bindings
-    // back into a QuickFigureMapping is out of scope for PR H — a Quick Plot
-    // template is captured from the BUILDER's own live (dataset, mapping,
-    // style), never derived from a finished figure (see plan item H, "what
-    // stays open under P1.3").
-    disabledReason: () => "save a Quick Plot template from the Quick Figure Builder instead",
-    run: () => {},
   },
   {
     id: "artifact.addToReport",
@@ -161,46 +146,16 @@ const artifactActions: MenuEntry<ArtifactTarget>[] = [
     disabledReason: () => "no live source worksheet is available",
     run: (target) => useApp.getState().requestReveal(target.node.source.datasetIds[0]),
   },
-  {
-    id: "artifact.properties",
-    label: "Properties…",
-    enabled: () => false,
-    disabledReason: () => "artifact properties arrive with the unified Properties panel",
-    run: () => {},
-  },
   { separator: true },
   {
     id: "artifact.delete",
     label: "Delete",
-    destructive: true,
+    danger: true,
     enabled: canDelete,
     disabledReason: () => "recovered Origin figures are managed by their source import",
-    confirm: (target) => {
-      if (target.node.kind === "editable-figure") {
-        const refs = pagesReferencingFigure(useApp.getState().pages, target.node.entityId);
-        const affected = refs.length
-          ? ` Used by ${refs.map((ref) => `"${ref.page.name}" (panel ${ref.labels.join(", ")})`).join("; ")}; those panels will show as missing.`
-          : "";
-        return { title: `Delete "${target.node.name}"?`, message: `The editable figure will be removed. Undo can restore it.${affected}`, confirmLabel: "Delete" };
-      }
-      if (target.node.kind === "page") {
-        return { title: `Delete "${target.node.name}"?`, message: "The figure page will be removed. Undo can restore it.", confirmLabel: "Delete" };
-      }
-      if (target.node.kind === "analysis-result") {
-        return { title: `Delete "${target.node.name}"?`, message: "The result record will be removed, but its linked worksheets and scientific data are kept. Undo can restore it.", confirmLabel: "Delete" };
-      }
-      return { title: `Delete "${target.node.name}"?`, message: "This artifact cannot be recovered unless it exists in a project you saved.", confirmLabel: "Delete" };
-    },
     run: (target) => {
-      const state = useApp.getState();
-      if (target.node.kind === "editable-figure") state.deleteEditableFigure(target.node.entityId);
-      else if (target.node.kind === "publication-figure") state.removeFigureDoc(target.node.entityId);
-      else if (target.node.kind === "page") state.deletePageDocument(target.node.entityId);
-      else if (target.node.kind === "report") state.removeReport(target.node.entityId);
-      else if (target.node.kind === "analysis-result") {
-        const id = target.node.entityId;
-        withAnalysisResultActions((m) => m.removeAnalysisResult(id));
-      }
+      const { kind, entityId, name } = target.node;
+      if (kind !== "origin-figure") requestLibraryDelete({ kind: "artifact", type: kind, id: entityId, name });
     },
   },
 ];
@@ -214,18 +169,12 @@ export function buildArtifactMenu(node: ArtifactNode, open: () => void = () => o
   return buildMenuItems(artifactActions, { node, open });
 }
 
-/** Delete an artifact through the SAME registry action the lifecycle menu
- *  uses — looked up BY ID, mirroring `removeDatasetConfirmed` — so the
- *  shared confirm (and the page-panel dependency warning) cannot be
- *  bypassed by a Delete keystroke. Honors the action's own `enabled` gate
- *  (a keystroke must never confirm-then-no-op): a source-managed recovered
- *  Origin figure is a consumed no-op, exactly like its disabled menu item. */
-export function deleteArtifactConfirmed(node: ArtifactNode): void {
-  const action = artifactActions.find(
-    (entry): entry is ContextAction<ArtifactTarget> => !("separator" in entry) && entry.id === "artifact.delete",
-  );
-  if (!action) throw new Error("artifact.delete missing from the artifact action registry");
+/** Delete / F2 on a focused artifact row run the SAME registry actions as its menu (a disabled one is a no-op). */
+export function runArtifactAction(node: ArtifactNode, id: "artifact.delete" | "artifact.rename"): void {
+  const action = artifactActions.find((entry): entry is ContextAction<ArtifactTarget> => !("separator" in entry) && entry.id === id);
+  if (!action) throw new Error(`${id} missing from the artifact action registry`);
   const target: ArtifactTarget = { node, open: () => openLibraryNode(node) };
-  if (action.enabled && !action.enabled(target)) return;
-  runContextAction(action, target);
+  if (action.enabled?.(target) ?? true) runContextAction(action, target);
 }
+
+export const deleteArtifactConfirmed = (node: ArtifactNode): void => runArtifactAction(node, "artifact.delete");

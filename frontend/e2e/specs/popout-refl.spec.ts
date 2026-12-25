@@ -5,6 +5,7 @@
 
 import { expect, test, type Locator, type Page, type Request } from "@playwright/test";
 
+import { popOut } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -29,8 +30,25 @@ async function runFit(ui: Page, main: Page): Promise<void> {
   expect(sent, "the fit request went out").toBe(true);
 }
 
+/** Move over the plot once and see its cursor follow. A plot built again under the resting pointer takes the cursor
+ *  back by itself (lib/restingPointer), so the pointer is not moved a second time: only the reads are repeated. */
+async function hover(popup: Page, id: string, at: number, message: string): Promise<void> {
+  const plot = popup.getByTestId(id);
+  let b: { x: number; y: number; width: number; height: number } | null = null;
+  await expect.poll(async () => (b = await plot.locator(".u-over").first().boundingBox()) !== null, { message: `${id}: a plot to hover` }).toBe(true);
+  const box = b!;
+  await popup.mouse.move(box.x + box.width * at, box.y + box.height * 0.4);
+  await popup.mouse.move(box.x + box.width * at, box.y + box.height * 0.5, { steps: 4 });
+  await expect
+    .poll(() => plot.locator(".u-cursor-x").first().evaluate((el) => (el as HTMLElement).style.transform), { message, timeout: 15_000 })
+    .not.toMatch(/-10px/);
+}
+
 /** What a user reads off the workspace: tab, a value, plots on, status, fitted rows, divider width. */
 async function snapshot(page: Page): Promise<Record<string, unknown>> {
+  // Both snapshots are of a finished fit with three data sets on: wait for the window to show all of it before reading once.
+  await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", /good|poor|not-converged/);
+  await expect(page.getByRole("group", { name: "Data sets" }).getByTestId("ws-plot-chip")).toHaveCount(3);
   const tab = await page.getByRole("tab", { selected: true }).first().textContent();
   const sep = await page.getByRole("separator", { name: "Width of the data and sample side" }).getAttribute("aria-valuenow");
   const status = await page.getByTestId("ws-status-chip").getAttribute("data-state");
@@ -38,6 +56,7 @@ async function snapshot(page: Page): Promise<Record<string, unknown>> {
   await selectTab(page, "Sample");
   const thickness = await page.getByLabel("Nickel thickness", { exact: true }).first().inputValue();
   await openDetails(page);
+  await expect(page.getByTestId("ws-param-row").first()).toBeAttached();
   const rows = await page.getByTestId("ws-param-row").evaluateAll((els) => els.map((el) => [el.querySelector("[role=rowheader]")?.getAttribute("title") ?? "", el.querySelectorAll("[role=cell]")[0]?.textContent ?? ""]));
   await selectTab(page, tab === "Data" ? "Data" : "Sample");
   return { tab, sep, status, chips, thickness, rows };
@@ -70,7 +89,7 @@ test("the project in a window of its own: edit, fit, undo, close, and the main w
   // Out through the real button.
   const win = page.locator(WIN);
   await expect(win).toBeVisible();
-  const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
   watch(popup, "popup");
   await popup.waitForSelector(".qzk-win-popped");
   await expect(page.locator(WIN)).toHaveCount(0);
@@ -88,11 +107,7 @@ test("the project in a window of its own: edit, fit, undo, close, and the main w
   for (const id of ["ws-r-plot", "ws-residual-plot"]) {
     const plot = popup.getByTestId(id);
     if ((await plot.locator(".u-over").count()) === 0) continue; // the residual plot exists only after a fit
-    const b = await plot.locator(".u-over").first().boundingBox();
-    if (!b) continue;
-    await popup.mouse.move(b.x + b.width * 0.4, b.y + b.height * 0.5, { steps: 4 });
-    const x = await plot.locator(".u-cursor-x").first().evaluate((el) => (el as HTMLElement).style.transform);
-    expect(x, `${id}: the cursor follows the pointer over the graph`).not.toMatch(/-10px/);
+    await hover(popup, id, 0.4, `${id}: the cursor follows the pointer over the graph`);
   }
 
   // Edit there: a field off, a value's sharing from its menu, a real fit.
@@ -104,17 +119,9 @@ test("the project in a window of its own: edit, fit, undo, close, and the main w
   await runFit(popup, page);
   if (SHOTS) await popup.screenshot({ path: `${SHOTS}/refl-1300x840-after-fit.png` });
   for (const id of ["ws-r-plot", "ws-residual-plot", "ws-sld-plot"]) {
-    const over = popup.getByTestId(id).locator(".u-over").first();
-    if ((await over.count()) === 0) continue;
-    // The plots are built again when the fit lands and when the live curves follow it (within about 1.5 s): one that is replaced
-    // between two of these steps has no box or no cursor yet, so the hover is tried until it holds.
-    await expect(async () => {
-      const b = await over.boundingBox();
-      if (!b) throw new Error(`${id}: being rebuilt`);
-      await popup.mouse.move(b.x + b.width * 0.3, b.y + b.height * 0.4);
-      await popup.mouse.move(b.x + b.width * 0.3, b.y + b.height * 0.5, { steps: 4 });
-      expect(await popup.getByTestId(id).locator(".u-cursor-x").first().evaluate((el) => (el as HTMLElement).style.transform, undefined, { timeout: 1000 }), `${id}: hover after the fit`).not.toMatch(/-10px/);
-    }).toPass({ timeout: 15_000 });
+    if ((await popup.getByTestId(id).locator(".u-over").count()) === 0) continue;
+    // The plots are built again when the fit lands and when the live curves follow it.
+    await hover(popup, id, 0.3, `${id}: hover after the fit`);
   }
   const grip = popup.getByRole("separator", { name: "Width of the data and sample side" });
   const before = Number(await grip.getAttribute("aria-valuenow"));
@@ -153,7 +160,7 @@ for (const [w, h] of [[1200, 800], [1700, 1000]]) {
     await runPaletteCommand(page, "Reflectometry workspace…");
     await expect(page.getByTestId("ws-r-plot")).toBeVisible();
     await chooseRadiation(page, "Neutron");
-    const [popup] = await Promise.all([context.waitForEvent("page"), page.locator(WIN).getByRole("button", { name: /to its own window/ }).click()]);
+    const [popup] = await Promise.all([context.waitForEvent("page"), popOut(page.locator(WIN))]);
     await popup.waitForSelector(".qzk-win-popped");
     await popup.setViewportSize({ width: w, height: h });
     const setTheme = (t: string) => page.evaluate((v) => (window as unknown as { __qz: { useApp: { getState: () => { setTheme: (x: string) => void } } } }).__qz.useApp.getState().setTheme(v), t);

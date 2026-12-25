@@ -15,6 +15,7 @@ from scipy.interpolate import interp1d
 from scipy.sparse.linalg import spsolve
 
 from quantized.calc._clipfit import _iterative_clip_fit
+from quantized.calc._polyfit_stable import RANK_DEFICIENT, fit_polynomial
 from quantized.calc._snip import snip_clip
 from quantized.calc.ascending_x import ascending_x
 
@@ -43,15 +44,18 @@ def fit_region_background(
 
     Pure core of BosonPlotter's "Fit BG from Box" (``+bosonPlotter/onBGMouseUp``):
     select points with ``x_min <= x <= x_max`` (and, when given, ``y_min <= y <=
-    y_max``), then ``polyfit`` a degree-``order`` polynomial to them (raw x, no
-    normalisation — matching MATLAB ``polyfit``). The GUI cursor/box drawing and
-    trim/prefix mapping are not part of this pure layer.
+    y_max``), then fit a degree-``order`` polynomial to them, solved in a centred,
+    scaled x (departure from MATLAB ``polyfit``, which fails for offset x). The GUI
+    cursor/box drawing and trim/prefix mapping are not part of this pure layer.
 
     Returns a dict with ``coeffs`` (highest-degree-first, MATLAB ``polyfit``
     order), ``background`` (the polynomial evaluated across the *full* x for
     subtraction), ``n_points``, region ``mean``/``std`` (sample, N-1)/``min``/
     ``max`` of the selected y, and ``order``. Raises ``ValueError`` when fewer
-    than ``order + 1`` points fall inside the box.
+    than ``order + 1`` points fall inside the box. An x that cannot determine the
+    whole polynomial still fits (reduced rank) and adds ``warnings``. ``coeffs`` are for
+    display; the same polynomial is ``coeffsScaled`` (low to high) in
+    ``u = (x - xCenter) / xScale``.
     """
     xv = np.asarray(x, dtype=float).ravel()
     yv = np.asarray(y, dtype=float).ravel()
@@ -70,10 +74,14 @@ def fit_region_background(
     if xp.size < order + 1:
         raise ValueError(f"need at least {order + 1} points for an order-{order} fit")
 
-    coeffs = np.polyfit(xp, yp, order)
-    background = np.asarray(np.polyval(coeffs, xv), dtype=float)
+    fit = fit_polynomial(xp, yp, order, require_distinct=False)
+    background = fit.predict(xv)
     return {
-        "coeffs": [float(c) for c in coeffs],
+        **({"warnings": [RANK_DEFICIENT]} if fit.rank_deficient else {}),
+        "coeffs": [float(c) for c in fit.coeffs[::-1]],
+        "xCenter": fit.centre,
+        "xScale": fit.half,
+        "coeffsScaled": [float(c) for c in fit.coeffs_u],
         "background": background,
         "n_points": int(xp.size),
         "mean": float(np.mean(yp)),
@@ -318,14 +326,42 @@ def baseline_rolling_ball(
     return baseline, {"radius": radius, "smooth": smooth_hw}
 
 
+def _modpoly_abscissa(x: ArrayLike, n: int, order: int) -> NDArray[np.float64]:
+    """``x`` checked for a polynomial in it: one direction, every value present,
+    enough distinct values. Refuses otherwise, never falls back to row numbers."""
+    xv = np.asarray(x, dtype=float).ravel()
+    if xv.size != n:
+        raise ValueError(f"x and y must have the same length (got {xv.size} vs {n})")
+    if not np.all(np.isfinite(xv)):
+        raise ValueError("fitting against X needs an X value on every row")
+    d = np.diff(xv)
+    if not (np.all(d >= 0) or np.all(d <= 0)):
+        raise ValueError(
+            "fitting against X needs X running one way (not a loop or a jittery sweep); "
+            "turn off Fit against X"
+        )
+    if np.unique(xv).size <= order:
+        raise ValueError(f"fitting against X at order {order} needs {order + 1} distinct X values")
+    return xv
+
+
 def baseline_modpoly(
-    y: ArrayLike, *, order: int = 5, max_iter: int = 100, tol: float = 1e-6
+    y: ArrayLike,
+    *,
+    order: int = 5,
+    max_iter: int = 100,
+    tol: float = 1e-6,
+    x: ArrayLike | None = None,
 ) -> tuple[NDArray[np.float64], dict[str, Any]]:
     """Modified-polynomial (Lieber) baseline. Port of baselineModPoly.
 
     Iteratively fits a polynomial of ``order`` and clips the working signal to
     ``min(signal, fit)`` until the RMS change (relative to the data range) drops
     below ``tol``. Returns ``(baseline, {"order", "nIter", "converged"})``.
+
+    By default the polynomial is in the row number (MATLAB parity). Passing a
+    monotonic ``x`` fits against it instead, which is what an unevenly spaced
+    axis needs; on a strongly log-spaced axis the row number can fit better.
     """
     if order <= 0:
         raise ValueError("order must be a positive integer")
@@ -335,8 +371,11 @@ def baseline_modpoly(
         return yv.copy(), {"order": order, "nIter": 0, "converged": True}
 
     poly_ord = min(order, n - 1)
-    x = np.arange(1, n + 1, dtype=float)
-    xn = (x - float(np.mean(x))) / max(float(np.std(x, ddof=1)), _EPS)
+    if x is None:
+        t = np.arange(1, n + 1, dtype=float)
+    else:
+        t = _modpoly_abscissa(x, n, poly_ord)
+    xn = (t - float(np.mean(t))) / max(float(np.std(t, ddof=1)), _EPS)
     y_range = max(float(np.max(yv) - np.min(yv)), _EPS)
 
     def _fit(y_work: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:

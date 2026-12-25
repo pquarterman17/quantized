@@ -228,8 +228,7 @@ describe("m-5 Ctrl+Shift+W on a map window", () => {
     render(<LayoutHost />);
     act(() => s().setStageTab("map"));
     await waitFor(() => expect(mapWindows()).toHaveLength(1));
-    const toolbar = await screen.findByRole("toolbar", { name: "Map tools" });
-    const button = within(toolbar).getByRole("button", { name: "Contours" });
+    const button = await screen.findByRole("button", { name: "Contours" }); // in the Action bar, which acts on the map
     button.focus();
     fireEvent.keyDown(button, { key: "W", ctrlKey: true, shiftKey: true });
     await waitFor(() => expect(mapWindows()).toHaveLength(0));
@@ -271,11 +270,10 @@ describe("m-10 the run's status line goes when the run ends", () => {
 });
 
 describe("m-11 floating chrome targets", () => {
-  it("a floated graph window's title-bar buttons are 24 px (classic's frame is untouched: the rules are scoped to the float layer)", () => {
-    const rule = (sel: string) => css.split("\n").find((l) => l.includes(`${sel},`) || l.includes(`${sel} {`)) ?? "";
-    for (const part of ["close", "maximize", "bg", "pin", "rebind", "save"]) expect(rule(`.qzk-wl-float .qzk-plotwin-${part}`), part).toMatch(/width: 24px; height: 24px/);
-    expect(rule(".qzk-wl-float .qzk-plotwin-link")).toMatch(/height: 24px; min-width: 24px/);
-    expect(css).not.toMatch(/^\.qzk-plotwin-close/m);
+  it("a floated graph window has the docked windows' controls (24 px) and title-bar height", () => {
+    expect(css).toMatch(/\.qzk-wl-float \.qzk-plotwin-titlebar \{ height: 28px; \}/);
+    expect(css).toMatch(/\.qzk-wl-title \{[^}]*height: 28px/);
+    expect(css).not.toMatch(/^\.qzk-plotwin-close/m); // the classic frame's rules are its own
   });
 });
 

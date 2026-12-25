@@ -42,7 +42,8 @@
 // onRowClick (records L0.6's remembered workbook child on open).
 
 import { useEffect, useState } from "react";
-import { buildDatasetRowMenu, removeDatasetConfirmed } from "./datasetRowMenu";
+import { buildDatasetRowMenu } from "./datasetRowMenu";
+import { requestDatasetRemoval } from "../../lib/datasetRemoval";
 import DatasetRowPreview from "./DatasetRowPreview";
 import { DatasetRowControls, DatasetRowName, DatasetRowTags, OriginSheetChip } from "./DatasetRowParts";
 import { recordWorkbookOpen } from "./libraryOpen";
@@ -51,7 +52,7 @@ import Sparkline from "./Sparkline";
 import { isContextMenuKeyEvent } from "../../lib/contextActions";
 import type { WorkbookLibraryNode } from "../../lib/libraryHierarchy";
 import { innerTabIndex, type TreeItemProps } from "../../lib/libraryTreeNav";
-import { RENAME_ACTIVE_EVENT } from "../../lib/renameActive";
+import { RENAME_ACTIVE_EVENT, type RenameAsk } from "../../lib/renameActive";
 import type { Dataset } from "../../lib/types";
 import { renameCollapsedWorkbook } from "../../store/collapsedWorkbookActions";
 import { useApp } from "../../store/useApp";
@@ -142,7 +143,7 @@ export default function DatasetRow({
   // event names claims it (once: a dataset listed twice, e.g. in a smart folder, opens one box).
   useEffect(() => {
     const onF2 = (ev: Event) => {
-      const ask = (ev as CustomEvent<{ id: string | null; hit: boolean }>).detail;
+      const ask = (ev as CustomEvent<RenameAsk>).detail;
       if (ask.hit || ask.id !== d.id) return;
       ask.hit = true;
       setRename(d.name);
@@ -365,11 +366,11 @@ export default function DatasetRow({
                 ⧉
               </IconButton>
               <IconButton
-                description="Remove"
-                label={`Remove ${d.name}`}
+                description="Delete"
+                label={`Delete ${d.name}`}
                 onClick={(e) => {
                   e.stopPropagation();
-                  removeDatasetConfirmed(d);
+                  requestDatasetRemoval([d.id]);
                 }}
               >
                 ✕
