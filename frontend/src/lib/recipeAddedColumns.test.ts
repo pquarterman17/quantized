@@ -57,4 +57,14 @@ describe("a recipe that adds columns, on a file of another width", () => {
     const e = deriveExpectations([add, { ...add, id: "2" }], sheet(["a", "b", "d"], ["d"]));
     expect(e.columns.map((c) => c.name)).toEqual(["a", "b"]);
   });
+
+  it("binds a sheet the correction already ran on by the file's own units, and never stacks it", () => {
+    const steps = [makeStep("correction", "c", "", { params: { isMag: true } }), makeStep("fit", "f", "", { model: "Linear", yKey: 0, p0: null })];
+    const file = sheet(["a", "b"]).data;
+    const corrected: Dataset = { id: "d", name: "d", raw: { ...file, units: ["emu", ""] }, data: { ...file, units: ["emu/g", ""] }, corrections: { isMag: true } };
+    const expects = deriveExpectations(steps, corrected);
+    expect(bindForBatch({ steps, expects }, corrected, new Set()).refusal).toBeNull();
+    const reordered = { ...expects, columns: [{ name: "b", unit: "", required: false }, { name: "a", unit: "emu", required: true }] };
+    expect(bindForBatch({ steps, expects: reordered }, corrected, new Set()).refusal).toMatch(/reset its corrections/);
+  });
 });

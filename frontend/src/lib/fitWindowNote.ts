@@ -3,11 +3,11 @@
 // (`fitRange`, picked rows) is not this: it is what they asked for.
 
 import { dropGapRows } from "./api/finitePairs";
-import { analysisData } from "./rowstate";
+import { measuredAnalysisData } from "./measuredCut";
 import type { Dataset, FitSpec } from "./types";
 
 export function fitWindowNote(ds: Dataset, spec: FitSpec): string | null {
-  const data = analysisData(ds);
+  const data = measuredAnalysisData(ds); // a filled SIMS row is not a point
   if (!data || !spec.range || spec.fitRange || spec.rowIds !== undefined || spec.yKey === undefined) return null;
   const x = spec.xKey == null ? data.time : data.values.map((row) => row[spec.xKey!]);
   const [lo, hi] = spec.range;

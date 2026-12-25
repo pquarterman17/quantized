@@ -329,7 +329,7 @@ function metadataRefs(steps: readonly PipelineStep[]): MetaPath[] {
 
 /** A sheet the recipe's own correction has already run on holds converted units (Oe → T, a moment per gram, a
  *  derivative's). What a run reads is the file as it was, so those come from the sheet's uncorrected base. */
-function asFileOf(steps: readonly PipelineStep[], sheet: Dataset): Dataset {
+export function asFileOf(steps: readonly PipelineStep[], sheet: Dataset): Dataset {
   const raw = sheet.raw;
   if (!raw || !inputSegment(steps).some((s) => s.kind === "correction")) return sheet;
   const keep = <T,>(base: T[], now: T[]): T[] => [...base, ...now.slice(base.length)]; // then the computed columns

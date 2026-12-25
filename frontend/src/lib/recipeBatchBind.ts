@@ -15,7 +15,7 @@
 // A file that passes with columns in another place gets a working copy laid out like the recording input
 // (`conformData`); the caller runs the steps on it. Pure.
 
-import { inputColumnRefs, inputSegment, inputWidth, shiftedColumnRefusal, type RecipeExpectations } from "./recipeExpect";
+import { asFileOf, inputColumnRefs, inputSegment, inputWidth, shiftedColumnRefusal, type RecipeExpectations } from "./recipeExpect";
 import { conformData, defaultBindings, isIdentityBinding, preflightRecipe, type Binding, type Conformed } from "./recipePreflight";
 import { stepsReadX } from "./recipeExpectX";
 import { fileColumnsText, norm, text, xOf, type MatchBy } from "./columnMatch";
@@ -71,7 +71,9 @@ export function bindForBatch(
   workspaceIds: ReadonlySet<string>,
   matchBy: MatchBy = "name",
 ): BatchBind {
-  const d = ds.data;
+  // A recipe that corrects reads the file as it was: compare names and units before any correction on it.
+  const seen = asFileOf(recipe.steps, ds);
+  const d = seen.data;
   const have = fileColumnsText(d);
   const exp = recipe.expects;
   if (!exp) {
@@ -86,7 +88,7 @@ export function bindForBatch(
   const notes: string[] = [];
   const bindings = byPosition ? positionBindings(exp.columns, d) : defaultBindings(exp.columns, d);
   if (!byPosition) refusals.push(...duplicated(exp.columns, d).map((r) => r));
-  const pf = preflightRecipe({ steps: recipe.steps, expects: exp }, ds, bindings, workspaceIds, false, { xNameBlocks: true, ignoreNames: byPosition });
+  const pf = preflightRecipe({ steps: recipe.steps, expects: exp }, seen, bindings, workspaceIds, false, { xNameBlocks: true, ignoreNames: byPosition });
   const missing: string[] = [];
   for (const issue of pf.issues) {
     if (!issue.blocking) continue;
@@ -96,7 +98,7 @@ export function bindForBatch(
     } else if (issue.kind === "unit-mismatch" && c && issue.bound !== undefined) {
       refusals.push(`needs ${text(c)}; this file has ${text({ name: d.labels[issue.bound] ?? "", unit: d.units[issue.bound] ?? "" })}`);
     } else if (issue.kind === "x-column-unit" || issue.kind === "x-column-name") {
-      refusals.push(`needs X column ${text(exp.x ?? { name: "x", unit: "" })}; this file has X column ${text(xOf(ds))}`);
+      refusals.push(`needs X column ${text(exp.x ?? { name: "x", unit: "" })}; this file has X column ${text(xOf(seen))}`);
     } else if (!["no-steps", "no-output", "fit-not-kept", "corrections-conflict"].includes(issue.kind)) {
       refusals.push(issue.text);
     }
@@ -112,6 +114,10 @@ export function bindForBatch(
   if (shifted) refusals.push(shifted);
   const otherWidth = exp.fullWidth === true && inputWidth(recipe.steps, ds) !== exp.columns.length;
   if (otherWidth && d.labels.length > exp.columns.length) notes.push(`columns after ${exp.columns.length} are left out: the recipe adds its own there`);
+  // A rearranged working copy holds the corrected values, so the recipe's own correction would apply twice.
+  if (ds.corrections && (otherWidth || !isIdentityBinding(bindings)) && inputSegment(recipe.steps).some((s) => s.kind === "correction" || s.kind === "reset")) {
+    refusals.push("this file has corrections applied and its columns are not laid out like the recipe's: reset its corrections first");
+  }
   const unique = [...new Set(refusals)];
   if (byPosition) {
     const renamed = exp.columns.flatMap((c, i) => {
@@ -127,7 +133,7 @@ export function bindForBatch(
   });
   // A recipe saved before X was recorded cannot be checked on X: say so on the row, as for a missing unit.
   if (!exp.x && stepsReadX(inputSegment(recipe.steps))) notes.push(X_NOT_RECORDED_NOTE);
-  if (exp.x?.unit && !xOf(ds).unit) notes.push(`x states no unit (the recipe was recorded with ${exp.x.unit})`);
+  if (exp.x?.unit && !xOf(seen).unit) notes.push(`x states no unit (the recipe was recorded with ${exp.x.unit})`);
   return {
     refusal: unique.length ? unique.join("; ") : null,
     notes,
