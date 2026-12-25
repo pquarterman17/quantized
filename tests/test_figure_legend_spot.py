@@ -26,7 +26,8 @@ def _over(x: float, y: float, w: float, h: float, boxes: list[Any]) -> bool:
 @pytest.mark.parametrize("case", TABLE["cases"], ids=lambda c: c["name"])
 def test_the_shared_table(case: dict[str, Any]) -> None:
     x, y, covers = free_spot(
-        case["want"], case["size"], case["region"], case["texts"], case["plots"], case["gap"]
+        case["want"], case["size"], case["region"], case["texts"], case["plots"], case["gap"],
+        case["aside"],
     )
     assert [round(x, 4), round(y, 4)] == case["spot"]
     assert covers == case["covers"]

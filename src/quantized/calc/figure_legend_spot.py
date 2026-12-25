@@ -5,11 +5,12 @@ room above its frame), on export and on screen (``frontend/src/lib/legendSpot.ts
 arithmetic, pinned by ``tests/fixtures/wire/legend_spot.json``). A box is always whole on its
 ``region`` (the frame it stands in, else the page). It takes, in this order:
 
-1. the spot it wants, brought onto the region, when it covers no text there (and no plot area, for
-   a box that wants to stand clear of it);
-2. the nearest spot that covers neither;
-3. the nearest spot that covers no text, over the plot area;
-4. the spot it wants, when every spot covers a text.
+1. the spot it wants, brought onto the region, when it covers no text there;
+2. the nearest spot that covers no text;
+3. the spot it wants, when every spot covers a text.
+
+A box that wants to stand clear of the plot area takes, before 2, the nearest spot that covers
+neither. One put over the plot area stays over it: it only steps off the text it met.
 
 Any unit, either direction of y. Pure layer: numbers in, numbers out.
 """
@@ -74,22 +75,25 @@ def free_spot(
     texts: Sequence[Box],
     plots: Sequence[Box] = (),
     gap: float = 0.0,
+    clear: bool = False,
 ) -> tuple[float, float, int]:
     """``(x, y, covers)``: the low corner of a ``size`` box in ``region``, as near to ``want`` as
     the rule allows. ``covers``: 0 nothing, 1 the plot area, 2 a text, or it is larger than the
-    region. ``texts`` are never covered while a spot is free of them; ``plots`` (the plot area of a
-    box that stands outside it) only when no spot is free of both."""
+    region. ``texts`` are never covered while a spot is free of them; ``plots`` (the plot area) only
+    by a box that wants to, or when no spot is free of both. ``clear``: it is to stand clear of the
+    plot area whatever it wants (a place the app chose)."""
     w, h = size
     x = min(max(want[0], region[0]), max(region[0], region[2] - w))
     y = min(max(want[1], region[1]), max(region[1], region[3] - h))
     whole = w <= region[2] - region[0] + 1e-9 and h <= region[3] - region[1] + 1e-9
-    clear_of = [*texts]
-    if not _hits(want[0], want[1], w, h, plots):  # it wants to stand clear of the plot area
-        clear_of += plots
+    clear = bool(plots) and (clear or not _hits(want[0], want[1], w, h, plots))
+    clear_of = [*texts, *plots] if clear else [*texts]
     if whole and not _hits(x, y, w, h, clear_of):
         return x, y, 0
-    for boxes, covers in (([*texts, *plots], 0), (texts, 1)):
-        spot = _nearest(want, w, h, region, boxes, gap)
-        if spot is not None:
-            return (*spot, covers)
+    spot = _nearest(want, w, h, region, clear_of, gap)
+    if spot is not None:
+        return (*spot, 0)
+    spot = _nearest(want, w, h, region, texts, gap) if clear else None
+    if spot is not None:
+        return (*spot, 1)
     return x, y, 2

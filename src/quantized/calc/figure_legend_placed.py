@@ -146,7 +146,8 @@ def _placed_class() -> Any:
             if self._qz_measuring:  # no edge where the layout makes the room
                 far = _stacked(place)
                 page = (page[0], -_FAR, page[2], _FAR) if far else (-_FAR, page[1], _FAR, page[3])
-            left, low, covers = free_spot(want, size, page, texts, plots, gap)
+            left, low, covers = free_spot(
+                want, size, page, texts, plots, gap, clear=polar and self._qz_notes)
             # larger than the frame it stood in: off the texts, but not where it belongs
             return left, low, max(covers, 1) if within and not self._qz_paged else covers
 

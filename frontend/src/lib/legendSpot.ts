@@ -1,9 +1,9 @@
 // Where a legend box may stand: the nearest spot to the one it wants that covers no text. The ONE placing rule of every
 // legend that keeps a place, on screen and in the export (`calc/figure_legend_spot.py`, the same arithmetic, pinned by
 // tests/fixtures/wire/legend_spot.json). A box is always whole on its `region` (the frame it stands in, else the stage). It
-// takes, in this order: the spot it wants, brought onto the region, when it covers no text there (and no plot area, for a box
-// that wants to stand clear of it); the nearest spot that covers neither; the nearest that covers no text, over the plot
-// area; the spot it wants, when every spot covers a text. Pure; any unit, either direction of y.
+// takes, in this order: the spot it wants, brought onto the region, when it covers no text there; the nearest spot that covers none; the
+// spot it wants, when every spot covers a text. A box that wants to stand clear of the plot area takes, before the second, the nearest
+// spot that covers neither; one put over the plot area stays over it. Pure; any unit, either direction of y.
 
 /** x0, y0, x1, y1. */
 export type Box = readonly [number, number, number, number];
@@ -35,19 +35,20 @@ function nearest(want: readonly [number, number], size: readonly [number, number
 }
 
 /** `[x, y, covers]`: the low corner of a `size` box in `region`, as near to `want` as the rule allows. `covers`: 0 nothing, 1 the
- *  plot area, 2 a text, or it is larger than the region. `texts` are never covered while a spot is free of them; `plots` (the
- *  plot area of a box that stands outside it) only when no spot is free of both. */
+ *  plot area, 2 a text, or it is larger than the region. `texts` are never covered while a spot is free of them; `plots` (the plot area)
+ *  only by a box that wants to, or when no spot is free of both. `aside`: it is to stand clear of it whatever it wants (the app's choice). */
 export function freeSpot(
-  want: readonly [number, number], size: readonly [number, number], region: Box, texts: readonly Box[], plots: readonly Box[] = [], gap = 0,
+  want: readonly [number, number], size: readonly [number, number], region: Box, texts: readonly Box[], plots: readonly Box[] = [], gap = 0, aside = false,
 ): [number, number, 0 | 1 | 2] {
   const [w, h] = size;
   const x = clamp(want[0], region[0], region[2] - w), y = clamp(want[1], region[1], region[3] - h);
   const whole = w <= region[2] - region[0] + 1e-9 && h <= region[3] - region[1] + 1e-9;
-  const clearOf = hits(want[0], want[1], w, h, plots) ? texts : [...texts, ...plots]; // does it want to stand clear of the plot area?
+  const clear = plots.length > 0 && (aside || !hits(want[0], want[1], w, h, plots)); // does it want to stand clear of the plot area?
+  const clearOf = clear ? [...texts, ...plots] : texts;
   if (whole && !hits(x, y, w, h, clearOf)) return [x, y, 0];
-  const off = nearest(want, size, region, [...texts, ...plots], gap);
+  const off = nearest(want, size, region, clearOf, gap);
   if (off) return [...off, 0];
-  const over = nearest(want, size, region, texts, gap);
+  const over = clear ? nearest(want, size, region, texts, gap) : null;
   return over ? [...over, 1] : [x, y, 2];
 }
 
