@@ -98,7 +98,7 @@ test("twelve cells in a short window scroll instead of squashing", async ({ page
   await openRow(page, true);
   await expectReadable(page, 12);
   const grid = page.locator(".qzk-panel-grid");
-  await expect.poll(() => grid.evaluate((g) => g.scrollHeight > g.clientHeight)).toBe(true);
+  expect(await grid.evaluate((g) => g.scrollHeight > g.clientHeight)).toBe(true);
   await shot(page, "twelve-cells");
 });
 
@@ -110,14 +110,12 @@ test("a wide window does not keep six tall slivers in one row", async ({ page })
   await expectReadable(page, 6);
   expect(await savedLayout(page)).toBe("row"); // display only: the saved layout is unchanged
   // No cell is taller than 1.6 x its width nor wider than 3 x its height (lib/panelGridFit.ts).
-  await expect(async () => {
-    const sizes = await page.locator(".qzk-panel-cell").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ w: r.width, h: r.height })));
-    expect(sizes).toHaveLength(6);
-    for (const { w, h } of sizes) {
-      expect(h).toBeLessThanOrEqual(1.6 * w);
-      expect(w).toBeLessThanOrEqual(3 * h);
-    }
-  }).toPass({ timeout: 15_000 });
+  const sizes = await page.locator(".qzk-panel-cell").evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ w: r.width, h: r.height })));
+  expect(sizes).toHaveLength(6);
+  for (const { w, h } of sizes) {
+    expect(h).toBeLessThanOrEqual(1.6 * w);
+    expect(w).toBeLessThanOrEqual(3 * h);
+  }
   await shot(page, "wide-six");
 });
 

@@ -102,20 +102,6 @@ const centre = async (l: Locator): Promise<{ x: number; y: number }> => {
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 };
 
-/** The handle is drawn where its value is on the drawn axis. Read until it holds: handle and axis are redrawn a step behind the value. */
-async function standsOnValue(page: Page, h: Locator, axis: "y" | "y2", what: (got: number, v: number, at: number, lo: number, hi: number) => string): Promise<void> {
-  await expect(async () => {
-    const d = await drawn(page, "ws-sld-plot");
-    const range = axis === "y" ? d.y : d.y2;
-    expect(range, "the axis is drawn").not.toBeNull();
-    const [lo, hi] = range as [number, number];
-    const v = Number(await h.getAttribute("aria-valuenow"));
-    const expected = d.box.y + ((hi - v) / (hi - lo)) * d.box.h;
-    const got = await centre(h);
-    expect(Math.abs(got.y - expected), what(got.y, v, expected, lo, hi)).toBeLessThanOrEqual(1.6);
-  }).toPass({ timeout: 5_000 });
-}
-
 test.describe("a handle stands on its value, at every moment of a drag", () => {
   test.setTimeout(240_000);
 
@@ -139,12 +125,23 @@ test.describe("a handle stands on its value, at every moment of a drag", () => {
           y = at.y + dy;
           await page.mouse.move(at.x, y, { steps: 4 });
           await page.waitForTimeout(450);
-          await standsOnValue(page, h, axis, (got, v, at, lo, hi) => `${kind} at move ${dy}: handle ${got.toFixed(1)} px, its value ${v} is at ${at.toFixed(1)} px on the axis [${lo}, ${hi}]`);
+          const d = await drawn(page, "ws-sld-plot");
+          const range = axis === "y" ? d.y : d.y2;
+          expect(range, `${kind}: the axis is drawn`).not.toBeNull();
+          const [lo, hi] = range as [number, number];
+          const v = Number(await h.getAttribute("aria-valuenow"));
+          const expected = d.box.y + ((hi - v) / (hi - lo)) * d.box.h;
+          const got = await centre(h);
+          expect(Math.abs(got.y - expected), `${kind} at move ${dy}: handle ${got.y.toFixed(1)} px, its value ${v} is at ${expected.toFixed(1)} px on the axis [${lo}, ${hi}]`).toBeLessThanOrEqual(1.6);
         }
         await page.mouse.up();
         await page.waitForTimeout(500);
         // After the release the axis rescales; the handle follows it.
-        await standsOnValue(page, h, axis, () => `${kind} after the release`);
+        const d = await drawn(page, "ws-sld-plot");
+        const [lo, hi] = (axis === "y" ? d.y : d.y2) as [number, number];
+        const v = Number(await h.getAttribute("aria-valuenow"));
+        const got = await centre(h);
+        expect(Math.abs(got.y - (d.box.y + ((hi - v) / (hi - lo)) * d.box.h)), `${kind} after the release`).toBeLessThanOrEqual(1.6);
         await page.getByRole("button", { name: "Undo", exact: true }).click();
         await page.waitForTimeout(500);
       }
@@ -198,6 +195,10 @@ test("in a window of its own the two plots still share one Q axis, and a handle 
   await popup.mouse.down();
   await popup.mouse.move(at.x, at.y - 25, { steps: 5 });
   await popup.waitForTimeout(500);
-  await standsOnValue(popup, h, "y", () => "handle on its value in the popped window");
+  const d = await drawn(popup, "ws-sld-plot");
+  const [lo, hi] = d.y as [number, number];
+  const v = Number(await h.getAttribute("aria-valuenow"));
+  const got = await centre(h);
+  expect(Math.abs(got.y - (d.box.y + ((hi - v) / (hi - lo)) * d.box.h)), "handle on its value in the popped window").toBeLessThanOrEqual(1.6);
   await popup.mouse.up();
 });

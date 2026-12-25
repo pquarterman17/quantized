@@ -43,9 +43,23 @@ const factors = (page: Page) =>
     }).sort((a, b) => a.top - b.top);
   });
 
-/** Run `check` on what the canvases drew until it holds (reads only): the panels are built and drawn frame by frame. */
-async function drawnAs(page: Page, check: (panels: Awaited<ReturnType<typeof factors>>) => void): Promise<void> {
-  await expect(async () => check(await factors(page))).toPass({ timeout: 15_000 });
+/** The `n` or more panels are up, and two reads of what they drew agree: "exactly one factor" is then asserted once,
+ *  on the settled drawing, never on a frame on the way there. */
+async function settled(page: Page, n: number): Promise<Awaited<ReturnType<typeof factors>>> {
+  await expect.poll(async () => (await factors(page)).filter((p) => p.texts.length > 0).length, { message: "panels drawn", timeout: 15_000 }).toBeGreaterThanOrEqual(n);
+  let last = "";
+  let same = 0;
+  let panels = await factors(page);
+  await expect
+    .poll(async () => {
+      panels = await factors(page);
+      const now = JSON.stringify(panels);
+      same = now === last ? same + 1 : 0;
+      last = now;
+      return same;
+    }, { message: "the drawing has stopped changing", timeout: 15_000, intervals: [150] })
+    .toBeGreaterThanOrEqual(4);
+  return panels;
 }
 
 for (const n of [2, 4]) {
@@ -54,7 +68,8 @@ for (const n of [2, 4]) {
     const ys = [1e5, 1e6, 2e5, 3e7].slice(0, n);
     await open(page, csv(1e9, ys), "stack.csv");
     await showView(page, "stack");
-    await drawnAs(page, (panels) => {
+    const panels = await settled(page, n);
+    if (OUT) await page.screenshot({ path: path.join(OUT, `stack-${n}-screen.png`) });
     expect(panels).toHaveLength(n);
     const xCount = panels.flatMap((p) => p.texts).filter((t) => t === "×10⁹").length;
     expect(xCount, "one shared x factor " + JSON.stringify(panels)).toBe(1);
@@ -63,8 +78,6 @@ for (const n of [2, 4]) {
     expect(panels[1]!.texts).toContain("×10⁶"); // Y2 ~ 1e6
     if (n === 4) expect(panels[3]!.texts.some((t) => /×10[⁷⁸]/.test(t))).toBe(true); // Y4 ~ 3e7
     for (const p of panels) expect(new Set(p.texts).size, "nothing drawn twice").toBe(p.texts.length === 0 ? 0 : new Set(p.texts).size);
-    });
-    if (OUT) await page.screenshot({ path: path.join(OUT, `stack-${n}-screen.png`) });
     const e = await exportRequest(page);
     const r = await render(page, e, 6, 6);
     expect(r.png.length).toBeGreaterThan(5000);
@@ -76,10 +89,9 @@ test("small x and y: the factor is negative on both, in a stack", async ({ page 
   test.setTimeout(90_000);
   await open(page, csv(2e-6, [3e-5, 4e-5]), "small.csv");
   await showView(page, "stack");
-  await drawnAs(page, (panels) => {
-    expect(panels[1]!.texts).toContain("×10⁻⁶");
-    expect(panels.flatMap((p) => p.texts).filter((t) => t === "×10⁻⁶")).toHaveLength(1);
-  });
+  const panels = await settled(page, 2);
+  expect(panels[1]!.texts).toContain("×10⁻⁶");
+  expect(panels.flatMap((p) => p.texts).filter((t) => t === "×10⁻⁶")).toHaveLength(1);
   if (OUT) await page.screenshot({ path: path.join(OUT, "stack-small-screen.png") });
 });
 
@@ -91,12 +103,9 @@ test("facet grid: each panel keeps its own y factor and the x factor is drawn", 
     app.setState({ yKeys: [0], yScale: "linear" });
     app.getState().facetByColumn(app.getState().activeId, 1);
   });
-  await drawnAs(page, (panels) => {
-    // The single plot on screen before the facet grid draws the same two factors: require the grid.
-    expect(panels.length, "facet panels drawn").toBeGreaterThan(1);
-    const all = panels.flatMap((p) => p.texts);
-    expect(all, "x factor drawn").toContain("×10⁶");
-    expect(all, "y factor drawn").toContain("×10⁵");
-  });
+  // The single plot on screen before the facet grid draws the same two factors: require the grid (2 panels or more).
+  const all = (await settled(page, 2)).flatMap((p) => p.texts);
+  expect(all, "x factor drawn").toContain("×10⁶");
+  expect(all, "y factor drawn").toContain("×10⁵");
   if (OUT) await page.screenshot({ path: path.join(OUT, "facet-screen.png") });
 });
