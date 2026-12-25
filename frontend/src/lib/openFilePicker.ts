@@ -34,10 +34,10 @@ export const IMPORT_ACCEPT =
 // `if (files.length === 0) return`, a `for` loop that just doesn't run) —
 // see openFilePicker.test.ts's audit note for the full call-site list this
 // was checked against.
-export function openFilePicker(onPick: (files: File[]) => void, accept = ""): void {
+export function openFilePicker(onPick: (files: File[]) => void, accept = "", multiple = true): void {
   const input = focusedDoc().createElement("input"); // made in the window that was clicked: a picker needs that window's user gesture
   input.type = "file";
-  input.multiple = true;
+  input.multiple = multiple;
   if (accept) input.accept = accept;
   input.onchange = () => {
     if (input.files && input.files.length) onPick(Array.from(input.files));

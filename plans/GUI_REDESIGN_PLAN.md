@@ -49,7 +49,17 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 6.1 Palette | merged (PR #2039) |
 | 6.2 Curve fit model picker | merged (PR #2039) |
 | 6.3 Technique guidance | in this pull request. Left: recent files and working paths stay in the empty Library; no chip on each graph window; a link is offered for three blocked reasons only |
+| 6.4 Import surfaces | in this pull request. Left: the problems card cannot be moved and has no shortcut |
+| 6.5 Format tab order | not started |
+| 6.6 Shortcuts, Help, Preferences | not started |
+| 6.7 Icons | not started |
+<<<<<<< HEAD
+| 6.3 Technique guidance | in this pull request. Left: recent files and working paths stay in the empty Library; no chip on each graph window; a link is offered for three blocked reasons only |
 | 6.4 Import surfaces | not started |
+=======
+| 6.3 Technique guidance | not started |
+| 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
+>>>>>>> origin/main
 | 6.5 Format tab order | not started |
 | 6.6 Shortcuts, Help, Preferences | not started |
 | 6.7 Icons | not started |
@@ -736,7 +746,14 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   Details preference only picks its layout; "Rows and columns" stays one saved column choice shown as two columns;
   "Technique" is the old Data type column renamed; a sorted or filtered table only moves items into folders; Delete on
   a folder or workbook row in the table now deletes it, as in the Tree.
+<<<<<<< HEAD
 - 2026-12-25 **Step 6.3** (reviewed independently before its pull request): status-bar technique chip, "What is this?"
   row, Recent and suggested (five recent, Set technique), links on disabled commands, start page. Decided: the
   correction is the existing `technique_override` (guide and suggestions only, no plot defaults); the quick
   examples moved into Sample data; "file kind" doubts are covered through the technique suggestions.
+=======
+- 2026-12-25 **Step 6.4** (reviewed independently before its pull request): Import with options opens the file picker
+  first and keeps Import in a sticky footer; pastes over 10 lines are previewed; failed imports are one card with
+  Import with options…, Try as text, Skip and Skip all. Decisions: the "sheet" stays the existing tool window (it
+  can still dock); the card is not modal; Cancel stays in the footer.
+>>>>>>> origin/main
