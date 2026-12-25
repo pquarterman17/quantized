@@ -4,6 +4,7 @@
 //   - every other second-domain value is what the scaled copy would send now (unless a constraint names it);
 //   - every second-domain magnetic value in the request has a row on screen;
 //   - every constraint the person wrote, in force or set aside, still names the layers it was written for (or went with them);
+//   - switching to the scaled copy and back leaves every number of the request as it was;
 //   - Undo gives back exactly the state before.
 
 import { describe, expect, it } from "vitest";
@@ -100,6 +101,14 @@ function check(said: Said, where: string): void {
   });
 }
 
+/** Copy and back with nothing typed in between: the same request, number for number. */
+function roundTrip(where: string): void {
+  const m = model();
+  if (!m.mixture?.own) return;
+  const sent = (x: WsModel): Record<string, unknown> => Object.fromEntries(compile(x).params.map((q) => [q.name, [Number((q.value * 1e6).toPrecision(9)), q.vary, q.min, q.max]]));
+  expect(sent(setProfileMode(setProfileMode(m, "copy").model, "own").model), `${where}: copy and back`).toEqual(sent(m));
+}
+
 function run(seed: number): void {
   const r = random(seed);
   const pick = <T>(xs: readonly T[]): T => xs[Math.floor(r() * xs.length)];
@@ -189,6 +198,7 @@ function run(seed: number): void {
     for (const [id, wrote] of Object.entries(said.wrote)) if (model().mixture && !wrote.every((x) => ids.has(x))) delete said.wrote[id];
     if (model() !== before) history.push({ model: before, said: was });
     check(said, where);
+    roundTrip(where);
   }
 }
 

@@ -210,7 +210,7 @@ export interface WsMixture {
   /** The own magnetic SLDs that still follow the first stack (the user has not touched them): by layer id, the first-stack value each was taken from. */
   from?: Record<string, number>;
   /** Own values the user had set before going back to the scaled copy, by first-stack layer id; restored on return. Never sent. */
-  ownKept?: Record<string, { msld?: WsParam; mangle?: WsParam }>;
+  ownKept?: Record<string, { msld?: WsParam; mangle?: WsParam; from?: number }>;
   /** Layer ids whose own angle the user has set (the SLD's counterpart is its absence from `from`). */
   turned?: string[];
   /** Constraints that only make sense in the OTHER mode, set aside at a switch; `layers` are the second stack's ids when they were. Never sent. */

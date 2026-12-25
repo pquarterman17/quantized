@@ -136,7 +136,7 @@ export const isRetired = (id: string): boolean => retired.has(id);
 function nextLayerId(layers: WsLayer[]): string {
   let n = layers.length;
   const used = new Set(layers.map((l) => l.id));
-  while (used.has(`layer-${n}`) || retired.has(`layer-${n}`)) n++;
+  while ([`layer-${n}`, `mix-layer-${n}`].some((id) => used.has(id) || retired.has(id))) n++; // the second stack's ids count by the same numbers
   return `layer-${n}`;
 }
 

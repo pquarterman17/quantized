@@ -6,7 +6,7 @@
 // are the constraints that only the mode being left understands.
 
 import { DOMAIN_MOMENT, isDomainTie, ownSeed, syncDomain } from "./reflWsDomain";
-import { modelValues } from "./reflWsDomainValues";
+import { modelValues, secondNames } from "./reflWsDomainValues";
 import { renumber } from "./reflWsLayerOps";
 import type { WsConstraint, WsLayer, WsMixture, WsModel, WsParam } from "./reflWsModel";
 
@@ -37,12 +37,15 @@ const isHeld = (p: WsParam): boolean => !p.vary && p.min === null && p.max === n
 function typed(m: WsModel, mix: WsMixture): WsMixture["ownKept"] {
   const angle = (mix.moment ?? DOMAIN_MOMENT).angle.value;
   const cells: NonNullable<WsMixture["ownKept"]> = {};
+  const named = secondNames(m, m.constraints.filter((c) => !isDomainTie(c)));
   m.layers.forEach((l, i) => {
     const second = mix.layers[i];
     if (!second || !mix.own?.includes(l.id)) return;
-    const msld = mix.from?.[l.id] === undefined || !isHeld(second.msld);
+    // A value a constraint names stands still: it is remembered as it is, with the first-stack value it last followed.
+    const paused = named(i, "msld") ? mix.from?.[l.id] : undefined;
+    const msld = paused !== undefined || mix.from?.[l.id] === undefined || !isHeld(second.msld);
     const mangle = mix.turned?.includes(l.id) || !isHeld(second.mangle) || second.mangle.value !== angle;
-    if (msld || mangle) cells[l.id] = { ...(msld ? { msld: second.msld } : {}), ...(mangle ? { mangle: second.mangle } : {}) };
+    if (msld || mangle) cells[l.id] = { ...(paused === undefined ? {} : { from: paused }), ...(msld ? { msld: second.msld } : {}), ...(mangle ? { mangle: second.mangle } : {}) };
   });
   return Object.keys(cells).length ? cells : undefined;
 }
@@ -69,6 +72,7 @@ export function setProfileMode(m: WsModel, mode: ProfileMode): { model: WsModel;
     const first = value(`L${i}.msld`);
     const seed = ownSeed(first, mix.moment ?? DOMAIN_MOMENT);
     if (!cell.msld) from[id] = first;
+    else if (cell.from !== undefined) from[id] = cell.from;
     return { ...l, msld: cell.msld ?? seed.msld, mangle: cell.mangle ?? seed.mangle };
   });
   const turned = own.filter((id) => ownKept?.[id]?.mangle);

@@ -64,3 +64,9 @@ export function shownOwnLayers(m: WsModel, user: readonly WsConstraint[] = m.con
     return nonzero || l.msld.vary || second.msld.vary || theirs ? [i] : [];
   });
 }
+
+/** Which second-stack values the constraints `user` name, on either side, by the layer's number or by its name. */
+export function secondNames(m: WsModel, user: readonly WsConstraint[]): (at: number, field: "msld" | "mangle") => boolean {
+  const names = new Set(user.flatMap((c) => (`${c.target} ${c.expr}`.match(/[\w.]+/g) ?? []).map((n) => positional(m, n))));
+  return (at, field) => names.has(`B.L${at}.${field}`);
+}

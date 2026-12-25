@@ -17,7 +17,7 @@
 //
 // Constraints name layers by number; the layer operations renumber them (reflWsLayerOps `relayer`) before this reads the model.
 
-import { modelValues } from "./reflWsDomainValues";
+import { modelValues, secondNames } from "./reflWsDomainValues";
 import { orderedGroups } from "./reflWsRepeat";
 import { DEAD_FIELDS } from "./reflWsDead";
 import type { WsConstraint, WsLayer, WsMixture, WsModel, WsMoment, WsParam, WsRepeat } from "./reflWsModel";
@@ -94,8 +94,7 @@ function ownLayers(m: WsModel, mix: WsMixture, had: readonly string[]): { layers
   const prev = new Map(mix.layers.map((l) => [l.id, l]));
   const user = m.constraints.filter((c) => !isDomainTie(c));
   const value = modelValues(m, user);
-  const names = new Set(user.flatMap((c) => `${c.target} ${c.expr}`.match(/[\w.]+/g) ?? []));
-  const named = (name: string): boolean => names.has(name);
+  const named = secondNames(m, user);
   const moment = mix.moment ?? DOMAIN_MOMENT;
   const own: string[] = [];
   const from: Record<string, number> = {};
@@ -103,7 +102,7 @@ function ownLayers(m: WsModel, mix: WsMixture, had: readonly string[]): { layers
     const copy = copyLayer(l);
     const at = value(`L${i}.msld`);
     const first = Number.isFinite(at) ? at : l.msld.value;
-    const tied = named(`B.L${i}.msld`);
+    const tied = named(i, "msld");
     const magnetic = first !== 0 || l.msld.vary || tied || user.some((c) => c.target === `L${i}.msld`);
     const was = had.includes(l.id) ? prev.get(copy.id) : undefined;
     const seed = ownSeed(first, moment);
@@ -118,7 +117,7 @@ function ownLayers(m: WsModel, mix: WsMixture, had: readonly string[]): { layers
     const follows = last !== undefined && free(was.msld);
     const msld = follows && !tied && last !== first ? seed.msld : was.msld;
     const theirs = mix.turned?.includes(l.id) || !free(was.mangle) || was.mangle.value !== moment.angle.value;
-    if (follows && !magnetic && !theirs && !named(`B.L${i}.mangle`)) return copy;
+    if (follows && !magnetic && !theirs && !named(i, "mangle")) return copy;
     own.push(l.id);
     if (follows) from[l.id] = tied ? last : first;
     return { ...copy, msld, mangle: was.mangle };
@@ -160,10 +159,11 @@ function derive(m: WsModel): WsModel {
   const layers = built?.layers ?? m.layers.map(copyLayer);
   const repeats = m.repeats?.map((g) => ({ ...g, id: twin(g.id), layerIds: g.layerIds.map(twin), ...(g.topRoughness ? { topRoughness: fixed(g.topRoughness) } : {}), ...(g.drift ? { drift: { on: g.drift.on, thickness: fixed(g.drift.thickness), roughness: fixed(g.drift.roughness) } } : {}) }));
   const constraints = [...m.constraints.filter((c) => !isDomainTie(c)), ...domainTies(m.layers, m.repeats, built?.own)];
+  const turned = mix.turned?.filter((id) => m.layers.some((l) => l.id === id)); // a removed layer takes its mark along
   const { repeats: _old, ...rest } = mix;
   const moment = mix.moment ?? DOMAIN_MOMENT;
-  if (same(mix.layers, layers) && same(mix.repeats, repeats) && same(m.constraints, constraints) && same(mix.own, built?.own) && same(mix.from, built?.from) && mix.moment) return m;
-  return { ...m, mixture: { ...rest, layers, moment, ...(built ? { own: built.own, from: built.from } : {}), ...(repeats?.length ? { repeats } : {}) }, constraints };
+  if (same(mix.layers, layers) && same(mix.repeats, repeats) && same(m.constraints, constraints) && same(mix.own, built?.own) && same(mix.from, built?.from) && same(mix.turned, turned) && mix.moment) return m;
+  return { ...m, mixture: { ...rest, layers, moment, ...(built ? { own: built.own, from: built.from } : {}), ...(turned ? { turned } : {}), ...(repeats?.length ? { repeats } : {}) }, constraints };
 }
 
 /** Turn the second stack on as a domain of the first (`kept`: the domain the user set aside, with its factor, angle and share). */

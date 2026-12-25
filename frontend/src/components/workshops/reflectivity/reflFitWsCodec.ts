@@ -127,7 +127,7 @@ const SET_KEYS = ["scale", "background", "theta_offset", "sample_broadening"] as
 /** What a domain remembers of its other mode: values and constraints set aside (never read by a fit, so what cannot be read is dropped). */
 function remembered(v: Record<string, unknown>): Pick<WsMixture, "ownKept" | "aside"> {
   const { ownKept: k, aside: a } = v;
-  const kept = isObj(k) ? optional(() => Object.fromEntries(Object.entries(k).map(([id, c]) => [id, isObj(c) ? paramCells(c, ["msld", "mangle"] as const) : bad()]))) : undefined;
+  const kept = isObj(k) ? optional(() => Object.fromEntries(Object.entries(k).map(([id, c]) => [id, isObj(c) ? { ...paramCells(c, ["msld", "mangle"] as const), ...(num(c.from) !== undefined ? { from: num(c.from) as number } : {}) } : bad()]))) : undefined;
   const aside = isObj(a) ? optional(() => ({ layers: list(a.layers, (x) => need(str(x), "layer id")), constraints: list(a.constraints, constraint) })) : undefined;
   return { ...(kept ? { ownKept: kept } : {}), ...(aside ? { aside } : {}) };
 }
