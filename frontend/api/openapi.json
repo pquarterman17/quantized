@@ -9860,6 +9860,7 @@
           },
           "max_window_deg": {
             "default": 2.0,
+            "exclusiveMinimum": 0.0,
             "title": "Max Window Deg",
             "type": "number"
           },
@@ -20814,6 +20815,39 @@
             "default": 1e-06,
             "title": "Tol",
             "type": "number"
+          },
+          "x": {
+            "anyOf": [
+              {
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X"
+          },
+          "x_channel": {
+            "anyOf": [
+              {
+                "minimum": -1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "X Channel"
           },
           "y": {
             "anyOf": [
