@@ -1244,7 +1244,7 @@ body {
 .qzk-legend.fi .it { font-style: italic; }
 /* UX8-I: the reorder arrows are chrome inside the figure -- invisible at rest,
    shown while the row is hovered or holds focus (opacity keeps box + tab stop). */
-.qzk-legend-reorder { opacity: 0; transition: opacity 100ms ease; }
+.qzk-legend-reorder { display: inline-flex; gap: 2px; margin-left: 6px; opacity: 0; transition: opacity 100ms ease; }
 .qzk-legend .it:hover .qzk-legend-reorder,
 .qzk-legend .it:focus-within .qzk-legend-reorder { opacity: 1; }
 .qzk-legend-toggle { display: inline-flex; align-items: center; gap: 7px; min-width: 0; border-radius: var(--radius-sm); }
@@ -1277,8 +1277,16 @@ body {
 :is([data-lg-wide], [data-lg-n]) > .qzk-legend[style*="--lg-k"] { max-width: calc(100% - 24px); }
 /* Its hidden reorder buttons, and those of any fitted box, take no room: they show beside the row that is hovered or focused. */
 :is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) .it { position: relative; }
-:is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) .qzk-legend-reorder { position: absolute; left: 100%; top: 50%; z-index: 3; translate: 0 -50%; padding-left: 12px; pointer-events: none; }
+:is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) .qzk-legend-reorder { position: absolute; left: 100%; top: 50%; z-index: 3; margin-left: 0; translate: 0 -50%; padding-left: 18px; pointer-events: none; } /* from the row's edge: a gap would drop the hover */
 :is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) .it:is(:hover, :focus-within) .qzk-legend-reorder { pointer-events: auto; }
+/* In columns, beside a row is the neighbour's text: there the buttons keep their own room in the row. */
+:is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) :is(.qzk-legend-cols, .qzk-legend-grid) .qzk-legend-reorder { position: static; margin-left: 6px; translate: none; padding-left: 0; pointer-events: auto; }
+/* Columns the app chose (a long list fitted anew) take no room for them, or the fit would choose other columns: they stand stacked
+   in the gap after their row, which holds no text. No taller than the row: more would break over into the next column. */
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)) .it { position: relative; }
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)) .qzk-legend-reorder { position: absolute; left: 100%; top: 0; z-index: 3; width: min(0.9em, 13px); height: 100%; margin-left: 0; padding-left: 0; translate: none; flex-direction: column; gap: 0; pointer-events: none; }
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)) .qzk-legend-reorder .qz-icon-btn { flex: 1; width: 100%; height: auto; min-height: 0; padding: 0; font-size: 0.55em; line-height: 1; }
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .it:is(:hover, :focus-within) .qzk-legend-reorder { pointer-events: auto; }
 :is(.qzk-legend[style*="--lg-k"]:not([style*=" height:"]), [data-lg-tight] > .qzk-legend) .qzk-legend-content { overflow: visible; }
 [data-lg-tight] > .qzk-legend:not(.qzk-more-legend) .it { gap: 0.45em; }
 [data-lg-tight] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-sample { width: 1.6em; height: 0.8em; flex-basis: 1.6em; }
