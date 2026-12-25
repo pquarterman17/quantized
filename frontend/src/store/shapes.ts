@@ -21,6 +21,7 @@ import { announceDeleted } from "./deleteNotice";
 import type { Annotation, Shape } from "../lib/types";
 import { nextPlotObjectId } from "./idSeq";
 import type { AppState } from "./useApp";
+import { shapeNoun } from "../lib/shapeNoun";
 
 export interface ShapesSlice {
   /** Drawn shapes (MAIN #27). A `PlotView` field — swapped per-window,
@@ -62,14 +63,10 @@ export interface ShapesSlice {
 type SliceSet = (partial: Partial<AppState> | ((s: AppState) => Partial<AppState>)) => void;
 type SliceGet = () => AppState;
 
-/** The word an undo label uses for a shape: an arrow is "arrow" (UX audit 8
- *  #9: "Undid add shape" for an arrow told the user nothing). */
-const SHAPE_NOUN: Partial<Record<Shape["kind"], string>> = { rect: "rectangle" };
-
 export function createShapesSlice(set: SliceSet, get: SliceGet): ShapesSlice {
   const noun = (id: string): string => {
     const kind = get().shapes.find((sh) => sh.id === id)?.kind;
-    return kind ? (SHAPE_NOUN[kind] ?? kind) : "shape";
+    return kind ? shapeNoun(kind) : "shape"; // the undo label's word (UX audit 8 #9)
   };
   return {
     shapes: [],
@@ -79,7 +76,7 @@ export function createShapesSlice(set: SliceSet, get: SliceGet): ShapesSlice {
     setSelectedShapeId: (selectedShapeId) => set({ selectedShapeId }),
     addShape: (shape) => {
       const id = nextPlotObjectId("shape");
-      get().recordHistory(`add ${SHAPE_NOUN[shape.kind] ?? shape.kind}`);
+      get().recordHistory(`add ${shapeNoun(shape.kind)}`);
       set((s) => ({ shapes: [...s.shapes, { ...shape, id }] }));
       return id;
     },

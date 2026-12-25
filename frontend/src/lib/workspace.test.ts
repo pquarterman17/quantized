@@ -1613,7 +1613,7 @@ describe("project Details columns (LIBRARY_WORKBOOK_UX_PLAN PR L slice 2)", () =
     expect(parseWorkspace(JSON.stringify(doc)).visibleDetailsColumns).toEqual(["type", "notes"]);
     delete doc.visibleDetailsColumns; // a pre-slice-2 doc
     expect(parseWorkspace(JSON.stringify(doc)).visibleDetailsColumns).toEqual([
-      "type", "location", "dimensions", "dataType", "source", "modified", "tags",
+      "type", "dataType", "dimensions", "modified", "tags", "location", "source",
     ]);
   });
 });

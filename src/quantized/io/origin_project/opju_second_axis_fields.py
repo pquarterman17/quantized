@@ -41,7 +41,7 @@ _BY_TREATMENT: dict[str, str] = {
     PRIMARY_Y: "minor_ticks tick_decimals tick_number_format tick_names",
     SIDES: "tick_label_divide text_pt",
     CURVES: "curves legend_labels legend_unlisted legend_order n_curves curve_sheet_notes",
-    HOST: "legend_title plot_title page_notes",
+    HOST: "legend_title legend_above legend_columns plot_title page_notes",
     PLACED: "legend_pos drawn_shapes region_shades data_marks",
     FIRST: "annotations annotation_marks ref_lines",
     NOTE: """curve_sheet_omitted drawn_shapes_refused bar_marks_not_decoded bar_width_not_decoded

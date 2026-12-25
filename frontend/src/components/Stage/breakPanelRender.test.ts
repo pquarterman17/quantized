@@ -66,6 +66,22 @@ describe("renderBreakPanels", () => {
     expect(plots.map((u) => [u.scales.x.min, u.scales.x.max])).toEqual([[0, 2], [3, 5]]);
   });
 
+  it("publishes the last panel's frame on its cell, where the row's legend stands", async () => {
+    const host = document.body.appendChild(document.createElement("div"));
+    plots = renderBreakPanels(host, {
+      panels: [panel([0, 1, 2], [0, 2]), panel([3, 4, 5], [3, 5])],
+      seriesLabels: {},
+      seriesStyles: {},
+      hiddenChannels: [],
+      syncKey: "break-frame",
+      box: { w: 800, h: 300 },
+      cell: { xScale: "linear", yScale: "linear", tool: "zoom", onReadout: vi.fn() },
+    });
+    await settle();
+    const cells = plots.map((u) => u.root.parentElement!);
+    expect(cells.map((c) => c.style.getPropertyValue("--qz-frame-width") !== "")).toEqual([false, true]);
+  });
+
   // Plot audit round 3: an x-break keeps ONE y scale. A box zoom or wheel on
   // one panel rescaled y there alone, so one break read two y ranges.
   it("moves every panel's y with a y zoom on one, and leaves each panel's own x alone", async () => {

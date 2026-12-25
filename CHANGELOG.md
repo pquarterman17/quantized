@@ -6,11 +6,23 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Added
+
+- **Library browser.** Browse in the Library header (or View > Library browser) opens the whole project in the main area as a table (name, kind, technique, rows, columns, modified, tags, folder and more) or as tiles. Sort by any column, filter by name, tag or kind, select several rows, drag them, add them to the current graph or delete them. It replaces the Tree / Tiles / Details switch: the Library column is now always the tree, and Esc returns to the plot.
+
 ### Changed
 
+- The legend menu's "Static (Origin) legend" is now called "Leave out hidden curves"; it works as before. Shapes are called "rectangle" instead of "rect" in menus, the Format panel and Figure Builder.
 - **Import problems are one card.** Files that cannot be imported are listed together with the reason for each, in place of notifications that went away. Each file offers what applies to it: Import with options…, Try as text (reads it as a delimited table and says what it noted, such as a decimal comma; nothing is added if it holds no numbers) or Skip. Hide (or Escape) collapses the card without answering it.
 - **Paste shows a preview first** when the pasted block is more than about ten lines: the first rows, the columns, the delimiter, the decimal separator and the header row, with Import and Cancel. Smaller pastes are added at once, as before.
 - **Import with options… asks for the file first**, and its Import button stays at the bottom of the window however far you scroll.
+
+### Fixed
+
+- Reflectivity "Do I need this?": a fit that ran out of steps is now carried on to its end. Before, the answer could be "can't tell" although the data clearly needed the layer; seen with Python 3.11. (#2089)
+- The legend showed the peak markers as a line although the plot draws dots; its sample is now a dot.
+- In a right-click menu with a title, the keyboard focus ring of the first row no longer touches the title.
+- **Equation system solver:** fewer false "dependent" warnings for systems whose equations or unknowns differ greatly in size (for example `1e-9*(a+b) = 3e-9` with `1e6*(a-b) = 1e6`). Rounding and tangent or double roots can still decide the verdict: a tangent or product root of a badly scaled system may go unwarned (for example `1e-9*x^2 + 1e-9*y^2 = 2e-9` with `1e6*x + 1e6*y = 2e6`), as may a dependent system whose solve did not converge.
 
 ## [0.62.0-rc1] - 2026-12-25
 
@@ -290,6 +302,14 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **A legend you place by hand exports where it stands on screen (#2080).** It used to land in the wrong place on every kind of plot. The box now stays whole on the plot window and on the exported page, and off the numbers, axis titles and angle labels, unless the list is too long for the page even at the smallest text size. A long list is laid out in columns, then its text is made smaller. The export starts from the columns you see. Where names wrap on screen it makes the text up to 20% smaller to come close to that width. The exported page has its own size and fonts and wraps no name, so it may lay out long names differently. A box you drop stays where you let it go; if it would cover one of those texts there, it moves to the nearest free spot. Where the exported page has no room at that place, the box takes the nearest free one; on a polar plot, whose exported labels are larger than on screen, that is common.
+- **Origin import: a legend that Origin draws above the plot stays above it (#2080).** It was moved into a corner of the plot, where it could cover curves and labels. The plot makes room for it, on screen and in every export, and a legend that Origin writes in several columns keeps them. Where there is no room above, it takes fewer columns or smaller text, or stands inside the plot. It no longer makes the plot's numbers smaller or runs over the next panel.
+- Polar export: a long radial axis title no longer prints over the 180° label (#2080).
+- **Origin `.opj` pages: panel letters outside a plot stay beside their own panel (#2080).** Some appeared inside a neighbouring panel.
+- An exported Origin page keeps a panel letter that would have fallen off its edge (#2080).
+- On a multi-panel page in a narrow window, a panel's legend in columns takes fewer columns rather than run past its frame (#2080).
+- On a multi-panel page in a narrow window, a panel no longer loses its Y axis numbers while there is room for them (#2080).
+- In an exported graph with two Y axes, a shaded region of the right axis no longer covers the curves of the left one (#2080).
 - Export: the automatic place of a reference-line label keeps off the curves of every Y axis, not only its own, as on screen. (#2068)
 - Export: a region shade on the right axis lies under the left axis' curves too, as on screen. (#2068)
 - Detector map to reflectivity: saving a second curve no longer repeats a name in the Library; the new one is named by what differs (sample, map file or setting), or numbered. (#2068)

@@ -87,8 +87,9 @@ for (const layout of ["window", "classic"]) {
     await audit(page, `${layout} library context menu`);
     await page.keyboard.press("Escape");
 
-    for (const mode of ["Tiles", "Details"]) {
-      await page.getByRole("group", { name: "Library view" }).getByRole("button", { name: mode }).click();
+    await page.getByRole("button", { name: "Library browser" }).click();
+    for (const mode of ["Table", "Tiles"]) {
+      await page.getByRole("group", { name: "Library browser layout" }).getByRole("button", { name: mode }).click();
       for (const t of THEMES) {
         await appearance(page, t, "violet", "regular");
         await audit(page, `${layout} library ${mode} ${t}`);

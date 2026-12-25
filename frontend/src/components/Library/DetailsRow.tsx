@@ -1,67 +1,27 @@
-// One <tr> of the Details table, lifted out of LibraryDetails.tsx (which sat
-// at 393 of the 400-line .tsx ceiling) so L1.4's rename / move / drag-drop
-// parity could land without pushing the orchestrator over it.
+// One <tr> of the Library's flat table (the Library browser, and the column's
+// search results): select / open / context menu / rename / Delete, and the
+// Tree's own whole-row drag (useRowDrag.tsx).
 //
-// What moved here UNCHANGED: the L0.25 select/open/context-menu contract, the
-// roving tabindex + aria-rowindex bookkeeping, the focused-row Delete
-// contract (worksheets and artifacts route to their canonical flows; every
-// other kind consumes the key so it can never reach the global
-// selection-based handler), and D2's "Show in Library" reveal button.
-//
-// What is NEW here (L1.4):
-//   * The context menu covers EVERY node kind, via `buildLibraryTileMenu` —
-//     the same builder the Tile workspace uses, which in turn composes the
-//     same dataset/folder/workbook/artifact registries the Tree rows use.
-//     Before this, a Details right-click opened a menu only on the five
-//     artifact kinds (E-b2), so folders, workbooks and worksheets had no
-//     Rename… and no "Move to …" in Details at all. The Tiles-only items are
-//     omitted rather than re-pointed: no `browse` hook is supplied, so
-//     "Browse" reports itself disabled ("available in Tiles view") exactly as
-//     it does on a Tree row.
-//   * Rename uses the TREE's gesture, not the Tiles modal: the menu's
-//     "Rename…" opens an in-place `.qzk-folder-rename` input on the row,
-//     committing on Enter/blur and reverting on Escape — the same class,
-//     the same keys, and the same `renameLibraryNode` commit. The open
-//     editor's KEY and DRAFT live in LibraryDetails, not here: under
-//     virtualization this row unmounts when it scrolls out of the window, and
-//     React fires no blur on unmount, so row-local state would silently
-//     discard a half-typed name (review round).
-//   * A dedicated `.qzk-drag-handle` grip makes the row a drag SOURCE and a
-//     folder row a drop TARGET (see useDetailsDragDrop.ts for the contract
-//     and for the two deliberate differences from FolderRow's 3-zone drop).
-//
-// Selection invariants this row is careful about (L0.25; the plan records
-// repeated regressions here):
-//   * Right-click SELECTS ONLY WHEN THE ROW IS NOT ALREADY SELECTED —
-//     DatasetRow's `selectForMenu` rule. The old unconditional
-//     `selectLibraryNode` collapsed a live multi-selection to one row on
-//     right-click. Note what that does and does not buy: a WORKSHEET row
-//     already inside the live multi-selection now keeps it, which is what
-//     makes the multi-selection entries ("Move N selected to …", "Remove N
-//     selected") reachable from Details. A folder or workbook row is never
-//     part of `selectedIds`, so right-clicking one still runs
-//     `selectLibraryNode` and still clears `selectedIds` — identical to the
-//     Tree, and deliberate: those menus act on the container, not on a
-//     worksheet selection.
-//   * Renaming touches names only. It never selects, never opens, and never
-//     writes `selectedIds`/`librarySelection`.
-//   * A drag that is cancelled or dropped somewhere illegal writes nothing
-//     but `activeDrag` (set at dragstart, cleared at dragend) — no move, no
-//     undo entry, and nothing that touches selection.
+// Menus come from `buildLibraryTileMenu`, so every kind has the same rows here,
+// on a tile and in the Tree. Rename is inline; the editor's key and draft live
+// in LibraryDetails because this row unmounts when it scrolls out of the
+// window. A multi-selection is the app-wide `selectedIds` (Ctrl/Shift-click,
+// Ctrl+Space, Ctrl+A), so the selection bar and bulk menu items apply.
 
 import { useState, type CSSProperties } from "react";
 
-import { deleteArtifactConfirmed, isArtifactNode } from "./artifactContextActions";
+import { deleteRow } from "./libraryTreeDelete";
 import { buildLibraryTileMenu } from "./libraryTileMenu";
 import { afterLibraryRule } from "./useResultOutOfDate";
 import { isSelected, openLibraryNode } from "./libraryOpen";
 import { selectLibraryNode } from "../../lib/librarySelect";
 import { LIBRARY_NODE_GLYPH, libraryNodeLabel } from "./nodeIcons";
 import { renameLibraryNode } from "../../lib/libraryRename";
-import { useDetailsDragDrop, type DetailsDragDropContext } from "./useDetailsDragDrop";
+import { useRowDragSource, useRowDrop } from "./useRowDrag";
+import RowAddButton from "./RowAddButton";
 import { isContextMenuKeyEvent } from "../../lib/contextActions";
 import { useRenameRequest } from "../../lib/renameActive";
-import { requestDatasetRemoval } from "../../lib/datasetRemoval";
+import { stateNow } from "../../store/importNow";
 import type { LibraryDetailsRow } from "../../lib/libraryDetails";
 import type { LibraryNode } from "../../lib/libraryHierarchy";
 import ContextMenu, { type ContextMenuItem } from "../overlays/ContextMenu";
@@ -99,11 +59,6 @@ interface Props {
    *  when the table is not virtualized and the DOM already tells the truth. */
   ariaRowIndex: number | null;
   selectedIdSet: ReadonlySet<string>;
-  /** The live worksheet multi-selection, in order. Passed down rather than
-   *  re-read from the store inside the Delete handler: LibraryDetails already
-   *  subscribes to it (it builds `selectedIdSet` from it), so a second read
-   *  here would be a duplicate source of the same fact. */
-  selectedIds: readonly string[];
   selection: { kind: string; id: string } | null;
   /** The single row currently in the Tab order. */
   rovingKey: string | null;
@@ -113,8 +68,12 @@ interface Props {
   renameDraft: string | null;
   /** Open (with the node's current name), update, or close that editor. */
   onRenameChange: (next: DetailsRenameState | null) => void;
-  /** The table's single set of drag/drop store subscriptions. */
-  dndContext: DetailsDragDropContext;
+  /** The rows are in manual order and unfiltered, so a drop can reorder. */
+  reorderable: boolean;
+  /** Worksheet ids in the order on screen (Shift-click). */
+  orderIds: () => string[];
+  onOpen?: (node: LibraryNode) => void;
+  onStageReturn?: () => void;
   onFocusRow: (key: string) => void;
   onShowInLibrary?: (node: LibraryNode) => void;
   /** Set on the ONE row of a multi-layer Origin page (lib/libraryPagesViews.ts); the row stands for layer 1. */
@@ -126,21 +85,28 @@ export default function DetailsRow({
   columns,
   ariaRowIndex,
   selectedIdSet,
-  selectedIds,
   selection,
   rovingKey,
   indent,
   searching,
   renameDraft,
   onRenameChange,
-  dndContext,
+  reorderable,
+  orderIds,
+  onOpen = openLibraryNode,
+  onStageReturn,
   onFocusRow,
   onShowInLibrary,
   page,
 }: Props) {
   const node = row.node;
   const [menu, setMenu] = useState<{ x: number; y: number; items: ContextMenuItem[] } | null>(null);
-  const dnd = useDetailsDragDrop(node, dndContext);
+  const movable = node.kind === "folder" || node.kind === "workbook" || node.kind === "worksheet";
+  const source = useRowDragSource(
+    { kind: node.kind === "worksheet" ? "dataset" : node.kind === "folder" ? "folder" : "workbook", id: node.entityId },
+    renameDraft != null,
+  );
+  const drop = useRowDrop(node.key, movable, undefined, !reorderable);
   // An expanded page row is not selected: its own layer-1 row below it is (as in the Tree).
   const selected = isSelected(node, selectedIdSet, selection) && !page?.expanded;
   const isRoving = node.key === rovingKey;
@@ -167,21 +133,20 @@ export default function DetailsRow({
   // under the user's cursor anyway.
   const buildMenu = (): ContextMenuItem[] =>
     buildLibraryTileMenu(node, {
-      // No `browse`: "Browse" navigates the TILE WORKSPACE into a node, which
-      // Details has no equivalent of. Omitting the hook is what makes the
-      // item honestly disabled ("available in Tiles view") instead of an
-      // enabled no-op that merely re-selects the row.
-      open: () => openLibraryNode(node),
-      // Details lives in the Library panel beside the Stage — there is no
-      // tile workspace covering the plot to return from.
-      stageReturn: () => {},
-      // A new subfolder needs no reveal here: the Details projection is flat
-      // and already lists every descendant, so the child appears on the next
-      // render. (Passing a selection writer would move the highlight to the
-      // PARENT instead — the bug this hook exists to prevent.)
+      // No `browse`: a flat table has nowhere to navigate into.
+      open: () => onOpen(node),
+      stageReturn: () => onStageReturn?.(),
+      // The table already lists every descendant, so a new subfolder shows.
       expandFolder: () => {},
       rename: () => onRenameChange({ key: node.key, draft: node.name }),
     });
+
+  const toggle = (range: boolean): void => {
+    if (node.kind !== "worksheet") return selectLibraryNode(node);
+    const s = stateNow();
+    if (range) s.selectRange(node.entityId, orderIds());
+    else s.toggleSelected(node.entityId);
+  };
 
   const openMenuAt = (x: number, y: number): void => afterLibraryRule(node.kind === "analysis-result" ? node.entity : null, () => setMenu({ x, y, items: buildMenu() })); // an X-window output waits for its rule (#1373)
 
@@ -209,19 +174,14 @@ export default function DetailsRow({
     }
     if (isDeleteKey(event)) {
       event.preventDefault();
-      if (node.kind === "worksheet") {
-        // A focused row that IS part of the live multi-selection deletes the
-        // whole selection (Ctrl/Cmd batch semantics); otherwise exactly this
-        // row — roving focus moves without changing selectedIds, so the
-        // target must be named explicitly.
-        requestDatasetRemoval(
-          selectedIds.length > 0 && selectedIds.includes(node.entityId) ? [...selectedIds] : [node.entityId],
-        );
-      } else if (isArtifactNode(node)) {
-        // E-b2: the canonical registry delete (shared confirm + dependency
-        // warning; fail-closed on source-managed recovered Origin figures).
-        deleteArtifactConfirmed(node);
-      }
+      // The Tree's own Delete: same targets, same confirms.
+      const { librarySelection, selectedIds: ids, folders, datasets } = stateNow();
+      deleteRow({ node } as Parameters<typeof deleteRow>[0], { selection: librarySelection, selectedIds: ids, folders, datasets });
+      return;
+    }
+    if (event.key === " " && (event.ctrlKey || event.metaKey) && (event.target as Element).closest("tr") === event.target) {
+      event.preventDefault();
+      toggle(false);
       return;
     }
     if (event.key === "Enter") {
@@ -229,13 +189,13 @@ export default function DetailsRow({
       // activation — let the native click fire instead of opening the row.
       if ((event.target as Element).closest(".qzk-details-reveal")) return;
       event.preventDefault();
-      openLibraryNode(node);
+      onOpen(node);
     }
   };
 
   return (
     <tr
-      className={`${selected ? "selected" : ""}${dnd.dropCue ? ` ${dnd.dropCue}` : ""}`.trim() || undefined}
+      className={`${selected ? "selected" : ""}${drop.dropClass}`.trim() || undefined}
       data-lib-row={node.key}
       {...(ariaRowIndex != null ? { "aria-rowindex": ariaRowIndex } : {})}
       data-ds-id={node.kind === "worksheet" ? node.entityId : undefined}
@@ -247,55 +207,20 @@ export default function DetailsRow({
       aria-selected={selected}
       title={`${node.name} — ${row.type}; ${row.location}; ${row.dimensions}; ${row.source}`}
       onFocus={() => onFocusRow(node.key)}
-      onClick={() => selectLibraryNode(node)}
-      onDoubleClick={() => openLibraryNode(node)}
+      onClick={(event) => (event.shiftKey || event.ctrlKey || event.metaKey ? toggle(event.shiftKey) : selectLibraryNode(node))}
+      onDoubleClick={() => onOpen(node)}
       onContextMenu={(event) => {
         event.preventDefault();
         selectForMenu();
         openMenuAt(event.clientX, event.clientY);
       }}
       onKeyDown={onKeyDown}
-      {...dnd.rowProps}
+      {...(movable ? source : {})}
+      {...drop.dropProps}
     >
+      {drop.cue}
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} help={{ label: "Library items", query: "library items" }} onClose={() => setMenu(null)} />}
       <td className="qzk-details-name" style={{ paddingLeft: indent } as CSSProperties}>
-        {dnd.handleProps ? (
-          <span
-            className="qzk-drag-handle"
-            title="Drag to move"
-            // Pointer-only affordance, and deliberately NOT a tab stop or an
-            // AT target — unlike the Tree's grips, which are `tabIndex={0}`
-            // `role="button"`. Two reasons. (a) Details' RESTING sequential
-            // tab surface is two stops (the header row and the roving data
-            // row; see LibraryDetails.tsx's note and the "ONLY sequential tab
-            // stop" test) plus the transient controls a row can put in the
-            // roving row's own stop — the reveal button while searching, the
-            // rename input while open. A per-row grip would be a PERMANENT
-            // third stop on every row. (b) An HTML5 drag cannot be STARTED
-            // from the keyboard at all, so a focusable grip would be a focus
-            // stop that does nothing; the keyboard/AT route to the identical
-            // move is the row menu's "Move to …" items, which are complete
-            // for folders and workbooks. Row hover is therefore its only
-            // reveal — see shell.css's Details-scoped rule.
-            aria-hidden="true"
-            {...dnd.handleProps}
-            // A native drag fights the input's own text selection, so the
-            // grip stands down while this row is being renamed (FolderRow's
-            // `draggable={rename == null}` rule).
-            draggable={renameDraft == null}
-          >
-            ⠿
-          </span>
-        ) : (
-          // A kind with no drag source still reserves the grip's box, so every
-          // row's name starts at the same x (shell.css sizes both).
-          <span className="qzk-details-grip-space" aria-hidden="true" />
-        )}
-        {/* UX-004: Details used to be a third, reduced vocabulary — ▦/▤ for
-         *  the two containers (▦ being the tree's Folder mark but Tiles'
-         *  WORKSHEET mark) and an undifferentiated "·" for the other six
-         *  kinds. It now reads the one shared map, so a row looks the same
-         *  here as in Tree and Tiles, and every kind is nameable. */}
         {page && !searching && (
           <button
             type="button"
@@ -328,7 +253,14 @@ export default function DetailsRow({
             }}
           />
         ) : (
-          <span>{node.name}</span>
+          <span className="qzk-details-label">{node.name}</span>
+        )}
+        {(node.kind === "worksheet" || node.kind === "workbook") && renameDraft == null && (
+          <RowAddButton
+            ids={(s) => (node.kind === "worksheet" ? [node.entityId] : s.datasets.filter((d) => d.workbookId === node.entityId).map((d) => d.id))}
+            name={node.name}
+            tabIndex={-1} // the row is the table's one tab stop; the menu has the same command
+          />
         )}
         <small>{row.location} · {row.dimensions}{page?.matches ? ` · ${page.matches} match` : ""}</small>
       </td>

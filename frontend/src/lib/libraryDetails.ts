@@ -11,6 +11,9 @@ export type LibraryDetailsSortKey =
   | "type"
   | "location"
   | "dimensions"
+  // The two halves of the "dimensions" column, sorted as numbers.
+  | "rows"
+  | "cols"
   | "dataType"
   | "source"
   | "modified"
@@ -30,6 +33,8 @@ export interface LibraryDetailsRow {
   type: string;
   location: string;
   dimensions: string;
+  rows: string;
+  cols: string;
   dataType: string;
   source: string;
   modified: string;
@@ -44,9 +49,9 @@ const TYPE_LABELS: Record<LibraryNodeKind, string> = {
   workbook: "Workbook",
   worksheet: "Worksheet",
   "analysis-result": "Analysis result",
-  "origin-figure": "Origin figure",
+  "origin-figure": "Origin graph",
   "origin-group": "Unresolved Origin figures",
-  "editable-figure": "Editable figure",
+  "editable-figure": "Graph",
   "publication-figure": "Publication figure",
   page: "Figure page",
   report: "Report",
@@ -88,11 +93,13 @@ function sizeOf(node: LibraryNode, axis: 0 | 1): number {
   return axis === 0 ? (pending?.rows ?? data.time.length) : (pending?.cols ?? data.labels.length);
 }
 
+const sizeText = (node: LibraryNode, axis: 0 | 1): string => {
+  const n = sizeOf(node, axis);
+  return n < 0 ? "—" : n.toLocaleString();
+};
+
 export function dimensionsOf(node: LibraryNode): string {
-  if (node.kind !== "worksheet") return "—";
-  const rows = node.entity.pending?.rows ?? node.entity.data.time.length;
-  const columns = node.entity.pending?.cols ?? node.entity.data.labels.length;
-  return `${rows.toLocaleString()} × ${columns.toLocaleString()}`;
+  return node.kind === "worksheet" ? `${sizeText(node, 0)} × ${sizeText(node, 1)}` : "—";
 }
 
 function dataTypeOf(node: LibraryNode): string {
@@ -152,6 +159,8 @@ export function libraryDetailsRows(hierarchy: LibraryHierarchy): LibraryDetailsR
     type: node.kind === "origin-group" && node.entity.variant === "link-tables" ? "Origin link tables" : TYPE_LABELS[node.kind],
     location: locationOf(node, hierarchy),
     dimensions: dimensionsOf(node),
+    rows: sizeText(node, 0),
+    cols: sizeText(node, 1),
     dataType: dataTypeOf(node),
     source: sourceOf(node),
     modified: modifiedOf(node),
@@ -192,9 +201,11 @@ export function sortLibraryDetailsRows(
 ): LibraryDetailsRow[] {
   const sign = direction === "asc" ? 1 : -1;
   return [...rows].sort((a, b) => {
-    // The cells read "8,000 × 1" and "1/5/2027": text order is not size or date order.
-    const av = key === "dimensions" ? sizeOf(a.node, 0) : key === "modified" ? timeOf(a.node) : valueOf(a, key);
-    const bv = key === "dimensions" ? sizeOf(b.node, 0) : key === "modified" ? timeOf(b.node) : valueOf(b, key);
+    // The cells read "8,000" and "1/5/2027": text order is not size or date order.
+    const axis = key === "cols" ? 1 : 0;
+    const bySize = key === "rows" || key === "cols" || key === "dimensions";
+    const av = bySize ? sizeOf(a.node, axis) : key === "modified" ? timeOf(a.node) : valueOf(a, key);
+    const bv = bySize ? sizeOf(b.node, axis) : key === "modified" ? timeOf(b.node) : valueOf(b, key);
     const compared =
       typeof av === "number" && typeof bv === "number"
         ? av - bv

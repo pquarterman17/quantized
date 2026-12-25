@@ -24,6 +24,8 @@ export interface LegendDraft {
   columns: string; // "" (one column), "1" to "6", or "row"
   swatch: string;
   gap: string;
+  /** An imported legend's columns read row by row: kept through the popup. */
+  byRow?: true;
   rows: DraftRow[];
 }
 
@@ -41,7 +43,7 @@ export function draftFromView(v: View, channels: readonly number[]): LegendDraft
   return {
     show: v.showLegend, pos: v.legendPos, title: v.legendTitle ?? "", font: v.legendFont,
     family: l?.family ?? "", color: l?.color, frameColor: l?.frameColor, frameWidth: str(l?.frameWidth),
-    bg: l?.bg, bgOpacity: str(l?.bgOpacity, 100), columns: l?.oneRow ? "row" : str(l?.columns), swatch: str(l?.swatch), gap: str(l?.gap),
+    bg: l?.bg, bgOpacity: str(l?.bgOpacity, 100), columns: l?.oneRow ? "row" : str(l?.columns), swatch: str(l?.swatch), gap: str(l?.gap), byRow: l?.byRow,
     rows: order.map((channel) => ({ channel, text: richFor(l?.rich?.[channel], v.seriesLabels[channel] ?? "") ?? v.seriesLabels[channel] ?? "", listed: !l?.hide?.includes(channel) })),
   };
 }
@@ -54,7 +56,7 @@ export function lookFromDraft(d: LegendDraft, channels: readonly number[]): Lege
   return readLegendLook({
     family: d.family || undefined, color: d.color, frameColor: d.frameColor, frameWidth: num(d.frameWidth),
     bg: d.bg, bgOpacity: num(d.bgOpacity, 100), columns: d.columns === "row" ? undefined : num(d.columns), oneRow: d.columns === "row" || undefined,
-    swatch: num(d.swatch), gap: num(d.gap), hide, order: natural ? undefined : d.rows.map((r) => r.channel),
+    swatch: num(d.swatch), gap: num(d.gap), byRow: d.byRow, hide, order: natural ? undefined : d.rows.map((r) => r.channel),
     rich: Object.fromEntries(d.rows.filter((r) => hasSpans(r.text.trim())).map((r) => [r.channel, r.text.trim()])),
   });
 }

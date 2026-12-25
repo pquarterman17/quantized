@@ -18,6 +18,7 @@ from matplotlib.path import Path
 from matplotlib.transforms import Bbox
 
 from quantized.calc.figure_ink_hits import marker_hits
+from quantized.calc.figure_legend_above import restore_rows, row_major
 from quantized.calc.figure_note_hits import obstacle_hits
 
 __all__ = [
@@ -81,14 +82,42 @@ def reflow(leg: Legend, size: float, ncol: int) -> None:
     legend keeps its owner, its frame and whatever draws it)."""
     labels = [t.get_text() for t in leg.get_texts()]
     handles = list(leg.legend_handles)
+    if getattr(leg, "_qz_by_row", False):  # a row-by-row legend: the given order, for ``ncol``
+        was = int(leg._ncols)  # type: ignore[attr-defined]
+        handles = row_major(restore_rows(handles, was), ncol)
+        labels = row_major(restore_rows(labels, was), ncol)
     old = float(leg._fontsize)  # type: ignore[attr-defined]
     title = leg.get_title()
     tsize = float(title.get_fontsize()) * size / old
     leg.prop.set_size(size)
     leg._fontsize = size  # type: ignore[attr-defined]
     leg._ncols = ncol  # type: ignore[attr-defined]
+    names = {t.get_text(): t for t in leg.get_texts()}
     leg._init_legend_box(handles, labels, True)  # type: ignore[attr-defined]
-    leg.get_title().set_fontsize(tsize)
+    placed = getattr(leg, "_qz_above", None) is not None or hasattr(leg, "_qz_spot")
+    if placed or title.get_text():
+        # the new box's title is blank and shown: it would drop a real one, and add a line (an
+        # automatic legend without a title keeps that line, as it was always fitted)
+        leg.set_title(title.get_text())  # hides the box again when there is none
+        _same_look(leg.get_title(), title, tsize)
+    else:
+        leg.get_title().set_fontsize(tsize)
+    for text in leg.get_texts():  # each name keeps its colour, weight and family
+        before = names.get(text.get_text())
+        if before is not None:  # and, placed, its share of the box's size (a page scales its text)
+            now = float(before.get_fontsize()) * size / old if placed else size
+            _same_look(text, before, now)
+
+
+def _same_look(text: Any, was: Any, size: float) -> None:
+    font, had = text.get_fontproperties(), was.get_fontproperties()
+    ways = ("get_family", "get_weight", "get_style")
+    if any(getattr(font, w)() != getattr(had, w)() for w in ways):
+        text.set_fontproperties(had.copy())  # not update_from: that moves it
+    if text.get_color() != was.get_color():
+        text.set_color(was.get_color())
+    if abs(float(text.get_fontsize()) - size) > 1e-6:
+        text.set_fontsize(size)
 
 
 def spot_op(

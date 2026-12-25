@@ -2,6 +2,10 @@
 // drag/drop must mean in Details exactly what they mean in the Tree, through
 // the SAME store actions and the SAME menu registries.
 //
+// The table drags as the Tree does (useRowDrag.tsx): the whole row, with no
+// grip. Most tests render it `filtered`, where a drop can only move INTO a
+// folder (jsdom rows have no height to pick an above/below zone from).
+//
 // These render the real <LibraryDetails> over a store-backed hierarchy (the
 // Harness rebuilds it from the store exactly as Library.tsx does), so a move
 // is asserted at the layer the user experiences: the store changed AND the
@@ -18,7 +22,7 @@ import LibraryDetails from "./LibraryDetails";
 import { useLibraryHierarchyModel } from "./useLibraryHierarchyRows";
 import { FOLDER_DND, WORKBOOK_DND } from "./dnd";
 import { defaultVisibleDetailsColumnKeys } from "../../lib/libraryDetailsColumns";
-import { declares, flatRules, reachesOnHover, readShellCss } from "../../styles/cssRules.testkit";
+import { flatRules, reachesOnHover, readShellCss } from "../../styles/cssRules.testkit";
 import type { Dataset, FolderNode } from "../../lib/types";
 import { askParams } from "../overlays/ParamDialog";
 import { useApp } from "../../store/useApp";
@@ -49,7 +53,7 @@ const folder = (id: string, name: string, parentId: string | null, order: number
  *  not only in the store. */
 function Harness() {
   const { hierarchy } = useLibraryHierarchyModel();
-  return <LibraryDetails hierarchy={hierarchy} />;
+  return <LibraryDetails hierarchy={hierarchy} filtered />;
 }
 
 const datasets = [dataset("b", "beta.csv", 0), dataset("a", "alpha.csv", 1)];
@@ -105,20 +109,20 @@ function fireDrag(el: Element, type: "dragstart" | "dragover" | "drop", dataTran
   return fireEvent(el, evt);
 }
 
-/** dragstart on the source's grip, then dragover the destination row.
+/** dragstart on the source row, then dragover the destination row.
  *  Returns whether the destination ACCEPTED the drag. */
 function beginDragOver(sourceKey: string, destKey: string, type: string, id: string): boolean {
-  const grip = rowFor(sourceKey).querySelector(".qzk-drag-handle") as HTMLElement;
+  const grip = rowFor(sourceKey);
   const payload = { ...transfer(type, id), effectAllowed: "" };
   fireDrag(grip, "dragstart", payload);
   return !fireDrag(rowFor(destKey), "dragover", payload);
 }
 
-/** The full Tree-equivalent drag: grip dragstart (which publishes activeDrag,
+/** The full Tree-equivalent drag: row dragstart (which publishes activeDrag,
  *  the signal a drop target consults during dragover) then dragover + drop on
  *  the destination row. */
 function dragRowOnto(sourceKey: string, destKey: string, type: string, id: string): void {
-  const grip = rowFor(sourceKey).querySelector(".qzk-drag-handle") as HTMLElement;
+  const grip = rowFor(sourceKey);
   const payload = { ...transfer(type, id), effectAllowed: "" };
   fireDrag(grip, "dragstart", payload);
   fireDrag(rowFor(destKey), "dragover", payload);
@@ -248,14 +252,10 @@ describe("LibraryDetails — L1.4 move / drag-drop parity", () => {
     expect(useApp.getState().workbooks.find((w) => w.id === "w")!.folderId).toBe("f2");
   });
 
-  it("only the grip starts a drag — the row body is not draggable (Tree convention)", () => {
+  it("the whole row drags, for every kind the Tree can drag", () => {
     render(<Harness />);
-    const row = rowFor("workbook:w");
-    expect(row).not.toHaveAttribute("draggable");
-    expect(row.querySelector(".qzk-drag-handle")).toHaveAttribute("draggable", "true");
-    // Artifact-free kinds only: a worksheet drags as the plot-target payload,
-    // and every row that can be dragged in the Tree can be dragged here.
-    expect(rowFor("worksheet:b").querySelector(".qzk-drag-handle")).not.toBeNull();
+    for (const key of ["folder:f1", "workbook:w", "worksheet:b"]) expect(rowFor(key)).toHaveAttribute("draggable", "true");
+    expect(document.querySelector(".qzk-drag-handle")).toBeNull();
   });
 
   // An illegal folder-onto-folder drop is refused at BOTH ends: the target
@@ -273,7 +273,7 @@ describe("LibraryDetails — L1.4 move / drag-drop parity", () => {
 
     const accepted = beginDragOver("folder:f2", "folder:f2", FOLDER_DND, "f2");
     expect(accepted).toBe(false);
-    expect(rowFor("folder:f2").className).not.toContain("drop-candidate");
+    expect(rowFor("folder:f2").className).not.toContain("dropinto");
     fireDrag(rowFor("folder:f2"), "drop", { ...transfer(FOLDER_DND, "f2"), effectAllowed: "" });
 
     expect(useApp.getState().folders.find((f) => f.id === "f2")!.parentId).toBe(parentBefore);
@@ -295,13 +295,7 @@ describe("LibraryDetails — L1.4 move / drag-drop parity", () => {
     expect(useApp.getState().history).toHaveLength(historyBefore);
   });
 
-  // REVIEW ROUND (F2): Details shipped `drop-candidate` on the HOVERED row and
-  // never showed a resting candidate at all, inverting the Tree's two cues.
-  // They now mean here exactly what they mean there: `dropinto` = "this is
-  // where it would land", `drop-candidate` = "this row would accept it".
-  it("the hovered target shows `dropinto` while every OTHER legal target rests at `drop-candidate`", () => {
-    // A third top-level folder: a legal destination for the f2 drag that is
-    // NOT the one under the pointer.
+  it("only the hovered target shows `dropinto`, as in the Tree", () => {
     applyToStore(() =>
       useApp.setState({ folders: [...useApp.getState().folders, folder("f3", "Gamma", null, 2)] }),
     );
@@ -309,13 +303,7 @@ describe("LibraryDetails — L1.4 move / drag-drop parity", () => {
 
     expect(beginDragOver("folder:f2", "folder:f1", FOLDER_DND, "f2")).toBe(true);
     expect(rowFor("folder:f1").className).toContain("dropinto");
-    expect(rowFor("folder:f1").className).not.toContain("drop-candidate");
-    expect(rowFor("folder:f3").className).toContain("drop-candidate");
-    expect(rowFor("folder:f3").className).not.toContain("dropinto");
-    // The dragged folder itself is never a candidate for itself.
-    expect(rowFor("folder:f2").className).toBe("");
-    // Nor is a row that cannot accept a move at all.
-    expect(rowFor("worksheet:b").className).toBe("");
+    for (const key of ["folder:f2", "folder:f3", "worksheet:b"]) expect(rowFor(key).className).toBe("");
   });
 
   // REVIEW ROUND (F4): both store actions call `recordHistory` as their FIRST
@@ -344,29 +332,15 @@ describe("LibraryDetails — L1.4 move / drag-drop parity", () => {
     expect(useApp.getState().history).toHaveLength(historyBefore);
   });
 
-  // REVIEW ROUND (F5): the workbook branch of `onDrop` checked only the
-  // payload TYPE and a non-empty id, so a `drop` that never went through
-  // `dragover` — with no drag in flight at all — still performed the move.
-  it("a bare `drop` with no preceding dragover is refused for a workbook as it is for a folder", () => {
+  it("a drag that starts on a row's own button is cancelled", () => {
     render(<Harness />);
-    const historyBefore = useApp.getState().history.length;
+    const add = within(rowFor("workbook:w")).getByRole("button", { name: "Add Run to current graph" });
 
-    fireDrag(rowFor("folder:f2"), "drop", { ...transfer(WORKBOOK_DND, "w"), effectAllowed: "" });
+    fireEvent.pointerDown(add);
+    const accepted = !fireDrag(rowFor("workbook:w"), "dragstart", { ...transfer(WORKBOOK_DND, "w"), effectAllowed: "" });
 
-    expect(useApp.getState().workbooks.find((w) => w.id === "w")!.folderId).toBe("f1");
-    expect(useApp.getState().history).toHaveLength(historyBefore);
-  });
-
-  // REVIEW ROUND (F11): the grip stopped a single click from selecting but not
-  // a double-click from opening, so grabbing it twice quickly toggled a folder.
-  it("a double-click on the grip neither selects nor opens the row", () => {
-    render(<Harness />);
-    const grip = rowFor("folder:f2").querySelector(".qzk-drag-handle") as HTMLElement;
-
-    fireEvent.doubleClick(grip);
-
-    expect(useApp.getState().expandedFolders).toContain("f2");
-    expect(useApp.getState().librarySelection).toBeNull();
+    expect(accepted).toBe(true); // preventDefault: no drag
+    expect(useApp.getState().activeDrag).toBeNull();
   });
 });
 
@@ -385,52 +359,7 @@ describe("LibraryDetails — L1.4 cues are painted, not just classed", () => {
   // of "does any rule actually paint this cue?" is not evidence.
   const SHELL_CSS = readShellCss();
 
-  it("the grip is hidden at rest AND revealed by a rule that reaches it on row hover", () => {
-    render(<Harness />);
-    const grip = rowFor("workbook:w").querySelector(".qzk-drag-handle") as HTMLElement;
-    const rules = flatRules(SHELL_CSS);
-
-    // The resting state that makes a reveal necessary in the first place.
-    expect(
-      rules.filter((r) => declares(r.body, "opacity", "0") && reachesOnHover(r.selector, grip)).length,
-    ).toBeGreaterThan(0);
-    // The reveal itself — this is what was missing for Details.
-    const revealing = rules
-      .filter((r) => declares(r.body, "opacity", "1") && reachesOnHover(r.selector, grip))
-      .map((r) => r.selector);
-    expect(revealing, "no stylesheet rule raises the Details grip's opacity — it is invisible").not.toEqual([]);
-  });
-
-  // F10: `.qzk-details-name > span { margin-right: 4px }` reaches the grip too,
-  // and `.qzk-drag-handle`'s own `width: 12px` is INERT on an inline span (it
-  // is a flex item only in the Tree's rows). So the grip and the empty slot a
-  // non-draggable kind gets must both be laid out as a 12px inline-block, or
-  // the two kinds' names start at different x positions.
-  it("the grip and the non-draggable slot are laid out as the same 12px inline-block box", () => {
-    render(<Harness />);
-    const rules = flatRules(SHELL_CSS);
-    const declared = (el: Element, prop: string): string[] =>
-      rules
-        .filter((r) => reachesOnHover(r.selector, el))
-        .flatMap((r) => {
-          const m = r.body.match(new RegExp(`(?:^|[;{\\s])${prop}\\s*:\\s*([^;]+)`));
-          return m ? [m[1].trim()] : [];
-        });
-    const grip = rowFor("workbook:w").querySelector(".qzk-drag-handle") as HTMLElement;
-    // The harness seeds no artifact rows, so the non-draggable branch's slot is
-    // materialized here and matched against the same sheet.
-    const slot = document.createElement("span");
-    slot.className = "qzk-details-grip-space";
-    (rowFor("workbook:w").querySelector(".qzk-details-name") as HTMLElement).appendChild(slot);
-
-    for (const el of [grip, slot]) {
-      expect(declared(el, "width")).toContain("12px");
-      expect(declared(el, "display")).toContain("inline-block");
-    }
-    slot.remove();
-  });
-
-  it.each(["drop-candidate", "dropinto"])("the `%s` cue on a Details <tr> is painted by the stylesheet", (cue) => {
+  it.each(["dropinto"])("the `%s` cue on a Details <tr> is painted by the stylesheet", (cue) => {
     render(<Harness />);
     const row = rowFor("folder:f1");
     const rules = flatRules(SHELL_CSS);
@@ -491,7 +420,7 @@ describe("LibraryDetails — L1.4 move / drag-drop parity (continued)", () => {
     render(<Harness />);
     applyToStore(() => useApp.getState().selectIds(["b", "a"]));
     const before = [...useApp.getState().selectedIds];
-    const grip = rowFor("workbook:w").querySelector(".qzk-drag-handle") as HTMLElement;
+    const grip = rowFor("workbook:w");
 
     fireDrag(grip, "dragstart", { ...transfer(WORKBOOK_DND, "w"), effectAllowed: "" });
     expect(useApp.getState().activeDrag).toEqual({ kind: "workbook", id: "w" });
@@ -561,7 +490,7 @@ describe("LibraryDetails — L1.4 drag survives its source scrolling out of the 
     render(<Harness />);
     expect(rowFor("workbook:w")).not.toBeNull();
 
-    const grip = rowFor("workbook:w").querySelector(".qzk-drag-handle") as HTMLElement;
+    const grip = rowFor("workbook:w");
     const payload = { ...transfer(WORKBOOK_DND, "w"), effectAllowed: "" };
     fireDrag(grip, "dragstart", payload);
     expect(useApp.getState().activeDrag).toEqual({ kind: "workbook", id: "w" });

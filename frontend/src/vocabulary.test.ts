@@ -3,11 +3,13 @@
 // object-editor word. Every string literal and JSX text in the app is read, so
 // a new dialog, toast or help line is covered without being listed here.
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, extname, join, relative } from "node:path";
+import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+
+import { posixRel } from "./test/posixRel";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
 
@@ -67,7 +69,7 @@ function walk(dir: string, out: string[]): void {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
     if (statSync(full).isDirectory()) walk(full, out);
-    else if ([".ts", ".tsx"].includes(extname(name)) && !SKIP.test(relative(SRC, full))) out.push(full);
+    else if ([".ts", ".tsx"].includes(extname(name)) && !SKIP.test(posixRel(SRC, full))) out.push(full);
   }
 }
 
@@ -106,8 +108,8 @@ describe("user-visible vocabulary", () => {
     const bad = files.flatMap((f) =>
       prose(f).flatMap(({ line, text }) => {
         const rest = ALLOWED.reduce((t, a) => t.replace(a, ""), text);
-        const later = DELETE_LATER.test(relative(SRC, f));
-        return BANNED.some((b) => !(later && b.source.includes("trash")) && b.test(rest)) ? [`${relative(SRC, f)}:${line}: ${text}`] : [];
+        const later = DELETE_LATER.test(posixRel(SRC, f));
+        return BANNED.some((b) => !(later && b.source.includes("trash")) && b.test(rest)) ? [`${posixRel(SRC, f)}:${line}: ${text}`] : [];
       }),
     );
     expect(bad).toEqual([]);

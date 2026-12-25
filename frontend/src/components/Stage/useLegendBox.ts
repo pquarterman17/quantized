@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type MouseEvent as ReactMouseEvent } from "react";
 
+import type { LegendXY } from "../../lib/legendHand";
 import { frameAnchorStyle } from "../../lib/uplotFrameVars";
 import { preloadLegendMove, withLegendMove } from "../../lib/legendMoveLoader";
 import { openFigureDialog } from "../../store/figureDialogs";
@@ -41,18 +42,35 @@ export function useLegendBox(tool: PlotTool) {
   };
 }
 
-/** The legend box's inline placement — frame anchor > free fraction > (none:
+/** A free position's CSS: a hand placement pins the box's recorded edge to the plot frame (the stage where there is none). */
+function freeStyle(xy: LegendXY): CSSProperties {
+  const [x, y, px, py, wide] = xy;
+  // `--lg-k`: its place, for the settle (lib/legendSettle) and the export of an older save, which measures this box.
+  const style: Record<string, string | number> = { left: "auto", right: "auto", top: "auto", bottom: "auto", "--lg-k": String(xy) };
+  if (px === undefined) return { ...style, left: `${x * 100}%`, top: `${y * 100}%` } as CSSProperties; // drawn as the release that wrote it drew it
+  style.width = "max-content"; // a hand-placed box is as wide as its rows wherever it stands (a saved size wins), or wraps where it did
+  if (wide) style["--lg-w"] = `${wide}px`;
+  const at = (near: string, far: string, size: string, f: number, p: number) => {
+    const v = `calc(var(--qz-frame-${near}, 0px) + var(--qz-frame-${size}, 100%) * ${f})`;
+    style[p ? far : near] = p ? `calc(100% - ${v})` : v;
+  };
+  at("left", "right", "width", x, px);
+  at("top", "bottom", "height", y, py!);
+  return style;
+}
+
+/** The legend box's inline placement — frame anchor > free position > (none:
  *  the corner class places it) — plus a saved size. Shared with the
  *  unfocused window's read-only legend (gap audit 2 #3). */
 export function legendBoxStyle(
   frameXY: [number, number] | null,
-  xy: [number, number] | null,
+  xy: LegendXY | null,
   size: [number, number] | null,
 ): CSSProperties | undefined {
   const base: CSSProperties | undefined = frameXY
     ? frameAnchorStyle(frameXY)
     : xy
-      ? { left: `${xy[0] * 100}%`, top: `${xy[1] * 100}%`, right: "auto", bottom: "auto" }
+      ? freeStyle(xy)
       : undefined;
   return size ? { ...base, width: size[0], height: size[1] } : base;
 }

@@ -45,12 +45,10 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 5.2 Legend and title | merged (PR #2046) |
 | 5.3 Mini-bars and live Format | not started |
 | 5.4 Undo reaches the view step | merged (PR #2077); the model is written in `store/undoRoute.ts` |
-| 5.5 Library | the row part is merged (PR #2082): whole-row drag, row "+", plotted mark, pinned selection bar, labelled Import and New. Left: Details in the stage as one Library browser, graphs listed as graphs |
+| 5.5 Library | the row part is merged (PR #2082). Library browser in this pull request: the column is the Tree only, Browse opens a table or tiles in the stage, graphs listed as graphs. Left: saved sort and filter; no graph is visible as a drop target while the browser is open |
 | 6.1 Palette | merged (PR #2039) |
 | 6.2 Curve fit model picker | merged (PR #2039) |
 | 6.3 | not started |
-| 6.4 Import surfaces | in review (branch `claude/redesign-import-surfaces`). Left: the problems card can be hidden but not moved, and has no shortcut of its own (it takes focus on appearing only when nothing else holds it) |
-| 6.5 to 6.7 | not started |
 
 ## Design decision
 
@@ -719,6 +717,11 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 - 2026-12-24 **Steps 1.1, 1.6, 1.9, and 1.5 in part** (PR #2038): stale-bundle warning and About dialog; paste
   refuses text with no number and takes a single column; statistics tools dock and new tool windows cascade;
   exports, deletes and failed imports say what happened. Left from 1.5: see the quick-wins list.
+- 2026-12-25 **Step 5.5, the remaining part** (reviewed independently before its pull request). Decisions taken:
+  search results in the column stay the flat table (L0.26); the browser starts closed each launch and an old Tiles or
+  Details preference only picks its layout; "Rows and columns" stays one saved column choice shown as two columns;
+  "Technique" is the old Data type column renamed; a sorted or filtered table only moves items into folders; Delete on
+  a folder or workbook row in the table now deletes it, as in the Tree.
 - 2026-12-25 **Step 6.4** (branch `claude/redesign-import-surfaces`): Import with options opens the file picker
   first and keeps Import in a sticky footer; pastes over 10 lines are previewed; failed imports are one card with
   Import with options…, Try as text, Skip and Skip all. Decisions: the "sheet" stays the existing tool window (it
