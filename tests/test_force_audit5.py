@@ -9,8 +9,10 @@ import pytest
 from numpy.typing import NDArray
 from scipy.optimize import brentq
 
+from quantized.calc import force_mechanics
 from quantized.calc.force_curve import ForceSettings, analyze_force_curve
 from quantized.calc.force_header import header_hints
+from quantized.calc.force_indent import deflection, deflection_slopes
 
 E_PA, NU, R_M, K, SENS = 20e6, 0.3, 100e-9, 0.5, 60.0
 
@@ -142,3 +144,47 @@ def test_a_first_window_past_the_limit_ends_the_search() -> None:
     q = analyze_force_curve(approach, retract, st).q["modulus"]
     assert q.value is None or q.value == pytest.approx(1.0, rel=0.2)
     assert q.value is not None or "limit" in q.note
+
+
+@pytest.mark.parametrize("power", [1.5, 2.0])
+def test_the_slopes_of_the_deflection_match_finite_differences(power: float) -> None:
+    q, at = np.linspace(-5.0, 40.0, 31), (0.3, 2.0)
+    by_q, by_a, by_fa = deflection_slopes(q, 1.2, *at, power)
+    h = 1e-6
+    num_q = (deflection(q + h, 1.2, *at, power) - deflection(q - h, 1.2, *at, power)) / (2 * h)
+    num_a = deflection(q, 1.2, 0.3 + h, 2.0, power) - deflection(q, 1.2, 0.3 - h, 2.0, power)
+    num_fa = deflection(q, 1.2, 0.3, 2.0 + h, power) - deflection(q, 1.2, 0.3, 2.0 - h, power)
+    assert by_q == pytest.approx(num_q, abs=1e-6)
+    assert by_a == pytest.approx(num_a / (2 * h), abs=1e-6)
+    assert by_fa == pytest.approx(num_fa / (2 * h), abs=1e-6)
+
+
+def test_the_limit_search_stays_cheap(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Model evaluations of a DMT fit with a limit (each solves the force balance at every
+    point): over 60,000 before, half a minute for one curve of 1000 points."""
+    es, k, fa = 20e-3 / (1 - NU**2), 0.1, 10.0  # nN/nm^2, N/m, nN
+    ind = np.linspace(0.0, 30.0, 30001)
+    force = 4 / 3 * es * np.sqrt(500.0) * ind**1.5 * np.where(ind > 10, 0.3 * ind - 2, 1.0) - fa
+    keep = force <= 5.0
+    travel, bend = ind[keep] + force[keep] / k, force[keep] / k
+    order = np.argsort(travel, kind="stable")
+    z = np.linspace(-300.0, float(travel[-1]), 1000)
+    d = np.where(z > 0, np.interp(z, travel[order], bend[order]), 0.0)
+    rng = np.random.default_rng(0)
+    approach = (z, (d + rng.normal(0, 0.05, len(d))) / SENS)
+    retract = (z[::-1], (d[::-1] + rng.normal(0, 0.05, len(d))) / SENS)
+    calls = 0
+    real = force_mechanics.deflection
+
+    def counted(*args: object) -> NDArray[np.float64]:
+        nonlocal calls
+        calls += 1
+        return real(*args)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(force_mechanics, "deflection", counted)
+    st = ForceSettings(
+        spring_constant=k, sensitivity=SENS, model="dmt", tip_radius_nm=500.0, poisson=NU,
+        fit_max_indent_nm=10.0,
+    )  # fmt: skip
+    analyze_force_curve(approach, retract, st)
+    assert 0 < calls < 15_000

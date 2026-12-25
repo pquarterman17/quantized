@@ -23,7 +23,7 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.optimize import OptimizeResult, least_squares
 
-from quantized.calc.force_indent import deflection
+from quantized.calc.force_indent import deflection, deflection_slopes
 
 __all__ = ["Mechanics", "fit_mechanics"]
 
@@ -127,23 +127,29 @@ def fit_mechanics(
         fa = float(x[2]) if dmt else 0.0
         return np.asarray(dd[sel] - deflection(pp[sel] - x[0], k, x[1] * geom, fa, power))
 
-    def solve(centre: float) -> OptimizeResult | None:
+    def jac(x: NDArray[np.float64]) -> NDArray[np.float64]:
+        fa = float(x[2]) if dmt else 0.0
+        by_q, by_a, by_fa = deflection_slopes(pp[sel] - x[0], k, x[1] * geom, fa, power)
+        return np.column_stack([by_q, -geom * by_a] + ([-by_fa] if dmt else []))
+
+    def solve(centre: float, quick: bool = False) -> OptimizeResult | None:
+        """Best fit over the starts; ``quick`` for the many trial windows."""
         best = None
+        how = {"jac": jac, "max_nfev": 60} if quick else {}
         for shift in (0.0, -0.05 * span, 0.05 * span, -0.15 * span):
             lo = [p0_guess - 0.6 * span, 0.0] + ([0.0] if dmt else [])
             hi = [p0_guess + 0.6 * span, a0 * 1e4 + 1.0]
             hi += [max(fa0, 0.1) * 1e3] if dmt else []
             x0 = [min(max(centre + shift, lo[0]), hi[0]), a0] + ([fa0] if dmt else [])
             try:
-                r = least_squares(resid, x0, x_scale=x_scale, bounds=(lo, hi))
+                r = least_squares(resid, x0, x_scale=x_scale, bounds=(lo, hi), **how)
             except ValueError:
                 continue
             if best is None or r.cost < best.cost:
                 best = r
         return best
 
-    best = solve(p0_guess)
-    if max_indent_nm and best is not None:
+    if max_indent_nm:
         deepest = max_indent_nm
 
         def limit_end(fit: OptimizeResult) -> float:
@@ -165,16 +171,16 @@ def fit_mechanics(
                 return False
             return bool(a_fit > 0 and WIDEN * np.sqrt(abs(cov[1, 1])) <= 0.5 * a_fit)
 
-        def trial(end: float) -> tuple[NDArray[np.bool_], OptimizeResult, bool] | None:
-            """(window, its fit, does the window stay inside the limit), or None when the
+        def trial(end: float) -> tuple[NDArray[np.bool_], bool] | None:
+            """(window, does its fit say the window stays inside the limit), or None when the
             window holds too little to say."""
             nonlocal sel
             sel = base & (pp <= end)
             n_fit = int(np.count_nonzero(sel))
-            fit = solve(p0_guess) if n_fit >= 12 else None
+            fit = solve(p0_guess, quick=True) if n_fit >= 12 else None
             if fit is None or not determined(fit, n_fit):
                 return None
-            return sel, fit, limit_end(fit) >= end
+            return sel, limit_end(fit) >= end
 
         # The window must end no later than where the fit to that very window reaches the limit.
         # A deep window over data the model does not follow can satisfy that too (its contact
@@ -187,7 +193,7 @@ def fit_mechanics(
             got = trial(float(end))
             if got is None:
                 continue
-            if got[2]:
+            if got[1]:
                 found, lo = got, float(end)
             else:  # even when it is the first one that says anything: deeper cannot be trusted
                 hi = float(end) if found is not None else None
@@ -202,11 +208,12 @@ def fit_mechanics(
                 break
             mid = 0.5 * (lo + hi)
             got = trial(mid)
-            if got is not None and got[2]:
+            if got is not None and got[1]:
                 found, lo = got, mid
             else:
                 hi = mid
-        sel, best = found[:2]
+        sel = found[0]
+    best = solve(p0_guess)
     if best is None:
         return _fail(model, "the fit did not run")
     p0, a = float(best.x[0]), float(best.x[1])
