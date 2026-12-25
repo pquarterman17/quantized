@@ -51,7 +51,7 @@ function play(seed: number, steps: number): void {
       const [was, n] = [picture(), sizes()[2]];
       // A zoom dropped by showing other data: Redo brings the zoom, not auto. An edit that chose auto is no such case.
       const zoomed = app().viewHistory.filter((e) => e.win === app().focusedWindowId && e.ds === app().activeId).at(-1);
-      const onAuto = !app().xLim && !app().yLim && zoomed && !app().history.some((e) => ownsNav(e.snapshot) && e.seq > stampOf(zoomed));
+      const onAuto = !app().xLim && !app().yLim && zoomed && !app().history.some((e) => ownsNav(e.snapshot) && e.snapshot.focusedWindowId === zoomed.win && e.seq > stampOf(zoomed));
       app().backView();
       if (sizes()[2] === n) return expect(picture(), say()).toEqual(was);
       redoLast();

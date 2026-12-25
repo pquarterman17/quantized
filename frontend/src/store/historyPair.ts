@@ -7,7 +7,7 @@ import type { PlotView, PlotWindow } from "../lib/plotview";
 import { endRun, stampOf, takesNav, viewPairing } from "./historyNav";
 import type { HistorySnapshot } from "./historySnapshot";
 import { useApp, type AppState } from "./useApp";
-import { madeAt, noteMade, noteRedone, noteUndone, same, showStored, stateAfter, stateBefore, wasUndoneFrom } from "./viewExact";
+import { editMade, madeAt, noteMade, noteRedone, noteUndone, same, showStored, stateAfter, stateBefore, wasUndoneFrom } from "./viewExact";
 import { movedStep, ownStep, type StoredView } from "./viewHistory";
 import { plotWindowDatasetId, plotWindowView, syncPlotWindow } from "./windowDocuments";
 
@@ -28,6 +28,13 @@ export function recordPairedView(record: () => void): void {
 /** The view step the edit entry of `snap` stands beside, if any. */
 export const pairedStep = (snap: HistorySnapshot): ViewHistoryEntry | undefined => paired.get(snap);
 
+/** The steps already taken back that a new one ended: out of both stacks, yet a snapshot may still hold their ranges. */
+const replaced = new WeakMap<ViewHistoryEntry, ViewHistoryEntry[]>();
+const withReplaced = (steps: readonly ViewHistoryEntry[]): ViewHistoryEntry[] => steps.flatMap((e) => [e, ...withReplaced(replaced.get(e) ?? [])]);
+
+// Steps made before this module was in.
+for (const e of [...useApp.getState().viewHistory, ...useApp.getState().viewFuture]) noteMade(e, stampOf(e));
+
 // A plain zoom or pan puts its view step above the paired ones of its graph: undoing their edit entries would then move
 // nothing, so they go, as under Back view (`through`).
 useApp.subscribe((s, prev) => {
@@ -35,6 +42,7 @@ useApp.subscribe((s, prev) => {
   if (!step || s.viewHistory === prev.viewHistory) return;
   if (prev.viewHistory.includes(step) || prev.viewFuture.includes(step)) return; // Back / Next view, not a new step
   noteMade(step, stampOf(step));
+  replaced.set(step, prev.viewFuture.filter((e) => !s.viewFuture.includes(e)));
   if (pairing) return;
   const live = (e: HistoryEntry): boolean => paired.get(e.snapshot)?.win !== step.win;
   if (s.history.every(live) && s.future.every(live)) return;
@@ -97,7 +105,7 @@ viewPairing.current = {
   },
   keepExtraY: (s, top, patch) => {
     const own = paired.get(top.snapshot);
-    const steps = [...s.viewHistory, ...s.viewFuture]
+    const steps = withReplaced([...s.viewHistory, ...s.viewFuture])
       .filter((e) => e !== own && stampOf(e) > top.seq && e.doc === patch.docEpoch && (e.after.y2Lim !== undefined || e.after.yN))
       .sort((a, b) => stampOf(a) - stampOf(b));
     if (!steps.length || !patch.plotWindows) return {};
@@ -105,7 +113,7 @@ viewPairing.current = {
     const isNew = (e: ViewHistoryEntry): boolean => (madeAt(e) ?? 0) > top.seq;
     const since = (e: ViewHistoryEntry): number => (isNew(e) ? madeAt(e)! : stampOf(e));
     // Zooms the snapshot was taken under, and that are taken back now: made BEFORE the edit, moved after it.
-    const under = (e: ViewHistoryEntry): boolean => s.viewFuture.includes(e) && (madeAt(e) ?? Infinity) < (madeAt(top.snapshot) ?? top.seq);
+    const under = (e: ViewHistoryEntry): boolean => !s.viewHistory.includes(e) && (madeAt(e) ?? Infinity) < editMade(top);
     let front: Partial<AppState> = {};
     const plotWindows = patch.plotWindows.map((w) => {
       const was = s.plotWindows.find((l) => l.id === w.id);

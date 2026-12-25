@@ -288,6 +288,26 @@ describe("exactness", () => {
     expect(app().xLim).toEqual([1, 2]);
   });
 
+  it("Next view keeps a range that an edit still in force had set, other edits made since or not", () => {
+    zoom([1, 2], [3, 4], [5, 6]);
+    createPopupSession(app, "format axis").run(() => app().setXLim([5, 6]));
+    app().setY2Lim([20, 30]);
+    app().backView();
+    app().setPlotTitle("t");
+    app().forwardView();
+    expect([app().xLim, app().y2Lim]).toEqual([[5, 6], [20, 30]]);
+  });
+
+  it("undoing an edit does not bring back the right range of a zoom taken back, even once a new zoom replaced it", () => {
+    zoom([1, 2], [3, 4], [5, 6]);
+    app().setCellValue("b", 0, 0, 99);
+    app().backView();
+    zoom([1, 3], [3, 5], [6, 7]);
+    undoLast();
+    undoLast();
+    expect([app().datasets[1].data.values[0][0], app().y2Lim]).toEqual([10, null]);
+  });
+
   it("Previous view and Redo over a smart auto-scale return to its auto axes", () => {
     zoom([1, 2]);
     smartScale([[1, 10, 1000], [1, 2, 3]]);

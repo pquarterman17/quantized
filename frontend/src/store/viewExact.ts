@@ -2,6 +2,7 @@
 // on screen, which is what Previous view returns to); undo and redo must return the store to what it held, so an auto axis
 // goes back to auto and every tick step and right-axis range comes back with it. Lazy (./undoRoute, ./historyPair).
 
+import type { HistoryEntry } from "./history";
 import { ownsNav, stampOf } from "./historyNav";
 import { storedView, type StoredView, type ViewHistoryEntry } from "./viewHistory";
 import type { AppState } from "./useApp";
@@ -14,27 +15,23 @@ const made = new WeakMap<object, number>();
 export const madeAt = (what: object): number | undefined => made.get(what);
 export const noteMade = (what: object, at: number): void => void (made.has(what) || made.set(what, at));
 
-/** The edit now on top of the stack, by when it was made: what the live state stands on. */
-const topEdit = ({ history }: AppState): number => {
-  const top = history.at(-1);
-  return top ? (made.get(top.snapshot) ?? top.seq) : 0;
-};
+export const editMade = (e: HistoryEntry): number => made.get(e.snapshot) ?? e.seq;
 
 // What was live when a step was last brought back / taken away: it replaces what the recording can only derive.
 const redoneFrom = new WeakMap<ViewHistoryEntry, StoredView>();
 const undoneFrom = new WeakMap<ViewHistoryEntry, { on: number; view: StoredView }>();
-/** What was live when `step` was taken away, while the same edits are in force: an edit undone or made since has its own say. */
+/** What was live when `step` was taken away, while the edit it stood on is in force: undone since, its ranges went with it. */
 export function wasUndoneFrom(step: ViewHistoryEntry, s: AppState): StoredView | undefined {
   const note = undoneFrom.get(step);
-  return note?.on === topEdit(s) ? note.view : undefined;
+  return note && (note.on === 0 || s.history.some((e) => editMade(e) === note.on)) ? note.view : undefined;
 }
 /** The zoom is no longer on screen: the window showed other data since, which put its axes back on auto unrecorded. (A
  *  newer edit that set the ranges itself, to auto, is recorded.) */
 export const isDropped = (s: AppState, step: ViewHistoryEntry): boolean =>
-  !s.xLim && !s.yLim && !!(step.after.xLim || step.after.yLim) && !s.history.some((e) => e.seq > stampOf(step) && ownsNav(e.snapshot));
+  !s.xLim && !s.yLim && !!(step.after.xLim || step.after.yLim) && !s.history.some((e) => e.seq > stampOf(step) && ownsNav(e.snapshot) && e.snapshot.focusedWindowId === step.win);
 export const noteUndone = (step: ViewHistoryEntry, s: AppState): void => {
   if (isDropped(s, step)) undoneFrom.delete(step); // then `after` is the zoom to bring back, not the auto axes
-  else undoneFrom.set(step, { on: topEdit(s), view: storedView(s) });
+  else undoneFrom.set(step, { on: s.history.length ? editMade(s.history.at(-1)!) : 0, view: storedView(s) });
 };
 export const noteRedone = (step: ViewHistoryEntry, s: AppState): void => {
   redoneFrom.set(step, storedView(s));
