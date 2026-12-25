@@ -341,6 +341,11 @@ export function plotBesideDataWindows(): void {
   applyLayout((l) => plotBesideData(l, plot));
 }
 
+/** Is this singleton window open (the View menu's check rows)? */
+export function windowOpen(ref: "data" | "analysis" | "style"): boolean {
+  return useApp.getState().windowLayout?.placements[ref]?.open === true;
+}
+
 /** Open a singleton window where it was, or close it when open (the toolbar pills, Window menu, ⌘K). */
 export function toggleWindow(ref: "data" | "analysis" | "style"): void {
   if (useApp.getState().windowLayout?.placements[ref]?.open === true) closeRef(ref);

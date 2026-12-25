@@ -244,7 +244,7 @@ def _parse(raw: bytes) -> Mapping[str, Any]:
     known = sorted(WORKSPACE_VERSIONS)
     if isinstance(version, int) and not isinstance(version, bool) and version > known[-1]:
         raise ValueError(
-            f"project file version {version} is newer than this build reads ({known[0]}-{known[-1]})"
+            f"project version {version} is newer than this build reads ({known[0]}-{known[-1]})"
         )
     if version not in WORKSPACE_VERSIONS or isinstance(version, bool):
         raise ValueError(f"unsupported project file version: {version!r}")

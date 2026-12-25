@@ -8,8 +8,7 @@
 import { useEffect } from "react";
 
 import { useCommands, type Action } from "../../../store/commands";
-import { useApp } from "../../../store/useApp";
-import { arrangeBlocker, canPlotBesideData, currentFocusedPlot, dockAllWindows, floatAllWindows, plotBesideDataWindows, tileAllWindows, toggleWindow } from "../../../store/windowLayoutActions";
+import { arrangeBlocker, canPlotBesideData, currentFocusedPlot, dockAllWindows, floatAllWindows, plotBesideDataWindows, tileAllWindows, toggleWindow, windowOpen } from "../../../store/windowLayoutActions";
 import { resetWindowLayout } from "../../../store/windowLayoutReset";
 import { holdAnnouncement } from "./layoutAnnounce";
 import { focusTitleBar } from "./useLayoutKeyboard";
@@ -100,7 +99,7 @@ export function layoutCommands(): Action[] {
       label: "Analysis panel",
       description: "Open or close the Analysis panel: the guide and every analysis tool for the focused graph.",
       keywords: "guide technique steps tools workflow",
-      checked: () => useApp.getState().windowLayout?.placements.analysis?.open === true,
+      checked: () => windowOpen("analysis"),
       run: () => toggleWindow("analysis"),
     },
     {
@@ -109,7 +108,7 @@ export function layoutCommands(): Action[] {
       section: "Windows",
       label: "Data panel",
       description: "Open or close the Data panel: the worksheet of the focused graph.",
-      checked: () => useApp.getState().windowLayout?.placements.data?.open === true,
+      checked: () => windowOpen("data"),
       run: () => toggleWindow("data"),
     },
   ];
