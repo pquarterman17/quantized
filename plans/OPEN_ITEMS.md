@@ -555,5 +555,30 @@ From the reviews around PRs #2023 to #2040. "Checked" means confirmed in the cod
   | 100 open and close cycles of a window: heap, DOM nodes | 406 MB, 11,484; 440 MB, 13,204 | 153 MB, 1,034 (flat from cycle 20) |
 
   Slower: the second cold start (about 0.15 s), zoom on a mid-size plot (one frame), the log-Y toggle on a very
-  large plot, and about 8 MB more heap on a mid-size plot. Not looked into. Pan, Library selection and scroll, save
-  and autosave are unchanged within the spread of the two runs.
+  large plot, and about 8 MB more heap on a mid-size plot. Pan, Library selection and scroll, save and autosave
+  are unchanged within the spread of the two runs.
+
+  Looked into the same day (both builds again, alternating, same machine; load from other work moved between 1 and
+  10, so only runs made side by side are compared):
+
+  - **Second cold start: real, smaller on a quiet machine, not changed.** Load average 2 to 4, six runs each: 425 to
+    484 ms (median 480) against 493 to 586 (median 526). More startup code and interface: 33 more DOM elements,
+    3 more chunks, about 4 kB more app JS, 12 kB more CSS, a `theme-boot.js` of 4.5 kB (was 0.9) with the early
+    file-drop guard; script time per load is 17 to 23 ms higher. One further part grows with load: a browser tab
+    now reads `document.cookie` during startup (`lib/desktopBridge.ts` `shellKind`, since both desktop shells use
+    one bridge), and that first read blocked for about 10 ms on a quiet machine and 25 to 69 ms on a loaded one.
+    Returning an empty cookie in the test did not move time to interactive beyond its noise, so the desktop
+    detection is left alone. If it matters later: have the server mark `index.html` with the shell instead.
+  - **Zoom on 100,000 rows: not a slowdown.** The figure is a median of ten wheel ticks that each land on a frame
+    boundary. Over 40 ticks, four alternating runs each: medians 67 to 83 ms old, 67 to 81 new; means 73 to 78
+    against 73 to 79. Two more runs of the script gave 83, 83 (old) and 84, 83 (new). A CPU profile of the gestures
+    shows no more main-thread JavaScript in the new build.
+  - **Log-Y toggle on 1,000,000 rows: the same work, near the 50 ms long-task line.** The script also lost
+    long-task entries that had not been delivered when it stopped observing (fixed: `takeRecords`), so a 0 did not
+    mean no long task. Twelve toggles in each of three runs: median total 96 ms old, 88 new; a task over 50 ms
+    (50 to 62 ms) in 3 of 36 old toggles and 5 of 36 new, in the new build usually the first one after loading. With
+    the fixed script, two runs each: 0, 0 ms old and 56, 50 ms new. Other "longest task" figures above came from
+    the script before the fix and may be low.
+  - **Heap: an artefact of when it was read.** It was read right after the pan and zoom gestures, while the autosave
+    they set off still held its text (strings of about 7 MB). The script now waits 12 s first: 30.1, 30.1 MB old
+    and 30.8, 31.0 MB new.
