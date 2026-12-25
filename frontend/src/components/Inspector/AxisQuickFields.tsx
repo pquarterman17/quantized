@@ -11,6 +11,7 @@ import type { HalfLim } from "../../lib/axisLim";
 import { limFieldDisplay, limFieldUnchanged, parseLimFields } from "../../lib/axisLimFields";
 import type { AxisScale } from "../../lib/types";
 import { openFigureDialog, type AxisId } from "../../store/figureDialogs";
+import { commitTypedLim } from "../../store/typedLimits";
 import { useApp } from "../../store/useApp";
 import { Select } from "../primitives";
 import PageAxisGate from "./PageAxisGate";
@@ -37,8 +38,6 @@ export default function AxisQuickFields({ axis }: { axis: AxisId }) {
     setXScale: useApp((s) => s.setXScale),
     setYScale: useApp((s) => s.setYScale),
     setY2Scale: useApp((s) => s.setY2Scale),
-    setXLim: useApp((s) => s.setXLim),
-    setYLim: useApp((s) => s.setYLim),
     setY2Lim: useApp((s) => s.setY2Lim),
     setXAxisLabel: useApp((s) => s.setXAxisLabel),
     setYAxisLabel: useApp((s) => s.setYAxisLabel),
@@ -62,8 +61,7 @@ export default function AxisQuickFields({ axis }: { axis: AxisId }) {
     if (limFieldUnchanged(lim, lo, hi)) return; // untouched: keep the full-precision limit
     const next = parseLimFields(lo, hi);
     if (next === undefined) return;
-    if (axis === "x") st.setXLim(next);
-    else if (axis === "y") st.setYLim(next);
+    if (axis !== "y2") commitTypedLim(axis, next);
     // Y2 takes a fully fixed range or none (its store field has no half-open form).
     else if (next === null || (next[0] != null && next[1] != null)) st.setY2Lim(next as [number, number] | null);
   };

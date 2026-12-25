@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { warmUndoRoute } from "../../store/undoRouteLazy";
 import { useApp } from "../../store/useApp";
 import WorkspaceErrorBoundary from "./WorkspaceErrorBoundary";
 
@@ -45,6 +46,7 @@ describe("WorkspaceErrorBoundary", () => {
     const undo = vi.spyOn(useApp.getState(), "undo");
     render(<WorkspaceErrorBoundary resetKey="broken"><Broken /></WorkspaceErrorBoundary>);
     await screen.findByRole("alert");
+    await warmUndoRoute(); // fetched at startup in the app; a colder press waits for it (undoRoute.cold.test.ts)
 
     fireEvent.keyDown(window, { key: "z", ctrlKey: true });
 

@@ -267,9 +267,12 @@ def tied_curve_fit(
         step = np.zeros(len(free_idx))
         step[j] = h
         jac[:, j] = (expand(pf + step) - expand(pf - step)) / (2.0 * h)
-    cov = _expand_covariance(jac, np.asarray(result["covar"], dtype=float))
+    known = result["covar"] is not None  # None: the data do not determine every parameter
+    cov = _expand_covariance(
+        jac, np.asarray(result["covar"], dtype=float) if known
+        else np.full((len(free_idx), len(free_idx)), np.nan))
     result["params"] = full
-    result["covar"] = cov
+    result["covar"] = cov if known else None
     errors = np.asarray(np.sqrt(np.maximum(np.diag(cov), 0.0)), dtype=float)
     errors[np.isnan(np.diag(cov))] = np.nan
     other = "errorsHessian" if result["covariance"] == "jtj" else "errorsJtj"
