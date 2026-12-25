@@ -62,7 +62,32 @@ describe("a body in the colour of its edge", () => {
     expect(solid?.markerFillColor).toBe(solid?.markerEdge);
     expect(solid?.markerFillColor).not.toBe("#000000");
     expect(row(black, false)?.markerFillColor).toBe("#000000");
-    expect(row({ ...black, markerFillColor: "#FFFFFF" }, true)?.markerFillColor).toBe("#FFFFFF");
+    expect(row({ ...black, markerFillColor: "#FF0000" }, true)?.markerFillColor).toBe("#FF0000");
+  });
+});
+
+describe("an open symbol with a black edge on a dark canvas", () => {
+  const dark = (c: string) => (c.toLowerCase() === "#000000" ? "#eef0f6" : c);
+  const openBlack: SeriesStyle = { marker: true, markerShape: "square", color: "#000000", markerEdge: "#000000", markerFill: "solid", markerFillColor: "#FFFFFF" };
+  const drawn = (style: SeriesStyle, color: (c: string) => string) =>
+    symbolPoints(seriesPoints(style, "Line", color("#000000")), style, color("#000000"), color) as { fill?: unknown; stroke?: unknown; qzPaint?: PaintSpec };
+
+  it("stays open: the white body is Origin's page, not a light marker", () => {
+    expect(drawn(openBlack, dark)).toMatchObject({ stroke: "#eef0f6", fill: "transparent" });
+    expect(drawn(openBlack, (c) => c)).toMatchObject({ stroke: "#000000", fill: "#FFFFFF" }); // a light canvas: as stored
+    const noEdgeKey: SeriesStyle = { ...openBlack, markerEdge: undefined };
+    expect(drawn(noEdgeKey, dark).fill).toBe("transparent");
+  });
+
+  it("keeps the dot of a dot-centre symbol in the edge's ink", () => {
+    expect(drawn({ ...openBlack, markerInterior: "smalldot" }, dark).qzPaint).toMatchObject({ interior: "smalldot", edge: "#eef0f6", fill: "transparent" });
+  });
+
+  it("and so does its legend sample", async () => {
+    const { legendRowStyle } = await import("../components/Stage/legendRowStyle");
+    const row = (isDark: boolean) => legendRowStyle({ label: "y", unit: "" }, 0, [openBlack], null, isDark, isDark ? "#eef0f6" : "#111111").sample;
+    expect(row(true)?.markerFillColor).toBe("transparent");
+    expect(row(false)?.markerFillColor).toBe("#FFFFFF");
   });
 });
 

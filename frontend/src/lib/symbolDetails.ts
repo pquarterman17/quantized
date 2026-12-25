@@ -15,7 +15,7 @@
 
 import type uPlot from "uplot";
 
-import { bodyIsEdge } from "./contrastColor";
+import { bodyIsEdge, openBody } from "./contrastColor";
 import { glyphCentre, MIN_MARKER_PX } from "./markers";
 import { plotStyle } from "./plotStylePrefs";
 import { isOpenKind, kindSubpath, validKind } from "./symbolGeometry";
@@ -83,7 +83,8 @@ export function symbolPoints(
   const alpha = validAlpha(style.markerAlpha) ? style.markerAlpha : undefined; // as the export (review L5)
   // A body that differs from its edge is drawn in its stored colour: the EDGE is what stands out from the page, so a white body
   // (Origin's open symbol, F-1800) stays white on a light canvas, where the contrast rule of a line would turn it into the ink.
-  const body = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) && !bodyIsEdge(style.markerEdge ?? style.color ?? stroke, c) ? c : color(c));
+  const own = style.markerEdge ?? style.color ?? stroke;
+  const body = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) && !bodyIsEdge(own, c) ? openBody(own, style.markerEdge ? color(style.markerEdge) : stroke, c) : color(c));
   // An inside (a dot, a plus, an X, a line, half in the other colour) or a jitter: the painter stamps the symbols (`symbolPainter.ts`).
   const shown = style.marker === true;
   const kind = shown && validKind(style.markerKind) ? style.markerKind : undefined;

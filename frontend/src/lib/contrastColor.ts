@@ -240,3 +240,8 @@ export function resolveDrawColor(color: string, isDarkBg: boolean, inkColor?: st
 /** Whether a symbol body is stored in the colour of its edge: one solid symbol, which follows the edge through the theme's contrast
  *  rule (black on a dark canvas turns into the ink, both of it). A body that DIFFERS from the edge is drawn as stored (F-1800). */
 export const bodyIsEdge = (edge: string | undefined, body: string): boolean => edge?.toLowerCase() === body.toLowerCase();
+
+/** Origin's white body is its page: where the theme's contrast rule moved the edge, the body is left empty, so an open symbol stays
+ *  open on a dark canvas (the centre dot of a dot-centre one is drawn in the edge's colour and stays). Any other body is kept. */
+export const openBody = (edge: string | undefined, drawn: string | undefined, body: string): string =>
+  edge?.toLowerCase() !== drawn?.toLowerCase() && body.toLowerCase() === "#ffffff" ? "transparent" : body;
