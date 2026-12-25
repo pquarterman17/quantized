@@ -41,7 +41,10 @@ async function dragOver(page: Page, from: Locator, to: Locator, at: number): Pro
   await page.mouse.down();
   await page.mouse.move(a.x + 30, a.y + a.height / 2 + 8, { steps: 4 });
   await page.mouse.move(b.x + 60, b.y + at, { steps: 6 });
+  // Chromium sends `dragenter` but no `dragover` for a move that enters another element, and a
+  // folder's icon ends near here: two moves could each enter one. The third stays in its element.
   await page.mouse.move(b.x + 62, b.y + at);
+  await page.mouse.move(b.x + 63, b.y + at);
 }
 
 test.describe("Library whole-row drag @core", () => {
