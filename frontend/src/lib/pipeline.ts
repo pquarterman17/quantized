@@ -217,7 +217,12 @@ function fitLines(n: number, p: Record<string, unknown>, label: string): Emit {
   // lib/fitStepDecode.ts keeps only two finite, ordered numbers.
   const r = p.range;
   const range = Array.isArray(r) && r.length === 2 && r.every((v) => typeof v === "number" && Number.isFinite(v)) && r[0] <= r[1] ? r : null;
-  if (range) lines.push(`${I}keep &= (x >= ${py(range[0])}) & (x <= ${py(range[1])})  # the recorded fit window`);
+  if (range) {
+    const inside = `(x >= ${py(range[0])}) & (x <= ${py(range[1])})`;
+    // The first file's X extent, not a range the user chose: say what it leaves out.
+    if (!p.fitRange) lines.push(`${I}if (keep & ~(${inside})).any():`, `${I}${I}print(f"fit window: step ${n} leaves out {int((keep & ~(${inside})).sum())} points outside the recorded fit window")`);
+    lines.push(`${I}keep &= ${inside}  # the recorded fit window`);
+  }
   if (!recorded) {
     lines.push(
       comment("WARNING: recorded before start values, bounds and held parameters were saved; this fit uses the automatic starts."),

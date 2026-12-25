@@ -26,6 +26,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Recorded fits on a longer file**: a fit of the whole data keeps the X extent of the file it was recorded on, so a replay elsewhere can leave points out. The numbers are unchanged, but the app's run log, `qz run` and the exported script now say how many.
 - **Blank cells in formula columns and Clean data**: a blank cell from an imported or corrected file was read as 0 by formula columns, and Fill missing and Standardize did not treat it as a gap. It is now missing everywhere: formulas give a blank, Fill fills it, Standardize leaves it out.
 - **Exported pipeline scripts** run on another file read columns by position without checking them, so a reordered file gave wrong values with no error. The script now stops unless the recorded columns are there by name and unit. Export the script again.
 - **Batch and Repeat last action** with Fill missing values, Standardize, Remove duplicates or an inverse FFT, on a file whose columns are in another order: they read by position, so another quantity could be processed without a message. Batch now matches those columns by name; Repeat refuses.

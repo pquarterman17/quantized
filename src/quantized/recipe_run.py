@@ -271,7 +271,9 @@ def recipe_problems(recipe: Recipe, *, backgrounds: int = 0) -> list[str]:
     return out
 
 
-def _fit(data: DataStruct, p: Mapping[str, Any]) -> tuple[dict[str, Any], int]:
+def _fit(
+    data: DataStruct, p: Mapping[str, Any], notes: list[str]
+) -> tuple[dict[str, Any], int]:
     if isinstance(p.get("yKey"), int):
         x = np.asarray(
             data.column(p["xKey"]) if isinstance(p.get("xKey"), int) else data.time, dtype=float
@@ -291,7 +293,14 @@ def _fit(data: DataStruct, p: Mapping[str, Any]) -> tuple[dict[str, Any], int]:
         and all(math.isfinite(v) for v in rng)
         and rng[0] <= rng[1]
     ):
-        keep &= (x >= float(rng[0])) & (x <= float(rng[1]))
+        inside = (x >= float(rng[0])) & (x <= float(rng[1]))
+        # The first file's X extent, not a range the user chose: say what it leaves out.
+        if not p.get("fitRange") and (keep & ~inside).any():
+            notes.append(
+                f"{int((keep & ~inside).sum())} points outside the recorded fit window "
+                f"(X {rng[0]:g} to {rng[1]:g}) left out"
+            )
+        keep &= inside
     if not keep.any():
         raise ValueError("no finite X/Y pairs are available to fit")  # the app's message
     kwargs: dict[str, Any] = {}
@@ -389,7 +398,9 @@ def run_recipe(
             elif kind == "reset":
                 base = raw
             elif kind == "fit":
-                fit, n_fit = _fit(run.data, p)
+                notes: list[str] = []
+                fit, n_fit = _fit(run.data, p, notes)
+                run.warnings.extend(f"{label}: {note}" for note in notes)
                 run.fits.append((label, fit))
                 if p.get("statsVersion") != 2:
                     run.warnings.append(

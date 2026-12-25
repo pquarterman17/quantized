@@ -93,3 +93,11 @@ def test_a_fit_on_another_number_of_points_than_recorded_says_so() -> None:
     step = {"model": "Linear", "yKey": 0, "p0": None, "nPoints": 7, "statsVersion": 2}
     run = _run([("fit", step)], _data(X, labels="a"))
     assert any("fit 10 points; the app fit 7" in w for w in run.warnings)
+
+
+def test_points_outside_the_first_files_extent_are_said() -> None:
+    step = {"model": "Linear", "yKey": 0, "p0": None, "range": [0, 6], "statsVersion": 2}
+    run = _run([("fit", step)], _data(X, labels="a"))
+    assert any("3 points outside the recorded fit window" in w for w in run.warnings)
+    chosen = _run([("fit", {**step, "fitRange": {"x": [0, 6]}})], _data(X, labels="a"))
+    assert not any("window" in w for w in chosen.warnings)

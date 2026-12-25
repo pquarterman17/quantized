@@ -300,7 +300,9 @@ export async function executeSteps(
           fits.push(r);
           fitTargets.push(target);
           const r2 = typeof r.R2 === "number" ? ` R²=${r.R2.toFixed(4)}` : "";
+          const outside = (await import("../../../lib/fitWindowNote")).fitWindowNote(ds, spec);
           log[step.id] = fitLog(r, `fit${r2}${wnote}${gapNote}${leftOut}`);
+          if (outside) log[step.id] = { status: "warn", note: `${log[step.id].note} - ${outside}` };
           break;
         }
         case "transform": {
