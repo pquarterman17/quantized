@@ -63,6 +63,19 @@ function positive(text: string, what: string): number | undefined {
   return v;
 }
 
+/** The dense curve passes through the fitted rows (to a millionth of the curve's height). */
+export function followsRows({ dense }: FitOverlay): boolean {
+  if (!dense) return true;
+  const at = new Map(dense.x.map((x, i) => [x, dense.y[i]]));
+  const rows = dense.rowY.flatMap((y, i) => {
+    const got = at.get(dense.rowX[i] as number);
+    return typeof y === "number" && typeof got === "number" ? [[y, got] as const] : [];
+  });
+  const span = rows.reduce((m, [y]) => [Math.min(m[0], y), Math.max(m[1], y)], [Infinity, -Infinity]);
+  const scale = span[1] - span[0] || Math.abs(span[1]) || 1;
+  return rows.every(([y, got]) => Math.abs(got - y) <= 1e-6 * scale);
+}
+
 function parseDegree(text: string): number {
   const d = Number(text);
   if (!Number.isInteger(d) || d < 1 || d > 8) throw new Refusal("polynomial degree must be a whole number from 1 to 8");
@@ -129,7 +142,9 @@ export function useRobustFit(modelName: string, model: FitModel | undefined): Ro
       const src: DenseModel | null = settings.mode === "loss"
         ? (params?.length && params.every((v) => typeof v === "number" && Number.isFinite(v)) ? { model: modelName, params: params as number[] } : null)
         : polynomialModel(out.result.coefficients);
-      const overlay = src ? await withDenseModel(plain, fullPlottedX(ds.data, d.xKey), src) : plain;
+      const drawn = src ? await withDenseModel(plain, fullPlottedX(ds.data, d.xKey), src) : plain;
+      // A polynomial over a large x offset cancels badly when evaluated from its coefficients.
+      const overlay = settings.mode === "loss" || followsRows(drawn) ? drawn : plain;
       if (signal.aborted) return null;
       ownOverlay.current = overlay;
       setFitOverlay(overlay);
