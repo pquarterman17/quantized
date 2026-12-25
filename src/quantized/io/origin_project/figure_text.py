@@ -140,10 +140,6 @@ _LEGEND_SEG_RE = re.compile(r"(?=\\l\(\d+(?:\.\d+)?\))")
 _LEGEND_DOTTED_RE = re.compile(r"\\l\((\d+)\.(\d+)\)\s*(.*)")
 
 
-#: A legend's plot and layer numbers size lists, so a larger one refuses the legend.
-MAX_LEGEND_NUMBER = 1024
-
-
 def _close_wrapper(head: str, last: str) -> str:
     """``last`` (a line's final entry) without the ``)`` closing a rich-text run opened before the
     first swatch: Origin writes a wrapped line as ``\\b(\\l(1)\\c-8(\\b(   Commercial )))``, and the
@@ -200,7 +196,7 @@ def _parse_legend_labels(texts: Sequence[str]) -> list[str]:
     for layer, plot, raw in _iter_legend_entries(texts):
         if layer is None:
             labels[plot] = clean_richtext(raw.strip())
-    if not labels or max(labels) > MAX_LEGEND_NUMBER:
+    if not labels:
         return []
     return [labels.get(i, "") for i in range(1, max(labels) + 1)]
 
@@ -254,8 +250,6 @@ def _parse_legend_layers(texts: Sequence[str]) -> dict[int, list[str]]:
     stay ``""``, never fabricated."""
     per: dict[int, dict[int, str]] = {}
     for layer, plot, raw in _iter_legend_entries(texts):
-        if plot > MAX_LEGEND_NUMBER or (layer or 0) > MAX_LEGEND_NUMBER:
-            return {}
         if layer is None:
             per.setdefault(1, {})[plot] = clean_richtext(raw.strip())
             continue

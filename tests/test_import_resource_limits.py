@@ -23,8 +23,6 @@ from scipy.sparse import csc_matrix
 from quantized.io import _cell_forms, _hdf5_walk, _orso_yaml, _safe_xml, excel, jcamp, netcdf
 from quantized.io import bruker_force as bruker
 from quantized.io.matlab_mat import read_mat_books
-from quantized.io.origin_project import figure_text as ft
-from quantized.io.origin_project.opju_text_frames import _legend_labels
 from quantized.recipe_run import parse_recipe
 from test_io_bruker_force import _file as bruker_file
 
@@ -124,19 +122,6 @@ def test_refusals_say_what_to_do(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(bruker, "MAX_TOTAL_SAMPLES", 48)
     with pytest.raises(ValueError, match="export fewer channels or split the file"):
         bruker.import_bruker_force(_bruker(tmp_path, 4))
-
-
-# --- Origin legends: a number sizes a list -----------------------------------
-
-
-def test_a_legend_plot_number_past_1024_is_refused() -> None:
-    assert len(ft._parse_legend_labels([r"\l(1024) a"])) == 1024
-    assert ft._parse_legend_labels([r"\l(1) a", r"\l(1025) b"]) == []
-    assert len(ft._parse_legend_layers([r"\l(1024.1024) a"])[1024]) == 1024
-    assert ft._parse_legend_layers([r"\l(1.1025) a"]) == {}
-    assert ft._parse_legend_layers([r"\l(1025.1) a"]) == {}
-    assert len(_legend_labels([r"\l(1024) a"], gaps=True)) == 1024
-    assert _legend_labels([r"\l(1025) a"], gaps=True) == []
 
 
 # --- MAT v5: declared dimensions against the bytes present -------------------

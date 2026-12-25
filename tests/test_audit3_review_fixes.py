@@ -23,7 +23,6 @@ from quantized.io import (
     _sims_grid,
     _text_lines,
     excel,
-    origin_graph,
     sqlite_query,
     wsxm_curves,
 )
@@ -186,7 +185,6 @@ def test_patterns_stay_linear_on_long_runs() -> None:
     n = 100_000
     start = time.perf_counter()
     _quoted_numbers._COMMA_NUMBERISH_RE.match("1" * n + "x")
-    origin_graph.escape_lt("%" * n)
     _sims_grid._AXIS_WORD_RE.search(" " * n + "x")
     _sims_grid._UNNAMED_RE.match(" " * n + "x")
     wsxm_curves._AXIS_TAG.sub("", " " * n + "x")
