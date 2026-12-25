@@ -264,6 +264,8 @@ export interface ReflMisfit {
   limit: number;
   /** Set when one channel is far off; the numbers above are then that channel's. */
   channel?: string;
+  /** Set instead when the best draw fits but this share of the draws is far above it. */
+  stray?: number;
   message: string;
 }
 

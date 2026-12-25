@@ -139,7 +139,7 @@ export default function ReflUncertainty({
             <span style={MONO}>{c.n_draws}</span> draws · <span style={MONO}>{c.n_chains}</span> chains · burn-in{" "}
             <span style={MONO}>{c.burn}</span> · thin <span style={MONO}>{c.thin}</span> · R-hat max{" "}
             <span style={MONO}>{c.rhat_max == null ? "—" : c.rhat_max.toFixed(3)}</span>
-            {off && " · best fit far from the data"}
+            {off && (post.misfit?.stray != null ? " · draws far from the best" : " · best fit far from the data")}
             {post.settings.seed != null && (
               <>
                 {" "}

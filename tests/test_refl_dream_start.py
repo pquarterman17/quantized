@@ -3,7 +3,8 @@ and the ``misfit`` a run reports when even its best draw is far from the data.
 
 The start rule is tested on constructed residuals, with no sampler and so no luck. The
 end-to-end cases use a problem small enough that the outcome is the same for every seed tried
-(seeds 0 to 29, 2026-12-25); the run without the rule stayed at 0 for 27 of those 30.
+(seeds 0 to 29, 2026-12-25, with a burn-in of 100: some chain can need more than 40). The run
+without the rule stayed at 0 for 27 of 30.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import pytest
 
 from quantized.calc import refl_dream, refl_dream_start
 from quantized.calc.refl_dream import plan_sampling, sample_reflectivity
-from quantized.calc.refl_dream_check import misfit
+from quantized.calc.refl_dream_check import misfit, stray
 from quantized.calc.refl_dream_model import Posterior, start_ball
 from quantized.calc.refl_dream_start import screening_cost, seed_orientations
 from quantized.calc.refl_fit import fit_reflectivity, model_curves
@@ -291,7 +292,7 @@ def _run(model: list[dict[str, Any]], data: list[dict[str, Any]], seed: int,
 
 @pytest.mark.parametrize("seed", range(6))
 def test_an_antiparallel_layer_started_along_the_field_is_found(seed: int) -> None:
-    out = _run(_model(180.0, 0.0), _data(180.0), seed)
+    out = _run(_model(180.0, 0.0), _data(180.0), seed, burn=100)
     assert abs(out["parameters"][0]["median"]) == pytest.approx(180.0, abs=1.0)
     assert out["misfit"] is None
 
@@ -376,6 +377,23 @@ def test_a_run_whose_model_cannot_fit_says_so_first_and_in_the_report() -> None:
     result = {"weighting": "dr", "parameters": [{"name": "L1.thickness", "value": 300.0}],
               "posterior": out}
     text = str(from_refl_fit(result).sections)
-    assert f"Poor fit: {off['message']}" in text
+    assert f"Fit warning: {off['message']}" in text
     del out["misfit"]  # a result saved before the field existed
-    assert "Poor fit:" not in str(from_refl_fit(result).sections)
+    assert "Fit warning:" not in str(from_refl_fit(result).sections)
+
+
+def test_draws_the_data_rule_out_are_reported() -> None:
+    """Constructed draws: two free parameters, so a draw 28 above the best has no weight."""
+    good = np.random.default_rng(0).chisquare(2, 1000) + 170.0
+    assert stray(good, 170.0, 160, 2) is None
+    assert stray(np.r_[good[:970], np.full(30, 545.0)], 170.0, 160, 2) is None  # 3 %
+    off = stray(np.r_[good[:400], np.full(600, 545.0)], 170.0, 160, 2)
+    assert off is not None and off["stray"] == 0.6 and off["chi2"] == 545.0
+    assert str(off["message"]).startswith("60% of the draws")
+
+
+def test_a_bad_channel_does_not_raise_its_own_limit() -> None:
+    off = misfit(50.0 + 200.0, 55, 2, [("a", 50.0, 5), ("b", 200.0, 50)])
+    assert off is not None
+    off = misfit(5 * 12.0 + 200.0, 205, 2, [("a", 60.0, 5), ("b", 200.0, 200)])
+    assert off is not None and off["channel"] == "a"

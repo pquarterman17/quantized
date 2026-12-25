@@ -43,6 +43,11 @@ describe("a run that does not fit the data", () => {
     expect(misfitLine(decodePosterior(s)!)).toMatch(/^Channel \+- is far from the data/);
   });
 
+  it("says so when the best draw fits but many draws do not", () => {
+    const s = posteriorSummary(dreamResult({ misfit: { ...misfit, stray: 0.6 } }), DREAM_DEFAULTS, RAN);
+    expect(misfitLine(decodePosterior(s)!)).toBe("60 % of the draws fit far worse than the best one: the medians and intervals can be wrong.");
+  });
+
   it("marks the band datasets made from it", () => {
     const out = bandDatasets(converged(), makeRecord({}, ["a"]), [makeDataset("a")], RAN);
     expect(JSON.stringify(out.map((d) => d.data.metadata))).toContain(misfit.message);

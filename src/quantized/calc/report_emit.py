@@ -269,7 +269,7 @@ def _posterior_notes(post: Mapping[str, Any]) -> list[dict[str, Any]]:
     notes = [text_block(run), text_block(verdict)]
     off = post.get("misfit")  # absent from results saved before it was reported
     if isinstance(off, Mapping) and isinstance(off.get("message"), str):
-        notes.insert(0, text_block(f"Poor fit: {off['message']}"))
+        notes.insert(0, text_block(f"Fit warning: {off['message']}"))
     return notes
 
 

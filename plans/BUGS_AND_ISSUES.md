@@ -10169,7 +10169,10 @@ identical to before.
 **Still possible:** when the screen finds nothing with a reduced chi-square of 10 or less,
 the start is left as before (moving every chain to the least bad peak was measured to be worse),
 so a start far from any solution, or a model far from the data, can still end in a wrong
-orientation. The run then carries `misfit`. Suggested default: fit first (multistart).
+orientation. The run then carries `misfit`. The same can happen where the best start found
+has a reduced chi-square of about 2 to 10 and is a wrong peak; if one chain then reaches the
+right one, the `misfit` entry reports the share of draws far above the best. Suggested
+default: fit first (multistart).
 
 **Left as it was:** the two limits of the angle-wrap note above (three to five stuck chains in
 ten; a 16 to 25 % minority mode opposite the cluster). Suggested default: leave them until a

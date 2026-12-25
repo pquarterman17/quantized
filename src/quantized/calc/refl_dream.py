@@ -56,8 +56,8 @@ credible band per channel and an SLD(z) band per spin state — the
 2.5/16/50/84/97.5 percentiles over up to ``band_draws`` posterior draws, on
 the fitted points (R) and on one common z grid (SLD, each draw's
 ``sld_profile`` interpolated onto it). ``misfit`` (else None) says that even the
-best draw is far from the data (``calc.refl_dream_check.misfit``), and is the
-first warning.
+best draw is far from the data (``calc.refl_dream_check.misfit``), or that part of
+the draws are far from the best one (``stray``), and is the first warning.
 
 With a free magnetic angle, part of the population starts at the other
 orientations that fit (``calc.refl_dream_start``).
@@ -77,7 +77,7 @@ from quantized.calc.dream_seed import DreamCancelled, seed_reproducible, seeded_
 from quantized.calc.refl_domain import moment_notes, sign_notes, swap_notes
 from quantized.calc.refl_domain_moment import moment_degeneracies, moment_factor_sign_notes
 from quantized.calc.refl_dream_bands import PERCENTILES, derived_posteriors, posterior_bands
-from quantized.calc.refl_dream_check import check_reproduces, finite, interval, misfit
+from quantized.calc.refl_dream_check import check_reproduces, finite, interval, misfit, stray
 from quantized.calc.refl_dream_magnetic import angle_table_notes
 from quantized.calc.refl_dream_model import DreamStop, Posterior, start_ball
 from quantized.calc.refl_dream_start import screening_cost, seed_orientations
@@ -315,8 +315,9 @@ def sample_reflectivity(
             pass  # stopped inside the start ball: nothing sampled
         finally:
             target.should_stop = None
-    cum, chains_all = (state.chains()[:2] if state is not None
-                       else (np.zeros(0, dtype=np.int64), np.zeros((0, n_chains, n_free))))
+    cum, chains_all, logp_all = (state.chains() if state is not None else
+                                 (np.zeros(0, dtype=np.int64), np.zeros((0, n_chains, n_free)),
+                                  np.zeros((0, n_chains))))
     chains_all = np.asarray(chains_all, dtype=float)
     gen = np.asarray(cum, dtype=np.int64) // n_chains - 1  # the start population is generation 0
     if stopped["why"] == "cancelled":
@@ -414,7 +415,9 @@ def sample_reflectivity(
         for n, (c, part, size) in enumerate(zip(
             channels, np.split(r_best, np.cumsum(sizes)[:-1]), sizes, strict=True))
     ]
-    off = misfit(-2.0 * float(best_logp), n_points, n_free, per_channel)
+    best_chi2 = -2.0 * float(best_logp)
+    off = misfit(best_chi2, n_points, n_free, per_channel) or stray(
+        -2.0 * np.asarray(logp_all, dtype=float)[keep].ravel(), best_chi2, n_points, n_free)
     if off is not None:
         warnings.insert(0, str(off["message"]))
 
