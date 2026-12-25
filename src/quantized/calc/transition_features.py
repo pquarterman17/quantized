@@ -137,10 +137,12 @@ def pick_feature(
 
     def twin(c: dict[str, float]) -> bool:
         """A second peak of nearly the same size close by: its own prominence is only the dip
-        between the two, so it was passed over and either one was reported at random."""
+        between the two, so it was passed over and either one was reported at random. Two
+        peaks closer than the smoothing window are one feature: the window leaves ripple."""
         dip_noise = float(sg[int(c["i"])])
         return (
             c["sign"] == top["sign"]
+            and abs(c["t"] - top["t"]) > margin
             and c["height"] >= SECOND_RATIO * top["height"]
             and c["dip"] >= SNR_MIN * dip_noise
         )

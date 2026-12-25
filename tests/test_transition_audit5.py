@@ -49,3 +49,22 @@ def test_a_window_below_the_floor_runs_at_the_floor_and_says_so() -> None:
     assert narrow["window_k"] == pytest.approx(0.6)
     assert narrow["t"] == pytest.approx(floor["t"])
     assert any("0.6 K was used" in n for n in narrow["notes"])
+
+
+@pytest.mark.parametrize("noise", [0.0, 1e-3])
+@pytest.mark.parametrize("window", [5.0, 8.0, 12.0])
+def test_a_window_wider_than_a_single_step_does_not_split_it(window: float, noise: float) -> None:
+    t = np.linspace(2.0, 100.0, 197)
+    m = 0.5 * (1 - np.tanh((t - 50.2) / 1.5))
+    m = m + noise * np.random.default_rng(0).standard_normal(t.size)
+    row = _rows(t, m, "steepest", window=window)[0]
+    assert row["ok"], row["reason"]
+    assert row["t"] == pytest.approx(50.2, abs=0.3)
+
+
+def test_two_steps_further_apart_than_the_window_are_still_two() -> None:
+    t = np.linspace(2.0, 100.0, 197)
+    m = 0.5 * (2 - np.tanh((t - 45.0) / 0.8) - np.tanh((t - 51.0) / 0.8))
+    row = _rows(t, m, "steepest", window=5.0)[0]
+    assert not row["ok"]
+    assert "Two features" in row["reason"]
