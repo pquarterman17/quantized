@@ -251,8 +251,10 @@ def test_stalled_fit_is_not_reported_converged(monkeypatch: pytest.MonkeyPatch) 
     coordinate) the start-at-lo+1 fit freezes; it must not claim success."""
     import quantized.calc.fitting as fitting_mod
 
-    def scipy_default(x0: NDArray[np.float64], transformed: list[bool]) -> NDArray[np.float64]:
-        return initial_simplex(x0, [False] * len(transformed))
+    def scipy_default(
+        x0: NDArray[np.float64], transformed: list[bool], zero_step: float
+    ) -> NDArray[np.float64]:
+        return initial_simplex(x0, [False] * len(transformed), zero_step)
 
     monkeypatch.setattr(fitting_mod, "initial_simplex", scipy_default)
     x = np.linspace(0.0, 30.0, 80)

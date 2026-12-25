@@ -10155,8 +10155,8 @@ have a test in `tests/test_calc_fit_bug047.py`.
   1e4 on a sloped background, can stop off the data and be called converged (as before)
 - [ ] Owner decision: measured units for ordinary data as well. An offset started at 0 succeeds in 86 of 120 fits there and in
   840 of 840 in other units, but every ordinary fit would change in its last digits
-- [ ] The automatic start of Debye+Einstein ignores the size of y (amplitudes 0.5 and 1): on y near 1e-6 the fit can stop at
-  R² 0.04, called converged
+- [ ] The automatic start of Debye+Einstein ignores the size of y (amplitudes 0.5 and 1): on y near 1e-6 the fit stops at
+  R² 0.99 where 0.997 is possible, and on 1e6 at 0.84 (as before)
 - [ ] A parameter of 1e-23 bounded at 0 on ordinary axes is still moved to 1e-3 before the fit
 - [ ] Band of a position near 0 on a baseline above 1e4 spreads can be too wide
 - [ ] Warning for inseparable parameters: separate design

@@ -25,12 +25,13 @@ evaluate nothing extra: the solve is the previous one, bit for bit. Otherwise:
 
 | Parameter | Unit |
 |---|---|
-| one bound | 1/8 of its distance from it: it is solved as a logarithm, whose 5 % first step is nothing near 1 unit |
+| one bound | 1/2 to 1/4 of its distance from it: it is solved as a logarithm, whose 5 % first step is nothing near 1 unit |
 | two bounds | 1: a logit is a pure number already |
 | no bound | the change that would move the curve by the spread of the data, extrapolated from a small trial step (bisection on the size of the step); its own size if no step has a usable effect |
 | ... started at 0 | the same, but enough to reach the data (an offset has its whole baseline to cover); the simplex's first step is one unit |
 
-A unit is never finer than 2^-16 of the start (else `xatol` is below its float spacing). `gain` makes the
+A unit is never finer than 2^-16 of the start (else `xatol` is below its float spacing). A start less than 2^-16 of what
+moves the data (Ms = 0.001 for M of 1e6 A/m) is not in the data's units: all units are then 1, as before. `gain` makes the
 cost of order 1. Both are undone once: `params`, errors and covariance by the units; the variance factor by
 `gain²`; everything else is computed from the caller's data and curve.
 
@@ -54,17 +55,19 @@ undetermined, not precise; on ordinary data the rank test sees that.
 
 * 1206 ordinary fits over the registry (catalogue and automatic starts, bounds, weights): parameters, flag
   and iterations bit-identical in all; errors and bands too, in 1200. The other six: SRichards1 (3), whose
-  errors were up to 1e4 times too small (checked by hand differentiation); DoniachSunjic (2), by 0.1 %; and a sawtooth
+  errors were up to 1e4 times too small (checked by hand differentiation; d ends within 1e-5 of 1, and other data there give
+  errors still up to 4 times too small); DoniachSunjic (2), by 0.1 %; and a sawtooth
   sampled on its jumps (1), which has no derivative.
-* 1200 random fits over the registry, x units 1e-9 .. 1e9, y units 1e-9 .. 1e12, automatic starts: 933 reach the best
-  known fit and say so (main 707), with 2300 evaluations a fit (main 10 400). Many of the rest are models that are
+* 1200 random fits over the registry, x units 1e-9 .. 1e9, y units 1e-9 .. 1e12, automatic starts: 928 reach the best
+  known fit and say so (main 707, and none of those is lost), with 2700 evaluations a fit (main 10 400). Many of the rest are models that are
   not the same model in other units.
 * 528 peaks, steps and decays at 0 to 1.7e9 spans, baselines to 1e7: all errors within 2 % of exact derivatives (main:
   222); bands within 10 % in 522 and blank in 6 (main: 243 right, 168 missing, 117 wrong).
 * Offsets started at 0 (decay, peak, step; baselines -3 to 13 amplitudes): 840 of 840 in seven other pairs of units, 86 of 120 at unit scale.
+* Amplitudes started at 0 (saturation, decay, peak): 493 of 504 there (main 402).
 
 An earlier version of this work had some fifteen more rules and thresholds. Measured side by side on all of the
-above it did no better, so they are gone. Switched off one at a time, seven of eleven changed no result there. Before
+above it did no better, so they are gone. Switched off one at a time, eight of twelve changed no fit, error or band there. Before
 adding one back, show the measurement it improves.
 
 ## What stays wrong
@@ -79,7 +82,9 @@ adding one back, show the measurement it improves.
 * A **tiny parameter bounded at 0 on ordinary axes** (1e-23) is moved to 1e-3 before the fit.
 * The band of a **position near 0 on a baseline of more than 1e4 spreads** can be too wide: its step is lost in round-off.
 * `errorsHessian` of a narrow peak on a slope more than about 2000 spans from zero is missing; the default errors are right.
+* **Weights so small** that the weighted sum of squares is below 2e-16 count as ordinary for the solve; R² and the
+  worse-than-a-constant test, wrong there before, now judge the data by their own round-off.
 * **Starts decades off** take another path in other units, and which of them succeed changes: 500 fits from the catalogue
-  starts reach the best fit in 293 (main 269), but 19 that main fitted are lost. `Debye+Einstein` on y of 1e-6 is one: its automatic
-  start has amplitudes of 1 whatever the data, and the fit can end at R² 0.04, called converged, where main reached 0.997.
+  starts reach the best fit and say so in 286 (main 269), 6 that main fitted are lost, and 16 are called converged at a
+  wrong answer (main 37). `Debye+Einstein` on y of 1e-6 starts with amplitudes of 1 whatever the data: R² 0.99 in place of 0.997.
 * `surface_fit`, `peak_fit` and `auto_guess` do not use this engine.

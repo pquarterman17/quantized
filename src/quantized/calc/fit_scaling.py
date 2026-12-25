@@ -29,7 +29,8 @@ _EPS = float(np.finfo(float).eps)
 _ORDINARY_Y = (2.0**-14, 2.0**17)  # rms spreads of y solved exactly as before
 _ORDINARY_X = (2.0**-7, 2.0**17)  # ... and largest |x|
 _OFFSET = 2.0**13
-_FINEST = 2.0**-16  # of the start: with a finer unit xatol is below its float spacing
+_FINEST = 2.0**-16  # least unit over start (else xatol is below its float spacing), or start
+# over unit (else its first step is below xatol)
 _EFFECT = (1e-6, 1e-2)  # usable effect of a trial step, relative to the spread of y
 
 
@@ -113,8 +114,8 @@ def _natural_size(resid: Resid, p: Arr, k: int, lo: float, hi: float, spread: fl
     if p[k] == 0:
         spread = max(spread, float(np.linalg.norm(r0)))
     below, above = -400, 400
+    e = max(min(math.frexp(p[k])[1] - 10, above - 1), below + 1)  # 1e-3 of the start, or of 1
     while above - below > 1:
-        e = (below + above) // 2
         trial = p.copy()
         trial[k] += 2.0**e if p[k] + 2.0**e <= hi else -(2.0**e)
         moved = math.inf
@@ -129,6 +130,7 @@ def _natural_size(resid: Resid, p: Arr, k: int, lo: float, hi: float, spread: fl
             below = e
         else:
             return 2.0**e * spread / moved
+        e = (below + above) // 2
     return 0.0
 
 
@@ -143,8 +145,10 @@ def solver_units(
     of 1. Otherwise a parameter's unit is the change that would move the curve by the
     spread of the data, measured at the start: the start itself can be 0 or decades off, and
     is the unit only where no change has a usable effect. A parameter with one bound is
-    solved as the logarithm of its distance from it, so that distance sets the unit; with
-    two bounds the solver's coordinate is a pure number already.
+    solved as the logarithm of its distance from it, so that distance sets the unit (2 to 4
+    of them: near 1 the logarithm, and the simplex's first step, 5 % of it, are nothing);
+    with two bounds the solver's coordinate is a pure number already. A start far below what
+    moves the data is not in the data's units: the whole solve then keeps the caller's.
     """
     unit = np.ones(start.size)
     if all(is_ordinary(*d) for d in data):
@@ -156,17 +160,19 @@ def solver_units(
     with np.errstate(all="ignore"):
         for k in free:
             pk, lo, hi = float(start[k]), float(lower[k]), float(upper[k])
-            room = min(pk - lo, hi - pk)
             if math.isfinite(lo) and math.isfinite(hi):
                 continue
-            if math.isfinite(room) and room > 0:
-                # 8 to 16 units from the bound: the simplex steps by 5 % of the logarithm.
-                unit[k] = _power_of_two(room) / 8
-                continue
             try:
-                size = _natural_size(resid, start, k, lo, hi, spread) or abs(pk)
+                size = _natural_size(resid, start, k, lo, hi, spread)
             except (ValueError, ArithmeticError):  # undefined at the start itself
-                size = abs(pk)
-            size = max(size, _FINEST * abs(pk))
-            unit[k] = _power_of_two(size) if 0 < size < math.inf else 1.0
+                size = 0.0
+            room = min(pk - lo, hi - pk)
+            own = room if math.isfinite(room) else abs(pk)
+            if 0 < own < _FINEST * size:
+                return Units(np.ones(start.size))
+            if not (math.isfinite(room) and room > 0):
+                own = max(size or own, _FINEST * own)
+            elif own > 0:
+                own /= 2
+            unit[k] = _power_of_two(own) if 0 < own < math.inf else 1.0
     return Units(unit, _power_of_two(math.sqrt(n) / spread))

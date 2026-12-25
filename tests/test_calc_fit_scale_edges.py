@@ -501,7 +501,7 @@ def test_a_bounded_start_is_never_about_one_unit_from_its_bound() -> None:
         y = 1e-6 * _exp_offset(x, np.array([3, 2, 2]))
         unit = solver_units(lambda q, y=y: y - _exp_offset(x, q), p, lower, box, [0, 1, 2],
                             [(x, y, w)]).unit
-        assert abs(np.log(p[0] / unit[0])) >= np.log(8) - 1e-9
+        assert 2 <= p[0] / unit[0] < 4  # a first step of 5 % of the logarithm is a step
 
 
 @pytest.mark.parametrize("sy", [1e-9, 1e-6, 1e6, 1e9])
@@ -654,3 +654,25 @@ def test_r_squared_of_large_constant_data_is_not_absurd() -> None:
         out = curve_fit(np.arange(20.0), np.full(20, value), _line, [0, value])
         assert out["exitFlag"] == 1 and abs(out["R2"] - 1) < 1e-6
 
+
+
+@pytest.mark.parametrize("bounded", [False, True])
+def test_a_start_far_below_the_size_of_the_data(bounded: bool) -> None:
+    # M in A/m against the field in T, from the catalogue start (Ms = 0.001).
+    spec, x = FIT_MODELS["Langevin + Background"], np.linspace(-9, 9, 73)
+    box = {"lower": spec["lb"], "upper": spec["ub"]} if bounded else {}
+    clean = spec["fcn"](x, np.array([8e5, 1.5, 2e3]))
+    for seed in range(6):
+        y = clean + 0.01 * np.ptp(clean) * _noise(73, seed)
+        assert curve_fit(x, y, spec["fcn"], spec["p0"], **box)["R2"] > 0.99
+
+
+@pytest.mark.parametrize(("sy", "sx"), [(1e-9, 1.0), (1e6, 1.0), (1e-3, 1e-6)])
+def test_a_peak_started_without_amplitude(sy: float, sx: float) -> None:
+    x, unit = np.linspace(0, 20, 40), np.array([sy, sx, sx, sy])
+    clean = _gauss_offset(x, np.array([3, 9, 2, 5]))
+    for seed in range(6):
+        y = clean + 0.05 * _noise(40, seed)
+        out = curve_fit(sx * x, sy * y, _gauss_offset, unit * [0, 10, 2.5, y.mean()],
+                        lower=[0, -np.inf, 0, -np.inf])
+        assert out["chiSq"] / sy**2 < 1.02 * np.sum((y - clean) ** 2)
