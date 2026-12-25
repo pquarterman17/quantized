@@ -67,11 +67,11 @@ def even_axis(x: NDArray[np.float64]) -> NDArray[np.float64]:
 
     Jittered or rounded time stamps are still even sampling (unless the rounding unit is near
     the step itself). The running distance must stay within 0.3 step of a straight line (which
-    one dropped sample does not) with nine steps in ten within a quarter step of the mean, or
-    within one step when every step is within a tenth of the mean. A one-way axis that wobbles
-    so is replaced by its even spacing (the median of rounded steps is not the sampling
-    interval). Only step sizes are checked: a sweep and its return in acquisition order is
-    still accepted."""
+    one dropped sample does not) with nine steps in ten within a quarter step of the mean. A
+    timer whose jitter adds up to more is refused too: resample it first. A one-way axis that
+    wobbles so is replaced by its even spacing (the median of rounded steps is not the
+    sampling interval). Only step sizes are checked: a sweep and its return in acquisition
+    order is still accepted."""
     steps = np.abs(np.diff(x))
     median, uniform = _spacing(steps)
     if uniform or not median > 0:
@@ -80,11 +80,9 @@ def even_axis(x: NDArray[np.float64]) -> NDArray[np.float64]:
     path = np.r_[0.0, np.cumsum(steps)]
     dt, start = np.polyfit(n, path, 1)
     drift = float(np.max(np.abs(path - (start + dt * n))) / dt)
-    off = np.abs(steps - dt)
-    odd = float(np.mean(off > 0.25 * dt))
-    # no single step far out: a timer's jitter adds up slowly, and may drift a whole step
-    smooth = bool(np.all(off <= 0.1 * dt))
-    if not ((drift <= 0.3 and odd <= 0.1) or (smooth and drift <= 1.0)):
+    odd = float(np.mean(np.abs(steps - dt) > 0.25 * dt))
+    # small steps do not bound the drift: a step of drift near Nyquist halves a peak
+    if not (drift <= 0.3 and odd <= 0.1):
         raise ValueError(
             f"X spacing is not uniform (up to {drift:.3g} steps away from even sampling), so "
             "this FFT cannot be computed. Use the Signal Processing window, which can resample."

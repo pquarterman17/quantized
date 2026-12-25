@@ -72,10 +72,11 @@ def test_fft_route_accepts_jittered_and_rounded_time_stamps(x: np.ndarray) -> No
     assert out["freq"][k] == pytest.approx(f0, rel=2e-3)
 
 
-def test_fft_route_accepts_jitter_that_adds_up_like_a_timer() -> None:
-    steps = 0.01 * (1 + 0.01 * np.random.default_rng(7).standard_normal(4095))
+def test_fft_route_refuses_jitter_that_adds_up_to_a_large_drift() -> None:
+    # every step within 10 %, yet the clock wanders: the peak at 0.4 fs lost almost half
+    steps = 0.01 * (1 + 0.098 * np.sin(2 * np.pi * np.arange(4095) / 60))
     x = np.r_[0.0, np.cumsum(steps)]
     f0 = 200 / x[-1]
     body = {"x": x.tolist(), "y": np.sin(2 * np.pi * f0 * x).tolist()}
     r = client.post("/api/spectral/fft", json=body)
-    assert r.status_code == 200, r.text
+    assert r.status_code == 422

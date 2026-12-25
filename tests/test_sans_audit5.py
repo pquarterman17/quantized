@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 from scipy.optimize import least_squares
 
+from quantized.calc.sans_fit_check import curve_describes_data
 from quantized.calc.sans_form_factors import sphere_intensity
 from quantized.calc.sans_model_fit import fit_sans_model
 from quantized.calc.sans_powerlaw import power_law_fit
@@ -87,3 +88,13 @@ def test_a_power_law_on_subtracted_data_is_said_to_describe_them() -> None:
         e = np.full(q.size, 0.02)
         i = 1e-6 * q**-3 + np.random.default_rng(seed).normal(0, 0.02, q.size)
         assert power_law_fit(q, i, e)["describes_data"], seed
+
+
+def test_one_missed_minimum_does_not_hide_a_good_fit() -> None:
+    y = np.r_[np.linspace(100.0, 1.0, 199), -0.01]
+    curve = y.copy()
+    curve[120] = y[120] / 10.0
+    di = np.full(y.size, 0.01)
+    assert curve_describes_data(curve, y, di=di)
+    curve[100:140] = y[100:140] / 10.0
+    assert not curve_describes_data(curve, y, di=di)

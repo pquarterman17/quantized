@@ -21,7 +21,8 @@ def curve_describes_data(
 
     Data with errors that go below zero (a subtracted background) have a baseline at zero, where
     a correct curve may sit or dip just under: there the curve only has to stay above the lowest
-    point everywhere, and reach 1/``factor`` of each point that stands 5 errors above zero."""
+    point everywhere, and reach 1/``factor`` of all but 2 % of the points that stand 5 errors
+    above zero."""
     c = np.asarray(curve, dtype=float)
     y = np.asarray(i, dtype=float)
     pos = y[np.isfinite(y) & (y > 0)]
@@ -34,7 +35,8 @@ def curve_describes_data(
             np.all(np.isfinite(c))
             and np.all(c >= y.min())
             and np.all(c <= pos.max() * factor)
-            and np.all(c[clear] >= y[clear] / factor)  # point by point
+            # point by point, but a lone fringe minimum that an unsmeared model misses is allowed
+            and (not clear.any() or np.mean(c[clear] < y[clear] / factor) <= 0.02)
         )
     return bool(
         np.all(np.isfinite(c))
