@@ -24,6 +24,7 @@ import {
   clearEdits,
   clipboardCellText,
   fillDownEdits,
+  fillRightEdits,
   gridToClipboardText,
   parseClipboardGrid,
   pasteEdits,
@@ -326,15 +327,13 @@ export function useWorksheetBlockOps(src: BlockOpsSource): BlockOpsApi {
   function fillRight() {
     if (refused() || mirrorRefused(cols)) return;
     const [first, ...rest] = [...cols].filter((c) => c >= 0);
-    const edits = viewRows().flatMap((row) => {
-      const v = src.valueAt(row, first);
-      return v == null || first === undefined ? [] : rest.filter((c) => c < bounds.writableCols).map((col) => ({ row, col, value: v }));
-    });
-    if (edits.length === 0) return src.setStatus("select at least two columns to fill right");
+    const { edits, skipped } = fillRightEdits(viewRows(), cols, bounds, src.valueAt);
+    const note = skipped ? `, skipped ${skipped} (a category cell only fills a column that has that category)` : "";
+    if (edits.length === 0) return src.setStatus(skipped ? `nothing filled${note}` : "select at least two columns to fill right");
     ask(rest, () => {
       setCellBlock(src.datasetId, edits, "fill right");
       carryFormulas(edits.map((e) => ({ from: { row: e.row, col: first }, to: { row: e.row, col: e.col } })));
-      src.setStatus(`filled ${edits.length} cell${edits.length === 1 ? "" : "s"}`);
+      src.setStatus(`filled ${edits.length} cell${edits.length === 1 ? "" : "s"}${note}`);
     });
   }
 

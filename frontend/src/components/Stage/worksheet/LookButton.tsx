@@ -20,6 +20,7 @@ export default function LookButton({ ds, selection }: { ds: Dataset; selection: 
     <>
       <Button
         ref={ref}
+        type="button"
         aria-haspopup="menu"
         disabled={!target}
         title={target ? "Fill and font colour, bold, italic and alignment for the selection (display and Excel only)" : "Select cells, rows or columns first"}

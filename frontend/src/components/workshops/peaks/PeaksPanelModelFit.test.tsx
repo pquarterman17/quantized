@@ -139,7 +139,7 @@ describe("PeaksPanel — a published model-fit table", () => {
       xKey: null, recipe: null, baseline: "none", bgAtCenter: [0.5, 0.5], fingerprint: peakDataFingerprint(DS),
     }, null);
     show({ ...DS, peakTable: table });
-    const fitAll = await screen.findByRole("button", { name: "Fit all together" });
+    const fitAll = await screen.findByRole("button", { name: "Fit peaks" });
     await waitFor(() => expect(fitAll).toBeEnabled());
 
     vi.mocked(askConfirm).mockResolvedValueOnce(false);
@@ -171,7 +171,7 @@ describe("PeaksPanel — a published model-fit table", () => {
         constrain: false, wavelengthA: null, fingerprint: peakDataFingerprint(DS) },
     );
     show({ ...DS, peakTable: legacy });
-    const fitAll = await screen.findByRole("button", { name: "Fit all together" });
+    const fitAll = await screen.findByRole("button", { name: "Fit peaks" });
     await waitFor(() => expect(fitAll).toBeEnabled());
     fireEvent.click(fitAll);
     await waitFor(() => expect(useApp.getState().datasets[0].peakTable).not.toBe(legacy));
@@ -212,7 +212,7 @@ describe("PeaksPanel — a published model-fit table", () => {
     show({ ...DS, peakTable: table });
     const grid = await screen.findByRole("table", { name: "fitted peaks" });
     await waitFor(() => expect(within(grid).getAllByRole("cell")[1]).toHaveTextContent("2.010 ± 0.004"));
-    fireEvent.click(screen.getByRole("button", { name: "→ Report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
     // Wait on STATE (the report landing in the store), not on the mock.
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     expect(reportEmit).toHaveBeenCalledTimes(1);
@@ -241,7 +241,7 @@ describe("PeaksPanel — a published model-fit table", () => {
     // after the store drops one: the rows are then unpaired.
     act(() => useApp.setState({ resolveDataset: () => new Promise<undefined>(() => {}) }));
     act(() => void removePeaks("d1", new Set([table.peaks[1].id])));
-    fireEvent.click(screen.getByRole("button", { name: "→ Report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     const result = vi.mocked(reportEmit).mock.calls[0][0].result as Record<string, unknown>;
     const peaks = result.peaks as Record<string, unknown>[];
@@ -261,7 +261,7 @@ describe("PeaksPanel — a published model-fit table", () => {
     show({ ...DS, peakTable: legacy });
     const grid = await screen.findByRole("table", { name: "fitted peaks" });
     await waitFor(() => expect(within(grid).getAllByRole("row")).toHaveLength(2));
-    fireEvent.click(screen.getByRole("button", { name: "→ Report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     expect(vi.mocked(reportEmit).mock.calls[0][0].result).toEqual({
       peaks: [{ center: 2, fwhm: 0.8, height: 5, bg: 0.5, eta: null, area: 4, status: "fitted", model: "Gaussian" }],
@@ -279,7 +279,7 @@ describe("PeaksPanel — a published model-fit table", () => {
     show({ ...xrd, peakTable: table });
     const grid = await screen.findByRole("table", { name: "fitted peaks" });
     await waitFor(() => expect(within(grid).getAllByRole("cell")[1]).toHaveTextContent("2.010 ± 0.004"));
-    fireEvent.click(screen.getByRole("button", { name: "→ Report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     expect(vi.mocked(reportEmit).mock.calls[0][0].result).toMatchObject({ xUnit: "deg", yUnit: "cps" });
   });

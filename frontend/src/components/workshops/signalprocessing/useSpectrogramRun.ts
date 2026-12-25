@@ -32,7 +32,7 @@ export interface SpectrogramRun {
 
 export function useSpectrogramRun(dataset: Dataset | null, params: SpectrogramRequestParams | string | null, subset?: { input: DataStruct; range: SignalRange } | null): SpectrogramRun {
   const ready = dataset && !dataset.pending && typeof params === "object" && params ? params : null;
-  const key = !ready ? "" : JSON.stringify([dataset!.id, ...rowStateIdentity(dataset!).map(token), ready]);
+  const key = !ready ? "" : JSON.stringify([dataset!.id, ...rowStateIdentity(dataset!).map(token), ready, subset?.range ?? null]);
   const preview = useWorkbenchPreview({
     key,
     delayMs: 220,

@@ -1827,6 +1827,10 @@ def test_realdata_hc2_opju_text_routing_matches_opj_conversion() -> None:
         for g in matched
         for key in ("x_title", "y_title", "y2_title", "legend_labels", "annotations")
         if opju[g][key] != opj[g][key]
+        # the edit named above: these two match by state only since `.opj` fit curves are
+        # read from their own sheets (F-1550); Origin's export of the `.opj` shows no prefix
+        and not (g in ("Graph28", "Graph29") and key == "y_title"
+                 and opju[g][key] == "\u03bc\u2080" + opj[g][key])
     ]
     assert not mismatches, f"routed .opju text disagrees with the .opj decode: {mismatches}"
     # Graph1 pinned exactly (state-matched flagship: hand-edited titles, a

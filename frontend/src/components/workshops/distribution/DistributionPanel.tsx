@@ -10,6 +10,7 @@
 import { useState } from "react";
 
 import { fmtNum } from "../../../lib/format";
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import { Switch } from "../../primitives/Switch";
 import { Select } from "../../primitives";
@@ -113,6 +114,7 @@ export default function DistributionPanel() {
           )}
 
           <DistributionBatchSection column={d.columns.find((c) => c.index === d.col)?.label ?? null} />
+          <ToolFooter live />
         </>
       )}
     </ToolWindow>

@@ -111,9 +111,10 @@ export async function templateFitRequest(
     request.lower = boundsForWire(lower);
     request.upper = boundsForWire(upper);
     // A tied row is not held, whatever its (disabled) Hold box was before the tie.
-    if (t.rows.some((r) => r.fixed || r.tie?.trim())) request.fixed = t.rows.map((r) => r.fixed && !r.tie?.trim());
     if (t.rows.some((r) => r.tie?.trim())) request.constraints = t.rows.map((r) => r.tie?.trim() ?? "");
   }
+  // Every row's flag, also when all are free: the model may hold one by default.
+  if (t.rows.length) request.fixed = t.rows.map((r) => r.fixed && !r.tie?.trim());
   if (pairs.n !== pairs.keep.length) notes.push(`${pairs.n - pairs.keep.length} gap rows excluded`);
   return { request, notes };
 }

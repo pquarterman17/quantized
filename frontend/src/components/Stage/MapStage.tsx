@@ -20,7 +20,7 @@ import { onColourBar } from "./mapBarHit";
 import MapDragLine from "./MapDragLine";
 import MapRoiOverlay from "./MapRoiOverlay";
 import MapSliceOverlay from "./MapSliceOverlay";
-import MapToolbar from "./MapToolbar";
+import MapToolbar from "./MapToolbarHost";
 import { fmt } from "./mapRender";
 import { runMapExport } from "./mapFigureExport";
 import { useMapPaint } from "./useMapPaint";

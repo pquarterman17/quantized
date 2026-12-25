@@ -127,7 +127,7 @@ describe("Peaks over a chosen range", () => {
     type("X to", "38");
     await waitFor(() => expect(found().x.length).toBe(19));
     await screen.findByRole("table", { name: "detected peaks" });
-    fireEvent.click(screen.getByRole("button", { name: "Fit all together" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByRole("table", { name: "fitted peaks" });
     const body = vi.mocked(fitMultiPeak).mock.calls[0]![0] as { x: number[]; y: number[] };
     expect(body.x).toEqual(subset((i) => i >= 20 && i <= 38).x);
@@ -144,7 +144,7 @@ describe("Peaks over a chosen range", () => {
     await waitFor(() => expect(found().x.length).toBe(19));
     await screen.findByRole("table", { name: "detected peaks" });
     expect(screen.queryByRole("button", { name: "Save result" })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Fit all together" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByRole("table", { name: "fitted peaks" });
     const kept = useApp.getState().analysisResults.filter((r) => r.settingsRef?.field === "peakTable");
     expect(kept).toHaveLength(1);
@@ -173,7 +173,7 @@ describe("Peaks reopened", () => {
     type("X to", hi);
     await waitFor(() => expect(found().x.length).toBe(Number(hi) - Number(lo) + 1));
     await screen.findByRole("table", { name: "detected peaks" });
-    fireEvent.click(screen.getByRole("button", { name: "Fit all together" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fit peaks" }));
     await screen.findByRole("table", { name: "fitted peaks" });
     return view;
   }

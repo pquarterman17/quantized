@@ -231,7 +231,7 @@ export function resolveOriginFigureSources(
         // also "sheet not recorded" (lib/originCurveSheets.ts words it;
         // read inline here so that module stays out of the eager bundle).
         const recorded = (member.figure.curve_sheet_notes ?? [])
-          .find((note) => note.book === curve.book && note.y === curve.y)?.recorded;
+          .find((note) => note.book === curve.book && note.y === curve.y && !note.axis)?.recorded;
         const sheets = recorded ? [] : sheetIdsOf(curve.book, candidates);
         unresolved.push(recorded
           ? { ...curveRef(curve), reason: "recorded_on_other_sheet", recorded }

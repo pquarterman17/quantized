@@ -71,7 +71,7 @@ function pick(label: string) {
 async function ready() {
   render(<SignalProcessingPanel />);
   await screen.findByRole("region", { name: "Signal processing presets" });
-  await waitFor(() => expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeEnabled());
+  await waitFor(() => expect(screen.getByRole("button", { name: "Create worksheet" })).toBeEnabled());
 }
 
 describe("Signal Processing preset bar", () => {
@@ -85,7 +85,7 @@ describe("Signal Processing preset bar", () => {
     await waitFor(() => expect(correctionMock).toHaveBeenLastCalledWith(expect.objectContaining({ params: expect.objectContaining({ smoothEnabled: true }) }), expect.anything()));
     pick("Cubic detrend");
     press("Apply");
-    expect(status()).toContain("Applied preset 'Cubic detrend' to Signal processing: press Create new worksheet to run it");
+    expect(status()).toContain("Applied preset 'Cubic detrend' to Signal processing: press Create worksheet to run it");
     expect(status()).toContain("check the signal columns");
     expect(operation().value).toBe("detrend");
     expect(order().value).toBe("3");
@@ -96,6 +96,17 @@ describe("Signal Processing preset bar", () => {
     render(<SignalProcessingPanel />);
     await screen.findByRole("region", { name: "Signal processing presets" });
     expect(within(select()).getByRole("option", { name: "Cubic detrend" })).toBeTruthy();
+  });
+
+  it("Enter in the preset name saves the preset and does not create a worksheet", async () => {
+    await ready();
+    press("Save as…");
+    const name = screen.getByRole("textbox", { name: "Preset name" });
+    fireEvent.change(name, { target: { value: "P1" } });
+    fireEvent.keyDown(name, { key: "Enter" });
+    await new Promise((done) => setTimeout(done, 0));
+    await waitFor(() => expect(status()).toBe("Saved preset 'P1'"));
+    expect(createSignalMock).not.toHaveBeenCalled();
   });
 
   it("Revert restores the hand-set settings after two Applies", async () => {
@@ -136,12 +147,12 @@ describe("Signal Processing preset bar", () => {
     expect(readLastUsed("signal-processing")).toBeNull();
     createSignalMock.mockResolvedValueOnce(null);
     await waitFor(() => expect(correctionMock).toHaveBeenLastCalledWith(expect.objectContaining({ params: expect.objectContaining({ detrendOrder: 2 }) }), expect.anything()));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeEnabled());
-    fireEvent.click(screen.getByRole("button", { name: "Create new worksheet" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Create new worksheet" })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Create worksheet" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Create worksheet" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Create worksheet" })).toBeEnabled());
     expect(createSignalMock).toHaveBeenCalledTimes(1);
     expect(readLastUsed("signal-processing")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Create new worksheet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create worksheet" }));
     await waitFor(() => expect(readLastUsed("signal-processing")).not.toBeNull());
     expect(readLastUsed("signal-processing")?.settings).toMatchObject({ signal: { operation: "detrend", detrendOrder: 2, useRange: false, xMin: "" } });
   });
