@@ -10,6 +10,7 @@ import type uPlot from "uplot";
 
 import { keyIntent, panPx, rangeFromPx, stretchPx, wheelIntent, zoneAt, zoomPx, type AxisDomain, type AxisZone, type PxSpan } from "../../lib/axisGesture";
 import { setActiveGestureCancel } from "../../lib/gestureCancel";
+import { pendingViews } from "../../lib/pendingView";
 import { ownerDoc } from "../../lib/ownDocument";
 
 /** A gesture burst ends after this long with no further event. */
@@ -171,7 +172,10 @@ export function attachAxisGestures(stage: HTMLElement, adapter: AxisAdapter): ()
       const fixed = zone === "start" ? a.len : zone === "end" ? 0 : null;
       last = fixed === null || Math.abs(at - fixed) >= 8 ? at : last;
     };
+    const held = () => dragging; // Ctrl+Z waits for the release (lib/pendingView)
+    pendingViews.add(held);
     const finish = () => {
+      pendingViews.delete(held);
       doc.removeEventListener("mousemove", move);
       doc.removeEventListener("mouseup", up);
       delete doc.documentElement.dataset.qzAxisDrag;

@@ -1,0 +1,95 @@
+// Ctrl+Z reaches the zoom (GUI_REDESIGN 5.4): one order over edits and view changes of the graph in front. Real pointer,
+// wheel and key events in Chromium; every wait is on the store's state.
+
+import { expect, test, type Page } from "@playwright/test";
+
+import { dropFileOnto } from "../utils/dnd";
+import { fixturePath } from "../utils/fixtures";
+import { gotoApp, waitForDatasetCount } from "../utils/harness";
+
+type Lim = [number, number] | null;
+type Store = { xLim: Lim; yLim: Lim; datasets: unknown[]; history: unknown[]; viewHistory: unknown[]; viewFuture: unknown[]; plotTitle: string; setPlotTitle: (t: string) => void };
+const read = (page: Page) =>
+  page.evaluate(() => {
+    const s = (window as never as { __qz: { useApp: { getState: () => Store } } }).__qz.useApp.getState();
+    const u = (document.querySelector(".qzk-stage .uplot") as never as { __qzPlot: { scales: Record<string, { min: number; max: number }> } } | null)?.__qzPlot;
+    return {
+      xLim: s.xLim, yLim: s.yLim, datasets: s.datasets.length, edits: s.history.length, views: s.viewHistory.length, title: s.plotTitle,
+      drawn: u ? [u.scales.x.min, u.scales.x.max, u.scales.y.min, u.scales.y.max] : null,
+    };
+  });
+const over = async (page: Page) => (await page.locator(".qzk-stage .u-over").first().boundingBox())!;
+
+/** Three wheel ticks in ONE task: a loaded runner cannot pull them apart into two bursts. */
+async function wheelBurst(page: Page): Promise<void> {
+  const b = await over(page);
+  await page.evaluate(([x, y]) => {
+    const el = document.querySelector(".qzk-stage .u-over")!;
+    for (let n = 0; n < 3; n++) el.dispatchEvent(new WheelEvent("wheel", { clientX: x, clientY: y, deltaY: -100, bubbles: true, cancelable: true }));
+  }, [b.x + b.width / 3, b.y + b.height / 3] as const);
+}
+
+test("@core import, box zoom, wheel, title: Ctrl+Z takes them newest first and never the import before the zooms", async ({ page }) => {
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("two-channel.csv"));
+  await waitForDatasetCount(page, 1);
+  await expect(page.locator(".qzk-stage .u-over").first()).toBeVisible();
+  const start = await read(page);
+  expect(start.xLim).toBeNull();
+
+  const b = await over(page);
+  await page.mouse.move(b.x + b.width * 0.2, b.y + b.height * 0.2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width * 0.7, b.y + b.height * 0.7, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(async () => (await read(page)).views).toBe(1);
+  const boxed = await read(page);
+
+  await wheelBurst(page);
+  await expect.poll(async () => (await read(page)).views).toBe(2);
+  const wheeled = await read(page);
+  await page.evaluate(() => (window as never as { __qz: { useApp: { getState: () => Store } } }).__qz.useApp.getState().setPlotTitle("mine"));
+
+  await page.keyboard.press("Control+z");
+  await expect.poll(async () => (await read(page)).title).toBe("");
+  expect((await read(page)).xLim).toEqual(wheeled.xLim);
+  await page.keyboard.press("Control+z");
+  await expect.poll(async () => (await read(page)).drawn).toEqual(boxed.drawn);
+  await page.keyboard.press("Control+z");
+  await expect.poll(async () => (await read(page)).drawn).toEqual(start.drawn);
+  expect(await read(page)).toMatchObject({ xLim: null, yLim: null, datasets: 1 });
+  // One notice for the run, naming the last of it.
+  await expect(page.getByText(/^Undid: zoom/)).toHaveCount(1);
+  await page.keyboard.press("Control+z");
+  await waitForDatasetCount(page, 0);
+
+  for (let i = 0; i < 4; i++) await page.keyboard.press("Control+Shift+z");
+  await expect.poll(async () => (await read(page)).title).toBe("mine");
+  await expect.poll(async () => (await read(page)).drawn).toEqual(wheeled.drawn);
+});
+
+test("Ctrl+Z right after the last wheel tick undoes the burst, not the import; in a text field it stays there", async ({ page }) => {
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("two-channel.csv"));
+  await waitForDatasetCount(page, 1);
+  await expect(page.locator(".qzk-stage .u-over").first()).toBeVisible();
+  const start = await read(page);
+  const b = await over(page);
+  // The key arrives in the same task as the ticks: well inside the 160 ms a burst waits.
+  await page.evaluate(([x, y]) => {
+    const el = document.querySelector(".qzk-stage .u-over")!;
+    for (let n = 0; n < 3; n++) el.dispatchEvent(new WheelEvent("wheel", { clientX: x, clientY: y, deltaY: -100, bubbles: true, cancelable: true }));
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true }));
+  }, [b.x + b.width / 3, b.y + b.height / 3] as const);
+  await expect(page.getByText("Undid: zoom")).toHaveCount(1);
+  await expect.poll(async () => (await read(page)).drawn).toEqual(start.drawn);
+  expect(await read(page)).toMatchObject({ datasets: 1, views: 0 });
+
+  await wheelBurst(page);
+  await expect.poll(async () => (await read(page)).views).toBe(1);
+  const zoomed = await read(page);
+  const search = page.getByRole("searchbox").first();
+  await search.fill("abc");
+  await search.press("Control+z");
+  expect(await read(page)).toEqual(zoomed);
+});

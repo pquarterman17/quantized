@@ -3,9 +3,13 @@
 // store asks it through `viewPairing` (./historyNav).
 
 import type { HistoryEntry, ViewHistoryEntry } from "./history";
-import { takesNav, viewPairing } from "./historyNav";
+import type { PlotView, PlotWindow } from "../lib/plotview";
+import { endRun, stampOf, takesNav, viewPairing } from "./historyNav";
 import type { HistorySnapshot } from "./historySnapshot";
-import { useApp } from "./useApp";
+import { useApp, type AppState } from "./useApp";
+import { same, stateAfter, stateBefore } from "./viewExact";
+import { movedStep, ownStep, type StoredView } from "./viewHistory";
+import { plotWindowDatasetId, plotWindowView, syncPlotWindow } from "./windowDocuments";
 
 const paired = new WeakMap<HistorySnapshot, ViewHistoryEntry>();
 
@@ -21,24 +25,46 @@ export function recordPairedView(record: () => void): void {
   }
 }
 
-// A plain zoom or pan puts its view step above the paired ones: undoing their edit entries would then move nothing, so
-// they go, as under Back view (`through`).
+/** The view step the edit entry of `snap` stands beside, if any. */
+export const pairedStep = (snap: HistorySnapshot): ViewHistoryEntry | undefined => paired.get(snap);
+
+// A plain zoom or pan puts its view step above the paired ones of its graph: undoing their edit entries would then move
+// nothing, so they go, as under Back view (`through`).
 useApp.subscribe((s, prev) => {
   const step = s.viewHistory.at(-1);
-  if (pairing || !step || s.viewFuture.length || s.viewHistory === prev.viewHistory) return;
+  if (pairing || !step || s.viewHistory === prev.viewHistory) return;
   if (prev.viewHistory.includes(step) || prev.viewFuture.includes(step)) return; // Back / Next view, not a new step
-  const live = (e: HistoryEntry): boolean => !paired.has(e.snapshot);
+  const live = (e: HistoryEntry): boolean => paired.get(e.snapshot)?.win !== step.win;
   if (s.history.every(live) && s.future.every(live)) return;
   const history = s.history.filter(live);
-  const top = history.at(-1);
   // A coalescing run that resurfaces is finished: the next edit must not fold into it.
-  if (top?.coalesceKey && top !== s.history.at(-1)) history[history.length - 1] = { label: top.label, snapshot: top.snapshot, seq: top.seq };
-  useApp.setState({ history, future: s.future.filter(live) });
+  useApp.setState({ history, ...(history.at(-1) === s.history.at(-1) ? {} : endRun({ history })), future: s.future.filter(live) });
 });
 
 /** Pair the edit entry `snap` with the view entry the same gesture recorded. */
 export function pairViewStep(snap: HistorySnapshot, step: ViewHistoryEntry): void {
   paired.set(snap, step);
+}
+
+type ExtraY = Pick<StoredView, "y2Lim" | "y2Step" | "yAxes">;
+
+/** The right ranges after an edit that a zoom followed is undone or redone. `edge` is the store between the two: where the
+ *  snapshot (`back`) holds the same range, the edit never touched it and the zoom's (`live`) stays. */
+function keptExtraY(back: ExtraY, live: ExtraY, edge: ExtraY): ExtraY {
+  const y2 = same([back.y2Lim, back.y2Step], [edge.y2Lim, edge.y2Step]) ? live : back;
+  return {
+    y2Lim: y2.y2Lim,
+    y2Step: y2.y2Step,
+    yAxes: back.yAxes.length !== live.yAxes.length ? back.yAxes : back.yAxes.map((a, i) => {
+      const [e, l] = [edge.yAxes[i], live.yAxes[i]];
+      return e && same([a.lim, a.step], [e.lim, e.step]) ? { ...a, lim: l.lim, step: l.step } : a;
+    }),
+  };
+}
+
+function withExtraY(w: PlotWindow, kept: ExtraY): PlotWindow {
+  const view = plotWindowView(w);
+  return same([view.y2Lim, view.y2Step, view.yAxes], [kept.y2Lim, kept.y2Step, kept.yAxes]) ? w : syncPlotWindow(w, { ...view, ...kept });
 }
 
 viewPairing.current = {
@@ -50,16 +76,34 @@ viewPairing.current = {
   // Undo / redo of a paired entry moves the view entry too, when the limits go back with it.
   stacks: (s, snap, dir) => {
     const step = paired.get(snap);
-    const [from, to] = dir === "undo" ? [s.viewHistory, s.viewFuture] : [s.viewFuture, s.viewHistory];
-    if (!step || from.at(-1) !== step || !takesNav(s, snap)) return {};
-    const [left, gained] = [from.slice(0, -1), [...to, step]];
-    return dir === "undo" ? { viewHistory: left, viewFuture: gained } : { viewFuture: left, viewHistory: gained };
+    if (!step || ownStep(s, dir === "redo") !== step || !takesNav(s, snap)) return {};
+    return movedStep(s, step, dir === "redo");
+  },
+  keepExtraY: (s, top, patch) => {
+    const own = paired.get(top.snapshot);
+    const steps = [...s.viewHistory, ...s.viewFuture]
+      .filter((e) => e !== own && stampOf(e) > top.seq && e.doc === patch.docEpoch && (e.after.y2Lim !== undefined || e.after.yN))
+      .sort((a, b) => stampOf(a) - stampOf(b));
+    if (!steps.length || !patch.plotWindows) return {};
+    let front: Partial<AppState> = {};
+    const plotWindows = patch.plotWindows.map((w) => {
+      const was = s.plotWindows.find((l) => l.id === w.id);
+      const ds = plotWindowDatasetId(w);
+      const first = steps.find((e) => e.win === w.id && e.ds === ds);
+      if (!was || !first || plotWindowDatasetId(was) !== ds) return w;
+      const isFront = w.id === patch.focusedWindowId;
+      const back = isFront ? (patch as PlotView) : plotWindowView(w);
+      const kept = keptExtraY(back, w.id === s.focusedWindowId ? s : plotWindowView(was), s.viewHistory.includes(first) ? stateBefore(first) : stateAfter(first));
+      if (isFront) front = kept;
+      return withExtraY(w, kept);
+    });
+    return { ...front, plotWindows };
   },
   // Previous / Next view arriving at a paired step: true when undo / redo has done it (the entry is on top of the edit
   // stack). A step buried under later edits drops its edit entry instead: there would be nothing left to undo.
   through: (get, set, dir) => {
     const s = get();
-    const step = (dir === "back" ? s.viewHistory : s.viewFuture).at(-1);
+    const step = ownStep(s, dir === "forward");
     if (!step) return false;
     const mine = (e: HistoryEntry): boolean => paired.get(e.snapshot) === step;
     const top = (dir === "back" ? s.history : s.future).at(-1);

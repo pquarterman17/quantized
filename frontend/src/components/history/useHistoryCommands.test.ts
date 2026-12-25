@@ -8,6 +8,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { trackDocument } from "../../lib/focusedDoc";
 import { useCommands } from "../../store/commands";
 import { useToasts } from "../../store/toasts";
 import { useApp } from "../../store/useApp";
@@ -44,6 +45,10 @@ beforeEach(() => {
     figureDocs: [],
     history: [],
     future: [],
+    viewHistory: [],
+    viewFuture: [],
+    xLim: null,
+    yLim: null,
   });
   useCommands.setState({ menuCommands: [] });
   useToasts.setState({ toasts: [] });
@@ -185,6 +190,56 @@ describe("useHistoryCommands — keyboard shortcuts", () => {
       expect(useApp.getState().datasets).toHaveLength(0);
       document.body.removeChild(el);
     }
+  });
+
+  it.each(["textarea", "select", "div"])("a zoom is not undone by Ctrl+Z typed in a %s", (tag) => {
+    renderHook(() => useHistoryCommands());
+    act(() => useApp.getState().recordView({ xLim: null, yLim: null }, { xLim: [1, 2], yLim: [3, 4] }));
+    const field = document.createElement(tag);
+    if (tag === "div") Object.defineProperty(field, "isContentEditable", { value: true }); // jsdom has none
+    document.body.appendChild(field);
+    act(() => press("z", { ctrl: true }, field));
+    expect(useApp.getState().xLim).toEqual([1, 2]);
+    field.remove();
+    act(() => press("z", { ctrl: true }));
+    expect(useApp.getState().xLim).toBeNull();
+  });
+
+  it("leaves alone a key that a tool window with its own undo has claimed", () => {
+    renderHook(() => useHistoryCommands());
+    act(() => useApp.getState().addDataset({ id: "d1", name: "a", data: raw }));
+    const tool = document.createElement("button");
+    tool.addEventListener("keydown", (e) => e.preventDefault());
+    document.body.appendChild(tool);
+    act(() => press("z", { ctrl: true }, tool));
+    expect(useApp.getState().datasets).toHaveLength(1);
+    tool.remove();
+  });
+
+  it("works from a window of its own (pop-out), text fields there included", () => {
+    const frame = document.createElement("iframe");
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument!;
+    const off = trackDocument(doc);
+    renderHook(() => useHistoryCommands());
+    act(() => useApp.getState().recordView({ xLim: null, yLim: null }, { xLim: [1, 2], yLim: [3, 4] }));
+    const key = (on: Element) => act(() => void on.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).KeyboardEvent("keydown", { key: "z", ctrlKey: true, bubbles: true, cancelable: true })));
+    const input = doc.body.appendChild(doc.createElement("input"));
+    key(input);
+    expect(useApp.getState().xLim).toEqual([1, 2]);
+    key(doc.body);
+    expect(useApp.getState().xLim).toBeNull();
+    off();
+    frame.remove();
+  });
+
+  it("the menu entries name a zoom, and turn on for one", () => {
+    renderHook(() => useHistoryCommands());
+    expect(action("history-undo").disabled).toBe(true);
+    act(() => useApp.getState().recordView({ xLim: [0, 9], yLim: null }, { xLim: [1, 2], yLim: null }));
+    expect(action("history-undo")).toMatchObject({ label: "Undo zoom", disabled: false });
+    act(() => action("history-undo").run());
+    expect(action("history-redo")).toMatchObject({ label: "Redo zoom", disabled: false });
   });
 
   it("removes its keydown listener on unmount", () => {

@@ -20,7 +20,7 @@ not open yet; nothing in it is on `main`. A branch may cover only part of a step
 | 1.2 Menu bugs and enablement | merged (PR #2037) |
 | 1.3 Library bugs | in review (branch reviewed, PR pending: `claude/reviewed-gui-library`) |
 | 1.4 Button bugs | in review (branch reviewed, PR pending: `claude/reviewed-gui-buttons`) |
-| 1.5 Missing feedback and copy | merged (PR #2038), except a toast on undo and redo and an Undo toast on a workbook delete |
+| 1.5 Missing feedback and copy | merged (PR #2038); the toast on undo and redo is on `claude/gui-undo-view`, the Undo toast on a workbook delete came with the one delete path |
 | 1.6 Paste intake | merged (PR #2038) |
 | 1.7 Label pass 1 | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
 | 1.8 Toolbar order | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
@@ -45,7 +45,7 @@ not open yet; nothing in it is on `main`. A branch may cover only part of a step
 | 5.1 Axis drag and wheel | in review (branch reviewed, PR pending: `claude/reviewed-gui-direct-manipulation`) |
 | 5.2 Legend and title | in review (branch reviewed, PR pending: `claude/reviewed-gui-direct-manipulation`) |
 | 5.3 Mini-bars and live Format | not started |
-| 5.4 Undo reaches the view step | not started as a step; the direct-manipulation branch makes an axis gesture one Ctrl+Z step |
+| 5.4 Undo reaches the view step | on branch `claude/gui-undo-view`, no PR yet; the model is written in `store/undoRoute.ts` |
 | 5.5 Library | not started as a step; the Library branch adds "Add to current graph" |
 | 6.1 Palette | in review (PR #2039) |
 | 6.2 Curve fit model picker | in review (PR #2039) |

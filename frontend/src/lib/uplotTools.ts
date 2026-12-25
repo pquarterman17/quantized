@@ -17,6 +17,7 @@ import type uPlot from "uplot";
 import type { SeriesStyle } from "./seriesStyleTypes";
 import { stackedBelow } from "./uplotStack";
 import { ownerDoc } from "./ownDocument";
+import { pendingViews } from "./pendingView";
 
 /** Per uPlot data column (index 0 = X, unused), the data columns a stacked
  *  series sits on: what the cursor readout adds up for its running total. */
@@ -152,28 +153,45 @@ export function viewHistoryPlugin(onCommit: (before: PlotViewBounds, after: Plot
         let wheelTimer: ReturnType<typeof setTimeout> | null = null;
         let lastBefore: PlotViewBounds | null = null;
         let refits = 0; // a click commit still pending when a double-click lands is dropped
+        // Held: a pan under the pointer has moved the view (a box being drawn, or a plain press, has not).
+        const held = (drop?: boolean) => {
+          if (drop) pointerStart = null;
+          return !!pointerStart && JSON.stringify(pointerStart) !== JSON.stringify(bounds());
+        };
         const down = (e: MouseEvent) => {
-          if (e.button === 0) pointerStart = bounds();
+          if (e.button !== 0) return;
+          pointerStart = bounds();
+          pendingViews.add(held);
         };
         const up = () => {
+          pendingViews.delete(held);
           if (!pointerStart) return;
           const before = (lastBefore = pointerStart);
           const at = refits;
           pointerStart = null;
-          setTimeout(() => at === refits && onCommit(before, bounds()), 0);
+          const release = (drop?: boolean) => {
+            if (pendingViews.delete(release) && at === refits && !drop) onCommit(before, bounds());
+          };
+          pendingViews.add(release);
+          setTimeout(release, 0);
         };
         const dbl = () => {
           refits++;
           if (lastBefore) onCommit(lastBefore, viewBounds(u, true));
         };
-        const wheel = () => {
+        const burstEnd = (drop?: boolean) => {
+          if (wheelTimer) clearTimeout(wheelTimer);
+          pendingViews.delete(burstEnd);
+          const before = wheelStart;
+          wheelStart = wheelTimer = null;
+          if (before && !drop) onCommit(before, bounds());
+        };
+        const wheel = (e: WheelEvent) => {
+          if (!e.buttons) pointerStart = null; // its release was never seen
           wheelStart ??= bounds();
           if (wheelTimer) clearTimeout(wheelTimer);
-          wheelTimer = setTimeout(() => {
-            if (wheelStart) onCommit(wheelStart, bounds());
-            wheelStart = null;
-            wheelTimer = null;
-          }, 160);
+          wheelTimer = setTimeout(burstEnd, 160); // called with nothing: it records
+          pendingViews.add(burstEnd);
         };
         over.addEventListener("mousedown", down);
         ownerDoc(u.over).addEventListener("mouseup", up);
@@ -184,6 +202,8 @@ export function viewHistoryPlugin(onCommit: (before: PlotViewBounds, after: Plot
           ownerDoc(u.over).removeEventListener("mouseup", up);
           over.removeEventListener("wheel", wheel);
           if (wheelTimer) clearTimeout(wheelTimer);
+          pendingViews.delete(held);
+          pendingViews.delete(burstEnd);
         };
       },
       destroy: () => cleanup(),
