@@ -2,7 +2,9 @@
 
     qz                  serve http://127.0.0.1:8000, open a browser tab, and
                         exit when the last tab closes (app-like run model;
-                        pre-set QZ_AUTO_SHUTDOWN=0 to opt out)
+                        pre-set QZ_AUTO_SHUTDOWN=0 to opt out). A tab that
+                        drops without closing is waited for 24 h
+                        (QZ_AUTO_SHUTDOWN_IDLE_HOURS; quantized.presence)
     qz --port 9000      use a different port
     qz --no-browser     don't open a browser (headless / CI; never auto-exits);
                         open the printed launch URL yourself

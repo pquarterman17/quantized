@@ -1,6 +1,6 @@
 // Ported from fermiviewer frontend/src/lib/lifecycle.ts (shared platform code —
 // keep in sync). Client-presence socket: holds /api/ws open so the backend can
-// track live tabs (and, in --desktop mode, shut down when the last one closes).
+// track live tabs and stop when the last one closes (lib/tabs.ts).
 // Reconnects with backoff so a dev backend restart doesn't strand the page.
 // Connection state feeds the status bar's connected/offline segment.
 //
@@ -17,18 +17,29 @@ export const useConnection = create<{ connected: boolean; stale: string | null }
 
 export function connectLifecycle(): void {
   let delay = 500;
+  let timer = 0; // a pending retry
 
   const retry = () => {
-    window.setTimeout(connect, delay);
+    timer = window.setTimeout(connect, delay);
     delay = Math.min(delay * 2, 8000);
   };
 
+  // The page woke or the network is back: do not sit out the back-off.
+  const wake = () => {
+    delay = 500;
+    if (!timer) return;
+    clearTimeout(timer);
+    connect();
+  };
+
   const connect = () => {
-    const proto = location.protocol === "https:" ? "wss" : "ws";
-    const ws = new WebSocket(`${proto}://${location.host}/api/ws`);
+    timer = 0;
+    // http: -> ws:, https: -> wss:
+    const ws = new WebSocket(`${location.protocol.replace("http", "ws")}//${location.host}/api/ws`);
     ws.onopen = () => {
       delay = 500;
       useConnection.setState({ connected: true });
+      import("./tabs").then((m) => m.tie(ws, wake), () => {});
     };
     ws.onclose = () => {
       useConnection.setState({ connected: false });

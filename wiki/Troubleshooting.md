@@ -11,6 +11,8 @@ QZ_AUTO_SHUTDOWN=0 qz       # Windows PowerShell: $env:QZ_AUTO_SHUTDOWN = "0"; q
 qz --no-browser             # persistent / headless; never auto-exits
 ```
 
+A tab that goes away without closing (asleep, discarded, crashed, computer suspended) does not stop the server for 24 hours of awake time (`QZ_AUTO_SHUTDOWN_IDLE_HOURS`). The terminal says why it stops.
+
 Ctrl+C in the terminal stops any mode. Then open the printed `[qz] quantized -> ...` URL yourself.
 
 ## "Port 8000 is busy"

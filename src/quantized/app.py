@@ -6,7 +6,6 @@ Composes the per-domain routers; each router is a thin adapter.
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import os
 from collections.abc import Collection
@@ -14,7 +13,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, Request, WebSocket
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
@@ -26,6 +25,7 @@ from quantized.body_limit import BodyLimitMiddleware
 from quantized.io.workbook_transfer_store import cleanup_transfer_dir
 from quantized.jobs import jobs
 from quantized.plugins import load_plugins
+from quantized.presence import Presence, idle_seconds_from_env
 from quantized.routes import (
     _arrayresults,
     _datasetcache,
@@ -173,20 +173,17 @@ _WEB_DIR = Path(__file__).parent / "web"
 
 # ── Desktop-style lifecycle (client presence over /api/ws) ──────────────────
 # The SPA holds a WebSocket open; the status bar's connected dot reflects it.
-# Auto-shutdown on last-tab-close is opt-in (env QZ_AUTO_SHUTDOWN=1, for the
-# future `qz --desktop` run model) so dev/tests are never killed.
-_clients = 0
-_connections = 0  # total accepted; a change means a client came back
-_ever_connected = False
-_AUTO_SHUTDOWN = os.environ.get("QZ_AUTO_SHUTDOWN") == "1"
-_SHUTDOWN_GRACE_S = 1.5  # tab refresh disconnects + reconnects within ~1 s
+# Auto-shutdown is opt-in (env QZ_AUTO_SHUTDOWN=1, set by the ``qz`` browser
+# launchers) so dev/tests are never killed. Policy: ``quantized.presence``.
+presence = Presence(
+    armed=os.environ.get("QZ_AUTO_SHUTDOWN") == "1",
+    idle_s=idle_seconds_from_env(),
+    has_active_jobs=lambda: jobs.has_active(),
+)
 
 
 async def _lifecycle_ws(ws: WebSocket) -> None:
-    """Client-presence socket: count live tabs; (optionally) shut down when the
-    last one drops past a refresh-safe grace window. Module-level to keep
-    create_app simple."""
-    global _clients, _connections, _ever_connected
+    """Client-presence socket. Module-level to keep create_app simple."""
     # The HTTP middleware doesn't run on the WS upgrade — enforce the same
     # Host + Origin + API-token checks here (closing before accept()).
     if not host_allowed(ws.headers.get("host")):
@@ -196,33 +193,7 @@ async def _lifecycle_ws(ws: WebSocket) -> None:
         await ws.close(code=1008)  # policy violation
         return
     await ws.accept()
-    _clients += 1
-    _connections += 1
-    _ever_connected = True
-    try:
-        while True:
-            await ws.receive_text()  # idles until disconnect
-    except WebSocketDisconnect:
-        pass
-    finally:
-        _clients -= 1
-        if _AUTO_SHUTDOWN and _clients == 0:
-            asyncio.get_running_loop().create_task(_grace_check())
-
-
-async def _grace_check() -> None:
-    """Exit unless a client reconnected within the grace window.
-
-    Never while a job is queued or running (BUG-037): wait them out, then give a
-    client one more full grace window before exiting."""
-    seen = _connections
-    while _AUTO_SHUTDOWN and _ever_connected and _clients == 0 and _connections == seen:
-        busy = jobs.has_active()
-        await asyncio.sleep(_SHUTDOWN_GRACE_S)
-        if busy or jobs.has_active():
-            continue
-        if _clients == 0 and _connections == seen:
-            os._exit(0)
+    await presence.serve(ws)
 
 
 @asynccontextmanager

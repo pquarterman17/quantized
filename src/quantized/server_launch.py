@@ -210,7 +210,8 @@ def _resolve_port(host: str, port: int, *, explicit: bool) -> int:
     print(
         f"[qz] port {port} is busy - using {fallback} instead "
         "(preferences come from the server's prefs file; this browser origin's "
-        "autosave and recent lists start empty)"
+        "autosave and recent lists start empty. An earlier qz with no tab open "
+        "may still hold the port: stop it and relaunch to get them back.)"
     )
     return fallback
 

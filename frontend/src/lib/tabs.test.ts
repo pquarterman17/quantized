@@ -1,0 +1,105 @@
+// BUG-037: what the page tells the server, and that waking does not sit out the
+// reconnect back-off.
+
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { connectLifecycle, useConnection } from "./lifecycle";
+import { PAGE_KEY } from "./tabs";
+
+class FakeSocket {
+  static made: FakeSocket[] = [];
+  readonly OPEN = 1;
+  readyState = 0;
+  sent: string[] = [];
+  onopen: (() => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  constructor(public url: string) {
+    FakeSocket.made.push(this);
+  }
+  send(text: string): void {
+    this.sent.push(text);
+  }
+  open(): void {
+    this.readyState = this.OPEN;
+    this.onopen?.();
+  }
+  close(): void {
+    this.readyState = 3;
+    this.onclose?.();
+  }
+}
+
+const last = () => FakeSocket.made[FakeSocket.made.length - 1];
+
+async function settle(): Promise<void> {
+  await vi.dynamicImportSettled(); // lib/tabs and lib/staleSession are lazy
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+}
+
+function pagehide(persisted: boolean | undefined): void {
+  const e = new Event("pagehide");
+  if (persisted !== undefined) Object.defineProperty(e, "persisted", { value: persisted });
+  window.dispatchEvent(e);
+}
+
+// One connection for the file: the listeners are installed once per page load.
+beforeAll(async () => {
+  vi.stubGlobal("WebSocket", FakeSocket);
+  connectLifecycle();
+  last().open();
+  await settle();
+});
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.stubGlobal("WebSocket", FakeSocket);
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("server down")));
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("presence messages", () => {
+  it("introduces the page and remembers its id for the next load", () => {
+    const [word, id] = last().sent[0].split(" ");
+    expect(word).toBe("hello");
+    expect(sessionStorage.getItem(PAGE_KEY)).toBe(id);
+  });
+
+  it("says closing on a real pagehide only", () => {
+    const ws = last();
+    pagehide(true); // into the back/forward cache: may come back
+    pagehide(undefined); // the desktop shell's synthetic event
+    expect(ws.sent).toHaveLength(1);
+    pagehide(false);
+    expect(ws.sent.at(-1)).toBe("closing");
+  });
+
+  it.each([
+    ["visibilitychange", () => document.dispatchEvent(new Event("visibilitychange"))],
+    ["resume", () => document.dispatchEvent(new Event("resume"))],
+    ["online", () => window.dispatchEvent(new Event("online"))],
+    [
+      "a back/forward cache restore",
+      () => window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true })),
+    ],
+  ])("reconnects at once on %s", async (_name, fire) => {
+    last().close();
+    await settle(); // the probe has scheduled the retry
+    expect(useConnection.getState().connected).toBe(false);
+    const before = FakeSocket.made.length;
+    fire(); // no timer advanced
+    expect(FakeSocket.made).toHaveLength(before + 1);
+    fire(); // already connecting: no second socket
+    expect(FakeSocket.made).toHaveLength(before + 1);
+    last().open();
+    await settle();
+    expect(useConnection.getState().connected).toBe(true);
+    expect(last().sent[0]).toMatch(/^hello /);
+    await vi.advanceTimersByTimeAsync(30_000); // the cancelled retry never fires
+    expect(FakeSocket.made).toHaveLength(before + 1);
+  });
+});

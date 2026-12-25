@@ -1,0 +1,82 @@
+// BUG-037: a discarded tab opened again must not be locked out by its own old
+// page. The old page is "gone" when its Web Lock is no longer held.
+
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { createBrowserLockProvider } from "./browserLockProvider";
+import { claimPage, type PageLocks } from "./deadPageLock";
+
+const PATH = "browser:autosave";
+
+function fakeLocks() {
+  const held = new Set<string>();
+  const locks = {
+    request: (name: string) => {
+      held.add(name);
+      return new Promise<never>(() => {});
+    },
+    query: async () => ({ held: [...held].map((name) => ({ name })) }),
+  } as unknown as PageLocks;
+  return { locks, held };
+}
+
+function memory() {
+  const map = new Map<string, string>();
+  return {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+    removeItem: (k: string) => void map.delete(k),
+  };
+}
+
+beforeEach(() => sessionStorage.clear());
+
+/** A page of this tab (shared sessionStorage) on a shared record store. */
+function page(id: string, storage: ReturnType<typeof memory>, locks: PageLocks) {
+  return createBrowserLockProvider(id, { storage, lockRequest: null, isDeadPage: claimPage(id, locks) });
+}
+
+describe("this tab's own dead page", () => {
+  it("is cleared on read, so the reload acquires at once", async () => {
+    const storage = memory();
+    const { locks, held } = fakeLocks();
+    await page("old", storage, locks).tryAcquire(PATH);
+    held.delete("qz-page:old"); // discarded: no pagehide, the browser drops the lock
+    const next = page("new", storage, locks);
+    expect(await next.read(PATH)).toBeNull();
+    expect((await next.tryAcquire(PATH)).acquired).toBe(true);
+  });
+
+  it("is remembered across a reload made before the lock was engaged", async () => {
+    const storage = memory();
+    const { locks, held } = fakeLocks();
+    await page("old", storage, locks).tryAcquire(PATH);
+    held.delete("qz-page:old");
+    page("middle", storage, locks);
+    held.delete("qz-page:middle");
+    expect(await page("new", storage, locks).read(PATH)).toBeNull();
+  });
+
+  it("is left alone while that page is alive (a duplicated tab)", async () => {
+    const storage = memory();
+    const { locks } = fakeLocks();
+    await page("old", storage, locks).tryAcquire(PATH);
+    const copy = page("copy", storage, locks);
+    expect((await copy.read(PATH))?.instanceId).toBe("old");
+    expect((await copy.tryAcquire(PATH)).acquired).toBe(false);
+  });
+
+  it("is never another tab's page", async () => {
+    const storage = memory();
+    const { locks, held } = fakeLocks();
+    await page("other-tab", storage, locks).tryAcquire(PATH);
+    held.delete("qz-page:other-tab");
+    sessionStorage.clear(); // this tab never held it
+    expect((await page("new", storage, locks).read(PATH))?.instanceId).toBe("other-tab");
+  });
+
+  it("is not reclaimed without Web Locks", async () => {
+    sessionStorage.setItem("qz.lock.page", "old");
+    expect(await claimPage("new", undefined)("old")).toBe(false);
+  });
+});

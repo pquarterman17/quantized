@@ -142,9 +142,17 @@ def test_ws_rejected_with_wrong_token(app: FastAPI) -> None:
 
 
 def test_ws_accepted_with_cookie(app: FastAPI) -> None:
-    before = app_mod._clients
+    before = app_mod.presence.clients
     with _anon(app, {COOKIE: TOKEN}).websocket_connect("/api/ws"):
-        assert app_mod._clients == before + 1
+        assert app_mod.presence.clients == before + 1
+
+
+def test_ws_refused_client_cannot_stop_or_hold_the_server(app: FastAPI) -> None:
+    before = app_mod.presence.connections
+    with pytest.raises(WebSocketDisconnect):
+        with _anon(app).websocket_connect("/api/ws") as ws:
+            ws.send_text("closing")
+    assert app_mod.presence.connections == before
 
 
 # ── SPA index: the cookie bootstrap ──────────────────────────────────
