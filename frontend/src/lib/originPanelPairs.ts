@@ -23,6 +23,9 @@ export function otherHalf(entry: OriginFigureEntry, all: OriginFigureEntry[]): O
   return i < 0 || halves.length % 2 ? null : halves[(i + halves.length / 2) % halves.length];
 }
 
+/** A layer that is a color map: no plot panel can draw it (F-1665). */
+export const isMapLayer = (fig: OriginFigure): boolean => !!(fig.map || fig.ternary);
+
 type PanelPart = Pick<SpatialPanel, "shapes" | "yLim" | "yLog">;
 
 /** The (book, X column) blocks of a layer: a panel has ONE dataset and ONE X, so a pair with more needs an overlay. */

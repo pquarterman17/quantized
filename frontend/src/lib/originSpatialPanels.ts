@@ -27,7 +27,7 @@ import type { SpatialPanel } from "./multipanel";
 import { computePanelLayout, framesCoincide, pageNormalizedRect } from "./originPanels";
 import { sameAxisRange } from "./originSameRange";
 import { ownsYAxis } from "./originSharedAxes";
-import { barsBeneath, pairShapes } from "./originPanelPairs";
+import { barsBeneath, isMapLayer, pairShapes } from "./originPanelPairs";
 import { pairColumns } from "./originPanelPairs";
 import { pageLabelsFor, pageValidRects } from "./panelLayout";
 import { omittedCurveLines } from "./originCurveOmissions";
@@ -133,8 +133,6 @@ function panelFmt(family: OriginFigureEntry[], fi: number, upper?: OriginFigure)
   const hidden = (fig as OriginFigure & { tick_labels_hidden?: string[] }).tick_labels_hidden;
   return originPanelFmt(over && hidden?.includes("x") ? ({ ...fig, tick_labels_hidden: hidden.filter((a) => a !== "x") } as OriginFigure) : fig, upper);
 }
-
-export const isMapLayer = (fig: OriginFigure): boolean => !!(fig.map || fig.ternary);
 
 /** What an empty cell says: the layer's own left-out lines (a pie layer: why it is not drawn), else the general note. */
 function leftOutNote(fig: OriginFigure): string {

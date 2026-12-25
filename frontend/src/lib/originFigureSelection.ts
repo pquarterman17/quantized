@@ -13,6 +13,7 @@
 // curve style and legend-template helpers are `./originCurveText` (slice 18).
 
 import { originErrKeys, originHiddenChannels } from "./errorbars";
+import { arrowsOver } from "./originOverlayVectors";
 import { originNoteExtras } from "./originNoteExtras";
 import { tickOf } from "./originTextSize";
 import { figureCurveErrorBindings } from "./originCurveErrorRoles";
@@ -134,12 +135,6 @@ export function figureStatState(
  *  r = Y) opens the XY stage's polar view; `{}` for any other figure. */
 export function figurePolarState(figure: OriginFigure): { polarMode?: true } {
   return figure.coordinates === "polar" && (figure.curves ?? []).length > 0 ? { polarMode: true } : {};
-}
-
-/** The arrows of an XYXY vector curve over its end columns `x2` and `y2` (channels), as a style (item 55). */
-export function arrowsOver(curve: OriginCurve, x2: number, y2: number): SeriesStyle {
-  const w = curve.lineWidth;
-  return { vectors: { form: "xyxy", x2, y2, ...(curve.vector?.open ? { open: true } : {}), ...(typeof w === "number" && w >= 0.25 && w <= 20 ? { width: w } : {}) } };
 }
 
 /** `style` plus a bubble's size column / a colour-mapped scatter's colour

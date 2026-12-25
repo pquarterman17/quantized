@@ -5,11 +5,17 @@
 //
 // Only the page's main layer: a right, top or hosted layer is moved to another scale, and its ends would have to move with it.
 //
-// LAZY: only `lib/originOverlayFigure` imports this.
+// Leaf: `lib/originOverlayFigure` and `lib/originFigureSelection` import this; it imports neither.
 
-import { arrowsOver } from "./originFigureSelection";
 import type { OverlayBound } from "./originOverlay";
-import type { OriginFigure } from "./types";
+import type { SeriesStyle } from "./seriesStyleTypes";
+import type { OriginCurve, OriginFigure } from "./types";
+
+/** The arrows of an XYXY vector curve over its end columns `x2` and `y2` (channels), as a style (item 55). */
+export function arrowsOver(curve: OriginCurve, x2: number, y2: number): SeriesStyle {
+  const w = curve.lineWidth;
+  return { vectors: { form: "xyxy", x2, y2, ...(curve.vector?.open ? { open: true } : {}), ...(typeof w === "number" && w >= 0.25 && w <= 20 ? { width: w } : {}) } };
+}
 
 /** Add the end columns of every vector curve of `figure` to `bound` and name them in its style; the overlay columns added. */
 export function bindVectorEnds(figure: OriginFigure, bound: OverlayBound[], cols: Map<number, number>): number[] {
