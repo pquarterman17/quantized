@@ -39,27 +39,43 @@ CANNOT_WRITE = "cannot write"
 
 # Resolved paths of files this process imported data from.
 _imported: set[str] = set()
+# The same files by identity, which a later rename or move keeps.
+_imported_files: set[tuple[int, int, int, int]] = set()
 # Paths the person opened as a project (normcased, resolved).
 _opened: set[str] = set()
 
 
 def clear() -> None:
     _imported.clear()
+    _imported_files.clear()
     _opened.clear()
 
 
 on_clear(clear)
 
 
+def _file_key(path: str) -> tuple[int, int, int, int] | None:
+    try:
+        st = os.stat(path)
+    except (OSError, ValueError):
+        return None
+    return (st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns) if st.st_ino else None
+
+
 def note_imported(paths: Iterable[str]) -> None:
     for path in paths:
         try:
-            _imported.add(os.path.realpath(path))
+            resolved = os.path.realpath(path)
+            _imported.add(resolved)
+            if (key := _file_key(resolved)) is not None:
+                _imported_files.add(key)
         except (OSError, ValueError):
             pass  # a name that cannot be resolved was not read either
 
 
 def _was_imported(resolved: str) -> bool:
+    if _file_key(resolved) in _imported_files:
+        return True
     imported = list(_imported)
     if matches_declared_source(resolved, imported):
         return True

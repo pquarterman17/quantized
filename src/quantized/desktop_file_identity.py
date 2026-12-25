@@ -53,6 +53,8 @@ _known: dict[str, tuple[str, bool]] = {}
 _read: dict[str, str] = {}
 # path -> digest of an opened project: accepted when this window takes its lock.
 _offered: dict[str, str] = {}
+# path -> the offer as it stood before the latest read, for a declined Open.
+_before: dict[str, str | None] = {}
 # path -> (mtime_ns, size) of the file this process last wrote.
 _stamps: dict[str, tuple[int, int]] = {}
 # Save dialogs answered and not yet used: path -> which answer.
@@ -79,6 +81,7 @@ def clear() -> None:
     _known.clear()
     _read.clear()
     _offered.clear()
+    _before.clear()
     _stamps.clear()
     _answered.clear()
 
@@ -114,6 +117,7 @@ def _stamp(path: str) -> tuple[int, int] | None:
 def note_read(path: str, data: bytes) -> None:
     key, digest = os.path.normcase(path), _digest(data)
     _read[key] = digest
+    _before[key] = _offered.get(key)
     # A read alone never moves what a save may replace: a project read again
     # and then not loaded leaves this window holding the older content.
     entry = _known.get(key)
@@ -142,6 +146,16 @@ def withdraw(path: str) -> None:
     """The offered content will not be loaded (declined, or the lock given up):
     a later lock must not accept it."""
     _offered.pop(os.path.normcase(path), None)
+
+
+def declined(path: str) -> None:
+    """The latest read will not be loaded: the offer goes back to what it was."""
+    key = os.path.normcase(path)
+    before = _before.pop(key, None)
+    if before is None:
+        _offered.pop(key, None)
+    else:
+        _offered[key] = before
 
 
 def adopt(path: str) -> None:

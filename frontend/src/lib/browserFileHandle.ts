@@ -161,12 +161,10 @@ async function emptied(handle: FsHandle): Promise<string> {
 
 let warnedFor = -1;
 
-/** The line to show before the first Save As of a workspace with imported data, else null. */
+/** The line to show before the first Save As of a document that holds data, else null. Dataset names do not tell where data came
+ *  from ("stem:Book1"), so nothing is guessed from them. */
 export function pickWarning(): string | null {
-  const named = held !== null || openedName?.epoch === liveEpoch();
-  const { datasets } = useApp.getState();
-  const imported = datasets.length > 0 && (!named || datasets.some((d) => /\.[a-z][a-z0-9]{0,4}$/i.test(d.name)));
-  if (!imported || warnedFor === liveEpoch()) return null;
+  if (useApp.getState().datasets.length === 0 || warnedFor === liveEpoch()) return null;
   warnedFor = liveEpoch();
   return "Pick a new name: the browser empties a file as soon as you choose it";
 }

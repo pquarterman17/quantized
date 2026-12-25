@@ -8,7 +8,7 @@ import { setShell } from "../test/fakeShell";
 
 import { confirmReplaceWorkspace } from "../commands/fileCommandsLazy";
 import { openRecentProject } from "../commands/recentProjectReopen";
-import { resetBrowserFile } from "../lib/browserFileHandle";
+import { commitOpened, resetBrowserFile } from "../lib/browserFileHandle";
 import { createDesktopLockProvider } from "../lib/desktopLockProvider";
 import { openNativeWorkspace } from "../lib/openWorkspaceNative";
 import { replaceWorkspace } from "../lib/openWorkspaceReplace";
@@ -144,6 +144,15 @@ describe("the browser empties a chosen file before the page sees it", () => {
     await state().saveWorkspaceToFile();
     expect(said).toEqual([WARNING, expect.not.stringContaining("empties")]);
     expect(mock.mock.calls[0]![0]).toMatchObject({ excludeAcceptAllOption: true });
+  });
+
+  it("warns for a named workspace too, whatever its dataset names look like", async () => {
+    replaceWorkspace(useApp.getState, WORKSPACE); // a new document
+    commitOpened("run.dwk");
+    useApp.setState({ datasets: [{ id: "book", name: "stem:Book1", data }] });
+    const { said } = picker();
+    await state().saveWorkspaceToFile();
+    expect(said).toEqual([WARNING]);
   });
 
   it.each([

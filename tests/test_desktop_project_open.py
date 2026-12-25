@@ -323,3 +323,31 @@ def test_taking_over_a_stale_lock_adopts_the_opened_content(tmp_path: Path) -> N
     assert taken["acquired"] is True
     out = api.write_project_file(path, _doc("x"), taken["record"]["token"], quick=True)
     assert out["ok"] is True
+
+
+@pytest.mark.parametrize("theirs", [False, True], ids=["unchanged", "changed on disk"])
+def test_a_declined_second_open_undoes_only_its_own_offer(tmp_path: Path, theirs: bool) -> None:
+    """Opened read-only, opened again and cancelled, then Take Over Editing."""
+    from quantized import desktop_project_lock as lockmod
+
+    api, _ = _api(_project(tmp_path))
+    path = str(api.open_project_file()["path"])
+    lockmod.acquire(path, "gone-instance", now=1.0)
+    if theirs:
+        _theirs(path)
+    api.open_project_file()
+    api.project_lock_release(path, "")  # "Replace the current workspace?": Cancel
+    stale = api.project_lock_read(path)["record"]["token"]
+    token = api.project_lock_takeover(path, stale)["record"]["token"]
+    assert api.write_project_file(path, _doc("x"), token, quick=True)["ok"] is not theirs
+
+
+@pytest.mark.parametrize("to", ["renamed.dwk", "sub/b.dwk"])
+def test_an_imported_project_is_known_after_a_rename_or_a_move(tmp_path: Path, to: str) -> None:
+    source = _project(tmp_path, "b.dwk")
+    project_open.note_imported([str(source)])
+    moved = tmp_path / to
+    moved.parent.mkdir(exist_ok=True)
+    source.rename(moved)
+    assert "imported from" in str(project_open.refusal(str(moved)))
+    assert project_open.refusal(str(_project(tmp_path, "other.dwk"))) is None
