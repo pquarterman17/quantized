@@ -68,7 +68,7 @@ _DEPTH_HEADER_UNITS |= {"m": "m", "pm": "pm"}
 #: its length unit says nothing about the depth column.
 _SIZE_LINE_RE = re.compile(
     r"\b(?:raster(?:ed|ing)?|area|region|spot|beam|aperture|diameter|field|crater|size)\b"
-    r"|\d\s*(?:um|µm|μm|nm)?\s*(?:[x×]|by)\s*\d+\s*(?:um|µm|μm|nm)\b",
+    r"|\d\s*(?:(?:um|µm|μm|nm)\s*)?(?:[x×]|by)\s*\d+\s*(?:um|µm|μm|nm)\b",
     re.IGNORECASE,
 )
 #: A statement of the depth's own unit, or a line that opens with the table's or the x

@@ -7,10 +7,12 @@ row and "counts/sec" on the row below).
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import pytest
 
+from quantized.io._sims_header import _unit_words
 from quantized.io.sims import import_sims
 
 
@@ -145,3 +147,11 @@ def test_two_isotopes_of_an_element_keep_their_mass_numbers(tmp_path: Path) -> N
         encoding="utf-8",
     )
     assert import_sims(path).labels == ("10B", "11B", "28Si", "Si30", "As")
+
+
+def test_a_long_blank_run_in_a_banner_line_is_read_quickly() -> None:
+    """Time grew with the square of the run (0.7 s for 8,000 blanks); the loose bound is a
+    backstop for a run 25 times longer."""
+    started = time.perf_counter()
+    assert _unit_words("1" + " " * 200_000 + "a").startswith("1")
+    assert time.perf_counter() - started < 20.0
