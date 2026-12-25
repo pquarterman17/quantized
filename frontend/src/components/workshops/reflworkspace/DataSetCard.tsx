@@ -15,10 +15,11 @@ import { readSetSharing } from "../../../lib/reflWsSetSharing";
 import SetValueLine from "./SetValueLine";
 import SetValueRow from "./SetValueRow";
 import { isDifferentFilm, moveRow, removeSet, rename, rowOff, rowWindow, setDifferentFilm, setOff, type DataSetView } from "./reflWsDataOps";
-import { chipColour } from "./reflWsPlots";
+import { chipInk } from "./reflWsPlots";
 import { setDivergence, shownValue } from "./reflWsSetValues";
 import { paletteIndex } from "../../../lib/reflDataSets";
 import type { SetField, WsModel } from "./reflWsTypes";
+import { Button } from "../../primitives/ButtonSelect";
 
 export default function DataSetCard({
   view,
@@ -58,7 +59,7 @@ export default function DataSetCard({
   return (
     <section className={`qzk-wsd-set${view.on === "none" ? " qzk-wsd-off" : ""}`} aria-label={name} data-testid="ws-data-set" data-on={view.on}>
       <div className="qzk-wsd-sethead">
-        <IconButton aria-label={`${open ? "Close" : "Open"} ${name}`} aria-expanded={open} title={open ? "Close" : "Open"} onClick={() => setOpen(!open)}>
+        <IconButton label={`${open ? "Close" : "Open"} ${name}`} aria-expanded={open} description={open ? "Close" : "Open"} onClick={() => setOpen(!open)}>
           {open ? "▾" : "▸"}
         </IconButton>
         <Switch checked={view.on !== "none"} onChange={(v) => edit((m) => setOff(m, view.id, !v))} aria-label={`${name} on`} />
@@ -79,7 +80,7 @@ export default function DataSetCard({
             }}
           />
         ) : (
-          <button type="button" className="qzk-wsd-name" style={{ color: chipColour(colour) }} title="Rename" onDoubleClick={() => setRenaming(true)} onClick={() => setOpen(!open)}>
+          <button type="button" className="qzk-wsd-name" style={{ color: chipInk(colour) }} title="Rename" onDoubleClick={() => setRenaming(true)} onClick={() => setOpen(!open)}>
             {name}
           </button>
         )}
@@ -89,7 +90,7 @@ export default function DataSetCard({
         <button type="button" className="qzk-wsd-more" aria-expanded={more} onClick={() => setMore(!more)}>
           {more ? "Less ▴" : "More ▾"}
         </button>
-        <IconButton aria-label={`Rename ${name}`} title="Rename" onClick={() => setRenaming(true)}>
+        <IconButton label={`Rename ${name}`} description="Rename" onClick={() => setRenaming(true)}>
           ✎
         </IconButton>
       </div>
@@ -173,9 +174,9 @@ export default function DataSetCard({
                   This is a different film
                 </label>
               )}
-              <button type="button" className="qz-btn" disabled={onlyOne} title={onlyOne ? "The only data set cannot be removed." : "Remove this data set and its cross sections from the fit."} onClick={() => edit((m) => removeSet(m, view.id))}>
+              <Button type="button" disabled={onlyOne} title={onlyOne ? "The only data set cannot be removed." : "Remove this data set and its cross sections from the fit."} onClick={() => edit((m) => removeSet(m, view.id))}>
                 Remove {name}
-              </button>
+              </Button>
             </div>
           )}
         </div>

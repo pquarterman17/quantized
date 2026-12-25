@@ -57,6 +57,7 @@ import { renameCollapsedWorkbook } from "../../store/collapsedWorkbookActions";
 import { useApp } from "../../store/useApp";
 import ContextMenu from "../overlays/ContextMenu";
 import { Badge } from "../primitives";
+import { IconButton } from "../primitives/IconButton";
 
 interface Props {
   dataset: Dataset;
@@ -332,10 +333,8 @@ export default function DatasetRow({
               <Badge tone="accent">{ch} ch</Badge>
               {showReorder && (
                 <>
-                  <button
-                    className="qz-icon-btn"
-                    title="Move up"
-                    aria-label="Move up"
+                  <IconButton
+                    label="Move up"
                     disabled={!canMoveUp}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -343,11 +342,9 @@ export default function DatasetRow({
                     }}
                   >
                     ▲
-                  </button>
-                  <button
-                    className="qz-icon-btn"
-                    title="Move down"
-                    aria-label="Move down"
+                  </IconButton>
+                  <IconButton
+                    label="Move down"
                     disabled={!canMoveDown}
                     onClick={(e) => {
                       e.stopPropagation();
@@ -355,31 +352,28 @@ export default function DatasetRow({
                     }}
                   >
                     ▼
-                  </button>
+                  </IconButton>
                 </>
               )}
-              <button
-                className="qz-icon-btn"
-                title="Duplicate"
-                aria-label="Duplicate"
+              <IconButton
+                label="Duplicate"
                 onClick={(e) => {
                   e.stopPropagation();
                   void duplicateDataset(d.id);
                 }}
               >
                 ⧉
-              </button>
-              <button
-                className="qz-icon-btn"
-                title="Remove"
-                aria-label={`Remove ${d.name}`}
+              </IconButton>
+              <IconButton
+                description="Remove"
+                label={`Remove ${d.name}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   removeDatasetConfirmed(d);
                 }}
               >
                 ✕
-              </button>
+              </IconButton>
             </span>
           </div>
           {tagsEl}

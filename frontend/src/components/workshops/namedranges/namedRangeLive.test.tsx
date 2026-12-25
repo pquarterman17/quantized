@@ -6,6 +6,7 @@
 // Every number is checked against numpy (the least-squares constants below were computed with np.polyfit on exactly
 // those rows), and every drawn row is a SOURCE row.
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { modelsListed } from "../../../test/pickModel";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -193,7 +194,7 @@ describe("a fit run from a named range", () => {
 
   it("Input from named range feeds the fit exactly its rows (numpy), follows a retarget, and a saved result records the range's name", async () => {
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     fireEvent.change(screen.getAllByRole("combobox", { name: "Input from named range" })[0], { target: { value: "nr1:w" } });
     expect(useAnalysisSelection.getState().selection!.items[0].rowRange).toMatchObject({ ...window2144, named: "nr1:w", namedAs: "Window" });
     await fit();
@@ -220,7 +221,7 @@ describe("a fit run from a named range", () => {
 
   it("a deleted range refuses the fit with the reason; it never fits every row", async () => {
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     fireEvent.change(screen.getAllByRole("combobox", { name: "Input from named range" })[0], { target: { value: "nr1:w" } });
     act(() => useApp.setState({ namedRanges: [] }));
     expect(useAnalysisSelection.getState().selection!.items[0].rowRange).toMatchObject({ named: "nr1:w", refused: "the named range was removed" });

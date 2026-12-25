@@ -134,9 +134,8 @@ export default function ErrorRolesCard({ active }: { active: Dataset | null }) {
                 Backspace on a focused one is absorbed: otherwise it reaches
                 the global Delete shortcut and removes the whole dataset. */}
             <IconButton
-              type="button"
-              aria-label={`Remove error role for ${labels[r.channel] ?? `ch ${r.channel}`}`}
-              title="Remove this binding (the column itself is untouched)"
+              label={`Remove error role for ${labels[r.channel] ?? `ch ${r.channel}`}`}
+              description="Remove this binding (the column itself is untouched)"
               onClick={() => removeRowSafely(containerRef.current, () => remove(i))}
               onKeyDown={absorbStrayDeleteOnContainer}
             >
@@ -144,9 +143,8 @@ export default function ErrorRolesCard({ active }: { active: Dataset | null }) {
             </IconButton>
             {needsConfirm(r) && (
               <IconButton
-                type="button"
-                aria-label={`Confirm error role for ${labels[r.channel] ?? `ch ${r.channel}`}`}
-                title="Only column position suggests this pairing; confirm it so new figures apply it without asking."
+                label={`Confirm error role for ${labels[r.channel] ?? `ch ${r.channel}`}`}
+                description="Only column position suggests this pairing; confirm it so new figures apply it without asking."
                 onClick={() => removeRowSafely(containerRef.current, () => confirmRow(r))}
                 onKeyDown={absorbStrayDeleteOnContainer}
               >

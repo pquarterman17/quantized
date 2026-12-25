@@ -38,6 +38,12 @@ export function dataSpan(y: readonly number[] | undefined | null): number | null
   return hi > lo ? hi - lo : null;
 }
 
+/** The held mask with the tied parameters in it: a tie is exactly correlated with its source by construction, which says nothing about the data. */
+export function heldOrTied(fixed: readonly boolean[] | undefined, constraints: unknown): readonly boolean[] | undefined {
+  if (!Array.isArray(constraints)) return fixed;
+  return constraints.map((c, i) => fixed?.[i] === true || (typeof c === "string" && c !== ""));
+}
+
 export function illDetermined(
   params: readonly unknown[],
   errors: readonly unknown[],

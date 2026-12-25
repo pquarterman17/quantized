@@ -1,5 +1,6 @@
 import type { LibraryContentFilter } from "../../lib/libraryExplorer";
 import type { LibraryNode, LibraryNodeKey } from "../../lib/libraryHierarchy";
+import { IconButton } from "../primitives/IconButton";
 
 interface Props {
   filter: LibraryContentFilter;
@@ -39,36 +40,28 @@ export default function LibraryExplorerControls({
         <option value="reports">Reports</option>
       </select>
       <span className="qzk-library-explorer-count" aria-live="polite">{count} {searching ? "eligible" : "shown"}</span>
-      <button
-        type="button"
-        className="qz-icon-btn"
-        aria-label={focusLabel}
-        title={candidateNode ? `Temporarily show only ${candidateNode.name} and its contents` : focusLabel}
+      <IconButton
+        label={focusLabel}
+        description={candidateNode ? `Temporarily show only ${candidateNode.name} and its contents` : focusLabel}
         disabled={!canFocus}
         onClick={() => candidateNode && onFocus(candidateNode)}
       >
         ⌖
-      </button>
-      <button
-        type="button"
-        className="qz-icon-btn"
-        aria-label="Expand all folders and workbooks in view"
-        title="Expand all folders and workbooks in view"
+      </IconButton>
+      <IconButton
+        label="Expand all folders and workbooks in view"
         disabled={!canExpand}
         onClick={onExpandAll}
       >
         ＋
-      </button>
-      <button
-        type="button"
-        className="qz-icon-btn"
-        aria-label="Collapse all folders and workbooks in view"
-        title="Collapse all folders and workbooks in view"
+      </IconButton>
+      <IconButton
+        label="Collapse all folders and workbooks in view"
         disabled={!canCollapse}
         onClick={onCollapseAll}
       >
         −
-      </button>
+      </IconButton>
     </div>
   );
 }

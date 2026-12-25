@@ -3,7 +3,7 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SHELL_KINDS, setShellOf } from "../test/shellImpls";
+import { setShell } from "../test/fakeShell";
 
 import { useProjectLock } from "./projectLock";
 import { useRecentProjects } from "./recentProjects";
@@ -30,13 +30,13 @@ beforeEach(() => {
   useApp.setState({ datasets: [{ id: "a", name: "a.dat", data }], activeId: "a", plotWindows: [], focusedWindowId: null, currentProject: null, projectDirty: true });
 });
 
-describe.each(SHELL_KINDS)("%s shell: a save that lands after another project was opened", (kind) => {
+describe("desktop shell: a save that lands after another project was opened", () => {
   async function run(start: () => Promise<void>) {
     let land!: () => void;
     let started!: () => void;
     const writing = new Promise<void>((resolve) => (started = resolve));
     const write = vi.fn((path: string) => (started(), new Promise((resolve) => (land = () => resolve({ ok: true, path })))));
-    setShellOf(kind, {
+    setShell({
       save_file_dialog: async () => ({ path: "/old/copy.dwk" }),
       write_project_file: write,
       path_status: async () => ({ state: "available" }),
@@ -59,7 +59,7 @@ describe.each(SHELL_KINDS)("%s shell: a save that lands after another project wa
     let answer!: () => void;
     let started!: () => void;
     const asking = new Promise<void>((resolve) => (started = resolve));
-    setShellOf(kind, { write_project_file: write, path_status: () => (started(), new Promise((r) => (answer = () => r({ state: "available" })))) });
+    setShell({ write_project_file: write, path_status: () => (started(), new Promise((r) => (answer = () => r({ state: "available" })))) });
     useApp.setState({ currentProject: { name: "old.dwk", path: "/old/old.dwk" } });
     useProjectLock.setState({ status: "held-by-me", path: "/old/old.dwk", record: { instanceId: useProjectLock.getState().instanceId, token: "o", acquiredAt: Date.now(), heartbeatAt: Date.now() } });
     const saving = useApp.getState().saveWorkspace();

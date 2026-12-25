@@ -1,24 +1,22 @@
-// Put one fake `PyWebviewApi` behind either shell, so a bridge consumer's
-// specs run against both implementations: pywebview's injected object, or the
-// HTTP adapter (lib/desktopHttpBridge.ts) talking to a fake server that hands
-// each route back to the same fake. A method the fake lacks answers 404, as a
-// server without that route would.
+// Put a fake `DesktopBridgeApi` behind the desktop shell: the shell cookie, and
+// a fake server that hands each `/api/desktop/<method>` route back to the fake,
+// so a bridge consumer's specs run through the real HTTP adapter
+// (lib/desktopHttpBridge.ts). A method the fake lacks answers 404, as a server
+// without that route would.
 
 import { vi } from "vitest";
-
-export const SHELL_KINDS = ["pywebview", "http"] as const;
-export type ShellKind = (typeof SHELL_KINDS)[number];
 
 type FakeApi = Record<string, ((...args: never[]) => Promise<unknown>) | undefined>;
 
 /** Route body back into the bridge method's argument order. */
 const ARGS: Record<string, readonly string[]> = {
+  copy_figure_clipboard: ["png", "svg"],
   pick_files: ["directory", "multiple"],
   pick_directory: ["directory"],
   pick_relink_directory: ["directory"],
   path_status: ["path"],
   save_file_dialog: ["suggested_name", "directory"],
-  write_project_file: ["path", "content", "lock_token"],
+  write_project_file: ["path", "content", "lock_token", "quick"],
   open_project_file: ["directory"],
   read_project_file: ["path"],
   probe_source: ["path"],
@@ -41,11 +39,13 @@ let stubbed = false;
 async function answer(api: FakeApi, method: string, init: RequestInit): Promise<Response> {
   const fn = api[method] as ((...args: unknown[]) => Promise<unknown>) | undefined;
   if (!fn) return new Response(JSON.stringify({ detail: "Not Found" }), { status: 404 });
-  let body: Record<string, unknown> = {};
+  const body: Record<string, unknown> = {};
   if (init.body instanceof FormData) {
-    const content = init.body.get("content") as File;
-    body = { ...(JSON.parse(String(init.body.get("args"))) as object), content: await content.text() };
-  } else if (typeof init.body === "string") body = JSON.parse(init.body) as Record<string, unknown>;
+    for (const [name, part] of init.body.entries()) {
+      if (name === "args") Object.assign(body, JSON.parse(String(part)));
+      else body[name] = await (part as File).text();
+    }
+  } else if (typeof init.body === "string") Object.assign(body, JSON.parse(init.body));
   try {
     const out = await fn(...(ARGS[method] ?? []).map((k) => body[k]));
     return new Response(JSON.stringify(out ?? null), { status: 200 });
@@ -56,21 +56,15 @@ async function answer(api: FakeApi, method: string, init: RequestInit): Promise<
   }
 }
 
-/** Attach `api` as the shell of the given kind; `null` detaches both. */
-export function setShellOf(kind: ShellKind, api: object | null): void {
-  const g = globalThis as { pywebview?: { api?: object } };
-  delete g.pywebview;
+/** Attach `api` as the desktop shell's bridge; `null` detaches it. */
+export function setShell(api: object | null, name: "tauri" | "pywebview" = "tauri"): void {
   document.cookie = `${shellCookie()}=; Max-Age=0`;
   if (stubbed) {
     globalThis.fetch = realFetch;
     stubbed = false;
   }
   if (api === null) return;
-  if (kind === "pywebview") {
-    g.pywebview = { api };
-    return;
-  }
-  document.cookie = `${shellCookie()}=tauri`;
+  document.cookie = `${shellCookie()}=${name}`;
   const before = globalThis.fetch;
   stubbed = true;
   globalThis.fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {

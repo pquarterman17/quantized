@@ -3,6 +3,7 @@
 // the ODR option only when the dataset has an X-error column.
 
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { chooseModel, modelsListed } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -98,7 +99,7 @@ beforeEach(() => {
 });
 
 async function fit(): Promise<void> {
-  await screen.findAllByRole("option", { name: "Quadratic" });
+  await modelsListed("Quadratic");
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Fit" }));
   });
@@ -165,8 +166,8 @@ describe("CurveFitPanel — fit statistics sections", () => {
     });
     render(<CurveFitPanel />);
     fireEvent.click(await screen.findByRole("tab", { name: "Advanced" })); // UX-F: Compare lives under Advanced
-    await screen.findAllByRole("option", { name: "Quadratic" });
-    fireEvent.change(await screen.findByLabelText("Add a model to compare"), { target: { value: "Quadratic" } });
+    await modelsListed("Quadratic");
+    await chooseModel("Quadratic", "Add a model to compare");
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Compare" }));
     });

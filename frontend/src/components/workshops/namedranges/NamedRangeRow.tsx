@@ -12,6 +12,7 @@ import { deleteNamedRangeFlow } from "../../../store/namedRangeDelete";
 import { analyzeNamedRange, plotNamedRange } from "../../../store/namedRangeUse";
 import type { SelectedBlock } from "./nameBoxModel";
 import { RenameEditor, RetargetEditor } from "./RangeEditors";
+import { Button } from "../../primitives/ButtonSelect";
 
 interface Props {
   range: NamedRange;
@@ -39,21 +40,20 @@ export default function NamedRangeRow({ range, datasets, workbookName, usedBy, s
         <td>{usedBy}</td>
         <td>
           <div className="qzk-nr-actions">
-            <button className="qz-btn" onClick={() => goToNamedRange(range)} disabled={issue !== null} title={issue ?? "Open the worksheet with this range selected"}>Go to</button>
-            <button className="qz-btn" onClick={() => plotNamedRange(range.id)} disabled={issue !== null} title={issue ?? "Plot its columns and draw only its rows"}>Plot</button>
-            <button className="qz-btn" onClick={() => analyzeNamedRange(range.id)} disabled={issue !== null} title={issue ?? "Open the Analysis Center on its columns and rows"}>Analyze</button>
-            <button className="qz-btn" onClick={() => setEditor("rename")}>Rename</button>
-            <button className="qz-btn" onClick={() => setEditor("retarget")} title={issue ? "Choose the block again to fix this range" : "Point this name at another block"}>Retarget…</button>
+            <Button onClick={() => goToNamedRange(range)} disabled={issue !== null} title={issue ?? "Open the worksheet with this range selected"}>Go to</Button>
+            <Button onClick={() => plotNamedRange(range.id)} disabled={issue !== null} title={issue ?? "Plot its columns and draw only its rows"}>Plot</Button>
+            <Button onClick={() => analyzeNamedRange(range.id)} disabled={issue !== null} title={issue ?? "Open the Analysis Center on its columns and rows"}>Analyze</Button>
+            <Button onClick={() => setEditor("rename")}>Rename</Button>
+            <Button onClick={() => setEditor("retarget")} title={issue ? "Choose the block again to fix this range" : "Point this name at another block"}>Retarget…</Button>
             {usable && selection && (
-              <button
-                className="qz-btn"
+              <Button
                 title="Point this name at the cells selected in the worksheet"
                 onClick={() => retargetNamedRange(range.id, { datasetId: selection.datasetId, cols: selection.block.cols, rows: selection.block.rows })}
               >
                 Use selection
-              </button>
+              </Button>
             )}
-            <button className="qz-btn" onClick={() => void deleteNamedRangeFlow(range.id)}>Delete</button>
+            <Button onClick={() => void deleteNamedRangeFlow(range.id)}>Delete</Button>
           </div>
         </td>
       </tr>

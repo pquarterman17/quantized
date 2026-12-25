@@ -20,7 +20,7 @@ export interface Tip {
 export const TIP_PATH_SEP = " ▸ ";
 
 export const TIPS: readonly Tip[] = [
-  { id: "palette", command: "palette", path: "Edit ▸ Command palette…", title: "Find any command by typing", body: "Open the command palette with ⌘K (Ctrl+K on Windows) and type what you want to do. It searches command names and what they do, so you rarely need to remember where a menu item lives." },
+  { id: "palette", command: "palette", path: "Help ▸ Command palette…", title: "Find any command by typing", body: "Open the command palette with ⌘K (Ctrl+K on Windows) and type what you want to do. It searches command names and what they do, so you rarely need to remember where a menu item lives." },
   { id: "preferences", command: "preferences", path: "File ▸ Preferences…", title: "Make the app fit your habits", body: "Preferences holds appearance, number format, plot and export defaults, autosave and the keyboard shortcuts. A change applies at once, and each tab has its own Reset." },
   { id: "find", command: "find-in-project", path: "Edit ▸ Find in project…", title: "Search the whole project", body: "Find in project searches dataset names, columns, notes and metadata, so a sample you measured last month is one search away." },
   { id: "repeat", command: "repeat-last-action", path: "Edit ▸ Repeat last action", title: "Repeat a step on other data", body: "Run the last signal-processing or resample step again, with the same settings, on the datasets you have selected. A step that cannot be repeated says so." },

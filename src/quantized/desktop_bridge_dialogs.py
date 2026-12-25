@@ -4,7 +4,7 @@
 Split out once ``desktop_bridge.py`` was about to cross the repo's 500-line
 god-module ceiling (``tests/test_repo_integrity.py``) — the I2 audit fix
 (P0-3/P1-1, ``plans/archive/ORIGIN_REPLACEMENT_ONE_WEEK_SPRINT.md``) adds five new
-``project_lock_*`` js_api methods to that module, which would have pushed it
+``project_lock_*`` bridge methods to that module, which would have pushed it
 over.
 
 **The seam:** everything here either invokes a native OS dialog
@@ -16,10 +16,8 @@ token) — and the new lock bridge methods, which is the part this slice
 actually needed room to grow.
 
 This is a MIXIN, not a standalone class: ``DesktopApi`` in
-``desktop_bridge.py`` inherits from :class:`DesktopDialogBridge` so
-pywebview still sees ONE object at ``window.pywebview.api`` with every
-method on it directly (pywebview does not support multiple ``js_api``
-objects the way this split might otherwise suggest). ``self._window`` and
+``desktop_bridge.py`` inherits from :class:`DesktopDialogBridge` so the
+routes see ONE object with every method on it directly. ``self._window`` and
 ``self.attach()`` are provided by ``DesktopApi.__init__``/``attach`` — this
 module only declares the attribute's type, exactly the same "every method
 is written as if the caller were hostile; the protection is a real OS
@@ -33,6 +31,7 @@ import io
 import os
 from typing import Any
 
+from quantized import desktop_file_identity
 from quantized.desktop_bridge_common import (
     FOLDER_DIALOG_DEFAULT,
     OPEN_DIALOG_DEFAULT,
@@ -90,9 +89,8 @@ PROJECT_FILE_TYPES: tuple[str, ...] = (
 
 
 class DesktopDialogBridge:
-    """Mixin providing every native-dialog and project-READ js_api method.
-    See this module's doc for why it is a mixin rather than its own exposed
-    object."""
+    """Mixin providing every native-dialog and project-READ method.
+    See this module's doc for why it is a mixin rather than its own object."""
 
     _window: Any  # set by DesktopApi.__init__ / .attach()
 
@@ -310,6 +308,7 @@ class DesktopDialogBridge:
         granted = grant_write_path(resolved)
         if granted is None:
             return {"path": None, "error": "could not grant write consent"}
+        desktop_file_identity.dialog_answered(granted)  # the person confirmed a project save
         return {"path": granted}
 
     # -- project open (P1.1 C3's "minimal read path") ------------------------
@@ -372,6 +371,7 @@ class DesktopDialogBridge:
             content = io.TextIOWrapper(io.BytesIO(data), encoding="utf-8").read()
         except (OSError, UnicodeDecodeError) as exc:
             return {"path": granted, "error": str(exc)}
+        desktop_file_identity.note_read(granted, data)
         # Before `clear_dir_grants`: `already_readable` sees the live grants.
         declare_sources_from_read(
             granted,

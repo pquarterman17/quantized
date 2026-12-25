@@ -112,7 +112,7 @@ export default function PeakBatchView({ recipes, current, pollMs }: {
       </div>
 
       <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
-        <Button size="sm" variant="primary" disabled={busy || b.block !== null} title={b.block ?? undefined} onClick={() => void b.run()}>
+        <Button size="sm" variant="primary" disabled={busy || b.block !== null} disabledReason={b.block ?? (busy && "Still working; wait for it to finish.")} title={b.block ?? undefined} onClick={() => void b.run()}>
           Run batch
         </Button>
         <Button size="sm" disabled={b.phase !== "preparing" && b.phase !== "fitting"} onClick={b.cancel}>

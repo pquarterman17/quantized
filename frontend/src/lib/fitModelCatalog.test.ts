@@ -23,11 +23,11 @@ describe("fit model catalog", () => {
     expect(groups.map((g) => g.group)).toEqual(["Polynomial", "Exponential", "Peak Functions", "Magnetism", "Novel"]);
     // Both twins stay listed (different parameters; Quick Fit and e2e pick "Exponential Decay").
     expect(groups[1].options).toEqual([
-      { value: "ExpDec1", label: "ExpDec1" },
-      { value: "Exponential Decay", label: "Exponential Decay (ExpDec1's curve; A, τ, C)" },
+      { value: "ExpDec1", label: "ExpDec1", nParams: 0 },
+      { value: "Exponential Decay", label: "Exponential Decay (ExpDec1's curve; A, τ, C)", nParams: 0 },
     ]);
     // Values stay the registry names; only the labels explain.
-    expect(groups[0].options).toEqual([{ value: "Poly5", label: "Poly 5" }, { value: "Linear", label: "Linear" }]);
+    expect(groups[0].options).toEqual([{ value: "Poly5", label: "Poly 5", nParams: 0 }, { value: "Linear", label: "Linear", nParams: 0 }]);
   });
 
   it("never hides a model behind its same-curve twin", () => {

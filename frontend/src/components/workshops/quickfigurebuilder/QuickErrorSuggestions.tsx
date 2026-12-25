@@ -13,6 +13,7 @@ import { assignmentFor, type QuickColumnAssignment } from "../../../lib/quickFig
 import type { QuickFigureMapping } from "../../../lib/quickFigureMapping";
 import { describePairing } from "../../../lib/quickPlotErrorReview";
 import type { Dataset } from "../../../lib/types";
+import { Button } from "../../primitives/ButtonSelect";
 
 export default function QuickErrorSuggestions({
   dataset,
@@ -32,13 +33,12 @@ export default function QuickErrorSuggestions({
       {pending.map((b) => (
         <p key={`ask-${b.channel}`}>
           {describePairing(dataset.data, b)} is paired by column position alone, so it is not applied until you confirm it.{" "}
-          <button
+          <Button
             type="button"
-            className="qz-btn"
             onClick={() => onAssign(b.channel, { role: "error", target: b.target, axis: b.axis, side: b.side })}
           >
             Use as error bars
-          </button>
+          </Button>
         </p>
       ))}
       {review.blocked.map((b) => (

@@ -83,7 +83,7 @@ export default function UnitsTab({ c }: { c: CalculatorsState }) {
                 aria-label="to unit"
               />
             )}
-            <Button aria-label="Calculate" variant="primary" size="sm" disabled={c.busy} onClick={() => void c.convert()}>
+            <Button aria-label="Calculate" variant="primary" size="sm" disabled={c.busy} disabledReason={c.busy && "Still working; wait for it to finish."} onClick={() => void c.convert()}>
               =
             </Button>
           </div>

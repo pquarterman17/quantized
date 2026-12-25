@@ -75,7 +75,7 @@ export default function VacuumTab() {
             <span className="qzk-field-lbl" style={{ margin: 0 }}>
               Gas
             </span>
-            <Select
+            <Select aria-label="Gas"
               options={GAS_OPTIONS}
               value={mfpGas}
               onChange={(e) => {

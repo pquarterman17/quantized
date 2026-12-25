@@ -8,6 +8,7 @@ import { displayedWindowTitle } from "../../../lib/plotWindows";
 import { plotRowRangeState } from "../../../lib/plotRowRangeState";
 import { plotWindowView } from "../../../store/windowDocuments";
 import { useApp } from "../../../store/useApp";
+import { Button } from "../../primitives/ButtonSelect";
 
 export default function PlotListTab({ onShow }: { onShow: () => void }) {
   const windows = useApp((s) => s.plotWindows);
@@ -41,7 +42,7 @@ export default function PlotListTab({ onShow }: { onShow: () => void }) {
               <td>{ds ? ys.join(", ") : "source missing"}</td>
               <td>{rows}</td>
               <td>
-                <button type="button" className="qz-btn" aria-label={`Show ${title}`} onClick={() => { focusWindow(w.id); onShow(); }}>Show</button>
+                <Button type="button" aria-label={`Show ${title}`} onClick={() => { focusWindow(w.id); onShow(); }}>Show</Button>
               </td>
             </tr>
           );

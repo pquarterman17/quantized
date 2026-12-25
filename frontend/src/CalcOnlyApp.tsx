@@ -20,6 +20,7 @@ import { useEffect } from "react";
 import CalcTitleBar from "./components/Shell/CalcTitleBar";
 import ConfirmDialog from "./components/overlays/ConfirmDialog";
 import Toaster from "./components/overlays/Toaster";
+import TooltipLayer from "./components/overlays/TooltipLayer";
 import CalculatorsContent from "./components/workshops/calculators/CalculatorsContent";
 import { listenForAppShortcuts } from "./lib/appShortcuts";
 import { useApp } from "./store/useApp";
@@ -53,7 +54,7 @@ export default function CalcOnlyApp() {
   // navigation, so a "back" gesture unloads / "reloads" it (losing transient
   // UI state, e.g. the active calculator tab). Push a sentinel history entry
   // and re-push on every popstate so back/forward can't leave the app.
-  // Harmless in the desktop (pywebview) shell.
+  // Harmless in the desktop shell.
   useEffect(() => {
     history.pushState(null, "", location.href);
     const onPop = () => history.pushState(null, "", location.href);
@@ -69,6 +70,7 @@ export default function CalcOnlyApp() {
       </main>
       <ConfirmDialog />
       <Toaster />
+      <TooltipLayer />
     </div>
   );
 }

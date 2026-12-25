@@ -47,7 +47,7 @@ export function ProfilerPanel() {
             <Button size="sm" onClick={p.reset}>Reset settings</Button>
             <div role="tablist" aria-label="Profiler view" style={{ display: "inline-flex", gap: 4 }}>
               {(["prediction", "contour"] as const).map((v) => (
-                <Button key={v} size="sm" role="tab" aria-selected={view === v} variant={view === v ? "primary" : undefined}
+                <Button key={v} size="sm" role="tab" aria-selected={view === v}
                   onClick={() => setView(v)}>{v === "prediction" ? "Prediction" : "Contour"}</Button>
               ))}
             </div>

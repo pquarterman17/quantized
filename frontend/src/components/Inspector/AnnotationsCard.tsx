@@ -147,9 +147,9 @@ export default function AnnotationsCard() {
               />
               </Captioned>
               <IconButton
-                aria-label={`Remove annotation ${i + 1}`}
-                title="Remove"
-                onClick={() => removeRowSafely(containerRef.current, () => removeAnnotation(a.id))}
+                label={`Remove annotation ${i + 1}`}
+                description="Remove"
+                onClick={() => removeRowSafely(containerRef.current, () => removeAnnotation(a.id, true))}
                 onKeyDown={absorbStrayDeleteOnContainer}
               >
                 ✕

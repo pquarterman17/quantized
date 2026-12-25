@@ -1,7 +1,8 @@
 """The desktop bridge over HTTP: dialogs, path probes, project read/write and
 project locks. Thin adapters over :class:`~quantized.desktop_bridge.DesktopApi`
 — one ``POST /api/desktop/<method>`` per public method, returning its dict
-unchanged. Pack Project is in ``desktop_pack.py``.
+unchanged. Pack Project is in ``desktop_pack.py``, the native clipboard in
+``desktop_clipboard.py``.
 
 Every route is POST: all loopback ports are same-site, so a cross-port no-CORS
 GET would carry the cookie and no ``Origin``.
@@ -39,8 +40,6 @@ PREFIX = "/api/desktop"
 # here (tests/test_desktop_bridge_routes.py enforces it).
 EXCLUDED_METHODS: dict[str, str] = {
     "attach": "launcher wiring, not a page method",
-    "clipboard_probe": "native clipboard is pywebview/Windows only",
-    "copy_figure_clipboard": "native clipboard is pywebview/Windows only",
 }
 
 router = APIRouter(prefix=PREFIX, tags=["desktop"], route_class=BridgeRoute)
@@ -76,6 +75,7 @@ class TakeoverBody(PathBody):
 
 class WriteArgs(PathBody):
     lock_token: str = ""
+    quick: bool = False
 
 
 @router.post("/probe")
@@ -148,11 +148,13 @@ def read_project_file(body: PathBody, api: Bridge) -> JSONResponse:
 async def write_project_file(
     args: Annotated[str, Form()], content: Annotated[UploadFile, File()], api: Bridge
 ) -> dict[str, Any]:
-    """Multipart: ``args`` is ``{"path", "lock_token"}`` JSON, ``content`` the
+    """Multipart: ``args`` is ``{"path", "lock_token", "quick"}`` JSON, ``content`` the
     project file, so a large workspace is not JSON-escaped past the body cap."""
     parsed = parse_args(WriteArgs, args)
     text = await read_text_part(content)
-    return await run_in_threadpool(api.write_project_file, parsed.path, text, parsed.lock_token)
+    return await run_in_threadpool(
+        api.write_project_file, parsed.path, text, parsed.lock_token, parsed.quick
+    )
 
 
 # -- project locks ------------------------------------------------------------

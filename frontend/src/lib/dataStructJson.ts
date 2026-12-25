@@ -7,8 +7,10 @@
 //   1. CACHE per `data` object identity. DataStructs are never mutated in
 //      place — an edit mints a new object (store/cellEdit.ts; the same rule
 //      lib/modeling.ts's WeakMap cache relies on) — so a dataset whose `data`
-//      is unchanged costs one map lookup. The WeakMap lets a deleted dataset's
-//      string go with it.
+//      is unchanged costs one map lookup. Only the strings the LAST document
+//      used are kept: undo history holds every superseded `data`, so a cache
+//      that lived as long as its key kept a whole copy of the sheet's text per
+//      undo step (~120 MB per cell edit at 1M rows).
 //   2. SKIP THE REPLACER for an array with no cell that needs a sentinel: it
 //      goes through native `JSON.stringify`, which writes the same text.
 //
@@ -17,7 +19,7 @@
 
 import { encodeDataCell, encodePersistedCells, type WireDataStruct } from "./nonFiniteCells";
 
-const cache = new WeakMap<WireDataStruct, string>();
+let cache = new WeakMap<WireDataStruct, string>();
 
 /** Would the replacer rewrite this cell? It sends every DataStruct cell to
  *  `encodeDataCell`, which changes only a null (-> "NaN"), a non-finite, a
@@ -77,8 +79,14 @@ export function stringifyWithCells(
   space?: number,
 ): string {
   const parts: string[] = [];
-  const hole = (ds: WireDataStruct | undefined) =>
-    ds === undefined ? undefined : `@@qz-cells-${NONCE}-${parts.push(dataStructJson(ds)) - 1}@@`;
+  const used = new WeakMap<WireDataStruct, string>();
+  const hole = (ds: WireDataStruct | undefined) => {
+    if (ds === undefined) return undefined;
+    const json = dataStructJson(ds);
+    used.set(ds, json);
+    return `@@qz-cells-${NONCE}-${parts.push(json) - 1}@@`;
+  };
   const text = JSON.stringify(build(hole), encodePersistedCells, space);
+  cache = used;
   return text.replace(CELLS, (_m, i: string) => parts[Number(i)]);
 }
