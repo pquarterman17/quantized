@@ -18,7 +18,7 @@ import numpy as np
 from quantized.calc.transition_errors import MIN_STABLE, uncertainty
 from quantized.calc.transition_methods import METHOD_LABELS, Analyzer, Fail, Point
 from quantized.calc.transition_series import MIN_DISTINCT, Branch, noise_sigma, prepare_series
-from quantized.calc.transition_smoother import DERIVATIVE_WIDEN, choose_window
+from quantized.calc.transition_smoother import DERIVATIVE_WIDEN, MIN_WINDOW_POINTS, choose_window
 from quantized.calc.transition_suggest import suggest_method
 
 __all__ = ["METHOD_LABELS", "transition_temperature"]
@@ -131,6 +131,16 @@ def _branch_rows(br: Branch, methods: list[str], window: float | None, seed: int
     an = Analyzer(t, m, sigma)
     h_value = choose_window(t, m) if window is None else window / DERIVATIVE_WIDEN
     h_base = h_value * DERIVATIVE_WIDEN
+    # The smoother never uses fewer than MIN_WINDOW_POINTS rows. A narrower window set by hand
+    # ran at that floor while the errors, which widen and narrow the window, saw no change.
+    floor = an.spacing * (MIN_WINDOW_POINTS - 1) / 2.0
+    narrow_note = ""
+    if window is not None and h_base < floor:
+        narrow_note = (
+            f"The window set by hand ({h_base:.3g} K) holds fewer than {MIN_WINDOW_POINTS} "
+            f"points, so {floor:.3g} K was used."
+        )
+        h_base, h_value = floor, floor / DERIVATIVE_WIDEN
     suggested, why = suggest_method(an, h_base)
     rng = np.random.default_rng(seed)
     rows = []
@@ -140,7 +150,7 @@ def _branch_rows(br: Branch, methods: list[str], window: float | None, seed: int
         h_val = h_deriv / DERIVATIVE_WIDEN
         point = an.locate(method, m, h_deriv)
         err = None
-        notes: list[str] = []
+        notes: list[str] = [narrow_note] if narrow_note else []
         if isinstance(point, Point):
             err, share, _ = uncertainty(an, method, point, h_val, h_deriv, rng)
             if share < MIN_STABLE:
