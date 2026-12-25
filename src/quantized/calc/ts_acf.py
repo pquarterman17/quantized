@@ -40,7 +40,8 @@ def acf(y: NDArray[np.float64], nlags: int) -> NDArray[np.float64]:
     _check(nlags, n, cap=n - 1)
     d = y - y.mean()
     c0 = float(np.dot(d, d))
-    if c0 <= 0.0:
+    # ptp, not c0 alone: the mean of [0.1] * 20 is inexact, so c0 is 4e-33, not 0
+    if float(np.ptp(y)) == 0.0 or c0 <= 0.0:
         raise ValueError("the series is constant: autocorrelation is undefined")
     full = signal.fftconvolve(d, d[::-1], mode="full")[n - 1 : n + nlags]
     return np.asarray(full / c0, dtype=float)
