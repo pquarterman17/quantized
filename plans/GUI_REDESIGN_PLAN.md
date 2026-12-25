@@ -49,7 +49,8 @@ not open yet; nothing in it is on `main`. A branch may cover only part of a step
 | 5.5 Library | in review (branch `claude/reviewed-gui-library-rows`): whole-row drag, row "+", plotted mark, pinned selection bar, labelled Import and New. Left: Details in the stage as one Library browser, graphs listed as graphs |
 | 6.1 Palette | in review (PR #2039) |
 | 6.2 Curve fit model picker | in review (PR #2039) |
-| 6.3 to 6.7 | not started |
+| 6.3 | in review (branch `claude/redesign-technique-guidance`). Left: recent files and working paths stay in the empty Library; no chip on each graph window |
+| 6.4 to 6.7 | not started |
 
 ## Design decision
 
@@ -718,3 +719,7 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 - 2026-12-24 **Steps 1.1, 1.6, 1.9, and 1.5 in part** (PR #2038): stale-bundle warning and About dialog; paste
   refuses text with no number and takes a single column; statistics tools dock and new tool windows cascade;
   exports, deletes and failed imports say what happened. Left from 1.5: see the quick-wins list.
+- 2026-12-25 **Step 6.3** (branch `claude/redesign-technique-guidance`): status-bar technique chip, "What is this?"
+  row, Recent and suggested (five recent, Set technique), links on disabled commands, start page. Decided: the
+  correction is the existing `technique_override` (guide and suggestions only, no plot defaults); the quick
+  examples moved into Sample data; "file kind" doubts are covered through the technique suggestions.
