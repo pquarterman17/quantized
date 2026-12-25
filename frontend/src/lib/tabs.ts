@@ -40,15 +40,15 @@ export function tie(ws: WebSocket, wake: () => void): void {
   installed = true;
   // `persisted === false` exactly: a page entering the back/forward cache may
   // come back, and the desktop shell's synthetic `pagehide` has no flag.
-  window.addEventListener("pagehide", (e) => {
+  window.addEventListener("pagehide", (e) => { // own-document: main-only (the page itself, not a pop-out)
     if (e.persisted === false && socket.readyState === socket.OPEN) socket.send("closing");
   });
-  window.addEventListener("pageshow", (e) => {
+  window.addEventListener("pageshow", (e) => { // own-document: main-only (the page itself, not a pop-out)
     if (e.persisted) wake();
   });
-  window.addEventListener("online", wake);
-  document.addEventListener("resume", wake);
-  document.addEventListener("visibilitychange", () => {
+  window.addEventListener("online", wake); // own-document: main-only (the page itself, not a pop-out)
+  document.addEventListener("resume", wake); // own-document: main-only (the page itself, not a pop-out)
+  document.addEventListener("visibilitychange", () => { // own-document: main-only (the page itself, not a pop-out)
     if (document.visibilityState === "visible") wake();
   });
 }
