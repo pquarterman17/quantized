@@ -10,12 +10,12 @@
 
 import type { OriginFigure } from "./types";
 import { framesCoincide } from "./originPanels";
+import { sameAxisRange } from "./originSameRange";
 import { rightTitleLabel } from "./originHiddenTitles";
 import type { ExtraYAxis } from "./multiYModel";
 
 const MAX_EXTRA_Y = 6; // lib/multiY.ts (a lazy chunk this module must not pull in); `sanitizeYAxes` keeps six
 
-const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-6 * Math.max(1, Math.abs(a), Math.abs(b));
 const hidden = (f: OriginFigure, axis: string): boolean => ((f as OriginFigure & { tick_labels_hidden?: string[] }).tick_labels_hidden ?? []).includes(axis);
 const exchanged = (f: OriginFigure): boolean => !!(f as OriginFigure & { axes_exchanged?: boolean }).axes_exchanged;
 const linearY = (f: OriginFigure): boolean => !f.y_log && Number.isFinite(f.y_from) && Number.isFinite(f.y_to) && f.y_to !== f.y_from;
@@ -33,7 +33,7 @@ export function multiYLayerGroup<T extends { figure: OriginFigure }>(family: T[]
   for (const m of [right, ...extras]) {
     const f = m.figure;
     if (!f.frame || !framesCoincide(h.frame, f.frame) || !(f.curves ?? []).length) return null;
-    if (f.x_log || !linearY(f) || !near(f.x_from, h.x_from) || !near(f.x_to, h.x_to)) return null;
+    if (f.x_log || !linearY(f) || !sameAxisRange(h.x_from, h.x_to, h.x_log, f.x_from, f.x_to, f.x_log)) return null;
     if (hidden(f, "y") || exchanged(f) !== exchanged(h) || !ownScale(f) || !plain(f)) return null;
   }
   return { host, right, extras };
