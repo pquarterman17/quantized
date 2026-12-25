@@ -251,33 +251,27 @@ def extract_figures_opju(
     ``row_windows`` (the import's) keeps curves one ``row_range`` serves (``opju_curve_window``);
     ``progress`` hears each layer as it starts (``progress.py``).
 
-    Same shape as ``figures.extract_figures`` (the ``.opj`` reader): each
-    dict has ``name``, ``layer``, ``x_from``, ``x_to``, ``x_log``,
-    ``y_from``, ``y_to``, ``y_log``, ``source_hint``, ``n_curves``,
-    ``annotations``, and ``curves`` (a list of ``{"book", "x", "y"}``
-    column bindings, possibly empty — decoded via the global column-id
-    table, see ``opju_figure_curves.py`` and the module docstring's
-    "Curve-to-dataset binding" section). ``name`` is the figure's own
-    window name (``"Graph1"`` …) when its anchor falls inside a graph
-    *page* span and the file carries an id table; ``layer`` is then the
-    1-based anchor index within that page. An anchor inside a workbook page
-    takes the name of the embedded graph header before it (fit-report /
-    sparkline graphs, ``opju_embedded_graphs``) and its ordinal after it; an
-    id-table-less stream names its ``_cart_object`` pages the same way
-    (``opju_layer_pages``). Anything else keeps ``name == ""``/``layer == 1``.
-    A multi-layer graph window (e.g. a double-Y or free-panel layout) yields
+    Same shape as ``figures.extract_figures`` (the ``.opj`` reader): each dict has ``name``,
+    ``layer``, ``x_from``, ``x_to``, ``x_log``, ``y_from``, ``y_to``, ``y_log``, ``source_hint``,
+    ``n_curves``, ``annotations``, and ``curves`` (a list of ``{"book", "x", "y"}`` column bindings,
+    possibly empty — decoded via the global column-id table, see ``opju_figure_curves.py`` and the
+    module docstring's "Curve-to-dataset binding" section). ``name`` is the figure's own window name
+    (``"Graph1"`` …) when its anchor falls inside a graph *page* span and the file carries an id
+    table; ``layer`` is then the 1-based anchor index within that page. An anchor inside a workbook
+    page takes the name of the embedded graph header before it (fit-report / sparkline graphs,
+    ``opju_embedded_graphs``) and its ordinal after it; an id-table-less stream names its
+    ``_cart_object`` pages the same way (``opju_layer_pages``). Anything else keeps ``name ==
+    ""``/``layer == 1``. A multi-layer graph window (e.g. a double-Y or free-panel layout) yields
     one dict per layer rather than nesting them, since the shipped payload shape is flat. Composite
-    windows that *reference* an already-encoded layer share its single
-    anchor (see the module docstring).
+    windows that *reference* an already-encoded layer share its single anchor (see the module
+    docstring).
 
-    ``x_title``/``y_title``/``y2_title``/``legend_labels``/``annotations``
-    are routed per named graph-child object (``YL``/``XB``/``YR``/``Legend``/
-    ``Text*`` — the same object names and bucket table as ``.opj``) via
-    CPYUA's own name-header + framed-text grammar, solved 2026-07-05: see
-    ``opju_figure_text.py``'s module docstring for the byte-level framing
-    and the hc2convert.opj cross-container validation. Windows with no
-    framed text objects at all (legacy/synthetic streams) degrade to the
-    historical flat-scrape ``annotations`` with empty titles/legend.
+    ``x_title``/``y_title``/``y2_title``/``legend_labels``/``annotations`` are routed per named
+    graph-child object (``YL``/``XB``/``YR``/``Legend``/ ``Text*`` — the same object names and
+    bucket table as ``.opj``) via CPYUA's own name-header + framed-text grammar, solved 2026-07-05:
+    see ``opju_figure_text.py``'s module docstring for the byte-level framing and the hc2convert.opj
+    cross-container validation. Windows with no framed text objects at all (legacy/synthetic
+    streams) degrade to the historical flat-scrape ``annotations`` with empty titles/legend.
     """
     figures: list[dict[str, Any]] = []
     hidden: set[int] = set()  # figure positions of the layers Origin hides (F-1526)
