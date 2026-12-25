@@ -56,7 +56,7 @@ import { renderFacetGrid, resizeFacetGrid } from "./facetGridRender";
 import { useStackPayload } from "./useStackPayload";
 import { panelHostStyle } from "./panelHostStyle";
 import { placeSpatialPanel } from "./spatialPanelDiv";
-import { framedBandPlanFor, placeFramedPanels, plotOutsets, spatialPanelFmts, STAT_BAND_K, STAT_OUTSETS } from "./spatialFrameFit";
+import { framedBandPlanFor, placeFramedPanels, plotOutsets, spatialPanelFmts, STAT_BAND_K, STAT_OUTSETS, statOutsets, textOutsets, placeAgain } from "./spatialFrameFit";
 import { DROP_TITLE, panelBandInfo, samePlan, type BandPlan } from "../../lib/panelBandScale";
 import { panelSeriesStyles } from "./spatialPanelStyles";
 import { spatialPanelOpts, type SpatialCellCtx } from "./spatialPanelOpts";
@@ -67,6 +67,7 @@ import type { MultiPanelStageParams, MultiPanelStageState, PageTextTarget, Spati
 import { newPageTextLayer, publishPageFrames } from "./pageTextHost";
 import { linkPanelZoom } from "./spatialLinkSync";
 import { decideSharedTitles, drawSharedTitles } from "./spatialSharedTitles";
+import { drawPanelTitles } from "./spatialPanelTitles";
 import { pageInkColor } from "../../lib/pageInk";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import type { SharedTitle } from "../../lib/panelSharedTitle";
@@ -237,13 +238,15 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       const sharedDrop = new Set<number>();
       const rects: PixelRect[] = [], yTitles: string[] = [];
       // A frame is the PLOT area, axes outside it; the page text layer follows the frames (lib/pageLabels).
-      const place = (width: number, height: number) => {
-        const frames = placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, byPanel(), bg, plan);
+      const place = (width: number, height: number, turn = 0) => {
+        const frames = placeFramedPanels(width, height, panels, panelFit, pageSetup, divs, byPanel(), bg, plan, fontSize);
         if (frames && textLayer) {
           publishPageFrames(setPageText, textLayer, frames, plan);
           const ink = pageInkColor(pageSetup?.background) ?? resolvePlotBg(bg).inkDimColor;
           drawSharedTitles(textLayer, shared, frames, byPanel().map((u) => (u ? plotOutsets(u).l : 0)), baseInfo.map((b) => b?.yTitlePx ?? 14), ink);
+          drawPanelTitles(textLayer, panels, frames, byPanel().map((u, i) => (u ? textOutsets(u, panels[i]) : statOutsets(plan, i))), width, fontSize, plan?.scale ?? 1, pageInkColor(pageSetup?.background, true) ?? resolvePlotBg(bg).inkColor);
         }
+        if (frames) placeAgain(panels, byPanel, turn, () => place(width, height, turn + 1));
         return !!frames;
       };
       let plan: BandPlan | null = null;
@@ -312,7 +315,7 @@ export function useMultiPanelStage(params: MultiPanelStageParams): MultiPanelSta
       // The bands as measured at scale 1; a gap that cannot hold them rebuilds every panel at the page's scale.
       const baseOut = byPanel().map((u) => (u ? plotOutsets(u) : STAT_OUTSETS));
       const replan = (width: number, height: number) =>
-        framedBandPlanFor(width, height, panels, panelFit, pageSetup, baseOut, baseInfo, suppressed);
+        framedBandPlanFor(width, height, panels, panelFit, pageSetup, baseOut, baseInfo, suppressed, fontSize);
       const first = replan(w, h);
       // a group is made only where the band plan kept every title it would take over (a dropped title had no room in the gap)
       shared = decideSharedTitles(panels, rects, baseInfo, yTitles).filter((t) => t.drop.every((j) => !((first?.yDrop[j] ?? 0) & DROP_TITLE)));

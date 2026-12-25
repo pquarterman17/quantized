@@ -112,8 +112,8 @@ export interface BandPlan {
   yChars: (number | null)[];
 }
 
-/** The frame rects for these (scaled) bands, or null when the frames are untrusted. */
-export type RectsAt = (out: Outsets4[]) => PixelRect[] | null;
+/** The frame rects for these (scaled) bands at scale `s`, or null when the frames are untrusted. */
+export type RectsAt = (out: Outsets4[], s: number) => PixelRect[] | null;
 
 const round2 = (v: number): number => Math.round(v * 100) / 100;
 const overlap = (a0: number, a1: number, b0: number, b1: number): number => Math.min(a1, b1) - Math.max(a0, b0);
@@ -165,7 +165,7 @@ interface Fit {
 
 function evaluate(frames: readonly BandFrame[], rectsAt: RectsAt, s: number, xDrop: number[], yDrop: number[], k: number): Fit | null {
   const out = scaledOuts(frames, s, xDrop, yDrop, k);
-  const rects = rectsAt(out);
+  const rects = rectsAt(out, s);
   if (!rects) return null;
   const tiled = frames.map((_, i) => i).filter((i) => !frames[i].inset);
   const bands: Fit["bands"] = [];

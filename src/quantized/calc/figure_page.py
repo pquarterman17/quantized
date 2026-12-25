@@ -67,6 +67,7 @@ from quantized.calc.figure_page_ink import ink_page_labels, page_ink_rc
 from quantized.calc.figure_page_labels import clear_labels_of_titles
 from quantized.calc.figure_page_note_page import keep_notes_on_page
 from quantized.calc.figure_page_panel_labels import _LABEL_TEMPLATES, panel_label
+from quantized.calc.figure_page_panel_titles import draw_panel_titles, room_for_titles
 from quantized.calc.figure_page_shared import SHARED_GAP, add_page_legend, share_inner_axes
 from quantized.calc.figure_page_stat import fit_stat_labels
 from quantized.calc.figure_page_title_clear import keep_y_titles_off_frames
@@ -168,6 +169,7 @@ class PagePanel:
     greyscale: bool = False
     hide_x: bool = False  # x numbers and title blanked: the x axis is shared with the panel below
     page_labels: Sequence[Mapping[str, Any]] | None = None  # F-368, see figure_page_labels
+    panel_title: Mapping[str, Any] | None = None  # its own title, figure_page_panel_titles
     origin_text: Mapping[str, float] | None = None  # Origin's text sizes (pt), figure_page_scale
     # Link GROUPS (``figure_page_layout.group_share_targets``): panels naming the same group share
     # that axis. None = none; the page-wide ``link_x`` / ``link_y`` is one group of every panel.
@@ -387,6 +389,11 @@ def render_figure_page(
         if free_placement and any(p.rect_auto for p in ordered):  # text still on text: smaller
             fig = fpt.tighten_text(fig, ordered, build, fpb.BAND_FLOOR, fpb.BAND_STEP)
 
+        if free_placement and (roomier := room_for_titles(fig, ordered, st.font_size)):
+            ordered = roomier  # lower frames where a panel's title needs the room
+            raw_build = make_raw(ordered)
+            fig = settle(build(), build, ordered, w, h)
+
         def finish(fig: Any) -> Any:  # all that follows the band rule: a rebuild runs it again
             if free_placement or (mixed and getattr(fig, "qz_page_axes", None)):
                 held = getattr(fig, "qz_page_axes", None)  # a short panel's Y title: one
@@ -407,6 +414,7 @@ def render_figure_page(
             clear_auto_labels(fig)  # the auto letter off every legend, tick number and title
             if free_placement:  # two panels' end numbers on one spot: the lower one's is left off
                 fpt.hide_touching_ticks(fig)
+                draw_panel_titles(fig, ordered, st.font_size, background)
             return fig
 
         fig = finish(fig)

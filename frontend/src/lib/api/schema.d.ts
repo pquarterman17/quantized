@@ -17916,6 +17916,7 @@ export interface components {
                 number,
                 number
             ] | null;
+            panel_title?: components["schemas"]["PanelTitleSpec"] | null;
             /**
              * Rect Auto
              * @default false
@@ -18067,6 +18068,25 @@ export interface components {
              * @default 1
              */
             width_pt?: number;
+        };
+        /**
+         * PanelTitleSpec
+         * @description The title Origin shows over this panel (calc.figure_page_panel_titles): its text, its size
+         *     and Origin's tick size in points of Origin's page. ``held``: the user placed the panel, so the
+         *     page may not lower its frame to make room.
+         */
+        PanelTitleSpec: {
+            /**
+             * Held
+             * @default false
+             */
+            held?: boolean;
+            /** Pt */
+            pt?: number | null;
+            /** Text */
+            text: string;
+            /** Tick */
+            tick?: number | null;
         };
         /**
          * ParetoOptions

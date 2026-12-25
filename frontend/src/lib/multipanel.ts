@@ -173,6 +173,8 @@ export interface SpatialPanel {
   /** Origin page labels pinned to this panel (`lib/pageLabels`): drawn by the stage's page text layer and sent to the page
    *  export. Absent = none. */
   pageLabels?: import("./panelLayout").PageLabel[];
+  /** The title Origin shows over this panel (`figure.plot_title`), with its size in points of Origin's page: placed by `lib/panelTitles`. */
+  title?: { text: string; pt?: number; tick?: number };
 }
 
 /** The channels a spatial panel actually plots: its `yKeys` minus any

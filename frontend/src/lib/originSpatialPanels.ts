@@ -29,6 +29,7 @@ import { sameAxisRange } from "./originSameRange";
 import { barsBeneath, pairShapes } from "./originPanelPairs";
 import { pairColumns } from "./originPanelPairs";
 import { pageLabelsFor, pageValidRects } from "./panelLayout";
+import { panelTitleFor } from "./panelTitleSource";
 import { omittedCurveLines } from "./originCurveOmissions";
 import { statLayerPicks } from "./originStatLayer";
 import type { Dataset, OriginFigure, Shape } from "./types";
@@ -391,6 +392,7 @@ export function resolveSpatialPanels(
   const panels: SpatialPanel[] = reducedPanels.map((p, pos) => {
     const pageRect = pageNormalizedRect(family[reducedIndices[pos]]?.figure.frame, page);
     const pageLabels = pageLabelsFor(p.sourceFigureIds, everyLayer);
+    const title = panelTitleFor(p.sourceFigureIds, everyLayer);
     return {
       ...p,
       row: layout.placements[pos]?.row ?? pos,
@@ -402,6 +404,7 @@ export function resolveSpatialPanels(
       ...(pageAspect != null ? { pageAspect } : {}),
       ...(page?.resx ? { originWidthIn: page.width / page.resx } : {}),
       ...(pageLabels.length ? { pageLabels } : {}),
+      ...(title ? { title } : {}),
     };
   });
   // Overlap is invalid for the tiled-frame clusterer but valid (and required)
