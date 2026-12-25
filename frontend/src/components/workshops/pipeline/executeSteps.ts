@@ -8,7 +8,7 @@ import { dropGapRows } from "../../../lib/api/finitePairs";
 import { FIT_SUBSET_MISMATCH, fitDataForSpec } from "../../../lib/fitselection";
 import { replayStarts } from "../../../lib/fitAutoStart";
 import { fitReplayRefusal } from "../../../lib/fitReplayRefusal";
-import { missingNormalisation } from "../../../lib/correctionRecorded";
+import { missingNormalisation } from "../../../lib/correctionSkipped";
 import { fitSpecFromStepParams } from "../../../lib/fitStepDecode";
 import { templateFitRequest } from "../../../lib/fitTemplateReplay";
 import { sanitizeFitTemplate } from "../../../lib/fitTemplates";

@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { applyCorrections } from "./api";
-import { missingNormalisation } from "./correctionRecorded";
+import { missingNormalisation } from "./correctionSkipped";
 import { makeStep, pipelineToPython } from "./pipeline";
 
 const DATA = { time: [0], values: [[1]], labels: ["M"], units: ["emu"], metadata: {} };
