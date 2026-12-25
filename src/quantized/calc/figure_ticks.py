@@ -242,6 +242,14 @@ class _AxisTickFormatter(Formatter):
             )
         return self._fit
 
+    def labelled_count(self, locs: Sequence[float]) -> int | None:
+        """How many of ``locs`` (all in view) would keep a label on this date axis, or None where
+        the shared thinning does not apply or the axis cannot be measured."""
+        if self.mode not in ("date", "time", "datetime"):
+            return None
+        fit = self._fitted(tuple(float(v) for v in locs)) if len(locs) > 1 else None
+        return None if fit is None else sum(1 for v in locs if fit.get(float(v)))
+
     def texts(self, ticks: Sequence[float]) -> list[str | None]:
         """The labels of ``ticks`` as one axis' set (a calendar axis' spacing measures them)."""
         if self.time_pattern is not None:

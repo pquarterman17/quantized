@@ -27,6 +27,11 @@ def _render(monkeypatch: pytest.MonkeyPatch, body: dict[str, Any]) -> tuple[Figu
 
     def spy(fig: Figure, *a: Any, **k: Any) -> Any:
         out = save(fig, *a, **k)
+        # read while the export's style (its fonts) still applies, as the file was drawn
+        fig.drawn = [  # type: ignore[attr-defined]
+            {name: _labelled(axis) for name, axis in (("x", ax.xaxis), ("y", ax.yaxis))}
+            for ax in fig.axes
+        ]
         seen.append(fig)
         return out
 
@@ -54,6 +59,17 @@ def _ticks(axis: Any) -> list[float]:
     return [float(v) for v in axis.get_majorticklocs() if lo <= v <= hi]
 
 
+def _labelled(axis: Any) -> list[tuple[float, str]]:
+    """``(position, label)`` of every major tick in view."""
+    at = _ticks(axis)
+    labels = dict(zip(axis.get_majorticklocs(), axis.get_majorticklabels(), strict=True))
+    return [(v, labels[v].get_text()) for v in at]
+
+
+def _at(fig: Any, name: str = "x", panel: int = 0) -> list[float]:
+    return [v for v, _ in fig.drawn[panel][name]]
+
+
 def _dates(**extra: Any) -> dict[str, Any]:
     x = [T0 + i * DAY for i in range(40)]
     return {"dataset": _data(x, list(range(40)), time_is_datetime=True), "y_keys": [0], **extra}
@@ -64,7 +80,7 @@ DRAWN = [T0 + i * 6 * DAY for i in range(7)]
 
 def test_a_date_axis_takes_the_drawn_positions(monkeypatch: pytest.MonkeyPatch) -> None:
     fig, _ = _render(monkeypatch, _dates(x_ticks_at=DRAWN))
-    assert _ticks(fig.axes[0].xaxis) == DRAWN
+    assert _at(fig) == DRAWN
 
 
 @pytest.mark.parametrize(
@@ -79,8 +95,8 @@ def test_a_date_axis_keeps_its_own_ticks_otherwise(
     monkeypatch: pytest.MonkeyPatch, extra: dict[str, Any]
 ) -> None:
     body = {k: v for k, v in extra.items() if k != "x_ticks_at"}
-    own = _ticks(_render(monkeypatch, _dates(**body))[0].axes[0].xaxis)
-    assert _ticks(_render(monkeypatch, _dates(**extra))[0].axes[0].xaxis) == own
+    own = _at(_render(monkeypatch, _dates(**body))[0])
+    assert _at(_render(monkeypatch, _dates(**extra))[0]) == own
 
 
 def test_a_number_axis_ignores_positions(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -212,7 +228,7 @@ def test_a_date_y_axis_takes_the_unpadded_canvas_positions(
            if y2 else {"y_time": {"kind": "date"}, "y_ticks_at": drawn}),
     }
     fig = _render(monkeypatch, body)[0]
-    assert _ticks(fig.axes[1 if y2 else 0].yaxis) == drawn
+    assert _at(fig, "y", 1 if y2 else 0) == drawn
 
 
 def test_a_blank_x_still_counts_its_hidden_y(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -250,3 +266,23 @@ def test_a_reciprocal_axis_under_divide_by_reads_as_the_screen(
     lo, hi = sorted(axis.get_view_interval())
     pairs = zip(axis.get_majorticklocs(), axis.get_majorticklabels(), strict=True)
     assert [t.get_text() for v, t in pairs if lo <= v <= hi] == shown
+
+
+@pytest.mark.parametrize("style", ["default", "web"])
+def test_a_date_axis_keeps_its_own_ticks_when_the_drawn_ones_would_label_fewer(
+    monkeypatch: pytest.MonkeyPatch, style: str
+) -> None:
+    """Six drawn ticks 10 min apart: on this page the long first label costs every second one,
+    leaving 3 (web: 2) where the export's own 15 min ticks keep 4 (web: 3)."""
+    x = [float(T0 + 90 * i) for i in range(40)]
+    body = {
+        "dataset": _data(x, list(range(40)), time_is_datetime=True),
+        "y_keys": [0],
+        "style": style,
+        "x_fmt": {"mode": "auto", "digits": 2, "labelChars": 8},
+    }
+    drawn = [float(T0 + 600 * i) for i in range(6)]
+    plain = _render(monkeypatch, body)[0].drawn[0]["x"]  # type: ignore[attr-defined]
+    hinted = _render(monkeypatch, {**body, "x_ticks_at": drawn})[0]
+    assert hinted.drawn[0]["x"] == plain  # type: ignore[attr-defined]
+    assert sum(1 for _, t in plain if t) >= 3

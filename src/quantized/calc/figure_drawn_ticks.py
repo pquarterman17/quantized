@@ -4,7 +4,9 @@ A date / clock axis and a probability axis pick their ticks from the axis length
 page smaller than the window chose others. The live export sends the positions the canvas drew
 (``x_ticks_at`` ...); they are taken while they still span the exported view (a range typed in
 the preview, or another page's data, falls back to the export's own locator) and, on a
-probability axis, while neighbouring labels keep clear of each other.
+probability axis, while neighbouring labels keep clear of each other. On a date axis whose
+drawn ticks would have to be thinned, they must still keep at least two labels and no fewer
+than the locator's own ticks would.
 """
 
 from __future__ import annotations
@@ -46,8 +48,20 @@ class DrawnLocator(Locator):
         tol = (hi - lo) * 1e-9
         shown = [v for v in self.at if lo - tol <= v <= hi + tol]
         if self.axis is not None and self._fits(lo, hi, shown):
-            return shown
+            own = self._labelled(shown)
+            if own is None or own == len(shown):  # not a date axis, or nothing thinned
+                return shown
+            other = self.fallback.tick_values(vmin, vmax)
+            left = self._labelled([v for v in other if lo - tol <= float(v) <= hi + tol])
+            return shown if own >= max(2, left or 0) else other
         return self.fallback.tick_values(vmin, vmax)
+
+    def _labelled(self, ticks: list[float]) -> int | None:
+        """The labels a date axis' thinning would leave on ``ticks``; None on any other axis."""
+        formatter: Any = self.axis.get_major_formatter()  # type: ignore[union-attr]
+        while formatter is not None and not hasattr(formatter, "labelled_count"):
+            formatter = getattr(formatter, "inner", None)  # under an affix or divide-by wrapper
+        return None if formatter is None else formatter.labelled_count(ticks)
 
     def _fits(self, lo: float, hi: float, shown: list[float]) -> bool:
         if len(shown) < max(2, len(self.at) - 1):
