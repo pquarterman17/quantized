@@ -114,6 +114,7 @@ export function spatialPanelOpts(
     // Already-decoded Rect* bands, scoped to this layer's own data
     // coordinates. The shared plugin draws them behind grid/data.
     regionShades: p.regionShades,
+    refLines: p.refLines, // the layer's own Origin reference lines (static: no drag on a page panel)
     shapes: p.shapes,
     bg: ctx.bg,
     pageInk: pageInkColor(ctx.pageBackground),

@@ -226,7 +226,7 @@ export function useFigureBuilder() {
   // stays read-only per row; see RefLinePropertiesPanel's doc.
   const refLines: readonly RefLine[] = canonical ? canonicalView?.refLines ?? [] : [];
   const setRefLineValue = (id: string, value: number) =>
-    setCanonicalView({ refLines: patchRefLineList(refLines, id, { value }) });
+    setCanonicalView({ refLines: patchRefLineList(refLines, id, { value, edge: undefined }) });
   const addRefLine = (axis: RefLine["axis"], value: number) =>
     setCanonicalView({ refLines: appendRefLine(refLines, axis, value) });
   const removeRefLine = (id: string) =>

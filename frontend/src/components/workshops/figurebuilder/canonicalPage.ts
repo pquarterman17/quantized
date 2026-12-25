@@ -12,7 +12,7 @@
 import type { FigureSpec } from "../../../lib/api/figures";
 import type { FigureViewState } from "../../../lib/figureDocument";
 import { compactOverrides } from "../../../lib/figureOverrides";
-import { originPageOf } from "../../../lib/originPageScale";
+import { originWholePageOf } from "../../../lib/originPageScale";
 import { marginFractions, pageSizeInches } from "../../../lib/pageGeometry";
 import { FIGURE_STYLE_SIZE_CM } from "../../../lib/figurePresets";
 import { defaultPageSetup } from "../../../lib/pageGeometry";
@@ -27,7 +27,7 @@ export function pageSetupBinding(
   live: { pageSetup: PageSetup | null; setPageSetup: (next: PageSetup | null) => void },
 ) {
   return canonicalView
-    ? { pageSetup: canonicalView.pageSetup, originPage: originPageOf(canonicalView.seriesStyles), setPageSetup: (next: PageSetup) => setCanonicalView({ pageSetup: next }) }
+    ? { pageSetup: canonicalView.pageSetup, originPage: originWholePageOf(canonicalView.seriesStyles), setPageSetup: (next: PageSetup) => setCanonicalView({ pageSetup: next }) }
     : { pageSetup: live.pageSetup, originPage: null, setPageSetup: (next: PageSetup) => live.setPageSetup(next) };
 }
 
