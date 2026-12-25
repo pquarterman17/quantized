@@ -46,11 +46,11 @@ function dots(u: uPlot, result: FwhmResult, opts: Parameters<typeof fwhmPlugin>[
 const X = [0, 1, 2, 3, 4];
 const Y = [0, 2, 8, 2, 0]; // mean 2.4, area 12
 
-function measure(u: uPlot, drawn: NonNullable<Parameters<typeof fwhmPlugin>[3]>["drawn"], series: Parameters<typeof statsPlugin>[2], plotted?: number[]) {
+function measure(u: uPlot, drawn: NonNullable<Parameters<typeof fwhmPlugin>[3]>["drawn"], series: unknown, plotted?: number[]) {
   let stats: RegionStats | null = null;
   let area = NaN;
   let peak: FwhmResult | null = null;
-  drag(u, statsPlugin((s) => (stats = s), "#000", series, undefined, drawn?.data), 4);
+  drag(u, statsPlugin((s) => (stats = s), "#000", series as never, undefined, drawn?.data), 4);
   drag(u, integratePlugin(null, "#000", "#000", { interactive: true, onIntegrate: (r) => (area = r.area), drawn }), 4);
   drag(u, fwhmPlugin(null, "#000", "#000", { interactive: true, onFwhm: (r) => (peak = r), drawn, plotted }), 100);
   return { stats: stats as RegionStats | null, area, peak: peak as FwhmResult | null };
@@ -100,7 +100,7 @@ describe("Integrate shading on a long record", () => {
     expect(redraws).toContain(false);
     let points = 0;
     const ctx = new Proxy({}, { get: (_t, k) => (k === "lineTo" ? () => points++ : () => {}), set: () => true });
-    const committed = integratePlugin({ xlo: 0, xhi: n - 1, area }, "#000", "#000");
+    const committed = integratePlugin({ xlo: 0, xhi: n - 1 }, "#000", "#000");
     (committed.hooks.draw as Ready)({ ...u, ctx } as unknown as uPlot);
     expect(points).toBeGreaterThan(100);
     expect(points).toBeLessThan(10_000);
