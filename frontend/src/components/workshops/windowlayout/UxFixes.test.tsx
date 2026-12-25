@@ -18,6 +18,7 @@ import type { Dataset } from "../../../lib/types";
 import type { WindowLayoutV1 } from "../../../lib/windowLayout/types";
 import { useApp } from "../../../store/useApp";
 import { LAST_PLOT_REASON } from "../../../store/windowLayoutActions";
+import { bar, openBarMenu, pickInWindow, pickLayout, pickLayoutLater, row } from "../../ActionBar/barTestkit";
 import LayoutHost from "./LayoutHost";
 
 vi.mock("../../Stage/PlotStage", () => ({ default: () => <div data-testid="plot-stage" /> }));
@@ -87,33 +88,33 @@ describe("m1 the last plot window's Close", () => {
 });
 
 describe("m2 focus after closing Style", () => {
-  it("lands on the toolbar's Style toggle", async () => {
+  it("lands on the Action bar's Layout button, which reopens it", async () => {
     seed(dockedDesk(), two());
     render(<LayoutHost />);
     fireEvent.click(within(screen.getByRole("region", { name: "Style" })).getByRole("button", { name: "Close Style" }));
     expect(L().placements.style!.open).toBe(false);
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Style" })));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Layout" })));
   });
 });
 
-describe("m3 the move banner and m7 the stage-view notice live in the toolbar row", () => {
-  it("the banner is inside the toolbar, not over the desk", () => {
+describe("m3 the move banner and m7 the stage-view notice take over the Action bar", () => {
+  it("the banner is in the Action bar, not over the desk, and the tools step aside", () => {
     seed(dockedDesk(), two());
     const { container } = render(<LayoutHost />);
     fireEvent.keyDown(document.activeElement ?? document.body, { key: "M", code: "KeyM", altKey: true, shiftKey: true });
     const banner = screen.getByTestId("wl-move-mode");
-    expect(banner.closest('[role="toolbar"]')).not.toBeNull();
+    expect(banner.closest(".qzk-actionbar")).not.toBeNull();
+    expect(screen.queryByRole("toolbar", { name: /^Actions for/ })).toBeNull();
     expect(container.querySelector(".qzk-wl-desk")!.contains(banner)).toBe(false);
   });
 
-  it("a Worksheet request leaves the toolbar row alone, and the stage tab is put back so Style keeps its sections", async () => {
+  it("a Worksheet request leaves the Action bar alone, and the stage tab is put back so Style keeps its sections", async () => {
     seed(dockedDesk(), two());
     render(<LayoutHost />);
     act(() => useApp.setState({ stageTab: "worksheet" }));
-    const toolbar = screen.getByRole("toolbar", { name: "Window layout" });
     expect(s().stageTab).toBe("plot");
-    expect(within(toolbar).queryByRole("status")).toBeNull();
-    expect(within(toolbar).getByRole("button", { name: "Tile all" })).toBeTruthy();
+    expect(document.querySelector(".qzk-actionbar [role=status]")).toBeNull();
+    expect(within(bar()).getByRole("button", { name: "Layout" })).toBeTruthy();
     await waitFor(() => expect(s().plotWindows.some((w) => w.kind === "worksheet")).toBe(true));
   });
 });
@@ -137,24 +138,24 @@ describe("m4 floating Style opens below the toolbar", () => {
 });
 
 describe("m6 a disabled Plot | Data gives feedback", () => {
-  it("a click says why in the status line and the live region", () => {
+  it("its row in the Layout menu is disabled and says why", () => {
     seed(dockedDesk(), two());
     useApp.setState({ focusedWindowId: null });
     render(<LayoutHost />);
-    const btn = screen.getByRole("button", { name: "Plot | Data side by side" });
-    expect(btn.getAttribute("aria-disabled")).toBe("true");
-    fireEvent.click(btn);
-    expect(live()).toMatch(/No plot window is focused/);
-    expect(s().statusWarn).toMatch(/No plot window is focused/);
+    openBarMenu("Layout");
+    const item = row("Plot | Data side by side");
+    expect(item.getAttribute("aria-disabled")).toBe("true");
+    expect(item.getAttribute("title")).toMatch(/No plot window is focused/);
+    fireEvent.click(item);
     expect(L().placements.data?.open).not.toBe(true);
   });
 });
 
 describe("m9 the way back to classic", () => {
-  it("the toolbar's Classic layout button leaves the layout and keeps it", async () => {
+  it("Layout > Switch to the classic layout leaves the layout and keeps it", async () => {
     seed(dockedDesk(), two());
     render(<LayoutHost />);
-    fireEvent.click(screen.getByRole("button", { name: /Classic layout/ }));
+    await pickLayoutLater("Switch to the classic layout");
     await waitFor(() => expect(s().layoutMode).toBe("classic"));
     expect(s().windowLayout).not.toBeNull();
   });
@@ -205,7 +206,7 @@ describe("p1 / p3 / p5", () => {
     (window as { innerWidth: number }).innerWidth = 1440;
     seed(dockedDesk(), two());
     render(<LayoutHost />);
-    fireEvent.click(screen.getByRole("button", { name: "Float all" }));
+    pickLayout("Float all");
     const el = await waitFor(() => {
       const e = document.querySelector<HTMLElement>('[data-tool-window="style"]');
       expect(e).not.toBeNull();
@@ -218,8 +219,8 @@ describe("p1 / p3 / p5", () => {
     seed(float(dock(emptyLayout(), "style", "right"), "plot:w1"), [win({})]);
     render(<LayoutHost />);
     expect(screen.queryByText(/Nothing is docked in the center/)).toBeNull();
-    fireEvent.click(within(document.querySelector(".qzk-wl-float") as HTMLElement).getByRole("button", { name: "Dock center" }));
-    fireEvent.click(within(screen.getByRole("region", { name: "Graph A" })).getByRole("button", { name: "Dock center" })); // float again
+    pickInWindow(document.querySelector(".qzk-wl-float") as HTMLElement, "Dock center");
+    pickInWindow(screen.getByRole("region", { name: "Graph A" }), "Float");
     expect(L().placements["plot:w1"]!.slot).toBeNull();
   });
 
@@ -233,7 +234,7 @@ describe("p1 / p3 / p5", () => {
   it("Tile all leaves a floating Style floating", () => {
     seed(float(dock(dock(emptyLayout(), "plot:w1", "centre"), "plot:w2", "right"), "style"), two());
     render(<LayoutHost />);
-    fireEvent.click(screen.getByRole("button", { name: "Tile all" }));
+    pickLayout("Tile all");
     expect(L().placements["plot:w2"]!.slot).toBe("centre");
     expect(L().placements.style!.slot).toBeNull();
   });
@@ -241,9 +242,8 @@ describe("p1 / p3 / p5", () => {
 
 describe("m10 target size and contrast tokens", () => {
   const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "windowlayout.css"), "utf8");
-  it("dock buttons and Close are 24 x 24, the pressed glyph and the caption use the readable text tokens", () => {
+  it("the window menu, Maximize and Close are 24 x 24, and a pressed pin uses the readable text token", () => {
     expect(css).toMatch(/\.qzk-wl-dockbtn, \.qzk-wl-close \{ width: 24px; height: 24px;/);
-    expect(css).toMatch(/\[aria-pressed="true"\] \{ background: var\(--accent-soft\); color: var\(--accent-text\); \}/);
-    expect(css).toMatch(/\.qzk-wl-where \{[^}]*color: var\(--text-dim\)/);
+    expect(css).toMatch(/\.qzk-wl-pin\[aria-pressed="true"\] \{ color: var\(--accent-text\); background: var\(--accent-soft\); \}/);
   });
 });

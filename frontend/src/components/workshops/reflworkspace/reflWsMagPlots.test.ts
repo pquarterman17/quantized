@@ -133,3 +133,23 @@ describe("kept with the fit and exported, stack by stack", () => {
     expect(out[1].data.units.slice(10)).toEqual(["deg", "deg", "deg", "deg", "deg"]);
   });
 });
+
+describe("the best-fit angle and a band that runs past 180", () => {
+  const run = (angle: (number | null)[], median: (number | null)[]) => {
+    const res = fit();
+    const one = { ...res, magnetic_profiles: [{ ...res.magnetic_profiles![0], angle }] };
+    const b = bands();
+    const panel = anglePanel(fromFitResult(one, { ...b, magnetic_bands: [{ ...b.magnetic_bands![0], angle: pct(median) }] }))!;
+    return panel.payload.data[1 + panel.payload.series.findIndex((s) => s.label.startsWith("angle"))];
+  };
+
+  it("draws the line on the band's turn, layer by layer", () => {
+    expect(run([null, -179, -179, 10, null], [null, 181, 181, 12, null])).toEqual([null, 181, 181, 10, null]);
+    expect(run([null, 179, 179, 179, null], [null, -181, -181, -181, null])).toEqual([null, -181, -181, -181, null]);
+  });
+
+  it("leaves a line already on the band's turn, and one with no band at its depth", () => {
+    expect(run([null, 90, 90, 90, null], [null, 80, 90, 85, null])).toEqual([null, 90, 90, 90, null]);
+    expect(run([null, -179, -179, -179, null], [null, null, null, null, null])).toEqual([null, -179, -179, -179, null]);
+  });
+});
