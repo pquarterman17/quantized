@@ -342,8 +342,9 @@ export function mergeWorkspace(
       next.linkedCurves = d.linkedCurves.map((c) => ({ ...c, datasetId: idMap.get(c.datasetId) ?? UNRESOLVED_SOURCE }));
     }
     // The other dataset-to-dataset links follow the same map. A source that did
-    // not come along must never be re-bound to a worksheet already open here.
-    const link = (from: string): string => idMap.get(from) ?? (currentIds.has(from) ? UNRESOLVED_SOURCE : from);
+    // not come along must never be re-bound to a worksheet already open here; it
+    // stays named, since an empty id would drop the peak table or recipe on reopen.
+    const link = (from: string): string => idMap.get(from) ?? (currentIds.has(from) ? `missing:${from}` : from);
     if (d.derivedFrom) next.derivedFrom = { ...d.derivedFrom, datasetId: link(d.derivedFrom.datasetId) };
     if (d.versionOf) next.versionOf = link(d.versionOf);
     if (d.analysisRecipe) next.analysisRecipe = rewriteTransferredSignalRecipe(d.analysisRecipe, link);
