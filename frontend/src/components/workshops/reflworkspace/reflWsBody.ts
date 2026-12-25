@@ -32,6 +32,14 @@ export function channelStacks(request: Pick<WsRequestTemplate, "channels">): (st
   return (request.channels ?? []).map((c) => c.stack ?? null);
 }
 
+/** What of the template's channels a result depends on besides the parameter table: each channel's sample, and the beam
+ *  divergence of a channel that uses an instrument value. With no such channel it is the samples alone. */
+export function channelSettings(request: Pick<WsRequestTemplate, "channels">): unknown {
+  const divergence = (request.channels ?? []).map((c) => (c.wavelength ? (c.angular_divergence ?? null) : null));
+  const stacks = channelStacks(request);
+  return divergence.some((d) => d !== null) ? [stacks, divergence] : stacks;
+}
+
 /** A fit's request body: the template laid over the measured channels (in `request.channels` order). */
 export function wsFitBody(request: WsRequestTemplate, built: { channel: ReflFitChannel }[], weighting: Weighting): ReflFitRequest {
   const { channels: _templates, ...rest } = request;

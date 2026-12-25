@@ -27,8 +27,7 @@ multiplicities count only surviving planes. The condition is, in order:
    three equivalent zones ``h0l``, ``0kl`` and ``h,-h,l``. Together these give
    ITA's special conditions (000l: l = 6n; h-h00: h = 3n), so sapphire shows
    (012), (104), (110), (006), (113), (202), (024), (116) and not (101), (003).
-   (MATLAB's planeSpacings ``R`` rule is the REVERSE setting, h−k+l = 3n, which
-   would label (012) as (102); it is left untouched for its own golden.)
+   (plane_spacings' ``R`` rule is the same obverse setting.)
 3. **Lattice only** otherwise (no basis, e.g. Fe₃O₄, anatase, quartz, SiC 4H):
    the result says ``absences = "lattice"`` so callers can warn that glide/screw
    absences are not applied and some listed reflections may be absent.
