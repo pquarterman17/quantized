@@ -144,6 +144,9 @@ BASE_RC: Mapping[str, Any] = {
     "pdf.fonttype": 42,
     "ps.fonttype": 42,
     "text.hinting": "none",
+    # Layout is measured at the figure's own dpi: a host matplotlibrc must not move it.
+    # 100 is matplotlib's default (tests/test_export_host_rc).
+    "figure.dpi": 100.0,
 }
 
 
