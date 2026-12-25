@@ -99,13 +99,15 @@ def quantile_fit(x: ArrayLike, y: ArrayLike, tau: float = 0.5, degree: int = 1) 
     # A vertex solution interpolates p points: make those residuals exactly zero
     # rather than rounding noise of arbitrary sign (the sandwich reads the sign).
     r_v = v - X @ beta_v
-    e = np.where(np.abs(r_v) <= _ZERO, 0.0, sy * r_v)
-    iqr = float(np.percentile(e, 75) - np.percentile(e, 25))
+    raw = sy * r_v
+    e = np.where(np.abs(r_v) <= _ZERO, 0.0, raw)
+    # The density keeps the raw residuals: zeroed, data lying on the curve have no bandwidth.
+    iqr = float(np.percentile(raw, 75) - np.percentile(raw, 25))
     bw = _hall_sheather(n, tau)
     h = min(float(np.std(yv)), iqr / 1.34) * float(norm.ppf(tau + bw) - norm.ppf(tau - bw))
     errs: NDArray[np.float64] = np.full(p, np.nan)
     if h > 0 and math.isfinite(h):
-        f0 = float(np.sum(_epanechnikov(e / h)) / (n * h))
+        f0 = float(np.sum(_epanechnikov(raw / h)) / (n * h))
         if f0 > 0:
             d = np.where(e > 0, (tau / f0) ** 2, ((1 - tau) / f0) ** 2)
             xtxi = np.linalg.pinv(X.T @ X)
