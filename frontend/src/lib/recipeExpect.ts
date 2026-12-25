@@ -22,7 +22,8 @@
 // derives a new dataset (later steps read that output). A whole-table op
 // (transpose, append by position, dataset math) requires every column. The
 // layout stops at the last required column; the target's other columns follow
-// it unchanged in the working copy.
+// it unchanged in the working copy. A recipe that ADDS columns records the
+// whole width instead (`fullWidth`), because its added columns land after it.
 //
 // THE EXAMPLE MAY ALREADY CARRY THE RECIPE'S OWN COLUMNS. Recording "add
 // column d = A*2" leaves `d` on the recording dataset; read naively it would
@@ -48,6 +49,9 @@ export interface ExpectedColumn {
 export interface RecipeExpectations {
   /** The recording input's layout, channel 0 first, up to the last required. */
   columns: ExpectedColumn[];
+  /** `columns` is the recording input's WHOLE layout: set when the recipe adds columns of its own, which land
+   *  after every column of the sheet, so a file of another width must be laid out like the recording first. */
+  fullWidth?: boolean;
   /** Metadata fields the steps read (a promoted factor's path). */
   metadata: MetaPath[];
   /** The dataset the expectations were read from (display only). */
@@ -280,6 +284,26 @@ export function addedColumnNames(steps: readonly PipelineStep[]): string[] {
   );
 }
 
+/** How many of `ds`'s columns came with it, i.e. all but a trailing copy of the columns the recipe itself adds
+ *  (a re-run on the sheet it was recorded on). */
+export function inputWidth(steps: readonly PipelineStep[], ds: Dataset): number {
+  const added = addedColumnNames(steps);
+  const formulas = (ds.formulas ?? []).map((f) => f.name);
+  const own = added.length > 0 && formulas.length >= added.length && added.every((n, i) => n === formulas[formulas.length - added.length + i]);
+  return ds.data.labels.length - (own ? added.length : 0);
+}
+
+/** A recipe saved before `fullWidth` cannot say how wide its input was. A step that reads a position past its
+ *  recorded columns reads a column the recipe ADDS; on a sheet that has a column of its own there, it would read
+ *  that data instead. The reason, or null. */
+export function shiftedColumnRefusal(steps: readonly PipelineStep[], expects: RecipeExpectations, ds: Dataset): string | null {
+  if (expects.fullWidth || !addedColumnNames(steps).length) return null;
+  const width = inputWidth(steps, ds);
+  const hit = [...inputColumnRefs(steps, ds.data.labels).cols].find((c) => c >= expects.columns.length && c < width);
+  return hit === undefined ? null
+    : `a step reads column ${hit + 1}, which was a column the recipe adds; this file has its own column there (“${ds.data.labels[hit]}”). Save the recipe again to run it on files of another width`;
+}
+
 /** The metadata paths the steps read (every enabled promote step). */
 function metadataRefs(steps: readonly PipelineStep[]): MetaPath[] {
   const seen = new Set<string>();
@@ -308,7 +332,7 @@ export function deriveExpectations(steps: readonly PipelineStep[], example: Data
   const width = d.labels.length - (own ? added.length : 0);
   const refs = inputColumnRefs(steps, d.labels, templateChannel(example));
   const inRange = [...refs.cols].filter((c) => c < width);
-  const last = refs.all ? width - 1 : inRange.length ? Math.max(...inRange) : -1;
+  const last = refs.all || added.length ? width - 1 : inRange.length ? Math.max(...inRange) : -1;
   const columns = d.labels.slice(0, last + 1).map((name, i) => ({
     name,
     unit: d.units[i] ?? "",
@@ -318,6 +342,7 @@ export function deriveExpectations(steps: readonly PipelineStep[], example: Data
   const signalUnit = signalInputUnit(steps);
   return {
     columns,
+    ...(added.length ? { fullWidth: true } : {}),
     metadata: metadataRefs(steps),
     example: example.name,
     ...(stepsReadX(inputSegment(steps)) ? { x: xOf(example) } : {}),
@@ -359,6 +384,7 @@ export function sanitizeExpectations(v: unknown): RecipeExpectations | undefined
   return {
     columns,
     metadata,
+    ...(o.fullWidth === true ? { fullWidth: true } : {}),
     ...(typeof o.example === "string" ? { example: o.example } : {}),
     ...(sanitizeX(o.x) ? { x: sanitizeX(o.x) } : {}),
     ...(o.needsTimeUnitX === true ? { needsTimeUnitX: true } : {}),

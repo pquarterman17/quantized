@@ -15,7 +15,7 @@
 // A file that passes with columns in another place gets a working copy laid out like the recording input
 // (`conformData`); the caller runs the steps on it. Pure.
 
-import { inputColumnRefs, inputSegment, type RecipeExpectations } from "./recipeExpect";
+import { inputColumnRefs, inputSegment, inputWidth, shiftedColumnRefusal, type RecipeExpectations } from "./recipeExpect";
 import { conformData, defaultBindings, isIdentityBinding, preflightRecipe, type Binding, type Conformed } from "./recipePreflight";
 import { stepsReadX } from "./recipeExpectX";
 import { fileColumnsText, norm, text, xOf, type MatchBy } from "./columnMatch";
@@ -108,6 +108,10 @@ export function bindForBatch(
         : `needs ${missing.join(", ")}; this file has ${have}`,
     );
   }
+  const shifted = shiftedColumnRefusal(recipe.steps, exp, ds);
+  if (shifted) refusals.push(shifted);
+  const otherWidth = exp.fullWidth === true && inputWidth(recipe.steps, ds) !== exp.columns.length;
+  if (otherWidth && d.labels.length > exp.columns.length) notes.push(`columns after ${exp.columns.length} are left out: the recipe adds its own there`);
   const unique = [...new Set(refusals)];
   if (byPosition) {
     const renamed = exp.columns.flatMap((c, i) => {
@@ -129,7 +133,7 @@ export function bindForBatch(
     notes,
     matching: byPosition ? "position" : "name",
     bindings,
-    conform: !isIdentityBinding(bindings),
+    conform: otherWidth || !isIdentityBinding(bindings),
   };
 }
 

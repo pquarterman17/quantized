@@ -14,11 +14,15 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
+import numpy as np
+
 from quantized.datastruct import DataStruct
 
 __all__ = [
     "UNRECORDED_NOTE",
+    "conform_width",
     "input_check",
+    "shifted_column_problem",
     "resample_params",
     "sigop_params",
     "step_params_problem",
@@ -229,3 +233,60 @@ def input_check(
             + (": " + ", ".join(renamed) if renamed else "")
         )
     return problems, notes
+
+
+def conform_width(
+    expects: Any, data: DataStruct
+) -> tuple[DataStruct, list[str]]:
+    """``data`` laid out as wide as the recording input, for a recipe that adds
+    columns (``expects.fullWidth``, ``lib/recipeExpect.ts``): the recorded
+    steps find the added columns right after that width, so extra columns are
+    left out and missing (never read) ones are blank -- the app's working copy
+    (``lib/recipePreflight.ts`` ``conformData``). Unchanged otherwise."""
+    if not isinstance(expects, Mapping) or expects.get("fullWidth") is not True:
+        return data, []
+    columns = expects.get("columns")
+    if not isinstance(columns, list) or len(columns) == data.n_channels:
+        return data, []
+    width, have = len(columns), data.n_channels
+    keep = min(width, have)
+    values = np.full((data.values.shape[0], width), np.nan)
+    values[:, :keep] = data.values[:, :keep]
+    pad = [c if isinstance(c, Mapping) else {} for c in columns[keep:]]
+    notes = (
+        [f"columns after {width} are left out: the recipe adds its own there"]
+        if have > width
+        else []
+    )
+    out = DataStruct.create(
+        data.time,
+        values,
+        labels=[*data.labels[:keep], *(str(c.get("name", "")) for c in pad)],
+        units=[*data.units[:keep], *(str(c.get("unit", "")) for c in pad)],
+        metadata=data.metadata,
+        cat_levels={k: v for k, v in (data.cat_levels or {}).items() if k < keep} or None,
+        level_order={k: v for k, v in (data.level_order or {}).items() if k < keep} or None,
+    )
+    return out, notes
+
+
+def shifted_column_problem(
+    expects: Any, data: DataStruct, refs: set[int], adds: bool
+) -> str | None:
+    """For a recipe saved before ``fullWidth``: a step reading a position past
+    the recorded columns reads a column the recipe ADDS; a file with its own
+    column there would be read instead (``lib/recipeExpect.ts``
+    ``shiftedColumnRefusal``)."""
+    if not adds or not isinstance(expects, Mapping) or expects.get("fullWidth") is True:
+        return None
+    columns = expects.get("columns")
+    if not isinstance(columns, list):
+        return None
+    for c in sorted(refs):
+        if len(columns) <= c < data.n_channels:
+            return (
+                f"a step reads column {c + 1}, which was a column the recipe adds; this file "
+                f'has its own column there ("{data.labels[c]}"). Save the recipe again to run '
+                "it on files of another width"
+            )
+    return None

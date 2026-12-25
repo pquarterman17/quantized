@@ -1,0 +1,48 @@
+// A recipe that adds columns finds them right after the recording input's width. A file of another width must be
+// laid out like the recording first (or, for a recipe that never recorded its width, be refused).
+import { describe, expect, it } from "vitest";
+
+import { bindForBatch, conformForBatch } from "./recipeBatchBind";
+import { deriveExpectations, type RecipeExpectations } from "./recipeExpect";
+import { makeStep } from "./pipeline";
+import type { Dataset } from "./types";
+
+const sheet = (labels: string[], formulas: string[] = []): Dataset => ({
+  id: "d",
+  name: "d",
+  data: { time: [0, 1], values: [labels.map((_, i) => i), labels.map((_, i) => i + 1)], labels, units: labels.map(() => ""), metadata: {} },
+  ...(formulas.length ? { formulas: formulas.map((name) => ({ name, expr: "A" })) } : {}),
+});
+
+const STEPS = [
+  makeStep("expression", "s", "", { name: "s", expr: "A+B" }),
+  makeStep("fit", "fit", "", { model: "Linear", yKey: 2, p0: null }),
+];
+const bind = (expects: RecipeExpectations, ds: Dataset) => bindForBatch({ steps: STEPS, expects }, ds, new Set());
+
+describe("a recipe that adds columns, on a file of another width", () => {
+  const recorded = deriveExpectations(STEPS, sheet(["a", "b", "s"], ["s"]));
+
+  it("records the whole width of its input", () => {
+    expect(recorded.fullWidth).toBe(true);
+    expect(recorded.columns.map((c) => c.name)).toEqual(["a", "b"]);
+  });
+
+  it("leaves an extra column out of the working copy", () => {
+    const wide = sheet(["a", "b", "junk"]);
+    const b = bind(recorded, wide);
+    expect([b.refusal, b.conform]).toEqual([null, true]);
+    expect(conformForBatch({ steps: STEPS, expects: recorded }, wide.data, b).data.labels).toEqual(["a", "b"]);
+  });
+
+  it("runs the recording sheet, which already holds the added column, as before", () => {
+    const b = bind(recorded, sheet(["a", "b", "s"], ["s"]));
+    expect([b.refusal, b.conform]).toEqual([null, false]);
+  });
+
+  it("refuses an older recipe's shifted position instead of reading the file's own column", () => {
+    const { fullWidth: _, ...old } = recorded;
+    expect(bind(old, sheet(["a", "b", "junk"])).refusal).toMatch(/column the recipe adds/);
+    expect(bind(old, sheet(["a", "b"])).refusal).toBeNull();
+  });
+});

@@ -62,8 +62,10 @@ from quantized.calc.column_formula import formula_problem
 from quantized.datastruct import DataStruct
 from quantized.io.error_seed import seed_error_roles
 from quantized.recipe_params import (
+    conform_width,
     input_check,
     resample_params,
+    shifted_column_problem,
     sigop_params,
     step_params_problem,
 )
@@ -221,6 +223,31 @@ def _step_problem(step: Mapping[str, Any]) -> str | None:
     return None
 
 
+def _input_refs(recipe: Recipe) -> tuple[set[int], bool]:
+    """The column positions the steps reading the input itself name, and whether
+    they add columns (``lib/recipeExpect.ts`` ``inputColumnRefs``)."""
+    refs: set[int] = set()
+    adds = False
+    for step in recipe.steps:
+        if not _enabled(step):
+            continue
+        kind, p = step["kind"], step["params"]
+        if kind == "expression":
+            adds = True
+            for name in re.findall(r"(?<![\w.])[A-Z]+(?![\w(])", str(p.get("expr", ""))):
+                n = 0
+                for ch in name:
+                    n = n * 26 + ord(ch) - 64
+                refs.add(n - 1)
+        elif kind == "fit":
+            refs.update(p[k] for k in ("xKey", "yKey") if isinstance(p.get(k), int))
+        elif kind == "transform":
+            if isinstance(p.get("channels"), list):
+                refs.update(c for c in p["channels"] if isinstance(c, int))
+            break  # later steps read its output
+    return refs, adds
+
+
 def recipe_problems(recipe: Recipe, *, backgrounds: int = 0) -> list[str]:
     """``"step N (label): why"`` for every enabled step that cannot replay,
     plus a background-file count that does not match the recipe's
@@ -311,12 +338,18 @@ def run_recipe(
     problems_in, notes_in = input_check(recipe.expects, data, match)
     if problems_in:
         raise ValueError("input does not match the recipe: " + "; ".join(problems_in))
-    run = RecipeRun(data=data)
-    run.warnings.extend(f"input: {w}" for w in notes_in)
-    raw = base = data
+    shifted = shifted_column_problem(recipe.expects, data, *_input_refs(recipe))
+    if shifted:
+        raise ValueError("input does not match the recipe: " + shifted)
     # The roles the app seeds on import and sends with every correction
     # (io/error_seed.py); a transform's output gets none, as in the app.
-    roles = seed_error_roles(data)
+    seeded = seed_error_roles(data)
+    data, width_notes = conform_width(recipe.expects, data)
+    run = RecipeRun(data=data)
+    run.warnings.extend(f"input: {w}" for w in [*notes_in, *width_notes])
+    raw = base = data
+    width = data.n_channels
+    roles = [r for r in seeded if r["channel"] < width and r["target"] < width] if seeded else seeded
     formulas: list[tuple[str, str]] = []
     bg_next = 0
     blocked = ""
