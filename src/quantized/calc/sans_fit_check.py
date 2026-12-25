@@ -13,14 +13,30 @@ from numpy.typing import ArrayLike
 __all__ = ["curve_describes_data", "dominant_error_note"]
 
 
-def curve_describes_data(curve: ArrayLike, i: ArrayLike, factor: float = 3.0) -> bool:
+def curve_describes_data(
+    curve: ArrayLike, i: ArrayLike, factor: float = 3.0, di: ArrayLike | None = None
+) -> bool:
     """Is the fitted curve positive and inside the data's spread (``factor`` either side of its
-    smallest positive and largest value) at every fitted point?"""
+    smallest positive and largest value) at every fitted point?
+
+    Data with errors that go below zero (a subtracted background) have a baseline at zero, where
+    a correct curve may sit or dip just under: there the curve only has to stay above the lowest
+    point everywhere, and within ``factor`` of the points that stand 5 errors above zero."""
     c = np.asarray(curve, dtype=float)
     y = np.asarray(i, dtype=float)
     pos = y[np.isfinite(y) & (y > 0)]
     if c.size == 0 or pos.size == 0:
         return False
+    if di is not None and bool(np.any(y < 0)):
+        d = np.asarray(di, dtype=float)
+        clear = y > 5.0 * d
+        low = y[clear].min() / factor if clear.any() else 0.0
+        return bool(
+            np.all(np.isfinite(c))
+            and np.all(c >= y.min())
+            and np.all(c <= pos.max() * factor)
+            and np.all(c[clear] >= low)
+        )
     return bool(
         np.all(np.isfinite(c))
         and np.all(c > 0)

@@ -26,13 +26,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
-- Continuous wavelet transform (Morlet) with a centre frequency other than 1: PyWavelets rounds it to a multiple of 1/16, so the frequency axis was out by up to 25 % (C = 0.1); 4 % at C = 0.3. The chosen value is now used.
+- Continuous wavelet transform (Morlet) with a centre frequency other than 1: PyWavelets rounds it to a multiple of 1/16, so the frequency axis was out (4 % at C = 0.3, 25 % at C = 0.1, far more for very small or large C). The chosen value is now used.
 - Transition temperatures with a hand-set window narrower than 7 points: the stated errors were far too small. The window used is now that floor, with a note.
 - Transition temperatures: two similar transitions close together were reported as one of them, at random, with a small error.
 - Transition temperatures (susceptibility and Fisher peaks): a single bad reading on a paramagnet gave a confident Néel temperature, also under Auto.
 - Transition temperatures on rounded or coarsely digitised data: a smooth background or flat trace could return a confident transition temperature.
 - Pixel extraction across maps in different units (V and mV, um and nm) put them in one column under the first map's unit. It is now refused unless "Allow maps with different units" is ticked.
-- Gap masking: a complete image with pixels much longer than wide lost up to 60 % of its cells.
+- Gap masking: a complete image with pixels much longer than wide lost most of its cells (70 % at ten times longer).
 - Small-angle model fit with a contrast given by hand: the automatic start scale ignored it and the fit could settle far from the answer (radius 220 instead of 100 Å) with no warning.
 - Small-angle model fit with an error column: points at or below zero were silently dropped, which biased the background upwards (0.013 instead of 0 on a background-subtracted sphere). They are now fitted; without errors they are still left out, with a warning that counts them.
 - Signal Processing filter with a Hann, Blackman or flat-top window: the filtered signal was distorted (at the ends by its whole amplitude; with flat top, everywhere). Those windows are now refused for a filter; use None or Hamming.
@@ -43,7 +43,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The FFT on a plot region (and the `/api/spectral/fft` route) read unevenly spaced X (random sampling, a gap, a sweep loop sorted by X) as evenly spaced, so peaks came out at the wrong frequency and amplitude with no warning. It now refuses such data; the Signal Processing window can resample it.
 - A 2-D map (image, RSM or gridded data) whose worksheet had been sorted was redrawn from the row order: the axes and the pixels were scrambled with no error. The grid is now rebuilt from the X and Y values.
 - Small-angle model fit: data with Q in 1/nm were fitted as if Q were in 1/Å, so the radius came back ten times too small under its Å label and the scale a thousand times too large. Q, dQ, the slit length and the range are now converted first.
-- Small-angle sphere with a spread of radii: the size average used too few points for a large particle at high Q (radius 1000 Å, 10 % wide, Q to 0.3 Å⁻¹ read up to 1.7 % off; radius 2000 Å, 2 % wide, Q to 0.5 Å⁻¹ up to 14 %). Curves of smaller particles are unchanged.
+- Small-angle sphere with a spread of radii: the size average used too few points once particle size, spread and Q were large together, and could be out by up to about 75 % (radius 500 Å, 10 % wide, Q to 0.5 Å⁻¹; radius 1000 Å, 10 %, to 0.3 Å⁻¹). Recheck any such curve or fit; small particles (for example 100 Å to 0.3 Å⁻¹) are unchanged.
 - Small-angle power law without an error column: one point at or below zero decided the whole fit (a clean Q⁻⁴ curve read an exponent of 22). Such points are now left out of that fit, with a warning that counts them.
 - **RSM relaxation** is now defined on lattice parameters, (a_film − a_sub)/(a_bulk − a_sub); it was linear in Qx, which was right only at 0 and 1 (the gap grows with the mismatch). Only values from the API or library are affected: the RSM panel sends no bulk position.
 - **R-centred cells** (plane spacing table, Pawley): reflections are indexed in the standard obverse setting, so sapphire's 25.6° line reads (012), not (102). d and 2θ are unchanged for hexagonal-axes cells.

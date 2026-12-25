@@ -183,7 +183,7 @@ def fit_sans_model(
     unsmeared = smeared_curve(model, qv, res["params"]) if smearing != "none" else curve
     res = dict(res)
     notes = list(res.get("warnings", []))
-    describes = curve_describes_data(curve, iv)
+    describes = curve_describes_data(curve, iv, di=dv)
     if n_nonpos:
         notes.append(
             f"{n_nonpos} point{'s' if n_nonpos != 1 else ''} with I at or below zero "

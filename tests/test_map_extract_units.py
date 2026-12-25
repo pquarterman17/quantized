@@ -25,3 +25,10 @@ def test_extract_treats_spellings_of_one_unit_as_one() -> None:
     a = read_grid(_map(z, u, u, x_unit="um", y_unit="deg", z_unit="counts"))
     b = read_grid(_map(z, u, u, x_unit="\u00b5m", y_unit="\u00b0", z_unit="Counts"))
     assert extract_pixel([("a", a), ("b", b)], 1.0, 1.0).values.shape[0] == 2
+
+
+def test_extract_compares_units_past_a_blank_first_map() -> None:
+    u, z = np.arange(4.0), np.ones((4, 4))
+    maps = [(n, read_grid(_map(z, u, u, z_unit=n))) for n in ("", "V", "mV")]
+    with pytest.raises(ValueError, match="units differ"):
+        extract_pixel(maps, 1.0, 1.0)

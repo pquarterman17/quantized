@@ -55,3 +55,16 @@ def test_a_fit_started_from_the_default_size_says_so() -> None:
     given = fit_sans_model("SANS sphere", q, i, 0.02 * i, p0=[None, 390.0, None, 0.01, None])
     assert not any("start radius" in w.lower() for w in given["warnings"])
     assert given["params"][1] == pytest.approx(400.0, rel=0.01)
+
+
+def test_a_correct_fit_of_subtracted_data_is_said_to_describe_them() -> None:
+    q = np.geomspace(0.008, 0.5, 150)
+    for seed in range(10):
+        noise = np.random.default_rng(seed).normal(0, 0.02, q.size)
+        i = sphere_intensity(q, 0.01, 100.0, 3.0, 0.0, 0.1) + noise
+        res = fit_sans_model(
+            "SANS sphere", q, i, np.full(q.size, 0.02), p0=[None, 95.0, 3.0, 0.1, None],
+            fixed=[False, False, True, True, False],
+        )
+        assert res["params"][1] == pytest.approx(100.0, rel=0.05)
+        assert res["describes_data"], (seed, res["params"])

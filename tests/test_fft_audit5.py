@@ -16,6 +16,7 @@ client = TestClient(create_app())
     [
         np.sort(np.random.default_rng(1).uniform(0.0, 10.0, 400)),  # random sampling
         np.r_[np.arange(0.0, 4.0, 0.01), np.arange(8.0, 12.0, 0.01)],  # a gap
+        np.delete(np.arange(1025) / 30.0, 500),  # one dropped sample: amplitude 0.6 to 0.9
         np.sort(np.r_[np.linspace(0, 5, 301), np.linspace(0.003, 5.003, 301)]),  # a loop, sorted
     ],
 )
@@ -58,7 +59,6 @@ def test_workbench_filter_refuses_a_window(window: str) -> None:
         (np.arange(1024) + np.random.default_rng(4).uniform(-0.005, 0.005, 1024)) / 30.0,
         (np.arange(1024) / 30.0).round(3),  # stamps rounded to 1 ms
         (np.arange(1024) / 7.0).round(2),  # ... to 10 ms: the median step is 2 % off
-        np.delete(np.arange(1025) / 30.0, 500),  # one dropped sample
     ],
 )
 def test_fft_route_accepts_jittered_and_rounded_time_stamps(x: np.ndarray) -> None:

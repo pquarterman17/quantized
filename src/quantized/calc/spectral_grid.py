@@ -65,8 +65,9 @@ def even_axis(x: NDArray[np.float64]) -> NDArray[np.float64]:
     """The X axis a plain FFT can use, or ``ValueError``. It takes one sampling rate from the
     median step, so a gap, random sampling or a sorted sweep loop moved and shrank every peak.
 
-    Jittered or rounded time stamps are still even sampling: what counts is that the running
-    distance stays within 0.75 step of a straight line and nine steps in ten are within a
+    Jittered or rounded time stamps are still even sampling (unless the rounding unit is near
+    the step itself): what counts is that the running distance stays within 0.3 step of a
+    straight line, which one dropped sample does not, and nine steps in ten are within a
     quarter step of the mean. A one-way axis that wobbles so is replaced by its even spacing
     (the median of rounded steps is not the sampling interval). Only step sizes are checked:
     a sweep and its return in acquisition order is still accepted."""
@@ -79,7 +80,7 @@ def even_axis(x: NDArray[np.float64]) -> NDArray[np.float64]:
     dt, start = np.polyfit(n, path, 1)
     drift = float(np.max(np.abs(path - (start + dt * n))) / dt)
     odd = float(np.mean(np.abs(steps - dt) > 0.25 * dt))
-    if not (drift <= 0.75 and odd <= 0.1):
+    if not (drift <= 0.3 and odd <= 0.1):
         raise ValueError(
             f"X spacing is not uniform (up to {drift:.3g} steps away from even sampling), so "
             "this FFT cannot be computed. Use the Signal Processing window, which can resample."

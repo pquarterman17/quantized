@@ -75,16 +75,22 @@ def extract_pixel(
     if not (np.isfinite(x) and np.isfinite(y)):
         raise ValueError("the location must be two finite numbers")
     if not allow_mismatch:
-        head, a = maps[0]
-        for name, g in maps[1:]:
-            # a blank unit is unknown (a formula result), not a different one
-            pairs = ((g.x_unit, a.x_unit), (g.y_unit, a.y_unit), (g.z_unit, a.z_unit))
-            if any(u and v and _unit_key(u) != _unit_key(v) for u, v in pairs):
-                raise ValueError(
-                    f"map {name!r} is in X [{g.x_unit}], Y [{g.y_unit}], values [{g.z_unit}] "
-                    f"but {head!r} is in [{a.x_unit}], [{a.y_unit}], [{a.z_unit}]; one column "
-                    "and one location cannot hold both. Convert them to the same units first"
-                )
+        first_seen: list[tuple[str, str] | None] = [None, None, None]  # (unit, map) per axis
+        for name, g in maps:
+            for k, (axis, unit) in enumerate(
+                (("X", g.x_unit), ("Y", g.y_unit), ("values", g.z_unit))
+            ):
+                if not unit:  # unknown (a formula result), not a different one
+                    continue
+                seen_as = first_seen[k]
+                if seen_as is None:
+                    first_seen[k] = (unit, name)
+                elif _unit_key(unit) != _unit_key(seen_as[0]):
+                    raise ValueError(
+                        f"the units differ: {axis} is [{unit}] in map {name!r} but "
+                        f"[{seen_as[0]}] in {seen_as[1]!r}; one column and one location cannot "
+                        "hold both. Convert them first, or allow different units"
+                    )
     rows: list[list[float]] = []
     notes: list[str] = []
     names: list[str] = []
