@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { gotoApp } from "../utils/harness";
 
-test("Remove all returns a populated project to the usable empty shell @core", async ({ page }) => {
+test("Delete all returns a populated project to the usable empty shell @core", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
   await gotoApp(page);
@@ -18,8 +18,8 @@ test("Remove all returns a populated project to the usable empty shell @core", a
   await expect(page.locator("[data-ds-id='origin-sheet']")).toBeVisible();
 
   await page.getByText("File", { exact: true }).click();
-  await page.getByRole("menuitem", { name: "Remove all…" }).click();
-  await page.getByRole("button", { name: "Remove all", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Delete all…" }).click();
+  await page.getByRole("button", { name: "Delete all", exact: true }).click();
 
   await expect(page.locator(".qzk-menubar")).toBeVisible();
   await expect(page.locator(".qzk-library")).toBeVisible();

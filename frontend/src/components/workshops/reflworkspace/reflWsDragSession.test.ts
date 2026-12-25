@@ -237,4 +237,3 @@ describe("a pointer that rests mid-gesture", () => {
     expect(steps()).toBe(1);
   });
 });
-

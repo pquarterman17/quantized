@@ -26,7 +26,36 @@ from starlette.testclient import TestClient as StarletteTestClient
 from quantized.app import create_app
 from quantized.auth import TOKEN_HEADER
 from quantized.datastruct import DataStruct
+from quantized.io.origin_project import import_manifest, opju_figure_pipeline
+from quantized.io.origin_project.opju_second_axis_fields import CURVE_FIELDS, FIELDS
 from quantized.security import ALLOWED_HOSTS
+
+
+@pytest.fixture(autouse=True)
+def _origin_figures_name_their_fields(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Every figure and curve key a test's Origin import PRODUCES has a second-axis treatment
+    (``opju_second_axis_fields``, F-1604), however the decoder added it: a key without one would
+    silently keep a layer whole."""
+    for module, name in _ORIGIN_STEPS:
+        step = getattr(module, name)
+
+        def checked(figures: Any, *args: Any, _step: Any = step) -> Any:
+            _assert_fields_known(figures)
+            out = _step(figures, *args)
+            _assert_fields_known(out)
+            return out
+
+        monkeypatch.setattr(module, name, checked)
+
+
+def _assert_fields_known(figures: Any) -> None:
+    for fig in figures:
+        unknown = {k for k in fig if not k.startswith("_")} - set(FIELDS) - {"second_y"}
+        assert not unknown, f"figure keys with no entry in FIELDS: {sorted(unknown)}"
+        for curve in fig.get("curves") or []:
+            extra = {k for k in curve if not k.startswith("_")} - set(CURVE_FIELDS)
+            assert not extra, f"curve keys with no entry in CURVE_FIELDS: {sorted(extra)}"
+
 
 # app.py's Host-header guard (DNS-rebinding defense) only allows this app's
 # own hostnames. FastAPI's TestClient sends ``Host: testserver``, so every
@@ -34,6 +63,12 @@ from quantized.security import ALLOWED_HOSTS
 # the ONE place all call sites share, instead of per-file fixtures.
 # Production's default set (127.0.0.1/localhost/::1) never includes it.
 ALLOWED_HOSTS.add("testserver")
+
+# the pipeline's last step (tests that call ``opju_figures``) and the import's (the split)
+_ORIGIN_STEPS = (
+    (opju_figure_pipeline, "settle_unresolved"),
+    (import_manifest, "split_second_axis"),
+)
 
 
 # Every /api route but /api/health needs the app's API token (quantized.auth).

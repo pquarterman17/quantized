@@ -336,8 +336,10 @@ in-plane/out-of-plane strain and, given an optional bulk (relaxed) film
 position, the relaxation — see that function's own docstring for the
 formulas ($\varepsilon_\parallel=Q_{x,\rm sub}/Q_{x,\rm film}-1$,
 $\varepsilon_\perp=Q_{z,\rm sub}/Q_{z,\rm film}-1$,
-$R=(Q_{x,\rm film}-Q_{x,\rm sub})/(Q_{x,\rm bulk}-Q_{x,\rm sub})$), not
-repeated here.
+$R=(a_{\parallel,\rm film}-a_{\parallel,\rm sub})/(a_{\parallel,\rm bulk}-a_{\parallel,\rm sub})$
+with $a_\parallel\propto 1/Q_x$, so
+$R=\frac{Q_{x,\rm film}-Q_{x,\rm sub}}{Q_{x,\rm bulk}-Q_{x,\rm sub}}\cdot\frac{Q_{x,\rm bulk}}{Q_{x,\rm film}}$),
+not repeated here.
 
 **Degeneracy guard (RSM_CUTS_PLAN #23):** $\varepsilon_\parallel$ needs a
 reflection with a meaningfully nonzero $Q_x$ — an asymmetric reflection.

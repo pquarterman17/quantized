@@ -13,7 +13,6 @@
 // newer edits (point at Edit ▸ Undo / the Trash rather than guessing).
 
 import { TOAST_ACTION_TTL, toast, type ToastKind } from "../store/toasts";
-import { scrubDatasetsFromTrash } from "../store/removeDatasets";
 import { useApp } from "../store/useApp";
 import { formatShortcut, isMacPlatform } from "./shortcutFormat";
 
@@ -70,13 +69,8 @@ export function toastWithUndo(msg: string, kind: ToastKind, top: HistoryTop | un
           toast(`Can't undo — ${why}.`, "info");
           return;
         }
-        const before = new Set(s.datasets.map((d) => d.id));
+        // Trash entries stay: it lists only what is not live (lib/trashVisible.ts), so a Redo finds them there.
         s.undo();
-        // Trash sits outside history: the removal sent a copy there, and the
-        // datasets this Undo brought back are live again — leave no second
-        // copy to "Restore" later (a Redo removes them again, recoverable by
-        // Undo, not via Trash).
-        useApp.setState((st) => scrubDatasetsFromTrash(st, st.datasets.map((d) => d.id).filter((id) => !before.has(id))));
       },
     },
   });

@@ -126,3 +126,14 @@ describe("Delete when the plot object is not what the user is looking at", () =>
     expect(names()).toEqual(["d1", "d2"]);
   });
 });
+
+it("Delete pressed on a button outside the Library removes nothing; on the page it deletes", async () => {
+  const button = document.getElementById("plot")!;
+  button.focus();
+  press("Delete", button);
+  await new Promise((r) => setTimeout(r, 50));
+  expect(names()).toEqual(["d1", "d2"]);
+  button.blur();
+  press("Delete", document.body);
+  await vi_waitFor(() => expect(names()).toEqual(["d2"]));
+});
