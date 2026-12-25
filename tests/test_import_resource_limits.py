@@ -138,6 +138,13 @@ def _empty_struct(dims: tuple[int, ...], name: bytes = b"v") -> bytes:
     return _matrix(2, dims, fields, name)
 
 
+def _held(member: bytes, name: bytes = b"v") -> bytes:
+    """``member`` as the one field of a 1 x 1 struct: the importer loads that,
+    so it is walked (a top-level cell, char or struct array is left out)."""
+    fields = _el(5, struct.pack("<i", 32)) + _el(1, b"f".ljust(32, b"\0"))
+    return _matrix(2, (1, 1), fields + member, name)
+
+
 def _mat(path: Path, *variables: bytes, compress: bool = False, text: bytes = b"") -> Path:
     head = (text or b"MATLAB 5.0 MAT-file").ljust(124) + b"\x00\x01IM"
     good = _matrix(6, (1, 3), _el(9, np.arange(3.0).tobytes()), b"good")
@@ -170,20 +177,23 @@ BIG = (1 << 11, 1 << 10)  # 2**21 entries, past the 2**20 allowance
 def test_mat_dimensions_past_the_bytes_are_refused(
     tmp_path: Path, variable: bytes, compress: bool
 ) -> None:
-    assert "not read" in _notes(_mat(tmp_path / "a.mat", variable, compress=compress))
+    assert "not read" in _notes(_mat(tmp_path / "a.mat", _held(variable), compress=compress))
+    # at top level it is left out unread, or (the nested one) walked as before
+    top = _notes(_mat(tmp_path / "b.mat", variable, compress=compress))
+    assert "not imported" in top or "not read" in top
 
 
 def test_mat_allowance_is_shared_by_the_whole_file(tmp_path: Path) -> None:
     # each struct array declares 2**19 entries in under 100 bytes
     half = _empty_struct((1 << 9, 1 << 10))
-    under = _mat(tmp_path / "under.mat", half)
+    under = _mat(tmp_path / "under.mat", _held(half))
     assert "not read" not in _notes(under)
-    over = _mat(tmp_path / "over.mat", half, half.replace(b"v", b"w"), half.replace(b"v", b"x"))
+    over = _mat(tmp_path / "over.mat", *(_held(half, n) for n in (b"v", b"w", b"x")))
     assert "not read" in _notes(over)
 
 
 def test_mat_version_5_is_recognised_as_scipy_does(tmp_path: Path) -> None:
-    path = _mat(tmp_path / "a.mat", _empty_struct(BIG), text=b"MATLAB 7.0 MAT-file")
+    path = _mat(tmp_path / "a.mat", _held(_empty_struct(BIG)), text=b"MATLAB 7.0 MAT-file")
     assert "not read" in _notes(path)
 
 

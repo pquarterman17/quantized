@@ -16,7 +16,9 @@ reported; the others still import.
 
 ``loadmat`` also sizes cell, struct and char arrays from their declared
 dimensions, at any depth, so :func:`_check_matrix` reads each element the way
-scipy does and refuses dimensions its bytes cannot account for.
+scipy does and refuses dimensions its bytes cannot account for. A variable the
+importer never uses (:func:`_unused_note`) is left out of the stream instead,
+so scipy cannot load it and it costs no walk.
 
 Pure layer.
 """
@@ -44,6 +46,12 @@ _MAX_NESTING = 100
 # MATLAB array classes (the low byte of the array flags)
 _CELL, _STRUCT, _OBJECT, _CHAR, _SPARSE, _FUNCTION, _OPAQUE = 1, 2, 3, 4, 5, 16, 17
 _NUMERIC = range(6, 16)
+#: Classes the importer only names in a note, by the name ``whosmat`` gives them.
+_UNUSED = {
+    _CELL: "cell", _OBJECT: "object", _CHAR: "char", _SPARSE: "sparse",
+    _FUNCTION: "function",
+}
+_MAX_UNUSED_NOTES = 20
 
 
 def is_mat5(head: bytes) -> bool:
@@ -78,6 +86,26 @@ class _Matrices:
         if end > len(self.data):
             raise ValueError("an element is cut off")
         return self.data[pos + 8 : end], end + (-count % 8)
+
+    def unused_note(self) -> str | None:
+        """For a top-level matrix the importer never loads (by its own header:
+        any of ``_UNUSED``, or a struct array that is not 1 x 1), the note that
+        names it; else None. A logical flag makes ``whosmat`` call any class
+        logical, which the importer does load, so such a matrix is walked."""
+        if self.u32(0) != _MI_MATRIX or self.u32(4) == 0:
+            return None
+        flags = self.u32(16)
+        kind = flags & 0xFF
+        if flags & 0x0200 or (kind != _STRUCT and kind not in _UNUSED):
+            return None
+        raw, pos = self.element(24)  # the dimensions
+        if kind == _STRUCT and len(raw) % 4 == 0:
+            if all(dim == 1 for dim in struct.unpack(f"{self.order}{len(raw) // 4}i", raw)):
+                return None
+        name = self.element(pos)[0].decode("latin1") or "__function_workspace__"
+        if kind == _STRUCT:
+            return f"{name!r} is not imported: a cell or struct array."
+        return f"{name!r} is not imported: MATLAB class {_UNUSED[kind]!r}."
 
     def matrix(self, pos: int, budget: list[int], depth: int) -> int:
         """Check the matrix whose tag is at ``pos``; the position after it."""
@@ -164,6 +192,17 @@ def _check_matrix(element: bytes, order: str, spare: list[int]) -> None:
     _Matrices(element, order).matrix(0, spare, 0)
 
 
+def _keep(element: bytes, order: str, spare: list[int], unused: list[str]) -> bool:
+    """Whether the top-level ``miMATRIX`` element goes on to scipy: checked if
+    so, noted in ``unused`` if the importer has no use for it."""
+    note = _Matrices(element, order).unused_note()
+    if note is None:
+        _check_matrix(element, order, spare)
+        return True
+    unused.append(note)
+    return False
+
+
 def _inflate(chunk: bytes, limit: int) -> bytes:
     inflater = zlib.decompressobj()
     try:
@@ -183,6 +222,7 @@ def bounded_mat5(path: Path, budget: Budget) -> tuple[io.BytesIO, list[str]]:
     size = path.stat().st_size
     out = io.BytesIO()
     notes: list[str] = []
+    unused: list[str] = []
     with path.open("rb") as fh:
         head = fh.read(_HEADER)
         if len(head) < _HEADER:
@@ -209,11 +249,12 @@ def bounded_mat5(path: Path, budget: Budget) -> tuple[io.BytesIO, list[str]]:
                     if tag[0] != _MI_MATRIX or 8 + tag[1] > len(data):
                         raise ValueError("it does not hold one whole array")
                     data = data[: 8 + tag[1]]
-                    _check_matrix(data, prefix, spare)
+                    keep = _keep(data, prefix, spare, unused)
                 except ValueError as exc:
                     notes.append(f"A compressed variable was not read: {exc}.")
                     continue
-                out.write(data)
+                if keep:
+                    out.write(data)
             else:
                 padded = nbytes + (-nbytes % 8) if kind == _MI_MATRIX else nbytes
                 chunk = fh.read(min(padded, size - body_start))
@@ -221,12 +262,12 @@ def bounded_mat5(path: Path, budget: Budget) -> tuple[io.BytesIO, list[str]]:
                 element = struct.pack(prefix + "II", kind, nbytes) + chunk[:nbytes]
                 try:
                     budget.take("a MAT element", (len(chunk) + 7) // 8)
-                    if kind == _MI_MATRIX:
-                        _check_matrix(element, prefix, spare)
+                    keep = kind != _MI_MATRIX or _keep(element, prefix, spare, unused)
                 except ValueError as exc:
                     notes.append(f"A variable was not read: {exc}.")
                     continue
-                out.write(element)
+                if keep:
+                    out.write(element)
         fh.seek(pos)
         tail = fh.read(8) if pos < size else b""
         if tail.strip(b"\x00"):
@@ -236,5 +277,8 @@ def bounded_mat5(path: Path, budget: Budget) -> tuple[io.BytesIO, list[str]]:
             if any(tail[:4] == tag[: len(tail)] for tag in tags):
                 raise ValueError(f"not a readable MATLAB MAT-file (truncated element): {path.name}")
             notes.append(f"Ignored {len(tail)} stray byte(s) after the last variable.")
+    if len(unused) > _MAX_UNUSED_NOTES:
+        more = "... and more variables not imported."
+        unused[_MAX_UNUSED_NOTES:] = [more]
     out.seek(0)
-    return out, notes
+    return out, notes + unused

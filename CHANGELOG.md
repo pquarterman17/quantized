@@ -239,7 +239,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - A fill under a curve no longer disappears from the plot when a fill between curves uses the same curve.
 - SQLite query import gives the large value limit only to queries whose functions all run in linear time, including those a table runs for them (computed columns, virtual tables, integrity checks), and shares it between the result columns.
 - NetCDF import skips variable-length array variables, and classic files have the same variable-count limit as NetCDF-4. A classic file whose variables fit within its own size is read whole; otherwise they share the NetCDF-4 read budget, and a negative declared size is refused.
-- MATLAB v5 import limits the total cell and struct entries in one file.
+- MATLAB v5 import limits the total cell and struct entries in one file, and no longer reads top-level variables it does not import (cells, text, sparse matrices, objects, struct arrays), which makes such files faster to import.
 - Excel import checks the size of every part that is read whole, and no longer loads external-link data.
 - Exported figure width and height are limited to 100 inches and RSM profile bins to 1,000,000. An automatic histogram bin rule makes at most 10,000 bins, on screen and in an export alike.
 - Long header lines in ORSO, refl1d, EMSA and Nanonis files are read in linear time.

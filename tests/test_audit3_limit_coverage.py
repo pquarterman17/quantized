@@ -160,6 +160,12 @@ def _array(cls: int, dims: tuple[int, int], name: bytes, rest: bytes) -> bytes:
     return _element(14, body + _element(1, name) + rest)
 
 
+def _held(member: bytes) -> bytes:
+    """``member`` inside a 1 x 1 struct, which the importer loads (so it is walked)."""
+    fields = _element(5, struct.pack("<i", 32)) + _element(1, b"f".ljust(32, b"\0"))
+    return _array(2, (1, 1), b"h", fields + member)
+
+
 def _mat(tmp_path: Path, *arrays: bytes) -> tuple[int, list[str]]:
     path = tmp_path / "m.mat"
     header = b"MATLAB 5.0".ljust(124, b" ") + struct.pack("<H", 0x0100) + b"IM"
@@ -172,14 +178,14 @@ def _mat(tmp_path: Path, *arrays: bytes) -> tuple[int, list[str]]:
 def test_fieldless_struct_entries_are_not_covered_by_the_name(tmp_path: Path) -> None:
     fields = _element(5, struct.pack("<i", 32)) + _element(1, b"")
     n = (1 << 20) + 200_000  # past the spare allowance alone, within it plus the name
-    kept, notes = _mat(tmp_path, _array(2, (1, n), b"s" * 400_000, fields))
+    kept, notes = _mat(tmp_path, _held(_array(2, (1, n), b"s" * 400_000, fields)))
     assert kept == 0 and "entries" in notes[0]
 
 
 def test_cell_and_struct_entries_are_capped_per_file(tmp_path: Path) -> None:
     empty = struct.pack("<II", 14, 0)
     n = 1_200_000
-    cell = _array(1, (1, n), b"c", empty * n)
+    cell = _held(_array(1, (1, n), b"c", empty * n))
     kept, notes = _mat(tmp_path, cell, cell)
     assert kept == len(cell)
     assert len(notes) == 1 and "cell and struct" in notes[0]
