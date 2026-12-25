@@ -100,3 +100,13 @@ describe("Advanced-tab fits honour the Fit range", () => {
     expect(vi.mocked(piecewiseFit).mock.calls[0]![0]).toMatchObject(sent);
   });
 });
+
+describe("Fixed breakpoints", () => {
+  it("a trailing comma is not a breakpoint at x = 0", async () => {
+    await openAdvanced();
+    fireEvent.change(await screen.findByRole("textbox", { name: "Fixed breakpoints" }), { target: { value: "3, " } });
+    fireEvent.click(screen.getByRole("button", { name: "Run model fit" }));
+    await waitFor(() => expect(useApp.getState().fitOverlay).not.toBeNull());
+    expect(vi.mocked(piecewiseFit).mock.calls[0]![0].fixed_breakpoints).toEqual([3]);
+  });
+});

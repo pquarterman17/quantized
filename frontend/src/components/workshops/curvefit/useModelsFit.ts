@@ -75,8 +75,8 @@ function breakCount(text: string): number {
 }
 
 function fixedList(text: string): number[] {
-  if (text.trim() === "") return [];
-  const v = text.split(",").map((t) => Number(t.trim()));
+  // An empty entry (a trailing comma) is nothing, not Number("") = a breakpoint at 0.
+  const v = text.split(",").map((t) => t.trim()).filter((t) => t !== "").map(Number);
   if (v.some((n) => !Number.isFinite(n))) throw new Refusal("fixed breakpoints must be numbers separated by commas");
   return v;
 }
