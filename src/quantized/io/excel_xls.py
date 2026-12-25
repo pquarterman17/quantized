@@ -15,6 +15,7 @@ import xlrd
 import xlrd.compdoc
 
 from quantized.datastruct import DataStruct
+from quantized.io._excel_grid import SheetTooLarge, charge_padding
 from quantized.io.excel import MAX_CELLS, import_grid
 
 __all__ = ["import_xls", "xls_sheet_titles"]
@@ -69,13 +70,16 @@ def import_xls(path: str | Path, *, sheet: int | str = 0) -> DataStruct:
         except (xlrd.XLRDError, IndexError) as exc:
             raise ValueError(f"{p.name}: no such sheet {sheet!r}") from exc
         if ws.nrows * max(ws.ncols, 1) > MAX_CELLS:
-            raise ValueError(f"{p.name}: sheet spans more than {MAX_CELLS} cells")
+            raise SheetTooLarge(f"{p.name}: sheet spans more than {MAX_CELLS} cells")
         grid: list[list[Any]] = []
+        filled = 0
         for r in range(ws.nrows):
             row = [_cell(book, c) for c in ws.row(r)]
             while row and row[-1] is None:
                 row.pop()
+            filled += len(row) - row.count(None)
             grid.append(row)
+        charge_padding(p.name, len(grid) * max(map(len, grid), default=0) - filled)
         return import_grid(p, str(ws.name), grid, parser_name="import_xls")
     except _UNREADABLE as exc:
         if isinstance(exc, ValueError):

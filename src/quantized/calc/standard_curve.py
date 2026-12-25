@@ -51,6 +51,8 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import curve_fit
 from scipy.stats import t as student_t
 
+from quantized.calc._polyfit_stable import centred_basis
+
 __all__ = ["STANDARD_MODELS", "standard_curve"]
 
 _Arr = NDArray[np.float64]
@@ -260,10 +262,24 @@ def standard_curve(
         raise ValueError("the standards must be finite numbers")
     if not all(math.isfinite(float(v)) for v in unknowns):
         raise ValueError("the unknown responses must be finite numbers")
-    popt, pcov, s2, dof = _fit(spec, model, xv, yv)
+    # Polynomial curves are fitted and inverted in u = (x - centre) / half, so
+    # offset x (years, timestamps) cannot cancel; results are mapped back to x.
+    centre, half, basis, uv = 0.0, 1.0, np.eye(spec.n_params), xv
+    if model != "4pl" and xv.size:
+        design, centre, half, basis = centred_basis(xv, spec.n_params - 1)
+        uv = design[:, 1]
+    popt, pcov, s2, dof = _fit(spec, model, uv, yv)
     tq = float(student_t.ppf(1.0 - (1.0 - confidence) / 2.0, dof))
     sst = float(((yv - yv.mean()) ** 2).sum())
     sse = s2 * dof
+    read = [
+        _unknown(spec, model, float(v), popt, pcov, s2, dof, uv, replicates, tq) for v in unknowns
+    ]
+    for row in read:  # u -> x
+        for key in ("x", "lower", "upper"):
+            row[key] = None if row[key] is None else centre + half * row[key]
+        row["se"] = None if row["se"] is None else half * row["se"]
+    popt, pcov = basis @ popt, basis @ pcov @ basis.T
     return {
         "model": model,
         "paramNames": list(spec.param_names),
@@ -276,8 +292,5 @@ def standard_curve(
         "xRange": [float(xv.min()), float(xv.max())],
         "tCrit": tq,
         "confidence": confidence,
-        "unknowns": [
-            _unknown(spec, model, float(v), popt, pcov, s2, dof, xv, replicates, tq)
-            for v in unknowns
-        ],
+        "unknowns": read,
     }

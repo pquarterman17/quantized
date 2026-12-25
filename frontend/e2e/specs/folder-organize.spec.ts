@@ -111,7 +111,6 @@ test.describe("Library folder organization @core", () => {
     // ── Reorder: drag Beta's grip handle onto Alpha's TOP edge band ───────
     // (dropZoneAt: top ~25% of the row height = "above" -> Beta becomes a
     // sibling positioned before Alpha).
-    const alphaHandle = page.locator(FOLDER_HEAD, { hasText: "Alpha" }).locator(".qzk-drag-handle");
     const betaHandle = page.locator(FOLDER_HEAD, { hasText: "Beta" }).locator(".qzk-drag-handle");
     await betaHandle.dragTo(page.locator(FOLDER_HEAD, { hasText: "Alpha" }), {
       targetPosition: { x: 40, y: 2 },

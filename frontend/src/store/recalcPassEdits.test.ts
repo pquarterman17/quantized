@@ -150,3 +150,87 @@ describe("a user edit made while a recalc pass runs", () => {
     expect(st().staleDatasets).toEqual([]);
   });
 });
+
+// Manual mode: the user's apply takes over from the pass's own. The dataset must not stay out of date after it succeeds.
+describe("a corrections apply that takes over from a recalc pass", () => {
+  const CORR = { signalChannels: [0], smoothEnabled: true, smoothMethod: "moving", smoothWindow: 2 };
+  const NEWER = { ...CORR, smoothWindow: 3 };
+
+  /** `src` (corrected) and its linked sheet L, both stale. Each corrections request is held until released. */
+  async function held() {
+    useApp.setState({ datasets: [SRC], recalcMode: "manual" });
+    const l = await createSignalWorksheetFromApp("src", recipe("src") as never);
+    if (!l) throw new Error("setup");
+    useApp.setState((x) => ({
+      datasets: x.datasets.map((d) => (d.id === "src" ? { ...d, raw: d.data, corrections: CORR } : d)),
+      staleDatasets: ["src", l],
+    }));
+    const requests: ((fail?: boolean) => void)[] = [];
+    let arrived!: () => void;
+    const nextRequest = () => new Promise<void>((r) => { arrived = r; });
+    vi.mocked(applyCorrections).mockImplementation(({ dataset }) => new Promise((resolve, reject) => {
+      requests.push((fail) => (fail ? reject(new Error("boom")) : resolve(structuredClone(dataset))));
+      arrived();
+    }));
+    return { l, requests, nextRequest };
+  }
+
+  async function passThenUser() {
+    const h = await held();
+    let sent = h.nextRequest();
+    const pass = st().recalcNow();
+    await sent;
+    sent = h.nextRequest();
+    const user = st().applyCorrections("src", NEWER);
+    await sent;
+    return { ...h, pass, user };
+  }
+
+  it("the newer apply finishing first clears the mark and leaves the dependant stale", async () => {
+    const { l, requests, pass, user } = await passThenUser();
+    requests[1]!();
+    expect(await user).toBe(true);
+    requests[0]!();
+    await pass;
+    expect(st().staleDatasets).toEqual([l]);
+  });
+
+  it("the pass's superseded request answering first: the mark goes when the newer apply succeeds", async () => {
+    const { l, requests, pass, user } = await passThenUser();
+    requests[0]!();
+    await pass;
+    expect(st().staleDatasets).toContain("src"); // not settled yet
+    requests[1]!();
+    await user;
+    expect(st().staleDatasets).toEqual([l]);
+  });
+
+  it("an apply already in flight, which the pass yields to, clears the mark too", async () => {
+    const { l, requests, nextRequest } = await held();
+    const sent = nextRequest();
+    const user = st().applyCorrections("src", NEWER);
+    await sent;
+    await st().recalcNow();
+    requests[0]!();
+    await user;
+    expect(st().staleDatasets).toEqual([l]);
+  });
+
+  it("a newer apply that fails keeps both marks", async () => {
+    const { l, requests, pass, user } = await passThenUser();
+    requests[1]!(true);
+    expect(await user).toBe(false);
+    requests[0]!();
+    await pass;
+    expect([...st().staleDatasets].sort()).toEqual([l, "src"].sort());
+  });
+
+  it("stays stale when its background is itself out of date", async () => {
+    useApp.setState({
+      datasets: [{ ...SRC, raw: SRC.data, corrections: CORR }, { id: "bgd", name: "Bg", data: data([1, 1, 1, 1]) }],
+      staleDatasets: ["src", "bgd"],
+    });
+    expect(await st().applyCorrections("src", NEWER, { datasetId: "bgd", interp: "linear" })).toBe(true);
+    expect(st().staleDatasets).toContain("src");
+  });
+});

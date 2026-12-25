@@ -29,6 +29,7 @@ from pydantic import BaseModel
 
 from quantized.calc.cif_symmetry import full_cell_atoms
 from quantized.calc.phase_match import MAX_STRUCTURE_ATOMS
+from quantized.data_roots import is_refused_network_path
 from quantized.desktop_consent import consented_path
 from quantized.io.registry import import_structure, is_structure_file
 from quantized.routes._errors import CALC_ERRORS_IO
@@ -137,6 +138,11 @@ async def upload_structure(file: UploadFile) -> dict[str, Any]:
 @router.post("/import", response_model=CrystalStructure)
 def import_structure_path(req: StructurePathRequest) -> dict[str, Any]:
     """Parse a server-visible ``.cif`` path (the desktop shell's native pick)."""
+    if is_refused_network_path(req.path):  # lexical, before realpath touches it
+        raise HTTPException(
+            status_code=403,
+            detail="path is outside the allowed roots (set QZ_DATA_ROOTS to widen)",
+        )
     try:
         resolved = os.path.realpath(req.path)
     except (OSError, ValueError, ArithmeticError) as exc:

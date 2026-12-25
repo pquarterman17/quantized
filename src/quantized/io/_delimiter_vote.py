@@ -76,6 +76,7 @@ SECTION_MARKER_RE = re.compile(r"^\[[A-Za-z][A-Za-z0-9 _.\-]*\]$")
 
 # A data-section heading: "[DATA]", "[Data]", "[Data Table]", "[Measurement
 # Data]". Other headings ("[Header]", "[Settings]") are not where a table starts.
+_MAX_HEADING = 256  # a section heading is short; the pattern is not linear
 _DATA_HEADING_RE = re.compile(r"^\[\s*(?:[A-Za-z ]*\s)?data(?:\s[A-Za-z ]*)?\s*\]$", re.I)
 
 
@@ -87,7 +88,9 @@ def is_section_marker(line: str) -> bool:
 def is_data_heading(line: str) -> bool:
     """Whether ``line`` is a lone data-section heading such as ``[DATA]``."""
     stripped = line.strip()
-    return is_section_marker(stripped) and bool(_DATA_HEADING_RE.match(stripped))
+    if len(stripped) > _MAX_HEADING or not is_section_marker(stripped):
+        return False
+    return bool(_DATA_HEADING_RE.match(stripped))
 
 
 def data_section_start(lines: Sequence[str]) -> int:
