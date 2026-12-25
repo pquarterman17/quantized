@@ -45,7 +45,7 @@ describe("every place that decides whether x is Q", () => {
   });
   it.each(NM)("the reflectivity FFT sends Q and its range in 1/Å for %j", (u) => {
     const body = reflectivityFftBody(data(u, "Q"), 0, {
-      isNeutron: true, wavelength: 1.54, xMin: 1, xMax: 2, windowFn: "hann", preprocess: "none",
+      isNeutron: true, wavelength: 1.54, xMin: 1, xMax: 2, windowFn: "hann", preprocess: "logR",
       maxThicknessNm: 100, peakProminence: 0.1, criticalQ: "off",
     } as Parameters<typeof reflectivityFftBody>[2]);
     expect(body.x).toEqual([0.1, 0.2]);
