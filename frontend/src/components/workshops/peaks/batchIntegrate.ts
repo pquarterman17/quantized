@@ -18,6 +18,7 @@
 // field, every source and every skipped one — is `metadata.peakIntegrateBatch`,
 // the same shape of record the Peak analyzer batch keeps in `peakBatch`.
 
+import { xUnitOf } from "../../../lib/errorRoles";
 import { directionField, type PeakDirection } from "../../../lib/peakDirection";
 import { bindChannels, bindX } from "../../../lib/channelBind";
 import type { MatchBy } from "../../../lib/columnMatch";
@@ -98,6 +99,16 @@ export function seriesXKey(ds: Dataset, ch: IntegrateChannels, matchBy: MatchBy 
   const data = analysisData(ds);
   const b = data ? bindX(data, ds.id, ch, matchBy) : null;
   return !b || "refusal" in b || b.xi === null ? undefined : b.xi;
+}
+
+/** The units of the columns `seriesFor` reads in `ds` ("" when unrecorded). */
+export function seriesUnits(ds: Dataset, ch: IntegrateChannels, matchBy: MatchBy = "name"): { x: string; y: string } {
+  const xi = seriesXKey(ds, ch, matchBy);
+  const yi = seriesYKey(ds, ch, matchBy);
+  return {
+    x: xi === null ? xUnitOf(ds.data.metadata) : xi === undefined ? "" : (ds.data.units[xi] ?? ""),
+    y: yi === null ? "" : (ds.data.units[yi] ?? ""),
+  };
 }
 
 /** True when every x array is the same grid, point for point. */
@@ -245,11 +256,19 @@ export interface TrendProvenance {
   baseline: string;
   aligned: boolean;
   channels: { x: string | null; y: string };
+  /** The integrated columns' units (all sources are matched on them). */
+  units?: { x: string; y: string };
   /** How other sheets were bound to the channels ("name" by default, or "position"). */
   matchBy?: MatchBy;
   /** The Peaks panel's "Peaks point" the batch ran under; each source's own direction is in `sources`. */
   point?: "auto" | "up" | "down";
   ranAt: string;
+}
+
+/** Units of one window's Area / Centroid / FWHM columns. */
+function windowUnits(u: TrendProvenance["units"]): string[] {
+  const x = u?.x ?? "", y = u?.y ?? "";
+  return [x && y ? `${y}·${x}` : "", x, x];
 }
 
 /** The trend as a library DataStruct: one row per integrated dataset, x the
@@ -296,7 +315,7 @@ export function trendStruct(
       time: points.map((p) => p.x),
       values: points.map((p) => p.cells),
       labels,
-      units: labels.map(() => ""),
+      units: windows.flatMap(() => windowUnits(prov.units)),
       metadata: {
         source: "peak-batch-integrate",
         x_column_name: field ? pathLabel(field) : "Dataset #",

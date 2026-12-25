@@ -104,7 +104,8 @@ export interface WindowsSlice {
   // null -> 1 -> 2 -> 3 -> null (the `nextLinkGroup` pure cycle). Same-group
   // windows share a uPlot cursor-sync + x-range sync (`lib/windowsync.ts`).
   // A no-op for an unknown id, mirroring `setWindowBg`.
-  cycleWindowLinkGroup: (id: string) => void;
+  /** `to`: that group (null = off) instead of the next one. */
+  cycleWindowLinkGroup: (id: string, to?: number | null) => void;
   // Item 14's pin toggle — see `PlotWindow.pinned`'s doc in lib/plotview.ts
   // for the semantics (passive rebinds retarget; explicit drops still land).
   // A no-op for an unknown id.

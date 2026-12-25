@@ -30,7 +30,7 @@ describe("useBaseline on a secondary-X Y", () => {
     await act(async () => {
       await result.current.compute();
     });
-    expect(baselineEstimate).toHaveBeenCalledWith({ x: T2, y: R2, method: "snip" });
+    expect(baselineEstimate).toHaveBeenCalledWith({ x: T2, y: R2, method: "snip", max_window_deg: 2 });
     expect(result.current.binding).toMatchObject({ xKey: 1, xLabel: "T2", yKey: 2 });
   });
 });

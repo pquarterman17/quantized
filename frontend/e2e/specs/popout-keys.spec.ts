@@ -3,6 +3,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { pickLayout, popOut } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -23,10 +24,10 @@ test("the Data window out: arrow keys move, a long sheet scrolls to its rows, an
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("Raman_Si_graphite.txt")); // 2000 rows
   await waitForDatasetCount(page, 1);
-  await page.locator(".qzk-wl-toolbar").getByRole("button", { name: "Data", exact: true }).click();
+  await pickLayout(page, "Data window");
   const win = page.locator('[data-wl-window="data"]');
   await expect(win.locator('[role="grid"]')).toBeVisible();
-  const [popup] = await Promise.all([context.waitForEvent("page"), win.getByRole("button", { name: /to its own window/ }).click()]);
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
   watch(popup, errors);
   const grid = popup.locator('[role="grid"]');
   await expect(grid).toBeVisible();
@@ -63,8 +64,8 @@ test("a plot window out: a click selects the curve and a double click opens Plot
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
   await waitForDatasetCount(page, 1);
   await importToastGone(); // while it is up, the new window's plot is 44 px shorter than it will be
-  const out = page.locator(".qzk-wl-frame", { has: page.locator(".u-over") }).getByRole("button", { name: /to its own window/ }).first();
-  const [popup] = await Promise.all([context.waitForEvent("page"), out.click()]);
+  const frame = page.locator(".qzk-wl-frame", { has: page.locator(".u-over") }).first();
+  const [popup] = await Promise.all([context.waitForEvent("page"), popOut(frame)]);
   watch(popup, errors);
   const over = popup.locator(".u-over").first();
   await expect(over).toBeVisible();

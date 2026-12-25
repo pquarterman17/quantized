@@ -79,6 +79,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Figures made from an Origin `.opju` graph that has two Y scales in one layer: the curves of the second scale were drawn against the first, so values read off that axis were wrong.
 - Combine scans: the footprint correction on Q data in nm⁻¹ used the wrong incidence angle (about 10 times too large), leaving low-Q points under-corrected. Combine such scans again. A Q axis in any unit other than Å⁻¹ or nm⁻¹ is now refused rather than read as Å⁻¹.
 - DREAM magnetisation-angle bands of a layer tilted far from the guide field, antiparallel included (in a model with another tilted layer), could be far too wide or centred near 0°. The parameter table, whose numbers are unchanged, now warns when an angle's draws wrap past ±180°.
+- The Baseline window's SNIP "Window" value was never sent to the calculation, which always used 2 (in X units). Recheck any SNIP baseline where you had typed another value. Saved Baseline presets and last-used settings with a SNIP window other than 2 now use that window, so they give a different baseline than before.
+- The FFT filter with the flat-top window returned wrong values (by several times the signal); it is now refused.
+- The FFT filter with the Hann or Blackman window pulled roughly the first and last 3 to 5 % of rows towards the mean or trend. Recheck those rows; they are now left blank.
+- The plot's FFT gadget could report shifted frequencies or reduced amplitudes on unevenly spaced X. Small jitter and rounded X are now transformed on an even grid with the mean step; a gap or larger unevenness is refused.
+- A spectrogram added after changing the signal range held the previous rows while recording the new range.
 - `qz run` and exported scripts reused the counting time of the recording file for a √Y error column. Recheck error bars (and anything weighted by them) made from files counted for a different time.
 - `qz run` and exported scripts did not try the app's fallback start after a poor automatic guess, so they could land on different fit parameters. Re-run headless fits that used automatic starts.
 - Unticking a model's default Hold was not saved or sent, so the parameter was still held. Re-run fits where you freed one.
@@ -113,6 +118,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **One Delete, with Undo.** Deleting one item or many from the Library moves it to the Trash with no confirmation (unless "Confirm before deleting" is on), and a Trash row in the Library restores it to where it was. "Remove all" is now "Delete all" and its items go to the Trash too. The Trash belongs to the open project and is emptied when you close it.
 - The Trash keeps the last 200 deletes (for up to 7 days and 128 MiB), drops a whole delete at once, and says when items leave it.
 - Drag the legend from anywhere on it, including its rows, to move it; drag a row onto another to reorder. A row dropped on an axis edge still re-plots its curve: the lit edge says which axis, and the status line says what the drop did. From the keyboard the legend is one tab stop: arrows walk the rows, Space shows or hides the curve, Enter renames it (it used to show or hide it), Ctrl+Up/Down reorders (the reorder buttons are no longer tab stops) and Shift+arrows move the legend. A graph without a title offers "Add title".
+- **One Action bar for every window.** The tools for the graph, worksheet or map you are working on now sit in one fixed row under the menu bar, with Undo, Copy, Export and Layout always in reach (docked window layout), so graphs are taller and no longer jump when you switch windows. Window title bars have one menu for docking, floating and tiling, and double-click maximizes. The status bar shows the cursor position and an Undo link for your last edit.
+- The Grayed excluded rows toggle moved from the status bar to View > Appearance, in the classic layout too.
+- Smart auto-scale moved from the plot toolbar to the Plot menu and the command palette (docked window layout).
+- Double-clicking a floating graph's title now maximizes it; Rename is in the window's menu.
+- The Measure and Select tools sit in two Action bar menus, Snapshot and Inset in the Layout menu, Save as PNG under Export and Copy data under Copy.
+- Escape with no tool armed returns a Stacked, Polar or Statistics graph to Overlay, with an Undo notice. Facet grids, axis breaks and multi-panel pages are left as they are.
 - In `quantized.api.apply_corrections` and `POST /api/corrections/apply`, a mass or volume normalisation now converts only moment columns (emu or A·m² units, or a blank unit under a Moment/Magnetization label), no longer temperature, field or other columns. Pass `momentColumns: "all"` for the old behaviour. Corrections sent by the app and every `qz run` recipe keep the old every-column rule unless the step sets `momentColumns`.
 - The ECS fit model now says that, with Origin's definition, the peak area is A(1 + a4/4) rather than A.
 - A `.csv` with no number, date or time in any cell (prose, junk, a list of words) is refused instead of imported as categories. Numbers written with units or symbols keep the file, and the same words in a `.txt` still open.
@@ -223,6 +234,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The reflectivity workspace's angle plot draws the best-fit angle beside its DREAM band, not 360° away from it.
 - Pausing in the middle of a drag on a reflectometry plot, layer strip or slider no longer splits it into two Undo steps.
 - The data-cursor readout no longer disappears when the plot is redrawn under a resting pointer (after a window resize, for example). Plots in the tool windows, such as the reflectometry workspace, keep their crosshair too.
+- Modified-polynomial baseline: a "Fit against X" option (off by default) for unevenly spaced X.
+- SNIP now refuses a trace with negative values and none above zero instead of returning a baseline equal to the data.
+- Spectroscopy extras, FFT gadget and batch peak-trend worksheets now carry their units; the baseline fields name their units (SNIP window in X units, rolling-ball radius in points).
 - Stepwise regression that keeps no predictor showed no result; it now shows the intercept-only model.
 - A missing sample mass or volume in an `emu/g`, `emu/cm³` or `kA/m` conversion is refused by `quantized.api.apply_corrections` and `POST /api/corrections/apply`, and reported as a warning by `qz run`, instead of silently doing nothing.
 - The Import Wizard's guess for a large file with a text column no longer takes many seconds.
