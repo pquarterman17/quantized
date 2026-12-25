@@ -2,7 +2,7 @@
 // searches, with "Full help" for the rest. Non-modal; Escape or a click outside
 // closes it. Lazy.
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { buildAppActions } from "../../appCommands";
 import { useEscapeSurface } from "../../lib/escapeStack";
@@ -27,6 +27,16 @@ export default function HelpPopover({ anchor, topic, onClose }: { anchor: HTMLEl
   const back = () => {
     onClose();
     anchor.focus();
+  };
+
+  // Not modal, and mounted at the end of the page: Tab off either end closes it and goes back to the "?".
+  const leaveByTab = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "Tab") return;
+    const stops = e.currentTarget.querySelectorAll("button");
+    const edge = e.shiftKey ? e.target === e.currentTarget || e.target === stops[0] : e.target === stops[stops.length - 1];
+    if (!edge) return;
+    e.preventDefault();
+    back();
   };
 
   // Below the control and ending at its right edge; above it when there is no room, never off screen.
@@ -57,7 +67,7 @@ export default function HelpPopover({ anchor, topic, onClose }: { anchor: HTMLEl
   });
 
   return (
-    <div ref={ref} className="qzk-help-pop" role="dialog" aria-label={`Help: ${topic}`} tabIndex={-1} style={at}>
+    <div ref={ref} className="qzk-help-pop" role="dialog" aria-label={`Help: ${topic}`} tabIndex={-1} style={at} onKeyDown={leaveByTab}>
       {found.length === 0 && <div className="qzk-help-detail">No short topic for this. Open the full help to search.</div>}
       {found.map((t) => (
         <div key={t.key}>
@@ -66,7 +76,8 @@ export default function HelpPopover({ anchor, topic, onClose }: { anchor: HTMLEl
         </div>
       ))}
       <div className="qz-btn-row">
-        <Button onClick={() => { onClose(); openHelpTopic(topic); }}>Full help</Button>
+        {/* Focus goes to the "?" first: closing Help then returns there, not to this removed button. */}
+        <Button onClick={() => { back(); openHelpTopic(topic); }}>Full help</Button>
         <Button onClick={back}>Close</Button>
       </div>
     </div>

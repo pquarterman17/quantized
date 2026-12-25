@@ -8,13 +8,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
-- **More keyboard shortcuts.** F1 Help, Ctrl+E Export figure, Ctrl+Shift+E export the worksheet's data, Ctrl+D duplicate the selected dataset, Ctrl+A select every dataset, Ctrl+F find (in the worksheet you are in, otherwise in the whole project), Ctrl+Shift+F find in project, Ctrl+Shift+C Copy as…, and in the desktop app Ctrl+N New project (it asks first, and Undo brings everything back). They do nothing while you type in a box or a cell.
-- **Changed: Ctrl+O is now "Open…" and Ctrl+I is "Import data…".** Open… (was "Open project…") takes a project or data files. Ctrl+N in the desktop app used to make a new workbook; that is now File > New > Workbook.
+- **More keyboard shortcuts.** F1 Help, Ctrl+E Export figure, Ctrl+Shift+E export the worksheet's data, Ctrl+D duplicate the selected dataset, Ctrl+A select every dataset, Ctrl+F find (in the worksheet you are in, otherwise in the whole project), Ctrl+Shift+F find in project, Ctrl+Shift+C Copy as…, and in the desktop app Ctrl+N New project (it asks first, and Undo brings everything back). They do nothing while you type in a box or a cell. The browser's own help tab (F1) and Open File window (Ctrl+O) no longer appear over the app.
 - The keyboard shortcut sheet (press ?) can be searched by key or by action.
-- The "?" on a tool or panel opens a short explanation beside it, with "Full help" for the rest; Escape closes it.
+- The "?" on a tool or panel opens a short explanation beside it, with "Full help" for the rest; Escape closes it, and so does Tab past its last button.
 
 ### Changed
 
+- **Ctrl+O is now "Open…" and Ctrl+I is "Import data…".** Open… (was "Open project…") takes a project or data files. Ctrl+N in the desktop app used to make a new workbook; that is now File > New > Workbook.
 - The legend menu's "Static (Origin) legend" is now called "Leave out hidden curves"; it works as before. Shapes are called "rectangle" instead of "rect" in menus, the Format panel and Figure Builder.
 
 ### Fixed

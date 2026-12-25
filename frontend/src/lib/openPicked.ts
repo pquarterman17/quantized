@@ -10,6 +10,6 @@ export function openPicked(s: StoreGet, files: File[], openProject: (file: File)
     if (files.length) void s().importFiles(files);
     return;
   }
-  if (files.length > 1) s().setStatus(`Opened ${project.name} only: import the other files afterwards`, "warn");
+  if (files.length > 1) s().setStatus(`Opening ${project.name} only: import the other files afterwards`, "warn");
   openProject(project);
 }

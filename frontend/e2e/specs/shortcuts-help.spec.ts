@@ -91,4 +91,13 @@ test("the shortcut sheet searches, and a tool's ? opens beside it @core", async 
   await page.keyboard.press("Escape");
   await expect(pop).toBeHidden();
   await expect(help).toBeFocused();
+
+  // Full help, then Escape: focus is back on the "?" (not lost with the popover's button).
+  await help.click();
+  await pop.getByRole("button", { name: "Full help" }).click();
+  await expect(page.getByRole("dialog", { name: /^Help$/ })).toBeVisible();
+  await expect(pop).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: /^Help$/ })).toBeHidden();
+  await expect(help).toBeFocused();
 });

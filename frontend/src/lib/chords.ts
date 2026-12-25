@@ -32,16 +32,16 @@ export function claimChord(e: KeyboardEvent): string | null {
   if (!id || e.defaultPrevented) return null;
   const t = e.target as HTMLElement;
   if (isEditingTarget(t)) {
-    if (id === "open-workspace") e.preventDefault(); // never the browser's own Open File
+    if (id === "open-workspace" || id === "help") e.preventDefault(); // never the browser's own Open File or help tab
     return null;
   }
   // A browser keeps Ctrl+N for itself; only the installed app has it.
   if (id === "new-project" && !hasDesktopShell()) return null;
   // Select all belongs to the focused surface: the Library, or nothing in particular.
   if (id === "select-all-datasets" && t !== t.ownerDocument?.body && !t.closest?.(".qzk-library")) return null;
-  // A tool window or a grid keeps its own selection; do not act behind it.
-  if (id === "copy-as" && t.closest?.("[role=grid]")) return null;
-  e.preventDefault(); // held keys too: no browser bookmark / search box on auto-repeat
-  if (e.repeat || (id === "duplicate" && t.closest?.("[data-tool-window]"))) return null;
+  e.preventDefault(); // held keys too: no browser bookmark / search box / inspector on auto-repeat
+  // A grid or a tool window keeps its own selection; do not act behind it.
+  const keeps = id === "copy-as" ? "[role=grid]" : id === "duplicate" && "[data-tool-window]";
+  if (e.repeat || (keeps && t.closest?.(keeps))) return null;
   return id;
 }

@@ -52,6 +52,51 @@ describe("HelpPopover", () => {
     expect(useHelp.getState()).toMatchObject({ open: true, query: "Curve fit" });
   });
 
+  it("Full help hands focus to the ? first, so closing Help returns there", async () => {
+    const b = anchor();
+    await act(async () => {
+      helpBeside(b, "Curve fit");
+    });
+    const full = await screen.findByRole("button", { name: "Full help" });
+    full.focus();
+    let focused: Element | null = null;
+    const stop = useHelp.subscribe((h) => {
+      if (h.open) focused ??= document.activeElement;
+    });
+    await act(async () => {
+      fireEvent.click(full);
+    });
+    stop();
+    expect(focused).toBe(b);
+  });
+
+  it("Tab past the last button closes it and goes back to the ? button", async () => {
+    const b = anchor();
+    await act(async () => {
+      helpBeside(b, "Curve fit");
+    });
+    const close = await screen.findByRole("button", { name: "Close" });
+    close.focus();
+    await act(async () => {
+      expect(fireEvent.keyDown(close, { key: "Tab" })).toBe(false);
+    });
+    await expect.poll(() => screen.queryByRole("dialog")).toBeNull();
+    expect(b).toHaveFocus();
+  });
+
+  it("Shift+Tab from the top closes it and goes back to the ? button", async () => {
+    const b = anchor();
+    await act(async () => {
+      helpBeside(b, "Curve fit");
+    });
+    const box = await screen.findByRole("dialog");
+    await act(async () => {
+      expect(fireEvent.keyDown(box, { key: "Tab", shiftKey: true })).toBe(false);
+    });
+    await expect.poll(() => screen.queryByRole("dialog")).toBeNull();
+    expect(b).toHaveFocus();
+  });
+
   it("a click outside closes it", async () => {
     await act(async () => {
       helpBeside(anchor(), "Curve fit");

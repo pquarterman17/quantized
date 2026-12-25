@@ -82,8 +82,8 @@ describe("a chord is left alone", () => {
         const e = new KeyboardEvent("keydown", { key: key.replace("+", ""), ctrlKey: key !== "F1", shiftKey: key.startsWith("+"), cancelable: true });
         Object.defineProperty(e, "target", { value: field });
         expect(claimChord(e), `${key} in ${tag}`).toBeNull();
-        // Only Open is still swallowed: the browser's own file window must not appear.
-        expect(e.defaultPrevented, `${key} in ${tag}`).toBe(id === "open-workspace");
+        // Open and F1 are still swallowed: the browser's own file window or help tab must not appear.
+        expect(e.defaultPrevented, `${key} in ${tag}`).toBe(id === "open-workspace" || key === "F1");
       }
     }
   });
@@ -114,6 +114,15 @@ describe("a chord is left alone", () => {
     const library = add("div");
     library.className = "qzk-library";
     expect(press("a", add("button", library))).toBe(true);
+  });
+
+  it("Ctrl+Shift+C in a worksheet grid opens nothing, and not the browser's inspector either", async () => {
+    mount();
+    const grid = add("div");
+    grid.setAttribute("role", "grid");
+    expect(press("C", add("div", grid), { shiftKey: true })).toBe(true);
+    await vi.dynamicImportSettled();
+    expect(document.querySelector("[role=menu]")).toBeNull();
   });
 
   it("Ctrl+D does not duplicate from inside a tool window", () => {

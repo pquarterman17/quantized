@@ -713,6 +713,13 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 
 ## Completed
 
+- 2026-12-25 **Step 6.6** (branch `claude/reviewed-redesign-shortcuts-help`, reviewed): F1, Ctrl+O/I/N/E/Shift+E/D/A/F/
+  Shift+F/Shift+C from one table (`lib/chords.ts`) that also generates the sheet rows; searchable shortcut sheet; "?"
+  popovers. Decisions: Ctrl+Shift+E is Export worksheet (the step's "Export data…"), not "Export figure again as PDF";
+  Ctrl+N is New project (Delete all's confirm and undo under its own words) until step 3.4 builds Close project; Ctrl+A
+  selects datasets only from the Library or the empty page; only Ctrl+N is hidden in a browser tab. The journey passes in
+  Chromium, Firefox and WebKit under Playwright. Left: real pywebview, Tauri and macOS windows; per-parameter "typical
+  values" in the popovers.
 - 2026-12-24 **Steps 1.2, 2.1, 2.2** (PR #2037): submenus survive a diagonal move, menu-bar keyboard mechanics,
   a second click on a title closes it, check and radio rows replace Toggle and Cycle rows, rows that cannot act
   are disabled with a reason, row caps replace the pixel-height guard. Not exercised: a pop-out window.
