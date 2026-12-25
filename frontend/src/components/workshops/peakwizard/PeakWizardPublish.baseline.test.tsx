@@ -69,7 +69,7 @@ describe("Peak analyzer — publish with a baseline", () => {
     fireEvent.click(screen.getByText("Fit & review", { selector: ".qzk-wizard-step" }));
     await screen.findByLabelText("fit metrics");
     const runs = alsMock.mock.calls.length;
-    fireEvent.click(screen.getByRole("button", { name: "Publish to peak table" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save to peak table" }));
     await screen.findByText(/published 2 peaks with their errors/);
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.getByLabelText("fit metrics")).toBeInTheDocument();

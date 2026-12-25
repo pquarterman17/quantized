@@ -47,7 +47,7 @@ beforeEach(() => {
 describe("Curve Fit — undo", () => {
   it("Undo right after a fit removes the fit and keeps the worksheet; Redo brings it back", async () => {
     render(<CurveFitPanel />);
-    fireEvent.click(await screen.findByRole("button", { name: "Fit" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^(Fit|Refit)$/ }));
     await screen.findByText("0.98000");
     expect(useApp.getState().history.map((h) => h.label)).toEqual(["fit Linear to run.dat"]);
     act(() => useApp.getState().undo());
@@ -60,7 +60,7 @@ describe("Curve Fit — undo", () => {
   // The plot and the panel must agree: Undo took the curve away but the panel kept the old R² and parameters.
   it("Undo clears the panel's result with the curve, and Redo brings the result back", async () => {
     render(<CurveFitPanel />);
-    fireEvent.click(await screen.findByRole("button", { name: "Fit" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^(Fit|Refit)$/ }));
     await screen.findByText("0.98000");
     expect(useApp.getState().fitOverlay).not.toBeNull();
     act(() => useApp.getState().undo());
@@ -75,13 +75,13 @@ describe("Curve Fit — undo", () => {
 
   it("Undo of a second fit clears the panel's result rather than keeping the replaced fit's numbers", async () => {
     render(<CurveFitPanel />);
-    fireEvent.click(await screen.findByRole("button", { name: "Fit" }));
+    fireEvent.click(await screen.findByRole("button", { name: /^(Fit|Refit)$/ }));
     await screen.findByText("0.98000");
     vi.mocked(fitModel).mockResolvedValue({
       params: [2.5, 0.5], errors: [0.1, 0.2], R2: 0.91, RMSE: 0.5, chiSqRed: 0.3, nPoints: 5, nFree: 2,
       yFit: [0.5, 3, 5.5, 8, 10.5], residuals: [0, 0, 0, 0, 0],
     });
-    fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+    fireEvent.click(screen.getByRole("button", { name: /^(Fit|Refit)$/ }));
     await screen.findByText("0.91000");
     act(() => useApp.getState().undo());
     await waitFor(() => expect(screen.queryByText("0.91000")).toBeNull());
