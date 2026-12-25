@@ -121,3 +121,36 @@ def test_corpus_page_with_a_two_minor_tick_layer_has_both_layers() -> None:
     page = [f for f in figs if f["name"] == "RawAndFit"]
     assert [f["layer"] for f in page] == [1, 2]
     assert all(len(f["curves"]) == 2 and "layers_not_read" not in f for f in page)
+
+
+def _figures(name: str) -> list[dict[str, object]]:
+    root = origin_corpus_dir()
+    path = next((p for p in root.rglob(name) if has_project(p)), None) if root else None
+    if path is None:
+        pytest.skip("Origin corpus not available")
+    return extract_figures_opju(path.read_bytes(), row_windows=True)
+
+
+@pytest.mark.realdata
+def test_corpus_bars_of_a_group_are_drawn_in_one_line_colour_that_is_not_the_edge() -> None:
+    """F-1674: three graphs, whose first layer is one group; Origin draws it in one colour."""
+    groups = [f["curves"] for f in _figures("cleaned_data.opju") if f["layer"] == 1]
+    wide = [c for c in groups if len(c) > 40 and all(k.get("markerEdge") for k in c)]
+    assert len(wide) == 3
+    for curves in wide:
+        assert len({c["color"] for c in curves}) == 1
+        assert all(c["color"] != c["markerEdge"] for c in curves)
+
+
+@pytest.mark.realdata
+def test_corpus_text_only_layer_draws_no_dots_and_is_named() -> None:
+    """F-1675: the page builder's layer of labels, and no plot beside it is left out for it."""
+    figs = _figures("origin_scientific_colors.opju")
+    text = [f for f in figs if any(o["reason"] == "only_text_labels" for o in _omitted(f))]
+    assert len(text) == 2
+    for f in text:
+        assert not f["curves"] and {o["reason"] for o in _omitted(f)} == {"only_text_labels"}
+
+
+def _omitted(figure: dict[str, object]) -> list[dict[str, str]]:
+    return figure.get("curve_sheet_omitted") or []  # type: ignore[return-value]

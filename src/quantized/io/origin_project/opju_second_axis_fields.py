@@ -35,7 +35,8 @@ _BY_TREATMENT: dict[str, str] = {
         x_scale_type axis_sides tick_sides tick_marks tick_labels_hidden element_scale source_hint
         saved_preview second_y_pair
         fidelity layer_stacked stack_percent xy_text_bars xy_column_bars
-        bars_beneath_lines show_legend row_range layers_joined""",
+        bars_beneath_lines show_legend row_range layers_joined
+        x_title_curve""",
     SCALE: "y_from y_to y_step y_log",
     TITLE: """y_title y2_title y_title_hidden y2_title_hidden y_title_auto y2_title_auto""",
     PRIMARY_Y: "minor_ticks tick_decimals tick_number_format tick_names",
