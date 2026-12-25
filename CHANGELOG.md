@@ -87,6 +87,17 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The FFT filter with the Hann or Blackman window pulled roughly the first and last 3 to 5 % of rows towards the mean or trend. Recheck those rows; they are now left blank.
 - The plot's FFT gadget could report shifted frequencies or reduced amplitudes on unevenly spaced X. Small jitter and rounded X are now transformed on an even grid with the mean step; a gap or larger unevenness is refused.
 - A spectrogram added after changing the signal range held the previous rows while recording the new range.
+- **Region stats, Integrate and FWHM on plots of more than 10,000 points** read a thinned copy of the data. They now use every point, on linear and log axes (a 100,000-point exponential: mean 2.42 was really 0.997, area 242.9 was 99.7).
+- Integrate, FWHM and region statistics on waterfall or offset curves report the data's values, not the shifted ones (decade ×10^n offsets too), and the FWHM marker stays on the measured curve after a rename.
+- Append and Dataset math leave out excluded and filtered rows (a step recorded in a pipeline before this replays with every row, as recorded).
+- Remove duplicates no longer drops rows that differ only in a text column or an imaginary part; Append by name keeps imaginary parts, text, masks and notes with the right column; Fill right no longer writes category codes as numbers.
+- Derivative and integral units of `a/b` and `a*b` columns (such as `emu/g`) are now correct; units with brackets are unchanged.
+- Derivative and log-log derivative with repeated X values (also log-spaced ones, and a sweep turning on a repeated X), and reference-background subtraction with descending X, gave wrong values. Clearly different X values, such as a short run plus one distant point, are no longer averaged together as repeats. Nor are scans made of a few narrow windows of about 20 points or fewer, whose slopes could be 50% off.
+- Torr and psi conversion factors now match the NIST definitions (101325/760 Pa and 6894.757293 Pa).
+- Savitzky-Golay smoothing with wide windows or high orders returned wrong values.
+- A histogram bin width that divides the range exactly could drop the maximum, add an empty bin or refuse the histogram.
+- Formulas: `between()` with infinite bounds returns 1/0; a long name no longer replaces a `let()` name or fit parameter; `str(v, "%d")` rounds negative ties away from zero; a distribution that does not converge is blank instead of wrong; gamma, chi-square and Poisson CDFs and the gamma/chi-square inverses stay accurate at huge shapes; an edit that makes a column complex blanks all of it; Recalculate follows cell formulas that read other worksheets; exported scripts compute `gcd`/`lcm` correctly for huge numbers.
+- Export: Excel keeps full precision and date columns with blanks, CSV/TSV keep microseconds, and consolidated CSV no longer merges close timestamps.
 - `qz run` and exported scripts reused the counting time of the recording file for a √Y error column. Recheck error bars (and anything weighted by them) made from files counted for a different time.
 - `qz run` and exported scripts did not try the app's fallback start after a poor automatic guess, so they could land on different fit parameters. Re-run headless fits that used automatic starts.
 - Unticking a model's default Hold was not saved or sent, so the parameter was still held. Re-run fits where you freed one.
@@ -257,6 +268,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - A log or reciprocal X axis whose data reach zero or below no longer leaves the plot blank.
 - An export of a log X plot whose data reach zero or below now takes the plot's Y range, also with X and Y exchanged.
 - A fill under a curve no longer disappears from the plot when a fill between curves uses the same curve.
+- Set Column Values preview matches Apply, and a cell formula such as `log10 (A1)` evaluates.
+- CSV/TSV re-import keeps rows and headers starting with `#` or `%` and blank TSV rows; a one-column sheet without a comment now has one `Name (unit)` header row (CSV, XLSX), so ordinary names and units survive re-import, and one-column Excel sheets with at least three values import, reading a unit row as the unit. Excel import now reads a date column with blank cells as a date channel, listed after the other channels so their positions do not change.
+- Excel import names the sparse columns it leaves out; file conversion keeps text columns.
+- Append warns when category names are lost or a dataset contributes no rows; stack, unstack and join keep the X axis name and unit (pipelines recorded earlier replay as before, also across the new spelling of derived units).
+- Unknown interpolation method names are refused instead of silently running another method.
+- Region statistics no longer freeze the drag on long records (they are computed on release above 20,000 rows), and dragging an Integrate region stays responsive there.
 - Stepwise regression that keeps no predictor showed no result; it now shows the intercept-only model.
 - A missing sample mass or volume in an `emu/g`, `emu/cm³` or `kA/m` conversion is refused by `quantized.api.apply_corrections` and `POST /api/corrections/apply`, and reported as a warning by `qz run`, instead of silently doing nothing.
 - The Import Wizard's guess for a large file with a text column no longer takes many seconds.

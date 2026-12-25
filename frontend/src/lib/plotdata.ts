@@ -47,6 +47,7 @@ export interface PlotSeriesSpec {
    *  it never names the Y axis (lib/sharedAxisTitle.ts's `drawnOnAxis`). */
   overlay?: boolean;
   of?: number; // an analysis overlay follows this channel's Y axis (OverlayBinding.yKey; lib/overlayAxis.ts)
+  decades?: number; // drawn at y·10^decades (lib/logOffset.ts); the measuring tools take it back off
   dense?: { of: DenseFit; edge: number }; // also on a dense grid (lib/fitDense.ts); `edge` -1 = the curve, k = the overlay's k-th band entry
   fit?: boolean; preview?: boolean; // fit: the Curve Fit panel's own curve (FitOverlay.curveFit, lib/fitOverlayStyle.ts); preview: its dotted initial guess (lib/fitPreviewCurve.ts), never a fit
 }
