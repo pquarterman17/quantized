@@ -27,6 +27,7 @@ from quantized.calc.figure_fonts import font_family_rc
 from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
+from quantized.calc.statplots_log import check_rule_bins
 
 __all__ = ["render_corner_figure"]
 
@@ -161,6 +162,11 @@ def _bin_edges(v: NDArray[np.float64], bins: str | int) -> NDArray[np.float64]:
     # The count is clamped to 60 below anyway: clamp BEFORE numpy allocates the
     # edges (bins=10**9 was an 8 GB allocation that killed the server).
     if isinstance(bins, int) and bins > 60:
+        bins = 60
+    # An "fd" rule over a far outlier asks for billions of edges before the cap below.
+    try:
+        check_rule_bins(v, bins)
+    except ValueError:
         bins = 60
     edges = np.asarray(np.histogram_bin_edges(v, bins=bins), dtype=float)
     n_bins = edges.size - 1

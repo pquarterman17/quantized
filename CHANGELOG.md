@@ -245,6 +245,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - A Freedman-Diaconis histogram that would need more than 100,000 bins is refused with the reason instead of running out of memory.
 - Exporting a violin plot that is shown as box plots now exports box plots.
 - The Distribution tool no longer cuts a fitted curve flat at the tallest bar.
+- Corner and scatter-matrix figures no longer run out of memory when one far value stretches the Freedman-Diaconis bin rule.
 
 ## [0.61.0] - 2026-12-24
 
