@@ -41,6 +41,7 @@ export const DROP_LINES = 4;
 /** The steps a crowded title shrinks by, and the gap between its ticks and tick numbers once it does (px). */
 const FIT_STEP = 0.15;
 const TIGHT_GAP = 3;
+const NO_TITLE_TIGHT = 0.99; // the fit of a crowded X axis without a title: close numbers, nothing to shrink
 
 /** How a band shrinks with the text: bands carry slack the text does not need, so they shrink faster than the
  *  text (`s ** k`, k > 1). uPlot's default bands are generous (k = 1.75: a 12 px tick band is 54 px for text that needs about 30); a matplotlib band is the text plus its
@@ -115,8 +116,6 @@ export interface BandPlan {
   /** Per panel, the size of a crowded title against the page's scale (1 = not crowded); absent = none is. */
   xFit?: number[];
   yFit?: number[];
-  /** Panels whose own X band does not fit the gap below them. */
-  crowded?: number[];
   /** Panels whose X numbers have no room and whose X range is the panel below's: drawn as sharing its axis. */
   lost?: number[];
   /** Per panel, the most characters (ellipsis included) its x / y title may keep; null = the whole title. */
@@ -140,13 +139,14 @@ export function axisBandPx(a: AxisRaw, s: number, drop: number, k: number, horiz
   const title = fit < 1 ? Math.max(6, Math.round(fs(a.labelFont) * fit)) : fs(a.labelFont);
   let size = drop & DROP_TICKS ? 4 : Math.max(8, Math.round(a.size * r));
   if (horizontal && !(drop & DROP_TICKS)) {
+    const tight = fit < 1 || !!(drop & DROP_TITLE); // crowded: the numbers move up to their ticks
     const gap = Math.round(a.gap * s);
-    const need = Math.ceil((a.tick === null ? UPLOT_TICK : Math.round(a.tick * s)) + (fit < 1 ? Math.min(gap, TIGHT_GAP) : gap) + fs(a.font) + titleClear(title));
-    size = fit < 1 ? need : Math.max(size, need);
+    const need = Math.ceil((a.tick === null ? UPLOT_TICK : Math.round(a.tick * s)) + (tight ? Math.min(gap, TIGHT_GAP) : gap) + fs(a.font) + titleClear(title));
+    size = tight ? need : Math.max(size, need);
   }
   const oneLine = !!(drop & DROP_LINES) && !(drop & DROP_TITLE);
   if (drop & DROP_TITLE) return size;
-  if (fit < 1) return size + Math.ceil(title * TITLE_LINE_EM + (oneLine ? 0 : extra * s * fit));
+  if (fit < 1) return size + (a.labelSize ? Math.ceil(title * TITLE_LINE_EM + (oneLine ? 0 : extra * s * fit)) : 0);
   return size + Math.max(8, Math.round(oneLine ? Math.max(0, a.labelSize - extra) * r : titleBand(a.labelSize, extra, s, r)));
 }
 
@@ -250,7 +250,6 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
   // 2. the floor still fails: drop from the floor's own layout. A number that belongs to an axis is the last to go: the title shrinks (never
   //    under the numbers' size), then loses a wrapped title's extra lines, then goes; only numbers that do not fit on their own go, and the
   //    title is then tried again without them
-  const crowded = new Set<number>();
   for (let pass = 0; pass < 40 && (fit.bands.length || fit.titles.length); pass++) {
     const before = [xDrop, yDrop, xFit, yFit].join("|");
     const nx = xDrop.slice();
@@ -260,7 +259,6 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
       const x = b.axis === "x";
       if (seen.has(b.axis + b.i)) continue;
       seen.add(b.axis + b.i);
-      if (x) crowded.add(b.i);
       const f = frames[b.i];
       const d = x ? nx : ny;
       const size = x ? xFit : yFit;
@@ -269,6 +267,7 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
       if (titled && size[b.i] > floor) size[b.i] = Math.max(floor, round2(size[b.i] - FIT_STEP));
       else if (titled && (x ? f.xLines : f.yLines) > 1 && !(d[b.i] & DROP_LINES)) d[b.i] |= DROP_LINES;
       else if (titled || d[b.i] & DROP_TICKS) d[b.i] |= DROP_TITLE;
+      else if (x && size[b.i] >= 1) size[b.i] = NO_TITLE_TIGHT; // no title: the numbers still move up to their ticks first
       else {
         d[b.i] = DROP_TICKS;
         size[b.i] = 1;
@@ -280,6 +279,21 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
     if ([xDrop, yDrop, xFit, yFit].join("|") === before) break;
     fit = evaluate(frames, rectsAt, scale, xDrop, yDrop, k, xFit, yFit)!;
   }
+  // the screen's frames move as bands are dropped, so numbers dropped early may fit now: try each again, without its title
+  if (k === SCREEN_K) for (const axis of ["x", "y"] as const) frames.forEach((_f, i) => {
+    const drops = axis === "x" ? xDrop : yDrop;
+    if (!(drops[i] & DROP_TICKS)) return;
+    const titled = (axis === "x" ? frames[i].xTitleLen : frames[i].yTitleLen) > 0;
+    const tried = drops.slice();
+    tried[i] = titled || axis === "y" ? DROP_TITLE : 0; // a y axis with no title still reserves its band
+    const fits = axis === "x" && !titled ? xFit.map((v, j) => (j === i ? NO_TITLE_TIGHT : v)) : xFit;
+    const next = evaluate(frames, rectsAt, scale, axis === "x" ? tried : xDrop, axis === "y" ? tried : yDrop, k, fits, yFit)!;
+    if (next.bands.some((b) => b.axis === axis && b.i === i)) return;
+    if (axis === "x") xFit[i] = fits[i];
+    if (axis === "x") xDrop = tried;
+    else yDrop = tried;
+    fit = next;
+  });
   // 3. a title longer than its own panel: shortened, or dropped when too little would remain
   const xChars: (number | null)[] = new Array(n).fill(null);
   const yChars: (number | null)[] = new Array(n).fill(null);
@@ -323,7 +337,7 @@ export function framedBandPlan(frames: readonly BandFrame[], rectsAt: RectsAt, k
   yDrop.forEach((d, i) => d & DROP_TITLE && (yFit[i] = 1));
   const resized = { ...(xFit.some((v) => v < 1) ? { xFit } : {}), ...(yFit.some((v) => v < 1) ? { yFit } : {}) };
   const changed = scale < 1 || xDrop.some((v) => v) || yDrop.some((v) => v) || xChars.some((v) => v !== null) || yChars.some((v) => v !== null) || "xFit" in resized || "yFit" in resized;
-  return changed ? { scale, xDrop, yDrop, xChars, yChars, ...resized, ...(crowded.size ? { crowded: [...crowded].sort((a, b) => a - b) } : {}) } : null;
+  return changed ? { scale, xDrop, yDrop, xChars, yChars, ...resized } : null;
 }
 
 export function samePlan(a: BandPlan | null, b: BandPlan | null): boolean {
@@ -432,12 +446,12 @@ export function scaledAxis<A extends { size?: unknown; gap?: number; labelGap?: 
   const labelFont = scaleFont(axis.labelFont, s);
   if (labelFont) out.labelFont = labelFont;
   if (axis.ticks) out.ticks = { ...axis.ticks, size: Math.round((axis.ticks.size ?? UPLOT_TICK) * s) };
-  const tight = fit < 1 && !(drop & DROP_TITLE); // a crowded title: smaller, and close under its numbers
-  if (tight) {
+  const tight = fit < 1 || !!(drop & DROP_TITLE); // crowded: a smaller title or none, and the numbers close to their ticks
+  if (tight && horizontal) out.gap = Math.min(out.gap, TIGHT_GAP);
+  if (fit < 1 && !(drop & DROP_TITLE)) {
     const small = Math.max(6, Math.round((px(labelFont) ?? 14) * fit));
     out.labelFont = String(labelFont ?? "12px sans-serif").replace(/[\d.]+px/, `${small}px`);
-    out.labelSize = Math.ceil(small * TITLE_LINE_EM + (oneLine ? 0 : extra * s * fit));
-    if (horizontal) out.gap = Math.min(out.gap, TIGHT_GAP);
+    if (axis.labelSize) out.labelSize = Math.ceil(small * TITLE_LINE_EM + (oneLine ? 0 : extra * s * fit));
   }
   if (measured && !(drop & DROP_TICKS)) out.size = measuredBand(font ?? "12px sans-serif", out.ticks?.size ?? UPLOT_TICK, out.gap);
   // a bottom or top band keeps the room its own tick numbers take (tick, gap, text height) and `titleClear` px of the title under them: the band shrinks by a ratio, the text by another

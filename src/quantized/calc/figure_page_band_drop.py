@@ -28,6 +28,7 @@ DROP_LINES = 4  # a wrapped title keeps ONE line (cut to its panel) before it is
 GLYPH_EM = 0.58
 MIN_TITLE_CHARS = 6
 FIT_STEP = 0.15  # the steps a crowded title shrinks by
+NO_TITLE_TIGHT = 0.99  # the fit of a crowded X axis without a title (close numbers)
 _UNKNOWN_FLOOR = 0.65  # the floor of a title whose tick numbers' size is not known
 
 
@@ -48,19 +49,16 @@ def drop_until_clear(
     y_drop: list[int],
     x_fit: list[float],
     y_fit: list[float],
-) -> tuple[Any, set[int]]:
+) -> Any:
     """Take from the colliding panels until no band or title collides, writing the drops and title
     sizes into the four lists. ``evaluate(x_drop, y_drop, x_fit=, y_fit=)`` judges a state.
-    Returns the last judgement and the panels whose own X band did not fit."""
-    crowded: set[int] = set()
+    Returns the last judgement."""
     for _ in range(40):
         if not (fit.bands or fit.titles):
             break
         before = (list(x_drop), list(y_drop), list(x_fit), list(y_fit))
         for axis, i in dict.fromkeys(fit.bands):
             x = axis == "x"
-            if x:
-                crowded.add(i)
             f = frames[i]
             d, size = (x_drop, x_fit) if x else (y_drop, y_fit)
             titled = (f.x_title_len if x else f.y_title_len) > 0 and not d[i] & DROP_TITLE
@@ -71,6 +69,8 @@ def drop_until_clear(
                 d[i] |= DROP_LINES
             elif titled or d[i] & DROP_TICKS:
                 d[i] |= DROP_TITLE
+            elif x and size[i] >= 1:  # no title: the screen tightens the numbers first
+                size[i] = NO_TITLE_TIGHT
             else:
                 d[i] = DROP_TICKS
                 size[i] = 1.0
@@ -80,7 +80,7 @@ def drop_until_clear(
             break
         fit = evaluate(x_drop, y_drop, x_fit=x_fit, y_fit=y_fit)
         assert fit is not None
-    return fit, crowded
+    return fit
 
 
 def cut_titles(

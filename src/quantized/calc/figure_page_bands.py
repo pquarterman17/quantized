@@ -97,7 +97,6 @@ class BandPlan:
     # per panel, the size of a crowded title against the page's scale; empty = none is crowded
     x_fit: tuple[float, ...] = ()
     y_fit: tuple[float, ...] = ()
-    crowded: tuple[int, ...] = ()  # panels whose own X band does not fit the gap below them
 
     def title_fit(self, i: int) -> tuple[float, float]:
         return (self.x_fit[i] if self.x_fit else 1.0, self.y_fit[i] if self.y_fit else 1.0)
@@ -262,7 +261,7 @@ def framed_band_plan(
     x_fit = [1.0] * n
     y_fit = [1.0] * n
     at = partial(_evaluate, frames, rects_at, scale)
-    fit, crowded = drop_until_clear(frames, partial(at, k=k), fit, x_drop, y_drop, x_fit, y_fit)
+    fit = drop_until_clear(frames, partial(at, k=k), fit, x_drop, y_drop, x_fit, y_fit)
     x_chars, y_chars = cut_titles(
         frames, fit.rects, fit.out, scale, (x_drop, y_drop), (x_fit, y_fit), clip
     )
@@ -290,7 +289,6 @@ def framed_band_plan(
         tuple(y_chars),
         x_fit=resized_x,
         y_fit=resized_y,
-        crowded=tuple(sorted(crowded)),
     )
 
 

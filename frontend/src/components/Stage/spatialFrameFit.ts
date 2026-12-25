@@ -24,7 +24,7 @@ import type { PanelFit } from "../../lib/panelFit";
 import type { SpatialPanel } from "../../lib/multipanel";
 import type { PlotBg } from "../../lib/plotview";
 import type { AxisFormat } from "../../lib/types";
-import { DROP_TITLE, framedBandPlan, panelBandInfo, scaledOuts, type BandFrame, type BandPlan } from "../../lib/panelBandScale";
+import { DROP_TICKS, DROP_TITLE, framedBandPlan, panelBandInfo, scaledOuts, type BandFrame, type BandPlan } from "../../lib/panelBandScale";
 import { resolvePlotBg } from "../../lib/uplotOpts";
 import type { PixelRect } from "../../lib/panelLayout";
 import { placeSpatialPanel } from "./spatialPanelDiv";
@@ -189,7 +189,7 @@ export function framedBandPlanFor(
   const lost = new Set<number>();
   let plan = planFor(blankX);
   for (;;) {
-    const more = [...optional].filter((i) => !blankX.has(i) && !lost.has(i) && !panels[i].stat && plan?.crowded?.includes(i));
+    const more = [...optional].filter((i) => !blankX.has(i) && !lost.has(i) && !panels[i].stat && (plan?.xDrop[i] ?? 0) & DROP_TICKS);
     if (!more.length) break;
     more.forEach((i) => lost.add(i));
     plan = planFor(new Set([...blankX, ...lost]));
