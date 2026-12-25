@@ -15,3 +15,7 @@ export function edgeValue(sc: uPlot.Scale | undefined, edge: Edge): number {
   const v = (edge === "from") === (sc?.dir !== -1) ? sc?.min : sc?.max;
   return v != null && Number.isFinite(v) ? v : 0;
 }
+
+/** What every list, popup and field calls a frame-edge line ("X axis end"); "" for a line at a value. */
+export const edgeName = (line: { axis: string; edge?: Edge }): string =>
+  line.edge ? `${line.axis.toUpperCase()} axis ${line.edge === "from" ? "start" : "end"}` : "";

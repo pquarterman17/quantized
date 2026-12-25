@@ -6,6 +6,7 @@ import { useRef, useState } from "react";
 
 import { absorbStrayDeleteOnContainer, removeRowSafely } from "../../lib/focusGuard";
 import { fmtNum } from "../../lib/format";
+import { edgeName } from "../../lib/refLineEdge";
 import { openFigureDialog } from "../../store/figureDialogs";
 import { useApp } from "../../store/useApp";
 import { IconButton } from "../primitives/IconButton";
@@ -134,7 +135,7 @@ export default function RefLinesCard() {
           </div>;
         })}
         {refLines.filter((line) => !line.stick || !line.groupId).map((r) => {
-          const edge = r.edge ? `${r.axis.toUpperCase()} axis ${r.edge === "from" ? "start" : "end"}` : "";
+          const edge = edgeName(r);
           const name = edge || `${r.axis.toUpperCase()} = ${fmtNum(r.value)}`;
           return <div
             key={r.id}
