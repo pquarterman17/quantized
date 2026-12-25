@@ -11,14 +11,20 @@ import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { windowDropReady } from "../utils/windowDrop";
 
-/** dragenter + dragover only (no drop): leaves the overlay up. */
-async function hoverFile(page: Page, selector: string): Promise<void> {
-  await page.evaluate((sel) => {
+/** A file held over `selector`: dragenter, then dragover again and again as a browser does while a drag rests
+ *  (the overlay hides after 1.5 s of silence, and its lazy chunk may take longer than that). No drop.
+ *  Returns the function that stops the hover. */
+async function hoverFile(page: Page, selector: string): Promise<() => Promise<void>> {
+  const timer = await page.evaluate((sel) => {
     const dt = new DataTransfer();
     dt.items.add(new File(["a,b\n1,2\n"], "hover.csv", { type: "text/csv" }));
     const el = document.querySelector(sel)!;
-    for (const type of ["dragenter", "dragover"]) el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt }));
+    const send = (type: string) => el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt }));
+    send("dragenter");
+    send("dragover");
+    return window.setInterval(() => send("dragover"), 200);
   }, selector);
+  return () => page.evaluate((id) => window.clearInterval(id), timer);
 }
 
 test("the empty-project card is vertically centred in the stage", async ({ page }) => {
@@ -44,6 +50,11 @@ test("a file dropped on the empty stage and then on the plot is imported with no
     await held;
     await route.continue();
   });
+  // Forced order too: the overlay's own chunk takes longer than the 1.5 s a silent hover lasts.
+  await page.route(/\/FileDropOverlay-[^/]*\.js$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await route.continue();
+  });
   await gotoApp(page);
   await expect(page.locator(".qzk-empty-project")).toBeVisible(); // lazy chunk
   release();
@@ -52,9 +63,10 @@ test("a file dropped on the empty stage and then on the plot is imported with no
   const url = page.url();
 
   // overlay while hovering, anywhere in the window
-  await hoverFile(page, ".qzk-empty-project");
+  const stopHover = await hoverFile(page, ".qzk-empty-project");
   await expect(page.getByTestId("file-drop-overlay")).toBeVisible();
   await expect(page.getByTestId("file-drop-overlay")).toContainText("Drop to import");
+  await stopHover();
 
   await dropFileOnto(page, page.locator(".qzk-empty-project"), fixturePath("linear-ramp.csv"));
   await waitForDatasetCount(page, 1);
