@@ -270,9 +270,17 @@ and consent is granted inside the bridge from what the person picked. Only one
 dialog can be open at a time (409 otherwise). If the request goes away, the
 dialog stays on screen and its result is dropped.
 
+**Opening a project grants writing that one file** (`desktop_project_open.py`):
+the file the person picked in the native Open dialog, if it has a `.dwk`/`.json`
+name, is a workspace and was not imported from. `open_project_file` with
+`append` reads it as data and grants nothing; `read_project_file` grants nothing
+for a path the person had not opened or saved here. No save ever writes a file
+imported from, or a name that is not a project file's.
+
 **Write consent alone does not overwrite.** A project is written without a new
-Save dialog only if this process wrote it before and the file still holds what
-the process last read or wrote (SHA-256, `desktop_file_identity.py`).
+Save dialog only if this process wrote it before, or the person opened it and
+this window then took its lock, and the file still holds what the process last
+read or wrote (SHA-256, `desktop_file_identity.py`).
 `project_lock_read` then omits `writable`; otherwise it answers
 `writable: false` with a `reason` (`not saved here`, `changed on disk`), and
 `write_project_file` refuses with the same text. A Save dialog the person just

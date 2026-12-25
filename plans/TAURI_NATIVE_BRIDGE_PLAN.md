@@ -158,6 +158,8 @@ JS IPC, OS file associations / single instance, native file-drop paths.
   project's lock is released only after its running write has landed (page: `lib/desktopLockBridge.ts`;
   server: `DesktopExitBridge._no_write_running`). A deleted project folder, a slow drive, a Save dialog
   that cannot open and the causes of a failed write are each said as what they are.
+  A project opened through the Open dialog is saved in place from its first Ctrl+S, and no save writes a
+  file imported from (`desktop_project_open.py`).
   **Unverified until run by hand:** all of it in the packaged app and in a real `qz --desktop` window.
 
 - 2026-12-24 **PR 7**, merged as PR #2035 (`qz --desktop` on the routes, `js_api` removed, Python
