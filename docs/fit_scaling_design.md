@@ -71,9 +71,10 @@ problem has the same minima as the original.
 * never below `2^-16 U_k` for an unbounded parameter: a finer unit puts `xatol` below
   the float spacing of the start itself (an offset of 1e9 under a signal of 1).
 * A bounded parameter is solved as a logarithm, whose tolerance is already
-  relative. Its `P_k` is measured against the curve at the start instead of the data,
-  so a wrong amplitude does not shrink the unit of a width.
-* If a start is more than `2^10` units from its nearest bound (a width of 1e-9
+  relative. Its `P_k` is measured against the curve at the start (about its mean) instead of the
+  data, so a wrong amplitude does not shrink the unit of a width.
+* If a start is more than `2^10` times the larger of its unit and its own size from its
+  nearest bound (a width of 1e-9
   with a lower bound of -1), the log coordinate cannot resolve that unit. The
   whole fit then uses `S = 1`, i.e. today's behaviour, rather than a partial one.
 * `G`: 1 while the weighted mean square of `y` about its mean, `q`, is at least
@@ -147,14 +148,16 @@ Parameters and flag are never affected; only errors, covariance and bands.
   parameter itself. Where a bound is nearer than one step, the
   one-sided difference is compared with the widest central one the box allows, and
   replaced if they disagree. A parameter exactly on its bound keeps the one-sided step.
-* **Large offset** (`max|x| > 2^13 span`). A parameter whose response is linear to
-  1e-9 over a step of `|p|/4` (slope, intercept) gets that wide step: at x = 1.7e9
-  such columns agree to 1e-10 and need every digit. The same on a large baseline.
-* **Rank.** On a large offset the columns are brought to unit
-  length before the singular-value test (elsewhere the units `S` see to that). The
-  threshold stays `eps max(shape)`. Columns from non-linear differences (good to about 1e-7) must also keep more than 1e-6 of
-  their length after the linear columns are projected out, else the errors stay
-  undefined. On a large baseline they are undefined also when the least determined
+* **Linear parameters** (a slope, an intercept, an amplitude), on a large offset
+  (`max|x| > 2^13 span`) or baseline, get a central difference wide enough to move the curve
+  by its spread, if the model is linear over it to 1e-9: at x = 1.7e9 the columns of a line
+  agree to 1e-10 and need every digit. The effect sets the width, not the value of the
+  parameter, which can be near 0 by chance.
+* **Rank.** On a large offset the columns are brought to unit length before the
+  singular-value test (elsewhere the units `S` see to that), with the threshold still
+  `eps max(shape)`; and columns from non-linear differences (good to about 1e-7) must keep
+  more than 1e-6 of their length after the linear ones are projected out. On a large
+  baseline without an offset, the errors are undefined also when the least determined
   combination of parameters is no larger than the round-off of the columns in it.
 * **Hessian** (`errorsHessian`): on a large offset, or when a Jacobian step was
   reduced, the second differences are taken along the axes of the Jacobian covariance,
@@ -328,3 +331,8 @@ been stable since round 2, all later findings were in this part.
 Round 8: one case, in the solve: a slope started at 0 on x far from zero got a unit that
 counted its moving the data as a whole, never moved, and was called converged at R² = 0.
 The probe now measures effects about their mean. Otherwise wording and an unused argument.
+
+Round 9: on x far from zero the errors of a line whose intercept ended near 0 were missing,
+because the wide step was a fraction of the intercept.
+And a position and width bounded at 0 got no unit when the peak stood on a baseline of 1e3
+amplitudes or more, because the curve they were measured against included the baseline.

@@ -583,3 +583,41 @@ def test_a_zero_slope_gets_the_same_unit_wherever_x_starts() -> None:
                              [0, 1], [(offset + u, y, w)])
         units.append(found.unit[0])
     assert len(set(units)) == 1
+
+
+@pytest.mark.parametrize("offset", [1e5, 1e6, 1e8, 1.7e9])
+def test_errors_of_a_line_whose_intercept_ends_near_zero(offset: float) -> None:
+    u = np.linspace(0, 1, 100)
+    noise = 0.02 * _noise(100)
+    ref = curve_fit(u, 2 * u + noise, _line, [2, 0])
+    for start in (0.0, 1e-6, 0.3):
+        x = offset + u
+        out = curve_fit(x, 2 * x + noise, _line, [1, start])
+        if abs(out["params"][0] - ref["params"][0]) > ref["errors"][0]:
+            continue  # stopped elsewhere, as before: the residual scale differs
+        assert_allclose(out["errors"][0], ref["errors"][0], rtol=0.02)
+        assert_allclose(out["errors"][1], offset * ref["errors"][0], rtol=0.02)
+    x = offset + u
+    assert np.isfinite(curve_fit(x, 2 * x + noise, _line, [2, 0])["errors"]).all()
+
+
+@pytest.mark.parametrize("sx", [1e-9, 1e-6, 1e6, 1e9])
+@pytest.mark.parametrize("base", [0.0, 1e3, 1e4, 1e5])
+@pytest.mark.parametrize("floor", [-np.inf, 0.0])
+def test_a_bounded_peak_on_a_large_baseline_in_other_units(
+    sx: float, base: float, floor: float
+) -> None:
+    x, rng = np.linspace(0, 10, 50), np.random.default_rng(0)
+
+    def peak(xx: Arr, p: Arr) -> Arr:
+        return _gauss(xx, p) + p[3]
+
+    for _ in range(4):
+        y = peak(x, np.array([4, 5, 1.2, base + 1])) + 0.08 * rng.standard_normal(50)
+        start = [4 * rng.uniform(0.7, 1.4), 5 + rng.uniform(-0.8, 0.8),
+                 1.2 * rng.uniform(0.7, 1.4), y.mean()]
+        ref = curve_fit(x, y, peak, start, lower=[0, 0, 0, floor])
+        unit = np.array([1, sx, sx, 1])
+        out = curve_fit(sx * x, y, peak, list(start * unit), lower=[0, 0, 0, floor])
+        assert ref["R2"] > 0.9
+        assert_allclose(out["params"] / unit, ref["params"], rtol=1e-3)

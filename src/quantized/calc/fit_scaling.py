@@ -213,9 +213,7 @@ def solver_units(
         return np.concatenate([part - r * (float(r @ part) / float(r @ r) if r.any() else 0.0)
                                for part, r in zip(np.split(c, cuts), roots, strict=True)])
 
-    def whole(c: Arr) -> Arr:
-        return c
-
+    curve = max(float(np.linalg.norm(about_mean(y_all - r0))), spread)  # at the start
     for k in probe:
         pk, lo, hi = float(start[k]), float(lower[k]), float(upper[k])
         own_unit = _power_of_two(abs(pk)) / 2 if pk != 0 else 1.0
@@ -223,8 +221,7 @@ def solver_units(
         # it is judged against the curve at the start, so that a wrong amplitude does
         # not shrink the unit of a width. The others need the spread of the data.
         got = _probe_unit(resid, start, k, lo, hi, r0, size,
-                          size if boxed[k] else spread, own_unit,
-                          whole if boxed[k] else about_mean)
+                          curve if boxed[k] else spread, own_unit, about_mean)
         if got is None:
             continue
         probed, linear = got
@@ -236,6 +233,6 @@ def solver_units(
             unit[k] = max(min(max(probed, min(1.0, own_unit)), max(1.0, own_unit)),
                           0.0 if boxed[k] else _FINEST * own_unit)
         room = min(pk - lo, hi - pk)
-        if math.isfinite(room) and room > _FAR_BOUND * unit[k]:
+        if math.isfinite(room) and room > _FAR_BOUND * max(float(unit[k]), abs(pk)):
             return plain
     return Units(unit, gain)

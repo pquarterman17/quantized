@@ -136,16 +136,10 @@ def careful_jacobian(
         pk, lo, hi = float(p[k]), float(lower[k]), float(upper[k])
         out.linear.append(False)
         out.noise.append(0.0)
-        wide = abs(pk) / 4
-        if (rules.wide or rules.baseline) and wide > 0 and lo <= pk - wide and pk + wide <= hi:
-            try:
-                up, dn = at(k, wide), at(k, -wide)
-            except (ValueError, ArithmeticError):
-                up = dn = np.full(r0.size, math.nan)  # outside the model's domain
-            first = float(np.linalg.norm(up - dn))
-            second = float(np.linalg.norm(up - 2 * r0 + dn))
-            if math.isfinite(first) and first > 0 and second <= _LINEAR * first:
-                keep(j, up - dn, 2 * wide)
+        if rules.wide or rules.baseline:
+            got = _linear_step(lambda h, k=k: at(k, h), pk, lo, hi, r0, ref)  # type: ignore[misc]
+            if got is not None:
+                keep(j, *got)
                 out.linear[-1] = True
                 continue
         sign = -1.0 if pk + _EPS ** (1 / 3) * max(abs(pk), 1e-300) > hi else 1.0
@@ -199,6 +193,35 @@ def careful_jacobian(
             h /= 8
             up, dn = at(k, h), at(k, -h)
     return out
+
+
+def _linear_step(
+    at: Callable[[float], Arr], pk: float, lo: float, hi: float, r0: Arr, ref: float
+) -> tuple[Arr, float] | None:
+    """``(change, distance)`` of a central difference wide enough to move the curve by
+    ``ref``, for a parameter the model is linear in; else ``None``. The effect sets the
+    width, not the value of the parameter, which can be near 0 by chance."""
+    h = abs(pk) / 4 or 1e-8
+    up = r0
+    try:
+        for _ in range(8):
+            if not (lo <= pk - h and pk + h <= hi):
+                return None
+            up = at(h)
+            effect = float(np.linalg.norm(up - r0))
+            if not effect < ref:
+                break
+            h *= min(2 * ref / effect, 1e6) if effect > 0 else 1e6
+        else:
+            return None  # next to no effect at any width
+        dn = at(-h)
+    except (ValueError, ArithmeticError):
+        return None  # outside the model's domain
+    first = float(np.linalg.norm(up - dn))
+    second = float(np.linalg.norm(up - 2 * r0 + dn))
+    if math.isfinite(first) and first > 0 and second <= _LINEAR * first:
+        return up - dn, (pk + h) - (pk - h)
+    return None
 
 
 def whitened_hessian_covariance(
