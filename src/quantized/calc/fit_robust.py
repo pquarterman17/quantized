@@ -137,16 +137,21 @@ def robust_curve_fit(
         start = np.where(np.isfinite(lb) & (start <= lb), lb + 1e-10 * (1 + np.abs(lb)), start)
         start = np.where(np.isfinite(ub) & (start >= ub), ub - 1e-10 * (1 + np.abs(ub)), start)
 
-    def resid(p: NDArray[np.float64]) -> NDArray[np.float64]:
-        return np.asarray(sw * (model_fcn(xv, p) - yv), dtype=float)
+    # least_squares' gradient tolerance is absolute, so it is switched off (with
+    # y ~ 1e-9 it stopped near the start; so did y ~ 1e9 in the slope), and the
+    # residuals are given in units of the data's range.
+    unit = float(np.ptp(sw * yv)) or float(np.max(np.abs(sw * yv))) or 1.0
 
-    ls = least_squares(resid, start, bounds=(lb, ub), method="trf", x_scale="jac")
-    f = auto_f_scale(ls.fun) if f_scale is None else float(f_scale)
+    def resid(p: NDArray[np.float64]) -> NDArray[np.float64]:
+        return np.asarray(sw * (model_fcn(xv, p) - yv) / unit, dtype=float)
+
+    ls = least_squares(resid, start, bounds=(lb, ub), method="trf", x_scale="jac", gtol=None)
+    f = auto_f_scale(ls.fun) if f_scale is None else float(f_scale) / unit
 
     def robust_solve(scale: float, x0: NDArray[np.float64]) -> Any:
         return least_squares(
             resid, x0, bounds=(lb, ub), method="trf", loss=loss, f_scale=scale, x_scale="jac",
-            max_nfev=2000 * max(m, 1),
+            gtol=None, max_nfev=2000 * max(m, 1),
         )
 
     if loss == "linear":
@@ -168,7 +173,7 @@ def robust_curve_fit(
                 f = f_new
                 sol = robust_solve(f, sol.x)
     p = np.asarray(sol.x, dtype=float)
-    r_w = np.asarray(resid(p), dtype=float)  # weighted residuals
+    r_w = np.asarray(resid(p), dtype=float)  # weighted residuals, in ``unit``
     rw = _rho_weights(loss, r_w, f)
     s2 = float(np.sum(rw * r_w**2) / max(n - m, 1))
     errs: NDArray[np.float64] = np.full(m, np.nan)
@@ -186,9 +191,9 @@ def robust_curve_fit(
         "robustWeights": rw,
         "outliers": np.flatnonzero(rw < 0.5),
         "loss": loss,
-        "fScale": f,
+        "fScale": f * unit,
         "fScaleAuto": f_scale is None,
-        "cost": float(sol.cost),
+        "cost": float(sol.cost) * unit**2,
         "lsParams": np.asarray(ls.x, dtype=float),
         "nPoints": n,
         "success": bool(sol.success),

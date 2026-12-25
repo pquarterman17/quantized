@@ -14,6 +14,7 @@ import pytest
 from numpy.typing import NDArray
 
 from quantized.calc.fit_quantile import quantile_fit
+from quantized.calc.fit_robust import robust_curve_fit
 
 F64 = NDArray[np.float64]
 
@@ -54,3 +55,28 @@ def test_quantile_polynomial_with_offset_x() -> None:
     ref = quantile_fit(x, y, tau=0.5, degree=3)
     got = quantile_fit(x + 1000.0, y, tau=0.5, degree=3)  # used to refuse: "rank deficient"
     assert got["yFit"] == pytest.approx(ref["yFit"], rel=1e-7)
+
+
+def _line(x: F64, p: F64) -> F64:
+    return np.asarray(p[0] + p[1] * x, dtype=float)
+
+
+@pytest.mark.parametrize("sy", [1e-9, 1e-13, 1e9])
+@pytest.mark.parametrize("loss", ["linear", "soft_l1", "cauchy"])
+def test_robust_loss_fit_is_scale_equivariant(sy: float, loss: str) -> None:
+    x, y = _line_data()
+    ref = robust_curve_fit(x, y, _line, [1.0, 1.0], loss=loss)
+    got = robust_curve_fit(x, y * sy, _line, [sy, sy], loss=loss)
+    assert got["params"] == pytest.approx(ref["params"] * sy, rel=1e-6, abs=0.0)
+    assert got["errors"] == pytest.approx(ref["errors"] * sy, rel=1e-5, abs=0.0)
+    assert got["fScale"] == pytest.approx(ref["fScale"] * sy, rel=1e-4, abs=0.0)  # _SCALE_RTOL
+    if loss == "linear":  # independent: ordinary least squares
+        assert got["params"] == pytest.approx(np.polyfit(x, y, 1)[::-1] * sy, rel=1e-6, abs=0.0)
+
+
+def test_robust_explicit_f_scale_is_in_data_units() -> None:
+    x, y = _line_data()
+    ref = robust_curve_fit(x, y, _line, [1.0, 1.0], loss="huber", f_scale=0.3)
+    got = robust_curve_fit(x, y * 1e-9, _line, [1e-9, 1e-9], loss="huber", f_scale=0.3e-9)
+    assert got["params"] == pytest.approx(ref["params"] * 1e-9, rel=1e-6, abs=0.0)
+    assert got["fScale"] == pytest.approx(0.3e-9, rel=1e-12, abs=0.0)
