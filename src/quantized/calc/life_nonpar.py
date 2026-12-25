@@ -24,13 +24,26 @@ from __future__ import annotations
 from typing import Any
 
 import numpy as np
+from numpy.typing import NDArray
 from scipy import stats as sps
 
 from quantized.calc.life_core import LifeData
 
-__all__ = ["PLOTTING_METHODS", "kaplan_meier_censored", "plotting_positions"]
+__all__ = ["PLOTTING_METHODS", "kaplan_meier_censored", "median_time", "plotting_positions"]
 
 PLOTTING_METHODS = ("median-rank", "kaplan-meier")
+
+
+def median_time(times: NDArray[np.float64], survival: NDArray[np.float64]) -> float | None:
+    """First time with ``S(t) <= 1/2``; ``None`` when the curve never gets there.
+
+    The product-limit estimate leaves an exact 1/2 a rounding error above it
+    (10 of 20 failed gives 0.5000000000000001), hence the tolerance. When the
+    curve is exactly 1/2 over an interval this is its start, the textbook
+    ``inf{t : S(t) <= 1/2}`` (R's ``survfit`` reports the midpoint instead).
+    """
+    reached = np.nonzero(survival <= 0.5 + 1e-10)[0]
+    return float(times[reached[0]]) if reached.size else None
 
 
 def kaplan_meier_censored(data: LifeData, alpha: float = 0.05) -> dict[str, Any]:
@@ -62,9 +75,7 @@ def kaplan_meier_censored(data: LifeData, alpha: float = 0.05) -> dict[str, Any]
     ci_hi = [float(x) for x in hi_arr]
     at_risk = [int(x) for x in at_risk_arr]
     deaths = [int(x) for x in deaths_arr]
-    sv = np.asarray(surv)
-    # cumprod leaves an exact 1/2 (5 of 10 failed) as 0.5000000000000001
-    below = np.nonzero(sv <= 0.5 + 1e-10)[0]
+    median = median_time(times, np.asarray(surv_arr, dtype=float))
     return {
         "times": [float(x) for x in times],
         "survival": surv,
@@ -73,7 +84,7 @@ def kaplan_meier_censored(data: LifeData, alpha: float = 0.05) -> dict[str, Any]
         "ci_high": ci_hi,
         "at_risk": at_risk,
         "events": deaths,
-        "median": float(times[below[0]]) if below.size else None,
+        "median": median,
         "n": n_total,
         "ci_method": "pointwise exponential Greenwood (log-log)",
     }
