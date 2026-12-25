@@ -246,7 +246,7 @@ def solver_units(
             unit[k] = max(min(max(probed, min(1.0, own_unit)), max(1.0, own_unit)),
                           0.0 if boxed[k] else _FINEST * own_unit)
         room = min(pk - lo, hi - pk)
-        if pk != 0 and math.isfinite(room) and _CLOSE[0] < room / unit[k] < _CLOSE[1]:
+        if math.isfinite(room) and _CLOSE[0] < room / unit[k] < _CLOSE[1]:
             # Solved as log(room / unit): near 0 the first step, 5 % of it, is nothing.
             unit[k] = _power_of_two(room) / _CLOSE[1]
         if math.isfinite(room) and room > _FAR_BOUND * max(float(unit[k]), abs(pk)):

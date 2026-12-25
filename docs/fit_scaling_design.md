@@ -251,7 +251,8 @@ No guard is removed or relaxed.
   engine was lucky there, and like at unit scale the fit can be called converged. Seen
   on y below 6e-5 with an offset started at 0 under a baseline of 100 amplitudes or more
   (decay: 6 of 6 seeds right before, 0 to 2 now; logistic 6 before, 1 to 4 now; at a
-  baseline of 1000 amplitudes a peak too), and a Hill amplitude started at 0. Starting
+  baseline of 1000 amplitudes a peak too), an offset started at 0 exactly on its bound and 2 or more
+  amplitudes from its value, and a Hill amplitude started at 0. Starting
   the offset at the mean of y avoids most of them, as the registry's automatic starts of
   these models do;
 * **a parameter without effect on ordinary data** (a decay over before the first point)
@@ -383,4 +384,6 @@ round-off of the baseline. There the band step now grows.
 
 Round 14: that step was first set to 1/1024 of the standard error outright, too wide for a parameter known to
 worse than about 100 % (bands up to 145 times too wide where they were right before). It now grows only as far
-as round-off asks: 9 of 376 such bands are more than 10 % off, against 27 with the old steps.
+as round-off asks: 9 of 376 such bands are more than 10 % off, against 27 with the old steps. The rule for starts
+about one unit from a bound left out starts of exactly 0, and an offset started at 0 with a bound a little
+beyond it failed the same way (0 of 8 seeds, 8 before); it now covers them (479 of 480 fits right).

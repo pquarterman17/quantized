@@ -812,3 +812,23 @@ def test_band_on_a_large_baseline_of_a_weakly_determined_time_constant(noise: fl
         want = 1.9912543953883848 * np.sqrt(out["chiSqRed"] * np.sum(left**2, axis=1))
         band = fit_bands(x, _exp_offset, out["params"], out["covar"], 80, 3)
         assert_allclose(band["ciHi"] - band["yFit"], want, rtol=0.05)
+
+
+@pytest.mark.parametrize("sy", [1e-9, 1e-6, 1e6, 1e9])
+@pytest.mark.parametrize("sign", [1.0, -1.0])
+def test_a_zero_start_beside_a_one_sided_bound(sign: float, sy: float) -> None:
+    x, free, unit = np.linspace(0, 10, 60), [np.inf] * 3, np.array([sy, 1, sy])
+
+    def saturation(xx: Arr, p: Arr) -> Arr:
+        return np.asarray(p[2] - sign * p[0] * np.exp(-xx / p[1]), dtype=float)
+
+    near = {"lower": [0, 0, -sy], "upper": free} if sign > 0 else {
+        "lower": [0, 0, -np.inf], "upper": [np.inf, np.inf, sy]}
+    truth = np.array([5, 2.5, 20 * sign])
+    right = 0
+    for seed in range(5):
+        y = saturation(x, truth) + 0.025 * _noise(60, seed)
+        best = curve_fit(x, y, saturation, list(truth))
+        out = curve_fit(x, sy * y, saturation, [4 * sy, 2, 0], **near)
+        right += out["exitFlag"] == 1 and np.allclose(out["params"] / unit, best["params"], 1e-3)
+    assert right >= 4  # over 24 seeds and 20 settings, 1 fit of 480 takes a path to nowhere
