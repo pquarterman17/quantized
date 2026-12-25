@@ -1,4 +1,4 @@
-// Quick Convert: one file in the list. Name and folder, the guessed type, the
+// Convert files: one file in the list. Name and folder, the guessed type, the
 // output format and names, a status in words (never colour alone), and a
 // details section (datasets, columns and units, every output name).
 

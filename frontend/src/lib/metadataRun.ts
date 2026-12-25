@@ -49,7 +49,7 @@ async function resolveAll(s: StoreGet, ids: readonly string[]): Promise<Dataset[
   await s().resolveDatasets([...ids]);
   return ids.map((id) => {
     const d = s().datasets.find((x) => x.id === id);
-    if (!d) throw new Error("a picked dataset is no longer in the workspace");
+    if (!d) throw new Error("a picked dataset is no longer in the project");
     if (d.pending) throw new Error(`the full data of “${d.name}” could not be loaded`);
     // A live graph's metadata is assembled from its sources (and a factor column
     // would be rebuilt away): edit the source workbook instead.

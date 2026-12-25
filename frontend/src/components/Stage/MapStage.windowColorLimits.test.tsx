@@ -233,7 +233,7 @@ describe("a map DOCUMENT WINDOW on a non-active dataset has a color-limit contro
   // meant to ever write that slot (`reportToStore: dataset === undefined` in
   // `MapStage.tsx`). Nothing pinned that a document window on the SAME
   // active dataset can never win it.
-  it("the Inspector shows the STAGE TAB's painted pair, never a window's, even when both share the active dataset", async () => {
+  it("the Format panel shows the STAGE TAB's painted pair, never a window's, even when both share the active dataset", async () => {
     useApp.getState().loadWorkspace({ datasets: [twoZChannelMap("ds-a")], activeId: "ds-a" });
     useApp.setState({ mapViews: EMPTY_MAP_VIEWS, mapPaintedLimits: {}, history: [], future: [], status: "" });
     // Both ends negative: the log floor cannot honour the typed pair at all,

@@ -53,7 +53,7 @@ async function stayQuiet(page: Page, what: string): Promise<void> {
     expect(await snapshot(page), `${what}: a box moved after the layout went quiet`).toBe(first);
   }
   const rebuilt = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>(".qzk-stage .u-over")].some((e) => e.dataset.stamp !== "kept"));
-  expect(rebuilt, `${what}: a plot was rebuilt after the layout went quiet`).toBe(false);
+  expect(rebuilt, `${what}: a graph was rebuilt after the layout went quiet`).toBe(false);
 }
 
 const AT = { inset: [0.5, 0.4, 0.22, 0.18], image: [0.7, 0.06, 0.1, 0.1] };

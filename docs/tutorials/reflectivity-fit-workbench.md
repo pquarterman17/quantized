@@ -1,7 +1,7 @@
 # Reflectivity fit workbench — fit XRR/PNR data and estimate its uncertainty
 
-The **Reflectivity** workshop (Analyze ▸ XRD & reflectivity ▸ *Reflectivity
-model…*) has two modes that share one layer model:
+The **Reflectivity** workshop (Analyze ▸
+Reflectometry and SANS ▸ *Reflectometry workspace…*) has two modes that share one layer model:
 
 - **Model** builds a layer stack from SLD presets and simulates R(Q) and the
   SLD depth profile into the library.

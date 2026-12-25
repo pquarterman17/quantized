@@ -313,7 +313,7 @@ export default function SlotGrid({
               )}
             </div>
             {pendingSlot === i ? (
-              <span role="status" style={{ fontSize: 12, color: "var(--text-faint)" }}>Opening the plot window...</span>
+              <span role="status" style={{ fontSize: 12, color: "var(--text-faint)" }}>Opening the graph window...</span>
             ) : slot.source ? (
               isMissing ? (
                 <span
@@ -351,7 +351,7 @@ export default function SlotGrid({
                 </span>
               )
             ) : (
-              <span style={{ fontSize: 12, color: "var(--text-faint)" }}>drop a plot here</span>
+              <span style={{ fontSize: 12, color: "var(--text-faint)" }}>drop a graph here</span>
             )}
           </div>
         );

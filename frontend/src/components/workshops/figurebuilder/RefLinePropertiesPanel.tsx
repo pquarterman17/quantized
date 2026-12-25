@@ -124,7 +124,7 @@ export default function RefLinePropertiesPanel({
 
       {patternGroups.map((pattern) => (
         <div key={pattern.id} className="qzk-ds-meta" style={{ color: "var(--text-dim)" }}>
-          {pattern.label} · {pattern.count} stick{pattern.count === 1 ? "" : "s"}; edit the grouped pattern in the live plot Inspector.
+          {pattern.label} · {pattern.count} stick{pattern.count === 1 ? "" : "s"}; edit the grouped pattern in the graph's Format panel.
         </div>
       ))}
 

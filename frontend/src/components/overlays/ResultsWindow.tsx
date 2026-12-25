@@ -48,7 +48,7 @@ export default function ResultsWindow({
           size="sm"
           onClick={() => download(`${stem}.csv`, csvBlob(toCSV(data.columns, data.rows)))}
         >
-          Download CSV
+          Export CSV
         </Button>
         <Button
           size="sm"
@@ -61,7 +61,7 @@ export default function ResultsWindow({
             )
           }
         >
-          Download JSON
+          Export JSON
         </Button>
       </div>
     </ToolWindow>

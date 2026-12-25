@@ -64,7 +64,7 @@ describe("plot-type gallery model (#8)", () => {
   it("the gallery applies a type as one undo step and closes", () => {
     openFigureDialog({ kind: "plotType" });
     render(<FigureDialogs />);
-    expect(screen.getByRole("dialog", { name: "Plot type" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Change plot type" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Contour / Heatmap" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByRole("button", { name: "Column / Bar" }));
     expect(useApp.getState().statMode).toBe(true);

@@ -48,5 +48,5 @@ export default function WindowTitleMenu({
     { separator: true },
     ...buildMenuItems([windowCloseAction], target),
   ];
-  return <ContextMenu x={x} y={y} items={items} help={{ label: "plot windows", query: "plot window" }} onClose={onClose} />;
+  return <ContextMenu x={x} y={y} items={items} help={{ label: "graph windows", query: "graph window" }} onClose={onClose} />;
 }

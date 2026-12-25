@@ -36,7 +36,7 @@ describe("clear-autosave command", () => {
   it("reports a failed clear on the status line and as a danger toast", async () => {
     setAutosaveBackend({ ...memoryBackend(), clear: () => Promise.reject(new Error("storage blocked")) });
     await answerClear(true);
-    await expect.poll(() => useApp.getState().status).toContain("couldn't clear the autosaved workspace");
+    await expect.poll(() => useApp.getState().status).toContain("couldn't clear the autosaved project");
     expect(useApp.getState().status).toContain("storage blocked");
     expect(useToasts.getState().toasts.some((t) => t.kind === "danger" && t.msg.includes("storage blocked"))).toBe(true);
   });
@@ -46,7 +46,7 @@ describe("clear-autosave command", () => {
     setAutosaveBackend(backend);
     await saveAutosave({ datasets: [] });
     await answerClear(true);
-    await expect.poll(() => useApp.getState().status).toBe("autosaved workspace cleared (current library unchanged)");
+    await expect.poll(() => useApp.getState().status).toBe("autosaved project cleared (current library unchanged)");
     expect(await backend.read()).toEqual([]);
   });
 

@@ -119,7 +119,7 @@ describe("Plot from the manager follows its named range", () => {
     fireEvent.click(within(managerRow()).getByRole("button", { name: "Delete" }));
     await screen.findByText("Delete");
     const ask = useConfirm.getState();
-    expect(ask.message).toMatch(/1 thing uses it:\nplot: the plot of run\.csv/);
+    expect(ask.message).toMatch(/1 thing uses it:\nplot: the graph of run\.csv/);
     expect(st().namedRanges).toHaveLength(1); // nothing changed before the confirm
     await act(async () => ask.resolve?.(true));
     expect(st().namedRanges).toEqual([]);
@@ -159,7 +159,7 @@ describe("Plot from the manager follows its named range", () => {
     expect(st().rowRange).toEqual({ ...window2144, named: "nr1:w", namedAs: "Window" });
   });
 
-  it("clearing the chip drops the link: later retargets leave the plot alone", () => {
+  it("clearing the chip drops the link: later retargets leave the graph alone", () => {
     fireEvent.click(within(openManager()).getByRole("button", { name: "Plot" }));
     const chip = render(<PlotRowRangeChip />);
     fireEvent.click(within(chip.container).getByRole("button", { name: "Clear plot row range" }));

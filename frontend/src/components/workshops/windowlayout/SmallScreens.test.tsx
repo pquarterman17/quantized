@@ -152,7 +152,7 @@ describe("tile below a width", () => {
   it("a window opened while narrow joins the tile and is still open after widening, where it was saved", () => {
     render(<LayoutHost />);
     resizeTo(1024);
-    pickLayout("Data window");
+    pickLayout("Data panel");
     expect(L().placements.data).toMatchObject({ open: true, slot: "centre" });
     resizeTo(1440);
     expect(L().placements.data).toMatchObject({ open: true, slot: "right" });

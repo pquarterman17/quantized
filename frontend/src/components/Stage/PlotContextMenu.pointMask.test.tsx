@@ -1,6 +1,6 @@
 // Gap audit 3 N2: right-click a data point to mask it, or a masked point to
 // unmask it (one undo step, the worksheet's own row exclusion). N1/N3: the
-// plot menu opens Layer Contents and offers "Link X axis with…" once there is
+// plot menu opens Graph data and offers "Link X axis with…" once there is
 // another graph window to link with.
 
 import { fireEvent, render, screen } from "@testing-library/react";
@@ -97,10 +97,10 @@ describe("PlotContextMenu: mask one point (N2)", () => {
   });
 });
 
-describe("PlotContextMenu: Layer Contents (N1) and Link X axis (N3)", () => {
-  it("Layer Contents… opens the dialog", () => {
+describe("PlotContextMenu: Graph data (N1) and Link X axis (N3)", () => {
+  it("Graph data… opens the dialog", () => {
     open(300, 380);
-    fireEvent.click(screen.getByText("Layer contents…"));
+    fireEvent.click(screen.getByText("Graph data…"));
     expect(useFigureDialog.getState().open).toEqual({ kind: "layerContents" });
   });
 

@@ -6,7 +6,7 @@
 // the region. A species this profile lacks is skipped and named, and the current
 // choice stays. There are no mode-dependent knobs (the threshold is shown in both
 // modes; only its allowed range depends on the mode), so nothing is hidden.
-// The tab recomputes as settings change; the run that counts is "Add to Reports"
+// The tab recomputes as settings change; the run that counts is "Add to report"
 // or "Export CSV".
 // Lazy: loaded with the preset bar and after a successful report or export.
 
@@ -53,7 +53,7 @@ export function createSimsRegionAdapter(panel: SimsRegionHandle): PresetAdapter<
   return {
     workshop: SIMS_REGION_WORKSHOP,
     label: "SIMS region",
-    runLabel: "Add to Reports",
+    runLabel: "Add to report",
     recomputes: true,
     schema: SIMS_REGION_SCHEMA,
     fieldNames: { species: "species" },

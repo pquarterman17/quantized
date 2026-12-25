@@ -17,21 +17,21 @@ beforeEach(() => {
   useApp.setState({ quickFigureBuilderDatasetId: null });
 });
 
-describe("a workspace still loading its chunk already owns Escape (R9)", () => {
-  it("Escape closes the Library workspace placeholder", async () => {
+describe("a project still loading its chunk already owns Escape (R9)", () => {
+  it("Escape closes the Library browser placeholder", async () => {
     function Harness() {
       const [tiles, setTiles] = useState(true);
       return tiles ? <LibraryWorkspace onClose={() => setTiles(false)} /> : <p>stage</p>;
     }
     render(<Harness />);
-    expect(screen.getByLabelText("Library workspace")).toBeInTheDocument();
+    expect(screen.getByLabelText("Library browser")).toBeInTheDocument();
 
     act(() => {
       fireEvent.keyDown(document.body, { key: "Escape" });
     });
 
     await waitFor(() => expect(screen.getByText("stage")).toBeInTheDocument());
-    expect(screen.queryByLabelText("Library workspace")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Library browser")).not.toBeInTheDocument();
   });
 
   it("Escape closes the Quick Figure Builder placeholder", async () => {
@@ -46,7 +46,7 @@ describe("a workspace still loading its chunk already owns Escape (R9)", () => {
     await waitFor(() => expect(useApp.getState().quickFigureBuilderDatasetId).toBeNull());
   });
 
-  it("the shared pending workspace fallback closes on Escape", async () => {
+  it("the shared pending project fallback closes on Escape", async () => {
     function Harness() {
       const [open, setOpen] = useState(true);
       return open ? <PendingWorkspace className="pending" label="Workflow" onClose={() => setOpen(false)} /> : <p>stage</p>;

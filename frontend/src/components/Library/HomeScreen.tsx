@@ -11,7 +11,7 @@
 // same things elsewhere.
 //
 // UX8-I: ONE empty state. The first-run STAGE card owns "Import data… / Paste /
-// Open / Add demo / Import wizard…"; this panel used to repeat four of those
+// Open / Add demo / Import with options…"; this panel used to repeat four of those
 // (two empty states, four overlapping entry points), so it now keeps only what
 // the stage card lacks: the "Try an example" chips plus the resume lists. The
 // Library header's own import icon is still one click away.
@@ -268,7 +268,7 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
       <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
         {health.error ? (
           <span role="alert" style={{ color: "var(--danger, #d33)" }}>
-            ⚠ autosave is failing — use File ▸ Save workspace
+            ⚠ autosave is failing — use File ▸ Save
           </span>
         ) : health.savedAt != null ? (
           <>
@@ -276,7 +276,7 @@ export default function HomeScreen({ onImport }: { onImport: () => void }) {
             {plural(health.count)}
           </>
         ) : (
-          "Nothing autosaved yet this session"
+          "Nothing autosaved yet since the app started"
         )}
       </div>
     </div>

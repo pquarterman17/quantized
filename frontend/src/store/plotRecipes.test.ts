@@ -102,7 +102,7 @@ describe("saveAsPlotRecipe", () => {
   });
 
   // F4.2 / audit P1.3: the v2 fields are captured from the live app state.
-  it("records the app's excluded-row preference as the outlier policy, and a preview of the focused plot", async () => {
+  it("records the app's excluded-row preference as the outlier policy, and a preview of the focused graph", async () => {
     useApp.setState({ excludedDisplay: "grey" });
     focusPlotWindow("d1", { xKey: 0, yKeys: [1] });
 
@@ -130,7 +130,7 @@ describe("saveAsPlotRecipe", () => {
     expect(useApp.getState().plotRecipes).toHaveLength(0);
   });
 
-  it("fails closed when no plot window is focused on the given dataset, zero mutation", async () => {
+  it("fails closed when no graph window is focused on the given dataset, zero mutation", async () => {
     // No windows at all (resetStore's default) -- nothing focused.
     const id = await useApp.getState().saveAsPlotRecipe("X", "d1");
     expect(id).toBeNull();

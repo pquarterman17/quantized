@@ -55,7 +55,7 @@ const two = () => [win({ id: "w1", title: "Graph A", z: 1 }), win({ id: "w2", ti
 beforeEach(() => seed(two()));
 
 describe("Float all then Dock all", () => {
-  it("leaves no floating window, keeps the focused plot, and a .dwk round trip stays docked", () => {
+  it("leaves no floating window, keeps the focused graph, and a .dwk round trip stays docked", () => {
     render(<LayoutHost />);
     pickLayout("Float all");
     expect(floatingRefs(L()).sort()).toEqual(["plot:w1", "plot:w2", "style"]);
@@ -89,6 +89,6 @@ describe("the Layout menu", () => {
   it("holds what the old Window row held", async () => {
     render(<LayoutHost />);
     await findLayoutRow("Switch to the classic layout"); // the curated commands load after the first render
-    for (const label of ["Plot | Data side by side", "Tile all", "Dock all", "Float all", "Style window", "Data window", "Analysis window", "Switch to the classic layout"]) expect(row(label)).toBeTruthy();
+    for (const label of ["Graph and worksheet side by side", "Tile all", "Dock all", "Float all", "Format window", "Data panel", "Analysis panel", "Switch to the classic layout"]) expect(row(label)).toBeTruthy();
   });
 });

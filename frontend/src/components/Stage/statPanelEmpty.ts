@@ -16,7 +16,7 @@ export function emptyPanelNote(d: StatDrawData | null): string | null {
   if (![lo, hi].every(Number.isFinite)) return null;
   const [a, b] = [Math.min(...view), Math.max(...view)];
   if (hi >= a && lo <= b) return null;
-  return `Nothing is drawn here: this plot's values (${fmt(lo)} to ${fmt(hi)}) lie outside the axis range the page saved for this layer (${fmt(a)} to ${fmt(b)}).`;
+  return `Nothing is drawn here: this graph's values (${fmt(lo)} to ${fmt(hi)}) lie outside the axis range the page saved for this layer (${fmt(a)} to ${fmt(b)}).`;
 }
 
 /** `text` wrapped to the plot's width and centred in the frame, in the muted ink. */

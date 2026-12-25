@@ -71,7 +71,7 @@ export default function DataFilterPanel() {
   }
 
   return (
-    <ToolWindow id="datafilter" title="Data filter" width={340} onClose={() => setOpen(false)}>
+    <ToolWindow id="datafilter" title="Filter" width={340} onClose={() => setOpen(false)}>
       {!f.hasData ? (
         <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
           Select a dataset to filter.
@@ -184,9 +184,9 @@ export default function DataFilterPanel() {
                 endHistoryRun();
                 f.setHideOnPlot(on);
               }}
-              title={f.active ? "Off: filtered rows are drawn grey, or not at all, as the excluded-rows preference says. On: never drawn, in the plot and in an exported figure; a faceted, encoded or broken-axis plot then also leaves out the rows you excluded by hand, which are grey otherwise." : "Set a filter first: there are no filtered rows to hide."}
+              title={f.active ? "Off: filtered rows are drawn grey, or not at all, as the excluded-rows preference says. On: never drawn, in the graph and in an exported figure; a faceted, encoded or broken-axis plot then also leaves out the rows you excluded by hand, which are grey otherwise." : "Set a filter first: there are no filtered rows to hide."}
             >
-              Hide filtered rows on the plot
+              Hide filtered rows on the graph
             </Checkbox>
           </div>
           <div
@@ -208,7 +208,7 @@ export default function DataFilterPanel() {
                 f.clear();
               }}
             >
-              Clear
+              Clear filter
             </Button>
           </div>
         </>

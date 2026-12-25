@@ -127,7 +127,7 @@ describe("removing and reordering channel cells", () => {
     expect(chans(id)).toEqual([1, null, 0]);
   });
 
-  it("removing a dataset from the workspace drops its cells and keeps the others' channels", () => {
+  it("removing a dataset from the project drops its cells and keeps the others' channels", () => {
     const id = st().createPanelWindow(["dy", "s"], "grid");
     setPanelChannelSplit(id, true); // dy0 dy1 s
     st().removeDataset("dy");

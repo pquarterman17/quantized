@@ -30,7 +30,7 @@ describe("the Channels card X list", () => {
   it("offers Row number; choosing it adds the column, makes it the X, in one undo step", async () => {
     render(<ChannelsCard active={live()} />);
     fireEvent.click(screen.getByText("Channels")); // the card starts closed
-    fireEvent.change(screen.getByTitle(/Channel to use as the plot's x-axis/), { target: { value: "rows" } });
+    fireEvent.change(screen.getByTitle(/Channel to use as the graph's x-axis/), { target: { value: "rows" } });
     await waitFor(() => expect(app().xKey).toBe(2));
     expect(rowNumberChannel(live())).toBe(2);
     expect(live().data.labels).toEqual(["Signal", "Other", "Row number"]);
@@ -45,7 +45,7 @@ describe("the Channels card X list", () => {
     app().addFormula("d1", "Row number", "row()");
     render(<ChannelsCard active={live()} />);
     fireEvent.click(screen.getByText("Channels"));
-    const options = Array.from((screen.getByTitle(/Channel to use as the plot's x-axis/) as HTMLSelectElement).options).map((o) => o.textContent);
+    const options = Array.from((screen.getByTitle(/Channel to use as the graph's x-axis/) as HTMLSelectElement).options).map((o) => o.textContent);
     expect(options.filter((t) => t === "Row number")).toHaveLength(1);
   });
 });

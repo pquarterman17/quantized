@@ -20,7 +20,7 @@ const labelsOf = (kind: TimeKind): Record<string, string> =>
 export function textColumnFormatItems(ds: Dataset, textName: string): { label: string; title: string; run: () => void }[] {
   const raw = ds.data.metadata?.["text_columns"] as Record<string, unknown> | undefined;
   if (isRederived(ds) || !Array.isArray(raw?.[textName])) return [];
-  return [{ label: "Format…", title: "Read this text column as dates, times, months or weekdays and turn it into a number column.", run: () => void textColumnFormatDialog(ds, textName) }];
+  return [{ label: "Format column…", title: "Read this text column as dates, times, months or weekdays and turn it into a number column.", run: () => void textColumnFormatDialog(ds, textName) }];
 }
 
 async function textColumnFormatDialog(ds: Dataset, textName: string): Promise<void> {

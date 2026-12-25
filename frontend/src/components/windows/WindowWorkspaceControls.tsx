@@ -39,7 +39,7 @@ export default function WindowWorkspaceControls() {
 
   return (
     <div className="qzk-window-workspace" role="toolbar" aria-label="Window controls">
-      <button type="button" onClick={newPlot} title="Open another plot window">
+      <button type="button" onClick={newPlot} title="Open another graph window">
         <span aria-hidden="true">＋</span>
         <span>Plot</span>
       </button>

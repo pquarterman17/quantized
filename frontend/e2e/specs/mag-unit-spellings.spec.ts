@@ -23,7 +23,7 @@ async function open(page: Page, name: string, header: string, m: number[]) {
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), file);
   await waitForDatasetCount(page, 1);
-  await runPaletteCommand(page, "Magnetometry tools…");
+  await runPaletteCommand(page, "Background, units and Curie-Weiss…");
   return page.locator(".qzk-win").filter({ has: page.getByText("Internal field", { exact: true }) }).first();
 }
 const lastSheet = (page: Page) => page.evaluate(() => {

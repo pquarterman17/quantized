@@ -230,18 +230,18 @@ describe("AnalysisResultPanel", () => {
     expect(useApp.getState().analysisResults[1].outputs[0].datasetId).not.toBe("output");
   });
 
-  it("guards repeated Send to report clicks while the first send is pending", async () => {
+  it("guards repeated Add to report clicks while the first send is pending", async () => {
     let finish!: (value: boolean) => void;
     sendReport.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
     render(<AnalysisResultPanel />);
     fireEvent.click(screen.getByRole("tab", { name: "Figures" }));
-    const button = screen.getByRole("button", { name: "Send to report…" });
+    const button = screen.getByRole("button", { name: "Add to report…" });
     fireEvent.click(button);
     await waitFor(() => expect(screen.getByRole("button", { name: "Duplicate" })).toBeDisabled());
     fireEvent.click(button);
     expect(sendReport).toHaveBeenCalledTimes(1);
     finish(true);
-    await waitFor(() => expect(screen.getByRole("button", { name: "Send to report…" })).not.toBeDisabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add to report…" })).not.toBeDisabled());
   });
 
   it("Recalculate runs this result's own recompute, never the project-wide recalcNow", async () => {
@@ -336,13 +336,13 @@ describe("AnalysisResultPanel", () => {
     expect(exportButton).toBeDisabled();
     await waitFor(() => expect(exportButton).toBeEnabled());
     expect(exportInline).toHaveBeenCalledWith("stat", undefined, stat.tables);
-    expect(screen.getByRole("button", { name: "Send summary to report" }).getAttribute("title")).toMatch(/Adds only the “.+” table/);
-    fireEvent.click(screen.getByRole("button", { name: "Send summary to report" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Send summary to report" })).toBeEnabled());
+    expect(screen.getByRole("button", { name: "Add summary to report" }).getAttribute("title")).toMatch(/Adds only the “.+” table/);
+    fireEvent.click(screen.getByRole("button", { name: "Add summary to report" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add summary to report" })).toBeEnabled());
     expect(reportInline).toHaveBeenCalledWith("stat");
     useApp.setState({ datasets: [edited] });
     expect(await screen.findByText("Out of date")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send summary to report" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add summary to report" })).toBeDisabled();
     fireEvent.click(screen.getByRole("tab", { name: /Diagnostics/ }));
     expect(screen.getByText(/source data changed after this statistical test/)).toBeInTheDocument();
   });
@@ -363,7 +363,7 @@ describe("AnalysisResultPanel", () => {
       useApp.setState({ datasets, analysisResults: [item], openAnalysisResultId: item.id });
       const { unmount } = render(<AnalysisResultPanel />);
       expect(screen.getByText(status, { selector: ".qz-analysis-status" })).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Send summary to report" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Add summary to report" })).toBeDisabled();
       // Stale + bindable reopens for review; source-missing cannot.
       expect(screen.getByRole("button", { name: /^(Edit \/ rerun|Review and rerun)…$/ }).hasAttribute("disabled")).toBe(editDisabled);
       expect(screen.queryByText("No worksheet required")).toBeNull();
@@ -529,7 +529,7 @@ describe("AnalysisResultPanel", () => {
     });
     render(<AnalysisResultPanel />);
     expect(screen.getByText("Pending", { selector: ".qz-analysis-status" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Send summary to report" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add summary to report" })).toBeDisabled();
     fireEvent.click(screen.getByRole("tab", { name: /Diagnostics/ }));
     expect(screen.getByText(/Load the full source worksheet to verify this distribution analysis/)).toBeInTheDocument();
   });
@@ -795,7 +795,7 @@ describe("AnalysisResultPanel", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Figures" }));
     expect(screen.getByRole("button", { name: "Open fitted plot" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Build source figure" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Send fitted plot to report…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add fitted plot to report…" })).toBeDisabled();
   });
 
   it("requires Edit / Re-fit when a legacy recipe has no exact channel bindings", () => {

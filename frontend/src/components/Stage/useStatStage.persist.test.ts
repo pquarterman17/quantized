@@ -94,7 +94,7 @@ beforeEach(() => {
   });
 });
 
-describe("Stat Stage picks: File ▸ Save workspace + reopen", () => {
+describe("Stat Stage picks: File ▸ Save project + reopen", () => {
   it("every pick comes back after a real save and reopen", () => {
     const first = renderHook(() => useWiredStage());
     expect(first.result.current.mode).toBe("box"); // the defaults, before any pick

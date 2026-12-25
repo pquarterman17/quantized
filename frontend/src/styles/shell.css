@@ -950,7 +950,7 @@ body {
    border alone drew a 2 px accent dot (stacked panels, facet cells, the inset). */
 .u-select:not([style]), .u-select[style*="width: 0px"], .u-select[style*="height: 0px"] { border: 0; }
 .qzk-glass { position: absolute; background: var(--glass); backdrop-filter: blur(14px); border: 1px solid var(--glass-border); border-radius: var(--radius); box-shadow: var(--shadow); }
-/* The glass look for a card that sits IN the flow (Help > Sample gallery): .qzk-glass is absolute and would stack every card at one spot. */
+/* The glass look for a card that sits IN the flow (Help > Sample data): .qzk-glass is absolute and would stack every card at one spot. */
 .qzk-sample-card { position: static; min-width: 0; background: var(--glass); border: 1px solid var(--glass-border); border-radius: var(--radius); }
 /* GUI audit P1: centred by auto margins between 12px insets, NOT left:50% +
    translate — an absolute box at left:50% only gets half the stage as its
@@ -990,6 +990,8 @@ body {
   white-space: nowrap;
 }
 .qzk-tool-group-row { display: flex; gap: 3px; }
+.qzk-menu-icon { display: inline-flex; justify-content: center; width: 16px; margin-right: 8px; vertical-align: middle; }
+.qzk-menu-icon svg { width: 14px; height: 14px; }
 /* GUI_INTERACTION_PLAN #9: active-tool HUD, top-left, below the toolbar
    (top-center, which can span the whole row) and the legend's default NE/NW/SE/SW corners. Hidden for
    Pointer (ToolHud.tsx returns null), so a fresh workspace shows nothing. */
@@ -1951,7 +1953,7 @@ details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 @keyframes qzk-stage-busy-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .qzk-stage-busy i { animation: none; border-top-color: var(--border-soft); border-right-color: var(--accent); } }
 
-/* Learning dialogs (Sample gallery, tips): taller on a laptop screen and the Close row stays in view while the body scrolls (1280x720 cut the gallery cards and Close off). */
+/* Learning dialogs (Sample data, tips): taller on a laptop screen and the Close row stays in view while the body scrolls (1280x720 cut the gallery cards and Close off). */
 .qz-dialog.qzk-learning-modal { top: 4vh; max-height: 92vh; } /* two classes: platform.css loads after and its .qz-dialog (top 18%, 70vh) used to win, cutting the gallery at 1280x720 */
 .qzk-learning-actions { position: sticky; bottom: calc(-1 * var(--pad-lg)); z-index: 2; margin-bottom: calc(-1 * var(--pad-lg)); padding-bottom: var(--pad-lg); background: var(--surface-1); }
 /* The Curve Fit results table dragged over a graph (components/Stage/fitTableDrag): the drop adds the table, not curves. */

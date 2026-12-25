@@ -115,7 +115,7 @@ def test_scan_finds_the_right_project_and_lists_every_skip(
     assert [Path(m.path).name for m in res.matches] == ["one.dwk"]
     assert "bad JSON" in reasons["bad.dwk"]
     assert "newer than this build" in reasons["newer.dwk"]
-    assert "not a quantized workspace" in reasons["other.dwk"]
+    assert "not a quantized project" in reasons["other.dwk"]
     assert "limit" in reasons["big.dwk"]
     assert "symbolic link" in reasons["link.dwk"]
     assert "unreadable" in reasons["locked.dwk"]

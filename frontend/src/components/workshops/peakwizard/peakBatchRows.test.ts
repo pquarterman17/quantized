@@ -189,7 +189,7 @@ describe("batchDataStruct (the library table)", () => {
     expect(data.metadata.peakBatch).toEqual(prov);
   });
 
-  it("survives a workspace save and reopen", () => {
+  it("survives a project save and reopen", () => {
     const saved = serializeWorkspace({
       datasets: [{ id: "t1", name: "Peak batch — two peaks (4 datasets)", data }], activeId: "t1",
     });

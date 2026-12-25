@@ -4,11 +4,12 @@
 // window.addEventListener("keydown")).
 
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { publishLivePlotSnapshot, type LivePlotSnapshot } from "../../lib/plotsnapshot";
 import { defaultPlotView, type PlotWindow } from "../../lib/plotview";
 import { useCommands } from "../../store/commands";
+import { useParamDialog } from "../../store/paramDialog";
 import { useToasts } from "../../store/toasts";
 import { useApp } from "../../store/useApp";
 import { SNAPSHOT_ALT_MODE_REASON, useWindowCommands } from "./useWindowCommands";
@@ -90,6 +91,22 @@ describe("useWindowCommands — published registry entries", () => {
     expect(useCommands.getState().menuCommands.filter((c) => c.id.startsWith("window-")).every((c) => c.group === "Window")).toBe(true);
     expect(action("window-new").shortcut).toBe("⌘⇧N");
     expect(action("window-close").shortcut).toBe("⌘⇧W");
+  });
+
+  // "…" and `opensDialog` promise a question first; "Reopen last dialog" runs
+  // such a command again. Checked against what the command really does.
+  it.each([
+    ["figure-save", false],
+    ["figure-save-as", true],
+  ])("%s is marked as a dialog only if running it asks something", async (id, asks) => {
+    useParamDialog.getState().close();
+    renderHook(() => useWindowCommands());
+    act(() => action(id).run());
+    if (asks) await vi.waitFor(() => expect(useParamDialog.getState().title).not.toBeNull());
+    else await act(async () => void (await Promise.resolve()));
+    expect(useParamDialog.getState().title !== null).toBe(asks);
+    expect(action(id).label.endsWith("…")).toBe(asks);
+    expect(action(id).opensDialog === true).toBe(asks);
   });
 
   it("'New graph window' creates + focuses a new window bound to the active dataset", () => {

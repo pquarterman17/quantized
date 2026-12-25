@@ -53,7 +53,7 @@ describe("single-panel Origin page figure export", () => {
     expect(spec.height_in).toBeCloseTo(8.205, 6);
   });
 
-  it("a plot that is not Origin's is byte for byte as before", () => {
+  it("a graph that is not Origin's is byte for byte as before", () => {
     const plain = { 0: { color: "#008000", width: 1.5, marker: true, markerSize: 9 } };
     const spec = specOf(plain);
     expect(spec.origin_page).toBeUndefined();
@@ -62,7 +62,7 @@ describe("single-panel Origin page figure export", () => {
     expect(withOriginFigure(spec, plain, [0])).toBe(spec);
   });
 
-  it("a width the user set on the plot or in a pinned entry is drawn as typed", () => {
+  it("a width the user set on the graph or in a pinned entry is drawn as typed", () => {
     const edited = imported();
     edited[0] = { ...edited[0], width: 3 };
     expect(specOf(edited).series_styles?.[0]).toMatchObject({ origin_sized: ["marker_size"] });

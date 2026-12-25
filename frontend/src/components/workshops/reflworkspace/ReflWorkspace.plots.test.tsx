@@ -134,7 +134,7 @@ describe("the plots after a fit", () => {
 });
 
 describe("a saved fit redisplays its residuals", () => {
-  it("after a workspace save -> reopen, from the residuals stored with the fit", async () => {
+  it("after a project save -> reopen, from the residuals stored with the fit", async () => {
     const rec = { ...makeRecord(), curves: savedCurves(fitResponse()) };
     const stored = serializeWorkspace({ datasets: [xrrDataset("xrr", { reflFits: [encodeRecord(rec)] })] });
     useApp.setState({ datasets: parseWorkspace(stored).datasets });
