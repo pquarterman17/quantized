@@ -5,6 +5,7 @@ from __future__ import annotations
 import sqlite3
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -107,6 +108,27 @@ def _hides_functions(connection: sqlite3.Connection, table: str) -> bool:
         "select 1 from pragma_table_xinfo(?) where hidden = 2", (table,)
     ).fetchone()
     return generated is not None
+
+
+def _text_counter() -> tuple[Callable[[bytes], str], Callable[[int], None]]:
+    """``(text_factory, add)`` sharing one byte count over a result: the factory
+    already holds each text value's raw bytes, so no string is encoded again."""
+    total = 0
+
+    def add(size: int) -> None:
+        nonlocal total
+        total += size
+        if total > _MAX_RESULT_TEXT_BYTES:
+            raise ValueError(
+                f"query returned more than {_MAX_RESULT_TEXT_BYTES:,} bytes of text; "
+                "select fewer rows or columns"
+            )
+
+    def decode(raw: bytes) -> str:
+        add(len(raw))
+        return raw.decode("utf-8", errors="replace")
+
+    return decode, add
 
 
 def _value_limit(connection: sqlite3.Connection, sql: str) -> int:
@@ -217,6 +239,8 @@ def query_sqlite(
         # progress handler bounds runtime. The reader and the data belong to
         # the same local user, so there is no privilege boundary to cross.
         # NOTE(codeql py/sql-injection): reviewed, by design -- SECURITY.md.
+        # Counted from here on only: EXPLAIN's rows above are text too.
+        connection.text_factory, add_bytes = _text_counter()
         cursor = connection.execute(sql)
         raw_names = [
             str(item[0] or f"Column {i + 1}")
@@ -239,18 +263,10 @@ def query_sqlite(
         # wide table still imports its leading rows instead of failing outright.
         row_cap = min(max_rows, max(1, _MAX_CELLS // len(names)))
         rows: list[tuple[Any, ...]] = []
-        text_bytes = 0
         while len(rows) <= row_cap and (row := cursor.fetchone()) is not None:
-            text_bytes += sum(
-                len(v.encode("utf-8")) if isinstance(v, str) else len(v)
-                for v in row
-                if isinstance(v, (str, bytes))
-            )
-            if text_bytes > _MAX_RESULT_TEXT_BYTES:
-                raise ValueError(
-                    f"query returned more than {_MAX_RESULT_TEXT_BYTES:,} bytes of text; "
-                    "select fewer rows or columns"
-                )
+            for v in row:
+                if type(v) is bytes:
+                    add_bytes(len(v))
             rows.append(row)
         truncated = len(rows) > row_cap
         rows = rows[:row_cap]

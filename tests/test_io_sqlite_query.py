@@ -219,3 +219,25 @@ def test_a_long_pattern_is_refused_in_plain_words(tmp_path: Path) -> None:
     query = f"select 1 as a, 'x' like '{'%x' * 51}' as b"
     with pytest.raises(ValueError, match="at most 100 bytes"):
         query_sqlite(_empty_db(tmp_path), query)
+
+
+def test_text_and_blob_bytes_share_the_result_budget(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Bytes as stored: a two-byte character counts twice, and blobs count too."""
+    monkeypatch.setattr(sqlite_query, "_MAX_RESULT_TEXT_BYTES", 1000)
+    db = _empty_db(tmp_path)
+    query = "select 1 as a, replace(printf('%.*c', {}, 'x'), 'x', '\u00e9') as t, zeroblob(500) as b"
+    assert query_sqlite(db, query.format(250)).values.shape[0] == 1
+    with pytest.raises(ValueError, match="^query returned more than 1,000 bytes of text"):
+        query_sqlite(db, query.format(251))
+
+
+def test_result_text_is_counted_from_the_stored_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """600 bytes that are not UTF-8 are 600 bytes, not the 1800 of their
+    replacement characters encoded again (which cost a second pass per value)."""
+    monkeypatch.setattr(sqlite_query, "_MAX_RESULT_TEXT_BYTES", 1000)
+    query = "select 1 as a, cast(unhex(printf('%.*c', 1200, 'F')) as text) as t"
+    assert query_sqlite(_empty_db(tmp_path), query).values.shape[0] == 1
