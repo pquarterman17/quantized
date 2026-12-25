@@ -26,6 +26,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **SIMS files with two isotopes of one element** (10B and 11B, 28Si and 30Si) imported them as "B" and "B (2)", so comparing or aligning files by species name could put one isotope against the other. Such columns now keep their mass numbers; other names are unchanged. Re-import such files.
 - **SIMS depth unit from a file banner:** with a depth header that named no unit, a banner line such as "Raster size: 250 um" made the depth axis µm (1000× on every depth and dose); a "Depth (m)" or "(pm)" header read as nm. Re-import such files.
 - **Force curves from a WSxM file whose two directions keep different Z arrays:** the force-curve window read both lines against one Z. Each line is now read against its own.
 - **Force-curve units:** a deflection in newtons (or pN-to-N spellings the pickers do not list) was analysed as volts, and a Z in pm or mm as nm; choosing another Z or deflection column also kept the previous column's unit. The column's own unit is now used, and one the tool cannot read is refused.

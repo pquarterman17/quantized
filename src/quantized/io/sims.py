@@ -132,11 +132,13 @@ _MASS_TRAIL_RE = re.compile(r"^([A-Z][a-z]?)\d+[+\-]?$")
 def _clean_element_names(headers: Sequence[str]) -> tuple[list[str], list[str]]:
     names: list[str] = []
     units: list[str] = []
+    full: list[str] = []  # each name with its mass number still on
     for header in headers:
         h = header.strip()
         bare = _BARE_UNIT_RE.match(h)
         if bare:
             names.append("")
+            full.append("")
             units.append(bare.group(1).strip())
             continue
         unit = ""
@@ -147,6 +149,7 @@ def _clean_element_names(headers: Sequence[str]) -> tuple[list[str], list[str]]:
         elif brack:
             h, unit = brack.group(1).strip(), brack.group(2).strip()
         h = _CONC_RE.sub("", h)
+        full.append(re.sub(r"[+\-]+$", "", h))
         mass_prefix = _MASS_PREFIX_RE.match(h)
         if mass_prefix:
             h = mass_prefix.group(1)
@@ -156,6 +159,10 @@ def _clean_element_names(headers: Sequence[str]) -> tuple[list[str], list[str]]:
         h = re.sub(r"[+\-]+$", "", h)
         names.append(h)
         units.append(unit)
+    # Two isotopes of one element (10B, 11B) must stay tellable apart: where
+    # dropping the mass number would give two columns one name, it stays.
+    seen = list(names)
+    names = [f if n and seen.count(n) > 1 else n for n, f in zip(names, full, strict=True)]
     return names, units
 
 

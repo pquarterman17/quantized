@@ -111,3 +111,13 @@ def test_the_size_of_the_raster_is_not_the_depth_unit(
         f"SIMS\n{banner}\n{depth_header},B (atoms/cc),Si (atoms/cc)\n{rows}", encoding="utf-8"
     )
     assert import_sims(path).metadata["x_column_unit"] == unit
+
+
+def test_two_isotopes_of_an_element_keep_their_mass_numbers(tmp_path: Path) -> None:
+    path = tmp_path / "isotopes.csv"
+    rows = "".join(f"{i},1,2,3,4,5\n" for i in range(5))
+    path.write_text(
+        "SIMS\nDepth (nm),10B (atoms/cc),11B (atoms/cc),28Si-,Si30-,75As\n" + rows,
+        encoding="utf-8",
+    )
+    assert import_sims(path).labels == ("10B", "11B", "28Si", "Si30", "As")
