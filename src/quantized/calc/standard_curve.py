@@ -163,13 +163,52 @@ STANDARD_MODELS: dict[str, _Model] = {
 }
 
 
-def _fit(model: _Model, name: str, x: _Arr, y: _Arr) -> tuple[_Arr, _Arr, float, int]:
+@dataclass(frozen=True)
+class _Scale:
+    """``x = x0 + sx * u``, ``y = y0 + sy * v``: the variables the curve is fitted in.
+
+    The fit's tolerances and starts assume numbers near 1. In raw units a 4PL on
+    picomolar concentrations (1e-12 M) or a response of 1e-8 stopped on its
+    start values. Inversion is done in ``(u, v)`` and mapped back exactly.
+    """
+
+    x0: float
+    sx: float
+    y0: float
+    sy: float
+
+    @classmethod
+    def of(cls, name: str, x: _Arr, y: _Arr) -> _Scale:
+        if name == "4pl":  # its x has a true zero: scale only
+            x0, spread = 0.0, x[x > 0]
+            sx = float(np.median(spread)) if spread.size else 1.0
+        else:
+            x0 = float(x.mean())
+            sx = float(np.abs(x - x0).max())
+        return cls(x0, sx or 1.0, float(y.mean()), float(np.ptp(y)) or 1.0)
+
+    def params(self, name: str, p: _Arr) -> tuple[_Arr, _Arr]:
+        """The parameters in data units and the Jacobian that maps their covariance."""
+        sx, sy, r = self.sx, self.sy, self.x0 / self.sx
+        if name == "4pl":
+            jac = np.diag([sy, 1.0, sx, sy])
+            off = np.array([self.y0, 0.0, 0.0, self.y0])
+        else:
+            full = np.array([[1.0, -r, r * r], [0.0, 1.0, -2.0 * r], [0.0, 0.0, 1.0]])
+            per_x = np.diag([sy, sy / sx, sy / sx**2])
+            jac = (per_x @ full)[: p.size, : p.size]
+            off = np.zeros(p.size)
+            off[0] = self.y0
+        return np.asarray(off + jac @ p, float), np.asarray(jac, float)
+
+
+def _fit(model: _Model, name: str, x: _Arr, y: _Arr, raw_x: _Arr) -> tuple[_Arr, _Arr, float, int]:
     n, k = x.size, model.n_params
     if n <= k:
         raise ValueError(f"the {name} curve has {k} parameters and needs more than {k} standards")
-    if name == "4pl" and np.any(x < 0):
+    if name == "4pl" and np.any(raw_x < 0):
         raise ValueError("the 4pl curve needs standards with x >= 0")
-    if np.unique(x).size < k:
+    if np.unique(raw_x).size < k:
         raise ValueError(f"the {name} curve needs at least {k} distinct standard x values")
     lo, hi = model.bounds(x, y)
     try:
@@ -260,24 +299,36 @@ def standard_curve(
         raise ValueError("the standards must be finite numbers")
     if not all(math.isfinite(float(v)) for v in unknowns):
         raise ValueError("the unknown responses must be finite numbers")
-    popt, pcov, s2, dof = _fit(spec, model, xv, yv)
+    sc = _Scale.of(model, xv, yv)
+    u, v = (xv - sc.x0) / sc.sx, (yv - sc.y0) / sc.sy
+    popt, pcov, s2, dof = _fit(spec, model, u, v, xv)
     tq = float(student_t.ppf(1.0 - (1.0 - confidence) / 2.0, dof))
-    sst = float(((yv - yv.mean()) ** 2).sum())
-    sse = s2 * dof
+    sst = float(((v - v.mean()) ** 2).sum())
+    params, jac = sc.params(model, popt)
+    with np.errstate(invalid="ignore"):  # an inestimable (infinite) covariance stays non-finite
+        param_se = np.sqrt(np.diag(jac @ pcov @ jac.T))
+    readings = []
+    for value in unknowns:
+        out = _unknown(spec, model, (float(value) - sc.y0) / sc.sy, popt, pcov, s2, dof, u,
+                       replicates, tq)
+        out["y"] = float(value)
+        for key in ("x", "lower", "upper"):
+            if out[key] is not None:
+                out[key] = float(sc.x0 + sc.sx * out[key])
+        if out["se"] is not None:
+            out["se"] = float(sc.sx * out["se"])
+        readings.append(out)
     return {
         "model": model,
         "paramNames": list(spec.param_names),
-        "params": [float(v) for v in popt],
-        "paramSE": [float(v) for v in np.sqrt(np.diag(pcov))],
+        "params": [float(v) for v in params],
+        "paramSE": [float(v) for v in param_se],
         "n": int(xv.size),
         "dof": dof,
-        "residualSE": math.sqrt(s2),
-        "r2": 1.0 - sse / sst if sst > 0 else None,
+        "residualSE": math.sqrt(s2) * sc.sy,
+        "r2": 1.0 - s2 * dof / sst if sst > 0 else None,
         "xRange": [float(xv.min()), float(xv.max())],
         "tCrit": tq,
         "confidence": confidence,
-        "unknowns": [
-            _unknown(spec, model, float(v), popt, pcov, s2, dof, xv, replicates, tq)
-            for v in unknowns
-        ],
+        "unknowns": readings,
     }

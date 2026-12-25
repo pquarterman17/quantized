@@ -171,3 +171,25 @@ def test_bad_input_is_refused() -> None:
     with pytest.raises(ValueError, match="replicates"):
         standard_curve(X, Y_LIN, [1.0], replicates=0)
     assert set(STANDARD_MODELS) == {"linear", "quadratic", "4pl"}
+
+
+@pytest.mark.parametrize(("sx", "sy"), [(1e-12, 1.0), (1.0, 1e-8), (1e9, 1e7)])
+def test_4pl_does_not_depend_on_the_units_of_x_or_y(sx: float, sy: float) -> None:
+    """pM concentrations in mol/L, or a tiny response, used to stop on the start values."""
+    x = np.array([0, 0.1, 0.3, 1, 3, 10, 30, 100, 300.0])
+    noise = np.array([1.004, 0.993, 1.011, 0.998, 0.989, 1.006, 1.002, 0.995, 1.008])
+    y = (2.0 + (0.05 - 2.0) / (1.0 + (x / 8.0) ** 1.3)) * noise
+
+    def fpl(t, a, b, c, d):  # type: ignore[no-untyped-def]
+        return d + (a - d) / (1.0 + (t / c) ** b)
+
+    ref, _ = curve_fit(fpl, x, y, p0=[0.05, 1.3, 8.0, 2.0])
+    a, b, c, d = ref
+    x0 = c * ((a - d) / (1.0 - d) - 1.0) ** (1.0 / b)
+    plain = standard_curve(x, y, [1.0], model="4pl")
+    scaled = standard_curve(x * sx, y * sy, [sy], model="4pl")
+    assert scaled["params"] == pytest.approx([a * sy, b, c * sx, d * sy], rel=1e-4)
+    got, base = scaled["unknowns"][0], plain["unknowns"][0]
+    assert got["x"] == pytest.approx(x0 * sx, rel=1e-4)
+    for key in ("x", "se", "lower", "upper"):
+        assert got[key] == pytest.approx(base[key] * sx, rel=1e-4)
