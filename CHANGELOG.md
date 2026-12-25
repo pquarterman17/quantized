@@ -8,6 +8,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
+- Small-angle model fit: when no Guinier region gives a start size, the result now says the fit began at the model's default size and asks for a start radius.
 - **Identify phases (XRD search/match).** Analyze > Identify phases matches observed peaks against the built-in phases, your CIF files and reference patterns, using intensities computed from the structure. It handles mixtures, textured films on a substrate and a sample shift, says how far the evidence goes and what else fits, and saves the result with labeled peaks.
 - **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
@@ -26,6 +27,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- Small-angle model fit with a contrast given by hand: the automatic start scale ignored it and the fit could settle far from the answer (radius 220 instead of 100 Å) with no warning.
+- Small-angle model fit with an error column: points at or below zero were silently dropped, which biased the background upwards (0.013 instead of 0 on a background-subtracted sphere). They are now fitted; without errors they are still left out, with a warning that counts them.
 - Signal Processing filter with a window selected (Hann, Hamming, Blackman, flat top): the filtered signal was distorted, at the ends by its whole amplitude and with flat top everywhere. A filter with a window is now refused; set Window to None.
 - Map peak fit: a peak too broad for its fit window could be reported as a good fit with the background stopped at a hidden limit (for a 100-pixel sigma: background 75 instead of 5, volume 8 % of the true value). Such a peak is now reported as not fitted, with the reason.
 - Map volume, pixel rule, on an unevenly spaced grid (for example log-spaced X): every pixel was given the median step's area. Each pixel now has its own width.
