@@ -193,3 +193,10 @@ def test_4pl_does_not_depend_on_the_units_of_x_or_y(sx: float, sy: float) -> Non
     assert got["x"] == pytest.approx(x0 * sx, rel=1e-4)
     for key in ("x", "se", "lower", "upper"):
         assert got[key] == pytest.approx(base[key] * sx, rel=1e-4)
+
+
+@pytest.mark.parametrize("model", ["linear", "quadratic", "4pl"])
+def test_flat_standards_read_nothing(model: str) -> None:
+    """A slope of zero determines no concentration (a line used to give about 5e16)."""
+    with pytest.raises(ValueError, match="same response"):
+        standard_curve([1, 2, 3, 4, 5, 6], [0.5] * 6, [0.7], model=model)

@@ -299,6 +299,8 @@ def standard_curve(
         raise ValueError("the standards must be finite numbers")
     if not all(math.isfinite(float(v)) for v in unknowns):
         raise ValueError("the unknown responses must be finite numbers")
+    if np.ptp(yv) == 0:
+        raise ValueError("every standard has the same response: no curve can be read")
     sc = _Scale.of(model, xv, yv)
     u, v = (xv - sc.x0) / sc.sx, (yv - sc.y0) / sc.sy
     popt, pcov, s2, dof = _fit(spec, model, u, v, xv)
@@ -326,7 +328,7 @@ def standard_curve(
         "n": int(xv.size),
         "dof": dof,
         "residualSE": math.sqrt(s2) * sc.sy,
-        "r2": 1.0 - s2 * dof / sst if sst > 0 else None,
+        "r2": 1.0 - s2 * dof / sst,
         "xRange": [float(xv.min()), float(xv.max())],
         "tCrit": tq,
         "confidence": confidence,
