@@ -49,7 +49,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 6.1 Palette | merged (PR #2039) |
 | 6.2 Curve fit model picker | merged (PR #2039) |
 | 6.3 Technique guidance | in this pull request. Left: recent files and working paths stay in the empty Library; no chip on each graph window; a link is offered for three blocked reasons only |
-| 6.4 Import surfaces | in this pull request. Left: the problems card cannot be moved and has no shortcut |
+| 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
 | 6.5 Format tab order | not started |
 | 6.6 Shortcuts, Help, Preferences | not started |
 | 6.7 Icons | not started |
