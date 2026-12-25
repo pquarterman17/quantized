@@ -53,7 +53,8 @@ _OVERLAP = 0.02  # of the frame's height the box may reach into it (rounding of 
 
 
 def _is_caption(line: str) -> bool:
-    return _plain(line) and "\\l(" not in line and not _LINK.search(line)
+    # ``%(n)`` is the name of curve n: only a legend row resolves it, a title would show the code
+    return _plain(line) and "%(" not in line and "\\l(" not in line and not _LINK.search(line)
 
 
 def layer_title(

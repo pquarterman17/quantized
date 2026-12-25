@@ -28,7 +28,7 @@ import { forwardDirection } from "../lib/originAxisDirection";
 import { startOriginView } from "./originApplyReset";
 import { ORIGIN_FIGURE_AXIS } from "./originApplyState";
 import { toast } from "./toasts";
-import { recordPageShown, windowShowsPage } from "../lib/originSamePage";
+import { pageHere, pageLayers, showPage } from "./originPageHere";
 import { registerArrangements } from "./windowArrangementsLazy";
 import type { AppState } from "./useApp";
 
@@ -178,7 +178,7 @@ export function applySpatialPanels(
   const spatialResult = libs.resolveSpatialPanels(family, pool);
   if (!spatialResult) return false;
   const { panels: placedAll, layout, droppedOverlays } = spatialResult;
-  const samePage = windowShowsPage(get(), new Set(family.map((m) => m.id))); // before the stage changes
+  const page = pageHere(get(), entry) === "same" ? pageLayers(entry, get().originFigures) : null; // before the stage changes
   // a legend Origin places outside its frame, under a layer that stands over that frame, is left out (lib/originLegendCovered)
   const covered = coveredLegendPanels(placedAll, new Map(family.map((e) => [e.id, e.figure] as const)));
   const placed = covered.size ? placedAll.map((p, i) => (covered.has(i) ? { ...p, showLegend: false } : p)) : placedAll;
@@ -194,7 +194,7 @@ export function applySpatialPanels(
       };
     });
   }
-  startOriginView(set, get, entry.datasetId, samePage);
+  startOriginView(set, get, entry.datasetId, page);
   const composition = spatialComposition(placed);
   // showAxisBox is the SINGLETON flag `useMultiPanelStage` reads for
   // every spatial panel (item 4) — Origin layers are boxed by default.
@@ -229,7 +229,7 @@ export function applySpatialPanels(
       [s.focusedWindowId]: { datasetId: s.activeId, composition, figureId: family[0].id },
     },
   });
-  recordPageShown(get().focusedWindowId, family[0].id, get().activeId);
+  showPage(set, get, family[0].id);
   get().recordMacro(`Apply figure ${lit(figName)}`, `qz.applyFigure(${lit(id)})`);
   for (const msg of libs.spatialApplyNotices(layout, placed.length, droppedOverlays)) toast(msg, "info");
   // a statistics panel draws its own axes: a line across its plot is missing there (one on the frame's edge is not)

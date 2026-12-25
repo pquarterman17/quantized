@@ -210,3 +210,27 @@ def test_a_title_left_off_is_said_once_for_the_page() -> None:
         "Panels (a), (c): the panel titles were left off, there was no room."
     ]
     assert notes([None] * 3) == []
+
+
+def test_a_shortened_title_is_said_too_in_the_same_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    long = "Magnetization as a function of temperature under a field along the easy axis"
+    figs: list[Any] = []
+    real = fp.fpt.page_text_notes
+
+    def see(fig: Any, *a: Any, **k: Any) -> list[str]:
+        figs.append(fig)
+        return real(fig, *a, **k)
+
+    monkeypatch.setattr(fp.fpt, "page_text_notes", see)
+    panels = _grid([None, long, long], 1, 3)
+    with collect_figure_warnings() as got:
+        fp.render_figure_page(panels, rows=1, cols=1, width_in=3.5, height_in=2.5)
+    said = "Panels (b), (c): the panel titles were shortened, there was no room."
+    assert [n for n in got if "panel title" in n] == [said]
+    _, b, c = figs[0].qz_panel_titles
+    assert b.cut and all("…" not in t for t in b.lines[:-1])
+
+    figs[0].qz_panel_titles = [None, b, c]  # and one of the page left off
+    first = _grid([LONG, long, long], 1, 3)
+    line = f"Panel (a): the panel title was left off, there was no room. {said}"
+    assert line in real(figs[0], first, "(a)")

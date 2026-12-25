@@ -9,8 +9,9 @@ column name.
 * Other plain lines above the first entry, or below the last, become the legend's title: the app
   has one place for legend text without a symbol, above the rows (as the routed scan already
   does, ``figure_text._parse_legend_title``).
-* Anything else (a plain line between two entries, a reference or an escape the sanitiser cannot
-  draw) leaves the legend as it was, so it still reads nothing.
+* Anything else (a plain line between two entries, an escape the sanitiser cannot draw, a heading
+  that holds a reference such as ``%(1)``, which only an entry's caption resolves) leaves the
+  legend as it was, so it still reads nothing.
 
 Pure library: lines in, lines and a title out.
 """
@@ -45,7 +46,7 @@ def split_plain_lines(
             if not plain(line.strip()):
                 return unchanged
             entries[-1] = f"{entries[-1].rstrip()} {line.strip()}"
-        elif plain(line.strip()):
+        elif plain(line.strip()) and "%(" not in line:
             (below if entries else above).append(line.strip())
         else:
             return unchanged
