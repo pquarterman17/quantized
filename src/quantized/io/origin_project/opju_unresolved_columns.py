@@ -78,15 +78,40 @@ def extract_curves_noting_unresolved(
     x_range: XRange | None = None,
 ) -> list[dict[str, Any]]:
     """:func:`_layer_curves` with the layer's function plots among the curves, each at its place
-    in plot order (F-1667, ``opju_function_plots``). ``x_range``: ``opju_function_plots``."""
+    in plot order (F-1667, ``opju_function_plots``). ``x_range``: ``opju_function_plots``.
+
+    A layer whose other plots are all without a record (a map under two functions) still reads
+    those by their header's place, as it does without the functions: else they went unnamed."""
     named = proven_functions(b, table)
-    functions = {c: named[c] for c in unresolved_ids(b, start, end, table) if c in named}
+    unresolved = unresolved_ids(b, start, end, table)
+    functions = {c: named[c] for c in unresolved if c in named}
     if functions:
+        others = [c for c in unresolved if c not in named]
+        if others and not _plots_a_column(b, start, end, table):
+            placed = ordinal_columns(b, table)
+            if placed and any(c in placed.ids for c in others):
+                table, off_sheet = _with_places(table, off_sheet, placed.ids)
         ids = {c: (FUNCTION_BOOK, f.name) for c, f in functions.items()}
         table = table._replace(ids={**table.ids, **ids})
     where = (off_sheet, omitted, gates, window, page, plots)
     curves = _layer_curves(b, start, end, table, *where)
     return bind_functions(curves, omitted, functions, x_range) if functions else curves
+
+
+def _plots_a_column(b: bytes, start: int, end: int, table: ColumnIdTable) -> bool:
+    """Does any plot of the layer name a column the table records?"""
+    return any(
+        token_id(b, m) in table.ids and not in_style_holder(b, m.start() - 1)
+        for m in CURVE_TOKEN.finditer(b, start, end)
+    )
+
+
+def _with_places(
+    table: ColumnIdTable, off_sheet: Mapping[int, str] | None, placed: Mapping[int, OrdinalId]
+) -> tuple[ColumnIdTable, dict[int, str]]:
+    """The table and the sheets with every id that is read from its header's place."""
+    ids = {**table.ids, **{c: (o.book, o.column) for c, o in placed.items()}}
+    return table._replace(ids=ids), {**(off_sheet or {}), **{c: o.key for c, o in placed.items()}}
 
 
 def _layer_curves(
@@ -162,12 +187,10 @@ def _by_place(
     dataset no window owns binds to its data-only book (``opju_data_only``, F-914); the importer
     then checks that book was built. Every placed id goes in, not only the plotted ones: a curve
     record names its X by id too."""
-    bound = {c: (o.book, o.column) for c, o in placed.items()}
-    ids = {**table.ids, **bound}
-    sheets = {**(off_sheet or {}), **{c: placed[c].key for c in bound}}
+    table, sheets = _with_places(table, off_sheet, placed)
     rows: list[tuple[int, int]] | None = [] if window is not None else None
     curves = extract_curves_by_id(
-        b, start, end, table._replace(ids=ids), sheets, omitted, gates, rows, plots
+        b, start, end, table, sheets, omitted, gates, rows, plots
     )
     if window is not None and rows:
         window.extend(rows)
