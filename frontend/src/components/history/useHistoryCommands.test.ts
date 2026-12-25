@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { trackDocument } from "../../lib/focusedDoc";
 import { useCommands } from "../../store/commands";
 import { useToasts } from "../../store/toasts";
+import { warmUndoRoute } from "../../store/undoRouteLazy";
 import { useApp } from "../../store/useApp";
 import { useHistoryCommands } from "./useHistoryCommands";
 
@@ -75,6 +76,15 @@ describe("useHistoryCommands — published registry entries", () => {
 
     act(() => action("history-undo").run());
     expect(action("history-redo").label).toBe("Redo add dataset");
+  });
+
+  it("renames the entry without rendering its host again, which would redraw every plot window", async () => {
+    await warmUndoRoute();
+    let renders = 0;
+    renderHook(() => (renders++, useHistoryCommands()));
+    act(() => useApp.getState().recordView({ xLim: [0, 4], yLim: null }, { xLim: [1, 2], yLim: null }));
+    expect(action("history-undo").label).toBe("Undo zoom");
+    expect(renders).toBe(1);
   });
 
   it("coexists with another registry publisher (MAIN_PLAN #9 multi-source merge) — publishing history commands never clobbers a pre-existing 'windows' source", () => {

@@ -97,16 +97,23 @@ export function buildHistoryActions(undoLabel: string | null, redoLabel: string 
   ];
 }
 
+/** Publishes the two entries and listens for their keys. It holds no React state: the hosts that call it draw every plot
+ *  window, and the names change with each zoom, so a render here would rebuild linked plots under the zoom just made. */
 export function useHistoryCommands(): void {
-  const undoLabel = useApp((s) => undoRoute.label?.(s) ?? null);
-  const redoLabel = useApp((s) => undoRoute.label?.(s, true) ?? null);
-
-  useEffect(() => void warmUndoRoute(), []);
-
   useEffect(() => {
-    const actions = buildHistoryActions(undoLabel, redoLabel);
-    useCommands.getState().setMenuCommands("history", actions);
-  }, [undoLabel, redoLabel]);
+    let last: string | undefined;
+    const publish = (): void => {
+      const s = useApp.getState();
+      const names = [undoRoute.label?.(s) ?? null, undoRoute.label?.(s, true) ?? null] as const;
+      const key = JSON.stringify(names);
+      if (key === last) return;
+      last = key;
+      useCommands.getState().setMenuCommands("history", buildHistoryActions(...names));
+    };
+    publish();
+    void warmUndoRoute();
+    return useApp.subscribe(publish);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

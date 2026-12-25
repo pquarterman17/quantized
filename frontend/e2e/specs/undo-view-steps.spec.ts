@@ -93,3 +93,47 @@ test("Ctrl+Z right after the last wheel tick undoes the burst, not the import; i
   await search.press("Control+z");
   expect(await read(page)).toEqual(zoomed);
 });
+
+type Win = { id: string; view: { xLim: Lim } };
+type WinStore = Store & {
+  focusedWindowId: string; plotWindows: Win[]; duplicateWindow: (id: string) => string; cycleWindowLinkGroup: (id: string) => void; tileWindows: () => void;
+  setCellValue: (id: string, row: number, col: number, v: number) => void; setStackMode: (on: boolean) => void;
+};
+/** The X range of every plot on screen. */
+const allX = (page: Page) =>
+  page.evaluate(() => [...document.querySelectorAll(".uplot")].map((e) => {
+    const { x } = (e as never as { __qzPlot: { scales: Record<string, { min: number; max: number }> } }).__qzPlot.scales;
+    return [Math.round(x.min), Math.round(x.max)];
+  }));
+async function boxZoom(page: Page): Promise<void> {
+  const b = await over(page);
+  await page.mouse.move(b.x + b.width * 0.2, b.y + b.height * 0.2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width * 0.7, b.y + b.height * 0.7, { steps: 8 });
+  await page.mouse.up();
+}
+
+test("a zoom of a linked graph stays on screen in both windows, and Ctrl+Z takes it back in both", async ({ page }) => {
+  await gotoApp(page);
+  await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("two-channel.csv"));
+  await waitForDatasetCount(page, 1);
+  await page.evaluate(() => {
+    const s = (window as never as { __qz: { useApp: { getState: () => WinStore } } }).__qz.useApp.getState();
+    const front = s.focusedWindowId;
+    const other = s.duplicateWindow(front);
+    for (const id of [front, other]) s.cycleWindowLinkGroup(id);
+    s.tileWindows();
+  });
+  await expect.poll(() => allX(page)).toEqual([[0, 200], [0, 200]]);
+  await boxZoom(page);
+  await expect.poll(async () => (await read(page)).views).toBe(1);
+  const [lo, hi] = (await read(page)).xLim!;
+  const zoomed = [Math.round(lo), Math.round(hi)];
+  // The name of the next Undo is up: whatever it renders has rendered.
+  await page.getByRole("button", { name: "Edit", exact: true }).or(page.getByRole("menuitem", { name: "Edit", exact: true })).first().click();
+  await expect(page.getByRole("menuitem", { name: /Undo zoom/ })).toBeVisible();
+  expect(await allX(page)).toEqual([zoomed, zoomed]);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+z");
+  await expect.poll(() => allX(page)).toEqual([[0, 200], [0, 200]]);
+});
