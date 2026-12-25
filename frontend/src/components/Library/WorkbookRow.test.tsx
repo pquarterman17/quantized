@@ -134,7 +134,7 @@ describe("WorkbookRow — context menu (L0.36)", () => {
   });
 });
 
-describe("WorkbookRow — drag starts only from the handle (PR C review fix: WORKBOOK_DND drag source)", () => {
+describe("WorkbookRow — drag source (PR C review fix: WORKBOOK_DND drag source)", () => {
   beforeEach(() => {
     useApp.setState({
       workbooks: [wb("w1")],
@@ -153,18 +153,16 @@ describe("WorkbookRow — drag starts only from the handle (PR C review fix: WOR
     fireEvent(el, evt);
   }
 
-  it("does not arm a drag from the row body — only the grip handle", () => {
+  it("the whole row is the drag handle; the grip is only a mark", () => {
     const { container } = render(<WorkbookRow node={node()} depth={0} expanded={false} hasChildren />);
     const row = container.querySelector(".qzk-workbook-row")!;
-    const handle = container.querySelector(".qzk-drag-handle")!;
-    expect(row.getAttribute("draggable")).not.toBe("true");
-    expect(handle.getAttribute("draggable")).toBe("true");
+    const grip = container.querySelector(".qzk-drag-handle")!;
+    expect(row.getAttribute("draggable")).toBe("true");
+    expect(grip.getAttribute("draggable")).toBeNull();
+    expect(grip.getAttribute("aria-hidden")).toBe("true");
 
     const setData = vi.fn();
     fireDragStart(row, { setData });
-    expect(setData).not.toHaveBeenCalled();
-
-    fireDragStart(handle, { setData });
     expect(setData).toHaveBeenCalledWith(WORKBOOK_DND, "w1");
   });
 

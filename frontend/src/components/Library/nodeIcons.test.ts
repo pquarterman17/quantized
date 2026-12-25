@@ -83,7 +83,6 @@ const ROW_COMMAND_GLYPHS: ReadonlyArray<{
     file: "FigureRow.tsx",
     refersToKind: "workbook",
   },
-  { glyph: "▰", means: "New folder (toolbar)", file: "Library.tsx", refersToKind: "folder" },
 ];
 
 describe("UX-004 — the Library node-type vocabulary is INJECTIVE", () => {

@@ -78,3 +78,9 @@ export async function waitForDatasetCount(page: Page, n: number): Promise<void> 
 export async function restoreLastSession(page: Page): Promise<void> {
   await page.getByRole("button", { name: /Restore last project/ }).click();
 }
+
+/** The Library header's New menu, "New folder". */
+export async function newFolder(page: Page): Promise<void> {
+  await page.locator(".qzk-lib-actions").getByRole("button", { name: "New", exact: true }).click();
+  await page.getByRole("menuitem", { name: "New folder" }).click();
+}

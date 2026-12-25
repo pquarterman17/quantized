@@ -99,6 +99,9 @@
 //    The ordinary `release()` verb below is UNCHANGED — it still runs under
 //    `withCas`'s mutex, since a caller of `release()` can genuinely await
 //    it (unlike a pagehide handler, which cannot usefully await anything).
+// A tab that crashed (or was discarded by a browser that runs no `pagehide`
+// then; Chromium does) is reclaimed at once by its own reload
+// (./deadPageLock). Otherwise:
 // A hard crash (no unload event at all) leaves the record in place until
 // `STALE_AFTER_MS` passes, exactly like a killed desktop process leaves its
 // OS lock file until the same staleness math takes over — the pure state
@@ -114,6 +117,7 @@
 // `lib/sessionMarker.ts`'s `installSessionMarker()` returning its own
 // teardown for the identical reason.
 
+import { claimPage } from "./deadPageLock";
 import { acquire, classifyLock, canTakeOver, type LockRecord } from "./lockState";
 import type { LockCasResult, LockProvider } from "../store/projectLock";
 
@@ -187,6 +191,8 @@ export interface BrowserLockDeps {
    *  of merely hoping timing cooperates. See browserLockProvider.test.ts's
    *  "forces the …" tests for the worked usage. */
   yieldForTest?: () => Promise<void>;
+  /** Is `holder` an earlier page of this tab that is gone? (./deadPageLock) */
+  isDeadPage?: (holder: string) => Promise<boolean>;
 }
 
 function safeLocalStorage(): MinimalStorage | undefined {
@@ -238,6 +244,7 @@ export function createBrowserLockProvider(instanceId: string, deps: BrowserLockD
   const lockRequest = "lockRequest" in deps ? (deps.lockRequest ?? null) : defaultLockRequest();
   const subscribeUnload = deps.subscribeUnload ?? defaultSubscribeUnload;
   const yieldForTest = deps.yieldForTest;
+  const isDeadPage = deps.isDeadPage ?? claimPage(instanceId);
 
   let tokenSeq = 0;
   // M5: reuse `lib/lockState.ts`'s own `acquire()` for the shared
@@ -331,7 +338,13 @@ export function createBrowserLockProvider(instanceId: string, deps: BrowserLockD
 
     read: async (path) => {
       const { record, unverifiable } = readEnvelope(path);
-      return unverifiable ? null : record;
+      if (unverifiable) return null;
+      if (record === null || !(await isDeadPage(record.instanceId))) return record;
+      // This tab's own dead page: clear it, unless someone else wrote meanwhile.
+      return withCas(path, () => {
+        if (readEnvelope(path).record?.token === record.token) removeEnvelope(path);
+        return readEnvelope(path).record;
+      });
     },
 
     tryAcquire: async (path) =>

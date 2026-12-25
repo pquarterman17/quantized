@@ -195,7 +195,8 @@ def _resolve_port(host: str, port: int, *, explicit: bool) -> int:
     print(
         f"[qz] port {port} is busy - using {fallback} instead "
         "(preferences come from the server's prefs file; this address keeps its own "
-        f"autosave and recent lists, separate from port {port}'s)"
+        f"autosave and recent lists, separate from port {port}'s. An earlier qz with no "
+        "tab open may still hold the port: stop it and relaunch to get those back.)"
     )
     return fallback
 

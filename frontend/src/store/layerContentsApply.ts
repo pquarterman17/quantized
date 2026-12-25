@@ -15,6 +15,8 @@
 //
 // Loaded on demand (the dialog chunk and the drop-onto-graph gesture).
 
+import { NOTHING_TO_ADD } from "../lib/addToGraph";
+import { idList } from "../lib/dndIds";
 import { remapDatasetChannels, type ColumnShift } from "../lib/channelRemap";
 import { remapMetaErrorRoles } from "../lib/worksheetColumnOps";
 import { layerRowsChanged, layerRowsProblems, layerShifts, sameBinding, type LayerRow } from "../lib/layerContents";
@@ -206,7 +208,8 @@ export async function addDatasetsToGraph(targetId: string, ids: readonly string[
   const curves = all.slice(0, maxCurves); // a many-sheet file: the first sheets' curves, said in a toast
   if (curves.length < all.length) toast(`added the first ${curves.length} of ${all.length} curves — add the rest from Graph data`, "info");
   if (!target || curves.length === 0) {
-    toast(target ? "nothing to plot from the dropped data (a map, or the graph itself)" : "that graph is gone", "danger");
+    const why = sources.length === 0 ? NOTHING_TO_ADD : sources.every((d) => d.id === targetId) ? "That data is already on the graph." : "A 2-D map has no curves to add to a graph.";
+    toast(target ? why : "that graph is gone", target ? "info" : "danger");
     return false;
   }
   // Past ~300k overlaid rows autosave may stop fitting: say so before building it.
@@ -227,9 +230,10 @@ export async function addDatasetsToGraph(targetId: string, ids: readonly string[
 
 /** A Library drop (a book, else one dataset) onto the graph `targetId` shows. */
 export function addDroppedToGraph(targetId: string, dropped: { book: string; dataset: string }): Promise<boolean> {
-  const ids = dropped.book
+  // A multi-selection drag carries its ids as a JSON array in the book slot.
+  const ids = idList(dropped.book) ?? (dropped.book
     ? useApp.getState().datasets.filter((d) => d.workbookId === dropped.book).map((d) => d.id)
-    : [dropped.dataset];
+    : [dropped.dataset]);
   return addDatasetsToGraph(targetId, ids);
 }
 

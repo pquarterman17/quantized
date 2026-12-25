@@ -46,7 +46,7 @@ not open yet; nothing in it is on `main`. A branch may cover only part of a step
 | 5.2 Legend and title | in review (branch reviewed, PR pending: `claude/reviewed-gui-direct-manipulation`) |
 | 5.3 Mini-bars and live Format | not started |
 | 5.4 Undo reaches the view step | in review (branch reviewed, PR pending: `claude/reviewed-gui-undo-view`); the model is written in `store/undoRoute.ts` |
-| 5.5 Library | not started as a step; the Library branch adds "Add to current graph" |
+| 5.5 Library | in review (branch `claude/reviewed-gui-library-rows`): whole-row drag, row "+", plotted mark, pinned selection bar, labelled Import and New. Left: Details in the stage as one Library browser, graphs listed as graphs |
 | 6.1 Palette | in review (PR #2039) |
 | 6.2 Curve fit model picker | in review (PR #2039) |
 | 6.3 to 6.7 | not started |

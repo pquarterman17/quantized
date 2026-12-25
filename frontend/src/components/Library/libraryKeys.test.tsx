@@ -33,6 +33,12 @@ const folderRow = (id: string) => waitFor(() => {
   return el!;
 });
 
+// New folder lives in the header's "New" menu (GUI_REDESIGN_PLAN section 3).
+const clickNewFolder = async () => {
+  fireEvent.click(await screen.findByRole("button", { name: "New" }));
+  fireEvent.click(await screen.findByRole("menuitem", { name: "New folder" }));
+};
+
 describe("rename", () => {
   it("F2 on a focused folder renames the folder, not the dataset", async () => {
     render(<Library />);
@@ -46,7 +52,7 @@ describe("rename", () => {
   it("New folder opens in rename mode, and Escape takes the folder away again", async () => {
     render(<Library />);
     await folderRow("f");
-    fireEvent.click(screen.getByRole("button", { name: "New folder" }));
+    await clickNewFolder();
     const input = await screen.findByDisplayValue("New Folder");
     expect(useApp.getState().folders).toHaveLength(2);
     fireEvent.keyDown(input, { key: "Escape" });
@@ -57,7 +63,7 @@ describe("rename", () => {
     useApp.setState({ datasets: [{ id: "a", name: "a.csv", data }, { id: "b", name: "b.csv", data }], selectedIds: ["a", "b"] });
     render(<Library />);
     await folderRow("f");
-    fireEvent.click(screen.getByRole("button", { name: "New folder" }));
+    await clickNewFolder();
     fireEvent.keyDown(await screen.findByDisplayValue("New Folder"), { key: "Enter" });
     expect(useApp.getState().selectedIds).toEqual(["a", "b"]);
     expect(useApp.getState().librarySelection).toBeNull();
@@ -69,7 +75,7 @@ describe("rename", () => {
     await folderRow("f");
     const box = screen.getByRole("textbox", { name: "Filter library" });
     fireEvent.change(box, { target: { value: "a.csv" } });
-    fireEvent.click(screen.getByRole("button", { name: "New folder" }));
+    await clickNewFolder();
     await waitFor(() => expect(useApp.getState().status).toMatch(/does not show it/), { timeout: 5000 });
     expect((box as HTMLInputElement).value).toBe("a.csv");
     expect(useApp.getState().folders).toHaveLength(2);
@@ -81,14 +87,14 @@ describe("rename", () => {
     render(<Library />);
     await folderRow("f0");
     expect(document.querySelectorAll("[data-lib-row]").length).toBeLessThan(150); // windowed
-    fireEvent.click(screen.getByRole("button", { name: "New folder" }));
+    await clickNewFolder();
     expect(await screen.findByDisplayValue("New Folder", {}, { timeout: 5000 })).toBeTruthy();
   });
 
   it("Escape in a later rename of a kept new folder leaves the folder", async () => {
     render(<Library />);
     await folderRow("f");
-    fireEvent.click(screen.getByRole("button", { name: "New folder" }));
+    await clickNewFolder();
     fireEvent.keyDown(await screen.findByDisplayValue("New Folder"), { key: "Enter" });
     fireEvent.doubleClick(screen.getByText("New Folder"));
     const input = screen.getByDisplayValue("New Folder");
