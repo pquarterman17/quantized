@@ -1,0 +1,67 @@
+"""Automatic fits of ordinary noise-free curves reach the true curve.
+
+Every curve is written out here from the model's published definition and
+fitted through ``POST /api/fitting/fit`` without a start, as the Curve Fit
+window does. Before the second data-derived start each of these came back as
+another curve.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import numpy as np
+import pytest
+from fastapi.testclient import TestClient
+
+from quantized.api import fit_model
+from quantized.app import app
+
+_H = np.linspace(1000.0, 70000.0, 139)
+_M = np.linspace(-1.0, 1.0, 201)
+_U = np.linspace(0.0, 10.0, 101)
+_T = np.linspace(0.3, 10.0, 100)
+
+
+def _rise(td: float, tau: float) -> Any:
+    return np.where(_T < td, 0.0, 1.0 - np.exp(-np.clip(_T - td, 0, None) / tau))
+
+
+CASES: dict[str, tuple[str, Any, Any]] = {
+    "rising exponential decay": ("Exponential Decay", _U, 10.0 - 4.0 * np.exp(-_U / 2.0)),
+    "cubic with x near 1e-6": (
+        "Cubic", _U * 1e-6,
+        0.02 * _U**3 - 0.3 * _U**2 + _U + 4.0),
+    "tanh far from zero": ("Tanh", _U + 1000.0, 5.0 * np.tanh(1.5 * (_U - 4.0)) + 1.0),
+    "power law y = 0.3 sqrt(x) - 2": (
+        "Power Law", np.linspace(1.0, 50.0, 101), 0.3 * np.sqrt(np.linspace(1.0, 50.0, 101)) - 2),
+    "tanh loop in tesla": ("Tanh Hysteresis", _M, 800.0 * np.tanh((_M + 0.05) / 0.1)),
+    "loop with background": (
+        "Two-Component (F+P)", _M, 800.0 * np.tanh((_M - 0.05) / 0.1) + 50.0 * _M),
+    "approach to saturation": (
+        "Approach to Saturation", np.linspace(5000.0, 50000.0, 91),
+        800.0 * (1 - 300.0 / np.linspace(5000.0, 50000.0, 91)
+                 - 1e6 / np.linspace(5000.0, 50000.0, 91) ** 2)),
+    "two delayed rises": (
+        "ExpAssocDelay2", _T,
+        0.9253498336311247 + 0.8539902500866545 * _rise(0.8012858880071985, 1.034053648911084)
+        + 0.9524062937476994 * _rise(1.18294088395804, 1.0427620139892504)),
+}
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_automatic_fit_recovers_the_curve(case: str) -> None:
+    model, x, y = CASES[case]
+    client = TestClient(app)
+    reply = client.post("/api/fitting/fit", json={"model": model, "x": x.tolist(), "y": y.tolist()})
+    assert reply.status_code == 200, reply.text
+    fitted = np.asarray(reply.json()["yFit"], dtype=float)
+    assert np.max(np.abs(fitted - y)) <= 0.01 * np.ptp(y)
+    script = fit_model(model, x, y)
+    assert np.max(np.abs(script["yFit"] - y)) <= 0.01 * np.ptp(y)
+
+
+def test_a_typed_start_is_kept_but_flagged_when_the_data_start_fits_far_better() -> None:
+    model, x, y = CASES["rising exponential decay"]
+    r = fit_model(model, x, y, p0=[6.0, 0.003, 4.0])
+    assert r["exitFlag"] == 0

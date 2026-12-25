@@ -18,6 +18,7 @@ from numpy.typing import ArrayLike, NDArray
 from quantized.calc.fit_autoguess import auto_guess
 from quantized.calc.fit_collapse import flag_pole_collapse
 from quantized.calc.fit_constraints import active_ties, free_bounds, tied_curve_fit
+from quantized.calc.fit_guess_rescue import rescue_alternatives, rescue_start
 from quantized.calc.fit_holds import check_start_rows
 from quantized.calc.fit_models import FIT_MODELS, default_fixed, evaluate, with_domain_bounds
 from quantized.calc.fit_peak_range import attach_peak_range_notes
@@ -51,7 +52,8 @@ def fit_from_start(
     # Held parameters keep the start they were checked against, so skip then.
     if auto and not any(held):
         result = fit_with_start_fallback(
-            run, p0, FIT_MODELS[model]["p0"], x, y, weighted=weighted
+            run, p0, FIT_MODELS[model]["p0"], x, y, weighted=weighted,
+            rescue=lambda: rescue_start(model, x, y),
         )
     elif auto:
         result = run(p0)  # held parameters keep the start they were checked against
@@ -68,6 +70,7 @@ def fit_from_start(
             lambda start: run(keep_held(start)), run(p0),
             lambda: keep_held(auto_guess(model, x, y)),
             keep_held(FIT_MODELS[model]["p0"]), x, y, weighted=weighted,
+            extra_starts=rescue_alternatives(model, x, y, keep_held),
         )
     if not any(held):
         # A fit that ended with its poles on top of each other is not converged.

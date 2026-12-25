@@ -23,8 +23,11 @@ A fit is poor when any of these holds:
   difference of white noise has variance ``6 sigma**2``, and curvature of the
   signal only raises the estimate, so this errs towards "not poor".
 
-The result carries ``start``: ``"auto"`` or ``"catalogue"``, the start whose
-fit was kept. When the catalogue start won, ``warnings`` also says so (it does
+While it is still poor, a second data-driven start (``fit_guess_rescue``) is
+tried the same way.
+
+The result carries ``start``: ``"auto"``, ``"catalogue"`` or ``"data"``, the
+start whose fit was kept. When another start won, ``warnings`` also says so (it does
 not change ``exitFlag``: the kept fit's own convergence decides that).
 """
 
@@ -136,34 +139,53 @@ def fit_with_start_fallback(
     y: ArrayLike,
     *,
     weighted: bool = False,
+    rescue: Callable[[], Sequence[float] | None] | None = None,
 ) -> dict[str, Any]:
-    """``run(p0)`` from the auto-guess, retried from the catalogue start if poor.
+    """``run(p0)`` from the auto-guess, retried from other starts while poor.
 
     ``run`` fits with every request option already bound and returns the
-    ``curve_fit`` dict. Keeps the fit with the lower ``chiSq`` (the residual sum
-    of squares the fit minimises, weighted when the fit is). If the catalogue
-    fit raises, or is not finite, the auto-guess fit stands.
+    ``curve_fit`` dict. The catalogue start is tried first and then, while the
+    fit kept so far is still poor, ``rescue()`` (a second data-driven start,
+    ``fit_guess_rescue.rescue_start``; None = there is none). Keeps the fit with
+    the lowest ``chiSq`` (the residual sum of squares the fit minimises,
+    weighted when the fit is). A retry that raises, or is not finite, changes
+    nothing.
     """
     best = run(p0_auto)
     best["start"] = "auto"
-    if list(p0_auto) == list(p0_catalogue) or not fit_is_poor(
-        best, p0_catalogue, x, y, weighted=weighted
-    ):
+
+    def poor() -> bool:
+        return fit_is_poor(best, p0_catalogue, x, y, weighted=weighted)
+
+    if not poor():
         return best
-    try:
-        alt = run(p0_catalogue)
-    except (ValueError, ArithmeticError, np.linalg.LinAlgError):
-        return best
-    alt_ssr, best_ssr = _ssr(alt), _ssr(best)
-    if not math.isfinite(alt_ssr) or (math.isfinite(best_ssr) and alt_ssr >= best_ssr):
-        return best
-    alt["start"] = "catalogue"
-    alt["warnings"] = [
-        *alt["warnings"],
-        "the auto-guess start fitted poorly, so the model's catalogue start values were "
-        f"used instead (residual sum of squares {alt_ssr:.6g} versus {best_ssr:.6g})",
-    ]
-    return alt
+    retries: list[tuple[str, str, Callable[[], Sequence[float] | None]]] = []
+    if list(p0_auto) != list(p0_catalogue):
+        retries.append(("catalogue", "the model's catalogue start values were",
+                        lambda: p0_catalogue))
+    if rescue is not None:
+        retries.append(("data", "a second start derived from the data was", rescue))
+    for label, what, build in retries:
+        if label != "catalogue" and not poor():
+            break
+        try:
+            start = build()
+            if start is None:
+                continue
+            alt = run(start)
+        except (ValueError, ArithmeticError, np.linalg.LinAlgError):
+            continue
+        alt_ssr, best_ssr = _ssr(alt), _ssr(best)
+        if not math.isfinite(alt_ssr) or (math.isfinite(best_ssr) and alt_ssr >= best_ssr):
+            continue
+        alt["start"] = label
+        alt["warnings"] = [
+            *alt["warnings"],
+            f"the auto-guess start fitted poorly, so {what} used instead (residual sum of "
+            f"squares {alt_ssr:.6g} versus {best_ssr:.6g})",
+        ]
+        best = alt
+    return best
 
 
 def flag_stalled_user_start(
