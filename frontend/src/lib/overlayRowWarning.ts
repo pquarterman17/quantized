@@ -59,8 +59,8 @@ export function overlayWarnMessage(rows: number): string {
   const limitMb = Math.round(IDB_VALUE_LIMIT_BYTES / (1024 * 1024));
   return (
     `This graph will hold about ${rows.toLocaleString("en-US")} rows. A graph keeps its own copy of its sources' rows, ` +
-    `so the workspace grows by about that much, and autosave can only store about ${limitMb} MB of workspace. ` +
-    `Autosave may fail for this workspace (the status bar will say so); File ▸ Save workspace still saves it. ` +
+    `so the project grows by about that much, and autosave can only store about ${limitMb} MB of project. ` +
+    `Autosave may fail for this project (the status bar will say so); File ▸ Save still saves it. ` +
     `Build the graph anyway?`
   );
 }

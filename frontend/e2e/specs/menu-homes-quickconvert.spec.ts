@@ -1,6 +1,6 @@
 // UX audit 12: commands that used to be palette-only now have a menu home
 // (File > Export, Plot > Axes, Analyze > Normalize), each inside a flyout so the
-// root menus keep their compact height; and Quick Convert counts only the files
+// root menus keep their compact height; and Convert files counts only the files
 // it can convert.
 
 import { expect, test } from "@playwright/test";
@@ -9,18 +9,20 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, launchPath, waitForDatasetCount } from "../utils/harness";
 
-test("Export PDF / SVG / PNG, Log scale and Normalize are reachable from the menus", async ({ page }) => {
+test("Data exports, Log scale and Normalize are reachable from the menus", async ({ page }) => {
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("three-channel.csv"));
   await waitForDatasetCount(page, 1);
   await page.locator("[data-ds-id]").first().click();
 
   for (const [menu, flyout, items] of [
-    ["File", "Export", ["Export PDF…", "Export SVG…", "Export PNG…"]],
-    ["Plot", "Axes", ["Tick format"]],
-    ["Analyze", "Normalize", ["Normalize · peak = 1", "Normalize · 0–1", "Normalize · Z-score"]],
+    ["File", "Export data", ["XRD CSV", "HDF5", "Consolidated CSV"]],
+    ["Plot", "Axes", ["Format axes…", "Link X axis with…"]],
+    ["Analyze", "Signal processing", ["Smooth…", "Normalize…", "FFT filter…"]],
   ] as const) {
     await page.getByRole("menuitem", { name: menu, exact: true }).click();
+    const root = page.getByRole("menu").first();
+    expect(await root.locator(":scope > [role^='menuitem'], :scope > .qzk-ctx-subwrap").count(), `${menu} root stays compact`).toBeLessThanOrEqual(16);
     await page.getByRole("menuitem", { name: flyout, exact: true }).hover();
     for (const name of items) await expect(page.getByRole("menuitem", { name, exact: true })).toBeVisible();
     if (flyout === "Axes") await expect(page.getByRole("menuitemradio", { name: "Log", exact: true })).toHaveCount(2);
@@ -38,7 +40,7 @@ test("Export PDF / SVG / PNG, Log scale and Normalize are reachable from the men
     .toBe("log");
 });
 
-test("Quick Convert counts only convertible files and says how many are skipped", async ({ page }) => {
+test("Convert files counts only convertible files and says how many are skipped", async ({ page }) => {
   await page.goto(launchPath("harness").replace("/?", "/convert?"));
   await expect(page.getByRole("group", { name: "Add files to convert" })).toBeVisible();
   await page.getByTestId("qc-upload").setInputFiles([fixturePath("two-channel.csv"), fixturePath("unknown-type.qzzz")]);

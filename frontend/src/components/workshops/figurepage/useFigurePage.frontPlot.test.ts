@@ -1,4 +1,4 @@
-// Plot > Multi-panel export… opens with the plot in front as panel 1, and "Add this plot again" makes a
+// Plot > Multi-panel figure… opens with the plot in front as panel 1, and "Add this plot again" makes a
 // second panel from the same file (acceptance pass 6 usability 3, pass 7 usability 5). Through the real hook
 // and store: a panel is a plot WINDOW, one window per slot, so the second panel is a duplicated window.
 
@@ -46,7 +46,7 @@ beforeEach(() => {
   });
 });
 
-describe("Multi-panel export opens with the plot in front", () => {
+describe("Multi-panel figure opens with the plot in front", () => {
   it("fills panel 1 with the focused plot window and leaves the rest empty", () => {
     const { result } = renderHook(() => useFigurePage());
     expect(result.current.slots.map((s) => s.source)).toEqual([{ kind: "window", id: "w1", name: "Loop A" }, null]);

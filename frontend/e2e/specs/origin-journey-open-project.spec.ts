@@ -81,7 +81,7 @@ test("a project written by the Origin exporter opens again as books with names, 
   // File > Export Origin project (.opj)… with nothing multi-selected writes
   // every loaded dataset, one workbook each.
   const download = page.waitForEvent("download");
-  await runPaletteCommand(page, "Export Origin project (.opj)…");
+  await runPaletteCommand(page, "Export Origin project (.opj)");
   const file = await download;
   expect(file.suggestedFilename()).toMatch(/\.opj$/);
   const opjPath = testInfo.outputPath("journey.opj");

@@ -1,5 +1,5 @@
 // FitYByXPanel — component tests for the X/Y column pick + per-leg dispatch
-// rendering (oneway / bivariate / contingency) and the "→ Report" emission.
+// rendering (oneway / bivariate / contingency) and the "Add to report" emission.
 // Mirrors TabulatePanel.test.tsx's fetch-mocking style.
 
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -148,7 +148,7 @@ describe("FitYByXPanel", () => {
     emitMock.mockResolvedValue({ report: { title: "t", sections: [] } });
     render(<FitYByXPanel />);
     await waitFor(() => expect(anovaMock).toHaveBeenCalled());
-    fireEvent.click(await screen.findByRole("button", { name: "→ Report" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     expect(emitMock).toHaveBeenCalledWith(expect.objectContaining({ kind: "stats_table" }));
   });
@@ -164,12 +164,12 @@ describe("FitYByXPanel", () => {
     // The saved tables are new in the tool: collapsed, so the view reads as before.
     expect(screen.getByRole("button", { name: "Oneway tests", expanded: false })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy table: Oneway tests" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Send to report: Oneway tests" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add to report: Oneway tests" })).toBeDisabled();
     fireEvent.click(save);
     const saved = useApp.getState().analysisResults[0];
     for (const title of titles.slice(1)) {
       expect(saved.tables!.map((table) => table.title)).toContain(title);
-      expect(screen.getByRole("button", { name: `Send to report: ${title}` })).toBeEnabled();
+      expect(screen.getByRole("button", { name: `Add to report: ${title}` })).toBeEnabled();
     }
     expect(screen.getByRole("button", { name: "Open saved result" })).toBeEnabled();
   });
@@ -220,7 +220,7 @@ describe("FitYByXPanel — By grouping (JMP_GAP_PLAN J7)", () => {
     await waitFor(() => expect(anovaMock).toHaveBeenCalled());
     fireEvent.change(screen.getByLabelText("By (optional)"), { target: { value: "0" } });
     await waitFor(() => expect(screen.getAllByText(/n=4/)).toHaveLength(3));
-    fireEvent.click(await screen.findByRole("button", { name: "→ Report" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     expect(emitMock).toHaveBeenCalledWith(
       expect.objectContaining({

@@ -132,7 +132,7 @@ export function buildPlots2Request(
     return fail(kind === "blandAltman" ? "Pick two different columns for the two methods." : "Pick two different columns for x and y.");
   }
   const minRows = kind === "hexbin" || kind === "kde2d" ? MIN_POINTS : kind === "parallel" ? 2 : kind === "blandAltman" ? 3 : 1;
-  if (kept < minRows) return fail(`This plot needs at least ${minRows} rows with every picked value; ${kept} qualify.`);
+  if (kept < minRows) return fail(`This graph needs at least ${minRows} rows with every picked value; ${kept} qualify.`);
 
   const plots2: NonNullable<FigureSpec["plots2"]> = {
     kind: kind === "hexbin" || kind === "kde2d" ? "density2d" : kind === "blandAltman" ? "bland_altman" : kind,

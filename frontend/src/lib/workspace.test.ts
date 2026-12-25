@@ -306,7 +306,7 @@ describe("durable analysis results", () => {
 
 // LIBRARY_WORKBOOK_UX_PLAN PR K (K2): deps/derivedFrom/formulaErrors round
 // trip through the existing .dwk dataset path — no version bump.
-describe("workspace PR K fields (deps/derivedFrom/formulaErrors)", () => {
+describe("project PR K fields (deps/derivedFrom/formulaErrors)", () => {
   it("round-trips a formula's deps nested inside `formulas` (no explicit workspace.ts handling)", () => {
     const ds = makeDataset("a", "with-formula");
     ds.formulas = [{ name: "S", expr: "A + B", deps: ["A", "B"] }];
@@ -435,7 +435,7 @@ describe("derived-data integrity: all five payloads survive save/load together",
   });
 });
 
-describe("workspace v2 folder tree", () => {
+describe("project v2 folder tree", () => {
   it("round-trips the folder tree, active/selection, and expansion", () => {
     const a = { ...makeDataset("a", "in-f1"), folderId: "f1", order: 0 };
     const b = makeDataset("b", "root");
@@ -482,7 +482,7 @@ describe("workspace v2 folder tree", () => {
 
 });
 
-describe("workspace folder Properties (GUI_INTERACTION_PLAN #13 sub-item 4)", () => {
+describe("project folder Properties (GUI_INTERACTION_PLAN #13 sub-item 4)", () => {
   it("round-trips notes/colour/defaultTemplate — additive-optional fields", () => {
     const ws = parseWorkspace(
       serializeWorkspace({
@@ -523,7 +523,7 @@ describe("workspace folder Properties (GUI_INTERACTION_PLAN #13 sub-item 4)", ()
   });
 });
 
-describe("workspace v2 folder tree — stale id clamping", () => {
+describe("project v2 folder tree — stale id clamping", () => {
   it("clamps a stale activeId / selection to live dataset ids", () => {
     const doc = {
       format: WORKSPACE_FORMAT,
@@ -547,13 +547,13 @@ describe("parseWorkspace validation + v1 migration", () => {
   it("rejects a JSON document with the wrong format tag", () => {
     expect(() =>
       parseWorkspace(JSON.stringify({ format: "something-else", version: 1, datasets: [] })),
-    ).toThrow(/not a quantized workspace/);
+    ).toThrow(/not a quantized project/);
   });
 
   it("rejects an unsupported version", () => {
     expect(() =>
       parseWorkspace(JSON.stringify({ format: WORKSPACE_FORMAT, version: 99, datasets: [] })),
-    ).toThrow(/unsupported workspace version/);
+    ).toThrow(/unsupported project file version/);
   });
 
   it("rejects when datasets is missing", () => {
@@ -584,14 +584,14 @@ describe("parseWorkspace validation + v1 migration", () => {
     expect(ws.expandedFolders).toEqual([]);
   });
 
-  it("accepts an empty workspace", () => {
+  it("accepts an empty project", () => {
     const ws = parseWorkspace(JSON.stringify({ format: WORKSPACE_FORMAT, version: 2, datasets: [] }));
     expect(ws.datasets).toEqual([]);
     expect(ws.activeId).toBe(null);
   });
 });
 
-describe("workspace channel modeling types", () => {
+describe("project channel modeling types", () => {
   it("preserves per-dataset type overrides (filtering invalid entries)", () => {
     const ds = makeDataset("a", "typed");
     ds.channelTypes = { 0: "nominal", 1: "ordinal" };
@@ -615,7 +615,7 @@ describe("workspace channel modeling types", () => {
 // `lib/categorical.ts`'s accessors as string-indexed garbage. The
 // well-formed round trip below is UNCHANGED by that; the corruption tests
 // after it pin the new repair.
-describe("workspace categorical channel levels (P1.4)", () => {
+describe("project categorical channel levels (P1.4)", () => {
   it("round-trips a well-formed DataStruct.cat_levels through serializeWorkspace/parseWorkspace unchanged", () => {
     const ds = makeDataset("a", "categorical");
     ds.data = {
@@ -699,7 +699,7 @@ const figEntry = (over: Partial<OriginFigureEntry> = {}): OriginFigureEntry => (
   ...over,
 });
 
-describe("workspace originFigures persistence", () => {
+describe("project originFigures persistence", () => {
   it("round-trips figures attached to surviving datasets", () => {
     const datasets = [makeDataset("a", "first"), makeDataset("b", "second")];
     const entry = figEntry();
@@ -778,7 +778,7 @@ describe("workspace originFigures persistence", () => {
   });
 });
 
-describe("workspace Origin fidelity persistence", () => {
+describe("project Origin fidelity persistence", () => {
   const fidelity: OriginFidelityEntry = {
     id: "origin-fidelity-a-0",
     stem: "Moke",
@@ -818,7 +818,7 @@ describe("workspace Origin fidelity persistence", () => {
   });
 });
 
-describe("workspace report persistence (#36)", () => {
+describe("project report persistence (#36)", () => {
   const repEntry = (over: Partial<ReportEntry> = {}): ReportEntry => ({
     id: "rep-1",
     name: "Linear fit — first",
@@ -929,7 +929,7 @@ describe("workspace report persistence (#36)", () => {
   });
 });
 
-describe("workspace pending lazy-book reference (ORIGIN_FILE_DECODE_PLAN #38)", () => {
+describe("project pending lazy-book reference (ORIGIN_FILE_DECODE_PLAN #38)", () => {
   it("round-trips a pending dataset's BookSource (path-sourced)", () => {
     const ds = makeDataset("a", "lazy book");
     ds.pending = { kind: "path", path: "/data/PNR.opj", bookId: "Book2", rows: 5000, cols: 4 };
@@ -1079,7 +1079,7 @@ describe("workspace pending lazy-book reference (ORIGIN_FILE_DECODE_PLAN #38)", 
   });
 });
 
-describe("workspace source reference (MAIN_PLAN #10, re-import from source)", () => {
+describe("project source reference (MAIN_PLAN #10, re-import from source)", () => {
   it("round-trips a dataset's source path", () => {
     const ds = makeDataset("a", "x");
     ds.source = { kind: "path", path: "/data/sample.dat" };
@@ -1139,7 +1139,7 @@ describe("workspace source reference (MAIN_PLAN #10, re-import from source)", ()
 // case-different directory on the same volume) it falls back to the
 // ordinary absolute `kind: "path"` shape. In memory, `Dataset.source.kind`
 // is ALWAYS "path" — this is a save/load-boundary-only distinction.
-describe("workspace bundle-relative source (P1.7 PR 3, Pack Project)", () => {
+describe("project bundle-relative source (P1.7 PR 3, Pack Project)", () => {
   const PACKED_DOC = {
     format: WORKSPACE_FORMAT,
     version: 4,
@@ -1342,7 +1342,7 @@ describe("workspace bundle-relative source (P1.7 PR 3, Pack Project)", () => {
     expect(reloaded.datasets[0].source).toEqual(loaded.datasets[0].source);
   });
 
-  it("an ordinary (unpacked) v1-v4 workspace with plain kind:path sources re-serializes identically, projectDir or not", () => {
+  it("an ordinary (unpacked) v1-v4 project with plain kind:path sources re-serializes identically, projectDir or not", () => {
     const ds = makeDataset("a", "x");
     ds.source = { kind: "path", path: "/data/sample.dat", checksum: "sha256:abc", mtime: 1700000000, size: 42 };
     const withDir = JSON.parse(
@@ -1401,7 +1401,7 @@ describe("workspace bundle-relative source (P1.7 PR 3, Pack Project)", () => {
   });
 });
 
-describe("workspace versionOf (P1.7 box 5: import as new version)", () => {
+describe("project versionOf (P1.7 box 5: import as new version)", () => {
   it("round-trips versionOf so a reopened project still knows a dataset's lineage", () => {
     const ds = makeDataset("copy", "x (new version)");
     ds.versionOf = "orig-id";
@@ -1417,7 +1417,7 @@ describe("workspace versionOf (P1.7 box 5: import as new version)", () => {
   });
 });
 
-describe("workspace v3 (gap #5): pipeline + recalc mode + fit specs", () => {
+describe("project v3 (gap #5): pipeline + recalc mode + fit specs", () => {
   it("round-trips the typed pipeline, recalc mode, and per-dataset fit specs", () => {
     const datasets = [makeDataset("a", "first")];
     (datasets[0] as { fitSpec?: { model: string } }).fitSpec = { model: "Gaussian" };
@@ -1464,7 +1464,7 @@ describe("workspace v3 (gap #5): pipeline + recalc mode + fit specs", () => {
   });
 });
 
-describe("workspace figure documents (#12)", () => {
+describe("project figure documents (#12)", () => {
   it("retains legacy Publication Preview FigureDocs unchanged (F2 owns promotion)", () => {
     const datasets = [makeDataset("a", "first")];
     const config = {
@@ -1488,8 +1488,8 @@ describe("workspace figure documents (#12)", () => {
   });
 });
 
-describe("workspace pages (FIGURE_AUTHORING_WORKFLOW_PLAN F3.1)", () => {
-  it("defaults to [] on a workspace saved before this field existed (no crash)", () => {
+describe("project pages (FIGURE_AUTHORING_WORKFLOW_PLAN F3.1)", () => {
+  it("defaults to [] on a project saved before this field existed (no crash)", () => {
     const datasets = [makeDataset("a", "first")];
     // serializeWorkspace always writes `pages` (defaulting to []) today;
     // hand-simulate a genuinely pre-F3.1 .dwk that never had the field.
@@ -1551,7 +1551,7 @@ describe("workspace pages (FIGURE_AUTHORING_WORKFLOW_PLAN F3.1)", () => {
   });
 });
 
-describe("workspace smart folders (org #9)", () => {
+describe("project smart folders (org #9)", () => {
   it("round-trips saved queries (additive-optional — no version bump)", () => {
     const datasets = [makeDataset("a", "first")];
     const smartFolders = [
@@ -1574,7 +1574,7 @@ describe("workspace smart folders (org #9)", () => {
   });
 });
 
-describe("workspace Collections (LIBRARY_WORKBOOK_UX_PLAN PR L, L0.48/L0.49)", () => {
+describe("project Collections (LIBRARY_WORKBOOK_UX_PLAN PR L, L0.48/L0.49)", () => {
   it("round-trips saved Collection queries (additive-optional — no version bump)", () => {
     const datasets = [makeDataset("a", "first")];
     const collections = [
@@ -1597,7 +1597,7 @@ describe("workspace Collections (LIBRARY_WORKBOOK_UX_PLAN PR L, L0.48/L0.49)", (
   });
 });
 
-describe("workspace Details columns (LIBRARY_WORKBOOK_UX_PLAN PR L slice 2)", () => {
+describe("project Details columns (LIBRARY_WORKBOOK_UX_PLAN PR L slice 2)", () => {
   it("round-trips the selected Details columns (additive-optional — no version bump)", () => {
     const datasets = [makeDataset("a", "first")];
     const loaded = parseWorkspace(
@@ -1618,7 +1618,7 @@ describe("workspace Details columns (LIBRARY_WORKBOOK_UX_PLAN PR L slice 2)", ()
   });
 });
 
-describe("workspace plot windows (MULTI_PLOT_PLAN item 7 — additive-optional, no version bump)", () => {
+describe("project graph windows (MULTI_PLOT_PLAN item 7 — additive-optional, no version bump)", () => {
   const win = (over: Partial<PlotWindow> = {}): PlotWindow => ({
     id: "w1",
     kind: "plot",
@@ -1786,7 +1786,7 @@ describe("workspace plot windows (MULTI_PLOT_PLAN item 7 — additive-optional, 
     expect(loaded.plotWindows.map((entry) => entry.document?.id)).toEqual(["figure-future-window", "valid-window-doc"]);
     expect(loaded.migrationWarnings).toEqual([
       'skipped saved FigureDocument "future-editable" with unsupported version 3',
-      'plot window "future-window" uses unsupported FigureDocument version 3; restored its legacy PlotView projection',
+      'graph window "future-window" uses unsupported FigureDocument version 3; restored its legacy PlotView projection',
     ]);
     const savedAgain = serializeWorkspace(loaded);
     expect(savedAgain).not.toContain("migrationWarnings");
@@ -2021,7 +2021,7 @@ describe("workspace plot windows (MULTI_PLOT_PLAN item 7 — additive-optional, 
     expect(dead.plotWindows[1].datasetId).toBeNull();
   });
 
-  it("clamps a focusedWindowId pointing at a document window to null (item 17 — only plot windows hold focus)", () => {
+  it("clamps a focusedWindowId pointing at a document window to null (item 17 — only graph windows hold focus)", () => {
     const datasets = [makeDataset("a", "first")];
     const plotWindows = [win({ id: "w1" }), win({ id: "ws1", kind: "worksheet" })];
     const loaded = parseWorkspace(serializeWorkspace({ datasets, plotWindows, focusedWindowId: "ws1" }));
@@ -2029,7 +2029,7 @@ describe("workspace plot windows (MULTI_PLOT_PLAN item 7 — additive-optional, 
   });
 });
 
-describe("workspace ToolWindow layout persistence (GUI_INTERACTION_PLAN #10)", () => {
+describe("project ToolWindow layout persistence (GUI_INTERACTION_PLAN #10)", () => {
   const VIEWPORT = { width: 1200, height: 800 };
 
   it("round-trips a well-formed layout map unchanged", () => {
@@ -2080,7 +2080,7 @@ describe("workspace ToolWindow layout persistence (GUI_INTERACTION_PLAN #10)", (
   });
 });
 
-describe("workspace saved-PlotSpec persistence (GUI_INTERACTION_PLAN #11)", () => {
+describe("project saved-PlotSpec persistence (GUI_INTERACTION_PLAN #11)", () => {
   const specA: PlotSpec = {
     version: 1,
     zones: {
@@ -2198,7 +2198,7 @@ describe("workspace saved-PlotSpec persistence (GUI_INTERACTION_PLAN #11)", () =
   });
 });
 
-describe("workspace Quick Plot template persistence (LIBRARY_WORKBOOK_UX_PLAN PR H)", () => {
+describe("project Quick Plot template persistence (LIBRARY_WORKBOOK_UX_PLAN PR H)", () => {
   const templateA: QuickPlotTemplate = {
     id: "qpt-1",
     name: "My Template",
@@ -2293,7 +2293,7 @@ describe("workspace Quick Plot template persistence (LIBRARY_WORKBOOK_UX_PLAN PR
   });
 });
 
-describe("workspace saved-ROI persistence (RSM_CUTS_PLAN item 13)", () => {
+describe("project saved-ROI persistence (RSM_CUTS_PLAN item 13)", () => {
   const savedRect: RoiDef = {
     id: "roi-1",
     name: "Film peak box",
@@ -2381,7 +2381,7 @@ describe("workspace saved-ROI persistence (RSM_CUTS_PLAN item 13)", () => {
   });
 });
 
-describe("workspace per-technique view memory (PLOT_WORKFLOW_PLAN item 5)", () => {
+describe("project per-technique view memory (PLOT_WORKFLOW_PLAN item 5)", () => {
   const memory = {
     "xrd.powder": {
       xKey: 0,
@@ -2403,7 +2403,7 @@ describe("workspace per-technique view memory (PLOT_WORKFLOW_PLAN item 5)", () =
     expect(loaded.techniqueViewMemory).toEqual(memory);
   });
 
-  it("a legacy workspace with no techniqueViewMemory field loads unchanged, defaulting to {}", () => {
+  it("a legacy project with no techniqueViewMemory field loads unchanged, defaulting to {}", () => {
     // Serialize an OLD-shaped doc by stripping the field after the fact —
     // simulates a .dwk written before item 5 ever existed.
     const doc = JSON.parse(
@@ -2527,7 +2527,7 @@ describe("error roles survive save/reapply (MAIN #33)", () => {
   // and reopen. `sanitizeBindings` runs on this reload path
   // (`lib/workspaceDatasetParse.ts`), so this also pins that the validator
   // does not reject a legitimate `target: -1` binding.
-  it("BUG-001: an NCNR .refl's declared Y+X roles round-trip through a workspace save/reopen", () => {
+  it("BUG-001: an NCNR .refl's declared Y+X roles round-trip through a project save/reopen", () => {
     const roles: ErrorBinding[] = [
       { channel: 1, target: 0, axis: "y", side: "both" }, // uncertainty -> Intensity
       { channel: 2, target: -1, axis: "x", side: "both" }, // resolution -> Q axis
@@ -2539,7 +2539,7 @@ describe("error roles survive save/reapply (MAIN #33)", () => {
   });
 });
 
-describe("workspace session restoration (LIBRARY_WORKBOOK_UX_PLAN PR E2)", () => {
+describe("project session restoration (LIBRARY_WORKBOOK_UX_PLAN PR E2)", () => {
   const winFor = (over: Partial<PlotWindow> = {}): PlotWindow => ({
     id: "w1",
     kind: "plot",
@@ -2742,7 +2742,7 @@ describe("workspace session restoration (LIBRARY_WORKBOOK_UX_PLAN PR E2)", () =>
   });
 });
 
-describe("workspace plot recipe persistence, project scope (P1.3 wave 2, Lane C)", () => {
+describe("project plot recipe persistence, project scope (P1.3 wave 2, Lane C)", () => {
   function recipeDataset(): Dataset {
     return {
       id: "a",
@@ -2807,7 +2807,7 @@ describe("workspace plot recipe persistence, project scope (P1.3 wave 2, Lane C)
 // sanitizer is what keeps a hand-edited file from reintroducing junk. Mirrors
 // the P1.4 `cat_levels` gate above, for the same reason and with the same
 // well-formed / corrupted pair.
-describe("workspace level order (Group O-2)", () => {
+describe("project level order (Group O-2)", () => {
   it("round-trips a well-formed level_order unchanged", () => {
     const ds = makeDataset("a", "categorical");
     ds.data = {
@@ -2855,7 +2855,7 @@ describe("workspace level order (Group O-2)", () => {
   });
 });
 
-describe("workspace durable peak table (PRIMARY_SOFTWARE_AUDIT_PLAN P2.1)", () => {
+describe("project durable peak table (PRIMARY_SOFTWARE_AUDIT_PLAN P2.1)", () => {
   const table = (): PeakTable =>
     peakTableFromFit(
       {

@@ -87,7 +87,7 @@ describe("applyCorrections + computed columns (data loss)", () => {
     expect(vi.mocked(applyCorrectionsApi).mock.calls[0][0].error_bindings).toEqual(errorRoles);
   });
 
-  it("preserves categorical codes, levels, order, raw data, and their workspace round trip", async () => {
+  it("preserves categorical codes, levels, order, raw data, and their project round trip", async () => {
     const categorical: DataStruct = {
       time: [1, 2, 3],
       values: [[10, 0], [20, 1], [30, 0]],

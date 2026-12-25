@@ -150,7 +150,7 @@ export default function PawleySection() {
             <Button size="sm" onClick={s.toLibrary} disabled={!!s.addDisabledReason} title={s.addDisabledReason ?? undefined}>→ Library</Button>
             <AddToReportButton disabled={!s.reportSource} build={() => s.reportSource?.() ?? null} />
             <Button size="sm" disabled={!!s.referenceLinesBlockedReason}
-              title={s.referenceLinesBlockedReason ?? "Add calculated reflection positions as vertical lines on the current plot."}
+              title={s.referenceLinesBlockedReason ?? "Add calculated reflection positions as vertical lines on the current graph."}
               onClick={s.addReferenceLines}>Add phase reference lines</Button>
           </div>
         </div>

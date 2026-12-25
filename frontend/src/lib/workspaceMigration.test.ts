@@ -43,7 +43,7 @@ function normalizeForIdempotency(text: string): unknown {
   return doc;
 }
 
-describe("workspace migration — frozen v1-v4 fixtures (P1.2 box 2)", () => {
+describe("project migration — frozen v1-v4 fixtures (P1.2 box 2)", () => {
   for (const { version, doc } of FIXTURES) {
     const text = JSON.stringify(doc);
 
@@ -132,9 +132,9 @@ describe("workspace migration — frozen v1-v4 fixtures (P1.2 box 2)", () => {
     }
   }
 
-  it("a copy with version: 15 throws /unsupported workspace version/ (14 = features v0.61.0 drops, 5 = transform steps, 6 = features v0.34.0 drops, 7 = features v0.38.0 drops, 8 = features v0.41.0 drops, 9 = features v0.45.0 drops, 10 = features v0.46.0-rc2 drops, 11 = features v0.46.0 drops, 12 = features v0.49.0 drops, 13 = features v0.50.0 drops)", () => {
+  it("a copy with version: 15 throws /unsupported project file version/ (14 = features v0.61.0 drops, 5 = transform steps, 6 = features v0.34.0 drops, 7 = features v0.38.0 drops, 8 = features v0.41.0 drops, 9 = features v0.45.0 drops, 10 = features v0.46.0-rc2 drops, 11 = features v0.46.0 drops, 12 = features v0.49.0 drops, 13 = features v0.50.0 drops)", () => {
     const future = { ...(v4 as Record<string, unknown>), version: 15 };
-    expect(() => parseWorkspace(JSON.stringify(future))).toThrow(/unsupported workspace version/);
+    expect(() => parseWorkspace(JSON.stringify(future))).toThrow(/unsupported project file version/);
   });
 });
 
@@ -149,7 +149,7 @@ describe("workspace migration — frozen v1-v4 fixtures (P1.2 box 2)", () => {
 // workbook (lib/workbooks.ts's L0.3), then actually SAVED and REOPENED
 // (not just loaded once) to prove the derived membership and provenance
 // don't drift or get re-derived differently the second time around.
-describe("workspace migration — save/reopen a migrated legacy Origin workbook (LIBRARY_WORKBOOK_UX_PLAN acceptance scenario)", () => {
+describe("project migration — save/reopen a migrated legacy Origin workbook (LIBRARY_WORKBOOK_UX_PLAN acceptance scenario)", () => {
   const legacyOriginDoc = {
     format: WORKSPACE_FORMAT,
     version: 1,
@@ -203,23 +203,23 @@ describe("workspace migration — save/reopen a migrated legacy Origin workbook 
   });
 });
 
-describe("workspace migration — torn writes (P1.2 box 3)", () => {
+describe("project migration — torn writes (P1.2 box 3)", () => {
   for (const { version, doc } of FIXTURES) {
     const text = JSON.stringify(doc);
     const cutPoints = [0.25, 0.5, 0.9].map((frac) => Math.floor(text.length * frac));
     cutPoints.push(text.length - 1);
 
     for (const cut of cutPoints) {
-      it(`v${version}: truncated at ${cut}/${text.length} bytes throws, never returns a partial workspace`, () => {
+      it(`v${version}: truncated at ${cut}/${text.length} bytes throws, never returns a partial project`, () => {
         const truncated = text.slice(0, cut);
-        expect(() => parseWorkspace(truncated, VIEWPORT)).toThrow(/bad JSON|not a workspace/);
+        expect(() => parseWorkspace(truncated, VIEWPORT)).toThrow(/bad JSON|not a project/);
       });
 
       it(`v${version}: parseWorkspaceBlob on the same truncation reports ok: false with that message`, async () => {
         const truncated = text.slice(0, cut);
         const result = await parseWorkspaceBlob(new Blob([truncated]), VIEWPORT);
         expect(result.ok).toBe(false);
-        if (!result.ok) expect(result.error).toMatch(/bad JSON|not a workspace/);
+        if (!result.ok) expect(result.error).toMatch(/bad JSON|not a project/);
       });
     }
   }

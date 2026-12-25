@@ -322,20 +322,20 @@ export function parseWorkspace(
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new Error("not a valid workspace file (bad JSON)");
+    throw new Error("not a valid project file (bad JSON)");
   }
   if (typeof parsed !== "object" || parsed === null) {
-    throw new Error("not a workspace file");
+    throw new Error("not a project file");
   }
   const o = parsed as Record<string, unknown>;
   if (o.format !== WORKSPACE_FORMAT) {
-    throw new Error("not a quantized workspace (.dwk) file");
+    throw new Error("not a quantized project (.dwk) file");
   }
   if (o.version !== 1 && o.version !== 2 && o.version !== 3 && o.version !== 4 && o.version !== 5 && o.version !== 6 && o.version !== 7 && o.version !== 8 && o.version !== 9 && o.version !== 10 && o.version !== 11 && o.version !== 12 && o.version !== 13 && o.version !== 14) {
-    throw new Error(`unsupported workspace version: ${String(o.version)}`);
+    throw new Error(`unsupported project file version: ${String(o.version)}`);
   }
   if (!Array.isArray(o.datasets)) {
-    throw new Error("workspace has no datasets");
+    throw new Error("project has no datasets");
   }
   // Per-entry parse/validate lives in lib/workspaceDatasetParse.ts (moved out
   // under the MODULE_PINS ratchet — see that file's header); it throws the

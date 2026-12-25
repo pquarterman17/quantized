@@ -39,7 +39,7 @@ describe("File ▸ Remove all", () => {
     vi.mocked(askConfirm).mockResolvedValue(false);
     await runRemoveAll();
     expect(askConfirm).toHaveBeenCalledOnce();
-    expect(vi.mocked(askConfirm).mock.calls[0][1]).toContain("dataset-free session");
+    expect(vi.mocked(askConfirm).mock.calls[0][1]).toContain("dataset-free project");
     expect(useApp.getState().pages).toHaveLength(1);
   });
 
@@ -78,7 +78,7 @@ describe("File ▸ Remove all", () => {
     expect(useApp.getState().datasets).toHaveLength(1);
   });
 
-  it("releases the project lock, but only once the workspace has actually been cleared", async () => {
+  it("releases the project lock, but only once the project has actually been cleared", async () => {
     useProjectLock.setState({ provider: createInMemoryLockProvider(useProjectLock.getState().instanceId), path: null, record: null, status: "unlocked", openedAsCopy: false });
     await useProjectLock.getState().openProject("/p/loaded.dwk");
     useApp.setState({

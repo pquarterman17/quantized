@@ -178,7 +178,7 @@ describe("candidates", () => {
     expect(await screen.findByText("bad.cif: no unit cell")).toBeInTheDocument();
   });
 
-  it("offers the reference sticks on the plot, but not the overlays this app drew", async () => {
+  it("offers the reference sticks on the graph, but not the overlays this app drew", async () => {
     const stick = { intensity: 0.8, baseline: 0, height: 0.2, color: "#000000", visible: true, showLabel: false };
     useApp.setState({ refLines: [
       { id: "r1", axis: "x", value: 42.9, label: "(200)", groupId: "g", groupLabel: "MgO file · λ 1.54060 Å", stick },
@@ -187,7 +187,7 @@ describe("candidates", () => {
     ] });
     render(<PhaseIdentifySection />);
     typePeaks("42.9, 62.35");
-    expect(screen.getByRole("checkbox", { name: "1 reference pattern on the plot" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "1 reference pattern on the graph" })).toBeChecked();
     identify();
     await screen.findByRole("region", { name: "Phase 1: MgO" });
     expect(lastBody().patterns).toEqual([{ name: "MgO file", wavelength: 1.5406, lines: [{ two_theta: 42.9, label: "(200)", intensity: 0.8 }] }]);
@@ -262,10 +262,10 @@ describe("what it writes", () => {
     await screen.findByRole("region", { name: "Identified phases" });
   }
 
-  it("toggles a candidate's lines on the plot, scaled by intensity, labels on the strong ones", async () => {
+  it("toggles a candidate's lines on the graph, scaled by intensity, labels on the strong ones", async () => {
     await answered();
     const table = screen.getByRole("table", { name: "candidate phases" });
-    const show = within(table).getByRole("button", { name: "Show the lines of NiO on the plot" });
+    const show = within(table).getByRole("button", { name: "Show the lines of NiO on the graph" });
     fireEvent.click(show);
     const sticks = useApp.getState().refLines;
     expect(sticks.map((r) => [r.value, r.label, r.stick?.intensity, r.stick?.showLabel])).toEqual([
@@ -279,14 +279,14 @@ describe("what it writes", () => {
     expect(show).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("keeps a CIF and a built-in phase of the same name apart, in the table and on the plot", async () => {
+  it("keeps a CIF and a built-in phase of the same name apart, in the table and on the graph", async () => {
     await answered(answerOf({ ranked: [candidate("MgO"), candidate("MgO", { source: "structure" })], phases: [] }));
-    fireEvent.click(button("Show the lines of MgO (CIF) on the plot"));
-    expect(button("Show the lines of MgO (CIF) on the plot")).toHaveAttribute("aria-pressed", "true");
-    expect(button("Show the lines of MgO on the plot")).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(button("Show the lines of MgO (CIF) on the graph"));
+    expect(button("Show the lines of MgO (CIF) on the graph")).toHaveAttribute("aria-pressed", "true");
+    expect(button("Show the lines of MgO on the graph")).toHaveAttribute("aria-pressed", "false");
   });
 
-  it("offers no overlay for a pattern that is on the plot already", async () => {
+  it("offers no overlay for a pattern that is on the graph already", async () => {
     await answered(answerOf({ ranked: [candidate("MgO file", { source: "pattern" })], phases: [] }));
     expect(screen.queryByRole("button", { name: /Show the lines of MgO file/ })).toBeNull();
   });
@@ -305,7 +305,7 @@ describe("what it writes", () => {
 
   it("Accept drops the (hkl) text of the overlays, which would sit on the new peak labels", async () => {
     await answered();
-    fireEvent.click(within(screen.getByRole("table", { name: "candidate phases" })).getByRole("button", { name: "Show the lines of MgO on the plot" }));
+    fireEvent.click(within(screen.getByRole("table", { name: "candidate phases" })).getByRole("button", { name: "Show the lines of MgO on the graph" }));
     expect(useApp.getState().refLines.some((r) => r.stick?.showLabel)).toBe(true);
     fireEvent.click(button("Accept"));
     await screen.findByRole("button", { name: "Accepted" });

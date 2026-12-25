@@ -30,7 +30,7 @@ export async function sortWorksheetDialog(ds: Dataset, xName: string, textCols: 
   ];
   const options = keys.map((k) => k.label);
   const p = await askParams(
-    "Sort worksheet",
+    "Sort",
     [
       { key: "k1", label: "Sort by", type: "select", options, default: options[0] },
       { key: "d1", label: "Order", type: "select", options: DIRS, default: DIRS[0] },

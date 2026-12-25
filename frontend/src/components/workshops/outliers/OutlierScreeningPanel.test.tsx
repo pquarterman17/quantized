@@ -135,11 +135,11 @@ describe("OutlierScreeningPanel", () => {
     expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("Outlier screening: Rosner generalized ESD");
     expect(screen.getByRole("button", { name: "Rosner sequence", expanded: false })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Copy table: Rosner sequence" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Send to report: Flagged rows" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add to report: Flagged rows" })).toBeDisabled();
     const save = screen.getByRole("button", { name: "Save result" });
     await waitFor(() => expect(save).toBeEnabled());
     fireEvent.click(save);
-    expect(screen.getByRole("button", { name: "Send to report: Rosner sequence" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Add to report: Rosner sequence" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Open saved result" })).toBeEnabled();
   });
 });

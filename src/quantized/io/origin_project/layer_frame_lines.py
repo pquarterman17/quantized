@@ -4,7 +4,7 @@
 box. Two more switches of the layer record do, and a page with either looks boxed although
 ``showAxes`` says two sides:
 
-* **Show frame** (View > Show > Frame; format tree ``Display/ShowFrame``): bit ``0x08`` of byte 138.
+* **Show frame** (Origin's View menu, Show, Frame; ``Display/ShowFrame``): bit ``0x08`` of byte 138.
   All four sides are drawn as a plain line;
 * **Opposite line** (Axis dialog, Grids tab, "Additional lines: Opposite"; format tree
   ``Axes/<X|Y>/Additional/OppositeLine``): bit ``0x40`` of byte 45 (X) and 88 (Y), the bytes whose

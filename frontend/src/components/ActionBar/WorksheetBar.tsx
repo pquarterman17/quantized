@@ -114,7 +114,7 @@ export default function WorksheetBar(p: Props) {
     },
     {
       id: "order", label: "Sort and filter", controls: [
-        { ...button("sort", cmd.find("sort-worksheet")?.label ?? "Sort worksheet…", () => sortSheet(ds), { text: "Sort", off: locked, desc: "Reorder the rows by one or more columns" }) },
+        { ...button("sort", cmd.find("sort-worksheet")?.label ?? "Sort…", () => sortSheet(ds), { text: "Sort", off: locked, desc: "Reorder the rows by one or more columns" }) },
         button("filter", "Filter rows", () => requestSheetFilter(ref), { text: "Filter", desc: "Add a condition: show only the rows that match" }),
       ],
     },

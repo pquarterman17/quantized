@@ -17,7 +17,7 @@ const ds = {
 /** The version gate of a v1-v4 build (lib/workspace.ts before this change). */
 const olderReaderAccepts = (text: string) => [1, 2, 3, 4].includes((JSON.parse(text) as { version: number }).version);
 
-describe("workspace version for transform steps", () => {
+describe("project version for transform steps", () => {
   it("writes v5 when the pipeline holds a transform step, and v5 round-trips here", () => {
     const steps = [
       makeStep("expression", "Add column", "qz.addColumn()", { name: "z", expr: "A" }),

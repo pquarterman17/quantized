@@ -33,7 +33,7 @@ beforeEach(() => {
 describe("curveRebindItems", () => {
   it("offers Change Y / X / Worksheet and Hide others for a curve", () => {
     const items = curveRebindItems(useApp.getState(), 1, [1, 2]);
-    expect(names(items)).toEqual(["Change Y", "Change X", "Change Worksheet", "Hide others"]);
+    expect(names(items)).toEqual(["Change Y", "Change X", "Change worksheet", "Hide others"]);
     const y = items[0] as { submenu: ContextMenuItem[] };
     expect(names(y.submenu)).toEqual(["T", "R", "M"]);
     expect(y.submenu.map((i) => "checked" in i && i.checked)).toEqual([false, true, false]);
@@ -61,9 +61,9 @@ describe("curveRebindItems", () => {
     expect((y as { title?: string }).title).toMatch(/Show all curves first/);
   });
 
-  it("disables Change Worksheet when no other sheet has the columns", () => {
+  it("disables Change worksheet when no other sheet has the columns", () => {
     useApp.setState({ datasets: [sheet("a", ["T", "R", "M"]), sheet("c", ["Q"])] });
-    const ws = curveRebindItems(useApp.getState(), 1, [1, 2]).find((i) => labelOf(i) === "Change Worksheet");
+    const ws = curveRebindItems(useApp.getState(), 1, [1, 2]).find((i) => labelOf(i) === "Change worksheet");
     expect(ws).toMatchObject({ disabled: true });
   });
 });
@@ -80,11 +80,11 @@ describe("plot menu splice", () => {
   });
 });
 
-describe("Change Worksheet by short name", () => {
+describe("Change worksheet by short name", () => {
   it("lists a sheet matched only on short names, flagged as such", () => {
     const withShort = (ds: Dataset, shorts: string[]): Dataset => ({ ...ds, data: { ...ds.data, metadata: { origin_column_names: shorts } } });
     useApp.setState({ datasets: [withShort(sheet("a", ["T", "R", "M"]), ["A", "B", "C"]), withShort(sheet("b", ["Temp", "Res", "Mom"]), ["A", "B", "C"])] });
-    const sheets = curveRebindItems(useApp.getState(), 1, [1, 2]).find((i) => labelOf(i) === "Change Worksheet") as { submenu: ContextMenuItem[] };
+    const sheets = curveRebindItems(useApp.getState(), 1, [1, 2]).find((i) => labelOf(i) === "Change worksheet") as { submenu: ContextMenuItem[] };
     expect(names(sheets.submenu)).toEqual(["Sb (by short name)"]);
   });
 });

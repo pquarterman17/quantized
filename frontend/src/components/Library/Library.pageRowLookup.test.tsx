@@ -102,7 +102,7 @@ describe("a collapsed page row is found by layer 1's key", () => {
     render(<AppLibraryHarness />);
     await screen.findByText("Graph4");
     fireEvent.click(screen.getByRole("button", { name: "Tiles" }));
-    await pressEscape(screen.getByLabelText("Library workspace"));
+    await pressEscape(screen.getByLabelText("Library browser"));
     await waitFor(() => expect(document.activeElement?.getAttribute("data-lib-row")).toBe(PAGE));
   });
 });

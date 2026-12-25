@@ -37,7 +37,7 @@ function Harness({ model, input, previewProps = true }: { model: FitModel; input
   );
 }
 const open = () => fireEvent.click(screen.getByText(/Start values & bounds/));
-const toggle = () => fireEvent.click(screen.getByLabelText("Preview initial guess on the plot"));
+const toggle = () => fireEvent.click(screen.getByLabelText("Preview initial guess on the graph"));
 // The auto-start request is debounced: wait on the state it produces, not on time.
 const drawn = () => waitFor(() => expect(getFitPreview()).not.toBeNull());
 
@@ -52,7 +52,7 @@ describe("initial-guess preview", () => {
   it("is off by default: nothing is drawn and nothing is requested", async () => {
     render(<Harness model={gaussian} input={{}} />);
     open();
-    expect(screen.getByLabelText("Preview initial guess on the plot")).not.toBeChecked();
+    expect(screen.getByLabelText("Preview initial guess on the graph")).not.toBeChecked();
     expect(getFitPreview()).toBeNull();
     expect(autoGuess).not.toHaveBeenCalled();
   });
@@ -99,12 +99,12 @@ describe("initial-guess preview", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/No preview/);
   });
 
-  it("is not drawn when the plot's X is not the fitted X", async () => {
+  it("is not drawn when the graph's X is not the fitted X", async () => {
     useApp.setState({ xKey: 4 });
     render(<Harness model={gaussian} input={{}} />);
     open();
     toggle();
-    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/plot's X/));
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent(/graph's X/));
     expect(getFitPreview()).toBeNull();
   });
 
@@ -173,6 +173,6 @@ describe("initial-guess preview", () => {
   it("offers no control at all without preview inputs (other callers of the table)", () => {
     render(<Harness model={gaussian} input={{}} previewProps={false} />);
     open();
-    expect(screen.queryByLabelText("Preview initial guess on the plot")).toBeNull();
+    expect(screen.queryByLabelText("Preview initial guess on the graph")).toBeNull();
   });
 });

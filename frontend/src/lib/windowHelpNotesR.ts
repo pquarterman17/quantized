@@ -9,8 +9,8 @@ export const WINDOW_NOTES_R: readonly WindowNote[] = [
     id: "refl-workspace",
     window: "reflectivity",
     windowTitle: "Reflectivity",
-    topic: "Workspace",
-    detail: "Switch data sets and cross sections on and off in Data, edit the layers in Sample, press Run fit, which writes the fitted values into the table at once, and read the plots on the right; Undo goes back one step and Reset to before your first fit.",
+    topic: "Project",
+    detail: "Switch data sets and cross sections on and off in Data, edit the layers in Sample, press Run fit, which writes the fitted values into the table at once, and read the graphs on the right; Undo goes back one step and Reset to before your first fit.",
   },
   {
     id: "refl-plots",

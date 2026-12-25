@@ -59,7 +59,7 @@ export function annotationMenuItems(id: string, conv: AnnotationConv): ContextMe
   const target = { id, conv };
   return [
     { header: a?.text || "Annotation" },
-    { label: "Properties…", run: () => openFigureDialog({ kind: "note", id, conv }) },
+    { label: "Format text…", run: () => openFigureDialog({ kind: "note", id, conv }) },
     ...buildMenuItems(annotationEditActions, target),
     // Frame: a parameterized picker (presets + an opacity submenu) — stays
     // hand-built, spliced between the registry blocks (the datasetRowMenu
@@ -151,7 +151,7 @@ export function shapeMenuItems(id: string, conv: ShapeConv): ContextMenuItem[] |
   ];
   return [
     { header: `${s.kind[0].toUpperCase()}${s.kind.slice(1)}` },
-    { label: "Format…", run: () => openFigureDialog({ kind: "shape", id, conv }) },
+    { label: "Format shape…", run: () => openFigureDialog({ kind: "shape", id, conv }) },
     { header: "Stroke" },
     { swatches: strokeSwatches },
     ...(canFill ? ([{ header: "Fill" }, { swatches: fillSwatches }] as ContextMenuItem[]) : []),

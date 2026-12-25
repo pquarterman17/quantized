@@ -44,7 +44,7 @@ async function fitted(page: Page): Promise<Record<string, { value: number; error
 
 async function save(page: Page, browser: Browser, classic: boolean): Promise<Page> {
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save workspace as…", { exact: true }).click()]);
+  const [saved] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitem", { name: "Save as…" }).click()]);
   const path = await saved.path();
   expect(path, "the .dwk download completed").toBeTruthy();
   const context = await browser.newContext();
@@ -53,7 +53,7 @@ async function save(page: Page, browser: Browser, classic: boolean): Promise<Pag
   await sampleTabFirst(fresh);
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open workspace (.dwk)…", exact: true }).click(), path!);
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open project…", exact: true }).click(), path!);
   await waitForDatasetCount(fresh, 1);
   await runPaletteCommand(fresh, "Reflectometry workspace…");
   await expect(fresh.getByTestId("ws-r-plot")).toBeVisible();

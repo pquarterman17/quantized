@@ -12,5 +12,5 @@ import type { AppState } from "../../../store/useApp";
 export function commitErrorRoles(app: AppState, datasetId: string, roles: readonly ErrorBinding[]): void {
   const others = app.plotWindows.filter((w) => w.kind === "plot" && w.datasetId === datasetId && w.id !== app.focusedWindowId).length;
   app.setErrorRoles(datasetId, roles);
-  if (others > 0) toast(`Error bars belong to the dataset, so ${others} other plot window${others === 1 ? "" : "s"} on it show them too (undo removes them).`, "info");
+  if (others > 0) toast(`Error bars belong to the dataset, so ${others} other graph window${others === 1 ? "" : "s"} on it show them too (undo removes them).`, "info");
 }

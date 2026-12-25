@@ -104,8 +104,8 @@ describe("the .dwk codec seam (lib/workspaceCodecLazy.ts)", () => {
     vi.doMock("../lib/workspace", failLoad);
     const setStatus = vi.fn();
     expect(await workspaceCodecOrReport("save", setStatus)).toBeNull();
-    expect(setStatus).toHaveBeenCalledWith(expect.stringMatching(/^save failed — couldn't load the workspace file codec: /));
-    expect(dangerToasts()).toEqual([expect.stringMatching(/^save failed — couldn't load the workspace file codec: /)]);
+    expect(setStatus).toHaveBeenCalledWith(expect.stringMatching(/^save failed — couldn't load the project file codec: /));
+    expect(dangerToasts()).toEqual([expect.stringMatching(/^save failed — couldn't load the project file codec: /)]);
   });
 });
 

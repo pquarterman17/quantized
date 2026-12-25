@@ -59,7 +59,7 @@ describe("a second maximum in the residuals (u14)", () => {
     const result = { ...asResult(dFit), R2: 0.45 }; // a poor R2, as the doublet fit reads over a wide window
     const peak = curveFitStatus({ ...base, result, context: { peak: true } });
     expect(peak.tone).toBe("warn");
-    expect(peak.text).toMatch(/^Fitted — poor fit \(R² 0\.\d+.*\); try a range or a 2-peak model \(Analyze › Peaks & baseline › Find peaks…\)$/);
+    expect(peak.text).toMatch(/^Fitted — poor fit \(R² 0\.\d+.*\); try a range or a 2-peak model \(Analyze › Peaks and baseline › Find peaks…\)$/);
     expect(peak.text.endsWith(SECOND_PEAK_HINT)).toBe(true);
     // Not a peak model (a line through a doublet): the old wording, unchanged.
     expect(curveFitStatus({ ...base, result, context: { peak: false } }).text).toMatch(/; try a range$/);

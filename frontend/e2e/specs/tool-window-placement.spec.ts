@@ -20,11 +20,11 @@ test.beforeEach(async ({ page }) => {
 type Box = { left: number; top: number; right: number; bottom: number };
 
 const TOOLS: { id: string; command: string; title: string }[] = [
-  { id: "baseline", command: "Baseline / background…", title: "Baseline" },
+  { id: "baseline", command: "Baseline…", title: "Baseline" },
   { id: "peaks", command: "Find peaks…", title: "Peaks" },
   { id: "peakwizard", command: "Peak analyzer…", title: "Peak analyzer" },
   { id: "signal-processing", command: "Signal processing…", title: "Signal processing" },
-  { id: "waterfall", command: "Waterfall data export (CSV / 3-D)…", title: "Waterfall data export" },
+  { id: "waterfall", command: "Waterfall data export…", title: "Waterfall data export" },
 ];
 
 /** The Y-axis area: from the plot's outer left edge to the plot body's left
