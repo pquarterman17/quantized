@@ -61,18 +61,34 @@ def uniform_grid(
     return np.asarray(grid, dtype=float), np.asarray(values, dtype=float), True
 
 
-def require_even_spacing(x: NDArray[np.float64]) -> None:
-    """Refuse an X axis a plain FFT would misread: it takes one sampling rate from the median
-    step, so a gap, random sampling or a sorted sweep loop moved and shrank every peak. Only
-    the step sizes are checked: a sweep and its return in acquisition order is still accepted."""
+def even_axis(x: NDArray[np.float64]) -> NDArray[np.float64]:
+    """The X axis a plain FFT can use, or ``ValueError``. It takes one sampling rate from the
+    median step, so a gap, random sampling or a sorted sweep loop moved and shrank every peak.
+
+    Jittered or rounded time stamps are still even sampling: what counts is that the running
+    distance stays within 0.75 step of a straight line and nine steps in ten are within a
+    quarter step of the mean. A one-way axis that wobbles so is replaced by its even spacing
+    (the median of rounded steps is not the sampling interval). Only step sizes are checked:
+    a sweep and its return in acquisition order is still accepted."""
     steps = np.abs(np.diff(x))
-    spacing, uniform = _spacing(steps)
-    if spacing > 0 and not uniform:
-        spread = float(np.max(np.abs(steps - spacing)) / spacing)
+    median, uniform = _spacing(steps)
+    if uniform or not median > 0:
+        return x
+    n = np.arange(x.size, dtype=float)
+    path = np.r_[0.0, np.cumsum(steps)]
+    dt, start = np.polyfit(n, path, 1)
+    drift = float(np.max(np.abs(path - (start + dt * n))) / dt)
+    odd = float(np.mean(np.abs(steps - dt) > 0.25 * dt))
+    if not (drift <= 0.75 and odd <= 0.1):
         raise ValueError(
-            f"X spacing is not uniform (maximum relative deviation {spread:.3g}), so this FFT "
-            "cannot be computed. Use the Signal Processing window, which can resample."
+            f"X spacing is not uniform (up to {drift:.3g} steps away from even sampling), so "
+            "this FFT cannot be computed. Use the Signal Processing window, which can resample."
         )
+    signed = np.diff(x)
+    if np.all(signed >= 0) or np.all(signed <= 0):
+        sign = 1.0 if x[-1] >= x[0] else -1.0
+        return np.asarray(x[0] + sign * dt * n, dtype=float)
+    return x
 
 
 def _ascending_grid(

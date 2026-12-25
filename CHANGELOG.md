@@ -8,10 +8,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Added
 
-- Transition temperature, batch table: the notes on a row with a number (such as a smoothing window too wide for the step) were dropped; they are now in the table's warnings.
-- Local-overlap map correlation refused maps sitting on a large constant offset ("no offset has enough valid overlap").
-- Interpolated map arithmetic: one blank cell in B also blanked neighbouring points that did not use it.
-- Small-angle model fit: when no Guinier region gives a start size, the result now says the fit began at the model's default size and asks for a start radius.
 - **Identify phases (XRD search/match).** Analyze > Identify phases matches observed peaks against the built-in phases, your CIF files and reference patterns, using intensities computed from the structure. It handles mixtures, textured films on a substrate and a sample shift, says how far the evidence goes and what else fits, and saves the result with labeled peaks.
 - **Installed app: asks before closing with unsaved changes.** Closing the window, Quit from the tray and Update & Restart offer Save, Don't save or Cancel when the project has unsaved changes; an unnamed workspace asks only if it changed since it was restored. If the page does not answer, the app offers to close anyway.
 - Kiessig thickness card: enter two fringe positions (Q1, Q2), the number of fringes between them and the SLD to get a refraction-corrected thickness, shown beside the uncorrected value (FEATURE-003).
@@ -39,7 +35,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Gap masking: a complete image with pixels much longer than wide lost up to 60 % of its cells.
 - Small-angle model fit with a contrast given by hand: the automatic start scale ignored it and the fit could settle far from the answer (radius 220 instead of 100 Å) with no warning.
 - Small-angle model fit with an error column: points at or below zero were silently dropped, which biased the background upwards (0.013 instead of 0 on a background-subtracted sphere). They are now fitted; without errors they are still left out, with a warning that counts them.
-- Signal Processing filter with a window selected (Hann, Hamming, Blackman, flat top): the filtered signal was distorted, at the ends by its whole amplitude and with flat top everywhere. A filter with a window is now refused; set Window to None.
+- Signal Processing filter with a Hann, Blackman or flat-top window: the filtered signal was distorted (at the ends by its whole amplitude; with flat top, everywhere). Those windows are now refused for a filter; use None or Hamming.
 - Map peak fit: a peak too broad for its fit window could be reported as a good fit with the background stopped at a hidden limit (for a 100-pixel sigma: background 75 instead of 5, volume 8 % of the true value). Such a peak is now reported as not fitted, with the reason.
 - Map volume, pixel rule, on an unevenly spaced grid (for example log-spaced X): every pixel was given the median step's area. Each pixel now has its own width.
 - Map volume with "skip empty cells" and an automatic background: cells around a hole inside the region counted as its border, so the background was read off the peak and the volume could come out negative.
@@ -136,6 +132,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Transition temperature, batch table: the notes on a row with a number (such as a smoothing window too wide for the step) were dropped; they are now in the table's warnings.
+- Local-overlap map correlation refused maps sitting on a large constant offset ("no offset has enough valid overlap").
+- Interpolated map arithmetic: one blank cell in B also blanked neighbouring points that did not use it.
+- Small-angle model fit: when no Guinier region gives a start size, the result now says the fit began at the model's default size and asks for a start radius.
 - **Origin `.opju` import: curves on a second Y axis read right (#2048).** When one Origin layer held two Y scales, every curve was drawn on the first one, so the values of the attached curves read wrong. Each curve now has its own scale and axis title, on screen and in exports. Where the second scale cannot be read, or the layer cannot be shown with two scales (for example bars over text categories, or stacks on both sides), those curves stay on the first scale and the import note says so. The legend lists the curves of the right-hand axis last. Older `.opj` files are not covered.
 - **Origin import: two layers on small-number or log axes are paired (#2048).** On graphs with more than two layers, or with the two layers drawn from different books, two layers on one frame whose Y ranges were both very small, or the same limits with one of them log, were taken for one scale, and one panel covered the other. They are now drawn as a left and a right axis.
 - Desktop window (`qz --desktop`): Save As no longer overwrites a project that another window has saved and still has open. A fresh lock was read as abandoned because its time was sent in seconds. A window that only opened a project does not hold it. (#2040)

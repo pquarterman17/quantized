@@ -15,7 +15,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 
 from quantized.calc.spectral import fft_spectral
-from quantized.calc.spectral_grid import require_even_spacing
+from quantized.calc.spectral_grid import even_axis
 from quantized.calc.spectral_workbench import spectral_workbench
 from quantized.calc.spectrogram import spectrogram_dataset
 from quantized.datastruct import DataStruct
@@ -105,7 +105,7 @@ def fft(req: FftRequest) -> dict[str, Any]:
     try:
         xv = np.asarray(req.x, dtype=float)
         if xv.size >= 4:  # fewer points: fft_spectral says so
-            require_even_spacing(xv)
+            xv = even_axis(xv)
         result = fft_spectral(
             xv,
             np.asarray(req.y, dtype=float),

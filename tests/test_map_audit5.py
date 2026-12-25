@@ -78,3 +78,12 @@ def test_a_peak_too_broad_to_show_its_background_is_not_reported_ok(sigma: float
     res = find_map_peaks(_pts(z, u, u), model="gaussian", n_peaks=1)
     peak = res["peaks"][0]
     assert not peak["ok"], (peak["params"] if "params" in peak else peak)
+
+
+@pytest.mark.parametrize("y", [[10.0, 20.0, 20.0, 30.0], [5.0, 5.0]])
+def test_native_map_with_repeated_axis_values_is_kept_as_stored(y: list[float]) -> None:
+    x = np.array([0.0, 1.0, 2.0, 1.0, 0.0])
+    z = np.arange(float(len(y) * x.size)).reshape(len(y), x.size)
+    got = map_from_datastruct(_map(z, x, np.array(y)), 0, 1, 2)
+    np.testing.assert_array_equal(got.x_axis, x[::1])
+    np.testing.assert_array_equal(got.z_grid, z)

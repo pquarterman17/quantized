@@ -20,6 +20,7 @@ cell's coordinates). Pure layer; the maps are never modified.
 
 from __future__ import annotations
 
+import unicodedata
 from collections.abc import Sequence
 from typing import Any
 
@@ -57,6 +58,14 @@ def bilinear_at(g: MapGrid, x: float, y: float) -> tuple[float, float, float, fl
     return value, near, float(g.x[ni]), float(g.y[nj]), ""
 
 
+def _unit_key(unit: str) -> str:
+    """One spelling per unit for comparing: micro signs, the degree sign, angstrom, "Counts"."""
+    text = unicodedata.normalize("NFKC", unit).strip()  # also folds the angstrom sign
+    for old, new in (("\u03bc", "u"), ("\u00b0", "deg"), ("\u00c5", "Ang")):
+        text = text.replace(old, new)
+    return "counts" if text.lower() == "counts" else text
+
+
 def extract_pixel(
     maps: Sequence[tuple[str, MapGrid]], x: float, y: float, *, allow_mismatch: bool = False
 ) -> DataStruct:
@@ -70,7 +79,7 @@ def extract_pixel(
         for name, g in maps[1:]:
             # a blank unit is unknown (a formula result), not a different one
             pairs = ((g.x_unit, a.x_unit), (g.y_unit, a.y_unit), (g.z_unit, a.z_unit))
-            if any(u and v and u != v for u, v in pairs):
+            if any(u and v and _unit_key(u) != _unit_key(v) for u, v in pairs):
                 raise ValueError(
                     f"map {name!r} is in X [{g.x_unit}], Y [{g.y_unit}], values [{g.z_unit}] "
                     f"but {head!r} is in [{a.x_unit}], [{a.y_unit}], [{a.z_unit}]; one column "

@@ -18,3 +18,10 @@ def test_extract_refuses_maps_in_different_units() -> None:
     with pytest.raises(ValueError, match="units"):
         extract_pixel([("a", a), ("b", b)], 1.0, 1.0)
     assert extract_pixel([("a", a), ("b", b)], 1.0, 1.0, allow_mismatch=True).values[1, 1] == 1000
+
+
+def test_extract_treats_spellings_of_one_unit_as_one() -> None:
+    u, z = np.arange(4.0), np.ones((4, 4))
+    a = read_grid(_map(z, u, u, x_unit="um", y_unit="deg", z_unit="counts"))
+    b = read_grid(_map(z, u, u, x_unit="\u00b5m", y_unit="\u00b0", z_unit="Counts"))
+    assert extract_pixel([("a", a), ("b", b)], 1.0, 1.0).values.shape[0] == 2

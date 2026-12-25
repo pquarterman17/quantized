@@ -42,7 +42,7 @@ def _dataset(x: np.ndarray, y: np.ndarray) -> dict[str, object]:
             "units": ["V"], "metadata": {}}
 
 
-@pytest.mark.parametrize("window", ["hanning", "hamming", "blackman", "flattop"])
+@pytest.mark.parametrize("window", ["hanning", "blackman", "flattop"])
 def test_workbench_filter_refuses_a_window(window: str) -> None:
     x = np.arange(512) * 0.01
     body = {"dataset": _dataset(x, 5 + np.sin(2 * np.pi * x + 1)), "operation": "filter",
@@ -50,3 +50,23 @@ def test_workbench_filter_refuses_a_window(window: str) -> None:
     r = client.post("/api/spectral/workbench", json=body)
     assert r.status_code == 422
     assert "window" in r.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    "x",
+    [
+        (np.arange(1024) + np.random.default_rng(4).uniform(-0.005, 0.005, 1024)) / 30.0,
+        (np.arange(1024) / 30.0).round(3),  # stamps rounded to 1 ms
+        (np.arange(1024) / 7.0).round(2),  # ... to 10 ms: the median step is 2 % off
+        np.delete(np.arange(1025) / 30.0, 500),  # one dropped sample
+    ],
+)
+def test_fft_route_accepts_jittered_and_rounded_time_stamps(x: np.ndarray) -> None:
+    fs = (x.size - 1) / (x[-1] - x[0])
+    f0 = 64 * fs / 1024
+    body = {"x": x.tolist(), "y": np.sin(2 * np.pi * f0 * x).tolist(), "window": "hanning"}
+    r = client.post("/api/spectral/fft", json=body)
+    assert r.status_code == 200, r.text
+    out = r.json()
+    k = int(np.argmax(out["mag"] if "mag" in out else out["magnitude"]))
+    assert out["freq"][k] == pytest.approx(f0, rel=2e-3)

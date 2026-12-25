@@ -307,13 +307,13 @@ def spectral_workbench(
         effective_window = "none" if window is None else window
         if effective_window not in {"none", "hanning", "hamming", "blackman", "flattop"}:
             raise ValueError(f"unsupported filter window {effective_window!r}")
-        if effective_window != "none":
+        if effective_window not in {"none", "hamming"}:  # Hamming never falls below 0.08
             # The filter multiplies by the window, filters, then divides by it again. Where the
             # window is near zero that returns nonsense: a signal well inside the pass band came
-            # back wrong by its whole amplitude (Hann) or many times it (flat top).
+            # back wrong by its whole amplitude (Hann, Blackman) or many times it (flat top).
             raise ValueError(
-                "a window cannot be used with a filter: it distorts the filtered signal. "
-                "Set Window to None."
+                f"the {effective_window} window distorts a filtered signal, so a filter cannot use "
+                "it. Set Window to None (or Hamming)."
             )
         if detrend not in {"mean", "linear", "none"}:
             raise ValueError(f"unsupported detrend mode {detrend!r}")

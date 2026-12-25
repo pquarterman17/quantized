@@ -422,20 +422,19 @@ def _grid_order(x: Any, y: Any, ny: int, nx: int) -> Any:
     not that grid. A worksheet sort permutes the rows and keeps ``map_grid``, so the stored
     order cannot be taken on trust."""
 
-    def tiled(rows: Any) -> bool:
+    def tiled(rows: Any, distinct: bool) -> bool:
         xg, yg = x[rows].reshape(ny, nx), y[rows].reshape(ny, nx)
         return bool(
             np.array_equal(xg, np.broadcast_to(xg[:1], xg.shape), equal_nan=True)
             and np.array_equal(yg, np.broadcast_to(yg[:, :1], yg.shape), equal_nan=True)
-            and np.unique(xg[0]).size == nx
-            and np.unique(yg[:, 0]).size == ny
+            and (not distinct or (np.unique(xg[0]).size == nx and np.unique(yg[:, 0]).size == ny))
         )
 
     stored = np.arange(ny * nx)
-    if tiled(stored):
+    if tiled(stored, False):  # as stored, whatever the axis values (repeats are legitimate)
         return stored
     by_axes = np.lexsort((x, y))
-    return by_axes if tiled(by_axes) else None
+    return by_axes if tiled(by_axes, True) else None
 
 
 def _resolve(ds: DataStruct, key: int | str) -> int:
