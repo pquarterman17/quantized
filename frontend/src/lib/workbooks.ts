@@ -38,7 +38,7 @@
 // keep singleton groups. An agreement test (workbooks.test.ts) asserts the
 // two partitions never diverge on the shared (multi-sheet) subset.
 
-import { heldBundleSource, parseDatasetSource, type HeldBundleSource } from "./datasetSource";
+import { parseDatasetSource, type HeldBundleSource } from "./datasetSource";
 import { originSheetNumber, importStem } from "./grouping";
 import { orderBetween } from "./order";
 import type { Dataset, FolderNode } from "./types";
@@ -354,7 +354,7 @@ export function sanitizeWorkbooks(
     if (typeof o.shortName === "string" && /^[A-Za-z_][A-Za-z0-9_]{0,30}$/.test(o.shortName) && !out.some((w) => w.shortName?.toLowerCase() === (o.shortName as string).toLowerCase())) node.shortName = o.shortName;
     const parsedSource = parseDatasetSource(o.source, projectDir);
     if (parsedSource) node.source = { kind: "path", path: parsedSource.path };
-    else node.heldSource = heldBundleSource(o.source);
+    else node.heldSource = o.source as HeldBundleSource; // checked at save
     out.push(node);
   }
   return out;

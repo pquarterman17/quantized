@@ -378,11 +378,9 @@ export interface Dataset {
    *  a real path is actually knowable — mirrors `pending`'s `BookSource.kind
    *  === "path"` precedent. A browser file-picker/drag-drop upload never gets
    *  one (neither File API nor pywebview/Tauri surface one today); falls back
-   *  to "Re-import from file…" instead (`store/reimport.ts`). Round-trips
-   *  through .dwk. Shape + P1.7 provenance fields: `lib/datasetSource.ts`. */
+   *  to "Re-import from file…" (`store/reimport.ts`). Round-trips .dwk; shape + provenance: `lib/datasetSource.ts`. */
   source?: DatasetSource;
-  /** An unresolved bundle link, written back on save (lib/datasetSource.ts). */
-  heldSource?: HeldBundleSource;
+  heldSource?: HeldBundleSource; // unresolved bundle link, written back on save
   /** P1.7 box 5: "Import as new version" (a changed source; never an in-place refresh, L0.32) — the original dataset's id. Round-trips `.dwk`. */
   versionOf?: string;
   /** Containing WORKBOOK id (LIBRARY_WORKBOOK_UX_PLAN PR A1 — the

@@ -43,12 +43,12 @@ import { serializeComputedColumnsExtras } from "./workspaceComputedColumns";
 import type { WorkbookNode } from "./workbooks";
 import type { OriginFidelityEntry } from "./originFidelity";
 import type { OriginFigureEntry } from "./originFigures";
-import { deriveBundleRelativePath } from "./bundlePath";
+import { deriveBundleRelativePath, isBundleRelativePath } from "./bundlePath";
 import { projectFitModelsForSave } from "./fitModelsProject";
 import { projectTemplatesForSave } from "./templatesProject";
 import { stringifyWithCells } from "./dataStructJson";
 import type { WireDataStruct } from "./nonFiniteCells";
-import type { DatasetSource } from "./datasetSource";
+import type { DatasetSource, HeldBundleSource } from "./datasetSource";
 import type { Dataset, FolderNode } from "./types";
 import {
   WORKSPACE_FORMAT,
@@ -122,6 +122,11 @@ function serializeDatasetSource(source: DatasetSource, projectDir: string | unde
     }
   }
   return { kind: "path", path: source.path, ...provenance };
+}
+
+/** The held entry as the file had it, when it is a safe bundle link. */
+function heldBundleSource(o: HeldBundleSource | undefined): HeldBundleSource | undefined {
+  return o?.kind === "bundle" && typeof o.path === "string" && isBundleRelativePath(o.path) ? o : undefined;
 }
 
 /** A serialized dataset entry — `Dataset` with its `source` field widened to
@@ -255,7 +260,7 @@ export function serializeWorkspace(
     // written verbatim, which used to leak an absolute path even when the
     // project itself is portable.
     workbooks: (ws.workbooks ?? []).map(({ heldSource, ...w }) => {
-      const source = w.source ? serializeDatasetSource(w.source, projectDir) : heldSource;
+      const source = w.source ? serializeDatasetSource(w.source, projectDir) : heldBundleSource(heldSource);
       return source ? { ...w, source } : w;
     }),
     activeId: ws.activeId ?? null,
@@ -426,7 +431,7 @@ export function serializeWorkspace(
       // render-side ensureBookData hooks re-fetch it the next time that
       // dataset is shown after a reload.
       pending: d.pending,
-      source: d.source ? serializeDatasetSource(d.source, projectDir) : d.heldSource,
+      source: d.source ? serializeDatasetSource(d.source, projectDir) : heldBundleSource(d.heldSource),
       // P1.7 box 5: the lineage breadcrumb for "Import as new version" —
       // dropped entirely before (not just narrowed like `source`), so a
       // saved-and-reopened new-version dataset lost its link to the
