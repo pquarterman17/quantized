@@ -339,6 +339,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Batch integration leaves a spectrum unshifted, and says it is not aligned, when no feature matching the reference can be found.
 - A custom fit equation such as a*x + (-8)^(1/3) no longer fails with an internal error.
 - The GaussMod model no longer turns undefined on data far to the right of the peak.
+- Opening another project now asks first when the open one holds only notes, results log entries, collections, recipes, templates, sample profiles or recode mappings.
+- Opening a project with damaged figures, pages, reports, analysis results, collections, smart folders, saved graphs, plot recipes, sample profiles, recode mappings or notes now says what could not be read, before a save would remove it. A file from a newer release is named as such.
+- Append Project keeps a derived or new-version worksheet linked to its own source; before, a renumbered source could leave it pointing at a different open worksheet.
+- Analysis results with more than 10,000 rows or values no longer lose their saved settings and tables when a project is reopened; settings or tables that cannot be read are now reported.
+- Crash recovery: a previous session still waiting for an answer is no longer deleted by further work, age or size limits, by restoring a newer one, or by choosing Keep or Cancel; it stays behind the status bar's label. At most three sessions wait: the oldest and the two newest. An autosave this version cannot read is kept and reported once (the browser's one-slot fallback storage cannot keep it).
+- Pack Project now keeps the focused window's latest remembered view for its technique, as Save does.
+- A packed project opened without its folder (browser file picker, drag and drop, crash recovery) no longer loses the links to its source files when saved again.
 - ODE model fits of very small signals stopped short of the optimum while reporting success.
 - A surface fit could silently leave a parameter at its start value when the start lay midway between its bounds.
 - A linear standard curve whose responses average zero has its standard errors and intervals; they were blank with no reason given.

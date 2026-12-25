@@ -43,12 +43,12 @@ import { serializeComputedColumnsExtras } from "./workspaceComputedColumns";
 import type { WorkbookNode } from "./workbooks";
 import type { OriginFidelityEntry } from "./originFidelity";
 import type { OriginFigureEntry } from "./originFigures";
-import { deriveBundleRelativePath } from "./bundlePath";
+import { deriveBundleRelativePath, isBundleRelativePath } from "./bundlePath";
 import { projectFitModelsForSave } from "./fitModelsProject";
 import { projectTemplatesForSave } from "./templatesProject";
 import { stringifyWithCells } from "./dataStructJson";
 import type { WireDataStruct } from "./nonFiniteCells";
-import type { DatasetSource } from "./datasetSource";
+import type { DatasetSource, HeldBundleSource } from "./datasetSource";
 import type { Dataset, FolderNode } from "./types";
 import {
   WORKSPACE_FORMAT,
@@ -125,6 +125,11 @@ function serializeDatasetSource(source: DatasetSource, projectDir: string | unde
   return { kind: "path", path: source.path, ...provenance };
 }
 
+/** The held entry as the file had it, when it is a safe bundle link. */
+function heldBundleSource(o: HeldBundleSource | undefined): HeldBundleSource | undefined {
+  return o?.kind === "bundle" && typeof o.path === "string" && isBundleRelativePath(o.path) ? o : undefined;
+}
+
 /** A serialized dataset entry — `Dataset` with its `source` field widened to
  *  `SerializedSource` (the on-disk `kind: "path"` | `kind: "bundle"` union,
  *  P1.7 PR 3) in place of the in-memory-only `DatasetSource`, and its two
@@ -132,7 +137,7 @@ function serializeDatasetSource(source: DatasetSource, projectDir: string | unde
  *  JSON cannot represent is written as a sentinel string; see
  *  lib/nonFiniteCells.ts for the encoding and why it costs an ordinary
  *  document nothing). */
-type SerializedDataset = Omit<Dataset, "source" | "data" | "raw"> & {
+type SerializedDataset = Omit<Dataset, "source" | "heldSource" | "data" | "raw"> & {
   source?: SerializedSource;
   data: WireDataStruct;
   raw?: WireDataStruct;
@@ -144,7 +149,7 @@ type SerializedDataset = Omit<Dataset, "source" | "data" | "raw"> & {
  *  `kind: "bundle"` treatment as its member datasets' sources rather than
  *  being written verbatim (which would leak an absolute path even for a
  *  packed project saved back into its own bundle). */
-type SerializedWorkbookNode = Omit<WorkbookNode, "source"> & { source?: SerializedSource };
+type SerializedWorkbookNode = Omit<WorkbookNode, "source" | "heldSource"> & { source?: SerializedSource };
 
 /** The key names of the `.dwk` document, for the forward-compat classification (workspaceForwardCompat.ts). */
 export type WorkspaceDocKey = keyof WorkspaceDoc;
@@ -255,9 +260,10 @@ export function serializeWorkspace(
     // `source` uses — see `SerializedWorkbookNode`'s doc above — rather than
     // written verbatim, which used to leak an absolute path even when the
     // project itself is portable.
-    workbooks: (ws.workbooks ?? []).map((w) =>
-      w.source ? { ...w, source: serializeDatasetSource(w.source, projectDir) } : w,
-    ),
+    workbooks: (ws.workbooks ?? []).map(({ heldSource, ...w }) => {
+      const source = w.source ? serializeDatasetSource(w.source, projectDir) : heldBundleSource(heldSource);
+      return source ? { ...w, source } : w;
+    }),
     activeId: ws.activeId ?? null,
     selectedIds: ws.selectedIds ?? [],
     expandedFolders: ws.expandedFolders ?? [],
@@ -426,7 +432,7 @@ export function serializeWorkspace(
       // render-side ensureBookData hooks re-fetch it the next time that
       // dataset is shown after a reload.
       pending: d.pending,
-      ...(d.source ? { source: serializeDatasetSource(d.source, projectDir) } : {}),
+      source: d.source ? serializeDatasetSource(d.source, projectDir) : heldBundleSource(d.heldSource),
       // P1.7 box 5: the lineage breadcrumb for "Import as new version" —
       // dropped entirely before (not just narrowed like `source`), so a
       // saved-and-reopened new-version dataset lost its link to the

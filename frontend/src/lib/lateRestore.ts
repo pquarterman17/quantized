@@ -32,7 +32,8 @@ import { useHeldRestore } from "../store/heldRestore";
 import { toast, useToasts } from "../store/toasts";
 import { useApp, type AppState } from "../store/useApp";
 import { onWorkspaceReplace } from "../store/workspaceReplace";
-import { autosaveHealth, autosaveRestorePending, autosaveRestoreSettled } from "./autosave";
+import { autosaveHealth, autosaveRestorePending } from "./autosave";
+import { autosaveRestoreSettled, holdSession } from "./autosavePins";
 import { needsReplaceConfirm, replaceConfirmMessage, replaceWorkspace } from "./openWorkspaceReplace";
 import type { LoadedWorkspace } from "./workspace";
 
@@ -43,6 +44,13 @@ interface Held {
   appended?: boolean;
 }
 let held: Held | null = null;
+/** An older unanswered session, held after the current one is answered. */
+let older: Held | null = null;
+function holdOlder(): void {
+  const next = older;
+  older = null;
+  if (next) holdQuietly(next);
+}
 /** The held session came from a crash (kept across Append, which re-sets `held`). */
 let heldCrashed = false;
 
@@ -63,6 +71,7 @@ function setHeld(next: Held | null, crashed?: boolean): void {
 }
 
 const PENDING = "Unsaved work from last time is waiting: choose Append, Replace or Discard (click to choose again)";
+const WAITING = "Older unsaved work is waiting, and kept until you answer (click to choose Append, Replace or Discard)";
 const KEPT = "Your unsaved work from last time was appended; its full copy is kept until you Replace or Discard it (click to choose)";
 const PROMPT = "Recovered unsaved work";
 const report = () => reportAutosaveHealth(autosaveHealth());
@@ -74,11 +83,20 @@ onWorkspaceReplace(() => {
 });
 
 /** Hold `picked` and ask. The pin stays until Discard or a Replace. */
-export function offerLateRestore(picked: Held): void {
+export function offerLateRestore(picked: Held, carried?: Held): void {
+  older = carried ?? older;
   setHeld({ workspace: picked.workspace, at: picked.at }, false);
-  autosaveRestorePending(PENDING, picked.at + 1);
+  holdSession(PENDING, picked.at + 1);
   report();
   reofferLateRestore();
+}
+
+/** Hold `picked` without a prompt, right after the user answered another
+ *  question: the status bar's label (and the welcome card) ask when they want. */
+export function holdQuietly(picked: Held): void {
+  setHeld({ workspace: picked.workspace, at: picked.at }, false);
+  holdSession(WAITING, picked.at + 1, true);
+  report();
 }
 
 const WELCOME_PENDING = "Your unsaved work from last time was not reopened: restore it from the welcome screen, or click to choose Append, Replace or Discard";
@@ -88,9 +106,10 @@ const WELCOME_PENDING = "Your unsaved work from last time was not reopened: rest
  *  `replaceRecovered`; the status bar's label re-opens the full prompt. The pin
  *  (`pinBefore` = now) keeps EVERY generation from before this session out of
  *  the rotation until Replace or Discard, so nothing is deleted automatically. */
-export function holdForWelcome(picked: Held, crashed: boolean): void {
+export function holdForWelcome(picked: Held, crashed: boolean, carried?: Held): void {
+  older = carried ?? null;
   setHeld({ workspace: picked.workspace, at: picked.at }, crashed);
-  autosaveRestorePending(WELCOME_PENDING);
+  holdSession(WELCOME_PENDING, picked.at + 1);
   report();
 }
 
@@ -131,6 +150,7 @@ export async function replaceRecovered(): Promise<boolean> {
   autosaveRestoreSettled();
   report();
   toast("Replaced the project with your recovered unsaved work (Ctrl+Z undoes it)", "info");
+  holdOlder();
   return true;
 }
 
@@ -150,6 +170,7 @@ export async function discardRecovered(): Promise<boolean> {
   autosaveRestoreSettled();
   report();
   toast("Discarded the recovered unsaved work", "info");
+  holdOlder();
   return true;
 }
 
@@ -238,5 +259,6 @@ function placement(ws: LoadedWorkspace, st: AppState, joined: ReadonlySet<string
 
 /** Test seam. */
 export function resetLateRestore(): void {
+  older = null;
   setHeld(null);
 }
