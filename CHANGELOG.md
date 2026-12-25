@@ -116,7 +116,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
-- Fit Life by X no longer fails with "did not converge" when the stress values are far from zero compared with their range (for example a linear fit on 2000 to 2009).
+- Fit Life by X no longer fails with "did not converge" when the stress values are far from zero compared with their range (for example a linear fit on 2000 to 2009) or span thousands of units.
 - Interval-censored life fits whose data cannot determine the spread (for example every unit inspected once, at the same time) are refused with that reason; they failed with "float division by zero", or (smallest extreme value) returned parameters with enormous errors.
 - ACF/PACF and ARIMA refuse a constant series such as 0.1 repeated, which was analysed as rounding noise.
 - Interval-censored lognormal life fits work with times below 1e-12.

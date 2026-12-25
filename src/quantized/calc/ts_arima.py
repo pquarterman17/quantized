@@ -38,6 +38,8 @@ def _scales(y: NDArray[np.float64], diffs: NDArray[np.float64], d: int) -> list[
     candidates = [float(np.std(diffs))]
     if d:
         candidates += [float(np.sqrt(np.mean(diffs**2))), float(np.std(y))]
+    else:  # a fallback when the fit at the series' own spread breaks down
+        candidates.append(float(np.std(np.diff(y))))
     out: list[float] = []
     for c in candidates:
         if c > 0.0 and all(not 0.5 <= c / kept <= 2.0 for kept in out):
@@ -52,7 +54,15 @@ def _filter_is_sound(res: Any) -> bool:
     Near a unit root the Kalman filter can break down (variance 0) and report a
     spuriously HIGH likelihood, which must not win the comparison."""
     var = np.asarray(res.filter_results.forecasts_error_cov[0, 0], dtype=float)
-    return bool(np.all(np.isfinite(var)) and np.all(var >= float(res.params[-1]) * (1 - 1e-4)))
+    return bool(np.all(np.isfinite(var)) and np.all(var >= float(res.params[-1]) * (1 - 1e-3)))
+
+
+def _exact_filter(model: Any) -> Any:
+    """statsmodels freezes the Kalman filter once it changes by under an ABSOLUTE
+    1e-19; with a small sigma2 in model units that happens after a few steps and
+    the likelihood is wrong by hundreds. 0 switches the shortcut off."""
+    model.ssm.tolerance = 0
+    return model
 
 
 def _best_fit(
@@ -68,7 +78,8 @@ def _best_fit(
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             try:
-                res = model(target / scale, order=(order[0], 0, order[1]), trend=trend).fit()
+                arma = model(target / scale, order=(order[0], 0, order[1]), trend=trend)
+                res = _exact_filter(arma).fit()
             except np.linalg.LinAlgError:
                 continue
         loglik = float(res.llf) - float(res.nobs_effective) * float(np.log(scale))
@@ -143,7 +154,7 @@ def fit_arima(
         sigma = float(np.sqrt(res.params[-1]))
         unit = scale * sigma
         model = ARIMA((y - base[:n]) / unit, order=(p, d, q), trend="n")
-        full = model.smooth(np.append(res.params[:-1], 1.0), cov_type="none")
+        full = _exact_filter(model).smooth(np.append(res.params[:-1], 1.0), cov_type="none")
     else:
         unit = scale
     names = list(res.param_names)

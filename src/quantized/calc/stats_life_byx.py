@@ -71,11 +71,12 @@ def transform_stress(x: NDArray[np.float64] | float, kind: str) -> NDArray[np.fl
 
 
 def _fit_centred(data: LifeData, dist: str, xt: NDArray[np.float64]) -> MLFit:
-    """``mu = b0 + b1 xt``, maximised with ``xt`` centred (a regressor far from
-    zero against its range does not converge otherwise) and mapped back."""
-    mean = float(np.mean(xt))
-    fit = fit_ml(data, dist, np.column_stack([np.ones(data.n), xt - mean]))
-    back = np.array([[1.0, -mean, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
+    """``mu = b0 + b1 xt``, maximised with ``xt`` standardised (a regressor far
+    from zero, or spread over a large range, does not converge otherwise) and
+    mapped back."""
+    mean, sd = float(np.mean(xt)), float(np.std(xt))
+    fit = fit_ml(data, dist, np.column_stack([np.ones(data.n), (xt - mean) / sd]))
+    back = np.array([[1.0, -mean / sd, 0.0], [0.0, 1.0 / sd, 0.0], [0.0, 0.0, 1.0]])
     return replace(fit, beta=back[:2, :2] @ fit.beta, cov=back @ fit.cov @ back.T)
 
 

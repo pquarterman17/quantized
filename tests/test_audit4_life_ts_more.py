@@ -11,6 +11,7 @@ from fractions import Fraction
 import numpy as np
 import pytest
 from scipy import optimize, stats
+from statsmodels.tsa.arima.model import ARIMA
 
 from quantized.calc.stats_life import fit_life
 from quantized.calc.stats_life_byx import fit_life_by_x
@@ -246,3 +247,34 @@ def test_fit_life_by_x_with_a_regressor_far_from_zero() -> None:
             want["parameters"][i]["estimate"], rel=1e-6
         )
         assert got["parameters"][i]["se"] == pytest.approx(want["parameters"][i]["se"], rel=1e-5)
+
+
+def test_arima_likelihood_is_not_frozen_by_the_filter_shortcut() -> None:
+    """Drift of 1000 innovations a step: statsmodels' steady-state shortcut froze
+    the filter and reported a likelihood 725 units above that of its estimates."""
+    y = np.cumsum(1000.0 + np.random.default_rng(2021).standard_normal(50))
+    res = fit_arima(y, (2, 1, 2), steps=0)
+    est = [p["estimate"] for p in res["params"]]
+    exact = ARIMA(np.diff(y) / np.sqrt(est[-1]), order=(2, 0, 2), trend="n")
+    exact.ssm.tolerance = 0
+    want = exact.loglike([*est[:-1], 1.0]) - 49 * 0.5 * np.log(est[-1])
+    assert res["loglik"] == pytest.approx(want, abs=0.01)
+    assert res["loglik"] > -90.0
+
+
+@pytest.mark.parametrize(("span", "dist"), [(1e5, "weibull"), (1e5, "exponential")])
+def test_fit_life_by_x_with_a_widely_spread_regressor(span: float, dist: str) -> None:
+    """Rescaling a linear regressor rescales the slope and nothing else."""
+    x = np.repeat([0.0, span / 3.0, span], 8)
+    e = np.random.default_rng(1).exponential(size=x.size)
+    t = np.exp(5.0 - 2.0 * x / span + 0.4 * np.log(e))
+    c = (np.arange(x.size) % 5 == 4).astype(float)
+    got = fit_life_by_x(t, c, x, transform="linear", distribution=dist)
+    want = fit_life_by_x(t, c, x / span, transform="linear", distribution=dist)
+    assert got["loglik"] == pytest.approx(want["loglik"], abs=1e-8)
+    assert got["parameters"][1]["estimate"] * span == pytest.approx(
+        want["parameters"][1]["estimate"], rel=1e-6
+    )
+    assert got["parameters"][1]["se"] * span == pytest.approx(
+        want["parameters"][1]["se"], rel=1e-5
+    )
