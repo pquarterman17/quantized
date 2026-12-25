@@ -146,6 +146,16 @@ describe("MathExtrasPanel", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Outside the data1");
   });
 
+  it("does not call filled outside points blank", async () => {
+    render(<MathExtrasPanel />);
+    pickMode("scatter");
+    fireEvent.change(screen.getByLabelText("Query points"), { target: { value: "2 2" } });
+    fireEvent.click(screen.getByLabelText(/Fill outside/));
+    click(/Apply/);
+    expect(await screen.findByRole("status")).toHaveTextContent(/were filled with the value of the nearest/);
+    expect(screen.getByRole("status")).not.toHaveTextContent(/are blank/);
+  });
+
   it("correlates two maps and shows the peak offset; refuses a non-map active dataset", async () => {
     render(<MathExtrasPanel />);
     pickMode("correlate");

@@ -234,6 +234,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Curve intersection now says when the two curves' units differ.
 - SPC point tables show the worksheet row of each point when rows are skipped.
 - Math extras result cards are removed when their input data changes.
+- Math extras no longer calls filled outside points blank.
 
 ## [0.61.0] - 2026-12-24
 
