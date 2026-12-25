@@ -162,7 +162,7 @@ describe("MathExtrasPanel", () => {
     pickMode("scatter");
     fireEvent.change(screen.getByLabelText("Query points"), { target: { value: "2 2" } });
     fireEvent.click(screen.getByLabelText(/Fill outside/));
-    click(/Apply/);
+    click(/Create dataset/);
     expect(await screen.findByRole("status")).toHaveTextContent(/were filled with the value of the nearest/);
     expect(screen.getByRole("status")).not.toHaveTextContent(/are blank/);
   });
