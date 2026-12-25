@@ -17,6 +17,8 @@ import math
 from collections.abc import Mapping
 from typing import Any
 
+from quantized.calc.figure_legend_above import is_above
+
 __all__ = ["HandAnchor", "hand_kwargs", "usable_legend"]
 
 
@@ -35,7 +37,10 @@ def usable_legend(legend: Mapping[str, Any]) -> Mapping[str, Any]:
     """``legend`` as it is to be drawn. ``axes`` with a ``pin`` is a hand placement (``loc``
     ``hand`` from here on; without a pin it hangs by its top left, as an imported legend does,
     which is also how a release that knows no pin draws it). An unusable one gets the automatic
-    place instead of failing the export."""
+    place instead of failing the export. One above the frame reads as ``axes`` whatever ``loc`` it
+    was sent under (``figure_legend_above``)."""
+    if is_above(legend):
+        return {**legend, "loc": "axes"}
     if legend.get("loc") == "axes" and legend.get("pin") is not None:
         legend = {**legend, "loc": "hand"}
     if legend.get("loc") != "hand":

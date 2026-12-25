@@ -46,6 +46,7 @@ import {
   secondaryAxisWire,
 } from "./axisspec";
 import { inheritedAxisFormat } from "./axisFormat";
+import { frameLegendWire } from "./legendHandWire";
 import { withMeasuredRows } from "./figureMeasuredRows";
 import { readNoteLook } from "./objectLookRead";
 import { regionShadesWire } from "./regionShadeWire";
@@ -169,8 +170,7 @@ function panelOverrides(
     legend: hasLegend
       ? {
           show: true,
-          loc: panel.legendFrameXY ? "axes" : "upper right",
-          ...(panel.legendFrameXY ? { anchor: panel.legendFrameXY } : {}),
+          ...(panel.legendFrameXY ? frameLegendWire(panel.legendFrameXY) : { loc: "upper right" }),
           ...(panel.legendTitle ? { title: panel.legendTitle } : {}),
         }
       : { show: false },

@@ -53,7 +53,8 @@ const WIRES: Record<string, (at: Place) => unknown> = {
 describe.each(Object.entries(WIRES))("%s", (_name, wire) => {
   // `axes` with a `pin`: v0.61.0 knows `axes` and ignores the pin, so a figure saved with one still renders there
   it("sends a hand place as its pinned point", () => expect(wire(HAND)).toEqual({ show: true, loc: "axes", anchor: [0.95, 0.05], pin: [1, 0] }));
-  it("sends above the frame as it is", () => expect(wire(ABOVE)).toEqual({ show: true, loc: "axes", anchor: [0.5, -1] }));
+  // under a place v0.61.0 draws whole without reading the anchor: a report keeps its request, and that release may open it
+  it("sends above the frame under a place every release knows", () => expect(wire(ABOVE)).toEqual({ show: true, loc: _name.startsWith("polar") ? "auto" : "outside top", anchor: [0.5, -1] }));
 });
 
 describe("the box on screen", () => {

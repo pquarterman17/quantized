@@ -27,3 +27,10 @@ export function freeLegendWire(xy: LegendXY): FreeLegendWire {
   const [x, y, px = 0, py = 0] = xy.length === 4 ? xy : (onScreen(xy) ?? xy);
   return { loc: "axes", anchor: [x, y], pin: [px, py] };
 }
+
+/** The wire of an imported frame place `legendFrameXY`: THE one conversion too. Inside the frame it is the anchor. Above it (`[align, -1]`)
+ *  it goes out under a place every older release knows and draws whole, the `[align, -1]` beside it, which only this one reads
+ *  (calc/figure_legend_above.is_above): a report keeps the request it was sent with, and may be opened by any of them. */
+export function frameLegendWire(xy: [number, number], polar = false): { loc: "axes" | "outside top" | "auto"; anchor: [number, number] } {
+  return { loc: xy[1] > -1 ? "axes" : polar ? "auto" : "outside top", anchor: xy };
+}

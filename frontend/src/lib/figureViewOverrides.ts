@@ -15,7 +15,7 @@
 // `figureSpec.exportErrorSpans`. See `viewOverrides`' own doc below.
 
 import type { HalfLim } from "./axisLim";
-import { freeLegendWire } from "./legendHandWire";
+import { frameLegendWire, freeLegendWire } from "./legendHandWire";
 import type { StoreGet } from "./exportActive";
 import { annotationSizePt, compactOverrides, legendPosToLoc, type FigureOverrides } from "./figureOverrides";
 import { FRAME_PT } from "./panelFrame";
@@ -84,12 +84,12 @@ datasets: readonly Dataset[] = useApp.getState().datasets,
   // override so vector export matches the screen's static legend.
   const legendTitle = st.legendTitle ? { title: st.legendTitle } : {};
   // Precedence matches the screen (decode #52): a frame anchor (`legendFrameXY`,
-  // an AXES fraction — `loc: "axes"`, exact via ax.transAxes) beats a free
+  // an AXES fraction — `loc: "axes"`, exact via ax.transAxes; or above the frame) beats a free
   // position (`legendXY` → `loc: "axes"`, lib/legendHandWire.ts), which beats
   // the corner preset.
   const legend: FigureOverrides["legend"] = st.showLegend
     ? st.legendFrameXY
-      ? { show: true, loc: "axes", anchor: st.legendFrameXY, ...legendTitle }
+      ? { show: true, ...frameLegendWire(st.legendFrameXY), ...legendTitle }
       : st.legendXY
         ? { show: true, ...freeLegendWire(st.legendXY), ...legendTitle }
         : { show: true, loc: legendPosToLoc(st.legendPos), ...legendTitle }

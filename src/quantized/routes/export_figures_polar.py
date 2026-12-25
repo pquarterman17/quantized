@@ -69,7 +69,8 @@ class PolarLegendSpec(BaseModel):
         description=(
             "A corner of the circle's frame, `axes` (anchor = a fraction of the frame, from its "
             "top left; with `pin`, a dragged one: the pinned point), "
-            "`custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle."
+            "`custom` (anchor = a fraction of the figure) or `auto`: outside, right of the circle "
+            "(with anchor = [align, -1]: above the frame)."
         ),
     )
     anchor: tuple[float, float] | None = Field(default=None)
