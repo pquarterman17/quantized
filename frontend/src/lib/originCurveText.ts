@@ -21,7 +21,7 @@ const MARKER_SHAPES: ReadonlySet<string> = new Set([
  *  A dash goes on a line only; the symbol keys only on a curve that draws symbols (`out.marker`),
  *  so a line the record says has no symbols never gets an open or filled marker. */
 function originLookFields(
-  curve: Pick<OriginCurve, "style" | "lineStyle" | "connect" | "markerFill" | "markerInterior" | "markerAlpha" | "markerEdge" | "markerFillColor">,
+  curve: Pick<OriginCurve, "style" | "lineStyle" | "connect" | "markerFill" | "markerInterior" | "markerAlpha" | "markerEdge" | "markerFillColor" | "markerEdgeWidth">,
   out: SeriesStyle,
 ): SeriesStyle {
   const look: SeriesStyle = {};
@@ -40,6 +40,8 @@ function originLookFields(
   const hex = (c?: string) => (c && /^#[0-9a-fA-F]{6}$/.test(c) ? c : undefined);
   if (hex(curve.markerEdge)) look.markerEdge = curve.markerEdge;
   if (hex(curve.markerFillColor)) look.markerFillColor = curve.markerFillColor;
+  // Origin's own edge thickness (F-1800), points of its page like the symbol's size; a solid symbol states none (its edge is not seen).
+  if (typeof curve.markerEdgeWidth === "number" && curve.markerEdgeWidth > 0 && curve.markerEdgeWidth <= 20) look.markerEdgeWidth = curve.markerEdgeWidth;
   return look;
 }
 
@@ -52,7 +54,7 @@ function originLookFields(
  *  marker glyph). Returns null when nothing was decoded, so callers leave that
  *  series to the default trace/palette rather than forcing a look. */
 export function originCurveSeriesStyle(
-  curve: Pick<OriginCurve, "yOffset" | "style" | "dropLines" | "dropWidth" | "dropColor" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "connect" | "markerFill" | "markerInterior" | "markerAlpha" | "markerEdge" | "markerFillColor" | "plotType" | "errBand" | "histBins" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha" | "barCluster" | "dataLabels" | "rows" | "barSide" | "barStack"> | undefined,
+  curve: Pick<OriginCurve, "yOffset" | "style" | "dropLines" | "dropWidth" | "dropColor" | "color" | "symbol" | "lineWidth" | "symbolSize" | "lineStyle" | "connect" | "markerFill" | "markerInterior" | "markerAlpha" | "markerEdge" | "markerFillColor" | "markerEdgeWidth" | "plotType" | "errBand" | "histBins" | "barFill" | "barEdge" | "barEdgeWidth" | "barPattern" | "barPatternColor" | "barPatternWidth" | "barByPoint" | "barAlpha" | "barCluster" | "dataLabels" | "rows" | "barSide" | "barStack"> | undefined,
   figure?: { y_log: boolean } & Partial<Pick<OriginFigure, "curves" | "text_pt">>,
 ): SeriesStyle | null {
   if (!curve) return null;
@@ -107,6 +109,7 @@ export function originCurveSeriesStyle(
   if (typeof curve.symbolSize === "number" && curve.symbolSize > 0 && out.marker) {
     origin.markerSize = originSymbolSize(curve.symbol, curve.symbolSize);
     origin.symbolSize = curve.symbolSize; // the number Origin's dialog shows: the curve popup shows and edits this one
+    if (out.markerEdgeWidth != null) origin.markerEdgeWidth = out.markerEdgeWidth; // scales with the page like the size (F-1800)
   }
   const sized = Object.keys(origin).length ? { originPt: origin } : {};
   if (curve.plotType === "histogram" && curve.histBins) {

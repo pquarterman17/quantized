@@ -3,7 +3,7 @@
 // `windows/BackgroundLegend` (gap audit 2 #3), so a graph's legend cannot
 // look different depending on which window has focus.
 
-import { resolveDrawColor } from "../../lib/contrastColor";
+import { bodyIsEdge, openBody, resolveDrawColor } from "../../lib/contrastColor";
 import { translucent } from "../../lib/uplotFill";
 import { isFitSeries } from "../../lib/fitOverlayStyle";
 import type { PlotSeriesSpec } from "../../lib/plotdata";
@@ -70,5 +70,10 @@ export function legendRowStyle(
   // Gap audit 4 review L9: a literal symbol edge / fill colour gets the canvas'
   // contrast check too (`uplotSeries` resolves them for `symbolPoints`).
   const lit = (c?: string) => (c && !c.startsWith("--") ? resolveDrawColor(c, isDarkBg, inkColor) : c);
-  return { swatch, sample: sample && { ...sample, markerEdge: lit(sample.markerEdge), markerFillColor: lit(sample.markerFillColor) } };
+  // A body that differs from its edge is drawn as stored (`symbolDetails.symbolPoints`): the edge is what stands out, so a white body
+  // stays white (F-1800). One in the edge's colour is a solid symbol and follows it.
+  const fill = sample?.markerFillColor;
+  const edge = sample?.markerEdge ?? sample?.color;
+  const body = fill && (bodyIsEdge(edge, fill) ? lit(fill) : openBody(edge, lit(edge), fill));
+  return { swatch, sample: sample && { ...sample, markerEdge: lit(sample.markerEdge), ...(fill ? { markerFillColor: body } : {}) } };
 }
