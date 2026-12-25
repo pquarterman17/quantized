@@ -36,6 +36,8 @@ const RangeHiddenNotice = lazyRegion(() => import("./RangeHiddenNotice"), "Plot"
 // something; the chunk loads once this cluster mounts, so the first hover finds it in.
 const PlotReadouts = lazyRegion(() => import("./PlotReadouts"), "Plot");
 import PlotLegend, { type PlotLegendProps } from "./PlotLegend";
+import { useInBar } from "../../lib/barPlacement";
+import { publishStageActions } from "./stageActionsBridge";
 import PlotToolbar from "./PlotToolbar";
 import { resultChipsVisible } from "./resultChipsVisible";
 import ToolHud from "./ToolHud";
@@ -51,6 +53,8 @@ import type { GadgetChipState } from "./useGadgetChip";
 // the component's OWN visibility predicate, shared through
 // `resultChipsVisible` so the gate and the component cannot drift apart.
 const PlotResultChips = lazyRegion(() => import("./PlotResultChips"), "Plot");
+// The cursor's x and y for the status bar: its own chunk.
+const CursorPosition = lazyRegion(() => import("./CursorPosition"), "Plot");
 // The magnifier shows only in inset mode: its own chunk (plot audit round 3).
 const InsetPlot = lazyRegion(() => import("./InsetPlot"), "Inset");
 // Graph layers (inset graphs of other data, images, tables): their own chunk.
@@ -97,6 +101,8 @@ export interface PlotStageOverlaysProps {
 }
 
 export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
+  const inBar = useInBar(); // the window layout's Action bar has the tools
+  useEffect(() => publishStageActions(p.actions));
   const hasLayers = useApp((s) => s.layers.length > 0);
   // An explicit empty selection is the fail-closed Origin apply (A3), never a user pick.
   const noCurves = useApp((s) => s.yKeys?.length === 0);
@@ -129,7 +135,7 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
   });
   return (
     <>
-      {p.displayPayload && (
+      {p.displayPayload && !inBar && (
         <PlotToolbar
           onReset={p.actions.resetView}
           onSmartScale={p.actions.smartScale}
@@ -139,6 +145,7 @@ export default function PlotStageOverlays(p: PlotStageOverlaysProps) {
           onSnapshotWindow={snapshotToNewWindow}
         />
       )}
+      {p.displayPayload && <CursorPosition plotRef={p.plotRef} payload={p.displayPayload} />}
       {p.displayPayload && <ToolHud tool={p.tool} />}
 
       {p.insetMode && p.displayPayload && (

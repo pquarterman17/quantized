@@ -51,7 +51,7 @@ const silentlyDisabled = (tag: string, dialog: boolean) =>
   /\sdisabled(?=[\s=/>])/.test(tag) && !/\s(disabledReason|loading)=/.test(tag) && (dialog || ACTION.test(tag));
 
 const RATCHETS: [string, number, (src: string, path: string) => number][] = [
-  ["raw <button> elements", 251, (src, p) => (p.endsWith(".tsx") ? openingTags(src, "button").length : 0)],
+  ["raw <button> elements", 248, (src, p) => (p.endsWith(".tsx") ? openingTags(src, "button").length : 0)],
   ["hand-typed qz-btn / qz-icon-btn class strings", 14, matches(/\bqz-(?:icon-)?btn(?![-\w])/g)],
   [
     "primary chosen by a condition (a selected state is `pressed`, not primary)",

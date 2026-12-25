@@ -132,7 +132,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-031 | P2 | Lazy promise dialogs (Confirm/Param) — keyboard hand-off | On the first ask of a session the lazy dialog body painted one macrotask BEFORE it took focus: the background was already `inert` and the pending-ask guard had dropped its Enter/Space swallow, but focus was still on the control behind the backdrop and the body's own Enter handler and Tab trap were not installed yet | Claude (agent) | **FIXED 2026-09-25** — `useRegionLoaded` commits the load flip with `flushSync`, so the body's passive effects run in the task that paints it; forced by `lazyDialogPaintFocus.test.tsx` (fails 2/2 with the fix reverted). Found as a one-off full-suite failure of `dialogFocus.a11y.test.tsx`, whose second reported failure was a cascade (fixed in its `beforeEach`) |
 | BUG-032 | P1 | Cold process — concurrent first imports of lazily imported heavy modules | The app defers matplotlib (every `calc/figure*.py` renderer), lifelines, statsmodels, bumps, openpyxl, h5py, periodictable, `scipy.io`, python-docx/pptx to function-level imports. Sync routes and jobs run on worker threads, so on a freshly started process concurrent requests can perform several DIFFERENT modules' first import at once; CPython locks imports per module name only, so threads racing into a shared package another thread is still initialising see it half-built and fail -- for matplotlib, for the rest of the process's life | Claude (agent) | **FIXED 2026-09-27** — new pure `quantized/heavy_import.py`: every lazy heavy import in `src/` goes through `with heavy_imports("<module>"):`. Fast path (no lock) when every requested module, its parents and its top-level package are loaded and finished initialising -- never gated on other in-flight imports; otherwise one process-wide re-entrant lock serializes the first import (unbounded but cooperative wait: DREAM jobs pass a `while_waiting` hook and stay cancellable). A missing optional package is detected by `find_spec` before the lock and never cached. `tests/test_heavy_import_guard.py` fails any lazy import that bypasses it and any module-scope use; `tests/test_render_lock_import_time.py` forbids taking the render lock at import. Nothing is preloaded. Forced 58-thread cold race: 0 failures in 20 runs; six-thread shared-matplotlib race 0/10. Supersedes a startup preload, a gated single-lock version and a per-package/metadata/timeout version (see the entry) |
 | UX-009 | P2 | Welcome screen | At 1024×700 the default-placed floating Data window covers the welcome card's **Restore last session** button, so a mouse click lands on the window instead | — | **Open** 2026-11-26. Found by the undock-resize e2e spec (#1054), which now presses the button from the keyboard; the overlap itself is unfixed |
-| BUG-035 | P3 | E2E reliability | `e2e/specs/window-file-drop.spec.ts:36` fails intermittently on CI, on PRs that do not touch file drop (seen on #1044) | — | **Open** 2026-11-26. Not reproduced yet; a fix needs the forced-race evidence in `docs/testing.md`, not reruns |
+| BUG-035 | P3 | E2E reliability | `e2e/specs/window-file-drop.spec.ts:36` fails intermittently on CI, on PRs that do not touch file drop (seen on #1044) | — | **Fixed** 2026-12-25: three spec races, each forced locally (lazy drop handler; lazy overlay with a single hover; row count asserted mid-change). The CI failure itself was not reproduced |
 | UX-010 | P2 | Overlay a second dataset | Overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing | — | **Open.** A Plot menu entry exists (checked 2026-12-24); the main stage still takes no Library drop. "Add to current graph" is on an unmerged branch |
 | UX-011 | P2 | Text import | A prose or junk `.csv` with no numeric column imports as success | — | **Partly fixed** 2026-12-23 (PR #2023): prose is refused; a table of words with no number still imports |
 | UX-012 | P2 | Statistics > Distribution | The histogram has no axes, ticks or labels | — | **Fixed** 2026-12-24 |
@@ -157,8 +157,10 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | FEATURE-003 | P3 | Thin Film | Kiessig thickness has no refraction correction: since 2026-12-23 it returns 2π/ΔQ with a note when an SLD is entered. A real correction needs the two fringe positions and the fringe count as new inputs on the function, route and card | — | **Done** 2026-12-24: fringe positions Q1, Q2 and fringe count give the refraction-corrected thickness |
 | BUG-044 | P3 | Corrections (magnetometry) | Dividing by mass or volume scales every numeric column, so a temperature column is labelled `K/g`; `emu/g` with no mass entered is a silent no-op; the conversion assumes Oe and emu input | — | **Open** 2026-12-23. Owner: leave as is for now |
 | BUG-045 | P3 | Save As | Opening another project while a slow Save As is still writing leaves the current project pointing at the saved path | — | **Fixed** 2026-12-24: a save landing after a project switch leaves the open project alone |
-| BUG-046 | P3 | Peaks / e2e | `peak-dips.spec.ts` "Up searches the same data for peaks" failed twice in one CI run and passed on re-run with the same app build | — | **Fixed** 2026-12-24: the test raced, the app was correct; the spec now holds the first search and waits on state |
+| BUG-046 | P3 | Peaks / e2e | `peak-dips.spec.ts` "Up searches the same data for peaks" failed twice in one CI run and passed on re-run with the same app build | — | **Fixed** 2026-12-24: the test raced, the app was correct (confirmed by removing the app's guard under a held first search: the spec then fails) |
 | BUG-047 | P2 | Curve fit engine | The general fitter is sensitive to the scale of the data and parameters: fits of very small data can return the start values as converged, a collapsed fit can be reported converged, errors and bands are wrong or missing in several scaled cases, and inseparable parameters get no warning | — | **Fixed** 2026-12-25 after an independent review that kept the core and removed most of the rules, except what is listed below; design in `docs/fit_scaling_design.md` |
+| BUG-048 | P2 | Reflectivity / DREAM | For a magnetic layer whose angle is free, the sampler can stay entirely in the wrong orientation and still report converged, with nothing in the result saying the table is wrong | — | **Open** 2026-12-25: reproduced with numbers; a narrower case (one chain stuck opposite the cluster) now warns |
+| BUG-049 | P3 | Import / window drop | A file dropped on the window in the first moments, before the lazily loaded drop handler has arrived, is handled by the browser, which opens the file in place of the app | — | **Open** 2026-12-25: found while forcing the BUG-035 races; not yet fixed |
 
 ---
 
@@ -9464,16 +9466,30 @@ reported the pointer click as intercepted by the Data window at 1024×700.
 ## BUG-035 — `window-file-drop.spec.ts:36` fails intermittently on CI
 
 **Priority:** P3 — a red e2e shard on PRs that do not touch file drop; e2e is not a required check, so nothing is blocked, but the noise hides real failures
-**State:** Open
+**State:** Fixed 2026-12-25
 **Reported:** 2026-11-26 by Claude (agent), from PR #1044's e2e run
 
 #### Evidence
 
 The test at line 36 of `e2e/specs/window-file-drop.spec.ts` failed in one e2e
-shard on #1044, which changes the worksheet clipboard, not file drop. It has
-not been reproduced locally.
+shard on #1044, which changes the worksheet clipboard, not file drop. The CI log
+(job 139707417654) fails at the overlay `toBeVisible` assertion (line 43 of the
+spec then). That failure itself has not been reproduced locally.
 
-- [ ] Find the race with the forced-race method in `docs/testing.md` before changing the spec; reruns are not evidence
+- [x] Find the race with the forced-race method in `docs/testing.md` before changing the spec; reruns are not evidence
+
+#### Races found (all in the spec)
+
+1. The window-wide drop handler is a lazy chunk, so the empty stage can paint before anything listens, and the
+   hover was lost. Forced by holding the chunk until the hover is sent: fails every time. Fits the CI symptom.
+2. The overlay is a second lazy chunk, and the handler hides it after 1.5 s without a `dragover`. The spec sent
+   one. Forced by delaying that chunk 2 s: fails. Also fits the CI symptom. The spec now keeps the hover alive.
+3. A drop on a graph imports the file and then adds a live-graph row, so the Library goes 1, 2, 3 rows. The spec
+   asserted exactly 2. Forced by waiting for the graph row first. This behaviour dates from 2026-12-18
+   (`17e18660e`), so it is not what failed on #1044.
+
+Still open, not changed here: a user dropping a file in the first moments, before the handler chunk loads, would
+have the browser open the file instead of importing it.
 
 ## UX-010 — overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing
 
@@ -10087,6 +10103,10 @@ again. That would be a late-answer race in the app, not only in the test.
 
 **Fix (2026-12-24):** `52af4c57a`, merged in PR #2023. The status element still present was the Up search's own "Not listed" line, not the dips note. The spec now holds the first search until Up has answered; `usePeaks.dips.test.ts` forces the same order. No app code changed.
 
+**Established:** with the first search held until "Up" has answered, the late answer is dropped by the
+cancelled-run guard in `usePeaks`, so no stale note returns. With that guard removed the note comes back and the
+spec fails, so the spec covers it.
+
 ## BUG-047 — the curve-fit engine depends on the scale of data and parameters
 
 **Priority:** P2 — wrong or missing numbers on data far from unit scale; ordinary data is unaffected  
@@ -10139,3 +10159,43 @@ have a test in `tests/test_calc_fit_bug047.py`.
 - [ ] Band of a position near 0 on a baseline above 1e4 spreads can be too wide
 - [ ] Warning for inseparable parameters: separate design
 - [ ] Surface fits without bounds at 1e-6 and 1e-9 x/y scale
+
+## BUG-048 — DREAM can stay in the wrong orientation of a free magnetic angle and report converged
+
+**Found:** 2026-12-25, while making the angle-wrap test independent of the platform.
+
+**What happens.** Data built with the layer's angle at 180 degrees (antiparallel), the angle
+`L1.mangle` free with bounds -180..180 and started at 0. With default settings (10000 samples,
+burn 100, population 10), seeds 1 to 4 all gave a median within 0.05 of 0, `converged=True`,
+and a best chi-square of about 5.9e6 on roughly 280 points. The only warning was the standing
+one about the sign of the angles. With a shorter run and error bars three times larger, 36 of
+48 seeds stayed at 0 (34 of them `converged=True`): chi-square 653031 at 0 against 31 at 180.
+
+**Established.** The outcome depends on the seed, not only on the platform. Bounds 0..360
+started at 150 gave a median of 180.0 for all 48 seeds.
+
+**Assumed, not verified.** The derivative with respect to the angle vanishes at 0 and the
+likelihood is a narrow peak at each orientation, so no chain crosses. A least-squares fit run
+first may start the sampler elsewhere; that path was not tested.
+
+**Done so far.** The parameter-table note about draws wrapping past +-180 now also fires when
+one or two chains in ten are stuck opposite the cluster (it compared only the central 95 %
+width, which never shrank). Known limits of that note: three to five stuck chains in ten still
+give no note; a minority mode of about 16 to 25 % exactly opposite a cluster away from the cut
+gets the note with advice that does not apply.
+
+**Options.** Warn when the best reduced chi-square is far above 1 (the result is then not a
+posterior of a fitting model); start part of the population at the mirrored and the
+antiparallel angle; refuse `converged=True` when the best chi-square is that far from the
+number of points. Each is a behaviour change and needs its own old-versus-new comparison.
+
+## BUG-049 — a file dropped before the drop handler has loaded opens in the browser
+
+**Found:** 2026-12-25, while forcing the races behind BUG-035.
+
+**What happens.** The window drop handler is a lazily loaded chunk. Until it arrives nothing
+cancels the browser's own handling of a dropped file, so the browser navigates to the file.
+
+**Options.** Register a tiny eager listener that only cancels the browser default until the real
+handler takes over (preferred: a few bytes of the eager bundle), or load the whole handler
+eagerly.

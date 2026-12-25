@@ -78,6 +78,14 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Curie-Weiss batch ignored "Also fit χ₀" and reported the plain fit.
 - Curie-Weiss with "Also fit χ₀": the R² shown was that of the plain 1/χ line, not of the fit reported beside it.
 - Magnetometry Units: a unit declared for a column with no unit stayed selected on the next worksheet.
+- Figures made from an Origin `.opju` graph that has two Y scales in one layer: the curves of the second scale were drawn against the first, so values read off that axis were wrong.
+- Combine scans: the footprint correction on Q data in nm⁻¹ used the wrong incidence angle (about 10 times too large), leaving low-Q points under-corrected. Combine such scans again. A Q axis in any unit other than Å⁻¹ or nm⁻¹ is now refused rather than read as Å⁻¹.
+- DREAM magnetisation-angle bands of a layer tilted far from the guide field, antiparallel included (in a model with another tilted layer), could be far too wide or centred near 0°. The parameter table, whose numbers are unchanged, now warns when an angle's draws wrap past ±180°.
+- The Baseline window's SNIP "Window" value was never sent to the calculation, which always used 2 (in X units). Recheck any SNIP baseline where you had typed another value. Saved Baseline presets and last-used settings with a SNIP window other than 2 now use that window, so they give a different baseline than before.
+- The FFT filter with the flat-top window returned wrong values (by several times the signal); it is now refused.
+- The FFT filter with the Hann or Blackman window pulled roughly the first and last 3 to 5 % of rows towards the mean or trend. Recheck those rows; they are now left blank.
+- The plot's FFT gadget could report shifted frequencies or reduced amplitudes on unevenly spaced X. Small jitter and rounded X are now transformed on an even grid with the mean step; a gap or larger unevenness is refused.
+- A spectrogram added after changing the signal range held the previous rows while recording the new range.
 
 ### Changed
 
@@ -109,9 +117,17 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **One Delete, with Undo.** Deleting one item or many from the Library moves it to the Trash with no confirmation (unless "Confirm before deleting" is on), and a Trash row in the Library restores it to where it was. "Remove all" is now "Delete all" and its items go to the Trash too. The Trash belongs to the open project and is emptied when you close it.
 - The Trash keeps the last 200 deletes (for up to 7 days and 128 MiB), drops a whole delete at once, and says when items leave it.
 - Drag the legend from anywhere on it, including its rows, to move it; drag a row onto another to reorder. A row dropped on an axis edge still re-plots its curve: the lit edge says which axis, and the status line says what the drop did. From the keyboard the legend is one tab stop: arrows walk the rows, Space shows or hides the curve, Enter renames it (it used to show or hide it), Ctrl+Up/Down reorders (the reorder buttons are no longer tab stops) and Shift+arrows move the legend. A graph without a title offers "Add title".
+- **One Action bar for every window.** The tools for the graph, worksheet or map you are working on now sit in one fixed row under the menu bar, with Undo, Copy, Export and Layout always in reach (docked window layout), so graphs are taller and no longer jump when you switch windows. Window title bars have one menu for docking, floating and tiling, and double-click maximizes. The status bar shows the cursor position and an Undo link for your last edit.
+- The Grayed excluded rows toggle moved from the status bar to View > Appearance, in the classic layout too.
+- Smart auto-scale moved from the plot toolbar to the Plot menu and the command palette (docked window layout).
+- Double-clicking a floating graph's title now maximizes it; Rename is in the window's menu.
+- The Measure and Select tools sit in two Action bar menus, Snapshot and Inset in the Layout menu, Save as PNG under Export and Copy data under Copy.
+- Escape with no tool armed returns a Stacked, Polar or Statistics graph to Overlay, with an Undo notice. Facet grids, axis breaks and multi-panel pages are left as they are.
 
 ### Fixed
 
+- **Origin `.opju` import: curves on a second Y axis read right (#2048).** When one Origin layer held two Y scales, every curve was drawn on the first one, so the values of the attached curves read wrong. Each curve now has its own scale and axis title, on screen and in exports. Where the second scale cannot be read, or the layer cannot be shown with two scales (for example bars over text categories, or stacks on both sides), those curves stay on the first scale and the import note says so. The legend lists the curves of the right-hand axis last. Older `.opj` files are not covered.
+- **Origin import: two layers on small-number or log axes are paired (#2048).** On graphs with more than two layers, or with the two layers drawn from different books, two layers on one frame whose Y ranges were both very small, or the same limits with one of them log, were taken for one scale, and one panel covered the other. They are now drawn as a left and a right axis.
 - Desktop window (`qz --desktop`): Save As no longer overwrites a project that another window has saved and still has open. A fresh lock was read as abandoned because its time was sent in seconds. A window that only opened a project does not hold it. (#2040)
 - Desktop window: a project is saved without asking only if this window wrote it and the file has not changed since. Before, undoing back to a project could let Ctrl+S overwrite what another window had saved there. (#2040)
 - Desktop window (`qz --desktop`): a save that could not write the file you chose now says so. Before, it could report "saved workspace" after writing only a download. (#2040)
@@ -207,6 +223,16 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - F2 renames the focused Library folder or item, and New folder opens ready to rename.
 - The Library's Details view sorts "Rows x cols" and dates by value, Escape or an outside click closes its Columns popup, Escape clears the Library filter, and Ctrl-click or Shift-click on a tile selects it instead of opening it.
 - Delete pressed on a button or dialog outside the Library no longer deletes data.
+- The SLD depth profile of a stack whose repeat block has a thickness or roughness drift failed with a server error. A roughness drift larger than its layers can take is refused there, as in the fit.
+- The fit just run in the reflectivity workspace, if it uses sample broadening, is now marked out of date when the beam divergence changes.
+- Restoring a saved reflectivity fit keeps the separate values a data set had before it shared another's.
+- The reflectivity Simulate pane says when the magnetic SLD or a second stack is not in its curves.
+- The reflectivity workspace's angle plot draws the best-fit angle beside its DREAM band, not 360° away from it.
+- Pausing in the middle of a drag on a reflectometry plot, layer strip or slider no longer splits it into two Undo steps.
+- The data-cursor readout no longer disappears when the plot is redrawn under a resting pointer (after a window resize, for example). Plots in the tool windows, such as the reflectometry workspace, keep their crosshair too.
+- Modified-polynomial baseline: a "Fit against X" option (off by default) for unevenly spaced X.
+- SNIP now refuses a trace with negative values and none above zero instead of returning a baseline equal to the data.
+- Spectroscopy extras, FFT gadget and batch peak-trend worksheets now carry their units; the baseline fields name their units (SNIP window in X units, rolling-ball radius in points).
 
 ## [0.61.0] - 2026-12-24
 

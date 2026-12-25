@@ -9,6 +9,8 @@
 
 import { describe, expect, it } from "vitest";
 
+import { PLOT_DOCK_INSET } from "../../lib/barPlacement";
+
 const plotStageSrc = Object.values(
   import.meta.glob("./PlotStage.tsx", { query: "?raw", import: "default", eager: true }),
 )[0] as string;
@@ -25,9 +27,7 @@ const GAP = 2;
 
 describe("PlotStage — the plot starts below its dock", () => {
   it("insets the plot host so the top tick label clears the dock", () => {
-    const m = plotStageSrc.match(/insetTop=\{(\d+)\}/);
-    expect(m, "PlotStage passes a literal insetTop").not.toBeNull();
-    const insetTop = Number(m![1]);
-    expect(insetTop + UPLOT_TOP_PAD - HALF_TICK).toBeGreaterThanOrEqual(DOCK_BOTTOM + GAP);
+    expect(plotStageSrc).toContain("usePlotInsetTop()");
+    expect(PLOT_DOCK_INSET + UPLOT_TOP_PAD - HALF_TICK).toBeGreaterThanOrEqual(DOCK_BOTTOM + GAP);
   });
 });
