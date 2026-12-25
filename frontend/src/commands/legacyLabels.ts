@@ -35,6 +35,7 @@ export const LEGACY_LABELS: Readonly<Record<string, string>> = {
   "method-cluster": "Clustering k-means hierarchical",
   "waterfall-export": "Waterfall data export CSV 3-D",
   autoscale: "Autoscale / reset view zoom reset auto-scale",
+  "smart-autoscale": "Smart auto-scale",
   "function-plot": "Function plot y = f(x)",
   "panel-overlay": "Panel: overlay separate scales Panel overlay separate scales",
   "send-figure-to-report": "Send figure to report",

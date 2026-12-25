@@ -34,7 +34,7 @@ describe("EmptyProjectStage", () => {
 
   it("opens with the drop-or-Open prompt and the shortcut that reaches Import (u1)", () => {
     render(<EmptyProjectStage />);
-    expect(screen.getByText(/Drop a data file here, or Open… \((Ctrl\+|⌘)O\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Drop a data file here, or use Import data… \((Ctrl\+|⌘)O\)/)).toBeInTheDocument();
   });
 
   it("Open runs the open-workspace command's body", () => {

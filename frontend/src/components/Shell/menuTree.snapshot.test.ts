@@ -97,7 +97,7 @@ describe("menu trees", () => {
   it("Plot", () => {
     expect(tree("Plot")).toMatchInlineSnapshot(`
       "Autoscale
-      Smart auto-scale
+      Smart autoscale
       Grid lines
       Legend
       ---

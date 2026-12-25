@@ -125,7 +125,7 @@ export function usePlotStageActions(
     st.setYScale(suggestLogScale(yVals) ? "log" : "linear");
     st.setXLim(null);
     st.setYLim(null);
-    st.setStatus("smart auto-scaled");
+    st.setStatus("Smart autoscale applied");
   }
 
   function savePng() {

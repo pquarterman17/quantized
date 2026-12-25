@@ -41,7 +41,7 @@ export default function EmptyProjectStage() {
         ) : (
           <>
             <h2>No data loaded</h2>
-            <p>Drop a data file here, or Open… ({formatShortcut("⌘O", mac)}). The whole window accepts drops.</p>
+            <p>Drop a data file here, or use Import data… ({formatShortcut("⌘O", mac)}). The whole window accepts drops.</p>
           </>
         )}
         <div className="qzk-empty-actions">
