@@ -13,6 +13,7 @@ import math
 from typing import Any
 
 import numpy as np
+from fastapi import HTTPException
 from fastapi.responses import JSONResponse
 from numpy.typing import NDArray
 
@@ -226,7 +227,18 @@ def _json_key(key: Any) -> str:
     return json.dumps(text, ensure_ascii=_JSON_KWARGS["ensure_ascii"])
 
 
-def _encode_json(value: Any) -> str:
+# Containers nested deeper than this are refused (real metadata stays in single
+# digits); the encoder below recurses once per level.
+_MAX_DEPTH = 100
+
+
+def _too_deep() -> HTTPException:
+    return HTTPException(
+        status_code=422, detail=f"the data is nested more than {_MAX_DEPTH} levels deep"
+    )
+
+
+def _encode_json(value: Any, depth: int = 0) -> str:
     """Recursively JSON-encode ``value``, chunk-encoding any list found
     under a ``"time"``/``"values"`` key AT ANY NESTING DEPTH, and encoding
     everything else with an ordinary ``json.dumps`` call.
@@ -246,6 +258,8 @@ def _encode_json(value: Any) -> str:
     (``int``/``float``/``bool``/``None``) exactly as stdlib ``json.dumps``
     does -- see its docstring.
     """
+    if depth > _MAX_DEPTH and isinstance(value, (dict, list)):
+        raise _too_deep()
     if isinstance(value, dict):
         pieces: list[str] = []
         for key, sub in value.items():
@@ -253,7 +267,7 @@ def _encode_json(value: Any) -> str:
             if key in _CHUNKED_JSON_KEYS and isinstance(sub, list):
                 sub_json = _encode_array_chunked(sub)
             elif isinstance(sub, (dict, list)):
-                sub_json = _encode_json(sub)
+                sub_json = _encode_json(sub, depth + 1)
             else:
                 sub_json = json.dumps(sub, **_JSON_KWARGS)
             pieces.append(f"{key_json}:{sub_json}")
@@ -266,7 +280,7 @@ def _encode_json(value: Any) -> str:
         # small list (labels/units/...) with nothing to chunk.
         if not value:
             return "[]"
-        return "[" + ",".join(_encode_json(item) for item in value) + "]"
+        return "[" + ",".join(_encode_json(item, depth + 1) for item in value) + "]"
     return json.dumps(value, **_JSON_KWARGS)
 
 
@@ -288,7 +302,10 @@ def dumps_payload(payload: dict[str, Any]) -> bytes:
     concurrent request for the fraction of a second a monolithic
     ``.tolist()``/``json.dumps`` pair otherwise would.
     """
-    return _encode_json(payload).encode("utf-8")
+    try:
+        return _encode_json(payload).encode("utf-8")
+    except RecursionError as exc:  # a deep "time"/"values" list goes straight to json.dumps
+        raise _too_deep() from exc
 
 
 class DataStructResponse(JSONResponse):

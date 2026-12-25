@@ -79,18 +79,24 @@ def _matlab_round(x: float) -> int:
 def _interp_zero_fill(
     bgx: np.ndarray, bgy: np.ndarray, xnew: np.ndarray, method: str
 ) -> np.ndarray:
-    """interp1(bgx, bgy, xnew, method, 0): interpolate with 0 outside the range."""
+    """interp1(bgx, bgy, xnew, method, 0): interpolate with 0 outside the range.
+
+    The background may be scanned in either direction: it is sorted by x first, as
+    ``interp1`` does (``np.interp`` returns nonsense on a descending x)."""
+    if method not in ("linear", "spline", "pchip"):  # anything else used to run as pchip
+        raise ValueError(f"bg_interp must be linear, spline or pchip, got {method!r}")
+    order = np.argsort(bgx, kind="stable")
+    order = order[np.isfinite(bgx[order])]  # a blank x sorts last and NaNs the top of the range
+    bgx, bgy = bgx[order], bgy[order]
     if method == "linear":
         return np.asarray(np.interp(xnew, bgx, bgy, left=0.0, right=0.0), dtype=float)
     with heavy_imports("scipy.interpolate"):
         from scipy.interpolate import CubicSpline, PchipInterpolator
 
-    order = np.argsort(bgx)
-    bx, by = bgx[order], bgy[order]
     if method == "spline":
-        out = CubicSpline(bx, by, bc_type="not-a-knot", extrapolate=False)(xnew)
+        out = CubicSpline(bgx, bgy, bc_type="not-a-knot", extrapolate=False)(xnew)
     else:  # pchip
-        out = PchipInterpolator(bx, by, extrapolate=False)(xnew)
+        out = PchipInterpolator(bgx, bgy, extrapolate=False)(xnew)
     return np.asarray(np.nan_to_num(out, nan=0.0), dtype=float)
 
 
@@ -106,9 +112,10 @@ def apply_corrections(
 
     ``params`` keys (all optional, with sensible defaults): xOff, yOff, bgSlope,
     bgInt, bgPoly, xTrimMin, xTrimMax, isNeutron, isMag, fieldUnit, momentUnit,
-    sampleMass, sampleVolume, smoothEnabled, smoothWindow, smoothMethod,
-    normMethod, derivativeMode, dropYUncertainty (worksheet audit #9: blank
-    the transformed channels' bound Y errors instead of propagating them).
+    sampleMass, sampleVolume, momentColumns (``corrections_mag``), smoothEnabled,
+    smoothWindow, smoothMethod, normMethod, derivativeMode, dropYUncertainty
+    (worksheet audit #9: blank the transformed channels' bound Y errors instead
+    of propagating them).
     Bound Y errors propagate through smoothing, dY/dX, d2Y/dX2 and the
     cumulative integral (``corrections_errors``). GOTO additions (new, beyond MATLAB parity):
     bgAnchors + bgAnchorMethod (anchor-point baseline subtraction, #2) and
@@ -309,9 +316,11 @@ def apply_corrections(
 
     # 5. Magnetometry unit conversion (values and their unit labels).
     converted_x: str | None = None
+    mag_note: str | None = None
     if params.get("isMag", False):
-        time, converted_x = apply_mag_units(
-            params, time, values, numeric, units, scale_errors, set_signal_unit
+        time, converted_x, mag_note = apply_mag_units(
+            params, time, values, numeric, units, labels, scale_errors, set_signal_unit,
+            error_channels=error_roles.keys(),
         )
         if converted_x is not None:  # x-bound errors were rescaled with x
             for channel, (_, axis, _) in error_roles.items():
@@ -466,6 +475,9 @@ def apply_corrections(
         if "xUnit" in metadata:  # `x_unit_of` reads this key first
             metadata["xUnit"] = converted_x
     metadata = correlated_mark(metadata, labels, propagated=propagated, dropped=dropped)
+    metadata = {k: v for k, v in metadata.items() if k != "correction_notes"}
+    if mag_note:
+        metadata["correction_notes"] = [mag_note]
     return DataStruct.create(
         time,
         values,

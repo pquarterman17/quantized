@@ -46,6 +46,7 @@
           },
           "max_iter": {
             "default": 20,
+            "maximum": 10000.0,
             "title": "Max Iter",
             "type": "integer"
           },
@@ -2458,6 +2459,7 @@
           "n_bins": {
             "anyOf": [
               {
+                "maximum": 1000000.0,
                 "minimum": 2.0,
                 "type": "integer"
               },
@@ -4443,6 +4445,7 @@
           },
           "n_bins": {
             "default": 90,
+            "maximum": 1000000.0,
             "minimum": 2.0,
             "title": "N Bins",
             "type": "integer"
@@ -4998,6 +5001,7 @@
           },
           "n_points": {
             "default": 0,
+            "maximum": 500000.0,
             "title": "N Points",
             "type": "integer"
           }
@@ -6373,6 +6377,8 @@
                 "type": "string"
               },
               {
+                "maximum": 10000.0,
+                "minimum": 1.0,
                 "type": "integer"
               }
             ],
@@ -6403,6 +6409,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -6455,6 +6463,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -6709,6 +6719,17 @@
               }
             ],
             "title": "Isneutron"
+          },
+          "momentColumns": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Momentcolumns"
           },
           "momentUnit": {
             "anyOf": [
@@ -7045,6 +7066,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -7090,6 +7113,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -8359,6 +8384,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -8394,6 +8421,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -10784,6 +10813,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -10878,6 +10909,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -11113,6 +11146,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -11299,6 +11334,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -11938,6 +11975,8 @@
           },
           "grid_points": {
             "default": 2000,
+            "maximum": 1000000.0,
+            "minimum": 2.0,
             "title": "Grid Points",
             "type": "integer"
           },
@@ -20774,6 +20813,7 @@
           },
           "max_iter": {
             "default": 100,
+            "maximum": 10000.0,
             "title": "Max Iter",
             "type": "integer"
           },
@@ -23823,6 +23863,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -23884,6 +23926,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -23949,6 +23993,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -23970,6 +24016,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -32528,6 +32576,7 @@
           },
           "n_bins": {
             "default": 100,
+            "maximum": 1000000.0,
             "minimum": 2.0,
             "title": "N Bins",
             "type": "integer"
@@ -32765,6 +32814,7 @@
           },
           "max_iter": {
             "default": 50,
+            "maximum": 10000.0,
             "title": "Max Iter",
             "type": "integer"
           },
@@ -34444,6 +34494,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -34505,6 +34557,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -34958,6 +35012,7 @@
           },
           "zero_pad": {
             "default": 0,
+            "maximum": 4194304.0,
             "minimum": 0.0,
             "title": "Zero Pad",
             "type": "integer"
@@ -35196,6 +35251,8 @@
                 "type": "string"
               },
               {
+                "maximum": 10000.0,
+                "minimum": 1.0,
                 "type": "integer"
               }
             ],
@@ -35236,6 +35293,8 @@
           "height_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -35264,6 +35323,8 @@
           "width_in": {
             "anyOf": [
               {
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -36261,6 +36322,8 @@
                 "type": "string"
               },
               {
+                "maximum": 10000.0,
+                "minimum": 1.0,
                 "type": "integer"
               }
             ],
@@ -42221,6 +42284,7 @@
           },
           "max_iter": {
             "default": 100,
+            "maximum": 10000.0,
             "title": "Max Iter",
             "type": "integer"
           },

@@ -99,9 +99,11 @@ export async function runDerivedWorksheetRecompute(
   } else if (selected?.some((channel) => before[channel] !== sourceData.labels[channel])) {
     throw new Error("selected signal columns changed");
   }
+  const record = base.corrections ?? {};
   const corrected = await applyCorrections({
     dataset: sourceData,
-    params: base.corrections ?? {},
+    // A saved record replays as recorded (the rule in store/correctionsRun).
+    params: record.isMag ? { momentColumns: "recorded", ...record } : record,
     ...(source.errorRoles ? { error_bindings: source.errorRoles } : {}),
   });
   const { data, formulaErrors } = recomputeFromBaseOrEmpty(corrected, base.formulas);

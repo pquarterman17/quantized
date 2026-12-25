@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import sqlite3
+import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -47,6 +49,33 @@ _DENIED_ACTIONS = {
 # frontend's worksheet transforms bound theirs.
 _MAX_COLUMNS = 1_000
 _MAX_CELLS = 5_000_000
+# Rows and cells do not bound bytes (one value can be 1e9 bytes), and neither
+# the progress handler nor interrupt() stops a single built-in function
+# mid-call. The value limit (SQLITE_LIMIT_LENGTH: one string, blob or row)
+# bounds that call. Only a query whose every function runs in linear time gets
+# the large one, so instrument databases' big blobs stay readable; any other
+# function (`instr`, `replace`, `json_patch`, ... or one added later) gets the
+# small one. So does a query reading a table whose functions the authorizer does
+# not report: one with a virtual generated column, a virtual table, or a schema
+# check pragma. The large one is shared between the result columns. LIKE and
+# GLOB cost text x pattern, so their pattern is limited instead.
+_MAX_VALUE_BYTES = 64 * 1024 * 1024
+_MAX_ROW_BYTES = 256 * 1024 * 1024
+_MAX_SEARCHED_VALUE_BYTES = 1 << 20
+_MAX_LIKE_PATTERN = 100  # bytes; SQLite's default of 50,000 is minutes per call
+_LINEAR_FUNCTIONS = frozenset(
+    """count sum avg min max total length octet_length abs round sign coalesce ifnull
+    nullif iif if substr substring typeof upper lower hex unhex quote unicode char
+    zeroblob concat concat_ws group_concat string_agg likely unlikely likelihood
+    date time datetime julianday unixepoch strftime timediff current_date current_time
+    current_timestamp row_number rank dense_rank percent_rank cume_dist ntile lag lead
+    first_value last_value nth_value like glob json_extract json_array_length json_type
+    json_valid -> ->> acos acosh asin asinh atan atan2 atanh ceil
+    ceiling cos cosh degrees exp floor ln log log10 log2 mod pi pow power radians sin
+    sinh sqrt tan tanh trunc""".split()
+)
+_MAX_RESULT_TEXT_BYTES = 256 * 1024 * 1024  # text and blob bytes of the whole result
+_SCHEMA_CHECKS = frozenset({"pragma_integrity_check", "pragma_quick_check"})
 
 
 def _numeric(values: list[Any]) -> tuple[np.ndarray, float]:
@@ -63,6 +92,86 @@ def _numeric(values: list[Any]) -> tuple[np.ndarray, float]:
             out[i] = number
             valid += 1
     return out, valid / max(len(values), 1)
+
+
+def _hides_functions(connection: sqlite3.Connection, table: str) -> bool:
+    """Whether reading ``table`` can run functions its query does not name."""
+    if table.lower() in _SCHEMA_CHECKS:
+        return True
+    virtual = connection.execute(
+        "select 1 from sqlite_master where type = 'table' and rootpage = 0 "
+        "and name = ? collate nocase",
+        (table,),
+    ).fetchone()
+    if virtual:
+        return True
+    generated = connection.execute(
+        "select 1 from pragma_table_xinfo(?) where hidden = 2", (table,)
+    ).fetchone()
+    return generated is not None
+
+
+def _text_counter() -> tuple[Callable[[bytes], str], Callable[[int], None]]:
+    """``(text_factory, add)`` sharing one byte count over a result: the factory
+    already holds each text value's raw bytes, so no string is encoded again."""
+    total = 0
+
+    def add(size: int) -> None:
+        nonlocal total
+        total += size
+        if total > _MAX_RESULT_TEXT_BYTES:
+            raise ValueError(
+                f"query returned more than {_MAX_RESULT_TEXT_BYTES:,} bytes of text; "
+                "select fewer rows or columns"
+            )
+
+    def decode(raw: bytes) -> str:
+        add(len(raw))
+        return raw.decode("utf-8", errors="replace")
+
+    return decode, add
+
+
+def _value_limit(connection: sqlite3.Connection, sql: str) -> int:
+    """The value limit for ``sql``, from the functions it names, the tables it
+    reads and the number of columns it returns. ``EXPLAIN`` prepares the
+    statement without running it: the authorizer sees the functions and tables,
+    and each ``ResultRow`` instruction carries the column count."""
+    used: set[str] = set()
+    tables: set[str] = set()
+
+    def note(action: int, table: str | None, name: str | None, *_: object) -> int:
+        if action == sqlite3.SQLITE_FUNCTION and name:
+            used.add(name.lower())
+        if action == sqlite3.SQLITE_READ and table:
+            tables.add(table)
+        return sqlite3.SQLITE_DENY if action in _DENIED_ACTIONS else sqlite3.SQLITE_OK
+
+    connection.set_authorizer(note)
+    # NOTE(codeql py/sql-injection): the same reviewed query, only prepared.
+    program = connection.execute(f"EXPLAIN {sql}").fetchall()
+    connection.set_authorizer(None)  # the schema look-ups below are this module's own
+    if used - _LINEAR_FUNCTIONS or any(_hides_functions(connection, t) for t in tables):
+        return _MAX_SEARCHED_VALUE_BYTES
+    # (addr, opcode, p1, p2, ...); with no ResultRow, assume the widest result
+    columns = max((row[3] for row in program if row[1] == "ResultRow"), default=_MAX_COLUMNS)
+    share = _MAX_ROW_BYTES // max(columns, 1)
+    return min(_MAX_VALUE_BYTES, max(_MAX_SEARCHED_VALUE_BYTES, share))
+
+
+def _too_big(message: str, limit: int) -> str:
+    """SQLite's "string or blob too big", with what to do about it."""
+    text = (
+        f"{message}: a value or row is larger than {limit / (1 << 20):g} MiB, the most "
+        "this query can read. Leave the large column out of the query"
+    )
+    if limit > _MAX_SEARCHED_VALUE_BYTES:
+        return f"{text}."
+    return (
+        f"{text}, or remove instr, replace, json_patch and similar functions: they, computed "
+        "columns and tables made with CREATE VIRTUAL TABLE are limited to 1 MiB per value. "
+        "'=', substr() or a second query can read a large column."
+    )
 
 
 def query_sqlite(
@@ -102,7 +211,16 @@ def query_sqlite(
     # every valid numeric column) over one bad byte in an unrelated text cell.
     # Every other type path in this module degrades gracefully; match it.
     connection.text_factory = lambda raw: raw.decode("utf-8", errors="replace")
+    # The progress handler only runs between instructions; the timer also
+    # interrupts SQLite's own long loops.
+    timer = threading.Timer(max(0.0, deadline - time.monotonic()), connection.interrupt)
+    timer.daemon = True
+    limit = _MAX_VALUE_BYTES
     try:
+        timer.start()
+        limit = _value_limit(connection, sql)
+        connection.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, limit)
+        connection.setlimit(sqlite3.SQLITE_LIMIT_LIKE_PATTERN_LENGTH, _MAX_LIKE_PATTERN)
         connection.set_authorizer(
             lambda action, _arg1, _arg2, _db, _trigger: (
                 sqlite3.SQLITE_DENY if action in _DENIED_ACTIONS else sqlite3.SQLITE_OK
@@ -122,6 +240,8 @@ def query_sqlite(
         # progress handler bounds runtime. The reader and the data belong to
         # the same local user, so there is no privilege boundary to cross.
         # NOTE(codeql py/sql-injection): reviewed, by design -- SECURITY.md.
+        # Counted from here on only: EXPLAIN's rows above are text too.
+        connection.text_factory, add_bytes = _text_counter()
         cursor = connection.execute(sql)
         raw_names = [
             str(item[0] or f"Column {i + 1}")
@@ -143,13 +263,25 @@ def query_sqlite(
         # TRUNCATES rather than refusing (reported via `truncated` below), so a
         # wide table still imports its leading rows instead of failing outright.
         row_cap = min(max_rows, max(1, _MAX_CELLS // len(names)))
-        rows = cursor.fetchmany(row_cap + 1)
+        rows: list[tuple[Any, ...]] = []
+        while len(rows) <= row_cap and (row := cursor.fetchone()) is not None:
+            for v in row:
+                if type(v) is bytes:
+                    add_bytes(len(v))
+            rows.append(row)
         truncated = len(rows) > row_cap
         rows = rows[:row_cap]
     except sqlite3.Error as exc:
         message = "query timed out" if "interrupted" in str(exc).lower() else str(exc)
+        if "pattern too complex" in message:
+            message = f"a LIKE or GLOB pattern may be at most {_MAX_LIKE_PATTERN} bytes long"
+        if "too big" in message:
+            message = _too_big(message, limit)
         raise ValueError(f"SQLite query failed: {message}") from exc
     finally:
+        timer.cancel()
+        if timer.ident is not None:
+            timer.join()  # never interrupt() a closed connection
         connection.close()
 
     columns = [[row[i] for row in rows] for i in range(len(names))]

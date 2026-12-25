@@ -507,7 +507,7 @@ def test_report_figure_count_is_capped(
 def test_render_spec_rejects_an_absurd_size_without_rendering() -> None:
     from quantized.routes.report_figures import MAX_FIGURE_PIXELS, render_spec
 
-    spec = _spec(fmt="png", width_in=1000.0, height_in=1000.0)
+    spec = _spec(fmt="png", width_in=100.0, height_in=100.0)
     rendered = render_spec(spec, "office")
     assert rendered.png is None and rendered.svg is None
     assert rendered.error is not None

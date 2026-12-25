@@ -18,8 +18,10 @@ from quantized.io._sims_header import _is_cycle_axis, _length_unit_in
 
 Array = NDArray[np.float64]
 
-_AXIS_WORD_RE = re.compile(r"depth|time|cycle|distance|^\s*\(?\s*(?:s|sec|min|å|a)\s*\)?\s*$", re.I)
-_UNNAMED_RE = re.compile(r"^\s*(?:Col\d+)?\s*$")
+_AXIS_WORD_RE = re.compile(
+    r"depth|time|cycle|distance|^\s*(?:\(\s*)?(?:s|sec|min|å|a)\s*(?:\)\s*)?$", re.I
+)
+_UNNAMED_RE = re.compile(r"^\s*(?:Col\d+\s*)?$")
 
 
 def _names_axis(header: str) -> bool:

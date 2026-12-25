@@ -16,12 +16,16 @@ import { computeMeasurement, type Measurement } from "./measure";
 import { readAff } from "./hostedOwnY";
 import { nearestIndex } from "./plotHitTest";
 import type { PlotPayload } from "./plotdata";
+import { toolMap, trueColumn, unscaledLabel } from "./integrate";
 import { computeRegionStats, type RegionStats } from "./regionStats";
 import { restoreRestingCursor } from "./restingPointer";
 import { pointerVal, scaleVertical } from "./uplotPointerPx";
 import { shown, stackBase } from "./uplotStack";
 import { setScalesPx, type Readout, type ReadoutRow } from "./uplotTools";
 import { ownerDoc } from "./ownDocument";
+
+/** Above this many rows the region statistics are computed on release only. */
+export const LIVE_STATS_MAX_ROWS = 20_000;
 
 /**
  * Drag-to-pan: every scale follows the pointer by its pixel delta
@@ -170,7 +174,9 @@ export function measurePlugin(
 export function statsPlugin(
   onStats: (s: RegionStats | null) => void,
   color: string,
-  series?: readonly { aff?: [number, number]; hosted?: [number, number, string] }[], // per-curve Y offsets (lib/curveOffsets.ts): the statistics are of the true values
+  series?: readonly { aff?: [number, number]; hosted?: [number, number, string]; muted?: boolean; selected?: boolean; decades?: number }[], // per-curve Y offsets (lib/curveOffsets.ts, logOffset.ts): the statistics are of the true values
+  yShift?: readonly number[], // the waterfall lift, taken back off the same way
+  rows?: uPlot.AlignedData, // the payload's own rows: u.data has its values <= 0 blanked on a log axis
 ): uPlot.Plugin {
   // Live band in DATA x-coords (null = nothing selected yet).
   let band: { x0: number; x1: number } | null = null;
@@ -184,13 +190,15 @@ export function statsPlugin(
     const visible: boolean[] = [];
     for (let s = 1; s < u.series.length; s++) {
       const lbl = u.series[s]?.label;
-      labels.push(typeof lbl === "string" ? lbl : `series ${s}`);
+      labels.push(typeof lbl === "string" ? unscaledLabel(lbl, series?.[s - 1]?.decades) : `series ${s}`);
       visible.push(u.series[s]?.show !== false);
     }
-    const raw = u.data as unknown as (number | null)[][];
+    const raw = (rows ?? u.data) as unknown as (number | null)[][];
     const data = raw.map((col, s) => {
-      const a = readAff(series?.[s - 1]);
-      return a ? col.map((v) => (v == null ? v : (v - a[1]) / a[0])) : col;
+      if (s === 0) return col;
+      const meta = series?.[s - 1];
+      const src = meta?.selected ? s - (series?.length ?? 0) / 2 : s; // highlightSelectedPayload appends one mark per curve
+      return trueColumn(raw, s, toolMap(readAff(meta), meta?.decades), yShift, meta?.muted, src) as (number | null)[];
     });
     onStats(computeRegionStats(data, labels, band.x0, band.x1, visible));
   };
@@ -206,14 +214,22 @@ export function statsPlugin(
           const rect = over.getBoundingClientRect();
           const x0 = pointerVal(u, rect, e, "x");
           band = { x0, x1: x0 };
-          recompute(u);
+          // The statistics read every row (a loop and a sort per curve): too
+          // slow for each mouse move on a long record, so there they are
+          // computed once, on release, and the drag only moves the band.
+          const live = (u.data[0]?.length ?? 0) <= LIVE_STATS_MAX_ROWS;
+          if (live) recompute(u);
+          else onStats(null);
           u.redraw();
           const onMove = (ev: MouseEvent) => {
             band = { x0, x1: pointerVal(u, rect, ev, "x") };
-            recompute(u);
-            u.redraw();
+            if (live) {
+              recompute(u);
+              u.redraw();
+            } else u.redraw(false); // keep the series paths
           };
           const onUp = () => {
+            if (!live) recompute(u);
             ownerDoc(u.over).removeEventListener("mousemove", onMove);
             ownerDoc(u.over).removeEventListener("mouseup", onUp);
             setActiveGestureCancel(null);

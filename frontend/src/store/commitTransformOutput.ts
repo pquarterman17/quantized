@@ -25,6 +25,7 @@ import { rememberRepeat } from "../lib/lastAction";
 import { repeatableTransform } from "../lib/repeatTransform";
 import type { MetaStepParams } from "../lib/metadataRun";
 import type { SignalTransformParams } from "../lib/signalTransform";
+import { currentStep } from "../lib/transformCompat";
 import { computeTransform, recordedProvenance, refsOf, transformStepText, type ReviewFn, type TransformOutcome, type TransformParams } from "../lib/transformRun";
 import { rangedInput } from "../lib/signalRange";
 import { sigopXWindow } from "../lib/transformSigop";
@@ -54,6 +55,7 @@ export async function commitTransformOutput(
   signal?: AbortSignal,
 ): Promise<TransformCommitOutcome | null> {
   signal?.throwIfAborted();
+  p = currentStep(p);
   const primary = await s().resolveDataset(primaryId);
   if (!primary) throw new Error("the input dataset is unavailable");
   const refs = refsOf(p);

@@ -149,7 +149,7 @@ def test_header_only_csv_fails_with_no_data_rows(tmp_path: Path, text: str) -> N
 
 
 def test_all_text_table_still_imports_as_categorical(tmp_path: Path) -> None:
-    path = tmp_path / "tags.csv"
+    path = tmp_path / "tags.txt"  # a .csv with no number is refused (UX-011)
     path.write_text("Sample,Operator\nfilm one,Alice\nfilm two,Bob\nfilm three,Alice\n")
     ds = import_csv(path)
     assert ds.cat_levels

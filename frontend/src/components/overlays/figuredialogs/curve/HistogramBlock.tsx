@@ -10,6 +10,7 @@
 
 import { useMemo, useState, type ReactNode } from "react";
 
+import { histEdges } from "../../../../lib/histSeries";
 import { effectiveChannels } from "../../../../lib/plotdata";
 import type { HistBins } from "../../../../lib/seriesStyleTypes";
 import { useApp } from "../../../../store/useApp";
@@ -44,9 +45,9 @@ const widthRefusal = (w: number, h: HistBins): string | null => {
 
 /** The one reason a spec refuses a column (`histSeries.histCounts`, which the plot applies): a value outside the first and last edge. */
 function outsideReason(values: readonly number[], h: HistBins): string | null {
-  const ratio = Math.round(((h.end - h.begin) / h.width) * 1e9) / 1e9;
-  const n = Math.max(1, h.lastBin === "whole" ? Math.floor(ratio) : Math.ceil(ratio));
-  const last = h.lastBin === "clip" ? h.end : h.begin + h.width * n;
+  const edges = histEdges(h);
+  if (typeof edges === "string") return null; // the spec's own refusal is shown elsewhere
+  const last = edges[edges.length - 1];
   const out = values.filter((v) => Number.isFinite(v) && (v < h.begin || v > last)).length;
   return out ? `${out} value${out === 1 ? "" : "s"} outside the bins (${h.begin} to ${last})` : null;
 }

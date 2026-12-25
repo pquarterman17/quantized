@@ -39,7 +39,7 @@ __all__ = ["import_nanonis_3ds", "is_nanonis_3ds", "read_nanonis_3ds_books"]
 
 _END = re.compile(rb":HEADER_END:\r?\n")
 _MAX_HEADER = 1 << 20
-_NAMED_UNIT = re.compile(r"^(.*?)\s*\(([^()]*)\)$")
+_NAMED_UNIT = re.compile(r"^(.*?)(?<!\s)\s*\(([^()]*)\)$")
 _START, _STOP = "Sweep Start", "Sweep End"
 
 
