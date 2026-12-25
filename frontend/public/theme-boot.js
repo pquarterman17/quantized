@@ -58,16 +58,34 @@
       send("drop", files);
     } else if (++tries > 600) stop(); // a minute: too late to still be expected
   }
+  function same(a, b) {
+    return a.name === b.name && a.size === b.size && a.lastModified === b.lastModified;
+  }
+  // A held file dropped again and taken by the app is not opened a second time.
+  function forget(files) {
+    var taken = Array.prototype.slice.call(files);
+    held = held.filter(function (h) {
+      return !taken.some(function (f) {
+        return same(f, h);
+      });
+    });
+    if (!held.length) stop();
+  }
   function guard(e) {
     var dt = e.dataTransfer;
+    if (!e.isTrusted || !dt) return;
     // Already taken by an app handler, or a file input's own drop.
-    if (!e.isTrusted || e.defaultPrevented || !dt || e.target.type === "file") return;
+    if (e.defaultPrevented || e.target.type === "file") {
+      if (e.type === "drop" && e.defaultPrevented && held.length) forget(dt.files);
+      return;
+    }
     if (Array.prototype.indexOf.call(dt.types, "Files") < 0) return;
     e.preventDefault();
     // The calculators-only view never imports: refuse the drag there.
     var calc = new URLSearchParams(location.search).get("view") === "calc";
     if (e.type !== "drop" || calc) {
-      dt.dropEffect = calc ? "none" : "copy";
+      // No drop is offered where nothing will take it.
+      dt.dropEffect = calc || zone() ? "none" : "copy";
       return;
     }
     var files = Array.prototype.slice.call(dt.files); // dt is emptied after the event
@@ -76,13 +94,22 @@
     // The same file dropped again while waiting is imported once.
     files.forEach(function (f) {
       var again = held.some(function (h) {
-        return h.name === f.name && h.size === f.size && h.lastModified === f.lastModified;
+        return same(f, h);
       });
       if (!again) held.push(f);
     });
     tries = 0;
     if (!timer) timer = setInterval(deliver, 100);
   }
+  // Before the handler sees it (the Quick convert zone stops the event there):
+  // once a handler answers, this drop is its own.
+  window.addEventListener(
+    "drop",
+    function (e) {
+      if (e.isTrusted && held.length && e.dataTransfer && listening()) forget(e.dataTransfer.files);
+    },
+    true,
+  );
   // On window, bubbling: every handler in the page has had its turn first.
   ["dragenter", "dragover", "drop"].forEach(function (type) {
     window.addEventListener(type, guard);
