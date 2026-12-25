@@ -15,6 +15,7 @@
 // re-renders for either. The tool readout's frame corner rides along as
 // `data-rc` (`pickReadoutCorner`), and the row-window chip's as `data-wc`.
 
+import { settleLegend } from "./legendAbove";
 import type uPlot from "uplot";
 
 import { centerCounts, pickCenter } from "./legendCenterPlace";
@@ -241,6 +242,7 @@ export function placeLegend(u: uPlot, stage: HTMLElement): void {
   const pts = drawnPoints(u);
   pts.push(...notePoints(u), ...barPoints(u));
   if (aside) stage.style.setProperty("--qz-out-w", `${aside.offsetWidth}px`);
+  settleLegend(u, stage, () => frameObstacles(stage, u.over, noteFrameBoxes(u))); // one that keeps a place: by hand, above the frame
   // Any in-frame legend: a fixed corner keeps `data-lc` current for a later switch to auto.
   const box = stage.querySelector<HTMLElement>(":scope > .qzk-legend:not(.out)");
   // The readout may not be showing yet (it appears on hover): size it from its rows.

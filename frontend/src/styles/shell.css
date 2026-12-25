@@ -208,6 +208,8 @@ body {
 .qzk-ctx.fit .qzk-ctx-swatches { padding-block: 2px; }
 /* Non-interactive section label (e.g. the hit-tested series name). */
 .qzk-ctx-header { padding: 4px 9px 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+/* A menu's title: the first row's focus ring (2px, 2px out) needs room below it. */
+[role="menu"] > .qzk-ctx-header:first-child { margin-bottom: var(--space-2); }
 /* Submenu affordance + toggle check glyph, pinned to the item's right edge. */
 .qzk-ctx-arrow { margin-left: auto; opacity: 0.7; }
 .qzk-ctx-hassub { justify-content: space-between; }
@@ -1224,13 +1226,13 @@ input.qzk-ds-name { height: 20px; min-height: 0; margin-block: -2px; padding-blo
 /* A tiny frame (placeLegend, under TINY_FRAME px: a docked tile with a second axis): a compact legend, text at a floor size,
    wide enough to keep a few letters beside the swatch even when that spills a little past the frame. */
 :is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend { padding: 3px 6px; --lg-sw: 12px; }
-:is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend .it { font-size: calc(min(var(--lg-fs, var(--qz-legend-px, 15px)), 11px) * var(--qz-lg-k, 1)); gap: 4px; }
+:is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend .it { font-size: calc(min(var(--lg-fs, var(--qz-legend-px, 15px)), 11px) * var(--qz-lg-k, 1) * var(--qz-lg-fit, 1)); gap: 4px; }
 :is(.qzk-stage, .qzk-bg-stage)[data-tiny-frame] > .qzk-legend.auto { max-width: max(calc(var(--qz-frame-width, 100%) - 16px), 84px); }
 .qzk-legend.out { top: var(--qz-frame-top, 72px); right: calc(8px + var(--qz-table-room, 0px)); max-height: var(--qz-frame-height, 70%); max-width: min(260px, 40%); } /* the plot keeps 60% of a narrow stage */
 :is(.qzk-stage, .qzk-bg-stage):has(> .qzk-legend.out) { --qz-plot-right: calc(var(--qz-out-w, 200px) + 16px); }
 /* An auto legend that every corner would put on a curve (lib/legendAutoPlace `moveAside`) stands in a column beside the frame, like "out". */
 :is(.qzk-stage, .qzk-bg-stage)[data-lg-out][data-lg-out] > .qzk-legend.auto { top: var(--qz-frame-top, 72px); right: calc(8px + var(--qz-table-room, 0px)); left: auto; bottom: auto; transform: none; max-height: var(--qz-frame-height, 70%); max-width: min(260px, 40%); }
-:is(.qzk-stage, .qzk-bg-stage)[data-lg-out] { --qz-plot-right: calc(var(--qz-out-w, 200px) + 16px); }
+:is(.qzk-stage, .qzk-bg-stage)[data-lg-out]:has(> .qzk-legend.auto) { --qz-plot-right: calc(var(--qz-out-w, 200px) + 16px); }
 .qzk-legend.out .qzk-legend-content { gap: var(--lg-gap, 1px); }
 .qzk-legend.out .it { font-size: var(--lg-fs, var(--font-size-sm)); }
 .qzk-legend.out .it .qz-icon-btn { display: none; }
@@ -1240,12 +1242,12 @@ input.qzk-ds-name { height: 20px; min-height: 0; margin-block: -2px; padding-blo
    (was 11px @ regular) to --font-size (13px @ regular / 12 compact / 14
    comfy) — still density-aware, no new preference. */
 .qzk-legend { font-family: var(--font-figure); } /* the legend is figure text: the export's own face */
-.qzk-legend .it { display: flex; align-items: center; gap: 7px; font-size: calc(var(--lg-fs, var(--qz-legend-px, 15px)) * var(--qz-lg-k, 1)); color: var(--lg-color, var(--text-dim)); }
+.qzk-legend .it { display: flex; align-items: center; gap: 7px; font-size: calc(var(--lg-fs, var(--qz-legend-px, 15px)) * var(--qz-lg-k, 1) * var(--qz-lg-fit, 1)); color: var(--lg-color, var(--text-dim)); }
 .qzk-legend.fb .it { font-weight: 700; } /* PlotView.legendFont: --lg-fs is its size, fb / fi its bold and italic */
 .qzk-legend.fi .it { font-style: italic; }
 /* UX8-I: the reorder arrows are chrome inside the figure -- invisible at rest,
    shown while the row is hovered or holds focus (opacity keeps box + tab stop). */
-.qzk-legend-reorder { opacity: 0; transition: opacity 100ms ease; }
+.qzk-legend-reorder { display: inline-flex; gap: 2px; margin-left: 6px; opacity: 0; transition: opacity 100ms ease; }
 .qzk-legend .it:hover .qzk-legend-reorder,
 .qzk-legend .it:focus-within .qzk-legend-reorder { opacity: 1; }
 .qzk-legend-toggle { display: inline-flex; align-items: center; gap: 7px; min-width: 0; border-radius: var(--radius-sm); }
@@ -1261,12 +1263,49 @@ input.qzk-ds-name { height: 20px; min-height: 0; margin-block: -2px; padding-blo
    positions stay faithful through resize/zoom instead of drifting against
    the full multi-panel page. */
 .qzk-spatial-panel { overflow: visible; }
+/* An imported legend's rows read row by row (`PlotView.legendLook.byRow`): a grid keeps their order whatever the column count. */
+.qzk-legend-grid { display: grid; grid-template-columns: repeat(var(--qz-lg-n, var(--lg-n)), max-content); gap: var(--lg-gap, 4px) 1em; }
+.qzk-legend:has(.qzk-legend-grid) { width: max-content; }
+/* How a legend that keeps a place was fitted (lib/legendSettle): its columns, its share of its text size and a shift, said on the element
+   that holds it and never saved. A plot's further legends keep their own. */
+.qzk-more-legend { --qz-lg-fit: 1; --qz-lg-n: initial; }
+[data-lg-fit] > .qzk-legend:not(.qzk-more-legend) { translate: var(--qz-lg-dx, 0px) var(--qz-lg-dy, 0px); }
+.qzk-legend[style*="--lg-k"][style*=" height:"] { max-height: 100%; } /* a size the user set, on a stage that got smaller: its rows scroll */
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)), [data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-cols { display: block; column-count: var(--qz-lg-n); column-gap: 1.2em; }
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-col { display: contents; }
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content .it { break-inside: avoid; margin-block: calc(var(--lg-gap, 4px) / 2); }
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-title { column-span: all; }
+/* A box put there by hand wraps its names at the width it was picked up with, unless that would cut one or it is in other columns. */
+.qzk-legend[style*="--lg-k"] { max-width: min(var(--qz-lg-w, var(--lg-w, 100%)), calc(100% - 24px)); }
+:is([data-lg-wide], [data-lg-n]) > .qzk-legend[style*="--lg-k"] { max-width: calc(100% - 24px); }
+/* Its hidden reorder buttons, and those of any fitted box, take no room: they show beside the row that is hovered or focused. */
+:is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) .it { position: relative; }
+:is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) .qzk-legend-reorder { position: absolute; left: 100%; top: 50%; z-index: 3; margin-left: 0; translate: 0 -50%; padding-left: 18px; pointer-events: none; } /* from the row's edge: a gap would drop the hover */
+:is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) .it:is(:hover, :focus-within) .qzk-legend-reorder { pointer-events: auto; }
+/* In columns, beside a row is the neighbour's text: there the buttons keep their own room in the row. */
+:is(.qzk-legend[style*="--lg-k"], [data-lg-tight] > .qzk-legend) :is(.qzk-legend-cols, .qzk-legend-grid) .qzk-legend-reorder { position: static; margin-left: 6px; translate: none; padding-left: 0; pointer-events: auto; }
+/* Columns the app chose (a long list fitted anew) take no room for them, or the fit would choose other columns: they stand stacked
+   in the gap after their row, which holds no text. No taller than the row: more would break over into the next column. */
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)) .it { position: relative; }
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)) .qzk-legend-reorder { position: absolute; left: 100%; top: 0; z-index: 3; width: min(0.9em, 13px); height: 100%; margin-left: 0; padding-left: 0; translate: none; flex-direction: column; gap: 0; pointer-events: none; }
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)) .qzk-legend-reorder .qz-icon-btn { flex: 1; width: 100%; height: auto; min-height: 0; padding: 0; font-size: 0.55em; line-height: 1; }
+[data-lg-n] > .qzk-legend:not(.qzk-more-legend) .it:is(:hover, :focus-within) .qzk-legend-reorder { pointer-events: auto; }
+:is(.qzk-legend[style*="--lg-k"]:not([style*=" height:"]), [data-lg-tight] > .qzk-legend) .qzk-legend-content { overflow: visible; }
+[data-lg-tight] > .qzk-legend:not(.qzk-more-legend) .it { gap: 0.45em; }
+[data-lg-tight] > .qzk-legend:not(.qzk-more-legend) .qzk-legend-sample { width: 1.6em; height: 0.8em; flex-basis: 1.6em; }
+/* A legend above the frame (`--lg-a`, `frameAnchorStyle`): a single plot's host makes room for it (`--qz-lg-room`, Stage/PlotViewport), under its title (lib/legendAbove). */
+.qzk-legend[style*="--lg-a"] { width: max-content; max-width: none; margin-top: calc(-1 * var(--qz-lg-lift, 0px)); transform: translate(calc(var(--lg-a) * -100%), -100%); }
+.qzk-legend[style*="--lg-a"] .it { white-space: nowrap; }
+.qzk-legend.qzk-spatial-legend[style*="--lg-a"] { margin-top: calc(-1 * var(--qz-frame-top, 0px)); padding-block: 0; row-gap: 0; line-height: 1.1; background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; }
+:is(.qzk-stage, .qzk-bg-stage)[style*="--qz-lg-room"] .u-title { transform: translateY(calc(-1 * var(--qz-lg-room))); }
+/* No room above: inside the frame's top. */
+[data-lg-in] > .qzk-legend[style*="--lg-a"], [data-lg-in] > .qzk-legend.qzk-spatial-legend[style*="--lg-a"] { margin-top: 4px; transform: translateX(calc(var(--lg-a) * -100%)); }
 .qzk-spatial-legend-layer { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 .qzk-spatial-legend { pointer-events: none; max-width: calc(100% - 16px); }
 .qzk-panel-cell-body .qzk-spatial-legend { background: color-mix(in srgb, var(--glass) 78%, transparent); } /* a panel window's cell legend sits over its own curves and error bars: a see-through face let them cross the text */
 /* The legend of a panel of an imported page: padding, row gap, swatch and the gap after it follow its text size (--lg-fs, set per panel), as the export's legend box does (matplotlib: borderpad and spacings in font-size units); at 15px they are the 6px 10px, 4px, 24px and 7px of any legend. */
 .qzk-legend.qzk-spatial-legend { padding: calc(var(--lg-fs, 15px) * 0.4) calc(var(--lg-fs, 15px) * 0.6667); gap: calc(var(--lg-fs, 15px) * 0.2667); }
-.qzk-spatial-legend .qzk-legend-content, .qzk-spatial-legend .qzk-legend-col { gap: var(--lg-gap, calc(var(--lg-fs, 15px) * 0.2667)); }
+.qzk-spatial-legend .qzk-legend-content, .qzk-spatial-legend .qzk-legend-col, .qzk-spatial-legend .qzk-legend-grid { gap: var(--lg-gap, calc(var(--lg-fs, 15px) * 0.2667)); }
 .qzk-spatial-legend .it, .qzk-spatial-legend .qzk-legend-toggle { gap: calc(var(--lg-fs, 15px) * 0.4667); }
 .qzk-spatial-legend .qzk-legend-sample { width: var(--lg-sw, calc(var(--lg-fs, 15px) * 1.6)); height: var(--lg-sh, calc(var(--lg-fs, 15px) * 0.8)); flex-basis: var(--lg-sw, calc(var(--lg-fs, 15px) * 1.6)); }
 /* Colorbar chip (MAIN #14, color-mapped scatter): a minimal inline legend
@@ -1964,7 +2003,7 @@ html[data-qz-drag="fit-table"] .qzk-graph-drop-add::after { content: "+ Put the 
 
 /* An auto legend that could not clear a results table in its first size (lib/tableLegendFit, set by Stage/tableLegendLive): two columns.
    `--qz-lg-k` (its text share) is read by `.it` above; derived on the stage, never saved. */
-:is(.qzk-stage, .qzk-bg-stage)[data-lg-cols="2"] > .qzk-legend.auto .qzk-legend-content:not(:has(.qzk-legend-cols)) { display: block; column-count: 2; column-gap: 1.2em; }
+:is(.qzk-stage, .qzk-bg-stage)[data-lg-cols="2"] > .qzk-legend.auto .qzk-legend-content:not(:has(.qzk-legend-cols, .qzk-legend-grid)) { display: block; column-count: 2; column-gap: 1.2em; }
 :is(.qzk-stage, .qzk-bg-stage)[data-lg-cols="2"] > .qzk-legend.auto .qzk-legend-content .it { break-inside: avoid; }
 
 /* A tool frame in a desktop window of its own (components/overlays/usePopOutFrame): it fills the window and has no

@@ -142,9 +142,31 @@ def test_ws_rejected_with_wrong_token(app: FastAPI) -> None:
 
 
 def test_ws_accepted_with_cookie(app: FastAPI) -> None:
-    before = app_mod._clients
+    before = app_mod.presence.clients
     with _anon(app, {COOKIE: TOKEN}).websocket_connect("/api/ws"):
-        assert app_mod._clients == before + 1
+        assert app_mod.presence.clients == before + 1
+
+
+def test_ws_refused_client_cannot_stop_or_hold_the_server(app: FastAPI) -> None:
+    before = app_mod.presence.connections
+    with pytest.raises(WebSocketDisconnect):
+        with _anon(app).websocket_connect("/api/ws") as ws:
+            ws.send_text("closing")
+    assert app_mod.presence.connections == before
+
+
+def test_only_an_authorised_page_request_holds_the_server(
+    app: FastAPI, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[bool] = []
+    monkeypatch.setattr(app.state, "page_requested", lambda: asked.append(True))
+    _anon(app).get("/")
+    _anon(app, {COOKIE: "u" * 43}).get("/")
+    assert asked == []
+    _anon(app, {COOKIE: TOKEN}).get("/", headers={"sec-fetch-dest": "image"})
+    assert asked == []
+    _anon(app, {COOKIE: TOKEN}).get("/")
+    assert asked == [True]
 
 
 # ── SPA index: the cookie bootstrap ──────────────────────────────────

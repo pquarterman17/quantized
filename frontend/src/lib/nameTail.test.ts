@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { EXTENSION, splitNameTail } from "./nameTail";
+import { splitNameTail } from "./nameSplit";
+import { EXTENSION } from "./nameTail";
 
 describe("splitNameTail", () => {
   it("leaves a short name whole", () => {

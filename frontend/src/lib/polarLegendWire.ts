@@ -6,6 +6,7 @@
 import type { FigureSpec } from "./api/figures";
 import { textFontsWire } from "./exportAxisTitles";
 import { legendPosToLoc } from "./figureOverrides";
+import { frameLegendWire, freeLegendWire } from "./legendHandWire";
 import type { PlotView } from "./plotview";
 import type { PolarLegendView } from "./polarLegend";
 
@@ -19,9 +20,9 @@ export function polarLegendWire(v: PolarLegendView & Partial<Pick<PlotView, "tit
   }
   const title = v.legendTitle ? { title: v.legendTitle } : {};
   const legend: PolarWire["legend"] = v.legendFrameXY
-    ? { show: true, loc: "axes", anchor: v.legendFrameXY, ...title }
+    ? { show: true, ...(frameLegendWire(v.legendFrameXY, true) as { loc: "axes" | "auto" }), ...title }
     : v.legendXY
-      ? { show: true, loc: "custom", anchor: v.legendXY, ...title }
+      ? { show: true, ...freeLegendWire(v.legendXY), ...title }
       : { show: true, loc: legendPosToLoc(v.legendPos) as "auto", ...title };
   const fonts = textFontsWire({ legendFont: v.legendFont, titleFont: v.titleFont, legendLook: v.legendLook }, plotted, v.plotTitle).text_fonts;
   return { legend, ...(fonts ? { text_fonts: fonts } : {}) };

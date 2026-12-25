@@ -112,6 +112,6 @@ def bootstrap_job(req: BootstrapRequest) -> dict[str, Any]:
         return _bootstrap_run(req, on_replicate)
 
     try:
-        return {"job_id": jobs.submit(run_job, interactive=True)}
+        return {"job_id": jobs.submit(run_job, interactive=True, label="Bootstrap")}
     except JobQueueFullError as exc:
         raise HTTPException(status_code=429, detail=str(exc)) from exc

@@ -535,5 +535,51 @@ From the reviews around PRs #2023 to #2040. "Checked" means confirmed in the cod
   helper (`refl-workspace-sharing.spec.ts`, `refl-workspace-drag-more.spec.ts`, `utils/reflWs.ts`), and CI does
   not run it (checked: no workflow or `tools/gate.py` references that config).
 - [ ] A manual `qz --desktop` smoke test on Windows is owed before release (BUG-036).
-- [ ] Browser-side performance figures were not re-measured after the merges: rerun `tools/bench/journeys.mjs`
-  before the release candidate (reported).
+- [x] Browser-side performance figures re-measured for v0.62.0-rc1 (2026-12-25): `tools/bench/journeys.mjs`, two
+  runs each of the v0.61.0 build and this one, alternating, on one 4-core machine. Both runs are given.
+
+  | Journey | v0.61.0 | v0.62.0-rc1 |
+  |---|---|---|
+  | Cold start, second load: interactive | 500, 525 ms | 637, 681 ms |
+  | Import 100,000 x 8 CSV to first paint | 3.3, 3.3 s | 3.5, 3.6 s |
+  | Import 1,000,000 x 8 CSV to first paint | 14.3, 16.2 s | 16.0, 11.6 s |
+  | Zoom on 100,000 rows, median | 67, 67 ms | 83, 83 ms |
+  | Zoom on 1,000,000 rows, median / p95 | 322 / 418, 101 / 433 ms | 84 / 134, 83 / 135 ms |
+  | Log-Y toggle on 1,000,000 rows, longest task | 0, 0 ms | 58, 58 ms |
+  | Heap with 100,000 rows plotted | 29.5, 36.3 MB | 37.6, 44.4 MB |
+  | Library, 1,000 datasets: add, longest task | 618, 986 ms | 79, 0 ms |
+  | Library, 100 datasets: type a 9-character search | 147, 143 ms | 78, 77 ms |
+  | Worksheet of 1,000,000 rows: edit one cell (median of 5) | 2.7, 2.7 s | 0.8, 0.9 s |
+  | Worksheet of 1,000,000 rows: scroll p95 | 557, 600 ms | 54, 87 ms |
+  | Worksheet of 1,000,000 rows: heap after 5 edits | 1034, 1034 MB | 345, 345 MB |
+  | 100 open and close cycles of a window: heap, DOM nodes | 406 MB, 11,484; 440 MB, 13,204 | 153 MB, 1,034 (flat from cycle 20) |
+
+  Four rows looked slower in these two runs: the second cold start (about 0.15 s), zoom on a mid-size plot (one
+  frame), the log-Y toggle on a very large plot, and about 8 MB more heap on a mid-size plot. Of these only the
+  cold start is a real slowdown (about 50 ms on a quiet machine); see below. Pan, Library selection and scroll,
+  save and autosave are unchanged within the spread of the two runs.
+
+  Looked into the same day (both builds again, alternating, same machine; load from other work moved between 1 and
+  10, so only runs made side by side are compared):
+
+  - **Second cold start: real, smaller on a quiet machine, not changed.** Load average 2 to 4, six runs each: 425 to
+    484 ms (median 480) against 493 to 586 (median 526). More startup code and interface: 33 more DOM elements,
+    3 more chunks, about 4 kB more app JS, 12 kB more CSS, a `theme-boot.js` of 4.5 kB (was 0.9) with the early
+    file-drop guard; script time per load is 17 to 23 ms higher. One further part grows with load: a browser tab
+    now reads `document.cookie` during startup (`lib/desktopBridge.ts` `shellKind`, since both desktop shells use
+    one bridge), and that first read blocked for about 10 ms on a quiet machine and 25 to 69 ms on a loaded one.
+    Returning an empty cookie in the test did not move time to interactive beyond its noise, so the desktop
+    detection is left alone. If it matters later: have the server mark `index.html` with the shell instead.
+  - **Zoom on 100,000 rows: not a slowdown.** The figure is a median of ten wheel ticks that each land on a frame
+    boundary. Over 40 ticks, four alternating runs each: medians 67 to 83 ms old, 67 to 81 new; means 73 to 78
+    against 73 to 79. Two more runs of the script gave 83, 83 (old) and 84, 83 (new). A CPU profile of the gestures
+    shows no more main-thread JavaScript in the new build.
+  - **Log-Y toggle on 1,000,000 rows: the same work, near the 50 ms long-task line.** The script also lost
+    long-task entries that had not been delivered when it stopped observing (fixed: `takeRecords`), so a 0 did not
+    mean no long task. Twelve toggles in each of three runs: median total 96 ms old, 88 new; a task over 50 ms
+    (50 to 62 ms) in 3 of 36 old toggles and 5 of 36 new, in the new build usually the first one after loading. With
+    the fixed script, two runs each: 0, 0 ms old and 56, 50 ms new. Other "longest task" figures above came from
+    the script before the fix and may be low.
+  - **Heap: an artefact of when it was read.** It was read right after the pan and zoom gestures, while the autosave
+    they set off still held its text (strings of about 7 MB). The script now waits 12 s first: 30.1, 30.1 MB old
+    and 30.8, 31.0 MB new.

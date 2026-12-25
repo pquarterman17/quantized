@@ -23,6 +23,7 @@
 import { clampAnnotationSize } from "../lib/uplotOverlays";
 import type { Annotation, AxisKey, AxisLabelOffsets, AxisLabelStyle, AxisLabelStyles } from "../lib/types";
 import type { RegionPick } from "../lib/regionSelect";
+import type { LegendXY } from "../lib/legendHand";
 import type { HistoryBatchToken } from "./history";
 import type { AppState } from "./useApp";
 
@@ -34,16 +35,15 @@ export interface PointerToolSlice {
    *  one import line there; the ratchet's answer is "move it to a slice"). */
   regionPicked: RegionPick | null;
   setRegionPicked: (range: RegionPick | null) => void;
-  /** Free legend position (MAIN #18), FRACTIONS of the plot area — see
-   *  `PlotView.legendXY`'s doc. */
-  legendXY: [number, number] | null;
+  /** Free legend position (MAIN #18) — see `lib/legendHand.LegendXY`. */
+  legendXY: LegendXY | null;
   /** Setting a free `legendXY` (a pointer-mode box drag, or the reset that
    *  passes `null`) ALSO clears `legendFrameXY` — the frame anchor is a
    *  one-way degrade (decode #52): the moment the user grabs the box, it
    *  leaves Origin's frame-anchored placement and follows the container-
    *  fraction flow, and a reset clears both (falling back to the corner
    *  `legendPos` the same figure apply already pinned). */
-  setLegendXY: (xy: [number, number] | null) => void;
+  setLegendXY: (xy: LegendXY | null) => void;
   setLegendFrameXY: (xy: [number, number] | null) => void;
   /** Frame-anchored legend position (decode #52): the legend box TOP-LEFT as
    *  FRACTIONS of the plot FRAME (uPlot's plotting area) — see

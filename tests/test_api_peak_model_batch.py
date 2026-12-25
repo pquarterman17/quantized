@@ -169,7 +169,7 @@ def test_the_job_does_not_hold_the_parsed_request(monkeypatch: pytest.MonkeyPatc
     import quantized.routes.peaks_batch as mod
 
     captured: list[Any] = []
-    monkeypatch.setattr(mod.jobs, "submit", lambda fn: captured.append(fn) or "j")
+    monkeypatch.setattr(mod.jobs, "submit", lambda fn, **_named: captured.append(fn) or "j")
     client.post("/api/peaks/model-fit-batch", json={"items": [_item("ds-1", 0.0, 10.0)]})
     cells = [c.cell_contents for c in captured[0].__closure__ or ()]
     assert not any(isinstance(c, mod.PeakModelBatchRequest) for c in cells)

@@ -39,6 +39,7 @@ from quantized.calc.figure_footer import footer_band
 from quantized.calc.figure_ink_hits import marker_hits, tick_hits
 from quantized.calc.figure_legend_face import set_face
 from quantized.calc.figure_legend_keep import anchor_of, set_anchor
+from quantized.calc.figure_legend_placed import is_placed
 from quantized.calc.figure_legend_row import find_spot, name_hits, spot_op
 from quantized.calc.figure_legend_row import outside as _outside
 from quantized.calc.figure_legend_row import reflow as _reflow
@@ -383,8 +384,9 @@ def _face_placed(run: _Run, ai: int, leg: Legend, *, always: bool = False) -> in
     if getattr(leg, "_qz_own_face", False):
         return 0
     covered = curve_hits(run.fig, run.box(ai)[0]) + marker_hits(run.fig, run.box(ai)[0]) >= 1
-    if obstacle_hits(run.fig, run.box(ai)[0]) >= 1 and not covered and _outside_for_labels(
-        run, ai, leg
+    fixed = is_placed(leg) or getattr(leg, "_qz_above", None) is not None  # it cannot go below
+    if obstacle_hits(run.fig, run.box(ai)[0]) >= 1 and not (covered or fixed) and (
+        _outside_for_labels(run, ai, leg)
     ):
         return 1  # an Origin bar label is an obstacle: the legend goes below the plot
     if leg.get_frame_on() and not getattr(leg, "_qz_app_face", False) and not always:

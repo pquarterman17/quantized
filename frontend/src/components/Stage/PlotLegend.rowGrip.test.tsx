@@ -47,7 +47,7 @@ describe("a static legend moves from a row's text", () => {
     await loaded();
     fireEvent.mouseMove(document, { clientX: 110, clientY: 80 });
     fireEvent.mouseUp(document, { clientX: 110, clientY: 80 });
-    expect(useApp.getState().legendXY).toEqual([0.4, 0.6]);
+    expect(useApp.getState().legendXY).toEqual([0.7, 1, 1, 1]); // the box's right and bottom edges (lib/legendHand)
     expect(useApp.getState().history).toHaveLength(1);
   });
 
