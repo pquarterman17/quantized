@@ -68,3 +68,35 @@ test.describe("Library pinned selection bar @core", () => {
     expect(await tops()).toEqual(before);
   });
 });
+
+test.describe("Library inline rename @core", () => {
+  for (const density of ["compact", "regular", "comfy"]) {
+    test(`keeps a dataset row's and a workbook row's height (${density})`, async ({ page }) => {
+      await load(page);
+      await page.evaluate((d) => document.documentElement.setAttribute("data-density", d), density);
+      const boxes = () =>
+        page.locator(".qzk-lib-tree > [role='treeitem']").evaluateAll((els) => els.map((el) => [el.getBoundingClientRect().top, el.getBoundingClientRect().height]));
+      const rename = async (target: import("@playwright/test").Locator) => {
+        await target.focus();
+        const before = await boxes();
+        await page.keyboard.press("F2");
+        await expect(page.locator(".qzk-lib-tree input")).toBeFocused();
+        expect(await boxes()).toEqual(before);
+        await page.keyboard.press("Escape");
+        await expect(page.locator(".qzk-lib-tree input")).toHaveCount(0);
+        expect(await boxes()).toEqual(before);
+      };
+      await rename(row(page, "dataset-b.csv"));
+      // A second sheet gives the workbook its own header row.
+      await page.evaluate(() => {
+        type S = { datasets: { id: string; name: string; workbookId?: string }[]; expandedWorkbookIds: string[] };
+        const app = (window as unknown as { __qz: { useApp: { getState: () => S; setState: (p: Partial<S>) => void } } }).__qz.useApp;
+        const s = app.getState();
+        const [first, second] = s.datasets;
+        app.setState({ datasets: s.datasets.map((d) => (d.id === second!.id ? { ...d, workbookId: first!.workbookId } : d)), expandedWorkbookIds: [first!.workbookId!] });
+      });
+      await rename(page.locator(".qzk-workbook-row").first());
+      await rename(row(page, "dataset-b.csv")); // a sheet inside the workbook
+    });
+  }
+});
