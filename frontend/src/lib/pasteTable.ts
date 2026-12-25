@@ -16,6 +16,12 @@ export function hasNumericCell(text: string): boolean {
   return /\d|\b(nan|inf)\b/i.test(text);
 }
 
+/** Whether a one-column block starts with a name rather than a number. */
+export function hasHeaderWord(text: string): boolean {
+  const first = text.split(/\r\n|\r|\n/).map((l) => l.trim()).find((l) => l !== "");
+  return first !== undefined && !NUMBER.test(unquoted(first));
+}
+
 /** One column of numbers (with or without a header) rewritten with a "Row"
  *  column in front to serve as X; null for anything else. Row is the line's
  *  place in the pasted block, so a gap in the column stays a gap. A comma in a
