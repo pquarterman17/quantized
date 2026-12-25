@@ -95,7 +95,7 @@ describe("Worksheet context menus", () => {
     render(<Worksheet />);
     fireEvent.contextMenu(header(2)); // channel A
     expect(screen.queryByText("Set as X axis")).toBeNull(); // one entry, not two (re-audit #20)
-    fireEvent.click(screen.getByText("Set As"));
+    fireEvent.click(screen.getByText("Set as"));
     fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "X" }));
     expect(useApp.getState().xKey).toBe(0); // channel A is index 0
   });
@@ -636,7 +636,7 @@ describe("Worksheet column selection (item 6)", () => {
   it("right-click still opens the column context menu regardless of the click-selects change", () => {
     render(<Worksheet />);
     fireEvent.contextMenu(header(2));
-    expect(screen.getByText("Set As")).toBeInTheDocument();
+    expect(screen.getByText("Set as")).toBeInTheDocument();
   });
 });
 

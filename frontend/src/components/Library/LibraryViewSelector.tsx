@@ -8,7 +8,7 @@ interface Props {
 // One compact icon toggle; the words stay in the DOM for screen readers.
 const OPTIONS: { mode: LibraryViewMode; name: string; glyph: string; title: string }[] = [
   { mode: "tree", name: "Tree", glyph: "☰", title: "Tree view — browse the folder and workbook hierarchy" },
-  { mode: "tiles", name: "Tiles", glyph: "▦", title: "Tiles view — browse the Library in the main workspace" },
+  { mode: "tiles", name: "Tiles", glyph: "▦", title: "Tiles view — browse the Library in the main area" },
   { mode: "details", name: "Details", glyph: "☷", title: "Details view — compare and sort loaded items" },
 ];
 

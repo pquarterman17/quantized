@@ -23,6 +23,7 @@
 // anywhere behind it (including a Cancel control drawn under the backdrop)
 // ever reaches that control.
 
+import { FORMAT_LABELS, VECTOR_FORMAT } from "./exportFields";
 import { askParams } from "../components/overlays/ParamDialog";
 import { exportFigurePage } from "./api";
 import { spatialPanelsOf } from "./composition";
@@ -101,7 +102,7 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
         ? `export page: ${st.pageSetup ? "a layer has no page position, or stands so far off this page that its y axis or over half its plot would be cut" : "this page's size did not decode, so no panel has a page position (the frames did)"}: use Export figure, which lays them out as the screen does`
         : isOrdinalPage(panels)
           ? "export page: this page's layout was not stored in the Origin file, so it has no page to draw: use Export figure, which lays it out as the screen does"
-          : "export page: needs a decoded page and every panel's page position: use Export figure, which exports the plot as the screen shows it";
+          : "export page: needs a decoded page and every panel's page position: use Export figure, which exports the graph as the screen shows it";
     st.setStatus(msg);
     toast(msg, "danger");
     return;
@@ -124,11 +125,13 @@ export async function runExportSpatialPageCommand(s: StoreGet, opts: { figure?: 
       type: "select",
       default: opts.fmt ?? "pdf",
       options: ["pdf", "svg", "eps", "png", "tiff"],
+      optionLabels: FORMAT_LABELS,
       hint: "PDF / SVG / EPS are vector; PNG / TIFF are raster",
     },
     {
       key: "dpi",
       label: "DPI (raster)",
+      disabledIf: VECTOR_FORMAT,
       type: "number",
       default: 300,
       hint: "Resolution for PNG / TIFF (50-1200); ignored by vector",

@@ -237,7 +237,7 @@ export default function PreviewOverlay({
     return [
       { header: elementName(id, panel) },
       group || seriesEditable
-        ? { label: "Properties…", run: () => onSelect(id) }
+        ? { label: "Format…", run: () => onSelect(id) }
         : !gated && id.startsWith("series:")
           ? { label: "Series properties — edit on Stage", disabled: true, run: () => {} }
           : { label: "Properties unavailable", disabled: true, run: () => {} },

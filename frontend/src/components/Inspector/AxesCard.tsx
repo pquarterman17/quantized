@@ -27,7 +27,7 @@ function AxisLaunchers() {
   const hasY3 = useApp((s) => s.yAxes.length > 0);
   const open = (axis: AxisId) => () => openFigureDialog({ kind: "axis", axis });
   return (
-    <div className="qzk-sel-row" role="group" aria-label="Axis settings">
+    <div className="qzk-sel-row" role="group" aria-label="Format axes">
       <Button type="button" onClick={open("x")}>
         X axis…
       </Button>

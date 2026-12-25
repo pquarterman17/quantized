@@ -69,12 +69,12 @@ for (const layout of ["classic", "windows"] as const) {
       await page.mouse.down();
       await page.mouse.move(over.x + over.width * 0.6, over.y + over.height * 0.5, { steps: 6 });
       await page.mouse.up();
-      await expect.poll(async () => Math.abs(((await film.locator(".qzk-wss-seg").boundingBox())?.width ?? before.width) - before.width), { message: "the strip zoomed with the plot" }).toBeGreaterThan(5);
+      await expect.poll(async () => Math.abs(((await film.locator(".qzk-wss-seg").boundingBox())?.width ?? before.width) - before.width), { message: "the strip zoomed with the graph" }).toBeGreaterThan(5);
       await aligned(page, "after a zoom");
       await page.screenshot({ path: test.info().outputPath("zoomed.png") });
     });
 
-    test("a click selects the layer in the strip, the plot and the table, both ways", async ({ page }) => {
+    test("a click selects the layer in the strip, the graph and the table, both ways", async ({ page }) => {
       await openWorkspace(page, "xrr-film.refl");
       const strip = page.getByTestId("ws-strip");
       await expect(strip).toBeVisible({ timeout: 30_000 });
@@ -118,7 +118,7 @@ for (const layout of ["classic", "windows"] as const) {
       const strip = page.getByTestId("ws-strip");
       await expect(strip.getByRole("group", { name: "Sample strip" }).getByRole("button", { name: /^Silicon/ })).toBeVisible();
       const sub = (await strip.getByRole("group", { name: "Sample strip" }).getByRole("button", { name: /^Silicon/ }).locator(".qzk-wss-seg").boundingBox())!;
-      expect(sub.width, "the substrate has room on the left of the plot").toBeGreaterThan(20);
+      expect(sub.width, "the substrate has room on the left of the graph").toBeGreaterThan(20);
       // both strips span the same plot area
       const rows = strip.locator(".qzk-wss-row");
       const [a, b] = [(await rows.nth(0).locator(".qzk-wss-seg").first().boundingBox())!, (await rows.nth(1).locator(".qzk-wss-seg").first().boundingBox())!];

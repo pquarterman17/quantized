@@ -223,7 +223,7 @@ function axisItems(
     },
     { label: `Autoscale ${name}`, run: autoscale },
     { label: `Set ${name} limits…`, run: limits },
-    ...(settings ? [{ label: `${name} axis settings…`, run: settings }] : []),
+    ...(settings ? [{ label: `Format ${name} axis…`, run: settings }] : []),
   ];
 }
 
@@ -297,7 +297,7 @@ export function buildPlotMenu(ctx: PlotMenuContext): ContextMenuItem[] {
     items.push(...only("curve.toggleHidden", "curve.rename", "curve.toggleY2"));
     items.push({ label: "Draw order", submenu: only("curve.moveEarlier", "curve.moveLater") });
     items.push(...(ctx.curveExtras ?? []));
-    if (details) items.push({ label: "Plot Details…", run: () => details(s.channel) });
+    if (details) items.push({ label: "Format curve…", run: () => details(s.channel) });
     items.push({ separator: true });
   }
 
@@ -355,7 +355,7 @@ export function buildPlotMenu(ctx: PlotMenuContext): ContextMenuItem[] {
       // decode #52: a clean read-only block (Origin apply) vs the full
       // interactive legend; the user flips it back after an Origin apply.
       { label: "Static (Origin) legend", run: () => ctx.setLegendStatic(!ctx.legendStatic), checked: ctx.legendStatic, disabled: !ctx.showLegend },
-      ...(ctx.legendFormat ? [{ label: "Legend formatting…", run: ctx.legendFormat }] : []),
+      ...(ctx.legendFormat ? [{ label: "Format legend…", run: ctx.legendFormat }] : []),
       { separator: true },
       ...LEGEND_OPTS.map((o) => ({
         label: o.label,
@@ -368,9 +368,9 @@ export function buildPlotMenu(ctx: PlotMenuContext): ContextMenuItem[] {
   // A checkbox named for the thing, not an action: "Hide grid ✓" read as "the grid is hidden".
   items.push({ label: "Grid lines", run: () => ctx.setShowGrid(!ctx.showGrid), checked: ctx.showGrid });
   const ex = ctx.exchange;
-  if (ex) items.push({ label: "Exchange X–Y axes", run: ex.toggle, checked: ex.on, disabled: !!ex.blocker, title: ex.blocker });
-  if (ctx.layerContents) items.push({ label: "Layer contents…", run: ctx.layerContents });
-  if (ctx.pasteFormatParts) items.push({ label: "Paste format (choose parts)…", run: ctx.pasteFormatParts });
+  if (ex) items.push({ label: "Exchange X and Y axes", run: ex.toggle, checked: ex.on, disabled: !!ex.blocker, title: ex.blocker });
+  if (ctx.layerContents) items.push({ label: "Graph data…", run: ctx.layerContents });
+  if (ctx.pasteFormatParts) items.push({ label: "Paste format, choose parts…", run: ctx.pasteFormatParts });
   if (ctx.colorGradient) items.push({ label: "Color gradient…", run: ctx.colorGradient });
   if (ctx.linkXAxis) items.push({ label: "Link X axis with…", run: ctx.linkXAxis });
   if (ctx.linkYAxis) items.push({ label: "Link Y axis with…", run: ctx.linkYAxis });
@@ -398,7 +398,7 @@ export function buildPlotMenu(ctx: PlotMenuContext): ContextMenuItem[] {
   items.push({ separator: true });
   // First in the block — the owner's "I zoomed by accident, get me back"
   // escape hatch (2026-07-11; double-click on empty canvas does it too).
-  items.push({ label: "Reset zoom (autoscale)", run: ctx.resetView });
+  items.push({ label: "Autoscale", run: ctx.resetView });
   // MAIN #35: the publication-quality copy is the DEFAULT "Figure"; the screen
   // grab keeps a slot but says what it is, so the fast option stays available
   // without being mistaken for publication output. The four copy variants
@@ -414,8 +414,8 @@ export function buildPlotMenu(ctx: PlotMenuContext): ContextMenuItem[] {
   ];
   items.push({ label: "Copy", submenu: copyItems });
   if (ctx.exportFigure) items.push({ label: "Export figure…", run: ctx.exportFigure });
-  items.push({ label: "Save as PNG", run: ctx.savePng });
-  if (ctx.sendToReport) items.push({ label: "Send to report…", run: ctx.sendToReport });
+  items.push({ label: "Export PNG", run: ctx.savePng });
+  if (ctx.sendToReport) items.push({ label: "Add to report…", run: ctx.sendToReport });
 
   return items;
 }

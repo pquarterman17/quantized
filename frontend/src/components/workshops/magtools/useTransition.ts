@@ -90,7 +90,7 @@ export function useTransition() {
     const { lines, shades } = transitionMarks(shown.res, active.id);
     if (!lines.length) { setStatus("There is no temperature to mark: every method refused."); return; }
     applyTransitionMarks(active.id, lines, shades);
-    setStatus(`Marked ${lines.length} transition${lines.length > 1 ? "s" : ""} on the plot. Undo removes them.`);
+    setStatus(`Marked ${lines.length} transition${lines.length > 1 ? "s" : ""} on the graph. Undo removes them.`);
   }
 
   function commit(kind: "table" | "curves"): void {

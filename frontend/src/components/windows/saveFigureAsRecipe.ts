@@ -33,7 +33,7 @@ export async function saveFocusedFigureAsRecipe(): Promise<void> {
   const window = panel ?? state.plotWindows.find((w) => w.id === state.focusedWindowId);
   const datasetId = panel?.panel?.datasetIds[0] ?? (window?.kind === "plot" ? plotWindowDatasetId(window) : null);
   if (!window || !datasetId) {
-    state.setStatus("Save as Plot Recipe unavailable: no focused plot window");
+    state.setStatus("Save as Plot Recipe unavailable: no focused graph window");
     return;
   }
   const { askParams } = await import("../overlays/ParamDialog");

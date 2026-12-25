@@ -38,7 +38,7 @@ describe("importFailureHeadline", () => {
     [
       "eu.csv",
       "eu.csv: Column 'T' in eu.csv writes numbers like '2,000', where the comma could be a decimal or a thousands separator ('1,500' is 1.5 or 1500); pick the decimal separator (Point or Comma) in the Import Wizard.",
-      "Couldn't read eu.csv — its commas could be decimals or thousands separators — pick the decimal separator in the import wizard.",
+      "Couldn't read eu.csv — its commas could be decimals or thousands separators — pick the decimal separator under Import with options.",
     ],
   ])("names the backend's reason for %s in plain words (UX audit 8 #7)", (name, technical, headline) => {
     expect(importFailureHeadline(name, technical)).toBe(headline);
@@ -49,14 +49,14 @@ describe("importFailureHeadline", () => {
 });
 
 describe("toastImportFailure", () => {
-  it("shows a danger toast whose Open import wizard hands the file to the wizard", async () => {
+  it("shows a danger toast whose Import with options… hands the file to the wizard", async () => {
     const file = new File(["\x00\x01"], "garbage.dat");
     render(<Toaster />);
     act(() => toastImportFailure("garbage.dat", NO_PARSER, file));
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Couldn't read garbage.dat");
     expect(alert).not.toHaveTextContent("no parser registered"); // technical text is behind Details
-    fireEvent.click(screen.getByRole("button", { name: "Open import wizard" }));
+    fireEvent.click(screen.getByRole("button", { name: "Import with options…" }));
     await waitFor(() => expect(useApp.getState().importWizardOpen).toBe(true));
     expect(useWizardHandoff.getState().file).toBe(file);
   });
@@ -69,9 +69,9 @@ describe("toastImportFailure", () => {
     fireEvent.click(screen.getByRole("button", { name: "Details" }));
     expect(await screen.findByText(NO_PARSER)).toBeInTheDocument();
     // Details did not take the way forward away
-    expect(screen.getByRole("button", { name: "Open import wizard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import with options…" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Copy details" }));
-    expect(screen.getByRole("button", { name: "Open import wizard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import with options…" })).toBeInTheDocument();
     await waitFor(() => expect(useApp.getState().status).toBe("copied import details"));
     expect(writeText).toHaveBeenCalledWith(NO_PARSER);
     vi.unstubAllGlobals();
@@ -99,14 +99,14 @@ describe("toastImportFailure", () => {
     render(<Toaster />);
     act(() => toastImportFailure(msg.split(":")[0], msg));
     expect(screen.getByRole("alert").textContent).toMatch(headline);
-    expect(screen.queryByRole("button", { name: "Open import wizard" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Import with options…" })).toBeNull();
   });
 
   it("classifies the message, not the file name, and a parser's own 'not found' is still a parse failure", () => {
     render(<Toaster />);
     act(() => toastImportFailure("permission_slip.dat", "permission_slip.dat: no parser registered for 'permission_slip.dat'"));
     expect(screen.getByRole("alert")).toHaveTextContent("the format wasn't recognised");
-    expect(screen.getByRole("button", { name: "Open import wizard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import with options…" })).toBeInTheDocument();
     cleanup();
     useToasts.setState({ toasts: [] });
     render(<Toaster />);
@@ -116,7 +116,7 @@ describe("toastImportFailure", () => {
     useToasts.setState({ toasts: [] });
     render(<Toaster />);
     act(() => toastImportFailure("x.csv", "x.csv: header row not found"));
-    expect(screen.getByRole("button", { name: "Open import wizard" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import with options…" })).toBeInTheDocument();
   });
 
   it("keeps a binary container's own advice visible in the toast", () => {
@@ -128,7 +128,7 @@ describe("toastImportFailure", () => {
   it("offers no wizard for a binary container (its own error says what to do)", () => {
     render(<Toaster />);
     act(() => toastImportFailure("broken.opju", "broken.opju: corrupt project"));
-    expect(screen.queryByRole("button", { name: "Open import wizard" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Import with options…" })).toBeNull();
     expect(screen.getByRole("button", { name: "Details" })).toBeInTheDocument();
   });
 });

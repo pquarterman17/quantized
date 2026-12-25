@@ -80,7 +80,7 @@ import { withPanelLayers } from "./layerPanelsSpec";
  *  matching this function's callers' pre-F2.5b behavior of spreading it
  *  onto the built spec themselves. */
 export const PLOTS2_EXPORT_REFUSAL =
-  "This plot has its own Export: use the Export button above its preview (go back to the XY plot to export that).";
+  "This graph has its own Export: use the Export button above its preview (go back to the XY plot to export that).";
 /** The polar MAP (UX menus audit M1) is the same kind of view: server-rendered, with its own Export. */
 export const POLAR_MAP_EXPORT_REFUSAL =
   "The polar map has its own Export: use the Export button above its preview (go back to the XY plot to export that).";

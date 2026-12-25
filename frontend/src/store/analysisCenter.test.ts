@@ -4,7 +4,7 @@ import { resetAnalysisCenterPreferencesForTests, useAnalysisCenter } from "./ana
 
 beforeEach(resetAnalysisCenterPreferencesForTests);
 
-describe("Analysis Center preferences", () => {
+describe("All analyses preferences", () => {
   it("toggles favorites and persists only lightweight UI preferences", () => {
     useAnalysisCenter.getState().toggleFavorite("curvefit");
     expect(useAnalysisCenter.getState().favorites).toEqual(["curvefit"]);

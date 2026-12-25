@@ -55,7 +55,7 @@ export default function PlotSetupDialog({ seed, onClose }: { seed?: PlotSetupSee
       ) : (
         <>
           <p className="qzk-helptext">
-            Pick a role for each column of {ds.name}. This sets the plot only; the columns&apos; designations are not changed.
+            Pick a role for each column of {ds.name}. This sets the graph only; the columns&apos; designations are not changed.
           </p>
           <div style={{ maxHeight: "40vh", overflowY: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse" }}>

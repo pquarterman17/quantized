@@ -73,7 +73,7 @@ describe("the startup restore never applies over the user's work (R3/R7)", () =>
     expect(offerLateRestore).toHaveBeenCalledTimes(1);
   });
 
-  it("offers instead when the workspace was replaced since startup", async () => {
+  it("offers instead when the project was replaced since startup", async () => {
     stop = startAutosaveRestore(vi.fn());
     act(() => useApp.getState().clearAll()); // e.g. File ▸ New before the restore lands
     await settle();
@@ -105,7 +105,7 @@ describe("only Recover settles the pin in the startup recovery dialog (R5)", () 
     expect(autosaveHealth().restoreError).toBe("pending");
   });
 
-  it("Recover settles it, once the workspace is actually back", () => {
+  it("Recover settles it, once the project is actually back", () => {
     act(() => applyRecoverAutosave(prompt()));
     expect(useApp.getState().datasets.map((d) => d.name)).toEqual(["saved.dat"]);
     expect(autosaveHealth().restoreError).toBeUndefined();

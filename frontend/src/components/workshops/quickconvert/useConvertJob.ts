@@ -1,4 +1,4 @@
-// Quick Convert: start the conversion job, poll it (~0.5 s while live), cancel it.
+// Convert files: start the conversion job, poll it (~0.5 s while live), cancel it.
 // The queue is poll-based (routes/jobs_api): no WebSocket.
 
 import { useCallback, useEffect, useRef, useState } from "react";

@@ -168,7 +168,7 @@ export default function RelinkPanel() {
 
       {!bridgeAvailable && preview.length > 0 && (
         <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--text-faint)" }}>
-          no desktop bridge in this session — source reachability can't be checked here; reopen from
+          no desktop bridge here — source reachability can't be checked here; reopen from
           the desktop app to relink.
         </div>
       )}
@@ -234,9 +234,8 @@ export default function RelinkPanel() {
 
       {unverifiedCount > 0 && (
         <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--accent)" }}>
-          {unverifiedCount} source{unverifiedCount === 1 ? "" : "s"} could not be checksum-verified this
-          session — excluded from Relink; use "Use anyway" on a row, or grant
-          content-read consent.
+          {unverifiedCount} source{unverifiedCount === 1 ? "" : "s"} not checksum-verified, so excluded from
+          Relink; use "Use anyway" on a row, or grant content-read consent
         </div>
       )}
     </ToolWindow>

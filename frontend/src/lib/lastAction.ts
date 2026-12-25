@@ -10,9 +10,8 @@
 // the chord never silently re-runs something older than what the user last
 // did) or a repeatable operation registered after it.
 //
-// REOPEN reopens the last command that opens a tool panel or dialog (a command
-// whose label ends in an ellipsis: the app's own "this opens something"
-// convention). Tools keep their own inputs in their stores, so reopening the
+// REOPEN reopens the last command that opens a tool panel or dialog (one with
+// `opensDialog` set; its label plays no part). Tools keep their own inputs in their stores, so reopening the
 // same command shows them as they were left. A dialog opened from a menu with
 // no command registers itself (`rememberDialog`) only when it can be reopened
 // safely: lib/dialogReopen.ts lists which do and which stay out.
@@ -46,8 +45,8 @@ let openedDialog: DialogEntry | null = null;
 let repeatable: RepeatEntry | null = null;
 
 /** Does this command open a tool panel or dialog (and is safe to reopen by key)? */
-export function opensDialog(a: Pick<Action, "label" | "danger" | "perEntity">): boolean {
-  return a.label.endsWith("…") && !a.danger && !a.perEntity;
+export function opensDialog(a: Pick<Action, "opensDialog" | "danger" | "perEntity">): boolean {
+  return a.opensDialog === true && !a.danger && !a.perEntity;
 }
 
 /** Called by `runAction` for every command that runs. */

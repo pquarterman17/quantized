@@ -154,7 +154,7 @@ export const IMPORT_FORMATS: readonly ImportFormat[] = [
     name: "Delimited text & Excel",
     category: "Tables & generic",
     note:
-      "SIMS depth profiles are auto-detected first. Every data sheet of a workbook imports as its own dataset. Any text file also imports via the Import Wizard.",
+      "SIMS depth profiles are auto-detected first. Every data sheet of a workbook imports as its own dataset. Any text file also imports via Import with options.",
   },
 ];
 

@@ -447,7 +447,7 @@ test("Group well renders live on the interactive Stage, undoes, survives a windo
   const exportResponse = page.waitForResponse((response) =>
     response.request().method() === "POST" && new URL(response.url()).pathname === "/api/export/figure",
   );
-  await runPaletteCommand(page, "Export figure (quick dialog)…");
+  await runPaletteCommand(page, "Quick export figure…");
   await expect(exportDialog).toBeVisible();
   await exportDialog.getByRole("button", { name: "Export" }).click();
   const response = await exportResponse;

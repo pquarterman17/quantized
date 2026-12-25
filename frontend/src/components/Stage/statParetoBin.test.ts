@@ -152,7 +152,7 @@ describe("pareto ParetoBin layout: the stage", () => {
     expect(texts).not.toContain("110%");
   });
 
-  it("is saved with the plot (nested keys of dist2Extra) and reopens", async () => {
+  it("is saved with the graph (nested keys of dist2Extra) and reopens", async () => {
     const hook = await pareto();
     act(() => hook.result.current.setDist2Extra({ paretoKeepOrder: true, paretoCentreLine: true, paretoRightMax: 110 }));
     const want = { paretoKeepOrder: true, paretoCentreLine: true, paretoRightMax: 110 };

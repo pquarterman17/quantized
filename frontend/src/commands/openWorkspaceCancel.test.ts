@@ -46,7 +46,7 @@ beforeEach(() => {
 });
 
 describe.each([["open-workspace", "open"], ["append-workspace", "append"]] as const)("%s Cancel", (id, verb) => {
-  it("leaves the workspace unchanged and drops the late parse", async () => {
+  it("leaves the project unchanged and drops the late parse", async () => {
     const { file, release } = heldFile();
     start(id, file);
     await vi.waitFor(() => expect(usePendingOps.getState().ops[0]?.cancel).toBeDefined());
@@ -54,12 +54,12 @@ describe.each([["open-workspace", "open"], ["append-workspace", "append"]] as co
 
     usePendingOps.getState().ops[0].cancel!();
     await vi.waitFor(() => expect(usePendingOps.getState().ops).toHaveLength(0));
-    expect(useApp.getState().status).toBe(`${verb} cancelled — the current workspace is unchanged`);
+    expect(useApp.getState().status).toBe(`${verb} cancelled — the current project is unchanged`);
 
     release(); // the late answer
     await new Promise((r) => setTimeout(r, 20));
     expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["keep"]);
     expect(askConfirm).not.toHaveBeenCalled();
-    expect(useApp.getState().status).toBe(`${verb} cancelled — the current workspace is unchanged`);
+    expect(useApp.getState().status).toBe(`${verb} cancelled — the current project is unchanged`);
   });
 });

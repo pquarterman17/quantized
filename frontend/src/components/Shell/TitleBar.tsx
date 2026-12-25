@@ -33,7 +33,7 @@ export default function TitleBar() {
   // UX10-D (provisional, owner to confirm): data with no file name yet is an
   // "Untitled workspace", and it is unsaved by definition (autosave only keeps
   // recovery points), so the title bar still names the project and flags it.
-  const shownName = projectName ?? (hasData ? "Untitled workspace" : undefined);
+  const shownName = projectName ?? (hasData ? "Untitled project" : undefined);
   const shownDirty = projectName ? projectDirty : hasData;
   // The window/tab title carries the same name and dirty marker.
   useEffect(() => {
@@ -86,7 +86,7 @@ export default function TitleBar() {
         <IconButton label="Library panel" data-tip="Library panel" data-tip-key={keys("⌘B")} onClick={toggleLeft}>
           <ToolbarIcon glyph={GLYPHS.libraryToggle} />
         </IconButton>
-        <IconButton label="Inspector panel" data-tip="Inspector panel" data-tip-key={keys("⌘⌥B")} onClick={toggleInspector}>
+        <IconButton label="Format panel" data-tip="Format panel" data-tip-key={keys("⌘⌥B")} onClick={toggleInspector}>
           <ToolbarIcon glyph={GLYPHS.inspectorToggle} />
         </IconButton>
       </div>

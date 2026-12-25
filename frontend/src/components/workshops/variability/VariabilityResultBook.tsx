@@ -47,7 +47,7 @@ export default function VariabilityResultBook({ v }: { v: VariabilityState }) {
         Save result
       </Button>
       <Button size="sm" disabled={v.reportBusy} onClick={() => void v.toReport()}>
-        {v.reportBusy ? "Reporting…" : "→ Report"}
+        {v.reportBusy ? "Adding…" : "Add to report"}
       </Button>
       <OpenSavedResultButton book={book} />
     </>}

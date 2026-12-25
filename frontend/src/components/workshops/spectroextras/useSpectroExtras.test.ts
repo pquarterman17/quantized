@@ -1,4 +1,4 @@
-// Spectroscopy extras hook: Run is explicit, a result lives only while the spectra and settings
+// Band deconvolution and 2-D correlation hook: Run is explicit, a result lives only while the spectra and settings
 // match, bad input is refused before any request, and commits follow the result-lifecycle contract.
 
 import { act, renderHook } from "@testing-library/react";

@@ -1,4 +1,4 @@
-// /api/convert/* — the Quick Convert window's client (src/quantized/routes/
+// /api/convert/* — the Convert files window's client (src/quantized/routes/
 // convert_quick.py). Request/response types come from the generated schema; the
 // job result is typed here (the job queue's result is untyped in OpenAPI).
 //

@@ -314,7 +314,7 @@ class DesktopApi(
         if payload_declares_source(payload, resolved, base_dir=os.path.dirname(resolved)):
             return {
                 "ok": False,
-                "error": "refusing to write — that path is a data source of this workspace",
+                "error": "refusing to write — that path is a data source of this project",
             }
         directory = os.path.dirname(granted) or "."
 

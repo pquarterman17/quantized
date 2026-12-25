@@ -25,7 +25,7 @@ const itemRange = () => useAnalysisSelection.getState().selection!.items[0].rowR
 beforeEach(() => {
   useAnalysisSelection.setState({ toolId: null, selection: null, offeredRanges: {} });
   useApp.setState({ datasets: [dataset], activeId: "d1", selectedIds: ["d1"], xKey: null, yKeys: [0] });
-  // The worksheet gesture: rows 21-44 selected, "Use as row range" (the Analysis Center owns the selection).
+  // The worksheet gesture: rows 21-44 selected, "Use as row range" (All analyses owns the selection).
   openWorksheetRowRange("d1", Array.from({ length: 24 }, (_v, i) => 20 + i));
   expect(itemRange()).toEqual({ from: 20, to: 43 });
   // Then Curve Fit opens from the palette: its own fresh selection, no range.
@@ -70,7 +70,7 @@ describe("a row range the palette-opened fit is not using", () => {
     expect(screen.queryByRole("button", { name: "Use it" })).toBeNull();
   });
 
-  it("a fit that already carries the range (the Analysis Center path) has nothing to offer", () => {
+  it("a fit that already carries the range (All analyses path) has nothing to offer", () => {
     openWorksheetRowRange("d1", Array.from({ length: 24 }, (_v, i) => 20 + i));
     // Same tool id seeded from the worksheet selection: carried, as before.
     useAnalysisSelection.setState({ toolId: "curvefit" });

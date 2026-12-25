@@ -63,7 +63,7 @@ const savePlotOfRange = () => {
   expect(st().saveFigure("w1")).not.toBeNull();
 };
 
-describe("a live saved figure made from a plot that follows named range Base", () => {
+describe("a live saved figure made from a graph that follows named range Base", () => {
   it("keeps the link and the rows it covers now", () => {
     savePlotOfRange();
     expect(rows()).toEqual({ from: 2, to: 5, named: rangeId, namedAs: "Base" });

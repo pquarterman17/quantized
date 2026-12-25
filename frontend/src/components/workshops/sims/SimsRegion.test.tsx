@@ -84,7 +84,7 @@ describe("SIMS Region tab", () => {
     expect(filename).toBe("implant_region_0_40_nm.csv");
     expect(await (blob as Blob).text()).toContain("# dataset: implant.csv");
 
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add to Reports" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Add to report" })));
     await waitFor(() => expect(store().reports).toHaveLength(1));
     expect(vi.mocked(reportEmit).mock.calls[0][0]).toMatchObject({
       kind: "sims_region",
@@ -130,7 +130,7 @@ describe("SIMS Region tab", () => {
     expect(frame).toHaveTextContent("Preview (not saved)");
     expect(frame).toContainElement(within(measures).getByRole("table"));
     // Saving to Reports is a separate, explicit action outside the frame.
-    expect(frame).not.toContainElement(screen.getByRole("button", { name: "Add to Reports" }));
+    expect(frame).not.toContainElement(screen.getByRole("button", { name: "Add to report" }));
     act(() => useSimsDialog.getState().close());
     expect(store().datasets).toHaveLength(1);
     expect(store().reports).toHaveLength(0);

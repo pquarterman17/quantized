@@ -171,7 +171,7 @@ describe("no output change for ordinary data (no schema bump)", () => {
 });
 
 describe("a NaN cell minted by the app's own insertRows survives Save → Open", () => {
-  it("reopens the workspace instead of throwing, with the blank row still NaN", () => {
+  it("reopens the project instead of throwing, with the blank row still NaN", () => {
     useApp.getState().insertRows("d1", 1, 1);
     const inserted = useApp.getState().datasets[0];
     expect(inserted.data.time[1]).toBeNaN();
@@ -189,7 +189,7 @@ describe("a NaN cell minted by the app's own insertRows survives Save → Open",
     expect(loaded.datasets[0].data.values[2]).toEqual([20, 200]);
   });
 
-  it("does not take the OTHER datasets in the same workspace down with it", () => {
+  it("does not take the OTHER datasets in the same project down with it", () => {
     useApp.getState().insertRows("d1", 0, 1);
     const withNaN = useApp.getState().datasets[0];
     const healthy = ds({ id: "d2", name: "other.dat" });
