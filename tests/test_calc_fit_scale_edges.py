@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 from numpy.testing import assert_allclose
 from numpy.typing import NDArray
+from scipy.optimize import least_squares
 
 from quantized.calc import global_curve_fit
 from quantized.calc.fit_autoguess import auto_guess
@@ -483,14 +484,16 @@ def test_bounded_amplitude_with_its_offset_started_at_zero(
     for seed in range(6):
         clean = fcn(x, np.array(truth, dtype=float))
         y = clean + 0.02 * np.ptp(clean) * _noise(50, seed)
-        ref = curve_fit(x, y, fcn, start, lower=[0, 0, -np.inf])
+        # scipy from the truth: the simplex on ordinary data can stop short by rounding alone
+        best = least_squares(lambda p, y=y: fcn(x, p) - y, np.array(truth, dtype=float),
+                             x_scale="jac", xtol=1e-14, ftol=1e-14, gtol=1e-14).x
         out = curve_fit(x, sy * y, fcn, list(start * unit), lower=[0, 0, -np.inf])
         joint = global_curve_fit.global_curve_fit(
             [(x, sy * y)], fcn, ["a", "b", "c"], [], init_guess=[list(start * unit)],
             lower=[0, 0, -np.inf])
-        assert ref["R2"] > 0.95 and out["exitFlag"] == joint["exitFlag"] == 1
-        assert_allclose(out["params"] / unit, ref["params"], rtol=1e-3)
-        assert_allclose(joint["params"][0] / unit, ref["params"], rtol=1e-3)
+        assert np.all(best[:2] > 0) and out["exitFlag"] == joint["exitFlag"] == 1
+        assert_allclose(out["params"] / unit, best, rtol=1e-3)
+        assert_allclose(joint["params"][0] / unit, best, rtol=1e-3)
 
 
 def test_a_bounded_start_is_never_about_one_unit_from_its_bound() -> None:
