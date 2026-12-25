@@ -13,6 +13,7 @@ from matplotlib.text import Text
 from quantized.calc.figure import render_figure
 from quantized.calc.figure_legend_hand import screen_box, screen_layout
 from quantized.calc.figure_polar import render_polar_figure
+from quantized.calc.figure_ring_fit import RIM_GID, run_together
 
 X = np.linspace(0.0, 10.0, 60)
 THETA = np.linspace(0.0, 360.0, 60)
@@ -30,7 +31,8 @@ def drawn(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
         box, frame = self.get_window_extent(renderer), self.axes.get_window_extent(renderer)
         page = self.figure.bbox
         names = [t.get_window_extent(renderer) for t in self.get_texts()]
-        rings = [t.get_window_extent(renderer) for t in self.axes.get_yticklabels()
+        rim = [t for t in self.axes.texts if t.get_gid() == RIM_GID]
+        rings = [t.get_window_extent(renderer) for t in (*self.axes.get_yticklabels(), *rim)
                  if t.get_visible() and t.get_text()]
         seen.append({
             "box": ((box.x0 - frame.x0) / frame.width, (frame.y1 - box.y1) / frame.height,
@@ -39,8 +41,7 @@ def drawn(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
                        for b in names),
             "size": float(self._fontsize),
             "frame": float(frame.width / page.width),
-            "rings": any(a.y1 > b.y0 + 1.5 and b.y1 > a.y0 + 1.5 and a.x1 > b.x0 and b.x1 > a.x0
-                         for i, a in enumerate(rings) for b in rings[i + 1:]),
+            "rings": any(run_together(a, b) for i, a in enumerate(rings) for b in rings[i + 1:]),
         })
 
     draw._supports_rasterization = True  # type: ignore[attr-defined]
@@ -106,6 +107,17 @@ def test_a_moved_legend_stays_on_its_side_and_the_circle_as_large_as_it_can(
     assert not drawn[-1]["rings"]
     assert drawn[-1]["size"] >= 7.2 - 0.01
     assert drawn[-1]["off"] == 0
+
+
+@pytest.mark.parametrize("top", [-0.16, 1.02])
+def test_the_radius_numbers_of_a_circle_that_got_smaller_stay_apart(
+    drawn: list[dict[str, Any]], top: float
+) -> None:
+    """The outermost number is moved inside its ring after the legend is settled."""
+    names = [f"Moment {i} (emu)" for i in range(4)]
+    _polar(names, _wire((0.35, top, 0.25, 0.14)), (5.0, 3.5))
+    assert drawn[-1]["frame"] < 0.45  # it gave way
+    assert not drawn[-1]["rings"]
 
 
 def test_the_circle_does_not_shrink_where_the_name_is_readable_without_it(

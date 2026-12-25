@@ -40,7 +40,7 @@ from quantized.calc.figure_legend_placed import (
     size_of,
 )
 from quantized.calc.figure_legend_screen import choose, lay_with_plot, target, turned
-from quantized.calc.figure_ring_fit import RIM_GID
+from quantized.calc.figure_ring_fit import run_together
 from quantized.heavy_import import heavy_imports
 
 __all__ = ["settle"]
@@ -88,6 +88,7 @@ def settle(legend: Any, lay: Callable[[], None] | None, common: Callable[[], boo
             back()
             return done
     legend._qz_settled = size_of(legend._qz_frame(rend)), int(legend._qz_covers)
+    legend._qz_gave = bool(legend.__dict__.get("_qz_laid"))
     return bool(legend._qz_covers == 0)
 
 
@@ -297,15 +298,10 @@ def _free(legend: Any, rend: Any) -> tuple[float, float]:
 
 
 def _run_together(legend: Any, rend: Any) -> int:
-    """How many of the circle's radius numbers run into another one: their boxes, which leave room
-    for a tail under the line, share more than a third of their height."""
+    """How many of the circle's radius numbers run into another one (the outermost, which stands
+    inside its ring, is looked after by ``figure_ring_fit``)."""
     if legend.axes.name != "polar":
         return 0
-    rim = [t for t in legend.axes.texts if t.get_gid() == RIM_GID]
-    boxes = [t.get_window_extent(rend) for t in (*legend.axes.get_yticklabels(), *rim)
+    boxes = [t.get_window_extent(rend) for t in legend.axes.get_yticklabels()
              if t.get_visible() and t.get_text()]
-    return sum(
-        min(a.x1, b.x1) > max(a.x0, b.x0)
-        and min(a.y1, b.y1) - max(a.y0, b.y0) > 0.33 * min(a.height, b.height)
-        for i, a in enumerate(boxes) for b in boxes[i + 1:]
-    )
+    return sum(run_together(a, b) for i, a in enumerate(boxes) for b in boxes[i + 1:])
