@@ -142,13 +142,13 @@ describe("another project is opened while a Save As is still waiting", () => {
     await holding();
     const dialog = held();
     shell.hold.dialog = dialog;
-    shell.chosen.path = B.path;
     const saving = state().saveWorkspaceToFile();
     await vi.waitFor(() => expect(shell.calls).toContain("dialog"), PATIENCE);
     open(B);
     dialog.give(undefined);
     await saving;
     expect(shell.api.write_project_file).not.toHaveBeenCalled();
+    expect(shell.api.project_lock_read).not.toHaveBeenCalledWith(X.path); // not even its lock is looked at
     expect(state().status).toBe(CANCELLED_MSG);
   });
 
@@ -256,6 +256,22 @@ describe("giving an old lock back does not hold up 'saved'", () => {
     await first;
     expect(useProjectLock.getState()).toMatchObject({ path: X.path, status: "held-by-me", needsSaveDialog: false });
     expect(shell.api.save_file_dialog).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("one save looks at the drive once", () => {
+  it("a Save As pressed while Ctrl+S is still checking uses the same answer", async () => {
+    const shell = bridge();
+    await holding();
+    const drive = held<Out>();
+    shell.hold.status.set(A.path, drive);
+    const quick = state().saveWorkspace();
+    await vi.waitFor(() => expect(shell.api.path_status).toHaveBeenCalled(), PATIENCE);
+    const saveAs = state().saveWorkspaceToFile();
+    await settle();
+    drive.give({ state: "ok", path: A.path });
+    await Promise.all([quick, saveAs]);
+    expect(shell.api.path_status).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -735,7 +735,7 @@ def test_dev_link_is_gated_on_the_api_proving_the_token() -> None:
     proves.assert_called_once_with("127.0.0.1", 9001, TOKEN)
 
 
-def test_cancelled_requests_are_quieted_only_once_the_window_has_closed(
+def test_a_close_s_noise_is_quieted_hang_ups_at_launch_cancels_at_the_end(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     """While the window is open a cancelled request is not normal."""
@@ -745,6 +745,9 @@ def test_cancelled_requests_are_quieted_only_once_the_window_has_closed(
     monkeypatch.setattr(
         server_launch.desktop_window_process, "quiet_cancelled", lambda: order.append("quiet")
     )
+    monkeypatch.setattr(
+        server_launch.desktop_window_process, "quiet_hangups", lambda: order.append("hangups")
+    )
     with patch("uvicorn.Server"):
         server_launch._run_desktop("127.0.0.1", 8000)
-    assert order == ["window", "quiet"]
+    assert order == ["hangups", "window", "quiet"]
