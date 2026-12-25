@@ -103,11 +103,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - `qz run` and exported scripts did not try the app's fallback start after a poor automatic guess, so they could land on different fit parameters. Re-run headless fits that used automatic starts.
 - Unticking a model's default Hold was not saved or sent, so the parameter was still held. Re-run fits where you freed one.
 - Surface fit R² read close to 1 for any fit of data with very small z values; recheck R² on such fits.
-- Plane, paraboloid and polynomial surface fits could return wrong coefficients, fitted surface and errors when x or y was far from zero or in very small units.
+- Plane, paraboloid and polynomial surface fits could return wrong coefficients, fitted surface and errors when x or y was far from zero or in very small units. Recheck the errors of such fits even where the surface looked right.
 - Peak and decay surface fit standard errors were wrong or missing for x, y smaller than about 1e-4.
 - The in-plane lattice net (and the mismatch from it) could be wrong for very skewed input cells.
 - On I-MR charts, moving-range point numbers were one lower than the observation that ends the range. They now match, and the I-MR figure export works.
-- Control charts and capability on data with no spread could flag every point or report an enormous capability index. Such data is now refused.
+- Control charts of a constant column could flag every point because of rounding, and capability from constant subgroups could report an enormous index. The chart is now drawn flat with a warning that its limits mean nothing; capability is refused.
 - The CUSUM "probably starting at point" could be too early with decimal data.
 - A value exactly on a control limit or center line could be flagged, or counted in a run, because of rounding.
 - Math extras box minimise/maximise could stop near its starting point on very small-magnitude expressions or variables and report convergence.
@@ -116,7 +116,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The equation-system solver could report a solution while an equation was unsatisfied.
 - Root finding could report a pole as a root, miss very small-magnitude roots, or silently list only the first 50.
 - Enclosed area did not warn for a curve crossing itself at a sampled point.
-- B-spline resampling with repeated X gave a wrong residual and under-weighted repeated points when smoothing.
+- B-spline resampling with repeated X gave a wrong residual and under-weighted repeated points when smoothing. A smoothing below the scatter among repeated X alone, which no curve can reach, is now refused.
 - Ternary scatter export accepted rows of all-negative components and plotted them as positive. Negative rows are now refused, and ternary figures warn when rows are rescaled from a sum other than 1 or 100.
 - Histograms on a log X axis could leave the smallest or largest value out of every bin. Recheck counts, percentages and fits from log-X histograms.
 - On a log X axis, a fitted curve over a count, percent or probability histogram was drawn at the wrong height.
