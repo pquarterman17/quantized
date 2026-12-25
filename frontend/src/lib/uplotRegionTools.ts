@@ -235,7 +235,7 @@ export function fwhmPlugin(
                   // the series' own name decides whether its band is a dip (a transmittance), as everywhere in Peaks
                   const dir = resolvePeakDirection("auto", { labels: [String(u.series[col]?.label ?? "")] }, 0).direction;
                   const r = t && dpx >= 6 ? fwhm(t.xs, t.ys as (number | null)[], t.x(x0), t.x(x1), dir) : null;
-                  if (r) onFwhm({ ...r, col });
+                  if (r) onFwhm({ ...r, curve: String(u.series[col]?.label ?? "") });
                   else u.redraw();
                 };
                 ownerDoc(u.over).addEventListener("mousemove", onMove);
@@ -271,7 +271,9 @@ export function fwhmPlugin(
           return;
         }
         if (!result) return;
-        const col = result.col ?? firstVisibleCol(u); // the curve it was measured on, whatever is hidden now
+        // The curve it was measured on, found by name: columns move when the plotted channels change.
+        const col = result.curve == null ? firstVisibleCol(u) : u.series.findIndex((s, i) => i > 0 && String(s.label ?? "") === result.curve);
+        if (col < 1 || !u.data[col]) return; // that curve is no longer plotted
         const scale = u.series[col]?.scale ?? "y";
         const t = trueCurve(u.data as never, col, opts?.drawn); // the result is in data values
         const cx = u.valToPos(t.sx(result.center), "x", true);

@@ -113,16 +113,21 @@ describe("the FWHM marker and waterfalls with an X step", () => {
   it("reads the unshifted X and redraws on the measured curve", () => {
     let got: import("./peakwidth").FwhmResult | null = null;
     const over = document.createElement("div");
-    const u = { over, data, series: [{}, {}], posToVal: (px: number) => px, valToPos: (v: number) => v, redraw: () => {} } as unknown as uPlot;
+    const u = { over, data, series: [{}, { label: "B" }], posToVal: (px: number) => px, valToPos: (v: number) => v, redraw: () => {} } as unknown as uPlot;
     (fwhmPlugin(null, "#000", "#000", { interactive: true, onFwhm: (r) => (got = r), drawn }).hooks.ready as (u: uPlot) => void)(u);
     over.dispatchEvent(new MouseEvent("mousedown", { button: 0, clientX: 5 }));
     document.dispatchEvent(new MouseEvent("mouseup", { clientX: 12 }));
-    expect(got).toMatchObject({ center: 1, height: 4, col: 1 });
+    expect(got).toMatchObject({ center: 1, height: 4, curve: "B" });
 
     const dots: number[][] = [];
     const ctx = new Proxy({}, { get: (_t, k) => (k === "arc" ? (px: number, py: number) => dots.push([px, py]) : () => {}), set: () => true });
-    const plot = { ...u, ctx, bbox: { left: 0, top: 0, width: 500, height: 500 }, series: [{}, { show: false }] } as unknown as uPlot;
+    const plot = { ...u, ctx, bbox: { left: 0, top: 0, width: 500, height: 500 }, series: [{}, { label: "B", show: false }] } as unknown as uPlot;
     (fwhmPlugin(got, "#000", "#000", { drawn }).hooks.draw as (u: uPlot) => void)(plot);
     expect(dots).toEqual([[6, 104]]); // the apex, where the curve is drawn
+
+    // B is taken off the plotted channels: no marker, and no throw inside uPlot's draw.
+    const without = { ...plot, series: [{}, { label: "A" }] } as unknown as uPlot;
+    (fwhmPlugin(got, "#000", "#000", { drawn }).hooks.draw as (u: uPlot) => void)(without);
+    expect(dots).toHaveLength(1);
   });
 });
