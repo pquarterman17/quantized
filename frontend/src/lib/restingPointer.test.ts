@@ -48,6 +48,31 @@ describe("the data cursor after a plot rebuild", () => {
     expect(gone.setCursor).not.toHaveBeenCalled();
   });
 
+  // A default-prevented drag (a splitter) sends pointer events and no mousemove.
+  it("follows the pointer through a drag that sends no mousemove", async () => {
+    await ready(plot().u);
+    move(130, 90);
+    for (const type of ["pointerdown", "pointermove", "pointerup"]) {
+      document.body.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: 900, clientY: 90 }));
+    }
+    const next = plot();
+    document.elementFromPoint = (x) => (x < 500 ? next.over : document.body);
+    await ready(next.u);
+    expect(next.setCursor).not.toHaveBeenCalled();
+  });
+
+  it("is forgotten when the pointer leaves the document or is cancelled", async () => {
+    await ready(plot().u);
+    for (const [target, type] of [[document.documentElement, "pointerleave"], [document.body, "pointercancel"]] as const) {
+      move(130, 90);
+      target.dispatchEvent(new MouseEvent(type, { bubbles: type === "pointercancel" }));
+      const next = plot();
+      under(next.over);
+      await ready(next.u);
+      expect(next.setCursor, type).not.toHaveBeenCalled();
+    }
+  });
+
   it("is put back after the sibling panels built after it have cleared the shared readout", async () => {
     await ready(plot().u);
     move(130, 90);

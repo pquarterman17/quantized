@@ -12,8 +12,13 @@ const last = new WeakMap<Document, { x: number; y: number } | null>();
 export function watchPointer(doc: Document): void {
   if (last.has(doc)) return;
   last.set(doc, null);
-  doc.addEventListener("mousemove", (e) => last.set(doc, { x: e.clientX, y: e.clientY }), true);
-  doc.documentElement.addEventListener("mouseleave", () => last.set(doc, null));
+  const at = (e: Event) => last.set(doc, { x: (e as MouseEvent).clientX, y: (e as MouseEvent).clientY });
+  const gone = () => last.set(doc, null);
+  // Pointer events too: a drag whose pointerdown is default-prevented (a splitter, a window frame) sends no
+  // mousemove until it ends.
+  for (const type of ["mousemove", "pointermove", "pointerdown", "pointerup"]) doc.addEventListener(type, at, true);
+  doc.addEventListener("pointercancel", gone, true);
+  for (const type of ["mouseleave", "pointerleave"]) doc.documentElement.addEventListener(type, gone);
 }
 
 /** uPlot `ready` hook: the cursor goes back under a pointer that rests on `u`.

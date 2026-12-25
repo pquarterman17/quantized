@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { framesPainted } from "../utils/settle";
 
 type Qz = { __qz: { useApp: { getState: () => Record<string, (v: unknown) => void> & { showGrid: boolean } } } };
 
@@ -38,4 +39,21 @@ test("the data-cursor readout comes back after a window resize rebuilds the plot
   await page.setViewportSize({ width: 1024, height: 700 });
   await expect(page.locator(".qzk-stage .uplot")).not.toHaveAttribute("data-old");
   await expect(page.locator(".qzk-stage > .qzk-readout")).toBeVisible();
+});
+
+// The splitter default-prevents its pointerdown, so the drag sends pointer events and no mouse events.
+test("no readout comes back where a splitter drag started", async ({ page }) => {
+  await restOnPlot(page);
+  const split = page.getByRole("separator", { name: /Resize the right dock/ });
+  const at = (await split.boundingBox())!;
+  const x = at.x + at.width / 2;
+  const y = at.y + at.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 160, y, { steps: 8 });
+  await page.mouse.up(); // released with no further movement: the plot has grown over the press point
+  await expect(page.locator(".qzk-stage .uplot")).not.toHaveAttribute("data-old");
+  await expect.poll(async () => (await page.locator(".qzk-stage .u-over").boundingBox())!.x + (await page.locator(".qzk-stage .u-over").boundingBox())!.width).toBeGreaterThan(x);
+  await framesPainted(page);
+  await expect(page.locator(".qzk-stage > .qzk-readout")).toHaveCount(0);
 });
