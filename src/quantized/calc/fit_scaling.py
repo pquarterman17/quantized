@@ -147,8 +147,9 @@ def solver_units(
     is the unit only where no change has a usable effect. A parameter with one bound is
     solved as the logarithm of its distance from it, so that distance sets the unit (2 to 4
     of them: near 1 the logarithm, and the simplex's first step, 5 % of it, are nothing);
-    with two bounds the solver's coordinate is a pure number already. A start far below what
-    moves the data is not in the data's units: the whole solve then keeps the caller's.
+    with two bounds the solver's coordinate is a pure number already. Where every
+    start is far below what moves the data, none is in the data's units (one alone is just
+    a small value): the whole solve then keeps the caller's.
     """
     unit = np.ones(start.size)
     if all(is_ordinary(*d) for d in data):
@@ -157,6 +158,7 @@ def solver_units(
     n = sum(int(np.count_nonzero(w > 0)) for _, _, w in data)
     if not 0 < spread < math.inf:
         return Units(unit)
+    foreign: list[bool] = []
     with np.errstate(all="ignore"):
         for k in free:
             pk, lo, hi = float(start[k]), float(lower[k]), float(upper[k])
@@ -168,11 +170,13 @@ def solver_units(
                 size = 0.0
             room = min(pk - lo, hi - pk)
             own = room if math.isfinite(room) else abs(pk)
-            if 0 < own < _FINEST * size:
-                return Units(np.ones(start.size))
+            if own > 0 and size > 0:
+                foreign.append(own < _FINEST * size)
             if not (math.isfinite(room) and room > 0):
                 own = max(size or own, _FINEST * own)
             elif own > 0:
                 own /= 2
             unit[k] = _power_of_two(own) if 0 < own < math.inf else 1.0
+    if foreign and all(foreign):
+        return Units(np.ones(start.size))
     return Units(unit, _power_of_two(math.sqrt(n) / spread))

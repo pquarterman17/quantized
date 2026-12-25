@@ -676,3 +676,16 @@ def test_a_peak_started_without_amplitude(sy: float, sx: float) -> None:
         out = curve_fit(sx * x, sy * y, _gauss_offset, unit * [0, 10, 2.5, y.mean()],
                         lower=[0, -np.inf, 0, -np.inf])
         assert out["chiSq"] / sy**2 < 1.02 * np.sum((y - clean) ** 2)
+
+
+def test_one_small_start_does_not_switch_the_units_off() -> None:
+    # M(H) in A/m with a typed susceptibility of -1e-5 and an offset started at 0.
+    def loop(h: Arr, p: Arr) -> Arr:
+        return np.asarray(p[0] * np.tanh(h / p[1]) + p[2] * h + p[3], dtype=float)
+
+    h, truth = np.linspace(-1e6, 1e6, 81), [4.8e5, 2e5, -0.02, 4800]
+    for seed in range(6):
+        y = loop(h, np.array(truth)) + 1e4 * _noise(81, seed)
+        best = curve_fit(h, y, loop, truth)
+        out = curve_fit(h, y, loop, [4e5, 2.5e5, -1e-5, 0])
+        assert out["exitFlag"] == 1 and out["chiSq"] < 1.001 * best["chiSq"]
