@@ -226,21 +226,38 @@ def optimize_box(
             options={"ftol": 1e-15, "gtol": 1e-10},
         )
 
-    runs = [run(u0) for u0 in pts]
-    ok = [r for r in runs if r.fun < 1e299]
+    def plain(x0: _Arr) -> OptimizeResult:
+        def typed(v: _Arr) -> float:
+            val = signed(v)
+            return val if np.isfinite(val) else 1e300
+
+        return minimize(typed, x0, method="L-BFGS-B", bounds=list(zip(lo, hi, strict=True)))
+
+    # Each start is searched twice, on the unit box and as typed: over a very wide
+    # range the answer is a tiny part of the box, and the scaled search stops short.
+    def rank(r: tuple[float, bool, _Arr]) -> tuple[float, bool]:
+        return r[0], not r[1]  # lowest value; on a tie, the run that reported success
+
+    runs: list[tuple[float, bool, _Arr]] = []  # (signed value, success, point)
+    starts_typed = [(lo + hi) / 2] + [lo + span * u for u in pts[1:]]
+    for u0, x0 in zip(pts, starts_typed, strict=True):
+        scaled, typed = run(u0), plain(x0)
+        found = [(lo + span * scaled.x, scaled.success), (typed.x, typed.success)]
+        runs.append(min([(signed(x), bool(ok), x) for x, ok in found], key=rank))
+    ok = [r for r in runs if r[0] < 1e299]
     if not ok:
         raise ValueError("the expression is not finite anywhere the optimiser looked in the box")
-    best = min(ok, key=lambda r: r.fun)
-    scale = max(1.0, abs(float(best.fun)))
-    agree = sum(1 for r in ok if abs(r.fun - best.fun) <= 1e-6 * scale)
+    low, success, point = min(ok, key=rank)
+    margin = 1e-6 * max(unit, abs(low - offset))
+    agree = sum(1 for r in ok if abs(r[0] - low) <= margin)
     # Polish: rescale by the variation NEAR the best point, where it is far smaller.
-    near = np.clip(best.x + 1e-3 * (2 * rng.random((32, lo.size)) - 1), 0.0, 1.0)
-    offset, unit = spread(np.array([signed(lo + span * u) for u in [best.x, *near]]))
-    polished = run(best.x)
-    u_best = best.x
-    if polished.fun < 1e299 and signed(lo + span * polished.x) <= signed(lo + span * best.x):
-        u_best = polished.x
-    point = np.clip(lo + span * u_best, lo, hi)
+    u_best = np.clip((point - lo) / span, 0.0, 1.0)
+    near = np.clip(u_best + 1e-3 * (2 * rng.random((32, lo.size)) - 1), 0.0, 1.0)
+    offset, unit = spread(np.array([signed(lo + span * u) for u in [u_best, *near]]))
+    polished = run(u_best)
+    if polished.fun < 1e299 and signed(lo + span * polished.x) <= low:
+        point = lo + span * polished.x
+    point = np.clip(point, lo, hi)
     on_bound = [
         n
         for n, v, a, b, s in zip(names, point, lo, hi, span, strict=True)
@@ -251,7 +268,7 @@ def optimize_box(
         [float(v) for v in point],
         sign * signed(point),
         sense,
-        bool(best.success),
+        success,
         len(pts),
         int(agree),
         on_bound,

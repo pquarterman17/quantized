@@ -5,6 +5,8 @@ References are the analytic minima and roots of the expressions themselves.
 
 from __future__ import annotations
 
+import math
+
 import pytest
 
 from quantized.calc.math_constrained import minimize_constrained
@@ -82,3 +84,19 @@ def test_a_cut_off_root_list_says_so() -> None:
     res = solve_root("sin(100*x)", 0.01, 10.0)
     assert len(res.roots) == 50 and res.truncated
     assert not solve_root("sin(x)", 1.0, 4.0).truncated
+
+
+@pytest.mark.parametrize(
+    ("expr", "bounds", "at"),
+    [
+        ("x - log(x)", (1e-9, 1e6), 1.0),
+        ("(log(x) - 1)^2", (1e-9, 1e6), math.e),
+    ],
+)
+def test_box_minimum_is_found_in_a_very_wide_range(
+    expr: str, bounds: tuple[float, float], at: float
+) -> None:
+    # d/dx vanishes at x = 1 and at x = e: a millionth of the range
+    res = optimize_box(expr, {"x": bounds})
+    assert res.point[0] == pytest.approx(at, abs=1e-4)
+    assert res.converged
