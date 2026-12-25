@@ -112,6 +112,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Analysis results with more than 10,000 rows or values no longer lose their saved settings and tables when a project is reopened; anything that cannot be read is now reported.
 - Crash recovery: a previous session still waiting for an answer is no longer deleted by further work, age or size limits, by restoring a newer one, or by choosing Keep or Cancel. An autosave this version cannot read is kept and reported.
 - Pack Project now keeps the focused window's latest remembered view for its technique, as Save does.
 - A packed project opened without its folder (browser file picker, drag and drop, crash recovery) no longer loses the links to its source files when saved again.

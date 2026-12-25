@@ -143,8 +143,9 @@ describe("analysis result envelope", () => {
     const [malformed] = sanitizeAnalysisResults([{ ...base, tables: [{ columns: ["only"], rows: [[1, 2]] }] }]);
     expect(malformed.tables).toBeUndefined();
 
-    const wideTree = { branches: Array.from({ length: 101 }, () => Array(1_000).fill(1)) };
-    const [overBudget] = sanitizeAnalysisResults([{ ...base, parameters: wideTree }]);
+    let tree: unknown = 1;
+    for (let i = 0; i < 40; i++) tree = [tree];
+    const [overBudget] = sanitizeAnalysisResults([{ ...base, parameters: { tree } }]);
     expect(overBudget.parameters).toBeUndefined();
   });
 

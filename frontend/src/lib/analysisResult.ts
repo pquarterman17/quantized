@@ -173,11 +173,11 @@ function scalarValues(value: unknown): AnalysisResult["scalarValues"] {
 }
 
 function resultValue(value: unknown, budget: { remaining: number }, depth = 0): AnalysisResultValue | undefined {
-  if (depth > 8 || --budget.remaining < 0) return undefined;
+  if (depth > 32 || --budget.remaining < 0) return undefined;
   if (value === null || typeof value === "string" || typeof value === "boolean") return value;
   if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
   if (Array.isArray(value)) {
-    if (value.length > 10_000) return undefined;
+    if (value.length > 2_000_000) return undefined;
     const out: AnalysisResultValue[] = [];
     for (const item of value) {
       const parsed = resultValue(item, budget, depth + 1);
@@ -187,7 +187,7 @@ function resultValue(value: unknown, budget: { remaining: number }, depth = 0): 
     return out;
   }
   const raw = object(value);
-  if (!raw || Object.keys(raw).length > 256) return undefined;
+  if (!raw || Object.keys(raw).length > 100_000) return undefined;
   const out: Record<string, AnalysisResultValue> = {};
   for (const [key, item] of Object.entries(raw)) {
     const parsed = resultValue(item, budget, depth + 1);
@@ -198,20 +198,20 @@ function resultValue(value: unknown, budget: { remaining: number }, depth = 0): 
 }
 
 function parameters(value: unknown): AnalysisResult["parameters"] {
-  // Cap the aggregate tree as well as each collection. Without a shared
-  // budget, a hand-edited project could stay below the per-object limit while
-  // expanding into millions of nested values during sanitization.
-  const parsed = resultValue(value, { remaining: 100_000 });
+  // Cap the aggregate tree as well as each collection, against a hand-edited
+  // project. Far above real selections: over a bound, the settings are lost.
+  const parsed = resultValue(value, { remaining: 10_000_000 });
   return parsed && !Array.isArray(parsed) && typeof parsed === "object" ? parsed : undefined;
 }
 
-/** Bounds on envelope-owned tables. Producers must cap to these (see
- *  statisticalTestAnalysisResult): the sanitizer rejects the whole list on
- *  reopen when any bound is exceeded. */
+/** What a producer caps its own tables to (see statisticalTestAnalysisResult);
+ *  earlier releases drop the whole list on reopen above these. */
 export const INLINE_TABLE_LIMITS = { tables: 32, columns: 256, rows: 10_000, cells: 100_000 } as const;
+/** What a reopen accepts: far above, since not every producer caps. */
+const READ_LIMITS = { tables: 256, columns: 10_000, rows: 2_000_000, cells: 10_000_000 } as const;
 
 function tables(value: unknown): AnalysisResult["tables"] {
-  const limits = INLINE_TABLE_LIMITS;
+  const limits = READ_LIMITS;
   if (!Array.isArray(value) || value.length > limits.tables) return undefined;
   const out: NonNullable<AnalysisResult["tables"]> = [];
   let cells = 0;
@@ -327,6 +327,9 @@ export function sanitizeAnalysisResults(value: unknown, warnings?: string[]): An
     const unsupportedBatchSelection = producer.id === "analysis-batch" &&
       batchSelection?.version !== ANALYSIS_SELECTION_VERSION;
     const legacyOutlier = producer.id === "outlier-screening" && producer.version === 1;
+    if ((raw.parameters != null && !savedParameters) || (raw.tables != null && !inlineTables)) {
+      warnings?.push(`part of the analysis result "${raw.name}" could not be read and was dropped`);
+    }
     out.push({
       version: ANALYSIS_RESULT_VERSION,
       id: raw.id,
