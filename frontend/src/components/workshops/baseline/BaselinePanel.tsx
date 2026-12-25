@@ -6,13 +6,17 @@
 // "Apply −BG" subtracts through the corrections chokepoint (replayable step +
 // recalc DAG). Thin — logic lives in the hook.
 
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
 import { NumberField } from "../../primitives/NumberField";
 import { Button, Select } from "../../primitives";
+import { Checkbox } from "../../primitives/Checkbox";
 import OverlayOutputsButton from "../OverlayOutputsButton";
 import { lazyRegion } from "../../../lib/lazyRegion";
+import { xUnitOf } from "../../../lib/errorRoles";
+import type { Dataset } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
 import { WorkbenchMessage, WorkbenchPreviewFrame } from "../workbench/WorkbenchParts";
 import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
@@ -64,9 +68,9 @@ const FIELDS: Record<BaselineMethod, ParamField[]> = {
     { label: "Smoothness λ", key: "lam" },
     { label: "Asymmetry p", key: "p", step: 0.001 },
   ],
-  rollingball: [{ label: "Radius", key: "radius" }],
+  rollingball: [{ label: "Radius (points)", key: "radius" }],
   modpoly: [{ label: "Poly order", key: "order" }],
-  snip: [{ label: "Window (°)", key: "maxWindowDeg", step: 0.1 }],
+  snip: [{ label: "Window (X units)", key: "maxWindowDeg", step: 0.1 }],
   region: [
     { label: "Box x-min", key: "regionXMin", allowEmpty: true, placeholder: "auto" },
     { label: "Box x-max", key: "regionXMax", allowEmpty: true, placeholder: "auto" },
@@ -86,6 +90,12 @@ const FIELDS: Record<BaselineMethod, ParamField[]> = {
   poly: [{ label: "Poly order", key: "order" }],
 };
 
+/** SNIP's window is in the X column's own units: name them when known. */
+function windowLabel(fallback: string, active: Dataset | null, xKey: number | null): string {
+  const unit = !active ? "" : xKey === null ? xUnitOf(active.data.metadata) : (active.data.units[xKey] ?? "");
+  return unit ? `Window (${unit})` : fallback;
+}
+
 function BaselinePanelBody() {
   const setOpen = useApp((s) => s.setBaselineOpen);
   const plotX = useApp((s) => s.xKey);
@@ -94,6 +104,9 @@ function BaselinePanelBody() {
     setMethod, setParams, compute, subtract, subtractDisabledReason, clear, pickRegion, clearAnchors, applyAnchors,
     applyToSelected, selectedCount, batchOutputIds, replacing, estimateStale, estimating, fromResult, warning,
   } = useBaseline();
+
+  // The footer's verb: Estimate, then Subtract baseline (anchors need no estimate). A stale estimate is Estimate again.
+  const canSubtract = !!active && (method === "anchor" ? anchors.length >= 2 : !!baseline && !estimateStale);
 
   const close = () => {
     clear();
@@ -130,27 +143,36 @@ function BaselinePanelBody() {
           alignItems: "center",
         }}
       >
-        {FIELDS[method].map((f) => (
-          <span key={f.key} style={{ display: "contents" }}>
-            <label className="qzk-field-lbl" style={{ margin: 0 }}>
-              {f.label}
-            </label>
-            <NumberField
-              value={Number.isFinite(params[f.key] as number) ? (params[f.key] as number) : ""}
-              width={88}
-              step={f.step}
-              placeholder={f.placeholder}
-              onChange={(v) => {
-                if (f.allowEmpty && v.trim() === "") {
-                  setParams({ [f.key]: Number.NaN });
-                  return;
-                }
-                setParams({ [f.key]: Number(v) || 0 });
-              }}
-            />
-          </span>
-        ))}
+        {FIELDS[method].map((f) => {
+          const label = f.key === "maxWindowDeg" ? windowLabel(f.label, active, binding?.xKey ?? null) : f.label;
+          return (
+            <span key={f.key} style={{ display: "contents" }}>
+              <label className="qzk-field-lbl" style={{ margin: 0 }}>
+                {label}
+              </label>
+              <NumberField aria-label={label}
+                value={Number.isFinite(params[f.key] as number) ? (params[f.key] as number) : ""}
+                width={88}
+                step={f.step}
+                placeholder={f.placeholder}
+                onChange={(v) => {
+                  if (f.allowEmpty && v.trim() === "") {
+                    setParams({ [f.key]: Number.NaN });
+                    return;
+                  }
+                  setParams({ [f.key]: Number(v) || 0 });
+                }}
+              />
+            </span>
+          );
+        })}
       </div>
+
+      {method === "modpoly" && (
+        <Checkbox checked={params.fitX === 1} onChange={(on) => setParams({ fitX: on ? 1 : undefined })}>
+          Fit against X (for unevenly spaced X)
+        </Checkbox>
+      )}
 
       {method === "region" && (
         <Button
@@ -168,7 +190,7 @@ function BaselinePanelBody() {
           <label className="qzk-field-lbl" style={{ marginTop: 10 }}>
             Interpolation
           </label>
-          <Select
+          <Select aria-label="Interpolation"
             options={ANCHOR_METHODS}
             value={params.anchorMethod}
             onChange={(e) => setParams({ anchorMethod: e.target.value })}
@@ -188,35 +210,15 @@ function BaselinePanelBody() {
         </>
       )}
 
-      <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-        <Button variant="primary" size="sm" disabled={!active || busy} onClick={() => void compute()}>
-          {busy ? "Estimating…" : "Estimate"}
-        </Button>
-        {method === "anchor" ? (
-          <Button
-            size="sm"
-            disabled={!active || busy || anchors.length < 2}
-            onClick={() => void applyAnchors()}
-          >
-            Apply −BG
-          </Button>
-        ) : (
-          <Button size="sm" disabled={!baseline || subtractDisabledReason != null} title={subtractDisabledReason ?? undefined} onClick={() => void subtract()}>
-            {replacing ? `Subtract → replace “${replacing}”` : "Subtract → new worksheet"}
-          </Button>
-        )}
-      </div>
-
       {selectedCount >= 2 && (
         <Button
-          variant="primary"
           size="sm"
           disabled={busy || method === "anchor"}
           title={method === "anchor" ? "Anchors are placed on one spectrum; pick another method to batch" : "Same method and parameters on each selected dataset; one undo step"}
           onClick={() => void applyToSelected()}
           style={{ marginTop: 8, width: "100%" }}
         >
-          {`Apply to ${selectedCount} selected`}
+          {`Create for ${selectedCount} selected sheets`}
         </Button>
       )}
       <OverlayOutputsButton ids={batchOutputIds} />
@@ -239,12 +241,20 @@ function BaselinePanelBody() {
           <WorkbenchPreviewFrame stale={estimateStale} loading={estimating}>
             <div className="qzk-ds-meta" style={{ color: "var(--text-faint)", whiteSpace: "normal" }}>
               {method === "anchor"
-                ? "Baseline overlaid — Apply −BG subtracts it as a correction step."
-                : "Baseline overlaid — Subtract creates a new worksheet."}
+                ? "Baseline overlaid — Subtract baseline applies it as a correction step."
+                : "Baseline overlaid — Subtract baseline creates a new worksheet."}
             </div>
           </WorkbenchPreviewFrame>
         </div>
       )}
+      <ToolFooter
+        status={canSubtract && replacing ? `Replaces “${replacing}”.` : undefined}
+        primary={canSubtract
+          ? { label: "Subtract baseline", busy, busyLabel: "Subtracting…", run: () => void (method === "anchor" ? applyAnchors() : subtract()), disabledReason: method === "anchor" ? null : subtractDisabledReason }
+          : { label: "Estimate", busy, busyLabel: "Estimating…", run: () => void compute(), disabledReason: active ? null : "Select a dataset first." }}
+      >
+        {canSubtract && <Button size="sm" disabled={busy} onClick={() => void compute()}>Estimate</Button>}
+      </ToolFooter>
     </ToolWindow>
   );
 }

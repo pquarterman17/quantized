@@ -10,6 +10,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
+import { pickModel } from "../utils/pickModel";
 import { runPaletteCommand } from "../utils/palette";
 
 // Owner decision 2026-11-26: the window layout is now the default. This spec drives the CLASSIC layout
@@ -64,7 +65,7 @@ test.describe("Curve Fit workflow (fitting audit)", () => {
     expect(box.x + box.width).toBeGreaterThan(viewport.width - 40);
     expect(box.x).toBeGreaterThan(viewport.width / 2);
 
-    await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Exponential Decay" }) // the label adds a hint naming its twin, ExpDec1;
+    await pickModel(panel, "Exponential Decay");
     await panel.getByRole("button", { name: "Fit", exact: true }).click();
     await expect(panel.getByRole("cell", { name: "reduced χ²", exact: true })).toBeVisible({ timeout: 15_000 });
     // Key results are above the fold: the parameter table is in view.
@@ -107,7 +108,7 @@ test.describe("Curve Fit workflow (fitting audit)", () => {
     await waitForDatasetCount(page, 1);
     await runPaletteCommand(page, "Curve fit…");
     const panel = curveFit(page);
-    await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Exponential Decay" }) // the label adds a hint naming its twin, ExpDec1;
+    await pickModel(panel, "Exponential Decay");
     await panel.getByRole("button", { name: "Fit", exact: true }).click();
     await expect(panel.getByRole("cell", { name: "reduced χ²", exact: true })).toBeVisible({ timeout: 15_000 });
 

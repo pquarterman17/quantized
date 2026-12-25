@@ -32,7 +32,7 @@ import { bgSubName, commitBaselineBatch, subtractBaselineData, type BaselineBatc
 
 /** The region box's own pick tag: "baseline" is the range section's drag (the tool id). */
 const BOX_PICK = "baseline-region";
-const BASELINE_PRODUCER = { id: "baseline-subtract", label: "Baseline subtract", version: 1 } as const;
+const BASELINE_PRODUCER = { id: "baseline-subtract", label: "Baseline subtract", version: 2 } as const;
 
 export type { BaselineMethod };
 
@@ -43,6 +43,7 @@ export interface BaselineParams {
   radius: number; // rolling-ball radius
   order: number; // modpoly / region / poly-n polynomial order
   maxWindowDeg: number; // SNIP clipping window
+  fitX?: number; // modpoly: 1 = fit against X; absent = the row number (never recorded when off)
   regionXMin: number; // region: box left edge (NaN -> data min)
   regionXMax: number; // region: box right edge (NaN -> data max)
   // Optional 2-D y-box (MATLAB `onBGMouseUp` parity, GAP #96/#20): NaN on

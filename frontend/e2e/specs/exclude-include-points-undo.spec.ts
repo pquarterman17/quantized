@@ -8,6 +8,7 @@
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { pickInBar } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -59,7 +60,7 @@ test("Exclude selected points, Include all points, and undo both", async ({ page
   await setXLim(page, lim);
 
   // Brush x in [2, 5] with Select rows.
-  await page.getByRole("button", { name: "Select rows" }).click();
+  await pickInBar(page, "Select", "Select rows");
   const from = await pixelAt(page, lim, 2);
   const to = await pixelAt(page, lim, 5);
   await page.mouse.move(from.x, from.y);

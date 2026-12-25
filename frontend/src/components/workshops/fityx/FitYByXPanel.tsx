@@ -4,6 +4,7 @@
 // live in useFitYByX; each leg's display is its own sub-component, and the
 // result reads as one result book (lane RB4, FitYByXResultBook).
 
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import { Select } from "../../primitives";
 import { useFitYByXStore } from "../../../store/fitYByX";
@@ -31,7 +32,7 @@ export default function FitYByXPanel() {
   const byActive = f.byLevels.length > 0;
 
   return (
-    <ToolWindow id="fit-y-by-x" title="Fit Y by X" width={420} onClose={() => setOpen(false)}>
+    <ToolWindow id="fit-y-by-x" title="Fit Y by X" width={420} dockable onClose={() => setOpen(false)}>
       {!f.hasData ? (
         <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
           Select a dataset to analyze.
@@ -68,7 +69,7 @@ export default function FitYByXPanel() {
           {f.kind === "bivariate" && (
             <div style={{ marginTop: 8 }}>
               <label className="qzk-field-lbl">Order</label>
-              <Select
+              <Select aria-label="Order"
                 options={[1, 2, 3].map((o) => ({ value: String(o), label: o === 1 ? "1 (linear)" : String(o) }))}
                 value={String(f.order)}
                 onChange={(e) => f.setOrder(Number(e.target.value))}
@@ -110,6 +111,7 @@ export default function FitYByXPanel() {
           )}
 
           <FitYByXBatchSection xLabel={f.xLabel} yLabel={f.yLabel} kind={f.kind} order={f.order} />
+          <ToolFooter live />
         </>
       )}
     </ToolWindow>

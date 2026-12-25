@@ -31,6 +31,7 @@ import AnalysisRangeSection from "../analysisselection/AnalysisRangeSection";
 import { columnName, plotXMismatch } from "../analysisselection/plotXGuard";
 import PeakBatchView from "./PeakBatchView";
 import PeakWizardByLevel from "./PeakWizardByLevel";
+import PeakWizardFooter from "./PeakWizardFooter";
 import { fitRunningBlock } from "./peakNavGate";
 import { useReopenScope } from "../resultcommit/useReopenSession";
 
@@ -91,7 +92,7 @@ export default function PeakWizardPanel() {
           cheap, and the batch view stays mounted, so arrows select too. */}
       <div role="tablist" aria-label="Peak analyzer mode" style={{ display: "flex", gap: 6, marginBottom: 8 }} onKeyDown={(e) => onTabListKeyDown(e, true)}>
         {(["wizard", "batch"] as const).map((m) => (
-          <Button key={m} size="sm" type="button" role="tab" aria-selected={mode === m} tabIndex={mode === m ? 0 : -1} variant={mode === m ? "primary" : "default"} onClick={() => show(m)}>
+          <Button key={m} size="sm" type="button" role="tab" aria-selected={mode === m} tabIndex={mode === m ? 0 : -1} onClick={() => show(m)}>
             {m === "wizard" ? "Wizard" : "Batch"}
           </Button>
         ))}
@@ -107,9 +108,12 @@ export default function PeakWizardPanel() {
         </div>
       ) : (
         <>
-          <AnalysisRangeSection toolId={PEAK_WIZARD_WINDOW_ID} active={w.active} noun="Peak range" testId="peakwizard-range" narrowedBy={stepWindow(w.recipe.range)}
-            xName={w.binding ? columnName(w.active, w.binding.xKey) : undefined}
-            dragDisabled={w.binding ? plotXMismatch(w.active, w.binding.xKey, plotX) : undefined} />
+          {/* On the find step, Enter in a range field only sets the range: it must not move on past the old peaks. */}
+          <div data-enter={w.step === 1 ? "own" : undefined}>
+            <AnalysisRangeSection toolId={PEAK_WIZARD_WINDOW_ID} active={w.active} noun="Peak range" testId="peakwizard-range" narrowedBy={stepWindow(w.recipe.range)}
+              xName={w.binding ? columnName(w.active, w.binding.xKey) : undefined}
+              dragDisabled={w.binding ? plotXMismatch(w.active, w.binding.xKey, plotX) : undefined} />
+          </div>
           {w.inputLine && <WizardInputLine line={w.inputLine} />}
           {/* Step chips: click to jump (state persists across steps). One
               line (UX-F): an inactive chip shows only its number (shell.css);
@@ -133,7 +137,7 @@ export default function PeakWizardPanel() {
               <span className="qzk-field-lbl" style={{ margin: 0 }}>
                 Recipe
               </span>
-              <Select
+              <Select aria-label="Recipe"
                 options={[
                   { value: "", label: "—" },
                   ...w.recipes.map((r) => ({ value: r.name, label: r.name })),
@@ -149,26 +153,7 @@ export default function PeakWizardPanel() {
           <div className="qzk-peakwizard" style={{ marginTop: 10 }}>{stepBody}</div>
           {w.step === 1 && <PeakWizardByLevel recipe={w.recipe} />}
 
-          <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
-            <Button size="sm" disabled={w.step === 0 || fitRunningBlock(w) !== null} title={fitRunningBlock(w) ?? undefined} onClick={w.back}>
-              ← Back
-            </Button>
-            <span style={{ flex: 1 }} />
-            {nextBlock && (
-              <span className="qzk-ds-meta" role="status" style={{ color: "var(--text-faint)", alignSelf: "center" }}>
-                {nextBlock}
-              </span>
-            )}
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={w.step === WIZARD_STEPS.length - 1 || nextBlock !== null}
-              title={nextBlock ?? undefined}
-              onClick={w.next}
-            >
-              Next →
-            </Button>
-          </div>
+          <PeakWizardFooter w={w} nextBlock={nextBlock} onDone={close} />
         </>
       )}
     </ToolWindow>

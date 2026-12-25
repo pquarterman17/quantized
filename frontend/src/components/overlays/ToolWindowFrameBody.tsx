@@ -24,11 +24,8 @@ import {
   clampToolWindowPos,
   clampToolWindowSize,
   defaultToolWindowLayout,
-  keyboardLayout,
-  MIN_HEIGHT,
   STATUS_BAR_HEIGHT,
   TITLE_BAR_HEIGHT,
-  UNDOCK_DRAG,
   type ToolWindowLayout,
 } from "../../lib/toolwindow";
 import { Z } from "../../lib/layers";
@@ -36,14 +33,16 @@ import { nextToolZ, raiseToolWindow, registerToolWindow, type ToolZHandle } from
 import { workshopHelpTopic } from "../../lib/workshopHelp";
 import { useApp } from "../../store/useApp";
 import { clearOfLibrary, floatingX } from "./floatingX";
-import { useNewToolPlacement } from "./useNewToolPlacement";
+import { useCascade, useNewToolPlacement, useStanding } from "./useNewToolPlacement";
 import ToolWindowResizeGrip from "./ToolWindowResizeGrip";
-import ToolWindowTitleButtons from "./ToolWindowTitleButtons";
+import ToolWindowTitleButtons, { ToolWindowHelpButton } from "./ToolWindowTitleButtons";
 import { titleHint, useRedockOnReturn } from "./useFrameOut";
 import { isElement, ownerDoc, ownerWin } from "../../lib/ownDocument";
 import { popOutOf, togglePopOut, type PopOut } from "../../store/popouts";
 import { useOpenerRestore } from "./useDialogFocus";
 import { useToolWindowDock } from "./useToolWindowDock";
+import { useToolWindowDrag } from "./useToolWindowDrag";
+import { escapeRunIn } from "./toolFooterRegistry";
 import { useToolWindowMenu } from "./useToolWindowMenu";
 import { openHelpTopic } from "../../store/help";
 
@@ -84,13 +83,15 @@ export interface ToolWindowProps {
 }
 
 export default function FrameBody({
-  id, title, x, y, width = 360, onClose, helpTopic, dockable = false, header, titleExtra, keepOnEscape = false, children, out, opener,
+  id, title, x, y, width = 360, onClose, helpTopic, dockable = false, header, titleExtra, keepOnEscape = false, busy = false, children, out, opener,
 }: ToolWindowProps & { out: PopOut | undefined; opener: RefObject<HTMLElement | null> }) {
   const stored = useApp((s) => s.toolWindowLayout[id]);
   const setLayout = useApp((s) => s.setToolWindowLayout);
   const toggleCollapsed = useApp((s) => s.toggleToolWindowCollapsed);
   const placed = useNewToolPlacement(width, x === undefined && y === undefined && !dockable);
-  const fallback = defaultToolWindowLayout(placed?.x ?? clearOfLibrary(x ?? (dockable ? floatingX(width, id) : 120)), placed?.y ?? y ?? 90, width);
+  const base = { x: placed?.x ?? clearOfLibrary(x ?? (dockable ? floatingX(width, id) : 120)), y: placed?.y ?? y ?? 90 };
+  const at = useCascade(id, base, width, !stored);
+  const fallback = defaultToolWindowLayout(at.x, at.y, width);
   const layout = stored ?? fallback;
   // The window layout has no side column: this frame floats there (an analysis
   // tool is a layout window instead, ./ToolWindow.tsx, plan P4).
@@ -99,9 +100,9 @@ export default function FrameBody({
   const popped = out !== undefined; // out: in a window of its own (no drag, no grip, fills the window)
   useRedockOnReturn(id, popped, dock);
   const docked = dock.docked;
+  useStanding(id, layout.x, layout.y, !docked && !popped);
   // A docked window is never shown collapsed: the column would hold a bare bar.
   const collapsed = layout.collapsed && !docked && !popped; // out, a collapsed tool is shown open (the stored state is untouched)
-  const undockDragRef = useRef<{ x: number; y: number; dx: number; dy: number } | null>(null);
   // P3.1: registry-driven by default (lib/workshopHelp.ts) so no panel needs
   // its own edit; an explicit `helpTopic` still wins, including for a window
   // with no registry entry.
@@ -119,7 +120,9 @@ export default function FrameBody({
   const titleId = useId();
 
   const clampNow = (nx: number, ny: number, w: number) => {
-    const th = titleRef.current?.offsetHeight ?? TITLE_BAR_HEIGHT;
+    // The title bar and up to 200 px of body stay on screen.
+    const bar = titleRef.current?.offsetHeight ?? TITLE_BAR_HEIGHT;
+    const th = bar + Math.max(0, Math.min(200, (winRef.current?.offsetHeight ?? bar) - bar));
     const win = ownerWin(winRef.current);
     return clampToolWindowPos(nx, ny, w, th, { width: win.innerWidth, height: win.innerHeight - STATUS_BAR_HEIGHT });
   };
@@ -204,7 +207,10 @@ export default function FrameBody({
     (e) => {
       const frame = winRef.current;
       if (keepOnEscape || popped || !frame || !isElement(e.target) || !frame.contains(e.target)) return false;
-      closeLatest.current();
+      const job = escapeRunIn(frame);
+      if (job === "cancelled") return true;
+      if (job === "running" || busy) useApp.getState().setStatus(`${panelName} is still running, so it stays open.`);
+      else closeLatest.current();
       return true;
     },
     onClose !== undefined,
@@ -236,68 +242,7 @@ export default function FrameBody({
     if (frame && !isModalOpen() && !frame.contains(ownerDoc(frame).activeElement)) frame.focus({ preventScroll: true });
   }, []);
 
-  const onTitleDown = (e: React.PointerEvent) => {
-    (e.target as Element).setPointerCapture(e.pointerId);
-    if (docked) {
-      // UX-F: a press on a docked bar arms "drag out to float"; a click alone
-      // does nothing.
-      const box = winRef.current?.getBoundingClientRect();
-      const dx = Math.min(e.clientX - (box?.left ?? 0), layout.width - 24);
-      undockDragRef.current = { x: e.clientX, y: e.clientY, dx: Math.max(0, dx), dy: e.clientY - (box?.top ?? 0) };
-      return;
-    }
-    dragRef.current = { dx: e.clientX - layout.x, dy: e.clientY - layout.y };
-  };
-  const onTitleMove = (e: React.PointerEvent) => {
-    const pending = undockDragRef.current;
-    if (pending && Math.hypot(e.clientX - pending.x, e.clientY - pending.y) >= UNDOCK_DRAG) {
-      undockDragRef.current = null;
-      dragRef.current = { dx: pending.dx, dy: pending.dy };
-      setLayout(id, { ...layout, collapsed: false, x: e.clientX - pending.dx, y: e.clientY - pending.dy });
-      dock.undock();
-      return;
-    }
-    if (!dragRef.current) return;
-    setLayout(id, { ...layout, x: e.clientX - dragRef.current.dx, y: e.clientY - dragRef.current.dy });
-  };
-  const onTitleUp = (e: React.PointerEvent) => {
-    undockDragRef.current = null;
-    if (!dragRef.current) return;
-    dragRef.current = null;
-    (e.target as Element).releasePointerCapture(e.pointerId);
-    clampLatest();
-  };
-  /** Re-clamp the latest stored layout (a drag or a resize just ended). */
-  const clampLatest = () => {
-    const current = useApp.getState().toolWindowLayout[id] ?? layout;
-    setLayout(id, fit(current));
-  };
-
-  // Floated other than by a drag (its Float button, a double-click, the
-  // Inspector toggle, another window taking the column): it lands just left
-  // of the side column, at its own height -- never at a stale saved x over
-  // the Inspector.
-  const wasDocked = useRef(docked);
-  useEffect(() => {
-    if (wasDocked.current && !docked && !dragRef.current) {
-      const cur = useApp.getState().toolWindowLayout[id] ?? layout;
-      const next = { ...cur, collapsed: false, x: floatingX(cur.width, id) };
-      setLayout(id, { ...next, ...clampNow(next.x, next.y, next.width) });
-    }
-    wasDocked.current = docked;
-  });
-
-  // R3: the focused title bar's keyboard twin of the drag and resize grip,
-  // clamped like a drag end. Only on the bar itself: its buttons keep their
-  // keys, and a claimed arrow never also steps the global dataset navigation.
-  // A docked window does not move; its Float button is the keyboard route out.
-  const onTitleKey = (e: React.KeyboardEvent) => {
-    if (docked || e.target !== e.currentTarget || e.altKey || e.ctrlKey || e.metaKey) return;
-    const next = keyboardLayout(layout, e.key, e.shiftKey, winRef.current?.offsetHeight ?? MIN_HEIGHT);
-    if (!next) return;
-    e.preventDefault();
-    setLayout(id, fit(next, e.shiftKey));
-  };
+  const { onTitleDown, onTitleMove, onTitleUp, onTitleKey, clampLatest } = useToolWindowDrag({ id, layout, docked, dock, winRef, dragRef, setLayout, latest: () => useApp.getState().toolWindowLayout[id] ?? layout, fit, clampNow });
 
   const onCollapseToggle = () => {
     if (!docked) toggleCollapsed(id, fallback);
@@ -352,10 +297,23 @@ export default function FrameBody({
         onPointerUp={popped ? undefined : onTitleUp}
         onDoubleClick={popped ? undefined : onTitleDouble}
       >
+        <span className="grow" id={titleId}>{title}</span>
+        <ToolWindowHelpButton panelName={panelName} topic={topic} />
+        {!popped && titleExtra}
+        <ToolWindowTitleButtons
+          panelName={panelName}
+          dockable={dock.dockable}
+          docked={docked}
+          collapsed={collapsed}
+          onDock={dock.dock}
+          onFloat={dock.undock}
+          onCollapseToggle={onCollapseToggle}
+          popOut={(titleExtra && !popped) ? undefined : { out: popped, toggle: () => togglePopOut(id, panelName) }}
+        />
         {onClose && (
           <button
             className="qzk-win-close"
-            title={popped ? `Close ${panelName} and this window.` : "Close"}
+            title={popped ? `Close ${panelName} and this window.` : "Close (Esc)"}
             // R4: name the panel, like Help below, so two open ✕s differ.
             aria-label={`Close ${panelName}`}
             onPointerDown={(e) => e.stopPropagation()}
@@ -367,19 +325,6 @@ export default function FrameBody({
             <span aria-hidden="true">✕</span>
           </button>
         )}
-        <span className="grow" id={titleId}>{title}</span>
-        {!popped && titleExtra}
-        <ToolWindowTitleButtons
-          panelName={panelName}
-          topic={topic}
-          dockable={dock.dockable}
-          docked={docked}
-          collapsed={collapsed}
-          onDock={dock.dock}
-          onFloat={dock.undock}
-          onCollapseToggle={onCollapseToggle}
-          popOut={(titleExtra && !popped) ? undefined : { out: popped, toggle: () => togglePopOut(id, panelName) }}
-        />
       </div>
       {!collapsed && (
         <>

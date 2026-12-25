@@ -15,8 +15,8 @@ import type { StatsTestId } from "../../../lib/api/statsTests";
 import { lazyRegion } from "../../../lib/lazyRegion";
 import { statsTestGroups } from "../../../lib/statsTestGroups";
 import { useStatsTestsStore } from "../../../store/statsTests";
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
-import { Button } from "../../primitives";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
 import { useRevealResult } from "../resultbook/useRevealResult";
@@ -44,7 +44,7 @@ export default function StatsTestsPanel() {
   useReopenScope("row-t-tests");
 
   return (
-    <ToolWindow id="stats-tests" title="Statistical tests" width={440} onClose={() => setOpen(false)}>
+    <ToolWindow id="stats-tests" title="Statistical tests" width={440} dockable onClose={() => setOpen(false)}>
       {t.testId === "kaplan-meier" && <ReopenBanner tool="km-curve" />}
       {t.testId === "row-t-tests" && <ReopenBanner tool="row-t-tests" />}
       <StatsTestsPresetBar t={t} fromResult={fromResult} />
@@ -70,22 +70,6 @@ export default function StatsTestsPanel() {
       {t.def.input !== "none" && <AnalysisRangeSection toolId="stats-tests" active={t.active} noun="Test range" rowsOnly />}
       <StatsTestsInputs t={t} />
 
-      <div style={{ marginTop: 10 }}>
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={t.busy || (t.def.input !== "none" && !t.active)}
-          onClick={() => void t.run()}
-        >
-          Run test
-        </Button>
-        {t.busy && (
-          <span className="qzk-ds-meta" style={{ ...faint, marginLeft: 8 }}>
-            running…
-          </span>
-        )}
-      </div>
-
       {t.error && (
         <div className="qzk-ds-meta" style={{ marginTop: 8, color: "var(--danger)" }}>
           {t.error}
@@ -100,6 +84,15 @@ export default function StatsTestsPanel() {
           </div>
         </>
       )}
+      <ToolFooter
+        primary={{
+          label: "Run test",
+          busy: t.busy,
+          busyLabel: "Running…",
+          disabledReason: t.def.input !== "none" && !t.active ? "Select a dataset first." : null,
+          run: () => void t.run(),
+        }}
+      />
     </ToolWindow>
   );
 }

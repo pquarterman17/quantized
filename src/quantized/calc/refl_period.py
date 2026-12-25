@@ -77,8 +77,9 @@ def drift_periods(
     period: NDArray[np.float64], count: int, t_drift: float, s_drift: float
 ) -> NDArray[np.float64]:
     """``count`` periods of the compact ``period`` rows, written out with the drift (see the
-    module header). Thickness and roughness never go below 0: a drift that would is clipped,
-    and the models refuse one before it gets here (``calc.refl_drift``)."""
+    module header). Thickness and roughness never go below 0: a drift that would is clipped.
+    The fit and the SLD profile route refuse such a roughness drift at the start values
+    (``calc.refl_drift``); a fitted point and a simulate request are clipped here."""
     out = np.tile(period, (count, 1))
     if count > 1 and (t_drift != 0.0 or s_drift != 0.0):
         u = (np.arange(count) - 0.5 * (count - 1)) / (count - 1)

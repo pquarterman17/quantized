@@ -3,7 +3,7 @@
 Origin's *Copy Page* pastes a scalable picture into Word and PowerPoint. A
 browser cannot do that: ``navigator.clipboard`` only takes a sanctioned MIME
 set, so most engines get a 300-DPI PNG (``frontend/src/lib/officeClipboard.ts``).
-Inside the pywebview desktop shell this mixin writes the Windows clipboard
+For the ``qz --desktop`` window this mixin writes the Windows clipboard
 directly, in this process, through pywin32's ``win32clipboard``.
 
 ## What goes on the clipboard
@@ -259,9 +259,15 @@ def _window_hwnd(window: Any) -> int | None:
 
 
 class DesktopClipboardBridge:
-    """Mixin on ``DesktopApi`` (``window.pywebview.api``); see the module doc."""
+    """Mixin on ``DesktopApi``; see the module doc."""
 
     _window: Any = None  # set by DesktopApi.attach
+    _shell: str  # set by DesktopApi
+
+    def _native_clipboard(self) -> bool:
+        """Whether this shell serves the clipboard routes at all: the
+        pywebview window, on Windows, opted in. Elsewhere they answer 404."""
+        return self._shell == "pywebview" and clipboard_unavailable_reason() is None
 
     def clipboard_probe(self) -> dict[str, Any]:
         """Can :meth:`copy_figure_clipboard` run here, and with which formats?"""

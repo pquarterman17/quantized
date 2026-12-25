@@ -8,6 +8,7 @@ import { useApp } from "../../store/useApp";
 import { Checkbox } from "../primitives/Checkbox";
 import { NumberField } from "../primitives/NumberField";
 import { Select } from "../primitives";
+import { Button } from "../primitives/ButtonSelect";
 
 interface Props {
   channel: number;
@@ -81,7 +82,7 @@ export default function SeriesBarValueControls({ channel, style, styles, statBar
               onChange={(e) => set({ barValueColor: e.target.value }, `bar-value-color:${channel}`)} style={{ width: 24, height: 22, padding: 0, border: "1px solid var(--border)" }}
             />
             {style.barValueColor && (
-              <button type="button" className="qz-btn qz-ghost qz-sm" aria-label="Value colour: text colour" onClick={() => set({ barValueColor: undefined })}>×</button>
+              <Button type="button" variant="ghost" size="sm" aria-label="Value colour: text colour" onClick={() => set({ barValueColor: undefined })}>×</Button>
             )}
           </div>
           <div style={row}>

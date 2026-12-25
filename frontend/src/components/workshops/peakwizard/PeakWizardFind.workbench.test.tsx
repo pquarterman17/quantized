@@ -106,3 +106,31 @@ describe("shell: messages", () => {
     expect(alert).toHaveAttribute("data-kind", "error");
   });
 });
+
+describe("Enter in a find setting", () => {
+  it("finds again and stays on the step", async () => {
+    render(<PeakWizardPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /Find peaks/ })); // the step 2 chip
+    const field = await screen.findByLabelText("SNR ≥");
+    await waitFor(() => expect(screen.getByText("25")).toBeInTheDocument());
+    fireEvent.change(field, { target: { value: "9" } });
+    fireEvent.keyDown(field, { key: "Enter" });
+    await waitFor(() => expect(findMock.mock.calls).toHaveLength(2));
+    await act(async () => {});
+    expect(screen.getByLabelText("SNR ≥")).toBeInTheDocument();
+  });
+});
+
+describe("Enter in a find-step input above the list", () => {
+  it("stays on the step from the Peaks point and the range fields", async () => {
+    render(<PeakWizardPanel />);
+    fireEvent.click(screen.getByRole("button", { name: /Find peaks/ }));
+    await waitFor(() => expect(screen.getByText("25")).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId("peakwizard-range")); // open the range section
+    const fields = [screen.getByLabelText("Peaks point"), ...screen.getByRole("region", { name: "Peak range" }).querySelectorAll("input")];
+    expect(fields.length).toBeGreaterThan(1);
+    for (const field of fields) fireEvent.keyDown(field, { key: "Enter" });
+    await act(async () => { await new Promise((r) => setTimeout(r, 20)); });
+    expect(screen.getByLabelText("SNR ≥")).toBeInTheDocument();
+  });
+});

@@ -8,6 +8,7 @@
 import { useState } from "react";
 
 import { lazyRegion } from "../../../lib/lazyRegion";
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import { NumberField } from "../../primitives/NumberField";
 import { Select } from "../../primitives";
@@ -35,7 +36,7 @@ export default function OutlierScreeningPanel() {
   const colOptions = o.columns.map((c) => ({ value: String(c.index), label: c.label }));
 
   return (
-    <ToolWindow id="outlier-screening" title="Outlier screening" width={420} onClose={() => setOpen(false)}>
+    <ToolWindow id="outlier-screening" dockable title="Outlier screening" width={420} onClose={() => setOpen(false)}>
       {!o.hasData ? (
         <div className="qzk-helptext" style={{ color: "var(--text-faint)" }}>
           Select a dataset to screen.
@@ -128,6 +129,7 @@ export default function OutlierScreeningPanel() {
 
           <OutlierByLevel o={o} />
           <OutlierBatchSection o={o} />
+          <ToolFooter live />
         </>
       )}
     </ToolWindow>

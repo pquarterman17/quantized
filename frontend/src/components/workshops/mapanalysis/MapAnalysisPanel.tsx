@@ -136,7 +136,7 @@ function MapAnalysisBody() {
             </div>
           )}
           <div style={gap}>{m.form.mode === "peaks" ? <PeakFields m={m} /> : <VolumeFields m={m} />}</div>
-          <Button variant="primary" size="sm" disabled={m.busy} onClick={() => void m.run()} style={{ marginTop: 12, width: "100%" }}>
+          <Button variant="primary" size="sm" disabled={m.busy} disabledReason={m.busy && "Still working; wait for it to finish."} onClick={() => void m.run()} style={{ marginTop: 12, width: "100%" }}>
             {m.busy ? "Computing…" : "Apply → new table"}
           </Button>
           {m.busy && (

@@ -3,6 +3,7 @@
 // samples). Logic lives in useCurveMeasure; the controls and the readout are
 // their own components.
 
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import ReopenBanner from "../resultcommit/ReopenBanner";
 import { useReopenScope } from "../resultcommit/useReopenSession";
@@ -33,11 +34,6 @@ function CurveMeasurePanelBody() {
             xName={g.active ? columnName(g.active, toolX) : undefined}
             dragDisabled={g.active ? plotXMismatch(g.active, toolX, plotX) : undefined} />
           <CurveMeasureControls g={g} />
-          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-            <Button variant="primary" size="sm" disabled={g.busy} onClick={() => void g.run()}>
-              {g.busy ? "Measuring…" : "Measure"}
-            </Button>
-          </div>
           {g.error && (
             <div className="qzk-ds-meta" role="alert" style={{ marginTop: 10, color: "var(--warn)" }}>
               {g.error}
@@ -56,6 +52,7 @@ function CurveMeasurePanelBody() {
               </Button>
             </div>
           )}
+          <ToolFooter primary={{ label: "Measure", busy: g.busy, busyLabel: "Measuring…", run: () => void g.run() }} />
         </>
       )}
     </ToolWindow>

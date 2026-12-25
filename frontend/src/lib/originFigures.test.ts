@@ -994,7 +994,7 @@ describe("coincidentOverlayGroups / resolveSpatialPanels (decode-plan #36/#54 re
     });
 
     it("does not group when the y-ranges are the same (two real panels, not a double-Y)", () => {
-      const sameY = entry("f3", 3, { frame: bottomFrame, page, x_from: 2950, x_to: 3550, y_from: -1, y_to: 10 });
+      const sameY = entry("f3", 3, { frame: bottomFrame, page, x_from: 2950, x_to: 3550, y_from: -1, y_to: 10, y_log: false });
       expect(coincidentOverlayGroups([nuclearSld, sameY])).toEqual([{ indices: [0] }, { indices: [1] }]);
     });
 
@@ -1237,7 +1237,7 @@ describe("coincidentOverlayGroups / resolveSpatialPanels (decode-plan #36/#54 re
       // reduced set still hands computePanelLayout a coincident pair, which
       // rejects a tiled-grid interpretation; the full-page rectangles remain
       // trustworthy and preserve the overlap instead of flattening it.
-      const conflictingPair = entry("f3", 3, { frame: bottomFrame, page, x_from: 2950, x_to: 3550, y_from: -1, y_to: 10 });
+      const conflictingPair = entry("f3", 3, { frame: bottomFrame, page, x_from: 2950, x_to: 3550, y_from: -1, y_to: 10, y_log: false });
       const result = resolveSpatialPanels([reflectivity, nuclearSld, conflictingPair], [ds]);
       expect(result).not.toBeNull();
       expect(result!.panels).toHaveLength(3); // no merge -> nothing removed from the layout input

@@ -8,6 +8,7 @@ js_api adapters over :mod:`quantized.desktop_project_lock`, plus
 from __future__ import annotations
 
 import threading
+import time
 from pathlib import Path
 from typing import Any
 
@@ -542,3 +543,51 @@ def test_project_lock_refresh_streak_resets_after_a_genuine_success(
     again = api.project_lock_refresh(path, token)
     assert again["refreshed"] is True
     assert again.get("contended") is True
+
+
+# -- the wire contract the page classifies staleness from ------------------
+
+
+def test_lock_times_reach_the_page_in_epoch_milliseconds(tmp_path: Path) -> None:
+    """The page compares `heartbeatAt` with `Date.now()` (lib/lockState.ts). In
+    seconds, every other instance's fresh lock looked abandoned, so Save As
+    took it over and overwrote a project another window had open."""
+    api, path = _write_consented(tmp_path)
+    before = time.time() * 1000
+    record = api.project_lock_acquire(path)["record"]
+    after = time.time() * 1000
+    for key in ("acquiredAt", "heartbeatAt"):
+        assert before - 5 <= record[key] <= after + 5
+    assert api.project_lock_read(path)["record"]["heartbeatAt"] == record["heartbeatAt"]
+    token = record["token"]
+    assert api.project_lock_refresh(path, token)["record"]["heartbeatAt"] >= before - 5
+    # The lock file itself stays in seconds, which the server's own TTL uses.
+    held = lockmod.read(path)
+    assert isinstance(held, lockmod.LockRecord)
+    assert held.heartbeat_at * 1000 == pytest.approx(record["heartbeatAt"], abs=1000)
+
+
+def test_an_opened_project_can_see_who_holds_it_but_gets_no_token(tmp_path: Path) -> None:
+    """A second window that only opened the file must still learn the first has
+    it. Reading the lock grants nothing: no token, and writing stays refused."""
+    holder, path = _write_consented(tmp_path)
+    holder.project_lock_acquire(path)
+    Path(path).write_text(_workspace_json(), encoding="utf-8")
+    clear_consent()
+    other = DesktopApi()
+    other.attach(FakeWindow([path]))
+    assert "content" in other.open_project_file()
+    seen = other.project_lock_read(path)
+    assert seen["writable"] is False
+    assert seen["record"]["heartbeatAt"] > 0
+    assert seen["record"]["token"] == ""
+    assert other.project_lock_acquire(path)["acquired"] is False
+    assert other.write_project_file(path, _workspace_json("y"))["ok"] is False
+
+
+def test_lock_read_refuses_a_path_that_cannot_be_resolved() -> None:
+    """A malformed path is refused like any other, not raised into the page."""
+    assert DesktopApi().project_lock_read("bad\x00path") == {
+        "record": None,
+        "error": "path not consented for writing",
+    }

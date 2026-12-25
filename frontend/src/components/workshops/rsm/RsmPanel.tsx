@@ -10,6 +10,7 @@
 // inert) for the 1-click common case, plus a compact ∥/⟂ pair on EVERY peak
 // row once the table renders, so any peak is one click away as the anchor.
 
+import ToolFooter from "../../overlays/ToolFooter";
 import ToolWindow from "../../overlays/ToolWindow";
 import { NumberField } from "../../primitives/NumberField";
 import { Button } from "../../primitives";
@@ -113,10 +114,7 @@ export default function RsmPanel() {
               <label className="qzk-field-lbl" style={{ margin: 0 }}>
                 Peaks
               </label>
-              <NumberField value={nPeaks} width={64} onChange={(v) => setNPeaks(Math.max(1, Number(v) || 1))} />
-              <Button variant="primary" size="sm" disabled={busy} onClick={() => { reveal.arm(); void analyze(); }}>
-                {busy ? "Working…" : "Find peaks"}
-              </Button>
+              <NumberField aria-label="Peaks" value={nPeaks} width={64} onChange={(v) => setNPeaks(Math.max(1, Number(v) || 1))} />
             </div>
           )}
 
@@ -194,6 +192,7 @@ export default function RsmPanel() {
           {error}
         </div>
       )}
+      {isRsm && <ToolFooter primary={{ label: "Find peaks", busy, busyLabel: "Working…", run: () => { reveal.arm(); void analyze(); } }} />}
     </ToolWindow>
   );
 }

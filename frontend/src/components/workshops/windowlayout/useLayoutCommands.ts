@@ -8,7 +8,7 @@
 import { useEffect } from "react";
 
 import { useCommands, type Action } from "../../../store/commands";
-import { canPlotBesideData, currentFocusedPlot, dockAllWindows, floatAllWindows, plotBesideDataWindows, tileAllWindows, toggleWindow } from "../../../store/windowLayoutActions";
+import { arrangeBlocker, canPlotBesideData, currentFocusedPlot, dockAllWindows, floatAllWindows, plotBesideDataWindows, tileAllWindows, toggleWindow } from "../../../store/windowLayoutActions";
 import { resetWindowLayout } from "../../../store/windowLayoutReset";
 import { holdAnnouncement } from "./layoutAnnounce";
 import { focusTitleBar } from "./useLayoutKeyboard";
@@ -34,6 +34,11 @@ function refocusPlot(reset: boolean): void {
   });
 }
 
+const arrange = (how: "dock" | "float" | "tile"): Pick<Action, "disabled" | "disabledReason"> => ({
+  disabled: () => arrangeBlocker(how) !== null,
+  disabledReason: () => arrangeBlocker(how) ?? undefined,
+});
+
 export function layoutCommands(): Action[] {
   return [
     {
@@ -42,6 +47,7 @@ export function layoutCommands(): Action[] {
       section: "Arrange",
       label: "Dock all",
       description: "Dock every floating window: plots in the center, Data, Style and Analysis on the right and analysis tools at the bottom.",
+      ...arrange("dock"),
       run: dockAllWindows,
     },
     {
@@ -50,6 +56,7 @@ export function layoutCommands(): Action[] {
       section: "Arrange",
       label: "Float all",
       description: "Float every docked window at its own saved position.",
+      ...arrange("float"),
       run: floatAllWindows,
     },
     {
@@ -59,6 +66,7 @@ export function layoutCommands(): Action[] {
       label: "Tile all",
       keywords: "arrange windows grid",
       description: "Share the center between every open window as an even grid.",
+      ...arrange("tile"),
       run: tileAllWindows,
     },
     {

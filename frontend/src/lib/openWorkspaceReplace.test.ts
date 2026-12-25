@@ -20,6 +20,7 @@ import { closeProjectLock } from "../store/projectLockLifecycle";
 import type { LockRecord } from "./lockState";
 import { useRecentProjects } from "../store/recentProjects";
 import { useRelink } from "../store/relink";
+import { setShell } from "../test/fakeShell";
 
 // `toast` alone is mocked (asserted directly by the lock-registration tests
 // below); `notifyMigrationWarnings` stays the REAL implementation so the
@@ -364,5 +365,82 @@ describe("replaceWorkspace / replaceWorkspaceSafely — migrationWarnings join t
     const s = () => useApp.getState();
     replaceWorkspace(s, emptyWorkspace(), { name: "demo.dwk", path: "/p/demo.dwk" });
     expect(useToasts.getState().toasts).toHaveLength(0);
+  });
+});
+
+describe("opening a project this process may not write", () => {
+  async function open(record: object | null) {
+    const provider = pathKeyedProvider();
+    const tryAcquire = vi.spyOn(provider, "tryAcquire");
+    useProjectLock.setState({ provider, path: null, record: null, status: "unlocked" });
+    const read = vi.fn(async () => ({ record, writable: false }));
+    setShell({ project_lock_read: read });
+    vi.mocked(toast).mockClear();
+    replaceWorkspace(useApp.getState, emptyWorkspace(), { name: "p.dwk", path: "/data/p.dwk" });
+    await vi.waitFor(() => expect(read.mock.calls).toEqual([["/data/p.dwk"]]));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(useProjectLock.getState().path).toBe("/data/p.dwk");
+    expect(tryAcquire).not.toHaveBeenCalled();
+    setShell(null);
+    return useProjectLock.getState().status;
+  }
+  const holder = (heartbeatAt: number) => ({ token: "", instanceId: "other", pid: 1, acquiredAt: heartbeatAt, heartbeatAt });
+
+  it("locks nothing and does not claim another instance holds it", async () => {
+    expect(await open(null)).toBe("unlocked");
+    expect(toast).not.toHaveBeenCalled();
+  });
+
+  it("says so when another window holds a live lock", async () => {
+    expect(await open(holder(Date.now()))).toBe("held-by-other-live");
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining("p.dwk"), "info");
+  });
+
+  it("ignores an abandoned lock", async () => {
+    expect(await open(holder(Date.now() - 3_600_000))).toBe("unlocked");
+    expect(toast).not.toHaveBeenCalled();
+  });
+});
+
+describe("reopening the current project, then opening another before the lock read returns", () => {
+  it("leaves the lock on the project that is open", async () => {
+    const provider = pathKeyedProvider();
+    useProjectLock.setState({ provider, path: null, record: null, status: "unlocked" });
+    let answer: (v: unknown) => void = () => {};
+    let slow = false;
+    const read = vi.fn((path: string) =>
+      slow && path === "/data/x.dwk" ? new Promise((r) => (answer = r)) : Promise.resolve({ record: null }),
+    );
+    setShell({ project_lock_read: read });
+    const open = (name: string) => replaceWorkspace(useApp.getState, emptyWorkspace(), { name, path: `/data/${name}` });
+    open("x.dwk");
+    await vi.waitFor(() => expect(useProjectLock.getState().status).toBe("held-by-me"));
+    slow = true;
+    open("x.dwk");
+    await vi.waitFor(() => expect(read.mock.calls).toHaveLength(2));
+    open("y.dwk");
+    await vi.waitFor(() => expect(useProjectLock.getState()).toMatchObject({ path: "/data/y.dwk", status: "held-by-me" }));
+    answer({ record: null, writable: false });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(useProjectLock.getState()).toMatchObject({ path: "/data/y.dwk", status: "held-by-me" });
+    expect(useProjectLock.getState().record).not.toBeNull();
+    setShell(null);
+  });
+});
+
+describe("reopening a project this window holds, after the file changed", () => {
+  it("keeps the lock it has, and marks Ctrl+S to ask", async () => {
+    useProjectLock.setState({ provider: pathKeyedProvider(), path: null, record: null, status: "unlocked" });
+    let writable = true;
+    setShell({ project_lock_read: async () => ({ record: null, ...(writable ? {} : { writable }) }) });
+    const open = () => replaceWorkspace(useApp.getState, emptyWorkspace(), { name: "x.dwk", path: "/data/x.dwk" });
+    open();
+    await vi.waitFor(() => expect(useProjectLock.getState().status).toBe("held-by-me"));
+    const held = useProjectLock.getState().record;
+    writable = false;
+    open();
+    await vi.waitFor(() => expect(useProjectLock.getState().needsSaveDialog).toBe(true));
+    expect(useProjectLock.getState()).toMatchObject({ status: "held-by-me", record: held });
+    setShell(null);
   });
 });

@@ -19,6 +19,7 @@ from .magnetometry_crossing import _interp_crossing, robust_crossing
 from .magnetometry_crossing import crossing_notes as _crossing_notes
 from .magnetometry_highfield import check_background
 from .magnetometry_loops import count_full_sweeps
+from .magnetometry_sfd import compute_fwhm, merge_close_fields, sorted_unique
 from .magnetometry_tails import check_tails
 from .magnetometry_units import field_factor, moment_factor
 from .processing import derivative, smooth_data
@@ -31,6 +32,8 @@ __all__ = [
 ]
 
 _EPS = float(np.finfo(float).eps)
+#: A tail must span this share of the tail window ``(1 - hi_fraction) * max|H|`` to give a slope.
+_MIN_TAIL_SPAN = 0.01
 
 def subtract_mag_background(
     temperature: ArrayLike,
@@ -88,11 +91,13 @@ def subtract_hysteresis_background(
     the +/-Ms jump between them into the slope (``chi + Ms/Hmax``), which
     over-subtracts and shears a well-saturated loop toward the origin. Per-tail
     slopes see only the constant ``+Ms`` or ``-Ms`` within one tail, so they
-    recover the true background.
+    recover the true background. A tail with no field spread gives no slope; the
+    other tail's is then used. When neither gives one but both tails sit at the same
+    ``|H|``, the loop is still centred (``chi = 0``).
 
     Improves on MATLAB ``bosonPlotter.hysteresis.subtractLinearBG`` (single
     both-tails fit, slope-only, offset kept — which left the loop vertically
-    shifted). Falls back to a both-tails slope with no centring when high field
+    shifted). Falls back to that one tail's slope with no centring when high field
     is present on only one side (a minor loop — a symmetric centre is undefined).
     A no-op (``chi = offset = 0``, ``M`` unchanged) when fewer than
     ``min_points`` high-field points exist or the field span is degenerate.
@@ -114,33 +119,41 @@ def subtract_hysteresis_background(
     if not np.isfinite(h_max) or h_max == 0.0:
         return mv.copy(), 0.0, 0.0
     thresh = hi_fraction * h_max
-    pos = hv > thresh
-    neg = hv < -thresh
+    pos = (hv > thresh) & np.isfinite(mv)  # a gap row is left out of its tail, not fitted
+    neg = (hv < -thresh) & np.isfinite(mv)
     n_pos = int(np.count_nonzero(pos))
     n_neg = int(np.count_nonzero(neg))
 
+    # A tail whose readings share (nearly) one field, e.g. a dwell or the doubled turning point,
+    # gives no slope: polyfit then returns an arbitrary number.
+    def slope_of(mask: NDArray[np.bool_]) -> float | None:
+        if int(mask.sum()) < 2 or np.ptp(hv[mask]) <= _MIN_TAIL_SPAN * (h_max - thresh):
+            return None
+        value = float(np.polyfit(hv[mask], mv[mask], 1)[0])
+        return value if np.isfinite(value) else None
+
     # Both saturated tails present: per-tail slope + vertical centring.
     if n_pos >= 2 and n_neg >= 2 and (n_pos + n_neg) >= min_points:
-        slope = 0.5 * (
-            float(np.polyfit(hv[pos], mv[pos], 1)[0])
-            + float(np.polyfit(hv[neg], mv[neg], 1)[0])
-        )
-        if not np.isfinite(slope):
+        slopes = [v for v in (slope_of(pos), slope_of(neg)) if v is not None]
+        # No slope: the tail means still give the offset if the tails sit at matching |H|
+        # (at unequal fields an unknown chi would bias it).
+        mismatch = abs(float(np.mean(hv[pos]) + np.mean(hv[neg])))
+        if not slopes and mismatch > _MIN_TAIL_SPAN * (h_max - thresh):
             return mv.copy(), 0.0, 0.0
+        slope = sum(slopes) / len(slopes) if slopes else 0.0
         corrected = np.asarray(mv - slope * hv, dtype=float)
         offset = 0.5 * (float(np.mean(corrected[pos])) + float(np.mean(corrected[neg])))
         if not np.isfinite(offset):
             offset = 0.0
         return np.asarray(corrected - offset, dtype=float), slope, offset
 
-    # One-sided high field (a minor loop): both-tails slope only, no centring.
-    hi = np.abs(hv) > thresh
-    if int(np.count_nonzero(hi)) < min_points:
+    # High field on one side only (a minor loop): that tail's slope, no centring. A stray
+    # point on the other side is left out, or the +/-Ms jump would be folded into the slope.
+    side = pos if n_pos >= n_neg else neg
+    one = slope_of(side) if int(side.sum()) >= min_points else None
+    if one is None:
         return mv.copy(), 0.0, 0.0
-    slope = float(np.polyfit(hv[hi], mv[hi], 1)[0])
-    if not np.isfinite(slope):
-        return mv.copy(), 0.0, 0.0
-    return np.asarray(mv - slope * hv, dtype=float), slope, 0.0
+    return np.asarray(mv - one * hv, dtype=float), one, 0.0
 
 
 def _append_warn(s: str, msg: str) -> str:
@@ -186,80 +199,6 @@ def convert_mag_units(
         y_out = y_out * y_factor
 
     return x_out, y_out, x_unit, y_unit, warning
-
-
-def _compute_fwhm(x: NDArray[np.float64], y: NDArray[np.float64], peak_idx: int) -> float:
-    """FWHM of a peak by half-max crossings on both sides. Port of computeFWHM."""
-    finite = np.isfinite(x) & np.isfinite(y)
-    if not finite[peak_idx] or int(finite.sum()) < 3:
-        return float("nan")
-    half = y[peak_idx] / 2.0
-    if not np.isfinite(half) or half <= 0:
-        return float("nan")
-
-    x_left = float("nan")
-    for i in range(peak_idx - 1, -1, -1):
-        if not finite[i]:
-            continue
-        if y[i] < half:
-            denom = y[i + 1] - y[i]
-            frac = 0.0 if abs(denom) < _EPS else (half - y[i]) / denom
-            x_left = x[i] + frac * (x[i + 1] - x[i])
-            break
-    x_right = float("nan")
-    for i in range(peak_idx + 1, y.size):
-        if not finite[i]:
-            continue
-        if y[i] < half:
-            denom = y[i - 1] - y[i]
-            frac = 0.0 if abs(denom) < _EPS else (half - y[i]) / denom
-            x_right = x[i] + frac * (x[i - 1] - x[i])
-            break
-
-    if math.isnan(x_left) and math.isnan(x_right):
-        fw = float("nan")
-    elif math.isnan(x_left):
-        fw = 2.0 * abs(x_right - x[peak_idx])
-    elif math.isnan(x_right):
-        fw = 2.0 * abs(x[peak_idx] - x_left)
-    else:
-        fw = abs(x_right - x_left)
-    return fw if np.isfinite(fw) else float("nan")
-
-
-def _sorted_unique(
-    x: NDArray[np.float64], y: NDArray[np.float64]
-) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-    """MATLAB unique('stable')+sort: sorted unique x with first-occurrence y."""
-    xu, idx = np.unique(x, return_index=True)
-    return xu, y[idx]
-
-
-# Field readings closer than this fraction of the branch's median H step are one
-# reading for dM/dH. A VSM settling at the sweep setpoint logs points ~0.3 Oe
-# apart amid ~75 Oe steps; differentiating noise over that sliver put the SFD
-# peak at -Hmax on real loops. Evenly stepped data never merges (golden-safe).
-_SFD_MERGE_FRACTION = 0.1
-
-
-def _merge_close_fields(
-    h: NDArray[np.float64], m: NDArray[np.float64]
-) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-    """Average runs of sorted ``h`` closer than ``_SFD_MERGE_FRACTION`` x median step."""
-    if h.size < 3:
-        return h, m
-    step = float(np.median(np.diff(h)))
-    if not np.isfinite(step) or step <= 0:
-        return h, m
-    tol = _SFD_MERGE_FRACTION * step
-    group = np.concatenate([[0], np.cumsum(np.diff(h) >= tol)])
-    if int(group[-1]) == h.size - 1:
-        return h, m
-    counts = np.bincount(group).astype(float)
-    return (
-        np.asarray(np.bincount(group, weights=h) / counts, dtype=float),
-        np.asarray(np.bincount(group, weights=m) / counts, dtype=float),
-    )
 
 
 def hysteresis_analysis(
@@ -407,24 +346,24 @@ def hysteresis_analysis(
     dmdh_asc: NDArray[np.float64] = np.array([])
     dmdh_desc: NDArray[np.float64] = np.array([])
     if asc_h.size >= 5:
-        hu, mu = _merge_close_fields(*_sorted_unique(asc_h, asc_m))
+        hu, mu = merge_close_fields(*sorted_unique(asc_h, asc_m))
         if hu.size >= 5:
             dmdh_asc = derivative(hu, mu, pre_smooth=max(3, pre_smooth))
             pk = int(np.argmax(np.abs(dmdh_asc)))
             sfd = {
                 "peakH": float(hu[pk]),
                 "peakdMdH": float(dmdh_asc[pk]),
-                "fwhm": _compute_fwhm(hu, np.abs(dmdh_asc), pk),
+                "fwhm": compute_fwhm(hu, np.abs(dmdh_asc), pk),
             }
     if desc_h.size >= 5:
-        hud, mud = _merge_close_fields(*_sorted_unique(desc_h, desc_m))
+        hud, mud = merge_close_fields(*sorted_unique(desc_h, desc_m))
         if hud.size >= 5:
             dmdh_desc = derivative(hud, mud, pre_smooth=max(3, pre_smooth))
 
     loop_area = float("nan")
     if asc_h.size and desc_h.size:
-        ha_u, ma_u = _sorted_unique(asc_h, asc_m)
-        hd_u, md_u = _sorted_unique(desc_h, desc_m)
+        ha_u, ma_u = sorted_unique(asc_h, asc_m)
+        hd_u, md_u = sorted_unique(desc_h, desc_m)
         hmin_ov = max(ha_u[0], hd_u[0])
         hmax_ov = min(ha_u[-1], hd_u[-1])
         if hmax_ov > hmin_ov and ha_u.size >= 2 and hd_u.size >= 2:

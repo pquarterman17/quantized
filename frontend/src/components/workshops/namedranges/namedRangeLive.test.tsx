@@ -6,6 +6,7 @@
 // Every number is checked against numpy (the least-squares constants below were computed with np.polyfit on exactly
 // those rows), and every drawn row is a SOURCE row.
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
+import { modelsListed } from "../../../test/pickModel";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -188,12 +189,12 @@ describe("a fit run from a named range", () => {
     const m = req.x.reduce((a, v, i) => a + (v - mx) * (req.y[i] - my), 0) / req.x.reduce((a, v) => a + (v - mx) ** 2, 0);
     return [m, my - m * mx];
   };
-  const fit = async () => act(async () => void fireEvent.click(screen.getByRole("button", { name: "Fit" })));
+  const fit = async () => act(async () => void fireEvent.click(screen.getByRole("button", { name: /^(Fit|Refit)$/ })));
   const sent = () => vi.mocked(fitModel).mock.calls.at(-1)![0];
 
   it("Input from named range feeds the fit exactly its rows (numpy), follows a retarget, and a saved result records the range's name", async () => {
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     fireEvent.change(screen.getAllByRole("combobox", { name: "Input from named range" })[0], { target: { value: "nr1:w" } });
     expect(useAnalysisSelection.getState().selection!.items[0].rowRange).toMatchObject({ ...window2144, named: "nr1:w", namedAs: "Window" });
     await fit();
@@ -220,7 +221,7 @@ describe("a fit run from a named range", () => {
 
   it("a deleted range refuses the fit with the reason; it never fits every row", async () => {
     render(<CurveFitPanel />);
-    await screen.findAllByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     fireEvent.change(screen.getAllByRole("combobox", { name: "Input from named range" })[0], { target: { value: "nr1:w" } });
     act(() => useApp.setState({ namedRanges: [] }));
     expect(useAnalysisSelection.getState().selection!.items[0].rowRange).toMatchObject({ named: "nr1:w", refused: "the named range was removed" });

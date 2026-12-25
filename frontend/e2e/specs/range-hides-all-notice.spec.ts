@@ -1,4 +1,4 @@
-// A fixed axis range that leaves not one point visible gives a blank plot. The plot says so, offers "Reset to autoscale"
+// A fixed axis range that leaves not one point visible gives a blank plot. The plot says so, offers "Show all data"
 // (one undoable step), and the notice goes away when a point is visible again. The range is never changed by itself.
 
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -29,7 +29,7 @@ test("a fixed range with no visible point says so, resets in one undoable step, 
   const a = app(page);
   await a.call("setXLim", [1e6, 2e6]); // far outside the data
   await expect(notice).toBeVisible();
-  await expect(notice).toContainText("No curve of this graph is inside the fixed axis range");
+  await expect(notice).toContainText("Nothing to show in this view.");
   await page.screenshot({ path: test.info().outputPath("u12-range-notice.png") });
   await notice.evaluate((n) => { n.style.visibility = "hidden"; }); // the plot as it was before the notice existed
   await page.screenshot({ path: test.info().outputPath("u12-range-before.png") });
@@ -44,7 +44,7 @@ test("a fixed range with no visible point says so, resets in one undoable step, 
   await a.call("setXLim", [1e6, 2e6]);
   await expect(notice).toBeVisible();
 
-  await notice.getByRole("button", { name: "Reset to autoscale" }).click();
+  await notice.getByRole("button", { name: "Show all data" }).click();
   await expect(notice).toHaveCount(0);
   expect(await a.get("xLim")).toBeNull();
   await page.screenshot({ path: test.info().outputPath("u12-range-reset.png") });
@@ -62,12 +62,14 @@ test("zooming between two points of a sparse line leaves the line in view and no
   await waitForDatasetCount(page, 1);
   const notice = page.locator("[data-range-hidden-notice]");
   const a = app(page);
-  await a.call("setXLim", [4, 6]); // both points are outside the view; the line between them crosses it
-  await a.call("setYLim", [4, 6]);
-  await page.waitForTimeout(600);
+  // show the notice first (a box the line misses): its going away proves the next range was processed, not merely not drawn yet
+  await a.call("setXLim", [4, 6]);
+  await a.call("setYLim", [8, 9]);
+  await expect(notice).toBeVisible();
+  await a.call("setYLim", [4, 6]); // both points are outside the view; the line between them crosses it
   await expect(notice).toHaveCount(0);
   await page.screenshot({ path: test.info().outputPath("u12-sparse-line-zoom.png") });
   await a.call("setYLim", [8, 9]); // the line passes below this box: now nothing of the graph is in view
   await expect(notice).toBeVisible();
-  await expect(notice).toContainText("No curve of this graph is inside the fixed axis range");
+  await expect(notice).toContainText("Nothing to show in this view.");
 });

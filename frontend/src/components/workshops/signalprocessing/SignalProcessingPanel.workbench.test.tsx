@@ -2,7 +2,6 @@
 // shared workbench shell (components/workshops/workbench) was extracted from.
 // Written against the pre-shell panel; it must keep passing after migration.
 // Races are FORCED (deferred promises + fake timers), never waited out.
-import type { ReactNode } from "react";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,9 +18,6 @@ vi.mock("../../../lib/api", async (importOriginal) => ({
 }));
 vi.mock("../../../lib/api/spectralWorkbench", () => ({ runSpectralWorkbench: vi.fn() }));
 vi.mock("../../../store/signalWorksheetCommand", () => ({ createSignalWorksheetFromApp: createSignalMock }));
-vi.mock("../../overlays/ToolWindow", () => ({
-  default: ({ title, children }: { title: string; children: ReactNode }) => <section aria-label={title}>{children}</section>,
-}));
 
 const data: DataStruct = {
   time: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
@@ -48,7 +44,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 const flush = () => act(async () => { await Promise.resolve(); });
-const create = () => screen.getByRole("button", { name: "Create new worksheet" });
+const create = () => screen.getByRole("button", { name: "Create worksheet" });
 const setHalfWindow = (v: string) => fireEvent.change(screen.getByLabelText("Half-window"), { target: { value: v } });
 
 describe("Signal Processing preview contract (characterization, lane WB)", () => {
@@ -122,12 +118,12 @@ describe("Signal Processing preview contract (characterization, lane WB)", () =>
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("Cancel after a preview leaves no scientific state (no dataset, no history, no commit)", async () => {
+  it("closing after a preview leaves no scientific state (no dataset, no history, no commit)", async () => {
     render(<SignalProcessingPanel />);
     act(() => { vi.advanceTimersByTime(180); });
     calls[0].resolve(labelled("FIRST"));
     await flush();
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close Signal processing" }));
     const s = useApp.getState();
     expect(s.signalProcessingOpen).toBe(false);
     expect(s.datasets).toEqual([dataset]);

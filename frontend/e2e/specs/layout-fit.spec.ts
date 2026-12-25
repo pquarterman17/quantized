@@ -46,9 +46,10 @@ test("application menus and their flyouts stay compact and inside scaled viewpor
     expect(rootBox.y).toBeGreaterThanOrEqual(0);
     expect(rootBox.x + rootBox.width).toBeLessThanOrEqual(size.width);
     expect(rootBox.y + rootBox.height).toBeLessThanOrEqual(size.height);
-    expect(rootBox.height, "root menu should be grouped rather than a scrolling command wall").toBeLessThan(360);
 
     await root.getByRole("menuitem", { name: "XRD & reflectivity", exact: true }).hover();
+    // Hover opens after a delay: wait for the second menu, or `last()` is still the root.
+    await expect(page.getByRole("menu")).toHaveCount(2);
     const flyout = page.getByRole("menu").last();
     await expect(flyout).toBeVisible();
     const flyoutBox = (await flyout.locator("xpath=..").boundingBox())!;
@@ -56,6 +57,8 @@ test("application menus and their flyouts stay compact and inside scaled viewpor
     expect(flyoutBox.y).toBeGreaterThanOrEqual(0);
     expect(flyoutBox.x + flyoutBox.width).toBeLessThanOrEqual(size.width);
     expect(flyoutBox.y + flyoutBox.height).toBeLessThanOrEqual(size.height);
+    await page.keyboard.press("Escape"); // one level at a time: the flyout, then the menu
+    await expect(page.getByRole("menu")).toHaveCount(1);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
   }
@@ -189,17 +192,24 @@ const rectOf = (l: Locator) => l.evaluate((e) => e.getBoundingClientRect().toJSO
  *  point derived from it lies off-screen, which Playwright reports as "<html>
  *  intercepts pointer events". Settled = uPlot's root is as wide as its host
  *  (the observer has applied the new size), the frame fits the viewport, and
- *  two consecutive reads agree. */
+ *  two consecutive reads agree. A test that delays the observers also counts
+ *  its undelivered callbacks in `__roPending`, and then settled needs none:
+ *  one resize starts a chain (plot rebuilt, dock folds, host grows, rebuilt
+ *  again), and two agreeing reads can fall between two of its links. */
 async function settledFrame(over: Locator, size: { width: number; height: number }): Promise<DOMRect> {
   let prev: DOMRect | null = null;
   await expect
     .poll(
       async () => {
-        const { r, synced } = await over.evaluate((o) => {
+        const { r, synced } = await over.evaluate(async (o) => {
+          // Two frames: a layout change just applied has been observed by now.
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
           const root = o.closest<HTMLElement>(".uplot")!;
           return {
             r: o.getBoundingClientRect().toJSON() as DOMRect,
-            synced: root.offsetWidth === root.parentElement?.clientWidth, // no parent: the plot was just rebuilt for its new text size
+            synced:
+              !(window as unknown as { __roPending?: number }).__roPending &&
+              root.offsetWidth === root.parentElement?.clientWidth, // no parent: the plot was just rebuilt for its new text size
           };
         });
         const same =
@@ -265,12 +275,22 @@ test("the data-cursor readout stays inside the plot frame @core", async ({ page 
   // Hold the resize race open on every run: deliver ResizeObserver callbacks
   // 400 ms late, so the frame read right after setViewportSize is ALWAYS the
   // previous size's (unpatched, that happened in ~1 run in 4). The hover below
-  // must therefore wait on the settled frame (state), never on luck.
+  // must therefore wait on the settled frame (state), never on luck. That
+  // includes every later delivery: a rebuild after the hover draws a new plot
+  // with no cursor, so the readout is gone until the pointer moves again.
   await page.addInitScript(() => {
+    const w = window as unknown as { __roPending: number };
+    w.__roPending = 0;
     const Native = window.ResizeObserver;
     window.ResizeObserver = class extends Native {
       constructor(cb: ResizeObserverCallback) {
-        super((entries, obs) => void setTimeout(() => cb(entries, obs), 400));
+        super((entries, obs) => {
+          w.__roPending++;
+          setTimeout(() => {
+            w.__roPending--;
+            cb(entries, obs);
+          }, 400);
+        });
       }
     };
   });
@@ -402,7 +422,8 @@ test("a tool window wider than the window is capped to it", async ({ page }) => 
 });
 
 // The menu overhaul replaces the old 720-780px command walls with compact
-// roots and one-level task flyouts. Keep all three historically tall roots
+// roots and one-level task flyouts (their row caps are unit-tested:
+// components/Shell/menuCaps.test.ts). Keep all three historically tall roots
 // inside a short window and semantic-keyboard reachable.
 test("the historically tall application menus stay compact and inside a short window", async ({ page }) => {
   await loadPlot(page);
@@ -414,7 +435,6 @@ test("the historically tall application menus stay compact and inside a short wi
     const pop = menu.locator("xpath=..");
     const r = await rectOf(pop);
     expect(r.bottom, `${name} menu bottom`).toBeLessThanOrEqual(700);
-    expect(r.height, `${name} should not regress to a command wall`).toBeLessThan(360);
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
   }
@@ -465,8 +485,9 @@ test("an import toast never covers the plot stage", async ({ page }) => {
 // Round-4 chrome audit: the plot's right-click menu is ~640px tall; in a
 // 600px-high window its export and Help rows sat below the window edge.
 test("the plot's right-click menu fits a 600px-high window", async ({ page }) => {
-  await plotFile(page, "linear-ramp.csv");
+  // Sized BEFORE the plot is drawn: a resize under a drawn plot refits it later, and a click before that missed the curve.
   await page.setViewportSize({ width: 800, height: 600 });
+  await plotFile(page, "linear-ramp.csv");
   // The frame centre lies on the diagonal ramp, so this opens the (taller) series menu.
   await page.locator(".qzk-stage .u-over").click({ button: "right" });
   const menu = page.locator(".qzk-ctx").first();

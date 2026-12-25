@@ -94,7 +94,7 @@ export function buildDataCommands(s: StoreGet): Action[] {
       id: "trash",
       group: "Data",
       section: "Import & query",
-      label: "Trash (restore deleted datasets)…",
+      label: "Trash…",
       run: () => s().setTrashOpen(true),
     },
     {

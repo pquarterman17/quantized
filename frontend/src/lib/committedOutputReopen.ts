@@ -20,6 +20,8 @@ import { sameFingerprint } from "./textFingerprint";
 /** Producers that reopen in their tool, with the tool's name. The producer id
  *  doubles as the tool id of the editing session. */
 export const REOPEN_TOOLS: Readonly<Record<string, string>> = {
+  "peak-track": "Peak tracking",
+  "relaxation": "Relaxation time fits",
   "surface-fit": "Surface fit",
   "optical-gap": "Optical gap",
   "sans": "Small-angle scattering",
@@ -79,7 +81,7 @@ const REOPEN_AS: Readonly<Record<string, string>> = { "baseline-batch": "baselin
 export const mayReplaceProducer = (made: string, committing: string): boolean => made === committing || REOPEN_AS[made] === committing;
 
 /** Reopenable producers whose output comes from several source worksheets. */
-const MULTI_SOURCE_TOOLS: ReadonlySet<string> = new Set(["peak-batch", "peak-batch-integrate", "spin-asymmetry", "average-curves", "curve-measure", "math-extras"]);
+const MULTI_SOURCE_TOOLS: ReadonlySet<string> = new Set(["peak-track", "peak-batch", "peak-batch-integrate", "spin-asymmetry", "average-curves", "curve-measure", "math-extras"]);
 
 /** Producers that reopen only from this producer version on: their settings
  *  were not recorded completely before it, so an older result says so and does
@@ -91,7 +93,7 @@ const REOPEN_FROM_VERSION: Readonly<Record<string, number>> = {
 /** Producers whose METHOD changed at a producer version. An older result still reopens with the settings it recorded
  *  (a setting added since reads as the value it was really computed with), but computing again can give a different
  *  number than the one saved, and the reopened tool says so. */
-const METHOD_CHANGED: Readonly<Record<string, { before: number; note: string }>> = {
+const METHOD_CHANGED: Readonly<Record<string, { before: number; note: string; when?: (settings: Record<string, unknown>) => boolean }>> = {
   "reflectivity-fft": {
     before: 3,
     note: "This result was saved before the Reflectivity FFT changed its method: points with R ≤ 0 are now left out of the log fit instead of clamped, "
@@ -104,7 +106,20 @@ const METHOD_CHANGED: Readonly<Record<string, { before: number; note: string }>>
       + "The tool now reads 2θ or Q from the file (check the X axis setting), skips peaks outside the resolvable range, and refuses a peak that does not stand out, "
       + "so computing again can give a different number than the one saved (a worksheet whose x is Q was read wrongly before).",
   },
+  "baseline-subtract": baselineChanged(),
+  "baseline-batch": baselineChanged(),
 };
+
+/** Baseline version 2: SNIP really uses the typed window (it always used 2). */
+function baselineChanged() {
+  return {
+    before: 2,
+    note: "This result was saved before SNIP used the typed window: it was computed with 2, whatever the field said. "
+      + "Computing again can give a different baseline than the one saved.",
+    when: (settings: Record<string, unknown>) =>
+      settings["method"] === "snip" && asRecord(settings["params"] as AnalysisResultValue | undefined)?.["maxWindowDeg"] !== 2,
+  };
+}
 
 export type ReopenSeed = Record<string, AnalysisResultValue>;
 
@@ -222,7 +237,7 @@ export function planReopen(result: AnalysisResult, datasets: readonly Dataset[])
     };
   }
   const changed = METHOD_CHANGED[result.producer.id];
-  const methodNote = changed && result.producer.version < changed.before ? changed.note : null;
+  const methodNote = changed && result.producer.version < changed.before && (changed.when?.(settings) ?? true) ? changed.note : null;
   const notice = [sourceNotice(result, toolLabel, sources as readonly Dataset[]), methodNote].filter(Boolean).join(" ") || null;
   const extra = asRecord(asRecord(result.parameters?.[REOPEN_PARAM])?.["extra"]);
   return { ...base, sourceId, seed: settings, extra, notice, replaceBlocked: replaceBlockedReason(result, output) };

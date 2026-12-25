@@ -38,7 +38,7 @@ export function StepFindPeaks({ w }: { w: PeakWizardState }) {
           Click the plot to add a peak (it snaps to a nearby apex) · click a marker to remove it (Esc to pause)
         </div>
       )}
-      <div style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
+      <div data-enter="block" style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
         <Num
           label="SNR ≥"
           value={w.recipe.find.snr_threshold}
@@ -49,7 +49,7 @@ export function StepFindPeaks({ w }: { w: PeakWizardState }) {
           value={w.recipe.find.max_peaks}
           onValue={clamped(peakClamp.maxPeaks, (max_peaks) => w.patchRecipe({ find: { max_peaks } }))}
         />
-        <Button size="sm" variant="primary" disabled={w.findBusy} onClick={() => void w.runFind()}>
+        <Button size="sm" disabled={w.findBusy} disabledReason={w.findBusy && "Still working; wait for it to finish."} data-enter-action="" onClick={() => void w.runFind()}>
           {w.findBusy ? "Finding…" : "Find peaks"}
         </Button>
       </div>
@@ -96,14 +96,13 @@ export function StepFindPeaks({ w }: { w: PeakWizardState }) {
                   <td>{fmtNum(c.height)}</td>
                   <td>{fmtNum(c.fwhm)}</td>
                   <td>
-                    <button
-                      aria-label="Remove peak"
-                      className="qz-btn qz-ghost qz-sm"
+                    <Button
+                      aria-label="Remove peak" variant="ghost" size="sm"
                       title={c.manual ? "remove manual peak" : "remove"}
                       onClick={() => w.removePeak(i)}
                     >
                       ×
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -111,7 +110,7 @@ export function StepFindPeaks({ w }: { w: PeakWizardState }) {
           </table>
         </div>
       )}
-      <div style={{ display: "flex", gap: 6, alignItems: "flex-end", marginTop: 8 }}>
+      <div data-enter="own" style={{ display: "flex", gap: 6, alignItems: "flex-end", marginTop: 8 }}>
         <Num label="add peak at x =" value={manualX} onValue={setManualX} />
         <Button
           size="sm"
@@ -136,7 +135,7 @@ export function StepModel({ w }: { w: PeakWizardState }) {
     <>
       <EngineSelect w={w} />
       <label className="qzk-field-lbl" style={{ marginTop: 6 }}>Peak shape</label>
-      <Select
+      <Select aria-label="Peak shape"
         options={PEAK_SHAPES.map((s) => ({ value: s, label: s }))}
         value={m.shape}
         onChange={(e) => w.patchRecipe({ model: { shape: e.target.value } })}
@@ -144,7 +143,7 @@ export function StepModel({ w }: { w: PeakWizardState }) {
       <label className="qzk-field-lbl" style={{ marginTop: 6 }}>
         Width linking
       </label>
-      <Select
+      <Select aria-label="Width linking"
         options={PEAK_LINK_MODES.map((s) => ({ value: s, label: s }))}
         value={m.linkMode}
         onChange={(e) => w.patchRecipe({ model: { linkMode: e.target.value } })}
@@ -178,9 +177,6 @@ export function StepFitReview({ w }: { w: PeakWizardState }) {
   if (w.model.engine === "model") return <ModelFitStep w={w} />;
   return (
     <>
-      <Button size="sm" variant="primary" disabled={w.fitBusy} onClick={() => void w.runFit()}>
-        {w.fitBusy ? "Fitting…" : r ? "Re-fit" : "Fit"}
-      </Button>
       {w.fitError && (
         <div className="qzk-ds-meta" style={{ color: "var(--danger)", marginTop: 6 }}>
           {w.fitError}
@@ -280,20 +276,10 @@ export function StepReport({ w }: { w: PeakWizardState }) {
           {w.reportBlock}
         </div>
       )}
-      <div style={{ marginTop: 10 }}>
-        <Button
-          size="sm"
-          variant="primary"
-          disabled={w.reportBusy || (mode === "fit" ? !w.canReportFit : !w.integrateResult)}
-          onClick={() => void w.toReport()}
-        >
-          {w.reportBusy ? "Reporting…" : "→ Report"}
-        </Button>
-      </div>
-      <div style={{ display: "flex", gap: 6, alignItems: "flex-end", marginTop: 12 }}>
+      <div data-enter="own" style={{ display: "flex", gap: 6, alignItems: "flex-end", marginTop: 12 }}>
         <span style={{ display: "inline-flex", flexDirection: "column", gap: 2, flex: 1 }}>
           <label className="qzk-field-lbl">Save as recipe</label>
-          <NumberField
+          <NumberField aria-label="Save as recipe"
             numeric={false}
             width={160}
             value={name}

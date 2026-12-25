@@ -94,11 +94,8 @@ export function collectDiagnostics(backend: BackendInfo = getBackendHealth()): D
     platform: {
       userAgent: navigator.userAgent,
       language: navigator.language,
-      // Via the shared bridge helper, not a hand-rolled `"pywebview" in
-      // window`: pywebview creates the object and injects `.api` afterwards,
-      // so the naive check reports "desktop" during a window in which no
-      // native call can be made — and would miss a future Tauri shell, which
-      // the same helper is designed to cover.
+      // Via the shared bridge helper, not a `"pywebview" in window` check:
+      // that object is there even in a window with no native bridge.
       desktop: hasDesktopShell(),
     },
     display: {

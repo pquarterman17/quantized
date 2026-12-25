@@ -7,6 +7,7 @@ import { writeFileSync } from "node:fs";
 
 import { expect, test, type Page } from "@playwright/test";
 
+import { popOut } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -49,7 +50,7 @@ for (const [mainDpr, ratios] of [[1, [1, 1.5, 2, 1]], [2, [1, 2, 1]]] as const) 
       await waitForDatasetCount(page, 1);
       const id = await page.evaluate(() => (window as unknown as Q).__qz.useApp.getState().plotWindows[0]!.id);
       const sel = `[data-wl-window="plot:${id}"], [data-tool-window="plot:${id}"], .qzk-plotwin`;
-      const [popup] = await Promise.all([context.waitForEvent("page"), page.locator(sel).first().getByRole("button", { name: /to its own window/ }).click()]);
+      const [popup] = await Promise.all([context.waitForEvent("page"), popOut(page.locator(sel).first())]);
       await popup.waitForSelector(".qzk-win-popped .uplot canvas");
       // a notice under the content would shrink the plot while it is measured: put it away first
       for (const close of await popup.locator(".qzk-toast .qzk-toast-close").all()) await close.click().catch(() => undefined);

@@ -111,7 +111,7 @@ def baseline_als(
     y>z else (1-p), until the weights converge.
     """
     if lam <= 0:
-        raise ValueError("lam must be positive")
+        raise ValueError("Smoothness lambda must be greater than 0")
     if not 0 < p < 1:
         raise ValueError("p must be in (0, 1)")
     yv = np.asarray(y, dtype=float).ravel()
@@ -326,14 +326,42 @@ def baseline_rolling_ball(
     return baseline, {"radius": radius, "smooth": smooth_hw}
 
 
+def _modpoly_abscissa(x: ArrayLike, n: int, order: int) -> NDArray[np.float64]:
+    """``x`` checked for a polynomial in it: one direction, every value present,
+    enough distinct values. Refuses otherwise, never falls back to row numbers."""
+    xv = np.asarray(x, dtype=float).ravel()
+    if xv.size != n:
+        raise ValueError(f"x and y must have the same length (got {xv.size} vs {n})")
+    if not np.all(np.isfinite(xv)):
+        raise ValueError("fitting against X needs an X value on every row")
+    d = np.diff(xv)
+    if not (np.all(d >= 0) or np.all(d <= 0)):
+        raise ValueError(
+            "fitting against X needs X running one way (not a loop or a jittery sweep); "
+            "turn off Fit against X"
+        )
+    if np.unique(xv).size <= order:
+        raise ValueError(f"fitting against X at order {order} needs {order + 1} distinct X values")
+    return xv
+
+
 def baseline_modpoly(
-    y: ArrayLike, *, order: int = 5, max_iter: int = 100, tol: float = 1e-6
+    y: ArrayLike,
+    *,
+    order: int = 5,
+    max_iter: int = 100,
+    tol: float = 1e-6,
+    x: ArrayLike | None = None,
 ) -> tuple[NDArray[np.float64], dict[str, Any]]:
     """Modified-polynomial (Lieber) baseline. Port of baselineModPoly.
 
     Iteratively fits a polynomial of ``order`` and clips the working signal to
     ``min(signal, fit)`` until the RMS change (relative to the data range) drops
     below ``tol``. Returns ``(baseline, {"order", "nIter", "converged"})``.
+
+    By default the polynomial is in the row number (MATLAB parity). Passing a
+    monotonic ``x`` fits against it instead, which is what an unevenly spaced
+    axis needs; on a strongly log-spaced axis the row number can fit better.
     """
     if order <= 0:
         raise ValueError("order must be a positive integer")
@@ -343,8 +371,11 @@ def baseline_modpoly(
         return yv.copy(), {"order": order, "nIter": 0, "converged": True}
 
     poly_ord = min(order, n - 1)
-    x = np.arange(1, n + 1, dtype=float)
-    xn = (x - float(np.mean(x))) / max(float(np.std(x, ddof=1)), _EPS)
+    if x is None:
+        t = np.arange(1, n + 1, dtype=float)
+    else:
+        t = _modpoly_abscissa(x, n, poly_ord)
+    xn = (t - float(np.mean(t))) / max(float(np.std(t, ddof=1)), _EPS)
     y_range = max(float(np.max(yv) - np.min(yv)), _EPS)
 
     def _fit(y_work: NDArray[np.float64]) -> tuple[NDArray[np.float64], NDArray[np.float64]]:

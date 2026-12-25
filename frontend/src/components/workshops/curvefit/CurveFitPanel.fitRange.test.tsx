@@ -4,6 +4,7 @@
 // receives are compared with the subset worked out here from the data.
 
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { modelsListed, pickModel } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -58,7 +59,6 @@ beforeEach(() => {
 
 const fittedX = (): number[] => vi.mocked(fitModel).mock.calls.at(-1)![0].x;
 const header = () => screen.getByTestId("cf-fit-range");
-const model = () => screen.getByRole("combobox", { name: /model/i });
 const alerts = () => screen.getAllByRole("alert").map((el) => el.textContent).join(" | ");
 // Fit switches to the Results tab; the section lives in Setup.
 const setup = () => fireEvent.click(screen.getByRole("tab", { name: "Setup" }));
@@ -67,12 +67,12 @@ const type = (name: string, value: string) => fireEvent.change(screen.getByLabel
 
 async function fit(): Promise<void> {
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Fit" }));
+    fireEvent.click(screen.getByRole("button", { name: /^(Fit|Refit)$/ }));
   });
 }
 async function ready() {
   const view = render(<CurveFitPanel />);
-  await screen.findAllByRole("option", { name: /^Lorentzian/ });
+  await modelsListed("Lorentzian");
   return view;
 }
 
@@ -104,7 +104,7 @@ describe("Fit range section", () => {
 
   it("a drag across the main plot fills the X boxes and is what the fit reads", async () => {
     await ready();
-    fireEvent.change(model(), { target: { value: "Lorentzian" } });
+    pickModel("Lorentzian");
     open();
     fireEvent.click(screen.getByRole("button", { name: "Drag on plot" }));
     expect(useApp.getState().plotTool).toBe("region");
@@ -174,7 +174,7 @@ describe("Fit range section", () => {
 
     type("X from", "100");
     type("X to", "110"); // two points
-    fireEvent.change(model(), { target: { value: "Lorentzian" } });
+    pickModel("Lorentzian");
     await fit();
     expect((await screen.findAllByText(/fewer than the model's 3 free parameters/)).length).toBeGreaterThan(0);
     expect(vi.mocked(fitModel)).not.toHaveBeenCalled();

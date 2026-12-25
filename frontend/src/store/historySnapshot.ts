@@ -13,13 +13,14 @@ import type { BreakComposition, SpatialComposition } from "../lib/composition";
 import { hydrateView, navigationView, snapshotView, type NavigationView, type PlotView, type PlotWindow } from "../lib/plotview";
 import { plotWindowDatasetId, plotWindowView, syncPlotWindow, windowsWithLiveFit } from "./windowDocuments";
 import { takesNav } from "./historyNav";
+import { overlayAfterRestore } from "./droppedCurves";
 import { focusTransientReset } from "./windows";
 import { restoredFitOverlay } from "./rowEditOverlayMemory";
 import { overlaysNow } from "./windowOverlaysLazy";
 import type { LibrarySelection } from "./libraryPanel";
 import type { AppState } from "./useApp";
 
-export { mirrorNav } from "./historyNav";
+export { mirrorNav, viewPairing } from "./historyNav";
 
 const hasId = (items: readonly { id: string }[], id: string | null): boolean => items.some((item) => item.id === id);
 
@@ -191,6 +192,11 @@ export function restorePatch(s: AppState, snap: HistorySnapshot): Partial<AppSta
   // day AppState gains a real `view` field).
   const { view, carriedComposition, ...fields } = snap;
   const survives = fitOverlaySurvives(s, snap);
+  // Then the window-scoped fit (gap audit 5 lane C, review N3): a restore that changes the focused window, or
+  // leaves its fit slot empty, hands the slot to the restored window's own saved fit -- never another window's
+  // fit drawn meanwhile, never a lost one.
+  // The curve a row edit kept for this sheet (U1) where the live one no longer fits.
+  const drawn: Partial<AppState> = { fitOverlay: survives ? s.fitOverlay : restoredFitOverlay(snap.datasets), ...overlaysNow()?.restoredSlot(s, snap, survives) };
   const ownNav = takesNav(s, snap); // an Apply that set the limits (store/historyNav.ts)
   // Then put the LIVE zoom/pan back. `hydrateView` restores every PlotView
   // field including the navigation ones, so without this an ordinary
@@ -240,12 +246,9 @@ export function restorePatch(s: AppState, snap: HistorySnapshot): Partial<AppSta
     ...focusTransientReset(),
     // Preserve scratch across unrelated edits, but clear it when restored
     // worksheet state may no longer match the rendered fit curve.
-    fitOverlay: survives ? s.fitOverlay : restoredFitOverlay(snap.datasets), // else the curve a row edit kept for this sheet (U1)
-    // Then the window-scoped fit (gap audit 5 lane C, review N3): a restore
-    // that changes the focused window, or leaves its fit slot empty, hands
-    // the slot to the restored window's own saved fit -- never another
-    // window's fit drawn meanwhile, never a lost one.
-    ...overlaysNow()?.restoredSlot(s, snap, survives),
+    ...drawn,
+    // A deleted fit result's curve comes back with it (store/droppedCurves).
+    fitOverlay: overlayAfterRestore(s.analysisResults, snap.analysisResults, drawn.fitOverlay ?? null),
     // After the reset, which nulls `composition`: a snapshotted break or
     // spatial arrangement comes back.
     composition: carriedComposition,

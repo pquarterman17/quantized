@@ -65,7 +65,8 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
     keywords: "merge combine import project origin append second library",
   },
   "clear-autosave": { description: "Delete the recovery snapshot while leaving the currently open workspace unchanged." },
-  "remove-all": { description: "Permanently clear every dataset, folder, report, and imported figure from the session." },
+  about: { description: "Show the version, build commit and date, server details and licence.", keywords: "about version and build info stale licence license changelog documentation" },
+  "remove-all": { description: "Deletes everything from this project (datasets go to the Trash); Edit ▸ Undo brings it back while it is still in the undo history." },
   "export-csv": { description: "Export the active dataset as a diffraction-friendly CSV file." },
   "export-hdf5": { description: "Export the active dataset and available raw/corrected forms to HDF5." },
   "figure-builder": {
@@ -220,6 +221,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   "function-plot": { description: "Plot y = f(x; parameters) over an x range as a live, editable curve." },
   "plot-recipe-manager": { description: "Browse every saved recipe and template.", keywords: "plot recipes manager batch figures export animation gif apng frames movie" },
   autoscale: { description: "Reset zoom and restore automatic limits around the plotted data.", keywords: "rescale" },
+  "smart-autoscale": { description: "Pick a linear or log scale for each axis from the range of the data, and restore automatic limits.", keywords: "auto scale" },
   "view-back": { description: "Return to the preceding zoom or pan state." },
   "view-forward": { description: "Move forward to the next zoom or pan state." },
   "exchange-xy": { description: "Turn the graph on its side so X runs up the left and Y along the bottom, each axis keeping its own title, scale, limits and format (box zoom only while turned; not for maps, polar, statistics, stacked, faceted or broken-axis graphs, insets, top axes or Y3+ axes)", keywords: "swap flip rotate transpose horizontal vertical depth profile" },

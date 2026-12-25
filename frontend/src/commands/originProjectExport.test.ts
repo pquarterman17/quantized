@@ -50,6 +50,15 @@ beforeEach(() => {
 });
 
 describe("runExportOriginProject", () => {
+  it("leaves one notice for the one saved file", async () => {
+    exportMock.mockImplementation(async () => {
+      useToasts.getState().push("Downloaded project.opj", "ok", { replaces: "file-saved" }); // what saveBlob says
+      return { matrixFallbacks: 0, droppedTextColumns: "" };
+    });
+    await runExportOriginProject(useApp.getState);
+    expect(useToasts.getState().toasts.map((t) => t.msg)).toEqual([expect.stringContaining("exported Origin project")]);
+  });
+
   it("exports every loaded dataset as a named book when nothing is multi-selected", async () => {
     await runExportOriginProject(useApp.getState);
     expect(exportMock).toHaveBeenCalledTimes(1);

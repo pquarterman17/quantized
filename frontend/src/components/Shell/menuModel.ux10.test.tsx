@@ -2,6 +2,7 @@
 // shortcut hints, asserted over the REAL registry (curated list plus the
 // hook-published Window / History / Relink / Project-lock commands).
 
+import { BROWSER_RESERVED } from "./appMenuPlacement";
 import { renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
@@ -135,17 +136,15 @@ describe("UX10-B menu model", () => {
     };
     expectOff("Data", "Duplicate active dataset");
     expectOff("Data", "Re-import active dataset");
-    expectOff("Plot", "Toggle grid lines");
-    expectOff("Plot", "Toggle legend");
+    expectOff("Plot", "Grid lines");
+    expectOff("Plot", "Legend");
     expectOff("Window", "Close window");
     expectOff("Window", "Duplicate window");
     expectOff("Window", "New graph window");
     expectOff("Edit", "Undo");
     expectOff("Edit", "Redo");
     expectOff("File", "Save editable figure");
-    expectOff("File", "Pack project…");
-    expectOff("File", "Take over editing");
-    expectOff("File", "Remove all…");
+    expectOff("File", "Delete all…");
     expectOff("Insert", "Arrow");
     expectOff("Insert", "Table…");
     expectOff("Data", "Merge selected datasets");
@@ -189,7 +188,7 @@ describe("UX10-B menu model", () => {
     const exp = labels("File", "Export");
     for (const l of ["Export PDF…", "Export SVG…", "Export PNG…"]) expect(exp).toContain(l);
     const axes = labels("Plot", "Axes");
-    for (const l of ["Log X scale", "Log Y scale"]) expect(axes).toContain(l);
+    for (const l of ["X axis scale", "Y axis scale", "Log"]) expect(axes).toContain(l);
     expect(labels("Analyze", "Normalize")).toContain("Normalize · peak = 1");
     // File stays short: the exports are inside the Export flyout, not at its top level.
     expect(JSON.stringify(buildAppMenuItems("File", all, fmt).filter((i) => !("submenu" in i)))).not.toContain("Export PDF");
@@ -197,7 +196,7 @@ describe("UX10-B menu model", () => {
 
   it("UX11 N5: a disabled reason and the browser-reserved note are joined with a full stop", () => {
     const r = find("Window", all, "New graph window");
-    expect(r?.title).toBe("Import or select a dataset first. Desktop app only: browsers reserve Ctrl+Shift+N.");
+    expect(r?.title).toBe("Import or select a dataset first. Ctrl+Shift+N works in the desktop app only: browsers reserve it.");
   });
 
   it("UX11 N7: Theme: Dark / Light are explicit, palette-only commands that set the theme", () => {
@@ -217,7 +216,7 @@ describe("UX10-B menu model", () => {
     expect(AVAILABILITY_RULE_IDS.filter((id) => !ids.has(id))).toEqual([]);
   });
 
-  it("every shortcut-sheet entry that has a command shows on that command's menu item", () => {
+  it("every shortcut-sheet entry that has a command shows its one chord on that command's row", () => {
     const hint = (id: string): string => {
       const a = all.find((x) => x.id === id)!;
       const g = a.group;
@@ -232,25 +231,29 @@ describe("UX10-B menu model", () => {
     const pairs: [string, string][] = [
       ["⌘ O", "import"], ["⌘ S", "save-workspace-quick"], ["⌘ ⇧ S", "save-workspace"], ["⌘ N", "new-workbook"],
       ["⌘ J", "copy-figure"], ["F2", "rename-dataset"], ["⌘ ⇧ L", "theme"], ["⌘ Z", "history-undo"], ["⌘ ⇧ Z", "history-redo"], ["⌘ Y", "history-redo"], ["⌘ ,", "preferences"], ["⌘ [", "left"], ["⌘ B", "left"],
-      ["⌘ ]", "right"], ["⌘ R", "autoscale"], ["A", "autoscale"], ["⌥ ←", "view-back"], ["⌥ →", "view-forward"],
+      ["⌘ ]", "right"], ["⌘ ⌥ B", "right"], ["⌘ R", "autoscale"], ["A", "autoscale"], ["⌥ ←", "view-back"], ["⌥ →", "view-forward"],
       ["F", "curvefit"], ["Y", "hysteresis"], ["P", "peaks"], ["⌘ ⇧ N", "window-new"], ["⌘ ⇧ D", "window-duplicate"],
       ["⌘ ⇧ W", "window-close"], ["⌃ Tab", "window-focus-next"], ["⌃ ⇧ Tab", "window-focus-prev"],
     ];
     for (const [k, id] of pairs) sheet.set(k, id);
     const sheetKeys = new Set(SHORTCUT_GROUPS.flatMap((g) => g.items.map((i) => i.keys)));
+    const SECOND = new Set(["⌘ Y", "⌘ [", "⌘ ]", "⌘ R"]);
     const missing: string[] = [];
     for (const [k, id] of sheet) {
       if (!sheetKeys.has(k)) missing.push(`sheet lacks ${k}`);
       const want = fmt(k.replace(/\s+/g, ""));
-      if (!hint(id).includes(want)) missing.push(`${id} hint "${hint(id)}" lacks ${want}`);
+      // A second chord lives in the sheet only; a chord a browser keeps is not shown in a tab.
+      const expected = SECOND.has(k) ? undefined : BROWSER_RESERVED.has(id) ? "" : want;
+      const got = id === "theme" ? walk(menu("View", all)).find((r) => r.shortcutLabel === want)?.shortcutLabel ?? "" : hint(id);
+      if (expected !== undefined && got !== expected) missing.push(`${id} hint "${got}" is not ${expected}`);
     }
     expect(missing).toEqual([]);
   });
 
   it("browser-reserved window chords carry a desktop-only note", () => {
     const close = find("Window", all, "Close window");
-    expect(close?.shortcutLabel).toContain("desktop app");
-    expect(close?.title).toContain("Desktop app only");
+    expect(close?.shortcutLabel).toBeUndefined();
+    expect(close?.title).toContain("desktop app only");
   });
 
   it("every relabelled command is still found in the palette under its old name", () => {

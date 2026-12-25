@@ -19,6 +19,9 @@ body {
 /* The menu bar precedes the title bar in the DOM (tab order); keep them in reading order on screen. */
 .qzk-app > .qzk-titlebar { grid-row: 1; }
 .qzk-app > .qzk-menubar { grid-row: 2; }
+/* The window layout's Action bar: a fixed 36 px row, there before its chunk is (components/ActionBar). */
+.qzk-app:has(> .qzk-actionbar) { grid-template-rows: 38px 30px 36px 1fr 24px; }
+.qzk-actionbar { display: flex; min-width: 0; background: var(--surface-1); border-bottom: 1px solid var(--border-soft); }
 .qzk-main { --strip-w: 36px; position: relative; display: grid; grid-template-columns: var(--lw, 210px) 1fr var(--rw, 296px); min-height: 0; }
 /* A collapsed panel leaves a 36px icon strip (components/Shell/PanelStrips.tsx).
    The panel itself stays mounted but out of the grid flow: hidden (no focus, no
@@ -71,7 +74,8 @@ body {
 .qzk-menubar > [role="menubar"] { display: flex; align-items: center; gap: 2px; }
 .qzk-menu { padding: 3px 9px; border: 0; background: transparent; border-radius: var(--radius-sm); color: var(--text-dim); cursor: default; font: inherit; font-size: var(--font-size-sm); }
 .qzk-menu:hover, .qzk-menu.open { background: var(--surface-3); color: var(--text); }
-.qzk-menu:focus-visible, .qzk-search:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+[data-mnemonics] .qzk-mnemonic { text-decoration: underline; text-underline-offset: 2px; }
+.qzk-menu:focus-visible, .qzk-search:focus-visible { --focus-ring-offset: -2px; }
 .qzk-spacer { flex: 1; }
 .qzk-search { display: flex; align-items: center; gap: 7px; background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 7px; color: var(--text-faint); font: inherit; font-size: var(--font-size-sm); padding: 3px 9px; cursor: default; margin: 2px; white-space: nowrap; }
 .qzk-search:hover { border-color: var(--border); color: var(--text-dim); }
@@ -93,6 +97,11 @@ body {
 .qzk-menu-item { display: flex; justify-content: space-between; gap: 16px; align-items: center; width: 100%; min-width: 0; text-align: left; padding: 6px 9px; border: 0; background: transparent; border-radius: var(--radius-sm); white-space: nowrap; cursor: default; font-size: var(--font-size-sm); color: var(--text-dim); text-decoration: none; }
 .qzk-menu-item > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .qzk-menu-item-end { display: inline-flex; flex: none; align-items: center; gap: 8px; }
+.qzk-menu-item > .qzk-ctx-gutter:first-child { flex: none; width: 12px; margin-right: -10px; color: var(--accent); text-align: center; overflow: visible; }
+.qzk-ctx-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.qzk-ctx-label { overflow: hidden; text-overflow: ellipsis; }
+.qzk-ctx-reason { font-size: 11px; line-height: 1.3; white-space: normal; max-width: 300px; }
+.qzk-ctx-banner { padding: 4px 9px 6px; margin-bottom: 2px; border-bottom: 1px solid var(--border-soft); font-size: 11px; line-height: 1.3; color: var(--text-dim); max-width: 260px; }
 .qzk-menu-item:hover { background: var(--accent-soft); color: var(--accent-text); }
 /* UX menus N2/N14: disabled rows stay FOCUSABLE (`aria-disabled`, not the native `disabled`), so keyboard and screen-reader
    users reach the reason. A colour token replaces `opacity: 0.4`, which put dark-theme rows at ~2:1 over the glass. Contrast
@@ -112,6 +121,15 @@ body {
 .qzk-menu-sep { height: 1px; margin: 4px 6px; background: var(--border-soft); }
 .qzk-menu-label { padding: 3px 9px; font-size: var(--font-size-sm); text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--text-faint); }
 .qzk-menu-trunc { overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+
+/* Gestures on an axis strip (Stage/axisGestureDom.ts): the cursor says which third does what (set in JS, per
+   axis direction), a light tint shows the strip is live, and a drag keeps its cursor wherever the pointer goes. */
+.qzk-stage .u-axis[data-qz-axis] { border-radius: 3px; user-select: none; }
+.qzk-stage .u-axis[data-qz-axis]:hover { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.qzk-stage .u-axis[data-qz-axis]:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+:root[data-qz-axis-drag="grabbing"] * { cursor: grabbing !important; }
+:root[data-qz-axis-drag="ew-resize"] * { cursor: ew-resize !important; }
+:root[data-qz-axis-drag="ns-resize"] * { cursor: ns-resize !important; }
 
 /* Per-tool plot cursors (pointer/H/Z/D/M tool model). uPlot's .u-over is the
    interactive layer; set the cursor there (and on the stage) to reflect the
@@ -164,7 +182,7 @@ body {
 .qzk-prefs-side { display: flex; flex-direction: column; border-right: 1px solid var(--border-soft); background: var(--surface-0); }
 .qzk-prefs-side .qzk-prefs-nav { flex: 1; border-right: 0; }
 .qzk-prefs-search { margin: 8px 8px 0; padding: 4px 8px; min-width: 0; font: inherit; font-size: var(--font-size-sm); color: var(--text); background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); }
-.qzk-prefs-search:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.qzk-prefs-search:focus-visible { --focus-ring-offset: -1px; }
 .qzk-pref-row[hidden], .qzk-pref-note[hidden] { display: none; }
 .qzk-accent-swatches { display: flex; gap: 5px; }
 .qzk-swatch { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px 4px 6px; border-radius: var(--radius-pill); border: 1px solid var(--border-soft); background: var(--surface-2); color: var(--text-faint); font-size: 10px; cursor: default; text-transform: capitalize; }
@@ -173,7 +191,10 @@ body {
 .qzk-swatch.on { border-color: var(--sw); color: var(--text); box-shadow: 0 0 0 1px var(--sw); }
 
 /* Right-click context menu: a fixed-position variant of the menubar popup. */
-.qzk-ctx { position: fixed; top: auto; left: auto; min-width: 180px; }
+.qzk-ctx { position: fixed; top: auto; left: auto; min-width: 180px; font-family: inherit; }
+:root .qzk-menu-pop.qzk-ctx { background: var(--surface-1); backdrop-filter: none; }
+.qzk-ctx .qzk-menu-item.danger[aria-disabled="true"] { color: var(--menu-disabled); }
+.qzk-ctx .qzk-menu-item { font-family: inherit; }
 .qzk-ctx-sep { height: 1px; margin: 4px 6px; background: var(--glass-border); }
 /* A menu taller than the window (ContextMenuBoxes.tsx, UX menus M7): rows tighten to a readable 22 px floor and never
    shrink below it (flex: none); if that still overflows the root scrolls (`.scroll`) and flyouts portal out of it. */
@@ -189,7 +210,6 @@ body {
 .qzk-ctx-header { padding: 4px 9px 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: var(--text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
 /* Submenu affordance + toggle check glyph, pinned to the item's right edge. */
 .qzk-ctx-arrow { margin-left: auto; opacity: 0.7; }
-.qzk-ctx-check { margin-left: auto; color: var(--accent); }
 .qzk-ctx-hassub { justify-content: space-between; }
 .qzk-ctx-subwrap { position: relative; display: flex; }
 .qzk-ctx-subwrap > .qzk-menu-item { width: 100%; }
@@ -217,7 +237,7 @@ body {
 .qzk-library-focus strong { overflow: hidden; color: var(--text); text-overflow: ellipsis; white-space: nowrap; }
 .qzk-library-focus button { flex: none; border: 0; padding: 1px 3px; background: none; color: var(--accent); font: inherit; cursor: default; }
 .qzk-library-focus button:hover { text-decoration: underline; }
-.qzk-library-focus button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.qzk-library-focus button:focus-visible { --focus-ring-offset: 1px; }
 .qzk-library-explorer-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto 24px 24px 24px; align-items: center; gap: 4px; }
 .qzk-library-explorer-controls .qz-input, .qzk-library-explorer-controls .qz-select { min-width: 0; height: 24px; padding: 2px 5px; font-size: var(--type-nano); }
 .qzk-library-explorer-count { color: var(--text-faint); font-size: var(--type-nano); white-space: nowrap; }
@@ -235,7 +255,7 @@ body {
 .qzk-lib-view-option:last-child { border-right: 0; }
 .qzk-lib-view-option:hover:not(:disabled) { color: var(--text); background: var(--surface-3); }
 .qzk-lib-view-option[aria-pressed="true"] { color: var(--accent-text); background: var(--accent-soft); font-weight: var(--weight-semibold); }
-.qzk-lib-view-option:focus-visible { position: relative; outline: 2px solid var(--accent); outline-offset: -2px; }
+.qzk-lib-view-option:focus-visible { position: relative; --focus-ring-offset: -2px;  }
 .qzk-lib-view-option:disabled { color: var(--text-faint); opacity: 0.55; }
 
 /* PR E-a — the wide Tile workspace replaces Stage content without touching
@@ -260,7 +280,7 @@ body {
 .qzk-library-tile { position: relative; min-width: 0; overflow: hidden; border: 1px solid var(--border-soft); border-radius: var(--radius); background: var(--surface-1); box-shadow: var(--shadow-sm); cursor: default; }
 .qzk-library-tile:hover { border-color: var(--border); background: var(--surface-2); }
 .qzk-library-tile.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.qzk-library-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.qzk-library-tile:focus-visible { --focus-ring-offset: 2px; }
 .qzk-tile-placeholder { display: grid; place-items: center; align-content: center; gap: 8px; height: 126px; background: linear-gradient(145deg, var(--surface-2), var(--surface-1)); color: var(--text-faint); }
 .qzk-tile-placeholder > span { color: var(--accent); font-size: 32px; }
 .qzk-tile-placeholder small { font-size: var(--type-nano); }
@@ -335,7 +355,7 @@ body {
 .qzk-details-table tbody tr { cursor: default; }
 .qzk-details-table tbody tr:hover { background: var(--surface-2); }
 .qzk-details-table tbody tr.selected { background: var(--accent-soft); box-shadow: inset 2px 0 var(--accent); }
-.qzk-details-table tbody tr:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.qzk-details-table tbody tr:focus-visible { --focus-ring-offset: -2px; }
 .qzk-details-name { width: 65%; color: var(--text) !important; }
 .qzk-details-name > span { margin-right: 4px; }
 /* L1.4 review round: the grip and the empty slot a non-draggable kind gets
@@ -347,6 +367,7 @@ body {
 .qzk-details-name > .qzk-drag-handle,
 .qzk-details-name > .qzk-details-grip-space { display: inline-block; width: 12px; }
 .qzk-details-name small { display: block; overflow: hidden; margin-top: 2px; color: var(--text-faint); font-size: inherit; text-overflow: ellipsis; }
+.qzk-details-table tbody tr.selected .qzk-details-name small { color: var(--text-dim); } /* faint on the selected tint is 4.41:1 (dark) */
 .qzk-details-medium, .qzk-details-wide { display: none; }
 /* PR D2 search-results reveal action ("Show in Library") — link-styled like
    the Manual order control; always visible (the action is the point of the
@@ -380,7 +401,7 @@ body {
 /* GUI_INTERACTION #8: rows are keyboard-focusable (ContextMenu key/Shift+F10
    opens the row's menu) — give that a visible ring like every other control. */
 .qzk-ds:focus-visible,
-.qzk-folder-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.qzk-folder-head:focus-visible { --focus-ring-offset: -2px; }
 .qzk-ds.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 /* Multi-selection (ctrl/shift-click) — a tint distinct from the active ring, so a
    row can be both selected (marked for bulk delete) and active (plotted). */
@@ -511,11 +532,16 @@ body {
    base class's wrapping instead of requiring this modifier). */
 .qzk-msg { overflow: visible; text-overflow: clip; white-space: normal; }
 /* Per-dataset tag chips (Library): click a chip to filter, ✕ to remove, ＋ to add. */
-.qzk-ds-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.qzk-ds-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 4px; } /* 6px: wrapped chips' 24px targets do not overlap */
 .qzk-tag { display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 6px; border: none; border-radius: 9px; background: var(--accent-soft); color: var(--accent); font-size: var(--type-nano); }
-.qzk-tag-x { padding: 0; border: none; background: none; color: inherit; font-size: 12px; line-height: 1; opacity: 0.7; }
+.qzk-tag-x { position: relative; margin-left: 6px; padding: 0; border: none; background: none; color: inherit; font-size: 12px; line-height: 1; opacity: 0.7; }
 .qzk-tag-x:hover { opacity: 1; }
-.qzk-tag-add { background: transparent; color: var(--text-faint); border: 1px dashed var(--border); }
+/* The 24px hit area starts where the label ends (3px gap + 6px margin): it must never cover the label, whose click filters. */
+.qzk-tag-x::after { content: ""; position: absolute; inset: -6px -8px -6px -9px; }
+/* 24x24 hit areas (WCAG 2.5.8); the drawn chip stays 18px tall. */
+.qzk-tag-add { position: relative; justify-content: center; min-width: 24px; height: 24px; margin: -3px 0; background: transparent; color: var(--text-faint); }
+.qzk-tag-add::before { content: ""; position: absolute; inset: 3px 0; border: 1px dashed var(--border); border-radius: 9px; pointer-events: none; }
+.qzk-ds.selected .qzk-tag-add { color: var(--text-dim); } /* faint on the selected tint is under 4.5:1 */
 .qzk-tag-input { height: 18px; width: 76px; padding: 0 4px; font-size: var(--type-nano); }
 .qzk-origin-kind { display: inline-flex; flex: 0 0 auto; align-items: center; height: 16px; padding: 0 4px; border: 1px solid var(--border); border-radius: 3px; color: var(--text-faint); font-size: var(--type-nano); line-height: 1; white-space: nowrap; }
 /* Collapsible sidebar sections (Figures, Reports, Book families, …) — also
@@ -568,7 +594,9 @@ body {
 .qzk-fig-item.selected { background: color-mix(in srgb, var(--accent) 14%, var(--surface-2)); border-color: var(--accent); }
 .qzk-folder-head.selected { box-shadow: inset 0 0 0 1px var(--accent); }
 .qzk-folder-head.dropinto { box-shadow: inset 0 0 0 2px var(--accent); background: var(--surface-2); }
-.qzk-folder-rename { flex: 1; min-width: 0; }
+/* The box must not make the header taller: a press elsewhere blurs and commits it, and rows that move up under
+   the pointer cancel the drag that press was starting (density-chrome.spec.ts). The margins eat the row padding. */
+.qzk-folder-rename { flex: 1; min-width: 0; height: 22px; margin-block: -3px; padding-block: 0; }
 
 /* Drop-between reorder indicators (project-organization plan item 3b): a thin
    accent line at the row's top/bottom edge shows where a dragged dataset (any
@@ -589,7 +617,7 @@ body {
 .qzk-ds:hover .qzk-drag-handle,
 .qzk-folder-head:hover .qzk-drag-handle,
 .qzk-drag-handle:focus { opacity: 1; outline: none; }
-.qzk-drag-handle:focus { box-shadow: 0 0 0 1px var(--accent); }
+.qzk-drag-handle:focus { box-shadow: 0 0 0 2px var(--focus-ring); }
 .qzk-drag-handle:active { cursor: grabbing; }
 
 /* GUI_INTERACTION #3 sub-item 2b: the resting "this is a legal drop target"
@@ -663,13 +691,14 @@ body {
    with the drag handle above: hidden at rest, revealed on row hover/focus
    (same reveal rule), so right-click is never the ONLY way to discover a
    row's actions. Opens the identical menu the row's own right-click does. */
-.qzk-menu-btn { flex-shrink: 0; width: 16px; height: 16px; padding: 0; display: grid; place-items: center; border: none; border-radius: 2px; background: transparent; color: var(--text-faint); opacity: 0; cursor: default; font-size: 12px; line-height: 1; }
+/* A real 24x24 box (WCAG 2.5.8; axe cannot see the UX-021 ::after) on the UX-021 geometry: 3px left, 5px right of the drawn 16x16. */
+.qzk-menu-btn { flex-shrink: 0; width: 24px; height: 24px; margin: -4px -5px -4px -3px; padding: 4px 5px 4px 3px; background-clip: content-box; display: grid; place-items: center; border: none; border-radius: 2px; background-color: transparent; color: var(--text-faint); opacity: 0; cursor: default; font-size: 12px; line-height: 1; }
 .qzk-ds:hover .qzk-menu-btn,
 .qzk-folder-head:hover .qzk-menu-btn,
 .qzk-menu-btn:hover,
 .qzk-menu-btn:focus-visible { opacity: 1; }
-.qzk-menu-btn:hover { background: var(--surface-3); color: var(--text); }
-.qzk-menu-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.qzk-menu-btn:hover { background-color: var(--surface-3); color: var(--text); }
+.qzk-menu-btn:focus-visible { --focus-ring-offset: -4px; }
 
 /* UX-021: 24x24 CSS px click targets for the Library's small controls, as
    invisible ::after boxes, so nothing looks or lays out differently. The
@@ -687,7 +716,6 @@ body {
 .qzk-lib-view-option::after { right: -1px; }
 .qzk-lib-view-option:last-child::after { right: 0; }
 .qzk-tile-grip::after { left: -3px; }
-.qzk-menu-btn::after { left: -3px; right: -5px; }
 .qzk-group-caret[role="button"]::after { left: -1px; right: -13px; }
 .qzk-details-caret::after { right: -10px; }
 
@@ -897,14 +925,14 @@ body {
 .qzk-stagebar { display: flex; align-items: stretch; height: 30px; flex: none; background: var(--surface-1); border-bottom: 1px solid var(--border-soft); }
 .qzk-tabs { display: flex; align-items: center; gap: 2px; flex: 1 0 auto; padding: 0 var(--pad); }
 .qzk-tab { padding: 4px 12px; font: inherit; font-size: var(--font-size-sm); color: var(--text-faint); background: none; border: 0; border-bottom: 2px solid transparent; cursor: default; margin-bottom: -1px; white-space: nowrap; flex: none; }
-.qzk-tab:focus-visible, .qzk-prefs-tab:focus-visible, .qzk-help-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.qzk-tab:focus-visible, .qzk-prefs-tab:focus-visible, .qzk-help-tab:focus-visible { --focus-ring-offset: -2px; }
 .qzk-stage-panel { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 .qzk-tab:hover { color: var(--text-dim); }
 .qzk-tab.active { color: var(--text); border-bottom-color: var(--accent); }
 .qzk-window-workspace { display: flex; align-items: center; gap: 2px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 0 6px; border-left: 1px solid var(--border-soft); }
 .qzk-window-workspace button { display: inline-flex; align-items: center; gap: 4px; min-width: 24px; height: 23px; justify-content: center; border: 0; border-radius: var(--radius-sm); padding: 0 6px; background: transparent; color: var(--text-faint); font: inherit; font-size: var(--font-size-sm); cursor: default; }
 .qzk-window-workspace button:hover:not(:disabled) { background: var(--surface-3); color: var(--text); }
-.qzk-window-workspace button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.qzk-window-workspace button:focus-visible { --focus-ring-offset: -2px; }
 .qzk-window-workspace button:disabled { opacity: 0.35; }
 .qzk-window-workspace-sep { width: 1px; height: 16px; margin: 0 2px; background: var(--border-soft); }
 @media (max-width: 900px) { .qzk-window-workspace button span + span { display: none; } }
@@ -936,9 +964,11 @@ body {
 .qzk-tool-icon { display: block; flex-shrink: 0; }
 .qzk-tool-btn:hover { background: var(--surface-3); color: var(--text); }
 .qzk-tool-btn.active { background: var(--capture-soft); color: var(--capture); }
-.qzk-tool-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.qzk-tool-btn:disabled { color: var(--text-faint); opacity: 0.4; cursor: default; }
-.qzk-tool-btn:disabled:hover { background: transparent; color: var(--text-faint); }
+.qzk-tool-btn:focus-visible { --focus-ring-offset: -2px; }
+/* `aria-disabled` too: a tool button that says why stays focusable instead of taking the native attribute. */
+.qzk-tool-btn:is(:disabled, [aria-disabled="true"]) { color: var(--text-faint); opacity: 0.4; cursor: default; }
+.qzk-tool-btn:is(:disabled, [aria-disabled="true"]):hover { background: transparent; color: var(--text-faint); }
+.qzk-tool-btn[aria-disabled="true"]:focus-visible { opacity: 0.75; /* keeps the focus ring at 3:1 */ }
 /* The Map toolbar in a small window (windows mode, UX pass 4 M4): one button, the full dock opens over the map. */
 .qzk-float-tools.qzk-map-compact { top: 6px; left: 6px; right: auto; width: auto; margin-inline: 0; padding: 2px; gap: 0; }
 .qzk-map-menu-btn { padding: 0 8px; font-size: var(--type-label); }
@@ -1042,7 +1072,7 @@ body {
 /* "How this was plotted" (windows/FirstPlotSummary): a small title-bar button; its popover is portalled to the body, one row per decision, wrapping (never clipped), clear of the plot until opened. */
 .qzk-fp-btn { flex: none; width: 20px; height: 20px; padding: 0; display: grid; place-items: center; font: inherit; line-height: 1; color: var(--text-dim); /* neutral info, not the title bar's accent tint */ background: none; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: default; }
 .qzk-fp-btn:hover, .qzk-fp-btn[aria-expanded="true"] { color: var(--text); background: var(--surface-3); border-color: var(--border-soft); }
-.qzk-fp-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.qzk-fp-btn:focus-visible { --focus-ring-offset: 1px; }
 .qzk-fp-pop { position: fixed; /* z-index: Z.modalPopover, inline: above the floating tool windows */ width: min(26rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow-y: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 8px 10px; font-family: var(--font-ui); font-size: var(--font-size-sm); color: var(--text); }
 .qzk-fp-pop:focus { outline: none; }
 .qzk-fp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -1127,6 +1157,14 @@ body {
    bubbled from a child .it row — see PlotLegend's onBoxMouseDown). */
 .qzk-stage.tool-pointer .qzk-legend { cursor: move; user-select: none; }
 .qzk-stage.tool-pointer .qzk-legend .it { cursor: default; }
+/* A graph with no title offers one, just above the plot frame, while the pointer or the keyboard is on the graph
+   (Stage/AddTitle.tsx). DOM only, so no export or copied figure holds it. */
+.qzk-add-title { position: absolute; z-index: 4; left: calc(var(--qz-frame-left, 0px) + var(--qz-frame-width, 100%) / 2); top: calc(var(--qz-frame-top, 80px) - 22px); transform: translateX(-50%); height: 20px; padding: 0 10px; border: 1px dashed var(--border-strong); border-radius: 4px; background: var(--surface-1); color: var(--text-dim); font: inherit; font-size: 12px; line-height: 18px; white-space: nowrap; opacity: 0; }
+.qzk-stage:hover > .qzk-add-title, .qzk-add-title:focus-visible { opacity: 1; }
+.qzk-add-title:hover { color: var(--text); border-color: var(--accent); }
+.qzk-add-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Where a legend row dragged onto the plot would put the box (store/legendDragTargets). */
+.qzk-legend-drop-outline { position: fixed; z-index: 10000; pointer-events: none; border: 1.5px dashed var(--accent); border-radius: 6px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
 /* GUI_INTERACTION #3 sub-item 1: a legend entry is ALSO a channel-chip drag
    source (drag onto an axis band to re-plot it there — lib/dragaxis.ts) in
    every tool mode, not just pointer — `grab` beats the row's own
@@ -1208,7 +1246,7 @@ body {
 .qzk-legend .it:hover .qzk-legend-reorder,
 .qzk-legend .it:focus-within .qzk-legend-reorder { opacity: 1; }
 .qzk-legend-toggle { display: inline-flex; align-items: center; gap: 7px; min-width: 0; border-radius: var(--radius-sm); }
-.qzk-legend-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.qzk-legend-toggle:focus-visible { --focus-ring-offset: 1px; }
 /* R2: the floating legend's title heading (the per-panel spatial legend keeps its own). */
 .qzk-legend:not(.qzk-spatial-legend) .qzk-legend-title { color: var(--lg-color, var(--text)); } /* left-aligned, in the rows' own weight (bold only with the legend's bold font): the export's title is the same (`calc/figure_overrides.legend_kwargs`) */
 .qzk-legend .ln { width: 16px; height: 3px; border-radius: 2px; }
@@ -1245,6 +1283,11 @@ body {
 .qzk-axis-zone.y { top: 0; left: 0; bottom: 0; width: clamp(32px, 16%, 88px); }
 .qzk-axis-zone.y2 { top: 0; right: 0; bottom: 0; width: clamp(32px, 16%, 88px); }
 .qzk-axis-zone.y2.top { left: 0; bottom: auto; width: auto; height: clamp(32px, 22%, 88px); }
+/* The lit band says what a drop there does (a legend row dragged a little too far re-plots instead of moving the box). */
+.qzk-axis-zone.active::after { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--text); font-size: 12px; font-weight: 600; pointer-events: none; }
+.qzk-axis-zone.x.active::after, .qzk-axis-drop-zones:has(.top) .qzk-axis-zone.y.active::after { content: "Use as X"; }
+.qzk-axis-zone.y.active::after, .qzk-axis-drop-zones:has(.top) .qzk-axis-zone.x.active::after { content: "Plot on Y"; }
+.qzk-axis-zone.y2.active::after { content: "Plot on Y2"; }
 
 /* ── Graph Builder wells + preview (gap #51) ── */
 .qzk-zone-wells { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -1398,11 +1441,17 @@ body {
    slim footer row, not a toolbar. */
 .qzk-pending-cancel { display: inline-grid; place-items: center; width: 15px; height: 15px; flex: none; border: none; border-radius: 3px; background: transparent; color: var(--text-faint); font-size: 10px; line-height: 1; cursor: default; }
 .qzk-pending-cancel:hover { background: var(--surface-3); color: var(--danger, #d33); }
-/* F4.2c (a): the app-wide "Grey excluded rows" toggle — a slim footer chip. */
-.qzk-status-toggle { display: inline-flex; align-items: center; gap: 4px; flex: none; border: 1px solid var(--border-soft); border-radius: 3px; background: transparent; color: var(--text-faint); font: inherit; padding: 0 5px; cursor: default; }
-.qzk-status-toggle[aria-pressed="true"] { color: var(--text-dim); border-color: var(--border); }
-.qzk-status-toggle:hover { background: var(--surface-3); }
-.qzk-status-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* The last edit and its Undo give way before the message does; the cursor's numbers have a fixed place, so nothing moves as they change. */
+.qzk-status-last { display: inline-flex; align-items: center; gap: 5px; flex: 0 4 auto; min-width: 0; max-width: 26%; }
+.qzk-status-last > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.qzk-status-link { flex: none; height: 20px; border: none; border-radius: 3px; background: transparent; color: var(--accent-text); font: inherit; padding: 0 5px; cursor: default; }
+.qzk-status-link:hover { background: var(--surface-3); }
+.qzk-status-link:focus-visible { --focus-ring-offset: -1px; }
+.qzk-status-link.note { position: relative; display: inline-grid; place-items: center; width: 24px; padding: 0; color: var(--text-dim); }
+.qzk-status-link.note[data-unread]::after { content: ""; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--danger); }
+.qzk-status-cursor { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--text-dim); }
+.qzk-status-count { flex: none; }
+@media (max-width: 1000px) { .qzk-status-cursor .curve { display: none; } }
 
 /* fit results rows */
 .qzk-fit-row { display: flex; justify-content: space-between; font-family: var(--font-ui); font-variant-numeric: tabular-nums; font-size: var(--font-size-sm); padding: 2px 0; }
@@ -1427,17 +1476,13 @@ body {
 .qzk-win.qzk-win-docked { max-height: none; border-radius: 0; box-shadow: none; border-top: none; border-right: none; border-bottom: none; }
 .qzk-win-dock { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 3px; border: none; background: transparent; color: var(--text-faint); cursor: default; padding: 0; flex-shrink: 0; font-size: var(--font-size-sm); line-height: 1; }
 .qzk-win-dock:hover { background: var(--surface-3); color: var(--text); }
-.qzk-win-dock:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.qzk-win-dock:focus-visible { --focus-ring-offset: 1px; }
 /* A non-scrolling band between the title bar and the body (Curve Fit's model,
    Fit button, status and tabs stay in view while the body scrolls). */
 .qzk-win-head { flex: none; display: flex; flex-direction: column; gap: 6px; padding: var(--pad) var(--pad-lg) 0; border-bottom: 1px solid var(--border-soft); }
 /* Curve Fit's header (CurveFitHeader.tsx): the Fit button is the one primary
    action, so it is full height and weight beside a quiet Auto-guess. */
-.qz-cf-fitbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
-.qz-btn.qz-cf-fit { min-width: 76px; font-weight: var(--weight-semibold); color: var(--primary-fg); background: var(--primary-bg); }
-.qz-btn.qz-cf-fit:hover { color: var(--primary-fg); }
 /* UX10 P2-15: a ghost Auto-guess read as plain text beside Fit; give it a control edge. */
-.qz-cf-fitbar .qz-btn.qz-ghost { border: 1px solid var(--border-strong); }
 /* ... and the input-review action row's button wraps inside a narrow dock instead of clipping. */
 .qzk-analysis-input-review-actions > span { flex: 1 1 12em; min-width: 0; }
 .qzk-analysis-input-review-actions .qz-btn { max-width: 100%; white-space: normal; height: auto; min-height: var(--row-h); }
@@ -1456,8 +1501,8 @@ details > summary.qzk-field-lbl::before { content: "▸"; display: inline-block;
 details[open] > summary.qzk-field-lbl::before { content: "▾"; }
 .qzk-win-title { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-bottom: 1px solid var(--border-soft); font-size: var(--font-size-sm); font-weight: var(--weight-semibold); color: var(--text-dim); cursor: default; user-select: none; touch-action: none; }
 .qzk-win-title .grow { flex: 1; }
-.qzk-win-title:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.qzk-win-close { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 3px; border: none; background: transparent; color: var(--text-faint); cursor: default; padding: 0; flex-shrink: 0; font-size: 10px; line-height: 1; }
+.qzk-win-title:focus-visible { --focus-ring-offset: -2px; }
+.qzk-win-close { width: 24px; height: 24px; margin: -4px -6px -4px 0; display: grid; place-items: center; border-radius: var(--radius-sm); border: none; background: transparent; color: var(--text-faint); cursor: default; padding: 0; flex-shrink: 0; font-size: 13px; line-height: 1; }
 .qzk-win-close:hover { background: var(--surface-3); color: var(--danger); }
 .qzk-win-collapse { width: 16px; height: 16px; display: grid; place-items: center; border-radius: 3px; border: none; background: transparent; color: var(--text-faint); cursor: default; padding: 0; flex-shrink: 0; font-size: 10px; line-height: 1; }
 .qzk-win-collapse:hover { background: var(--surface-3); color: var(--text); }
@@ -1928,3 +1973,8 @@ html[data-qz-drag="fit-table"] .qzk-graph-drop-add::after { content: "+ Put the 
 .qzk-win-popped .qzk-wl-tool-float:has(.qzk-wsw) { flex: 1 1 0; height: auto; min-height: 0; }
 /* A plot window out in a window of its own: its body fills the frame, the plot is drawn to it. */
 .qzk-win-popped .qzk-wl-plot-out { flex: 1 1 0; min-height: 0; }
+
+/* The Library's Trash row: pinned to the bottom of the scrolling panel. */
+.qzk-lib-trash { display: flex; flex: none; align-items: center; gap: 6px; margin-top: auto; position: sticky; bottom: calc(-1 * var(--pad)); z-index: 3; min-height: 28px; padding: 4px 7px; border: 0; border-top: 1px solid var(--border-soft); background: var(--surface-1); color: var(--text-dim); font: inherit; font-size: var(--font-size-sm); text-align: left; cursor: default; }
+.qzk-lib-trash:hover, .qzk-lib-trash:focus-visible { background: var(--surface-2); color: var(--text); }
+.qzk-lib-trash-count { margin-left: auto; font-family: var(--font-mono); }

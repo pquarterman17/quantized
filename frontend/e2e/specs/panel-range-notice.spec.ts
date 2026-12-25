@@ -1,5 +1,5 @@
 // A fixed axis range that leaves not one point of a MULTI-PANEL view in sight gives blank panels that say nothing. The view
-// says so once ("Reset to autoscale" clears it in one undoable step); it stays silent while any panel still has a curve in view,
+// says so once ("Show all data" clears it in one undoable step); it stays silent while any panel still has a curve in view,
 // and a page grid whose panels hold ranges of their own says so without offering a reset. Every view of the layers spec.
 
 import { expect, test, type Page } from "@playwright/test";
@@ -45,10 +45,10 @@ for (const { view, fixture } of VIEWS) {
     if (view === "breakx") await a.call("setYLim", [1e6, 2e6]); // a break row keeps each segment's own x: a typed Y range is what can hide it
     else await a.call("setXLim", [1e6, 2e6]);
     await expect(notice).toHaveCount(1); // ONE for the whole view, not one per panel
-    await expect(notice).toContainText("No curve of this view is inside the fixed axis range");
+    await expect(notice).toContainText("Nothing to show in this view.");
     if (OUT) await page.screenshot({ path: `${OUT}/range-notice-${view}.png` });
     expect(await a.get(view === "breakx" ? "yLim" : "xLim"), "never changed by itself").toEqual([1e6, 2e6]);
-    await notice.getByRole("button", { name: "Reset to autoscale" }).click();
+    await notice.getByRole("button", { name: "Show all data" }).click();
     await expect(notice).toHaveCount(0);
     expect(await a.get(view === "breakx" ? "yLim" : "xLim")).toBeNull();
     await a.call("backView"); // undoable
@@ -63,8 +63,10 @@ test("a stack stays silent while ONE panel's curve is still in view (a half-open
   await open(page, "three-channel.csv");
   await showView(page, "stack");
   const notice = page.locator("[data-range-hidden-notice]");
+  // show the notice first: the (lazy) stack view is then known to be up, and its going away proves the next range was processed
+  await app(page).call("setXLim", [1e6, 2e6]);
+  await expect(notice).toHaveCount(1);
   await app(page).call("setXLim", [3, 1e6]); // part of the data is in view in every panel
-  await page.waitForTimeout(800);
   await expect(notice).toHaveCount(0);
 });
 
@@ -81,7 +83,7 @@ test("a page grid whose panels hold ranges of their own says so (no reset: the r
     s.setState({ composition: { ...c, panels: c.panels.map((p) => ({ ...p, xLim: [1e6, 2e6] })) } });
   });
   await expect(notice).toHaveCount(1);
-  await expect(notice).toContainText("No panel of this page has a curve inside its own fixed axis range");
+  await expect(notice).toContainText("Each panel of this page has its own fixed axis range");
   await expect(notice.getByRole("button")).toHaveCount(0);
   if (OUT) await page.screenshot({ path: `${OUT}/range-notice-grid.png` });
 });

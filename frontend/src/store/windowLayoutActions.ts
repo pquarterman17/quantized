@@ -11,10 +11,12 @@
 //   floating window's is cascaded (the "cascade for a window that never
 //   floated" rule), so Float all never stacks frames invisibly.
 
+import { NEEDS_DATASET } from "../lib/menuReasons";
+import { hasStageContent } from "../lib/stageContent";
 import { weightPageShares } from "../lib/windowLayout/pageTile";
 import { markNotRemembered } from "../lib/windowLayout/template";
 import { pinData, unpinData } from "../lib/windowLayout/dataSource";
-import { close, dock, dockAll, float, floatAll, focusWindow, plotBesideData, reopen, stackOf, tileAll, toggleDock } from "../lib/windowLayout/ops";
+import { close, dock, dockAll, float, floatAll, focusWindow, isBehindTab, plotBesideData, reopen, stackOf, tileAll, toggleDock } from "../lib/windowLayout/ops";
 import { clearPin, setPin } from "../lib/windowLayout/pins";
 import { ANALYSIS_MIN_SHARE, ANALYSIS_SHARE, DATA_SHARE, giveShare, withToolShare } from "../lib/windowLayout/shares";
 import { kindOf } from "../lib/windowLayout/refs";
@@ -26,6 +28,8 @@ import { DEFAULT_EDGE, slotBox, slotHidden } from "../lib/windowLayout/visibilit
 import { setStyleWindowToggle } from "./inspectorToggle";
 import { fitOpened } from "./windowLayoutFit";
 import { isToolMounted, layoutTool } from "./layoutTools";
+import { noteBarFocus } from "./actionBar";
+import { restoreFor } from "./layoutMaximize";
 import { useApp } from "./useApp";
 import { isSingleWindow, popOutOf } from "./popouts";
 
@@ -219,6 +223,9 @@ function slotIsHidden(l: WindowLayoutV1, slot: Slot): boolean {
   return slotHidden(slotBox(slot, px, desk), [...plots, ...frames]);
 }
 
+/** A press that focuses or raises itself (a floating plot frame): the Action bar still has to hear it. */
+export const noteBarPress = (ref: WindowRef) => noteBarFocus(ref, useApp.getState());
+
 /** A pointer or keyboard landing in a window: a plot window takes the app's
  *  focus (only `kind: "plot"` can, as in classic), a floating one comes forward. */
 export function focusRef(ref: WindowRef): void {
@@ -232,6 +239,8 @@ export function focusRef(ref: WindowRef): void {
     else s.raiseWindow(win.id);
   }
   applyLayout((l) => focusWindow(l, ref));
+  noteBarFocus(ref, useApp.getState());
+  restoreFor(ref);
 }
 
 /** The focused plot window's ref, when the layout holds it. */
@@ -248,15 +257,51 @@ export function currentFocusedPlot(): WindowRef | null {
 
 /** "Dock all" (D4): every floating window docks (the inverse of Float all): focused plot first, then the other plots, centre, Data, Style, Analysis and Curve Fit (OG15) right, other tools bottom; the
  *  centre goes back to a row (the way out of a Tile all grid). */
-export const dockAllWindows = () =>
-  applyLayout((l) => {
-    const minimized = new Set(useApp.getState().plotWindows.filter((w) => w.winState === "minimized").map((w) => `plot:${w.id}` as const));
-    const docked = dockAll(l, focusedPlotRef(l), minimized);
-    const next = stackOf(docked, "right").reduce(withToolShare, docked); // OG15: Curve Fit's larger share
-    return next.centre === "row" ? next : { ...next, centre: "row" };
+export const dockAllWindows = () => applyLayout(dockedAll);
+
+/** The layout "Dock all" would leave (also its menu gate: canArrange). */
+function dockedAll(l: WindowLayoutV1): WindowLayoutV1 {
+  const minimized = new Set(useApp.getState().plotWindows.filter((w) => w.winState === "minimized").map((w) => `plot:${w.id}` as const));
+  const docked = dockAll(l, focusedPlotRef(l), minimized);
+  const next = stackOf(docked, "right").reduce(withToolShare, docked); // OG15: Curve Fit's larger share
+  return next.centre === "row" ? next : { ...next, centre: "row" };
+}
+
+/** Would `b` draw differently from `a`? Dock all rebuilds placements even when every window is already in place. */
+function moves(a: WindowLayoutV1, b: WindowLayoutV1): boolean {
+  if (a.centre !== b.centre || a.z.join() !== b.z.join()) return true;
+  return (Object.keys(b.placements) as WindowRef[]).some((r) => {
+    const p = a.placements[r];
+    const q = b.placements[r]!;
+    return !p || p.open !== q.open || p.slot !== q.slot || p.order !== q.order || Math.abs(p.share - q.share) > 1e-6;
   });
-/** "Float all" (D4). */
-export const floatAllWindows = () => applyLayout(floatAll);
+}
+
+/** "Float all" (D4). Windows that would land on top of one another cascade by 24 px. */
+export function floatAllWindows(): void {
+  const before = useApp.getState().windowLayout;
+  if (!before) return;
+  applyLayout(floatAll);
+  const refs = (["left", "centre", "right", "bottom"] as const).flatMap((s) => stackOf(before, s)).filter((r) => plotIdOf(r) === null);
+  const taken: { x: number; y: number }[] = [];
+  const top = Math.round(document.querySelector(".qzk-wl-desk")?.getBoundingClientRect().top ?? 90) + CASCADE_STEP; // own-document: main-only (the desk is only in the main window)
+  // Style, Data and Analysis have a default place each; tools share one, so they cascade.
+  let step = 0;
+  for (const ref of refs) {
+    const key = floatKeyOf(ref);
+    const saved = useApp.getState().toolWindowLayout[key];
+    const clash = saved && taken.some((t) => Math.abs(t.x - saved.x) < CASCADE_STEP && Math.abs(t.y - saved.y) < CASCADE_STEP);
+    if (saved && !clash) taken.push(saved);
+    if (saved ? !clash : toolIdOf(ref) === null) continue;
+    const width = saved?.width ?? 360;
+    step++;
+    const rect = { width, height: saved?.height ?? null, collapsed: false, x: Math.max(0, window.innerWidth - width - (step + 1) * CASCADE_STEP), y: top + (step - 1) * CASCADE_STEP }; // own-document: main-only (the desk is only in the main window)
+    taken.push(rect);
+    useApp.getState().setToolWindowLayout(key, rect);
+  }
+}
+
+const CASCADE_STEP = 24;
 
 /** "Tile all" (D4): every content window on screen (plots, Data, tools) shares
  *  the centre as a grid, in reading order. Style is the Inspector, a panel for
@@ -292,6 +337,29 @@ export function canPlotBesideData(): boolean {
   return l !== null && focusedPlotRef(l) !== null;
 }
 
+/** Why Dock all / Float all / Tile all can do nothing right now (null: it can). */
+export function arrangeBlocker(how: "dock" | "float" | "tile"): string | null {
+  // An empty project draws docked windows only (LayoutHost): floating or tiling them would just hide them.
+  // Docking still acts there (it brings an undrawn floating tool window into view), so it is not gated on data.
+  if (how !== "dock" && !hasStageContent(useApp.getState())) return NEEDS_DATASET;
+  if (canArrange(how)) return null;
+  return how === "dock" ? "Every window is already docked in its place" : how === "float" ? "No window is docked" : "Open 2 or more windows to tile them";
+}
+
+/** Would Dock all / Float all / Tile all change anything on screen? */
+function canArrange(how: "dock" | "float" | "tile"): boolean {
+  const l = useApp.getState().windowLayout;
+  if (!l) return false;
+  // Not only floating windows: Dock all is also the way out of a Tile all grid and re-gathers docked ones.
+  if (how === "dock") return moves(l, dockedAll(l));
+  const floating = l.z.filter((r) => isShown(l, r));
+  const docked = (["left", "centre", "right", "bottom"] as const).flatMap((s) => stackOf(l, s)).filter((r) => isShown(l, r));
+  if (how === "float") return docked.length > 0;
+  const tiled = [...docked, ...floating].filter((r) => r !== "style");
+  // One floating window still moves: tiling puts it in the center.
+  return tiled.length > 1 || tiled.some((r) => floating.includes(r));
+}
+
 /** "Plot | Data side by side" (D4): the focused plot, then Data, at the head
  *  of the centre in a row; every other window stays where it is. A minimized
  *  focused plot is restored first. No focused plot: nothing changes. */
@@ -306,7 +374,9 @@ export function plotBesideDataWindows(): void {
 
 /** Open a singleton window where it was, or close it when open (the toolbar pills, Window menu, ⌘K). */
 export function toggleWindow(ref: "data" | "analysis" | "style"): void {
-  if (useApp.getState().windowLayout?.placements[ref]?.open === true) closeRef(ref);
+  const l = useApp.getState().windowLayout;
+  // Behind another tab, the toggle brings it forward rather than closing what cannot be seen.
+  if (l?.placements[ref]?.open === true && !isBehindTab(l, ref)) closeRef(ref);
   else reopenRef(ref);
 }
 
@@ -314,6 +384,6 @@ export function toggleWindow(ref: "data" | "analysis" | "style"): void {
  *  window while the host is mounted; returns the uninstall for the effect. */
 export function installStyleToggle(): () => void {
   const open = () => useApp.getState().windowLayout?.placements.style?.open === true;
-  setStyleWindowToggle([open, () => (open() ? closeRef("style") : reopenRef("style"))]);
+  setStyleWindowToggle([open, () => toggleWindow("style")]);
   return () => setStyleWindowToggle(null);
 }

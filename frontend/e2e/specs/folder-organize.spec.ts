@@ -93,19 +93,13 @@ test.describe("Library folder organization @core", () => {
     // `title`-attribute lookup, not accessible-name computation) is the
     // right locator rather than `getByRole('button', {name})`.
     const newFolderBtn = page.getByTitle("New folder", { exact: true });
-    await newFolderBtn.click();
-    await newFolderBtn.click();
+    // A new folder opens in rename mode: type its name and commit.
+    for (const name of ["Alpha", "Beta"]) {
+      await newFolderBtn.click();
+      await page.locator(".qzk-folder-rename").fill(name);
+      await page.keyboard.press("Enter");
+    }
     await expect(page.locator(FOLDER_HEAD)).toHaveCount(2);
-
-    // Rename them via double-click -> inline edit (deterministic names to
-    // assert on, instead of relying on "New Folder"/"New Folder (2)" wording).
-    const heads = page.locator(FOLDER_HEAD);
-    await heads.nth(0).getByTitle(/double-click to rename/).dblclick();
-    await page.locator(".qzk-folder-rename").fill("Alpha");
-    await page.keyboard.press("Enter");
-    await heads.nth(1).getByTitle(/double-click to rename/).dblclick();
-    await page.locator(".qzk-folder-rename").fill("Beta");
-    await page.keyboard.press("Enter");
 
     let folders = await readFolders(page);
     const alpha = folders.find((f) => f.name === "Alpha")!;
@@ -133,8 +127,6 @@ test.describe("Library folder organization @core", () => {
     // ── Nest: create a third folder "Gamma", drag it into Alpha's MIDDLE
     //    band ("into" zone) so it becomes Alpha's child ────────────────────
     await newFolderBtn.click();
-    const gammaHead = page.locator(FOLDER_HEAD, { hasText: "New Folder" }).first();
-    await gammaHead.getByTitle(/double-click to rename/).dblclick();
     await page.locator(".qzk-folder-rename").fill("Gamma");
     await page.keyboard.press("Enter");
 

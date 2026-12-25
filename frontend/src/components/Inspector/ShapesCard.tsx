@@ -86,11 +86,11 @@ export default function ShapesCard() {
                 {sh.anchor === "page" ? " (page)" : ""}
               </span>
               <IconButton
-                aria-label={`Remove shape ${i + 1}`}
-                title="Remove"
+                label={`Remove shape ${i + 1}`}
+                description="Remove"
                 onClick={(e) => {
                   e.stopPropagation();
-                  removeRowSafely(containerRef.current, () => removeShape(sh.id));
+                  removeRowSafely(containerRef.current, () => removeShape(sh.id, true));
                 }}
                 onKeyDown={absorbStrayDeleteOnContainer}
               >
@@ -126,7 +126,7 @@ export default function ShapesCard() {
               "Clear all",
               true,
             ).then((confirmed) => {
-              if (confirmed) clearShapes();
+              if (confirmed) clearShapes(true);
             });
           }}
           style={{ marginTop: 6 }}

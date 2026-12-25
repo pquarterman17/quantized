@@ -9,8 +9,8 @@
 //   tool whose result is not a provisional preview (a recorded fit).
 // - WorkbenchMessage: one place for "why it cannot run" (a refusal, from the
 //   tool's validation) and "the run failed" (an error, from the backend).
-// - WorkbenchActions: Cancel + extra buttons + the commit button, which is
-//   disabled WITH its reason (title) rather than silently.
+// - WorkbenchActions: the tool footer (overlays/ToolFooter) with the commit as
+//   its primary: disabled WITH its reason, Cancel only while it runs.
 // - WorkbenchProgress: determinate progress (done / total, or a fraction the
 //   backend reports) with an optional Stop; indeterminate only when the
 //   backend reports no fraction.
@@ -18,6 +18,7 @@
 import type { ReactNode } from "react";
 
 import { formatBytes } from "../../../lib/formatBytes";
+import ToolFooter from "../../overlays/ToolFooter";
 import { Button } from "../../primitives";
 
 export const PROVISIONAL_LABEL = "Preview (not saved)";
@@ -63,26 +64,24 @@ export function WorkbenchMessage({ refusal, error }: { refusal?: string | null; 
 }
 
 export function WorkbenchActions({
-  onCancel, cancelLabel = "Cancel", commitLabel, busyLabel, busy, disabledReason, onCommit, children,
+  onCancel, commitLabel, busyLabel, busy, disabledReason, shownReason, onCommit, children,
 }: {
+  /** Aborts a pending commit (a non-modal tool has no idle Cancel; it closes from its title bar). */
   onCancel?: () => void;
-  cancelLabel?: string;
   commitLabel: string;
   busyLabel: string;
   busy: boolean;
   /** Why the commit is unavailable; null/"" when it is enabled. */
   disabledReason: string | null | undefined;
+  /** The refusal / error the tool already shows above (not repeated in the footer). */
+  shownReason?: string | null;
   onCommit: () => void;
   children?: ReactNode;
 }) {
   return (
-    <div className="qz-dialog-actions">
-      {onCancel && <Button onClick={onCancel}>{cancelLabel}</Button>}
+    <ToolFooter primary={{ label: commitLabel, busyLabel, busy, disabledReason, shownReason, run: onCommit, cancel: onCancel }}>
       {children}
-      <Button variant="primary" disabled={Boolean(disabledReason) || busy} title={disabledReason || undefined} onClick={onCommit}>
-        {busy ? busyLabel : commitLabel}
-      </Button>
-    </div>
+    </ToolFooter>
   );
 }
 

@@ -11,6 +11,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { chooseFiles } from "../utils/fileChooser";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, restoreLastSession, waitForDatasetCount } from "../utils/harness";
+import { pickModel } from "../utils/pickModel";
 import { runPaletteCommand } from "../utils/palette";
 
 test.beforeEach(async ({ page }) => {
@@ -74,6 +75,10 @@ const autosaveHas = (page: Page, mode: "auto" | "user"): Promise<boolean> =>
     mode,
   );
 
+/** The room is given before the plot has refitted into it: wait until the table and the plot's frame stand as they should. */
+const tableOffFrame = (page: Page): Promise<void> =>
+  expect.poll(async () => { const l = await look(page); return l.table !== null && l.table.left > l.frameRight; }, { timeout: 15_000 }).toBe(true);
+
 async function saveDwk(page: Page): Promise<string> {
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   const [saved] = await Promise.all([page.waitForEvent("download"), page.getByText("Save workspace as…", { exact: true }).click()]);
@@ -81,6 +86,7 @@ async function saveDwk(page: Page): Promise<string> {
 }
 
 test("a results table beside the plot survives autosave, a saved .dwk and a drag onto the plot", async ({ page, browser }) => {
+  test.setTimeout(90_000); // three app loads and two saves: ~28 s on a loaded box, too near the 30 s default
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dense-scatter.csv"));
   await waitForDatasetCount(page, 1);
@@ -88,7 +94,7 @@ test("a results table beside the plot survives autosave, a saved .dwk and a drag
   // ── A Curve fit on dense data, then its results table ──
   await runPaletteCommand(page, "Curve fit…");
   const panel = page.locator(".qzk-win").filter({ has: page.getByText("Curve fit", { exact: true }) });
-  await panel.getByRole("combobox", { name: "Model", exact: true }).selectOption({ value: "Linear" });
+  await pickModel(panel, "Linear");
   await panel.getByRole("button", { name: "Fit", exact: true }).click();
   await expect(panel.getByRole("cell", { name: "reduced χ²", exact: true })).toBeVisible({ timeout: 15_000 });
   await panel.getByText("Results table on graph", { exact: true }).click();
@@ -96,6 +102,7 @@ test("a results table beside the plot survives autosave, a saved .dwk and a drag
 
   // ── Beside the plot: the plot gave up the room and the table stands right of its frame ──
   await expect.poll(async () => (await look(page)).room).not.toBe("");
+  await tableOffFrame(page);
   const before = await look(page);
   expect(before.layer?.auto).toBe(true);
   expect(before.table!.left).toBeGreaterThan(before.frameRight);
@@ -107,6 +114,7 @@ test("a results table beside the plot survives autosave, a saved .dwk and a drag
   await restoreLastSession(page);
   await waitForDatasetCount(page, 1);
   await expect.poll(async () => (await look(page)).room, { timeout: 15_000 }).toBe(before.room);
+  await tableOffFrame(page);
   const restored = await look(page);
   expect(restored.table!.left).toBeGreaterThan(restored.frameRight);
 
@@ -134,6 +142,8 @@ test("a results table beside the plot survives autosave, a saved .dwk and a drag
   await page.mouse.move(frame.x + frame.width * 0.3, frame.y + frame.height * 0.4, { steps: 8 });
   await page.mouse.up();
   await expect.poll(async () => (await look(page)).room).toBe("");
+  // ...and wait for the frame to have taken that width back
+  await expect.poll(async () => { const l = await look(page); return l.table !== null && l.table.right <= l.frameRight + 1; }).toBe(true);
   const dragged = await look(page);
   expect(dragged.layer?.auto).toBeUndefined();
   const at = dragged.layer!.at;

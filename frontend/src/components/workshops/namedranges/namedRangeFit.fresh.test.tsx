@@ -1,6 +1,7 @@
 // A fit run from "Input from named range" is fresh when it lands (acceptance pass 11 W2, #1195): not "Inputs
 // changed - refit", not "Out of date". A real change to the range afterwards still marks it, and a refit clears it.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { modelsListed } from "../../../test/pickModel";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { fitModel } from "../../../lib/api";
@@ -59,7 +60,9 @@ const ds: Dataset = {
 };
 
 const stale = () => [...screen.queryAllByText(/Inputs changed|Out of date/)];
-const fit = async () => act(async () => void fireEvent.click(screen.getByRole("button", { name: "Fit" })));
+// The panel's own button, not the Action bar's Fit menu.
+const panelFit = () => screen.getAllByRole("button", { name: /^(Fit|Refit)$/ }).find((b) => !b.closest("[role='toolbar']"))!;
+const fit = async () => act(async () => void fireEvent.click(panelFit()));
 
 describe("a fit run from a named range", () => {
   beforeEach(() => {
@@ -89,7 +92,7 @@ describe("a fit run from a named range", () => {
     const { rerender } = render(<LayoutHost />);
     await screen.findByTestId("plot-stage");
     rerender(<><LayoutHost /><CurveFitPanel /></>);
-    await screen.findAllByRole("option", { name: "Linear" });
+    await modelsListed("Linear");
     fireEvent.change(screen.getAllByRole("combobox", { name: "Input from named range" })[0], { target: { value: "nr1:w" } });
     await fit();
     expect(vi.mocked(fitModel).mock.calls.at(-1)![0].x).toEqual([5, 6, 7, 8, 9, 10, 11, 12]);

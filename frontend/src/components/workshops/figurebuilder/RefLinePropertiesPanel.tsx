@@ -111,8 +111,8 @@ export default function RefLinePropertiesPanel({
               onValue={(value) => (value === undefined ? undefined : onValue(row.id, value))}
             />
             <IconButton
-              title="Remove"
-              aria-label={`Remove ${row.label}`}
+              description="Remove"
+              label={`Remove ${row.label}`}
               onClick={() => removeRowSafely(containerRef.current, () => onRemove(row.id))}
             >
               ✕

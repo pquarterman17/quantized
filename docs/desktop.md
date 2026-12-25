@@ -1,9 +1,7 @@
 # Desktop: the installed app and `qz --desktop`
 
-## The installed app
-
-The installer's app (Tauri) has the same native file features as
-`qz --desktop`:
+Both desktop shells, the installed app (Tauri) and `qz --desktop` (a pywebview
+window), give the page the same native file features:
 
 - native Open, Save and folder dialogs;
 - real source paths, so **Re-import** needs no second pick;
@@ -12,9 +10,11 @@ The installer's app (Tauri) has the same native file features as
   the file once, because consent to read a path lasts one launch);
 - relink with **Browse**, project locks between instances, and **Pack project**.
 
-It works through the same Python bridge as `qz --desktop`; the page reaches it
-over HTTP and the shell only shows the dialog
-([api_auth.md](api_auth.md#4-desktop-bridge-over-http)).
+There is one code path: the page calls the local Python server over HTTP
+([api_auth.md](api_auth.md#4-desktop-bridge-over-http)), and the shell only
+shows the dialog and holds back a close.
+
+## The installed app
 
 What it still lacks:
 
@@ -41,7 +41,8 @@ offer the unsaved work. The project file is not touched.
 Preferences ▸ General ▸ "Warn before closing with unsaved changes" turns the
 question off. It never appears for DiraCulator, for popped-out windows, on the
 loading screen, or with no dataset in an unnamed workspace (project notes typed
-there are not kept). `qz --desktop` has no such question.
+there are not kept). `qz --desktop` asks the same question when its window is
+closed (no tray and no updater there).
 
 If the page does not answer within about three seconds, the app asks
 **Quantized is not responding. Close anyway?** instead, so a stuck page cannot
@@ -56,16 +57,28 @@ is **Quit** from the Dock.
 ### Turning the native features off
 
 Set the environment variable `QZ_NATIVE_BRIDGE=0` and start the app again (on
-Windows: `setx QZ_NATIVE_BRIDGE 0`, then quit and reopen it). The app then
-behaves like a browser tab: files are picked with the browser's picker and
-saves are downloads. Unset the variable to turn them back on.
+Windows: `setx QZ_NATIVE_BRIDGE 0`, then quit and reopen it). Either shell then
+behaves like a browser tab: files are picked with the browser's picker, saves
+are downloads and there is no close question. Unset the variable to turn them
+back on.
 
 ## Desktop window (`qz --desktop`)
 
 `uv run qz --desktop` (or `pip install quantized-lab[desktop]` then
 `qz --desktop`) opens the app in a native pywebview window instead of a
-browser tab. Everything works the same as in a browser tab, plus native file
-dialogs and real source paths for re-import.
+browser tab.
+
+Two cases open a window without the native features, behaving like a browser
+tab:
+
+- a Quantized server with the same token already holds the port: the window
+  reuses it, and `qz` prints a note;
+- `--host` reaches beyond this machine (`--allow-remote`).
+
+Downloads (exports, and Save in a window without the native features) are
+allowed in this window; on Linux they open a Save dialog.
+
+On Linux the pywebview window needs a UTF-8 locale other than `C`.
 
 ## Vector "Copy figure" into Word and PowerPoint (Windows, opt-in)
 
@@ -98,14 +111,11 @@ The setting is read when the window opens. Without it (or on macOS/Linux) the
 desktop window uses the browser clipboard path described above.
 
 **Only the pywebview window (`qz --desktop`) has this path, not the installed
-Windows app.** The native clipboard is a method on pywebview's Python bridge
-(`desktop_bridge_clipboard.py`), which the page reaches as `window.pywebview`.
-The Tauri installer (`Quantized_x64-setup.exe`) runs the same page in a Tauri
-window over a PyInstaller sidecar: there is no pywebview bridge in that
-window, and the sidecar is built with `uv sync --group bundle` and no
-`desktop` extra (`.github/workflows/release.yml`), so pywin32 is not in it
-either. In the installed app, Copy figure uses the browser clipboard path,
-whatever `QZ_WIN_CLIPBOARD` says.
+Windows app.** The two clipboard routes exist only for that shell on Windows
+with the flag set. The installed app's sidecar is built with
+`uv sync --group bundle` and no `desktop` extra
+(`.github/workflows/release.yml`), so pywin32 is not in it either. There, Copy
+figure uses the browser clipboard path, whatever `QZ_WIN_CLIPBOARD` says.
 
 ### Smoke test (owner, once, before making it default-on)
 

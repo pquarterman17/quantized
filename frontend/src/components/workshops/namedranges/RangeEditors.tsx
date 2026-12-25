@@ -8,6 +8,7 @@ import type { NamedRange } from "../../../lib/namedRanges";
 import type { Dataset } from "../../../lib/types";
 import { renameNamedRange, retargetNamedRange } from "../../../store/namedRanges";
 import { columnSpecText, parseColumnSpec, parseRowSpec } from "./rangeSpec";
+import { Button } from "../../primitives/ButtonSelect";
 
 interface EditorProps {
   range: NamedRange;
@@ -23,7 +24,7 @@ export function RenameEditor({ range, onDone }: EditorProps) {
     else setError(result.reason);
   };
   return (
-    <div className="qzk-nr-editor">
+    <div className="qzk-nr-editor" data-enter="own">
       <input
         className="qz-input"
         aria-label={`New name for ${range.name}`}
@@ -38,8 +39,8 @@ export function RenameEditor({ range, onDone }: EditorProps) {
           else if (e.key === "Escape") onDone();
         }}
       />
-      <button className="qz-btn" onClick={apply}>Rename</button>
-      <button className="qz-btn" onClick={onDone}>Cancel</button>
+      <Button onClick={apply}>Rename</Button>
+      <Button onClick={onDone}>Cancel</Button>
       {error && <span className="qzk-ds-meta qzk-nr-warn" role="alert">{error}</span>}
     </div>
   );
@@ -74,7 +75,7 @@ export function RetargetEditor({ range, sheets, onDone }: RetargetProps) {
     setError(null);
   };
   return (
-    <div className="qzk-nr-editor">
+    <div className="qzk-nr-editor" data-enter="own">
       {sheets.length > 1 && (
         <select className="qz-select" aria-label="Worksheet" value={sheetId} onChange={edited(setSheetId)}>
           {sheets.map((d) => (
@@ -85,8 +86,8 @@ export function RetargetEditor({ range, sheets, onDone }: RetargetProps) {
       <label>Columns <input className="qz-input" aria-label="Columns" style={{ width: 90 }} value={cols} placeholder="B:C" title="Column letters such as B:C or A, C (a lone x is the x column)" onChange={edited(setCols)} /></label>
       <label>Rows <input className="qz-input" aria-label="First row" style={{ width: 64 }} inputMode="numeric" value={from} placeholder="first" onChange={edited(setFrom)} /></label>
       <label>to <input className="qz-input" aria-label="Last row" style={{ width: 64 }} inputMode="numeric" value={to} placeholder="last" onChange={edited(setTo)} /></label>
-      <button className="qz-btn" onClick={apply}>Retarget</button>
-      <button className="qz-btn" onClick={onDone}>Cancel</button>
+      <Button onClick={apply}>Retarget</Button>
+      <Button onClick={onDone}>Cancel</Button>
       <span className="qzk-ds-meta">Both rows blank = every row (1-based).</span>
       {error && <span className="qzk-ds-meta qzk-nr-warn" role="alert">{error}</span>}
     </div>

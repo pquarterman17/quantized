@@ -88,7 +88,7 @@ function ConstraintRow({
             }
           }}
         />
-        <IconButton aria-label={`Delete ${name}`} title="Delete constraint" onClick={onRemove}>
+        <IconButton label={`Delete ${name}`} description="Delete constraint" onClick={onRemove}>
           ✕
         </IconButton>
       </div>

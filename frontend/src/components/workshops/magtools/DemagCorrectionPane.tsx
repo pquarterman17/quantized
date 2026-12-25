@@ -31,7 +31,7 @@ export default function DemagCorrectionPane() {
         <Button
           variant="primary"
           size="sm"
-          disabled={d.busy || d.problem !== null}
+          disabled={d.busy || d.problem !== null} disabledReason={d.problem ?? (d.busy && "Still working; wait for it to finish.")}
           onClick={() => void d.apply()}
         >
           {d.busy ? "Correcting…" : "Create internal-field dataset →"}
