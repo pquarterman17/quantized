@@ -6,6 +6,15 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Changed
+
+- The legend menu's "Static (Origin) legend" is now called "Leave out hidden curves"; it works as before. Shapes are called "rectangle" instead of "rect" in menus, the Format panel and Figure Builder.
+
+### Fixed
+
+- The legend showed the peak markers as a line although the plot draws dots; its sample is now a dot.
+- In a right-click menu with a title, the keyboard focus ring of the first row no longer touches the title.
+
 ## [0.62.0-rc1] - 2026-12-25
 
 ### Added
