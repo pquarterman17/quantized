@@ -53,6 +53,9 @@ RULES: dict[str, str] = {
 # boundary or centre line in exact arithmetic is often a last digit off in binary
 # (p-bar 0.2, n 100 has LCL 0.08000000000000002), so comparisons allow this much.
 _EDGE = 1e-9  # relative to the sigma or limit width
+# The center line is a mean, so it is only good to a few ulps of the data's size:
+# on a large offset that is far more than _EDGE of a sigma.
+_ON_CENTER_ULPS = 4
 
 
 def beyond_limits(y: np.ndarray, ucl: np.ndarray, lcl: np.ndarray) -> list[int]:
@@ -81,7 +84,9 @@ def check_rules(
     x = np.asarray(values, dtype=float)
     sg = np.asarray(sigma, dtype=float)
     ok = np.isfinite(x) & np.isfinite(sg) & (sg > 0)
-    z = np.where(ok, (x - center) / np.where(ok, sg, 1.0), np.nan)
+    dev = x - center
+    dev = np.where(np.abs(dev) <= _ON_CENTER_ULPS * np.spacing(abs(center)), 0.0, dev)
+    z = np.where(ok, dev / np.where(ok, sg, 1.0), np.nan)
     z = np.round(z, 9)  # exact 0, 1, 2 and 3 sigma stay exact (see _EDGE)
     out: list[dict[str, Any]] = []
     for rule in dict.fromkeys(rules):  # preserve order, drop duplicates

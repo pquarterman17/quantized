@@ -297,3 +297,17 @@ def test_cusum_zeros_and_values_match_exact_decimal_arithmetic(estimate_target: 
                     # each decimal (and the mean) is a few ulps off in binary, and they add up
                     slack = 4 * n * float(np.spacing(offset + 1.0))
                     assert got == pytest.approx(float(total), rel=1e-12, abs=slack), (trial, i)
+
+
+@pytest.mark.parametrize("offset", [0.0, 1e3, 1e6, 1e9, -1e9])
+def test_we4_a_point_on_the_center_line_of_offset_data_is_on_neither_side(offset: float) -> None:
+    # In exact decimals the mean is offset + 0.2, the value of the last ten points.
+    values = [offset + v for v in [0.1, 0.2, 0.3] * 3 + [0.2] * 10]
+    r = control_chart("imr", values=values, rules=["we4"])
+    assert r["panels"][0]["violations"][0]["indices"] == []
+
+
+@pytest.mark.parametrize(("offset", "shift"), [(0.0, 1e-7), (1e6, 1e-8), (1e12, 2e-3)])
+def test_we4_still_sees_a_small_run_beside_the_center_line(offset: float, shift: float) -> None:
+    x = np.array([offset + shift] * 8)
+    assert check_rules(x, offset, np.ones(8), ["we4"])[0]["indices"] == [7]

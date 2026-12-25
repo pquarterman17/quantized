@@ -97,6 +97,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Histograms on a log X axis could leave the smallest or largest value out of every bin. Recheck counts, percentages and fits from log-X histograms.
 - On a log X axis, a fitted curve over a count, percent or probability histogram was drawn at the wrong height.
 - The Q-Q statistics box on a log axis tested the raw values for normality instead of ln(value). Recheck A-D and p read from those plots.
+- Control charts: on data with a large offset, a point lying on the center line could be counted on one side of it by the run rule (WE4) because of rounding; it now counts on neither side.
 
 ### Changed
 
