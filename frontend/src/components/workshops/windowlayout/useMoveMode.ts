@@ -16,7 +16,7 @@ import { dockRef, floatRef } from "../../../store/windowLayoutActions";
 import { moveTarget, nudge, placementNow, restoreSnapshot, takeSnapshot, type MoveSnapshot } from "../../../store/windowLayoutMoves";
 import { PLOT_LIMITS } from "./plotLimits";
 import { announce, holdAnnouncement } from "./layoutAnnounce";
-import { focusTitleBar, stopOf } from "./useLayoutKeyboard";
+import { focusTitleBar, windowAt } from "./useLayoutKeyboard";
 import { moveAction } from "./moveKeys";
 
 export interface MoveState {
@@ -47,7 +47,7 @@ export function useMoveMode(layout: WindowLayoutV1 | null, titleOf: (ref: Window
         e.preventDefault();
         const { layout: l, titleOf: t, mode: m } = live.current;
         if (m) return exit(`Move mode off, ${m.title} placed`);
-        const stop = stopOf(document.activeElement);
+        const stop = windowAt(document.activeElement);
         // Focus in the Library: it is not a window, so say how to move one instead of moving another.
         if (stop === "library") return announce("The Library does not move. Press F6 to focus a window, then Alt+Shift+M to move it");
         const ref = l ? moveTarget(l, stop) : null;

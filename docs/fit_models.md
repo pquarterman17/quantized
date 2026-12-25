@@ -180,6 +180,9 @@ Notes that matter when you fit them:
 - `InvsPoly` is degenerate: w only rescales A1, A2 and A3. `ECS`,
   `ExpGro3`, `ExpGrow3Dec2` and `MWChang` are ill-conditioned; fit them from
   the automatic guess and judge the curve, not single parameters.
+- `ECS` uses Origin's published definition, whose a4 term is
+  (u^4 - 6u^3 + 3). With it the area under the peak is A(1 + a4/4), not A.
+  `GCAS` uses the Hermite term, and its A is the area.
 - Not ported: CCE, HVL, FraserSuzuki, ConsGaussian, PearsonIV, the square
   waves and the two-curve and 2-D/3-D functions (surface families); the
   enzyme-kinetics, pharmacology, rheology, statistics and thermodynamics

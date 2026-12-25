@@ -12,6 +12,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { framesPainted } from "../utils/settle";
 
 test.beforeEach(async ({ page }) => {
   await classicLayout(page);
@@ -85,6 +86,7 @@ test.describe("Peaks point: dips of a transmittance", () => {
     const late = page.waitForResponse("**/api/peaks/find");
     release();
     await (await late).finished();
+    await framesPainted(page); // the app has had the late answer before "it did nothing" is asserted
     const dipsNote = win(page).getByRole("status").filter({ hasText: "Searching for dips" });
     await expect(dipsNote).toHaveCount(0);
     (await column(page, "detected peaks", "height")).forEach((h) => expect(h).toBeGreaterThan(0));

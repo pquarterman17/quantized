@@ -2,6 +2,7 @@
 // lands, and styles that only the computed cascade shows.
 import { expect, test, type Page } from "@playwright/test";
 
+import { pickInWindow } from "../utils/actionBar";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { classicLayout, gotoApp, waitForDatasetCount } from "../utils/harness";
@@ -143,8 +144,7 @@ test("a floated tool window's help button is the size of its Close button", asyn
   await gotoApp(page); // the default window layout
   await loadData(page);
   await runPaletteCommand(page, "Curve fit…");
-  // pressing the dock slot it is in floats it
-  await page.getByRole("group", { name: "Curve fit placement" }).locator('[aria-pressed="true"]').click();
+  await pickInWindow(page.getByRole("group", { name: "Curve fit placement" }), "Float");
   const title = page.locator(".qzk-win-title:has(.qzk-wl-dock):has(.qz-card-help)");
   const help = title.locator(".qz-card-help");
   await expect(help).toBeVisible();

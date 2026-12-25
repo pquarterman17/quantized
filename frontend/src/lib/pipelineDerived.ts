@@ -59,10 +59,14 @@ export function derivedExport(p: PipelineStep["params"]): DerivedExport {
 
 /** What the script writes for a derived column: a `formulas.append(...)` argument per column, the value then its
  *  propagated σ, each with the name it adds; a `note` entry is a comment line. */
-export function formulaAppends(name: unknown, expr: unknown, d: DerivedExport | null): { entry?: string; name?: string; note?: string }[] {
+export function formulaAppends(name: unknown, expr: unknown, d: DerivedExport | null, p: Record<string, unknown> = {}): { entry?: string; name?: string; note?: string }[] {
   const out: { entry?: string; name?: string; note?: string }[] = [];
   if (d?.note) out.push({ note: d.note });
-  out.push({ entry: formulaEntry(name, expr, d), ...(typeof name === "string" ? { name } : {}) });
+  // A √Y error: as the app's Run pipeline, the counting time of the file being run, not the recorded one.
+  const entry = p.errorSource === "sqrt" && typeof p.errorOf === "string"
+    ? `(${JSON.stringify(name)}, qz.sqrt_error_formula(data, ${JSON.stringify(p.errorOf)}) or ${JSON.stringify(expr)})`
+    : formulaEntry(name, expr, d);
+  out.push({ entry, ...(typeof name === "string" ? { name } : {}) });
   if (d?.sigma) {
     out.push({ note: "its propagated error column (first-order, uncorrelated): an ordinary formula over the inputs and their error columns" });
     out.push({ entry: formulaEntry(d.sigma.name, d.sigma.expr, { unit: d.sigma.unit }), name: d.sigma.name });
