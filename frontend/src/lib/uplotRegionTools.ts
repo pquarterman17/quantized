@@ -10,7 +10,7 @@ import type uPlot from "uplot";
 
 import { setActiveGestureCancel } from "./gestureCancel";
 import { readAff } from "./hostedOwnY";
-import { trapz, trueColumn } from "./integrate";
+import { toolMap, trapz, trueColumn } from "./integrate";
 import type { PlotPayload } from "./plotdata";
 import { buildDecimatedData } from "./plotDecimateRows";
 import { resolvePeakDirection } from "./peakDirection";
@@ -33,11 +33,11 @@ type Drawn = Pick<PlotPayload, "series" | "yShift" | "xAff" | "blockRows" | "xSt
 /** The rows a result is computed from: the payload's own, never `u.data`, whose values <= 0 are blanked on a log axis. */
 const rowsOf = (u: uPlot, drawn?: Drawn) => (drawn?.data ?? u.data) as never;
 
-/** Drawn column `col` in the data's own values (lift / offset / factor / per-curve X map undone, lib/curveStage.ts),
+/** Drawn column `col` in the data's own values (lift / offset / factor / decade offset / per-curve X map undone, lib/curveStage.ts),
  *  with the maps that put a data value back on screen. */
 function trueCurve(data: readonly (readonly (number | null | undefined)[])[], col: number, drawn?: Drawn) {
   const meta = drawn?.series[col - 1];
-  const a = readAff(meta);
+  const a = toolMap(readAff(meta), meta?.decades);
   const src = meta?.selected ? col - (drawn?.series.length ?? 0) / 2 : col; // a selected-row mark takes its curve's lift
   const ys = trueColumn(data, col, a, drawn?.yShift, meta?.muted, src);
   const block = drawn?.blockRows ? Math.floor(Math.max(0, ys.findIndex((v) => v != null)) / drawn.blockRows) : 0;

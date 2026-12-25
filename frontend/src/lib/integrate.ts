@@ -22,6 +22,19 @@ export function trueColumn(
   return Array.from(cols[s], (v) => (v == null ? v : a ? (v - a[1]) / a[0] : v - shift));
 }
 
+/** The map a measuring tool takes off a column: the curve's offset/factor `a`, then its decade offset. Not for the
+ *  cursor read-out, which reads the curve the legend names (×10^n). */
+export function toolMap(a: readonly [number, number] | undefined, decades?: number): readonly [number, number] | undefined {
+  if (!decades) return a;
+  const f = 10 ** decades;
+  return a ? [a[0] * f, a[1]] : [f, 0];
+}
+
+/** `label` without the decade suffix, for a number that is already unscaled. */
+export function unscaledLabel(label: string, decades?: number): string {
+  return decades ? label.replace(` ×10^${decades}`, "") : label;
+}
+
 /** Signed trapezoidal integral of (x, y) over [xlo, xhi]. Order of xlo/xhi is
  *  irrelevant (normalised). Returns 0 when nothing overlaps the range. */
 export function trapz(

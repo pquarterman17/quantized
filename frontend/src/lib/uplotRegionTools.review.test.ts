@@ -3,6 +3,7 @@
 import type uPlot from "uplot";
 import { describe, expect, it } from "vitest";
 
+import { applyLogOffsets } from "./logOffset";
 import type { PlotPayload } from "./plotdata";
 import type { FwhmResult } from "./peakwidth";
 import type { RegionStats } from "./regionStats";
@@ -103,5 +104,19 @@ describe("Integrate shading on a long record", () => {
     (committed.hooks.draw as Ready)({ ...u, ctx } as unknown as uPlot);
     expect(points).toBeGreaterThan(100);
     expect(points).toBeLessThan(10_000);
+  });
+});
+
+describe("a decade offset", () => {
+  const payload = { data: [X, Y] as PlotPayload["data"], series: [{ label: "M", unit: "emu" }], xLabel: "x", xUnit: "" };
+  const shifted = applyLogOffsets(payload, [0], { 0: { logOffset: 2 } }, true);
+
+  it("is taken off every tool's numbers, and the marker sits on the drawn curve", () => {
+    const u = stub(shifted.data as unknown as number[][], [shifted.series[0].label]);
+    const got = measure(u, shifted, shifted.series, [0]);
+    expect(got.stats?.series[0]).toMatchObject({ label: "M", mean: 2.4 });
+    expect(got.area).toBeCloseTo(12, 12);
+    expect(got.peak).toMatchObject({ height: 8, center: 2 });
+    expect(dots(u, got.peak!, { drawn: shifted, plotted: [0] })).toEqual([[2, 800]]);
   });
 });
