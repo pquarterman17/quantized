@@ -26,10 +26,13 @@ from quantized.calc.refl_graded import ReflStack
 from quantized.calc.refl_magnetic_profile import profile_curves
 from quantized.calc.refl_model import ReflChannel, ReflParams
 
-__all__ = ["MagneticBands"]
+__all__ = ["MagneticBands", "angle_table_notes"]
 
 _KEYS = ("lo95", "lo68", "median", "hi68", "hi95")
 _PERCENTILES = (2.5, 16.0, 50.0, 84.0, 97.5)
+# When a column's draws are moved across the +-180 cut (:func:`_one_turn`): their mean unit
+# vector is at least this long. Within 2 degrees of 180 the positive side is taken.
+_CLUSTERED, _AT_CUT = 0.5, 178.0
 
 
 def _fold(angle: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -39,6 +42,52 @@ def _fold(angle: NDArray[np.float64]) -> NDArray[np.float64]:
     if tilted.size and wrapped[tilted[0]] < 0:
         return np.asarray(-wrapped, dtype=float)
     return np.asarray(wrapped, dtype=float)
+
+
+def _one_turn(angles: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Each depth's draws within half a turn of their circular mean, so percentiles can be taken:
+    draws at 178 and -178 are 4 degrees apart, not 356. A column is touched only if it spans
+    more than half a turn AND is clustered (mean resultant length at least ``_CLUSTERED``),
+    whatever angle it clusters about; a band can then reach past +-180. A column spread too
+    widely to have a centre is left as it is.
+
+    Two modes count as one cluster when their mean vector is that long: equal modes at +-c with
+    c above 120 are one cluster about 180 (the band spans both, and the median can fall between
+    them, where no draw lies), while with c from 90 to 120 they are left on their two sides."""
+    out = angles.copy()
+    for j in range(out.shape[1]):
+        col = out[:, j]
+        have = col[np.isfinite(col)]
+        if not have.size or np.ptp(have) <= 180.0:
+            continue
+        mean = np.mean(np.exp(1j * np.radians(have)))
+        centre = float(np.degrees(np.angle(mean)))
+        if abs(mean) < _CLUSTERED:
+            continue
+        if centre < -_AT_CUT:  # +-180 itself: the positive side, the same at every depth
+            centre += 360.0
+        out[:, j] = col - 360.0 * np.round((col - centre) / 360.0)
+    return out
+
+
+def angle_table_notes(names: list[str], draws: NDArray[np.float64]) -> list[str]:
+    """A warning naming the angle parameters (columns of ``draws``) whose draws wrap past the
+    +-180 cut: the table's plain percentiles then mix the two ends of the range."""
+    wrapped = []
+    for name, col in zip(names, draws.T, strict=True):
+        if not name.endswith((".mangle", "mix.moment_angle")):
+            continue
+        turned = _one_turn(col[:, None])
+        # Degrees; a stray draw moves a width far less. The central 68% too: draws opposite
+        # the cluster (a stuck chain) turn to both ends of it and keep the 95% width.
+        if any(np.ptp(np.percentile(col, q)) - np.ptp(np.percentile(turned, q)) > 1.0
+               for q in ((2.5, 97.5), (16.0, 84.0))):
+            wrapped.append(name)
+    if not wrapped:
+        return []
+    return ["the draws wrap past +-180 degrees, so the table's median and intervals mix the two "
+            "ends of the range (set bounds that keep the angle away from their ends, 0 to 360 "
+            "near 180, and sample again) for: " + ", ".join(wrapped)]
 
 
 def _rows(draws: list[NDArray[np.float64]], grid: NDArray[np.float64], z: list[NDArray[np.float64]],
@@ -90,7 +139,7 @@ class MagneticBands:
             for d in draws:
                 raw = np.array([np.nan if a is None else a for a in d["angle"]], dtype=float)
                 ang.append(_fold(raw[::-1])[::-1])
-            stacked = np.vstack(_rows(ang, grid, zs, step=True))
+            stacked = _one_turn(np.vstack(_rows(ang, grid, zs, step=True)))
             with warnings.catch_warnings():  # a column with no magnetic draw is all-NaN: None
                 warnings.simplefilter("ignore", RuntimeWarning)
                 pct = np.nanpercentile(stacked, _PERCENTILES, axis=0)
