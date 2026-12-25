@@ -134,6 +134,17 @@ describe("the wire", () => {
     expect(freeLegendWire(xy).width).toBeCloseTo((box.getBoundingClientRect().width - 40) / FRAME.width, 9);
   });
 
+  // the export made such a box up to twice as wide: its names were sent as names on one line
+  it("sends the size of the box, and the width of one the user sized though no name wraps", () => {
+    const xy = [0.1, 0.9, 0, 1] as unknown as [number, number];
+    const box = shown(xy, 100).firstElementChild as HTMLElement;
+    rowsIn(box, [100, 100], 18);
+    expect(freeLegendWire(xy)).toMatchObject({ size: [100 / 400, 60 / 300] });
+    expect(freeLegendWire(xy).width).toBeUndefined();
+    box.style.width = "100px";
+    expect(freeLegendWire(xy)).toMatchObject({ size: [100 / 400, 60 / 300], width: 100 / 400 });
+  });
+
   it("falls back when two boxes drawn from the same numbers disagree", () => {
     const xy: [number, number] = [0.7, 0.1];
     shown(xy, 350);
@@ -168,9 +179,9 @@ describe("the stored value", () => {
     const legend = { show: true, loc: "axes", anchor: [0.9, 0.1] as [number, number], pin: [1, 0] as [number, number] };
     expect(sanitizeFigureOverrides({ legend })?.legend).toEqual(legend);
     expect(sanitizeFigureOverrides({ legend: { ...legend, pin: [2, 0] } })?.legend).not.toHaveProperty("pin");
-    const laid = { ...legend, columns: 6, width: 0.4 };
+    const laid = { ...legend, columns: 6, width: 0.4, size: [0.4, 0.2] as [number, number] };
     expect(sanitizeFigureOverrides({ legend: laid })?.legend).toEqual(laid);
-    expect(sanitizeFigureOverrides({ legend: { ...legend, columns: 2.5, width: -1 } })?.legend).toEqual(legend);
+    expect(sanitizeFigureOverrides({ legend: { ...legend, columns: 2.5, width: -1, size: [0.4, -1] as [number, number] } })?.legend).toEqual(legend);
   });
 
   it("does not let a free box's width depend on where it stands", () => {
