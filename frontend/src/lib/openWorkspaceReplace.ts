@@ -272,7 +272,7 @@ export function replaceConfirmMessage(n: number, extra = ""): string {
   const subject =
     n > 0
       ? `the ${n} dataset${plural(n)} currently loaded, plus every folder, report and saved figure`
-      : `the current session's folders, workbooks, and saved figures, reports, and pages`;
+      : `everything in the current session (folders, figures, reports, pages, notes, recipes and other saved items)`;
   return `Opening this file discards ${subject}.${extra} Save your work first if you need it.`;
 }
 

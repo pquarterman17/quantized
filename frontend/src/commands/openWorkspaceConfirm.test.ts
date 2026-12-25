@@ -173,6 +173,16 @@ describe("Open workspace — confirms for a dataset-free session that still hold
     expect(askConfirm).toHaveBeenCalledOnce();
   });
 
+  it("asks for a session holding only a note, in words that cover it", async () => {
+    useApp.setState({ editableFigures: [], pages: [], reports: [], analysisResults: [], projectNotes: [{ id: "n1", name: "log", text: "t", created: 1, updated: 1 }] });
+    vi.mocked(askConfirm).mockResolvedValue(false);
+    openWorkspace();
+    await pickWorkspaceFile(WS);
+    expect(askConfirm).toHaveBeenCalledOnce();
+    expect(vi.mocked(askConfirm).mock.calls[0]![1]).toContain("notes");
+    useApp.setState({ projectNotes: [] });
+  });
+
   it("declining preserves the figure, page, and report", async () => {
     vi.mocked(askConfirm).mockResolvedValue(false);
     openWorkspace();
