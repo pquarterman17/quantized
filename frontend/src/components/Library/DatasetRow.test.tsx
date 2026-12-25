@@ -189,10 +189,10 @@ describe("DatasetRow activation routing (WORKSHEET_PLAN item 15 — origin book 
     expect(useApp.getState().activeId).toBeNull();
   });
 
-  it("'Plot (make active)' in the context menu ALWAYS forces the plot, even for an Origin book", () => {
+  it("'Plot' in the context menu ALWAYS forces the plot, even for an Origin book", () => {
     const { container } = render(<DatasetRow dataset={sheet1} {...baseProps} selected />);
     fireEvent.contextMenu(container.querySelector(".qzk-ds")!);
-    fireEvent.click(screen.getByText("Plot (make active)"));
+    fireEvent.click(screen.getByText("Plot"));
     const s = useApp.getState();
     expect(s.activeId).toBe("sheet1");
     expect(s.worksheetId).toBeNull();
@@ -248,15 +248,15 @@ describe("DatasetRow re-import menu entry (MAIN_PLAN #10)", () => {
     const spy = vi.spyOn(useApp.getState(), "reimportDataset").mockResolvedValue(undefined);
     const { container } = render(<DatasetRow dataset={withSource} {...baseProps} />);
     fireEvent.contextMenu(container.querySelector(".qzk-ds")!);
-    expect(allMenuLabels()).toContain("Re-import from source");
-    clickMenuItem("Re-import from source");
+    expect(allMenuLabels()).toContain("Re-import");
+    clickMenuItem("Re-import");
     expect(spy).toHaveBeenCalledWith("src1");
   });
 
   it("labels it 'Re-import from file…' for a source-less dataset", () => {
     const { container } = render(<DatasetRow dataset={plain} {...baseProps} />);
     fireEvent.contextMenu(container.querySelector(".qzk-ds")!);
-    expect(allMenuLabels()).toContain("Re-import from file…");
+    expect(allMenuLabels()).toContain("Re-import…");
   });
 });
 
@@ -393,7 +393,7 @@ describe("DatasetRow bulk move (project-organization plan item 8)", () => {
     });
     const { container } = render(<DatasetRow dataset={a} {...baseProps} selected />);
     fireEvent.contextMenu(container.querySelector(".qzk-ds")!);
-    clickMenuItem('Move 2 selected to "Grp"');
+    clickMenuItem("Grp");
     const s = useApp.getState();
     expect(s.datasets.find((d) => d.id === "a")!.folderId).toBe("grp");
     expect(s.datasets.find((d) => d.id === "b")!.folderId).toBe("grp");
@@ -404,7 +404,7 @@ describe("DatasetRow bulk move (project-organization plan item 8)", () => {
     useApp.setState({ datasets: [a, b], folders: [grp], activeId: "a", selectedIds: ["a"] });
     const { container } = render(<DatasetRow dataset={a} {...baseProps} selected />);
     fireEvent.contextMenu(container.querySelector(".qzk-ds")!);
-    clickMenuItem('Move to "Grp"');
+    clickMenuItem("Grp");
     const s = useApp.getState();
     expect(s.datasets.find((d) => d.id === "a")!.folderId).toBe("grp");
     expect(s.datasets.find((d) => d.id === "b")!.folderId).toBeUndefined();
@@ -424,7 +424,7 @@ describe("DatasetRow bulk move (project-organization plan item 8)", () => {
       <DatasetRow dataset={{ ...a, folderId: "grp" }} {...baseProps} selected />,
     );
     fireEvent.contextMenu(container.querySelector(".qzk-ds")!);
-    clickMenuItem("Move 2 selected to top level");
+    clickMenuItem("Top level");
     const s = useApp.getState();
     expect(s.datasets.every((d) => d.folderId === undefined)).toBe(true);
   });
@@ -446,23 +446,23 @@ describe("DatasetRow panel/overlay quick picks (MAIN_PLAN #19 v1)", () => {
     useApp.setState({ datasets: [a], activeId: "a", selectedIds: ["a"] });
     const { container } = render(<DatasetRow dataset={a} {...baseProps} selected />);
     fireEvent.contextMenu(container.querySelector(".qzk-ds")!);
-    expect(allMenuLabels()).not.toContain("Panel: side by side");
-    expect(allMenuLabels()).not.toContain("Panel: overlay (separate scales)");
-    expect(allMenuLabels()).not.toContain("Overlay in one plot");
+    expect(allMenuLabels()).not.toContain("Side by side");
+    expect(allMenuLabels()).not.toContain("Overlay with separate Y scales");
+    expect(allMenuLabels()).not.toContain("Overlay in one graph");
   });
 
   it("offers all 4 panel/overlay quick picks + Overlay in one plot for a >=2 multi-selection", () => {
     useApp.setState({ datasets: [a, b], activeId: "a", selectedIds: ["a", "b"] });
     const { container } = render(<DatasetRow dataset={a} {...baseProps} selected />);
     fireEvent.contextMenu(container.querySelector(".qzk-ds")!);
-    expect(allMenuLabels()).toContain("Panel: side by side");
-    expect(allMenuLabels()).toContain("Panel: stacked");
-    expect(allMenuLabels()).toContain("Panel: grid");
-    expect(allMenuLabels()).toContain("Panel: overlay (separate scales)");
+    expect(allMenuLabels()).toContain("Side by side");
+    expect(allMenuLabels()).toContain("Stacked");
+    expect(allMenuLabels()).toContain("Grid");
+    expect(allMenuLabels()).toContain("Overlay with separate Y scales");
     // PLOT_WORKFLOW_PLAN #3 / UX8-C — distinct from "Panel: overlay" above (a
     // composite panel window): this merges the selection into ONE real
     // Library graph with a legend.
-    expect(allMenuLabels()).toContain("Overlay in one plot");
+    expect(allMenuLabels()).toContain("Overlay in one graph");
   });
 
   it("'Panel: overlay (separate scales)' opens a new kind:'panel' overlay window over the selection, raised on top", () => {
@@ -470,7 +470,7 @@ describe("DatasetRow panel/overlay quick picks (MAIN_PLAN #19 v1)", () => {
     const before = useApp.getState().plotWindows.length;
     const { container } = render(<DatasetRow dataset={a} {...baseProps} selected />);
     fireEvent.contextMenu(container.querySelector(".qzk-ds")!);
-    clickMenuItem("Panel: overlay (separate scales)");
+    clickMenuItem("Overlay with separate Y scales");
     const s = useApp.getState();
     expect(s.plotWindows).toHaveLength(before + 1);
     const win = s.plotWindows.find((w) => w.kind === "panel")!;
@@ -485,7 +485,7 @@ describe("DatasetRow panel/overlay quick picks (MAIN_PLAN #19 v1)", () => {
     useApp.setState({ datasets: [a, b], activeId: "a", selectedIds: ["a", "b"] });
     const { container } = render(<DatasetRow dataset={a} {...baseProps} selected />);
     fireEvent.contextMenu(container.querySelector(".qzk-ds")!);
-    clickMenuItem("Panel: grid");
+    clickMenuItem("Grid");
     const win = useApp.getState().plotWindows.find((w) => w.kind === "panel")!;
     expect(win.panel?.layout).toBe("grid");
   });
@@ -495,7 +495,7 @@ describe("DatasetRow panel/overlay quick picks (MAIN_PLAN #19 v1)", () => {
     const before = useApp.getState().datasets.length;
     const { container } = render(<DatasetRow dataset={a} {...baseProps} selected />);
     fireEvent.contextMenu(container.querySelector(".qzk-ds")!);
-    clickMenuItem("Overlay in one plot");
+    clickMenuItem("Overlay in one graph");
     await waitFor(() => expect(useApp.getState().datasets.length).toBe(before + 1));
     const s = useApp.getState();
     const created = s.datasets.find((d) => d.id !== "a" && d.id !== "b")!;

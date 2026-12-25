@@ -244,7 +244,7 @@ describe("LibraryDetails — L1.4 move / drag-drop parity", () => {
 
   it("the menu's Move to … and the drag reach the same destination", () => {
     render(<Harness />);
-    menuAction("workbook:w", 'Move to "Beta"');
+    menuAction("workbook:w", "Beta");
     expect(useApp.getState().workbooks.find((w) => w.id === "w")!.folderId).toBe("f2");
   });
 
@@ -466,12 +466,12 @@ describe("LibraryDetails — L1.4 menu honesty", () => {
   it("the menu is built once per OPEN — a store change behind it does not rebuild its items", () => {
     render(<Harness />);
     fireEvent.contextMenu(rowFor("workbook:w"));
-    expect(findMenuItem('Move to "Beta"')).toBeInTheDocument();
+    expect(findMenuItem("Beta")).toBeInTheDocument();
 
     applyToStore(() => useApp.getState().renameFolder("f2", "Gamma"));
 
-    expect(findMenuItem('Move to "Beta"')).toBeInTheDocument();
-    expect(screen.queryByRole("menuitem", { name: 'Move to "Gamma"' })).toBeNull();
+    expect(findMenuItem("Beta")).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Gamma" })).toBeNull();
   });
 
   it("New subfolder creates the child and never re-selects the parent", async () => {

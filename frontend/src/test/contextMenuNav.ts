@@ -19,7 +19,7 @@ const entryText = (el: HTMLElement) => {
 export function findMenuItem(text: Matcher): HTMLElement {
   const lookup = allRows;
   const matches = (el: HTMLElement) =>
-    [entryText(el), el.textContent ?? ""].some((t) => (typeof text === "string" ? t === text : text.test(t)));
+    [entryText(el), el.querySelector(".qz-shortcut") ? labelOf(el) : "", el.textContent ?? ""].some((t) => (typeof text === "string" ? t === text : text.test(t)));
   const hit = () => lookup().find(matches);
   const direct = hit();
   if (direct) return direct;
