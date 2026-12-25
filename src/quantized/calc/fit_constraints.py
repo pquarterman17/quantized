@@ -262,8 +262,12 @@ def tied_curve_fit(
         bad = names[int(np.flatnonzero(~np.isfinite(full))[0])]
         raise ValueError(f'the constraint for "{bad}" is not finite at the fitted values')
     jac = np.zeros((len(names), len(free_idx)))
+    se = np.sqrt(np.maximum(np.diag(np.asarray(result["covar"], dtype=float)), 0.0))
+    free_se = np.nan_to_num(se[: len(free_idx)])  # curve_fit's covar is over the free list
     for j in range(len(free_idx)):
-        h = max(abs(pf[j]) * 1e-6, 1e-9)
+        # The step follows the value's own size (its error near zero): a fixed
+        # floor of 1e-9 was ten times a 100 ps lifetime, and 1/tau came out wrong.
+        h = max(abs(pf[j]) * 1e-6, free_se[j] * 1e-4) or 1e-9
         step = np.zeros(len(free_idx))
         step[j] = h
         jac[:, j] = (expand(pf + step) - expand(pf - step)) / (2.0 * h)
