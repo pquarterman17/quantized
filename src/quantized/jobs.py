@@ -20,6 +20,7 @@ before ``UNREAD_GRACE_S``; a dropped one answers :class:`Released`.
 
 from __future__ import annotations
 
+import logging
 import threading
 import time
 import uuid
@@ -32,6 +33,8 @@ __all__ = [
     "AbortFn", "Job", "JobCancelled", "JobQueueFullError", "JobStore", "ProgressFn", "Released",
     "jobs",
 ]
+
+_log = logging.getLogger(__name__)
 
 ProgressFn = Callable[[float, str], None]
 AbortFn = Callable[[], bool]
@@ -258,7 +261,10 @@ class JobStore:
         with self._lock:
             queued = [j.id for j in self._jobs.values() if j.status == "pending"]
         for job_id in queued:
-            self.cancel(job_id)
+            try:
+                self.cancel(job_id)
+            except Exception:  # noqa: BLE001 — one failed release must not leave the pools open
+                _log.warning("releasing queued job %s failed", job_id, exc_info=True)
         self._pool.shutdown(wait=False, cancel_futures=True)
         self._fast_pool.shutdown(wait=False, cancel_futures=True)
 
