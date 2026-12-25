@@ -7,10 +7,10 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
+from quantized.calc._map_points import MapPoints
 from quantized.calc.map import map_from_datastruct
 from quantized.calc.map_ops import read_grid
 from quantized.calc.map_peaks import find_map_peaks
-from quantized.calc._map_points import MapPoints
 from quantized.calc.map_stack_fit import fit_map_stack
 from quantized.calc.map_volume import roi_volume
 from quantized.io._array_books import grid_map_datastruct
