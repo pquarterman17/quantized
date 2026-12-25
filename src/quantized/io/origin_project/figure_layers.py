@@ -48,9 +48,11 @@ from quantized.io.origin_project.figure_text import (
     _parse_legend_labels,
     _texts_in,
 )
+from quantized.io.origin_project.opj_curve_sheets import SheetColumns
 from quantized.io.origin_project.opj_curves import extract_curves
 from quantized.io.origin_project.opj_object_header import is_object_header_size
 from quantized.io.origin_project.opj_shapes import SHAPE_TYPE, build_region_shade
+from quantized.io.origin_project.opj_text_legend import TextLegends, free_text_legend_mark
 from quantized.io.origin_project.opj_tick_divide import opj_tick_divide
 from quantized.io.origin_project.opj_tick_labels import opj_hidden_label_axes
 from quantized.io.origin_project.opj_tick_marks import opj_axis_look
@@ -87,23 +89,6 @@ _OBJ_SCRIPT_FLAG_OFFSET = 57
 # modes belong to labels Origin does draw), so any other non-zero value keeps
 # the object drawn rather than hiding a real annotation on an unproven value.
 _OBJ_SCRIPT_FLAG_BUTTON = 1
-
-
-def _free_text_legend_mark(
-    lines: list[str],
-    fracs: tuple[float, float] | None,
-    ranges: tuple[float, float, float, float],
-    logs: tuple[bool, bool],
-) -> dict[str, Any] | None:
-    """The text of a Legend object that holds no ``\\l(n)`` swatch entry, as a positioned note.
-
-    Origin lets a user type any text into a legend (XRD3 ``Graph4``: "PDF#77-1374 TiNb2O7" and
-    "s-TNO-1100-12h", XRD1's sample names). With no swatch it names no curve, so the legend-label
-    reader drops it and the page lost the words Origin draws (F-1061). Position: the legend box's
-    top-left, the corner every note uses."""
-    if not lines or any("\\l(" in t for t in lines):
-        return None
-    return build_mark(fracs, lines, *ranges, *logs)
 
 
 def _is_script_object(blocks: list[tuple[int, bytes]], k: int, end: int) -> bool:
@@ -215,6 +200,7 @@ def _build_layer(
     start: int,
     end: int,
     page: tuple[int, int] | None = None,
+    sheets: SheetColumns | None = None,
 ) -> dict[str, Any]:
     """One layer's plot-state dict: axis ranges from its own
     layer-continuation block (``blocks[start]``); curves/curve-count/
@@ -284,6 +270,7 @@ def _build_layer(
     legend_exact: list[str] = []
     # Region-shape objects (Rect* bands, item 41 — see opj_shapes.py).
     shades: list[dict[str, Any]] = []
+    boxes = TextLegends()  # ``Text`` objects of ``\l(n)`` lines (opj_text_legend)
     visibility = TitleVisibility()  # which axis-title objects Origin hides (opj_title_hidden)
     script_objects = 0  # LabTalk button objects, never drawn (_is_script_object)
     tick_divide: dict[str, float] = {}  # axis side -> tick-label factor (opj_tick_divide)
@@ -334,6 +321,7 @@ def _build_layer(
                 tick_divide[divide[0]] = divide[1]
             bucket = _object_bucket(obj_name)
             visibility.note(obj_name, payload)
+            boxes.header(obj_name, payload)
             if bucket == "annotations" and _is_script_object(blocks, k, end):
                 bucket = "ignore"  # neither its caption nor its script is drawn
                 script_objects += 1
@@ -383,6 +371,9 @@ def _build_layer(
             else:
                 found = without_property_entries(_texts_in(payload))
             all_texts.extend(found)
+            if mark_active and boxes.take(found, mark_fracs):
+                mark_active = False  # a legend box, never also a note
+                continue
             if bucket.endswith("_title"):
                 visibility.text(bucket, _object_text(payload))
             if bucket in bucket_texts:
@@ -392,8 +383,9 @@ def _build_layer(
             elif bucket == "legend" and (plain := _object_text(payload)) is not None:
                 legend_exact.extend(line for line in plain.split("\n") if line.strip())
     _flush_mark()
+    bucket_texts["legend"], legend_fracs = boxes.merged(bucket_texts["legend"], legend_fracs)
     ranges = (x_from, x_to, y_from, y_to)
-    if label := _free_text_legend_mark(legend_exact, legend_fracs, ranges, (x_log, y_log_final)):
+    if label := free_text_legend_mark(legend_exact, legend_fracs, ranges, (x_log, y_log_final)):
         marks.append(label)
     titles = [
         t for t in bucket_texts["annotations"] if not _AUTO_TITLE.match(t) and "\\l(" not in t
@@ -476,7 +468,9 @@ def _build_layer(
             else None
         ),
         # item 2: curves attributed positionally to THIS layer only.
-        "curves": extract_curves(blocks, start, end, id_map, x_columns, col_order, omitted),
+        "curves": extract_curves(
+            blocks, start, end, id_map, x_columns, col_order, omitted, sheets
+        ),
         # error-bar plots left out (opj_curves), and their plot indices: the
         # window pass drops their legend captions (figures.extract_figures)
         **({"curve_sheet_omitted": [n for _, n in omitted]} if omitted else {}),
