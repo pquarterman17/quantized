@@ -118,12 +118,20 @@ def _refine(x: F64, y: F64, fixed: F64, free0: Sequence[float]) -> tuple[float, 
     return float(np.sum(sol.fun**2)), np.asarray(sol.x, dtype=float)
 
 
+_POLISH_MAX_N = 20_000
+
+
 def _polish(
     x: F64, y: F64, fixed: F64, starts: Sequence[Sequence[float]], best: tuple[float, F64]
 ) -> tuple[float, F64]:
     """A search that never leaves the admissible region: :func:`_refine` can, and
-    its whole solution is then dropped, leaving a grid point well above the optimum."""
+    its whole solution is then dropped, leaving a grid point well above the optimum.
+
+    x closer than 1e-3 (the range is 2 here) counts once: two sweeps of one x
+    with read-back jitter are not two points, and a segment between them had a
+    slope of 1e5."""
     ux = np.unique(x)
+    ux = ux[np.concatenate([[True], np.diff(ux) > 1e-3])]
 
     def rss(free: F64) -> float:
         psi = np.concatenate([fixed, free])
@@ -203,12 +211,17 @@ def piecewise_fit(
         # no data), so only admissible solutions compete, with the best grid one.
         beta0, _ = _full(xv, yv, fixed, scored[0][1])
         best: tuple[float, F64] = (scored[0][0], np.concatenate([beta0, scored[0][1]]))
+        dropped = math.inf  # the best refinement that left the admissible region
         for _, combo in scored[:REFINE_STARTS]:
             cand_fit = _refine(xv, yv, fixed, combo)
             refined = np.concatenate([fixed, cand_fit[1][2 + k :]])
             if cand_fit[0] < best[0] and _admissible(ux, refined):
                 best = cand_fit
-        best = _polish(xv, yv, fixed, [c for _, c in scored[:REFINE_STARTS]], best)
+            elif not _admissible(ux, refined):
+                dropped = min(dropped, cand_fit[0])
+        # Only then, and not on big data, where the search takes minutes.
+        if dropped < best[0] and n <= _POLISH_MAX_N:
+            best = _polish(xv, yv, fixed, [c for _, c in scored[:REFINE_STARTS]], best)
         z = best[1]
         n_beta = 2 + k
         beta, free_psi = z[:n_beta], z[n_beta:]
