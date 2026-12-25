@@ -146,6 +146,8 @@ export interface OriginFigure {
   tick_decimals?: { x?: number; y?: number };
   /** F-480: Origin plots only these rows (0-based, inclusive) of every curve of this single-figure page (`opju_curve_window.py`); the apply sets `PlotView.rowRange` to it or refuses (`store/originApplyWindow`). */
   row_range?: { from: number; to: number };
+  /** F-1604: one half of a layer split over its two Y scales (`opju_second_axis_fields.py`); `originDoubleY` keeps the halves together. */
+  second_y_pair?: boolean;
   x_from: number;
   x_to: number;
   x_log: boolean;

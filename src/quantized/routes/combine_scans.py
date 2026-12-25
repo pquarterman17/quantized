@@ -35,7 +35,7 @@ class ScanModel(BaseModel):
     exposure: float | list[float] | None = None
     err: list[float] | None = None
     attenuation: float | list[float] = 1.0
-    x_unit: str = Field(default="deg", alias="xUnit")
+    x_unit: str = Field(default="", alias="xUnit")
     quantity: str = "intensity"
     curve: str = ""
     dx: list[float] | None = None

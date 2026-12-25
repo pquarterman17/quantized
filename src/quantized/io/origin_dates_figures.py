@@ -81,6 +81,8 @@ _INERT = frozenset(
         "data_marks_not_decoded",
         "axes_exchanged",
         "layer_stacked",
+        "second_y_pair",  # which figures are one layer (F-1604)
+        "second_y_unread",
     }
 )
 #: Keys this module converts, by the axis their numbers sit on.
@@ -108,6 +110,7 @@ _CURVE_OK = frozenset(
         "x",
         "y",
         "xRecorded",
+        "secondY",  # which Y axis the plot is on (F-1600): no unit of its own
         "style",
         "lineWidth",
         "symbolSize",
