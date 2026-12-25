@@ -46,6 +46,9 @@ const ELEMENTS: readonly (readonly [string, string, string, string])[] = [
 ];
 
 function openCard(title: string): void {
+  // The graph cards are shown only over a graph or a map: go to one first.
+  const { stageTab, setStageTab } = useApp.getState();
+  if (stageTab !== "plot" && stageTab !== "map") setStageTab("plot");
   if (!inspectorShown()) toggleInspector();
   void runLazy("Opening the Format panel…", () => import("../lib/revealInspectorCard")).then(
     (m) =>
