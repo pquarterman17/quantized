@@ -12,6 +12,7 @@ import { defaultVisibleDetailsColumnKeys } from "../../lib/libraryDetailsColumns
 import type { OriginFigureEntry } from "../../lib/originFigures";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
+import { saveLibraryBrowserLayout } from "../../lib/libraryViewPrefs";
 
 vi.mock("../overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 vi.mock("../overlays/ParamDialog", () => ({ askParams: vi.fn() }));
@@ -32,6 +33,7 @@ const workbooks = [{ id: "w1", name: "Book1", folderId: "f1" }];
 const originFigures = [entry("good", "d1"), entry("u1", null), entry("u2", null)];
 
 beforeEach(() => {
+  saveLibraryBrowserLayout("tiles");
   useApp.setState({
     datasets: [sheet], folders, workbooks, originFigures,
     editableFigures: [], figureDocs: [], pages: [], reports: [],

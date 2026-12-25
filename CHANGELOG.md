@@ -6,6 +6,10 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Added
+
+- **Library browser.** Browse in the Library header (or View > Library browser) opens the whole project in the main area as a table (name, kind, technique, rows, columns, modified, tags, folder and more) or as tiles. Sort by any column, filter by name, tag or kind, select several rows, drag them, add them to the current graph or delete them. It replaces the Tree / Tiles / Details switch: the Library column is now always the tree, and Esc returns to the plot.
+
 ### Changed
 
 - The legend menu's "Static (Origin) legend" is now called "Leave out hidden curves"; it works as before. Shapes are called "rectangle" instead of "rect" in menus, the Format panel and Figure Builder.

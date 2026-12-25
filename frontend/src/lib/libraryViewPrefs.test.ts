@@ -2,29 +2,36 @@ import { beforeEach, describe, expect, it } from "vitest";
 
 import {
   LIBRARY_VIEW_PREFS_KEY,
-  loadLibraryViewMode,
-  saveLibraryViewMode,
+  loadLibraryBrowserLayout,
+  saveLibraryBrowserLayout,
 } from "./libraryViewPrefs";
 
 beforeEach(() => localStorage.removeItem(LIBRARY_VIEW_PREFS_KEY));
 
-describe("Library view preference", () => {
-  it("defaults safely to Tree for missing, malformed, and future values", () => {
-    expect(loadLibraryViewMode()).toBe("tree");
+const stored = (value: object) => localStorage.setItem(LIBRARY_VIEW_PREFS_KEY, JSON.stringify(value));
+
+describe("Library browser layout preference", () => {
+  it("defaults to the table for missing, malformed, and unknown values", () => {
+    expect(loadLibraryBrowserLayout()).toBe("table");
     localStorage.setItem(LIBRARY_VIEW_PREFS_KEY, "not json");
-    expect(loadLibraryViewMode()).toBe("tree");
-    localStorage.setItem(LIBRARY_VIEW_PREFS_KEY, JSON.stringify({ mode: "future-mode" }));
-    expect(loadLibraryViewMode()).toBe("tree");
+    expect(loadLibraryBrowserLayout()).toBe("table");
+    stored({ layout: "future" });
+    expect(loadLibraryBrowserLayout()).toBe("table");
   });
 
-  it("round-trips the available Details choice", () => {
-    saveLibraryViewMode("details");
-    expect(loadLibraryViewMode()).toBe("details");
-    expect(JSON.parse(localStorage.getItem(LIBRARY_VIEW_PREFS_KEY) ?? "{}")).toEqual({ mode: "details" });
+  it("reads the column views older builds saved", () => {
+    stored({ mode: "tiles" });
+    expect(loadLibraryBrowserLayout()).toBe("tiles");
+    stored({ mode: "details" });
+    expect(loadLibraryBrowserLayout()).toBe("table");
+    stored({ mode: "tree" });
+    expect(loadLibraryBrowserLayout()).toBe("table");
   });
 
-  it("round-trips the wide Tiles workspace choice (PR E)", () => {
-    saveLibraryViewMode("tiles");
-    expect(loadLibraryViewMode()).toBe("tiles");
+  it("round-trips the layout", () => {
+    saveLibraryBrowserLayout("tiles");
+    expect(loadLibraryBrowserLayout()).toBe("tiles");
+    saveLibraryBrowserLayout("table");
+    expect(loadLibraryBrowserLayout()).toBe("table");
   });
 });

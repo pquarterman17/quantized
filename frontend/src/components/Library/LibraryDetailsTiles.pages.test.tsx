@@ -14,6 +14,7 @@ import type { OriginFigureEntry } from "../../lib/originFigures";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import { pageOpened } from "../../test/pageOpened";
+import { saveLibraryBrowserLayout } from "../../lib/libraryViewPrefs";
 
 vi.mock("../overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 vi.mock("../overlays/ParamDialog", () => ({ askParams: vi.fn() }));
@@ -128,6 +129,8 @@ describe("Details: one row per page", () => {
 });
 
 describe("Tiles: one tile per page", () => {
+  beforeEach(() => saveLibraryBrowserLayout("tiles"));
+
   it("a page is one tile with its layer count, named for the window, previewed by Origin's saved picture", () => {
     seed([...page4, layer("g1", "Graph1", 1, "Si")], { librarySelection: { kind: "workbook", id: "wA" } });
     render(<LibraryWorkspace onClose={vi.fn()} />);

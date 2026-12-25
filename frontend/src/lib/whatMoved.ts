@@ -49,6 +49,8 @@ const MOVED_LISTS: readonly (readonly [string, string])[] = [
   ["Edit ▸ Undo history", "Edit ▸ History"],
   ["File ▸ Recent", "File ▸ Open recent"],
   ["File ▸ Manage recent", "File ▸ Open recent ▸ Remove from list, or Clear recent"],
+  ["Library ▸ Details view button", "Library ▸ Browse, then Table (also View ▸ Library browser)"],
+  ["Library ▸ Tiles view button", "Library ▸ Browse, then Tiles"],
 ];
 
 const plain = (label: string): string => label.replace(/…$/, "");

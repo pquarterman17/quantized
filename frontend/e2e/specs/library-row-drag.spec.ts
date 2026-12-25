@@ -9,6 +9,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount, newFolder } from "../utils/harness";
+import { openTiles } from "../utils/libraryBrowser";
 
 interface Snapshot {
   datasets: { id: string; name: string }[];
@@ -107,7 +108,7 @@ test.describe("Library whole-row drag @core", () => {
     test(`${names.length} row(s) dropped on a folder tile move into it`, async ({ page }) => {
       await load(page);
       const folder = await page.evaluate(() => (window as unknown as { __qz: { useApp: { getState: () => { createFolder: (p: null, n: string) => string } } } }).__qz.useApp.getState().createFolder(null, "Bin"));
-      await page.getByRole("button", { name: "Tiles" }).click();
+      await openTiles(page);
       for (const [i, name] of names.entries()) await row(page, name).click({ modifiers: i ? ["Control"] : [] });
       await page.getByRole("button", { name: "Project", exact: true }).last().click();
       const tile = page.locator(`[data-library-tile="folder:${folder}"]`);
