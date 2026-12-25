@@ -10,7 +10,7 @@
 // architecture.test.ts ("re-exported lazy half") keeps eager modules off it.
 
 import { api, bool, CANCELLED, str, type Cancelled, type OpenProjectResult, type SaveProjectResult } from "./desktopBridge";
-import { trackProjectWrite } from "./projectWrites";
+import { trackProjectWrite } from "./desktopLockBridge";
 
 /** I2 (P0-3/P1-1): `saveProjectTo`'s distinct outcome when a supplied lock
  *  token was refused by `desktop_bridge.py`'s `write_project_file` (the
@@ -190,7 +190,7 @@ export async function saveProjectTo(
   const bridge = api();
   if (!bridge?.write_project_file) return null;
   try {
-    // Counted as running: this project's lock is not released under it (lib/projectWrites.ts).
+    // Counted as running: this project's lock is not released under it (lib/desktopLockBridge.ts).
     const out = await trackProjectWrite(path, bridge.write_project_file(path, contents, lockToken ?? "", quick));
     const error = str(out.error);
     if (error === "lock lost") return LOCK_LOST;

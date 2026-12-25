@@ -18,6 +18,7 @@
 
 import {
   acquireProjectLock,
+  projectWritesSettled,
   readProjectLock,
   refreshProjectLock,
   releaseProjectLock,
@@ -26,7 +27,6 @@ import {
   type LockWireRecord,
 } from "./desktopLockBridge";
 import type { LockRecord } from "./lockState";
-import { projectWritesSettled } from "./projectWrites";
 import type { LockCasResult, LockProvider } from "../store/projectLock";
 
 function toLockRecord(wire: LockWireRecord | null): LockRecord | null {
