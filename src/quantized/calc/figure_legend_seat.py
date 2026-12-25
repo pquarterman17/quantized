@@ -33,7 +33,13 @@ from quantized.calc.figure_legend_placed import by_rule, fit_placed, is_placed, 
 from quantized.calc.figure_legend_row import reflow
 from quantized.calc.figure_legend_seat_clear import clear, frame_of, inside, twins
 from quantized.calc.figure_legend_spot import free_spot
-from quantized.calc.figure_legend_texts import held_texts, page_texts, place_texts, titles_of
+from quantized.calc.figure_legend_texts import (
+    axes_texts,
+    held_texts,
+    page_texts,
+    place_texts,
+    titles_of,
+)
 
 __all__ = [
     "lay_with_legends", "mark_above", "seat_before_layout", "seat_row_legend", "settle_legends",
@@ -379,16 +385,31 @@ def _off_page(fig: Any, legend: Any, rend: Any) -> bool:
     return bool(box.x0 < 0 or box.y0 < 0 or box.x1 > page.width or box.y1 > page.height)
 
 
+def _over_others(fig: Any, legend: Any, rend: Any) -> bool:
+    """Whether the box runs over the frame of a panel beside its own, or over its own numbers and
+    axis titles."""
+    box, (x0, y0, x1, y1) = legend.get_window_extent(rend), frame_of(legend, rend)
+    for ax in fig.axes:
+        f = ax.get_window_extent(rend)
+        beside = f.x1 <= x0 or f.x0 >= x1 or f.y1 <= y0 or f.y0 >= y1
+        if beside and ax.get_visible() and box.overlaps(f):
+            return True
+    own = [b for ax in twins(fig, legend.axes) for b in axes_texts(ax, rend)]
+    return any(box.x0 < b[2] - 1 and b[0] + 1 < box.x1 and box.y0 < b[3] - 1 and b[1] + 1 < box.y1
+               for b in own)
+
+
 def _hangs_off(fig: Any, legend: Any) -> tuple[float, float] | None:
     """The point (frame fractions, y down) of a legend hung by its top left from a point inside its
-    frame (an Origin page's, or one an older release dragged there) that runs off the page. None
-    for every other legend."""
+    frame (an Origin page's, or one an older release dragged there) that runs off the page, over
+    the next panel or over its own numbers. None for every other legend."""
     if legend._bbox_to_anchor is None or legend._loc != 2 or legend.axes.name == "polar":
         return None  # a polar plot stands such a legend beside its circle (figure_polar)
     at = legend.get_bbox_to_anchor().transformed(legend.axes.transAxes.inverted())
-    if not (0.0 <= at.x0 <= 1.0 and 0.0 <= at.y0 <= 1.0):
+    if not all(-1e-6 <= v <= 1.0 + 1e-6 for v in (at.x0, at.y0)):
         return None
-    if not _off_page(fig, legend, fig.canvas.get_renderer()):
+    rend = fig.canvas.get_renderer()
+    if not _off_page(fig, legend, rend) and not _over_others(fig, legend, rend):
         return None
     return float(at.x0), 1.0 - float(at.y0)
 
