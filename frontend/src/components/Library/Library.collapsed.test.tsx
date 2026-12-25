@@ -7,6 +7,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import Library from "./Library";
+import LibraryWorkspace from "./LibraryWorkspace";
 import { LIBRARY_VIEW_PREFS_KEY } from "../../lib/libraryViewPrefs";
 import type { Dataset, FolderNode } from "../../lib/types";
 import { useApp } from "../../store/useApp";
@@ -86,11 +87,11 @@ describe("Library — one collapse policy and a matching count", () => {
     expect(workbookRows()).toBe(0);
   });
 
-  it("Details deliberately lists every entity (workbook and sheet are separate, sortable rows)", async () => {
-    useApp.setState({ expandedWorkbookIds: ["w1"] }); // Details honours disclosure like the Tree
-    render(<Library viewMode="details" onViewModeChange={() => {}} />);
-    expect(await screen.findByText("8 shown")).toBeInTheDocument();
-    await screen.findByRole("table", { name: "Library details table" }); // lazy chunk
+  it("the Library browser lists every entity (workbook and sheet are separate, sortable rows)", async () => {
+    useApp.setState({ expandedWorkbookIds: ["w1"] });
+    render(<LibraryWorkspace />);
+    expect(await screen.findByText("8 items")).toBeInTheDocument();
+    await screen.findByRole("table", { name: "Library details table" });
     expect(document.querySelector('[data-lib-row="workbook:w1"]')).not.toBeNull();
     expect(document.querySelector('[data-lib-row="worksheet:d1"]')).not.toBeNull();
   });

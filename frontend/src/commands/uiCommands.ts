@@ -7,6 +7,7 @@
 // own module. Behavior is unchanged — this is a verbatim move.
 
 import { setAboutOpen } from "../store/aboutDialog";
+import { useLibraryBrowser } from "../store/libraryBrowser";
 import type { StoreGet } from "../lib/exportActive";
 import { panelPrefsSlot, resetPanelChoices, setPanelLook } from "../lib/panelPrefs";
 import { toast } from "../store/toasts";
@@ -74,6 +75,13 @@ export function buildUiCommands(s: StoreGet): Action[] {
       checked: () => !s().leftCollapsed,
       shortcut: "⌘[",
       run: () => s().toggleLeft(),
+    },
+    {
+      id: "library-browser",
+      group: "View",
+      label: "Library browser",
+      checked: () => useLibraryBrowser.getState().open,
+      run: () => useLibraryBrowser.getState().setOpen(!useLibraryBrowser.getState().open),
     },
     {
       id: "right",

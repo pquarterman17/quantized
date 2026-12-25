@@ -42,6 +42,12 @@ interface Props {
   /** The real scrolling ancestor — see LibraryTree's identical prop doc.
    *  Absent in standalone test harnesses. */
   panelRef?: RefObject<HTMLElement | null>;
+  /** How a row opens, and what an action that plots does next. The Library
+   *  browser closes itself for a plot; the column's search results need neither. */
+  onOpen?: (node: LibraryNode) => void;
+  onStageReturn?: () => void;
+  /** `hierarchy` is a filtered view: a drop may move into a folder, never reorder. */
+  filtered?: boolean;
 }
 
 // PR L (L0.56) — Name is the one mandatory, non-toggleable column; every
@@ -64,7 +70,7 @@ function batchPatchFrom(picked: Record<string, unknown>): BatchMetadataPatch {
   return patch;
 }
 
-export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary, panelRef }: Props) {
+export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary, panelRef, onOpen, onStageReturn, filtered }: Props) {
   const selectedIds = useApp((s) => s.selectedIds);
   // E-c3 "keep selection operations indexed": built once per render, not
   // once per row — see isSelected's doc in libraryOpen.ts.
@@ -79,10 +85,16 @@ export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary
   const toggleColumn = useApp((s) => s.toggleVisibleDetailsColumn);
   const [columnsMenuOpen, setColumnsMenuOpen] = useState(false);
   const visibleColumns = useMemo(() => new Set(visibleColumnsArr), [visibleColumnsArr]);
-  const columns = useMemo(
-    () => [NAME_COLUMN, ...LIBRARY_DETAILS_COLUMNS.filter((c) => visibleColumns.has(c.key))],
-    [visibleColumns],
-  );
+  // "Rows and columns" is one choice (and one saved key) shown as two columns.
+  const columns = useMemo(() => {
+    const out: { key: LibraryDetailsSortKey; label: string; className?: string }[] = [NAME_COLUMN];
+    for (const c of LIBRARY_DETAILS_COLUMNS) {
+      if (!visibleColumns.has(c.key)) continue;
+      if (c.key !== "dimensions") out.push(c);
+      else out.push({ key: "rows", label: "Rows", className: c.className }, { key: "cols", label: "Columns", className: c.className });
+    }
+    return out;
+  }, [visibleColumns]);
   const searching = searchQuery != null && searchQuery.trim() !== "";
   // One entry per Origin PAGE (lib/libraryPagesViews.ts): the grouping is built once per hierarchy, expansion
   // is the Tree's own list. A search matches a page by its name or by any layer, and lists the layers that matched.
@@ -116,9 +128,8 @@ export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary
   // silently destroy a half-typed name with nothing committed. Held here the
   // draft survives the scroll and the editor comes back when the row does.
   const [rename, setRename] = useState<DetailsRenameState | null>(null);
-  // ONE set of drag/drop store subscriptions for the whole table (the per-row
-  // hook used to hold five each — 200 for a 40-row window).
-  const dndContext = useDetailsDragDropContext();
+  // Ends a drag whose source row scrolled out of the window (as the Tree does).
+  useDetailsDragDropContext();
   // Sol's PR #141 follow-on: the EIGHT sort headers were eight more Tab
   // stops. Same roving pattern as the rows — one header in the Tab order
   // (the last-focused, else the current sort column, else the first);
@@ -188,6 +199,9 @@ export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary
     }
   }, [virt.virtualized, virt.start, virt.end, rows, focusKey, scrollRef]);
 
+  // Range and select-all follow the order on screen.
+  const orderIds = (): string[] => rows.flatMap((r) => (r.node.kind === "worksheet" ? [r.node.entityId] : []));
+
   const onNavKeyDown = (event: React.KeyboardEvent): void => {
     // The SCROLL WRAPPER itself holds focus — the scroll-out fallback effect
     // above put it there when an organic scroll unmounted the focused row. A
@@ -209,6 +223,12 @@ export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary
     // navigation. Must run FIRST, and must not preventDefault: the cursor
     // keys are the editor's.
     if (isTextEditorTarget(event.target as Element)) return;
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "a") {
+      event.preventDefault();
+      const all = orderIds();
+      if (all.length > 0) useApp.getState().selectIds(all);
+      return;
+    }
     const target = (event.target as Element).closest("[data-lib-row]");
     if (!target) {
       // P1 review fix, belt half: a keystroke inside the table area that
@@ -343,7 +363,6 @@ export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary
                 // with the header row occupying index 1 (see the table's note).
                 ariaRowIndex={virt.virtualized ? (virt.start + i) + 2 : null}
                 selectedIdSet={selectedIdSet}
-                selectedIds={selectedIds}
                 selection={selection}
                 rovingKey={effectiveRovingKey}
                 indent={(!searching && sortKey === "manual" ? 8 + row.node.depth * 10 : 8) + (nestedKeys.has(row.node.key) && (searching || sortKey !== "manual") ? 10 : 0)}
@@ -351,7 +370,10 @@ export default function LibraryDetails({ hierarchy, searchQuery, onShowInLibrary
                 searching={searching}
                 renameDraft={rename?.key === row.node.key ? rename.draft : null}
                 onRenameChange={setRename}
-                dndContext={dndContext}
+                reorderable={!searching && !filtered && sortKey === "manual"}
+                orderIds={orderIds}
+                onOpen={onOpen}
+                onStageReturn={onStageReturn}
                 onFocusRow={setFocusKey}
                 onShowInLibrary={onShowInLibrary && ((n) => onShowInLibrary(paged.pages.has(n.key) ? { ...n, key: pageLeadKey(n.key) as LibraryNode["key"] } : n))}
               />
