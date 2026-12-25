@@ -175,3 +175,51 @@ test("unsaved work: Ctrl+O and Ctrl+N ask before anything else, and Cancel keeps
     expect(await snapshot(page)).toEqual(before);
   }
 });
+
+test("a named project: Ctrl+O with a data file adds it to the project, Save writes the project, and the data file is never written @core", async ({ page }) => {
+  test.setTimeout(90_000);
+  const first = path.join(dir, "a.csv");
+  const second = path.join(dir, "a2.csv");
+  const data = path.join(dir, "b.csv");
+  const project = path.join(dir, "p.dwk");
+  copyFileSync(fixturePath("dataset-a.csv"), first);
+  copyFileSync(fixturePath("dataset-a.csv"), second);
+  copyFileSync(fixturePath("dataset-b.csv"), data);
+  const bytes = readFileSync(data);
+  await gotoApp(page, shell.origin);
+  await importData(page, first);
+  await runPaletteCommand(page, "Import data");
+  shell.reply((await shell.nextDialog()).id, [second]);
+  await waitForDatasetCount(page, 2);
+  await runPaletteCommand(page, "Save as…");
+  shell.reply((await shell.nextDialog()).id, [project]);
+  await expect.poll(async () => await snapshot(page)).toMatchObject({ project, dirty: false });
+  expect(savedRows(project)).toHaveLength(2);
+
+  // Ctrl+O, a data file: no question (nothing is unsaved), and it joins the open project.
+  await page.keyboard.press("Control+o");
+  const open = await shell.nextDialog();
+  expect(open.kind).toBe("open");
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  shell.reply(open.id, [data]);
+  await waitForDatasetCount(page, 3);
+  await expect.poll(async () => await snapshot(page)).toMatchObject({ project, dirty: true });
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+
+  // Ctrl+S writes the project's own file, with no native dialog.
+  const asked = shell.requests.length;
+  await page.keyboard.press("Control+s");
+  await expect.poll(async () => (await snapshot(page)).dirty).toBe(false);
+  expect(savedRows(project)).toHaveLength(3);
+  expect(shell.requests).toHaveLength(asked);
+  expect(readFileSync(data)).toEqual(bytes);
+
+  // Save as… onto the data file is refused.
+  await runPaletteCommand(page, "Save as…");
+  const save = await shell.nextDialog();
+  expect(save.kind).toBe("save");
+  shell.reply(save.id, [data]);
+  await expect(page.locator(".qzk-statusbar")).toContainText("save refused — b.csv is a file you imported from");
+  expect((await snapshot(page)).project).toBe(project);
+  expect(readFileSync(data)).toEqual(bytes);
+});
