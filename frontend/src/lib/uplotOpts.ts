@@ -40,7 +40,7 @@ import { padMarkerScales } from "./bubblePad";
 import { ERROR_CAP_HALF_PX, emptyLogRange, errorRange, errorReach, fullYExtents, positiveRule, withXBarRows } from "./uplotErrorRange";
 import { marks } from "./marksLoader";
 import { categoryPadRange } from "./categoryXRange";
-import { fixedXScale, fixedYScale, fullXExtents, scannedXRange, xIsAscending, xSortedFast } from "./uplotXRange";
+import { fixedXScale, fixedYScale, fullXExtents, positiveXRange, scannedXRange, xIsAscending, xSortedFast } from "./uplotXRange";
 export { xIsAscending }; // its home moved to ./uplotXRange; PlotViewport and the tests still import it from here
 import { dateTickTexts } from "./dateTickText";
 import { dateAwareXFmt, type Annotation, type AxisFormat, type AxisLabelStyle, type AxisScale, type DefaultTrace, type RefLine, type RegionShade, type SeriesStyle, type Shape } from "./types";
@@ -948,7 +948,7 @@ export function buildOpts(payload: PlotPayload, given: BuildOptsArgs): uPlot.Opt
   const blank = (r: number) => payload.data.every((c, k) => !k || c[r] == null);
   const loopX = (!xAscending || payload.blockRows || blank(0) || blank(payload.data[0].length - 1)) && !xLim
     ? fullXExtents(withXBarRows(payload, reach, args.hidden), args.hidden, positiveRule(xScale), windowAscending)
-    : null;
+    : !xLim && (xScale === "log" || xScale === "reciprocal") ? positiveXRange(payload, args.hidden, xScale, withXBarRows(payload, reach, args.hidden)) : null;
   const scales: uPlot.Scales = {
     x: {
       time: isDateMode(xFmt?.mode),

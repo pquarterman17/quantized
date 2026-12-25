@@ -97,6 +97,10 @@ export function buildHistoryActions(undoLabel: string | null, redoLabel: string 
   ];
 }
 
+/** Keystrokes already acted on. Two mounts can listen at once (the idle Action bar beside a crashed workspace's
+ *  recovery screen): one press is one step. */
+const handled = new WeakSet<Event>();
+
 /** Publishes the two entries and listens for their keys. It holds no React state: the hosts that call it draw every plot
  *  window, and the names change with each zoom, so a render here would rebuild linked plots under the zoom just made. */
 export function useHistoryCommands(): void {
@@ -121,6 +125,8 @@ export function useHistoryCommands(): void {
       // Ctrl+Y is redo too (the Windows/Origin convention; soak test).
       if (!(e.metaKey || e.ctrlKey) || (key !== "z" && key !== "y") || e.defaultPrevented || isEditing(e.target)) return;
       e.preventDefault();
+      if (handled.has(e)) return;
+      handled.add(e);
       if (e.shiftKey || key === "y") redoLast();
       else undoLast();
     };

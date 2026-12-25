@@ -1,5 +1,5 @@
 // The visible indicator of keyboard move mode (useMoveMode): which window is
-// being moved and the keys that work. It sits in the toolbar row (LayoutToolbar),
+// being moved and the keys that work. It takes over the Action bar,
 // never over a window. Announcements go to the live region.
 
 import type { MoveState } from "./useMoveMode";

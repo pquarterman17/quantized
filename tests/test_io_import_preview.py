@@ -1422,7 +1422,7 @@ def test_import_csv_categorical_fallback_is_not_capped() -> None:
 
     lines = ["Sample"] + [f"id-{i}" for i in range(MAX_CATEGORICAL_LEVELS + 20)]
     with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "many_levels.csv"
+        path = Path(tmp) / "many_levels.txt"  # a .csv with no number is refused (UX-011)
         path.write_text("\n".join(lines) + "\n")
         ds = import_csv(path)  # must not raise despite exceeding the cap
     assert len(ds.cat_levels[0]) > MAX_CATEGORICAL_LEVELS  # NOT capped, unlike the wizard path

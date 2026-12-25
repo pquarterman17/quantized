@@ -1,4 +1,4 @@
-// "Publish to peak table" in the Peak analyzer's fit step (audit P2.1
+// "Save to peak table" in the Peak analyzer's fit step (audit P2.1
 // uncertainties, via the P2.4 model engine), driven through the panel: the
 // published durable table carries values, standard errors, null-error
 // reasons, shapes and provenance; a stale, non-converged or data-changed fit
@@ -68,7 +68,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const step = (name: string) => fireEvent.click(screen.getByText(name, { selector: ".qzk-wizard-step" }));
-const publishBtn = () => screen.getByRole("button", { name: "Publish to peak table" });
+const publishBtn = () => screen.getByRole("button", { name: "Save to peak table" });
 
 async function fit(res: PeakModelFitResponse) {
   render(<PeakWizardPanel />);
@@ -79,7 +79,7 @@ async function fit(res: PeakModelFitResponse) {
   await screen.findByLabelText("fit metrics");
 }
 
-describe("Peak analyzer — Publish to peak table", () => {
+describe("Peak analyzer — Save to peak table", () => {
   it("writes one durable row per peak with values, errors, reasons and provenance", async () => {
     await fit(modelFitResponse());
     fireEvent.click(publishBtn());
@@ -123,7 +123,7 @@ describe("Peak analyzer — Publish to peak table", () => {
     const first = useApp.getState().datasets[0].peakTable;
 
     confirmMock.mockResolvedValueOnce(false);
-    fireEvent.click(screen.getByRole("button", { name: "Re-fit" }));
+    fireEvent.click(screen.getByRole("button", { name: "Refit" }));
     await waitFor(() => expect(screen.queryByText(/published 2 peaks/)).not.toBeInTheDocument());
     await screen.findByLabelText("fit metrics");
     fireEvent.click(publishBtn());
@@ -151,7 +151,7 @@ describe("Peak analyzer — Publish to peak table", () => {
   it("refuses a non-converged fit, naming why, and writes nothing", async () => {
     await fit(modelFitResponse({ success: false }));
     expect(publishBtn()).toBeDisabled();
-    expect(screen.getByText(/Not publishable: an unconverged fit is not a result/)).toBeInTheDocument();
+    expect(screen.getByText(/Not saveable: an unconverged fit is not a result/)).toBeInTheDocument();
     expect(useApp.getState().datasets[0].peakTable).toBeUndefined();
   });
 
@@ -161,7 +161,7 @@ describe("Peak analyzer — Publish to peak table", () => {
     fireEvent.click(screen.getAllByRole("checkbox", { name: /vary/ })[0]);
     step("Fit & review");
     expect(publishBtn()).toBeDisabled();
-    expect(screen.getByText(/Not publishable: the parameters changed since this fit/)).toBeInTheDocument();
+    expect(screen.getByText(/Not saveable: the parameters changed since this fit/)).toBeInTheDocument();
   });
 
   it("refuses when the dataset's data changed after the fit, even outside the fitted columns", async () => {
@@ -183,7 +183,7 @@ describe("Peak analyzer — Publish to peak table", () => {
     });
     fireEvent.click(publishBtn());
     await waitFor(() => expect(publishBtn()).toBeDisabled()); // publishing
-    expect(screen.getByRole("button", { name: "Re-fit" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Refit" })).toBeDisabled();
     // A reset while the publish awaits: un-include a peak (the content key moves).
     step("Find peaks");
     fireEvent.click(screen.getByRole("checkbox", { name: "include peak 2" }));

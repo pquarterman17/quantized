@@ -57,7 +57,8 @@ function placement(raw: unknown): Placement | string {
   if (typeof raw.open !== "boolean") return "open is not true/false";
   if (!finite(raw.order) || raw.order < 0) return "order is not a number >= 0";
   if (!finite(raw.share) || raw.share <= 0 || raw.share > 1) return "share is not in (0, 1]";
-  return { slot: raw.slot, lastSlot: raw.lastSlot, open: raw.open, order: Math.trunc(raw.order), share: raw.share };
+  const stacked = raw.stacked === true ? { stacked: true } : {};
+  return { slot: raw.slot, lastSlot: raw.lastSlot, open: raw.open, order: Math.trunc(raw.order), share: raw.share, ...stacked };
 }
 
 function edges(raw: unknown, viewport: SanitizeContext["viewport"]): WindowEdges {
@@ -84,6 +85,18 @@ function pins(raw: unknown, placed: WindowLayoutV1["placements"], datasetIds: Re
     const ref = parseRef(key);
     if (!ref || (ref.kind !== "analysis" && ref.kind !== "tool") || !Object.hasOwn(placed, ref.ref)) continue;
     if (typeof id === "string" && id && id.length <= 200 && (!datasetIds || datasetIds.has(id))) out[ref.ref] = id;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** The front tabs: only an open window docked in that edge may be one. */
+function tabs(raw: unknown, placed: WindowLayoutV1["placements"]): WindowLayoutV1["tabs"] {
+  if (!isObj(raw)) return undefined;
+  const out: NonNullable<WindowLayoutV1["tabs"]> = {};
+  for (const slot of SLOTS) {
+    const ref = parseRef(raw[slot]);
+    const p = ref ? placed[ref.ref] : undefined;
+    if (ref && p?.open && p.slot === slot) out[slot] = ref.ref;
   }
   return Object.keys(out).length ? out : undefined;
 }
@@ -129,9 +142,11 @@ export function sanitizeWindowLayout(raw: unknown, ctx: SanitizeContext = {}): S
   const z = Array.isArray(raw.z) ? raw.z.filter((r): r is WindowRef => typeof r === "string" && Object.hasOwn(placements, r)) : [];
   const centre: CentreMode = raw.centre === "grid" ? "grid" : "row";
   const pinned = pins(raw.pins, placements, ctx.datasetIds);
+  const front = tabs(raw.tabs, placements);
   const layout = normalise({
     v: 1, placements, z, edges: edges(raw.edges, ctx.viewport), centre, data: dataFollow(raw.data, ctx.datasetIds),
     ...(pinned ? { pins: pinned } : {}),
+    ...(front ? { tabs: front } : {}),
   });
   return { layout, reason: null, dropped };
 }
