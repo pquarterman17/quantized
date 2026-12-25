@@ -26,6 +26,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- **Batch, folder run and Apply recipe**: after a step failed on a file, the later steps still ran, so a summary row could hold a fit of uncorrected data. The file now stops at the failed step, keeps nothing and reports no values. A batch that included the background file itself "subtracted" nothing from it and reported success; it now fails that file.
 - **Recipes in `qz run`**: a correction setting saved as empty failed the file (the app treats it as not set); a correction from a newer version was silently ignored and now refuses the recipe; a fit on a different number of points from the recorded one now says so.
 - **Range-limited filters and resampling, replayed by `qz run` or the exported script**: the recorded range was ignored, so they ran on every row and gave different numbers from the app. A recorded X unit was not checked either.
 - **Recipes that add columns, run on a file with a different number of columns** (Batch, folder run and `qz run`): a later step could read one of the file's own columns in place of the added one and give wrong values. Such a file is now laid out like the recording one; a recipe saved earlier refuses it, so save the recipe again.

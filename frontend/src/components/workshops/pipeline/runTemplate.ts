@@ -145,17 +145,23 @@ export async function runTemplateOnDataset(
   const work = runId === targetId ? [] : [runId];
   // A transform step (P2.5) moves the run onto its output, so the fit report
   // cites the dataset the fit actually ran on (`fitTargets`), not the input.
+  const untouched = useApp.getState().datasets.find((d) => d.id === runId);
   let run: Awaited<ReturnType<typeof executeSteps>>;
   try {
-    run = await executeSteps(t.steps, runId, undefined, signal, conformed ? { allowPositionFallback: true } : undefined);
+    run = await executeSteps(t.steps, runId, undefined, signal, { stopOnFailure: true, allowPositionFallback: !!conformed });
   } catch (e) {
     throw e instanceof PipelineCancelledError && work.length ? new PipelineCancelledError([...work, ...e.created]) : e;
   }
   const { fits, fitTargets, log } = run;
   if (signal?.aborted) throw new PipelineCancelledError([...work, ...run.created]);
   const failedSteps = Object.values(log).filter((l) => l.status === "failed");
+  // A file a step could not run on keeps nothing: what earlier steps changed or made is taken back.
+  if (failedSteps.length) {
+    useApp.setState((st) => removeDatasetsPatch(st, [...work, ...run.created]));
+    if (untouched && !work.length) useApp.setState((st) => ({ datasets: st.datasets.map((d) => (d.id === runId ? untouched : d)) }));
+  }
   const flaggedFits = t.steps.filter((s) => s.kind === "fit" && log[s.id]?.status === "warn").map((s) => log[s.id]?.note ?? "fit flagged");
-  const lastFit = fits[fits.length - 1];
+  const lastFit = failedSteps.length ? undefined : fits[fits.length - 1];
   // The copy is kept only when it holds something the user may want (a corrected or derived sheet): a fit-only
   // recipe's copy is scaffolding, and its report cites the file itself.
   const keepWork = work.length > 0 && failedSteps.length === 0 && (run.created.length > 0 || t.steps.some((s) => s.enabled && s.kind !== "fit" && s.kind !== "ui" && s.kind !== "import"));
@@ -186,7 +192,7 @@ export async function runTemplateOnDataset(
       /* offline / report route down — the extracted row still lands */
     }
   }
-  if (work.length && !keepWork) useApp.setState((st) => removeDatasetsPatch(st, work));
+  if (work.length && !keepWork && !failedSteps.length) useApp.setState((st) => removeDatasetsPatch(st, work));
 
   // Flagged is not failed: the fit ran and its numbers are kept, but what it says needs a look.
   const problems = failedSteps.map((l) => l.note ?? "step failed");
@@ -367,7 +373,7 @@ async function applyOne(recipe: AnalysisTemplate, plan: ApplyPlan, ackUnits: boo
   }
   let run: Awaited<ReturnType<typeof executeSteps>>;
   try {
-    run = await executeSteps(recipe.steps, start, undefined, signal, conformed ? { allowPositionFallback: true } : undefined);
+    run = await executeSteps(recipe.steps, start, undefined, signal, { stopOnFailure: true, allowPositionFallback: conformed });
   } catch (e) {
     if (!(e instanceof PipelineCancelledError)) throw e;
     // Cancelled mid-dataset: take back exactly what THIS dataset's run made.
