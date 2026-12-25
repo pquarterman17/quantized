@@ -194,6 +194,15 @@ def _fit(model: _Model, name: str, x: _Arr, y: _Arr, raw_x: _Arr) -> tuple[_Arr,
         raise ValueError("the 4pl curve needs standards with x >= 0")
     if np.unique(raw_x).size < k:
         raise ValueError(f"the {name} curve needs at least {k} distinct standard x values")
+    if name != "4pl":
+        # Linear in its parameters: solved and inverted exactly. A numerical Jacobian
+        # loses the constant's column when it fits to ~1e-17 (centred data, always),
+        # and with it every interval.
+        beta = np.asarray(model.p0(x, y), dtype=float)
+        rest = y - model.f(x, beta)
+        var = float(rest @ rest / (n - k))
+        design = np.vander(x, k, increasing=True)
+        return beta, np.asarray(var * np.linalg.inv(design.T @ design)), var, n - k
     lo, hi = model.bounds(x, y)
     try:
         popt, pcov = curve_fit(

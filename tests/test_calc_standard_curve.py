@@ -229,3 +229,28 @@ def test_monotonic_quadratic_still_extrapolates_on_its_own_branch() -> None:
     reading = standard_curve(x, y, [100.0 - 7.0**2], model="quadratic")["unknowns"][0]
     assert reading["status"] == "extrapolated"
     assert reading["x"] == pytest.approx(1.5)
+
+
+@pytest.mark.parametrize("shift", [0.0, 2000.0])
+@pytest.mark.parametrize("mean_zero", [False, True])
+def test_every_good_line_has_its_interval(shift: float, mean_zero: bool) -> None:
+    """The delta-method interval by hand (x0 = (y0 - a) / b on centred x). The fit's
+    numerical covariance was singular whenever the centred constant came out at 1e-17,
+    which left 4 of 5 ordinary lines without an interval."""
+    rng = np.random.default_rng(3)
+    x = np.arange(1.0, 10.0) + shift
+    t = student_t.ppf(0.975, 7)
+    for _ in range(40):
+        y = 0.1 + 0.35 * (x - shift) + rng.normal(size=9) * 0.02
+        if mean_zero:
+            y = y - y.mean()
+        y0 = float(y[4]) + 0.2
+        got = standard_curve(x, y, [y0])["unknowns"][0]
+        u = x - x.mean()
+        b = float(u @ y / (u @ u))
+        s2 = float(np.sum((y - y.mean() - b * u) ** 2) / 7)
+        x0 = (y0 - y.mean()) / b
+        se = np.sqrt(s2 / b**2 * (1 + 1 / 9 + x0**2 / (u @ u)))
+        assert got["x"] == pytest.approx(x.mean() + x0, rel=1e-9)
+        assert got["se"] == pytest.approx(se, rel=1e-7)
+        assert got["lower"] == pytest.approx(x.mean() + x0 - t * se, rel=1e-7)
