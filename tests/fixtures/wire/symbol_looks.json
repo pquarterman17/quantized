@@ -2,6 +2,7 @@
   "rule": "A closed symbol may show an inside (dot, plus, cross, a line across, half in the other colour: the named half is the FILL colour, the other the edge colour) and every symbol may jitter by a seeded random share of the plot (jitter_x, jitter_y, 0 to 0.25 of its width / height). The row's number is the same integer hash on both sides.",
   "insides": [
     "dot",
+    "smalldot",
     "plus",
     "cross",
     "hline",

@@ -188,8 +188,13 @@ def test_realdata_stacked_histogram_specimen_and_corpus_pages(corpus_dir: Path) 
         assert {c["plotType"] for c in by[name]["curves"]} == {"histogram"}
     assert by["Graph21"].get("hist_stacked") is True
     assert {c["plotType"] for c in by["Graph21"]["curves"]} == {"histogram"}
-    # Graph43 / 44 are stacked too but hold a step line beside the bars: still left out
-    assert not by["Graph43"].get("hist_stacked")
+    # Graph43 / 44 are stacked too and hold a step line over the bars: the page opens as its
+    # stacked histograms and the line is named as left out (F-1804; before, the bars were left out)
+    for name in ("Graph43", "Graph44"):
+        assert by[name].get("hist_stacked") is True
+        assert {c["plotType"] for c in by[name]["curves"]} == {"histogram"}
+        reasons = [o["reason"] for o in by[name]["curve_sheet_omitted"]]
+        assert reasons == ["curve_over_histogram_not_drawn"]
 
 
 @pytest.mark.realdata

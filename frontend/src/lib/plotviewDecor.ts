@@ -233,6 +233,7 @@ export function sanitizeRefLines(value: unknown): RefLine[] {
     if (typeof id !== "string" || !id || (axis !== "x" && axis !== "y" && axis !== "y2") ||
         typeof position !== "number" || !Number.isFinite(position)) continue;
     const line: RefLine = { id, axis, value: position };
+    if (raw.edge === "from" || raw.edge === "to") line.edge = raw.edge;
     const bounded = (key: "label" | "groupId" | "groupLabel", length: number) => {
       const text = raw[key];
       if (typeof text === "string" && text) line[key] = text.slice(0, length);

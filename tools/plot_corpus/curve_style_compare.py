@@ -29,6 +29,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from axis_title_oracle import find_corpus  # noqa: E402
+from curve_style_symbol_truth import (  # noqa: E402
+    edge_width,
+    fill_is_unset,
+    symbol_body,
+    tree_color,
+)
 from import_compare import parse_ref, parse_x_dataset  # noqa: E402
 from score_import import import_specimen  # noqa: E402
 
@@ -39,7 +45,6 @@ from quantized.io.origin_project.curve_style_color import (  # noqa: E402
 from quantized.io.origin_project.curve_style_look import (  # noqa: E402
     _INSIDE_KINDS,
     DASH_STYLE,
-    INTERIOR_FILL,
     INTERIOR_INSIDE,
 )
 
@@ -54,14 +59,15 @@ FIELDS = (
     "dash",
     "symbol_transparency",
     "marker_fill",
+    "marker_face",
     "marker_inside",
     "marker_edge",
+    "marker_edge_width",
     "y_offset",
     "connect",
 )
 # Origin's PlotLineStyle onto the app's line styles, from the decoder's own table (0: solid).
 DASH_NAMES = {0: "solid", **DASH_STYLE}
-INTERIOR_NAMES = {str(k): v for k, v in INTERIOR_FILL.items()}
 EXTRA_FIELDS = frozenset({"marker_edge"})
 OFFSET_KEY = "/Page/Layers/All/Groups/All/Offset/Y"
 SPLINE_BYTE = 9  # Origin's cubic Spline connect, ``get %C -l`` (F-451)
@@ -76,18 +82,6 @@ def has_line(ptype: int) -> bool:
 def symbols_shown(plot: dict[str, Any]) -> bool:
     """Origin draws symbols: a symbol plot type and a non-zero size."""
     return plot["plot_type"] in (201, 202) and (plot.get("get_size") or 0) > 0
-
-
-def tree_color(raw: str | None) -> str | None:
-    """A format-tree colour (0-based palette index, or ``0x01RRGGBB`` direct) as ``#RRGGBB``;
-    ``None`` for auto (-9), absent or junk."""
-    try:
-        v = int(float(raw)) if raw is not None else None
-    except ValueError:
-        return None
-    if v is None or v < 0 or v > 0x01FFFFFF:
-        return None
-    return ocolor_to_rgb(v if v >> 24 else v + 1)
 
 
 def no_line(plot: dict[str, Any]) -> bool:
@@ -190,11 +184,17 @@ def origin_values(plot: dict[str, Any], rank: int | None = None) -> dict[str, An
     out["dash"] = DASH_NAMES.get(dash) if has_line(ptype) and not no_line(plot) else None
     pct = float(tree.get("/Global/SymbolTransparency", 0) or 0)
     out["symbol_transparency"] = round(1 - pct / 100.0, 3) if shown and pct else None
-    out["marker_fill"] = INTERIOR_NAMES.get(str(tree.get(SYM_KEY))) if shown else None
-    inside = INTERIOR_INSIDE.get(int(tree.get(SYM_KEY) or 0))  # F-715: only a closed shape has one
+    fill, face = symbol_body(plot) if shown else (None, None)
+    out["marker_fill"] = fill
+    # F-715: only a closed shape has an inside; 2 is the open symbol's small centre dot (F-1800)
+    inside = {**INTERIOR_INSIDE, 2: "smalldot"}.get(int(tree.get(SYM_KEY) or 0))
     closed = int(plot.get("get_kind") or 0) in _INSIDE_KINDS
     out["marker_inside"] = inside if shown and closed else None
     out["marker_edge"] = edge_color(plot)
+    if fill == "solid" and face is None and out["marker_edge"] and fill_is_unset(plot):
+        face = out["marker_edge"]  # a solid body is the edge colour, not the line's (F-542)
+    out["marker_face"] = face
+    out["marker_edge_width"] = edge_width(plot, fill, face, out["marker_inside"]) if shown else None
     # the plot's own Y offset: its entry of the group's list (0 where the list is shorter or the
     # plot is in no group), in data units
     out["y_offset"] = float(offs[rank]) if offs and rank is not None and rank < len(offs) else 0.0
@@ -337,8 +337,10 @@ def compare_file(
                     "dash": curve.get("lineStyle"),
                     "symbol_transparency": curve.get("markerAlpha"),
                     "marker_fill": curve.get("markerFill"),
+                    "marker_face": curve.get("markerFillColor"),
                     "marker_inside": curve.get("markerInterior"),
                     "marker_edge": curve.get("markerEdge"),
+                    "marker_edge_width": _typed(curve.get("markerEdgeWidth"), scale),
                     # a decoded curve states no offset when it is 0; "not decoded" is a curve
                     # that carries no style record at all
                     "y_offset": curve.get("yOffset", 0.0 if curve.get("style") else None),

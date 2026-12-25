@@ -96,6 +96,14 @@ describe("the sprite", () => {
     expect(paint({ interior: "dot" }).some((c) => c[0] === "arc")).toBe(true);
   });
 
+  it("Origin's dot centre is a dot as wide as the automatic edge, 8 % of the size, and never under a device pixel (F-1800)", () => {
+    const radius = (calls: Call[]) => calls.filter((c) => c[0] === "arc").map((c) => c[3] as number);
+    const big = radius(paint({ shape: "square", interior: "smalldot", size: 100 }));
+    expect(big).toEqual([4]); // half of 100 px times 0.08
+    expect(radius(paint({ shape: "square", interior: "dot", size: 100 }))).toEqual([15]);
+    expect(radius(paint({ shape: "square", interior: "smalldot", size: 5 }))).toEqual([0.5]);
+  });
+
   it("an edge width of 0 draws no outline; the sprite grows with the device pixel ratio", () => {
     expect(paint({ interior: "plus", edgeW: 0 }).filter((c) => c[0] === "stroke").length).toBe(2);
     recorder();
