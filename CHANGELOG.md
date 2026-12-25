@@ -253,7 +253,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Excel import names the sparse columns it leaves out; file conversion keeps text columns.
 - Append warns when category names are lost or a dataset contributes no rows; stack, unstack and join keep the X axis name and unit (pipelines recorded earlier replay as before, also across the new spelling of derived units).
 - Unknown interpolation method names are refused instead of silently running another method.
-- Region statistics no longer freeze the drag on long records (they are computed on release above 20,000 rows).
+- Region statistics no longer freeze the drag on long records (they are computed on release above 20,000 rows), and dragging an Integrate region stays responsive there.
 
 ## [0.61.0] - 2026-12-24
 

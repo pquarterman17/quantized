@@ -12,6 +12,7 @@ import { setActiveGestureCancel } from "./gestureCancel";
 import { readAff } from "./hostedOwnY";
 import { trapz, trueColumn } from "./integrate";
 import type { PlotPayload } from "./plotdata";
+import { buildDecimatedData } from "./plotDecimateRows";
 import { resolvePeakDirection } from "./peakDirection";
 import { fwhm, type FwhmResult } from "./peakwidth";
 import { pointerVal } from "./uplotPointerPx";
@@ -77,6 +78,18 @@ export function integratePlugin(
 ): uPlot.Plugin {
   // Live band in DATA x-coords while dragging (null = not dragging).
   let band: { x0: number; x1: number } | null = null;
+  // The shaded curve thinned to the plot's width, once per view: a path through 1,000,000 rows took a second per mouse step.
+  let thin: { key: string; from: unknown; xs: (number | null)[]; ys: (number | null)[] } | null = null;
+  const shadeRows = (u: uPlot, col: number) => {
+    const { min, max } = u.scales.x;
+    const key = `${min}|${max}|${u.bbox.width}|${col}`;
+    if (thin?.key !== key || thin.from !== u.data) {
+      const [xs, ys] = buildDecimatedData([u.data[0], u.data[col]] as never, min ?? -Infinity, max ?? Infinity, u.bbox.width);
+      thin = { key, from: u.data, xs, ys };
+    }
+    return thin;
+  };
+
   return {
     hooks: {
       ready:
@@ -94,7 +107,7 @@ export function integratePlugin(
                 u.redraw();
                 const onMove = (ev: MouseEvent) => {
                   band = { x0, x1: pointerVal(u, rect, ev, "x") };
-                  u.redraw();
+                  u.redraw(false); // keep the series paths
                 };
                 const onUp = (ev: MouseEvent) => {
                   ownerDoc(u.over).removeEventListener("mousemove", onMove);
@@ -139,8 +152,7 @@ export function integratePlugin(
         const lo = Math.min(b.x0, b.x1);
         const hi = Math.max(b.x0, b.x1);
         const col = firstVisibleCol(u);
-        const xs = u.data[0] as (number | null)[];
-        const ys = (col ? u.data[col] : null) as (number | null)[] | null;
+        const { xs, ys } = col ? shadeRows(u, col) : { xs: [], ys: null };
         ctx.save();
         ctx.beginPath();
         ctx.rect(left, top, width, height);

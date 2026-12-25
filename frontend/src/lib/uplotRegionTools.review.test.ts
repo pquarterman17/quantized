@@ -85,3 +85,23 @@ describe("the FWHM marker", () => {
     expect(dots(stub([X, Y], ["same"]), peak!, { drawn, plotted: [3] })).toEqual([]);
   });
 });
+
+describe("Integrate shading on a long record", () => {
+  it("draws a thinned path, keeps the series paths while dragging, and integrates every row", () => {
+    const n = 200_000;
+    const x = Array.from({ length: n }, (_, i) => i);
+    const redraws: unknown[] = [];
+    const u = stub([x, x.map((i) => i % 2)], [], { redraw: (paths?: boolean) => redraws.push(paths) });
+    let area = NaN;
+    const plugin = integratePlugin(null, "#000", "#000", { interactive: true, onIntegrate: (r) => (area = r.area) });
+    drag(u, plugin, n - 1);
+    expect(area).toBe((n - 1) / 2);
+    expect(redraws).toContain(false);
+    let points = 0;
+    const ctx = new Proxy({}, { get: (_t, k) => (k === "lineTo" ? () => points++ : () => {}), set: () => true });
+    const committed = integratePlugin({ xlo: 0, xhi: n - 1, area }, "#000", "#000");
+    (committed.hooks.draw as Ready)({ ...u, ctx } as unknown as uPlot);
+    expect(points).toBeGreaterThan(100);
+    expect(points).toBeLessThan(10_000);
+  });
+});
