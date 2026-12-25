@@ -66,7 +66,7 @@ export function reportImportFailures(failures: ImportFailure[], batch: { added: 
   // The card stays until answered; View ▸ Notifications keeps the reasons after it.
   void import("../store/hintLog").then(({ useHintLog }) => {
     for (const r of rows) useHintLog.getState().record({ source: "toast", tone: "danger", text: r.headline, actions: [] });
-  });
+  }).catch(() => undefined); // the card itself already shows the reasons; only the log copy is lost
 }
 
 export const skipImportProblem = (key: string): void =>
