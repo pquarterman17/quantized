@@ -2,8 +2,9 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { applyCorrections } from "./api";
-import { missingNormalisation } from "./correctionSkipped";
+import { recomputeDerivedSheet } from "../store/derivedWorksheets";
+import { useApp } from "../store/useApp";
+import { missingNormalisation } from "./correctionRecorded";
 import { makeStep, pipelineToPython } from "./pipeline";
 
 const DATA = { time: [0], values: [[1]], labels: ["M"], units: ["emu"], metadata: {} };
@@ -15,15 +16,28 @@ vi.stubGlobal("fetch", vi.fn(async (_url: string, init: { body: string }) => {
 afterEach(() => { sent.length = 0; });
 
 describe("recorded magnetometry corrections", () => {
-  it("are sent with momentColumns 'recorded', and an explicit choice or a plain correction is left alone", async () => {
-    await applyCorrections({ dataset: DATA, params: { isMag: true, momentUnit: "emu/g", sampleMass: 2 } });
-    await applyCorrections({ dataset: DATA, params: { isMag: true, momentColumns: "moment" } });
-    await applyCorrections({ dataset: DATA, params: { xOff: 1 } });
+  it("are sent with momentColumns 'recorded' by the store, and an explicit choice or a plain correction is left alone", async () => {
+    useApp.setState({ datasets: [{ id: "d", name: "d", data: DATA }], activeId: "d" });
+    for (const params of [
+      { isMag: true, momentUnit: "emu/g", sampleMass: 2 },
+      { isMag: true, momentColumns: "moment" as const },
+      { xOff: 1 },
+    ]) await useApp.getState().applyCorrections("d", params);
     expect(sent).toEqual([
       { isMag: true, momentUnit: "emu/g", sampleMass: 2, momentColumns: "recorded" },
       { isMag: true, momentColumns: "moment" },
       { xOff: 1 },
     ]);
+    // What is stored stays what the user's record said.
+    expect(useApp.getState().datasets[0].corrections).toEqual({ xOff: 1 });
+  });
+
+  it("are sent the same way when a linked worksheet is recalculated", async () => {
+    const source = { id: "s", name: "s", data: DATA };
+    const sheet = { id: "c", name: "c", data: DATA, derivedFrom: { datasetId: "s", pipeline: "p" }, corrections: { isMag: true } };
+    useApp.setState({ datasets: [source, sheet] });
+    await recomputeDerivedSheet(useApp.getState, sheet);
+    expect(sent).toEqual([{ isMag: true, momentColumns: "recorded" }]);
   });
 
   it("export the same way", () => {

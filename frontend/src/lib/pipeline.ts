@@ -5,7 +5,6 @@
 // — one source of truth for the script export and the pipeline runner. Pure
 // (no React / store / fetch).
 
-import { recordedMagParams } from "./correctionRecorded";
 import { fitStartArgs } from "./pipelineFitArgs";
 import { headlessFormulaProblem } from "./formulaHeadless";
 import { derivedExport, formulaAppends } from "./pipelineDerived";
@@ -294,7 +293,8 @@ function correctionLines(p: Record<string, unknown>, g: Gen): Emit {
     bg = `, bg_dataset=background, bg_interp=${py(String(ref.interp ?? "linear"))}`;
     g.backgrounds++;
   }
-  return { lines: [...lines, ...rebase(`qz.apply_corrections(raw, ${py(recordedMagParams((p.params ?? {}) as object))}${bg}, error_bindings=roles)`, g)], changesData: true };
+  const record = (p.params ?? {}) as { isMag?: boolean }; // replays as recorded (store/correctionsRun)
+  return { lines: [...lines, ...rebase(`qz.apply_corrections(raw, ${py(record.isMag ? { momentColumns: "recorded", ...record } : record)}${bg}, error_bindings=roles)`, g)], changesData: true };
 }
 
 function stepLines(step: PipelineStep, n: number, inputIndex: number, g: Gen): Emit {

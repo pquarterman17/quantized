@@ -14,7 +14,7 @@ export interface CorrectionParams {
   momentUnit?: string;
   sampleMass?: number;
   sampleVolume?: number;
-  /** Columns momentUnit applies to: "moment" (server default), "all" or "recorded" (lib/correctionRecorded). */
+  /** Columns momentUnit applies to: "moment" (server default), "all" or "recorded" (store/correctionsRun). */
   momentColumns?: string;
   smoothEnabled?: boolean;
   smoothWindow?: number;

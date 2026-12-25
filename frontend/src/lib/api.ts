@@ -33,7 +33,6 @@
 import { getJSON, postDownload, postImport, postJSON } from "./api/http";
 import type { JobSubmitResponse } from "./jobs";
 import type { BookSource, CorrectionParams, DataStruct } from "./types";
-import { recordedMagParams } from "./correctionRecorded";
 
 // The transport helpers the standalone clients already import from "./api"
 // (lib/jobs, lib/fitbumps, lib/originTemplate) — re-exported so that stays true.
@@ -115,7 +114,7 @@ export interface CorrectionsRequest {
 
 /** Apply the correction pipeline to a DataStruct → corrected DataStruct. */
 export function applyCorrections(req: CorrectionsRequest, signal?: AbortSignal): Promise<DataStruct> {
-  return postJSON<DataStruct>("/api/corrections/apply", { ...req, params: recordedMagParams(req.params) }, signal);
+  return postJSON<DataStruct>("/api/corrections/apply", req, signal);
 }
 
 // ── Fitting ─────────────────────────────────────────────────────────────────
