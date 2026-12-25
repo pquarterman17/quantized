@@ -22,6 +22,7 @@ import { drawEdgeLabels, drawShades, labelMargin, reportFrame, type EdgeLabel, t
 import { mountUPlot } from "../../lib/mountUPlot";
 import { observeResize } from "../../lib/ownDocument";
 import { plotRatio } from "../../lib/plotRatio";
+import { restoreRestingCursor } from "../../lib/restingPointer";
 export type { EdgeLabel, PlotFrame, Shade };
 
 /** How one series is drawn: `index` is its palette position (the colour a header chip shows).
@@ -250,6 +251,8 @@ export default function SmallUPlot({ payload, label, height, yLog = false, xLog 
         },
       ],
     };
+    // These plots are rebuilt for every new payload or height: a crosshair under a resting pointer stays.
+    opts.hooks = { ...opts.hooks, ready: [...(opts.hooks?.ready ?? []), restoreRestingCursor] };
     if (yTicks && opts.axes?.[1]) {
       // Labels never touch: where the pane is too short for every one, every other (or third...) is dropped, the first kept.
       const kept = (u: uPlot): number[] => {

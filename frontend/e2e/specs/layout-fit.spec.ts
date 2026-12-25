@@ -471,8 +471,9 @@ test("an import toast never covers the plot stage", async ({ page }) => {
 // Round-4 chrome audit: the plot's right-click menu is ~640px tall; in a
 // 600px-high window its export and Help rows sat below the window edge.
 test("the plot's right-click menu fits a 600px-high window", async ({ page }) => {
-  await plotFile(page, "linear-ramp.csv");
+  // Sized BEFORE the plot is drawn: a resize under a drawn plot refits it later, and a click before that missed the curve.
   await page.setViewportSize({ width: 800, height: 600 });
+  await plotFile(page, "linear-ramp.csv");
   // The frame centre lies on the diagonal ramp, so this opens the (taller) series menu.
   await page.locator(".qzk-stage .u-over").click({ button: "right" });
   const menu = page.locator(".qzk-ctx").first();
