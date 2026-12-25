@@ -21,7 +21,7 @@ from numpy.typing import NDArray
 from .fit_covariance import _resolved_step, jtj_covariance
 from .fit_scaling import centred_norm, far_offset
 
-__all__ = ["Jacobian", "StepRules", "band_jacobian", "careful_covariance",
+__all__ = ["Jacobian", "StepRules", "band_jacobian", "baseline_steps", "careful_covariance",
            "careful_jacobian", "only_round_off",
            "step_rules",
            "whitened_hessian_covariance"]
@@ -345,6 +345,39 @@ def only_round_off(got: Jacobian) -> bool:
     return float(sv[-1]) <= 3 * float(np.linalg.norm(vt[-1] * np.asarray(got.noise)))
 
 
+def baseline_steps(
+    model: Callable[[Arr], Arr], p: Arr, sigma: Arr, y: Arr, steps: Arr
+) -> Arr:
+    """``steps`` of a band, widened where the curve lies on so large a baseline that a
+    step's effect is lost in its round-off (1e-7 of a position near 0).
+
+    Such a step grows until its effect is the geometric mean of the round-off and the
+    spread of the curve, where a forward difference is best, or it is 1/1024 of the
+    standard error."""
+    ok = np.isfinite(y)
+    size, spread = float(np.linalg.norm(y[ok])), centred_norm(y[ok], np.ones(int(ok.sum())))
+    if not 0 < _BASELINE * spread < size:
+        return steps
+    out = steps.copy()
+    wanted = math.sqrt(_EPS * size * spread)
+    for k in map(int, np.flatnonzero(sigma / 1024 > steps)):
+        h, most = float(steps[k]), float(sigma[k]) / 1024
+        for _ in range(4):
+            q = p.copy()
+            q[k] += h
+            try:
+                moved = float(np.linalg.norm((np.asarray(model(q), dtype=float) - y)[ok]))
+            except (ValueError, ArithmeticError):
+                break  # a strict model: keep the last step that worked
+            if not math.isfinite(moved):
+                break
+            out[k] = h
+            if moved >= wanted / 2 or h >= most:
+                break
+            h = min(most, h * min(max(wanted / max(moved, 1e-300), 2.0), 1e3))
+    return out
+
+
 def band_jacobian(
     model: Callable[[Arr], Arr], x: Arr, p: Arr, sigma: Arr, y: Arr, steps: Arr, forward: Arr
 ) -> Arr:
@@ -354,7 +387,7 @@ def band_jacobian(
     A step the model curves across (it is wide for a position far from zero, and its
     floor of 1e-10 is wide for a time constant of 1e-9) is shrunk, at the cost of one
     evaluation for each parameter whose step is not small against its standard error.
-    No step ever grows, so a parameter without effect on the grid keeps a column of
+    No step grows here, so a parameter without effect on the grid keeps a column of
     zeros."""
     out = forward.copy()
     ok = np.isfinite(x) & np.isfinite(y)

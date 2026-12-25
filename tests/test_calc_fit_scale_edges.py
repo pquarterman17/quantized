@@ -653,9 +653,11 @@ def test_a_wave_far_from_zero_has_the_right_error_or_none(shift: float, span: fl
 def test_errors_of_a_slope_that_ends_on_its_bound_far_from_zero(offset: float) -> None:
     u = np.linspace(0, 1, 60)
     y = 1 - 0.05 * u + 0.02 * _noise(60)
-    out = curve_fit(offset + u, y, _line, [0.1, 1 - 0.1 * offset], lower=[0, -np.inf])
+    out = curve_fit(offset + u, y, _line, [1e-3, 1 - 1e-3 * offset], lower=[0, -np.inf])
     scale = np.sqrt(out["chiSqRed"] / np.sum((u - u.mean()) ** 2))
-    if out["params"][0] < 1e-3:  # on the bound
+    if offset == 1e4:
+        assert out["params"][0] < 1e-3  # on the bound
+    if out["params"][0] < 1e-3:
         assert_allclose(out["errorsJtj"][0], scale, rtol=0.02)
 
 
@@ -703,6 +705,7 @@ def test_a_band_far_from_zero_is_right_or_blank(offset: float, shape: str) -> No
                          near["covar"], 80, 5)
         ratio = (band["ciHi"] - band["yFit"]) / (want["ciHi"] - want["yFit"])
         assert np.all(np.isnan(ratio) | ((ratio > 0.75) & (ratio < 1.35)))
+        assert shape == "pole" or np.isfinite(ratio).all()
 
 
 def test_errors_beside_a_constant_in_a_far_larger_unit_are_kept() -> None:
@@ -790,3 +793,22 @@ def test_band_on_a_large_baseline_when_the_centre_is_near_zero(baseline: float) 
         flat, high = (fit_bands(x, peak, p, fit["covar"], 81, 4)
                       for p in (fit["params"], shifted))
         assert_allclose(high["ciHi"] - high["yFit"], flat["ciHi"] - flat["yFit"], rtol=0.02)
+
+
+@pytest.mark.parametrize("noise", [0.1, 0.3])
+def test_band_on_a_large_baseline_of_a_weakly_determined_time_constant(noise: float) -> None:
+    x = np.linspace(0, 10, 80)
+
+    def columns(p: Arr) -> Arr:
+        fall = np.exp(-x / p[1])
+        return np.stack([fall, p[0] * fall * x / p[1] ** 2, np.ones(80)], axis=1)
+
+    for seed in range(3):  # later seeds have no finite optimum
+        clean = _exp_offset(x, np.array([3, 100, 500.0]))
+        y = clean + noise * np.std(clean) * np.random.default_rng(seed).standard_normal(80)
+        out = curve_fit(x, y, _exp_offset, [3, 100, 500])
+        jac = columns(np.array(out["params"]))
+        left, _ = np.linalg.qr(jac)  # leverage: no covariance, so nothing cancels
+        want = 1.9912543953883848 * np.sqrt(out["chiSqRed"] * np.sum(left**2, axis=1))
+        band = fit_bands(x, _exp_offset, out["params"], out["covar"], 80, 3)
+        assert_allclose(band["ciHi"] - band["yFit"], want, rtol=0.05)

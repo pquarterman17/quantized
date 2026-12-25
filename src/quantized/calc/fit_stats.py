@@ -19,9 +19,9 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.special import betainc
 from scipy.stats import t as student_t
 
-from .fit_difference import band_jacobian
+from .fit_difference import band_jacobian, baseline_steps
 from .fit_metrics import information_criteria, negligible_ss
-from .fit_scaling import centred_norm, far_offset
+from .fit_scaling import far_offset
 from .moments import excess_kurtosis_g2
 
 __all__ = ["fit_bands", "fit_compare", "observation_variance_on_grid", "residual_diagnostics"]
@@ -220,13 +220,6 @@ def observation_variance_on_grid(
     return np.asarray(np.interp(xg, ux, mean_v), dtype=float)
 
 
-def _large_baseline(y: NDArray[np.float64]) -> bool:
-    """Whether ``y`` lies further than 2^11 of its spreads from zero, as in ``step_rules``."""
-    used = y[np.isfinite(y)]
-    centred = centred_norm(used, np.ones(used.size))
-    return 0 < 2.0**11 * centred < float(np.linalg.norm(used))
-
-
 def fit_bands(
     x_grid: ArrayLike,
     model_fcn: ModelFn,
@@ -290,16 +283,9 @@ def fit_bands(
                             sigma, y_fit, dp, jac)
         return np.maximum(np.sum((jac @ cov) * jac, axis=1), 0.0), jac
 
-    if _large_baseline(y_fit):
-        # A step of 1e-7 of a position near 0 drowns in the round-off of the baseline.
-        wider = np.maximum(steps, sigma / 1024)
-        try:
-            var_ci, jac = variance(wider)
-            steps = wider
-        except (ValueError, ArithmeticError):  # a strict model: the ordinary steps
-            var_ci, jac = variance(steps)
-    else:
-        var_ci, jac = variance(steps)
+    steps = baseline_steps(lambda p: np.asarray(model_fcn(xg, p), dtype=float), pp, sigma,
+                           y_fit, steps)
+    var_ci, jac = variance(steps)
     # Far from x = 0 the terms cancel; a width that may be their round-off, or that
     # another difference step does not reproduce, is unknown.
     noise = np.zeros(m)

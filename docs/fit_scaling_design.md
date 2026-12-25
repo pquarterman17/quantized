@@ -125,7 +125,7 @@ Then `S = 1`, `G = 1` (unless tiny weights put `q` below `2^-28`), no probe is
 evaluated, the caller's model is called directly, and each multiplication by 1.0
 is exact, so the solve is the previous one: **parameters, flag, iteration count and
 every statistic are bit-identical**. So are errors, covariance, bands and evaluation
-counts, unless a gate of section 4 finds the previous difference step wrong (a peak at
+counts, unless a gate of section 4 opens (a band on a grid zoomed into a plateau changes by round-off; a peak at
 1550 of width 0.05 is ordinary data; its position error changes by 0.9 %). A global
 fit is ordinary when every data set is.
 
@@ -184,7 +184,9 @@ after 24 tries.
 step is seen to be too wide (the curvature test at `2^-9`; one evaluation, only for a step
 above 1/64 of the standard error). Then it is shrunk. That covers a position far from
 zero and a time constant for which 1e-10 is wide, and leaves a slope of 1e-9, for which it
-is not, alone. A band's step never grows. If the model raises at a trial step
+is not, alone. On a grid where the curve lies on a baseline of more than `2^11` of its spreads,
+a step whose effect is below the geometric mean of round-off and spread first grows to about that
+effect, or to 1/1024 of the standard error; otherwise a band's step never grows. If the model raises at a trial step
 (a band has no bounds to stay inside) the forward step stands; where it is NaN the step is
 narrowed further.
 
@@ -377,4 +379,8 @@ the first step almost nothing. The earlier Pseudo-Voigt entry of section 6 was t
 an offset below 0 or a larger baseline some of these still failed, which the longer first step of a
 zero start repairs. Second finding: on a baseline of 1e4 spreads or more the band of a
 curve whose position ends near 0 was too wide, because a step of 1e-7 of that position is lost in the
-round-off of the baseline. There the band step is at least 1/1024 of the standard error.
+round-off of the baseline. There the band step now grows.
+
+Round 14: that step was first set to 1/1024 of the standard error outright, too wide for a parameter known to
+worse than about 100 % (bands up to 145 times too wide where they were right before). It now grows only as far
+as round-off asks: 9 of 376 such bands are more than 10 % off, against 27 with the old steps.
