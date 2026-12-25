@@ -6,9 +6,13 @@ A derivative taken row to row divides a noise difference by an almost-zero dx an
 returns values hundreds of times too large. The honest derivative is that of the
 MEAN reading at each x, shown on every row of its group.
 
-Grouping is accepted only when it is unmistakably repeated readings: every group is
-tight (within a quarter of the mean point spacing) AND at least five times tighter than
-the gap to the next group. Evenly or log-spaced data never qualifies.
+Grouping is accepted only when it is unmistakably repeated readings. Three limits on the
+step within one group are tried in turn: a quarter of the mean point spacing; the same but
+no more than 2% of x (log-spaced data, or a short run plus one distant point); exact
+equality. A grouping is taken only if every group is at least five times tighter than the
+gap to the next one and, where its x values differ at all, at least three x values were
+read repeatedly, they are most of the groups, and most agree within 2% of x. Distinct x
+values are therefore not merged just because one far point makes them look close.
 """
 
 from __future__ import annotations
@@ -20,32 +24,44 @@ __all__ = ["group_means", "reading_groups"]
 
 _TIGHT = 0.25
 _SEPARATION = 5.0
+_SAME = 0.02  # readings of one x agree within 2% of that x
 
 
 def reading_groups(x: NDArray[np.float64]) -> NDArray[np.intp] | None:
     """Group id per row (consecutive rows sharing an x), or ``None`` without repeated readings."""
     n = x.size
-    if n < 4 or not bool(np.all(np.isfinite(x))):
+    if n < 4 or not bool(np.all(np.isfinite(x))) or float(np.ptp(x)) <= 0:
         return None
-    span = float(np.ptp(x))
-    if span <= 0:
-        return None
-    tol = _TIGHT * span / (n - 1)
     step = np.abs(np.diff(x))
-    new_group = np.concatenate([[True], step > tol])
-    gid = np.cumsum(new_group) - 1
-    if int(gid[-1]) + 1 == n:
-        return None  # every row is its own x
-    count = int(gid[-1]) + 1
-    starts = np.flatnonzero(new_group)
-    spread = np.maximum.reduceat(x, starts) - np.minimum.reduceat(x, starts)
-    centres = group_means(x, gid)
-    if count < 2 or float(spread.max()) > tol:
-        return None
-    gaps = np.abs(np.diff(centres))
-    if float(gaps.min()) <= _SEPARATION * max(float(spread.max()), np.finfo(float).tiny):
-        return None
-    return np.asarray(gid, dtype=np.intp)
+    size = np.maximum(np.abs(x[1:]), np.abs(x[:-1]))
+    even = np.full(n - 1, _TIGHT * float(np.ptp(x)) / (n - 1))
+    # Scatter small against an even spacing, then against x itself (log-spaced), then equal x only.
+    for limit in (even, np.minimum(even, _SAME * size), np.zeros(n - 1)):
+        new_group = np.concatenate([[True], step > limit])
+        starts = np.flatnonzero(new_group)
+        if not 2 <= starts.size < n:
+            continue  # every row is its own x (or all are one)
+        gid = np.cumsum(new_group) - 1
+        spread = np.maximum.reduceat(x, starts) - np.minimum.reduceat(x, starts)
+        centres = group_means(x, gid)
+        gap = np.concatenate([[np.inf], np.abs(np.diff(centres)), [np.inf]])
+        apart = np.minimum(gap[1:], gap[:-1]) > _SEPARATION * np.maximum(
+            spread, np.finfo(float).tiny
+        )
+        if not bool(np.all(apart)) or float(spread.max()) > even[0]:
+            continue
+        repeated = np.bincount(gid) > 1
+        same = spread[repeated] <= _SAME * np.abs(centres[repeated])
+        # Nearby but different x values also sit close together against one far point: take scatter
+        # for repeats only where most x values were read repeatedly and most agree with their x.
+        if bool(np.any(spread > 0)) and not (
+            np.count_nonzero(repeated) >= 3
+            and np.count_nonzero(repeated) * 2 > starts.size
+            and np.count_nonzero(same) * 2 > same.size
+        ):
+            continue
+        return np.asarray(gid, dtype=np.intp)
+    return None
 
 
 def group_means(values: NDArray[np.float64], gid: NDArray[np.intp]) -> NDArray[np.float64]:

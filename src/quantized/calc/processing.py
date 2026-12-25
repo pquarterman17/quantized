@@ -83,6 +83,15 @@ def _matlab_gradient(f: NDArray[np.float64], x: NDArray[np.float64]) -> NDArray[
     return g
 
 
+def _grouped_gradient(f: NDArray[np.float64], x: NDArray[np.float64]) -> NDArray[np.float64]:
+    """``_matlab_gradient`` of group means; where a sweep turns round on a repeated x (the two
+    neighbours are then the same x) the slope is one-sided, never 0/0."""
+    g = _matlab_gradient(f, x)
+    turn = np.flatnonzero(np.diff(np.sign(np.diff(x)))) + 1
+    g[turn] = (f[turn] - f[turn - 1]) / (x[turn] - x[turn - 1])
+    return g
+
+
 def derivative(
     x: NDArray[np.float64],
     y: NDArray[np.float64],
@@ -115,9 +124,9 @@ def derivative(
                 d = _matlab_gradient(d, xv)
         else:
             xm = group_means(xv, gid)
-            d = _matlab_gradient(group_means(mat[:, c], gid), xm)
+            d = _grouped_gradient(group_means(mat[:, c], gid), xm)
             if order == 2:
-                d = _matlab_gradient(d, xm)
+                d = _grouped_gradient(d, xm)
             d = d[gid]
         out[:, c] = d
     return out.ravel() if was_1d else out
@@ -160,7 +169,7 @@ def log_derivative(
     for c in range(mat.shape[1]):
         col = mat[:, c]
         xm, ym = (xv, col) if gid is None else (group_means(xv, gid), group_means(col, gid))
-        dydx = _matlab_gradient(ym, xm)
+        dydx = (_matlab_gradient if gid is None else _grouped_gradient)(ym, xm)
         valid = (xm > 0) & (ym > 0)
         ratio = np.full(xm.size, np.nan)
         ratio[valid] = (xm[valid] / ym[valid]) * dydx[valid]

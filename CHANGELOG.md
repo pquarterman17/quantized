@@ -88,7 +88,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Append and Dataset math leave out excluded and filtered rows.
 - Remove duplicates no longer drops rows that differ only in a text column or an imaginary part; Append by name keeps imaginary parts, text, masks and notes with the right column; Fill right no longer writes category codes as numbers.
 - Derivative and integral units of `a/b` and `a*b` columns (such as `emu/g`) are now correct; units with brackets are unchanged.
-- Log-log derivative with repeated X values, and reference-background subtraction with descending X, gave wrong values.
+- Derivative and log-log derivative with repeated X values (also log-spaced ones, and a sweep turning on a repeated X), and reference-background subtraction with descending X, gave wrong values. Clearly different X values, such as a short run plus one distant point, are no longer averaged together as repeats.
 - Torr and psi conversion factors now match the NIST definitions (101325/760 Pa and 6894.757293 Pa).
 - Savitzky-Golay smoothing with wide windows or high orders returned wrong values.
 - A histogram bin width that divides the range exactly could drop the maximum, add an empty bin or refuse the histogram.
