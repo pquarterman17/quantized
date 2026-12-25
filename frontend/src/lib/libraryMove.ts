@@ -216,7 +216,7 @@ export function planMove(
   let after = reparented(s, moved, folderId);
 
   if (folderId === null && (t ? holdsData(t) : moved.every(holdsData))) {
-    if (!moved.every(holdsData)) return null; // an empty item cannot sit among the data
+    if (!moved.every(holdsData)) return { patch: null, label: "An empty folder or workbook has no place among the data" };
     const block = new Set<string>();
     for (const n of moved) dataIds(n, block);
     const next = t ? spliced(siblings, moved, t, below) : spliced(siblings, moved, null, false);
