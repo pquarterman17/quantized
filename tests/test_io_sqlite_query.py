@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import json
 import sqlite3
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
+from quantized.io import sqlite_query
 from quantized.io.sqlite_query import query_sqlite
 
 
@@ -21,6 +24,12 @@ def database(tmp_path: Path) -> Path:
         """
     )
     connection.close()
+    return path
+
+
+def _empty_db(tmp_path: Path) -> Path:
+    path = tmp_path / "empty.sqlite"
+    sqlite3.connect(path).close()
     return path
 
 
@@ -130,3 +139,111 @@ def test_query_sqlite_clamps_rows_to_the_cell_budget(tmp_path: Path) -> None:
     out = query_sqlite(path, f"SELECT {columns} FROM t", max_rows=1_000_000)
     assert out.values.shape[0] == 400
     assert out.metadata["query_truncated"] is False
+
+
+def test_one_value_is_bounded_in_bytes(tmp_path: Path) -> None:
+    db = _empty_db(tmp_path)
+    limit = sqlite_query._MAX_VALUE_BYTES
+    under = query_sqlite(db, f"select 1 as a, length(zeroblob({limit})) as b")
+    assert under.values[0, -1] == limit
+    with pytest.raises(ValueError, match="too big"):
+        query_sqlite(db, f"select 1 as a, length(zeroblob({limit + 1})) as b")
+
+
+def test_total_text_bytes_are_bounded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sqlite_query, "_MAX_RESULT_TEXT_BYTES", 1000)
+    db = _empty_db(tmp_path)
+    rows = "with recursive n(i) as (select 1 union all select i + 1 from n where i < {}) "
+    select = "select i, printf('%.*c', 100, 'x') as t from n"
+    assert query_sqlite(db, rows.format(10) + select).values.shape[0] == 10
+    with pytest.raises(ValueError, match="bytes of text"):
+        query_sqlite(db, rows.format(11) + select)
+
+
+def test_the_deadline_also_interrupts_from_a_timer(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A clock that never advances disables the progress handler's check, so
+    # only the timer can end this query.
+    monkeypatch.setattr(sqlite_query, "time", SimpleNamespace(monotonic=lambda: 0.0))
+    endless = (
+        "with recursive n(i) as (select 1 union all select i + 1 from n where i < 3e7) "
+        "select sum(i) from n"
+    )
+    with pytest.raises(ValueError, match="timed out"):
+        query_sqlite(_empty_db(tmp_path), endless, timeout_s=0.1)
+
+
+def test_large_blob_column_does_not_block_import(tmp_path: Path) -> None:
+    db = tmp_path / "scans.db"
+    with sqlite3.connect(db) as con:
+        con.execute("create table scans (temp real, image blob)")
+        con.executemany("insert into scans values (?, ?)", [(1.0, b"x" * (2 << 20))] * 3)
+    assert query_sqlite(db, "select * from scans order by temp").values.shape[0] == 3
+
+
+@pytest.mark.parametrize("call", ["instr(b, 'y')", "replace(b, 'x', 'y')"])
+def test_searching_functions_keep_the_small_value_limit(tmp_path: Path, call: str) -> None:
+    # A stored value: older SQLite versions answer an over-long printf with NULL, not an error.
+    db = tmp_path / "long.db"
+    value = "x" * (sqlite_query._MAX_SEARCHED_VALUE_BYTES + 1)
+    with sqlite3.connect(db) as con:
+        con.execute("create table t (b text)")
+        con.execute("insert into t values (?)", (value,))
+    with pytest.raises(ValueError, match="too big"):
+        query_sqlite(db, f"select 1 as a, {call} as c from t")
+
+
+@pytest.mark.parametrize(
+    "column",
+    ["json_extract(spectrum, '$.T')", "spectrum ->> '$.T'", "json_array_length(spectrum, '$.y')"],
+)
+def test_a_json_column_past_1_mib_is_readable(tmp_path: Path, column: str) -> None:
+    db = tmp_path / "runs.db"
+    document = json.dumps({"T": 4.5, "y": [1.234567] * 130_000})
+    assert len(document) > 1 << 20
+    with sqlite3.connect(db) as con:
+        con.execute("create table runs (id integer, spectrum text)")
+        con.execute("insert into runs values (1, ?)", (document,))
+    out = query_sqlite(db, f"select id, {column} from runs")
+    assert out.values[0, -1] == (130_000 if "length" in column else 4.5)
+
+
+@pytest.mark.parametrize("where", ["name like 'film%'", "name glob 'film*'"])
+def test_a_large_blob_beside_a_pattern_filter_is_readable(tmp_path: Path, where: str) -> None:
+    db = tmp_path / "scans.db"
+    with sqlite3.connect(db) as con:
+        con.execute("create table runs (name text, T real, raw blob)")
+        con.execute("insert into runs values ('film A', 4.5, ?)", (b"x" * (3 << 19),))
+    out = query_sqlite(db, f"select T, raw from runs where {where}")
+    assert out.values[0, 0] == 4.5
+
+
+def test_a_long_pattern_is_refused_in_plain_words(tmp_path: Path) -> None:
+    query = f"select 1 as a, 'x' like '{'%x' * 51}' as b"
+    with pytest.raises(ValueError, match="at most 100 bytes"):
+        query_sqlite(_empty_db(tmp_path), query)
+
+
+def test_text_and_blob_bytes_share_the_result_budget(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Bytes as stored: a two-byte character counts twice, and blobs count too."""
+    monkeypatch.setattr(sqlite_query, "_MAX_RESULT_TEXT_BYTES", 1000)
+    db = _empty_db(tmp_path)
+    query = (
+        "select 1 as a, replace(printf('%.*c', {}, 'x'), 'x', '\u00e9') as t, zeroblob(500) as b"
+    )
+    assert query_sqlite(db, query.format(250)).values.shape[0] == 1
+    with pytest.raises(ValueError, match="^query returned more than 1,000 bytes of text"):
+        query_sqlite(db, query.format(251))
+
+
+def test_result_text_is_counted_from_the_stored_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """600 bytes that are not UTF-8 are 600 bytes, not the 1800 of their
+    replacement characters encoded again (which cost a second pass per value)."""
+    monkeypatch.setattr(sqlite_query, "_MAX_RESULT_TEXT_BYTES", 1000)
+    query = "select 1 as a, cast(unhex(printf('%.*c', 1200, 'F')) as text) as t"
+    assert query_sqlite(_empty_db(tmp_path), query).values.shape[0] == 1

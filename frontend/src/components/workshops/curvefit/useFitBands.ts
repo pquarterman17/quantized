@@ -66,8 +66,9 @@ export interface FitBandsState {
   error: string | null;
   /** Median CI half-width over the band rows; null until a band arrives. */
   halfWidth: number | null;
-  /** The fit carried no usable covariance, so there is no band to draw. */
+  /** There is no band to draw: no usable covariance, or `emptyReason`. */
   empty: boolean;
+  emptyReason?: string;
   plot: () => void;
   /** Why "Plot with band" is unavailable (already plotted); null when enabled. */
   plotDisabledReason: string | null;
@@ -149,6 +150,7 @@ export function useFitBands(target: FitBandsTarget): FitBandsState {
   }, [on, level, prediction, model, result, rows, fitData, target.dataset]);
 
   const empty = band != null && bandIsEmpty(band);
+  const emptyReason = band?.warnings?.[0];
   const halfWidth = useMemo(() => {
     if (!band || empty) return null;
     const hw: number[] = [];
@@ -193,5 +195,5 @@ export function useFitBands(target: FitBandsTarget): FitBandsState {
     if (commit.commit()?.kind === "created") useApp.setState({ seriesStyles: bandStyles(prediction) });
   }
 
-  return { on, setOn, level, setLevel, prediction, setPrediction, busy, error, halfWidth, empty, plot, plotDisabledReason: commit.disabledReason };
+  return { on, setOn, level, setLevel, prediction, setPrediction, busy, error, halfWidth, empty, emptyReason, plot, plotDisabledReason: commit.disabledReason };
 }

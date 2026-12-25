@@ -90,7 +90,7 @@ class EstimateRequest(LeanBaseline, XYSource):
 class ALSRequest(LeanBaseline, YSource):
     lam: float = 1e6
     p: float = 0.01
-    max_iter: int = 20
+    max_iter: int = Field(20, le=10_000)
     tol: float = 1e-6
 
 
@@ -104,7 +104,7 @@ class ModPolyRequest(LeanBaseline, YSource):
     x: list[float | None] | None = None
     x_channel: int | None = Field(default=None, ge=-1)
     order: int = 5
-    max_iter: int = 100
+    max_iter: int = Field(100, le=10_000)
     tol: float = 1e-6
 
 
@@ -122,14 +122,14 @@ class AnchorRequest(LeanBaseline, XYSource):
 
 
 class ShirleyRequest(LeanBaseline, XYSource):
-    max_iter: int = 50
+    max_iter: int = Field(50, le=10_000)
     tol: float = 1e-6
     edge_average: int = 1
 
 
 class XrdLowAngleRequest(LeanBaseline, XYSource):
     include_x2: bool = True
-    max_iter: int = 100
+    max_iter: int = Field(100, le=10_000)
     tol: float = 1e-6
 
 
