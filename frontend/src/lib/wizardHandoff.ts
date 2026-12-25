@@ -4,4 +4,14 @@
 
 import { create } from "zustand";
 
+import { useApp } from "../store/useApp";
+
 export const useWizardHandoff = /* @__PURE__ */ create<{ file: File | null }>(() => ({ file: null }));
+
+/** Open the sheet on `file` (lib/importWithOptions.ts, after the picker). */
+export function handToWizard(file: File): void {
+  useWizardHandoff.setState({ file });
+  useApp.getState().setImportWizardOpen(true);
+  // If the wizard never mounts (chunk failure), do not keep the File pinned.
+  setTimeout(() => useWizardHandoff.getState().file === file && useWizardHandoff.setState({ file: null }), 30000);
+}

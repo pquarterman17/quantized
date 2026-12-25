@@ -9,8 +9,7 @@
 // Nothing here imports a file unasked, and "Try as text" refuses anything that
 // is not a table of numbers (UX-011).
 
-import { problemKey } from "../store/importProblemDrop";
-import { useImportSurfaces, type ImportProblem } from "../store/importSurfaces";
+import { type ImportProblem, problemKey, useImportSurfaces } from "../store/importSurfaces";
 import { useApp } from "../store/useApp";
 import { clipboardHere } from "./focusedDoc";
 import { connectionHint, failureKind, saysWhatToDo, wizardCanRead } from "./importFailureHint";

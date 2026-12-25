@@ -4,7 +4,7 @@
 // is refused with nothing added.
 
 import { nextDatasetId } from "../store/idSeq";
-import { dropImportProblem } from "../store/importProblemDrop";
+import { dropImportProblem } from "../store/importSurfaces";
 import { useImportSurfaces, type ImportProblem } from "../store/importSurfaces";
 import { toast } from "../store/toasts";
 import { useApp } from "../store/useApp";

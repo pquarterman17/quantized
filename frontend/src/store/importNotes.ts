@@ -11,7 +11,7 @@
 import type { DataStruct } from "../lib/types";
 import { toast, TOAST_ACTION_TTL } from "./toasts";
 
-export { dropImportProblem } from "./importProblemDrop"; // a batch takes a since-imported file off the problems card
+export { dropImportProblem } from "./importSurfaces"; // a batch takes a since-imported file off the problems card
 
 /** The parser's notes on `data`, or `[]` when it has none. */
 export function parserNotes(data: Pick<DataStruct, "metadata">): string[] {

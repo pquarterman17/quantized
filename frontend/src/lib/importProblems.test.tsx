@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import ImportProblemsCard from "../components/overlays/import/ImportProblemsCard";
 import Toaster from "../components/overlays/Toaster";
-import { dropImportProblem } from "../store/importProblemDrop";
+import { dropImportProblem } from "../store/importSurfaces";
 import { useImportSurfaces } from "../store/importSurfaces";
 import { toast, useToasts } from "../store/toasts";
 import { useApp } from "../store/useApp";

@@ -9,7 +9,7 @@
 
 import { readFileNames } from "../../../lib/readFileNames";
 import { useEffect, useMemo, useState } from "react";
-import { dropImportProblem } from "../../../store/importProblemDrop";
+import { dropImportProblem } from "../../../store/importSurfaces";
 
 import type { ErrorBinding } from "../../../lib/errorRoles";
 import { rememberImport, withRememberedImport } from "../../../lib/importWizardMemory";
