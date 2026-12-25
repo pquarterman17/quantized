@@ -49,6 +49,19 @@ RULES: dict[str, str] = {
 }
 
 
+# Every rule and limit is strict ("beyond"). A value exactly ON a limit, zone
+# boundary or centre line in exact arithmetic is often a last digit off in binary
+# (p-bar 0.2, n 100 has LCL 0.08000000000000002), so comparisons allow this much.
+_EDGE = 1e-9  # relative to the sigma or limit width
+
+
+def beyond_limits(y: np.ndarray, ucl: np.ndarray, lcl: np.ndarray) -> list[int]:
+    """Indices strictly outside their limits (a blank value or limit never is)."""
+    with np.errstate(invalid="ignore"):
+        tol = _EDGE * (ucl - lcl)
+        return [i for i in range(len(y)) if y[i] > ucl[i] + tol[i] or y[i] < lcl[i] - tol[i]]
+
+
 def check_rules(
     values: np.ndarray,
     center: float,
@@ -69,6 +82,7 @@ def check_rules(
     sg = np.asarray(sigma, dtype=float)
     ok = np.isfinite(x) & np.isfinite(sg) & (sg > 0)
     z = np.where(ok, (x - center) / np.where(ok, sg, 1.0), np.nan)
+    z = np.round(z, 9)  # exact 0, 1, 2 and 3 sigma stay exact (see _EDGE)
     out: list[dict[str, Any]] = []
     for rule in dict.fromkeys(rules):  # preserve order, drop duplicates
         idx: list[int] = []

@@ -320,3 +320,33 @@ def test_capability_of_constant_subgroups_is_undefined_not_huge() -> None:
         process_capability(
             [], lsl=0.0, usl=1.0, subgroups=[[0.1] * 3, [0.7] * 3], sigma_method="sd"
         )
+
+
+@pytest.mark.parametrize("chart", ["p", "np"])
+def test_point_exactly_on_a_limit_is_not_beyond_it(chart: str) -> None:
+    # p-bar = 200/1000 = 0.2 with n = 100: sigma 0.04, LCL exactly 0.08 (8 items).
+    counts = [8] + [22] * 3 + [21] * 6
+    assert sum(counts) == 200
+    r = control_chart(chart, counts=counts, sizes=[100] * 10, rules=["we1"])
+    assert r["grand_mean"] == pytest.approx(0.2)
+    assert r["panels"][0]["beyond_limits"] == []
+    assert r["out_of_control"] == 0
+    # one item fewer is beyond
+    r = control_chart(chart, counts=[7, 23, *counts[2:]], sizes=[100] * 10)
+    assert r["panels"][0]["beyond_limits"] == [0]
+
+
+def test_point_on_the_center_line_ends_a_run() -> None:
+    # The mean of these is exactly 0.2; in binary it comes out 0.19999999999999998,
+    # which put the three 0.2 points "above" and made a run of five.
+    x = [0.1, 0.1, 0.3, 0.3, 0.2, 0.2, 0.2]
+    r = control_chart("imr", values=x, rules=["we4"], run_length=4)
+    assert r["panels"][0]["violations"][0]["indices"] == []
+
+
+def test_zone_rules_exactly_on_the_boundary() -> None:
+    sg = np.full(3, 0.1)
+    on = np.array([0.8, 0.8, 0.8])  # exactly 3 sigma above 0.5
+    assert (0.8 - 0.5) / 0.1 > 3.0  # not exact in binary
+    assert check_rules(on, 0.5, sg, ["we1"])[0]["indices"] == []
+    assert check_rules(on + 1e-6, 0.5, sg, ["we1"])[0]["indices"] == [0, 1, 2]

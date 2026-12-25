@@ -85,6 +85,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - On I-MR charts, moving-range point numbers were one lower than the observation that ends the range. They now match, and the I-MR figure export works.
 - Control charts and capability on data with no spread could flag every point or report an enormous capability index. Such data is now refused.
 - The CUSUM "probably starting at point" could be too early with decimal data.
+- A value exactly on a control limit or center line could be flagged, or counted in a run, because of rounding.
 
 ### Changed
 

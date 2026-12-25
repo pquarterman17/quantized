@@ -41,6 +41,7 @@ from typing import Any
 import numpy as np
 
 from quantized.calc import spc_constants as K
+from quantized.calc.spc_rules import beyond_limits
 
 DEFAULT_LAMBDA = 0.2  # provisional, owner to confirm
 DEFAULT_L = 3.0  # provisional, owner to confirm
@@ -73,7 +74,7 @@ def _prepare(
 def _panel(
     name: str, y: np.ndarray, center: float, ucl: np.ndarray, lcl: np.ndarray
 ) -> dict[str, Any]:
-    beyond = [i for i in range(len(y)) if y[i] > ucl[i] or y[i] < lcl[i]]
+    beyond = beyond_limits(y, ucl, lcl)
     return {
         "name": name,
         "values": y.tolist(),

@@ -29,7 +29,7 @@ from quantized.calc.spc_cumulative import (
     cusum_chart,
     ewma_chart,
 )
-from quantized.calc.spc_rules import check_rules
+from quantized.calc.spc_rules import beyond_limits, check_rules
 from quantized.calc.spc_varying import clean_subgroups, needs_varying, xbar_varying
 
 MIN_POINTS = 2
@@ -64,7 +64,7 @@ def _panel(
     )
     flagged = sorted({i for v in viol for i in v["indices"]})
     # "beyond the limits" is judged against the (possibly clamped) drawn limits.
-    beyond = [i for i in range(len(y)) if y[i] > ucl[i] or y[i] < lcl[i]]
+    beyond = beyond_limits(y, ucl, lcl)
     return {
         "name": name,
         "values": y.tolist(),
