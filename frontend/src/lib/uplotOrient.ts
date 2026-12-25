@@ -133,6 +133,14 @@ export const orientTurnSettled: Promise<void> = import("./uplotTurn")
   });
 export const orientTurnReady = (): boolean => turnSettled;
 
+/** A series path builder written for an upright plot (X across, Y down the canvas), for a plot that may be turned: its
+ *  paths mirrored onto the turned plot (lib/uplotTurn.ts `turnedPaths`). uPlot's own builders, the bars and the loop
+ *  line read the orientation themselves and are NOT wrapped; every other builder of ours is, where it is defined
+ *  (step-mid, the connect kinds, the stacked areas), so a builder that wraps another gets a base that is already
+ *  right. Unchanged on an upright plot, and until the overlay half has loaded (the plot is rebuilt when it settles). */
+export const orientPaths = (b: uPlot.Series.PathBuilder): uPlot.Series.PathBuilder =>
+  (u, ...a) => (turn && u.scales?.x?.ori === 1 ? turn.turnedPaths(b(u, ...a)) : b(u, ...a));
+
 /** `plugins` with their draw hooks given the upright view of a turned plot
  *  (module notes); unchanged on an upright plot, and until the overlay half
  *  (lib/uplotTurn.ts) has loaded. */

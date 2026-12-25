@@ -34,7 +34,8 @@ _BY_TREATMENT: dict[str, str] = {
     SHARED: """name frame page off_page x_from x_to x_log x_step x_title x_title_hidden x_title_auto
         x_scale_type axis_sides tick_sides tick_marks tick_labels_hidden element_scale source_hint
         saved_preview second_y_pair
-        fidelity layer_stacked stack_percent xy_text_bars show_legend row_range""",
+        fidelity layer_stacked stack_percent xy_text_bars xy_column_bars
+        bars_beneath_lines show_legend row_range""",
     SCALE: "y_from y_to y_step y_log",
     TITLE: """y_title y2_title y_title_hidden y2_title_hidden y_title_auto y2_title_auto""",
     PRIMARY_Y: "minor_ticks tick_decimals tick_number_format tick_names",
@@ -42,12 +43,13 @@ _BY_TREATMENT: dict[str, str] = {
     CURVES: "curves legend_labels legend_unlisted legend_order n_curves curve_sheet_notes",
     HOST: "legend_title plot_title page_notes",
     PLACED: "legend_pos drawn_shapes region_shades data_marks",
-    FIRST: "annotations annotation_marks",
+    FIRST: "annotations annotation_marks ref_lines",
     NOTE: """curve_sheet_omitted drawn_shapes_refused bar_marks_not_decoded bar_width_not_decoded
         box_marks_not_decoded box_quantile_not_read box_whisker_rule_differs data_marks_not_decoded
         map_plot_not_decoded map_scale_not_decoded marker_scale_not_decoded pie_marks_not_decoded
         axis_scale_not_drawn scale_marks_not_drawn marker_encoding_not_decoded
-        histogram_bins_not_decoded script_objects_not_drawn""",
+        histogram_bins_not_decoded script_objects_not_drawn ref_lines_not_drawn
+        legend_unmatched""",
     SET: "layer second_y second_y_unread",
     ALL_ATTACHED: "legend_boxes bar_layout",
     REFUSE: """axes_exchanged bar_categories bin_x bin_y box_look coordinates hist_bins hist_side
@@ -71,9 +73,9 @@ CURVE_FIELDS: dict[str, str] = {
         """barAlpha barByPoint barEdge barEdgeWidth barFill barGradient barPattern barPatternColor
         barPatternWidth book boxAlpha boxEdge boxEdgeWidth boxFill color colorBy connect dataLabels
         dropColor dropLines dropWidth errBand lineFillNotDrawn lineStyle lineWidth markerAlpha
-        markerEdge markerFill markerFillColor markerInterior plotType rowFilter rows secondY sizeBy
-        style symbol symbolSize vector x xErr xErrMinus xErrPlus xRecorded xRows xStart xStep y
-        yErr yErrMinus yErrPlus""".split(),
+        markerEdge markerEdgeWidth markerFill markerFillColor markerInterior plotType rowFilter rows
+        secondY sizeBy style symbol symbolSize vector x xErr xErrMinus xErrPlus xRecorded xRows
+        xStart xStep y yErr yErrMinus yErrPlus""".split(),
         SELF,
     ),
     "fillBetween": PARTNER,
@@ -221,6 +223,8 @@ def _half(
             new[key] = (moved[0] if moved else None) if key == "legend_pos" else moved
         elif how is FIRST and second and key == "annotation_marks":
             new[key] = _moved(new[key], fig, scale)
+        elif how is FIRST and second and key == "ref_lines":
+            new[key] = _moved_lines(new[key], fig, scale)
     if second and new.get("legend_boxes"):  # only when the whole layer is attached
         new["legend_boxes"] = [
             {**box, "pos": _moved([box["pos"]], fig, scale)[0]} for box in new["legend_boxes"]
@@ -326,4 +330,19 @@ def _moved(
         except (ValueError, ZeroDivisionError, OverflowError):
             continue
         out.append(new)
+    return out
+
+
+def _moved_lines(
+    lines: list[dict[str, Any]], fig: dict[str, Any], scale: dict[str, Any]
+) -> list[dict[str, Any]]:
+    """The reference lines of a layer drawn on its second Y scale alone. A Y line stands on the
+    FIRST scale (Origin's ``DimRefLines/RefLines1``; the second scale has a list of its own,
+    ``RefLines2``), so it is restated to stay where Origin draws it; an X line stays."""
+    out = []
+    for line in lines:
+        if line.get("axis") != "y" or "edge" in line:  # a frame line stays on the frame
+            out.append(line)
+        elif moved := _moved([{"y": line["value"]}], fig, scale):
+            out.append({**line, "value": moved[0]["y"]})
     return out

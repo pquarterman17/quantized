@@ -146,7 +146,6 @@ from quantized.io.origin_project.opju_axis_specimen_form import (
     _parse_specimen_record,
     parse_hybrid_record,
 )
-from quantized.io.origin_project.opju_curve_sheets import without_captions
 from quantized.io.origin_project.opju_curve_window import row_range_field
 from quantized.io.origin_project.opju_curves import (
     allocated_columns_from_bytes,
@@ -173,6 +172,7 @@ from quantized.io.origin_project.opju_packed_page import layer_title_fields
 from quantized.io.origin_project.opju_page_notes import assign_page_notes
 from quantized.io.origin_project.opju_page_record import assign_page_sizes, page_dims
 from quantized.io.origin_project.opju_pair_look import keep_captions
+from quantized.io.origin_project.opju_plot_numbers import number_plots
 from quantized.io.origin_project.opju_scale_type import LOG_TYPES
 from quantized.io.origin_project.opju_scale_wire import with_scale_types
 from quantized.io.origin_project.opju_second_axis import second_axis_fields
@@ -377,6 +377,7 @@ def extract_figures_opju(
         shapes, shapes_refused = drawn_shapes(b, anchor, window_end, geometry, size)  # F-410
         omitted: list[tuple[int, dict[str, str]]] = []  # (plot index, note): sheet unproven
         win: list[tuple[int, int]] = []  # the layer's one row window (F-480)
+        plots: list[tuple[str, str, str]] = []  # every plot of the layer, a repeat too
         if legacy:
             curves = extract_curves(
                 b, anchor, window_end, book_columns, books_meta, book_counts_all
@@ -384,9 +385,13 @@ def extract_figures_opju(
         else:
             curves = extract_curves_noting_unresolved(
                 b, anchor, window_end, table, off_sheet, omitted, gates,
-                win if row_windows else None, page=name,
+                win if row_windows else None, page=name, plots=plots,
             )
-        keep_captions(omitted, routed.legend_labels if routed else [])  # F-1236
+        # captions go by Origin's plot number (F-1561, opju_plot_numbers)
+        num = number_plots(plots, omitted, routed.legend_labels if routed else [], curves)
+        keep_captions(omitted, num.by_curve)  # F-1236
+        gone = num.gone
+        dropped_notes = [*(n for _, n in omitted), *num.notes]
         figures.append(
             {
                 "name": name,
@@ -426,18 +431,17 @@ def extract_figures_opju(
                 ),
                 **({SHAPES_KEY: shapes} if shapes else {}),
                 **({REFUSED_KEY: shapes_refused} if shapes_refused else {}),
-                "legend_labels": without_captions(  # one caption per KEPT curve
-                    routed.legend_labels if routed else [], {i for i, _ in omitted}
-                ),
+                "legend_labels": num.labels,  # one caption per KEPT curve
+                **num.fields,
                 # the legend boxes told apart, where they can be (F-750); absent: one merged legend
                 **(
                     {"legend_boxes": kb}
                     if routed
-                    and (kb := kept_legend_boxes(routed.legend_boxes, {i for i, _ in omitted}))
+                    and (kb := kept_legend_boxes(routed.legend_boxes, gone))
                     else {}
                 ),
                 **legend_order_field(
-                    routed.legend_order if routed else (), {i for i, _ in omitted}
+                    routed.legend_order if routed else (), gone
                 ),
                 # a Legend object that is only a text note: no sample legend (F-1370)
                 **(
@@ -472,7 +476,7 @@ def extract_figures_opju(
                     off_sheet,
                     pages[page_idx] if is_graph_page and not legacy else None,
                 ),
-                **({"curve_sheet_omitted": [n for _, n in omitted]} if omitted else {}),
+                **({"curve_sheet_omitted": dropped_notes} if dropped_notes else {}),
                 **second_axis_fields(b, anchor, window_end, curves),  # F-1600
                 **row_range_field(win),
             }
