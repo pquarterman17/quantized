@@ -13,7 +13,7 @@ import { figureLabel, type OriginFigureEntry } from "../lib/originFigures";
 import { buildOverlayDataset, originOverlayDataset, overlayY2Columns, topAxisPatch } from "../lib/originOverlayFigure";
 import { originDividePatch } from "../lib/originTickDivide";
 import { coveredLayerNotice, crossBookPairs } from "../lib/originPanelPairs";
-import { FIGURE_REF_PREFIX } from "../lib/originRefLines";
+import { refLinePatch } from "../lib/originRefLines";
 import { pageSetupFromDecoded } from "../lib/pageGeometry";
 import type { Dataset, DataStruct } from "../lib/types";
 import { lit } from "../lib/macro";
@@ -159,7 +159,7 @@ export function applySpatialPanels(
     // Spatial bands live on each SpatialPanel; clear only the singleton
     // overlay list so a prior single plot cannot leak into this view.
     regionShades: [],
-    refLines: get().refLines.filter((r) => !r.id.startsWith(FIGURE_REF_PREFIX)), // an earlier page's own lines go; each panel holds its layer's
+    ...refLinePatch(get().refLines, [], true), // an earlier page's own lines go (no key when there is none); each panel holds its layer's
   });
   // The window keeps this page when another window takes focus, and is found again by its figure (lib/windowArrangement.ts).
   set((s) => s.focusedWindowId === null || composition?.kind !== "spatial" ? {} : {

@@ -4,7 +4,7 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { figureOnHostY } from "../lib/originHostedLayers";
-import { mergedRefLines, originRefLines } from "../lib/originRefLines";
+import { mergedRefLines, originRefLines, refLinePatch } from "../lib/originRefLines";
 import { resolveSpatialPanels } from "../lib/originSpatialPanels";
 import { sanitizeRefLines } from "../lib/plotviewDecor";
 import type { RefLine } from "../lib/plotDecorTypes";
@@ -61,6 +61,25 @@ describe("originRefLines", () => {
     const hosted = figureOnHostY(host, figure({ y_from: 0, y_to: 100, ref_lines: [X_LINE, { axis: "y", value: 50 }] }));
     expect(hosted.ref_lines).toEqual([X_LINE, { axis: "y", value: 5 }]);
     expect(figureOnHostY(host, figure({}))).not.toHaveProperty("ref_lines");
+  });
+});
+
+describe("refLinePatch", () => {
+  const page: RefLine = { id: "figref-k-0-0", axis: "y", value: 2 };
+  it("writes no key when the page draws no line and none of an earlier apply is left", () => {
+    expect(refLinePatch([], [], false)).toEqual({});
+    expect(refLinePatch([own], [], true)).toEqual({});
+    expect(refLinePatch([own], [], false)).toEqual({}); // the apply itself clears the old view's lines
+  });
+  it("swaps the page's own lines over the same page and starts from them over another view", () => {
+    expect(refLinePatch([own, { ...page, value: 9 }], [page], true)).toEqual({ refLines: [own, page] });
+    expect(refLinePatch([own, page], [], true)).toEqual({ refLines: [own] });
+    expect(refLinePatch([own], [page], false)).toEqual({ refLines: [page] });
+  });
+  it("a page without reference lines leaves the store's list itself untouched", () => {
+    const before = useApp.getState().refLines;
+    useApp.getState().applyOriginFigure("plain");
+    expect(useApp.getState().refLines).toBe(before);
   });
 });
 

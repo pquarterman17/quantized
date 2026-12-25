@@ -27,6 +27,16 @@ export function originRefLines(figures: readonly OriginFigure[], key: string, ax
   return out;
 }
 
+/** The store patch for a page's own lines on a single plot. No key at all when the page draws none and none of an earlier
+ *  apply are left (the apply writes a key only when it has something to write or to clear). Over the page the window
+ *  already shows (`samePage`) the user's own lines stay and the page's are swapped; over another view the page starts
+ *  from its own (the apply has cleared the old view's lines by then). */
+export function refLinePatch(current: readonly RefLine[], fresh: RefLine[], samePage: boolean): { refLines?: RefLine[] } {
+  const stale = samePage && current.some((r) => r.id.startsWith(FIGURE_REF_PREFIX));
+  if (!fresh.length && !stale) return {};
+  return { refLines: samePage ? [...current.filter((r) => !r.id.startsWith(FIGURE_REF_PREFIX)), ...fresh] : fresh };
+}
+
 /** `{ refLines }` for a panel, or `{}` when its layer(s) draw none (a panel without lines keeps its shape). */
 export function panelRefLines(figures: readonly OriginFigure[], key: string, axes?: (0 | 1)[]): { refLines?: RefLine[] } {
   const refLines = originRefLines(figures, key, axes);
