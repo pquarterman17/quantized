@@ -18,11 +18,13 @@ export function ParamFieldRow({
   value,
   onChange,
   autoFocus = false,
+  disabled = false,
 }: {
   field: ParamField;
   value: number | string | boolean | undefined;
   onChange: (v: number | string | boolean) => void;
   autoFocus?: boolean;
+  disabled?: boolean;
 }) {
   const f = field;
   const labelId = useId();
@@ -37,6 +39,7 @@ export function ParamFieldRow({
           {...a11y}
           placeholder={f.placeholder}
           autoFocus={autoFocus}
+          disabled={disabled}
           value={String(value ?? "")}
           onChange={(e) => onChange(e.target.value)}
           onBlur={(e) => {
@@ -59,6 +62,7 @@ export function ParamFieldRow({
       {f.type === "text" && !f.multiline && (
         <input
           {...a11y}
+          placeholder={f.placeholder}
           autoFocus={autoFocus}
           style={{ flex: 1 }}
           value={String(value ?? "")}

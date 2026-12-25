@@ -41,14 +41,14 @@ const open = (id: string) => fireEvent.click(screen.getByTestId(id));
 const drag = () => screen.getByRole("button", { name: "Drag on plot" });
 const visible = () => screen.getByRole("button", { name: "Use visible range" });
 
-describe("tools that read another X than the plot shows", () => {
-  it("Baseline on R2 (which reads T2) while the plot's X is T1: drag and visible range are off, naming both", async () => {
+describe("tools that read another X than the graph shows", () => {
+  it("Baseline on R2 (which reads T2) while the graph's X is T1: drag and visible range are off, naming both", async () => {
     render(<BaselinePanel />);
     await screen.findByTestId("baseline-range");
     open("baseline-range");
     expect(drag()).toBeDisabled();
     expect(visible()).toBeDisabled();
-    expect(drag()).toHaveAttribute("title", expect.stringMatching(/the plot's X is T1, this tool reads T2/));
+    expect(drag()).toHaveAttribute("title", expect.stringMatching(/the graph's X is T1, this tool reads T2/));
     expect(screen.getByLabelText("X from").closest("div")).toHaveTextContent("X (T2)");
     // A typed X range still works, and draws no edge lines (they would sit on the wrong axis).
     fireEvent.change(screen.getByLabelText("X from"), { target: { value: "10" } });
@@ -57,7 +57,7 @@ describe("tools that read another X than the plot shows", () => {
     expect(useRangeEdges.getState().byTool.baseline).toBeUndefined();
   });
 
-  it("Baseline on a curve that reads the plot's own X keeps the drag", async () => {
+  it("Baseline on a curve that reads the graph's own X keeps the drag", async () => {
     useApp.setState({ yKeys: [0] }); // R1 reads T1, the plot's X
     render(<BaselinePanel />);
     await screen.findByTestId("baseline-range");
@@ -65,13 +65,13 @@ describe("tools that read another X than the plot shows", () => {
     expect(drag()).toBeEnabled();
   });
 
-  it("the Peak analyzer on R2 (T2) against the plot's T1: drag and visible range are off, naming both", async () => {
+  it("the Peak analyzer on R2 (T2) against the graph's T1: drag and visible range are off, naming both", async () => {
     render(<PeakWizardPanel />);
     await screen.findByTestId("peakwizard-range");
     open("peakwizard-range");
     expect(drag()).toBeDisabled();
     expect(visible()).toBeDisabled();
-    expect(drag()).toHaveAttribute("title", expect.stringMatching(/the plot's X is T1, this tool reads T2/));
+    expect(drag()).toHaveAttribute("title", expect.stringMatching(/the graph's X is T1, this tool reads T2/));
     cleanup();
     useApp.setState({ yKeys: [0] });
     render(<PeakWizardPanel />);
@@ -80,7 +80,7 @@ describe("tools that read another X than the plot shows", () => {
     expect(drag()).toBeEnabled();
   });
 
-  it("Curve measurements: picking another X column than the plot's turns the drag off; the plot's own X keeps it", async () => {
+  it("Crossings and rise time: picking another X column than the graph's turns the drag off; the graph's own X keeps it", async () => {
     render(<CurveMeasurePanel />);
     await screen.findByTestId("curve-measure-range");
     open("curve-measure-range");
@@ -88,7 +88,7 @@ describe("tools that read another X than the plot shows", () => {
     fireEvent.change(screen.getByLabelText("X column"), { target: { value: "1" } }); // T2
     expect(drag()).toBeDisabled();
     expect(visible()).toBeDisabled();
-    expect(drag()).toHaveAttribute("title", expect.stringMatching(/the plot's X is T1, this tool reads T2/));
+    expect(drag()).toHaveAttribute("title", expect.stringMatching(/the graph's X is T1, this tool reads T2/));
     expect(screen.getByLabelText("X from").closest("div")).toHaveTextContent("X (T2)");
   });
 });

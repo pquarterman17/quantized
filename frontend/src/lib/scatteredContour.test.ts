@@ -31,7 +31,7 @@ describe("Contour from scattered XYZ", () => {
 
   it("points the contour plot type's refusal at the explicit command", async () => {
     await ensureMapGate(useApp.getState().datasets[0].data);
-    expect(plotTypeUnavailable("contour", useApp.getState().datasets[0])).toMatch(/Contour from scattered XYZ/);
+    expect(plotTypeUnavailable("contour", useApp.getState().datasets[0])).toMatch(/Contour from XYZ/);
   });
 
   it("refuses a dataset with fewer than three columns and changes nothing", () => {

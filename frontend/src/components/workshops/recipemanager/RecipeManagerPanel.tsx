@@ -277,7 +277,7 @@ export default function RecipeManagerPanel() {
 
       {rows.length === 0 ? (
         <div style={{ color: "var(--text-faint)" }}>
-          No saved Plot Recipes yet. Use “Save as Plot Recipe…” on a plot window to create one.
+          No saved Plot Recipes yet. Use “Save as Plot Recipe…” on a graph window to create one.
         </div>
       ) : (
         <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 4 }}>

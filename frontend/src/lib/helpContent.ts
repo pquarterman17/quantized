@@ -58,7 +58,9 @@ export function searchHelpItems(
       out.push({
         ...item,
         hits: onTitle.hits,
-        score: onTitle.score + 1000,
+        // The query as a word of the title beats letters scattered through it
+        // ("plot" is "Show plot", not "Pivot long to wide").
+        score: onTitle.score + 1000 + (` ${item.title.toLowerCase()}`.includes(` ${ql}`) ? 100 : 0),
       });
       continue;
     }

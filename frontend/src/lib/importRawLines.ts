@@ -1,4 +1,4 @@
-// The Import wizard's raw-lines view, without the backend (UX audit 8 #7).
+// The Import with options's raw-lines view, without the backend (UX audit 8 #7).
 // The preview request 422s exactly when the wizard is needed most (an
 // ambiguous decimal comma, a header the guess got wrong), and the wizard then
 // showed only an error -- no lines, no columns. The raw lines come from the

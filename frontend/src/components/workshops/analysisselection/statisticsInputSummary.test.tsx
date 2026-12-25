@@ -75,7 +75,7 @@ describe("statistics tools show the shared summary", () => {
     expect(line).toHaveTextContent("Input: run.dat");
     expect(line).toHaveTextContent("3 of 4 rows");
     // A tool with its own subset range (rows only) takes selected rows only when they are chosen in its range section.
-    expect(line.textContent).toMatch(/Excluded and filtered-out rows are left out \(1 excluded row, 0 filtered-out rows\)\. Selected rows (are not used|are used only when taken in the range section)\. The plot X range is not applied\./);
+    expect(line.textContent).toMatch(/Excluded and filtered-out rows are left out \(1 excluded row, 0 filtered-out rows\)\. Selected rows (are not used|are used only when taken in the range section)\. The graph X range is not applied\./);
     expect(line).not.toHaveClass("blocked");
   });
 

@@ -39,7 +39,7 @@ export function openAsCopy(): void {
     return;
   }
   if (lock.path === BROWSER_AUTOSAVE_LOCK_PATH) {
-    toast("This browser session has a single autosave slot. Take over editing instead.", "info");
+    toast("This browser has a single autosave slot. Take over editing instead.", "info");
     return;
   }
   lock.openAsCopy();

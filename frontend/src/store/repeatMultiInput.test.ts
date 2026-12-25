@@ -83,7 +83,7 @@ describe("repeat a multi-input step", () => {
 
   it("a command run afterwards drops the repeat, as for single-input steps", async () => {
     await commitTransformOutput(useApp.getState, algebraOf("b"), "a");
-    noteCommand({ id: "peaks", group: "Analyze", label: "Find peaks…", run: () => {} });
+    noteCommand({ id: "peaks", group: "Analyze", label: "Find peaks…", opensDialog: true, run: () => {} });
     expect((await repeatLastAction()).ok).toBe(false);
   });
 
@@ -120,7 +120,7 @@ describe("reopen a menu-opened dialog", () => {
 
   it("a dialog command opened afterwards takes over, and the reverse", () => {
     noteDialog("Number format", useApp.getState().datasets[0], [0], async () => {});
-    noteCommand({ id: "curvefit", group: "Analyze", label: "Curve fit…", run: () => {} });
+    noteCommand({ id: "curvefit", group: "Analyze", label: "Curve fit…", opensDialog: true, run: () => {} });
     expect(lastOpenedDialog()).toBeNull();
     noteDialog("Set row count", useApp.getState().datasets[0], [], async () => {});
     expect(lastOpenedDialog()?.label).toBe("Set row count");

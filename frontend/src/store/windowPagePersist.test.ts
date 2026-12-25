@@ -66,7 +66,7 @@ function reopen(edit?: (doc: Record<string, unknown>) => void, after?: (ws: Retu
   return text;
 }
 
-describe("a saved workspace reopens with each window's Origin page", () => {
+describe("a saved project reopens with each window's Origin page", () => {
   beforeEach(() => vi.mocked(askConfirm).mockClear());
 
   it("writes one reference per page window, and nothing else of the page", () => {
@@ -117,7 +117,7 @@ describe("a saved workspace reopens with each window's Origin page", () => {
     expect(app().status).toContain("opened without its Origin page");
   });
 
-  it("a workspace replaced by a plain one drops the old pages", () => {
+  it("a project replaced by a plain one drops the old pages", () => {
     const { a } = seed();
     expect(app().windowArrangements[a]).toBeDefined();
     app().loadWorkspace({ datasets: [ds("q1", "Other")] });

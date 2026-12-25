@@ -375,11 +375,11 @@ export function useGraphBuilder(): GraphBuilderState {
         setStatus(
           destination === "new"
             ? `created ${spec.mark} plot, faceted by ${labelOf(spec.zones.facet.channel)}`
-            : `applied ${spec.mark} to the current plot, faceted by ${labelOf(spec.zones.facet.channel)}`,
+            : `applied ${spec.mark} to the current graph, faceted by ${labelOf(spec.zones.facet.channel)}`,
         );
         return;
       }
-      setStatus(destination === "new" ? `created ${spec.mark} plot` : `applied ${spec.mark} to the current plot`);
+      setStatus(destination === "new" ? `created ${spec.mark} plot` : `applied ${spec.mark} to the current graph`);
       return;
     }
     // box/violin/bar (below): #12 Slice 5 investigated applying the spec's
@@ -482,7 +482,7 @@ export function useGraphBuilder(): GraphBuilderState {
     // plot on a mere open) — only an explicit plot action does (applySpecBlocks, above). This
     // is the one affordance that tells the user those blocks exist at all.
     const hint = saved.spec.display || saved.spec.axes || saved.spec.decor
-      ? " (includes saved styles — a plot action applies them)"
+      ? " (includes saved styles — a graph action applies them)"
       : "";
     setStatus(`opened "${saved.name}"${hint}`);
   };

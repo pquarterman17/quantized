@@ -49,7 +49,7 @@ export type SlicePlan = { plan: FilterPlan; skippedY: string | null };
 export function planSliceFilter(s: RebindState & { y2Keys: readonly number[] | null; yAxes?: readonly ExtraYAxis[]; yAxisOf?: Readonly<Record<number, number>> }, box: SliceBox, payload: Pick<PlotPayload, "yShift" | "blockRows" | "xCategories" | "yCategories" | "y2Categories" | "extraCategories"> & { series?: readonly { aff?: unknown }[] }): SlicePlan {
   const none = (why: string): SlicePlan => ({ plan: { ok: false, why }, skippedY: null });
   if (payload.xCategories || payload.yCategories) return none("A category axis has no window to filter on.");
-  if (payload.blockRows) return none("This plot staggers X (waterfall): its X values are not the data's, so a window on them cannot filter the rows.");
+  if (payload.blockRows) return none("This graph staggers X (waterfall): its X values are not the data's, so a window on them cannot filter the rows.");
   const channels = visibleCurves(s);
   // The one curve's axis: a Y3+ axis (its channel's `yAxisOf`, when that axis exists; it wins over Y2, as on the canvas) has no edge in the box, and a
   // category axis holds positions, not the column's values, so its window cannot filter the rows (the X window still can).
@@ -66,7 +66,7 @@ export function planSliceFilter(s: RebindState & { y2Keys: readonly number[] | n
       : onLevels
         ? "that curve's Y axis shows categories, so its values are positions, not the data's"
         : staggered
-          ? "the plot is staggered (waterfall or a curve offset), so its Y is not the data's"
+          ? "the graph is staggered (waterfall or a curve offset), so its Y is not the data's"
           : edge
             ? null
             : "the box has no edge on that curve's Y axis";

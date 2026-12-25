@@ -101,9 +101,9 @@ export default function BuiltInPhaseIndexer() {
   const range = finiteX.length ? scanRange(finiteX) : null;
   const axisProblem = active
     ? xKey !== null
-      ? "Use the dataset's 2θ time axis (not a worksheet column) to label the plot."
+      ? "Use the dataset's 2θ time axis (not a worksheet column) to label the graph."
       : pawleyAxisProblem(xChannelIdentity(active.data, null), active.data.metadata, range)
-    : "Select a powder XRD dataset to label the plot.";
+    : "Select a powder XRD dataset to label the graph.";
   const lambdaOk = metaWavelength != null || confirmedFor === lambda;
   const inputProblem = !(lambda >= 0.2 && lambda <= 10)
     ? "Wavelength must be between 0.2 and 10 Å."
@@ -159,7 +159,7 @@ export default function BuiltInPhaseIndexer() {
   return (
     <div style={{ marginBottom: 12, paddingBottom: 10, borderBottom: "1px solid var(--border-subtle)" }}>
       <div className="qzk-helptext" style={hint}>
-        Built-in phase: index peaks against a phase-database cell, or label its reflections on the plot{" "}
+        Built-in phase: index peaks against a phase-database cell, or label its reflections on the graph{" "}
         <span data-testid="xrd-phase-not-in-preset">(not saved in presets)</span>
       </div>
       <div style={grid}>
@@ -182,7 +182,7 @@ export default function BuiltInPhaseIndexer() {
           onChange={(e) => setPeakText(e.target.value)} />
       </div>
       <div className="qzk-ds-meta" style={hint}>
-        {fittedPeakText(active) ? "Peaks default to this dataset's fitted peak centers." : "Fit peaks (Analyze ▸ Peaks) or type 2θ positions."}
+        {fittedPeakText(active) ? "Peaks default to this dataset's fitted peak centers." : "Fit peaks (Analyze ▸ Peaks and baseline ▸ Find peaks…) or type 2θ positions."}
       </div>
       {metaWavelength == null && (
         <Checkbox checked={lambdaOk} onChange={(on) => setConfirmedFor(on ? lambda : null)}>

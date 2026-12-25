@@ -107,7 +107,7 @@ export default function OriginBulkRecoveryWindow({
             {busy ? "Applying…" : selected ? `Apply to ${selected.preview.entryIds.length} layers` : "Choose a workbook"}
           </Button>
         </div>
-        <small>The source project is never rewritten. This explicit mapping is saved with the Quantized workspace and can be undone or cleared.</small>
+        <small>The source project is never rewritten. This explicit mapping is saved with the Quantized project and can be undone or cleared.</small>
       </section>
     </ToolWindow>,
     document.body,

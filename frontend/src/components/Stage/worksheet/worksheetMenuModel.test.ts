@@ -36,7 +36,7 @@ function makeColCtx(over: Partial<ColumnMenuContext> = {}): ColumnMenuContext {
 
 describe("worksheetMenuModel — Set As (Origin Column > Set As)", () => {
   const setAs = (items: ContextMenuItem[]) =>
-    items.find((i): i is Extract<ContextMenuItem, { submenu: ContextMenuItem[] }> => "submenu" in i && i.label === "Set As");
+    items.find((i): i is Extract<ContextMenuItem, { submenu: ContextMenuItem[] }> => "submenu" in i && i.label === "Set as");
 
   it("offers Origin's nine designations, checks the current one, and sets the picked one", () => {
     const setDesignation = vi.fn();

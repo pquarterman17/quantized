@@ -57,10 +57,10 @@ describe("a post-hoc statistics result", () => {
   });
 });
 
-describe("matching the plot's groups", () => {
+describe("matching the graph's groups", () => {
   const named = (pairsFromResult(posthoc()) as { pairs: Parameters<typeof matchPairs>[0] }).pairs;
 
-  it("maps names to the plot's group indices", () => {
+  it("maps names to the graph's group indices", () => {
     expect(matchPairs(named, LABELS)).toEqual([{ a: 0, b: 1, p: 0.0004 }, { a: 0, b: 2, p: 0.03 }, { a: 1, b: 2, p: 0.2 }]);
   });
 
@@ -69,10 +69,10 @@ describe("matching the plot's groups", () => {
     expect(matchPairs(bare, LABELS)).toHaveLength(3);
   });
 
-  it("refuses, naming the source groups the plot lacks and the plot groups the source lacks", () => {
+  it("refuses, naming the source groups the graph lacks and the graph groups the source lacks", () => {
     const out = matchPairs(named, ["grp = A", "grp = B", "grp = D"]);
-    expect(out).toEqual({ error: expect.stringContaining('names "grp = C", which the plot does not have') });
-    expect(out).toEqual({ error: expect.stringContaining("no p-values for the plot's \"grp = D\"") });
+    expect(out).toEqual({ error: expect.stringContaining('names "grp = C", which the graph does not have') });
+    expect(out).toEqual({ error: expect.stringContaining("no p-values for the graph's \"grp = D\"") });
     expect(matchPairs(named.slice(0, 1), LABELS)).toEqual({ error: expect.stringContaining('"grp = C"') });
   });
 

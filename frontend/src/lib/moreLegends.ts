@@ -54,7 +54,7 @@ export function moreLegendRefusal(s: { statMode?: boolean; polarMode?: boolean; 
   if (s.facetKey != null || s.stackMode) return "Panels each keep one legend.";
   if (s.breakPanels) return "Break panels each keep one legend.";
   // a break saved on the axis but drawn as neither panels nor one broken axis draws nothing of its own: no reason to refuse
-  if (s.xFmt?.breaks?.length && s.xFmt.breakLook?.one) return "A plot with an axis break has one legend.";
+  if (s.xFmt?.breaks?.length && s.xFmt.breakLook?.one) return "A graph with an axis break has one legend.";
   return null;
 }
 

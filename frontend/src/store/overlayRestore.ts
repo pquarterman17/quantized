@@ -59,7 +59,7 @@ export async function restoreSavedFitOverlay(): Promise<"drawn" | "refused" | "n
   const probe = { datasetId: dataset.id, binding, y: dataset.data.time.map(() => null) };
   const view = snapshotView(s);
   if (!fitPlaced(dataset, view, probe)) {
-    return say("the fitted curve is not on this plot (another X, or the fitted Y is hidden or not plotted)");
+    return say("the fitted curve is not on this graph (another X, or the fitted Y is hidden or not plotted)");
   }
   const y = await evaluateSavedFit(dataset, spec, spec.params);
   const now = useApp.getState();

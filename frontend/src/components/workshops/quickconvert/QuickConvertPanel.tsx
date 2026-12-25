@@ -1,5 +1,5 @@
-// The in-app Quick Convert: a floating tool window around the same view
-// (File > Export > Quick Convert…). Esc and the title-bar close come from
+// The in-app Convert files: a floating tool window around the same view
+// (File > Export > Convert files…). Esc and the title-bar close come from
 // ToolWindow; the chooser inside swallows its own Esc first.
 
 import { useQuickConvertPanel } from "../../../store/quickConvertPanel";
@@ -9,7 +9,7 @@ import QuickConvertView from "./QuickConvertView";
 export function QuickConvertPanel() {
   const close = useQuickConvertPanel((s) => s.close);
   return (
-    <ToolWindow id="quick-convert" title="Quick convert" width={760} onClose={close}>
+    <ToolWindow id="quick-convert" title="Convert files" width={760} onClose={close}>
       <QuickConvertView />
     </ToolWindow>
   );

@@ -29,7 +29,7 @@ beforeEach(async () => {
 });
 
 describe("import", () => {
-  it("a full book is converted by addDataset, and a plot built from it first names the part: no sheet was opened", () => {
+  it("a full book is converted by addDataset, and a graph built from it first names the part: no sheet was opened", () => {
     st().addDataset({ id: "a", name: "book.opj:Book1", data: raw() });
     expect(converted(ds())).toBe(true);
     expect(buildColumns(ds().data, null, null, [1]).series.map((s) => s.label)).toEqual(["Re(J)"]);

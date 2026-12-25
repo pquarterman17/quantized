@@ -94,7 +94,7 @@ describe("plot from a named range", () => {
 });
 
 describe("analysis from a named range", () => {
-  it("analyze opens the Analysis Center on the range's column and rows; the shared resolver reads exactly them", () => {
+  it("analyze opens All analyses on the range's column and rows; the shared resolver reads exactly them", () => {
     expect(analyzeNamedRange("nr1:r")).toEqual({ ok: true });
     expect(useApp.getState().stageTab).toBe("analysis");
     const item = useAnalysisSelection.getState().selection!.items[0];

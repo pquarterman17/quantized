@@ -24,7 +24,7 @@ test("the Data window out: arrow keys move, a long sheet scrolls to its rows, an
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("Raman_Si_graphite.txt")); // 2000 rows
   await waitForDatasetCount(page, 1);
-  await pickLayout(page, "Data window");
+  await pickLayout(page, "Data panel");
   const win = page.locator('[data-wl-window="data"]');
   await expect(win.locator('[role="grid"]')).toBeVisible();
   const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
@@ -56,7 +56,7 @@ test("the Data window out: arrow keys move, a long sheet scrolls to its rows, an
   expect(errors).toEqual([]);
 });
 
-test("a plot window out: a click selects the curve and a double click opens Plot details there", async ({ page, context }) => {
+test("a plot window out: a click selects the curve and a double click opens Format curves there", async ({ page, context }) => {
   const errors: string[] = [];
   watch(page, errors);
   await gotoApp(page);
@@ -91,7 +91,7 @@ test("a plot window out: a click selects the curve and a double click opens Plot
   await over.click({ position: at! });
   if (SHOTS) await popup.screenshot({ path: `${SHOTS}/keys-click.png` });
   await over.dblclick({ position: at! });
-  await expect(popup.locator(".qz-dialog", { hasText: "Plot details" })).toBeVisible(); // the window itself is a dialog too
+  await expect(popup.locator(".qz-dialog", { hasText: "Format curves" })).toBeVisible(); // the window itself is a dialog too
   await expect(page.locator(".qz-dialog")).toHaveCount(0);
   if (SHOTS) await popup.screenshot({ path: `${SHOTS}/keys-plot.png` });
   expect(errors).toEqual([]);

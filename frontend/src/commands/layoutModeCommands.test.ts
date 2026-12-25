@@ -2,6 +2,7 @@
 // toggle that switches layoutMode both ways and persists it in qz.prefs.
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { MENU_TREE } from "../components/Shell/menuTree";
 import { PREFS_KEY } from "../store/prefs";
 import { useApp } from "../store/useApp";
 import { buildLayoutModeCommands } from "./layoutModeCommands";
@@ -36,14 +37,25 @@ describe("Window layout toggle", () => {
     expect(useApp.getState().windowLayout).toBe(kept);
   });
 
-  it("⌘K offers 'Switch to the classic layout' only while the layout is on (palette-only)", async () => {
+  it("'Switch to the classic layout' is available only while the layout is on", async () => {
     const classic = () => buildLayoutModeCommands(useApp.getState).find((a) => a.id === "window-layout-classic")!;
-    expect(classic().paletteOnly).toBe(true);
     expect((classic().disabled as () => boolean)()).toBe(true);
     toggle().run();
     await expect.poll(() => useApp.getState().layoutMode).toBe("windows");
     expect((classic().disabled as () => boolean)()).toBe(false);
     classic().run();
     await expect.poll(() => useApp.getState().layoutMode).toBe("classic");
+  });
+
+  it("View ▸ Layout ▸ Docked windows is a choice: picking the checked row keeps the layout", async () => {
+    const pick = () => buildLayoutModeCommands(useApp.getState).find((a) => a.id === "window-layout-windows")!;
+    expect((pick().disabled as () => boolean)()).toBe(false);
+    pick().run();
+    await expect.poll(() => useApp.getState().layoutMode).toBe("windows");
+    expect([(pick().checked as () => boolean)(), (pick().disabled as () => boolean)()]).toEqual([true, true]);
+    pick().run();
+    expect(useApp.getState().layoutMode).toBe("windows");
+    expect(MENU_TREE.View!.flatMap((e) => (typeof e === "object" && "flyout" in e && e.flyout === "Layout" ? e.items : [])))
+      .toContainEqual({ id: "window-layout-windows", as: "Docked windows" });
   });
 });

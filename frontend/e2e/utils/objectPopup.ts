@@ -23,14 +23,14 @@ export async function openAxisPopup(page: Page, axis: AxisName): Promise<Locator
   return dialog;
 }
 
-/** Select a curve in the Selection picker, press Edit…, and return its Plot details popup. */
+/** Select a curve in the Selection picker, press Edit…, and return its Format curves popup. */
 export async function openCurvePopup(page: Page, curveLabel: string | RegExp): Promise<Locator> {
   const selection = page.getByRole("region", { name: "Selection" });
   const picker = selection.getByLabel("Select plot object");
   const option = picker.locator("option").filter({ hasText: curveLabel }).first();
   await picker.selectOption({ value: (await option.getAttribute("value")) ?? "" });
   await selection.getByRole("button", { name: "Edit…" }).click();
-  const dialog = page.getByRole("dialog", { name: "Plot details" });
+  const dialog = page.getByRole("dialog", { name: "Format curves" });
   await expect(dialog).toBeVisible();
   return dialog;
 }

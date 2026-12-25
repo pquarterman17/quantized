@@ -36,7 +36,7 @@ export default function RowsTab({ channel, style, setSeriesStyle, ctx }: CurveTa
         <BufferedNumberField value={rows?.every} min={2} max={100000} width={56} disabled={!!refusal} placeholder="1" aria-label="Every n-th row of this curve" title="Use every n-th row, counting from the first (blank: every row)" onValue={(v) => put({ every: num(v) })} />
       </div>
       <div className="qzk-ds-meta" role="status">
-        {rows ? `${span.refusal ?? `${span.label} of ${n.toLocaleString()} (${span.count.toLocaleString()} row${span.count === 1 ? "" : "s"})`}. Fits and statistics on this curve read the same rows.${span.every > 1 ? " With every n-th the curve is drawn as separate points; the line does not join them." : ""}` : "Every row (or the plot's own row window, if it has one)."}
+        {rows ? `${span.refusal ?? `${span.label} of ${n.toLocaleString()} (${span.count.toLocaleString()} row${span.count === 1 ? "" : "s"})`}. Fits and statistics on this curve read the same rows.${span.every > 1 ? " With every n-th the curve is drawn as separate points; the line does not join them." : ""}` : "Every row (or the graph's own row window, if it has one)."}
       </div>
       <div>
         <Button type="button" variant="ghost" disabled={!rows || !!refusal} onClick={() => setSeriesStyle(channel, { rows: undefined })}>All rows</Button>

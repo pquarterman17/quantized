@@ -70,8 +70,8 @@ afterEach(() => errorSpy.mockRestore());
 it("reports a readouts chunk that will not load once, in the status line and a danger toast", async () => {
   const view = render(overlays());
   const danger = () => useToasts.getState().toasts.filter((t) => t.kind === "danger").map((t) => t.msg);
-  await vi.waitFor(() => expect(danger()).toEqual(["Could not load the plot readouts. Reload to try again."]));
-  expect(useApp.getState().status).toBe("Could not load the plot readouts. Reload to try again.");
+  await vi.waitFor(() => expect(danger()).toEqual(["Could not load the graph readouts. Reload to try again."]));
+  expect(useApp.getState().status).toBe("Could not load the graph readouts. Reload to try again.");
   view.rerender(overlays()); // a re-render must not report again
   await new Promise((r) => setTimeout(r, 20));
   expect(danger()).toHaveLength(1);

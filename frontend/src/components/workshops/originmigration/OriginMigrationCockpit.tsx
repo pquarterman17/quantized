@@ -231,7 +231,7 @@ export default function OriginMigrationCockpit({
   const allVisibleDeferred = reviewKeys.length > 0 && reviewKeys.every((key) => deferred.has(key));
 
   return (
-    <section className="qzk-technique-workspace qzk-origin-migration" aria-labelledby="origin-migration-title">
+    <section className="qzk-technique-project qzk-origin-migration" aria-labelledby="origin-migration-title">
       <header className="qzk-technique-head">
         <div>
           <div className="qzk-technique-eyebrow">Origin migration review</div>
@@ -317,7 +317,7 @@ export default function OriginMigrationCockpit({
                   <Button size="sm" aria-label={`Review or change mapping for ${mapping.book || "Unknown book"}`} onClick={() => setBulkBook(mapping.book)}>Review or change…</Button>
                   <Button size="sm" aria-label={`Clear mapping for ${mapping.book || "Unknown book"}`} onClick={() => void clearOriginSourceMapping(
                     mapping.book, mapping.entryIds,
-                  )}>Clear</Button>
+                  )}>Clear mapping</Button>
                 </div>
               </div>
             );

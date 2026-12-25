@@ -87,7 +87,7 @@ export function MarksTab({ look, set, base, outliersDefault, meanDefault = false
       <MarkRow name="Mean" mark={look.mean} def={{ shape: "square", size: 6 }} on={look.mean?.on ?? meanDefault} base={base} onChange={mark("mean")} />
       <MarkRow name="Median" mark={look.median} def={{ shape: "circle", size: 6 }} on={!!look.median?.on} base={base} onChange={mark("median")} />
       {rows.map((item, k) => <PercentileRow key={k} slot={k} item={item} base={base} onChange={(v) => setPct(k, v)} />)}
-      <div className="qzk-ds-meta" style={{ marginTop: 8 }}>The mean with error bars stays in the plot&rsquo;s own Marks panel; a symbol here is drawn in addition.</div>
+      <div className="qzk-ds-meta" style={{ marginTop: 8 }}>The mean with error bars stays in the graph&rsquo;s own Marks panel; a symbol here is drawn in addition.</div>
     </div>
   );
 }

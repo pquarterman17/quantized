@@ -23,7 +23,7 @@ export default function InteractionHintsCard({ onDismiss }: { onDismiss: () => v
       <strong>Three fast ways to work</strong>
       <ul style={{ margin: "8px 0 10px", paddingLeft: 20, lineHeight: 1.55 }}>
         <li>Right-click a curve, axis, legend, or empty plot area for relevant actions.</li>
-        <li>Double-click a plot object to edit its properties.</li>
+        <li>Double-click a graph object to edit its properties.</li>
         <li>Drag worksheet channels onto the X, Y, or Y2 plot edges.</li>
       </ul>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>

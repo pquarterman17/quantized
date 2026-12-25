@@ -37,7 +37,7 @@ async function open(page: Page) {
     const s = (window as unknown as { __qz: { useApp: { getState: () => { activeId: string; setRowsExcluded: (id: string, r: number[]) => void } } } }).__qz.useApp.getState();
     s.setRowsExcluded(s.activeId, [95]);
   });
-  await runPaletteCommand(page, "Magnetometry tools…");
+  await runPaletteCommand(page, "Background, units and Curie-Weiss…");
   return page.locator(".qzk-win").filter({ has: page.getByText("Internal field", { exact: true }) }).first();
 }
 

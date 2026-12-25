@@ -1,4 +1,4 @@
-// Plan item 55, vector arrows, through the real popup: a double-click on the curve opens Plot details, the Vectors tab draws the curve as
+// Plan item 55, vector arrows, through the real popup: a double-click on the curve opens Format curves, the Vectors tab draws the curve as
 // arrows from columns, OK applies it as ONE undo step, and the store and the export request carry it. Where it cannot apply the control is
 // disabled WITH the reason.
 
@@ -57,7 +57,7 @@ async function openByDoubleClick(channel: number) {
   over.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 300, clientY: 250 }));
   await waitFor(() => expect(useFigureDialog.getState().open).toEqual({ kind: "plotDetails", channel }));
   render(<FigureDialogs />);
-  return screen.getByRole("dialog", { name: "Plot details" });
+  return screen.getByRole("dialog", { name: "Format curves" });
 }
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const apply = () => fireEvent.click(screen.getByRole("button", { name: "OK" })); // OK = apply and close
@@ -65,7 +65,7 @@ const styles = () => useApp.getState().seriesStyles;
 const select = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 
-describe("Plot details: vectors", () => {
+describe("Format curves: vectors", () => {
   it("turns a curve into XYXY arrows over two chosen columns, in one undo step, and the export carries the look", async () => {
     await openByDoubleClick(0);
     tab("Vectors");

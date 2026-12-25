@@ -85,11 +85,11 @@ to all 57 fields and is not repeated per row.
 | `plotTemplate` | `style.templateId` | `plot.view.plotTemplate` | Setter `setPlotTemplate`; Bulk (Recipe) | no |
 | `showAxisBox` | `axes.box.visible` | `plot.view.showAxisBox` | Setter `setShowAxisBox`; Bulk (Origin's `ORIGIN_FIGURE_AXIS`) | no |
 | `xReversed` | `axes.x.reversed` | `plot.view.xReversed` | the X Axis popup "Reverse" (Apply, one undo step; the panel's `AxisScaleControls` "Reverse X" is hidden by `lib/objectEditorMode.ts`, plan item 50); Rebind default from `metadata.x_reversed` (`datasetViewDefaults`) | no |
-| `exchangeXY` | `axes.exchangeXY` | `plot.view.exchangeXY` | Setter `toggleExchangeXY` (Plot > "Exchange X–Y axes", command palette, graph context menu; one undo step; `lib/exchangeXY.ts` names what blocks it, `installExchangeGuard` (`lib/exchangeXY.ts`) refuses or clears it when a conflicting edit arrives, the .dwk loader's `withValidLayers` drops a stale one, with a migration warning). Not carried by recipes or Copy/Paste Format (like `xReversed`): applying one onto an exchanged window keeps that window's turn | no |
+| `exchangeXY` | `axes.exchangeXY` | `plot.view.exchangeXY` | Setter `toggleExchangeXY` (Plot > Axes > "Exchange X and Y axes", command palette, graph context menu; one undo step; `lib/exchangeXY.ts` names what blocks it, `installExchangeGuard` (`lib/exchangeXY.ts`) refuses or clears it when a conflicting edit arrives, the .dwk loader's `withValidLayers` drops a stale one, with a migration warning). Not carried by recipes or Copy/Paste Format (like `xReversed`): applying one onto an exchanged window keeps that window's turn | no |
 | `stackMode` | `plot.stack.enabled` | `plot.view.stackMode` | Setter `setStackMode` (also clears `facetKey`/`composition`); Bulk (Recipe, Origin, `facetByColumn` sets it true) | no |
 | `insetMode` | `plot.inset.enabled` | `plot.view.insetMode` | Setter `setInsetMode` | no |
 | `inset` | `plot.inset.geometry` | `plot.view.inset` | `Stage/InsetPlot` (zoom, header drag, corner resize, connector toggle; one undo step each); sanitized by `sanitizeInset` (`lib/plotviewDecor.ts`) | no |
-| `layers` | `decor.layers` | `plot.view.layers` | `Stage/GraphLayers` (drag move, corner resize, arrow-key nudge, Delete; one undo step each), the Layer properties dialog (Apply = one undo step), Insert ▸ Inset graph / Image / Table; kept as an array by `sanitizePlotView` and validated in full by `sanitizeLayers` (`lib/graphLayers.ts`) at every reader | no |
+| `layers` | `decor.layers` | `plot.view.layers` | `Stage/GraphLayers` (drag move, corner resize, arrow-key nudge, Delete; one undo step each), the Layer properties dialog (Apply = one undo step), Plot ▸ Insert ▸ Inset graph / Image / Table; kept as an array by `sanitizePlotView` and validated in full by `sanitizeLayers` (`lib/graphLayers.ts`) at every reader | no |
 | `polarMode` | `plot.coordinateSystem` | `plot.view.polarMode` | Setter `setPolarMode` | no |
 | `statMode` | `plot.statMode` | `plot.view.statMode` | Setter `setStatMode` | no |
 | `statHideEmptyLevels` | `plot.stat.hideEmptyLevels` | `plot.view.statHideEmptyLevels` | Setter `setStatHideEmptyLevels` (`store/statLevelOptions.ts`) | no |
@@ -117,14 +117,14 @@ to all 57 fields and is not repeated per row.
 | `y2Scale` | `axes.y2.scale` | `plot.view.y2Scale` | Setter `setY2Scale`; Bulk (Recipe, Origin) | no |
 | `y2Step` | `axes.y2.step` | `plot.view.y2Step` | No direct setter, cleared by `setY2Lim`/`setY2Keys`; Bulk (Recipe, Origin decode) only writer | no |
 | `y2AxisLabel` | `axes.y2.label` | `plot.view.y2AxisLabel` | Setter `setY2AxisLabel`, cleared by `setY2Keys(empty)`; Bulk (Origin) | no |
-| `yAxes` | `axes.yExtra` | `plot.view.yAxes` | Setter `setExtraYAxis` (`lib/multiYEdit.ts`, Plot ▸ Y Axis Settings…), pruned by `setSeriesYAxis`; Bulk (Recipe, graph template / Copy Format) | no |
+| `yAxes` | `axes.yExtra` | `plot.view.yAxes` | Setter `setExtraYAxis` (`lib/multiYEdit.ts`, Plot ▸ Axes ▸ Extra Y axes…), pruned by `setSeriesYAxis`; Bulk (Recipe, graph template / Copy Format) | no |
 | `yAxisOf` | `series.yAxis` | `plot.view.yAxisOf` | Setter `setSeriesYAxis` (`lib/multiYEdit.ts`, Inspector / Plot Details; a Y2 change routes through `setY2Keys`); Bulk (Recipe, graph template / Copy Format) | no |
 | `refLines` | `decor.referenceLines` | `plot.view.refLines` | Setter `addRefLine`/`removeRefLine`/`updateRefLine`; Bulk (Recipe re-mints ids via the same `nextRefLineId()` counter) | no |
 | `annotations` | `decor.annotations` | `plot.view.annotations` | Setter `addAnnotation`/`removeAnnotation` + `updateAnnotation` (`store/pointerTool.ts`); Bulk (Recipe, Origin) | no |
 | `regionShades` | `decor.regionShades` | `plot.view.regionShades` | Setter `addRegionShade`/`updateRegionShade`/`removeRegionShade` (`store/regionShades.ts`); Bulk (Recipe, Origin) | no |
 | `shapes` | `decor.shapes` | `plot.view.shapes` | Setter `addShape`/`updateShape`/`removeShape`/`clearShapes` (`store/shapes.ts`); Bulk (Recipe) | no |
 | `seriesStyles` | `series.styles` | `plot.view.seriesStyles` | Setter `setSeriesStyle`/`resetSeriesStyle`; Reset; Bulk (Recipe, Origin) | no (see `FIGURE_SPEC_FIELD_CONTRACT.series_styles`/`log_offsets` — those are one-way *readers*, not a second writer) |
-| `seriesRamp` | `series.colorRamp` | `plot.view.seriesRamp` | Setter `setSeriesRamp` (Plot ▸ Colour gradient…, plot context menu; one undo step); Bulk (templates, Copy Format, Graph Builder save); cleared by Origin figure apply (`originApplyRun`) | no |
+| `seriesRamp` | `series.colorRamp` | `plot.view.seriesRamp` | Setter `setSeriesRamp` (Plot ▸ Format ▸ Color gradient…, plot context menu; one undo step); Bulk (templates, Copy Format, Graph Builder save); cleared by Origin figure apply (`originApplyRun`) | no |
 | `overlays` | `plot.overlays` | `plot.view.overlays` | Setter `setOverlays` (Inspector > Fit overlays; one undo step); cleared by Origin figure apply (`originApplyRun`); rides the export as `overrides.overlays` (wire-only, never persisted there) | no |
 | `pointLabels` | `plot.pointLabels` | `plot.view.pointLabels` | Setter `setPointLabels` (Inspector > Point labels; one undo step); cleared by Origin figure apply (`originApplyRun`); channel-indexed (`key`), so `remapViewChannels` shifts or drops it; the export carries the laid-out list as `overrides.point_labels` (wire-only, never persisted there) | no |
 | `seriesLabels` | `series.labels` | `plot.view.seriesLabels` | Setter `setSeriesLabel`; Reset; Bulk (Recipe, Origin) | no — but see BUG-014 note below (a known rendering divergence, not an extra adapter) |
@@ -239,7 +239,7 @@ against. The full rule is invariants I1-I6 in
   `lib/overlayDropNotice`).
 - Reopening a saved fit opens the plot on the legacy-tolerant resolved
   binding but draws the fit only on the exact X/Y it was fitted on
-  (`store/analysisResultPlotOpen.openResultPlot`); Send to report refuses
+  (`store/analysisResultPlotOpen.openResultPlot`); Add to report refuses
   rather than ship a fitted plot without its fit. A legacy fit that never
   recorded its X still gets a figure card (its live binding), whose Open
   shows the data without the fit, says why and offers Re-fit.
