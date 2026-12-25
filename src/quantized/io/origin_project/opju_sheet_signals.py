@@ -67,6 +67,7 @@ __all__ = [
     "newly_proven_reason",
     "resolve_unknown_sheets",
     "sheet_map",
+    "sheets_signals_name",
 ]
 
 _REF_OFF = 0x52  # u16 LE column id in the expanded 147-byte header
@@ -100,6 +101,29 @@ def header_column_refs(
         if ref:
             refs[ref].add((book, f"{book}@{sheet}" if sheet else book))
     return refs, names
+
+
+def sheets_signals_name(
+    b: bytes,
+    ids: Mapping[int, tuple[str, str]],
+    x_partner: Mapping[int, int],
+    off_sheet: Mapping[int, str],
+) -> dict[int, set[str]]:
+    """Every sheet key signal H or P names for an unproven id, proven or not: an id whose two
+    signals disagree, or that names a sheet without that dataset, is in here with what was named."""
+    refs, _names = header_column_refs(b)
+
+    def headed(cid: int) -> set[str]:
+        return {key for bk, key in refs.get(cid, ()) if bk == ids[cid][0]}
+
+    out: dict[int, set[str]] = {}
+    for cid in (c for c, s in off_sheet.items() if not s and c in ids):
+        out[cid] = headed(cid)
+        partner = x_partner.get(cid)
+        if partner is not None and partner in ids and ids[partner][0] == ids[cid][0]:
+            known = off_sheet.get(partner, ids[partner][0])
+            out[cid] |= {known} if known else headed(partner)
+    return out
 
 
 def resolve_unknown_sheets(
@@ -243,19 +267,21 @@ def newly_proven_reason(
     layer_span: tuple[int, int],
     ids: Mapping[int, tuple[str, str]],
     x_ids: Collection[int],
+    own_x: bool = False,
 ) -> str:
     """Why a curve whose column only the second signal places is NOT drawn
     (``""`` = draw it), checked against Origin 2026b COM (plan item 67):
 
-    * ``y_is_x_column``: the plotted column is itself X-designated and the token names no other
-      column of its book as its X (one that does is a plain curve: F-1663, 14 of 14 as COM);
+    * ``y_is_x_column``: the plotted column is itself X-designated and the record names no other
+      column as its X (``own_x``; one that does is a plain curve: F-1663);
     * ``plot_type_not_drawn``: the token's plot-type tag is not a line /
       scatter / line+symbol / column plot (a histogram, say);
     * ``x_token_differs``: a ``<id> 21 61`` reference in the token's own
       record (``token_span``, up to the next curve token) -- or, when it
       names none, in another token of the layer (``layer_span``) -- names a
       column of the same book other than ``x_col``, the X the decoder
-      settled on (``opju_curve_token_x`` included).
+      settled on (``opju_curve_token_x`` included). Not asked where the record's typed X field
+      names ``x_col`` itself (``own_x``): that field IS the X Origin draws against.
 
     On top of the token-X decode (#690), the COM data check of every newly
     drawn curve found 12 more drawn against the wrong X with both gates off
@@ -268,9 +294,9 @@ def newly_proven_reason(
     """
     views = unpacked_views(b, cid, token_span, layer_span)
     if not views:  # not packed, or no token of the column in the block: the raw bytes stand
-        return _reason(b, cid, x_col, token_span, layer_span, ids, x_ids)
+        return _reason(b, cid, x_col, token_span, layer_span, ids, x_ids, own_x)
     for raw, span, layer in views:  # every token of the column: any one that differs withholds it
-        if why := _reason(raw, cid, x_col, span, layer, ids, x_ids):
+        if why := _reason(raw, cid, x_col, span, layer, ids, x_ids, own_x):
             return why
     return ""
 
@@ -283,9 +309,12 @@ def _reason(
     layer_span: tuple[int, int],
     ids: Mapping[int, tuple[str, str]],
     x_ids: Collection[int],
+    own_x: bool = False,
 ) -> str:
     """The gates of :func:`newly_proven_reason` on one byte string."""
     book, y_col = ids[cid]
+    if cid in x_ids and not (own_x and x_col != y_col):
+        return "y_is_x_column"
 
     def stored(span: tuple[int, int]) -> set[str]:
         out = set()
@@ -295,8 +324,6 @@ def _reason(
                 out.add(ids[ref][1])
         return out
 
-    if cid in x_ids and not (y_col != x_col and stored(token_span) == {x_col}):
-        return "y_is_x_column"
     style = _PLOT_STYLE.search(b, *token_span)
     if style is not None and style.group(1)[0] not in _DRAWN_PLOT_TYPES:
         return "plot_type_not_drawn"
@@ -304,6 +331,6 @@ def _reason(
     # A token storing no X of its own may still be drawn against one another
     # token of the layer stores (2x glass Epoxy Graph2 O/Q -> N@2): any
     # other X of this book stored in the layer withholds it too.
-    if own - {x_col} or (not own and stored(layer_span) - {x_col}):
+    if not own_x and (own - {x_col} or (not own and stored(layer_span) - {x_col})):
         return "x_token_differs"
     return ""

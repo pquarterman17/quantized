@@ -35,7 +35,7 @@ _BY_TREATMENT: dict[str, str] = {
         x_scale_type axis_sides tick_sides tick_marks tick_labels_hidden element_scale source_hint
         saved_preview second_y_pair
         fidelity layer_stacked stack_percent xy_text_bars xy_column_bars
-        bars_beneath_lines show_legend row_range""",
+        bars_beneath_lines show_legend row_range layers_joined""",
     SCALE: "y_from y_to y_step y_log",
     TITLE: """y_title y2_title y_title_hidden y2_title_hidden y_title_auto y2_title_auto""",
     PRIMARY_Y: "minor_ticks tick_decimals tick_number_format tick_names",
@@ -49,7 +49,7 @@ _BY_TREATMENT: dict[str, str] = {
         map_plot_not_decoded map_scale_not_decoded marker_scale_not_decoded pie_marks_not_decoded
         axis_scale_not_drawn scale_marks_not_drawn marker_encoding_not_decoded
         histogram_bins_not_decoded script_objects_not_drawn ref_lines_not_drawn
-        legend_unmatched""",
+        legend_unmatched layers_not_read""",
     SET: "layer second_y second_y_unread",
     ALL_ATTACHED: "legend_boxes bar_layout",
     REFUSE: """axes_exchanged bar_categories bin_x bin_y box_look coordinates hist_bins hist_side
@@ -75,7 +75,7 @@ CURVE_FIELDS: dict[str, str] = {
         dropColor dropLines dropWidth errBand lineFillNotDrawn lineStyle lineWidth markerAlpha
         markerEdge markerEdgeWidth markerFill markerFillColor markerInterior plotType rowFilter rows
         secondY sizeBy style symbol symbolSize vector x xErr xErrMinus xErrPlus xRecorded xRows
-        xStart xStep y yErr yErrMinus yErrPlus""".split(),
+        xStart xStep y yErr yErrMinus yErrPlus function""".split(),
         SELF,
     ),
     "fillBetween": PARTNER,

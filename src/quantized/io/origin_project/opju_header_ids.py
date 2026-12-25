@@ -35,7 +35,7 @@ MIN_CURVES = 2  # curves whose Y and X must both read before the file's ids are
 def header_ids(b: bytes, pages: list[tuple[int, str]]) -> dict[int, tuple[str, str]]:
     """``{id: (book, column)}`` from the headers' places; ``{}`` when the plots of ``b`` do
     not prove the reading (module docstring)."""
-    names = [h.name for h in find_headers(b) if h.is_column]
+    names = [h.name for h in find_headers(b)]  # every dataset takes a place (F-1668)
     if not pages or not names or any("@" in n or "_" not in n for n in names):
         return {}
     ids = {i: (n.rpartition("_")[0], n.rpartition("_")[2]) for i, n in enumerate(names, 1)}

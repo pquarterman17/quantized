@@ -76,9 +76,12 @@ all listed by the oracle; their X/Y from/to match it, the Y step is 1
 carry), and the saved preview draws a log Y 1e-4..10. Admitted as
 ``04 01`` only (not "any ``xx 01``"): no other ``xx 01`` value occurs.
 
+**Y ``02 00`` = linear with two minor ticks** (admitted 2026-12-25, F-1669): the
+low byte is the minor tick count (F-1111), and Origin reads ``layer.y.type`` 1,
+``layer.y.minorTicks`` 2 and the same Y -65..0 for the one record that carries it.
+
 **Not admitted (owner COM check wanted):** the X scale field ``02 00``
-(12 records, both copies of the owner's ``Hc2 data``; no oracle) and the
-Y ``02 00`` of one record (``Sample_OriginPro_ResonatorData``); the
+(12 records, both copies of the owner's ``Hc2 data``; no oracle); the
 ``80 e9`` / other values some records carry at 98 (their fields then do not
 sit at these offsets, or the field means something else); the embedded
 (workbook-page) layer records of ``electric_field_proj_median.opju``, whose
@@ -150,7 +153,10 @@ _X_FIELDS = (15, 23, 31)
 _Y_FIELDS = (58, 66, 74)
 _X_SCALE, _Y_SCALE = 55, 98
 _X_SCALES = frozenset({b"\x01\x00", b"\x00\x00", b"\x08\x01", b"\x03\x00"})
-_Y_SCALES = frozenset({b"\x01\x00", b"\x00\x00", b"\x04\x00", b"\x08\x01", b"\x04\x01"})
+_Y_TWO_MINOR = b"\x02\x00"  # linear, two minor ticks (F-1111; ``layer.y.type`` 1 by COM, F-1669)
+_Y_SCALES = frozenset(
+    {b"\x01\x00", b"\x00\x00", _Y_TWO_MINOR, b"\x04\x00", b"\x08\x01", b"\x04\x01"}
+)
 _LIN = b"\x01\x00"
 _LOGS = frozenset({b"\x08\x01", b"\x04\x01"})  # log10 (module docstring)
 _HEADS = frozenset({b"\x00\x00\x1f\x00", b"\x00\x00\x5f\x00"})
@@ -186,7 +192,7 @@ def _scale(flag: bytes, lo: float, hi: float) -> bool:
         return typed in LOG_TYPES
     if flag in _LOGS:
         return True
-    if flag == _LIN:
+    if flag in (_LIN, _Y_TWO_MINOR):
         return False
     return _log_heuristic(lo, hi)
 

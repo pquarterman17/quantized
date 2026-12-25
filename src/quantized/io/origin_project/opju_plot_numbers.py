@@ -84,9 +84,10 @@ def plot_key(
 ) -> tuple[str, ...]:
     """The key of a plot of ``key`` = (book, Y, sheet). A column plotted again is the same curve,
     unless both records name their own X and the two differ: then it is a curve of its own
-    (F-1664: ``glass Epoxy`` ``Graph3`` plots ``I`` against ``J`` and against ``K``)."""
+    (F-1664: ``glass Epoxy`` ``Graph3`` plots ``I`` against ``J`` and against ``K``). A record
+    naming the column itself is no curve (a Pareto line's percent labels, plot type 232)."""
     first = seen.get(key)
-    if first is None or not recorded or not curves[first].get("xRecorded"):
+    if first is None or not recorded or x == key[1] or not curves[first].get("xRecorded"):
         return key
     return key if curves[first]["x"] == x else (*key, x)
 

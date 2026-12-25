@@ -448,7 +448,7 @@ def apply_bar_kinds(
     plotted: dict[str, int] = {}
     for f in figs:
         layers[str(f.get("name") or "")] = layers.get(str(f.get("name") or ""), 0) + 1
-        if f.get("curves"):
+        if any("function" not in c for c in f.get("curves") or []):  # F-1667: no sheet's plot
             plotted[str(f.get("name") or "")] = plotted.get(str(f.get("name") or ""), 0) + 1
     templates: dict[tuple[str, bool], str | None] = {}
     pages: list[tuple[int, str]] | None = None

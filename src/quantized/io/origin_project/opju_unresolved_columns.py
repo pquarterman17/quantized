@@ -24,7 +24,12 @@ from typing import Any
 from quantized.io.origin_project.opju_curve_token import CURVE_TOKEN, token_id
 from quantized.io.origin_project.opju_curves_allcols import in_style_holder
 from quantized.io.origin_project.opju_figure_curves import ColumnIdTable, extract_curves_by_id
-from quantized.io.origin_project.opju_ordinal_ids import OrdinalId, ordinal_columns
+from quantized.io.origin_project.opju_function_plots import FUNCTION_BOOK, XRange, bind_functions
+from quantized.io.origin_project.opju_ordinal_ids import (
+    OrdinalId,
+    ordinal_columns,
+    proven_functions,
+)
 from quantized.io.origin_project.opju_packed_layer import packed_layer_curves
 from quantized.io.origin_project.opju_sheet_signals import SheetGates
 
@@ -60,6 +65,31 @@ def unresolved_ids(b: bytes, start: int, end: int, table: ColumnIdTable) -> list
 
 
 def extract_curves_noting_unresolved(
+    b: bytes,
+    start: int,
+    end: int,
+    table: ColumnIdTable,
+    off_sheet: Mapping[int, str] | None,
+    omitted: list[tuple[int, dict[str, str]]],
+    gates: SheetGates | None,
+    window: list[tuple[int, int]] | None,
+    page: str = "",
+    plots: list[tuple[str, str, str]] | None = None,
+    x_range: XRange | None = None,
+) -> list[dict[str, Any]]:
+    """:func:`_layer_curves` with the layer's function plots among the curves, each at its place
+    in plot order (F-1667, ``opju_function_plots``). ``x_range``: ``opju_function_plots``."""
+    named = proven_functions(b, table)
+    functions = {c: named[c] for c in unresolved_ids(b, start, end, table) if c in named}
+    if functions:
+        ids = {c: (FUNCTION_BOOK, f.name) for c, f in functions.items()}
+        table = table._replace(ids={**table.ids, **ids})
+    where = (off_sheet, omitted, gates, window, page, plots)
+    curves = _layer_curves(b, start, end, table, *where)
+    return bind_functions(curves, omitted, functions, x_range) if functions else curves
+
+
+def _layer_curves(
     b: bytes,
     start: int,
     end: int,

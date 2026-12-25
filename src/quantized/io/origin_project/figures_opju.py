@@ -183,6 +183,7 @@ from quantized.io.origin_project.opju_text_records import layer_text_pt
 from quantized.io.origin_project.opju_tick_divide import opju_tick_divide
 from quantized.io.origin_project.opju_tick_labels import axis_flags
 from quantized.io.origin_project.opju_tick_size import layer_tick_pt, with_tick_pt
+from quantized.io.origin_project.opju_unread_layers import UnreadLayers
 from quantized.io.origin_project.opju_unresolved_columns import extract_curves_noting_unresolved
 from quantized.io.origin_project.progress import ImportProgress
 
@@ -280,6 +281,7 @@ def extract_figures_opju(
     """
     figures: list[dict[str, Any]] = []
     hidden: set[int] = set()  # figure positions of the layers Origin hides (F-1526)
+    unread = UnreadLayers()  # F-1669
     pages = opju_pages(b)
     table = column_id_table(b, pages)
     maps = map_ids(b, pages)  # matrix / Z column ids (opju_map_plots)
@@ -333,8 +335,10 @@ def extract_figures_opju(
         if spec is not None:
             x_from, x_to, y_from, y_to, type_byte, x_flag = spec
         else:
-            if real is None:
-                continue  # undecodable record: skip, never guess
+            if real is None:  # undecodable record: skip, never guess
+                if is_graph_page:
+                    unread.skip(b, anchor, page_idx, layer)
+                continue
             x_from, x_to, y_from, y_to, x_flag, real_y_log, x_step, y_step = real
             # the full specimen record may not parse (e.g. an X-log record's
             # varying filler) yet still carry the scale marker — read it directly
@@ -387,6 +391,7 @@ def extract_figures_opju(
             curves = extract_curves_noting_unresolved(
                 b, anchor, window_end, table, off_sheet, omitted, gates,
                 win if row_windows else None, page=name, plots=plots,
+                x_range=None if fl.get("x_scale_type") else (x_from, x_to, x_log),
             )
         # captions go by Origin's plot number (F-1561, opju_plot_numbers)
         num = number_plots(plots, omitted, routed.legend_labels if routed else [], curves)
@@ -487,6 +492,7 @@ def extract_figures_opju(
         if is_graph_page and opju_layer_hidden(b, anchor):
             hidden.add(len(figures) - 1)
     # Resolve each page's size (opju_page_record), then strip the internal page-index key.
+    unread.note(figures)
     assign_page_sizes(figures, b, page_starts)
     assign_page_notes(figures, hidden)
     # a hidden layer draws nothing; dropped last, so the others keep their number and place

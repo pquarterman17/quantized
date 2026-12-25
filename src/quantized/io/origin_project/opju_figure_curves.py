@@ -325,10 +325,10 @@ def extract_curves_by_id(
     pseudo-book). A curve whose sheet is not proven is left out -- after
     colour resolution, so the kept curves keep their plot-order colours --
     and appended to ``omitted`` as ``(plot index, {book, x, y, recorded, reason})``; the
-    index is the curve's position in plot order, the order ``legend_labels`` follows. ``gates``
+    index is the curve's place in plot order, as ``legend_labels``. ``gates``
     (``opju_sheet_signals.sheet_map``) omits the same way an unproven-filter book's curve
     (``worksheet_filter``, ``SheetGates.filter_omits``) and a curve placed only by the second
-    sheet signal when ``newly_proven_reason`` gives a reason, or when the layer plots it again
+    sheet signal when ``newly_proven_reason`` says so, or when the layer plots it again
     (``plotted_twice``). Dedup is per ``(book, y, sheet)`` and recorded X (``plot_key``), so
     a layer plotting ``B`` of two sheets, or against two X columns, keeps both.
     A plot Origin HIDES (``token_hidden``) is omitted the same way, ``hidden_in_origin``.
@@ -404,21 +404,21 @@ def extract_curves_by_id(
             reason = X_COLUMN_NOT_IMPORTED
         if not reason and gates is not None and gates.filter_omits(book):
             reason = "worksheet_filter"  # rows Origin filters out (opju_sheet_signals)
+        own_x = partner is not None and partner == recorded_x  # the record names this X itself
         newly = gates.newly if gates is not None else frozenset()
         if not reason and stat not in X_FREE and (cid in newly or partner in newly):
             span = (m.end(), token_starts[bisect_right(token_starts, m.start())])
-            ids = {**table.ids, **table.z_ids}
-            reason = newly_proven_reason(b, cid, x_col, span, (start, end), ids, table.x_ids)
+            args = (span, (start, end), {**table.ids, **table.z_ids}, table.x_ids, own_x)
+            reason = newly_proven_reason(b, cid, x_col, *args)
         itself = x_col == y_col and partner is None and not stat and not rows_x  # never its own X
         this = (sheet or book, x_col)
         if not reason and (itself or _yerr_x_unproven(m, cid, partner, table, prev, this)):
             reason = "x_unproven"
-        own_x = partner is not None and partner == recorded_x  # the record names this X itself
         key = plot_key(seen, out, (book, y_col, sheet), x_col, own_x)
         plots.append(Key(key, cid, token_hidden(b, m.start() + 3)))
         if key in seen:
-            # Origin plots the same column again (row-range parts, SOP_meas Graph12 x3):
-            # undecoded, so a curve only the new sheet signals place is withheld (item 67)
+            # the same column again (row-range parts, SOP_meas Graph12 x3): undecoded, so a
+            # curve only the new sheet signals place is withheld (item 67)
             k = seen[key]
             again.add(k)
             if notes[k]["reason"] == HIDDEN_IN_ORIGIN and cid not in hidden:
