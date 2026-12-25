@@ -26,6 +26,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- A 2-D map (image, RSM or gridded data) whose worksheet had been sorted was redrawn from the row order: the axes and the pixels were scrambled with no error. The grid is now rebuilt from the X and Y values.
 - Small-angle model fit: data with Q in 1/nm were fitted as if Q were in 1/Å, so the radius came back ten times too small under its Å label and the scale a thousand times too large. Q, dQ, the slit length and the range are now converted first.
 - Small-angle sphere with a spread of radii: the size average used too few points for a large particle at high Q (radius 1000 Å, 10 % wide, Q to 0.3 Å⁻¹ read up to 1.7 % off; radius 2000 Å, 2 % wide, Q to 0.5 Å⁻¹ up to 14 %). Curves of smaller particles are unchanged.
 - Small-angle power law without an error column: one point at or below zero decided the whole fit (a clean Q⁻⁴ curve read an exponent of 22). Such points are now left out of that fit, with a warning that counts them.

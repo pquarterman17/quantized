@@ -389,9 +389,12 @@ def _native_map(ds: DataStruct, xi: int, yi: int, zi: int) -> MapData | None:
     ny, nx = int(shape[0]), int(shape[1])
     if ny < 1 or nx < 1 or ny * nx != ds.values.shape[0]:
         return None
-    x = np.asarray(ds.values[:nx, xi], dtype=float)
-    y = np.asarray(ds.values[::nx, yi], dtype=float)
-    z = np.asarray(ds.values[:, zi], dtype=float).reshape(ny, nx)
+    rows = _grid_order(ds.values[:, xi], ds.values[:, yi], ny, nx)
+    if rows is None:
+        return None
+    x = np.asarray(ds.values[rows[:nx], xi], dtype=float)
+    y = np.asarray(ds.values[rows[::nx], yi], dtype=float)
+    z = np.asarray(ds.values[rows, zi], dtype=float).reshape(ny, nx)
     if nx > 1 and x[0] > x[-1]:  # the heatmap draws ascending axes
         x, z = x[::-1], z[:, ::-1]
     if ny > 1 and y[0] > y[-1]:
@@ -412,6 +415,27 @@ def _native_map(ds: DataStruct, xi: int, yi: int, zi: int) -> MapData | None:
             "n_points": int(ds.values.shape[0]),
         },
     )
+
+
+def _grid_order(x: Any, y: Any, ny: int, nx: int) -> Any:
+    """Row indices that lay a native map out y-outer, x-inner, or ``None`` when the rows are
+    not that grid. A worksheet sort permutes the rows and keeps ``map_grid``, so the stored
+    order cannot be taken on trust."""
+
+    def tiled(rows: Any) -> bool:
+        xg, yg = x[rows].reshape(ny, nx), y[rows].reshape(ny, nx)
+        return bool(
+            np.array_equal(xg, np.broadcast_to(xg[:1], xg.shape), equal_nan=True)
+            and np.array_equal(yg, np.broadcast_to(yg[:, :1], yg.shape), equal_nan=True)
+            and np.unique(xg[0]).size == nx
+            and np.unique(yg[:, 0]).size == ny
+        )
+
+    stored = np.arange(ny * nx)
+    if tiled(stored):
+        return stored
+    by_axes = np.lexsort((x, y))
+    return by_axes if tiled(by_axes) else None
 
 
 def _resolve(ds: DataStruct, key: int | str) -> int:
