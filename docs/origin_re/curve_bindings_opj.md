@@ -125,6 +125,37 @@ public templates `EMISSION.opj`/`FTIR.opj`/`PARTICLE SIZE.opj` lose 2/3/5
 drawn curves to this rule. They hold no worksheet data, so nothing visible
 changes.
 
+## 4. The curve's recorded sheet (2026-12-24, F-1550)
+
+**Owner decision, 2026-12-24** (replaces "report, do not re-bind" of 2026-11-13,
+which rested on having no oracle for the sheet): a curve recorded on another
+sheet is drawn from that sheet.
+
+The anchor's column id is also in the column's property block, and
+`opj_sheets` binds those blocks to the dataset sheet ids, so the id names a
+sheet, not only a workbook (`opj_curve_sheets`). The rule (`bind_curve`):
+
+* Y, X (the record's own id, else the sheet's own preceding X column), and so
+  error columns, names and units, come from sheet `Book@N`;
+* only where the import holds the Y and the X column of that sheet. Otherwise
+  nothing is guessed: the workbook binding stays and the figure keeps a
+  `curve_sheet_notes` entry. So does a record X that lies on another sheet.
+
+**Oracle.** Origin over COM, every data plot of 72 corpus `.opj` (dataset name,
+`range -wx` / `range -w` of each plot), 1,658 drawn curves:
+
+| | before | after |
+|---|---|---|
+| Y column and sheet equal Origin's | 1,630 | 1,655 |
+| Wrong sheet (`hc2convert` Graph28-32, 34: 18; `DO` Graph1, 6: 6; `strings_testing` Graph1: 1) | 25 | 0 |
+| Noted `curve_sheet_notes` | 25 | 0 |
+| Not comparable by name (`demo.opj`: Origin renames its short names) | 3 | 3 |
+
+Of the equal ones, Origin states no X range for 16, so their X is not judged.
+`CYCLING.opj` Graph3 was once listed as wrong without a note: it is not. Its
+`Book1` has one sheet (id 3), which the Library names `Book1`; Origin's
+`Book1_E@3` is that book.
+
 ## Not proven here: owner COM checks
 
 * `hc2convert.opj` Graph13 (record X `R`) and Graph20-34 (`AC`, `Book3_F`) have

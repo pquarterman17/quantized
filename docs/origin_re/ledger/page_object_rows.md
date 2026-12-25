@@ -293,15 +293,12 @@ ledger and this folder: take the highest `F-` ID in either, plus one.
 | F-1545 | A double-Y pair inside a page of three or more layers may plot several books (nuclear SLD on the left, one book per field on the right). Two layers are the pair when they stand on one frame alone, have one X range and scale and unlike Y, and neither is a map, ternary, polar or statistics layer. Region bands, their names and the X divide are the LOWER layer's, and so is the X title unless it has none (then the upper one's). The upper layer's fills between plots and drawn lines go with the pair, its lines read on the right axis. The app draws the pair as one panel over one overlay sheet; before, the upper panel covered the lower one | COM pictures of 8 pages of one project; 2,878 graphs of the corpus read: no other page has such a pair. One page (three layers on one frame) stays refused | `test_io_origin_page_pairs_realdata.py`, `originApplyPagePairs.test.ts` |
 | F-1548 | Two panels on one frame that are no pair: the upper one covers the lower, which the apply says. A page label with no panel to stand beside is named in a notice | 4 pages of the corpus can lose a page label | `originApplyPagePairs.test.ts`, `originPageLabelNotice.test.ts` |
 | F-1549 | A Symbol-font run (`\g(...)`, `\f:Symbol(...)`) uses the font's own code table, typed as a byte (173) or in the private range (U+F0AD): both are the up arrow. Outside such a run a private character is a box in Origin too. A Unicode arrow or Greek letter typed INSIDE a run is a box in Origin; the reader keeps the character | COM: 190 codes (138 signs and 52 letters) drawn on two pages and read by eye. 6 figures of one project and 2 unit cells of another change | `test_io_origin_symbol_font.py` |
+| F-1550 | An `.opj` curve's column id names a SHEET: a curve recorded on another sheet is drawn from it (Y, X, errors, names). Only where that sheet's Y and X columns are imported; else the workbook binding stays with a `curve_sheet_notes` entry. Owner decision 2026-12-24, replacing 2026-11-13 ([curve_bindings_opj.md](../curve_bindings_opj.md) 4) | COM: every data plot of 72 `.opj`, 25 wrong before, 0 after | `test_io_origin_curve_sheets.py` |
 
 F-1546 (tick numbers of two panels on one rectangle) and F-1547 (own ticks, titles and factor with X and Y exchanged) are drawing faults, not file facts: `test_export_page_overlap.py`, `uplotOrient.overlays.test.ts`.
 
 Not done, most serious first:
 
-- **Curves of an `.opj` drawn from the wrong sheet: owner decision needed.** The decision of 2026-11-13 ("report, do not
-  re-bind") rested on having no oracle for the sheet. COM now gives one: all 25 noted curves are bound to a column Origin
-  does not plot, and the recorded sheet is Origin's in 25 of 25; 583 curves without a note are right. hc2convert Graph28 to
-  Graph32 and Graph34 draw a data column in place of the fit. CYCLING Graph3 (3 curves) is wrong with no note.
 - Zero lines (`layer.x|y` additional line at 0): bit `0x80` of byte 45 (X, horizontal at y = 0) and 88 (Y); 838 layers, 0
   wrong. Decoded in the lane, not drawn; visible on 29 corpus layers.
 - Values past a used-row end that are not zero (Moke `Book1_F`, `Book4_F`) are kept; Origin reads them as missing.

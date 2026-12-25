@@ -48,6 +48,7 @@ from quantized.io.origin_project.figure_text import (
     _parse_legend_labels,
     _texts_in,
 )
+from quantized.io.origin_project.opj_curve_sheets import SheetColumns
 from quantized.io.origin_project.opj_curves import extract_curves
 from quantized.io.origin_project.opj_object_header import is_object_header_size
 from quantized.io.origin_project.opj_shapes import SHAPE_TYPE, build_region_shade
@@ -215,6 +216,7 @@ def _build_layer(
     start: int,
     end: int,
     page: tuple[int, int] | None = None,
+    sheets: SheetColumns | None = None,
 ) -> dict[str, Any]:
     """One layer's plot-state dict: axis ranges from its own
     layer-continuation block (``blocks[start]``); curves/curve-count/
@@ -476,7 +478,9 @@ def _build_layer(
             else None
         ),
         # item 2: curves attributed positionally to THIS layer only.
-        "curves": extract_curves(blocks, start, end, id_map, x_columns, col_order, omitted),
+        "curves": extract_curves(
+            blocks, start, end, id_map, x_columns, col_order, omitted, sheets
+        ),
         # error-bar plots left out (opj_curves), and their plot indices: the
         # window pass drops their legend captions (figures.extract_figures)
         **({"curve_sheet_omitted": [n for _, n in omitted]} if omitted else {}),
