@@ -21,6 +21,10 @@ import type { AppState } from "./useApp";
 export interface PopupSession {
   /** Run one Apply's store writes; the history entries they push fold into the session's one. */
   run: <T>(fn: () => T) => T;
+  /** `run` in two halves, for writes made by an event handler the caller does not call itself
+   *  (`store/liveEditRun.ts`): `begin` before them, `settle` after. */
+  begin: () => void;
+  settle: () => void;
 }
 
 interface Opened {
@@ -50,22 +54,31 @@ export function createPopupSession(get: () => AppState, fallbackLabel: string, r
     if (ranges && JSON.stringify(nav) !== o.nav) markNavUndoable(o.snapshot, nav);
   };
 
+  const begin = () => {
+    const s = get();
+    const top = s.history.at(-1)?.seq;
+    // Something outside this popup moved the history since the last fold: an
+    // undo pressed while it was open, or an entry another action pushed (a
+    // fit finishing). Folding from the old start would swallow that entry
+    // into this session's step, and one undo would silently revert it too, so
+    // the next Apply starts a new step from here instead.
+    if (opened && top !== opened.top) opened = null;
+    opened ??= { snapshot: snapshotOf(s), since: top, top, nav: JSON.stringify(navigationView(s)), labels: new Set() };
+  };
+  const end = () => {
+    if (opened) settle(opened);
+  };
+
   return {
     run: (fn) => {
-      const s = get();
-      const top = s.history.at(-1)?.seq;
-      // Something outside this popup moved the history since the last fold: an
-      // undo pressed while it was open, or an entry another action pushed (a
-      // fit finishing). Folding from the old start would swallow that entry
-      // into this session's step, and one undo would silently revert it too, so
-      // the next Apply starts a new step from here instead.
-      if (opened && top !== opened.top) opened = null;
-      opened ??= { snapshot: snapshotOf(s), since: top, top, nav: JSON.stringify(navigationView(s)), labels: new Set() };
+      begin();
       try {
         return fn();
       } finally {
-        settle(opened);
+        end();
       }
     },
+    begin,
+    settle: end,
   };
 }

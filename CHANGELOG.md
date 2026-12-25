@@ -6,9 +6,25 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ## [Unreleased]
 
+### Added
+
+- **A small bar beside the curve or axis you click.** A curve's bar sets its colour, line or symbols and line width, hides it, fits it, or opens Format curve…; an axis's bar sets linear or log and the range, autoscales it, or opens Format axis…. It stays off the curve or the axis numbers, follows zoom and pan, and closes with Escape. A graph too small for it shows none.
+- **New text is typed on the graph itself.** Add text here, the text box tool and a double-click on a map open a box where you clicked: Enter or a click elsewhere keeps the text, Escape or an empty box adds nothing, and More… opens its font, colour and frame.
+- **Library browser.** Browse in the Library header (or View > Library browser) opens the whole project in the main area as a table (name, kind, technique, rows, columns, modified, tags, folder and more) or as tiles. Sort by any column, filter by name, tag or kind, select several rows, drag them, add them to the current graph or delete them. It replaces the Tree / Tiles / Details switch: the Library column is now always the tree, and Esc returns to the plot.
+- **One project model.** File > New > Project starts an empty project and File > Close project returns to the welcome screen; both are one undo step. Opening another project (Open…, Open recent, a dropped .dwk), New and Close now ask **Save, Don't save or Cancel** before anything else, and only when there is unsaved work; this replaces the "Replace the current project?" question on those paths (bringing back recovered work from the status bar still asks it). Opening asks nothing after a save. In the installed app, Save writes the project's own file before going on, and cancelling the Save dialog keeps the project open. Preferences > General > "Confirm before replacing the project" still turns the question off for opening; New and Close project always ask.
+- The status bar says **saved** only when a project file holds every change, and **autosaved** when only the recovery copy does. A project reopened automatically from the autosave (Preferences > General > On startup = Reopen last project) shows a notice that it is the recovery copy, with Save as… and Close project.
+- Selecting Library rows and opening folders no longer marks the project as changed (they are still kept).
+- In a browser without a save dialog (Firefox, Safari), the first Save asks what to call the project.
+- File > Open project… is now **File > Open…**.
+
 ### Changed
 
 - The legend menu's "Static (Origin) legend" is now called "Leave out hidden curves"; it works as before. Shapes are called "rectangle" instead of "rect" in menus, the Format panel and Figure Builder.
+- **The Format panel changes the graph as you edit.** With a curve, an axis or the legend selected, its settings are in the panel and act at once; a typed value or a dragged colour is one undo step. The full popup is still there: Format curve…, Format axis… and Format legend… (was Edit…), or a double-click.
+- The buttons of the graph popups (axis, curve, legend and the others) now read Apply on the left, then Cancel and OK on the right. When a value cannot be used, OK and Apply say why.
+- **Import problems are one card.** Files that cannot be imported are listed together with the reason for each, in place of notifications that went away. Each file offers what applies to it: Import with options…, Try as text (reads it as a delimited table and says what it noted, such as a decimal comma; nothing is added if it holds no numbers) or Skip. Hide (or Escape) collapses the card without answering it.
+- **Paste shows a preview first** when the pasted block is more than about ten lines: the first rows, the columns, the delimiter, the decimal separator and the header row, with Import and Cancel. Smaller pastes are added at once, as before.
+- **Import with options… asks for the file first**, and its Import button stays at the bottom of the window however far you scroll.
 
 ### Fixed
 

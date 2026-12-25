@@ -65,7 +65,7 @@ export default function NoteDialog({ id, conv, onClose }: { id: string; conv?: N
       </div>
       {blank && <div role="alert" className="qzk-msg">A note needs text.</div>}
       <div style={{ display: "flex", justifyContent: "flex-end" }}>
-        <ApplyButtons onOk={() => { apply(); onClose(); }} onApply={apply} onCancel={onClose} disabled={blank} />
+        <ApplyButtons onOk={() => { apply(); onClose(); }} onApply={apply} onCancel={onClose} disabledReason={blank && "A note needs text."} />
       </div>
     </div>
   );

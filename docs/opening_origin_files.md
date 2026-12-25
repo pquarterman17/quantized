@@ -76,7 +76,7 @@ qz convert "archive/**/*.opj" "archive/**/*.opju" --to xlsx --out converted/
 - `--to dwk`: one `.dwk` file per Origin project, `<file>.dwk`: the same Library an
   import of the project in quantized gives (names, folders, workbooks,
   error-bar roles, the primary book active, figures and the fidelity summary);
-  open it with File ▸ Open project….
+  open it with File ▸ Open….
 
 Tables keep the Long Name and Units header rows, so they re-import with the
 same names. A matrix is written as its X, Y, Z columns; a text-only sheet

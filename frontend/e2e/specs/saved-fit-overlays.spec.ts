@@ -129,7 +129,7 @@ test("a fitted figure keeps its fit: export title, window switch, autosave reloa
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
   // The menu ITEM: an empty fresh context also shows the first-run screen's
   // own "Open workspace…" button (#719), so the bare text is ambiguous.
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open project…", exact: true }).click(), savedPath!);
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open…", exact: true }).click(), savedPath!);
   await waitForDatasetCount(fresh, 2);
   await expect.poll(async () => (await snap(fresh)).fitFor, { timeout: 15_000 }).not.toBeNull();
   expect((await snap(fresh)).band).toBeGreaterThan(0);

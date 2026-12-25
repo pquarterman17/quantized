@@ -28,7 +28,7 @@ test("Details view: one tab stop, arrow traversal, Enter opens; global dataset n
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-b.csv"));
   await waitForDatasetCount(page, 2);
 
-  await page.getByRole("button", { name: "Details" }).click();
+  await page.getByRole("button", { name: "Library browser" }).click();
   await expect(page.getByLabel("Library details table")).toBeVisible();
 
   // P1 fix: the wrapper is NOT in the Tab order; the roving row is the

@@ -115,9 +115,11 @@ test("importing an arbitrary CSV confirms the guessed roles and reaches a clean,
   // ── Open the Import with options (real UI — the command hint every failed
   //    import already points at: "try Import with options (⌘K → Import
   //    wizard…)", store/importDatasets.ts) ──────────────────────────────────
+  // The command asks for the file first (plan 6.4), then opens the sheet on it.
+  const chooserEvent = page.waitForEvent("filechooser");
   await runPaletteCommand(page, "Import with options");
+  const chooser = await chooserEvent;
   const wizard = importWizardWindow(page);
-  await expect(wizard).toBeVisible();
 
   // ── Pick the fixture through a real file input (Playwright's documented
   //    stand-in for an OS file-picker dialog — no automation framework can
@@ -126,8 +128,9 @@ test("importing an arbitrary CSV confirms the guessed roles and reaches a clean,
   const previewResponse = page.waitForResponse((r) =>
     r.request().method() === "POST" && new URL(r.url()).pathname === "/api/import/preview",
   );
-  await wizard.locator('input[type="file"]').setInputFiles(fixturePath("arbitrary-lab-log.csv"));
+  await chooser.setFiles(fixturePath("arbitrary-lab-log.csv"));
   await previewResponse;
+  await expect(wizard).toBeVisible();
 
   // ── Confirm the guess IS what the import UI presents, before touching
   //    anything — asserted against the real rendered fields, one column at a

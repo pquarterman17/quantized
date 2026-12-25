@@ -56,7 +56,7 @@ describe("Axis popup, Y2 of a box plot", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: "B on the right axis" }));
     fireEvent.change(field("Y2 (right) axis From"), { target: { value: "1" } });
     expect(screen.getByRole("alert").textContent).toMatch(/both From and To/);
-    expect((screen.getByRole("button", { name: "Apply" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Apply" })).toBeDisabled();
     fireEvent.change(field("Y2 (right) axis To"), { target: { value: "0.5" } });
     expect(screen.getByRole("alert").textContent).toMatch(/above From/);
     expect(extra()).toBeUndefined();
