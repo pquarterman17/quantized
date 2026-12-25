@@ -65,3 +65,13 @@ def test_pearson_vii_has_no_area_form_below_m_half() -> None:
 def test_support_convention_reaches_the_model_catalog(name: str) -> None:
     note = next(m["note"] for m in model_catalog() if m["name"] == name)
     assert "baseline y0" in note
+
+
+def test_models_with_built_in_units_say_them() -> None:
+    notes = {m["name"]: m["note"] for m in model_catalog()}
+    assert "tesla" in notes["Brillouin"]
+    for name in ("Debye", "Einstein", "Debye+Einstein"):
+        assert "mJ/(mol K)" in notes[name]
+    # the units the Debye note claims: the high-T limit is Dulong-Petit 3R per atom, in mJ
+    high_t = float(evaluate("Debye", [1e5], [0.0, 200.0, 1.0])[0])
+    assert high_t == pytest.approx(3 * 8.314 * 1000, rel=1e-4)
