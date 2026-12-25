@@ -51,8 +51,8 @@ import {
   type HistBins,
   type Normality,
   colValues,
+  histBins,
   normalityFallback,
-  numArr,
   useDistributionByLevels,
 } from "./useDistributionByLevels";
 import { useFollowColumnPicks } from "../useFollowColumnPicks";
@@ -273,7 +273,7 @@ export function useDistribution(): DistributionState {
       setLanded({
         finite,
         hist: h.status === "fulfilled"
-          ? { counts: numArr(h.value.counts), centers: numArr(h.value.centers), edges: numArr(h.value.edges) }
+          ? histBins(h.value)
           : null,
         desc: d.status === "fulfilled" ? d.value : null,
         norm,

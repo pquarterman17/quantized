@@ -307,10 +307,45 @@ def test_app_lifespan_shuts_down_executor() -> None:
         async def run_test() -> None:
             async with _app_lifespan(mock.MagicMock()):
                 pass  # lifespan yields on startup, continues on shutdown
-            # After the context, shutdown should have been called on the pool
-            mock_jobs._pool.shutdown.assert_called_once_with(wait=False, cancel_futures=True)
+            # After the context, the store has been shut down (both pools)
+            mock_jobs.shutdown.assert_called_once_with()
 
         asyncio.run(run_test())
+
+
+def test_a_queued_job_is_released_when_the_app_lifespan_ends() -> None:
+    from quantized.app import _app_lifespan
+
+    store = JobStore(max_workers=1)
+    release, released = threading.Event(), threading.Event()
+    store.submit(lambda progress, abort: release.wait(10))  # holds the only worker
+    queued = store.submit(lambda progress, abort: None, on_discard=released.set)
+
+    async def run_lifespan() -> None:
+        async with _app_lifespan(mock.MagicMock()):
+            pass
+
+    with mock.patch("quantized.app.jobs", store):
+        asyncio.run(run_lifespan())
+    release.set()
+    job = store.get(queued)
+    assert job is not None and job.status == "cancelled" and released.is_set()
+
+
+def test_a_failing_release_does_not_stop_the_shutdown() -> None:
+    store = JobStore(max_workers=1)
+    release, released = threading.Event(), threading.Event()
+
+    def fails() -> None:
+        raise OSError("gone")
+
+    store.submit(lambda progress, abort: release.wait(10))
+    store.submit(lambda progress, abort: None, on_discard=fails)
+    store.submit(lambda progress, abort: None, on_discard=released.set)
+    store.shutdown()
+    release.set()
+    assert released.is_set()
+    assert store._pool._shutdown and store._fast_pool._shutdown
 
 
 def test_submit_after_pool_shutdown_recreates_the_executor() -> None:

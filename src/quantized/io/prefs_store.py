@@ -46,6 +46,7 @@ from quantized.io.import_filters import config_dir
 
 __all__ = [
     "MAX_PREFS_BYTES",
+    "MAX_SLOT_DEPTH",
     "MAX_SLOTS",
     "PREFS_FILENAME",
     "SLOT_KEY_RE",
@@ -65,6 +66,9 @@ FILE_VERSION = 1
 # in PREFS_AUDIT section 6 while refusing a runaway writer.
 MAX_PREFS_BYTES = 256 * 1024
 MAX_SLOTS = 64
+# Nesting levels inside one slot. The frontend's slots are a few levels deep;
+# far deeper ones cannot be serialized back to the client.
+MAX_SLOT_DEPTH = 64
 # "qz." then a letter, then up to 63 of [A-Za-z0-9_.-]: the frontend's own key
 # convention (frontend/src/lib/storageKeys.ts).
 SLOT_KEY_RE = re.compile(r"^qz\.[A-Za-z][A-Za-z0-9_.-]{0,63}$")
@@ -99,9 +103,24 @@ def _move_aside(path: Path) -> Path | None:
     return target
 
 
+def _too_deep(value: object) -> bool:
+    """More than MAX_SLOT_DEPTH containers nested (iterative: no recursion)."""
+    stack = [(value, 1)]
+    while stack:
+        item, depth = stack.pop()
+        if not isinstance(item, (dict, list)):
+            continue
+        if depth > MAX_SLOT_DEPTH:
+            return True
+        children = item.values() if isinstance(item, dict) else item
+        stack.extend((child, depth + 1) for child in children)
+    return False
+
+
 def _valid_slots(raw: object) -> dict[str, dict[str, Any]] | None:
     """The slot map of a decoded file, or None when the shape is wrong.
-    Individual entries with a bad name or a non-object value are dropped."""
+    Individual entries with a bad name, a non-object value or too deep a nesting
+    are dropped."""
     if not isinstance(raw, dict):
         return None
     slots = raw.get("slots")
@@ -110,7 +129,7 @@ def _valid_slots(raw: object) -> dict[str, dict[str, Any]] | None:
     return {
         k: v
         for k, v in slots.items()
-        if isinstance(k, str) and SLOT_KEY_RE.match(k) and isinstance(v, dict)
+        if isinstance(k, str) and SLOT_KEY_RE.match(k) and isinstance(v, dict) and not _too_deep(v)
     }
 
 
@@ -121,7 +140,7 @@ def load_prefs(path: Path | None = None) -> LoadResult:
         return LoadResult({})
     try:
         raw = json.loads(target.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, UnicodeDecodeError):
+    except (json.JSONDecodeError, UnicodeDecodeError, RecursionError):
         return LoadResult({}, _move_aside(target))
     except OSError:
         return LoadResult({})  # unreadable (permissions): keep it, start empty
@@ -167,6 +186,8 @@ def validate_update(obj: object) -> dict[str, dict[str, Any] | None]:
             raise PrefsError(f"invalid slot name {str(key)[:80]!r} (expected qz.<name>)")
         if value is not None and not isinstance(value, dict):
             raise PrefsError(f"slot {key!r} must be a JSON object or null")
+        if _too_deep(value):
+            raise PrefsError(f"slot {key!r} is nested more than {MAX_SLOT_DEPTH} levels")
         out[key] = value
     return out
 

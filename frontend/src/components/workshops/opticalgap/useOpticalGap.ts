@@ -213,7 +213,8 @@ export function useOpticalGap(): OpticalGapState {
       if (active.pending) {
         await resolveDataset(active.id);
         await afterCommit();
-        if (settingsRef.current !== clickSettings) return; // changed while the book loaded: this request carries the old ones
+        // Another dataset, or changed settings, while the book loaded: this request carries the old ones.
+        if (!current() || settingsRef.current !== clickSettings) return;
         launchKey = liveKey.current;
       }
       // A chosen range reads the tool's own subset (refused when it no longer fits); else the whole analysis view.

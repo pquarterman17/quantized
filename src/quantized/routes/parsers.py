@@ -17,7 +17,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from pydantic import BaseModel
 
-from quantized.data_roots import allowed_data_roots
+from quantized.data_roots import allowed_data_roots, is_refused_network_path
 from quantized.desktop_consent import consented_path
 from quantized.io.origin_project.opju_memo import import_scoped
 from quantized.routes._datasetcache import cache_dataset
@@ -52,7 +52,8 @@ class ImportRequest(BaseModel):
 
 def _allowed_roots() -> tuple[str, ...]:
     """Real (symlink-resolved) absolute paths ``/import`` may read from: the
-    user's home, the current working directory, and the system temp dir — widen
+    user's home, the system temp dir and the current working directory (unless
+    it is a drive or filesystem root) — widen
     with the ``QZ_DATA_ROOTS`` env var (os.pathsep-separated). The list itself
     lives in ``quantized.data_roots`` so Pack Project shares it."""
     return allowed_data_roots()
@@ -213,6 +214,11 @@ def import_file(req: ImportRequest) -> Response:
     Returns a pre-built ``DataStructResponse`` (why: ``_import_response``'s
     docstring); ``response_model`` only documents the body shape for OpenAPI.
     """
+    if is_refused_network_path(req.path):  # lexical, before realpath touches it
+        raise HTTPException(
+            status_code=403,
+            detail="path is outside the allowed roots (set QZ_DATA_ROOTS to widen)",
+        )
     try:
         resolved = os.path.realpath(req.path)
     except (OSError, ValueError, ArithmeticError) as exc:
