@@ -187,6 +187,9 @@ export function inputColumnRefs(
           break;
         }
         case "spectrogram": add(p.channel); break;
+        case "fillmissing":
+        case "standardize": add(p.channels); break;
+        case "dedupe": add(p.keys); break; // none named: whole rows are compared, in any order
         case "signal": {
           const recipe = p.recipe as { channels?: unknown } | undefined;
           if (Array.isArray(recipe?.channels)) {
