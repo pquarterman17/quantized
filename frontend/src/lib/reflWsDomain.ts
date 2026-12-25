@@ -94,7 +94,8 @@ function ownLayers(m: WsModel, mix: WsMixture, had: readonly string[]): { layers
   const prev = new Map(mix.layers.map((l) => [l.id, l]));
   const user = m.constraints.filter((c) => !isDomainTie(c));
   const value = modelValues(m, user);
-  const named = (name: string): boolean => user.some((c) => new RegExp(`(?<![\\w.])${name.replace(/\./g, "\\.")}(?!\\w)`).test(`${c.target} ${c.expr}`));
+  const names = new Set(user.flatMap((c) => `${c.target} ${c.expr}`.match(/[\w.]+/g) ?? []));
+  const named = (name: string): boolean => names.has(name);
   const moment = mix.moment ?? DOMAIN_MOMENT;
   const own: string[] = [];
   const from: Record<string, number> = {};
