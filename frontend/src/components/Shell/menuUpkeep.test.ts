@@ -6,6 +6,7 @@ import { useApp } from "../../store/useApp";
 import { layoutCommands } from "../workshops/windowlayout/useLayoutCommands";
 import type { ContextMenuItem } from "../overlays/ContextMenu";
 import { buildAppMenuItems } from "./appMenuModel";
+import { registry } from "./menuTestKit.testkit";
 
 const AT = "2026-01-01T00:00:00.000Z";
 const project: Action = { id: "recent-project-/p/a.dwk", group: "File", label: "Open recent project: a.dwk", run: () => {} };
@@ -57,5 +58,16 @@ describe("View's panel rows show what is open", () => {
     useApp.setState({ windowLayout: { placements: { [kind]: { open: true } } } as never });
     expect(checked()).toBe(true);
     useApp.setState({ windowLayout: null });
+  });
+});
+
+describe("Edit rows name what they act on", () => {
+  // They act on Library datasets whatever has focus, so the label has to say so.
+  it.each([
+    ["select-all-datasets", "Select all datasets"],
+    ["duplicate", "Duplicate dataset"],
+    ["rename-dataset", "Rename dataset…"],
+  ])("%s reads %s", (id, label) => {
+    expect(registry().find((c) => c.id === id)?.label).toBe(label);
   });
 });

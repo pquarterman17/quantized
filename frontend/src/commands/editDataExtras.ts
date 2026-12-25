@@ -154,7 +154,7 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
     {
       id: "rename-dataset",
       group: "Edit",
-      label: "Rename…",
+      label: "Rename dataset…",
       description: "Rename the selected (else active) dataset in the Library.",
       keywords: "rename dataset name f2 relabel",
       shortcut: "F2",
@@ -211,7 +211,7 @@ export function buildEditDataExtras(s: StoreGet): Action[] {
     {
       id: "select-all-datasets",
       group: "Edit",
-      label: "Select all",
+      label: "Select all datasets",
       description: "Select every dataset in the Library.",
       keywords: "every all library selection ctrl a",
       disabled: () => s().datasets.length === 0,
