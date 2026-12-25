@@ -83,24 +83,18 @@ def test_the_columns_of_a_legend_nobody_placed_are_left_alone(
     assert drawn[-1]["columns"] == 1
 
 
-def test_names_wrapped_on_screen_make_the_text_small_enough_for_the_width(
+def test_names_wrapped_on_screen_bring_the_width_nearer_but_stay_readable(
     drawn: list[dict[str, Any]],
 ) -> None:
     _draw(False, {**HAND}, LONG)
     plain = drawn[-1]
-    _draw(False, {**HAND, "width": plain["width"] * 0.75}, LONG)
-    narrow = drawn[-1]
-    assert narrow["size"] < plain["size"]
-    assert narrow["width"] <= plain["width"] * 0.75 + 0.01
-
-
-def test_a_width_no_text_size_reaches_leaves_the_text_as_it_is(
-    drawn: list[dict[str, Any]],
-) -> None:
-    _draw(False, {**HAND}, LONG)
-    plain = drawn[-1]
-    _draw(False, {**HAND, "width": 0.05}, LONG)
-    assert drawn[-1]["size"] == plain["size"]
+    sizes = []
+    for share in (1.0, 0.92, 0.75, 0.5, 0.1):
+        _draw(False, {**HAND, "width": plain["width"] * share}, LONG)
+        sizes.append(drawn[-1]["size"] / plain["size"])
+        if share > 0.85:
+            assert drawn[-1]["width"] <= plain["width"] * share + 0.01
+    assert sizes == pytest.approx([1.0, 0.9, 0.8, 0.8, 0.8])
 
 
 def test_the_polar_request_takes_the_layout() -> None:

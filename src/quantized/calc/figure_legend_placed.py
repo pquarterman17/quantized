@@ -45,6 +45,7 @@ _FAR = 1e7  # pixels: no page edge, while a layout measures
 NEAR_PT = 36.0  # how far a box put by hand steps off a text before another layout is tried
 _SMALLER_PT = 900.0  # points of way a full step to no text is worth: 10 % smaller for 90 pt
 _OTHER_PT = 30.0  # and another column count
+_WRAPPED_LEAST = 0.8  # of the text size, to match the width of a box whose names wrap on screen
 # (text size, the share of the page a box outside the frame may take): the automatic legend's
 STEPS = ((1.0, 0.42), (0.9, 0.42), (0.8, 0.45), (0.7, 0.5), (0.6, 0.55), (0.5, 0.55), (0.4, 0.55))
 
@@ -341,19 +342,18 @@ def _fit_hand(legend: Any, rend: Any, size0: float, cols: int, least: float) -> 
 
 def _width_size(legend: Any, rend: Any, size0: float, cols: int, least: float) -> float:
     """The text size a box starts from: ``size0``, or, for one whose names wrap on screen, the
-    largest of the ``STEPS`` (to ``least``) at which it is no wider than it was there, for the
-    export wraps no name. ``size0`` as well when none is."""
+    largest size at which it is no wider than it was there, for the export wraps no name. Never
+    under ``_WRAPPED_LEAST`` of ``size0``: readable names come before the screen's width."""
     if getattr(legend, "_qz_width", None) is None:
         return size0
-    for scale, _ in STEPS:
+    size = size0
+    for scale in (s for s, _ in STEPS if s >= _WRAPPED_LEAST):
         size = max(least, size0 * scale)
         _relay(legend, size, cols)
         box = legend.get_window_extent(rend)
-        if box.width <= legend._qz_width * legend._qz_frame(rend).width + 1.0:
-            return size
-        if size <= least:
+        if size <= least or box.width <= legend._qz_width * legend._qz_frame(rend).width + 1.0:
             break
-    return size0
+    return size
 
 
 def fit_placed(legend: Any, lay: Callable[[], None] | None = None) -> bool:
