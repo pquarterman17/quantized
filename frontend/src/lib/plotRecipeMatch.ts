@@ -89,6 +89,7 @@ export interface ResolvedRecipeVisual {
   showLegend: boolean;
   legendPos: LegendPos;
   legendXY: [number, number] | null;
+  legendFrameXY: [number, number] | null;
   legendSize: [number, number] | null;
   legendTitle: string | null;
   legendStatic: boolean;
@@ -450,6 +451,7 @@ export function resolveRecipe(recipe: PlotRecipe, dataset: Dataset, opts: Resolv
       showLegend: recipe.visual.showLegend,
       legendPos: recipe.visual.legendPos,
       legendXY: recipe.visual.legendXY,
+      legendFrameXY: recipe.visual.legendFrameXY ?? null,
       legendSize: recipe.visual.legendSize,
       legendTitle: recipe.visual.legendTitle,
       legendStatic: recipe.visual.legendStatic,

@@ -7,6 +7,7 @@ import { setTextFont } from "../../store/textFonts";
 import { useApp } from "../../store/useApp";
 import AxisColorField from "../overlays/figuredialogs/AxisColorField";
 import { FontSelect } from "../overlays/figuredialogs/AxisTitleLook";
+import { Button } from "../primitives/ButtonSelect";
 
 export default function TitleLookRow() {
   const titleFont = useApp((s) => s.titleFont);
@@ -26,7 +27,7 @@ export default function TitleLookRow() {
           <option value="l">Left</option>
           <option value="r">Right</option>
         </select>
-        <button type="button" className="qz-btn" disabled={!look.dx && !look.dy} title={look.dx || look.dy ? "Back to the aligned position." : "Not dragged."} onClick={() => put({ dx: undefined, dy: undefined })}>Reset position</button>
+        <Button type="button" disabled={!look.dx && !look.dy} title={look.dx || look.dy ? "Back to the aligned position." : "Not dragged."} onClick={() => put({ dx: undefined, dy: undefined })}>Reset position</Button>
       </label>
       <div className="qzk-helptext">Drag the title with the pointer tool to place it freely.</div>
     </div>

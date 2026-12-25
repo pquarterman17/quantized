@@ -12,6 +12,7 @@ import { plotTypeGroups, plotTypeUnavailable } from "../../../lib/plotTypes";
 import { useMapGate } from "../../../lib/useMapGate";
 import { presetFamilies } from "../../../lib/plotPresetFamilies";
 import PlotPresetRow from "./PlotPresetRow";
+import { Button } from "../../primitives/ButtonSelect";
 
 export default function PlotTypeGallery({ onClose }: { onClose: () => void }) {
   const active = useActiveDataset();
@@ -30,10 +31,9 @@ export default function PlotTypeGallery({ onClose }: { onClose: () => void }) {
       {g.types.map((t) => {
         const reason = plotTypeUnavailable(t.id, active);
         return (
-          <button
+          <Button
             key={t.id}
             type="button"
-            className="qz-btn"
             aria-label={t.label}
             aria-disabled={reason ? true : undefined}
             aria-describedby={reason ? `${hintId}-${t.id}` : undefined}
@@ -54,7 +54,7 @@ export default function PlotTypeGallery({ onClose }: { onClose: () => void }) {
             <span aria-hidden="true" style={{ fontSize: 22, lineHeight: 1 }}>{t.glyph}</span>
             <span style={{ fontSize: 11 }}>{t.label}</span>
             {reason && <span id={`${hintId}-${t.id}`} hidden>{reason}</span>}
-          </button>
+          </Button>
         );
       })}
       </div>

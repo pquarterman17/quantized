@@ -51,7 +51,7 @@ export default function BumpsSection({ modelName }: { modelName: string }) {
   return (
     <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--border-soft)" }}>
       <label className="qzk-field-lbl">Engine</label>
-      <Select
+      <Select aria-label="Engine"
         options={ENGINE_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
         value={engine}
         // A running job keeps its engine (setEngine refuses), so say so here
@@ -66,7 +66,7 @@ export default function BumpsSection({ modelName }: { modelName: string }) {
             <Button
               variant="primary"
               size="sm"
-              disabled={!hasDataset || busy}
+              disabled={!hasDataset || busy} disabledReason={!hasDataset ? "Select a dataset first." : busy && "Still working; wait for it to finish."}
               onClick={() => void run(modelName)}
             >
               {busy ? "Fitting…" : engine === "dream" ? "Sample posterior" : "Fit (bumps)"}

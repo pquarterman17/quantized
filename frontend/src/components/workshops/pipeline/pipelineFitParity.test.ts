@@ -47,6 +47,16 @@ const STEPS: PipelineStep[] = [
   }),
 ];
 
+// The same data with σ tied to the height (fit window ▸ Ties).
+const TIED_STEPS: PipelineStep[] = [
+  STEPS[0]!,
+  makeStep("fit", "Fit Gaussian", 'qz.fit("Gaussian")', {
+    model: "Gaussian", p0: [45, 4.5, 1], yKey: 0, xKey: null,
+    lower: [0, null, null], upper: [null, null, null], fixed: [false, false, false],
+    constraints: ["", "", "A/50"], statsVersion: 2,
+  }),
+];
+
 beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(fitModel).mockResolvedValue({ params: [1, 2, 3], R2: 0.9 });
@@ -61,7 +71,12 @@ describe("Run pipeline and the exported script", () => {
     await executeSteps(STEPS, "a");
     const request = vi.mocked(fitModel).mock.calls[0][0];
     expect(request).toMatchObject({ p0: [45, 4.5, 0.6], lower: [0, null, 0.05], upper: [null, null, 5], fixed: [false, false, true] });
-    const fixture = { csv: CSV, request, script: pipelineToPython(STEPS) };
+    vi.mocked(fitModel).mockClear();
+    await executeSteps(TIED_STEPS, "a");
+    const tied = { request: vi.mocked(fitModel).mock.calls[0][0], script: pipelineToPython(TIED_STEPS) };
+    expect(tied.request).toMatchObject({ constraints: ["", "", "A/50"] });
+    expect(tied.script).toContain('constraints=["", "", "A/50"]');
+    const fixture = { csv: CSV, request, script: pipelineToPython(STEPS), tied };
     const text = JSON.stringify(fixture, null, 1) + "\n";
     if (process.env.QZ_WRITE_FIXTURES === "1") writeFileSync(FIXTURE, text);
     expect(text).toBe(readFileSync(FIXTURE, "utf8"));

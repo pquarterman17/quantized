@@ -179,6 +179,7 @@ function makeFakeStore() {
     setLegendXY: vi.fn((xy: [number, number] | null) => {
       state.legendXY = xy;
     }),
+    setLegendFrameXY: vi.fn(),
     // #54 pass C. setStackMode mirrors the real action's composition-clearing
     // side effect (store/useApp.ts) so the page block's interaction with a
     // later facetByColumn stays honestly modelled.
@@ -523,11 +524,18 @@ describe("applySpecBlocks — decor block ('part C')", () => {
     expect(fns.setLegendPos).not.toHaveBeenCalledWith("Nb/Au");
   });
 
-  it("touches only the fields present on decor.legend (pos-only never calls setLegendXY)", () => {
+  it("puts a legend dragged inside the plot back there", () => {
+    const { s, fns } = makeFakeStore();
+    applySpecBlocks(baseSpec({ decor: { legend: { frameXY: [0.4, 0.3] } } }), s);
+    expect(fns.setLegendFrameXY).toHaveBeenCalledWith([0.4, 0.3]);
+  });
+
+  it("a corner alone clears a hand placement, which would otherwise win over it", () => {
     const { s, fns } = makeFakeStore();
     applySpecBlocks(baseSpec({ decor: { legend: { pos: "sw" } } }), s);
     expect(fns.setLegendPos).toHaveBeenCalledWith("sw");
-    expect(fns.setLegendXY).not.toHaveBeenCalled();
+    expect(fns.setLegendXY).toHaveBeenCalledWith(null); // setLegendXY clears the frame anchor too
+    expect(fns.setLegendFrameXY).not.toHaveBeenCalled();
   });
 
   it("makes zero decor-related calls when decor is absent, even with display/axes present", () => {

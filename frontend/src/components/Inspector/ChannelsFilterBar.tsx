@@ -1,3 +1,4 @@
+import { Button } from "../primitives/ButtonSelect";
 // Channels card, many-column mode: a name filter plus Select all / none for the
 // rows the filter leaves visible. Presentational only -- ChannelsCard owns the
 // selection rules (always keep one plotted channel).
@@ -31,12 +32,12 @@ export default function ChannelsFilterBar({
       <span className="qz-k" aria-live="polite" style={{ flex: "0 0 auto", color: "var(--text-faint)" }}>
         {shown}/{total}
       </span>
-      <button type="button" className="qz-btn qz-ghost" onClick={onAll} title="Plot every channel shown by the filter">
+      <Button type="button" variant="ghost" onClick={onAll} title="Plot every channel shown by the filter">
         All
-      </button>
-      <button type="button" className="qz-btn qz-ghost" onClick={onNone} title="Hide every channel shown by the filter (one stays plotted)">
+      </Button>
+      <Button type="button" variant="ghost" onClick={onNone} title="Hide every channel shown by the filter (one stays plotted)">
         None
-      </button>
+      </Button>
     </div>
   );
 }

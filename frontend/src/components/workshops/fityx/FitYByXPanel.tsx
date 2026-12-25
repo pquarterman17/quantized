@@ -68,7 +68,7 @@ export default function FitYByXPanel() {
           {f.kind === "bivariate" && (
             <div style={{ marginTop: 8 }}>
               <label className="qzk-field-lbl">Order</label>
-              <Select
+              <Select aria-label="Order"
                 options={[1, 2, 3].map((o) => ({ value: String(o), label: o === 1 ? "1 (linear)" : String(o) }))}
                 value={String(f.order)}
                 onChange={(e) => f.setOrder(Number(e.target.value))}

@@ -8,6 +8,7 @@ import { metadataRows, metadataToTSV } from "../../lib/metadata";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
 import Card from "../primitives/Card";
+import { Button } from "../primitives/ButtonSelect";
 
 const DISPLAY_MAX = 220; // chars per value cell; full text goes out via Copy
 
@@ -36,9 +37,9 @@ export default function MetadataCard({ active }: { active: Dataset | null }) {
           </div>
         ))}
       </div>
-      <button type="button" className="qz-btn" onClick={() => void copyAll()} style={{ marginTop: 6 }}>
+      <Button type="button" onClick={() => void copyAll()} style={{ marginTop: 6 }}>
         ⧉ Copy metadata
-      </button>
+      </Button>
     </Card>
   );
 }

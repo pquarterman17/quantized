@@ -81,6 +81,13 @@ function textMetadata(metadata: Record<string, unknown>, keys: readonly string[]
   return "—";
 }
 
+/** Rows (0) or columns (1) of a worksheet; -1 for a node with no size. */
+function sizeOf(node: LibraryNode, axis: 0 | 1): number {
+  if (node.kind !== "worksheet") return -1;
+  const { pending, data } = node.entity;
+  return axis === 0 ? (pending?.rows ?? data.time.length) : (pending?.cols ?? data.labels.length);
+}
+
 export function dimensionsOf(node: LibraryNode): string {
   if (node.kind !== "worksheet") return "—";
   const rows = node.entity.pending?.rows ?? node.entity.data.time.length;
@@ -110,12 +117,19 @@ function sourceOf(node: LibraryNode): string {
   return "Project";
 }
 
-function modifiedOf(node: LibraryNode): string {
+function modifiedRaw(node: LibraryNode): string | undefined {
   let value: string | undefined;
   if (node.kind === "worksheet" || node.kind === "workbook") value = node.entity.importedAt;
   else if (node.kind === "page") value = node.entity.modifiedAt;
   else if (node.kind === "report") value = node.entity.report.created ?? undefined;
   else if (node.kind === "analysis-result") value = node.entity.updatedAt ?? node.entity.createdAt;
+  return value;
+}
+
+const timeOf = (node: LibraryNode): number => Date.parse(modifiedRaw(node) ?? "") || 0;
+
+function modifiedOf(node: LibraryNode): string {
+  const value = modifiedRaw(node);
   if (!value) return "—";
   const date = new Date(value);
   return Number.isNaN(date.valueOf()) ? value : date.toLocaleDateString();
@@ -178,12 +192,13 @@ export function sortLibraryDetailsRows(
 ): LibraryDetailsRow[] {
   const sign = direction === "asc" ? 1 : -1;
   return [...rows].sort((a, b) => {
-    const av = valueOf(a, key);
-    const bv = valueOf(b, key);
+    // The cells read "8,000 × 1" and "1/5/2027": text order is not size or date order.
+    const av = key === "dimensions" ? sizeOf(a.node, 0) : key === "modified" ? timeOf(a.node) : valueOf(a, key);
+    const bv = key === "dimensions" ? sizeOf(b.node, 0) : key === "modified" ? timeOf(b.node) : valueOf(b, key);
     const compared =
       typeof av === "number" && typeof bv === "number"
         ? av - bv
         : String(av).localeCompare(String(bv), undefined, { numeric: true, sensitivity: "base" });
-    return sign * compared || a.manualIndex - b.manualIndex;
+    return sign * (compared || (key === "dimensions" ? sizeOf(a.node, 1) - sizeOf(b.node, 1) : 0)) || a.manualIndex - b.manualIndex;
   });
 }

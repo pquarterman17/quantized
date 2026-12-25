@@ -12,7 +12,7 @@
 
 import { useEffect, useId, useRef } from "react";
 
-import { Button } from "../primitives";
+import { DialogFooter } from "../primitives/DialogFooter";
 import { useEscapeSurface } from "../../lib/escapeStack";
 import { useConfirm } from "../../store/confirmDialog";
 import { useFocusTrap, useOpenerCapture } from "./useDialogFocus";
@@ -119,8 +119,8 @@ export default function ConfirmDialog() {
     const cameFrom = openerRef.current;
     // Cancel is the FIRST button in the row, so this is the safe default: a
     // stray Space/Enter on it dismisses rather than destroys. Queried through
-    // the container because the shared `Button` primitive does not forward a
-    // ref, and widening that primitive for one caller is not worth it.
+    // the container because the footer
+    // owns its buttons.
     dialogRef.current?.querySelector("button")?.focus();
     return () => {
       // The case worth rescuing is a CANCEL, where the trigger is still on
@@ -170,17 +170,9 @@ export default function ConfirmDialog() {
         {/* pre-line: a multi-line message (the P2.5 transform review lists
             one warning per line) keeps its line breaks. */}
         {message && <p id={messageId} style={{ whiteSpace: "pre-line" }}>{message}</p>}
-        {/* #17: a destructive confirm is SEPARATED from Cancel rather than
-            sitting flush against it as an equal-width twin -- order stays
-            secondary-first/primary-last, but the irreversible button is no
-            longer one stray pixel away from the safe one. */}
-        <div className={danger ? "qz-btn-row qz-btn-row--danger" : "qz-btn-row"}>
-          <Button onClick={() => finish(false)}>Cancel</Button>
-          {danger && <span className="qz-btn-row-gap" data-testid="destructive-gap" aria-hidden="true" />}
-          <Button variant={danger ? "danger" : "primary"} onClick={() => finish(true)}>
-            {confirmLabel}
-          </Button>
-        </div>
+        {/* #17: the footer's flexible gap keeps the irreversible button a stray
+            click away from Cancel; Cancel stays first, the action last. */}
+        <DialogFooter destructive={danger} confirmLabel={confirmLabel} onCancel={() => finish(false)} onConfirm={() => finish(true)} />
       </div>
     </div>
     </DialogSurface>

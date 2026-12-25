@@ -12,6 +12,7 @@ import { Fragment, type ReactNode } from "react";
 import { fmtNum } from "../../../lib/format";
 import { valueErrCells } from "../../../lib/valueErrCells";
 import { DERIVED, type BatchSort, type BatchTableRow, type SortKey, type ValueErr } from "./peakBatchRows";
+import { Button } from "../../primitives/ButtonSelect";
 
 const faint = { color: "var(--text-faint)" } as const;
 const mono = { fontFamily: "var(--font-ui)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" } as const;
@@ -115,10 +116,10 @@ export default function PeakBatchTable({ rows, sort, onSort }: {
                 aria-sort={sort && c.key === sort.key ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
               >
                 {c.key ? (
-                  <button type="button" className="qz-btn qz-ghost qz-sm" onClick={() => onSort(c.key!)}>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => onSort(c.key!)}>
                     {c.label}
                     {sort?.key === c.key ? (sort.dir === "asc" ? " ▲" : " ▼") : ""}
-                  </button>
+                  </Button>
                 ) : (
                   c.label
                 )}

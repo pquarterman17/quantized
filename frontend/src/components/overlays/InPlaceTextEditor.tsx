@@ -10,6 +10,7 @@ import { focusedDoc } from "../../lib/focusedDoc";
 import { editorFrame, lineCount, moreFrame } from "../../lib/inPlaceText";
 import { listen } from "../../lib/ownDocument";
 import { closeInPlaceText, useInPlaceText, type InPlaceSpec } from "../../store/inPlaceText";
+import { Button } from "../primitives/ButtonSelect";
 
 const view = (doc: Document): Window => doc.defaultView ?? window;
 
@@ -113,9 +114,8 @@ function Box({ spec }: { spec: InPlaceSpec }) {
       <div aria-hidden="true" style={{ position: "fixed", left: cv.left - 2, top: cv.top - 2, width: cv.width + 4, height: cv.height + 4, zIndex: 59, background: "var(--axes-bg, var(--bg))", pointerEvents: "none" }} />
       {spec.multiline ? <textarea {...common} rows={lines} /> : <input {...common} type="text" />}
       {spec.onMore && (
-        <button
-          type="button"
-          className="qz-btn qz-sm"
+        <Button
+          type="button" size="sm"
           data-testid="inplace-text-more"
           title="Commit and open every option for this object"
           style={{ position: "fixed", left: more.left, top: more.top, height: frame.height, zIndex: 60 }}
@@ -123,7 +123,7 @@ function Box({ spec }: { spec: InPlaceSpec }) {
           onClick={() => finish(true, spec.onMore)}
         >
           More…
-        </button>
+        </Button>
       )}
     </>
   );

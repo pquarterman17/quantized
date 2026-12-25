@@ -21,6 +21,7 @@ import { FROZEN_MARK, FROZEN_TITLE, LIBRARY_NODE_GLYPH, LIBRARY_NODE_LABEL } fro
 import { useApp } from "../../store/useApp";
 import { askConfirm } from "../overlays/ConfirmDialog";
 import { warmFigureLifecycle } from "../../store/figureLifecycleLazy";
+import { Button } from "../primitives/ButtonSelect";
 
 // Promote to an editable copy runs in the figure lifecycle bodies; start their load (bundle diet slice 36).
 void warmFigureLifecycle();
@@ -85,8 +86,7 @@ export default function SavedFiguresSection() {
                 </span>
                 <span className="qzk-fig-meta">{d.config.style}</span>
               </button>
-              <button
-                className="qz-btn qz-ghost qz-sm"
+              <Button variant="ghost" size="sm"
                 style={{ minHeight: 24, minWidth: 24 }}
                 aria-label="Open in new graph window"
                 title={
@@ -113,9 +113,8 @@ export default function SavedFiguresSection() {
                 }}
               >
                 ⊞
-              </button>
-              <button
-                className="qz-btn qz-ghost qz-sm"
+              </Button>
+              <Button variant="ghost" size="sm"
                 style={{ minHeight: 24, minWidth: 24 }}
                 aria-label={`Make editable copy of ${d.name}`}
                 title={
@@ -146,18 +145,16 @@ export default function SavedFiguresSection() {
                     "⧉" duplicate button so the two near-synonymous actions
                     read distinctly. */}
                 Editable
-              </button>
-              <button
-                className="qz-btn qz-ghost qz-sm"
+              </Button>
+              <Button variant="ghost" size="sm"
                 style={{ minHeight: 24, minWidth: 24 }}
                 aria-label="Duplicate figure"
                 title="duplicate figure"
                 onClick={() => duplicateFigureDoc(d.id)}
               >
                 ⧉
-              </button>
-              <button
-                className="qz-btn qz-ghost qz-sm"
+              </Button>
+              <Button variant="ghost" size="sm"
                 style={{ minHeight: 24, minWidth: 24, marginLeft: 6 }}
                 aria-label="Delete figure"
                 title="delete figure"
@@ -176,7 +173,7 @@ export default function SavedFiguresSection() {
                 }}
               >
                 ×
-              </button>
+              </Button>
             </div>
           );
         })}

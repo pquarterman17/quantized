@@ -45,6 +45,18 @@ def test_track_follows_drifting_peak() -> None:
     assert_allclose(r["center"], centers, atol=1e-2)
 
 
+@pytest.mark.parametrize("level", [0.0, -3.0, 7.0])
+def test_a_flat_window_is_not_a_peak_without_a_baseline(level: float) -> None:
+    x = np.linspace(-5.0, 5.0, 121)
+    peak = 3.0 * np.exp(-((x - 0.4) ** 2) / (2 * 0.8**2))
+    scans = [(x, peak), (x, np.full_like(x, level)), (x, peak)]
+    r = track_peak(scans, 0.3, window=2.0)
+    assert r["found"] == [True, False, True]
+    assert ("minimum height" if level < 0 else "flat") in r["reason"][1]
+    # Follow kept the last real position, not the window edge.
+    assert_allclose(r["center"][2], 0.4, atol=1e-3)
+
+
 def test_no_follow_loses_peak_that_drifts_out_of_window() -> None:
     # Peak migrates far; without follow the fixed window around the seed loses it.
     centers = [45.0, 46.0, 47.5, 49.0]
@@ -79,3 +91,33 @@ def test_empty_series_returns_zero_datasets() -> None:
     r = track_peak([], 45.0)
     assert r["nDatasets"] == 0
     assert r["center"] == []
+
+
+def test_linear_baseline_measures_the_peak_above_a_sloping_background() -> None:
+    x = np.linspace(40.0, 50.0, 400)
+    y = 50.0 * np.exp(-((x - 45.3) ** 2) / (2 * 0.2**2)) + 30.0 * x
+    r = track_peak([(x, y)], 45.0, window=1.0, baseline="linear")
+    assert r["found"] == [True]
+    assert_allclose(r["center"][0], 45.3, atol=1e-2)
+    assert_allclose(r["height"][0], 50.0, rtol=2e-2)
+    assert r["centerErr"][0] >= 0 and r["reason"] == [""]
+
+
+def test_a_missed_scan_says_why() -> None:
+    x = np.linspace(40.0, 50.0, 200)
+    r = track_peak([(x, np.zeros_like(x))], 45.0, window=1.0, min_height=1.0)
+    assert r["found"] == [False]
+    assert "minimum height" in r["reason"][0]
+    with pytest.raises(ValueError, match="baseline"):
+        track_peak([(x, x)], 45.0, baseline="cubic")
+
+
+def test_the_default_settings_follow_a_drifting_peak_without_bias() -> None:
+    # No background, sigma 3, automatic window (5): an end-line baseline here
+    # would read the height 26 % low and shift the centre.
+    x = np.linspace(0.0, 100.0, 1001)
+    centers = [50.0, 51.0, 52.5, 54.0]
+    r = track_peak([(x, 10.0 * np.exp(-((x - c) ** 2) / (2 * 3.0**2))) for c in centers], 50.0)
+    assert_allclose(r["center"], centers, atol=1e-3)
+    assert_allclose(r["height"], [10.0] * 4, rtol=1e-3)
+    assert_allclose(r["fwhm"], [7.065] * 4, rtol=1e-3)
