@@ -37,7 +37,7 @@ from quantized.calc.figure_legend_texts import held_texts, page_texts, place_tex
 
 __all__ = [
     "lay_with_legends", "mark_above", "seat_before_layout", "seat_row_legend", "settle_legends",
-    "span_row", "unseated_hidden",
+    "span_row", "unmeasured", "unseated_hidden",
 ]
 
 _SCALES = (1.0, 0.9, 0.8, 0.7)  # of its text size: what a legend tries before it gives a place up
@@ -321,6 +321,21 @@ def unseated_hidden(fig: Any) -> Iterator[list[Any]]:
             legend.set_visible(True)
 
 
+@contextmanager
+def unmeasured(fig: Any) -> Iterator[None]:
+    """The figure as its texts are fitted to the page: without the legends that find their own room
+    afterwards (one above its frame, and every one that keeps a place)."""
+    held = [g for g in _legends(fig) if g.get_in_layout() and (
+        getattr(g, "_qz_above", None) is not None or by_rule(g) or _hangs_off(fig, g) is not None)]
+    for legend in held:
+        legend.set_in_layout(False)
+    try:
+        yield
+    finally:
+        for legend in held:
+            legend.set_in_layout(True)
+
+
 def seat_before_layout(
     fig: Any, lay: Callable[[], None] | None = None, *, laid: bool = False
 ) -> bool:
@@ -364,19 +379,27 @@ def _off_page(fig: Any, legend: Any, rend: Any) -> bool:
     return bool(box.x0 < 0 or box.y0 < 0 or box.x1 > page.width or box.y1 > page.height)
 
 
-def _hold_on_page(fig: Any, legend: Any) -> bool:
-    """A legend hung by its top left from a point inside its frame (an Origin page's, or one an
-    older release dragged there) that runs off the page: it keeps that place by the rule of every
-    placed legend, whole on the page. One that fits is not touched. Whether it was taken."""
+def _hangs_off(fig: Any, legend: Any) -> tuple[float, float] | None:
+    """The point (frame fractions, y down) of a legend hung by its top left from a point inside its
+    frame (an Origin page's, or one an older release dragged there) that runs off the page. None
+    for every other legend."""
     if legend._bbox_to_anchor is None or legend._loc != 2 or legend.axes.name == "polar":
-        return False  # a polar plot stands such a legend beside its circle (figure_polar)
+        return None  # a polar plot stands such a legend beside its circle (figure_polar)
     at = legend.get_bbox_to_anchor().transformed(legend.axes.transAxes.inverted())
     if not (0.0 <= at.x0 <= 1.0 and 0.0 <= at.y0 <= 1.0):
-        return False
+        return None
     if not _off_page(fig, legend, fig.canvas.get_renderer()):
-        return False
-    seat_by_place(legend, (float(at.x0), 1.0 - float(at.y0), 0.0, 0.0))
-    return True
+        return None
+    return float(at.x0), 1.0 - float(at.y0)
+
+
+def _hold_on_page(fig: Any, legend: Any) -> bool:
+    """A legend that :func:`_hangs_off` the page keeps its place by the rule of every placed legend,
+    whole on the page. One that fits is not touched. Whether it was taken."""
+    at = _hangs_off(fig, legend)
+    if at is not None:
+        seat_by_place(legend, (*at, 0.0, 0.0))
+    return at is not None
 
 
 def settle_legends(fig: Any) -> None:

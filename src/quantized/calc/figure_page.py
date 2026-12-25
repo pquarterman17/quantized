@@ -364,9 +364,8 @@ def render_figure_page(
             share_inner_axes(fig, rows, cols, link_x, link_y)
         if page_legend:
             add_page_legend(fig)
-        if seat:  # each legend above its frame, before anything is laid out against it: a grid
-            # by its own layout (every draw runs it), a free page where its frames are
-            seat_before_layout(fig, None if free_placement else fig.draw_without_rendering)
+        if seat and not free_placement:  # each legend above its frame, by the grid's own layout
+            seat_before_layout(fig, fig.draw_without_rendering)  # (every draw runs it)
         return fig
 
     rc = {
@@ -404,6 +403,8 @@ def render_figure_page(
             fig = fpt.tighten_text(fig, ordered, build, fpb.BAND_FLOOR, fpb.BAND_STEP)
 
         def finish(fig: Any) -> Any:  # all that follows the band rule: a rebuild runs it again
+            if free_placement:  # its frames are fixed; the band rule has measured it untouched
+                seat_before_layout(fig, None)
             if free_placement or (mixed and getattr(fig, "qz_page_axes", None)):
                 held = getattr(fig, "qz_page_axes", None)  # a short panel's Y title: one
                 if mixed:

@@ -27,6 +27,7 @@ from typing import Any
 
 from quantized.calc import figure_page_fit as fpf
 from quantized.calc import figure_page_scale as fps
+from quantized.calc.figure_legend_seat import unmeasured
 from quantized.calc.figure_styles import FigureStyle
 
 __all__ = ["OriginFigure", "Prepared", "finish_origin", "parse_origin_figure", "prepare"]
@@ -153,7 +154,13 @@ def _follow_ticks(fig: Any, scale: float) -> None:
 
 def _keep_on_page(fig: Any) -> float:
     """Shrink the tick labels (not below ``_TICK_MIN``) until every title is on the page; the
-    factor they were shrunk by (1 when they were not)."""
+    factor they were shrunk by (1 when they were not). A legend that finds its own room is not
+    counted (``figure_legend_seat.unmeasured``): no number is made smaller for it."""
+    with unmeasured(fig):
+        return _shrunk_ticks(fig)
+
+
+def _shrunk_ticks(fig: Any) -> float:
     renderer = fig.canvas.get_renderer()
     width, height = fig.get_size_inches()
     first = {
