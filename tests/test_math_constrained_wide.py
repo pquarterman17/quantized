@@ -7,7 +7,9 @@ nothing about the problem, so the answer must not depend on it.
 from __future__ import annotations
 
 import math
+from typing import Any
 
+import numpy as np
 import pytest
 
 from quantized.calc import math_constrained
@@ -68,6 +70,47 @@ def test_a_steep_constraint_inside_a_box_stays_feasible() -> None:
 def test_a_distant_start_reaches_the_constrained_minimum(method: str) -> None:
     res = minimize_constrained(
         "x+y", ["x^2+y^2<=2"], guess={"x": 5000, "y": 5000}, method=method
+    )
+    assert res.converged
+    assert res.point == pytest.approx([-1.0, -1.0], abs=1e-4)
+
+
+@pytest.mark.parametrize(
+    ("expr", "constraint", "start", "best"),
+    [
+        # the least value of x + 2y on xy = 1 is 2 sqrt(2)
+        ("x+2*y", "x*y>=1", (5671, 4000), 2 * math.sqrt(2)),
+        ("x+2*y", "x*y>=1", (2264, 1500), 2 * math.sqrt(2)),
+        ("(x-1)^2+100*(y-x^2)^2", "x+y<=3", (113, 60), 0.0),
+        ("(x-1)^2+100*(y-x^2)^2", "x+y<=3", (249, 200), 0.0),
+    ],
+)
+def test_a_reported_success_is_the_minimum(
+    expr: str, constraint: str, start: tuple[float, float], best: float
+) -> None:
+    guess = {"x": start[0], "y": start[1]}
+    res = minimize_constrained(expr, [constraint, "x>=0.1"], guess=guess, method="trust-constr")
+    assert res.converged
+    assert res.value == pytest.approx(best, abs=1e-4)
+
+
+def test_a_success_reported_short_of_the_minimum_is_carried_on(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Where a solver stops depends on rounding, so the short stop is forced here:
+    # trust-constr hands back a point on the circle, 14 degrees from the minimum.
+    real = math_constrained.minimize
+
+    def short(fun: Any, x0: Any, *args: Any, **kwargs: Any) -> Any:
+        res = real(fun, x0, *args, **kwargs)
+        if kwargs.get("method") == "trust-constr":
+            res.x = np.array([-1.2, -math.sqrt(2 - 1.44)])
+            res.success = True
+        return res
+
+    monkeypatch.setattr(math_constrained, "minimize", short)
+    res = minimize_constrained(
+        "x+y", ["x^2+y^2<=2"], guess={"x": 1, "y": 0.5}, method="trust-constr"
     )
     assert res.converged
     assert res.point == pytest.approx([-1.0, -1.0], abs=1e-4)

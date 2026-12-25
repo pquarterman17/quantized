@@ -8,7 +8,9 @@ bounds and no guess starts at the middle of its bounds). ``bounds`` are
 optional and may cover only some unknowns. ``method`` is SLSQP or
 trust-constr (scipy). Each start is solved twice, as typed and with unknowns and
 values rescaled to order one, so that the size of the numbers does not decide
-where the search stops.
+where the search stops. A reported success is then checked by restarting SLSQP from it,
+up to ``RESTARTS`` times while a restart still improves it, because either
+solver can report success where only its step has become small.
 
 With ``starts > 1`` (all unknowns need finite bounds) further starting points
 are drawn from the box with a fixed seed. Candidates are ranked feasible first
@@ -53,6 +55,7 @@ __all__ = [
 FEASIBLE_TOL = 1e-6
 ACTIVE_TOL = 1e-4  # trust-constr leaves ~1e-5 of interior-point slack on a binding inequality
 ACTIVE_REL = 1e-3  # ... and up to ~2e-4 on a bound of 0.4, so the test also scales with the problem
+RESTARTS = 8  # restarts from a finished answer; one that improves nothing ends them
 _Arr = NDArray[np.float64]
 
 
@@ -248,7 +251,9 @@ def minimize_constrained(
     size = _value_scales(comp.evaluate, x0, lo, hi, unit)
     plain = (np.zeros_like(x0), np.ones_like(x0), np.ones_like(size))
 
-    def solve(p0: _Arr, base: _Arr, unit: _Arr, size: _Arr, tight: bool) -> Any:
+    def solve(
+        p0: _Arr, base: _Arr, unit: _Arr, size: _Arr, tight: bool, how: str = method
+    ) -> Any:
         def raw(u: _Arr) -> _Arr:
             return comp.evaluate(base + unit * u)
 
@@ -267,7 +272,7 @@ def minimize_constrained(
         u0 = (p0 - base) / unit
         lu, hu = (lo - base) / unit, (hi - base) / unit
         jac: dict[str, Any] = {"jac": "3-point"} if tight else {}
-        if method == "SLSQP":
+        if how == "SLSQP":
             cons: list[dict[str, Any]] = []
             if eq_at:
                 cons.append({"type": "eq", "fun": f_eq})
@@ -308,13 +313,13 @@ def minimize_constrained(
         return res, np.clip(base + unit * np.asarray(res.x, dtype=float), lo, hi)
 
     tol = FEASIBLE_TOL * np.minimum(1.0, size[1:])
-    runs: list[Any] = []
-    for p0 in pts:
+
+    def attempts(p0: _Arr, scaled: tuple[_Arr, _Arr, _Arr], how: str = method) -> list[Any]:
         found: list[Any] = []
         errors: list[Exception] = []
-        for scales, tight in ((plain, False), ((base, unit, size), True)):
+        for scales, tight in ((plain, False), (scaled, True)):
             try:
-                res, pt = solve(p0, *scales, tight)
+                res, pt = solve(p0, *scales, tight, how)
             except (ValueError, ArithmeticError, np.linalg.LinAlgError) as exc:
                 errors.append(exc)
                 continue
@@ -322,7 +327,34 @@ def minimize_constrained(
             found.append((res, pt, d, _violation(rels, d[1:], tol)))
         if not found:
             raise errors[0]
-        runs.append(_best(found, sign, float(size[0])))
+        return found
+
+    def settle(run: Any) -> Any:
+        """Restart from a finished run until a restart no longer improves on it.
+
+        Both solvers can report success where only their step has become small. A
+        restart has a fresh trust region and curvature, and scales taken at the
+        point itself, so it leaves such a point and stays at a real optimum.
+        """
+        for _ in range(RESTARTS):
+            at, had = run[1], float(run[2][0])
+            if not run[0].success or not np.all(np.isfinite(at)) or abs(had) >= BIG:
+                return run  # an honest failure stays one
+            b, u = _variable_scales(at, lo, hi)
+            try:
+                again = attempts(at, (b, u, _value_scales(comp.evaluate, at, lo, hi, u)), "SLSQP")
+            except (ValueError, ArithmeticError, np.linalg.LinAlgError):
+                return run
+            new = _best([run, *again], sign, float(size[0]))
+            gain = sign * (had - float(new[2][0]))
+            if new is run:
+                return run
+            run = new
+            if run[3] == 0.0 and gain <= 1e-9 * max(min(1.0, float(size[0])), abs(had)):
+                return run
+        return run
+
+    runs = [settle(_best(attempts(p0, (base, unit, size)), sign, float(size[0]))) for p0 in pts]
     ok = [r for r in runs if np.all(np.isfinite(r[1])) and abs(float(r[2][0])) < BIG]
     if not ok:
         raise ValueError("the expression is not finite anywhere the optimiser looked")
