@@ -27,6 +27,8 @@ from quantized.calc.figure_labels import safe_mathtext_label
 from quantized.calc.figure_render import new_figure, render_scope, savefig_bytes
 from quantized.calc.figure_styles import figure_style
 from quantized.calc.figure_ternary_frame import SQRT3_2, draw_ternary_frame
+from quantized.calc.figure_warnings import note_figure_warning
+from quantized.calc.ternary_field import unit_sum_note, unusual_sums
 
 __all__ = ["render_ternary_figure"]
 
@@ -48,9 +50,9 @@ def render_ternary_figure(
     """Render a ternary diagram (3-component scatter plot).
 
     ``data`` is an (n, 3) array of compositions (a, b, c) for n samples.
-    Each row is normalized so a+b+c=1 (or treated as fractions if already
-    summing to ~1). Non-positive components raise ValueError; rows not
-    summing to ~1 issue a warning and are divided by their row sum.
+    Each row is divided by its sum, so a+b+c=1. Negative components raise
+    ValueError; rows summing to neither ~1 nor ~100 are noted in a figure
+    warning.
 
     ``labels`` names the three corners (default: A, B, C, positioned at the
     top, bottom-left, and bottom-right respectively). ``values`` (length n)
@@ -85,17 +87,13 @@ def render_ternary_figure(
     if not np.all(np.isfinite(row_sums)) or np.any(row_sums == 0):
         raise ValueError("compositions must have finite, non-zero row sums")
 
-    # Warn if rows don't sum to ~1 (tolerance: 0.001)
-    if not np.allclose(row_sums, 1.0, rtol=0.01, atol=1e-3):
-        print("Warning: input compositions don't sum to 1.0; normalizing each row.")
+    # The RAW components: a row with a negative sum would divide to all-positive.
+    if np.any(arr < 0):
+        raise ValueError("all composition components must be non-negative")
+    if unusual_sums(row_sums):
+        note_figure_warning(unit_sum_note())
 
     normalized = arr / row_sums
-
-    # Check for any non-positive components after normalization.
-    if np.any(normalized < 0):
-        raise ValueError(
-            "all composition components must be non-negative after normalization"
-        )
 
     if values is not None:
         vals = np.asarray(values, dtype=float)
