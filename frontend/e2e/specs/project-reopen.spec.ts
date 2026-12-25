@@ -41,7 +41,7 @@ function comparable(text: string): Doc {
 
 async function save(page: Page): Promise<string> {
   await page.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByText("Save project as…", { exact: true }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByText("Save as…", { exact: true }).click()]);
   return (await download.path())!;
 }
 
