@@ -11,6 +11,7 @@ import { useCursorPosition } from "../../store/cursorPosition";
 import { useLearningDialogs } from "../../store/learningDialogs";
 import { notificationCounts, useToasts } from "../../store/toasts";
 import { useApp } from "../../store/useApp";
+import { Button } from "../primitives/ButtonSelect";
 
 /** The edit Undo would take back now. Undo runs the Edit menu's own command, so both say and do the same. */
 function StatusLastAction() {
@@ -20,9 +21,9 @@ function StatusLastAction() {
   return (
     <span className="qzk-status-last" title={`Last edit: ${label}`}>
       <span>{label}</span>
-      <button type="button" className="qzk-status-link" aria-label="Undo last edit" title={`Undo ${label}`} onClick={() => void runLazy("Loading Undo…", () => import("../../store/commandsRun")).then((m) => m.runAction(undo), onLoadFailure)}>
+      <Button variant="bare" type="button" className="qzk-status-link" aria-label="Undo last edit" title={`Undo ${label}`} onClick={() => void runLazy("Loading Undo…", () => import("../../store/commandsRun")).then((m) => m.runAction(undo), onLoadFailure)}>
         Undo
-      </button>
+      </Button>
     </span>
   );
 }
@@ -51,7 +52,7 @@ function NotificationsButton() {
   const unread = count > seen;
   const name = unread ? "Notifications (new error)" : "Notifications";
   return (
-    <button
+    <Button variant="bare"
       type="button"
       className="qzk-status-link note"
       aria-label={name}
@@ -65,7 +66,7 @@ function NotificationsButton() {
       <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
         <path d="M4 11.5V7a4 4 0 018 0v4.5M2.5 11.5h11M6.8 13.8h2.4" />
       </svg>
-    </button>
+    </Button>
   );
 }
 

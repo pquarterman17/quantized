@@ -9,6 +9,7 @@ import ContextMenu from "../overlays/ContextMenu";
 import type { ContextMenuItem } from "../overlays/contextMenuTypes";
 import BarIcon from "./BarIcon";
 import type { BarButtonSpec, BarControl, BarMenuSpec } from "./barTypes";
+import { Button } from "../primitives/ButtonSelect";
 
 /** Marks a control the toolbar's arrow keys visit (./useBarRoving). */
 export const BAR_STOP = { "data-bar-stop": "" };
@@ -38,7 +39,7 @@ export function BarButton({ spec }: { spec: BarButtonSpec }) {
   const reasonId = useId();
   return (
     <>
-      <button
+      <Button variant="bare"
         type="button"
         className={`qzk-bar-btn${text ? " labelled" : ""}`}
         {...BAR_STOP}
@@ -52,7 +53,7 @@ export function BarButton({ spec }: { spec: BarButtonSpec }) {
         onClick={() => (off ? sayWhy(name, off) : run())}
       >
         <Face glyph={glyph} text={text} />
-      </button>
+      </Button>
       <Reason id={reasonId} off={off} />
     </>
   );
@@ -79,7 +80,7 @@ export function BarMenu({ spec, caretOnly = false }: { spec: BarMenuSpec; caretO
   };
   return (
     <>
-      <button
+      <Button variant="bare"
         ref={ref}
         type="button"
         className={`qzk-bar-btn${caretOnly ? " caret" : ""}${text ? " labelled" : ""}${pressed ? " on" : ""}`}
@@ -103,7 +104,7 @@ export function BarMenu({ spec, caretOnly = false }: { spec: BarMenuSpec; caretO
       >
         {!caretOnly && <Face glyph={glyph} text={text} />}
         <span className="qzk-bar-caret" aria-hidden="true">▾</span>
-      </button>
+      </Button>
       <Reason id={reasonId} off={off} />
       {open && <ContextMenu x={open.x} y={open.y} items={open.items} ariaLabel={name} onClose={() => setOpen(null)} />}
     </>

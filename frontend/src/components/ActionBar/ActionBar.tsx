@@ -17,6 +17,7 @@ import MoveBanner from "../workshops/windowlayout/MoveBanner";
 import GraphBar from "./GraphBar";
 import { useBarTitle } from "./useBarTitle";
 import { useOverlayEscape } from "./useOverlayEscape";
+import { Button } from "../primitives/ButtonSelect";
 import "./actionbar.css";
 
 /** Keep the store's target on the window in front. With no windows on screen (`idle`) there is none, and the store
@@ -42,12 +43,12 @@ function Notice({ view, onDismiss }: { view: string; onDismiss: () => void }) {
   return (
     <span className="qzk-wl-notice" role="status">
       The {view} view is not in the window layout yet.
-      <button type="button" className="qzk-wl-tbtn" onClick={() => void setLayoutMode("classic")}>
+      <Button variant="bare" type="button" className="qzk-wl-tbtn" onClick={() => void setLayoutMode("classic")}>
         Open the classic layout
-      </button>
-      <button type="button" className="qzk-wl-close" aria-label="Dismiss" title="Stay in the window layout." onClick={onDismiss}>
+      </Button>
+      <Button variant="bare" type="button" className="qzk-wl-close" aria-label="Dismiss" title="Stay in the window layout." onClick={onDismiss}>
         ✕
-      </button>
+      </Button>
     </span>
   );
 }

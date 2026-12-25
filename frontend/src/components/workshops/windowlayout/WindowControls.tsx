@@ -11,6 +11,7 @@ import { isLastPlotWindow, LAST_PLOT_REASON } from "../../../store/windowLayoutA
 import ToolbarIcon from "../../Stage/ToolbarIcons";
 import { closeFromChrome } from "./chromeActions";
 import DockButtons from "./DockButtons";
+import { Button } from "../../primitives/ButtonSelect";
 
 // A press on a button is not a drag of the bar, and two quick ones are not its double-click.
 const own = { onPointerDown: (e: PointerEvent) => e.stopPropagation(), onDoubleClick: (e: MouseEvent) => e.stopPropagation() };
@@ -48,14 +49,14 @@ export default function WindowControls({ refId, slot, title, marker }: { refId: 
       <LinkMark refId={refId} />
       <DockButtons refId={refId} slot={slot} title={title} marker={marker} />
       {canMaximize(refId, slot !== null) && (
-        <button type="button" className="qzk-wl-close" {...own} aria-label={`${verb} ${title}`} title={maximized ? "Put the window back in its place (or double-click the title bar)." : "Fill the desk with this window (or double-click the title bar)."} onClick={() => toggleMaximizeRef(refId)}>
+        <Button variant="bare" type="button" className="qzk-wl-close" {...own} aria-label={`${verb} ${title}`} title={maximized ? "Put the window back in its place (or double-click the title bar)." : "Fill the desk with this window (or double-click the title bar)."} onClick={() => toggleMaximizeRef(refId)}>
           <ToolbarIcon glyph={maximized ? "❐" : "□"} />
-        </button>
+        </Button>
       )}
       {/* The store keeps one plot window: say so on the button instead of a silent no-op. */}
-      <button type="button" className="qzk-wl-close" {...own} aria-label={`Close ${title}`} aria-disabled={lastPlot || undefined} title={lastPlot ? LAST_PLOT_REASON : "Close this window."} onClick={() => closeFromChrome(refId)}>
+      <Button variant="bare" type="button" className="qzk-wl-close" {...own} aria-label={`Close ${title}`} aria-disabled={lastPlot || undefined} title={lastPlot ? LAST_PLOT_REASON : "Close this window."} onClick={() => closeFromChrome(refId)}>
         ✕
-      </button>
+      </Button>
     </>
   );
 }
