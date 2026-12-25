@@ -15,7 +15,7 @@ import type { Page } from "@playwright/test";
 export async function chooseFiles(
   page: Page,
   trigger: () => Promise<unknown>,
-  files: string | string[],
+  files: Parameters<import("@playwright/test").FileChooser["setFiles"]>[0],
 ): Promise<void> {
   const chooser = page.waitForEvent("filechooser");
   // If the trigger throws, the test fails there. Without this catch, the
