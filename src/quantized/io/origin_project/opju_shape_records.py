@@ -203,7 +203,12 @@ def box_body(body: bytes) -> BoxBody | None:
 
 
 def object_blocks(
-    b: bytes, start: int, end: int, types: tuple[int, ...], body_sizes: tuple[int, ...]
+    b: bytes,
+    start: int,
+    end: int,
+    types: tuple[int, ...],
+    body_sizes: tuple[int, ...],
+    names: re.Pattern[bytes] = _NAME,
 ) -> Iterator[tuple[int, bytes, bytes, int]]:
     """``(offset, header, body, body_end)`` of every object of header type ``types`` whose body
     block expands to one of ``body_sizes``: the block walk ``shape_objects`` does, for any kind.
@@ -221,7 +226,7 @@ def object_blocks(
             continue
         e = got[0]
         z = e.find(b"\x00", 70)
-        if e[0] or e[1] or e[2] not in types or z <= 70 or not _NAME.match(e[70:z]):
+        if e[0] or e[1] or e[2] not in types or z <= 70 or not names.match(e[70:z]):
             p += 1
             continue
         for d in range(_BODY_REACH):

@@ -151,6 +151,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **Origin import: graph titles.** The title Origin shows above a graph in an `.opju` project now opens as the plot title, or above its panel on a multi-panel page. It used to be left out. (#@@PR@@)
 - **Origin graphs: open symbols.** An open symbol is drawn as Origin draws it: white inside where its fill colour is automatic, in its fill colour where it has one, and empty only where the fill is None or the symbol is hollow. Hollow and dot-centre symbols were drawn solid, and an open symbol let the line show through. The symbol's own edge thickness is drawn too. (#2051)
 - **Origin graphs: several column plots in one layer.** Column plots that share a layer with each other or with line plots are drawn as bars, a plot group side by side, or stacked where Origin stacks the layer. They were drawn as lines through the bar tops. (#2051)
 - **Origin graphs: a histogram with a line over it** opens as the histogram, and the list of what was left out names the line. Such a page showed the line alone. (#2051)
