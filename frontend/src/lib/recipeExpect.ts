@@ -22,8 +22,8 @@
 // derives a new dataset (later steps read that output). A whole-table op
 // (transpose, append by position, dataset math) requires every column. The
 // layout stops at the last required column; the target's other columns follow
-// it unchanged in the working copy. A recipe that ADDS columns records the
-// whole width instead (`fullWidth`), because its added columns land after it.
+// it unchanged in the working copy. A recipe that READS a column it adds
+// records the whole width instead (`fullWidth`): that column lands after it.
 //
 // THE EXAMPLE MAY ALREADY CARRY THE RECIPE'S OWN COLUMNS. Recording "add
 // column d = A*2" leaves `d` on the recording dataset; read naively it would
@@ -49,8 +49,9 @@ export interface ExpectedColumn {
 export interface RecipeExpectations {
   /** The recording input's layout, channel 0 first, up to the last required. */
   columns: ExpectedColumn[];
-  /** `columns` is the recording input's WHOLE layout: set when the recipe adds columns of its own, which land
-   *  after every column of the sheet, so a file of another width must be laid out like the recording first. */
+  /** `columns` is the recording input's WHOLE layout: set when a step reads a column the recipe adds, which lands
+   *  after every column of the sheet, so a file of another width must be laid out like the recording first. A recipe
+   *  that never reads its added columns runs on any width and keeps the file's own columns. */
   fullWidth?: boolean;
   /** Metadata fields the steps read (a promoted factor's path). */
   metadata: MetaPath[];
@@ -94,6 +95,23 @@ export function inputSegment(steps: readonly PipelineStep[]): PipelineStep[] {
     if (!s.enabled) continue;
     out.push(s);
     if (derivesOutput(s)) break;
+  }
+  return out;
+}
+
+/** Transforms whose output has every column of their input in its place, so a later step still names the input's. */
+const KEEPS_COLUMNS = new Set(["resample", "fillmissing", "standardize", "dedupe"]);
+const keepsColumns = (p: PipelineStep["params"]): boolean =>
+  KEEPS_COLUMNS.has(String(p.op)) || (p.op === "sigop" && p.method === "reduce-nth"); // the one filter that returns every column
+
+/** The enabled steps whose column positions are the input's (or the recipe's own added columns after them):
+ *  `inputSegment`, and on through the transforms that keep the columns in place. */
+export function columnSteps(steps: readonly PipelineStep[]): PipelineStep[] {
+  const out: PipelineStep[] = [];
+  for (const s of steps) {
+    if (!s.enabled) continue;
+    out.push(s);
+    if (derivesOutput(s) && (s.params.inputIsTarget === false || !keepsColumns(s.params))) break;
   }
   return out;
 }
@@ -148,7 +166,7 @@ export function inputColumnRefs(
   const cols = new Set<number>();
   let correctsY = false;
   const add = (v: unknown) => ints(v).forEach((c) => c >= 0 && cols.add(c));
-  for (const s of inputSegment(steps)) {
+  for (const s of columnSteps(steps)) {
     const p = s.params;
     if (s.kind === "expression") {
       const { letters, valid } = referencedColumns(String(p.expr ?? ""));
@@ -280,12 +298,14 @@ function signalInputUnit(steps: readonly PipelineStep[]): string | undefined {
  *  also carries the target's own extra columns would shift that landing past
  *  the index a later recorded step addresses. */
 export function addedColumnNames(steps: readonly PipelineStep[]): string[] {
-  return inputSegment(steps).flatMap((s) =>
-    s.kind === "expression" || (s.kind === "transform" && s.params.op === "promote")
-      ? [String(s.params.name ?? ""), ...(typeof s.params.sigmaName === "string" ? [s.params.sigmaName] : [])] // P2.5 σ column
-      : [],
-  );
+  return inputSegment(steps).flatMap(addedNames);
 }
+
+/** The names of the columns one step appends. */
+export const addedNames = (s: PipelineStep): string[] =>
+  s.kind === "expression" || (s.kind === "transform" && s.params.op === "promote")
+    ? [String(s.params.name ?? ""), ...(typeof s.params.sigmaName === "string" ? [s.params.sigmaName] : [])] // P2.5 σ column
+    : [];
 
 /** How many of `ds`'s columns came with it, i.e. all but a trailing copy of the columns the recipe itself adds
  *  (a re-run on the sheet it was recorded on). */
@@ -294,20 +314,6 @@ export function inputWidth(steps: readonly PipelineStep[], ds: Dataset): number 
   const formulas = (ds.formulas ?? []).map((f) => f.name);
   const own = added.length > 0 && formulas.length >= added.length && added.every((n, i) => n === formulas[formulas.length - added.length + i]);
   return ds.data.labels.length - (own ? added.length : 0);
-}
-
-/** A recipe saved before `fullWidth` cannot say how wide its input was. A step that reads a position past its
- *  recorded columns reads a column the recipe ADDS; on a sheet that has a column of its own there, it would read
- *  that data instead. The reason, or null. */
-export function shiftedColumnRefusal(steps: readonly PipelineStep[], expects: RecipeExpectations, ds: Dataset): string | null {
-  if (expects.fullWidth || !addedColumnNames(steps).length) return null;
-  const width = inputWidth(steps, ds);
-  // Recipes this old never listed the columns of these three as input columns.
-  const asRecorded = steps.map((s) =>
-    s.kind === "transform" && ["fillmissing", "standardize", "dedupe"].includes(String(s.params.op)) ? { ...s, params: { ...s.params, channels: [], keys: [] } } : s);
-  const hit = [...inputColumnRefs(asRecorded, ds.data.labels).cols].find((c) => c >= expects.columns.length && c < width);
-  return hit === undefined ? null
-    : `a step reads column ${hit + 1}, which was a column the recipe adds; this file has its own column there (“${ds.data.labels[hit]}”). Save the recipe again to run it on files of another width`;
 }
 
 /** The metadata paths the steps read (every enabled promote step). */
@@ -348,7 +354,10 @@ export function deriveExpectations(steps: readonly PipelineStep[], sheet: Datase
   const width = d.labels.length - (own ? added.length : 0);
   const refs = inputColumnRefs(steps, d.labels, templateChannel(example));
   const inRange = [...refs.cols].filter((c) => c < width);
-  const last = refs.all || added.length ? width - 1 : inRange.length ? Math.max(...inRange) : -1;
+  // A step reads a column the recipe adds (or a whole-table transform takes them all along): its place counts.
+  const adds = columnSteps(steps).some((s) => addedNames(s).length > 0);
+  const fullWidth = adds && ([...refs.cols].some((c) => c >= width) || (refs.all && columnSteps(steps).some(derivesOutput)));
+  const last = refs.all || fullWidth ? width - 1 : inRange.length ? Math.max(...inRange) : -1;
   const columns = d.labels.slice(0, last + 1).map((name, i) => ({
     name,
     unit: d.units[i] ?? "",
@@ -358,7 +367,7 @@ export function deriveExpectations(steps: readonly PipelineStep[], sheet: Datase
   const signalUnit = signalInputUnit(steps);
   return {
     columns,
-    ...(added.length ? { fullWidth: true } : {}),
+    ...(fullWidth ? { fullWidth: true } : {}),
     metadata: metadataRefs(steps),
     example: example.name,
     ...(stepsReadX(inputSegment(steps)) ? { x: xOf(example) } : {}),

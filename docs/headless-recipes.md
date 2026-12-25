@@ -61,8 +61,10 @@ A recorded subset range (X or rows) and X unit on a filter or resample are
 applied as the app applies them; rows picked by hand are refused. An input that
 is also the `--background` file fails. When a fit's recorded X extent leaves
 points out, or it fits another number of points than recorded, the report says
-so. A recipe that adds columns reads a file of another width as the recording
-one (extra columns left out). The exported script checks its input's columns by
+so. A recipe with a step that reads a column it adds takes a file of another
+width as the recording one (extra columns left out); saved before that width was
+recorded, it is refused where the width is or could be wrong (`--match position`
+accepts the second). The exported script checks its input's columns by
 name and unit (`--match position` compares units only).
 
 Not recorded by the app, so not replayed: rows excluded or filtered in the app

@@ -36,3 +36,10 @@ def test_a_missing_column_or_another_unit_is_refused(data: DataStruct, why: str)
 def test_position_match_ignores_a_renamed_column() -> None:
     with pytest.warns(UserWarning, match="by position"):
         assert qz.check_input(_data("renamed"), EXPECTS, match="position").n_channels == 1
+
+
+def test_an_older_recipes_width_is_checked_as_qz_run_checks_it() -> None:
+    old = {"columns": EXPECTS["columns"], "metadata": [], "widthBounds": [2, 2, 2]}
+    assert qz.check_input(_data("M", "T"), old).n_channels == 2
+    with pytest.raises(ValueError, match="column the recipe adds"):
+        qz.check_input(_data("M", "T", "V"), old)

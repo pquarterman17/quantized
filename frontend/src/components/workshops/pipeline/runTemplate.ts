@@ -58,7 +58,8 @@ import {
 import { excludedSet } from "../../../lib/rowstate";
 import { bindForBatch, conformForBatch, type BatchBind, type MatchBy } from "../../../lib/recipeBatchBind";
 import type { Dataset } from "../../../lib/types";
-import { inputSegment } from "../../../lib/recipeExpect";
+import { addedColumnNames, inputSegment } from "../../../lib/recipeExpect";
+import { widthBounds, widthRefusal } from "../../../lib/recipeWidth";
 import type { AnalysisResultValue } from "../../../lib/analysisResult";
 import { recordedInputs } from "../../../lib/resultInputsRecord";
 import { extractOutputs, type AnalysisTemplate, type BatchRow } from "../../../lib/template";
@@ -159,7 +160,10 @@ export async function runTemplateOnDataset(
   // A file a step could not run on keeps nothing: what earlier steps changed or made is taken back.
   if (failedSteps.length) {
     useApp.setState((st) => removeDatasetsPatch(st, [...work, ...run.created]));
-    if (untouched && !work.length) useApp.setState((st) => ({ datasets: st.datasets.map((d) => (d.id === runId ? untouched : d)) }));
+    if (untouched && !work.length && useApp.getState().datasets.some((d) => d.id === runId && d !== untouched)) {
+      useApp.setState((st) => ({ datasets: st.datasets.map((d) => (d.id === runId ? untouched : d)) }));
+      useApp.getState().touchDataset(runId); // what was recalculated from the half-done file follows it back
+    }
     // And its undo entries, or Undo would bring the half-done file back. (An edit made while the steps ran loses
     // its entry with them.)
     const last = history.at(-1)?.seq ?? 0;
@@ -359,9 +363,15 @@ async function applyOne(recipe: AnalysisTemplate, plan: ApplyPlan, ackUnits: boo
   });
   const hasSignalTransform = inputSegment(recipe.steps).some((step) =>
     step.enabled && step.kind === "transform" && step.params.op === "signal");
-  const conformed = needsWorkingCopy(recipe.steps, plan.bindings) || (hasSignalTransform && renamesRecordedColumns);
+  const fullWidth = recipe.expects?.fullWidth === true;
+  const conformed = needsWorkingCopy(recipe.steps, plan.bindings) || (hasSignalTransform && renamesRecordedColumns)
+    || (fullWidth && ds.data.labels.length !== columns.length);
+  // An older recipe that reads a column it adds: the copy may be narrower than the sheet it was recorded on.
+  const width = conformed && (fullWidth || addedColumnNames(recipe.steps).length) ? columns.length : ds.data.labels.length;
+  const shifted = recipe.expects && widthRefusal(widthBounds(recipe.steps, recipe.expects), width, false);
+  if (shifted) return { ...base, status: "refused", note: shifted };
   if (conformed) {
-    const c = conformData(ds.data, columns, plan.bindings, recipe.steps);
+    const c = conformData(ds.data, columns, plan.bindings, recipe.steps, fullWidth);
     const filter = conformFilter(ds.filter, c);
     const errorRoles = conformErrorRoles(ds.errorRoles, c);
     // Same rows, so the row exclusions carry over as they are.

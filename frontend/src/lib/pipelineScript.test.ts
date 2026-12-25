@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { noteRecordingStarted, noteStepRecorded } from "./pipelineSource";
 import { pipelineToScript } from "./pipelineScript";
+import { noteTemplateLoaded } from "./pipelineSourceLookup";
 import { makeStep } from "./pipelineStep";
 import type { Dataset } from "./types";
 
@@ -26,6 +27,15 @@ describe("pipelineToScript", () => {
     noteStepRecorded(steps[0].id, sheet);
     noteStepRecorded(steps[1].id, { ...sheet, id: "out" });
     expect(pipelineToScript(steps)).toContain("qz.check_input(data, ");
+  });
+
+  it("passes on what a loaded older recipe says about its input's width", () => {
+    const steps = [makeStep("expression", "s", "", { name: "s", expr: "A" }), makeStep("fit", "Fit", "", { model: "Linear", yKey: 3, p0: null })];
+    const expects = { columns: [{ name: "M", unit: "emu", required: true }], metadata: [] };
+    noteTemplateLoaded("old", expects);
+    expect(pipelineToScript(steps)).toContain('"widthBounds": [3, 3, 3]');
+    noteTemplateLoaded("new", { ...expects, fullWidth: true });
+    expect(pipelineToScript(steps)).not.toContain("widthBounds");
   });
 
   it("leaves a null correction setting out, and refuses a file as its own background", () => {

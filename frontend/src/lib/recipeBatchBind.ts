@@ -15,7 +15,8 @@
 // A file that passes with columns in another place gets a working copy laid out like the recording input
 // (`conformData`); the caller runs the steps on it. Pure.
 
-import { asFileOf, inputColumnRefs, inputSegment, inputWidth, shiftedColumnRefusal, type RecipeExpectations } from "./recipeExpect";
+import { addedColumnNames, addedNames, asFileOf, columnSteps, inputColumnRefs, inputSegment, inputWidth, type RecipeExpectations } from "./recipeExpect";
+import { widthBounds, widthNote, widthRefusal } from "./recipeWidth";
 import { conformData, defaultBindings, isIdentityBinding, preflightRecipe, type Binding, type Conformed } from "./recipePreflight";
 import { stepsReadX } from "./recipeExpectX";
 import { fileColumnsText, norm, text, xOf, type MatchBy } from "./columnMatch";
@@ -58,10 +59,15 @@ export function duplicated(columns: RecipeExpectations["columns"], d: DataStruct
   return out;
 }
 
-/** The widest column position the steps address (recipes with no recorded input). */
+/** The fewest columns the steps address (recipes with no recorded input): a position past them may be one they add. */
 function widthNeeded(steps: readonly PipelineStep[]): number {
-  const refs = inputColumnRefs(steps);
-  return refs.cols.size ? Math.max(...refs.cols) + 1 : 0;
+  const added = new Set<string>();
+  let need = 0;
+  for (const s of columnSteps(steps)) {
+    for (const c of inputColumnRefs([s]).cols) need = Math.max(need, c - added.size + 1);
+    addedNames(s).forEach((n) => added.add(n));
+  }
+  return need;
 }
 
 /** Decide how `ds` binds to the recipe. `workspaceIds`: every loaded dataset id (a step's recorded reference). */
@@ -110,9 +116,14 @@ export function bindForBatch(
         : `needs ${missing.join(", ")}; this file has ${have}`,
     );
   }
-  const shifted = shiftedColumnRefusal(recipe.steps, exp, ds);
-  if (shifted) refusals.push(shifted);
-  const otherWidth = exp.fullWidth === true && inputWidth(recipe.steps, ds) !== exp.columns.length;
+  // The columns the steps will really find: a rearranged copy of a recipe that adds columns ends at the recorded ones.
+  const own = inputWidth(recipe.steps, ds);
+  const bounds = widthBounds(recipe.steps, exp);
+  const shifted = widthRefusal(bounds, !isIdentityBinding(bindings) && addedColumnNames(recipe.steps).length ? exp.columns.length : own, byPosition);
+  if (shifted && !missing.length) refusals.push(shifted);
+  const unsure = widthNote(bounds, byPosition);
+  if (unsure) notes.push(unsure);
+  const otherWidth = exp.fullWidth === true && own !== exp.columns.length;
   if (otherWidth && d.labels.length > exp.columns.length) notes.push(`columns after ${exp.columns.length} are left out: the recipe adds its own there`);
   // A rearranged working copy holds the corrected values, so the recipe's own correction would apply twice.
   if (ds.corrections && (otherWidth || !isIdentityBinding(bindings)) && inputSegment(recipe.steps).some((s) => s.kind === "correction" || s.kind === "reset")) {
@@ -145,5 +156,8 @@ export function bindForBatch(
 
 /** The file's rows laid out like the recording input (the bound columns at the recorded positions). */
 export function conformForBatch(recipe: { steps: readonly PipelineStep[]; expects?: RecipeExpectations }, d: DataStruct, bind: BatchBind): Conformed {
-  return conformData(d, recipe.expects?.columns ?? [], bind.bindings, recipe.steps);
+  const e = recipe.expects;
+  // No step reads an added column by position: the file's other columns stay, after the recorded ones.
+  const free = e !== undefined && !e.fullWidth && widthBounds(recipe.steps, e) === null;
+  return conformData(d, e?.columns ?? [], bind.bindings, free ? [] : recipe.steps, e?.fullWidth);
 }

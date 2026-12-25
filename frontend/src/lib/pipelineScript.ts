@@ -6,11 +6,15 @@ import { loadedTemplate, stepSource } from "./pipelineSourceLookup";
 import type { PipelineStep } from "./pipelineStep";
 import { deriveExpectations, inputSegment, type RecipeExpectations } from "./recipeExpect";
 import { runnableSteps } from "./recipePreflight";
+import { widthBounds, type WidthBounds } from "./recipeWidth";
 
 /** The loaded template's recorded input, else that of the one sheet every step was recorded on (else unknown). */
-export function scriptExpects(steps: readonly PipelineStep[]): RecipeExpectations | undefined {
+export function scriptExpects(steps: readonly PipelineStep[]): (RecipeExpectations & { widthBounds?: WidthBounds }) | undefined {
   const template = loadedTemplate();
-  if (template) return template.expects;
+  if (template) {
+    const bounds = template.expects && widthBounds(steps, template.expects);
+    return bounds ? { ...template.expects!, widthBounds: bounds } : template.expects;
+  }
   // Only the steps that read the input: a later step runs on a transform's output, another sheet by design.
   const own = runnableSteps(inputSegment(steps)).map((s) => stepSource(s.id));
   const example = own[own.length - 1]?.example;

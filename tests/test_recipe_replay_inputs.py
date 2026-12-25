@@ -113,3 +113,38 @@ def test_qz_run_fails_an_input_that_is_its_own_background(tmp_path: Any) -> None
     args = [str(recipe), str(data), "--background", str(data), "--out", str(tmp_path / "out")]
     assert run_command(args) == 1
     assert "own --background" in (tmp_path / "out" / "run-report.json").read_text()
+
+
+def test_an_older_recipe_refuses_a_file_where_another_added_column_is_at_the_position() -> None:
+    steps = [
+        ("expression", {"name": "s", "expr": "A+B"}),
+        ("expression", {"name": "t", "expr": "E*2"}),
+        ("fit", {"model": "Linear", "yKey": 5, "p0": None, "statsVersion": 2}),
+    ]
+    four = [X, X * 10, X * 100, X * 1000]
+    old = {"expects": _expects("a", "b", full=False)}
+    run = _run(steps, _data(*four, labels="a b c d"), **old)
+    np.testing.assert_allclose(run.fits[0][1]["params"], [22, 0], atol=1e-6)  # t = 2 (x + 10 x)
+    with pytest.raises(ValueError, match="column the recipe adds"):
+        _run(steps, _data(*four, X * 5, labels="a b c d e"), **old)
+
+
+def test_a_width_the_older_recipe_leaves_open_needs_matching_by_position() -> None:
+    steps = [
+        ("expression", {"name": "s", "expr": "A+B"}),
+        ("expression", {"name": "t", "expr": "A-B"}),
+        ("fit", {"model": "Linear", "yKey": 5, "p0": None, "statsVersion": 2}),
+    ]
+    doc = {
+        "version": 1,
+        "name": "t",
+        "steps": [{"label": k, "code": "", "kind": k, "params": p} for k, p in steps],
+        "expects": _expects("a", "b", full=False),
+    }
+    recipe = parse_recipe(json.dumps(doc))
+    data = _data(X, X * 10, X, X, labels="a b c d")
+    with pytest.raises(ValueError, match="match columns by position"):
+        run_recipe(recipe, data)
+    run = run_recipe(recipe, data, match="position")
+    np.testing.assert_allclose(run.fits[0][1]["params"], [-9, 0], atol=1e-6)
+    assert any("does not say how many" in w for w in run.warnings)

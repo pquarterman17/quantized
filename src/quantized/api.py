@@ -189,7 +189,8 @@ from quantized.io.report_export import figure_target, format_value_error, to_htm
 from quantized.io.report_export import render_report as _render_report_io
 from quantized.io.workspace_dwk_read import Workspace, WorkspaceDataset, WorkspaceVersionError
 from quantized.io.workspace_dwk_read import read_workspace as _read_workspace
-from quantized.recipe_params import conform_width, input_check
+from quantized.recipe_layout import conform_width, width_check
+from quantized.recipe_params import input_check
 from quantized.recipe_range import replay_transform as _replay_transform
 
 
@@ -205,9 +206,12 @@ def check_input(
     """``data`` as a recorded pipeline reads it, or ``ValueError`` saying why it
     cannot: the recorded columns must be there, by name and unit, at their
     recorded positions (``qz run``'s ``--match``; ``"position"`` compares units
-    only). For a pipeline that adds
-    columns, the result is as wide as the recording input."""
+    only). For a pipeline that reads a column it adds, the result is as wide as
+    the recording input."""
     problems, notes = input_check(dict(expects), data, match)
+    if not problems:  # a recipe saved before its input's width was recorded
+        why, unsure = width_check(expects.get("widthBounds"), data.n_channels, match)
+        problems, notes = [why] if why else [], [*notes, *unsure]
     if problems:
         raise ValueError("input does not match the recorded pipeline: " + "; ".join(problems))
     out, width_notes = conform_width(dict(expects), data)

@@ -54,14 +54,14 @@ const transform = async (p: Record<string, unknown>) => {
   const { runTransform, transformParamsOf } = await import("../lib/transformRun");
   await runTransform(useApp.getState, transformParamsOf(p), "in");
 };
-const fit = async (rows: { name: string; start: string; fixed?: boolean }[] = []) => {
+const fit = async (rows: { name: string; start: string; fixed?: boolean }[] = [], activeId = "in") => {
   const { fitOnce } = await import("../components/workshops/curvefit/curveFitRun");
   const model = { name: "Linear", category: "Polynomial", paramNames: ["a", "b"], nParams: 2, p0: [1, 0], lb: [null, null], ub: [null, null] };
   const paramRows = model.paramNames.map((name) => {
     const r = rows.find((q) => q.name === name);
     return { name, start: r?.start ?? "", min: "", max: "", fixed: r?.fixed ?? false };
   });
-  await fitOnce({ activeId: "in", modelName: "Linear", model, paramRows, weightingFor: () => ({ mode: "none" }), onFitted: () => {}, setWeightNote: () => {} });
+  await fitOnce({ activeId, modelName: "Linear", model, paramRows, weightingFor: () => ({ mode: "none" }), onFitted: () => {}, setWeightNote: () => {} });
 };
 
 export const CASES: ParityCase[] = [
@@ -117,6 +117,18 @@ export const CASES: ParityCase[] = [
       app().setXScale("log");
       await formula("twice", "A * 2");
     },
+    also: ["wider"], // no step reads the added column: the file keeps its own columns
+  },
+  {
+    id: "every third row, a formula on the result, then a fit of it",
+    record: async () => {
+      await transform({ op: "sigop", method: "reduce-nth", channels: [0], args: { n: 3 } });
+      const out = app().activeId!;
+      must(app().addFormula(out, "s", "B * 2 + A"));
+      useApp.setState({ yKeys: [3] });
+      await fit([], out);
+    },
+    also: ["b", "swapped", "wider"],
   },
 ];
 

@@ -61,11 +61,10 @@ import quantized.api as qz
 from quantized.calc.column_formula import formula_problem
 from quantized.datastruct import DataStruct
 from quantized.io.error_seed import seed_error_roles
+from quantized.recipe_layout import conform_width, width_bounds, width_check
 from quantized.recipe_params import (
-    conform_width,
     input_check,
     resample_params,
-    shifted_column_problem,
     sigop_params,
     step_params_problem,
 )
@@ -233,37 +232,6 @@ def _step_problem(step: Mapping[str, Any]) -> str | None:
     return None
 
 
-def _input_refs(recipe: Recipe) -> tuple[set[int], bool]:
-    """The column positions the steps reading the input itself name, and whether
-    they add columns (``lib/recipeExpect.ts`` ``inputColumnRefs``)."""
-    refs: set[int] = set()
-    adds = False
-    for step in recipe.steps:
-        if not _enabled(step):
-            continue
-        kind, p = step["kind"], step["params"]
-        if kind == "expression":
-            adds = True
-            for name in re.findall(r"(?<![\w.])[A-Z]+(?![\w(])", str(p.get("expr", ""))):
-                n = 0
-                for ch in name:
-                    n = n * 26 + ord(ch) - 64
-                refs.add(n - 1)
-        elif kind == "fit":
-            refs.update(p[k] for k in ("xKey", "yKey") if isinstance(p.get(k), int))
-        elif kind == "correction":
-            chosen = (p.get("params") or {}).get("signalChannels")
-            if isinstance(chosen, list):
-                refs.update(c for c in chosen if isinstance(c, int))
-        elif kind == "transform":
-            args = p.get("args") if isinstance(p.get("args"), Mapping) else {}
-            named = [args.get(k) for k in ("magnitudeChannel", "phaseChannel")]
-            channels = p.get("channels") if isinstance(p.get("channels"), list) else []
-            refs.update(c for c in [*channels, *named] if isinstance(c, int))
-            break  # later steps read its output
-    return refs, adds
-
-
 def recipe_problems(recipe: Recipe, *, backgrounds: int = 0) -> list[str]:
     """``"step N (label): why"`` for every enabled step that cannot replay,
     plus a background-file count that does not match the recipe's
@@ -354,7 +322,8 @@ def run_recipe(
     problems_in, notes_in = input_check(recipe.expects, data, match)
     if problems_in:
         raise ValueError("input does not match the recipe: " + "; ".join(problems_in))
-    shifted = shifted_column_problem(recipe.expects, data, *_input_refs(recipe))
+    bounds = width_bounds([s for s in recipe.steps if _enabled(s)], recipe.expects)
+    shifted, unsure = width_check(bounds, data.n_channels, match)
     if shifted:
         raise ValueError("input does not match the recipe: " + shifted)
     # The roles the app seeds on import and sends with every correction
@@ -362,7 +331,7 @@ def run_recipe(
     seeded = seed_error_roles(data)
     data, width_notes = conform_width(recipe.expects, data)
     run = RecipeRun(data=data)
-    run.warnings.extend(f"input: {w}" for w in [*notes_in, *width_notes])
+    run.warnings.extend(f"input: {w}" for w in [*notes_in, *unsure, *width_notes])
     raw = base = data
     width = data.n_channels
     roles = seeded and [r for r in seeded if r["channel"] < width and r["target"] < width]

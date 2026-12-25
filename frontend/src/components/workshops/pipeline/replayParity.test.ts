@@ -138,8 +138,13 @@ async function runCase(c: ParityCase) {
     const { bindForBatch, conformForBatch } = await import("../../../lib/recipeBatchBind");
     const ds = useApp.getState().datasets[0];
     const bind = bindForBatch(t, ds, new Set(["in", "bg"]));
-    if (bind.conform) useApp.setState((st) => ({ datasets: st.datasets.map((d) => (d.id === "in" ? { ...d, data: conformForBatch(t, d.data, bind).data } : d)) }));
+    if (bind.conform) {
+      const { conformErrorRoles } = await import("../../../lib/recipePreflight");
+      const c = conformForBatch(t, ds.data, bind);
+      useApp.setState((st) => ({ datasets: st.datasets.map((d) => (d.id === "in" ? { ...d, data: c.data, errorRoles: conformErrorRoles(d.errorRoles, c) } : d)) }));
+    }
     const again = await executeSteps(t.steps, "in", undefined, undefined, { stopOnFailure: true });
+    expect(Object.values(again.log).filter((l) => l.status === "failed")).toEqual([]);
     await open(file);
     await runTemplateOnDataset(t, "in", `${file}.csv`);
     const fresh = useApp.getState().datasets.filter((d) => !before.has(d.id));

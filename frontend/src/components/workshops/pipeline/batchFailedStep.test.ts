@@ -5,7 +5,7 @@ import { makeStep } from "../../../lib/pipeline";
 import { parseTemplate, serializeTemplate, toTemplate } from "../../../lib/template";
 import type { DataStruct } from "../../../lib/types";
 import { useApp } from "../../../store/useApp";
-import { runTemplateOnDataset } from "./runTemplate";
+import { applyRecipe, runTemplateOnDataset } from "./runTemplate";
 
 const fitModel = vi.fn(async () => ({ params: [1, 2], R2: 1, exitFlag: 1 }));
 vi.mock("../../../store/toasts", () => ({ toast: vi.fn() }));
@@ -44,6 +44,26 @@ describe("a failed step in a run over files", () => {
     expect(fitModel).not.toHaveBeenCalled();
     expect(useApp.getState().datasets[0]).toBe(before);
     expect(useApp.getState().history).toEqual([]);
+  });
+
+  it("tells the recalculation that the file is back as it was", async () => {
+    const seen: number[] = [];
+    const touchDataset = useApp.getState().touchDataset;
+    useApp.setState({ touchDataset: (id) => void seen.push(useApp.getState().datasets.find((d) => d.id === id)!.data.labels.length) });
+    const steps = [makeStep("expression", "add", "", { name: "b", expr: "A*2" }), makeStep("correction", "bad", "", { params: { yOff: 99 } })];
+    await runTemplateOnDataset(template(steps), "f", "f");
+    useApp.setState({ touchDataset });
+    expect(seen).toEqual([2, 1]);
+  });
+
+  it("does not apply an older recipe whose copy would be narrower than its recording", async () => {
+    const steps = [...["s", "t", "u"].map((n) => makeStep("expression", n, "", { name: n, expr: "A*2" })), makeStep("fit", "fit", "", { model: "Linear", yKey: 4, p0: null })];
+    const recipe = parseTemplate(serializeTemplate(toTemplate("t", steps, ["p0"], { expects: { columns: [{ name: "a", unit: "", required: true }], metadata: [] } })));
+    const wide = { ...data(), values: [[1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 6]], labels: ["a", "b", "c", "d"], units: ["", "", "", ""] };
+    useApp.setState({ datasets: [{ id: "f", name: "f", data: wide }] });
+    const [result] = await applyRecipe(recipe, [{ datasetId: "f", bindings: [0] }], { ackUnits: false });
+    expect([result.status, result.note]).toEqual(["refused", expect.stringMatching(/column the recipe adds/)]);
+    expect(fitModel).not.toHaveBeenCalled();
   });
 
   it("does not subtract nothing from the background file itself", async () => {
