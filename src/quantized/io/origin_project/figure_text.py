@@ -140,17 +140,34 @@ _LEGEND_SEG_RE = re.compile(r"(?=\\l\(\d+(?:\.\d+)?\))")
 _LEGEND_DOTTED_RE = re.compile(r"\\l\((\d+)\.(\d+)\)\s*(.*)")
 
 
-def _close_wrapper(head: str, last: str) -> str:
-    """``last`` (a line's final entry) without the ``)`` closing a rich-text run opened before the
-    first swatch: Origin writes a wrapped line as ``\\b(\\l(1)\\c-8(\\b(   Commercial )))``, and the
-    split at ``\\l(1)`` leaves the wrapper's close on the last entry ("Commercial )", F-1062)."""
-    opened = head.count("(") - head.count(")")
-    for _ in range(max(opened, 0)):
-        stripped = last.rstrip()
-        if not stripped.endswith(")"):
-            break
-        last = stripped[:-1]
-    return last
+# the tokens of the wrapper walk: a swatch, an opening code (``\f:Name(``, ``\b(``, ``\c4(``,
+# ``\p150(``, ``\+(``, the ``\(`` of a character code) and the two brackets
+_WRAP_TOKEN = re.compile(r"\\l\([^()\r\n]*\)|\\(?:f:[^\\()\r\n]*|[a-zA-Z+\-=]{0,2}\d*)\(|\(|\)")
+
+
+def _unwrapped(texts: Sequence[str]) -> list[str]:
+    """``texts`` without every rich-text run that holds a swatch: Origin styles whole entries, or
+    several of them, as ``\\b(\\l(1)\\c4(a)) \\f:Arial(\\l(2) b)`` (F-1062, F-1551), and the
+    split at each ``\\l(n)`` would leave the run's two ends on different captions. A run inside a
+    caption stays for ``clean_richtext``; a bracket no code opened is text."""
+    joined = "\n".join(texts)
+    cut: list[tuple[int, int]] = []
+    stack: list[list[Any]] = []  # [start, end of the opener, is a code, holds a swatch]
+    for m in _WRAP_TOKEN.finditer(joined):
+        token = m.group()
+        if token.startswith("\\l("):
+            for run in stack:
+                run[3] = True
+        elif token != ")":
+            stack.append([m.start(), m.end(), token != "(", False])
+        elif stack:
+            start, end, code, swatch = stack.pop()
+            if code and swatch:
+                cut += [(start, end), (m.start(), m.end())]
+    cut += [(start, end) for start, end, code, swatch in stack if code and swatch]
+    for start, end in sorted(cut, reverse=True):
+        joined = joined[:start] + joined[end:]
+    return joined.split("\n")
 
 
 def _iter_legend_entries(texts: Sequence[str]) -> Iterator[tuple[int | None, int, str]]:
@@ -167,10 +184,8 @@ def _iter_legend_entries(texts: Sequence[str]) -> Iterator[tuple[int | None, int
     The two entry regexes are mutually exclusive (``.`` vs ``)`` after the
     first digit run), so trying the dotted form first can never shadow a
     plain entry."""
-    for t in texts:
-        segs = _LEGEND_SEG_RE.split(t)
-        segs[-1] = _close_wrapper(segs[0], segs[-1]) if len(segs) > 1 else segs[-1]
-        for seg in segs:
+    for t in _unwrapped(texts):
+        for seg in _LEGEND_SEG_RE.split(t):
             m = _LEGEND_DOTTED_RE.match(seg)
             if m:
                 yield int(m.group(1)), int(m.group(2)), m.group(3)

@@ -122,7 +122,12 @@ def _fixed_edges(spec: FixedBins, pooled: NDArray[np.float64]) -> NDArray[np.flo
     ratio = (hi - lo) / spec.width
     if not math.isfinite(ratio) or ratio > 1e15:
         raise ValueError(f"a bin width of {spec.width:g} makes too many bins; at most {MAX_BINS}")
-    n = max(1, math.ceil(round(ratio, 9)))
+    ratio = round(ratio, 9)
+    n = max(1, math.ceil(ratio))
+    if n == ratio and n <= MAX_BINS:  # the width divides the range: the last edge IS the end
+        edges = lo + spec.width * np.arange(n + 1, dtype=float)
+        edges[-1] = hi
+        return edges
     if lo + n * spec.width < hi:
         n += 1
     if n > MAX_BINS:

@@ -57,7 +57,9 @@ from quantized.calc.axis_breaks import is_broken_axis
 from quantized.calc.figure_refline_flat import flat_labels, plot_labels
 from quantized.calc.figure_refline_labels import default_label, stand_in_rows
 from quantized.calc.figure_refline_look import (
+    draw_edge_line,
     draw_ref_label,
+    edge_fraction,
     has_label_look,
     ref_line_style,
     validate_ref_look,
@@ -222,6 +224,11 @@ def _apply_ref_lines(
             continue  # a y2 line is ``figure_y2``'s, drawn on the twin
         value = float(rl["value"])
         stick = rl.get("stick")
+        frac = None if isinstance(stick, Mapping) else edge_fraction(rl)
+        if frac is not None:  # on the frame: its value is that end's limit, for the label only
+            value = float((ax.get_xlim() if rl["axis"] == "x" else ax.get_ylim())[int(frac)])
+            if rl.get("show_value") and not rl.get("label"):
+                rl = {**rl, "label": _fmt(value)}
         if isinstance(stick, Mapping):
             if not stick["visible"]:
                 continue
@@ -265,7 +272,9 @@ def _apply_ref_lines(
             gid=f"refline:{index}",
         )
         with _outside_autoscale(ax):
-            if rl["axis"] == "x":
+            if frac is not None:
+                draw_edge_line(ax, str(rl["axis"]), frac, line_kw)
+            elif rl["axis"] == "x":
                 ax.axvline(value, **line_kw)
             else:
                 ax.axhline(value, **line_kw)
@@ -287,7 +296,8 @@ def _apply_ref_lines(
         name = (
             f"Reference line '{label}'" if label else f"Reference line {rl['axis']} = {_fmt(value)}"
         )
-        _warn_if_outside(ax, str(rl["axis"]), value, value, name, named=not label)
+        if frac is None:  # a frame line is always in view
+            _warn_if_outside(ax, str(rl["axis"]), value, value, name, named=not label)
     # The list itself on the first axes (the twin adds to it); the twin's rows come after its rows.
     stand_in_rows(standing, [*labels.placed, *labels.standing] if y2 else labels.placed)
     labels.standing.extend(standing)

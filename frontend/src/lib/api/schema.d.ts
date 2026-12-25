@@ -17663,6 +17663,11 @@ export interface components {
          * @description An Origin page exported whole: its true width in inches and its decoded text sizes.
          */
         OriginFigureSpec: {
+            /**
+             * Alone
+             * @default false
+             */
+            alone?: boolean;
             /** Frame */
             frame?: number[] | null;
             /**

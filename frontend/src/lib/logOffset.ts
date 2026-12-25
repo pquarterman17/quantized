@@ -113,7 +113,7 @@ export function applyLogOffsets(
     return col.map((v) => (v == null ? v : v * f));
   });
   const series = payload.series.map((s, i) =>
-    i < ks.length && ks[i] ? { ...s, label: s.label + logOffsetSuffix(ks[i]) } : s,
+    i < ks.length && ks[i] ? { ...s, label: s.label + logOffsetSuffix(ks[i]), decades: ks[i] } : s,
   );
   return { ...payload, data: data as unknown as PlotPayload["data"], series };
 }

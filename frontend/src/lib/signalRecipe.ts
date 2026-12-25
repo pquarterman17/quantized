@@ -285,6 +285,20 @@ export function dataXUnit(data: DataStruct): string {
 /** Resolve a transform recipe against its current input. Ordinary replay is
  * label-only. Position fallback is reserved for an explicitly conformed
  * Recipe Library working copy. */
+/** Two spellings of one derived unit: `emu/g*Oe` (recorded before units were ordered) and `emu*Oe/g`, each read left to right. */
+function sameUnit(a: string, b: string): boolean {
+  const parts = (u: string): string => {
+    const over: string[] = [], under: string[] = [];
+    let down = false;
+    for (const t of u.split(/([*/])/)) {
+      if (t === "*" || t === "/") down = t === "/";
+      else if (t.trim()) (down ? under : over).push(t.trim());
+    }
+    return `${over.sort().join("*")}|${under.sort().join("*")}`;
+  };
+  return a === b || (!/[()[\]^ ]/.test(a + b) && parts(a) === parts(b));
+}
+
 export function bindSignalRecipe(
   recipe: SignalAnalysisRecipe,
   data: DataStruct,
@@ -300,7 +314,7 @@ export function bindSignalRecipe(
     if (index < 0) throw new Error(`signal column "${channel.label}" changed or is ambiguous`);
     const expected = channel.unit.trim();
     const actual = (data.units[index] ?? "").trim();
-    if (expected && actual !== expected) {
+    if (expected && !sameUnit(actual, expected)) {
       throw new Error(`signal column "${channel.label}" changed units from ${expected} to ${actual || "unknown"}`);
     }
     return { index, label: data.labels[index], unit: actual };
