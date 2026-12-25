@@ -66,11 +66,12 @@ def even_axis(x: NDArray[np.float64]) -> NDArray[np.float64]:
     median step, so a gap, random sampling or a sorted sweep loop moved and shrank every peak.
 
     Jittered or rounded time stamps are still even sampling (unless the rounding unit is near
-    the step itself): what counts is that the running distance stays within 0.3 step of a
-    straight line (which one dropped sample does not) with nine steps in ten within a quarter
-    step of the mean, or within one step when every step is within a tenth of the mean. A one-way axis that wobbles so is replaced by its even spacing
-    (the median of rounded steps is not the sampling interval). Only step sizes are checked:
-    a sweep and its return in acquisition order is still accepted."""
+    the step itself). The running distance must stay within 0.3 step of a straight line (which
+    one dropped sample does not) with nine steps in ten within a quarter step of the mean, or
+    within one step when every step is within a tenth of the mean. A one-way axis that wobbles
+    so is replaced by its even spacing (the median of rounded steps is not the sampling
+    interval). Only step sizes are checked: a sweep and its return in acquisition order is
+    still accepted."""
     steps = np.abs(np.diff(x))
     median, uniform = _spacing(steps)
     if uniform or not median > 0:
