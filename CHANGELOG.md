@@ -63,6 +63,17 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Projections of a reciprocal space map in Q are now the mean intensity per bin; the summed version carried the scan's point density as a sawtooth.
 - Material presets: X-ray SLD and absorption follow formula and density (absorption was zero for several materials), and neutron values for gold (4.46 to 4.51e-6), TiO2, TiN, Si3N4, HfO2 and polyethylene follow the Sears/NIST table.
 - A fit equation holding a negative number to a fractional power, such as `(-8)^(1/3)`, is now rejected with the term named; it silently used the real part of a complex root.
+- **Region stats, Integrate and FWHM on plots of more than 10,000 points** read a thinned copy of the data. They now use every point (a 100,000-point exponential: mean 2.42 was really 0.997, area 242.9 was 99.7).
+- Integrate and region statistics on waterfall or offset curves report the data's values, not the shifted ones.
+- Append and Dataset math leave out excluded and filtered rows.
+- Remove duplicates no longer drops rows that differ only in a text column or an imaginary part; Append by name keeps imaginary parts, text, masks and notes with the right column; Fill right no longer writes category codes as numbers.
+- Derivative and integral units containing "/" are now correct.
+- Log-log derivative with repeated X values, and reference-background subtraction with descending X, gave wrong values.
+- Torr and psi conversion factors now match the NIST definitions (101325/760 Pa and 6894.757293 Pa).
+- Savitzky-Golay smoothing with wide windows or high orders returned wrong values.
+- A histogram bin width that divides the range exactly could drop the maximum, add an empty bin or refuse the histogram.
+- Formulas: `between()` with infinite bounds returns 1/0; a long name no longer replaces a `let()` name or fit parameter; `str(v, "%d")` rounds negative ties away from zero; a distribution that does not converge (parameters around 1e9 or larger) is blank instead of wrong; an edit that makes a column complex blanks all of it; Recalculate follows cell formulas that read other worksheets; exported scripts compute `gcd`/`lcm` correctly for huge numbers.
+- Export: Excel keeps full precision and date columns with blanks, CSV/TSV keep microseconds, and consolidated CSV no longer merges close timestamps.
 
 ### Changed
 
@@ -170,6 +181,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Pasting text with no numbers no longer creates a dataset.
 - `qz run` honours tied fit parameters, and refuses a recipe whose fit, correction or formula step has a parameter it cannot replay instead of ignoring it.
 - `qz run`, exported scripts, fit templates and re-runs match the app for automatic start values and smeared fits.
+- Set Column Values preview matches Apply, and a cell formula such as `log10 (A1)` evaluates.
+- CSV/TSV re-import keeps rows and headers starting with `#` or `%` and blank TSV rows; one-column sheets keep their name and unit, and one-column Excel sheets import.
+- Excel import names the sparse columns it leaves out; file conversion keeps text columns.
+- Append warns when category names are lost or a dataset contributes no rows; stack, unstack and join keep the X axis name and unit.
+- Unknown interpolation method names are refused instead of silently running another method.
+- Region statistics no longer freeze the drag on long records (they are computed on release above 20,000 rows).
 
 ## [0.61.0] - 2026-12-24
 
