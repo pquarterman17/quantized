@@ -71,7 +71,7 @@ def _powers(model_fcn: _ModelFn, x: _Arr, m: int) -> list[int] | None:
             probe = np.linspace(0.7, -1.3, m)
             mixed = 2.9 * (-1.0) ** np.arange(m)
             return powers if all(_adds_up(at(p), p, cols) for p in (probe, -probe, mixed)) else None
-    except (ValueError, ArithmeticError, IndexError, TypeError):
+    except Exception:  # a strict model may raise anything outside its domain
         return None
 
 
@@ -153,7 +153,10 @@ def solve_polynomial_model(
         total = float(np.sum(w[used] * (y[used] - np.average(y[used], weights=w[used])) ** 2))
         if np.isfinite(cost) and cost - best <= _MATERIAL * total and resolves():
             return None
-        again = np.asarray(model_fcn(x, out), dtype=float) * np.ones_like(x)
+        try:
+            again = np.asarray(model_fcn(x, out), dtype=float) * np.ones_like(x)
+        except Exception:  # outside a strict model's domain: the search's answer stands
+            return None
         # Linear at the probes need not mean linear at the solution (a clamp such
         # as max(a, -5) * x): report nothing the model itself cannot produce.
         if not _adds_up(again, out, [x**j for j in powers]):
