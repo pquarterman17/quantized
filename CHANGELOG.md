@@ -81,7 +81,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
-- `qz` now stops quickly only when you close the last tab. A tab the browser put to sleep or discarded, or a suspended computer, no longer stops the server: it waits 24 hours of awake time (`QZ_AUTO_SHUTDOWN_IDLE_HOURS`), and reopening a discarded tab is no longer read-only.
+- `qz` now stops quickly only when you close the last tab. A tab the browser put to sleep or discarded, or a suspended computer, no longer stops the server: it waits 24 hours of awake time (`QZ_AUTO_SHUTDOWN_IDLE_HOURS`), and reopening a discarded tab is no longer read-only (checked in Chromium browsers, not yet in Firefox).
 - Editing and moving around a large worksheet is much faster (cell edits about 3-4x faster at 1M rows x 7).
 - Editing large worksheets uses far less memory (heap growth over repeated cell edits is about 3-4x lower).
 - The import wizard previews large numeric files about 35% faster (1M x 8 CSV: preview 11.7 s -> 7.3 s, guess 5.6 s -> 3.7 s; 100k x 8: 1.19 s -> 0.80 s).
