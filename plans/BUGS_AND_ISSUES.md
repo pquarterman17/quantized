@@ -159,7 +159,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-045 | P3 | Save As | Opening another project while a slow Save As is still writing leaves the current project pointing at the saved path | — | **Fixed** 2026-12-24: a save landing after a project switch leaves the open project alone |
 | BUG-046 | P3 | Peaks / e2e | `peak-dips.spec.ts` "Up searches the same data for peaks" failed twice in one CI run and passed on re-run with the same app build | — | **Fixed** 2026-12-24: the test raced, the app was correct; the spec now holds the first search and waits on state |
 | BUG-047 | P2 | Curve fit engine | The general fitter is sensitive to the scale of the data and parameters: fits of very small data can return the start values as converged, a collapsed fit can be reported converged, errors and bands are wrong or missing in several scaled cases, and inseparable parameters get no warning | — | Open: a fix chain was written, failed three independent reviews and was backed out of PR #2023 (2026-12-24); it is preserved at `b45748d15` for a redesign |
-| BUG-048 | P2 | Reflectivity / DREAM | For a magnetic layer whose angle is free, the sampler can stay entirely in the wrong orientation and still report converged, with nothing in the result saying the table is wrong | — | **Open** 2026-12-25: reproduced with numbers; a narrower case (one chain stuck opposite the cluster) now warns |
+| BUG-048 | P2 | Reflectivity / DREAM | For a magnetic layer whose angle is free, the sampler can stay entirely in the wrong orientation and still report converged, with nothing in the result saying the table is wrong | — | **Fixed** 2026-12-25: orientations are screened before sampling; a run that does not fit says so |
 
 ---
 
@@ -10157,3 +10157,17 @@ gets the note with advice that does not apply.
 posterior of a fitting model); start part of the population at the mirrored and the
 antiparallel angle; refuse `converged=True` when the best chi-square is that far from the
 number of points. Each is a behaviour change and needs its own old-versus-new comparison.
+
+**Fixed 2026-12-25** (`claude/bug048-dream-angle`). Mechanism confirmed: chi-square against the
+angle is even about 0 and 180 (280 points: 282 at 180, 8e4 one degree away, 9e11 at 90), and a
+least-squares fit from 0 or 30 degrees also stops near 0. With a free magnetic angle each
+orientation now gets a short polish and chains are dealt out by exp(-chi2/2)
+(`calc.refl_dream_start`); a run whose best reduced chi-square is above 4 reports `misfit`.
+Without a free angle, or when the fit's own orientation is the only one that fits, the draws are
+identical to before.
+
+**Left as it was:** the two limits of the angle-wrap note above (three to five stuck chains in
+ten; a 16 to 25 % minority mode opposite the cluster). Suggested default: leave them until a
+real run shows one. The least-squares fit itself can still stop at the wrong orientation; it
+is already marked "poor", and multistart is the remedy.
+
