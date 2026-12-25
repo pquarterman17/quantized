@@ -127,16 +127,16 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | UX-005 | P1 | Quick Plot refusal guidance | Quick Plot refusal text exposed obsolete roadmap wording instead of directing users to the shipped configuration workflow | ChatGPT-Sol | **FIXED 2026-09-20** — commit `4997396a`; both refusal paths name **Configure Quick Plot…**, map data retains Map-specific guidance, and focused/full gates passed |
 | UX-006 | P3 | Installed-version diagnostics | The installed CLI previously rejected `qz --version`, obscuring the package version during release support | ChatGPT-Sol | **FIXED 2026-09-20** — `qz` and `quantized` now use argparse's version action backed by canonical `quantized.__version__`, exiting before server/browser startup; focused CLI tests and both-alias wheel smoke coverage added. Commit/PR recorded in the audit completion entry. |
 | UX-007 | P2 | Workbook Properties command | The workbook right-click menu showed **Properties…** permanently disabled and explained it with the internal roadmap text “arrives with Details/Properties (PR D)”, even though PR D shipped; the result was a prominent dead end in the new Origin-like Library | ChatGPT-Sol | **FIXED 2026-09-20** — Properties now opens a bounded read-only inspector from the shared workbook action registry in Tree, Details, and Tiles. It projects canonical workbook children, location, recorded source/Origin provenance, availability, member/artifact counts, member tags, and import time only when present; Close/Escape restores its invoking row/tile focus. Editing remains in existing commands. Focused 42 tests, full frontend suite, forced typecheck, lint, build/bundle, and integrity gates run; full pickup brief retained in `POST_RELEASE_PROBLEM_AUDIT.md` |
-| UX-008 | P1 | Top application menus | Owner testing after v0.29.0 found the dropdowns cluttered and hard to scan: long feature-grown lists, weak state feedback, and incomplete desktop-menu keyboard semantics made existing tools difficult to discover | ChatGPT-Sol | **MERGED (PR #543, v0.30.0); owner feel-check pending.** GUI redesign follow-on: menu engine merged (PR #2037); the label and menu-tree pass is not merged (branch `claude/reviewed-gui-labels-menus`). Packaged-Windows visual feel-check remains owner acceptance |
+| UX-008 | P1 | Top application menus | Owner testing after v0.29.0 found the dropdowns cluttered and hard to scan: long feature-grown lists, weak state feedback, and incomplete desktop-menu keyboard semantics made existing tools difficult to discover | ChatGPT-Sol | **MERGED (PR #543, v0.30.0); owner feel-check pending.** GUI redesign follow-on merged: menu engine (PR #2037), labels and menu tree (PR #2067). Packaged-Windows visual feel-check remains owner acceptance |
 | BUG-030 | P1 | Local API Origin guard (security) | `origin_allowed` accepted any `localhost`/`127.0.0.1` origin on any port, so another local dev server or app page could trigger write routes (file writes, job submission) with a simple text/plain POST | Claude (agent) | **FIXED 2026-09-25** on branch `origin-guard` — Origin must match the request's own scheme + Host port (both loopback aliases); the Vite origin is admitted in `qz --dev` only. Tauri-origin residual recorded in the entry |
 | BUG-031 | P2 | Lazy promise dialogs (Confirm/Param) — keyboard hand-off | On the first ask of a session the lazy dialog body painted one macrotask BEFORE it took focus: the background was already `inert` and the pending-ask guard had dropped its Enter/Space swallow, but focus was still on the control behind the backdrop and the body's own Enter handler and Tab trap were not installed yet | Claude (agent) | **FIXED 2026-09-25** — `useRegionLoaded` commits the load flip with `flushSync`, so the body's passive effects run in the task that paints it; forced by `lazyDialogPaintFocus.test.tsx` (fails 2/2 with the fix reverted). Found as a one-off full-suite failure of `dialogFocus.a11y.test.tsx`, whose second reported failure was a cascade (fixed in its `beforeEach`) |
 | BUG-032 | P1 | Cold process — concurrent first imports of lazily imported heavy modules | The app defers matplotlib (every `calc/figure*.py` renderer), lifelines, statsmodels, bumps, openpyxl, h5py, periodictable, `scipy.io`, python-docx/pptx to function-level imports. Sync routes and jobs run on worker threads, so on a freshly started process concurrent requests can perform several DIFFERENT modules' first import at once; CPython locks imports per module name only, so threads racing into a shared package another thread is still initialising see it half-built and fail -- for matplotlib, for the rest of the process's life | Claude (agent) | **FIXED 2026-09-27** — new pure `quantized/heavy_import.py`: every lazy heavy import in `src/` goes through `with heavy_imports("<module>"):`. Fast path (no lock) when every requested module, its parents and its top-level package are loaded and finished initialising -- never gated on other in-flight imports; otherwise one process-wide re-entrant lock serializes the first import (unbounded but cooperative wait: DREAM jobs pass a `while_waiting` hook and stay cancellable). A missing optional package is detected by `find_spec` before the lock and never cached. `tests/test_heavy_import_guard.py` fails any lazy import that bypasses it and any module-scope use; `tests/test_render_lock_import_time.py` forbids taking the render lock at import. Nothing is preloaded. Forced 58-thread cold race: 0 failures in 20 runs; six-thread shared-matplotlib race 0/10. Supersedes a startup preload, a gated single-lock version and a per-package/metadata/timeout version (see the entry) |
 | UX-009 | P2 | Welcome screen | At 1024×700 the default-placed floating Data window covers the welcome card's **Restore last session** button, so a mouse click lands on the window instead | — | **Fixed** (checked 2026-12-25): nothing floats while the workspace is empty, and the undock-resize e2e spec clicks the button with the mouse at both sizes |
 | BUG-035 | P3 | E2E reliability | `e2e/specs/window-file-drop.spec.ts:36` fails intermittently on CI, on PRs that do not touch file drop (seen on #1044) | — | **Fixed** 2026-12-25: three spec races, each forced locally (lazy drop handler; lazy overlay with a single hover; row count asserted mid-change). The CI failure itself was not reproduced |
-| UX-010 | P2 | Overlay a second dataset | Overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing | — | **Open.** A Plot menu entry exists (checked 2026-12-24); the main stage still takes no Library drop. "Add to current graph" is on an unmerged branch |
+| UX-010 | P2 | Overlay a second dataset | Overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing | — | **Fixed** 2026-12-25: Plot menu entry, "Add to current graph" (PR #2044), and a Library row dropped on the main graph is added or refused with a reason (PR #2082) |
 | UX-011 | P2 | Text import | A prose or junk `.csv` with no numeric column imports as success | — | **Fixed** 2026-12-24 for `.csv`: refused when no column holds numbers. A `.txt` table of words still opens as categories |
 | UX-012 | P2 | Statistics > Distribution | The histogram has no axes, ticks or labels | — | **Fixed** 2026-12-24 |
-| UX-013 | P2 | Library context menu | The multi-select context menu is overloaded and ambiguous | — | **Open.** A rework is on the unmerged branch `claude/reviewed-gui-library` |
+| UX-013 | P2 | Library context menu | The multi-select context menu is overloaded and ambiguous | — | **Fixed** 2026-12-24 (PR #2044): the multi-selection menu holds only bulk actions |
 | UX-014 | P3 | Peak wizard | The peak wizard shows raw solver text | — | **Fixed** 2026-12-24 |
 | UX-015 | P2 | Normality tests | A normality check for n > 5000 still calls Shapiro and offers no alternative | — | **Fixed** 2026-12-24: Anderson-Darling above the Shapiro limit |
 | UX-016 | P3 | Library rows | Row icons are unlabelled or misread | — | **Fixed** 2026-12-24 |
@@ -153,7 +153,7 @@ none was changed. 1 was stale and is now ticked (BUG-033 CI/PR item). The rest:
 | BUG-041 | P2 | CSV auto-import | A time-only first column becomes categorical with a row-index x | — | **Already fixed**; regression test added 2026-12-24 |
 | BUG-042 | P3 | CI and repo hygiene | Gaps in CI coverage, linting, dependency metadata and setup docs | — | **Open:** done: shell CI job, `public/*.js` lint, `npm ls`, GHSA comment, README versions; the npm audit advisory (semver) is cleared (2026-12-25). Left: E2E off Linux |
 | BUG-043 | P3 | React hooks | About 50 `react-hooks/exhaustive-deps` disables are unaudited | — | **Fixed** 2026-12-24 (PR #2023): audited; ratchet pins 85 remaining disables, each with its reason |
-| FEATURE-002 | P3 | Unreachable capability | Some ported and ticked calculations have no route or UI | — | **In review:** PR #2036 (open, not merged) |
+| FEATURE-002 | P3 | Unreachable capability | Some ported and ticked calculations have no route or UI | — | **Partly fixed** (PR #2036, merged): `batch_fit` and `global_fit` still have no entry point |
 | FEATURE-003 | P3 | Thin Film | Kiessig thickness has no refraction correction: since 2026-12-23 it returns 2π/ΔQ with a note when an SLD is entered. A real correction needs the two fringe positions and the fringe count as new inputs on the function, route and card | — | **Done** 2026-12-24: fringe positions Q1, Q2 and fringe count give the refraction-corrected thickness |
 | BUG-044 | P3 | Corrections (magnetometry) | Dividing by mass or volume scales every numeric column, so a temperature column is labelled `K/g`; `emu/g` with no mass entered is a silent no-op; the conversion assumes Oe and emu input | — | **Fixed** 2026-12-24 (owner 2026-12-25: land it) for `quantized.api.apply_corrections` and `POST /api/corrections/apply`: only moment columns by default (`momentColumns`), a missing mass or volume is refused. The app and `qz run` recipes replay the old every-column rule unless `momentColumns` is given. Input field unit is still assumed to be Oe |
 | BUG-045 | P3 | Save As | Opening another project while a slow Save As is still writing leaves the current project pointing at the saved path | — | **Fixed** 2026-12-24: a save landing after a project switch leaves the open project alone |
@@ -8530,7 +8530,7 @@ Full scope and acceptance criteria are in `POST_RELEASE_PROBLEM_AUDIT.md`.
 ## UX-008 — top application menus became long, cluttered feature inventories
 
 **Priority:** P1
-**State:** Merged (PR #543, in v0.30.0; noted 2026-12-23). Packaged-Windows owner acceptance pending. Further work under `GUI_REDESIGN_PLAN.md`: menu engine merged (PR #2037); labels and menu tree not merged
+**State:** Merged (PR #543, in v0.30.0; noted 2026-12-23). Packaged-Windows owner acceptance pending. Further work under `GUI_REDESIGN_PLAN.md`: menu engine (PR #2037), labels and menu tree (PR #2067), both merged
 **Reported:** 2026-10-04 by owner
 **Investigated:** 2026-10-04 by ChatGPT-Sol/Codex
 **Suggested implementation owner/model:** ChatGPT/Codex frontend model with Claude review
@@ -8557,7 +8557,7 @@ were fragile in compact and scaled Windows layouts.
 - [ ] [owner] Owner: visually confirm menu grouping, hover timing, and legibility in
   the packaged Windows desktop build at 100%, 125%, and 150% display scaling.
 
-**2026-12-24:** PR #2037 merged the menu engine (diagonal flyout moves, check and radio rows, disabled reasons, row caps). The label pass and the eight-menu tree are on branch `claude/reviewed-gui-labels-menus`, PR not yet open.
+**2026-12-24:** PR #2037 merged the menu engine (diagonal flyout moves, check and radio rows, disabled reasons, row caps). **2026-12-25:** PR #2067 merged the label pass and the eight-menu tree.
 
 ## New issue template
 
@@ -9495,7 +9495,7 @@ have the browser open the file instead of importing it.
 ## UX-010 — overlaying a second dataset is hard to find, and a Library drop on the main plot does nothing
 
 **Priority:** P2 — a basic comparison task  
-**State:** Open. Checked 2026-12-24: a Plot > Create > "Overlay in one plot" entry exists (two or more datasets selected); a drop on the main stage is still not handled  
+**State:** Fixed 2026-12-25 (PRs #2044, #2082)  
 **Reported:** 2026-12-23 by Claude (agent), codebase audit
 
 **Where:** Library multi-select context menu; Plot menu; `components/windows/PlotWindowFrame.tsx`, `components/windows/WindowCanvas.tsx`.
@@ -9503,9 +9503,7 @@ have the browser open the file instead of importing it.
 **Repro:** Load two datasets and try to overlay them. The action sits near the bottom of a multi-select context menu of about 35 items and the Plot menu has no entry. Drag a Library row onto the MAIN plot: nothing happens and nothing is said (only plot windows accept the drop).
 
 - [x] Add a Plot menu entry — Plot > Create > "Overlay in one plot" (`appMenuPlacement.ts`)
-- [ ] Accept the drop on the main plot, or say why it is refused
-
-**In review (not on main):** branch `claude/reviewed-gui-library` adds "Add to current graph" on Library rows and the selection bar; no PR yet.
+- [x] Accept the drop on the main plot, or say why it is refused (PR #2082; "Add to current graph" on Library rows and the selection bar came with PR #2044)
 
 ## UX-011 — a prose or junk `.csv` with no numeric column imports as success
 
@@ -9543,9 +9541,7 @@ have the browser open the file instead of importing it.
 
 **Repro:** Select two datasets and right-click: "Remove", "Remove 2 selected" and "Delete permanently…" appear together; also "Plot (make active)", and "Reimport All" beside "Reimport Available Sources".
 
-- [ ] Merge or rename the overlapping entries and group the menu
-
-**In review (not on main):** branch `claude/reviewed-gui-library` leaves only bulk actions in the multi-selection menu; no PR yet.
+- [x] Merge or rename the overlapping entries and group the menu (PR #2044: only bulk actions are left in the multi-selection menu)
 
 ## UX-014 — the peak wizard shows raw solver text
 
@@ -9785,7 +9781,7 @@ have the browser open the file instead of importing it.
 ## FEATURE-002 — some ported and ticked calculations have no route or UI
 
 **Priority:** P3 — the checklist says ported, but a user cannot reach them  
-**State:** In review: PR #2036 (open, not merged)  
+**State:** Partly fixed (PR #2036, merged)  
 **Reported:** 2026-12-23 by Claude (agent), codebase audit
 
 **Where:** `src/quantized/calc/`.
@@ -9794,7 +9790,7 @@ have the browser open the file instead of importing it.
 
 - [ ] [owner] For each: add a UI, or document it as API/script-only
 
-**In review:** PR #2036 gives peak tracking, relaxation fits, ties, error propagation and the posterior sample a way in from the app. It does not name `batch_fit` or `global_fit`.
+**Merged:** PR #2036 gives peak tracking, relaxation fits, ties, error propagation and the posterior sample a way in from the app. It does not name `batch_fit` or `global_fit`.
 
 ## Change log
 
