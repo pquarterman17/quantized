@@ -3,11 +3,11 @@
 // what the records of a page write, so what is left is the user's. Lazy with the apply bodies.
 
 import { withBarSeriesLooks } from "../lib/originBarLook";
-import { figureChannelSelection, figureStatState } from "../lib/originFigureSelection";
 import { hiddenTitleStyles } from "../lib/originHiddenTitles";
 import { paretoTextPatch } from "../lib/originStatText";
 import type { StatMarksByMode } from "../lib/plotviewSanitize";
 import type { AxisLabelStyles, Dataset, OriginFigure } from "../lib/types";
+import { originApplyLibs } from "./originApplyLibs";
 
 /** One layer of the page: what it records, and the sheet it draws. */
 export interface PageLayer { figure: OriginFigure; datasetId: string | null }
@@ -24,9 +24,11 @@ export function ownTitleStyles(styles: AxisLabelStyles, page: readonly PageLayer
 /** The marks of the statistics plot without the entries the records of the page's layers write: by plot type, then key, the looks by series name. */
 export function ownStatMarks(marks: StatMarksByMode, page: readonly PageLayer[], datasets: readonly Dataset[]): StatMarksByMode {
   const out = structuredClone(marks);
+  const libs = originApplyLibs(); // loaded: only an apply asks
+  if (!libs) return out;
   for (const m of page) {
     const ds = datasets.find((d) => d.id === m.datasetId);
-    const written = withBarSeriesLooks(figureStatState(m.figure, ds), ds ? figureChannelSelection(m.figure, ds) : null, ds).statMarks;
+    const written = withBarSeriesLooks(libs.figureStatState(m.figure, ds), ds ? libs.figureChannelSelection(m.figure, ds) : null, ds).statMarks;
     for (const [mode, by] of Object.entries(written ?? {}) as [keyof StatMarksByMode, object][]) {
       const mine = out[mode] as Record<string, unknown> | undefined;
       for (const [key, value] of Object.entries(by)) {
