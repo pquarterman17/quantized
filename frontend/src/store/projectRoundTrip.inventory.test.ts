@@ -19,6 +19,7 @@ import { loadAutosaveGeneration, resetAutosaveStashState, saveAutosave, setAutos
 import { memoryBackend } from "../lib/autosaveBackend";
 import { createPageDocument } from "../lib/pageDocumentActions";
 import { DATASET, V034_TOP_KEYS, WORKSPACE_TOP } from "../lib/workspaceForwardCompat";
+import { flushLinkedCurves, watchLinkedCurves } from "./linkedCurvesSync";
 import { serializeCurrentWorkspaceForPack } from "./packProjectContent";
 import { sanitizePeakTable } from "../lib/peakTable";
 import { sanitizeCorrectionRecipe } from "../lib/signalRecipe";
@@ -113,6 +114,8 @@ function author(): void {
   app().addDataset(mk("d1", 'sample "A" / \u{1F9EA}'));
   app().addDataset(mk("d2", "x".repeat(600)));
   app().addDataset({ id: "d3", name: "empty", data: { time: [], values: [], labels: [], units: [], metadata: {} } });
+  // A live linked graph: the app builds its columns from the source, and rebuilds them after an open.
+  app().addDataset({ ...mk("d4", "graph of d1"), linkedCurves: [{ datasetId: "d1", xKey: null, yKey: 0, label: "M of d1" }] });
   const folder = app().createFolder(null, 'f "1"/x');
   const sub = app().createFolder(folder, "sub");
   app().moveDatasetToFolder("d2", sub);
@@ -241,7 +244,7 @@ function author(): void {
     resultsLog: [{ id: "l1", at: 5, what: "fit", data: "d", summary: "a=1" }],
     namedRanges: [{ id: "nr1:a", name: "r1", scope: { kind: "sheet", datasetId: "d1" }, target: { datasetId: "d1", cols: [0], rows: { from: 1, to: 2 } } }],
     originFigures: [
-      { id: "of1", stem: "s", figure: { name: "Graph1", curves: [] } as never, datasetId: "d1", siblingIds: ["d1"] } as OriginFigureEntry,
+      { id: "of1", stem: "s", figure: { name: "Graph1", curves: [], annotations: [] } as never, datasetId: "d1", siblingIds: ["d1"] } as OriginFigureEntry,
     ],
   });
   useApp.setState({
@@ -267,7 +270,6 @@ function author(): void {
         formulaErrors: { 0: "bad column" } as never,
         filter: [{ col: 0, kind: "range" as const, min: 0, max: 2 }],
         filterHide: true,
-        linkedCurves: [{ datasetId: "d1", xKey: null, yKey: 0, label: "M of d1" }],
         derivedFrom: { datasetId: "d1", pipeline: "smooth" },
         analysisRecipe: sanitizeCorrectionRecipe({
           kind: "signal-correction", version: 1, operation: "Smooth", channels: [{ index: 0, label: "M", unit: "emu" }], xUnit: "Oe",
@@ -302,6 +304,8 @@ function author(): void {
   });
   app().createPanelWindow(["d1", "d2"], "grid");
   layOut();
+  watchLinkedCurves();
+  flushLinkedCurves();
 }
 
 /** Docked plots, two tools sharing a dock as tabs (the second in front), a closed window and a pin. */
@@ -466,6 +470,8 @@ describe.each(Object.keys(ROUTES))("%s, in a fresh store", (route) => {
     useApp.setState(initialState, true);
     app().loadWorkspace(ws);
     await vi.waitFor(() => expect(app().datasets.length).toBe(authored.datasets.length));
+    watchLinkedCurves(); // the open loads this lazily: run it now, so the comparison is always after the rebuild
+    flushLinkedCurves();
     after = snapshot(app());
   });
 
@@ -484,6 +490,8 @@ describe("save, reopen in a fresh store", () => {
   beforeAll(() => {
     useApp.setState(initialState, true);
     app().loadWorkspace(parseWorkspace(saved, viewport));
+    watchLinkedCurves();
+    flushLinkedCurves();
   });
 
   it("has something to lose under every item", () => {
