@@ -19,6 +19,11 @@ describe("guessLayerValues", () => {
     expect(g.values).toEqual(["300", "350", "400"]);
   });
 
+  it("reads a hyphen as a minus sign only at the start or after a space, _, = or (", () => {
+    expect(guessLayerValues([ds("film-10K.dat"), ds("film-20K.dat"), ds("film-30K.dat")]).values).toEqual(["10", "20", "30"]);
+    expect(guessLayerValues([ds("-10K"), ds("B -5"), ds("B_-3"), ds("B=-2"), ds("B(-1)")]).values).toEqual(["-10", "-5", "-3", "-2", "-1"]);
+  });
+
   it("falls back to the last number when the names have different shapes, and to nothing when no number differs", () => {
     expect(guessLayerValues([ds("run 1 at 5.5"), ds("x at 7"), ds("y 9")]).values).toEqual(["5.5", "7", "9"]);
     const none = guessLayerValues([ds("alpha"), ds("beta"), ds("gamma")]);

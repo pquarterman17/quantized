@@ -26,6 +26,7 @@ import { toast } from "../../../store/toasts";
 import { onWorkspaceReplace } from "../../../store/workspaceReplace";
 import { selectedFitData, throwFitSelectionRefusal } from "../../../lib/fitselection";
 import type { Dataset, FitOverlay } from "../../../lib/types";
+import { sansQRefusal } from "../../../lib/fitResolution";
 import { afterCommit } from "../workbench/afterCommit";
 import { datasetInputsToken } from "../workbench/inputsKey";
 import { takeBackOverlay } from "./fitOverlayOwnership";
@@ -167,6 +168,8 @@ async function run(modelName: string): Promise<void> {
     const launchKey = bumpsKey(modelName, state.datasets.find((x) => x.id === activeId), state.xKey, state.yKeys, state.seriesOrder, engine, dream);
     const d = selectedFitData(ds, state.xKey, state.yKeys, state.seriesOrder);
     if (!d) return throwFitSelectionRefusal(ds, state.xKey, state.yKeys, state.seriesOrder);
+    const badQ = sansQRefusal(ds, modelName, d.xKey);
+    if (badQ) throw new Error(badQ);
     const pairs = dropGapRows(d.x, d.y);
     if (pairs.x.length === 0) throw new Error("no finite X/Y pairs are available to fit");
     if (!pairs.complete) {

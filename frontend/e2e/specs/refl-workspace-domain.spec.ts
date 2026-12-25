@@ -168,3 +168,60 @@ for (const layout of ["windows", "classic"] as const) {
     });
   });
 }
+
+// The domain's second form: each magnetic layer has its own magnetic SLD and angle in the second domain.
+test("own magnetic profile: starts from the copy, fits, keeps typed values through a switch, save and reopen", async ({ page, browser }) => {
+  test.setTimeout(300_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await sampleTabFirst(page);
+  await gotoApp(page);
+  await openWorkspace(page);
+  await chooseRadiation(page, "Neutron");
+  await setNumber(page, "Nickel mSLD", "1");
+  await page.getByLabel("Second stack starts as").selectOption("domain");
+  await page.getByRole("checkbox", { name: /Second domain/ }).check();
+  await page.getByRole("radio", { name: "Own magnetic profile" }).click();
+
+  const own = page.getByRole("group", { name: "Second domain magnetic profile" });
+  await expect(own).toBeVisible();
+  await expect(page.getByLabel("Second domain Nickel mSLD", { exact: true })).toHaveValue("0.9");
+  await expect(page.getByLabel("Second domain Nickel angle", { exact: true })).toHaveValue("90");
+  await expect(page.getByRole("checkbox", { name: "Fit Second domain Nickel mSLD" })).not.toBeChecked();
+  await expect(page.getByLabel("Moment, relative to the first domain", { exact: true })).toHaveCount(0);
+  await insidePane(page, ".qzk-wsw-left");
+
+  await setNumber(page, "Nickel thickness", "240");
+  await fitValue(page, "Nickel thickness");
+  await fitValue(page, "Nickel mSLD");
+  await setNumber(page, "Second domain Nickel angle", "40");
+  await fitValue(page, "Second domain Nickel mSLD");
+  await fitValue(page, "Second domain Nickel angle");
+  await page.getByRole("button", { name: "Run fit", exact: true }).click();
+  await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "good", { timeout: 150_000 });
+  const first = await fitted(page);
+  const msld = first["L1.msld"];
+  const second = first["B.L1.msld"];
+  const angle = first["B.L1.mangle"];
+  const share = first["mix.fraction"];
+  for (const row of [msld, second, angle, share]) expect(row.error).not.toBeNull();
+  expect(Math.abs(second.value - TRUTH.scale * msld.value)).toBeLessThanOrEqual(3 * (second.error as number) + 0.02 * msld.value);
+  expect(Math.abs(angle.value - TRUTH.angle2)).toBeLessThanOrEqual(2 * (angle.error as number) + 0.5);
+  expect(Math.abs(share.value - TRUTH.share)).toBeLessThanOrEqual(2 * (share.error as number) + 0.005);
+
+  // Go to the copy and back: the fitted own values are still there.
+  const typed = await page.getByLabel("Second domain Nickel angle", { exact: true }).inputValue();
+  await page.getByRole("radio", { name: "Scaled copy" }).click();
+  await expect(page.getByLabel("Moment, relative to the first domain", { exact: true })).toHaveValue("0.9");
+  await page.getByRole("radio", { name: "Own magnetic profile" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Your earlier own values are back." })).toBeVisible();
+  await expect(page.getByLabel("Second domain Nickel angle", { exact: true })).toHaveValue(typed);
+  await expect(page.getByRole("checkbox", { name: "Fit Second domain Nickel angle" })).toBeChecked();
+
+  const fresh = await save(page, browser, false);
+  await fresh.locator("#ws-history-pick").selectOption({ index: 1 });
+  expect(await fitted(fresh)).toEqual(first);
+  await fresh.getByRole("button", { name: "Restore setup" }).click();
+  await expect(fresh.getByRole("radio", { name: "Own magnetic profile" })).toBeChecked();
+  await expect(fresh.getByRole("checkbox", { name: "Fit Second domain Nickel mSLD" })).toBeChecked();
+  await fresh.context().close();
+});

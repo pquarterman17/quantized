@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import numpy as np
 import pytest
+from scipy.optimize import curve_fit
 
 from quantized.calc.surface_fit import surface_auto_guess, surface_fit
 from quantized.calc.surface_models import get_surface_model
@@ -122,3 +123,87 @@ def test_surface_fit_without_p0_uses_auto_guess() -> None:
     )  # no p0 -> auto-guessed
     np.testing.assert_allclose(res["params"], true, rtol=3e-2, atol=3e-2)
     assert res["r2"] > 0.999
+
+
+@pytest.mark.parametrize("scale", [1.0, 1e-9, 1e-12])
+def test_r2_does_not_depend_on_the_units_of_z(scale: float) -> None:
+    """z in small units (emu, A m^2) read R^2 ~ 1 for a plane fitted to pure noise."""
+    x, y = (a.ravel() for a in np.meshgrid(np.linspace(0, 1, 8), np.linspace(0, 1, 8)))
+    z = scale * np.random.default_rng(1).normal(size=64)
+    amat = np.column_stack([x, y, np.ones(64)])
+    res = z - amat @ np.linalg.lstsq(amat, z, rcond=None)[0]
+    want = 1 - np.sum(res**2) / np.sum((z - z.mean()) ** 2)
+    assert surface_fit(x, y, z, "Plane", linear=True)["r2"] == pytest.approx(want, rel=1e-9)
+
+
+def test_r2_of_constant_z_is_not_a_number() -> None:
+    x, y = (a.ravel() for a in np.meshgrid(np.arange(4.0), np.arange(4.0)))
+    assert np.isnan(surface_fit(x, y, np.full(16, 3.0), "Plane", linear=True)["r2"])
+
+
+_TERMS = {
+    "Plane": lambda u, v: [u, v, u**0],
+    "Paraboloid": lambda u, v: [u**2, v**2, u * v, u, v, u**0],
+    "Polynomial 2D": lambda u, v: [u**0, u, v, u**2, u * v, v**2],
+}
+
+
+@pytest.mark.parametrize("model", list(_TERMS))
+@pytest.mark.parametrize(("x0", "sx"), [(0.0, 1e-9), (1e5, 1.0)])
+def test_linear_surface_fit_of_offset_or_small_x(model: str, x0: float, sx: float) -> None:
+    """The reference fits in u, v (well conditioned); the same data in x = x0 + sx*u
+    has the same fitted surface and RMSE. Raw powers of x lost both."""
+    u, v = (a.ravel() for a in np.meshgrid(np.linspace(0, 1, 8), np.linspace(0, 1, 8)))
+    z = 1 + 2 * u - 3 * v + 4 * u**2 + 0.01 * np.random.default_rng(1).normal(size=64)
+    amat = np.column_stack(_TERMS[model](u, v))
+    coef = np.linalg.lstsq(amat, z, rcond=None)[0]
+    res = z - amat @ coef
+    out = surface_fit(x0 + sx * u, v, z, model, linear=True)
+    # z is rebuilt from raw coefficients (up to 4e10 here), so round-off limits the match.
+    assert out["rmse"] == pytest.approx(np.sqrt(np.mean(res**2)), rel=1e-2)
+    assert np.all(np.isfinite(out["errors"]))
+    if x0 == 0.0:  # pure unit change: coefficients and errors rescale by powers of sx
+        power = {"Plane": [1, 0, 0], "Paraboloid": [2, 0, 1, 1, 0, 0],
+                 "Polynomial 2D": [0, 1, 0, 2, 1, 0]}[model]
+        unit = sx ** -np.asarray(power, dtype=float)
+        se = np.sqrt(np.diag(np.linalg.inv(amat.T @ amat)) * (res @ res) / (64 - amat.shape[1]))
+        assert out["params"] == pytest.approx(coef * unit, rel=1e-8)
+        assert out["errors"] == pytest.approx(se * unit, rel=1e-8)
+
+
+@pytest.mark.parametrize("unit", [1.0, 1e-5, 1e-6])
+def test_peak_errors_do_not_depend_on_the_units_of_x_and_y(unit: float) -> None:
+    """A Gaussian with x, y in metres (~1e-6) had NaN or 10 %-wrong errors."""
+    u, v = (a.ravel() for a in np.meshgrid(np.linspace(0, 1, 8), np.linspace(0, 1, 8)))
+
+    def gauss(uv: tuple[np.ndarray, np.ndarray], a, x0, sx, y0, sy, z0):  # type: ignore[no-untyped-def]
+        x, y = uv
+        return a * np.exp(-((x - x0) ** 2 / (2 * sx**2) + (y - y0) ** 2 / (2 * sy**2))) + z0
+
+    true = np.array([10, 0.45, 0.15, 0.55, 0.2, 1])
+    z = gauss((u, v), *true) + 0.1 * np.random.default_rng(1).normal(size=64)
+    popt, cov = curve_fit(gauss, (u, v), z, p0=true)
+    out = surface_fit(u * unit, v * unit, z, "2D Gaussian")
+    scale = np.array([1, unit, unit, unit, unit, 1])
+    assert out["params"] == pytest.approx(popt * scale, rel=1e-4)
+    assert out["errors"] == pytest.approx(np.sqrt(np.diag(cov)) * scale, rel=1e-2)
+
+
+@pytest.mark.parametrize("model", ["Plane", "Paraboloid", "Polynomial 2D"])
+def test_offset_x_y_errors_are_the_least_squares_ones(model: str) -> None:
+    """The simplex path took them from a finite-difference Hessian: up to 6 times off, or NaN."""
+    rng = np.random.default_rng(11)
+    u, v = rng.uniform(-3, 3, 25), rng.uniform(-2, 2, 25)
+    z = 1e6 * (1 + u + 0.5 * v + u * u - 0.3 * u * v + rng.normal(0, 0.05, 25))
+    errors = surface_fit(u + 2000, v + 1000, z, model)["errors"]
+    # the highest-order coefficients and their errors do not depend on the offset
+    centred = surface_fit(u, v, z, model, linear=True)["errors"]
+    top = {"Plane": [0, 1], "Paraboloid": [0, 1, 2], "Polynomial 2D": [3, 4, 5]}[model]
+    np.testing.assert_allclose(errors[top], centred[top], rtol=1e-6)
+    assert np.all(np.isfinite(errors))
+
+
+def test_constant_z_can_be_rebuilt() -> None:
+    x = np.arange(10.0)
+    r = surface_fit(x, x**2, np.full(10, 0.1), "Plane", linear=True)
+    assert "warnings" not in r and np.isnan(r["r2"])

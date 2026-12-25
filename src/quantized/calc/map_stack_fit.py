@@ -196,6 +196,11 @@ def fit_map_stack(
     check_weight_grids(grids, error_grids, weight_mode)
     wts = weight_stack(error_grids, weight_mode) if error_grids and weight_mode != "none" else None
     stack = np.stack([np.asarray(g.z, dtype=float) for g in grids])  # (L, ny, nx)
+    # The automatic start values read the curve from left to right. Layers given in another
+    # order (a cooling series) fitted to nonsense that still read as converged.
+    order = np.argsort(xv, kind="stable")
+    xv, stack = xv[order], stack[order]
+    wts = None if wts is None else wts[order]
     sm = resolve_stack_model(model, equation, p0, lower, upper, fixed, stack, xv)
     model = sm.name
     names = sm.param_names

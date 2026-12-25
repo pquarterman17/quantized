@@ -255,6 +255,7 @@ class RootResponse(BaseModel):
     residuals: list[float]
     scanned: int
     poles_discarded: int
+    truncated: bool = False
 
 
 @router.post("/solve-root", response_model=RootResponse)

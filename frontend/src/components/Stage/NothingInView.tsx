@@ -3,6 +3,7 @@
 // the one on screen: a typed range or a dataset switch records none, so Back would skip past it.
 
 import { useApp } from "../../store/useApp";
+import { ownStep } from "../../store/viewHistory";
 import { Button } from "../primitives/ButtonSelect";
 
 interface Props {
@@ -17,7 +18,7 @@ interface Props {
 export default function NothingInView({ detail, onShowAll, live = true }: Props) {
   const backView = useApp((s) => s.backView);
   const canGoBack = useApp((s) => {
-    const after = live ? s.viewHistory.at(-1)?.after : undefined;
+    const after = live ? ownStep(s)?.after : undefined;
     return after !== undefined && String(after.xLim) === String(s.xLim) && String(after.yLim) === String(s.yLim)
       && (after.y2Lim === undefined || String(after.y2Lim) === String(s.y2Lim));
   });

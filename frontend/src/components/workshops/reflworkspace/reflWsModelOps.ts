@@ -12,6 +12,7 @@ import type { LayerField, Radiation, SetField, WsLayer, WsModel, WsParam, WsRepe
 import { infoOf } from "./reflWsSetValues";
 import { orderedGroups } from "../../../lib/reflWsRepeat";
 import { fromLegacy } from "./reflWsFromLegacy";
+import { rebaseOwn } from "../../../lib/reflWsDomain";
 import { resolveLayer } from "../reflectivity/reflFitModel";
 import { defaultLayerName, type ModelLayer } from "../reflectivity/reflModelTypes";
 
@@ -181,5 +182,5 @@ export function applyFitted(m: WsModel, values: Readonly<Record<string, number>>
     }
   }
   if (layers === m.layers && mixture === m.mixture && globals === m.globals && repeats === m.repeats && samples.every((x, i) => x === m.samples[i])) return m;
-  return { ...m, layers, globals, samples, ...(mixture ? { mixture } : {}), ...(repeats ? { repeats } : {}) };
+  return rebaseOwn({ ...m, layers, globals, samples, ...(mixture ? { mixture } : {}), ...(repeats ? { repeats } : {}) });
 }

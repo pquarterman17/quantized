@@ -19,6 +19,7 @@ from quantized.calc.sans_guinier import guinier_fit
 from quantized.calc.sans_model_fit import fit_sans_model
 from quantized.calc.sans_powerlaw import power_law_fit
 from quantized.calc.sans_transforms import KINDS, transform
+from quantized.calc.unit_convert import unit_convert
 from quantized.routes._errors import CALC_ERRORS
 
 router = APIRouter(prefix="/api/sans", tags=["sans"])
@@ -277,14 +278,30 @@ def model_fit(req: ModelFitRequest) -> ModelFitResult:
     if req.model not in FIT_MODELS:
         raise HTTPException(status_code=422, detail=f"unknown model: {req.model}")
     q, i, di = _arrays(req)
+    # The models are written for Q in 1/A (lengths in A, intensity in 1/cm). Q in 1/nm used to
+    # go in as it was: the radius came back ten times too small under its "A" label and the
+    # scale a thousand times too large. Everything that is a Q is converted first.
+    # "Ang" is the unit parser's angstrom ("A" alone is the ampere).
+    unit = "1/nm" if req.q_unit == "1/nm" else "1/Ang"
+    to_a = float(unit_convert(1.0, unit, "1/Ang")[1]["factor"])
+    dq = _dq(req, q.size)
     try:
         r = fit_sans_model(
-            req.model, q, i, di, _dq(req, q.size), req.slit_length, req.q_min, req.q_max,
+            req.model, q * to_a, i, di,
+            None if dq is None else dq * to_a,
+            None if req.slit_length is None else req.slit_length * to_a,
+            None if req.q_min is None else req.q_min * to_a,
+            None if req.q_max is None else req.q_max * to_a,
             req.p0, req.fixed, req.lower, req.upper,
         )
     except CALC_ERRORS as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     warnings = [str(w) for w in r.get("warnings", [])]
+    if to_a != 1.0:
+        warnings.append(
+            "Q was converted from 1/nm to 1/Å for the fit: the lengths are in Å and the "
+            "scattering length densities in 10⁻⁶ Å⁻², as their labels say."
+        )
     if r["smearing"] == "none":
         warnings.append(
             "Not smeared: no resolution column was given, so the model is compared with the "

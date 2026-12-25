@@ -83,7 +83,9 @@ export function buildTernaryRequest(data: DataStruct, picks: TernaryPicks, opts:
             ...(field.zLimits ? { z_limits: field.zLimits } : {}),
             z_label: columnAxisLabel(data, picks.colorBy),
           }
-        : {}),
+        : picks.colorBy !== null
+          ? { z_label: columnAxisLabel(data, picks.colorBy) } // names the scatter's colour bar
+          : {}),
     },
     dropped: total - rows.length,
     total,

@@ -3,6 +3,8 @@ import { EXTENSION } from "./nameTail";
 // No File/DOM/store imports: the importer can preview and test an untrusted
 // text file before anything is added to a project.
 
+import { inverseLength } from "./inverseLength";
+
 export const MAX_REFERENCE_FILE_BYTES = 2 * 1024 * 1024;
 export const MAX_REFERENCE_REFLECTIONS = 2_000;
 
@@ -27,6 +29,12 @@ const INTENSITY = /^(?:int(?:ensity)?|relative\s*intensity|rel(?:ative)?\.?\s*in
 const LABEL = /^(?:hkl|label|reflection|phase)$/i;
 const WRONG_AXIS = /^(?:q(?:\s*[([]\s*(?:1\/)?(?:a|å|angstrom)(?:\^-?1|-1)?\s*[)\]])?|d(?:\s*-?spacing)?(?:\s*[([]\s*(?:a|å|angstrom)\s*[)\]])?|tof|time|wavelength|energy|omega|chi|phi)$/i;
 const WAVELENGTH_METADATA = /(?:wavelength|lambda|λ)\s*(?:\(([^)]*)\))?\s*[:=,]\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)/i;
+
+/** A header naming an x axis that is not 2θ: by name, or "Q (unit)" in any inverse-length spelling. */
+function isWrongAxis(header: string): boolean {
+  const q = /^q\s*[([](.*)[)\]]$/i.exec(header);
+  return WRONG_AXIS.test(header) || (q !== null && inverseLength(q[1]) !== null);
+}
 
 function cleanHeader(value: string): string {
   return value.trim().replace(/^['"]|['"]$/g, "").replace(/[_]+/g, " ")
@@ -135,7 +143,7 @@ export function parseReferencePatternText(
     const possibleX = headers.findIndex((v) => TWO_THETA.test(v));
     const possibleI = headers.findIndex((v) => INTENSITY.test(v));
     if (possibleX >= 0 || possibleI >= 0) {
-      const declaredWrongAxis = headers.find((v) => WRONG_AXIS.test(v));
+      const declaredWrongAxis = headers.find(isWrongAxis);
       if (possibleX < 0 && declaredWrongAxis && axisMode === "auto") {
         throw new Error(`The file declares a non-2θ axis (${declaredWrongAxis}). Choose “Treat first column as 2θ” only if that label is wrong.`);
       }
@@ -150,8 +158,8 @@ export function parseReferencePatternText(
       dataStart = i + 1;
       break;
     }
-    if (headers.some((v) => WRONG_AXIS.test(v)) && axisMode === "auto") {
-      throw new Error(`The file declares a non-2θ axis (${headers.find((v) => WRONG_AXIS.test(v))}). Choose “Treat first column as 2θ” only if that label is wrong.`);
+    if (headers.some(isWrongAxis) && axisMode === "auto") {
+      throw new Error(`The file declares a non-2θ axis (${headers.find(isWrongAxis)}). Choose “Treat first column as 2θ” only if that label is wrong.`);
     }
     if (cells.length >= 2 && finiteNumber(cells[0]) != null && finiteNumber(cells[1]) != null) {
       headerless = true;

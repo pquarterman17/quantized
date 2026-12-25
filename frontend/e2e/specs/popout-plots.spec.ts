@@ -29,6 +29,8 @@ test("two plots, the worksheet and the reflectometry workspace out together", as
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("pnr-four-fields.refl"), "text/plain");
   await waitForDatasetCount(page, 1);
   await runPaletteCommand(page, "Reflectometry workspace…");
+  // Data floats over this window, or docks behind it when it is not up yet (its code loads on demand): wait for it.
+  await expect(page.getByTestId("ws-r-plot")).toBeVisible();
   await runPaletteCommand(page, "New graph window");
   await expect.poll(() => page.locator('[data-wl-window^="plot:"], .qzk-plotwin').count()).toBeGreaterThanOrEqual(2);
   await pickLayout(page, "Data panel");

@@ -88,6 +88,7 @@ import { useFacetTextStyles } from "./useFacetTextStyles";
 import { historyTop, toastWithUndo } from "../../lib/undoToast";
 import { useBreakRowStates } from "./useBreakRowStates";
 import { usePanelBoxSelect } from "./usePanelBoxSelect";
+import { usePanelZoomSteps } from "./usePanelZoomSteps";
 import { useBreakSeriesStyles } from "./useBreakSeriesStyles";
 import { useFocusedRampedStyles } from "./useSeriesRamp";
 import { MULTIPANEL_SYNC_KEY, useMultiPanelStage } from "./useMultiPanelStage";
@@ -249,7 +250,8 @@ export default function MultiPanelStage({ composition }: MultiPanelStageProps) {
     // bg deliberately omitted (≡ "theme"): the focused stack keeps rendering
     // exactly as before item 15 — see the item-18 note in MULTI_PLOT_PLAN.
     ensureBookData,
-  });
+  });  usePanelZoomSteps(hostRef, plots);
+
   // the panels the hook laid out (it drops one whose sheet is gone), in its order: `pageText.frames` index them
   const labelled = (spatialPanelsOf(spatialWin?.composition ?? drawn) ?? []).filter((p) => spatialSheets.some((d) => d.id === p.datasetId));
   const [typingLabel, setTypingLabel] = useState<string | null>(null); // the page label just added, open for typing across the layer rebuild

@@ -13102,6 +13102,11 @@ export interface components {
         };
         /** ExtractRequest */
         ExtractRequest: {
+            /**
+             * Allow Mismatch
+             * @default false
+             */
+            allow_mismatch?: boolean;
             /** Maps */
             maps: components["schemas"]["NamedMap"][];
             /** X */
@@ -21168,6 +21173,11 @@ export interface components {
             roots: number[];
             /** Scanned */
             scanned: number;
+            /**
+             * Truncated
+             * @default false
+             */
+            truncated?: boolean;
         };
         /** RosnerRequest */
         RosnerRequest: {

@@ -250,3 +250,26 @@ def test_whisker_never_ends_inside_the_box(data: list[float]) -> None:
         out = box_stats(data, rule=rule)
         assert (out["whislo"], out["whishi"]) == (ref["whislo"], ref["whishi"])
         assert out["fliers"] == sorted(ref["fliers"].tolist())
+
+
+def test_log_bins_of_very_tight_data_keep_their_width() -> None:
+    values = [1.0, 1.0 + 1e-13, 1.0 + 2e-13]
+    h = histogram(values, log=True, bins=4, density=True)
+    edges = np.asarray(h["edges"])
+    assert np.all(np.diff(edges) > 0)
+    assert (edges[0], edges[-1]) == (values[0], values[-1])
+    assert np.sum(np.asarray(h["counts"]) * np.diff(edges)) == pytest.approx(1.0)
+
+
+def test_log_bins_narrower_than_the_values_resolution_are_refused() -> None:
+    values = [1.0, 1.0 + 2**-52, 1.0 + 2**-51]
+    with pytest.raises(ValueError, match="(?i)too many bins"):
+        histogram(values, log=True, bins=50)
+
+
+def test_log_bin_ends_hold_every_value_at_any_magnitude() -> None:
+    rng = np.random.default_rng(3)
+    for _ in range(400):
+        values = 10.0 ** rng.uniform(-300, 300) * np.exp(rng.normal(size=20) * rng.uniform(1e-6, 3))
+        h = histogram(values.tolist(), log=True, bins=int(rng.integers(1, 30)))
+        assert sum(h["counts"]) == 20

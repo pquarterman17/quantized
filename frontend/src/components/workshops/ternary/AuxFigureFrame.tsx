@@ -70,6 +70,11 @@ export default function AuxFigureFrame({
           {preview.error}
         </div>
       )}
+      {!problem && !preview.error && preview.notes?.map((note) => (
+        <div key={note} className="qzk-ds-meta" role="status" style={{ marginTop: 8, color: "var(--warn, var(--text-faint))" }}>
+          {note}
+        </div>
+      ))}
       {!problem && preview.busy && (
         <div className="qzk-ds-meta" style={{ ...faint, marginTop: 8 }}>
           rendering…
