@@ -10,6 +10,7 @@ import { RunButton } from "./RunBar";
 import RunOptions from "./RunOptions";
 import type { DreamEstimate } from "./useDreamEstimate";
 import type { ReflWsRun } from "./useReflWsRun";
+import { Button } from "../../primitives/ButtonSelect";
 
 export default function ReflWsHeader({
   hosted,
@@ -62,29 +63,28 @@ export default function ReflWsHeader({
         <span className="qzk-wsw-sp" />
         {hasModel && (
           <>
-            <button type="button" className="qz-btn" disabled={!last || run.busy} onClick={() => undo()} title={last ? `Go back one step: ${last.label}. Ctrl+Z` : "Nothing to undo."}>
+            <Button type="button" disabled={!last || run.busy} onClick={() => undo()} title={last ? `Go back one step: ${last.label}. Ctrl+Z` : "Nothing to undo."}>
               Undo
-            </button>
-            <button type="button" className="qz-btn" disabled={!base || run.busy} onClick={() => reset()} title={base ? "Back to the values before your first fit. Undo brings the fit back." : "Available after the first fit."}>
+            </Button>
+            <Button type="button" disabled={!base || run.busy} onClick={() => reset()} title={base ? "Back to the values before your first fit. Undo brings the fit back." : "Available after the first fit."}>
               Reset
-            </button>
+            </Button>
             <span className="qzk-wsw-runsplit">
               <RunButton run={run} canRun={canRun} whyNot={why} />
-              <button
+              <Button
                 type="button"
-                className="qz-btn"
                 aria-expanded={open}
                 aria-label="Fit options"
                 title="How the fit starts, how long it may run, and whether to estimate the uncertainty."
                 onClick={toggle}
               >
                 {open ? "▴" : "▾"}
-              </button>
+              </Button>
             </span>
           </>
         )}
         <HelpButton topic="refl-workspace" label="the reflectometry workspace" />
-        {!hosted && <button type="button" className="qz-btn" onClick={onClose}>Back to plot</button>}
+        {!hosted && <Button type="button" onClick={onClose}>Back to plot</Button>}
       </header>
       {hasModel && open && <RunOptions run={run} estimate={estimate} />}
     </>

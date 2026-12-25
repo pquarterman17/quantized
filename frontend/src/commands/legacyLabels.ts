@@ -35,6 +35,8 @@ export const LEGACY_LABELS: Readonly<Record<string, string>> = {
   "right": "Toggle inspector panel",
   "preferences": "Settings Preferences",
   "quick-convert": "Quick Convert",
+  "trash": "Trash restore deleted datasets",
+  "remove-all": "Remove all",
 };
 
 export function withLegacyLabels(actions: Action[]): Action[] {

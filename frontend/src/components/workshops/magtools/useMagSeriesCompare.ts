@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { compareKey, pickCompareIds, runMagSeriesCompare, type CompareReadout } from "../../../store/magSeriesCompareRun";
+import { datasetsInputsToken } from "../workbench/inputsKey";
 import { useActiveDataset, useApp } from "../../../store/useApp";
 import { magColumns } from "./magInputs";
 
@@ -18,13 +19,15 @@ export function useMagSeriesCompare() {
     ?? (!channel ? "The plotted response has no name, so other worksheets cannot be matched to it." : null)
     ?? (xKey !== null ? "The comparison reads each worksheet's own X axis; set the plot X to the worksheet's X axis first." : null);
   const liveKey = compareKey(picked.ids, channel);
+  const datasets = useApp((s) => s.datasets);
+  const liveInputs = datasetsInputsToken(picked.ids, datasets);
 
   async function compare(): Promise<void> {
     if (problem || !active) return;
     setBusy(true);
     setReadout(null);
     try {
-      setReadout(await runMagSeriesCompare(picked.ids, channel));
+      setReadout(await runMagSeriesCompare(picked.ids, channel, (all) => datasetsInputsToken(picked.ids, all)));
     } finally {
       setBusy(false);
     }
@@ -33,6 +36,6 @@ export function useMagSeriesCompare() {
   // Shown while the worksheets it is about (or the comparison it wrote) is active;
   // on the first source it also says so when the selection or response moved.
   const mine = !!readout && !!active && readout.owners.includes(active.id);
-  const stale = mine && active?.id === readout!.owners[0] && readout!.key !== liveKey;
+  const stale = mine && active?.id === readout!.owners[0] && (readout!.key !== liveKey || (readout!.inputs !== undefined && readout!.inputs !== liveInputs));
   return { channel, problem, busy, compare, count: picked.ids.length, shown: mine && !stale ? readout : null, stale };
 }

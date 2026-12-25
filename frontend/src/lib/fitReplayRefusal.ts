@@ -23,7 +23,7 @@ export function fitReplayRefusal(ds: Dataset, spec: FitSpec, points?: number): s
     return `The saved fit's rows no longer match the worksheet (${rows.toLocaleString()} rows now, ${spec.sourceRowCount.toLocaleString()} when fitted). Rows it fitted were deleted, or the sheet was sorted or replaced, so the curve is out of date: fit again to refresh it.`;
   }
   if (points === undefined) return null;
-  const free = (spec.p0?.length ?? spec.params?.length ?? 0) - (spec.fixed?.filter(Boolean).length ?? 0);
+  const free = (spec.p0?.length ?? spec.params?.length ?? 0) - (spec.fixed?.filter(Boolean).length ?? 0) - (spec.constraints?.filter(Boolean).length ?? 0);
   const few = tooFewPoints(points, free);
   return few ? `The saved fit's range cannot be replayed: ${few}` : null;
 }

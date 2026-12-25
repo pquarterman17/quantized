@@ -13,6 +13,7 @@ import type { DataStruct, FitModel } from "../../../lib/types";
 import { retainFitted } from "../../../store/curveFitSession";
 import { recomputeStaleFits } from "../../../store/recalcFits";
 import { useApp } from "../../../store/useApp";
+import { modelsListed } from "../../../test/pickModel";
 import CurveFitPanel from "./CurveFitPanel";
 import { holdWire } from "./globalHold";
 
@@ -52,7 +53,7 @@ beforeEach(() => {
 
 async function unholdAndFit() {
   render(<CurveFitPanel />);
-  await screen.findByRole("option", { name: "Linear" });
+  await modelsListed("Linear");
   fireEvent.click(screen.getByRole("tab", { name: /Setup/ }));
   if (!screen.queryByLabelText("Hold b fixed")) fireEvent.click(screen.getByRole("button", { name: /Start values & bounds/ }));
   fireEvent.click(screen.getByLabelText("Hold b fixed"));

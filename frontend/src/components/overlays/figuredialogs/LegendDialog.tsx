@@ -28,6 +28,7 @@ import LegendTextTab from "./legend/LegendTextTab";
 import MoreLegendDialog from "./legend/MoreLegendDialog";
 import PopupTabs from "./PopupTabs";
 import { LEGEND_TABS } from "./legend/legendTabs";
+import { Button } from "../../primitives/ButtonSelect";
 
 /** The popup of the box that was double-clicked: a legend after the first has its own (`id`). */
 export default function LegendDialog({ id, onClose }: { id?: string; onClose: () => void }) {
@@ -117,8 +118,8 @@ function FirstLegendDialog({ onClose }: { onClose: () => void }) {
       </div>
       <div style={{ display: "flex", gap: 6, justifyContent: "space-between", marginTop: 4 }}>
         <span style={{ display: "flex", gap: 6 }}>
-          <button type="button" className="qz-btn qz-ghost" disabled={!free} onClick={resetPosition}>Reset position</button>
-          <button type="button" className="qz-btn qz-ghost" disabled={!!refusal || unticked.length === 0} title={refusal ?? "The rows unticked above go into a new legend of their own"} onClick={newLegend}>New legend</button>
+          <Button type="button" variant="ghost" disabled={!free} disabledReason={!free && "The legend has not been moved."} onClick={resetPosition}>Reset position</Button>
+          <Button type="button" variant="ghost" disabled={!!refusal || unticked.length === 0} title={refusal ?? "The rows unticked above go into a new legend of their own"} onClick={newLegend}>New legend</Button>
         </span>
         <span style={{ display: "flex", gap: 6 }}>
           <ApplyButtons onOk={() => { apply(); onClose(); }} onApply={apply} onCancel={onClose} />

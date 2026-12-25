@@ -85,6 +85,17 @@ describe("Background estimate batch", () => {
     expect(String(rows[0]!.at(-1))).toMatch(/No high-field background found/);
   });
 
+  it("an offset-only loop result is warned as such", async () => {
+    vi.mocked(subtractHysteresisBackground).mockResolvedValue({ corrected: [], slope: 0, offset: 4e-4 });
+    setup([sheet("a", MH), sheet("b", MH)]);
+    useApp.setState({ activeId: "a" });
+    render(<MagToolsPanel />);
+    openBatch();
+    run();
+    await finished();
+    expect(String(savedRows()[0]!.at(-1))).toMatch(/only the vertical offset would be removed/);
+  });
+
   it("is blocked while the plot X is a data column (the single run follows it; the batch reads each worksheet's own axis)", () => {
     setup([sheet("a", mk("Time", "s", [1, 2, 3, 4], ["Temperature", "Moment"])), sheet("b", MT)]);
     useApp.setState({ xKey: 0, yKeys: [1] });

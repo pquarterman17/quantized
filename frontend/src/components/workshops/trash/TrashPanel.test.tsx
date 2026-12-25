@@ -5,11 +5,13 @@
 // frictionless and the irreversible ones should not.
 
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Profiler } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import TrashPanel from "./TrashPanel";
 import { askConfirm } from "../../overlays/ConfirmDialog";
 import { byteSize, createTrashSlice, type DatasetTrashEntry } from "../../../store/trash";
+import { visibleTrash } from "../../../lib/trashVisible";
 import { useApp } from "../../../store/useApp";
 import type { Dataset } from "../../../lib/types";
 
@@ -36,7 +38,7 @@ beforeEach(() => {
 describe("TrashPanel", () => {
   it("explains itself when empty, rather than showing a bare box", () => {
     render(<TrashPanel />);
-    expect(screen.getByText(/Nothing deleted yet/)).toBeInTheDocument();
+    expect(screen.getByText(/The Trash is empty/)).toBeInTheDocument();
   });
 
   it("lists trashed datasets with a kind badge and size", () => {
@@ -56,29 +58,34 @@ describe("TrashPanel", () => {
     expect(useApp.getState().trash).toHaveLength(0);
   });
 
-  it("does NOT delete one row permanently on the first click", () => {
+  it("asks before deleting one row permanently, and keeps it on Cancel", async () => {
+    vi.mocked(askConfirm).mockResolvedValue(false);
     useApp.setState({ trash: [dsEntry("a")] });
     render(<TrashPanel />);
     fireEvent.click(screen.getByRole("button", { name: /^Delete permanently: / }));
+    const [title, message, , danger] = vi.mocked(askConfirm).mock.calls[0];
+    expect(title).toBe('Delete "a.dat" permanently?');
+    expect(message).toMatch(/cannot be undone/);
+    expect(danger).toBe(true); // destructive style, and the body does not focus the action
+    await Promise.resolve();
     expect(useApp.getState().trash).toHaveLength(1);
-    expect(screen.getByRole("button", { name: /^Confirm permanent delete: / })).toBeInTheDocument();
   });
 
-  it("deletes one row permanently on the confirm click", () => {
+  it("deletes one row permanently on confirm", async () => {
+    vi.mocked(askConfirm).mockResolvedValue(true);
     useApp.setState({ trash: [dsEntry("a")] });
     render(<TrashPanel />);
     fireEvent.click(screen.getByRole("button", { name: /^Delete permanently: / }));
-    fireEvent.click(screen.getByRole("button", { name: /^Confirm permanent delete: / }));
-    expect(useApp.getState().trash).toHaveLength(0);
+    await waitFor(() => expect(useApp.getState().trash).toHaveLength(0));
     expect(useApp.getState().datasets).toHaveLength(0); // purge ≠ restore
   });
 
-  it("STATES the eviction rules (count/age/size) rather than letting entries vanish silently", () => {
+  it("STATES how long the Trash lasts and what it keeps", () => {
     useApp.setState({ trash: [dsEntry("a")] });
     render(<TrashPanel />);
-    expect(screen.getByText(/most recent, up to/)).toBeInTheDocument();
-    expect(screen.getByText(/MiB total/)).toBeInTheDocument();
-    expect(screen.getByText(/raw source files are never touched/)).toBeInTheDocument();
+    expect(screen.getByText(/Emptied when you close the project/)).toBeInTheDocument();
+    expect(screen.getByText(/MiB at most/)).toBeInTheDocument();
+    expect(screen.getByText(/Source files are never touched/)).toBeInTheDocument();
   });
 
   it("shows a summary line naming counts/kinds and total size", () => {
@@ -95,29 +102,29 @@ describe("TrashPanel", () => {
     expect(useApp.getState().trash).toHaveLength(1); // nothing was consumed
   });
 
-  it("Empty trash reports what it ACTUALLY removed when a delete lands while the confirm is open (self-review on #292)", async () => {
+  it("Empty Trash keeps a delete that lands while the confirm is open", async () => {
     useApp.setState({ trash: [dsEntry("a")] });
     vi.mocked(askConfirm).mockImplementation(async () => {
       useApp.getState().sendEntriesToTrash([dsEntry("late")]); // a Delete keypress during the dialog
       return true;
     });
     render(<TrashPanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Empty trash" }));
-    await waitFor(() => expect(useApp.getState().trash).toHaveLength(0));
-    expect(useApp.getState().status).toBe("emptied trash (2 items)");
+    fireEvent.click(screen.getByRole("button", { name: "Empty Trash…" }));
+    await waitFor(() => expect(useApp.getState().status).toBe("emptied Trash (1 item)"));
+    expect(useApp.getState().trash.map((e) => (e.kind === "dataset" ? e.dataset.id : ""))).toEqual(["late"]);
   });
 
   it("Empty trash asks first, with a purge-preview body naming what's lost", async () => {
     vi.mocked(askConfirm).mockResolvedValue(false);
     useApp.setState({ trash: [dsEntry("a"), dsEntry("b")] });
     render(<TrashPanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Empty trash" }));
+    fireEvent.click(screen.getByRole("button", { name: "Empty Trash…" }));
     // askConfirm is called synchronously, before emptyTrash's first await —
     // a bare (unwrapped) assertion is fine (see architecture.test.ts's own
     // weak-wait-ratchet doc); no need to synchronize on it.
     expect(askConfirm).toHaveBeenCalled();
     const [title, message] = vi.mocked(askConfirm).mock.calls[0];
-    expect(title).toMatch(/Empty trash/);
+    expect(title).toMatch(/Empty Trash/);
     expect(message).toMatch(/2 datasets/);
     expect(message).toMatch(/cannot be undone/);
     await Promise.resolve(); // flush the resolved (cancelled) confirm
@@ -128,7 +135,7 @@ describe("TrashPanel", () => {
     vi.mocked(askConfirm).mockResolvedValue(true);
     useApp.setState({ trash: [dsEntry("a"), dsEntry("b")] });
     render(<TrashPanel />);
-    fireEvent.click(screen.getByRole("button", { name: "Empty trash" }));
+    fireEvent.click(screen.getByRole("button", { name: "Empty Trash…" }));
     await waitFor(() => expect(useApp.getState().trash).toHaveLength(0));
   });
 });
@@ -148,5 +155,22 @@ describe("TrashPanel restore is an undo step", () => {
     expect(screen.getByText("a.dat")).toBeInTheDocument(); // the panel lists it again
     act(() => useApp.getState().redo());
     expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["a"]);
+  });
+});
+
+describe("TrashPanel cost", () => {
+  it("does not re-render for a store change the list does not depend on", () => {
+    useApp.setState({ trash: [dsEntry("a")] });
+    const commits = vi.fn();
+    render(<Profiler id="trash" onRender={commits}><TrashPanel /></Profiler>);
+    const mounted = commits.mock.calls.length;
+    act(() => useApp.setState({ status: "something else" }));
+    expect(commits.mock.calls.length).toBe(mounted);
+  });
+
+  it("an empty Trash costs no walk of the library", () => {
+    const state = { ...useApp.getState(), trash: [] };
+    Object.defineProperty(state, "datasets", { get: () => { throw new Error("walked"); } });
+    expect(visibleTrash(state)).toEqual([]);
   });
 });

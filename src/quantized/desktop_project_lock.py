@@ -51,7 +51,7 @@ else might hold it": read-only, never "assume free".
 **Pure library, no fastapi/pydantic.** Mirrors ``desktop_project_file.py``:
 importable (and testable) without the web stack, called in-process by
 ``desktop_bridge.py``'s ``project_lock_*`` methods, which require write
-consent for the path. No HTTP route grants that consent
+consent for the path (a read needs only read consent). No HTTP route grants it
 (``desktop_consent.py``'s module doc).
 
 **R1 fix (see ``plans/archive/POST_SPRINT_INDEPENDENT_REVIEW.md``'s R1 section).**

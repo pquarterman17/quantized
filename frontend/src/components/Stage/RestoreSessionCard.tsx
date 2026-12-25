@@ -6,6 +6,7 @@
 
 import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { useHeldRestore } from "../../store/heldRestore";
+import { Button } from "../primitives/ButtonSelect";
 
 /** "3 datasets: a.dat, b.dat, c.dat, …" */
 function summary(n: number, names: readonly string[]): string {
@@ -28,12 +29,12 @@ export default function RestoreSessionCard() {
         {summary(held.datasetCount, held.names)} · {when}
       </p>
       <div className="qzk-empty-actions">
-        <button className="qz-btn qz-primary" type="button" onClick={act("replaceRecovered")}>
+        <Button variant="primary" type="button" onClick={act("replaceRecovered")}>
           Restore last session ({held.names[0] ?? "untitled"}, {when})
-        </button>
-        <button className="qz-btn" type="button" onClick={act("discardRecovered")} title="Stop keeping the saved session (asks first)">
+        </Button>
+        <Button type="button" onClick={act("discardRecovered")} title="Stop keeping the saved session (asks first)">
           Discard…
-        </button>
+        </Button>
       </div>
       <p className="qzk-empty-hint">
         <span>Nothing was deleted: it stays saved until you restore or discard it.</span>

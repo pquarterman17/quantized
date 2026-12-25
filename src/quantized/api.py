@@ -74,6 +74,7 @@ from quantized.api_data import (
     resample,
     smooth,
 )
+from quantized.api_fit import fit_model
 from quantized.calc.aggregate import dataset_algebra
 
 # ── Data contract + file loading ──────────────────────────────────────────
@@ -105,7 +106,6 @@ from quantized.calc.figure_map import render_map_figure
 from quantized.calc.figure_statplots import render_statplot_figure
 
 # ── Curve & peak fitting ───────────────────────────────────────────────────
-from quantized.calc.fit_app_starts import fit_model
 from quantized.calc.fit_implicit import fit_ellipse
 from quantized.calc.fitting import curve_fit
 from quantized.calc.optical_gap import tauc_fit

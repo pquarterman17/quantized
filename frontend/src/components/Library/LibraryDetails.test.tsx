@@ -6,7 +6,6 @@ import { useLibraryHierarchyModel } from "./useLibraryHierarchyRows";
 import { buildLibraryHierarchy } from "../../lib/libraryHierarchy";
 import type { Dataset } from "../../lib/types";
 import { defaultVisibleDetailsColumnKeys } from "../../lib/libraryDetailsColumns";
-import { askConfirm } from "../overlays/ConfirmDialog";
 import { askParams, type ParamValues } from "../overlays/ParamDialog";
 import { useApp } from "../../store/useApp";
 import type { DatasetTrashEntry } from "../../store/trash";
@@ -14,7 +13,6 @@ import { useToasts } from "../../store/toasts";
 import { useGlobalShortcuts } from "../../useGlobalShortcuts";
 
 vi.mock("../overlays/ParamDialog", () => ({ askParams: vi.fn() }));
-vi.mock("../overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
 
 function dataset(id: string, name: string, order: number): Dataset {
   return {
@@ -238,22 +236,12 @@ describe("LibraryDetails — focused-row Delete owns the keystroke (PR #140 revi
     vi.mocked(askParams).mockReset();
   });
 
-  it("Delete on a focused artifact row routes to the registry's confirmed delete", () => {
-    vi.mocked(askConfirm).mockReset();
-    vi.mocked(askConfirm).mockResolvedValue(false as never);
+  it("Delete on a focused artifact row deletes it, not the plotted dataset", () => {
     useApp.setState({ reports: [{ id: "rep1", name: "Fit report", datasetId: "d1", report: { title: "R", sections: [] } }] });
     render(<GlobalHarness />);
     row("report:rep1").focus();
     fireEvent.keyDown(row("report:rep1"), { key: "Delete" });
-    expect(askConfirm).toHaveBeenCalledWith(
-      'Delete "Fit report"?',
-      expect.stringContaining("cannot be recovered"),
-      "Delete",
-      true,
-    );
-    // The declined confirm leaves the report — and the swallowed-key guard
-    // still protects the unrelated active dataset either way.
-    expect(useApp.getState().reports).toHaveLength(1);
+    expect(useApp.getState().reports).toHaveLength(0);
     expect(useApp.getState().datasets.map((item) => item.id).sort()).toEqual(["d1", "d2", "solo"]);
   });
 

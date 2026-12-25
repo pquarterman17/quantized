@@ -1,7 +1,7 @@
 // Analyze menu as navigator: disabled-with-reason, menu <-> palette parity,
 // "Recent analyses" persistence/order, and "Open results (N)".
 
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { buildAppActions } from "../../appCommands";
@@ -62,12 +62,18 @@ describe("Analyze menu requirements", () => {
     expect(disabledInMenu.length).toBeGreaterThan(3);
     useApp.setState({ cmdkOpen: true });
     render(<CommandPalette actions={actions} />);
+    // The palette hides unavailable commands until asked; a query lists them.
+    const input = screen.getByRole("combobox");
     for (const item of disabledInMenu) {
+      fireEvent.change(input, { target: { value: item.label.replace("…", "") } });
+      const reveal = screen.queryByRole("option", { name: /unavailable — show/ });
+      if (reveal) fireEvent.mouseDown(reveal);
       const option = screen.getAllByRole("option", { name: item.label })[0]!;
       expect(option).toHaveAttribute("aria-disabled", "true");
       expect(option).toHaveTextContent(item.title!);
     }
     // An enabled one is not marked disabled.
+    fireEvent.change(input, { target: { value: "curve fit" } });
     expect(screen.getByRole("option", { name: "Curve fit…" })).not.toHaveAttribute("aria-disabled");
   });
 });

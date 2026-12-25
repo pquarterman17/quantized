@@ -173,6 +173,9 @@ export interface RecipeVisual {
   showLegend: boolean;
   legendPos: LegendPos;
   legendXY: [number, number] | null;
+  /** `PlotView.legendFrameXY`, where a legend dragged inside the plot stands. Additive and OPTIONAL (no schema bump):
+   *  written only when set; a recipe without it places the legend by `legendXY` / `legendPos`. */
+  legendFrameXY?: [number, number];
   legendSize: [number, number] | null;
   legendTitle: string | null;
   legendStatic: boolean;

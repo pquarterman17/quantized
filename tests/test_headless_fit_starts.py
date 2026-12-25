@@ -106,3 +106,24 @@ def test_recipe_guesses_automatic_starts_again_from_the_new_data() -> None:
     step = {"model": "Gaussian", "p0": [5.0, 20.0, 2.0], "autoStart": [0, 1, 2],
             "lower": [None, None, 0.0], "upper": [None, None, None]}
     assert _run(step, x, y)["params"] == pytest.approx([5.0, 70.0, 2.0], rel=1e-6)
+
+
+def test_a_tied_fit_gets_the_apps_fallback_start_too() -> None:
+    fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    x, y = (np.asarray(fixture["request"][k]) for k in ("x", "y"))
+    ties = ["", "", "0"]  # no offset
+    in_app = _route({**fixture["request"], "constraints": ties})
+    assert in_app["params"][:2] == pytest.approx([0.71, 0.76], rel=0.06)
+    headless = qz.fit_model("Exponential Growth", x, y, constraints=ties)
+    assert headless["params"] == pytest.approx(np.asarray(in_app["params"]), rel=1e-9)
+
+
+def test_a_tied_model_with_default_holds_matches_the_app() -> None:
+    x, y, holds = _held_case()
+    ties = ["", "", "3", "", ""]  # ties one of the two default-held parameters
+    p0 = list(FIT_MODELS[HOLDING]["p0"])
+    body = {"model": HOLDING, "x": x.tolist(), "y": y.tolist(), "p0": p0, "constraints": ties}
+    in_app = _route(body)
+    headless = _run({"model": HOLDING, "p0": p0, "constraints": ties}, x, y)
+    assert headless["nFree"] == in_app["nFree"] == holds.count(False)
+    assert headless["params"] == pytest.approx(np.asarray(in_app["params"]), rel=1e-9)

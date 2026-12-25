@@ -27,6 +27,8 @@ export interface FitParamRow {
   max: string;
   /** Hold this parameter at its start value instead of fitting it. */
   fixed: boolean;
+  /** A tie: this parameter is computed from the free ones by this expression (calc.fit_constraints); absent or "" = free. */
+  tie?: string;
 }
 
 export interface ParsedFitParams {
@@ -36,6 +38,8 @@ export interface ParsedFitParams {
   lower: number[];
   upper: number[];
   fixed: boolean[];
+  /** One expression per parameter ("" = free); absent when nothing is tied. */
+  constraints?: string[];
   /** Set when the rows cannot be used — the caller refuses to fit and says why
    *  rather than sending a request the backend will reject. */
   error?: string;
@@ -67,10 +71,13 @@ export function rowsFromFitSpec(model: FitModel | undefined, spec: FitSpec): Fit
     ...(spec.p0?.[index] !== undefined ? { start: String(spec.p0[index]) } : {}),
     ...(spec.lower?.[index] !== undefined ? { min: spec.lower[index] === null ? "" : String(spec.lower[index]) } : {}),
     ...(spec.upper?.[index] !== undefined ? { max: spec.upper[index] === null ? "" : String(spec.upper[index]) } : {}),
-    // No flags recorded: the fit ran with the model's own holds.
-    fixed: spec.fixed?.[index] ?? row.fixed,
+    // No flags recorded: the fit ran with the model's own holds (on the untied parameters).
+    fixed: spec.fixed?.[index] ?? (spec.constraints?.[index] ? false : row.fixed),
+    ...(spec.constraints?.[index] ? { tie: spec.constraints[index] } : {}),
   }));
 }
+
+const tieOf = (r: FitParamRow): string => r.tie?.trim() ?? "";
 
 /** Re-seed for a new model, KEEPING edits for parameters that survive by name.
  *
@@ -88,7 +95,7 @@ export function rowsForModel(
 ): FitParamRow[] {
   const seeded = rowsFromModel(previousModel);
   const same = (a: FitParamRow, b: FitParamRow | undefined) =>
-    !!b && a.start === b.start && a.min === b.min && a.max === b.max && a.fixed === b.fixed;
+    !!b && a.start === b.start && a.min === b.min && a.max === b.max && a.fixed === b.fixed && tieOf(a) === tieOf(b);
   return rowsFromModel(model).map((fresh) => {
     const kept = previous.find((p) => p.name === fresh.name);
     if (!kept || (previousModel && same(kept, seeded.find((s) => s.name === kept.name)))) return fresh;
@@ -126,7 +133,16 @@ export function parseFitParams(
   const auto = new Set(
     guess && guess.length === rows.length ? autoStartRows(rows, model).filter((i) => Number.isFinite(guess[i])) : [],
   );
+  const constraints = rows.map(tieOf);
   for (let i = 0; i < rows.length; i++) {
+    if (constraints[i]) {
+      // A tied parameter is neither started nor bounded by the fit; the vectors only keep its place.
+      p0.push(model.p0[i] ?? 1);
+      lower.push(Number.NEGATIVE_INFINITY);
+      upper.push(Number.POSITIVE_INFINITY);
+      fixed.push(false);
+      continue;
+    }
     const row = auto.has(i) ? { ...rows[i]!, start: "" } : rows[i];
     // Shared with the equation table (lib/paramRowCheck); here a blank start
     // falls back to the model's default and a blank bound is unbounded.
@@ -141,8 +157,8 @@ export function parseFitParams(
     upper.push(r.hi ?? Number.POSITIVE_INFINITY);
     fixed.push(row.fixed);
   }
-  if (allHeld(fixed)) return { ...empty, error: ALL_HELD_ERROR };
-  return { p0, lower, upper, fixed };
+  if (allHeld(fixed.filter((_, i) => !constraints[i]))) return { ...empty, error: ALL_HELD_ERROR };
+  return { p0, lower, upper, fixed, ...(constraints.some(Boolean) ? { constraints } : {}) };
 }
 
 /** Rows whose start the user did not choose — blank — and that are free (a held row keeps
@@ -152,7 +168,7 @@ export function parseFitParams(
  *  for all the others (centre 0, width 1 …), and the fit fell apart. */
 export function autoStartRows(rows: readonly FitParamRow[], model: FitModel | undefined): number[] {
   const seeded = rowsFromModel(model);
-  return rows.flatMap((r, i) => (!r.fixed && (!r.start.trim() || r.start === seeded[i]?.start) ? [i] : []));
+  return rows.flatMap((r, i) => (!r.fixed && !tieOf(r) && (!r.start.trim() || r.start === seeded[i]?.start) ? [i] : []));
 }
 
 /** Have the rows been changed from the model's defaults?
@@ -167,7 +183,7 @@ export function rowsAreDefault(
   const base = rowsFromModel(model);
   if (base.length !== rows.length) return false;
   // A model that holds a parameter by default is never "default": the hold has to ride the request.
-  if (base.some((b) => b.fixed)) return false;
+  if (base.some((b) => b.fixed) || rows.some(tieOf)) return false;
   return base.every(
     (b, i) =>
       b.start === rows[i].start &&

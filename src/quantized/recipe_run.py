@@ -22,7 +22,7 @@ What replays (step ``kind`` -> call):
                   an EDITED formula is refused (its record carries only the
                   new name, and the app's batch re-adds it as a new column);
 * ``fit``         ``fit_model`` on the recorded channels, X range, starts,
-                  bounds and held parameters;
+                  bounds, held and tied parameters;
 * ``transform``   ``resample`` (n points / step / range) via
                   ``align_resample`` and the signal / Reduce XY operations
                   (``sigop``) via ``run_signal_op``; the output becomes the
@@ -31,13 +31,13 @@ What replays (step ``kind`` -> call):
                   change the data is reported as a warning.
 
 FAIL CLOSED. :func:`recipe_problems` lists every enabled step that cannot be
-replayed headless (a formula outside the subset, a derived column with units,
-a transform with a second input, a weighted fit, ...). ``qz run`` refuses the
-whole recipe when there is one -- it never writes numbers that differ from the
-app's. Disabled steps are skipped, as in the app, and every step after a
-disabled transform too (it was recorded on that transform's output). A step
-that fails fails the whole input (the app's batch keeps going and flags the
-row; headless, nothing half-done is written).
+replayed headless (a parameter the runner does not know, a formula outside the
+subset, a derived column with units, a transform with a second input, a
+weighted fit, ...). ``qz run`` refuses the whole recipe when there is one -- it
+never writes numbers that differ from the app's. Disabled steps are skipped, as
+in the app, and every step after a disabled transform too (it was recorded on
+that transform's output). A step that fails fails the whole input (the app's
+batch keeps going and flags the row; headless, nothing half-done is written).
 
 Not recorded by the app and so not replayed: rows excluded or filtered in the
 app (every row is used) and error-column roles changed by hand. The roles the
@@ -61,7 +61,12 @@ import quantized.api as qz
 from quantized.calc.column_formula import formula_problem
 from quantized.datastruct import DataStruct
 from quantized.io.error_seed import seed_error_roles
-from quantized.recipe_params import input_check, resample_params, sigop_params
+from quantized.recipe_params import (
+    input_check,
+    resample_params,
+    sigop_params,
+    step_params_problem,
+)
 
 __all__ = [
     "Recipe",
@@ -168,6 +173,9 @@ def _step_problem(step: Mapping[str, Any]) -> str | None:
     """Why ``step`` cannot replay headless, or ``None``."""
     kind = step["kind"]
     p: Mapping[str, Any] = step["params"]
+    unsupported = step_params_problem(kind, p)
+    if unsupported:
+        return unsupported
     if kind == "expression":
         if not isinstance(p.get("name"), str) or not isinstance(p.get("expr"), str):
             return "this worksheet operation has no headless equivalent"
@@ -258,16 +266,16 @@ def _fit(data: DataStruct, p: Mapping[str, Any]) -> tuple[dict[str, Any], int]:
         raise ValueError("no finite X/Y pairs are available to fit")  # the app's message
     kwargs: dict[str, Any] = {}
     if isinstance(p.get("p0"), list):
-        # ``autoStart``: starts the data chose, guessed again from THIS data as
-        # the app's replay and the exported script do (lib/fitAutoStart.ts). A
-        # held one keeps its recorded value.
-        auto = p["autoStart"] if isinstance(p.get("autoStart"), list) else []
-        held = p["fixed"] if isinstance(p.get("fixed"), list) else []
+        # A start the user did not type is guessed from THIS input, as the app's
+        # replay and the exported script do (lib/fitAutoStart.ts); a held one stays.
+        auto = p.get("autoStart") if isinstance(p.get("yKey"), int) else None
+        fixed = p.get("fixed")
+        held: list[Any] = fixed if isinstance(fixed, list) else []
         kwargs["p0"] = [
-            None if i in auto and not (i < len(held) and held[i]) else v
+            None if i in (auto or ()) and not (i < len(held) and held[i]) else v
             for i, v in enumerate(p["p0"])
         ]
-        for key in ("lower", "upper", "fixed"):
+        for key in ("lower", "upper", "fixed", "constraints"):
             if isinstance(p.get(key), list):
                 kwargs[key] = p[key]
     return qz.fit_model(str(p["model"]), x[keep], y[keep], **kwargs), int(keep.sum())

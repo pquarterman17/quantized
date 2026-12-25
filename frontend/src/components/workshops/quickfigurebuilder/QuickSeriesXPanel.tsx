@@ -13,6 +13,7 @@ import type { QuickFigureMapping } from "../../../lib/quickFigureMapping";
 import { assignSeriesX, seriesXCandidates } from "../../../lib/quickFigureMappingActions";
 import { usesPerSeriesX, xSourceName } from "../../../lib/quickFigureSeriesX";
 import type { DataStruct } from "../../../lib/types";
+import { Button } from "../../primitives/ButtonSelect";
 
 interface Props {
   data: DataStruct;
@@ -37,9 +38,9 @@ export default function QuickSeriesXPanel({ data, mapping, onChange }: Props) {
   if (mapping.yKeys.length === 0) return null;
   if (!open) {
     return (
-      <button type="button" className="qz-btn qzk-quick-builder-help" onClick={() => setOpen(true)}>
+      <Button type="button" className="qzk-quick-builder-help" onClick={() => setOpen(true)}>
         Per-series X…
-      </button>
+      </Button>
     );
   }
   const candidates = (y: number) => seriesXCandidates(mapping, data.labels.length, y).filter((x) => x !== mapping.xKey);

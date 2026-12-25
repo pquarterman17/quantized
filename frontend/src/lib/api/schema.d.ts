@@ -1250,7 +1250,7 @@ export interface paths {
         put?: never;
         /**
          * Write Project File
-         * @description Multipart: ``args`` is ``{"path", "lock_token"}`` JSON, ``content`` the
+         * @description Multipart: ``args`` is ``{"path", "lock_token", "quick"}`` JSON, ``content`` the
          *     project file, so a large workspace is not JSON-escaped past the body cap.
          */
         post: operations["write_project_file_api_desktop_write_project_file_post"];
@@ -1757,6 +1757,27 @@ export interface paths {
          * @description Reduced 2D lattice (u, v, gamma, area) of the plane (hkl).
          */
         post: operations["plane_net_api_epitaxy_surface_net_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/errors/propagate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propagate
+         * @description Value, propagated 1-sigma, each input's share of the variance and (Monte
+         *     Carlo) a confidence interval.
+         */
+        post: operations["propagate_api_errors_propagate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3004,6 +3025,27 @@ export interface paths {
          * @description MCMC posterior for a registry-model fit (calc.fit_bootstrap.fit_posterior).
          */
         post: operations["posterior_api_fitting_posterior_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/fitting/posterior/job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Posterior Job
+         * @description The same sampling through the job runner: ``{"job_id"}``; poll
+         *     ``/api/jobs/{id}``, cancel with ``/api/jobs/{id}/cancel``.
+         */
+        post: operations["posterior_job_api_fitting_posterior_job_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4916,6 +4958,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/peaks/track": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Track
+         * @description Follow one peak across the posted scans; a scan with no acceptable peak
+         *     has null values and a ``reason``.
+         */
+        post: operations["track_api_peaks_track_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/peaks/xray-sources": {
         parameters: {
             query?: never;
@@ -5646,6 +5709,27 @@ export interface paths {
          *     and a zero-thickness substrate row.
          */
         post: operations["spline_sld_route_api_reflectivity_spline_sld_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/relaxation/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Relaxation
+         * @description Arrhenius and VFT fits, ranked by BIC, each model with its parameters'
+         *     1-sigma errors and its fitted times at the posted temperatures.
+         */
+        post: operations["relaxation_api_relaxation_compare_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14134,6 +14218,8 @@ export interface components {
              * @default true
              */
             calc_errors?: boolean;
+            /** Constraints */
+            constraints?: string[] | null;
             /**
              * Covariance
              * @default jtj
@@ -19367,15 +19453,31 @@ export interface components {
             /** Groups */
             groups: number[][];
         };
-        /** PosteriorRequest */
+        /**
+         * PosteriorRequest
+         * @description x/y, or a dataset handle + channels + rows (XYSource). ``p0`` is the
+         *     fitted parameters; ``fixed`` ones are not sampled.
+         */
         PosteriorRequest: {
             /**
              * Burn In
              * @default 1000
              */
             burn_in?: number;
+            /** Dataset */
+            dataset?: {
+                [key: string]: unknown;
+            } | null;
+            /** Dataset Handle */
+            dataset_handle?: string | null;
+            /** Dy */
+            dy?: number[] | null;
+            /** Fixed */
+            fixed?: boolean[] | null;
             /** Lower */
-            lower?: number[] | null;
+            lower?: (number | null)[] | null;
+            /** Max Samples */
+            max_samples?: number | null;
             /** Model */
             model: string;
             /**
@@ -19385,17 +19487,31 @@ export interface components {
             num_steps?: number;
             /** P0 */
             p0: number[];
+            /** Rows */
+            rows?: [
+                number,
+                number
+            ][] | null;
+            /**
+             * Scale Dy
+             * @default false
+             */
+            scale_dy?: boolean;
             /**
              * Seed
              * @default 0
              */
             seed?: number;
             /** Upper */
-            upper?: number[] | null;
+            upper?: (number | null)[] | null;
             /** X */
-            x: number[];
+            x?: number[] | null;
+            /** X Channel */
+            x_channel?: number | null;
             /** Y */
-            y: number[];
+            y?: number[] | null;
+            /** Y Channel */
+            y_channel?: number | null;
         };
         /** PosthocRequest */
         PosthocRequest: {
@@ -19669,6 +19785,29 @@ export interface components {
              */
             space?: string;
         };
+        /** PropagateRequest */
+        PropagateRequest: {
+            /**
+             * Confidence
+             * @default 0.95
+             */
+            confidence?: number;
+            /** Expression */
+            expression: string;
+            /**
+             * Method
+             * @default linear
+             * @enum {string}
+             */
+            method?: "linear" | "montecarlo";
+            /**
+             * N Samples
+             * @default 10000
+             */
+            n_samples?: number;
+            /** Quantities */
+            quantities: components["schemas"]["Quantity"][];
+        };
         /** PumpDownRequest */
         PumpDownRequest: {
             /** P0 */
@@ -19770,6 +19909,15 @@ export interface components {
             x: number[];
             /** Y */
             y: number[];
+        };
+        /** Quantity */
+        Quantity: {
+            /** Error */
+            error: number;
+            /** Name */
+            name: string;
+            /** Value */
+            value: number;
         };
         /**
          * QuantityIn
@@ -20569,6 +20717,16 @@ export interface components {
             y?: number[] | null;
             /** Y Channel */
             y_channel?: number | null;
+        };
+        /**
+         * RelaxationRequest
+         * @description Temperatures (K) and the relaxation time measured at each.
+         */
+        RelaxationRequest: {
+            /** Relaxation Time */
+            relaxation_time: number[];
+            /** Temperature */
+            temperature: number[];
         };
         /** RepeatedMeasuresRequest */
         RepeatedMeasuresRequest: {
@@ -24080,6 +24238,51 @@ export interface components {
              * @default
              */
             y_unit?: string;
+        };
+        /**
+         * TrackPeakRequest
+         * @description ``series`` in tracking order. ``window`` is the search half-width in x
+         *     units (0 = 5 % of each scan's x range).
+         */
+        TrackPeakRequest: {
+            /**
+             * Baseline
+             * @default none
+             * @enum {string}
+             */
+            baseline?: "none" | "linear";
+            /**
+             * Follow
+             * @default true
+             */
+            follow?: boolean;
+            /**
+             * Min Height
+             * @default 0
+             */
+            min_height?: number;
+            /** Seed Position */
+            seed_position: number;
+            /** Series */
+            series: components["schemas"]["TrackSeries"][];
+            /**
+             * Shape
+             * @default gaussian
+             * @enum {string}
+             */
+            shape?: "gaussian" | "lorentzian";
+            /**
+             * Window
+             * @default 0
+             */
+            window?: number;
+        };
+        /** TrackSeries */
+        TrackSeries: {
+            /** X */
+            x: number[];
+            /** Y */
+            y: number[];
         };
         /** TransformRequest */
         TransformRequest: {
@@ -28325,6 +28528,41 @@ export interface operations {
             };
         };
     };
+    propagate_api_errors_propagate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PropagateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     export_categorical_figure_api_export_categorical_figure_post: {
         parameters: {
             query?: never;
@@ -30180,6 +30418,41 @@ export interface operations {
         };
     };
     posterior_api_fitting_posterior_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PosteriorRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    posterior_job_api_fitting_posterior_job_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -33303,6 +33576,41 @@ export interface operations {
             };
         };
     };
+    track_api_peaks_track_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackPeakRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     xray_sources_api_peaks_xray_sources_get: {
         parameters: {
             query?: never;
@@ -34418,6 +34726,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SplineSldRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    relaxation_api_relaxation_compare_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelaxationRequest"];
             };
         };
         responses: {

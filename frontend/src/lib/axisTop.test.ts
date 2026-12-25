@@ -5,7 +5,8 @@
 import { describe, expect, it } from "vitest";
 
 import { axisDraft, axisDraftErrors } from "./axisDialogModel";
-import { sanitizeAxisExtras, type TopAxis } from "./axisFormat";
+import type { TopAxis } from "./axisFormat";
+import { sanitizeAxisExtras } from "./axisFormatRead";
 import { exprTurn, niceTicks, TOP_GAP_PER_CHAR, TOP_MIN_GAP, topAxisProblem, topForward, topInverse, topRangeProblem, topSpan, topTicks } from "./axisTop";
 
 const TOP_TABLE: [TopAxis, [number, number], string[]][] = [

@@ -15,6 +15,7 @@ import { Checkbox } from "../../primitives/Checkbox";
 import { fontNote, fontOptions } from "../../workshops/figurebuilder/TypographyPanel";
 import ApplyButtons from "./ApplyButtons";
 import { Num, rowStyle, Well } from "./StatBoxFields";
+import { Button } from "../../primitives/ButtonSelect";
 
 type Mode = "box" | "violin" | "strip" | "bar";
 
@@ -67,7 +68,7 @@ export default function StatSigDialog({ mode, onClose }: { mode: Mode; onClose: 
         <Num label="Bracket gap" value={draft.gap} lo={0} hi={20} unit="%" placeholder={String(SIG_GAP_DEFAULT)} title="Space between a bracket or letter and what it marks, percent of the value axis, 0 to 20" onSet={(v) => set({ gap: v })} />
       </div>
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-        <button type="button" className="qz-btn qz-ghost qz-sm" disabled={!Object.keys(draft).length} onClick={() => setDraft({})}>Reset look</button>
+        <Button type="button" variant="ghost" size="sm" disabled={!Object.keys(draft).length} disabledReason={!Object.keys(draft).length && "The look is already the default."} onClick={() => setDraft({})}>Reset look</Button>
         <ApplyButtons onOk={() => { apply(); onClose(); }} onApply={apply} onCancel={onClose} />
       </div>
     </div>

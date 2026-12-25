@@ -35,7 +35,7 @@ import { peakRangeTexts } from "../../../lib/fitPeakNotes";
 import { batchItemRange } from "./batchFitRange";
 
 /** The start values, bounds and holds a custom parameter table adds to a fit request. */
-interface FitStartsRequest { p0?: number[]; lower?: number[]; upper?: number[]; fixed?: boolean[] }
+interface FitStartsRequest { p0?: number[]; lower?: number[]; upper?: number[]; fixed?: boolean[]; constraints?: string[] }
 
 interface Props {
   modelName: string;
@@ -82,7 +82,7 @@ export default function CurveFitBatchSection({ modelName, model, paramRows, weig
     ran.current = {
       model: modelName, columns: batchColumns(model?.paramNames ?? paramRows.map((r) => r.name)),
       // The parameters this run held: they have no error, and the graph table says so.
-      ...(!rowsAreDefault(paramRows, model) && paramRows.some((r) => r.fixed) ? { fixed: paramRows.map((r) => r.fixed) } : {}),
+      ...(!rowsAreDefault(paramRows, model) && paramRows.some((r) => r.fixed) ? { fixed: paramRows.map((r) => r.fixed && !r.tie?.trim()) } : {}),
       ...(seedFromPrevious ? { seeded: true } : {}),
     };
     const parsed = parseFitParams(paramRows, model);
@@ -94,7 +94,7 @@ export default function CurveFitBatchSection({ modelName, model, paramRows, weig
       if (!custom) return {};
       const p = await parseFitStarts(paramRows, model, modelName, x, y, source, rows);
       if (p.error) throw new Error(p.error);
-      return { p0: p.p0, lower: p.lower, upper: p.upper, ...(holdsChosen(p.fixed, model?.hold) ? { fixed: p.fixed } : {}) };
+      return { p0: p.p0, lower: p.lower, upper: p.upper, ...(holdsChosen(p.fixed, model?.hold) || p.constraints ? { fixed: p.fixed } : {}), ...(p.constraints ? { constraints: p.constraints } : {}) };
     };
     const factor = selection.factorKeys[0];
     const warnings: string[] = [];
@@ -142,7 +142,7 @@ export default function CurveFitBatchSection({ modelName, model, paramRows, weig
     xRan.current[dataset.id] = selected.xKey;
     const pairs = dropGapRows(selected.x, selected.y);
     if (pairs.x.length === 0) throw new Error("No finite X/Y pairs are available to fit.");
-    const tooFew = fitRangeRefusal(selection, dataset.data.time.length, { points: pairs.x.length, free: names.length - paramRows.filter((r) => r.fixed).length });
+    const tooFew = fitRangeRefusal(selection, dataset.data.time.length, { points: pairs.x.length, free: names.length - paramRows.filter((r) => r.fixed || r.tie?.trim()).length });
     if (tooFew) throw new Error(tooFew);
     // x/y go by dataset handle when the server holds the worksheet (lib/fitSource,
     // P4 phase 3): the rows are the ones the arrays above carry, the same
