@@ -4,7 +4,8 @@
 // actually centres it (the bare .qzk-empty-project rule lost to
 // .qzk-stage-cell's display:flex and the card sat at the top).
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { useWizardHandoff } from "../../lib/wizardHandoff";
+import { waitFor, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -56,11 +57,19 @@ describe("EmptyProjectStage", () => {
     expect(useApp.getState().datasets[0].name).toMatch(/^demo-\d+\.dat$/);
   });
 
-  it("Import with options opens the wizard", () => {
+  // Plan 6.4: the file picker comes first; the sheet opens on the picked file.
+  it("Import with options opens the file picker, then the wizard on that file", async () => {
     useApp.setState({ importWizardOpen: false } as never);
+    const file = new File(["x,y\n1,2"], "a.csv");
+    const click = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(function (this: HTMLInputElement) {
+      Object.defineProperty(this, "files", { value: [file] });
+      this.onchange?.(new Event("change"));
+    });
     render(<EmptyProjectStage />);
     fireEvent.click(screen.getByRole("button", { name: "Import with options…" }));
-    expect(useApp.getState().importWizardOpen).toBe(true);
+    await waitFor(() => expect(useApp.getState().importWizardOpen).toBe(true));
+    expect(useWizardHandoff.getState().file).toBe(file);
+    click.mockRestore();
   });
 
   it("styles the card with a selector that outranks .qzk-stage-cell", () => {

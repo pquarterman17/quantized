@@ -5,10 +5,14 @@
 
 import { guessImportSettings, parseImportText } from "../lib/api";
 import { unguardText } from "../lib/csvCell";
+import { openImportWithOptions } from "../lib/importWithOptions";
 import { lit } from "../lib/macro";
-import { hasNoNumbers, hasNumericCell, indexSingleColumn, pastedColumns } from "../lib/pasteTable";
+import { hasHeaderWord, hasNoNumbers, hasNumericCell, indexSingleColumn, pastedColumns } from "../lib/pasteTable";
 import { count } from "../lib/plural";
+import { isTinyPaste, pasteSummary } from "../lib/pasteSummary";
+import type { DataStruct } from "../lib/types";
 import { nextDatasetId } from "./idSeq";
+import { useImportSurfaces, type PasteAnswer } from "./importSurfaces";
 import { toast } from "./toasts";
 import type { AppState } from "./useApp";
 
@@ -17,6 +21,19 @@ type SliceGet = () => AppState;
 
 // Names successive clipboard pastes "pasted data 1", "pasted data 2", … (gap #47).
 let _pasteSeq = 0;
+
+/** Show the preview and wait for Import, Cancel or With options. A newer paste
+ *  answers the older question "cancel": only what is on screen can be added. */
+function askPastePreview(data: DataStruct, headerLine: number | null | undefined, indexed: boolean): Promise<PasteAnswer> {
+  useImportSurfaces.getState().paste?.answer("cancel");
+  return new Promise((resolve) => {
+    const answer = (a: PasteAnswer): void => {
+      useImportSurfaces.setState({ paste: null });
+      resolve(a);
+    };
+    useImportSurfaces.setState({ paste: { ...pasteSummary(data, headerLine, indexed), answer } });
+  });
+}
 
 export async function pasteDataRun(clipboard: string, set: SliceSet, get: SliceGet): Promise<void> {
   const refuse = (): void => {
@@ -32,6 +49,18 @@ export async function pasteDataRun(clipboard: string, set: SliceSet, get: SliceG
     const settings = await guessImportSettings(table);
     const data = await parseImportText(table, settings);
     if (hasNoNumbers(data)) return refuse();
+    if (!isTinyPaste(text)) {
+      get().setStatus("check the pasted data, then Import");
+      // One column: the "Row" / "Value" line above it is ours, so ask the pasted text.
+      const guessed = (settings as { header_line?: number | null }).header_line;
+      const headerLine = indexed === null ? guessed : hasHeaderWord(text) ? 0 : null;
+      const answer = await askPastePreview(data, headerLine, indexed !== null);
+      if (answer !== "import") {
+        get().setStatus("paste cancelled — nothing was added");
+        if (answer === "options") openImportWithOptions(new File([text], "pasted data.txt", { type: "text/plain" }));
+        return;
+      }
+    }
     _pasteSeq += 1;
     const id = nextDatasetId();
     const name = `pasted data ${_pasteSeq}`;

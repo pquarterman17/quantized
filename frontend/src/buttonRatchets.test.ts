@@ -63,7 +63,7 @@ const RATCHETS: [string, number, (src: string, path: string) => number][] = [
   ],
   [
     "disabled buttons without a reason in dialogs and tool footers",
-    46,
+    44,
     (src, p) =>
       DIALOG.test(p) || TOOL.test(p)
         ? openingTags(src, "button|Button|IconButton").filter((t) => silentlyDisabled(t, DIALOG.test(p))).length

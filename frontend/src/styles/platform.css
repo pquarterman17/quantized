@@ -580,6 +580,8 @@
 /* The interaction-hints card docks in the same side column (reopened from
    Help over a plot, a fixed 310px card stuck out of the 296px Inspector over
    the x-axis); while it is open the toasts take the top of that column. */
+/* The import sheet keeps Import in its bottom corner: the first-run card steps aside while it is open. */
+body:has([data-tool-window="importwizard"]) .qzk-hints-card { visibility: hidden; }
 .qzk-hints-card { right: 8px; bottom: 32px; width: min(310px, calc(var(--rw, 296px) - 16px)); }
 .qzk-app:has(.qzk-main.rc) .qzk-hints-card, .qzk-app:has(.qzk-main.tooldock) .qzk-hints-card { right: auto; left: 8px; width: min(310px, calc(var(--lw, 210px) - 16px)); }
 .qzk-app:has(.qzk-main.lc.rc) .qzk-hints-card, .qzk-app:has(.qzk-main.lc.tooldock) .qzk-hints-card { top: 76px; bottom: auto; left: auto; right: 52px; width: 310px; } /* 52 = the 36px Inspector strip + 16 */

@@ -55,7 +55,7 @@ test("an import that skips an empty column names it; a binary file renamed .csv 
   await expect(page.locator(".qzk-toast", { hasText: "1 empty column skipped: column 3" })).toBeVisible();
 
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("import-fail-binary.csv"));
-  await expect(page.locator(".qzk-toast-alerts [role=alert]").first()).toContainText("binary");
+  await expect(page.getByRole("region", { name: "Import problems" })).toContainText("binary");
 });
 
 test("per-channel box plot of channels in different units refuses, saying why", async ({ page }) => {

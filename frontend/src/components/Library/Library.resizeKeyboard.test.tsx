@@ -13,7 +13,7 @@ beforeEach(() => {
 
 describe("Library splitter keyboard", () => {
   it("is a focusable separator exposing its width", () => {
-    render(<Library viewMode="tree" onViewModeChange={() => {}} />);
+    render(<Library />);
     const sep = screen.getByRole("separator", { name: "Resize Library panel" });
     expect(sep).toHaveAttribute("tabindex", "0");
     expect(sep).toHaveAttribute("aria-valuenow", "240");
@@ -22,7 +22,7 @@ describe("Library splitter keyboard", () => {
   });
 
   it("arrows resize, clamped; double-click restores the default", () => {
-    render(<Library viewMode="tree" onViewModeChange={() => {}} />);
+    render(<Library />);
     const sep = screen.getByRole("separator", { name: "Resize Library panel" });
     fireEvent.keyDown(sep, { key: "ArrowRight" });
     expect(useApp.getState().libraryPanelWidth).toBe(256);

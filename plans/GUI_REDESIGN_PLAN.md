@@ -43,13 +43,15 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 4.6 Top bar merge | not started |
 | 5.1 Axis drag and wheel | merged (PR #2046) |
 | 5.2 Legend and title | merged (PR #2046) |
-| 5.3 Mini-bars and live Format | not started |
+| 5.3 Mini-bars and live Format | merged (PR #2091): popup footer, live Format panel, curve and axis mini-bars, new text typed in place. Left: no mini-bar for the legend or an extra Y3+ axis, nor in stacked, faceted, statistics and imported-page views (they have no on-plot selection); the note and shape strip keeps its fixed corner |
 | 5.4 Undo reaches the view step | merged (PR #2077); the model is written in `store/undoRoute.ts` |
-| 5.5 Library | the row part is merged (PR #2082): whole-row drag, row "+", plotted mark, pinned selection bar, labelled Import and New. Left: Details in the stage as one Library browser, graphs listed as graphs |
+| 5.5 Library | merged (PRs #2082, #2090): the column is the Tree only, Browse opens a table or tiles in the stage, graphs listed as graphs. Left: saved sort and filter; no graph is visible as a drop target while the browser is open |
 | 6.1 Palette | merged (PR #2039) |
 | 6.2 Curve fit model picker | merged (PR #2039) |
-| 6.3 to 6.5 | not started |
-| 6.6 Shortcuts, Help, Preferences | in review (branch reviewed, PR pending: `claude/reviewed-redesign-shortcuts-help`) |
+| 6.3 Technique guidance | not started |
+| 6.4 Import surfaces | merged (PR #2093). Left: the problems card cannot be moved and has no shortcut |
+| 6.5 Format tab order | not started |
+| 6.6 Shortcuts, Help, Preferences | in this pull request. Left: not run in a real desktop window or on macOS; Ctrl+O on a data file with an unknown extension gives the project error |
 | 6.7 Icons | not started |
 
 ## Design decision
@@ -713,6 +715,31 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 
 ## Completed
 
+- 2026-12-24 **Steps 1.2, 2.1, 2.2** (PR #2037): submenus survive a diagonal move, menu-bar keyboard mechanics,
+  a second click on a title closes it, check and radio rows replace Toggle and Cycle rows, rows that cannot act
+  are disabled with a reason, row caps replace the pixel-height guard. Not exercised: a pop-out window.
+- 2026-12-24 **Steps 1.1, 1.6, 1.9, and 1.5 in part** (PR #2038): stale-bundle warning and About dialog; paste
+  refuses text with no number and takes a single column; statistics tools dock and new tool windows cascade;
+  exports, deletes and failed imports say what happened. Left from 1.5: see the quick-wins list.
+- 2026-12-25 **Step 5.3** (reviewed independently before its pull request): figure popups read [Apply] …… [Cancel] [OK]
+  through the shared footer; the Format panel edits the selected object live, one undo step per completed edit
+  (`store/liveEditRun.ts`); a mini-bar beside a selected curve or axis (`Stage/minibar/`), placed off the object; new text
+  is typed at the click. Decided on the way: where no free spot exists the bar goes over the title or the axis numbers, and
+  a graph with no room shows none; More… on an empty text box opens the old dialog, which has the symbol palette.
+  Review: text typed at a click by the graph's edge now keeps its box
+  and More… inside that graph; a browser test holds the plot's own gestures with a bar up (data cursor, double-click,
+  right-click, legend drag onto the bar, click on empty plot). Known limits: on a graph full of curve the bar lies over
+  the X axis numbers, so that part of the axis is not draggable until Escape; a range typed end by end from automatic
+  is two view steps (each end is a completed edit).
+- 2026-12-25 **Step 5.5, the remaining part** (reviewed independently before its pull request). Decisions taken:
+  search results in the column stay the flat table (L0.26); the browser starts closed each launch and an old Tiles or
+  Details preference only picks its layout; "Rows and columns" stays one saved column choice shown as two columns;
+  "Technique" is the old Data type column renamed; a sorted or filtered table only moves items into folders; Delete on
+  a folder or workbook row in the table now deletes it, as in the Tree.
+- 2026-12-25 **Step 6.4** (reviewed independently before its pull request): Import with options opens the file picker
+  first and keeps Import in a sticky footer; pastes over 10 lines are previewed; failed imports are one card with
+  Import with options…, Try as text, Skip and Skip all. Decisions: the "sheet" stays the existing tool window (it
+  can still dock); the card is not modal; Cancel stays in the footer.
 - 2026-12-25 **Step 6.6** (branch `claude/reviewed-redesign-shortcuts-help`, reviewed): F1, Ctrl+O/I/N/E/Shift+E/D/A/F/
   Shift+F/Shift+C from one table (`lib/chords.ts`) that also generates the sheet rows; searchable shortcut sheet; "?"
   popovers. Decisions: Ctrl+Shift+E is Export worksheet (the step's "Export data…"), not "Export figure again as PDF";
@@ -720,9 +747,3 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
   selects datasets only from the Library or the empty page; only Ctrl+N is hidden in a browser tab. The journey passes in
   Chromium, Firefox and WebKit under Playwright. Left: real pywebview, Tauri and macOS windows; per-parameter "typical
   values" in the popovers.
-- 2026-12-24 **Steps 1.2, 2.1, 2.2** (PR #2037): submenus survive a diagonal move, menu-bar keyboard mechanics,
-  a second click on a title closes it, check and radio rows replace Toggle and Cycle rows, rows that cannot act
-  are disabled with a reason, row caps replace the pixel-height guard. Not exercised: a pop-out window.
-- 2026-12-24 **Steps 1.1, 1.6, 1.9, and 1.5 in part** (PR #2038): stale-bundle warning and About dialog; paste
-  refuses text with no number and takes a single column; statistics tools dock and new tool windows cascade;
-  exports, deletes and failed imports say what happened. Left from 1.5: see the quick-wins list.

@@ -110,6 +110,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   density: { description: "Cycle interface spacing between compact, regular, and comfortable layouts." },
   accent: { description: "Cycle the interface highlight color without changing plot series colors." },
   "toggle-excluded-rows": { description: "Switch XY graph windows between graying and hiding excluded or filtered-out rows.", keywords: "greyed grey gray excluded rows hide show" },
+  "library-browser": { description: "Compare, sort and filter the whole project in the main area, as a table or tiles.", keywords: "library browser details view tiles view table columns sort filter thumbnails" },
   left: { description: "Dock the Library as a column, or fold it to an icon strip (Ctrl+B)." },
   right: { description: "Dock the Format panel as a column, or fold it to an icon strip (Ctrl+Alt+B)." },
   "panels-auto": { description: "Let the window width and the selection decide whether the Library and Format panel are columns or icon strips.", keywords: "panels automatic strip dock library inspector reset" },
