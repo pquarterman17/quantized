@@ -47,6 +47,7 @@ import { importLive, type LiveRead } from "../lib/api/sourceWatch";
 import { HttpError } from "../lib/api/http";
 import type { DataStruct, Dataset } from "../lib/types";
 import type { HistoryEntry } from "./history";
+import { rewritten } from "./historyNav";
 import { toast } from "./toasts";
 import { holdsFileRows, untouchedPrefix, withLevelOrder, reimportBaseCols, reimportColumnsChanged, resolveFreshData, rowsArePrefix } from "../lib/reimport";
 import { applyReimportMerge, computeReimportMerge } from "./reimport";
@@ -165,7 +166,7 @@ function rebaseHistory(set: SliceSet, ds: Dataset, base: DataStruct, next: Datas
       // so `next`'s columns mean the same thing in that snapshot.
       if (!held || held.formulas !== ds.formulas || held.corrections !== ds.corrections || !holdsFileRows(held, base)) return e;
       const datasets = e.snapshot.datasets.map((d) => (d.id === id ? { ...d, data: withLevelOrder(next.data, d.data.level_order), source: next.source, ...(d.raw ? { raw: next.raw } : {}) } : d));
-      return { ...e, snapshot: { ...e.snapshot, datasets } };
+      return { ...e, snapshot: rewritten(e.snapshot, { ...e.snapshot, datasets }) };
     });
   set((s) => ({ history: fix(s.history), future: fix(s.future) }));
 }
