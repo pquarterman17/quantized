@@ -74,20 +74,24 @@ def _best_fit(
 ) -> tuple[Any, float, list[str]]:
     """The ARMA fit of highest likelihood (in the data's own unit) over ``scales``."""
     best: tuple[float, Any, float, list[str]] | None = None
-    for scale in scales:
-        with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
-            try:
-                arma = model(target / scale, order=(order[0], 0, order[1]), trend=trend)
-                res = _exact_filter(arma).fit()
-            except np.linalg.LinAlgError:
+    for own in scales:
+        # Rounding alone decides whether a fit ends in a broken-down filter (about 1
+        # in 12 for a strong drift), so one that does is repeated in a nearby unit.
+        for scale in (own, 0.7 * own, 1.4 * own):
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                try:
+                    arma = model(target / scale, order=(order[0], 0, order[1]), trend=trend)
+                    res = _exact_filter(arma).fit()
+                except np.linalg.LinAlgError:
+                    continue
+            loglik = float(res.llf) - float(res.nobs_effective) * float(np.log(scale))
+            if not (np.isfinite(loglik) and _filter_is_sound(res)):
                 continue
-        loglik = float(res.llf) - float(res.nobs_effective) * float(np.log(scale))
-        if not (np.isfinite(loglik) and _filter_is_sound(res)):
-            continue
-        if best is None or loglik > best[0] + 1e-6:
-            notes = list(dict.fromkeys(str(w.message).splitlines()[0] for w in caught))
-            best = (loglik, res, scale, notes)
+            if best is None or loglik > best[0] + 1e-6:
+                notes = list(dict.fromkeys(str(w.message).splitlines()[0] for w in caught))
+                best = (loglik, res, scale, notes)
+            break
     if best is None:
         raise ValueError("the ARIMA fit failed numerically; try a lower order or difference once")
     return best[1], best[2], best[3]
