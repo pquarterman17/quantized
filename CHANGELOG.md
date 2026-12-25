@@ -175,6 +175,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- **Statistics plots: captions above the graph.** A caption that an imported Origin graph types above a statistics plot was in the export but off the screen. The plot now leaves room for it. (#@@PR@@)
 - **Origin import: legend text.** A legend with a heading, a line under the entries (such as "P = 1 kN") or a two-line caption now shows the text typed in Origin instead of column names. A line that Origin draws under the entries appears above them. (#@@PR@@)
 - **Origin import: graph titles.** The title Origin shows above a graph in an `.opju` project now opens as the plot title, or above its panel on a multi-panel page. It used to be left out. (#@@PR@@)
 - Fit Life by X no longer fails with "did not converge" when the stress values are far from zero compared with their range (for example a linear fit on 2000 to 2009) or span thousands of units.
