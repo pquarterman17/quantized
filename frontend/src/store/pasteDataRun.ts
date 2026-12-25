@@ -4,14 +4,13 @@
 // action, in the gesture's own task; this runs once the text is in hand.
 
 import { guessImportSettings, parseImportText } from "../lib/api";
-import { importPreview } from "../lib/api/importFilters";
 import { unguardText } from "../lib/csvCell";
 import { openImportWithOptions } from "../lib/importWithOptions";
 import { lit } from "../lib/macro";
-import { hasNoNumbers, hasNumericCell, indexSingleColumn, pastedColumns } from "../lib/pasteTable";
+import { hasHeaderWord, hasNoNumbers, hasNumericCell, indexSingleColumn, pastedColumns } from "../lib/pasteTable";
 import { count } from "../lib/plural";
 import { isTinyPaste, pasteSummary } from "../lib/pasteSummary";
-import type { DataStruct, ImportSettingsWire } from "../lib/types";
+import type { DataStruct } from "../lib/types";
 import { nextDatasetId } from "./idSeq";
 import { useImportSurfaces, type PasteAnswer } from "./importSurfaces";
 import { toast } from "./toasts";
@@ -25,16 +24,14 @@ let _pasteSeq = 0;
 
 /** Show the preview and wait for Import, Cancel or With options. A newer paste
  *  answers the older question "cancel": only what is on screen can be added. */
-async function askPastePreview(table: string, settings: unknown, data: DataStruct, indexed: boolean): Promise<PasteAnswer> {
-  // The reader's account of delimiter and header; the preview stands without it.
-  const reading = await importPreview(table, settings as ImportSettingsWire, 1).catch(() => null);
+function askPastePreview(data: DataStruct, headerLine: number | null | undefined, indexed: boolean): Promise<PasteAnswer> {
   useImportSurfaces.getState().paste?.answer("cancel");
   return new Promise((resolve) => {
     const answer = (a: PasteAnswer): void => {
       useImportSurfaces.setState({ paste: null });
       resolve(a);
     };
-    useImportSurfaces.setState({ paste: { ...pasteSummary(data, reading, indexed), answer } });
+    useImportSurfaces.setState({ paste: { ...pasteSummary(data, headerLine, indexed), answer } });
   });
 }
 
@@ -54,7 +51,10 @@ export async function pasteDataRun(clipboard: string, set: SliceSet, get: SliceG
     if (hasNoNumbers(data)) return refuse();
     if (!isTinyPaste(text)) {
       get().setStatus("check the pasted data, then Import");
-      const answer = await askPastePreview(table, settings, data, indexed !== null);
+      // One column: the "Row" / "Value" line above it is ours, so ask the pasted text.
+      const guessed = (settings as { header_line?: number | null }).header_line;
+      const headerLine = indexed === null ? guessed : hasHeaderWord(text) ? 0 : null;
+      const answer = await askPastePreview(data, headerLine, indexed !== null);
       if (answer !== "import") {
         get().setStatus("paste cancelled — nothing was added");
         if (answer === "options") openImportWithOptions(new File([text], "pasted data.txt", { type: "text/plain" }));

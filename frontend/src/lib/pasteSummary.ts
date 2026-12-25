@@ -1,6 +1,6 @@
 // What the paste preview shows, taken from the SAME parsed table that Import
-// will add (so the two cannot differ), plus the reader's own account of the
-// delimiter, decimal separator and header row.
+// will add (so the two cannot differ): the parser's own delimiter and decimal
+// separator, and the header row of the settings it was parsed with.
 
 import type { PasteAsk } from "../store/importSurfaces";
 import type { DataStruct } from "./types";
@@ -14,13 +14,7 @@ export function isTinyPaste(text: string): boolean {
   return lines.length <= 10 && lines.reduce((n, l) => n + l.split(/[\t;,]|\s+/).length, 0) <= 100;
 }
 
-export interface PasteReading {
-  delimiter?: string;
-  header_line?: number | null;
-  decimal_comma_columns?: string[];
-}
-
-export function pasteSummary(data: DataStruct, reading: PasteReading | null, indexed: boolean): Omit<PasteAsk, "answer"> {
+export function pasteSummary(data: DataStruct, headerLine: number | null | undefined, indexed: boolean): Omit<PasteAsk, "answer"> {
   const meta = data.metadata;
   const text = Object.entries((meta.text_columns ?? {}) as Record<string, string[]>);
   const columns = [
@@ -34,14 +28,14 @@ export function pasteSummary(data: DataStruct, reading: PasteReading | null, ind
     ...data.labels.map((_, c) => data.cat_levels?.[c]?.[data.values[r][c]] ?? cell(data.values[r][c])),
     ...text.map(([, values]) => values[r] ?? ""),
   ]);
-  const line = reading?.header_line;
+  const delimiter = typeof meta.delimiter === "string" ? meta.delimiter : "";
   return {
     rowCount: data.time.length,
     columns,
     rows,
-    delimiter: indexed ? "none (one column; the row number is X)" : reading?.delimiter ? (DELIMITERS[reading.delimiter] ?? reading.delimiter) : "unknown",
-    decimal: reading?.decimal_comma_columns?.length ? "comma" : "point",
-    header: line === null || line === undefined ? "none found" : `column names from line ${line + 1}`,
+    delimiter: indexed ? "none (one column; the row number is X)" : delimiter ? (DELIMITERS[delimiter] ?? delimiter) : "unknown",
+    decimal: meta.decimal_separator === "," ? "comma" : "point",
+    header: headerLine === null || headerLine === undefined ? "none found" : `column names from line ${headerLine + 1}`,
     notes: Array.isArray(meta.notes) ? meta.notes.filter((n): n is string => typeof n === "string") : [],
   };
 }

@@ -3,7 +3,7 @@
 import { waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { importPreview } from "../lib/api/importFilters";
+import { guessImportSettings, parseImportText } from "../lib/api";
 import { useWizardHandoff } from "../lib/wizardHandoff";
 import { useImportSurfaces } from "./importSurfaces";
 import { pasteDataRun } from "./pasteDataRun";
@@ -12,13 +12,12 @@ import { useApp } from "./useApp";
 
 vi.mock("../lib/api", async (orig) => ({
   ...(await orig<object>()),
-  guessImportSettings: vi.fn(async () => ({})),
+  guessImportSettings: vi.fn(async () => ({ header_line: 0 })),
   parseImportText: vi.fn(async (t: string) => {
     const rows = t.split("\n").slice(1).map((l) => l.split("\t").map(Number));
-    return { time: rows.map((r) => r[0]), values: rows.map((r) => [r[1]]), labels: ["R"], units: ["Ohm"], metadata: { x_column_name: "T", x_column_unit: "K" } };
+    return { time: rows.map((r) => r[0]), values: rows.map((r) => [r[1]]), labels: ["R"], units: ["Ohm"], metadata: { x_column_name: "T", x_column_unit: "K", delimiter: "\t" } };
   }),
 }));
-vi.mock("../lib/api/importFilters", async (orig) => ({ ...(await orig<object>()), importPreview: vi.fn() }));
 
 const table = (n: number) => ["T\tR", ...Array.from({ length: n }, (_, i) => `${i}\t${i * 2}`)].join("\n");
 const run = (text: string) => pasteDataRun(text, useApp.setState, useApp.getState);
@@ -29,7 +28,6 @@ beforeEach(() => {
   useApp.setState({ datasets: [], status: "", importWizardOpen: false });
   useImportSurfaces.setState({ paste: null });
   useToasts.setState({ toasts: [] });
-  vi.mocked(importPreview).mockReset().mockResolvedValue({ delimiter: "\t", header_line: 0, decimal_comma_columns: [] } as never);
 });
 
 describe("paste preview", () => {
@@ -78,11 +76,34 @@ describe("paste preview", () => {
     expect(useApp.getState().datasets).toEqual([]);
   });
 
-  it("still previews when the delimiter cannot be asked", async () => {
-    vi.mocked(importPreview).mockRejectedValue(new Error("down"));
+  it("calls the delimiter unknown when the reader names none", async () => {
+    vi.mocked(parseImportText).mockResolvedValueOnce({ time: [1], values: [[2]], labels: ["R"], units: [""], metadata: {} } as never);
     const done = run(table(30));
     await shown();
     expect(ask()!.delimiter).toBe("unknown");
+    ask()!.answer("cancel");
+    await done;
+  });
+
+  it("states the decimal separator the table was parsed with, asking nothing further", async () => {
+    vi.mocked(parseImportText).mockResolvedValueOnce({
+      time: [1.5], values: [[1.25]], labels: ["b"], units: [""], metadata: { delimiter: ";", decimal_separator: "," },
+    } as never);
+    const done = run(table(30));
+    await shown();
+    expect(ask()).toMatchObject({ delimiter: "semicolon", decimal: "comma" });
+    ask()!.answer("cancel");
+    await done;
+  });
+
+  it.each([
+    ["no header line", "", "none found"],
+    ["a header word", "R\n", "column names from line 1"],
+  ])("a single column with %s says so (the Row and Value names are the app's)", async (_n, head, want) => {
+    vi.mocked(guessImportSettings).mockResolvedValueOnce({ header_line: 0 } as never);
+    const done = run(head + Array.from({ length: 15 }, (_, i) => String(i * 1.5)).join("\n"));
+    await shown();
+    expect(ask()!.header).toBe(want);
     ask()!.answer("cancel");
     await done;
   });
