@@ -6,10 +6,21 @@
 // Lazy with the Origin apply (`store/originApplyPanels.ts`).
 
 import type { SpatialPanel } from "./multipanel";
-import type { OriginFigureEntry } from "./originFigures";
+import { figureLayerFamily, type OriginFigureEntry } from "./originFigures";
 import { overlayDoubleYPair, overlayY2Columns } from "./originOverlayFigure";
 import { framesCoincide } from "./originPanels";
 import type { DataStruct, OriginFigure } from "./types";
+
+/** The other half of a layer the importer split over its two Y scales (`second_y_pair`, F-1604): marked, same page, same
+ *  frame. To the app the two are ONE Origin layer, so anything that acts on one layer asks here. Several split layers on
+ *  one frame: the halves that keep the layer numbers come first, the added ones after, in the same order. */
+export function otherHalf(entry: OriginFigureEntry, all: OriginFigureEntry[]): OriginFigureEntry | null {
+  if (!entry.figure.second_y_pair) return null;
+  const at = JSON.stringify(entry.figure.frame);
+  const halves = figureLayerFamily(entry, all).filter((e) => e.figure.second_y_pair && JSON.stringify(e.figure.frame) === at);
+  const i = halves.findIndex((e) => e.id === entry.id);
+  return i < 0 || halves.length % 2 ? null : halves[(i + halves.length / 2) % halves.length];
+}
 
 type PanelPart = Pick<SpatialPanel, "shapes" | "yLim" | "yLog">;
 
@@ -21,7 +32,10 @@ const turned = (f: OriginFigure): boolean => !!(f as OriginFigure & { axes_excha
 
 /** `[lower, upper]` pairs of `family` that one panel can draw but no single book and X column holds: the two-layer rule (one frame, one X
  *  range, two Y ranges, curves in both) with the X scale and direction of both axes alike, and no third layer on that frame. */
-export function crossBookPairs(family: readonly OriginFigureEntry[]): [OriginFigureEntry, OriginFigureEntry][] {
+export function crossBookPairs(
+  family: readonly OriginFigureEntry[],
+  also: (low: OriginFigureEntry, up: OriginFigureEntry) => boolean = () => false, // a pair one book and X holds, that needs an overlay all the same
+): [OriginFigureEntry, OriginFigureEntry][] {
   const out: [OriginFigureEntry, OriginFigureEntry][] = [];
   const sorted = [...family].sort((a, b) => (a.figure.layer ?? 1) - (b.figure.layer ?? 1));
   for (const low of sorted) {
@@ -30,7 +44,7 @@ export function crossBookPairs(family: readonly OriginFigureEntry[]): [OriginFig
     if (!pair) continue;
     const [a, b] = [pair[0].figure, pair[1].figure];
     if (special(a) || special(b) || a.x_log !== b.x_log || turned(a) !== turned(b)) continue;
-    if (new Set([...blocks(a), ...blocks(b)]).size > 1) out.push(pair);
+    if (new Set([...blocks(a), ...blocks(b)]).size > 1 || also(pair[0], pair[1])) out.push(pair);
   }
   return out;
 }

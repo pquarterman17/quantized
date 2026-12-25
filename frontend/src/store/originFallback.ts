@@ -6,10 +6,10 @@ import {
   resolveOriginFigureSources,
   resolveOriginSourceManually,
 } from "../lib/originSources";
-import { figureLayerFamily, otherHalf } from "../lib/originFigures";
+import { figureLayerFamily } from "../lib/originFigures";
 import { plural } from "../lib/plural";
 import { ORIGIN_OVERLAY_VERSION } from "../lib/originOverlay";
-import { pairColumns } from "../lib/originPanelPairs";
+import { otherHalf, pairColumns } from "../lib/originPanelPairs";
 import type { PlotSpec } from "../lib/plotspec";
 import { seedDesignatedErrorZones } from "../lib/plotspecDesignatedErrors";
 import type { AppState } from "./useApp";

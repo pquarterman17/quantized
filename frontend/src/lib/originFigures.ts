@@ -65,17 +65,6 @@ export function figureLayerFamily(
     .sort((a, b) => (a.figure.layer ?? 1) - (b.figure.layer ?? 1));
 }
 
-/** The other half of a layer the importer split over its two Y scales (`second_y_pair`, F-1604): marked, same page, same
- *  frame. To the app the two are ONE Origin layer, so anything that acts on one layer asks here. Several split layers on
- *  one frame: the halves that keep the layer numbers come first, the added ones after, in the same order. */
-export function otherHalf(entry: OriginFigureEntry, all: OriginFigureEntry[]): OriginFigureEntry | null {
-  if (!entry.figure.second_y_pair) return null;
-  const at = JSON.stringify(entry.figure.frame);
-  const halves = figureLayerFamily(entry, all).filter((e) => e.figure.second_y_pair && JSON.stringify(e.figure.frame) === at);
-  const i = halves.findIndex((e) => e.id === entry.id);
-  return i < 0 || halves.length % 2 ? null : halves[(i + halves.length / 2) % halves.length];
-}
-
 /** Origin substitution codes (`%(?X)`, `%(1)`, `$(...)`): text Origin fills in
  *  when it draws, never meant to be read raw. */
 const ORIGIN_TEMPLATE = /[%$]\(/;

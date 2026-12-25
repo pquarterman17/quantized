@@ -9,12 +9,12 @@
 
 import { spatialComposition } from "../lib/composition";
 import { coveredLegendPanels } from "../lib/originLegendCovered";
-import { figureLabel, figureLayerFamily, otherHalf, type OriginFigureEntry } from "../lib/originFigures";
+import { figureLabel, figureLayerFamily, type OriginFigureEntry } from "../lib/originFigures";
 import { hostedLayerGroup } from "../lib/originHostedLayers";
 import { multiYLayerGroup } from "../lib/originMultiYLayers";
 import { buildOverlayDataset, originOverlayDataset, overlayBooks, overlayY2Columns, topAxisPatch } from "../lib/originOverlayFigure";
 import { originDividePatch } from "../lib/originTickDivide";
-import { coveredLayerNotice, crossBookPairs } from "../lib/originPanelPairs";
+import { coveredLayerNotice, crossBookPairs, otherHalf } from "../lib/originPanelPairs";
 import { pageSetupFromDecoded } from "../lib/pageGeometry";
 import type { Dataset, DataStruct } from "../lib/types";
 import { lit } from "../lib/macro";
@@ -40,7 +40,15 @@ type SliceGet = () => AppState;
  *  holds none for the pair and keeps its two panels. */
 function pairOverlays(family: OriginFigureEntry[], siblings: Dataset[], datasets: Dataset[], saved: boolean): Map<string, Dataset> {
   const out = new Map<string, Dataset>();
-  for (const [low, up] of crossBookPairs(family)) {
+  // The two halves of a split layer are ONE panel: where either would draw through an overlay of its own (a plot range, a
+  // worksheet filter, a masked cell), both take one pair overlay, or the upper half's opaque panel hides the lower one's curves.
+  const alone = (m: OriginFigureEntry): boolean => {
+    const win = figureWindow(m.figure, datasets.find((d) => d.id === m.datasetId), false);
+    return !!win.refusal || !!buildOverlayDataset(m.figure, siblings, undefined, !!win.rowRange, undefined, win.rowRange);
+  };
+  const halves = (low: OriginFigureEntry, up: OriginFigureEntry): boolean =>
+    !!low.figure.second_y_pair && !!up.figure.second_y_pair && (saved || alone(low) || alone(up));
+  for (const [low, up] of crossBookPairs(family, halves)) {
     const existing = ownOverlay(low, datasets);
     // a reopened page takes the overlay the project holds as it is: a source book may be gone since
     if (saved) {
@@ -48,7 +56,7 @@ function pairOverlays(family: OriginFigureEntry[], siblings: Dataset[], datasets
       continue;
     }
     const win = pairWindow([low.figure, up.figure], datasets.find((d) => d.id === low.datasetId));
-    const data = win.refusal ? null : buildOverlayDataset(low.figure, siblings, up.figure, false, undefined, win.rowRange);
+    const data = win.refusal ? null : buildOverlayDataset(low.figure, siblings, up.figure, !!win.rowRange, undefined, win.rowRange);
     if (!data || !(overlayY2Columns(data)[0] > 0)) continue;
     const ds = panelOverlay(low, data, existing, { origin_overlay_right: up.id });
     out.set(low.id, ds).set(up.id, ds);
@@ -114,16 +122,35 @@ export function applyFamily(
   if (!half) return page;
   const members = page.map(prepare);
   if (hostedLayerGroup(members)) return page;
+  const two = (why: string): OriginFigureEntry[] => {
+    toast(why, "info");
+    return [entry, half].sort((a, b) => (a.figure.layer ?? 1) - (b.figure.layer ?? 1));
+  };
   const multi = multiYLayerGroup(members);
-  if (multi && members.every((m) => overlayBooks(m.figure, siblings).length > 0)) return page;
+  if (multi && members.every((m) => overlayBooks(m.figure, siblings).length > 0)) {
+    // one plot only where `originApplyRun` builds its overlay; where it refuses, each layer opens alone: a split one as its halves
+    const win = pairWindow([multi.host, multi.right, ...multi.extras].map((m) => m.figure), datasets.find((d) => d.id === entry.datasetId));
+    return win.refusal || entry.figure.bar_categories ? two(win.refusal ?? `${entry.figure.name}: showing this layer only`) : page;
+  }
   const staged = layerOverlays(members, siblings, datasets);
   const ids = new Set(staged?.datasets.map((d) => d.id));
   const drawn = staged && libs.resolveSpatialPanels(staged.family, [...datasets.filter((d) => !ids.has(d.id)), ...staged.datasets]);
-  if (drawn && drawn.layout !== "ordinal" && !drawn.droppedOverlays) return page;
+  // a composition keeps the page only with both halves in ONE panel: on two they are opaque and one hides the other
+  const together = (of: typeof drawn): boolean => !!of?.panels.some((p) => p.sourceFigureIds?.includes(entry.id) && p.sourceFigureIds.includes(half.id));
+  const trusted = !!drawn && drawn.layout !== "ordinal" && !drawn.droppedOverlays; // the run then composes the staged overlays
+  if (trusted && together(drawn)) return page;
   const oneX = new Set([entry, half].flatMap((e) => (e.figure.curves ?? []).map((c) => `${c.book}|${c.x}`))).size === 1;
-  if (oneX && !page.some((m) => m.figure.row_range) && libs.resolveSpatialPanels(members, datasets)) return page;
-  toast("multi-panel layout: not every layer resolved a dataset — showing this layer only", "info");
-  return [entry, half].sort((a, b) => (a.figure.layer ?? 1) - (b.figure.layer ?? 1));
+  const ranged = page.some((m) => m.figure.row_range);
+  const plain = libs.resolveSpatialPanels(members, datasets);
+  if (!trusted && oneX && !ranged && plain && together(plain)) return page;
+  // the reason told is the one that holds: a layer without data, a plot range plain panels cannot draw, or no layout to trust
+  return two(!plain
+    ? "multi-panel layout: not every layer resolved a dataset — showing this layer only"
+    : ranged
+      ? `${entry.figure.name}: a layer's plot range cannot be drawn on the panels here — showing this layer only`
+      : trusted
+        ? `${entry.figure.name}: these stacked layers cannot be drawn as one plot here — showing this layer only`
+        : "multi-panel layout: the page's layout was not decoded — showing this layer only");
 }
 
 /** Apply `family` (>= 2 resolved layers) as spatial panels; false when any

@@ -6,7 +6,8 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createFigureDocument } from "../lib/figureDocument";
 import { buildFigureSpecFromDocument } from "../lib/figureSpec";
-import { otherHalf, type OriginFigureEntry } from "../lib/originFigures";
+import type { OriginFigureEntry } from "../lib/originFigures";
+import { otherHalf } from "../lib/originPanelPairs";
 import { defaultPageSetup } from "../lib/pageGeometry";
 import { defaultPlotView, snapshotView } from "../lib/plotview";
 import { buildSpatialPageRequest } from "../lib/spatialPageExport";
@@ -149,5 +150,106 @@ describe("Remake in Graph Builder on a split layer", () => {
       return JSON.stringify(d.data.values.map((r) => r[w.channel]).filter((v) => Number.isFinite(v)));
     });
     expect([...seeded].sort()).toEqual(SHAPES[shape].flat().map((c) => ys(points(c))).sort());
+  });
+});
+
+// The halves that would each draw through an overlay of its own (a plot range, a worksheet filter, a masked cell) are still one layer.
+const FILTER = { column: "C", op: ">" as const, value: 12, inclusive: false };
+const special = (name: string, meta: Record<string, unknown>): Dataset => {
+  const b = book(name, 1);
+  return { ...b, data: { ...b.data, metadata: { ...b.data.metadata, ...meta } } };
+};
+const HELD = {
+  "plot range": { book: books[0], fig: { row_range: { from: 1, to: 2 } }, filter: undefined, rows: (_y: string) => [1, 2] },
+  "worksheet filter": { book: special("Filtered", { origin_worksheet_filter: { column_short: "C", op: ">", value: 12, inclusive: false } }), fig: {}, filter: FILTER, rows: (_y: string) => [2, 3] },
+  "masked cell": { book: special("Masked", { origin_masked_cells: { B: ["", 2, "", ""] } }), fig: {}, filter: undefined, rows: (y: string) => (y === "B" ? [0, 2, 3] : [0, 1, 2, 3]) },
+};
+type Held = keyof typeof HELD;
+interface Case { held: Held; on: "the split layer" | "the lowest layer"; kind: "composed" | "multi-axis"; open: "host" | "other" }
+const HELD_CASES: Case[] = (Object.keys(HELD) as Held[]).flatMap((held) => (["the split layer", "the lowest layer"] as const).flatMap((on) =>
+  (["composed", "multi-axis"] as const).flatMap((kind) => (["host", "other"] as const).map((open) => ({ held, on, kind, open })))));
+
+/** One frame for the split layer (halves `host`, `other`), plus one more layer on its own frame or stacked on it. */
+function heldPage({ held, on, kind }: Case, restFrame: unknown = at(1)): { figures: OriginFigureEntry[]; want: string[] } {
+  const h = HELD[held];
+  const split = on === "the split layer";
+  const own = split ? h.book : books[0];
+  const restBook = split ? books[1] : h.book;
+  const marked = (c: OriginCurve): OriginCurve => (h.filter ? { ...c, rowFilter: h.filter } : c);
+  const one = (b: Dataset, y: "B" | "E"): OriginCurve => ({ book: b.id, x: "A", y, xRecorded: true });
+  const [b, e, r] = [one(own, "B"), one(own, "E"), one(restBook, "B")];
+  const held1 = (id: string, layer: number, c: OriginCurve, mine: boolean, over: Partial<OriginFigure>): OriginFigureEntry => {
+    const made = entry(id, layer, [mine ? marked(c) : c], { ...(mine ? h.fig : {}), ...over });
+    return { ...made, siblingIds: ["Book1", "Book2", h.book.id] };
+  };
+  const rest = held1("rest", split ? 2 : 1, r, !split, kind === "composed" ? { frame: restFrame as OriginFigure["frame"] } : { y_to: 300 });
+  const figures = [held1("host", split ? 1 : 2, b, split, { second_y_pair: true }), held1("other", 3, e, split, { second_y_pair: true, y_to: 0.05 }), rest];
+  const pts = (c: OriginCurve, mine: boolean): string => {
+    const { data } = [...books, h.book].find((d) => d.id === c.book)!;
+    const rows = mine ? h.rows(c.y) : [0, 1, 2, 3];
+    return JSON.stringify(rows.map((i) => [data.time[i], data.values[i][data.labels.indexOf(c.y)]]));
+  };
+  // no one overlay: layers that state different plot ranges, or a filtered layer above the first (`multiYLayerGroup`). A split layer is then its two halves
+  const all = kind === "multi-axis" && held !== "plot range" && !(held === "worksheet filter" && split);
+  const want = [`${pts(b, split)} on 0..200`, `${pts(e, split)} on 0..0.05`, ...(all ? [`${pts(r, !split)} on 0..300`] : [])];
+  return { figures, want: want.sort() };
+}
+
+/** Every drawn series of the plot (or panel) that holds the split layer, with the limits of the axis the store draws it on. */
+function splitPlot(): string[] {
+  const s = useApp.getState();
+  const plots = drawn().filter((p) => p.y2Keys.length);
+  expect(plots).toHaveLength(1);
+  const [p] = plots;
+  return p.yKeys.map((k) => {
+    const n = s.composition?.kind === "spatial" ? undefined : s.yAxisOf?.[k];
+    const lim = (n ? s.yAxes![n - 3].lim : p.y2Keys.includes(k) ? p.y2Lim : p.yLim) as number[];
+    return `${finite(p.dataset, p.xKey, k)} on ${lim[0]}..${lim[1]}`;
+  }).sort();
+}
+
+const seedState = (figures: OriginFigureEntry[], held: Held): void => {
+  useToasts.setState({ toasts: [] });
+  useApp.setState({ ...defaultPlotView(), datasets: [...books, ...(held === "plot range" ? [] : [HELD[held].book])], originFigures: figures, activeId: null, composition: null, history: [], future: [], macroSteps: [] });
+};
+
+describe("halves with a plot range, a worksheet filter or a masked cell are one layer", () => {
+  it.each(HELD_CASES)("$held on $on, $kind page, opened from the $open half", (c) => {
+    const { figures, want } = heldPage(c);
+    seedState(figures, c.held);
+    useApp.getState().applyOriginFigure(c.open);
+    expect(splitPlot()).toEqual(want);
+  });
+
+  it.each(HELD_CASES)("$held on $on, $kind page, remade from the $open half", async (c) => {
+    const { figures, want } = heldPage(c);
+    seedState(figures, c.held);
+    await useApp.getState().remakeOriginFigure(c.open);
+    const s = useApp.getState();
+    const seed = JSON.parse(JSON.stringify(s.graphBuilderSeed)) as { zones: { y: { datasetId: string; channel: number }[] } };
+    const seeded = seed.zones.y.map((w) => {
+      const d = s.datasets.find((x) => x.id === w.datasetId)!;
+      return JSON.stringify(d.data.values.map((row) => row[w.channel]).filter((v) => Number.isFinite(v)));
+    });
+    expect(seeded.sort()).toEqual(want.map((t) => JSON.stringify((JSON.parse(t.split(" on ")[0]) as number[][]).map((p) => p[1]))).sort());
+  });
+});
+
+describe("why only the split layer is shown", () => {
+  const said = (): string => useToasts.getState().toasts.map((t) => t.msg).join(" ");
+
+  it("names a plot range when plain panels cannot draw it", () => {
+    const c: Case = { held: "plot range", on: "the lowest layer", kind: "composed", open: "host" };
+    seedState(heldPage(c, undefined).figures.map((f) => (f.id === "rest" ? { ...f, figure: { ...f.figure, frame: undefined } } : f)), c.held);
+    useApp.getState().applyOriginFigure("host");
+    expect(said()).toContain("a layer's plot range cannot be drawn on the panels here");
+    expect(said()).not.toContain("not every layer resolved");
+  });
+
+  it("names the layout when every layer resolved and it was not decoded", () => {
+    const figures = page("two X columns", 2, true).map((f) => (f.id.startsWith("rest") ? { ...f, figure: { ...f.figure, frame: undefined } } : f));
+    seedState(figures, "plot range");
+    useApp.getState().applyOriginFigure("host");
+    expect(said()).not.toContain("not every layer resolved");
   });
 });

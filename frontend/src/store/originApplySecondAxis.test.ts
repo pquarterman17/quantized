@@ -49,10 +49,14 @@ describe("a split layer on the plot", () => {
   it("keeps the layer's plot range with each curve on its own axis", () => {
     useApp.getState().applyOriginFigure("one");
     const s = useApp.getState();
-    expect(s.rowRange).toEqual({ from: 5, to: 14 });
+    // on one windowed overlay (the rows outside the range blank), so both halves and Remake see the same rows
+    const drawn = s.datasets.find((d) => d.id === s.activeId)!.data;
+    const rows = (ch: number) => drawn.values.map((r, i) => (Number.isFinite(r[ch]) ? drawn.time[i] : null)).filter((x) => x !== null);
+    const held = Array.from({ length: 10 }, (_, i) => i + 5);
+    expect([rows(0), rows(1)]).toEqual([held, held]);
     expect(s.yKeys).toEqual([0, 1]);
     expect(s.y2Keys).toEqual([1]);
-    expect(s.y2Lim).toEqual([0, 0.02]);
+    expect([s.yLim, s.y2Lim]).toEqual([[0, 20], [0, 0.02]]);
   });
 
   it("draws neither curve when the sheet cannot hold that range, and says so", () => {
