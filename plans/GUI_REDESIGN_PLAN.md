@@ -45,7 +45,7 @@ they shaped this plan, and each implementation step must confirm the problem on 
 | 5.2 Legend and title | merged (PR #2046) |
 | 5.3 Mini-bars and live Format | in this pull request: popup footer, live Format panel, curve and axis mini-bars, new text typed in place. Left: no mini-bar for the legend or an extra Y3+ axis, nor in stacked, faceted, statistics and imported-page views (they have no on-plot selection); the note and shape strip keeps its fixed corner |
 | 5.4 Undo reaches the view step | merged (PR #2077); the model is written in `store/undoRoute.ts` |
-| 5.5 Library | the row part is merged (PR #2082). Library browser in this pull request: the column is the Tree only, Browse opens a table or tiles in the stage, graphs listed as graphs. Left: saved sort and filter; no graph is visible as a drop target while the browser is open |
+| 5.5 Library | merged (PRs #2082, #2090): the column is the Tree only, Browse opens a table or tiles in the stage, graphs listed as graphs. Left: saved sort and filter; no graph is visible as a drop target while the browser is open |
 | 6.1 Palette | merged (PR #2039) |
 | 6.2 Curve fit model picker | merged (PR #2039) |
 | 6.3 to 6.7 | not started |
