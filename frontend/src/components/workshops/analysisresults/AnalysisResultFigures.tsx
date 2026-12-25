@@ -78,7 +78,7 @@ function FigureCard({ result, index, savedBinding, onOpen, onBuild, onReport, on
       <div className="qz-analysis-figure-actions">
         <Button size="sm" disabled={fittedPlotUnavailable} onClick={() => onOpen(index)}>{sourceOnly ? "Open source plot" : fitted ? "Open fitted plot" : "Open plot"}</Button>
         <Button size="sm" disabled={unavailable} onClick={() => onBuild(index)}>{sourceOnly || fitted ? "Build source figure" : "Build figure"}</Button>
-        <Button size="sm" disabled={fittedPlotUnavailable || fitRefused} onClick={() => onReport(index)}>{sourceOnly ? "Send source to report…" : fitted ? "Send fitted plot to report…" : "Send to report…"}</Button>
+        <Button size="sm" disabled={fittedPlotUnavailable || fitRefused} onClick={() => onReport(index)}>{sourceOnly ? "Add source to report…" : fitted ? "Add fitted plot to report…" : "Add to report…"}</Button>
         {fitRefused && onRefit && <Button size="sm" variant="primary" onClick={onRefit}>Re-fit…</Button>}
       </div>
       {fitRefused && <p className="qz-analysis-missing" role="note">Open shows the data without the fit: {fitDrawRefusal(dataset!.fitSpec!)}.</p>}
@@ -145,8 +145,8 @@ export default function AnalysisResultFigures({ result, disabled = false, disabl
     {!!bindings.length && <><p className="qz-analysis-caption">{sourceOnly
       ? "These actions plot the recorded source curve; the fitted curve is not stored (the peak table and CSV keep fitted values)."
       : fitted
-        ? "Open plot and Send to report redraw the fitted curve; Build source figure starts a draft that keeps it."
-      : `Figures use the result’s recorded ${result.outputs.length ? "output" : "source"} and channels; Build figure opens a draft, Send to report captures the plot.`}</p>
+        ? "Open plot and Add to report redraw the fitted curve; Build source figure starts a draft that keeps it."
+      : `Figures use the result’s recorded ${result.outputs.length ? "output" : "source"} and channels; Build figure opens a draft, Add to report captures the graph.`}</p>
     {bindings.map((binding, index) => <FigureCard key={`${binding.datasetId}-${index}`} result={result} index={index} savedBinding={binding} onOpen={onOpen} onBuild={onBuild} onReport={onReport} onRefit={onRefit} />)}</>}
   </div>;
 }

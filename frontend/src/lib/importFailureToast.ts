@@ -2,7 +2,7 @@
 // plain language, with the way forward as a button, and the technical text
 // ("no parser registered for …") one click away instead of the headline.
 //
-// "Open import wizard" hands the failed file to the wizard (which opens with it
+// "Import with options…" hands the failed file to the wizard (which opens with it
 // already read and previewed) — only for a text-like file the wizard can read
 // (`wizardCanRead`) and, for an upload, only while we still hold the File; a
 // path import (desktop) opens the wizard empty. A binary container's own error
@@ -44,7 +44,7 @@ function parseReason(technical: string): string {
   // Ambiguous by definition: '1,500' may be 1.5 or 1500, so the headline must
   // not assert either reading (a wrong "Comma" scales the data 1000x).
   if (/could be a decimal or a thousands separator/i.test(technical)) {
-    return "its commas could be decimals or thousands separators — pick the decimal separator in the import wizard";
+    return "its commas could be decimals or thousands separators — pick the decimal separator under Import with options";
   }
   return "the file couldn't be parsed";
 }
@@ -64,7 +64,7 @@ export function toastImportFailure(
   const actions = [
     ...(wizardCanRead(name, technical)
       ? [{
-          label: "Open import wizard",
+          label: "Import with options…",
           onClick: () => {
             if (file) {
               useWizardHandoff.setState({ file });

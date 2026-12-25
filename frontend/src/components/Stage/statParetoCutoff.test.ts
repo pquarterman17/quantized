@@ -148,7 +148,7 @@ describe("pareto cut-off: the stage", () => {
     expect(texts).not.toContain("Cumulative %");
   });
 
-  it("is saved with the plot, written above the v0.46.0-rc2 rung, and reopens", async () => {
+  it("is saved with the graph, written above the v0.46.0-rc2 rung, and reopens", async () => {
     const hook = await pareto();
     act(() => hook.result.current.setDist2Extra({ paretoCutoff: 80, paretoRightTitle: "Cumulative Frequency" }));
     expect(useApp.getState().statPicks).toMatchObject({ mode: "pareto", dist2Extra: { paretoCutoff: 80, paretoRightTitle: "Cumulative Frequency" } });

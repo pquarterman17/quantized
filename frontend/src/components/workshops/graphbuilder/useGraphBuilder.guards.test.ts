@@ -41,7 +41,7 @@ describe("Graph Builder Facet well", () => {
 });
 
 describe("Graph Builder Y error commit", () => {
-  it("writes dataset-level roles and names the other plot windows that now show them", () => {
+  it("writes dataset-level roles and names the other graph windows that now show them", () => {
     useApp.getState().createWindow("d1"); // an existing plot window on the dataset
     const id2 = useApp.getState().createWindow("d1");
     useApp.getState().focusWindow(id2);
@@ -51,6 +51,6 @@ describe("Graph Builder Y error commit", () => {
     act(() => result.current.applyToCurrent());
     const roles = useApp.getState().datasets[0].errorRoles;
     expect(roles).toContainEqual({ channel: 3, target: 1, axis: "y", side: "both" });
-    expect(useToasts.getState().toasts.some((t) => t.msg.includes("other plot window"))).toBe(true);
+    expect(useToasts.getState().toasts.some((t) => t.msg.includes("other graph window"))).toBe(true);
   });
 });

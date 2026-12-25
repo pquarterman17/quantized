@@ -106,14 +106,14 @@ describe("sanitizeWindowLayout", () => {
     expect(windowLayoutWarning(r)).toMatch(/^Window layout: 7 windows not restored \("map:x": not a window/);
   });
 
-  it("drops a plot window the project does not have, and a tool this build does not know (when told)", () => {
+  it("drops a graph window the project does not have, and a tool this build does not know (when told)", () => {
     const r = sanitizeWindowLayout(good(), { plotIds: new Set(["other"]), toolIds: new Set(["baseline"]) });
     expect(Object.keys(r.layout!.placements)).toEqual(["data"]);
-    expect(r.dropped).toEqual(['"plot:win-a-1": that plot window is not in the project', '"tool:curvefit": not a tool this version has']);
+    expect(r.dropped).toEqual(['"plot:win-a-1": that graph window is not in the project', '"tool:curvefit": not a tool this version has']);
     expect(r.layout!.z).toEqual([]);
   });
 
-  it("clamps edges (px, never negative, never past 80 % of the workspace or the hard cap)", () => {
+  it("clamps edges (px, never negative, never past 80 % of the project or the hard cap)", () => {
     const r = sanitizeWindowLayout({ ...good(), edges: { left: -5, right: 1e9, bottom: "wide" } }, { viewport: { width: 1000, height: 600 } });
     expect(r.layout!.edges).toEqual({ left: 0, right: 800, bottom: 0 });
     const capped = sanitizeWindowLayout({ ...good(), edges: { left: 1e9, right: 10.6, bottom: 1e9 } });

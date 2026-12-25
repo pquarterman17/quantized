@@ -22,7 +22,7 @@ const VIEWS: readonly { id: View; label: string }[] = [
   { id: "recent", label: "Recent" },
   { id: "favorites", label: "Favorites" },
   { id: "all", label: "All tools" },
-  { id: "statistics", label: "Statistics workspace" },
+  { id: "statistics", label: "Statistics" },
   { id: "results", label: "Existing results" },
 ];
 
@@ -90,7 +90,7 @@ export default function AnalysisCenter({ onClose, onBack }: { onClose: () => voi
       <header className="qzk-analysis-head">
         <div>
           <div className="qzk-analysis-eyebrow">Workflow</div>
-          <h1 id="analysis-center-title" ref={titleRef} tabIndex={-1}>Analysis Center</h1>
+          <h1 id="analysis-center-title" ref={titleRef} tabIndex={-1}>All analyses</h1>
           <p>Find the right analysis; nothing runs until you open a tool.</p>
         </div>
         <div className="qzk-analysis-head-actions">
@@ -143,7 +143,7 @@ export default function AnalysisCenter({ onClose, onBack }: { onClose: () => voi
           {found > 0 && <Button size="sm" onClick={clearSearch}>Clear search</Button>}
         </div>
       ) : (
-      <div className="qzk-analysis-tabs" role="tablist" aria-label="Analysis Center sections" onKeyDown={(event) => {
+      <div className="qzk-analysis-tabs" role="tablist" aria-label="All analyses sections" onKeyDown={(event) => {
         const at = VIEWS.findIndex((entry) => entry.id === view);
         const next = event.key === "ArrowRight" ? (at + 1) % VIEWS.length : event.key === "ArrowLeft" ? (at + VIEWS.length - 1) % VIEWS.length
           : event.key === "Home" ? 0 : event.key === "End" ? VIEWS.length - 1 : -1;

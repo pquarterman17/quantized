@@ -30,7 +30,7 @@ async function resolveBooksCancellable(get: SliceGet, total: number): Promise<bo
       resolve(false);
     };
   });
-  const text = (done: number) => `Saving workspace: loading books ${done}/${total}`;
+  const text = (done: number) => `Saving project: loading books ${done}/${total}`;
   const id = beginOp(text(0), () => cancel());
   try {
     const work = get()

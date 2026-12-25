@@ -281,7 +281,7 @@ describe("useFigureBuilder", () => {
     expect(vi.mocked(exportFigure).mock.calls.at(-1)?.[0].y2_keys).toBeUndefined();
   });
 
-  it("a re-opened FigureDoc (which carries no y2) ignores the live plot's y2", async () => {
+  it("a re-opened FigureDoc (which carries no y2) ignores the live graph's y2", async () => {
     useApp.setState({
       yKeys: [0, 1],
       y2Keys: [1],
@@ -602,7 +602,7 @@ describe("useFigureBuilder", () => {
       view: defaultPlotView(), bg: "theme", linkGroup: null, pinned: false,
     });
     const session = (windowId: string, dirty: boolean) => {
-      const baseline = createFigureDocument({ id: "figure-w1", name: "Live plot", datasetId: "d1", view: defaultPlotView() });
+      const baseline = createFigureDocument({ id: "figure-w1", name: "Live graph", datasetId: "d1", view: defaultPlotView() });
       const draft = dirty ? { ...baseline, name: "Edited" } : baseline;
       return { target: "window" as const, windowId, baseline, draft };
     };
@@ -613,7 +613,7 @@ describe("useFigureBuilder", () => {
       await waitFor(() => expect(result.current.preview).not.toBeNull());
 
       expect(result.current.canApply).toBe(false);
-      expect(result.current.applyBlockedReason).toBe("focus the previewed plot window to apply");
+      expect(result.current.applyBlockedReason).toBe("focus the previewed graph window to apply");
     });
 
     it("blocks Apply with a reason when the target window exists but isn't focused", async () => {
@@ -626,7 +626,7 @@ describe("useFigureBuilder", () => {
       await waitFor(() => expect(result.current.preview).not.toBeNull());
 
       expect(result.current.canApply).toBe(false);
-      expect(result.current.applyBlockedReason).toBe("focus the previewed plot window to apply");
+      expect(result.current.applyBlockedReason).toBe("focus the previewed graph window to apply");
     });
 
     it("allows Apply with no blocked reason once the target window is focused", async () => {
@@ -686,7 +686,7 @@ describe("useFigureBuilder", () => {
 
       expect(result.current.canApply).toBe(false);
       expect(result.current.applyBlockedReason).toBe(
-        "the plot changed while previewing — Cancel and reopen Publication Preview to pick up the changes",
+        "the graph changed while previewing — Cancel and reopen Publication Preview to pick up the changes",
       );
     });
 
@@ -723,7 +723,7 @@ describe("useFigureBuilder", () => {
 
       expect(result.current.canApply).toBe(false);
       expect(result.current.applyBlockedReason).toBe(
-        "the plot changed while previewing — Cancel and reopen Publication Preview to pick up the changes",
+        "the graph changed while previewing — Cancel and reopen Publication Preview to pick up the changes",
       );
     });
 
@@ -760,7 +760,7 @@ describe("useFigureBuilder", () => {
       view: defaultPlotView(), bg: "theme", linkGroup: null, pinned: false,
     });
     const doc = () =>
-      createFigureDocument({ id: "figure-cyc", name: "Live plot", datasetId: "d1", view: defaultPlotView() });
+      createFigureDocument({ id: "figure-cyc", name: "Live graph", datasetId: "d1", view: defaultPlotView() });
     const windowSession = (windowId: string) => {
       const baseline = doc();
       return { target: "window" as const, windowId, baseline, draft: baseline };
@@ -856,7 +856,7 @@ describe("useFigureBuilder", () => {
     // document over the view once one exists.
     it("does NOT cycle when the UNFOCUSED target window's own view refuses", async () => {
       const polarDoc = createFigureDocument({
-        id: "figure-cyc", name: "Live plot", datasetId: "d1",
+        id: "figure-cyc", name: "Live graph", datasetId: "d1",
         view: { ...defaultPlotView(), polarMode: true },
       });
       const target: PlotWindow = {
@@ -887,7 +887,7 @@ describe("useFigureBuilder", () => {
     // (its stale, non-polar copy) would wrongly cycle.
     it("does NOT cycle when the UNFOCUSED target's DOCUMENT refuses even though its stale view field does not", async () => {
       const polarDoc = createFigureDocument({
-        id: "figure-cyc", name: "Live plot", datasetId: "d1",
+        id: "figure-cyc", name: "Live graph", datasetId: "d1",
         view: { ...defaultPlotView(), polarMode: true },
       });
       // The record's own `view` field is deliberately left at the plain
@@ -1539,7 +1539,7 @@ describe("useFigureBuilder", () => {
       expect(result.current.canonicalYFmt).toEqual({ mode: "eng", digits: 2 });
     });
 
-    it("exposes the draft's own formats once canonical, not the live plot's", () => {
+    it("exposes the draft's own formats once canonical, not the live graph's", () => {
       useApp.setState({
         xFmt: { mode: "sci", digits: 1 },
         figurePublicationSession: session(fmtDocument("figure-fmt-a", { xFmt: { mode: "fixed", digits: 3 } })),

@@ -86,7 +86,7 @@ export function StatPairedDialog({ onClose }: { onClose: () => void }): ReactNod
   const byDirection = useApp((s) => !!s.statPicks.pairedDirection);
   const theme = directionColors();
   const done = (): void => { if (d.apply()) onClose(); };
-  const why = byDirection ? undefined : "The colours belong to the lines coloured by direction: tick “by direction” in the plot's toolbar.";
+  const why = byDirection ? undefined : "The colours belong to the lines coloured by direction: tick “by direction” in the graph's toolbar.";
   const lines = d.look.lines !== false;
   return (
     <Frame title="Lines of the paired plot" scope="all" onScope={() => undefined} showScope={false} onOk={done} onApply={d.apply} onClose={onClose}>

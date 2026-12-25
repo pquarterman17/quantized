@@ -15,7 +15,7 @@ import { sheetBlockOps } from "../lib/editTargets";
 import type { StoreGet } from "../lib/exportActive";
 import type { Action } from "../store/commands";
 
-const NO_CELLS = "Select worksheet cells first (Copy figure copies the plot)";
+const NO_CELLS = "Select worksheet cells first (Copy figure copies the graph)";
 
 export function buildEditClipboardCommands(s: StoreGet): Action[] {
   return [

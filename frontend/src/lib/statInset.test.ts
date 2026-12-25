@@ -31,14 +31,14 @@ describe("a category plot's x window is a run of whole categories", () => {
     expect(statInsetRefusal(c.kind, { window: { x: c.x, domainX: c.domain.x } })).toBe(c.message);
     if (c.kind !== "histogram") expect(categoryRun(c.x, c.domain.x)).toEqual(c.run);
   });
-  it("widens a dragged range to the nearest category edges, never past the plot", () => {
+  it("widens a dragged range to the nearest category edges, never past the graph", () => {
     expect(snapToCategories([1.7, 3.3], [0.5, 4.5])).toEqual([1.5, 3.5]);
     expect(snapToCategories([2.0, 2.2], [0.5, 4.5])).toEqual([1.5, 2.5]); // inside one category: that category
     expect(snapToCategories([-3, 99], [-0.5, 3.5])).toEqual([-0.5, 3.5]);
   });
 });
 
-describe("a window over a plot's domain", () => {
+describe("a window over a graph's domain", () => {
   it.each(FIX.windows)("is the fixture's frame fractions for $kind", (c) => {
     expect(sourceFractions(c.domain, c.window)).toEqual(c.fractions);
   });
@@ -74,7 +74,7 @@ describe("the opening window", () => {
     expect(s.y[0]).toBeCloseTo(3.5);
     expect(s.y[1]).toBeCloseTo(6.5);
   });
-  it("keeps a saved window that still lands on the plot, and re-seeds one that does not", () => {
+  it("keeps a saved window that still lands on the graph, and re-seeds one that does not", () => {
     expect(resolveWindow(saved({ stat: "histogram", x: [2, 3], y: [5, 9] }), "histogram", d)).toEqual({ x: [2, 3], y: [5, 9] });
     const stale = resolveWindow(saved({ stat: "histogram", x: [50, 60], y: [500, 900] }), "histogram", d);
     expect(stale).toEqual(seedWindow("histogram", d));

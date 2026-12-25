@@ -16,7 +16,7 @@
 // Pure: numbers in, boolean out.
 
 /** The wording appended to the poor-fit status, with the real menu path. */
-export const SECOND_PEAK_HINT = "or a 2-peak model (Analyze › Peaks & baseline › Find peaks…)";
+export const SECOND_PEAK_HINT = "or a 2-peak model (Analyze › Peaks and baseline › Find peaks…)";
 
 const MIN_POINTS = 30;
 

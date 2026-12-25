@@ -18,8 +18,8 @@ test("pin the second panel free, link X in group A: the export request says so",
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("three-channel.csv"));
   await waitForDatasetCount(page, 2);
 
-  await runPaletteCommand(page, "Multi-panel export");
-  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel export/) });
+  await runPaletteCommand(page, "Multi-panel figure");
+  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel figure/) });
   await expect(win).toBeVisible();
   const datasets = win.locator('button[title^="Click to assign"], button[data-native-title^="Click to assign"]'); // the tooltip layer holds the title while hovered
   await datasets.nth(0).click();
@@ -57,8 +57,8 @@ test("five panels offer link groups past D: group E rides with the panel, screen
     await dropFileOnto(page, page.locator(".qzk-library"), fixturePath(name));
     await waitForDatasetCount(page, i + 1);
   }
-  await runPaletteCommand(page, "Multi-panel export");
-  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel export/) });
+  await runPaletteCommand(page, "Multi-panel figure");
+  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel figure/) });
   await expect(win).toBeVisible();
   const datasets = win.locator('button[title^="Click to assign"], button[data-native-title^="Click to assign"]'); // the tooltip layer holds the title while hovered
   for (let i = 0; i < 5; i++) await datasets.nth(i).click();

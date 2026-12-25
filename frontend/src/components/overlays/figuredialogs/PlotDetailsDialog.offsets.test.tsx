@@ -1,4 +1,4 @@
-// Wave 53, a curve's own offset and factor, through the real popup: a double-click on the curve opens Plot details, "Offset" is changed, OK
+// Wave 53, a curve's own offset and factor, through the real popup: a double-click on the curve opens Format curves, "Offset" is changed, OK
 // applies it as ONE undo step, and the store and the export request carry it. Where it cannot apply the fields are disabled WITH the reason.
 
 import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -56,14 +56,14 @@ async function openByDoubleClick(channel: number) {
   over.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 300, clientY: 250 }));
   await waitFor(() => expect(useFigureDialog.getState().open).toEqual({ kind: "plotDetails", channel }));
   render(<FigureDialogs />);
-  return screen.getByRole("dialog", { name: "Plot details" });
+  return screen.getByRole("dialog", { name: "Format curves" });
 }
 const tab = (name: string) => fireEvent.click(screen.getByRole("tab", { name }));
 const apply = () => fireEvent.click(screen.getByRole("button", { name: "OK" })); // OK = apply and close
 const styles = () => useApp.getState().seriesStyles;
 
 
-describe("Plot details: Offset", () => {
+describe("Format curves: Offset", () => {
   const type = (label: string, v: string) => {
     const el = screen.getByLabelText(label);
     fireEvent.change(el, { target: { value: v } });

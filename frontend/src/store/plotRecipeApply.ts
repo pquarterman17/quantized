@@ -275,7 +275,7 @@ export async function saveRecipe(set: SliceSet, get: SliceGet, req: SaveRecipeRe
   const panel = win?.kind === "panel" ? win.panel : undefined;
   const shows = panel ? panel.datasetIds.includes(req.datasetId) : win?.kind === "plot" && plotWindowDatasetId(win) === req.datasetId;
   if (!win || !shows) {
-    set({ status: "Save Plot Recipe unavailable: no focused plot window showing this dataset" });
+    set({ status: "Save Plot Recipe unavailable: no focused graph window showing this dataset" });
     return null;
   }
   const name = dedupeWindowTitle(req.name.trim() || "Untitled Plot Recipe", state.plotRecipes.map((r) => r.name));

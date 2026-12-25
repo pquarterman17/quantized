@@ -53,7 +53,7 @@ function LibraryStrip({ viewMode, onViewMode }: LibraryStripProps) {
         className="qzk-strip-btn"
         aria-label="Library tiles"
         aria-pressed={tiles}
-        title="Library tiles: browse the Library in the main workspace"
+        title="Library tiles: browse the Library in the main area"
         onClick={() => {
           closePanelOverlay();
           onViewMode("tiles");
@@ -87,10 +87,10 @@ function InspectorStrip() {
   const sections = inspectorSections(ctx, stageTab, objectEditorIsPopup());
   const open = overlay.panel === "right";
   return (
-    <nav className="qzk-strip qzk-strip-right" aria-label="Inspector strip">
+    <nav className="qzk-strip qzk-strip-right" aria-label="Format panel strip">
       <PanelPinButton panel="right" inStrip />
       {ctx === "empty" && (
-        <button type="button" className="qzk-strip-btn" aria-label="Inspector" aria-expanded={open} title="Inspector" onClick={() => toggleOverlay("right", null, open)}>
+        <button type="button" className="qzk-strip-btn" aria-label="Format panel" aria-expanded={open} title="Format panel" onClick={() => toggleOverlay("right", null, open)}>
           <span className="qzk-strip-glyph" aria-hidden="true">◧</span>
         </button>
       )}

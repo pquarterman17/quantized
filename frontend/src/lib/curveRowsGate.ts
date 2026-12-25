@@ -39,5 +39,5 @@ export function analysisCurveRowsGate(input: CurveRowsInput | undefined, dataset
  *  the plot's reads all rows, which is right: no plot limits it. */
 export function wholeSheetRowsRefusal(datasetId: string, yKey: number, n: number): string | null {
   const c = analysisCurveRowsGate(liveRowsNow(), datasetId, [yKey], n);
-  return c.refusal ?? (c.span ? `the plot draws only ${c.span.label} of this curve, and this tool reads every row of the worksheet: clear the curve's rows in its popup, or use Curve Fit` : null);
+  return c.refusal ?? (c.span ? `the graph draws only ${c.span.label} of this curve, and this tool reads every row of the worksheet: clear the curve's rows in its popup, or use Curve Fit` : null);
 }

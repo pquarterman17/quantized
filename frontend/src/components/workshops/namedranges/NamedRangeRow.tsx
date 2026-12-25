@@ -42,7 +42,7 @@ export default function NamedRangeRow({ range, datasets, workbookName, usedBy, s
           <div className="qzk-nr-actions">
             <Button onClick={() => goToNamedRange(range)} disabled={issue !== null} title={issue ?? "Open the worksheet with this range selected"}>Go to</Button>
             <Button onClick={() => plotNamedRange(range.id)} disabled={issue !== null} title={issue ?? "Plot its columns and draw only its rows"}>Plot</Button>
-            <Button onClick={() => analyzeNamedRange(range.id)} disabled={issue !== null} title={issue ?? "Open the Analysis Center on its columns and rows"}>Analyze</Button>
+            <Button onClick={() => analyzeNamedRange(range.id)} disabled={issue !== null} title={issue ?? "Open All analyses on its columns and rows"}>Analyze</Button>
             <Button onClick={() => setEditor("rename")}>Rename</Button>
             <Button onClick={() => setEditor("retarget")} title={issue ? "Choose the block again to fix this range" : "Point this name at another block"}>Retarget…</Button>
             {usable && selection && (

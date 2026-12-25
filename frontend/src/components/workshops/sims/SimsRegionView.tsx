@@ -75,7 +75,7 @@ function Results({ r }: { r: SimsRegionState }) {
       <div style={{ ...row, marginTop: 10 }}>
         <Button size="sm" onClick={r.exportCsv}>Export CSV</Button>
         <Button size="sm" disabled={r.busy} onClick={() => void r.addToReports()}>
-          {r.busy ? "Adding…" : "Add to Reports"}
+          {r.busy ? "Adding…" : "Add to report"}
         </Button>
       </div>
     </div>

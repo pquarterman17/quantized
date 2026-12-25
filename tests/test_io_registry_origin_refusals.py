@@ -41,5 +41,5 @@ def test_origin_package_is_named_as_such(tmp_path: Path) -> None:
 def test_graph_templates_point_at_the_template_import(tmp_path: Path, ext: str) -> None:
     path = tmp_path / f"Line{ext}"
     path.write_bytes(b"CPYA 4.3227 188 #\n" + b"\x00" * 64)
-    with pytest.raises(ValueError, match=r"Import Origin template"):
+    with pytest.raises(ValueError, match=r"File > Import > Origin template"):
         import_auto(path)

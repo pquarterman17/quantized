@@ -207,7 +207,7 @@ describe("SIMS Region tab preset bar", () => {
     num("Region from", "5"); // the region is the user's, set by hand
     pick("B absolute");
     press("Apply");
-    expect(statusOf(TOOL)).toContain("Applied preset 'B absolute' to SIMS region: the result updates on its own; press Add to Reports to keep it");
+    expect(statusOf(TOOL)).toContain("Applied preset 'B absolute' to SIMS region: the result updates on its own; press Add to report to keep it");
     expect(statusOf(TOOL)).toContain("enter the depth region: a preset does not store it");
     expect(box("Si")).not.toBeChecked();
     expect(combo("Threshold mode").value).toBe("absolute");

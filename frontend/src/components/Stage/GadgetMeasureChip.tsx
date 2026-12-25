@@ -144,7 +144,7 @@ export default function GadgetMeasureChip({ gadget }: { gadget: GadgetChipState 
             Commit
           </Button>
           <Button size="sm" disabled={!found || reporting} onClick={() => { if (active && m && m.mode !== "interpolate") void report(active, m); }}>
-            {reporting ? "Reporting…" : "→ Report"}
+            {reporting ? "Adding…" : "Add to report"}
           </Button>
         </>
       )}

@@ -1,4 +1,4 @@
-// File ▸ Export Origin project (.opj)… — the /api/export/opj route's only
+// File ▸ Export Origin project (.opj) — the /api/export/opj route's only
 // frontend caller. Pins which datasets become workbooks, that each is
 // resolved to full data first (#38: never the lazy-book preview), the book
 // names the user sees in the Library, the cancel contract, and that the body
@@ -201,11 +201,11 @@ describe("runExportOriginProject", () => {
   });
 });
 
-describe("File ▸ Export Origin project (.opj)…", () => {
+describe("File ▸ Export Origin project (.opj)", () => {
   it("is a File-menu command", () => {
     const cmd = buildFileCommands(useApp.getState).find((c) => c.id === "export-origin-project");
     expect(cmd?.group).toBe("File");
-    expect(cmd?.label).toBe("Export Origin project (.opj)…");
+    expect(cmd?.label).toBe("Export Origin project (.opj)");
   });
 
   it("reaches the route through the lazy chunk", async () => {

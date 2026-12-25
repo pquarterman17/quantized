@@ -1,6 +1,6 @@
 // DOE as saved results (owner decision 2026-11-25): a generated design and a
 // two-level effects analysis are separate results, each with the book's
-// Copy / Send to report / Open as worksheet; generation still adds the design
+// Copy / Add to report / Open as worksheet; generation still adds the design
 // worksheet; a Library reopen of a design refills the setup form.
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
@@ -61,7 +61,7 @@ describe("DOE design result", () => {
       parameters: { recipe: { setup: { design: "full_factorial", k: 2, seed: "42" } }, algorithm: { id: "doe-full_factorial", version: 1 } } });
     expect(saved.tables!.map((t) => t.title)).toEqual(["Design summary", "Factors", "Model terms", "Design runs"]);
     expect(within(book).getByRole("button", { name: "Save result" })).toBeDisabled();
-    fireEvent.click(within(book).getByRole("button", { name: "Send to report: Factors" }));
+    fireEvent.click(within(book).getByRole("button", { name: "Add to report: Factors" }));
     await waitFor(() => expect(sent).toEqual([[saved.id, 1]]));
     fireEvent.click(within(book).getByRole("button", { name: "Copy table: Design runs" }));
     await waitFor(() => expect(useApp.getState().status).toMatch(/^copied /));
@@ -99,7 +99,7 @@ describe("DOE effects result", () => {
     expect(saved).toMatchObject({ producer: { id: DOE_EFFECTS_RESULT }, sources: [{ datasetId: "d1" }],
       parameters: { recipe: { responseLabel: "Y" }, algorithm: { id: "doe-effects-lenth" }, inputs: { items: [{ includedRows: 4 }] } } });
     expect(saved.tables![0]!.rows[0]).toEqual(["A", 6, 6, 1.15, 8, "yes"]);
-    fireEvent.click(within(book).getByRole("button", { name: "Send to report: Effects" }));
+    fireEvent.click(within(book).getByRole("button", { name: "Add to report: Effects" }));
     await waitFor(() => expect(sent).toEqual([[saved.id, 0]]));
     fireEvent.click(within(book).getByRole("button", { name: "Open as worksheet: Lenth summary" }));
     await waitFor(() => expect(useApp.getState().datasets.some((d) => d.name.endsWith("Lenth summary (frozen)"))).toBe(true));

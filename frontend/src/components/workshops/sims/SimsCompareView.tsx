@@ -74,7 +74,7 @@ export default function SimsCompareView({ active }: { active: boolean }) {
         <NumberField aria-label="Stagger (decades per trace)" value={r.stagger} onChange={r.setStagger} width={44} unit="decades" />
       </div>
       <div className="qzk-ds-meta" style={{ ...faint, marginTop: 2 }}>
-        Trace n is drawn at y × 10<sup>n·k</sup> on the plot (whole decades, |k| ≤ {MAX_STAGGER}); the table keeps
+        Trace n is drawn at y × 10<sup>n·k</sup> on the graph (whole decades, |k| ≤ {MAX_STAGGER}); the table keeps
         the true values.
       </div>
       <Preview r={r} />
@@ -92,7 +92,7 @@ export default function SimsCompareView({ active }: { active: boolean }) {
           {r.error}
         </div>
       )}
-      <label className="qzk-field-lbl" style={{ marginTop: 14 }}>Decade offsets on the current plot</label>
+      <label className="qzk-field-lbl" style={{ marginTop: 14 }}>Decade offsets on the current graph</label>
       <SimsOffsets />
     </div>
   );

@@ -19,7 +19,7 @@ export function useAnalysisSource(): FollowSource {
   return resolveFollow(pinned, datasets, plotDatasetId);
 }
 
-const MODE: Record<FollowSource["mode"], string> = { plot: "following the plot", pinned: "pinned" };
+const MODE: Record<FollowSource["mode"], string> = { plot: "following the graph", pinned: "pinned" };
 
 /** The title-bar half: dataset, mode and the pin toggle. */
 export function AnalysisTitle() {
@@ -46,10 +46,10 @@ export function AnalysisTitle() {
       <button
         type="button"
         className="qzk-wl-close qzk-wl-pin"
-        aria-label={`Pin the Analysis window (${mode})`}
+        aria-label={`Pin the Analysis panel (${mode})`}
         aria-pressed={pinned}
         disabled={!pinned && src.kind !== "dataset"}
-        title={pinned ? "Pinned to this dataset; press to follow the plot again." : "Now following the plot; press to keep this dataset whatever plot is focused."}
+        title={pinned ? "Pinned to this dataset; press to follow the graph again." : "Now following the graph; press to keep this dataset whatever plot is focused."}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={() => (pinned ? unpinAnalysis() : src.kind === "dataset" && pinAnalysis(src.datasetId))}
       >

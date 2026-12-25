@@ -40,7 +40,7 @@ async function stayQuiet(page: Page, what: string): Promise<void> {
     await page.waitForTimeout(100);
     expect(boxes(await look(page)), `${what}: the layout changed after it went quiet`).toBe(first);
   }
-  expect(await plotKept(page), `${what}: the plot was rebuilt after the layout went quiet`).toBe(true);
+  expect(await plotKept(page), `${what}: the graph was rebuilt after the layout went quiet`).toBe(true);
 }
 
 for (const [fixture, curves] of [["nine-curves.csv", 9], ["two-curves.csv", 2]] as const) {

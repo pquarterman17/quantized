@@ -92,7 +92,7 @@ export function resolveLibraryApply(state: AppState, session: FigurePublicationS
       // (figureLifecycle.ts's applyFigurePublicationEdit / useFigureBuilder.ts's
       // applyBlockedReason) -- one phrase for "a live Stage edit, not a saved
       // change elsewhere", covering both targets.
-      toastMsg: "the plot changed while previewing — Cancel and reopen Publication Preview to pick up the changes",
+      toastMsg: "the graph changed while previewing — Cancel and reopen Publication Preview to pick up the changes",
     };
   }
   const problem = figurePublicationSourceUnavailable(document, state.datasets);
