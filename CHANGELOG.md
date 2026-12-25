@@ -23,11 +23,11 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Add to current graph** on Library rows and the selection bar.
 - Restoring from the Trash puts items back in their original order, reconnects the formulas, figures, graphs and reports that used the restored data, and brings back the empty workbooks of a folder deleted with its datasets.
 - **Gestures on the plot's axes.** Drag an axis to pan it, drag its end to stretch it, and use the mouse wheel over it to zoom. Each axis can also be focused and driven with the arrow keys, +, - and Home.
+- Tools docked on the same side are tabs beside Style instead of squeezing each other, and they come back after reopening the project. A tab closes with a middle click.
+- Analysis results and reports open as tabs beside the plot, and a docked window can be shown alongside that edge's tabs.
 - Help has a new "What moved" topic that shows where every renamed or moved menu command is now, and command search shows each command's menu path.
 - Help > About Quantized shows the version and build, and `qz` warns when a source checkout may serve an out-of-date interface.
 - A graph with no data in view offers Back and Show all data.
-- Tools docked on the same side are tabs beside Style instead of squeezing each other, and they come back after reopening the project. A tab closes with a middle click.
-- Analysis results and reports open as tabs beside the plot, and a docked window can be shown alongside that edge's tabs.
 
 ### Recheck results made with earlier versions
 
@@ -126,6 +126,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Double-clicking a floating graph's title now maximizes it; Rename is in the window's menu.
 - The Measure and Select tools sit in two Action bar menus, Snapshot and Inset in the Layout menu, Save as PNG under Export and Copy data under Copy.
 - Escape with no tool armed returns a Stacked, Polar or Statistics graph to Overlay, with an Undo notice. Facet grids, axis breaks and multi-panel pages are left as they are.
+- Tool windows share one title bar (Close is on the right) and close with Escape. From a field of a docked tool the first Escape steps out to the title bar, and a tool stays open while it runs a job that has no Cancel.
+- Each tool's main button is bottom right and runs on Enter: Curve fit (Refit once fitted), Find peaks then Fit peaks, Baseline (Estimate then Subtract baseline, saying why when it is off), Statistical tests, Surface fit, Optical gap, Small-angle scattering, Curve measurements and Math extras. Signal processing, RSM analysis and the test chooser put theirs there too.
+- Signal processing and Math extras show Cancel only while running.
+- Peak analyzer: Back, Next, Fit and Add to report are in one footer; the peak table button reads Save to peak table.
+- Distribution, Fit Y by X and Outlier screening have no run button: they say "Updates as you edit" in its place.
+- On small screens, tool windows cascade instead of opening on top of each other.
 - The document is now called a "project" everywhere, the right panel is "Format", and "graph" names the graph itself. Old names still work in search.
 - Save messages, file dialogs and desktop refusals say project; a first save suggests project.dwk.
 - Menu, toolbar and button names are now consistent (Autoscale, Export PNG, Add to report, Re-import), without bracketed explanations; "…" now means a command will ask for something first. Old names still work in search.
@@ -139,12 +145,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - The Window menu is shorter: opening, arranging and per-window settings each have their own submenu, and open windows are listed at the bottom.
 - Hints, tips and docs name the current menu places.
 - Export PNG, Copy data and Copy figure stay on the plot toolbar however narrow the graph is; the quick export dialog greys DPI for vector formats.
-- Tool windows share one title bar (Close is on the right) and close with Escape. From a field of a docked tool the first Escape steps out to the title bar, and a tool stays open while it runs a job that has no Cancel.
-- Each tool's main button is bottom right and runs on Enter: Curve fit (Refit once fitted), Find peaks then Fit peaks, Baseline (Estimate then Subtract baseline, saying why when it is off), Statistical tests, Surface fit, Optical gap, Small-angle scattering, Curve measurements and Math extras. Signal processing, RSM analysis and the test chooser put theirs there too.
-- Signal processing and Math extras show Cancel only while running.
-- Peak analyzer: Back, Next, Fit and Add to report are in one footer; the peak table button reads Save to peak table.
-- Distribution, Fit Y by X and Outlier screening have no run button: they say "Updates as you edit" in its place.
-- On small screens, tool windows cascade instead of opening on top of each other.
 
 ### Fixed
 
@@ -255,6 +255,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Modified-polynomial baseline: a "Fit against X" option (off by default) for unevenly spaced X.
 - SNIP now refuses a trace with negative values and none above zero instead of returning a baseline equal to the data.
 - Spectroscopy extras, FFT gadget and batch peak-trend worksheets now carry their units; the baseline fields name their units (SNIP window in X units, rolling-ball radius in points).
+- The only graph's close button, which is off, no longer has a dashed box around it.
+- Deleting a fit result takes its curve off the plot, also after switching datasets, and Undo brings both back. The worksheet keeps its saved fit.
 - Exported date, time and probability axes put their ticks where the plot shows them (from the plot window's own export; a smaller export page may label fewer date ticks).
 - Exports of an axis with a divide-by factor pad their labels as the plot does (2.5, 5.0) and write large values out (25000000, not 2.5e+07).
 - A shaded error band now widens the exported axis range as it does on screen, and turns with the plot when X and Y are exchanged.
@@ -263,8 +265,6 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - An export of a log X plot whose data reach zero or below now takes the plot's Y range, also with X and Y exchanged.
 - A fill under a curve no longer disappears from the plot when a fill between curves uses the same curve.
 - View > Layout > Docked windows no longer switches the layout off when it is already in use.
-- The only graph's close button, which is off, no longer has a dashed box around it.
-- Deleting a fit result takes its curve off the plot, also after switching datasets, and Undo brings both back. The worksheet keeps its saved fit.
 - Fit polynomials, baselines, detrending and surfaces correctly when X is far from zero (years, timestamps), and fit polynomials of degree 4 and above correctly on ordinary ranges too.
 - Curve Fit, Equation fit and Surface fit now show when the listed parameters cannot rebuild the curve, with a centred form that can.
 - A polynomial that the X values cannot fully determine says so in Fit Y by X and Baseline, and reports no F or p.
