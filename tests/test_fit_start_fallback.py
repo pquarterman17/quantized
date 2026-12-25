@@ -7,7 +7,12 @@ from typing import Any
 import numpy as np
 from fastapi.testclient import TestClient
 
-from quantized.calc.fit_start_fallback import fit_is_poor, fit_with_start_fallback
+from quantized.calc.fit_metrics import exact_fit_ss
+from quantized.calc.fit_start_fallback import (
+    fit_is_poor,
+    fit_with_start_fallback,
+    flag_stalled_user_start,
+)
 
 X = np.linspace(0, 1, 40)
 Y = 2 * X + np.sin(40 * X) * 0.0  # smooth: noise floor ~0
@@ -80,3 +85,36 @@ def test_fit_route_reports_the_start_and_replaces_a_stalled_auto_fit(client: Tes
     assert auto["start"] in ("auto", "catalogue") and auto["R2"] > 0.999
     given = client.post("/api/fitting/fit", json={**body, "p0": [5.0, 2.0, 0.5, 0.8]}).json()
     assert "start" not in given  # the caller's own start is never second-guessed
+
+
+def test_an_exact_line_from_a_typed_start_has_not_stalled(client: TestClient) -> None:
+    """The simplex stops at 1e-20 and the automatic start of a line is exact (0): "far above"
+    only in round-off."""
+    x = np.linspace(0, 10, 21)
+    for xs in (x, x[::-1]):
+        for unit in (1.0, 1e-9, 1e6):
+            y = unit * (1.5 * xs + 2.0)
+            body = {"model": "Linear", "x": xs.tolist(), "y": y.tolist(),
+                    "p0": [1.2 * unit, 1.8 * unit]}
+            r = client.post("/api/fitting/fit", json=body).json()
+            assert r["exitFlag"] == 1 and r["warnings"] == []
+
+
+def test_an_exact_global_line_from_typed_starts_has_not_stalled(client: TestClient) -> None:
+    x = np.linspace(0, 10, 21)
+    sets = [{"x": x.tolist(), "y": (1.5 * x + b).tolist()} for b in (2.0, 5.0)]
+    body = {"model": "Linear", "datasets": sets, "p0": [[1.2, 1.8], [1.2, 5.5]]}
+    r = client.post("/api/fitting/global", json=body).json()
+    assert r["exitFlag"] == 1 and not any("stalled" in w for w in r["warnings"])
+
+
+def test_a_stall_is_still_flagged_just_above_an_exact_fit() -> None:
+    limit = exact_fit_ss(Y)
+    assert 0 < limit < 1e-16
+
+    def check(own: float) -> int:
+        out = flag_stalled_user_start(
+            lambda p: _res(0.0), _res(own), lambda: [1.0, 1.0], [1.0, 1.0], X, Y)
+        return int(out["exitFlag"])
+
+    assert check(0.9 * limit) == 1 and check(10 * limit) == 0

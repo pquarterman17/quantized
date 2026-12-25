@@ -73,14 +73,19 @@ def odr_fit(
     if n < 3:
         raise ValueError(f"ODR requires at least 3 points (got {n})")
 
+    if not (np.all(np.isfinite(xv)) and np.all(np.isfinite(yv))):
+        raise ValueError("x and y must be finite")
+
     lam = float(lambda_)
-    if lam <= 0:
+    if not (math.isfinite(lam) and lam > 0):
         raise ValueError("lambda_ must be positive")
     if x_error is not None and y_error is not None:
         xe_mean = float(np.nanmean(np.asarray(x_error, dtype=float)))
         ye_mean = float(np.nanmean(np.asarray(y_error, dtype=float)))
-        if xe_mean <= 0:
+        if not (math.isfinite(xe_mean) and xe_mean > 0):
             raise ValueError("mean x_error must be positive")
+        if not (math.isfinite(ye_mean) and ye_mean > 0):
+            raise ValueError("mean y_error must be positive")
         lam = (ye_mean / xe_mean) ** 2
 
     slope, intercept = _deming_fit(xv, yv, lam)

@@ -29,6 +29,7 @@ __all__ = [
     "Offset",
     "PeakEstimate",
     "geomspace_around",
+    "merge_repeated_x",
     "peak_estimate",
     "prepare",
     "varpro",
@@ -58,6 +59,31 @@ def prepare(x: FloatArray, y: FloatArray) -> tuple[FloatArray, FloatArray]:
         idx = np.unique(np.linspace(0, xv.size - 1, MAX_GUESS_POINTS).round().astype(int))
         xv, yv = xv[idx], yv[idx]
     return np.asarray(xv, dtype=float), np.asarray(yv, dtype=float)
+
+
+def merge_repeated_x(x: FloatArray, y: FloatArray) -> tuple[FloatArray, FloatArray]:
+    """Sorted ``x, y`` with readings at nearly the same x averaged, for a start that reads a
+    slope between neighbours: the up and down sweeps of a loop put two branches a hair apart
+    in x, and the slope between them says nothing about either.
+
+    A gap separates repeated readings when both the three gaps before it and the three after it
+    hold one at least four times as wide (at the ends of the data the inner side decides). A
+    logarithmic axis, whose gaps only grow, keeps its points (with under five a decade the
+    lowest few are averaged), and evenly spaced data come back unchanged."""
+    gap = np.diff(x)
+    if gap.size < 3:
+        return x, y
+    wide = np.pad(gap, 3, constant_values=math.inf)
+    before, after = (np.lib.stride_tricks.sliding_window_view(v, 3).max(axis=1)
+                     for v in (wide[:-4], wide[4:]))
+    near = np.minimum(before, after)
+    same = np.isfinite(near) & (gap < 0.25 * near)
+    if not same.any():
+        return x, y
+    group = np.concatenate([[0], np.cumsum(~same)])
+    count = np.bincount(group)
+    return (np.asarray(np.bincount(group, x) / count, dtype=float),
+            np.asarray(np.bincount(group, y) / count, dtype=float))
 
 
 def _linear_solve(a: FloatArray, y: FloatArray) -> tuple[FloatArray, float]:

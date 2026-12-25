@@ -13071,7 +13071,14 @@
           },
           "residuals": {
             "items": {
-              "type": "number"
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             },
             "title": "Residuals",
             "type": "array"

@@ -5,11 +5,12 @@ Pure calc layer. ``find_y`` is a direct model evaluation at one point.
 ``[x_min, x_max]``, brackets every sign change (or exact zero) of
 ``y(x) - target``, and refines each bracket with ``scipy.optimize.brentq`` --
 so a non-monotonic curve (e.g. a Gaussian) reports every crossing, not just
-the first. ``model_fcn`` is a plain ``fcn(x, p) -> y`` callable, the same
-shape used by both ``calc.fit_models.evaluate`` (registry models) and
-``calc.fit_equation.equation_model`` (saved custom equations) -- so this
-module works identically for either, and the route layer only has to pick
-which one produced the callable.
+the first. A sign change across a pole is not a crossing and is not reported.
+``model_fcn`` is a plain ``fcn(x, p) -> y`` callable, the same shape used by both
+``calc.fit_models.evaluate`` (registry models) and
+``calc.fit_equation.equation_model`` (saved custom equations) -- so this module
+works identically for either, and the route layer only has to pick which one
+produced the callable.
 """
 
 from __future__ import annotations
@@ -74,7 +75,16 @@ def find_x(
                 roots.append(float(xs[i]))
             continue
         if g0 * g1 < 0.0:
-            roots.append(brentq(g_at, float(xs[i]), float(xs[i + 1])))
+            # brentq's default xtol (2e-12) is absolute: it is the whole range of
+            # data whose x is in picoseconds or metres of a wavelength.
+            xtol = (x_max - x_min) * 1e-15
+            # A flat crossing, (x-1)**3, cannot reach that: keep brentq's last bracket.
+            root = float(brentq(g_at, float(xs[i]), float(xs[i + 1]), xtol=xtol,
+                                maxiter=200, disp=False))
+            # A pole (1/x, tan x) changes sign too, but the curve never reaches
+            # the target there: |g| at the bracketed point grows instead.
+            if abs(g_at(root)) <= max(abs(g0), abs(g1)):
+                roots.append(root)
     if np.isfinite(g[-1]) and g[-1] == 0.0 and (not roots or xs[-1] - roots[-1] > dx_tol):
         roots.append(float(xs[-1]))
     return roots

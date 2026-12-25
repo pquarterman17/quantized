@@ -92,7 +92,9 @@ export function useFindXY(target: FindXYTarget | null): FindXYState {
       if (!current()) return;
       setYResult(r.y ?? null);
       setXResults(null);
+      // null = the model is not finite there (a log of a negative X, a pole): say so.
       if (r.y != null) remember("y", x, [r.y]);
+      else setError(`the fitted curve has no finite value at X = ${x}`);
     } catch (e) {
       if (!current()) return;
       setError(e instanceof Error ? e.message : "find Y failed");

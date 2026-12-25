@@ -159,3 +159,26 @@ def test_zero_weight_points_are_left_out_of_n_and_every_df() -> None:
 def test_negative_weights_are_refused() -> None:
     with pytest.raises(ValueError, match="weights"):
         anova_table([1.0, 2.0, 3.0], [0.1, -0.1, 0.0], 1, [1.0, -1.0, 1.0])
+
+
+def test_non_finite_residual_is_unknown_not_a_perfect_fit() -> None:
+    """One NaN residual used to give RSS = 0, reduced chi^2 = 0 and R^2 = 1."""
+    stats = fit_report([1.0], [0.1], None, [1, 2, 3, 4], [float("nan"), 0.1, -0.1, 0.1], 1)["stats"]
+    assert stats["rss"] is None and stats["reducedChiSq"] is None
+    assert stats["R2"] is None and stats["rootMSE"] is None
+
+
+def test_zero_weight_point_with_undefined_model_is_left_out() -> None:
+    y = [0.0, 1.0, 2.0, 3.0, 4.0]
+    res = [float("nan"), 0.1, -0.1, 0.1, -0.1]
+    got = fit_report([1.0], [0.1], None, y, res, 1, weights=[0, 1, 1, 1, 1])["stats"]
+    # by hand over the four weighted points: RSS = 0.04, TSS = 5 about mean 2.5
+    assert got["n"] == 4 and got["rss"] == pytest.approx(0.04)
+    assert got["R2"] == pytest.approx(1 - 0.04 / 5.0)
+
+
+@pytest.mark.parametrize(("c", "n"), [(0.1, 3), (0.7, 7), (3.3, 11)])
+def test_constant_data_has_no_r2(c: float, n: int) -> None:
+    """Round-off in the mean of a constant used to give R^2 = -3.5e15."""
+    stats = fit_report([c], [1e-3], None, [c] * n, list(np.linspace(-1e-9, 1e-9, n)), 1)["stats"]
+    assert stats["R2"] is None and stats["adjR2"] is None
