@@ -21,7 +21,7 @@ afterEach(() => {
 describe("ErrorPropPanel", () => {
   it("propagates the typed quantities and saves a result that reloads its own inputs", async () => {
     render(<ErrorPropPanel />);
-    expect((screen.getByRole("button", { name: "Propagate" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Propagate" }).getAttribute("aria-disabled")).toBe("true");
     fill("Value of V", "10");
     fill("Uncertainty of V", "0.1");
     fill("Value of I", "2");

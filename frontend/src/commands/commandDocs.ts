@@ -66,7 +66,7 @@ export const CORE_COMMAND_DOCS: Readonly<Record<string, CommandDocs>> = {
   },
   "clear-autosave": { description: "Delete the recovery snapshot while leaving the currently open workspace unchanged." },
   about: { description: "Show the version, build commit and date, server details and licence.", keywords: "about version and build info stale licence license changelog documentation" },
-  "remove-all": { description: "Removes everything from this project; Edit ▸ Undo brings it back while it is still in the undo history." },
+  "remove-all": { description: "Deletes everything from this project (datasets go to the Trash); Edit ▸ Undo brings it back while it is still in the undo history." },
   "export-csv": { description: "Export the active dataset as a diffraction-friendly CSV file." },
   "export-hdf5": { description: "Export the active dataset and available raw/corrected forms to HDF5." },
   "figure-builder": {

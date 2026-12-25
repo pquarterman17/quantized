@@ -8,6 +8,7 @@ import { rowsAreSampled } from "../../../lib/rowSidecars";
 import type { Join } from "../../../lib/filterEdit";
 import { columnName, entryOf, sidecarNames, type FilterDraft, OP_LABEL, opsFor, operands, timeExample } from "../../../lib/filterDraft";
 import type { ColumnFilter, Dataset } from "../../../lib/types";
+import { Button } from "../../primitives/ButtonSelect";
 
 export interface FilterConditionProps {
   ds: Dataset;
@@ -92,11 +93,11 @@ export default function FilterCondition({ ds, initial, join, setJoin, actions, o
         />
       )}
       {actions.map((a) => (
-        <button key={a.label} type="button" className="qz-btn" title={a.title} onClick={() => submit(a.run)}>
+        <Button key={a.label} type="button" title={a.title} onClick={() => submit(a.run)}>
           {a.label}
-        </button>
+        </Button>
       ))}
-      <button type="button" className="qz-btn" onClick={onCancel}>Cancel</button>
+      <Button type="button" onClick={onCancel}>Cancel</Button>
       {error && <span className="qzk-ds-meta" role="alert" style={{ color: "var(--danger)" }}>{error}</span>}
     </span>
   );

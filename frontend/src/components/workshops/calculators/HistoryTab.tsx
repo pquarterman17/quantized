@@ -67,7 +67,7 @@ export default function HistoryTab() {
               >
                 <IconButton
                   active={fav}
-                  aria-label={fav ? "unpin from favorites" : "pin to favorites"}
+                  label={fav ? "unpin from favorites" : "pin to favorites"}
                   onClick={() => toggleFavorite(e.id)}
                 >
                   {fav ? "★" : "☆"}

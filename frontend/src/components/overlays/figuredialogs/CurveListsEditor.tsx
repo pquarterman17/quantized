@@ -6,6 +6,7 @@ import { LIST_DASHES } from "../../../lib/seriesRampImpl";
 import type { SeriesRamp } from "../../../lib/seriesRamp";
 import { Select } from "../../primitives";
 import { SHAPE_OPTIONS } from "./curve/SymbolShapePicker";
+import { Button } from "../../primitives/ButtonSelect";
 
 type Key = "colors" | "dashes" | "symbols";
 const DASH_OPTS = LIST_DASHES.map((d) => ({ value: d, label: d.replace(/^short/, "short ").replace("dashdotdot", "dash dot dot").replace("dashdot", "dash dot") }));
@@ -35,8 +36,8 @@ function Rows({ k, title, list, set, hint }: { k: Key; title: string; list: stri
     <div role="group" aria-label={title} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <span className="qzk-field-lbl" style={{ margin: 0 }}>{title}</span>
-        <button type="button" className="qz-btn" aria-label={`Add to ${title.toLowerCase()}`} disabled={list.length >= 24} onClick={() => set([...list, NEW[k](list)])}>Add</button>
-        <button type="button" className="qz-btn qz-ghost" aria-label={`Reset ${title.toLowerCase()}`} disabled={list.length === 0} onClick={() => set(undefined)}>Reset</button>
+        <Button type="button" aria-label={`Add to ${title.toLowerCase()}`} disabled={list.length >= 24} onClick={() => set([...list, NEW[k](list)])}>Add</Button>
+        <Button type="button" variant="ghost" aria-label={`Reset ${title.toLowerCase()}`} disabled={list.length === 0} onClick={() => set(undefined)}>Reset</Button>
       </div>
       {list.length === 0 && <div className="qzk-helptext">{hint}</div>}
       <ol style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: 130, overflowY: "auto", display: "flex", flexDirection: "column", gap: 3 }}>
@@ -46,9 +47,9 @@ function Rows({ k, title, list, set, hint }: { k: Key; title: string; list: stri
             {k === "colors" && <input type="color" aria-label={`${title} ${i + 1}`} value={v} onChange={(e) => edit(i, e.target.value)} />}
             {k === "dashes" && <Select options={DASH_OPTS} aria-label={`${title} ${i + 1}`} value={v} onChange={(e) => edit(i, e.target.value)} />}
             {k === "symbols" && <Select options={SHAPE_OPTIONS} aria-label={`${title} ${i + 1}`} value={v} onChange={(e) => edit(i, e.target.value)} />}
-            <button type="button" className="qz-btn qz-ghost" aria-label={`Move ${title.toLowerCase()} ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
-            <button type="button" className="qz-btn qz-ghost" aria-label={`Move ${title.toLowerCase()} ${i + 1} down`} disabled={i === list.length - 1} onClick={() => move(i, 1)}>↓</button>
-            <button type="button" className="qz-btn qz-ghost" aria-label={`Remove ${title.toLowerCase()} ${i + 1}`} onClick={() => set(list.filter((_, j) => j !== i))}>×</button>
+            <Button type="button" variant="ghost" aria-label={`Move ${title.toLowerCase()} ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>↑</Button>
+            <Button type="button" variant="ghost" aria-label={`Move ${title.toLowerCase()} ${i + 1} down`} disabled={i === list.length - 1} onClick={() => move(i, 1)}>↓</Button>
+            <Button type="button" variant="ghost" aria-label={`Remove ${title.toLowerCase()} ${i + 1}`} onClick={() => set(list.filter((_, j) => j !== i))}>×</Button>
           </li>
         ))}
       </ol>

@@ -2,6 +2,8 @@
 .qzk-ws-model { display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: var(--font-size-sm); }
 .qzk-ws-head { display: flex; align-items: center; gap: 6px; }
 .qzk-ws-head h2, .qzk-ws-head h3 { margin: 0; font-size: var(--font-size-sm); font-weight: 600; flex: 1; }
+/* The head is flush with the pane's edges: the help button's sideways pull (components.css) would put it outside. */
+.qzk-ws-head .qz-card-help { margin-inline: 0; }
 .qzk-ws-section { display: flex; flex-direction: column; gap: 6px; }
 .qzk-ws-samples { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .qzk-ws-sample-name { flex: 1; min-width: 80px; }
@@ -49,7 +51,7 @@
 .qz-input.qzk-ws-name-input, .qz-input.qzk-ws-num { height: 22px; background: transparent; border-color: transparent; padding: 0 3px; }
 .qz-input.qzk-ws-num { text-align: right; font-variant-numeric: tabular-nums; }
 .qz-input.qzk-ws-name-input:hover, .qz-input.qzk-ws-num:hover:not(:disabled) { border-color: var(--border-strong); }
-.qz-input.qzk-ws-name-input:focus, .qz-input.qzk-ws-num:focus { border-color: var(--accent); background: var(--control-bg); outline: none; }
+.qz-input.qzk-ws-name-input:focus, .qz-input.qzk-ws-num:focus { border-color: var(--accent); background: var(--control-bg); }
 .qz-input.qzk-ws-num:placeholder-shown:not(:hover):not(:focus) { border-bottom-color: var(--border); border-radius: 0; }
 .qzk-ws-vmenu .qz-input.qzk-ws-num, .qzk-ws-vmenu .qz-input.qzk-ws-num:placeholder-shown:not(:hover):not(:focus) { border-color: var(--border-strong); border-radius: 4px; background: var(--control-bg); }
 .qz-input.qzk-ws-num:disabled { color: var(--text-faint); }

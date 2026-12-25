@@ -63,6 +63,17 @@ describe("Units reads a unit through the canonicaliser", () => {
 });
 
 describe("a column with no unit is not assumed", () => {
+  it("a declared unit is not carried to the next worksheet", () => {
+    load("", "");
+    const { result } = renderHook(() => useMagNormalization());
+    act(() => { result.current.setDeclaredMoment("memu"); result.current.setDeclaredField("T"); });
+    expect(result.current.declaredMoment).toBe("memu");
+    act(() => { useApp.setState({ datasets: [{ id: "d2", name: "y.dat", data: curve("", "") }], activeId: "d2" }); });
+    expect(result.current.declaredMoment).toBe("");
+    expect(result.current.declaredField).toBe("");
+    expect(result.current.applyBlocked).toMatch(/no unit/);
+  });
+
   it("the moment unit is chosen in the pane; Apply is disabled with the reason until then, and the choice is what is sent", async () => {
     load("Oe", "");
     const { result } = renderHook(() => useMagNormalization());
@@ -132,5 +143,46 @@ describe("the metadata notice belongs to the basis it was made for", () => {
     act(() => result.current.fillFromMetadata());
     expect(result.current.notice).toMatch(/SAMPLE_VOLUME 22\.7 .* no unit/);
     expect(result.current.notice).not.toMatch(/Sample mass/);
+  });
+});
+
+describe("a declared unit belongs to one column, by position and by name", () => {
+  const two = (labels: string[]): DataStruct => ({
+    time: [-1000, 0, 1000], values: [[-2, -2], [0, 0], [2, 2]], labels, units: ["", ""],
+    metadata: { x_column_name: "Magnetic Field", x_column_unit: "" },
+  });
+  const sheet = (labels: string[]) => [{ id: "d1", name: "x.dat", data: two(labels) }];
+  const declare = () => {
+    useApp.setState({ datasets: sheet(["M1", "M2"]), activeId: "d1", xKey: null, yKeys: [0], seriesOrder: null, resolveDataset: realResolveDataset });
+    const hook = renderHook(() => useMagNormalization());
+    act(() => { hook.result.current.setDeclaredMoment("memu"); hook.result.current.setDeclaredField("T"); });
+    return hook.result;
+  };
+
+  it("the moment unit is dropped when another column is plotted", () => {
+    const result = declare();
+    act(() => useApp.setState({ yKeys: [1] }));
+    expect(result.current.declaredMoment).toBe("");
+  });
+
+  it("the moment unit is dropped when the column is renamed", () => {
+    const result = declare();
+    act(() => useApp.setState({ datasets: sheet(["Other", "M2"]) }));
+    expect(result.current.declaredMoment).toBe("");
+  });
+
+  it("the field unit is dropped when another X column is chosen", () => {
+    const result = declare();
+    act(() => useApp.setState({ xKey: 1, yKeys: [0] }));
+    expect(result.current.declaredField).toBe("");
+  });
+
+  it("the field unit is dropped when the X column is renamed", () => {
+    useApp.setState({ datasets: sheet(["M1", "H"]), activeId: "d1", xKey: 1, yKeys: [0], seriesOrder: null, resolveDataset: realResolveDataset });
+    const hook = renderHook(() => useMagNormalization());
+    act(() => hook.result.current.setDeclaredField("T"));
+    expect(hook.result.current.declaredField).toBe("T");
+    act(() => useApp.setState({ datasets: sheet(["M1", "H2"]) }));
+    expect(hook.result.current.declaredField).toBe("");
   });
 });

@@ -5,6 +5,7 @@
 import { linkRefusal, type LinkDraft } from "../../../lib/panelLinkEdit";
 import type { PanelCtx } from "../../../lib/panelScope";
 import { openFigureDialog } from "../../../store/figureDialogs";
+import { Button } from "../../primitives/ButtonSelect";
 
 interface Props {
   ctx: PanelCtx;
@@ -38,7 +39,7 @@ export default function PanelLinkRow({ ctx, axis, draft, onChange }: Props) {
             <label className="qzk-field-lbl" style={{ display: "flex", gap: 4, alignItems: "center" }}>+
               <input className="qz-input qz-num" style={{ width: 70 }} aria-label={`${name} axis link offset`} value={draft.offset} placeholder="0" onChange={(e) => onChange({ ...draft, offset: e.target.value })} />
             </label>
-            {i >= 0 && <button type="button" className="qz-btn qz-ghost" onClick={() => openFigureDialog({ kind: "axis", axis, scope: { panel: draft.to } })}>{`Go to panel ${i + 1}`}</button>}
+            {i >= 0 && <Button type="button" variant="ghost" onClick={() => openFigureDialog({ kind: "axis", axis, scope: { panel: draft.to } })}>{`Go to panel ${i + 1}`}</Button>}
           </div>
           <div className="qzk-helptext" role="note">{`The ${name} range follows panel ${i + 1}${run > 1 ? `, on all ${run} panels that share this axis` : ""}: From and To are set by the link.`}</div>
         </>

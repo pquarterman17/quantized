@@ -21,6 +21,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useEscapeSurface } from "../../../lib/escapeStack";
 import { ownerDoc } from "../../../lib/ownDocument";
 import type { FigureDialog } from "../../../store/figureDialogs";
+import { Button } from "../../primitives/ButtonSelect";
 
 export function useDiscardGuard(open: FigureDialog, close: () => void) {
   const edited = useRef(false);
@@ -71,8 +72,8 @@ export function DiscardBar({ onKeep, onDiscard }: { onKeep: () => void; onDiscar
       style={{ flex: "0 0 auto", display: "flex", alignItems: "center", gap: 8, padding: "8px 0 0", background: "var(--surface-1)" }}
     >
       <strong style={{ flex: 1 }}>Discard your changes?</strong>
-      <button type="button" className="qz-btn qz-primary" ref={keepRef} onClick={onKeep}>Keep editing</button>
-      <button type="button" className="qz-btn" onClick={onDiscard}>Discard</button>
+      <Button type="button" variant="primary" ref={keepRef} onClick={onKeep}>Keep editing</Button>
+      <Button type="button" onClick={onDiscard}>Discard</Button>
     </div>
   );
 }

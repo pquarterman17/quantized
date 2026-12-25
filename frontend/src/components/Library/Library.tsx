@@ -7,6 +7,7 @@ import "../../store/moreActionsWarm";
 import { useLibraryBackgroundMenu } from "./useLibraryBackgroundMenu";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
+import { onLoadFailure, runLazy } from "../../lib/runLazy";
 import { lazyRegion } from "../../lib/lazyRegion";
 import LibrarySections from "./LibrarySections";
 import LibraryFocusBar from "./LibraryFocusBar";
@@ -42,6 +43,7 @@ const MultiSelectBar = lazyRegion(() => import("./MultiSelectBar"), "Library");
 // eager-bundle budget; the pure hierarchy build itself stays eager via
 // useLibraryHierarchyRows since `rows.length` drives inTree/HomeScreen).
 const LibraryTree = lazyRegion(() => import("./LibraryTree"), "Library");
+const LibraryTrashRow = lazyRegion(() => import("./LibraryTrashRow"), "Library");
 const LibraryDetails = lazyRegion(() => import("./LibraryDetails"), "Library");
 // The resume/start surface exists only for a genuinely empty Library. Keep it
 // out of every established project's startup bundle. Like the other optional
@@ -53,8 +55,11 @@ const HomeScreen = lazyRegion(() => import("./HomeScreen"), "Library");
 // why this is the only static edge that kept DatasetRow.tsx eager.
 const LibraryFlatRows = lazyRegion(() => import("./LibraryFlatRows"), "Library");
 import { useApp } from "../../store/useApp";
+// Lazy: the click is the first time it is needed.
+const newFolder = () => void runLazy("Loading folder actions…", () => import("../../lib/libraryNewFolder")).then((m) => m.newLibraryFolder(), onLoadFailure);
 import { useLibraryStore } from "../../store/hooks/useLibraryStore";
 import { askParams } from "../overlays/ParamDialog";
+import { IconButton } from "../primitives/IconButton";
 
 
 interface LibraryProps {
@@ -71,11 +76,11 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
   const droppedOver = usePanelOverlay((o) => o.panel === "left");
   const collapsed = strip && !droppedOver;
   const datasets = useApp((s) => s.datasets);
+  const trashed = useApp((s) => s.trash.length > 0);
   const activeId = useApp((s) => s.activeId);
   const selectedIds = useApp((s) => s.selectedIds);
   const importFiles = useApp((s) => s.importFiles);
   const folders = useApp((s) => s.folders);
-  const createFolder = useApp((s) => s.createFolder);
   const addSmartFolder = useApp((s) => s.addSmartFolder);
   const addCollection = useApp((s) => s.addCollection);
   const toggleFolderExpanded = useApp((s) => s.toggleFolderExpanded);
@@ -239,7 +244,7 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
       focusActive={libraryFocus.focusActive || contentFilter !== "all"}
     />
   );
-  const background = useLibraryBackgroundMenu(() => createFolder(null, "New Folder"), onImport);
+  const background = useLibraryBackgroundMenu(newFolder, onImport);
   return (
     <aside
       ref={panelRef}
@@ -256,20 +261,18 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
         <LibraryViewSelector mode={viewMode} onChange={changeViewMode} />
         <div style={{ display: "flex", gap: 4 }}>
           <PanelPinButton panel="left" />
-          <button
-            className="qz-icon-btn"
-            aria-label="New folder"
-            title="New folder"
-            onClick={() => createFolder(null, "New Folder")}
+          <IconButton
+            label="New folder"
+            onClick={newFolder}
           >
             {/* UX-004 (the ONLY change this file takes: this command names a
              *  node kind, so it wears that kind's mark from `nodeIcons.ts`
              *  instead of a literal ▦ that no longer means "folder"). */}
             {LIBRARY_NODE_GLYPH.folder}
-          </button>
-          <button className="qz-icon-btn" aria-label="Import data" title="Import data…" onClick={onImport}>
+          </IconButton>
+          <IconButton label="Import data" description="Import data…" onClick={onImport}>
             ⊞
-          </button>
+          </IconButton>
         </div>
       </div>
 
@@ -278,15 +281,22 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
           className="qz-input"
           style={{ flex: 1 }}
           aria-label="Filter library"
+          onKeyDown={(e) => {
+            // Escape clears the filter; a second Escape leaves the box.
+            if (e.key !== "Escape") return;
+            e.preventDefault();
+            e.stopPropagation();
+            if (query) setQuery("");
+            else e.currentTarget.blur();
+          }}
           placeholder="⌕ Filter… (tag:… format:…)"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
         {query.trim() !== "" && (
-          <button
-            className="qz-icon-btn"
-            aria-label="Save smart folder"
-            title="Save this filter as a smart folder…"
+          <IconButton
+            label="Save smart folder"
+            description="Save this filter as a smart folder…"
             onClick={() => {
               void askParams("Save filter as smart folder", [
                 { key: "name", label: "Name", type: "text", default: query.trim() },
@@ -296,17 +306,16 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
             }}
           >
             ☆
-          </button>
+          </IconButton>
         )}
         {/* PR L (L0.48/L0.49/L0.56): "a configured filter can be saved as a
          *  virtual Collection" — the SAME query grammar/box as the smart-
          *  folder save above, saved into the new hierarchy-scoped store
          *  instead (see lib/collections.ts / CollectionsSection.tsx). */}
         {query.trim() !== "" && (
-          <button
-            className="qz-icon-btn"
-            aria-label="Save collection"
-            title="Save this filter as a Collection…"
+          <IconButton
+            label="Save collection"
+            description="Save this filter as a Collection…"
             onClick={() => {
               void askParams("Save filter as Collection", [
                 { key: "name", label: "Name", type: "text", default: query.trim() },
@@ -316,7 +325,7 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
             }}
           >
             ⊙
-          </button>
+          </IconButton>
         )}
       </div>
 
@@ -356,6 +365,7 @@ export default function Library({ viewMode: controlledViewMode, onViewModeChange
        *  reach here with no active search, since any dataset always yields
        *  at least a root worksheet row. */}
       {query.trim() === "" && allRows.length === 0 && <HomeScreen onImport={onImport} />}
+      {(allRows.length > 0 || trashed) && <LibraryTrashRow />}
       {/* Panel-width drag-resize (plan #13 sub-item 5) — a thin strip at the
        *  right edge; drag streams --lw live, release persists to qz.prefs. */}
       <div

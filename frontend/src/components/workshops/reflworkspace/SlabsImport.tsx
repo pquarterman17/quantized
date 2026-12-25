@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 import type { SldPreset } from "../../../lib/types";
 import type { WsModel } from "./reflWsTypes";
 import { fromSlabsText } from "./reflWsFromLegacy";
+import { Button } from "../../primitives/ButtonSelect";
 
 export default function SlabsImport({
   label = "Load layers from refl1d slabs",
@@ -31,9 +32,9 @@ export default function SlabsImport({
   }
   return (
     <div className="qzk-wsm" aria-label="refl1d slabs">
-      <button type="button" className="qz-btn" title="Reads a refl1d slabs file (*-slabs.dat) as the layer model; nothing changes until you pick a file." onClick={() => input.current?.click()}>
+      <Button type="button" title="Reads a refl1d slabs file (*-slabs.dat) as the layer model; nothing changes until you pick a file." onClick={() => input.current?.click()}>
         {label}
-      </button>
+      </Button>
       <input
         ref={input}
         type="file"

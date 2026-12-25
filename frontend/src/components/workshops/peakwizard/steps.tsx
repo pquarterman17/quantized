@@ -49,7 +49,7 @@ export function StepFindPeaks({ w }: { w: PeakWizardState }) {
           value={w.recipe.find.max_peaks}
           onValue={clamped(peakClamp.maxPeaks, (max_peaks) => w.patchRecipe({ find: { max_peaks } }))}
         />
-        <Button size="sm" variant="primary" disabled={w.findBusy} onClick={() => void w.runFind()}>
+        <Button size="sm" variant="primary" disabled={w.findBusy} disabledReason={w.findBusy && "Still working; wait for it to finish."} onClick={() => void w.runFind()}>
           {w.findBusy ? "Finding…" : "Find peaks"}
         </Button>
       </div>
@@ -96,14 +96,13 @@ export function StepFindPeaks({ w }: { w: PeakWizardState }) {
                   <td>{fmtNum(c.height)}</td>
                   <td>{fmtNum(c.fwhm)}</td>
                   <td>
-                    <button
-                      aria-label="Remove peak"
-                      className="qz-btn qz-ghost qz-sm"
+                    <Button
+                      aria-label="Remove peak" variant="ghost" size="sm"
                       title={c.manual ? "remove manual peak" : "remove"}
                       onClick={() => w.removePeak(i)}
                     >
                       ×
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -136,7 +135,7 @@ export function StepModel({ w }: { w: PeakWizardState }) {
     <>
       <EngineSelect w={w} />
       <label className="qzk-field-lbl" style={{ marginTop: 6 }}>Peak shape</label>
-      <Select
+      <Select aria-label="Peak shape"
         options={PEAK_SHAPES.map((s) => ({ value: s, label: s }))}
         value={m.shape}
         onChange={(e) => w.patchRecipe({ model: { shape: e.target.value } })}
@@ -144,7 +143,7 @@ export function StepModel({ w }: { w: PeakWizardState }) {
       <label className="qzk-field-lbl" style={{ marginTop: 6 }}>
         Width linking
       </label>
-      <Select
+      <Select aria-label="Width linking"
         options={PEAK_LINK_MODES.map((s) => ({ value: s, label: s }))}
         value={m.linkMode}
         onChange={(e) => w.patchRecipe({ model: { linkMode: e.target.value } })}
@@ -178,7 +177,7 @@ export function StepFitReview({ w }: { w: PeakWizardState }) {
   if (w.model.engine === "model") return <ModelFitStep w={w} />;
   return (
     <>
-      <Button size="sm" variant="primary" disabled={w.fitBusy} onClick={() => void w.runFit()}>
+      <Button size="sm" variant="primary" disabled={w.fitBusy} disabledReason={w.fitBusy && "Still working; wait for it to finish."} onClick={() => void w.runFit()}>
         {w.fitBusy ? "Fitting…" : r ? "Re-fit" : "Fit"}
       </Button>
       {w.fitError && (
@@ -293,7 +292,7 @@ export function StepReport({ w }: { w: PeakWizardState }) {
       <div style={{ display: "flex", gap: 6, alignItems: "flex-end", marginTop: 12 }}>
         <span style={{ display: "inline-flex", flexDirection: "column", gap: 2, flex: 1 }}>
           <label className="qzk-field-lbl">Save as recipe</label>
-          <NumberField
+          <NumberField aria-label="Save as recipe"
             numeric={false}
             width={160}
             value={name}

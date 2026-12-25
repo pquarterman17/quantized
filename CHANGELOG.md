@@ -20,6 +20,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - **Tied curve-fit parameters.** A parameter can be tied to others with an expression (Start values & bounds > Ties).
 - **Error propagation** combines quantities with uncertainties through an expression and shows each input's contribution. Inputs are treated as independent; combining two parameters of one fit shows a warning that their correlation is ignored.
 - **Curve-fit posterior sampling** (MCMC) gives parameter intervals, traces, correlations and warnings about the chain.
+- **Add to current graph** on Library rows and the selection bar.
+- Restoring from the Trash puts items back in their original order, reconnects the formulas, figures, graphs and reports that used the restored data, and brings back the empty workbooks of a folder deleted with its datasets.
+- **Gestures on the plot's axes.** Drag an axis to pan it, drag its end to stretch it, and use the mouse wheel over it to zoom. Each axis can also be focused and driven with the arrow keys, +, - and Home.
 
 ### Recheck results made with earlier versions
 
@@ -66,6 +69,12 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Projections of a reciprocal space map in Q are now the mean intensity per bin; the summed version carried the scan's point density as a sawtooth.
 - Material presets: X-ray SLD and absorption follow formula and density (absorption was zero for several materials), and neutron values for gold (4.46 to 4.51e-6), TiO2, TiN, Si3N4, HfO2 and polyethylene follow the Sears/NIST table.
 - A fit equation holding a negative number to a fractional power, such as `(-8)^(1/3)`, is now rejected with the term named; it silently used the real part of a complex root.
+- Hysteresis: a loop measured 0 -> -H -> +H could have its initial (virgin) curve read as a branch, giving about half the true Hc. Where the data shows that curve, Hc, Mr and loop area are now left blank, because one branch cannot give them; add the return sweep.
+- Hysteresis background subtraction could remove a wrong slope when one field end held only a single point, or readings all at one field. An end whose readings span less than 1 % of the tail window now gives no slope; if neither end does, only the vertical offset is removed (nothing if the two ends sit at different fields). Lower the high-field fraction to fit a slope.
+- Curie-Weiss: switching files could leave the previous file's sample mass or molar mass in the form, and a mass you typed could be replaced by the file header's after a fit.
+- Curie-Weiss batch ignored "Also fit χ₀" and reported the plain fit.
+- Curie-Weiss with "Also fit χ₀": the R² shown was that of the plain 1/χ line, not of the fit reported beside it.
+- Magnetometry Units: a unit declared for a column with no unit stayed selected on the next worksheet.
 
 ### Changed
 
@@ -90,6 +99,13 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - A single pasted column imports with the row number as X, taken from its place in the copied block, and the paste message counts rows and columns correctly.
 - The command palette now opens on your recent and suggested commands, shows where each command sits in the menus, finds things by nicknames ("settings", "save as png", "vsm"), searches your data with "@" and help with "?", and keeps a second command ready with Ctrl+Enter. Commands that cannot run now are listed on request, and one you name stays in view with the reason.
 - Choosing a fit model is now one searchable list: recently used models first, each with its formula and number of parameters; type "gauss", "exp decay" or part of a formula to find it.
+- Accessibility: clearer keyboard focus on fields, screen readers get a summary of what a plot shows, and Windows High Contrast keeps toggle and selection states.
+- Many greyed-out buttons now tell you why when you hover, focus or click them, selected options look selected instead of looking like the main action, and button tooltips all use the same style.
+- Delete and other destructive buttons now look destructive before you hover them, every button shows the same keyboard focus ring, and the title-bar and legend-swatch tooltips match the control's name.
+- Confirm and settings dialogs now end with Cancel followed by the action button on the right, and pressing Enter while Cancel is focused cancels instead of confirming.
+- **One Delete, with Undo.** Deleting one item or many from the Library moves it to the Trash with no confirmation (unless "Confirm before deleting" is on), and a Trash row in the Library restores it to where it was. "Remove all" is now "Delete all" and its items go to the Trash too. The Trash belongs to the open project and is emptied when you close it.
+- The Trash keeps the last 200 deletes (for up to 7 days and 128 MiB), drops a whole delete at once, and says when items leave it.
+- Drag the legend from anywhere on it, including its rows, to move it; drag a row onto another to reorder. A row dropped on an axis edge still re-plots its curve: the lit edge says which axis, and the status line says what the drop did. From the keyboard the legend is one tab stop: arrows walk the rows, Space shows or hides the curve, Enter renames it (it used to show or hide it), Ctrl+Up/Down reorders (the reorder buttons are no longer tab stops) and Shift+arrows move the legend. A graph without a title offers "Add title".
 
 ### Fixed
 
@@ -179,6 +195,15 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Pasting text with no numbers no longer creates a dataset.
 - `qz run` honours tied fit parameters, and refuses a recipe whose fit, correction or formula step has a parameter it cannot replay instead of ignoring it.
 - `qz run`, exported scripts, fit templates and re-runs match the app for automatic start values and smeared fits.
+- Accessibility: form fields are named for screen readers, small buttons have larger click areas, and light-theme accent text meets contrast.
+- Accessibility: reflectometry workspace fields now show a focus outline from the keyboard.
+- Accessibility: the file name under a selected row in the Library's Details view meets contrast in the dark theme.
+- A typed Curie-Weiss fit range is no longer reset by renaming the worksheet or excluding rows; another X column or new temperatures still start from the default range.
+- The transition tab's smoothed curves worksheet now holds every temperature sweep, not only the first.
+- The series comparison summary is withdrawn when a source worksheet's data changes.
+- F2 renames the focused Library folder or item, and New folder opens ready to rename.
+- The Library's Details view sorts "Rows x cols" and dates by value, Escape or an outside click closes its Columns popup, Escape clears the Library filter, and Ctrl-click or Shift-click on a tile selects it instead of opening it.
+- Delete pressed on a button or dialog outside the Library no longer deletes data.
 
 ## [0.61.0] - 2026-12-24
 

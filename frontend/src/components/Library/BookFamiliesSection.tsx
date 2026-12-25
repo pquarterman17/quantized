@@ -11,6 +11,7 @@ import { originBookFamilies } from "../../lib/grouping";
 import type { Dataset } from "../../lib/types";
 import { askParams, type ParamField } from "../overlays/ParamDialog";
 import { useApp } from "../../store/useApp";
+import { Button } from "../primitives/ButtonSelect";
 
 export default function BookFamiliesSection() {
   const datasets = useApp((s) => s.datasets);
@@ -50,9 +51,9 @@ export default function BookFamiliesSection() {
               {f.stem}
             </span>
             <span className="qzk-fam-count">{f.members.length} books</span>
-            <button className="qz-btn qz-sm" onClick={() => void manage(f.stem, f.members)}>
+            <Button size="sm" onClick={() => void manage(f.stem, f.members)}>
               Manage…
-            </button>
+            </Button>
           </div>
         ))}
     </div>

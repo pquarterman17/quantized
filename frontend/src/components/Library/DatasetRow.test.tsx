@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { askConfirm } from "../overlays/ConfirmDialog";
+import { askParams } from "../overlays/ParamDialog";
 import { RENAME_ACTIVE_EVENT } from "../../lib/renameActive";
 import type { Dataset } from "../../lib/types";
 import { useApp } from "../../store/useApp";
@@ -9,8 +9,8 @@ import { allMenuLabels, clickMenuItem } from "../../test/contextMenuNav";
 import DatasetRow from "./DatasetRow";
 import { DATASET_DND } from "./dnd";
 
-// GUI_INTERACTION #8: "Move to trash" (was "Remove", UX menus audit M8)/"Move N datasets to trash" now confirm first.
-vi.mock("../overlays/ConfirmDialog", () => ({ askConfirm: vi.fn() }));
+// Delete: the one Library delete path (lib/datasetRemoval.ts).
+vi.mock("../overlays/ParamDialog", () => ({ askParams: vi.fn() }));
 
 const plain: Dataset = {
   id: "plain",
@@ -538,58 +538,35 @@ describe("DatasetRow — keyboard-reachable context menu (GUI_INTERACTION #8)", 
   });
 });
 
-describe("DatasetRow — destructive Remove confirms first (GUI_INTERACTION #8)", () => {
+describe("DatasetRow — Delete (one path: to the Trash, asking only when the preference says so)", () => {
   beforeEach(() => {
-    vi.mocked(askConfirm).mockReset();
-    useApp.setState({ datasets: [plain], activeId: null, selectedIds: [] });
+    vi.mocked(askParams).mockReset();
+    useApp.setState({ datasets: [plain], activeId: null, selectedIds: [], trash: [], confirmRemove: false });
   });
-
-  it("declining the confirm leaves the dataset in place", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
+  const fromMenu = () => {
     const { container } = render(<DatasetRow dataset={plain} {...baseProps} />);
     fireEvent.contextMenu(container.querySelector(".qzk-ds")!);
-    fireEvent.click(screen.getByText("Move to trash"));
-    expect(askConfirm).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByText("Delete"));
+  };
+  const fromIcon = () => {
+    render(<DatasetRow dataset={plain} {...baseProps} />);
+    fireEvent.click(screen.getByLabelText(`Delete ${plain.name}`));
+  };
+
+  it.each([["the menu entry", fromMenu], ["the ✕ icon button", fromIcon]])("%s deletes to the Trash without a dialog", (_, run) => {
+    run();
+    expect(askParams).not.toHaveBeenCalled();
+    expect(useApp.getState().datasets).toEqual([]);
+    expect(useApp.getState().trash).toHaveLength(1);
+  });
+
+  it.each([["the menu entry", fromMenu], ["the ✕ icon button", fromIcon]])("%s asks first with the preference on", async (_, run) => {
+    useApp.setState({ confirmRemove: true });
+    vi.mocked(askParams).mockResolvedValue(null);
+    run();
+    expect(vi.mocked(askParams).mock.calls[0][0]).toContain(plain.name);
     await Promise.resolve();
     expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["plain"]);
-  });
-
-  it("confirming removes the dataset", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(true);
-    const { container } = render(<DatasetRow dataset={plain} {...baseProps} />);
-    fireEvent.contextMenu(container.querySelector(".qzk-ds")!);
-    fireEvent.click(screen.getByText("Move to trash"));
-    await Promise.resolve();
-    expect(useApp.getState().datasets).toEqual([]);
-  });
-
-  // GUI_INTERACTION #17: the row's footer "✕" icon button called
-  // removeDataset() straight on the store, so the SAME irreversible deletion
-  // had a confirmed path (this menu entry) and an unconfirmed one (the icon).
-  // Both now route through the one registry action. Pinned from both sides so
-  // a future refactor can't silently re-open the hole.
-  it("the ✕ icon button ALSO confirms before removing", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
-    render(<DatasetRow dataset={plain} {...baseProps} />);
-    fireEvent.click(screen.getByLabelText(`Remove ${plain.name}`));
-    expect(askConfirm).toHaveBeenCalledOnce();
-    await Promise.resolve();
-    expect(useApp.getState().datasets.map((d) => d.id)).toEqual(["plain"]);
-  });
-
-  it("the ✕ icon button removes once confirmed", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(true);
-    render(<DatasetRow dataset={plain} {...baseProps} />);
-    fireEvent.click(screen.getByLabelText(`Remove ${plain.name}`));
-    await Promise.resolve();
-    expect(useApp.getState().datasets).toEqual([]);
-  });
-
-  it("names the dataset in the icon button's confirm, like the menu entry does", async () => {
-    vi.mocked(askConfirm).mockResolvedValue(false);
-    render(<DatasetRow dataset={plain} {...baseProps} />);
-    fireEvent.click(screen.getByLabelText(`Remove ${plain.name}`));
-    expect(vi.mocked(askConfirm).mock.calls[0][0]).toContain(plain.name);
   });
 });
 

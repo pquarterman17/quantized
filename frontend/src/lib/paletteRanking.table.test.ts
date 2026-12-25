@@ -13,7 +13,7 @@ const REAL = mergeSearchable(buildAppActions(useApp.getState), []);
 const TABLE: [rule: string, query: string, first: string][] = [
   ["alias: an app word", "settings", "preferences"],
   ["alias: an app word", "options", "preferences"],
-  ["a label word beats the synonym for a destructive command", "remove", "remove-all"],
+  ["a label word beats the synonym for a destructive command", "remove", "remove-duplicate-rows"],
   ["a longer label still wins its own words", "remove all", "remove-all"],
   ["alias: a phrase", "save as png", "export-png"],
   ["alias: a phrase", "save as pdf", "export-pdf"],
@@ -45,12 +45,12 @@ describe("palette ranking table", () => {
     else expect(ids).toEqual([]);
   });
 
-  it('"remove" lists Delete below every command named Remove, recent or not', () => {
+  it('"remove" lists Delete and Delete all below every command named Remove, recent or not', () => {
     const ranked = rankActions(REAL, "remove", { "edit-delete": { n: 50, t: 1 } }, 1);
-    const at = ranked.findIndex((r) => r.a.id === "edit-delete");
+    const at = ["edit-delete", "remove-all"].map((id) => ranked.findIndex((r) => r.a.id === id));
     const named = ranked.map((r, i) => (/\bremove\b/i.test(r.a.label) ? i : -1)).filter((i) => i >= 0);
-    expect(named.length).toBeGreaterThan(1);
-    expect(at).toBeGreaterThan(Math.max(...named));
+    expect(named.length).toBeGreaterThan(0);
+    expect(Math.min(...at)).toBeGreaterThan(Math.max(...named));
   });
 
   it("a recent command wins between equal matches, but not over a better one", () => {

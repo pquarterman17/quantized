@@ -17,3 +17,12 @@ export function isEditingTarget(t: EventTarget | null): boolean {
   const tag = el.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
 }
+
+const CONTROLS = 'button, a[href], summary, [role="button"], [role="menuitem"], [role="tab"], [role="checkbox"], [role="radio"], [role="slider"], [role="switch"], [role="option"]';
+
+/** A control or dialog outside the Library: a Delete pressed there never deletes Library items. */
+export function isForeignControl(t: EventTarget | null): boolean {
+  const el = t as Element | null;
+  if (typeof el?.closest !== "function" || el.closest(".qzk-library")) return false;
+  return el.closest('[role="dialog"],[role="alertdialog"]') !== null || el.matches(CONTROLS);
+}

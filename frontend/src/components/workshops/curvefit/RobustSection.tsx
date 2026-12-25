@@ -40,7 +40,7 @@ export default function RobustSection({ modelName, model }: { modelName: string;
   return (
     <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid var(--border-soft)" }}>
       <label className="qzk-field-lbl">Robust and quantile fit</label>
-      <Select
+      <Select aria-label="Robust and quantile fit"
         options={MODES} value={s.mode} disabled={f.busy}
         onChange={(e) => f.set({ mode: e.target.value as RobustMode })}
       />

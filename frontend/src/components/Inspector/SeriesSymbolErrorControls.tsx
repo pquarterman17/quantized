@@ -12,6 +12,7 @@ import { NumberField } from "../primitives/NumberField";
 import { Select } from "../primitives";
 import { Checkbox } from "../primitives/Checkbox";
 import { SegmentedControl } from "../primitives/SegmentedControl";
+import { Button } from "../primitives/ButtonSelect";
 
 type Fill = "auto" | "solid" | "hollow";
 const FILL_OPTS: { value: Fill; label: string; ariaLabel: string }[] = [
@@ -53,7 +54,7 @@ function ColorWell({ label, value, series, onChange }: { label: string; value?: 
     <>
       <span className="qzk-ds-meta">{label}</span>
       <input type="color" aria-label={`Symbol ${label} color`} title={`Symbol ${label} color (default: the series color)`} value={hexOf(value, series)} onChange={(e) => onChange(e.target.value)} style={swatch} />
-      {value && <button type="button" className="qz-btn qz-ghost qz-sm" onClick={() => onChange(undefined)} aria-label={`Symbol ${label}: series color`}>×</button>}
+      {value && <Button type="button" variant="ghost" size="sm" onClick={() => onChange(undefined)} aria-label={`Symbol ${label}: series color`}>×</Button>}
     </>
   );
 }
@@ -193,9 +194,9 @@ export default function SeriesSymbolErrorControls({ channel, style, setSeriesSty
           />
           </span>
           {eb.color && (
-            <button type="button" className="qz-btn qz-ghost qz-sm" onClick={() => setEb({ color: undefined })}>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setEb({ color: undefined })}>
               Series color
-            </button>
+            </Button>
           )}
         </div>
         </>

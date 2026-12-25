@@ -91,7 +91,7 @@ export default function PeakWizardPanel() {
           cheap, and the batch view stays mounted, so arrows select too. */}
       <div role="tablist" aria-label="Peak analyzer mode" style={{ display: "flex", gap: 6, marginBottom: 8 }} onKeyDown={(e) => onTabListKeyDown(e, true)}>
         {(["wizard", "batch"] as const).map((m) => (
-          <Button key={m} size="sm" type="button" role="tab" aria-selected={mode === m} tabIndex={mode === m ? 0 : -1} variant={mode === m ? "primary" : "default"} onClick={() => show(m)}>
+          <Button key={m} size="sm" type="button" role="tab" aria-selected={mode === m} tabIndex={mode === m ? 0 : -1} onClick={() => show(m)}>
             {m === "wizard" ? "Wizard" : "Batch"}
           </Button>
         ))}
@@ -133,7 +133,7 @@ export default function PeakWizardPanel() {
               <span className="qzk-field-lbl" style={{ margin: 0 }}>
                 Recipe
               </span>
-              <Select
+              <Select aria-label="Recipe"
                 options={[
                   { value: "", label: "—" },
                   ...w.recipes.map((r) => ({ value: r.name, label: r.name })),
