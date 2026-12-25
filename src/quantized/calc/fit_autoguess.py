@@ -74,6 +74,14 @@ def auto_guess(model_name: str, x: ArrayLike, y: ArrayLike) -> list[float]:
         return _origin_guess(model_name, x, y, p0)
     xv = np.asarray(x, dtype=float).ravel()
     yv = np.asarray(y, dtype=float).ravel()
+    # The heuristics below read "first", "last" and "the next point" as x order, and one gap
+    # made every start NaN: use the finite pairs, x-sorted (unchanged for data already so).
+    if xv.size == yv.size:
+        ok = np.isfinite(xv) & np.isfinite(yv)
+        order = np.argsort(xv[ok], kind="stable")
+        xv, yv = xv[ok][order], yv[ok][order]
+    if xv.size == 0:
+        return p0
     x_range = float(np.ptp(xv))
     y_range = float(np.ptp(yv))
     y_mean = float(np.mean(yv))
@@ -137,8 +145,9 @@ def auto_guess(model_name: str, x: ArrayLike, y: ArrayLike) -> list[float]:
         p0[0] = y_range
         cross = _first(np.diff(np.sign(yv - y_mean)) != 0)
         p0[2] = xv[cross] if cross >= 0 else x_mean
-        if n > 2:
-            dy = np.diff(yv) / np.diff(xv)
+        step = np.diff(xv) > 0  # a repeated x has no slope
+        if n > 2 and step.any():
+            dy = np.diff(yv)[step] / np.diff(xv)[step]
             steep = int(np.argmax(np.abs(dy)))
             p0[1] = abs(dy[steep]) * 4 / max(y_range, _EPS)
         else:
