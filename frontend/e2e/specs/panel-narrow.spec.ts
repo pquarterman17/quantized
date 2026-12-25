@@ -29,7 +29,6 @@ async function openRow(page: Page, split: boolean): Promise<void> {
   });
   const box = page.getByLabel(/One panel per channel/);
   if (split) await box.check();
-  await page.waitForTimeout(1200);
 }
 
 interface CellDump { x: number[]; ys: number[][]; frameW: number; frameH: number; axes: number; title: string }
@@ -56,14 +55,17 @@ const shot = async (page: Page, name: string): Promise<void> => {
 
 /** Every cell keeps a frame wide enough to read, and no cell is drawn outside the grid it is in. */
 async function expectReadable(page: Page, count: number): Promise<void> {
-  const cells = await dump(page);
-  expect(cells).toHaveLength(count);
-  for (const c of cells) {
-    expect(c.x).toEqual([0, 1, 2, 3, 4]);
-    for (const y of c.ys) expect(y[4]).toBeGreaterThan(y[0]); // every channel in the data rises, and so does what is drawn
-    expect(c.frameW).toBeGreaterThanOrEqual(40);
-    expect(c.axes).toBe(2);
-  }
+  // The cells are built, and the grid refits, after the window appears: read until they hold (reads only).
+  await expect(async () => {
+    const cells = await dump(page);
+    expect(cells).toHaveLength(count);
+    for (const c of cells) {
+      expect(c.x).toEqual([0, 1, 2, 3, 4]);
+      for (const y of c.ys) expect(y[4]).toBeGreaterThan(y[0]); // every channel in the data rises, and so does what is drawn
+      expect(c.frameW).toBeGreaterThanOrEqual(40);
+      expect(c.axes).toBe(2);
+    }
+  }).toPass({ timeout: 15_000 });
 }
 
 const savedLayout = (page: Page): Promise<string | undefined> => page.evaluate(() =>
@@ -122,6 +124,8 @@ test("the export of a narrow six-cell window is a readable page", async ({ page 
   await page.setViewportSize({ width: 1280, height: 720 });
   await load(page, ["narrow-a.csv", "narrow-b.csv"]);
   await openRow(page, true);
+  await expectReadable(page, 6);
+  await expect(page.locator(".qzk-panel-grid")).toHaveAttribute("data-wrapped", "true"); // the page takes the screen's grid
   await page.getByRole("button", { name: "Export panel window as a page" }).click();
   const dlg = page.getByRole("dialog");
   await dlg.locator("select").first().selectOption("png");

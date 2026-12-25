@@ -114,6 +114,13 @@ export async function showView(page: Page, view: View): Promise<void> {
       app.setState({ stackMode: true, composition: { kind: "spatial", panels: [{ ...base, yKeys: [0], row: 0, col: 0 }, { ...base, yKeys: [1], row: 1, col: 0 }] } });
     }
   }, view);
+  // The multi-panel views are a lazy chunk: until it lands the old plot stands still, which the quiet wait below would accept.
+  const plots = (): Promise<number> => // the view's own plot frames: an inset layer draws a plot too
+    page.evaluate(() => [...document.querySelectorAll(".qzk-stage .u-over")].filter((e) => !e.closest("[data-testid=graph-layer]")).length);
+  const wait = { timeout: 15_000, message: `the ${view} view's plot frames` };
+  // (a Y break keeps whatever mode it was set in, so it has no count of its own)
+  if (view === "single") await expect.poll(plots, wait).toBe(1);
+  else if (view !== "breaky") await expect.poll(plots, wait).toBeGreaterThan(1);
   // The panels rebuild and the layers mount and place themselves frame by frame (slower under load): wait until what is drawn holds still.
   let last = "";
   let run = 0;

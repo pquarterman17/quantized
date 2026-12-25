@@ -6,6 +6,7 @@
 //
 // Seeds the store the way an import leaves it (no corpus file is read here).
 
+import { pickInWindow } from "../utils/actionBar";
 import { expect, test, type Page } from "@playwright/test";
 
 import { gotoApp } from "../utils/harness";
@@ -41,7 +42,7 @@ test("a review docked at 320 px keeps every control and line of text inside its 
   await page.getByRole("button", { name: /Review import/ }).click();
   const frame = page.locator("[data-wl-window='tool:origin-review'], [data-tool-window='origin-review']");
   await expect(frame.getByRole("heading", { name: "proj" })).toBeVisible();
-  await frame.getByRole("button", { name: "Dock left" }).click();
+  await pickInWindow(frame, "Dock left");
   const docked = page.locator("[data-wl-window='tool:origin-review']");
   await expect(docked).toBeVisible();
   await page.getByRole("button", { name: "All graphs (2)" }).click();

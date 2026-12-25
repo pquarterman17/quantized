@@ -7,16 +7,26 @@ table of its settings. Both look like an import that worked. Pure.
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Sequence
+from pathlib import Path
 
 import numpy as np
 
-__all__ = ["reject_prose"]
+from . import _delimited_layout as layout
+from ._time_of_day import parse_time_of_day
+
+__all__ = ["reject_numberless", "reject_prose"]
 
 _ANFATEC = ";ANFATEC Parameterfile"
 #: Share of rows with the commonest number of words below which rows are sentences.
 _ALIGNED = 0.7
+#: A cell that opens with a number, after any sign, currency, bracket or
+#: comparison mark: a quantity written as text ("10 mT", "45%", "(12.5)",
+#: "<0.01", "3.905(2)"). Longer cells are sentences, not quantities.
+_QUANTITY = re.compile(r"[\s(\[<>=~\u2248\u2264\u2265\u00b1+\-\u2212$\u20ac\u00a3\u00a5]*[.,]?\d")
+_QUANTITY_CHARS = 24
 
 
 def reject_prose(
@@ -39,3 +49,27 @@ def reject_prose(
     total = sum(words.values())
     if total >= 3 and max(words.values()) < _ALIGNED * total:
         raise ValueError(f"{name} reads as plain text, not as a table of numbers; not imported")
+
+
+def _is_value(cell: str) -> bool:
+    text = cell.strip()
+    return (
+        layout._is_numeric(text.replace(",", ".", 1))  # "9,2" is a number too
+        or layout._datetime_epoch(text) is not None
+        or parse_time_of_day(text) is not None
+        or (len(text) <= _QUANTITY_CHARS and _QUANTITY.match(text) is not None)
+    )
+
+
+def reject_numberless(path: Path, rows: Sequence[Sequence[str]]) -> None:
+    """UX-011: a ``.csv`` with no number, date or time anywhere in its data rows
+    (prose, junk, a list of words) is refused. One such cell keeps the file, so
+    a sparse number column or a header the layout missed still imports, and so
+    do numbers written with units or symbols (read as categories). Only
+    ``.csv``: a ``.txt`` table of words still opens as categories."""
+    if path.suffix.lower() != ".csv":
+        return
+    if not any(_is_value(cell) for row in rows for cell in row):
+        raise ValueError(
+            f"{path.name}: no column holds numbers, so there is nothing to plot; not imported"
+        )

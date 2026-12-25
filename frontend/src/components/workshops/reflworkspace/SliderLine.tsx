@@ -108,7 +108,8 @@ export default function SliderLine(p: SliderLineProps) {
         title={p.lockedWhy ?? undefined}
         onPointerDown={(e) => {
           hold();
-          p.onSlideStart(e.currentTarget);
+          // The main button only: a context menu can swallow the release, and the gesture's step stays open until it.
+          if (e.button === 0) p.onSlideStart(e.currentTarget);
         }}
         onPointerUp={() => letGo()}
         onPointerCancel={() => letGo()}
