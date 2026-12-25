@@ -36,7 +36,7 @@ test("two tools dock as tabs, switch by mouse and keyboard, and Enter runs the p
   await page.keyboard.press("ArrowRight");
   await expect(tab(page, "Peaks")).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Control+Tab");
-  await expect(tab(page, "Style")).toHaveAttribute("aria-selected", "true");
+  await expect(tab(page, "Format")).toHaveAttribute("aria-selected", "true");
 
   // Running an open tool's command brings its tab forward; Enter in a field fits.
   await runPaletteCommand(page, "Curve fit…");
@@ -79,7 +79,7 @@ test("a reload restores the docked tools, their order and the front tab", async 
   await runPaletteCommand(page, "Find peaks…");
   await tab(page, "Curve fit").click();
   const names = () => page.locator(".qzk-wl-tab-name").allTextContents();
-  await expect.poll(names).toEqual(["Style", "Curve fit", "Peaks"]);
+  await expect.poll(names).toEqual(["Format", "Curve fit", "Peaks"]);
   // The autosave has the layout once it names both tools and the front tab.
   await expect.poll(() => page.evaluate(() => new Promise<boolean>((resolve) => {
     const open = indexedDB.open("qz.autosave");
@@ -96,7 +96,7 @@ test("a reload restores the docked tools, their order and the front tab", async 
 
   await page.reload();
   await restoreLastSession(page);
-  await expect.poll(names).toEqual(["Style", "Curve fit", "Peaks"]);
+  await expect.poll(names).toEqual(["Format", "Curve fit", "Peaks"]);
   await expect(tab(page, "Curve fit")).toHaveAttribute("aria-selected", "true");
 });
 

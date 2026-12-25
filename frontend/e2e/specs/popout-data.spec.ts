@@ -25,7 +25,7 @@ test("the Data window out beside its plot: a row excluded there shows in the gra
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
   await waitForDatasetCount(page, 1);
-  await pickLayout(page, "Data window");
+  await pickLayout(page, "Data panel");
   const win = page.locator('[data-wl-window="data"]');
   await expect(win.locator('[role="grid"]')).toBeVisible();
   const placed = (await state(page)).data;
@@ -72,7 +72,7 @@ test("the Analysis window goes out and comes back where it was", async ({ page, 
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
   await waitForDatasetCount(page, 1);
-  await pickLayout(page, "Analysis window");
+  await pickLayout(page, "Analysis panel");
   const win = page.locator('[data-wl-window="analysis"]');
   await expect(win).toBeVisible();
   const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
@@ -88,7 +88,7 @@ test("a toast shows in the window in use only, over no data, and moves with the 
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dataset-a.csv"));
   await waitForDatasetCount(page, 1);
-  await pickLayout(page, "Data window");
+  await pickLayout(page, "Data panel");
   const win = page.locator('[data-wl-window="data"]');
   const [popup] = await Promise.all([context.waitForEvent("page"), popOut(win)]);
   await popup.waitForSelector(".qzk-win-popped");

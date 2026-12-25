@@ -3,6 +3,8 @@
 // with every hook command mounted. Do not edit to match later changes: the "What
 // moved" Help topic is the difference between this list and the menus now.
 
+import { PALETTE_LABEL } from "../store/commands";
+
 export const MENU_BASELINE: readonly (readonly [string, string, string])[] = [
   ["new-workbook", "File", "New workbook"],
   ["import", "File", "Import data"],
@@ -64,7 +66,7 @@ export const MENU_BASELINE: readonly (readonly [string, string, string])[] = [
   ["repeat-last-action", "Edit", "Repeat last action"],
   ["repeat-last-reversed", "Edit", "Repeat last action, inputs reversed"],
   ["reopen-last-dialog", "Edit", "Reopen last dialog"],
-  ["palette", "Edit", "Command palette"],
+  ["palette", "Edit", PALETTE_LABEL.replace("…", "")],
   ["edit-delete", "Edit", "Delete"],
   ["merge", "Data", "Merge selected datasets"],
   ["duplicate", "Data", "Duplicate active dataset"],

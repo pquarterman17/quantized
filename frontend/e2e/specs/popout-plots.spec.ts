@@ -31,7 +31,7 @@ test("two plots, the worksheet and the reflectometry workspace out together", as
   await runPaletteCommand(page, "Reflectometry workspace…");
   await runPaletteCommand(page, "New graph window");
   await expect.poll(() => page.locator('[data-wl-window^="plot:"], .qzk-plotwin').count()).toBeGreaterThanOrEqual(2);
-  await pickLayout(page, "Data window");
+  await pickLayout(page, "Data panel");
 
   const out = async (sel: string): Promise<Page> => {
     const [popup] = await Promise.all([context.waitForEvent("page"), popOut(page.locator(sel).first())]);
