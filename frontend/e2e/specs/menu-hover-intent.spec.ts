@@ -20,7 +20,7 @@ async function travel(page: Page, from: { x: number; y: number }, to: { x: numbe
 async function openFile(page: Page): Promise<void> {
   await page.getByRole("menuitem", { name: "File", exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "Project", exact: true })).toBeVisible();
-  await expect(page.getByRole("menuitem", { name: "Save workspace", exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Save", exact: true })).toBeVisible();
 }
 
 const centre = async (page: Page, name: string) => {

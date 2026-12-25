@@ -32,7 +32,7 @@ test.describe("Resample / align workshop (P2.5)", () => {
         .startMacro()),
     );
 
-    await runPaletteCommand(page, "Resample / align to a common grid…");
+    await runPaletteCommand(page, "Resample to a common grid…");
     const panel = page.locator(".qzk-win").filter({ hasText: "Resample / align" });
     await expect(panel).toBeVisible();
 

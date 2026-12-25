@@ -1,4 +1,4 @@
-// Import wizard (P1.6 item 2) — error-BINDING state, split out of
+// Import with options (P1.6 item 2) — error-BINDING state, split out of
 // useImportWizard.ts to keep that hook under the general .ts module ceiling
 // (architecture.test.ts). Pairs with useImportErrorRoles.ts: that hook owns the
 // editor ROWS (one per `error`-role column, seeded from the backend's confirmed

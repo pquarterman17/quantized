@@ -237,7 +237,7 @@ export function usePeakLabels(
       // has no await, so this is the last possible moment to catch it.
       if (rejectIfHistoryBatchRunning(app().historySuppressed)) return;
       if (app().activeId !== plotId) {
-        toast("The plot changed while the labels were being prepared — nothing was labeled.", "danger");
+        toast("The graph changed while the labels were being prepared — nothing was labeled.", "danger");
         return;
       }
       await app().withHistoryBatch(historyLabel, async (token) => {

@@ -16,10 +16,10 @@ const MapGridPanel = lazyRegion(() => import("../mapgrid/MapGridPanel"), "Map gr
 const MapAnalysisPanel = lazyRegion(() => import("../mapanalysis/MapAnalysisPanel"), "Map analysis");
 const MapStackFitPanel = lazyRegion(() => import("../mapstackfit/MapStackFitPanel"), "Map stack fit");
 const TimeSeriesPanel = lazyRegion(() => import("../timeseries/TimeSeriesPanel"), "Time series");
-const SpectroExtrasPanel = lazyRegion(() => import("../spectroextras/SpectroExtrasPanel"), "Spectroscopy extras");
-const CurveMeasurePanel = lazyRegion(() => import("../curvemeasure/CurveMeasurePanel"), "Curve measurements");
+const SpectroExtrasPanel = lazyRegion(() => import("../spectroextras/SpectroExtrasPanel"), "Band deconvolution and 2-D correlation");
+const CurveMeasurePanel = lazyRegion(() => import("../curvemeasure/CurveMeasurePanel"), "Crossings and rise time");
 const GraphBrowserPanel = lazyRegion(() => import("../graphbrowser/GraphBrowserPanel"), "Graph browser");
-const MathExtrasPanel = lazyRegion(() => import("../mathextras/MathExtrasPanel"), "Math extras");
+const MathExtrasPanel = lazyRegion(() => import("../mathextras/MathExtrasPanel"), "Area, interpolation and solver");
 const ForceCurvePanel = lazyRegion(() => import("../forcecurve/ForceCurvePanel"), "Force curve");
 const PowerPanel = lazyRegion(() => import("../statspower/PowerPanel"), "Power and sample size");
 const SansPanel = lazyRegion(() => import("../sans/SansPanel"), "Small-angle scattering");

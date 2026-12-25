@@ -125,7 +125,7 @@ describe("ModelScanSection", () => {
   it("Clear appears with results and calls clear; busy shows Ranking…", () => {
     const s = state({ results: [entry({})] });
     render(<ModelScanSection state={s} onApply={vi.fn()} />);
-    fireEvent.click(screen.getByText("Clear"));
+    fireEvent.click(screen.getByText("Clear results"));
     expect(s.clear).toHaveBeenCalledOnce();
 
     render(<ModelScanSection state={state({ busy: true })} onApply={vi.fn()} />);

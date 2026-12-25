@@ -103,7 +103,7 @@ describe("result book", () => {
   it("sends one section's table to the report", async () => {
     const result = distribution();
     const panel = openBook(result);
-    const send = within(panel).getByRole("button", { name: "Send to report: Histogram" });
+    const send = within(panel).getByRole("button", { name: "Add to report: Histogram" });
     fireEvent.click(send);
     await waitFor(() => expect(send).toBeEnabled());
     expect(reportInline).toHaveBeenCalledWith(result.id, 1);
@@ -134,7 +134,7 @@ describe("result book", () => {
   it("adds a chart to a report straight from its section header, without making a figure window", async () => {
     const result = distribution();
     const panel = openBook(result);
-    const add = within(panel).getAllByRole("button", { name: /^Add to report:/ })[0];
+    const add = within(panel).getAllByRole("button", { name: /^Add to report:/ }).find((b) => b.textContent === "Add to report…")!; // the chart section's, not a table's
     fireEvent.click(add);
     await waitFor(() => expect(add).toBeEnabled()); // the busy guard clears once the send settled
     expect(reportFigure).toHaveBeenCalledWith(result.id, expect.objectContaining({ key: expect.any(String) }), result.tables, expect.objectContaining({ method: expect.any(String) }));
@@ -155,7 +155,7 @@ describe("result book", () => {
     expect(within(panel).queryByLabelText("Analysis input")).toBeNull();
     expect(within(panel).getByText("Input: Raw trace · Signal")).toBeInTheDocument();
     expect(within(panel).getByRole("note")).toHaveTextContent(/source changed since this result was saved/);
-    const send = within(panel).getByRole("button", { name: "Send to report: Summary" });
+    const send = within(panel).getByRole("button", { name: "Add to report: Summary" });
     expect(send).toBeDisabled();
     expect(send).toHaveAttribute("title", expect.stringMatching(/Run the analysis again/));
     expect(within(panel).getByRole("button", { name: "Review and rerun" })).toBeEnabled();

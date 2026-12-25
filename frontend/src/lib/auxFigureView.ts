@@ -11,7 +11,7 @@ import { getPolarMapMode } from "./polarMapMode";
 
 /** The two reasons a command is withheld while such a view is the stage. */
 export const AUX_VIEW_HAS_OWN_EXPORT = "This view has its own Export (the button above the preview).";
-export const AUX_VIEW_IS_NOT_XY = "Not available in this view: switch back to the XY plot first (Plot > Display > Plot type…).";
+export const AUX_VIEW_IS_NOT_XY = "Not available in this view: switch back to the XY plot first (Plot > Plot type > Change plot type…).";
 
 /** Minimal store view: the dataset must be active for the stage to show the view. */
 interface AuxView {

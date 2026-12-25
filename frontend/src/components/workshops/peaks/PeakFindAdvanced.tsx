@@ -154,7 +154,7 @@ export default function PeakFindAdvanced({ value, onApply, busy, defaults = DEFA
             Find again
           </Button>
           <Button size="sm" disabled={busy} onClick={() => onApply({ ...defaults })}>
-            Defaults
+            Reset to defaults
           </Button>
         </div>
       </div>

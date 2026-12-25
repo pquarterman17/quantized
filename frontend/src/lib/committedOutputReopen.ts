@@ -26,7 +26,7 @@ export const REOPEN_TOOLS: Readonly<Record<string, string>> = {
   "optical-gap": "Optical gap",
   "sans": "Small-angle scattering",
   "ellipse-fit": "Ellipse fit",
-  "curve-measure": "Curve measurements",
+  "curve-measure": "Crossings and rise time",
   "baseline-subtract": "Baseline",
   "tabulate": "Tabulate",
   // Multi-source outputs (lane RO2): the tool reopens on ALL recorded sources.
@@ -63,8 +63,8 @@ export const REOPEN_TOOLS: Readonly<Record<string, string>> = {
   "gadget-fft": "Gadget FFT",
   "resample": "Resample",
   "average-curves": "Average curves",
-  // The worksheet-making Math extras jobs (producer version 2 records the mode, its options and the picked columns).
-  "math-extras": "Math extras",
+  // The worksheet-making Area, interpolation and solver jobs (producer version 2 records the mode, its options and the picked columns).
+  "math-extras": "Area, interpolation and solver",
   // The X-window outputs (producer version 1 records the settings): reopened through the one X-window predicate, never on other points.
   "time-series": "Time series",
   "fit-model-columns": "Fit model",

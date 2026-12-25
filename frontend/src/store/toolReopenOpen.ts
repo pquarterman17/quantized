@@ -177,7 +177,7 @@ function reopenFrequencyCount(plan: Extract<ReopenPlan, { ok: true }>, resultNam
   const seed = frequencyCountSeed(plan.seed);
   if (!seed || !plan.sourceId) {
     useToolReopen.getState().end(plan.tool);
-    app.setStatus(`${plan.label}: ${notice ?? "its recorded settings cannot be restored"} Frequency count was not opened; run Data ▸ Frequency count again.`, "warn");
+    app.setStatus(`${plan.label}: ${notice ?? "its recorded settings cannot be restored"} Frequency count was not opened; run Data ▸ Summarize ▸ Frequency count again.`, "warn");
     return false;
   }
   const sourceId = plan.sourceId;

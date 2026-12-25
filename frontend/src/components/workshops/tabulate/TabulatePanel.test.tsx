@@ -1,7 +1,7 @@
 // TabulatePanel — component tests (v2, JMP_GAP_PLAN J6). ZoneWell drag/drop +
 // click-to-assign wiring for the (now multi-slot, ordered) Group by / Value
 // wells, the foreign-dataset reject-with-toast, the stat-set checkboxes, the
-// grand-total switch, and the "→ Report" stats_table emission. jsdom has no
+// grand-total switch, and the "Add to report" stats_table emission. jsdom has no
 // `DragEvent` constructor and RTL's fireEvent.drop sugar silently drops
 // dataTransfer, so drops are hand-built the same way as ZoneWell.test.tsx /
 // AxisDropZones.test.tsx. Chip text (label + a "×" remove button sharing one
@@ -146,7 +146,7 @@ describe("TabulatePanel", () => {
   it("emits the group summary as a #36 stats_table report", async () => {
     emitMock.mockResolvedValue({ report: { title: "t", sections: [] } });
     render(<TabulatePanel />);
-    fireEvent.click(screen.getByRole("button", { name: "→ Report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
     await waitFor(() => expect(useApp.getState().reports).toHaveLength(1));
     expect(emitMock).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -160,7 +160,7 @@ describe("TabulatePanel", () => {
   it("surfaces a report emission failure as a toast instead of throwing", async () => {
     emitMock.mockRejectedValue(new Error("boom"));
     render(<TabulatePanel />);
-    fireEvent.click(screen.getByRole("button", { name: "→ Report" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to report" }));
     await waitFor(() =>
       expect(useToasts.getState().toasts.some((t) => t.kind === "danger" && t.msg.includes("boom"))).toBe(true),
     );

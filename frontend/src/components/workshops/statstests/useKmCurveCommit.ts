@@ -74,7 +74,7 @@ export function useKmCurveCommit(km: KmRun | null, stale: boolean): KmCurveCommi
   const worksheet = useAnalysisCommit(base && { ...base, quiet: true, status: `added ${name}` });
   const plot = useAnalysisCommit(base && {
     ...base,
-    status: `added ${name} as a plot`,
+    status: `added ${name} as a graph`,
     // Its own window, so the source plot is left alone (as the fit band does).
     beforeWrite: () => focusWindow(createWindow(null, undefined, "Kaplan-Meier curve")),
     intoFocused: true,

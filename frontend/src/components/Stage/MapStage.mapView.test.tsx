@@ -331,7 +331,7 @@ describe("MapStage — slices survive (P2.8)", () => {
 
 // -- Review round 3 -------------------------------------------------------
 
-describe("the Inspector is told what the map actually painted (round 3, finding 2)", () => {
+describe("the Format panel is told what the map actually painted (round 3, finding 2)", () => {
   it("log limits the data cannot honour are shown as the effective pair", async () => {
     // z runs 100…403 on this fixture, so the smallest POSITIVE cell is 100:
     // an explicit -1 … 2 cannot survive the log-floor raise and the canvas

@@ -63,7 +63,7 @@ export default function PlotsPane({ input }: { input: WsPlotInput | null }) {
             <span className="qzk-wsp-chip" title={`Residual ${RESIDUAL_MEANING[input.weighting]} in ${strip.unit}${several ? `; each data set is shifted down by ${strip.step} ${strip.unit}` : ""}.`} data-testid="ws-residual-chip">
               residual {strip.unit}{several ? ` · offset ${offsetText(strip.step)}` : ""}
             </span>
-            <HelpButton topic="refl-plots" label="the plots" />
+            <HelpButton topic="refl-plots" label="the graphs" />
           </div>
         )}
       </div>

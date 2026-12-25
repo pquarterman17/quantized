@@ -107,8 +107,8 @@ describe("U1: a window opening into the right column keeps a usable height", () 
   });
 });
 
-describe("U2: a narrow window does not float Style over the plot", () => {
-  it("below the small-screen width Style starts closed (remembering the right edge) and nothing floats over the plot", () => {
+describe("U2: a narrow window does not float Style over the graph", () => {
+  it("below the small-screen width Style starts closed (remembering the right edge) and nothing floats over the graph", () => {
     (window as { innerWidth: number }).innerWidth = 1000;
     useApp.setState({ plotWindows: [], focusedWindowId: null, layoutMode: "windows", windowLayout: null });
     const l = seedProjectLayout(s());

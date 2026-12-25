@@ -1,5 +1,5 @@
 // Transform preview + safety (PRIMARY_SOFTWARE_AUDIT_PLAN P2.5), end to end
-// against the real backend's CSV parser: "Join datasets by key…" opens the
+// against the real backend's CSV parser: "Join by key…" opens the
 // Reshape & combine workshop, which previews the join LIVE — its rows, its
 // size, the duplicate-key warning and the key-unit mismatch (K vs mK) — while
 // NOTHING is created. The mismatch keeps Create off until it is explicitly
@@ -38,7 +38,7 @@ test.describe("Transform preview + safety (P2.5)", () => {
     );
 
     // ── Open the join: the live preview, nothing created ────────────────
-    await runPaletteCommand(page, "Join datasets by key…");
+    await runPaletteCommand(page, "Join by key…");
     const panel = page.locator(".qzk-win").filter({ hasText: "Reshape & combine" });
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("combobox", { name: "Left dataset" })).toHaveValue(/.+/);

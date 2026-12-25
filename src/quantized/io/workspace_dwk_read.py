@@ -120,7 +120,7 @@ class Workspace:
             return named[0]
         if named:
             raise KeyError(f"{len(named)} datasets are named {key!r}; use the id")
-        raise KeyError(f"no dataset {key!r} in the workspace")
+        raise KeyError(f"no dataset {key!r} in the project")
 
     @property
     def active(self) -> WorkspaceDataset | None:
@@ -290,21 +290,21 @@ def parse_workspace(text: str, *, base_dir: str | Path | None = None) -> Workspa
     try:
         doc = json.loads(text)
     except (json.JSONDecodeError, ValueError, RecursionError) as exc:
-        raise ValueError("not a valid workspace file (bad JSON)") from exc
+        raise ValueError("not a valid project file (bad JSON)") from exc
     if not isinstance(doc, Mapping) or doc.get("format") != WORKSPACE_FORMAT:
-        raise ValueError("not a quantized workspace (.dwk) file")
+        raise ValueError("not a quantized project (.dwk) file")
     version = doc.get("version")
     known = sorted(WORKSPACE_VERSIONS)
     if isinstance(version, int) and not isinstance(version, bool) and version > known[-1]:
         raise WorkspaceVersionError(
-            f"this workspace is version {version}, written by a newer Quantized; "
+            f"this project is version {version}, written by a newer Quantized; "
             f"this build reads versions {known[0]} to {known[-1]}. Update quantized to read it."
         )
     if version not in WORKSPACE_VERSIONS or isinstance(version, bool):
-        raise WorkspaceVersionError(f"unsupported workspace version: {version!r}")
+        raise WorkspaceVersionError(f"unsupported project file version: {version!r}")
     raw_datasets = doc.get("datasets")
     if not isinstance(raw_datasets, list):
-        raise ValueError("workspace has no datasets")
+        raise ValueError("project has no datasets")
     warnings: list[str] = []
     nulls = [0]
     wanted = {

@@ -2,7 +2,7 @@
 // EXACT-text locator on the Save-As command's label to trigger a real
 // browser download — the realest available path for a project save/reload
 // round trip (see that spec's own header). A silent label rename here
-// (exactly what happened: "Save workspace (.dwk)…" -> "Save workspace as
+// (exactly what happened: "Save project (.dwk)…" -> "Save project as
 // (.dwk)…", when the quick-save sibling command that motivated the "as"
 // distinction was later removed for bundle-size reasons, leaving the
 // rename with no remaining purpose) leaves the e2e locator matching
@@ -55,12 +55,12 @@ function e2eSaveDownloadLocatorText(): string {
   const specPath = resolve(here, "../../e2e/specs/quick-figure-lifecycle.spec.ts");
   const src = readFileSync(specPath, "utf-8");
   const match =
-    /page\.waitForEvent\("download"\),\s*\n\s*page\.getByText\("([^"]+)",\s*\{\s*exact:\s*true\s*\}\)\.click\(\)/.exec(
+    /page\.waitForEvent\("download"\),\s*\n\s*page\.getByRole\("menuitem",\s*\{\s*name:\s*"([^"]+)"\s*\}\)\.click\(\)/.exec(
       src,
     );
   if (!match) {
     throw new Error(
-      "could not find the download-triggering getByText(...).click() in " +
+      "could not find the download-triggering getByRole(...).click() in " +
         "e2e/specs/quick-figure-lifecycle.spec.ts — did its shape change? update this pin's regex",
     );
   }

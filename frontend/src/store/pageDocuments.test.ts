@@ -153,7 +153,7 @@ describe("openPageDocument (reopen)", () => {
   });
 });
 
-describe(".dwk workspace round trip", () => {
+describe(".dwk project round trip", () => {
   it("saved pages survive serialize/parse", () => {
     useApp.getState().savePage(page());
     useApp.getState().savePage(page({ id: "page-2", name: "Second page" }));

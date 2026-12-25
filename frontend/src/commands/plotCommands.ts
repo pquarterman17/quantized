@@ -51,7 +51,7 @@ function openPageSetup(s: StoreGet): void {
   );
 }
 
-/** "Send figure to report…" (P3.6). Same `runLazy` + `.then(act,
+/** "Add figure to report…" (P3.6). Same `runLazy` + `.then(act,
  *  onLoadFailure)` shape as `openPageSetup` above. Exported so the plot
  *  context menu's "Send to report…" (components/Stage/PlotContextMenu.tsx)
  *  runs this exact path — same busy indicator, same load-failure toast.
@@ -102,7 +102,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       run: () => s().setYScale(cycleAxisScale(s().yScale)),
     },
     {
-      id: "yTickFormat", // MAIN #20: cycles auto -> fixed -> sci -> eng -> auto
+      id: "yTickFormat", paletteOnly: true, // MAIN #20: cycles auto -> fixed -> sci -> eng -> auto
       group: "Plot",
       section: "Axes",
       label: "Cycle Y tick format (auto/fixed/sci/eng)",
@@ -112,7 +112,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "waterfall",
       group: "Plot",
       section: "Layout",
-      label: "Waterfall…",
+      label: "Waterfall",
       // Body lazy (bundle diet slice 34): the stacking runs after the click, so it loads then.
       run: () => void runLazy("Loading waterfall…", () => import("./waterfallCommand")).then((m) => m.applyWaterfall(), onLoadFailure),
     },
@@ -120,11 +120,11 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "waterfall-export",
       group: "Plot",
       section: "Layout",
-      label: "Waterfall data export (CSV / 3-D)…",
+      label: "Waterfall data export…",
       run: () => s().setWaterfallOpen(true),
     },
     { id: "contour-scattered", group: "Plot", section: "Layout", label: "Contour from scattered XYZ…", run: () => graphFormatCommand(s, (m) => m.contourFromScattered) },
-    { id: "function-plot", group: "Plot", section: "Layout", label: "Function plot (y = f(x))…", run: () => s().setDatasetMathOpen(true, "function") },
+    { id: "function-plot", group: "Plot", section: "Layout", label: "Function plot…", run: () => s().setDatasetMathOpen(true, "function") },
     {
       // P3.5: the unified browse surface; plot-specific operations stay in the existing manager.
       // Keep the established id: toolbar preferences persist command ids.
@@ -138,7 +138,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "autoscale",
       group: "Plot",
       section: "Axes",
-      label: "Autoscale / reset view",
+      label: "Autoscale",
       shortcut: "A",
       run: () => s().recordView(
         { xLim: s().xLim, yLim: s().yLim },
@@ -150,7 +150,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "view-back",
       group: "Plot",
       section: "Axes",
-      label: "Back to previous view",
+      label: "Previous view",
       shortcut: "⌥←",
       run: () => s().backView(),
     },
@@ -158,7 +158,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "view-forward",
       group: "Plot",
       section: "Axes",
-      label: "Forward to next view",
+      label: "Next view",
       shortcut: "⌥→",
       run: () => s().forwardView(),
     },
@@ -180,7 +180,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "exchange-xy", // Exchange X-Y axes: lib/exchangeXY.ts says what cannot be turned
       group: "Plot",
       section: "Axes",
-      label: "Exchange X–Y axes",
+      label: "Exchange X and Y axes",
       checked: () => s().exchangeXY,
       disabled: () => !!xyWhy(s),
       disabledReason: () => xyWhy(s),
@@ -226,7 +226,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "label-panels",
       group: "Plot",
       section: "Layout",
-      label: "Label all panels…",
+      label: "Label panels…",
       run: () => void runLazy("Labelling…", () => import("./panelLabelCommands")).then((m) => m.runLabelAllPanels(s), onLoadFailure),
     },
     {
@@ -295,7 +295,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       // `dataset.plotInNewWindow`) — a plain Library click only REBINDS the
       // focused window (unless pinned), so this was the missing "plot this
       // dataset again, styled differently, side by side" gesture.
-      id: "plot-in-new-window",
+      id: "plot-in-new-window", paletteOnly: true,
       group: "Plot",
       section: "Layout",
       label: "Plot in new window",
@@ -304,10 +304,10 @@ export function buildPlotCommands(s: StoreGet): Action[] {
     },
     ...(
       [
-        ["panel-row", "Panel: side by side", "row"],
-        ["panel-column", "Panel: stacked", "column"],
-        ["panel-grid", "Panel: grid", "grid"],
-        ["panel-overlay", "Panel: overlay (separate scales)", "overlay"],
+        ["panel-row", "Panels side by side", "row"],
+        ["panel-column", "Panels stacked", "column"],
+        ["panel-grid", "Panel grid", "grid"],
+        ["panel-overlay", "Overlay with separate Y scales", "overlay"],
       ] as const
     ).map(([id, label, layout]) => ({
       id,
@@ -333,7 +333,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "plot-selected-together",
       group: "Plot",
       section: "Layout",
-      label: "Overlay in one plot", // UX8-C; "plot selected together" stays a keyword
+      label: "Overlay in one graph", // UX8-C; "plot selected together" stays a keyword
       run: () => void plotSelectedTogether(s().selectedIds),
     },
     { id: "plot-setup", group: "Plot", section: "Layout", label: "Plot setup…", run: openPlotSetup },
@@ -343,7 +343,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "layer-contents",
       group: "Plot",
       section: "Layout",
-      label: "Layer contents…",
+      label: "Graph data…",
       run: openLayerContents,
     },
     colorGradientCommand, // origin gap audit 4 G1 (commands/plotStyleCommands.ts)
@@ -373,7 +373,7 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "send-figure-to-report",
       group: "Plot",
       section: "Export",
-      label: "Send figure to report…",
+      label: "Add figure to report…",
       run: () => void sendFigureToReport(s),
     },
     // ── Figures audit #6 / #8: the Axis dialog, the plot-type gallery (store/figureDialogs.ts). ──
@@ -381,21 +381,21 @@ export function buildPlotCommands(s: StoreGet): Action[] {
       id: "axis-dialog",
       group: "Plot",
       section: "Axes",
-      label: "X axis settings…",
+      label: "Format axes…",
       run: () => openFigureDialog({ kind: "axis", axis: "x" }),
     },
     {
       id: "y-axis-settings", // gap audit 4 G11: Y3, Y4, ... (lib/multiYCommands.ts)
       group: "Plot",
       section: "Axes",
-      label: "Y axis settings…",
+      label: "Extra Y axes…",
       run: () => graphFormatCommand(s, (m) => m.editExtraYAxes), // rides the graph-format chunk (eager budget)
     },
     {
       id: "plot-type",
       group: "Plot",
       section: "Display",
-      label: "Plot type…",
+      label: "Change plot type…",
       run: () => openFigureDialog({ kind: "plotType" }),
     },
     // ── Graph format (figures-audit B2; filed under "Display"): style-only templates and Origin-style

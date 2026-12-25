@@ -112,7 +112,7 @@ describe("marks from supplied p-values, through the controls", () => {
     await userEvent.selectOptions(combo("significance p-value source"), "result");
     await userEvent.selectOptions(combo("post-hoc result"), "wrong");
     await waitFor(() => expect(screen.getByTestId("stat-sig-error")).toHaveTextContent('names "Z"'));
-    expect(screen.getByTestId("stat-sig-error")).toHaveTextContent("no p-values for the plot's \"C\"");
+    expect(screen.getByTestId("stat-sig-error")).toHaveTextContent("no p-values for the graph's \"C\"");
     expect(screen.queryByTestId("stat-error-note")).toBeNull();
 
     act(() => useApp.getState().undo());

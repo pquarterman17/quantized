@@ -135,7 +135,7 @@ async function openPlotMenu() {
   });
   fireEvent.click(screen.getByRole("menuitem", { name: "Plot" }));
   await screen.findByRole("menu");
-  fireEvent.click(screen.getByRole("menuitem", { name: "Layout" })); // the section's submenu
+  fireEvent.click(screen.getByRole("menuitem", { name: "More plot types" })); // the section's submenu
   await screen.findByRole("menuitem", { name: ARGAND });
 }
 

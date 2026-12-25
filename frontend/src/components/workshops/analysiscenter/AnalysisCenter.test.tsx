@@ -27,7 +27,7 @@ beforeEach(() => {
 describe("AnalysisCenter", () => {
   it("is useful without a worksheet and gives a reason for disabled tools", () => {
     render(<AnalysisCenter onClose={() => {}} onBack={() => {}} />);
-    expect(screen.getByRole("heading", { name: "Analysis Center" })).toHaveFocus();
+    expect(screen.getByRole("heading", { name: "All analyses" })).toHaveFocus();
     expect(screen.getByRole("heading", { name: /Calculators/ })).toBeInTheDocument();
     const fit = screen.getByRole("heading", { name: "Curve fit" }).closest("article");
     expect(fit).not.toBeNull();
@@ -54,7 +54,7 @@ describe("AnalysisCenter", () => {
 
   it("exposes the section strip as tabs with a roving selection", () => {
     render(<AnalysisCenter onClose={() => {}} onBack={() => {}} />);
-    expect(screen.getByRole("tablist", { name: "Analysis Center sections" })).toBeInTheDocument();
+    expect(screen.getByRole("tablist", { name: "All analyses sections" })).toBeInTheDocument();
     const tabs = screen.getAllByRole("tab");
     expect(tabs.length).toBe(6);
     expect(tabs.filter((t) => t.getAttribute("aria-selected") === "true")).toHaveLength(1);
@@ -117,7 +117,7 @@ describe("AnalysisCenter", () => {
     expect(useApp.getState().openAnalysisResultId).toBe("r1");
   });
 
-  it("collects focused launchers and saved tables in the expandable statistics workspace", async () => {
+  it("collects focused launchers and saved tables in the expandable statistics project", async () => {
     const ds = dataset();
     const result: AnalysisResult = {
       version: 1, id: "stats-1", name: "ANOVA · measurements.csv",
@@ -131,7 +131,7 @@ describe("AnalysisCenter", () => {
     useApp.setState({ datasets: [ds], activeId: ds.id, analysisResults: [result] });
     render(<AnalysisCenter onClose={() => {}} onBack={() => {}} />);
 
-    fireEvent.click(screen.getByRole("tab", { name: /Statistics workspace/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Statistics/ }));
     expect(screen.getByRole("heading", { name: "Start an analysis" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: /^Distribution/ })).toBeInTheDocument();
     expect(screen.getByText("ANOVA · measurements.csv")).toBeInTheDocument();

@@ -10,7 +10,7 @@ import { gotoApp, waitForDatasetCount } from "../utils/harness";
 
 type Qz = { __qz: { useApp: { getState: () => { setPref: (k: string, v: string) => void; resizeWindow: (id: string, w: number, h: number) => void; plotWindows: { id: string }[] } } } };
 
-test("a floating plot window at its floor keeps its title-bar buttons inside the frame", async ({ page }) => {
+test("a floating graph window at its floor keeps its title-bar buttons inside the frame", async ({ page }) => {
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("three-channel.csv"));
   await waitForDatasetCount(page, 1);

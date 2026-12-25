@@ -1,4 +1,4 @@
-// Quick Convert (in-app): the open flag, dependency-free so AppOverlayPanels can
+// Convert files (in-app): the open flag, dependency-free so AppOverlayPanels can
 // read it without pulling in the converter (the packProjectPanel shape).
 
 import { create } from "zustand";

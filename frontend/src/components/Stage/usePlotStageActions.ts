@@ -125,7 +125,7 @@ export function usePlotStageActions(
     st.setYScale(suggestLogScale(yVals) ? "log" : "linear");
     st.setXLim(null);
     st.setYLim(null);
-    st.setStatus("smart auto-scaled");
+    st.setStatus("Smart autoscale applied");
   }
 
   function savePng() {
@@ -140,7 +140,7 @@ export function usePlotStageActions(
     if (!displayPayload) return;
     // The whole copy is click-only code (lib/copyPlotData): it fetches a display
     // fit / lean baseline in full first, and reports its own status.
-    void runLazy("Preparing the plot data…", () => import("../../lib/copyPlotData")).then(
+    void runLazy("Preparing the graph data…", () => import("../../lib/copyPlotData")).then(
       (m) => m.copyPlotData(displayPayload, () => latestPayload.current),
       onLoadFailure,
     );
@@ -258,7 +258,7 @@ export function usePlotStageActions(
       if (OBJECT_CURSORS.has(u.over.style.cursor)) return;
       e.stopPropagation();
       const { clientX, clientY } = e;
-      void runLazy("Loading plot details…", () => import("./curveDoubleClick")).then(
+      void runLazy("Loading curve formatting…", () => import("./curveDoubleClick")).then(
         (m) => m.plotDoubleClick(u, clientX, clientY, plotted, resetView, useApp.getState().regionShades),
         onLoadFailure,
       );

@@ -148,8 +148,8 @@ export function guideSteps(input: GuideInput): GuideStep[] {
   const analyzeStale = staleResults > 0 || fitStale;
   const steps: Omit<GuideStep, "next">[] = [
     input.inspected
-      ? { id: "inspect", label: STEP_LABELS.inspect, status: "done", detail: "You have looked at the data in the Data window." }
-      : { id: "inspect", label: STEP_LABELS.inspect, status: "not-started", detail: "Open the Data window to check the columns and units." },
+      ? { id: "inspect", label: STEP_LABELS.inspect, status: "done", detail: "You have looked at the data in the Data panel." }
+      : { id: "inspect", label: STEP_LABELS.inspect, status: "not-started", detail: "Open the Data panel to check the columns and units." },
     derivedStale
       ? { id: "clean", label: STEP_LABELS.clean, status: "out-of-date", detail: "Its source changed since this worksheet was derived; recompute it." }
       : cleaned
@@ -157,7 +157,7 @@ export function guideSteps(input: GuideInput): GuideStep[] {
         : { id: "clean", label: STEP_LABELS.clean, status: "not-started", detail: "No corrections, exclusions or filters yet; skip this if the data is clean." },
     input.figures > 0
       ? { id: "plot", label: STEP_LABELS.plot, status: "done", detail: `${input.figures} saved figure${input.figures === 1 ? "" : "s"} of this dataset.` }
-      : { id: "plot", label: STEP_LABELS.plot, status: "not-started", detail: "No saved figure yet; configure one from the plot." },
+      : { id: "plot", label: STEP_LABELS.plot, status: "not-started", detail: "No saved figure yet; configure one from the graph." },
     analyzeStale
       ? { id: "analyze", label: STEP_LABELS.analyze, status: "out-of-date", detail: "The data changed after an analysis; run it again before using its values." }
       : analyzed

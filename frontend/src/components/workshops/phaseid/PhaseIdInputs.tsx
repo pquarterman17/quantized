@@ -87,7 +87,7 @@ export function CandidateInputs({ p }: { p: PhaseIdentify }) {
         </Checkbox>
       ))}
       {p.stickCount > 0 && (
-        <Checkbox checked={p.settings.sticks} onChange={(sticks) => p.patch({ sticks })}>{plural(p.stickCount, "reference pattern")} on the plot</Checkbox>
+        <Checkbox checked={p.settings.sticks} onChange={(sticks) => p.patch({ sticks })}>{plural(p.stickCount, "reference pattern")} on the graph</Checkbox>
       )}
       <div className="qz-phid-inline">
         <Button size="sm" disabled={loading} onClick={() => openFilePicker((f) => void load(f), ".cif")}>{loading ? "Loading…" : "Add CIF…"}</Button>

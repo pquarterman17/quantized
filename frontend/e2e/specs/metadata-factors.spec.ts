@@ -74,7 +74,7 @@ test.describe("Metadata → factors (P2.5)", () => {
     await row("sample-s1.dat").click({ button: "right" });
     await clickMenuPath(page, "Metadata → factors…"); // a multi-selection has its own flat bulk menu
 
-    const panel = page.locator(".qzk-win").filter({ hasText: "Metadata → factors" });
+    const panel = page.locator(".qzk-win").filter({ hasText: "Metadata to factors" });
     await expect(panel).toBeVisible();
     await panel.getByRole("combobox", { name: "Metadata field" }).selectOption({ label: "instrument › sample (2/2)" });
     await expect(panel.getByLabel("Column name")).toHaveValue("sample");
