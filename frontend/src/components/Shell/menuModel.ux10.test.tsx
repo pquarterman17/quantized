@@ -85,7 +85,7 @@ describe("UX10-B menu model", () => {
     expectOff("New graph window");
     expectOff("Undo");
     expectOff("Redo");
-    expectOff("Save figure…");
+    expectOff("Save figure");
     expectOff("Remove all…");
     expectOff("Arrow");
     expectOff("Table…");

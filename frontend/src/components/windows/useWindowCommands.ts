@@ -225,8 +225,7 @@ export function useWindowCommands(): void {
       {
         id: "figure-save",
         group: "File",
-        label: "Save figure…",
-        opensDialog: true,
+        label: "Save figure",
         ...FIGURE_NEEDS,
         run: saveFocusedFigure,
       },

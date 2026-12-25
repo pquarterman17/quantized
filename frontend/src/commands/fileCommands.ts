@@ -223,7 +223,7 @@ export function buildFileCommands(s: StoreGet): Action[] {
     {
       id: "clear-autosave",
       group: "File",
-      label: "Delete recovery copy",
+      label: "Delete recovery copy…",
       run: () => void runLazy("Loading autosave tools…", () => import("./fileCommandsLazy")).then((m) => m.runClearAutosave(s), onLoadFailure),
     },
     {

@@ -31,7 +31,7 @@ export interface WindowActionTarget {
 export const windowCoreActions: ContextAction<WindowActionTarget>[] = [
   {
     id: "window.saveFigure",
-    label: "Save figure…",
+    label: "Save figure",
     hidden: (t) => t.win.kind !== "plot",
     run: (t) => useApp.getState().saveFigure(t.win.id),
   },
