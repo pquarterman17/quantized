@@ -38,7 +38,7 @@ test("an empty file's toast says it is empty, and three failures fold into one t
 
   // The wizard opens on that file and shows its lines although the preview
   // request is refused (the comma is ambiguous in every column).
-  await eu.getByRole("button", { name: "Open import wizard" }).click();
+  await eu.getByRole("button", { name: "Import with options…" }).click();
   const wizard = page.locator(".qzk-win").filter({ has: page.getByText("Import with options", { exact: true }) });
   await expect(wizard.getByText(/pick the decimal separator/)).toBeVisible();
   const lines = wizard.locator("[data-raw-line]");
