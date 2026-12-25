@@ -297,7 +297,7 @@ describe("saveWorkspaceToFile — desktop shell", () => {
     useApp.getState().markProjectDirty();
     await useApp.getState().saveWorkspaceToFile();
     expect(saveBlob).not.toHaveBeenCalled();
-    expect(useApp.getState().status).toMatch(/save failed.*\/proj\/workspace\.dwk.*unchanged/);
+    expect(useApp.getState().status).toMatch(/save failed.*workspace\.dwk.*unchanged/); // the name, not the path (round four)
     expect(useToasts.getState().toasts.map((t) => t.kind)).toEqual(["danger"]);
     expect(useApp.getState().projectDirty).toBe(true);
     expect(useApp.getState().currentProject).toBeNull();
@@ -646,7 +646,7 @@ describe("saveWorkspace — quick save to a known project (P1.2 box 1)", () => {
     // first. The atomic temp-file-plus-os.replace write (desktop_bridge.py)
     // is what makes the middle one true, and `runSaveWorkspace`'s own header
     // had promised the message would say it.
-    expect(useApp.getState().status, "what failed").toContain("/proj/workspace.dwk");
+    expect(useApp.getState().status, "what failed").toContain("workspace.dwk");
     expect(useApp.getState().status, "whether data changed").toMatch(/unchanged/i);
     expect(useApp.getState().status, "next action").toMatch(/save as/i);
   });
@@ -1157,7 +1157,10 @@ describe("Ctrl+S again after the Save dialog did not end in a save", () => {
     return api;
   }
 
-  it("asks again, and saves, once the other window has let go", async () => {
+  // Changed on purpose (round four, item 4): once the holder has gone and the
+  // file is unchanged, Ctrl+S takes the lock and saves; it used to open Save As
+  // with no word why.
+  it("saves in place once the other window has let go", async () => {
     const api = afterOpen("held-by-other-live", async () => ({ ok: true, path }));
     const provider = useProjectLock.getState().provider as ReturnType<typeof freshLockProvider>;
     provider.store.set(path, { instanceId: "other", token: "t", acquiredAt: Date.now(), heartbeatAt: Date.now() });
@@ -1165,11 +1168,12 @@ describe("Ctrl+S again after the Save dialog did not end in a save", () => {
     expect(api.write_project_file).not.toHaveBeenCalled();
     provider.store.delete(path);
     await useApp.getState().saveWorkspace();
-    expect(api.save_file_dialog).toHaveBeenCalledTimes(2);
+    expect(api.save_file_dialog).toHaveBeenCalledTimes(1);
+    expect(api.write_project_file).toHaveBeenCalledTimes(1);
     expect(useApp.getState().projectDirty).toBe(false);
     expect(useProjectLock.getState()).toMatchObject({ status: "held-by-me", needsSaveDialog: false });
     await useApp.getState().saveWorkspace();
-    expect(api.save_file_dialog).toHaveBeenCalledTimes(2);
+    expect(api.save_file_dialog).toHaveBeenCalledTimes(1);
   });
 
   it("asks again after a failed write", async () => {
@@ -1231,7 +1235,9 @@ describe("Ctrl+S when the file is no longer the one this window wrote", () => {
 describe("Ctrl+S after this window's lock was refused", () => {
   const path = "/proj/held.dwk";
 
-  it("goes to the dialog once the holder has gone", async () => {
+  // Changed on purpose (round four, item 4): the file is unchanged and the lock
+  // free, so the save is in place; Save As is for a file that changed.
+  it("takes the lock and saves in place once the holder has gone", async () => {
     const api = { save_file_dialog: vi.fn(async () => ({ path })), write_project_file: vi.fn(async () => ({ ok: true, path })) };
     setShell(api);
     const provider = useProjectLock.getState().provider as ReturnType<typeof freshLockProvider>;
@@ -1241,7 +1247,8 @@ describe("Ctrl+S after this window's lock was refused", () => {
     useApp.getState().addDataset({ id: "n", name: "n", data });
     provider.store.delete(path);
     await useApp.getState().saveWorkspace();
-    expect(api.save_file_dialog).toHaveBeenCalledTimes(1);
+    expect(api.save_file_dialog).not.toHaveBeenCalled();
+    expect(api.write_project_file).toHaveBeenCalledTimes(1);
     expect(useProjectLock.getState()).toMatchObject({ status: "held-by-me", needsSaveDialog: false });
   });
 
@@ -1321,6 +1328,7 @@ describe("two Ctrl+S in a row", () => {
     land!();
     await Promise.all([first, second]);
     expect(write).toHaveBeenCalledTimes(1);
-    expect(useApp.getState().status).toBe("save cancelled — the workspace was replaced or cleared before big.dwk was written");
+    // Changed on purpose (round four, item 5): the first write landed, and "cancelled before big.dwk was written" said it had not.
+    expect(useApp.getState().status).toBe("the earlier save of big.dwk finished, but the changes made after it were not saved: the workspace was replaced or cleared first");
   });
 });

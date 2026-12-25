@@ -13,6 +13,7 @@ import { useProjectLock } from "./projectLock";
 import { useRecentProjects } from "./recentProjects";
 import { useToasts } from "./toasts";
 import { useApp } from "./useApp";
+import { statusTitle } from "../lib/statusLine";
 import { useWorkingPaths } from "./workingPaths";
 
 vi.mock("../lib/download", () => ({ saveBlob: vi.fn() }));
@@ -65,13 +66,14 @@ beforeEach(() => {
 
 afterEach(() => setShell(null));
 
+// The reason first and the file's name: a long path in front cut both off.
 const CAUSES: [string, RegExp][] = [
-  ["read only", /^save failed — \/work\/proj\/run\.dwk is marked read-only; the file on disk is unchanged/],
-  ["no access", /^save failed — \/work\/proj\/run\.dwk is open in another program, or its folder allows no changes; the file on disk is unchanged/],
-  ["in use", /^save failed — another program has \/work\/proj\/run\.dwk open; the file on disk is unchanged/],
-  ["disk full", /^save failed — the drive holding \/work\/proj\/run\.dwk is full; the file on disk is unchanged \(free some space/],
-  ["path too long", /^save failed — the path is too long for this system: \/work\/proj\/run\.dwk\. Nothing was written/],
-  ["folder missing", /^save failed — the folder for \/work\/proj\/run\.dwk is gone\. Nothing was written/],
+  ["read only", /^save failed — read-only file: run\.dwk\. Clear the mark or use Save As; the file on disk is unchanged$/],
+  ["no access", /^save failed — open in another program, or a locked folder: run\.dwk\. Try Save As; the file on disk is unchanged$/],
+  ["in use", /^save failed — another program has it open: run\.dwk\. Close it there, or use Save As; the file on disk is unchanged$/],
+  ["disk full", /^save failed — drive full: run\.dwk\. Free some space, or use Save As to another drive/],
+  ["path too long", /^save failed — path too long: run\.dwk\. Use Save As with a shorter name or folder; nothing was written$/],
+  ["folder missing", /^save failed — folder gone: run\.dwk\. Use Save As; nothing was written$/],
 ];
 
 describe("Ctrl+S when the write fails", () => {
@@ -98,8 +100,12 @@ describe("Ctrl+S when the write fails", () => {
   it("keeps the plain words when the bridge names no cause", async () => {
     setShell({ write_project_file: async () => ({ ok: false, error: "[Errno 5] Input/output error" }) });
     holding();
+    const timers = vi.spyOn(window, "setTimeout");
     await useApp.getState().saveWorkspace();
-    expect(status()).toBe(`save failed — could not write to ${P.path}; the file on disk is unchanged (try Save As)`);
+    expect(timers.mock.calls.map((c) => c[1])).toContain(10_000); // the toast stays long enough to read
+    timers.mockRestore();
+    expect(status()).toBe("save failed — could not write run.dwk. Try Save As; the file on disk is unchanged");
+    expect(statusTitle(status())).toBe(`${status()}\n${P.path}`); // the whole path: the line's tooltip
   });
 });
 
@@ -114,7 +120,7 @@ describe("Save As when the write to the chosen file fails", () => {
     });
     useApp.getState().markProjectDirty();
     await useApp.getState().saveWorkspaceToFile();
-    expect(status()).toBe("save failed — the drive holding /usb/run.dwk is full; the file on disk is unchanged (free some space, or use Save As to another drive)");
+    expect(status()).toBe("save failed — drive full: run.dwk. Free some space, or use Save As to another drive; the file on disk is unchanged");
     expect(useApp.getState().currentProject).toBeNull();
     expect(useApp.getState().projectDirty).toBe(true);
     expect(saveBlob).not.toHaveBeenCalled();
@@ -173,7 +179,7 @@ describe("Save As into a folder that takes no new files", () => {
     const api = folder({ acquired: false, record: null, unverifiable: true, error: "[Errno 13] Permission denied: '/readonly/run.dwk.lock'", cause: "cannot create" });
     await useApp.getState().saveWorkspaceToFile();
 
-    expect(status()).toBe("save failed — files cannot be created in /readonly (it may be read-only). Choose another folder.");
+    expect(status()).toBe("save failed — files cannot be created in the folder readonly (it may be read-only). Choose another folder.");
     expect(toasts().some((t) => /another instance/.test(t.msg))).toBe(false);
     expect(api.write_project_file).not.toHaveBeenCalled();
     expect(saveBlob).not.toHaveBeenCalled();

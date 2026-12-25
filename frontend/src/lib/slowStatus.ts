@@ -2,6 +2,8 @@
 // address that does not answer can take most of a minute to be looked at, and
 // a status line that says nothing reads as a click that did nothing.
 
+import { CHECKING_DRIVE } from "./statusLine";
+
 export interface StatusLine {
   status: string;
   setStatus: (status: string) => void;
@@ -9,8 +11,7 @@ export interface StatusLine {
 
 export const SLOW_AFTER_MS = 1000;
 
-/** What the status line says while a file's drive or share is being asked. */
-export const CHECKING_DRIVE = "Checking the drive…";
+export { CHECKING_DRIVE };
 
 /** `work`'s result. Once it has taken `afterMs`, `message` goes in the status
  *  line; when the last wait showing it ends it is taken away again, unless

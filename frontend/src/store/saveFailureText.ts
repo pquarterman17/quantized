@@ -11,21 +11,24 @@ import type { LockStatus } from "../lib/lockState";
  *  `asked`: the file was just chosen in the Save dialog. */
 export function writeFailedMessage(path: string, cause: string | null, asked: boolean): string {
   const saveAs = asked ? "Save As to another folder" : "Save As";
+  // The reason first, then the file's name (the full path is the line's tooltip):
+  // a long path in front cut the reason and the advice off.
+  const file = baseName(path);
   switch (cause) {
     case "read only":
-      return `save failed — ${path} is marked read-only; the file on disk is unchanged (clear the mark, or use ${saveAs})`;
+      return `save failed — read-only file: ${file}. Clear the mark or use ${saveAs}; the file on disk is unchanged`;
     case "no access":
-      return `save failed — ${path} is open in another program, or its folder allows no changes; the file on disk is unchanged (try ${saveAs})`;
+      return `save failed — open in another program, or a locked folder: ${file}. Try ${saveAs}; the file on disk is unchanged`;
     case "in use":
-      return `save failed — another program has ${path} open; the file on disk is unchanged (close it there and save again, or use ${saveAs})`;
+      return `save failed — another program has it open: ${file}. Close it there, or use ${saveAs}; the file on disk is unchanged`;
     case "disk full":
-      return `save failed — the drive holding ${path} is full; the file on disk is unchanged (free some space, or use Save As to another drive)`;
+      return `save failed — drive full: ${file}. Free some space, or use Save As to another drive; the file on disk is unchanged`;
     case "path too long":
-      return `save failed — the path is too long for this system: ${path}. Nothing was written (use Save As with a shorter name or folder)`;
+      return `save failed — path too long: ${file}. Use Save As with a shorter name or folder; nothing was written`;
     case "folder missing":
-      return `save failed — the folder for ${path} is gone. Nothing was written (use Save As)`;
+      return `save failed — folder gone: ${file}. Use Save As; nothing was written`;
     default:
-      return `save failed — could not write to ${path}; the file on disk is unchanged (try ${saveAs})`;
+      return `save failed — could not write ${file}. Try ${saveAs}; the file on disk is unchanged`;
   }
 }
 
@@ -33,8 +36,9 @@ export function writeFailedMessage(path: string, cause: string | null, asked: bo
  *  is there and none could be made, so nobody holds it: the folder is the cause. */
 export function destinationLockMessage(destination: string, status: LockStatus, cannotCreate: boolean): string {
   if (cannotCreate) {
-    const folder = parentDirectory(destination) || "that folder";
-    return `save failed — files cannot be created in ${folder} (it may be read-only). Choose another folder.`;
+    const folder = baseName(parentDirectory(destination));
+    const named = folder ? `the folder ${folder}` : "that folder";
+    return `save failed — files cannot be created in ${named} (it may be read-only). Choose another folder.`;
   }
   return status === "held-by-other-live"
     ? `save refused — "${baseName(destination)}" is open for editing in another instance`

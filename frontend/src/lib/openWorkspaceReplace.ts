@@ -19,6 +19,7 @@ import { followProjectHistory } from "../store/projectFollowsHistory";
 import { bindProjectLock } from "../store/projectLockBind";
 import type { ProjectIdentity } from "../store/project";
 import { useRecentProjects } from "../store/recentProjects";
+import { waitingSave } from "../store/saveOnce";
 import { closeRelinkPanel } from "../store/relinkPanel";
 import { notifyMigrationWarnings } from "../store/toasts";
 import { useApp } from "../store/useApp";
@@ -258,6 +259,8 @@ export function hasWorkspaceContent(s: StoreGet): boolean {
  *  The one gate for File ▸ Open, Open without layout, Recent projects and the
  *  crash-recovery Replace. */
 export function needsReplaceConfirm(s: StoreGet): boolean {
+  // A Save still waiting is unsaved work whatever the preference says.
+  if (waitingSave(s().docEpoch) !== null) return true;
   return workflowPrefsSlot.load().confirmReplaceWorkspace && hasWorkspaceContent(s);
 }
 
@@ -272,7 +275,9 @@ export function replaceConfirmMessage(n: number, extra = ""): string {
     n > 0
       ? `the ${n} dataset${plural(n)} currently loaded, plus every folder, report and saved figure`
       : `the current session's folders, workbooks, and saved figures, reports, and pages`;
-  return `Opening this file discards ${subject}.${extra} Save your work first if you need it.`;
+  const name = waitingSave(useApp.getState().docEpoch);
+  const pending = name ? ` A second save of ${name} is still waiting for the first: replacing before it is written loses the changes made since.` : "";
+  return `Opening this file discards ${subject}.${extra}${pending} Save your work first if you need it.`;
 }
 
 /** The "Open without layout" confirm's extra sentence. Classic: everything opens in one default window.

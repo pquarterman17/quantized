@@ -28,17 +28,19 @@ import { CANCELLED, DIALOG_FAILED, hasDesktopShell, isNotOurs, isSaveFailed, isS
 import { baseName, parentDirectory } from "../lib/importEntry";
 import { projectSaveName } from "../lib/projectSaveName";
 import { canRelease, classifyLock } from "../lib/lockState";
+import { CHECKING_DRIVE, sayWhileSlow } from "../lib/slowStatus";
+import { noteStatusPath } from "../lib/statusLine";
 import { workspaceCodecOrReport } from "../lib/workspaceCodecLazy";
 import { useProjectLock } from "./projectLock";
 import type { ProjectIdentity } from "./project";
 import { dialogStartFolder } from "./dialogStartFolder";
 import { acquireDestinationLock } from "./saveDestinationLock";
 import { downloadCopyAfterDialogFailure } from "./saveDialogFailed";
-import { checkProjectDrive, driveProblem, forgetLockOfGoneFolder, saveDialogFolder } from "./saveDriveCheck";
+import { checkProjectDrive, forgetLockOfGoneFolder, saveDialogFolder } from "./saveDriveCheck";
+import { lookBeforeSave } from "./saveLookFirst";
 import { askWhereMessage, destinationLockMessage, writeFailedMessage } from "./saveFailureText";
 import { readOnlySaveReason, unboundLockRefusal } from "./saveLockGate";
 import { saveOnce } from "./saveOnce";
-import { recheckForeignHolder } from "./saveForeignHolder";
 import { prepareWorkspaceState } from "./workspacePrepare";
 import { useRecentProjects } from "./recentProjects";
 import { toast } from "./toasts";
@@ -66,12 +68,18 @@ const superseded = (get: SliceGet, w: Written): boolean => get().docEpoch !== w.
 const markClean = (get: SliceGet, w: Written): void => {
   if (!superseded(get, w)) get().markProjectClean(w.revision);
 };
-/** A save that did not happen: the status line (red) and a toast say the same. */
-const fail = (get: SliceGet, msg: string): void => {
+/** A save that did not happen: the status line (red) and a toast say the same.
+ *  `path`: the file the message names, whole, for the line's tooltip. */
+const fail = (get: SliceGet, msg: string, path?: string): void => {
+  if (path) noteStatusPath(msg, path);
   get().setStatus(msg, "danger");
-  toast(msg, "danger");
+  toast(msg, "danger", { ttlMs: 10_000 }); // long enough to read the advice
 };
+/** The last file a save wrote, and what it held: a later save of that document that
+ *  is cancelled must not read as if nothing had been written. */
+let landed: { doc: number; revision: number; path: string } | null = null;
 const sayOk = (get: SliceGet, w: Written, path?: string): void => {
+  if (path) landed = { doc: w.doc, revision: w.revision, path };
   const msg = savedMsg(w.count, path, superseded(get, w));
   get().setStatus(msg);
   toast(msg, "ok", { replaces: "file-saved" }); // the download fallback's "Downloaded …" says the same thing
@@ -108,7 +116,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): 
   // A save that waited goes on only if the document it was pressed on is still open.
   const { docEpoch: pressedOn, currentProject: pressed } = get();
   const moved = (): boolean => get().docEpoch !== pressedOn;
-  const cancel = (): void => sayCancelled(get, pressed?.name ?? "the workspace");
+  const cancel = (): void => sayCancelled(get, pressed, pressedOn);
   // P1.7 PR 3: gather state (resolve pending books, fold the live view) at
   // exactly the point the pre-existing flow always did — but hold off on the
   // actual `JSON.stringify` until AFTER the destination below is picked, so
@@ -188,10 +196,12 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): 
     const lock = useProjectLock.getState();
     // This window's own lock is used as it is: the backend refuses to acquire a live one twice.
     const own = lock.path === destination && lock.status === "held-by-me" ? lock.record : null;
-    const acquired = own ? { ok: true as const, record: own } : await acquireDestinationLock(lock.provider, lock.instanceId, destination);
+    const acquired = own
+      ? { ok: true as const, record: own }
+      : await sayWhileSlow(acquireDestinationLock(lock.provider, lock.instanceId, destination), CHECKING_DRIVE, get);
     if (!acquired.ok) {
       const msg = destinationLockMessage(destination, acquired.status, acquired.cannotCreate === true);
-      fail(get, msg);
+      fail(get, msg, destination);
       return; // a deliberate refusal, not a failure — no download fallback either
     }
     // The new lock goes back unawaited: a slow drive must not delay what is said. Not when the file is the one now open.
@@ -265,7 +275,7 @@ export async function runSaveWorkspaceToFile(get: SliceGet, drive?: PathCheck): 
   if (destination !== null) {
     // A file was picked and not written. Say so: a download elsewhere is not that file.
     const msg = writeFailedMessage(destination, cause, true);
-    fail(get, msg);
+    fail(get, msg, destination);
     return;
   }
 
@@ -297,9 +307,10 @@ const browserReport = (get: SliceGet, snap: () => Written | undefined) => ({
 });
 
 /** Save As instead of a quick save, saying `why` first (or that someone else changed the file). */
-function askWhereToSave(get: SliceGet, name: string, reason: string | undefined, drive: PathCheck, why?: string): Promise<void> {
-  const msg = why ?? askWhereMessage(name, reason);
+function askWhereToSave(get: SliceGet, name: string, reason: string | undefined, drive: PathCheck, why?: { msg: string; path: string }): Promise<void> {
+  const msg = why?.msg ?? askWhereMessage(name, reason);
   if (msg !== null) {
+    if (why) noteStatusPath(msg, why.path);
     get().setStatus(msg);
     toast(msg, "info", { ttlMs: 10_000 }); // read behind a native dialog
   }
@@ -331,17 +342,23 @@ export async function runSaveWorkspace(get: SliceGet): Promise<void> {
     );
   }
   const { docEpoch: doc, currentProject: pressed } = get();
-  return saveOnce(`${doc} ${pressed?.path ?? ""}`, () => get().dirtyRevision, async () => {
-    if (get().docEpoch !== doc) return sayCancelled(get, pressed?.name ?? "the workspace"); // it waited for a save
+  const run = async (): Promise<void> => {
+    if (get().docEpoch !== doc) return sayCancelled(get, pressed, doc); // it waited for a save
     const now = get().currentProject; // that save may have named it
     return now === null ? runSaveWorkspaceToFile(get) : quickSaveTo(get, now);
-  });
+  };
+  const name = pressed?.name ?? "this workspace";
+  return saveOnce(`${doc} ${pressed?.path ?? ""}`, () => get().dirtyRevision, run, { docEpoch: doc, name });
 }
 
 /** The document changed (an Open, Remove all, a restore) while this save was still preparing. */
-function sayCancelled(get: SliceGet, name: string): void {
-  const msg = `save cancelled — the workspace was replaced or cleared before ${name} was written`;
-  fail(get, msg);
+function sayCancelled(get: SliceGet, project: ProjectIdentity | null, doc: number): void {
+  const wrote = landed?.doc === doc && (!project || landed.path === project.path) ? landed : null;
+  const name = project?.name ?? (wrote ? baseName(wrote.path) : "the workspace");
+  const msg = wrote
+    ? `the earlier save of ${name} finished, but the changes made after it were not saved: the workspace was replaced or cleared first`
+    : `save cancelled — the workspace was replaced or cleared before ${name} was written`;
+  fail(get, msg, wrote?.path);
 }
 
 async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<void> {
@@ -352,23 +369,14 @@ async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<voi
   // as changed below), and leave the dirty marker set. A deleted file on a
   // live volume is written anew; one whose FOLDER is gone cannot be, and its
   // lock file went with the folder: say that, and ask where to save at once.
-  const drive = await checkProjectDrive(project.path, get);
-  if (get().docEpoch !== doc) return sayCancelled(get, project.name);
-  const problem = driveProblem(project, drive);
-  if (problem?.askWhere) {
-    return askWhereToSave(get, project.name, undefined, drive, problem.msg);
-  }
-  if (problem) {
-    fail(get, problem.msg);
-    return;
-  }
   // A file not ours to overwrite, or one this window holds no lock on, goes to the Save dialog.
-  await recheckForeignHolder(project.path);
-  if (get().docEpoch !== doc) return sayCancelled(get, project.name);
+  const looked = await lookBeforeSave(project, get, () => get().docEpoch === doc && get().currentProject?.path === project.path);
+  if (looked === null) return sayCancelled(get, project, doc);
+  const { drive, problem, access } = looked;
+  if (problem?.askWhere) return askWhereToSave(get, project.name, undefined, drive, problem);
+  if (problem) return fail(get, problem.msg, problem.path);
   const { needsSaveDialog, path: boundPath } = useProjectLock.getState();
-  const access = await (await import("../lib/desktopLockBridge")).projectWriteAccess(project.path);
-  if (get().docEpoch !== doc) return sayCancelled(get, project.name);
-  if (!access.writable || (needsSaveDialog && boundPath === project.path)) return askWhereToSave(get, project.name, access.reason, drive);
+  if (!access?.writable || (needsSaveDialog && boundPath === project.path)) return askWhereToSave(get, project.name, access?.reason, drive);
   // PR I2 (L0.47): quick-save is the ONE write that lands on a KNOWN path
   // with no fresh dialog — the exact write "never permit silent concurrent
   // writes to one project" guards. This first check is a CHEAP, CACHED
@@ -399,7 +407,7 @@ async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<voi
   let snap: Written | undefined;
   const content = await serializeCurrentWorkspace(get, parentDirectory(project.path) || undefined, (w) => (snap = w));
   if (content === null || snap === undefined) return;
-  if (snap.doc !== doc) return sayCancelled(get, project.name); // that content must never go into this file
+  if (snap.doc !== doc) return sayCancelled(get, project, doc); // that content must never go into this file
 
   // I2 (P0-3/P1-1): THE actual enforcement point — the CURRENTLY held
   // token (re-reads `useProjectLock.getState()` fresh, not the `cachedLock`
@@ -462,7 +470,7 @@ async function quickSaveTo(get: SliceGet, project: ProjectIdentity): Promise<voi
   if (result === null || isSaveFailed(result)) {
     // Say what the person is anxious about: the save did not half-write over their project.
     const msg = writeFailedMessage(project.path, isSaveFailed(result) ? result.failed : null, false);
-    fail(get, msg);
+    fail(get, msg, project.path);
     return;
   }
   if (!superseded(get, snap)) {

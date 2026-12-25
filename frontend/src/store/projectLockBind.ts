@@ -5,15 +5,22 @@
 
 import { hasDesktopShell } from "../lib/desktopBridge";
 import { classifyLock } from "../lib/lockState";
+import { CHECKING_DRIVE, sayWhileSlow } from "../lib/slowStatus";
 import type { ProjectIdentity } from "./project";
 import { useProjectLock } from "./projectLock";
 import { DETACHED_LOCK } from "./projectLockEpoch";
 import { readOnlyOpenReason } from "./projectLockPaths";
 import { toast } from "./toasts";
+import { useApp } from "./useApp";
 
 /** `stillCurrent` is asked after every wait: a later open, close or undo must
  *  never have this project's answer written over it. */
-export async function bindProjectLock({ name, path }: ProjectIdentity, stillCurrent: () => boolean): Promise<void> {
+export function bindProjectLock(project: ProjectIdentity, stillCurrent: () => boolean): Promise<void> {
+  // The lock's own calls can wait on a slow drive, or on a release still on its way.
+  return sayWhileSlow(bind(project, stillCurrent), CHECKING_DRIVE, useApp.getState);
+}
+
+async function bind({ name, path }: ProjectIdentity, stillCurrent: () => boolean): Promise<void> {
   if (!stillCurrent()) return;
   // No shell, no extra turn of the event loop before the lock is taken.
   if (hasDesktopShell()) {

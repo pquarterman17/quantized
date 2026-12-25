@@ -7,13 +7,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setShell } from "../test/fakeShell";
 
 import { createDesktopLockProvider } from "../lib/desktopLockProvider";
-import { replaceWorkspace } from "../lib/openWorkspaceReplace";
+import { needsReplaceConfirm, replaceConfirmMessage, replaceWorkspace } from "../lib/openWorkspaceReplace";
+import { CHECKING_DRIVE, statusTitle } from "../lib/statusLine";
 import type { DataStruct } from "../lib/types";
 import type { LoadedWorkspace } from "../lib/workspace";
 import { useProjectLock } from "./projectLock";
 import { useRecentProjects } from "./recentProjects";
 import { useToasts } from "./toasts";
 import { useApp } from "./useApp";
+import { workflowPrefsSlot } from "../lib/workflowPrefs";
 import { useWorkingPaths } from "./workingPaths";
 
 const data: DataStruct = { time: [0, 1], values: [[1], [2]], labels: ["y"], units: [""], metadata: {} };
@@ -307,5 +309,121 @@ describe("Save As after the project's folder was deleted", () => {
     expect(state().status).toBe(`saved workspace to ${A.path} — 1 dataset`);
     expect(state().projectDirty).toBe(false);
     expect(useProjectLock.getState()).toMatchObject({ path: A.path, status: "held-by-me" });
+  });
+});
+
+// -- round four ---------------------------------------------------------------
+
+const status = () => state().status;
+const shows = (text: string) => vi.waitFor(() => expect(status()).toBe(text), PATIENCE);
+
+describe("the drive note stays while any step of the command waits for the drive", () => {
+  it("Ctrl+S: from the path check on into the lock's read, with no gap", async () => {
+    const shell = bridge();
+    await holding(A);
+    const drive = held();
+    const read = held();
+    shell.hold.status.set(A.path, drive);
+    shell.hold.read.set(A.path, read);
+    const saving = state().saveWorkspace();
+    await shows(CHECKING_DRIVE);
+    const said: string[] = [];
+    const stop = useApp.subscribe((s) => void said.push(s.status));
+    drive.give({ state: "ok", path: A.path });
+    await vi.waitFor(() => expect(shell.api.project_lock_read).toHaveBeenCalled(), PATIENCE);
+    await settle();
+    expect(status()).toBe(CHECKING_DRIVE);
+    expect(said.filter((s) => s !== CHECKING_DRIVE)).toEqual([]);
+    stop();
+    read.give(null);
+    await saving;
+    expect(status()).toBe(`saved workspace to ${A.path} — 1 dataset`);
+  });
+
+  it("taking the lock after an open says it too", async () => {
+    const shell = bridge();
+    const read = held();
+    shell.hold.read.set(B.path, read);
+    open(B);
+    await shows(CHECKING_DRIVE);
+    read.give(null);
+    await vi.waitFor(() => expect(useProjectLock.getState().status).toBe("held-by-me"), PATIENCE);
+    expect(status()).not.toBe(CHECKING_DRIVE);
+  });
+});
+
+describe("a second Ctrl+S is still waiting when the project is replaced", () => {
+  async function twoSaves() {
+    const shell = bridge();
+    await holding(A);
+    const first = held();
+    shell.hold.write.set(A.path, first);
+    const saving = state().saveWorkspace();
+    await vi.waitFor(() => expect(shell.api.write_project_file).toHaveBeenCalled(), PATIENCE);
+    state().addDataset({ id: "later", name: "later.dat", data });
+    state().markProjectDirty();
+    const again = state().saveWorkspace();
+    return { shell, land: () => first.give(undefined), done: Promise.all([saving, again]) };
+  }
+
+  it("the question names it, whatever the preference says", async () => {
+    const { land, done } = await twoSaves();
+    workflowPrefsSlot.save({ ...workflowPrefsSlot.load(), confirmReplaceWorkspace: false });
+    expect(needsReplaceConfirm(useApp.getState)).toBe(true);
+    expect(replaceConfirmMessage(2)).toContain("A second save of a.dwk is still waiting");
+    land();
+    await done;
+    expect(needsReplaceConfirm(useApp.getState)).toBe(false);
+    expect(replaceConfirmMessage(2)).not.toContain("second save");
+  });
+
+  it("replaced anyway: says the earlier save landed and the later changes did not", async () => {
+    const { shell, land, done } = await twoSaves();
+    open(B);
+    land();
+    await done;
+    expect(shell.api.write_project_file).toHaveBeenCalledTimes(1);
+    expect(status()).toBe(
+      "the earlier save of a.dwk finished, but the changes made after it were not saved: the workspace was replaced or cleared first",
+    );
+    expect(statusTitle(status())).toContain(A.path);
+    expect(useToasts.getState().toasts.some((t) => t.msg === status() && t.kind === "danger")).toBe(true);
+  });
+});
+
+describe("the other window has closed, and its save changed the file meanwhile", () => {
+  it("says so and asks where to save; the read-only line is gone", async () => {
+    const shell = bridge();
+    const other = { version: 1, token: "t", instanceId: "other", hostname: "h", pid: 2, acquiredAt: Date.now(), heartbeatAt: Date.now() };
+    shell.locks.set(A.path, other);
+    await useProjectLock.getState().openProject(A.path);
+    state().setCurrentProject(A);
+    state().markProjectDirty();
+    state().setStatus("read-only — another instance has this project open for editing");
+    shell.locks.delete(A.path);
+    shell.api.project_lock_read.mockImplementation(async (path: string) =>
+      path === A.path ? { record: shell.locks.get(path) ?? null, writable: false, reason: "changed on disk" } : { record: null },
+    );
+    const said: string[] = [];
+    const stop = useApp.subscribe((s) => void said.push(s.status));
+    await state().saveWorkspace();
+    stop();
+    expect(shell.api.save_file_dialog).toHaveBeenCalledTimes(1);
+    expect(said.some((s) => /a\.dwk was changed by another window or program/.test(s))).toBe(true);
+    expect(status()).not.toContain("another instance");
+    expect(shell.calls).not.toContain(`write ${A.path}`);
+  });
+});
+
+describe("Save As waiting on the chosen file's lock", () => {
+  it("says it is checking the drive", async () => {
+    const shell = bridge();
+    const read = held();
+    shell.hold.read.set(X.path, read);
+    const saving = state().saveWorkspaceToFile();
+    await shows(CHECKING_DRIVE);
+    read.give(null);
+    await saving;
+    expect(status()).toBe(`saved workspace to ${X.path} — 1 dataset`);
   });
 });

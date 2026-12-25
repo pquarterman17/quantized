@@ -92,7 +92,7 @@ describe("Ctrl+S after the project's folder was deleted (the drive is there)", (
 
     expect(api.save_file_dialog).toHaveBeenCalledTimes(1);
     expect(api.save_file_dialog).toHaveBeenCalledWith("run.dwk", "/work/proj"); // the bridge opens the nearest folder left
-    expect(toasts().map((t) => t.msg)).toContain("The folder that held run.dwk is gone (/work/proj). Choose where to save.");
+    expect(toasts().map((t) => t.msg)).toContain("The folder that held run.dwk is gone. Choose where to save.");
     expect(toasts().some((t) => /lock was lost|another instance/.test(t.msg))).toBe(false);
     expect(api.write_project_file).toHaveBeenCalledTimes(1);
     expect(api.write_project_file.mock.calls[0]![0]).toBe("/work/elsewhere/run.dwk");
@@ -128,7 +128,7 @@ describe("Ctrl+S after the project's folder was deleted (the drive is there)", (
     expect(saveBlob).not.toHaveBeenCalled();
     expect(useApp.getState().projectDirty).toBe(true);
     expect(useApp.getState().currentProject).toEqual(OLD);
-    expect(status()).toBe("The folder that held run.dwk is gone (/work/proj). Choose where to save.");
+    expect(status()).toBe("The folder that held run.dwk is gone. Choose where to save.");
     // No lock is claimed on a file that is not there.
     expect(useProjectLock.getState()).toMatchObject({ path: OLD.path, status: "unlocked", record: null, needsSaveDialog: true });
 

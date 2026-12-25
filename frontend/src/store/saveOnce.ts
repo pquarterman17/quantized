@@ -7,11 +7,26 @@
 
 let running: { doc: string; revision: number; done: Promise<void> } | null = null;
 
-export function saveOnce(doc: string, revision: () => number, save: () => Promise<void>): Promise<void> {
+/** A second Save pressed after an edit, still waiting for the first: whose document and which file. */
+let waiting: { docEpoch: number; name: string } | null = null;
+
+/** The file a waiting save of the open document (`docEpoch`) is for, else null. Its changes are not saved yet. */
+export const waitingSave = (docEpoch: number): string | null => (waiting?.docEpoch === docEpoch ? waiting.name : null);
+
+export function saveOnce(
+  doc: string,
+  revision: () => number,
+  save: () => Promise<void>,
+  queued: { docEpoch: number; name: string },
+): Promise<void> {
   if (running?.doc === doc) {
     const { done } = running;
     if (running.revision === revision()) return done;
-    const next = () => saveOnce(doc, revision, save);
+    waiting = queued;
+    const next = () => {
+      if (waiting === queued) waiting = null;
+      return saveOnce(doc, revision, save, queued);
+    };
     return done.then(next, next);
   }
   const mine = { doc, revision: revision(), done: Promise.resolve() };

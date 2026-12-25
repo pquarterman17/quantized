@@ -27,9 +27,12 @@ interface Report {
   clean: () => void;
 }
 
+/** A save that did not happen is read, not glanced at. */
+const SAVE_FAILURE_TTL_MS = 10_000;
+
 function say(io: Report, msg: string, kind: "ok" | "danger"): void {
   io.setStatus(msg);
-  toast(msg, kind);
+  toast(msg, kind, kind === "danger" ? { ttlMs: SAVE_FAILURE_TTL_MS } : undefined);
 }
 
 function report(r: BrowserSave, io: Report): boolean {

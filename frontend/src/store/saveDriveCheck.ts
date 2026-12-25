@@ -24,20 +24,21 @@ export function checkProjectDrive(path: string, line: () => StatusLine): Promise
 /** Why a quick save cannot write `project` where it was. `askWhere`: the Save
  *  dialog is the way on (the folder is gone for good); otherwise wait for the
  *  drive. `null`: nothing in the way. */
-export function driveProblem(project: ProjectIdentity, drive: PathCheck): { msg: string; askWhere: boolean } | null {
+export function driveProblem(project: ProjectIdentity, drive: PathCheck): { msg: string; askWhere: boolean; path: string } | null {
   // An unmounted share is offline, not a write target: writing "through" an
   // absent mount point would land a stray local file at the mount path.
   if (drive.state === "offline") {
     return {
       msg: `${project.name}: the drive or share holding this project is not available right now — reconnect and save again, or use Save As to save a copy elsewhere`,
       askWhere: false,
+      path: project.path,
     };
   }
   if (!drive.folderGone) return null; // a file deleted from a folder that is there is written anew
-  const folder = parentDirectory(project.path);
   return {
-    msg: `The folder that held ${project.name} is gone${folder ? ` (${folder})` : ""}. Choose where to save.`,
+    msg: `The folder that held ${project.name} is gone. Choose where to save.`,
     askWhere: true,
+    path: parentDirectory(project.path) || project.path,
   };
 }
 

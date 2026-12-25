@@ -97,7 +97,7 @@ export async function openRecentProject(name: string, path: string): Promise<Reo
     // "ok", or "unknown" (no bridge to ask — but this whole command only
     // exists because a bridge granted this path earlier, so a bridge that
     // vanished mid-session is the only way to land here with "unknown").
-    const read = await readProject(path);
+    const read = await sayWhileSlow(readProject(path), CHECKING_DRIVE, useApp.getState);
     if (read !== null) {
       result = read;
     } else {
