@@ -29,6 +29,7 @@ _EPS = float(np.finfo(float).eps)
 _ORDINARY_Y = (2.0**-14, 2.0**17)  # spreads of y solved exactly as before
 _ORDINARY_X = (2.0**-7, 2.0**17)  # ... and largest |x|
 _OFFSET = 2.0**13  # |x| / span beyond which x is far from zero
+_FAR_Y = 2.0**-20  # least such spread where x is far from zero
 _START_BAND = (2.0**-10, 2.0**10)  # a start of this size needs no unit
 _MIN_MEAN_SQUARE = 2.0**-28  # below it the absolute cost tolerance is too coarse
 _EFFECT = (1e-6, 1e-2)  # wanted effect of a probe step, relative to the curve
@@ -97,9 +98,11 @@ def is_ordinary(x: Arr, y: Arr, w: Arr) -> bool:
     reach = float(np.max(np.abs(x[used])))
     # On x far from zero the solve is limited by the model's own round-off, which no
     # unit helps: it stays as it was unless y needs one.
-    return (not 0 < spread < math.inf or _ORDINARY_Y[0] <= spread <= _ORDINARY_Y[1]) and (
+    far = far_offset(x[used])
+    least = _FAR_Y if far else _ORDINARY_Y[0]
+    return (not 0 < spread < math.inf or least <= spread <= _ORDINARY_Y[1]) and (
         not 0 < reach < math.inf or _ORDINARY_X[0] <= reach <= _ORDINARY_X[1]
-        or far_offset(x[used]))
+        or far)
 
 
 def _power_of_two(v: float) -> float:
@@ -182,7 +185,9 @@ def solver_units(
     q = sum(v * v for v in norms) / max(n, 1)
     if q == 0:  # constant data: their own size
         q = sum(float(np.sum(w * y**2)) for _, y, w in data) / max(n, 1)
-    gain = _power_of_two(1 / math.sqrt(q)) if 0 < q < _MIN_MEAN_SQUARE else 1.0
+    far = any(far_offset(x[w > 0]) for x, _, w in data)
+    least = _FAR_Y**2 if far else _MIN_MEAN_SQUARE
+    gain = _power_of_two(1 / math.sqrt(q)) if 0 < q < least else 1.0
     plain = plain_units(start.size, gain)
     if all(is_ordinary(*d) for d in data):
         return plain

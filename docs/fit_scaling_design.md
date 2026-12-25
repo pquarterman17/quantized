@@ -112,8 +112,9 @@ with non-zero weight: `spread` = rms of y about its mean, `X = max|x|`.
 
 > ordinary = spread in `[2^-14, 2^17]` (6e-5 to 1.3e5) and X in `[2^-7, 2^17]` (8e-3 to
 > 1.3e5); a zero or non-finite value counts as inside. x further than `2^13` spans from zero (epoch
-seconds) does not make data non-ordinary by itself: there the solve is limited by the
-model's own round-off, which no unit helps, and stays as it was.
+seconds) does not make data non-ordinary by itself, and the spread may then be as small as
+`2^-20` (1e-6, with `G = 1`): there the solve is limited by the model's own round-off,
+which no unit helps, and stays as it was.
 
 Then `S = 1`, `G = 1` (unless tiny weights put `q` below `2^-28`), no probe is
 evaluated, the caller's model is called directly, and each multiplication by 1.0
@@ -242,11 +243,15 @@ No guard is removed or relaxed.
   can still get a small invented error, because its difference step grows past the
   parameter. Checking those steps too changed one registered model's errors and cost
   six others up to 13 % more evaluations, so it is done on non-ordinary data only;
+* a width whose start is close to its unit has a logarithm near 0 and so a small first step.
+  With a peak centred outside the data `Pseudo-Voigt` can then stop at eta = 1, as it does at
+  ordinary scale for a width started near 1;
 * a small peak on a steep slope sampled coarsely (the slope is the data's spread);
 * `batch_fit` and `global_fit` with `weights="1/y2"`: `y²` has an absolute floor of 2e-16 there, so
   for y below about 1e-8 the weights become uniform, as before;
 * `surface_fit`, `peak_fit` and `auto_guess`, which do not use this engine;
-* **a fit on x far from zero.** Its parameters and flag are what they were, and the
+* **a fit on x far from zero.** Down to a spread of 1e-6 in y its parameters and flag are
+  what they were; below, it is solved as at unit scale. Either way the
   flag can be 0 at the right answer: with x = 1.7e9 the model is good to 1e-7, the
   tolerance on the cost is finer. Only the missing errors are repaired. A peak much
   narrower than 5 % of its position can also stop near, not at, the optimum;
@@ -346,3 +351,5 @@ to x = 0) found no determined parameter with a wrong error, where the previous e
 wrong or missing ones in 60 %; and one exception, a singular matrix in the Hessian along
 the covariance axes, now caught. One effect split over two positions can still look
 determined between 128 and 8192 spans, less often than before.
+On x far from zero the previous engine is right down to y of 1e-6, and units there cost the
+flag in half the fits; the unchanged range now reaches that far.

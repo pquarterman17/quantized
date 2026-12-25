@@ -666,3 +666,14 @@ def test_a_singular_hessian_is_no_hessian() -> None:
             lambda p, axis=axis: 1 + float(axis @ p) ** 2, np.zeros(2), np.eye(2), 1.0,
             [False, False])
         assert got is None or np.max(got) > 1e6
+
+
+@pytest.mark.parametrize(("offset", "span"), [(1.7e9, 3600.0), (1e6, 10.0), (1e5, 10.0)])
+def test_small_y_far_from_zero_is_solved_as_before(offset: float, span: float) -> None:
+    u = np.linspace(0, 1, 50)
+    for scale, seed in [(1e-5, 0), (1e-5, 1), (1e-6, 2), (1e-6, 3)]:
+        y = scale * (20 * u + 1 + 0.4 * _noise(50, seed))
+        x = offset + span * u
+        out, old = (f(x, y, _line, [0, y.mean()]) for f in (curve_fit, old_curve_fit))
+        assert np.array_equal(out["params"], old["params"])
+        assert (out["exitFlag"], out["nIter"]) == (old["exitFlag"], old["nIter"])
