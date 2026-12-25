@@ -90,17 +90,14 @@ missed) and never overlaps form A ids (checked corpus-wide: 0 overlaps in
   the corpus with the constant 0x89 (and 0x02) regardless of what is plotted
   — a style-boilerplate coincidence that happens to equal Graph5's true
   column id 137, chased and refuted during this rework.
-* Embedded fit-report graphs (the oracle's ``FitLine*``/``Residual*`` pages,
-  which are NOT ``0a``-framed pages): their report-sheet spans (Book2/Book3)
-  carry one canonical token per embedded layer anchor, resolving to the
-  fitted source column (Book2!C/D/E) — in-oracle, but per-graph attribution
-  for them is unverifiable (no page name), so they ship on unnamed figures
-  only. The fit-CURVE overlays (``FitNLCurveN!B`` etc.) are not
-  token-encoded anywhere and are honestly missing.
+* Embedded fit-report graphs (the oracle's ``FitLine*``/``Residual*`` pages, NOT ``0a``-framed
+  pages): their report-sheet spans (Book2/Book3) carry one canonical token per embedded layer
+  anchor, resolving to the fitted source column (Book2!C/D/E) — in-oracle, but with no page
+  name, so they ship on unnamed figures only. The fit-CURVE overlays (``FitNLCurveN!B`` etc.)
+  are not token-encoded anywhere and are honestly missing.
 
-The old counting decoders stay in place as the fallback for byte streams
-with no id table at all (synthetic fixtures; degraded files): see
-``figures_opju.extract_figures_opju``.
+A project with no column record reads its ids from the dataset headers when its plots prove them
+(``opju_header_ids``, F-1660); else the old counting decoders (``figures_opju``) read it.
 """
 
 from __future__ import annotations
@@ -143,6 +140,7 @@ from quantized.io.origin_project.opju_data_labels import apply_data_labels
 from quantized.io.origin_project.opju_embedded_pages import span_pages
 from quantized.io.origin_project.opju_error_bars import error_link, link_error_plots
 from quantized.io.origin_project.opju_float_vector import apply_mark_modifiers
+from quantized.io.origin_project.opju_header_ids import header_ids
 from quantized.io.origin_project.opju_memo import last_call
 from quantized.io.origin_project.opju_offset_proof import offset_proof_fields
 from quantized.io.origin_project.opju_packed_token import token_at
@@ -261,6 +259,8 @@ def column_id_table(b: bytes, pages: list[tuple[int, str]]) -> ColumnIdTable:
         if desig == "X":
             x_ids.append(cid)
             book_x.setdefault(book, name)
+    if not walked and not added:
+        ids = header_ids(b, pages)  # every book deleted: no record at all
     for cid in poisoned:
         ids.pop(cid, None)
         x_partner.pop(cid, None)
