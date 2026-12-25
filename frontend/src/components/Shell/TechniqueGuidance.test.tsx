@@ -1,9 +1,10 @@
 // The status-bar chip, the "What is this?" row and the technique menu.
 
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { GENERAL_TOOLS } from "../../lib/techniqueWorkflow";
+import { techniqueRows } from "../../store/techniqueOverride";
 import { useTechniqueAsk } from "../../store/techniqueAsk";
 import { useApp } from "../../store/useApp";
 import TechniqueBanner from "./TechniqueBanner";
@@ -67,5 +68,18 @@ describe("technique menu", () => {
     const sims = set && "submenu" in set ? set.submenu.find((i) => "label" in i && i.label === "SIMS depth profile") : undefined;
     if (sims && "run" in sims) sims.run();
     expect(meta()["technique_override"]).toBe("sims");
+  });
+});
+
+// The chip's menu and Analyze > Recent and suggested share these rows. A menu row is gone by the time it
+// runs, and focus left on <body> lets the next Delete key press remove the dataset.
+describe("Set technique", () => {
+  it("leaves focus on the chip", () => {
+    load();
+    render(<TechniqueChip />);
+    const sims = techniqueRows(useApp.getState().datasets[0]!).find((i) => "label" in i && i.label === "SIMS depth profile");
+    expect(document.body).toHaveFocus();
+    act(() => void (sims && "run" in sims && sims.run()));
+    expect(screen.getByRole("button", { name: "Technique: SIMS" })).toHaveFocus();
   });
 });

@@ -52,7 +52,11 @@ export function techniqueRows(ds: Dataset): ContextMenuItem[] {
     label,
     radio: true,
     checked: override === technique,
-    run: () => chooseTechnique(ds.id, technique),
+    run: () => {
+      chooseTechnique(ds.id, technique);
+      // The menu row is gone: keep focus off <body>, where Delete removes the dataset.
+      document.querySelector<HTMLElement>("[data-technique-chip]")?.focus();
+    },
   });
   return [
     { header: "Technique (saved with the dataset)" },
