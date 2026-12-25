@@ -158,3 +158,20 @@ test("keyboard moves and arrows keep the focused row above the pinned foot @core
     await clear();
   }
 });
+
+test("the plotted mark stays clear of the hovered row's + tag, and Clear keeps the keyboard in the list @core", async ({ page }) => {
+  await load(page);
+  const a = row(page, "dataset-a.csv");
+  const resting = (await a.boundingBox())!.height;
+  await a.hover();
+  expect((await a.boundingBox())!.height).toBe(resting); // nothing wraps to make room
+  const mark = (await a.locator(".qzk-plotted-mark").boundingBox())!;
+  const tag = (await a.locator(".qzk-tag-add").boundingBox())!;
+  expect(mark.x + mark.width).toBeLessThanOrEqual(tag.x);
+  await a.click();
+  await row(page, "dataset-b.csv").click({ modifiers: ["Control"] });
+  await page.locator(".qzk-multiselect-bar").getByRole("button", { name: "Clear" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".qzk-multiselect-bar")).toHaveCount(0);
+  await expect(page.locator(".qzk-lib-tree [role='treeitem']:focus")).toHaveCount(1);
+});

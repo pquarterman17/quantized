@@ -309,8 +309,9 @@ export default function DatasetRow({
               </span>
               {addEl}
             </span>
-            {nameEl}
+            {/* Before the name: the "+ tag" overlay covers the end of the row on hover. */}
             <PlottedMark ids={() => [d.id]} />
+            {nameEl}
             <span className="qzk-ds-compact-meta" title={pendingTitle}>
               <OriginSheetChip dataset={d} />
               <span className="qzk-ds-counts">{pts} pts · {ch} ch</span>
