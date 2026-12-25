@@ -91,4 +91,4 @@ def test_every_layer_of_a_stacked_page_opens_the_same_curves(tmp_path: Path) -> 
     assert run.returncode == 0, run.stdout[-6000:] + run.stderr[-3000:]
     # a skipped vitest run also exits 0: the counts file says the rules really ran
     counts = json.loads((tmp_path / "counts.json").read_text(encoding="utf-8"))
-    assert min(counts["pages"], counts["splitHalves"], counts["curves"]) > 0, counts
+    assert min(counts[k] for k in ("pages", "splitHalves", "curves", "curvesOnOwnX")) > 0, counts
