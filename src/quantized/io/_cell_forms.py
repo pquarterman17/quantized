@@ -18,7 +18,6 @@ __all__ = ["Unwrapped", "unwrap"]
 _CURRENCY = "$\u20ac\u00a3\u00a5\u20b9\u20a9"
 _LEAD = re.compile(rf"^([+-]?)\s?([{_CURRENCY}])\s?(.+)$")
 _TRAIL = re.compile(rf"^(.+?)\s?([{_CURRENCY}])$")
-_PAREN = re.compile(r"^\(\s*(.+?)\s*\)$")
 
 
 class Unwrapped(NamedTuple):
@@ -31,15 +30,26 @@ class Unwrapped(NamedTuple):
     accounting: bool
 
 
+def _in_parens(text: str) -> str | None:
+    r"""What ``^\(\s*(.+?)\s*\)$`` captures in a stripped ``text``, in linear time."""
+    if len(text) < 3 or text[0] != "(" or text[-1] != ")":
+        return None
+    inner = text[1:-1]
+    core = inner.strip()
+    if core:
+        return None if "\n" in core else core
+    return inner.replace("\n", "")[-1:] or None  # only blanks: the last one is kept
+
+
 def unwrap(cell: str) -> Unwrapped:
     """Peel a Unicode minus, accounting parentheses, one percent sign and one currency symbol."""
     text = cell.strip().replace("\u2212", "-")
     accounting = False
     percent = False
     symbol = ""
-    m = _PAREN.match(text)
-    if m:
-        text, accounting = m.group(1), True
+    inner = _in_parens(text)
+    if inner is not None:
+        text, accounting = inner, True
     if text.endswith("%"):
         text, percent = text[:-1].rstrip(), True
     lead, trail = _LEAD.match(text), None

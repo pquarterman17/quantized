@@ -33,6 +33,7 @@ export async function estimateBaseline(
   return {
     baseline: expandToRows(res.baseline, input.rows, n),
     ...(res.full ? { full: async () => expandToRows(await res.full!(), input.rows, n) } : {}),
+    ...(res.warnings ? { warnings: res.warnings } : {}),
     binding: input.binding, fp: analysisDataFingerprint(ds),
     ...(input.rows ? { rows: input.rows, fitRange: fitRangeRecord(subset) } : {}),
   };

@@ -1,14 +1,7 @@
 {
+  "extends": "../tsconfig.json",
   "compilerOptions": {
-    "target": "ES2022",
-    "lib": ["ES2022", "DOM"],
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "types": ["node", "@playwright/test"],
-    "strict": true,
-    "skipLibCheck": true,
-    "noEmit": true,
-    "isolatedModules": true
+    "types": ["node", "@playwright/test"]
   },
-  "include": ["."]
+  "include": [".", "../src/vite-env.d.ts"]
 }

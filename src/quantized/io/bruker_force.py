@@ -29,7 +29,8 @@ copied, never applied.
 
 **Refused, with a reason:** a file without the Nanoscope force header, a
 channel block outside the file, a data length that is not what the sample
-counts say, blocks that do not meet at the turn, anything over the size cap.
+counts say, blocks that do not meet at the turn, anything over the size,
+channel-count or total-sample cap.
 
 Pure layer.
 """
@@ -48,6 +49,12 @@ from quantized.io._array_books import table_datastruct
 __all__ = ["import_bruker_force", "is_bruker_force"]
 
 MAX_BYTES = 64 * 1024 * 1024
+# Channels may name the same stored block, so the file size does not bound what
+# is decoded: the channel count is capped, and so are the samples over all
+# channels, at no less than the stored data blocks can hold (a file whose
+# channels each have their own data is never refused).
+MAX_CHANNELS = 256
+MAX_TOTAL_SAMPLES = 1 << 23
 _MAGIC = b"\\*Force file list"
 _END = b"\\*File list end"
 _SCALE = re.compile(
@@ -104,7 +111,7 @@ def import_bruker_force(filepath: str | Path) -> DataStruct:
             raise ValueError("a force image list has no channel name or scale")
         sm = _SCALE.match(kv[scale_key])
         label = re.search(r'"([^"]*)"', kv[image_key])
-        ident = re.search(r"\[([^\]]*)\]", kv[image_key])
+        ident = re.match(r"[^\[]*\[([^\]]*)\]", kv[image_key])
         if sm is None or label is None or ident is None:
             raise ValueError(f"cannot read the scale or name of a channel: {kv[image_key]}")
         samples = [int(v) for v in kv["Samps/line"].split()]
@@ -129,6 +136,17 @@ def import_bruker_force(filepath: str | Path) -> DataStruct:
     n_ext, n_ret = channels[0]["samples"]
     if any(c["samples"] != [n_ext, n_ret] for c in channels):
         raise ValueError("the channels differ in the number of samples")
+    if len(channels) > MAX_CHANNELS:
+        raise ValueError(
+            f"more than {MAX_CHANNELS} force channels; not read. Export fewer channels."
+        )
+    stored = max(len(raw) - min(c["offset"] for c in channels), 0) // 2
+    limit = max(MAX_TOTAL_SAMPLES, stored)
+    if min(n_ext, n_ret) < 0 or len(channels) * (n_ext + n_ret) > limit:
+        raise ValueError(
+            f"the sample counts pass the limit of {limit} in total; export fewer "
+            "channels or split the file"
+        )
     columns: list[tuple[str, np.ndarray, str]] = []
     zcol: np.ndarray | None = None
     for ch in channels:

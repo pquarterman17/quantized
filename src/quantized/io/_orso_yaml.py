@@ -13,7 +13,8 @@ orsopy writes and the 0.1/1.0 examples use:
 - ``|`` / ``>`` block scalars and plain scalars that wrap onto later lines.
 
 Anything else degrades to a string; the parser never raises, except a
-``ValueError`` for nesting deep enough to exhaust the stack. Timestamps stay
+``ValueError`` for nesting deep enough to exhaust the stack, flow nesting
+past ``MAX_FLOW_DEPTH`` or a wrapped flow collection past ``MAX_FLOW_CHARS``. Timestamps stay
 strings. Pure ``io`` layer.
 """
 
@@ -25,9 +26,14 @@ from typing import Any
 
 __all__ = ["load_header", "merge"]
 
-_KEY_RE = re.compile(r"^([^\s'\"{\[#-][^#]*?|-[^\s][^#]*?)\s*:(?:\s+(.*))?$")
+# Linear: the look-behind starts `\s*` only at the head of a run of spaces, and
+# the number's digits can be split one way only.
+_KEY_RE = re.compile(r"^([^\s'\"{\[#-][^#]*?|-[^\s][^#]*?)(?<!\s)\s*:(?:\s+(.*))?$")
 _INT_RE = re.compile(r"^[-+]?\d+$")
-_FLOAT_RE = re.compile(r"^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$")
+_FLOAT_RE = re.compile(r"^[-+]?(\d+(?:\.\d*)?|\.\d+)([eE][-+]?\d+)?$")
+
+MAX_FLOW_CHARS = 1_000_000
+MAX_FLOW_DEPTH = 100
 
 _Line = tuple[int, str]
 
@@ -47,9 +53,9 @@ def _strip_comment(text: str) -> str:
     return text.rstrip()
 
 
-def _depth(text: str) -> int:
-    """Open ``{``/``[`` minus closed, outside quotes."""
-    depth, quote = 0, ""
+def _scan(text: str, depth: int = 0, quote: str = "") -> tuple[int, str]:
+    """``(depth, quote)`` after ``text``: open ``{``/``[`` minus closed, outside
+    quotes. Resumable, so a wrapped collection is scanned once."""
     for ch in text:
         if quote:
             if ch == quote:
@@ -58,35 +64,42 @@ def _depth(text: str) -> int:
             quote = ch
         elif ch in "{[":
             depth += 1
+            if depth > MAX_FLOW_DEPTH:
+                raise ValueError("ORSO header is nested too deeply to read")
         elif ch in "}]":
             depth -= 1
-    return depth
+    return depth, quote
 
 
 def _logical_lines(raw: Sequence[str]) -> list[_Line]:
     """(indent, text) per non-blank line, comments stripped, a wrapped flow
-    collection joined onto its first line."""
+    collection (at most ``MAX_FLOW_CHARS``) joined onto its first line."""
     out: list[_Line] = []
-    pending: tuple[int, str] | None = None
+    parts: list[str] = []  # the open flow collection, joined once when it ends
+    indent = depth = size = 0
+    quote = ""
     for line in raw:
         text = _strip_comment(line.expandtabs())
         if not text.strip():
             continue
-        if pending is not None:
-            joined = pending[1] + " " + text.strip()
-            if _depth(joined) > 0:
-                pending = (pending[0], joined)
-            else:
-                out.append((pending[0], joined))
-                pending = None
-            continue
-        indent = len(text) - len(text.lstrip())
-        if _depth(text) > 0:
-            pending = (indent, text.strip())
+        if not parts:
+            indent = len(text) - len(text.lstrip())
+            depth, quote = _scan(text)
+            if depth <= 0:
+                out.append((indent, text.strip()))
+                continue
+            size = -1
         else:
-            out.append((indent, text.strip()))
-    if pending is not None:
-        out.append(pending)
+            depth, quote = _scan(text.strip(), depth, quote)
+        parts.append(text.strip())
+        size += len(parts[-1]) + 1
+        if size > MAX_FLOW_CHARS:
+            raise ValueError(f"ORSO header flow collection is over {MAX_FLOW_CHARS} characters")
+        if depth <= 0:
+            out.append((indent, " ".join(parts)))
+            parts = []
+    if parts:
+        out.append((indent, " ".join(parts)))
     return out
 
 
