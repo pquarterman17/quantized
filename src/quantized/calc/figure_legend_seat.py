@@ -287,7 +287,10 @@ def _choose(
     before = [_rise(g, rend) for g in standing]
     for legend in standing:  # the end numbers may have moved under it
         _stand(fig, legend, rend)
-    if any(abs(y - _rise(g, rend)) > 0.5 for y, g in zip(before, standing, strict=True)):
+    # a page that lays itself out does so again with its next draw, and is judged after it once more
+    if not _lays_itself(fig) and any(
+        abs(y - _rise(g, rend)) > 0.5 for y, g in zip(before, standing, strict=True)
+    ):
         rend = _quietly(fig, lay)
     seen = {}
     failed = False

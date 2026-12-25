@@ -221,7 +221,7 @@ def _relay(legend: Any, size: float, ncol: int) -> None:
     """Lay the box out anew at ``size`` points in ``ncol`` columns; it stands by the same rule."""
     if abs(float(legend._fontsize) - size) < 1e-9 and int(legend._ncols) == ncol:
         return
-    with heavy_imports("matplotlib.legend"):  # imports matplotlib at its top
+    with heavy_imports("quantized.calc.figure_legend_row"):  # imports matplotlib at its top
         from quantized.calc.figure_legend_row import reflow
     reflow(legend, size, ncol)
     legend.set_loc(legend._loc)
@@ -280,7 +280,7 @@ def fit_placed(legend: Any, lay: Callable[[], None] | None = None) -> bool:
     the size it has without it, or takes no room. True when it covers nothing."""
     if not legend.get_visible() or not legend.get_texts():
         return True
-    with heavy_imports("matplotlib.legend"):
+    with heavy_imports("quantized.calc.figure_title_fit"):
         from quantized.calc.figure_title_fit import MIN_PT
     rend = legend.figure.canvas.get_renderer()
     size0, cols = legend.__dict__.setdefault(
