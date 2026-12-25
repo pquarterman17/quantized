@@ -8,6 +8,7 @@ import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
 import { gotoApp, waitForDatasetCount } from "../utils/harness";
 import { runPaletteCommand } from "../utils/palette";
+import { evaluationDrawn } from "../utils/reflEvaluate";
 import { chooseRadiation, fitValue, sampleTabFirst } from "../utils/reflWs";
 
 async function setNumber(page: Page, label: string, v: string): Promise<void> {
@@ -48,8 +49,10 @@ test("a fit builds each plot once; the angle strip fits under the profile", asyn
   await page.getByRole("checkbox", { name: /Second domain/ }).check();
   await setNumber(page, "Angle from the field (degrees)", "40");
   await fitValue(page, "Nickel thickness");
+  const lastEdit = evaluationDrawn(page, (ps) => ["L1.thickness", "L1.msld"].every((n) => ps.some((p) => p.name === n && p.vary)));
   await fitValue(page, "Nickel mSLD");
-  await page.waitForTimeout(1000); // the live model of the last edit has been drawn
+  await lastEdit(); // the live model of the last edit has answered and been drawn
+  await page.waitForTimeout(1000); // the plots are built once more a moment later (no request, nothing on the page says so)
 
   await page.evaluate(() => {
     const built: string[] = [];
@@ -58,9 +61,11 @@ test("a fit builds each plot once; the angle strip fits under the profile", asyn
       for (const m of ms) for (const n of m.addedNodes) if ((n as HTMLElement).classList?.contains("uplot")) built.push((m.target as HTMLElement).getAttribute("aria-label") ?? "");
     }).observe(document.querySelector(".qzk-wsw")!, { childList: true, subtree: true });
   });
+  const background = evaluationDrawn(page); // nothing else asks until the fit has written its values
   await page.getByRole("button", { name: "Run fit", exact: true }).click();
   await expect(page.getByTestId("ws-status-chip")).toHaveAttribute("data-state", "good", { timeout: 150_000 });
-  await page.waitForTimeout(1500); // past the background evaluation of the fitted model
+  await background(); // past the background evaluation of the fitted model
+  await page.waitForTimeout(1500); // bounds "no second build": nothing on the page says one is not coming
   const built = await page.evaluate(() => (window as unknown as { __built: string[] }).__built);
   expect([...built].sort()).toEqual(["SLD profile", "data and model", "residuals"]);
 

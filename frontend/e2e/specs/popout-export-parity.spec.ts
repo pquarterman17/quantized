@@ -14,7 +14,9 @@ type Q = { __qz: { useApp: { getState: () => { plotWindows: { id: string }[]; fo
 test("Copy figure from a popped plot sends the same request and gets the same picture as in the main window", async ({ page, context }) => {
   test.setTimeout(120_000);
   const seen: { body: string; png: string }[] = [];
+  let asked = 0;
   await context.route("**/api/export/figure", async (route, request: Request) => {
+    asked++;
     const res = await route.fetch();
     const buf = await res.body();
     seen.push({ body: request.postData() ?? "", png: buf.toString("base64") });
@@ -27,8 +29,8 @@ test("Copy figure from a popped plot sends the same request and gets the same pi
   const copyFrom = async (p: typeof page, mod: string) => {
     const before = seen.length;
     await p.keyboard.press(`${mod}+j`);
-    await expect.poll(() => seen.length, { timeout: 30_000 }).toBeGreaterThan(before);
-    await p.waitForTimeout(2500); // the other formats of the same copy follow
+    // one copy asks for all its formats at once (before any answer): wait until every one asked has been answered
+    await expect.poll(() => seen.length > before && seen.length === asked, { timeout: 30_000 }).toBe(true);
   };
   // in the main window
   await page.locator(".qzk-win-body, .qzk-plotwin, .u-over").first().click({ position: { x: 20, y: 20 } }).catch(() => undefined);
