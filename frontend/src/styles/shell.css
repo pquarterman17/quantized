@@ -224,7 +224,9 @@ body {
 /* Sticky inside the scrolling .qzk-library: opaque, and it absorbs the panel's top
    padding (sticky offsets are measured from the padding-inset edge, hence the
    negative top) so scrolled rows never show above it and the title is never clipped. */
-.qzk-lib-head { display: flex; flex: none; flex-wrap: nowrap; gap: 2px; align-items: center; justify-content: space-between; padding: 2px; position: sticky; top: calc(-1 * var(--pad)); z-index: 3; background: var(--surface-1); margin-top: calc(-1 * var(--pad)); padding-top: calc(var(--pad) + 2px); }
+.qzk-lib-head { display: flex; flex: none; flex-wrap: wrap; gap: 2px; align-items: center; justify-content: space-between; padding: 2px; position: sticky; top: calc(-1 * var(--pad)); z-index: 3; background: var(--surface-1); margin-top: calc(-1 * var(--pad)); padding-top: calc(var(--pad) + 2px); }
+/* Its own row, with its height held while the buttons' chunk loads. */
+.qzk-lib-actions { display: flex; flex-basis: 100%; gap: 6px; min-height: 26px; padding-top: 4px; }
 .qzk-lib-title { font-size: var(--type-label); font-weight: var(--weight-semibold); text-transform: uppercase; letter-spacing: var(--tracking-label); color: var(--text-faint); }
 .qzk-library-focus { display: flex; min-width: 0; flex-direction: column; align-items: stretch; gap: 6px; border: 1px solid var(--border-soft); border-radius: var(--radius-sm); padding: 5px 7px; background: var(--surface-2); color: var(--text-dim); font-size: var(--type-nano); }
 .qzk-library-focus-path { display: flex; min-width: 0; align-items: center; gap: 3px; overflow: hidden; }
@@ -1980,6 +1982,11 @@ html[data-qz-drag="fit-table"] .qzk-graph-drop-add::after { content: "+ Put the 
 .qzk-win-popped .qzk-wl-plot-out { flex: 1 1 0; min-height: 0; }
 
 /* The Library's Trash row: pinned to the bottom of the scrolling panel. */
-.qzk-lib-trash { display: flex; flex: none; align-items: center; gap: 6px; margin-top: auto; position: sticky; bottom: calc(-1 * var(--pad)); z-index: 3; min-height: 28px; padding: 4px 7px; border: 0; border-top: 1px solid var(--border-soft); background: var(--surface-1); color: var(--text-dim); font: inherit; font-size: var(--font-size-sm); text-align: left; cursor: default; }
+/* The pinned foot: selection bar over the Trash row. */
+.qzk-lib-foot { display: flex; flex: none; flex-direction: column; gap: 4px; margin-top: auto; position: sticky; bottom: calc(-1 * var(--pad)); z-index: 3; background: var(--surface-1); }
+.qzk-lib-foot:empty { display: none; }
+.qzk-library { scroll-padding-block: 64px 36px; }
+.qzk-library:has(.qzk-multiselect-bar) { scroll-padding-bottom: 150px; }
+.qzk-lib-trash { display: flex; flex: none; align-items: center; gap: 6px; min-height: 28px; padding: 4px 7px; border: 0; border-top: 1px solid var(--border-soft); background: var(--surface-1); color: var(--text-dim); font: inherit; font-size: var(--font-size-sm); text-align: left; cursor: default; }
 .qzk-lib-trash:hover, .qzk-lib-trash:focus-visible { background: var(--surface-2); color: var(--text); }
 .qzk-lib-trash-count { margin-left: auto; font-family: var(--font-mono); }

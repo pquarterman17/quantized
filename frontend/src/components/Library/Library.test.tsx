@@ -273,10 +273,11 @@ describe("Library — focused project exploration", () => {
 // doc would) must NOT resurrect any of that UI; the flat-list fallback keeps
 // rendering it normally instead.
 describe("Library header (UX-Q)", () => {
-  it("carries no Add demo button: the demo dataset lives in File > Import and the palette", () => {
+  it("carries no Add demo button: the demo dataset lives in File > Import and the palette", async () => {
     render(<Library />);
     expect(screen.queryByRole("button", { name: "Add demo" })).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Import data" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Import data" })).toHaveTextContent("Import"); // labelled
+    expect(screen.getByRole("button", { name: "New" })).toHaveAttribute("aria-haspopup", "menu");
   });
 });
 
@@ -797,5 +798,38 @@ describe("Library — OriginFidelitySection disclosure survives search (FU-2)", 
     fireEvent.change(filter, { target: { value: "" } });
     expect(await screen.findByText("Origin fidelity")).toBeInTheDocument();
     expect(screen.getByText(/XRD · Best effort/)).toBeInTheDocument();
+  });
+});
+
+describe("Library header and pinned foot (GUI_REDESIGN_PLAN section 3)", () => {
+  it("offers the other ways to import beside Import", async () => {
+    render(<Library />);
+    fireEvent.click(await screen.findByRole("button", { name: "More ways to import" }));
+    for (const name of ["Import as sheets of one workbook…", "Import & append as one dataset…", "Import wizard…"]) {
+      expect(await screen.findByRole("menuitem", { name })).toBeInTheDocument();
+    }
+  });
+
+  it("New makes a workbook or a folder", async () => {
+    useApp.setState({ datasets: [], folders: [], workbooks: [] });
+    render(<Library />);
+    fireEvent.click(await screen.findByRole("button", { name: "New" }));
+    expect(await screen.findByRole("menuitem", { name: "New note" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "New workbook" }));
+    await waitFor(() => expect(useApp.getState().datasets.map((d) => d.name)).toEqual(["Book1"]), { timeout: 5000 });
+  });
+
+  it("puts the selection bar in the pinned foot, after the list, never above it", async () => {
+    useApp.setState({ datasets: [dsWith("a"), dsWith("b")], selectedIds: ["a", "b"] });
+    const { container } = render(<Library />);
+    const bar = await waitFor(() => {
+      const el = container.querySelector(".qzk-multiselect-bar");
+      expect(el).not.toBeNull();
+      return el!;
+    });
+    const foot = container.querySelector(".qzk-lib-foot")!;
+    expect(foot.contains(bar)).toBe(true);
+    const list = await screen.findByRole("tree", { name: "Library" });
+    expect(list.compareDocumentPosition(foot) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

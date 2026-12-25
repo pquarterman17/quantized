@@ -6,7 +6,7 @@
 
 import { expect, test } from "@playwright/test";
 
-import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { gotoApp, waitForDatasetCount, newFolder } from "../utils/harness";
 
 const csv = (i: number): { name: string; mimeType: string; buffer: Buffer } => ({
   name: `loop${i}.csv`,
@@ -40,7 +40,7 @@ test("sheet rows are one line in the Library and the plot dock is one Tab stop",
   expect(boxes[0].top).toBeGreaterThanOrEqual(lib?.y ?? 0);
 
   // The row is the workbook: its grip drags the WORKBOOK onto a folder ...
-  await page.getByTitle("New folder", { exact: true }).click();
+  await newFolder(page);
   const folderHead = page.locator(".qzk-folder-head:not(.qzk-workbook-row)").first();
   await expect(folderHead).toBeVisible();
   await page.locator('[data-ds-id]', { hasText: "loop3" }).locator(".qzk-drag-handle").dragTo(folderHead);

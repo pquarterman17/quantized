@@ -47,3 +47,24 @@ test.describe("Library row + @core", () => {
     await expect.poll(() => curves(page)).toBe(3);
   });
 });
+
+test.describe("Library pinned selection bar @core", () => {
+  test("selecting rows never moves the list", async ({ page }) => {
+    await load(page);
+    const tops = () => page.locator(".qzk-lib-tree [data-ds-id]").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().top));
+    await row(page, "dataset-a.csv").click();
+    const before = await tops();
+    await row(page, "dataset-b.csv").click({ modifiers: ["Control"] });
+    const bar = page.locator(".qzk-multiselect-bar");
+    await expect(bar).toBeVisible();
+    expect(await tops()).toEqual(before);
+    const b = (await bar.boundingBox())!;
+    const lib = (await page.locator(".qzk-library").boundingBox())!;
+    const trash = (await page.locator(".qzk-lib-trash").boundingBox())!;
+    expect(b.y).toBeGreaterThan(lib.y + lib.height / 2);
+    expect(b.y + b.height).toBeLessThanOrEqual(trash.y + 0.5);
+    await bar.getByRole("button", { name: "Clear" }).click();
+    await expect(bar).toHaveCount(0);
+    expect(await tops()).toEqual(before);
+  });
+});

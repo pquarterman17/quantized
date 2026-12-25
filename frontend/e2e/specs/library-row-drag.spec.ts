@@ -8,7 +8,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
-import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { gotoApp, waitForDatasetCount, newFolder } from "../utils/harness";
 
 interface Snapshot {
   datasets: { id: string; name: string }[];
@@ -65,7 +65,7 @@ test.describe("Library whole-row drag @core", () => {
 
   test("a workbook goes into a folder and out again", async ({ page }) => {
     await load(page);
-    await page.getByTitle("New folder", { exact: true }).click();
+    await newFolder(page);
     await page.locator(".qzk-folder-rename").fill("Kept");
     await page.keyboard.press("Enter");
     const folder = page.locator(".qzk-folder-head:not(.qzk-workbook-row)").filter({ hasText: "Kept" });

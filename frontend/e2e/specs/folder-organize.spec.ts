@@ -25,7 +25,7 @@ import { expect, test } from "@playwright/test";
 
 import { dropFileOnto } from "../utils/dnd";
 import { fixturePath } from "../utils/fixtures";
-import { gotoApp, waitForDatasetCount } from "../utils/harness";
+import { gotoApp, waitForDatasetCount, newFolder } from "../utils/harness";
 
 interface FolderSnapshot {
   id: string;
@@ -86,16 +86,9 @@ test.describe("Library folder organization @core", () => {
     await waitForDatasetCount(page, 1);
 
     // ── Create two root folders (the "create" half of the journey) ────────
-    // The icon-only toolbar buttons here (Library.tsx) carry a `title` but no
-    // `aria-label` and DO have visible glyph text (the Folder mark from
-    // components/Library/nodeIcons.ts) — the glyph, not the title, is the
-    // computed accessible name, so `getByTitle` (a direct DOM
-    // `title`-attribute lookup, not accessible-name computation) is the
-    // right locator rather than `getByRole('button', {name})`.
-    const newFolderBtn = page.getByTitle("New folder", { exact: true });
     // A new folder opens in rename mode: type its name and commit.
     for (const name of ["Alpha", "Beta"]) {
-      await newFolderBtn.click();
+      await newFolder(page);
       await page.locator(".qzk-folder-rename").fill(name);
       await page.keyboard.press("Enter");
     }
@@ -127,7 +120,7 @@ test.describe("Library folder organization @core", () => {
       .toBe(true);
     // ── Nest: create a third folder "Gamma", drag it into Alpha's MIDDLE
     //    band ("into" zone) so it becomes Alpha's child ────────────────────
-    await newFolderBtn.click();
+    await newFolder(page);
     await page.locator(".qzk-folder-rename").fill("Gamma");
     await page.keyboard.press("Enter");
 

@@ -4119,7 +4119,6 @@ describe("the lazy action seams stay lazily reachable (2026-09-14 bundle diet)",
     { parent: "/components/primitives/index.tsx", half: "/components/primitives/ButtonSelect.tsx" },
     // SLICE 34 (2026-11-25).
     { parent: "/lib/desktopBridge.ts", half: "/lib/desktopCapabilitiesBridge.ts" },
-    { parent: "/components/Library/nodeIcons.ts", half: "/components/Library/nodeIconLabels.ts" },
     { parent: "/lib/rederived.ts", half: "/lib/rederivedChecks.ts" },
     { parent: "/lib/axisDivideLabel.ts", half: "/lib/axisDivideReserve.ts" },
     { parent: "/lib/measure.ts", half: "/lib/measureFormat.ts" },

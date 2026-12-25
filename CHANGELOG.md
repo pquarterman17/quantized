@@ -81,6 +81,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Changed
 
+- The Library header has labelled **Import** (with import as sheets, import & append and the import wizard) and **New** (folder, workbook, note) buttons, and the selection bar is pinned at the bottom, so selecting rows no longer moves the list.
 - Library rows whose data is on the focused graph carry a ◉ mark.
 - Each dataset and workbook row in the Library has a **+** (on hover or keyboard focus) that adds it to the current graph, or says why it cannot.
 - Dropping Library rows on the main graph now works in the stacked, polar and statistics views too; a map view or frozen graph says why it cannot take them.
