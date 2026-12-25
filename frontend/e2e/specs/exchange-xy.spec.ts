@@ -190,7 +190,10 @@ test("Exchange X-Y axes refuses an inset, a Y break and a top X axis once exchan
   const history = (await live(page)((s) => s.history.length)) as number;
 
   // The magnifier inset button is disabled while exchanged, and its palette command does nothing.
-  await expect(page.getByRole("button", { name: /Magnifier inset/i }).first()).toBeDisabled();
+  // (the View group is in the toolbar's overflow at this width: Export is pinned on the bar)
+  await page.getByRole("button", { name: "Toolbar options" }).click();
+  await expect(page.getByRole("menuitemcheckbox", { name: /Magnifier inset/i })).toHaveAttribute("aria-disabled", "true");
+  await page.keyboard.press("Escape");
   await runPaletteCommand(page, "Magnifier inset").catch(() => undefined);
   await page.keyboard.press("Escape");
   // The setters (what the Axis dialog, the Inspector and macros call) refuse before committing.

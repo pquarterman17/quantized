@@ -123,7 +123,7 @@ test("the only graph's close button is off without a box around it", async ({ pa
 
 test("a tool's footer reaches both edges of its window", async ({ page }) => {
   await load(page, "two-peaks.csv");
-  for (const [command, name] of [["Signal processing…", "Signal processing"], ["Baseline / background…", "Baseline"]] as const) {
+  for (const [command, name] of [["Signal processing…", "Signal processing"], ["Baseline…", "Baseline"]] as const) {
     await runPaletteCommand(page, command);
     const tool = page.locator("[data-wl-window], [data-tool-window]").filter({ has: page.locator("[data-tool-footer]") }).filter({ hasText: name }).first();
     const footer = tool.locator("[data-tool-footer]");
