@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { canonicalFunctions, functionNames } from "./formulaCanonical";
-import { resolveColumnNames, ROW_FUNCS } from "./formulaRefs";
+import { resolveColumnNames } from "./formulaColumnNames";
+import { ROW_FUNCS } from "./formulaRefs";
 import { compileFormula } from "./formula";
 import { setCellFormula } from "../store/cellFormulaRun";
 import { useApp } from "../store/useApp";

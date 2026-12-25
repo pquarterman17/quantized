@@ -15,7 +15,7 @@ import { DATE_FUNCS } from "./formulaDate";
 import { DIST_FUNCS } from "./formulaDist";
 import { WAVE2_FUNCS } from "./formulaWave2";
 import { REAL_COMPLEX_FUNCS } from "./formulaComplex";
-import { resolveColumnNames } from "./formulaRefs";
+import { resolveColumnNames } from "./formulaColumnNames";
 
 const words = (s: string): string[] => s.trim().split(/\s+/);
 const SAME = words(`abs acos asin atan averageif betainv choose col combin complex concat correl cos cosh count countif
