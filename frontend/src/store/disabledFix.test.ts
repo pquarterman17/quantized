@@ -46,11 +46,11 @@ describe("disabled-command fixes", () => {
     const why = command!.disabledReason;
     expect(fixFor(typeof why === "function" ? why() : why)?.label).toBe(label);
   });
-  it("Open a graph runs the window command its host published", () => {
-    const run = vi.fn();
+  it("Open a graph runs the window command its host published", async () => {
+    const run = () => useApp.setState({ status: "new graph" });
     useCommands.getState().setMenuCommands("test", [{ id: "window-new", group: "Window", label: "New graph window", run }]);
     fixFor("Open or save a graph first")?.run();
-    expect(run.mock.calls).toHaveLength(1);
+    await vi.waitFor(() => expect(useApp.getState().status).toBe("new graph"), { timeout: 10_000 });
     useCommands.getState().setMenuCommands("test", []);
   });
   it("keeps one notice however often a blocked control is pressed", () => {

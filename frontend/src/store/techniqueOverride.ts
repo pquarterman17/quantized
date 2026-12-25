@@ -3,7 +3,6 @@
 // the flyout share. Apart from ./analysisWindowActions so the chip
 // and the row, which load with the app, do not bring the analysis tools with them.
 
-import type { ContextMenuItem } from "../components/overlays/contextMenuTypes";
 import { techniqueOf } from "../lib/techniqueDefaults";
 import { TECHNIQUE_WORKFLOWS } from "../lib/techniqueWorkflow";
 import { TECHNIQUE_CHOICES, TECHNIQUE_OVERRIDE_KEY, techniqueOverrideOf } from "../lib/windowLayout/analysisGuide";
@@ -46,9 +45,12 @@ export function chooseTechnique(datasetId: string, technique: Technique | null):
   useApp.getState().setStatus(said);
 }
 
-export function techniqueRows(ds: Dataset): ContextMenuItem[] {
+/** Menu rows, typed here because store/ does not import from components/. */
+type TechniqueRow = { header: string } | { label: string; radio: true; checked: boolean; run: () => void };
+
+export function techniqueRows(ds: Dataset): TechniqueRow[] {
   const override = techniqueOverrideOf(ds);
-  const row = (technique: Technique | null, label: string): ContextMenuItem => ({
+  const row = (technique: Technique | null, label: string): TechniqueRow => ({
     label,
     radio: true,
     checked: override === technique,
