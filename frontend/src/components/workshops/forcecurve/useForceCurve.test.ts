@@ -52,6 +52,16 @@ describe("useForceCurve", () => {
     expect(result.current.s.spring.text).toBe("7");
   });
 
+  it("reads each picked column in its own unit, never as a unit the picker happens to list", async () => {
+    const data = { time: [0, 1, 2], values: [[0, 1, 2], [1, 2, 3], [2, 3, 4]], labels: ["z", "deflection", "other"], units: ["pm", "N", "nN"], metadata: {} };
+    useApp.setState({ datasets: [{ ...sheet("a", null), data }] });
+    const { result } = renderHook(() => useForceCurve());
+    await settle();
+    expect([result.current.s.zUnit, result.current.s.deflUnit]).toEqual(["pm", "N"]);
+    act(() => result.current.setPicks({ defl: 2 }));
+    expect(result.current.s.deflUnit).toBe("nN");
+  });
+
   it("drops the failure of a run for a worksheet the user has left", async () => {
     let fail: (e: Error) => void = () => undefined;
     vi.mocked(forceAnalyze).mockImplementation(() => new Promise((_r, reject) => { fail = reject; }));

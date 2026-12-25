@@ -56,6 +56,13 @@ export function knownUnit(unit: string, allowed: readonly string[]): string {
   return allowed.find((a) => a === u) ?? allowed.find((a) => a.toLowerCase() === u.toLowerCase()) ?? "";
 }
 
+/** The unit to analyse a column in: the picker's spelling of the file's unit, else the file's own
+ *  string (the backend reads N, pm, uV ... and refuses what it does not know, so a unit the list
+ *  lacks is never read as another one). `fallback` only when the column states none. */
+export function columnUnit(unit: string, allowed: readonly string[], fallback: string): string {
+  return unit.trim() ? knownUnit(unit, allowed) || unit.trim() : fallback;
+}
+
 export interface ForcePair { defl: number; retract: number; label: string }
 
 /** Every forward/backward (extend/retract) column pair of a worksheet, in column order. */

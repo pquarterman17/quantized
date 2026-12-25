@@ -9,7 +9,7 @@ import { columnByName, columnValues, statsBatchData, unitOfColumn } from "../../
 import type { Dataset } from "../../../lib/types";
 import { parseField } from "../analysisextras/columnPicks";
 import type { AnalysisBatchOutcome } from "../analysisselection/AnalysisBatchControls";
-import { DEFL_UNITS, knownUnit, Z_UNITS } from "./forceGuess";
+import { columnUnit, DEFL_UNITS, Z_UNITS } from "./forceGuess";
 import { forceBody, type ForceSettings } from "./forceRequest";
 import { forceSummaryValues } from "./forceTable";
 
@@ -28,8 +28,8 @@ export async function runForceItem(dataset: Dataset, names: BatchColumns, s: For
   const picked = [zi, yi, ...(ri === null ? [] : [ri])];
   const [z, y, yr] = finiteRows(picked.map((i) => columnValues(data, i)));
   if (!z || z.length < 8) throw new Error("fewer than 8 rows with numbers in the picked columns");
-  const zUnit = knownUnit(unitOfColumn(data, names.z), Z_UNITS) || s.zUnit;
-  const deflUnit = knownUnit(unitOfColumn(data, names.defl), DEFL_UNITS) || s.deflUnit;
+  const zUnit = columnUnit(unitOfColumn(data, names.z), Z_UNITS, s.zUnit);
+  const deflUnit = columnUnit(unitOfColumn(data, names.defl), DEFL_UNITS, s.deflUnit);
   const local: ForceSettings = { ...s, zUnit, deflUnit, spring: { ...s.spring }, sens: { ...s.sens } };
   if (s.spring.source === "file" || s.sens.source === "file") {
     const hints = await forceHeader(dataset.data.metadata ?? {});

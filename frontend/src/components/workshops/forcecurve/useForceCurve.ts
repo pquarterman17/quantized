@@ -11,7 +11,7 @@ import { useActiveDataset } from "../../../store/useApp";
 import { useAnalysisCommit } from "../resultcommit/useAnalysisCommit";
 import { pickColumns, pickUnit, useLoadColumns, validPick, type PickColumn } from "../analysisextras/columnPicks";
 import { DEFAULT_SETTINGS, forceBody, type ForceSettings } from "./forceRequest";
-import { DEFL_UNITS, guessForcePicks, knownUnit, Z_UNITS, type ForcePicks } from "./forceGuess";
+import { columnUnit, DEFL_UNITS, guessForcePicks, Z_UNITS, type ForcePicks } from "./forceGuess";
 
 const PRODUCER = { id: "force-curve", label: "Force curve", version: 1 } as const;
 
@@ -91,8 +91,8 @@ export function useForceCurve(): ForceState {
     setS((prev) => ({
       ...DEFAULT_SETTINGS,
       layout: g.layout,
-      zUnit: knownUnit(pickUnit(active.data, g.z), Z_UNITS) || "nm",
-      deflUnit: knownUnit(pickUnit(active.data, g.defl), DEFL_UNITS) || prev.deflUnit,
+      zUnit: columnUnit(pickUnit(active.data, g.z), Z_UNITS, "nm"),
+      deflUnit: columnUnit(pickUnit(active.data, g.defl), DEFL_UNITS, prev.deflUnit),
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `active` omitted: only a worksheet switch resets the user's settings
   }, [active?.id]);
@@ -161,6 +161,15 @@ export function useForceCurve(): ForceState {
     setPicks: (p) => {
       setPicksRaw((prev) => ({ ...prev, ...p }));
       if (p.layout) setS((prev) => ({ ...prev, layout: p.layout! }));
+      // another column brings its own unit
+      if (active && p.z !== undefined && p.z !== z) {
+        const unit = pickUnit(active.data, p.z);
+        setS((prev) => ({ ...prev, zUnit: columnUnit(unit, Z_UNITS, prev.zUnit) }));
+      }
+      if (active && p.defl !== undefined && p.defl !== defl) {
+        const unit = pickUnit(active.data, p.defl);
+        setS((prev) => ({ ...prev, deflUnit: columnUnit(unit, DEFL_UNITS, prev.deflUnit) }));
+      }
     },
     s, set: (p) => setS((prev) => ({ ...prev, ...p })),
     header, busy, error, result,
