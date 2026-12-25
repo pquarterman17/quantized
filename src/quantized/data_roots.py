@@ -1,6 +1,7 @@
 """The allowed data folders: where the app may read user data from by path.
 
-The user's home, the current working directory, and the system temp dir,
+The user's home, the system temp dir and the current working directory
+(unless it is a drive or filesystem root),
 widened with the ``QZ_DATA_ROOTS`` env var (``os.pathsep``-separated). The
 path-import routes (``routes/parsers.py`` and the routes that reuse its
 ``_allowed_prefixes``) gate every read on this list, and Pack Project flags

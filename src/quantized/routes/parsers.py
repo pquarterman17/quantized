@@ -52,7 +52,8 @@ class ImportRequest(BaseModel):
 
 def _allowed_roots() -> tuple[str, ...]:
     """Real (symlink-resolved) absolute paths ``/import`` may read from: the
-    user's home, the current working directory, and the system temp dir — widen
+    user's home, the system temp dir and the current working directory (unless
+    it is a drive or filesystem root) — widen
     with the ``QZ_DATA_ROOTS`` env var (os.pathsep-separated). The list itself
     lives in ``quantized.data_roots`` so Pack Project shares it."""
     return allowed_data_roots()

@@ -165,7 +165,8 @@ def _confine(raw: str, what: str) -> Path:
     denied = HTTPException(
         status_code=403,
         detail=f"{what} {raw!r} is outside the allowed folders "
-        "(your home, the working folder and the temp folder; set QZ_DATA_ROOTS to widen)",
+        "(your home, the temp folder and the working folder unless it is a drive or "
+        "filesystem root; set QZ_DATA_ROOTS to widen)",
     )
     try:
         expanded = os.path.expanduser(raw)

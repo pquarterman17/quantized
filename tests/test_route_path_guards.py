@@ -124,6 +124,23 @@ def test_a_filesystem_root_working_directory_is_not_a_data_root(
     assert data_roots.is_inside_data_roots(tempfile.gettempdir() + os.sep + "a.dat")
 
 
+@pytest.mark.parametrize(
+    ("url", "body"),
+    [
+        ("/api/project-search/folder", {"folder": "/usr/share", "query": "a"}),
+        ("/api/convert/preview", {"paths": ["/usr/share/a.dat"]}),
+    ],
+)
+def test_the_refusal_does_not_claim_a_root_working_folder_is_allowed(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, url: str, body: dict[str, Any]
+) -> None:
+    monkeypatch.delenv("QZ_DATA_ROOTS", raising=False)
+    monkeypatch.chdir(os.path.abspath(os.sep))
+    r = client.post(url, json=body)
+    assert r.status_code == 403, r.text
+    assert "working folder unless it is a drive or filesystem root" in r.json()["detail"]
+
+
 def test_an_ordinary_working_directory_is_still_a_data_root(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

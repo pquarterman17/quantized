@@ -74,8 +74,9 @@ class FolderSearchResponse(BaseModel):
 def _confine_folder(raw: str) -> str:
     denied = HTTPException(
         status_code=403,
-        detail="folder is outside the allowed folders (your home, the working "
-        "folder and the temp folder; set QZ_DATA_ROOTS to widen)",
+        detail="folder is outside the allowed folders (your home, the temp folder "
+        "and the working folder unless it is a drive or filesystem root; "
+        "set QZ_DATA_ROOTS to widen)",
     )
     try:
         expanded = os.path.expanduser(raw)
