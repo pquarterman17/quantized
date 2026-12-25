@@ -99,6 +99,7 @@ const ITEMS: Record<string, (s: AppState) => unknown> = {
   "open Figure Page session": (s) => s.pageSession && { draft: s.pageSession.draft, slots: s.pageSession.slots },
   "unreadable fit models carried along": (s) => s.fitModelCarry,
   "technique view memory": (s) => s.techniqueViewMemory,
+  "focused window": (s) => s.focusedWindowId,
   "plot windows (geometry, title, kind, bg, pin)": (s) =>
     s.windowsForSave().map((w) => ({ ...w, view: undefined, document: undefined })),
   "focused plot view (every style option)": (s) => {
@@ -283,6 +284,7 @@ function author(): void {
     fitModelCarry: [{ version: 99, name: "from a newer release" }],
     pageSession: { key: "k", draft: createPageDocument({ id: "pg2", name: "Unsaved page", rows: 1, cols: 1 }), slots: [{ source: null, label: "a", title: "panel" }] } as never,
     layoutMode: "windows",
+    selectedIds: ["d1", "d3"], // not what an open falls back to
     originFidelity: [{ id: "of", stem: "s", siblingIds: ["d1"], manifest: { version: 1, container: "opj", status: "exact", graph_records_total: 1, graph_records_actionable: 1, graph_records_filtered: 0, omissions: [], filtered_figures: [] } }],
   }));
   saveTemplate({ version: 1, name: "my template", steps: [], outputs: [] });
