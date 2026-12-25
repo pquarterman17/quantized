@@ -73,6 +73,11 @@ problem has the same minima as the original.
 * A bounded parameter is solved as a logarithm, whose tolerance is already
   relative. Its `P_k` is measured against the curve at the start (about its mean) instead of the
   data, so a wrong amplitude does not shrink the unit of a width.
+* A bounded start between 1/8 and 8 units from its bound gets a finer unit, 8 to 16 of which
+  reach the bound: the simplex steps by 5 % of the logarithm, and near 1 unit that is nothing.
+* A start of exactly 0 takes a first step of 0.00025 units. For an unbounded parameter the
+  model is linear in, the unit is therefore 2^12 times the probed one, so that step moves the curve by
+  about its spread; for a pure offset by up to 16 spreads, as it has a baseline to cover.
 * If a start is more than `2^10` times the larger of its unit and its own size from its
   nearest bound (a width of 1e-9
   with a lower bound of -1), the log coordinate cannot resolve that unit. The
@@ -242,18 +247,15 @@ No guard is removed or relaxed.
   often burnt its budget;
 * **a start that fails at unit scale now fails in other units too**, even where the previous
   engine was lucky there, and like at unit scale the fit can be called converged. Seen
-  on y below 6e-5: an offset started at 0 under a baseline of 100 amplitudes or more
-  (logistic, decay, quadratic: 12 of 12 seeds right before, 0 to 2 now), a bounded
-  pseudo-Voigt with its offset started at 0 (eta stops at 1 in half the seeds), a Hill
-  amplitude started at 0. Starting the offset at the mean of y avoids the first two, as the
-  registry's automatic starts of these models do;
+  on y below 6e-5 with an offset started at 0 under a baseline of 100 amplitudes or more
+  (decay: 6 of 6 seeds right before, 0 to 2 now; logistic 6 before, 1 to 4 now; at a
+  baseline of 1000 amplitudes a peak too), and a Hill amplitude started at 0. Starting
+  the offset at the mean of y avoids most of them, as the registry's automatic starts of
+  these models do;
 * **a parameter without effect on ordinary data** (a decay over before the first point)
   can still get a small invented error, because its difference step grows past the
   parameter. Checking those steps too changed one registered model's errors and cost
   six others up to 13 % more evaluations, so it is done on non-ordinary data only;
-* a width whose start is close to its unit has a logarithm near 0 and so a small first step.
-  With a peak centred outside the data `Pseudo-Voigt` can then stop at eta = 1, as it does at
-  ordinary scale for a width started near 1;
 * **the band of a frequency and phase between about 1e3 and 8192 spans from zero**: the
   errors are right, the band is up to about 120 times too wide (it was up to 1500 times);
 * a small peak on a steep slope sampled coarsely (the slope is the data's spread);
@@ -266,11 +268,9 @@ No guard is removed or relaxed.
   tolerance on the cost is finer. Only the missing errors are repaired. A peak much
   narrower than 5 % of its position can also stop near, not at, the optimum;
 * **random starts decades from the optimum.** The simplex takes a different path in
-  other units, so which of them succeed changes. Measured over 14 models, 49
-  scale pairs and starts 0.5 to 9 decades off (3622 fits): 371 fits that failed now
-  reach the optimum, 50 that reached it no longer do, and wrong fits reported as
-  converged fall from 418 to 275 (233 for the same starts on the old engine
-  at unit scale).
+  other units, so which of them succeed changes. Over 1416 fits with starts 0.5 to 9
+  decades off, 154 that failed now reach the optimum and 13 that reached it no longer do;
+  wrong fits reported as converged fall from 162 to 108 (103 at unit scale).
 
 ## 7. What will be proved
 
@@ -369,3 +369,12 @@ difference columns (a power law beside a peak at 1e6 spans: 40 times too wide); 
 position-like constant with a unit 1e11 times another lost all errors to the rank test.
 
 Round 12: nothing at medium or above from either reviewer; two entries of section 6 made exact.
+
+Round 13: a decay or Curie-Weiss law bounded at 0 with its offset started at 0 failed on small
+y (0 of 16 seeds, R² near 0, called converged; 16 of 16 before and at unit scale). The
+bounded amplitude started about one unit from its bound, where its logarithm is near 0 and
+the first step almost nothing. The earlier Pseudo-Voigt entry of section 6 was the same. With
+an offset below 0 or a larger baseline some of these still failed, which the longer first step of a
+zero start repairs. Second finding: on a baseline of 1e4 spreads or more the band of a
+curve whose position ends near 0 was too wide, because a step of 1e-7 of that position is lost in the
+round-off of the baseline. There the band step is at least 1/1024 of the standard error.

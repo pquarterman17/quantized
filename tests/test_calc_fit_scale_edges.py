@@ -717,3 +717,76 @@ def test_errors_beside_a_constant_in_a_far_larger_unit_are_kept() -> None:
         out, old = (f(x, y, peak, list(p), max_iter=300) for f in (curve_fit, old_curve_fit))
         if np.isfinite(old["errors"]).all():
             assert_allclose(out["errors"][:3], old["errors"][:3], rtol=0.1)
+
+
+def _curie(x: Arr, p: Arr) -> Arr:
+    return np.asarray(p[0] / (x + p[1]) + p[2], dtype=float)
+
+
+def _exp_offset(x: Arr, p: Arr) -> Arr:
+    return np.asarray(p[0] * np.exp(-x / p[1]) + p[2], dtype=float)
+
+
+@pytest.mark.parametrize("sy", [1e-9, 1e-7, 1e-6, 1e-5, 1e6, 1e9])
+@pytest.mark.parametrize(("fcn", "hi", "truth", "start"), [
+    (_exp_offset, 10.0, [3, 2, 2], [2, 3, 0]), (_exp_offset, 10.0, [3, 2, 15], [2, 3, 0]),
+    (_curie, 300.0, [20, 5, 15], [20, 5, 0]), (_curie, 300.0, [20, 5, 15], [18, 4, 0]),
+])
+def test_bounded_amplitude_with_its_offset_started_at_zero(
+    fcn: Any, hi: float, truth: list[float], start: list[float], sy: float
+) -> None:
+    x, unit = np.linspace(2, hi, 50), np.array([sy, 1, sy])
+    for seed in range(6):
+        clean = fcn(x, np.array(truth, dtype=float))
+        y = clean + 0.02 * np.ptp(clean) * _noise(50, seed)
+        ref = curve_fit(x, y, fcn, start, lower=[0, 0, -np.inf])
+        out = curve_fit(x, sy * y, fcn, list(start * unit), lower=[0, 0, -np.inf])
+        joint = global_curve_fit.global_curve_fit(
+            [(x, sy * y)], fcn, ["a", "b", "c"], [], init_guess=[list(start * unit)],
+            lower=[0, 0, -np.inf])
+        assert ref["R2"] > 0.95 and out["exitFlag"] == joint["exitFlag"] == 1
+        assert_allclose(out["params"] / unit, ref["params"], rtol=1e-3)
+        assert_allclose(joint["params"][0] / unit, ref["params"], rtol=1e-3)
+
+
+def test_a_bounded_start_is_never_about_one_unit_from_its_bound() -> None:
+    x, w, box = np.linspace(0, 10, 50), np.ones(50), np.full(3, np.inf)
+    lower = np.array([0, 0, -np.inf])
+    for amplitude in 1e-6 * 2.0 ** np.linspace(-3, 3, 25):
+        p = np.array([amplitude, 3.0, 0.0])
+        y = 1e-6 * _exp_offset(x, np.array([3, 2, 2]))
+        unit = solver_units(lambda q, y=y: y - _exp_offset(x, q), p, lower, box, [0, 1, 2],
+                            [(x, y, w)]).unit
+        assert abs(np.log(p[0] / unit[0])) >= np.log(8) - 1e-9
+
+
+@pytest.mark.parametrize("sy", [1e-9, 1e-6, 1e6, 1e9])
+@pytest.mark.parametrize("offset", [-1.0, 15.0])
+@pytest.mark.parametrize("bound", [0.0, -np.inf])
+def test_an_offset_started_at_zero_finds_its_baseline(
+    offset: float, bound: float, sy: float
+) -> None:
+    x, unit = np.linspace(2, 300, 50), np.array([sy, 1, sy])
+    truth, lower = np.array([20, 5, offset]), [bound, bound, -np.inf]
+    for seed in range(5):
+        clean = _curie(x, truth)
+        y = clean + 0.02 * np.ptp(clean) * _noise(50, seed)
+        best = curve_fit(x, y, _curie, list(truth))
+        out = curve_fit(x, sy * y, _curie, [18 * sy, 4, 0], lower=lower)
+        assert best["exitFlag"] == out["exitFlag"] == 1
+        assert_allclose(out["params"] / unit, best["params"], rtol=1e-3)
+
+
+@pytest.mark.parametrize("baseline", [1e4, 1.5e5, 1e6, 1e8])
+def test_band_on_a_large_baseline_when_the_centre_is_near_zero(baseline: float) -> None:
+    def peak(x: Arr, p: Arr) -> Arr:
+        return np.asarray(p[0] * np.exp(-(((x - p[1]) / p[2]) ** 2)) + p[3], dtype=float)
+
+    x = np.linspace(-1000, 1000, 81)
+    for seed in range(6):
+        y = peak(x, np.array([2, 0, 300, 0.0])) + 0.01 * _noise(81, seed)
+        fit = curve_fit(x, y, peak, [2, 0, 300, 0])
+        shifted = np.array(fit["params"]) + [0, 0, 0, baseline]
+        flat, high = (fit_bands(x, peak, p, fit["covar"], 81, 4)
+                      for p in (fit["params"], shifted))
+        assert_allclose(high["ciHi"] - high["yFit"], flat["ciHi"] - flat["yFit"], rtol=0.02)
