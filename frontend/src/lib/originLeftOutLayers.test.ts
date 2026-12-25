@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { figureLayerFamily, type OriginFigureEntry } from "./originFigures";
 import { layerName, notReadNotices, tooManyAxesNotice } from "./originLeftOutLayers";
 import type { OriginFigure } from "./types";
 
@@ -31,6 +32,17 @@ describe("notReadNotices", () => {
   it("names the layers that were not read once, though every layer of the page carries them", () => {
     const page = [layer(2, "B", { layers_not_read: [1, 4] }), layer(3, "C", { layers_not_read: [1, 4] })];
     expect(notReadNotices("Graph1", page)).toEqual(["Graph1: layers 1 and 4 could not be read from the file and are not drawn."]);
+  });
+
+  it("takes a layer of text labels only out of the page and names it", () => {
+    const label = { book: "Colors", x: "A", y: "B", recorded: "", reason: "only_text_labels" };
+    const text = layer(7, "", { curve_sheet_omitted: [label, label] });
+    expect(notReadNotices("ColorPage1", [layer(1, "B"), text])).toEqual(["ColorPage1: layer 7 holds only text labels, which this app does not draw."]);
+    const page = [layer(1, "B"), text, layer(8, "", { curve_sheet_omitted: [label, { ...label, reason: "x_not_a_column" }] }), layer(9, "", { ...text, layer: 9, drawn_shapes: [{}] as never })];
+    const all = page.map((figure, i) => ({ id: `${i}`, stem: "P", siblingIds: ["d"], figure: { ...figure, name: "G" } }) as unknown as OriginFigureEntry);
+    // NEG: a layer with another curve left out keeps its cell, and one with a drawn object keeps that
+    expect(figureLayerFamily(all[0], all).map((e) => e.figure.layer)).toEqual([1, 8, 9]);
+    expect(figureLayerFamily(all[1], all)).toEqual([all[1]]); // opened by its own row, it says why
   });
 
   it("names a layer whose color map was not read", () => {

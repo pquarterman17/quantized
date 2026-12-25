@@ -139,7 +139,7 @@ export const isMapLayer = (fig: OriginFigure): boolean => !!(fig.map || fig.tern
 /** What an empty cell says: the layer's own left-out lines (a pie layer: why it is not drawn), else the general note. */
 function leftOutNote(fig: OriginFigure): string {
   if (isMapLayer(fig)) return `Layer ${fig.layer ?? 1} is a color map, which a page of plot panels cannot draw. To see it, open its own row under this graph in the Library.`;
-  const lines = omittedCurveLines(fig);
+  const lines = [...new Set(omittedCurveLines(fig))];
   return lines.length ? `Left out of this page: ${lines.join("; ")}` : NO_RESOLVED_CURVES_REASON;
 }
 

@@ -3,6 +3,7 @@
 //
 // LAZY: only the lazy Origin apply imports this.
 
+import { isTextOnly } from "./originFigures";
 import type { OriginFigure } from "./types";
 
 type Layer = Pick<OriginFigure, "layer" | "layers_joined" | "curves">;
@@ -29,12 +30,15 @@ export function tooManyAxesNotice(page: string, figs: Layer[]): string | null {
   return `${page || "This page"}: ${and(each)} ${figs.length > 1 || (figs[0].layers_joined?.length ?? 0) > 1 ? "are" : "is"} not drawn. The frame has more Y axes than this view can show. ▣ on the Library row shows Origin's saved picture.`;
 }
 
-/** What the importer could not read of the page's layers `figs`: whole layers (F-1669), and the color map of a layer whose curves are drawn. */
-export function notReadNotices(page: string, figs: Pick<OriginFigure, "layer" | "layers_not_read" | "map_plot_not_decoded">[]): string[] {
+/** What the importer could not read of the page's layers `figs`: whole layers (F-1669), the color map of a layer whose curves are drawn,
+ *  and layers that are only text labels (F-1675). */
+export function notReadNotices(page: string, figs: OriginFigure[]): string[] {
   const at = page || "This page";
   const gone = [...new Set(figs.flatMap((f) => f.layers_not_read ?? []))].sort((a, b) => a - b);
   const maps = figs.filter((f) => f.map_plot_not_decoded).map((f) => f.layer ?? 1);
+  const text = figs.filter(isTextOnly).map((f) => f.layer ?? 1);
   return [
+    ...(text.length ? [`${at}: ${layerName({ layers_joined: text })} ${text.length > 1 ? "hold" : "holds"} only text labels, which this app does not draw.`] : []),
     ...(gone.length ? [`${at}: ${layerName({ layers_joined: gone })} could not be read from the file and ${gone.length > 1 ? "are" : "is"} not drawn.`] : []),
     ...(maps.length ? [`${at}: the color map${maps.length > 1 ? "s" : ""} of ${layerName({ layers_joined: maps })} could not be read from the file and ${maps.length > 1 ? "are" : "is"} not drawn.`] : []),
   ];

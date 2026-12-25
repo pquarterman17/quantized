@@ -22,7 +22,8 @@ export function runOriginFigureApplyTitled(...a: Args): void {
   const family = figureLayerFamily(entry, before.originFigures);
   const lost = get() === before ? null : pageLabelNotice(family, get().composition);
   if (lost) toast(lost, "info");
-  for (const msg of notReadNotices(entry.figure.name, family.map((m) => m.figure))) toast(msg, "info");
+  const page = before.originFigures.filter((e) => e.stem === entry.stem && e.figure.name === entry.figure.name && e.siblingIds[0] === entry.siblingIds[0]);
+  for (const msg of notReadNotices(entry.figure.name, page.map((m) => m.figure))) toast(msg, "info");
   // One layer of a page of several, drawn on its own, is not the page: its export fills the figure as the screen does (F-1650).
   // Only the styles THIS apply wrote: a page that lands elsewhere (a heat map's own window) leaves the plot that is here alone.
   const drew = get().seriesStyles !== before.seriesStyles && !get().composition;
