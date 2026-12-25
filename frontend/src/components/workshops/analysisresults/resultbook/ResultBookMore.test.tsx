@@ -90,7 +90,7 @@ describe("result book for statistical tests", () => {
     fireEvent.click(within(panel).getByRole("button", { name: "Copy table: Group means" }));
     await waitFor(() => expect(within(panel).getByRole("button", { name: "Copy table: Group means" })).toBeEnabled());
     expect(copyInline).toHaveBeenCalledWith(result.id, 1, result.tables);
-    const send = within(panel).getByRole("button", { name: "Send to report: Group means" });
+    const send = within(panel).getByRole("button", { name: "Add to report: Group means" });
     fireEvent.click(send);
     await waitFor(() => expect(send).toBeEnabled());
     expect(reportInline).toHaveBeenCalledWith(result.id, 1);
@@ -129,7 +129,7 @@ describe("result book for statistical tests", () => {
     expect(within(panel).queryByLabelText("Analysis input")).toBeNull();
     expect(within(panel).getByText(/^Input: Raw trace/)).toBeInTheDocument();
     expect(within(panel).getByRole("note")).toHaveTextContent(/source changed since this result was saved/);
-    const send = within(panel).getByRole("button", { name: "Send to report: Comparisons" });
+    const send = within(panel).getByRole("button", { name: "Add to report: Comparisons" });
     expect(send).toBeDisabled();
     expect(send).toHaveAttribute("title", expect.stringMatching(/Run the analysis again/));
     expect(within(panel).getByRole("button", { name: "Review and rerun" })).toBeEnabled();
@@ -170,7 +170,7 @@ describe("result book for Williamson–Hall", () => {
   it("sends a table to the report, creates the figure and reopens the reduction", async () => {
     const result = williamsonHall();
     const panel = openBook(result, [xrd]);
-    const send = within(panel).getByRole("button", { name: "Send to report: Peak inputs" });
+    const send = within(panel).getByRole("button", { name: "Add to report: Peak inputs" });
     fireEvent.click(send);
     await waitFor(() => expect(send).toBeEnabled());
     expect(reportInline).toHaveBeenCalledWith(result.id, 1);
@@ -187,7 +187,7 @@ describe("result book for Williamson–Hall", () => {
   it("shows a stale result as stale with report, figure and reopen blocked", () => {
     const panel = openBook(williamsonHall(), [{ ...xrd, data: { ...xrd.data, values: [[11], [100], [20]] } }]);
     status(panel, "Out of date");
-    expect(within(panel).getByRole("button", { name: "Send to report: Summary" })).toBeDisabled();
+    expect(within(panel).getByRole("button", { name: "Add to report: Summary" })).toBeDisabled();
     expect(within(panel).getByRole("button", { name: "Review and rerun" })).toBeEnabled();
     expect(within(panel).getByRole("button", { name: /Create editable figure:/ })).toBeDisabled();
   });
@@ -214,7 +214,7 @@ describe("result book for a Williamson–Hall comparison", () => {
     expect(figures).toHaveLength(3);
     expect(titles(panel)).toEqual(["Crystallite comparison", ...figures]);
     expect(within(panel).queryByRole("button", { name: "Reopen in tool" })).toBeNull();
-    expect(within(panel).getByRole("button", { name: "Send to report: Crystallite comparison" })).toBeEnabled();
+    expect(within(panel).getByRole("button", { name: "Add to report: Crystallite comparison" })).toBeEnabled();
   });
 
   it("is stale when a fitted peak table changed", () => {
@@ -223,7 +223,7 @@ describe("result book for a Williamson–Hall comparison", () => {
       index ? peak : { ...peak, fwhm: 0.25 }) } };
     const panel = openBook(williamsonHallBatch(sheets), [changed, b]);
     status(panel, "Out of date");
-    expect(within(panel).getByRole("button", { name: "Send to report: Crystallite comparison" })).toBeDisabled();
+    expect(within(panel).getByRole("button", { name: "Add to report: Crystallite comparison" })).toBeDisabled();
     fireEvent.click(within(panel).getByRole("button", { name: "Expand all" }));
     for (const create of within(panel).getAllByRole("button", { name: /Create editable figure:/ })) expect(create).toBeDisabled();
   });
@@ -258,7 +258,7 @@ describe("result book for an analysis batch", () => {
     expect(titles(panel)).toEqual(["Batch status"]);
     expect(within(panel).getByRole("list", { name: "Warnings" })).toHaveTextContent("b: no data");
     expect(within(panel).queryByRole("button", { name: "Reopen in tool" })).toBeNull();
-    const send = within(panel).getByRole("button", { name: "Send to report: Batch status" });
+    const send = within(panel).getByRole("button", { name: "Add to report: Batch status" });
     fireEvent.click(send);
     await waitFor(() => expect(send).toBeEnabled());
     expect(reportInline).toHaveBeenCalledWith(result.id, 0);
@@ -267,7 +267,7 @@ describe("result book for an analysis batch", () => {
   it("shows a stale batch as stale with report blocked", () => {
     const panel = openBook(analysisBatch(sheets), [{ ...sheets[0], data: { ...sheets[0].data, values: [[9], [2], [4]] } }, sheets[1]]);
     status(panel, "Out of date");
-    expect(within(panel).getByRole("button", { name: "Send to report: Batch status" })).toBeDisabled();
+    expect(within(panel).getByRole("button", { name: "Add to report: Batch status" })).toBeDisabled();
     expect(within(panel).getByRole("button", { name: "Copy table: Batch status" })).toBeEnabled();
   });
 

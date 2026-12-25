@@ -203,7 +203,7 @@ describe("PeaksPanel — a published model-fit table", () => {
     expect(screen.queryByText(/Peak analyzer model fit/)).not.toBeInTheDocument();
   });
 
-  it("→ Report sends each peak's errors (null = none reported) and the fit's objective", async () => {
+  it("Add to report sends each peak's errors (null = none reported) and the fit's objective", async () => {
     vi.mocked(reportEmit).mockResolvedValue({ report: { title: "t", sections: [] } } as never);
     const res = modelFitResponse({ metrics: { objective: "chi2", chi2: 9.5, reduced_chi2: 1.1 } });
     const table = peakTableFromModelFit(res, DS, {
@@ -228,7 +228,7 @@ describe("PeaksPanel — a published model-fit table", () => {
     expect(result).toMatchObject({ objective: "chi2", ssr: 0.012, chi2: 9.5, R2: 0.998 });
   });
 
-  it("→ Report reads the durable table even while the panel's copy is stale after a removal, and marks exclusions", async () => {
+  it("Add to report reads the durable table even while the panel's copy is stale after a removal, and marks exclusions", async () => {
     vi.mocked(reportEmit).mockResolvedValue({ report: { title: "t", sections: [] } } as never);
     const table = peakTableFromModelFit(modelFitResponse(), DS, {
       xKey: null, recipe: null, baseline: "none", bgAtCenter: [0.5, 0.5], fingerprint: peakDataFingerprint(DS),
@@ -250,7 +250,7 @@ describe("PeaksPanel — a published model-fit table", () => {
     expect(result.objective).toBe("ssr");
   });
 
-  it("→ Report of a legacy table sends the fit result unchanged — no error fields, no objective", async () => {
+  it("Add to report of a legacy table sends the fit result unchanged — no error fields, no objective", async () => {
     vi.mocked(reportEmit).mockResolvedValue({ report: { title: "t", sections: [] } } as never);
     const legacy = peakTableFromFit(
       { peaks: [{ center: 2, fwhm: 0.8, height: 5, bg: 0.5, eta: null, area: 4, status: "fitted", model: "Gaussian" }],
@@ -270,7 +270,7 @@ describe("PeaksPanel — a published model-fit table", () => {
     });
   });
 
-  it("→ Report names the fitted axes' units so the table's columns can say them", async () => {
+  it("Add to report names the fitted axes' units so the table's columns can say them", async () => {
     vi.mocked(reportEmit).mockResolvedValue({ report: { title: "t", sections: [] } } as never);
     const xrd: Dataset = { ...DS, data: { ...DS.data, metadata: { x_column_name: "2-Theta", x_column_unit: "deg" } } };
     const table = peakTableFromModelFit(modelFitResponse(), xrd, {

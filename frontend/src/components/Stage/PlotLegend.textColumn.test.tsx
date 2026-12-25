@@ -16,10 +16,10 @@ beforeEach(() => {
   });
 });
 
-describe("a Text column the plot used", () => {
+describe("a Text column the graph used", () => {
   it("the status line says the curve is no longer drawn, and the legend row says it is text", () => {
     setColumnsType("w", [0], "text", opts);
-    expect(useApp.getState().status).toMatch(/"A" is text and no longer drawn in the plot/);
+    expect(useApp.getState().status).toMatch(/"A" is text and no longer drawn in the graph/);
     const { container } = render(<PlotLegend series={[{ label: "A", unit: "" }, { label: "B", unit: "" }]} plotted={[0, 1]} hidden={[false, false]} />);
     const rows = [...container.querySelectorAll(".qzk-legend .it")].map((r) => r.textContent);
     expect(rows[0]).toContain("A (text, not plotted)");
@@ -28,7 +28,7 @@ describe("a Text column the plot used", () => {
 
   it("Text and numbers keeps the curve and says its text cells are left out", () => {
     setColumnsType("w", [0], "mixed", opts);
-    expect(useApp.getState().status).toMatch(/the text cells of "A" are left out of the plot/);
+    expect(useApp.getState().status).toMatch(/the text cells of "A" are left out of the graph/);
     const { container } = render(<PlotLegend series={[{ label: "A", unit: "" }]} plotted={[0]} hidden={[false]} />);
     expect(container.querySelector(".qzk-legend")?.textContent).not.toContain("not plotted");
   });

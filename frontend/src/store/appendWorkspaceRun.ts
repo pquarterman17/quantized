@@ -23,7 +23,7 @@ type SliceGet = () => AppState;
 
 /** `n` is `ws.datasets.length`, already checked non-zero by the caller. */
 export function appendWorkspaceRun(set: SliceSet, get: SliceGet, ws: LoadedWorkspace, n: number): boolean {
-  get().recordHistory("append workspace");
+  get().recordHistory("append project");
   const currentWorkbookIds = new Set(get().workbooks.map((w) => w.id));
   const { datasets: mergedDatasets, renamed, workbooks, analysisResults, droppedSheetRefs, ternaryFigures, namedRanges, droppedNamedRanges, renamedNamedRanges } = mergeWorkspace(
     get().datasets,

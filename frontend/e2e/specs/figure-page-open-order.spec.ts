@@ -18,19 +18,19 @@ const slotNames = (page: Page) => page.evaluate(() => {
   return s.pageSession?.slots.map((x) => x.source?.name ?? null) ?? [];
 });
 
-test("the plot in front is (a); two clicks in one task fill two slots in click order", async ({ page }) => {
+test("the graph in front is (a); two clicks in one task fill two slots in click order", async ({ page }) => {
   await gotoApp(page);
   await dropFileOnto(page, page.locator(".qzk-library"), fixturePath("dense-scatter.csv"));
   await waitForDatasetCount(page, 1);
   await runPaletteCommand(page, "New Graph Window");
   await runPaletteCommand(page, "New Graph Window");
-  await runPaletteCommand(page, "Multi-panel export");
-  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel export/) });
+  await runPaletteCommand(page, "Multi-panel figure");
+  const win = page.locator(".qzk-win").filter({ has: page.getByText(/^Multi-panel figure/) });
   await expect(win).toBeVisible();
   const sources = win.locator('[title="Drag onto a slot, or click to assign"]');
   await expect(sources.first()).toBeVisible();
   const open = await slotNames(page);
-  expect(open[0], "the plot in front fills panel (a) at once").not.toBeNull();
+  expect(open[0], "the graph in front fills panel (a) at once").not.toBeNull();
   expect(open[1]).toBeNull();
 
   // a source tile reads "<glyph> name"; a panel records the name

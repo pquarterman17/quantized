@@ -78,7 +78,7 @@ export default function WorksheetFilterBar({ ds, filter, shownCount, droppedBySa
           setJoin={setJoin}
           actions={[
             { label: "Add (view only)", title: "Add the condition: the grid hides the other rows, plots and fits are not changed.", run: (e) => { filter.add(e, join, "view"); close(); } },
-            { label: "Add and use in plots and fits", title: "Add the condition to the filter that plots, fits and statistics follow.", run: (e) => { filter.add(e, join, "saved"); close(); } },
+            { label: "Add and use in plots and fits", title: "Add the condition to the filter that graphs, fits and statistics follow.", run: (e) => { filter.add(e, join, "saved"); close(); } },
           ]}
           onCancel={close}
         />
@@ -99,7 +99,7 @@ export default function WorksheetFilterBar({ ds, filter, shownCount, droppedBySa
       )}
       {total > 0 && (
         <Button type="button" title="Delete every condition of the filter." onClick={filter.clear}>
-          Clear
+          Clear filter
         </Button>
       )}
       {canExtract && (

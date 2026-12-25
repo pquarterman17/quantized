@@ -59,7 +59,7 @@ export default function NoteDialog({ id, conv, onClose }: { id: string; conv?: N
                 onChange={(e) => set("pin", e.target.value as "data" | "page")}
               />
             </div>
-            {!conv && <div className="qzk-helptext">Open the note from the plot (double-click it) to change what it is pinned to.</div>}
+            {!conv && <div className="qzk-helptext">Open the note from the graph (double-click it) to change what it is pinned to.</div>}
           </div>
         )}
       </div>

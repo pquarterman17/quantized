@@ -86,9 +86,9 @@ export default function PrefsNumbersPane() {
         Preview: {fmtDisp(-12345.678)} · {fmtDisp(0.00012345)} · {fmtInt(1234567)} · {fmtWhen(new Date(2026, 10, 25, 14, 5, 9))}
       </div>
       <div className="qzk-pref-note">
-        Significant figures and Notation apply to Inspector and readout values, and to worksheet cells and plot axis
+        Significant figures and Notation apply to Format panel and readout values, and to worksheet cells and plot axis
         ticks (Scientific only) when enabled here. Decimal separator and grouping change what is shown on screen
-        (worksheet cells, axis ticks, Inspector readouts, counts) and never what is saved, copied or exported. Units
+        (worksheet cells, axis ticks, Format panel readouts, counts) and never what is saved, copied or exported. Units
         keep their scientific casing (kOe, Å⁻¹, µ_B/f.u.).
       </div>
     </>

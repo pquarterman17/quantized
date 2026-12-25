@@ -101,8 +101,8 @@ export default function AnalysisInputReview({ toolId, singleY = false, allowFact
   const xName = firstItem ? colName(firstItem.xKey) ?? String(target?.data.metadata.x_column_name ?? "X / time") : null;
   const chosenLine = yName ? `Analysing ${yName} against ${xName} (change below).` : "Choose the columns to analyse below.";
   const targetLine = [
-    offPlot ? `${offPlot.name} is not on the focused plot.`
-      : selection.source === "tool-default" ? `Follows the focused plot${target ? ` (${target.name})` : ""}.` : null,
+    offPlot ? `${offPlot.name} is not on the focused graph.`
+      : selection.source === "tool-default" ? `Follows the focused graph${target ? ` (${target.name})` : ""}.` : null,
     selection.items.length > 1 && !supportsBatch ? "Only the first worksheet is analysed by this tool."
       : selection.source !== "tool-default" ? chosenLine : null,
   ].filter(Boolean).join(" ");

@@ -1,4 +1,4 @@
-// Curve measurements over a chosen range (range-peaks, owner decisions 2026-11-29), through the window.
+// Crossings and rise time over a chosen range (range-peaks, owner decisions 2026-11-29), through the window.
 // The x / y a measurement sends is compared with the subset worked out from the data;
 // tests/fixtures/wire/range_peaks.json holds numpy's level crossing on exactly that subset (the excluded
 // row sits inside the crossing's segment, so the whole data's crossing differs), and
@@ -50,7 +50,7 @@ async function shown() {
   fireEvent.change(screen.getByLabelText("Y level"), { target: { value: String(fixture.level) } });
 }
 
-describe("Curve measurements over a chosen range", () => {
+describe("Crossings and rise time over a chosen range", () => {
   it("starts on the whole worksheet minus its excluded row, and says so", async () => {
     await shown();
     await measure();

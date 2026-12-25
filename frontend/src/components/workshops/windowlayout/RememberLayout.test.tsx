@@ -136,6 +136,8 @@ describe("Window ▸ Reset layout", () => {
     render(<><LayoutHost /><Workshop /></>);
     await mounted("peaks");
     const said = screen.getByTestId("wl-live").textContent; // the tool's own opening, before the reset
+    const homed = vi.fn();
+    useApp.setState({ resetToolWindowPositions: homed }); // the old "Reset window positions", now part of this row
     act(() => void cmd("layout-reset")!.run());
     await expect.poll(() => useConfirm.getState().title).toBe(RESET_LAYOUT_TITLE);
     await act(async () => {
@@ -150,6 +152,7 @@ describe("Window ▸ Reset layout", () => {
     expect(L().edges).toEqual({ left: 0, right: 0, bottom: 0 });
     expect(L().centre).toBe("row");
     expect(s().status).toBe(RESET_LAYOUT_DONE);
+    await expect.poll(() => homed.mock.calls.length).toBe(1);
     // Said once, by the status line (UX pass 5 m5): the layout's own region stays silent.
     expect(screen.getByTestId("wl-live").textContent).toBe(said);
     await expect.poll(() => JSON.parse(localStorage.getItem(WINDOW_LAYOUT_TEMPLATE_KEY) ?? "null")?.wide?.kinds?.style?.slot).toBe("right");

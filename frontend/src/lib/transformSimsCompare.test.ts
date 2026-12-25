@@ -104,10 +104,10 @@ describe("runTransform(simscompare)", () => {
     expect(store().datasets.map((d) => d.id)).toEqual(["a", "b", "c"]);
   });
 
-  it("refuses a recorded profile that is no longer in the workspace, by name", async () => {
+  it("refuses a recorded profile that is no longer in the project, by name", async () => {
     await expect(
       runTransform(store, { ...PARAMS, with: [{ id: "gone", name: "old.csv" }] }, "a"),
-    ).rejects.toThrow('the recorded input "old.csv" is not in this workspace');
+    ).rejects.toThrow('the recorded input "old.csv" is not in this project');
   });
 
   it("the comparison, its blanks and its step survive a .dwk round trip", async () => {
@@ -121,7 +121,7 @@ describe("runTransform(simscompare)", () => {
 });
 
 describe("staggerComparison", () => {
-  it("offsets trace c by c·k decades on a log axis, as one undo entry; a no-op off the plot", async () => {
+  it("offsets trace c by c·k decades on a log axis, as one undo entry; a no-op off the graph", async () => {
     const out = await runTransform(store, PARAMS, "a");
     const h = store().history.length;
     const m = store().macroSteps.length;

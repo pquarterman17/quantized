@@ -1,4 +1,4 @@
-// Help > Sample gallery: a few ready-made graphs, each with its worksheet,
+// Help > Sample data: a few ready-made graphs, each with its worksheet,
 // opened with one click through store/learningSamples.ts (the app's own
 // actions, one undo step). Data is generated, nothing is downloaded.
 
@@ -21,7 +21,7 @@ export default function SampleGallery({ onClose }: { onClose: () => void }) {
     else setError(r.reason);
   };
   return (
-    <LearningModal title="Sample gallery" onClose={onClose} wide>
+    <LearningModal title="Sample data" onClose={onClose} wide>
       <p className="qzk-helptext">Each sample opens as a new worksheet with its graph. Edit and export them like your own data; Edit ▸ Undo removes the sample.</p>
       <ul aria-label="Samples" style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 8 }}>
         {SAMPLES.map((s) => (

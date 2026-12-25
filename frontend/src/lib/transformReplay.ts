@@ -109,7 +109,7 @@ export async function replayTransform(
     const r = resolveRecorded(params, map, target);
     if (params.inputIsTarget === false && !s().datasets.some((d) => d.id === r.primaryId)) {
       const name = String((params.input as { name?: unknown } | undefined)?.name ?? r.primaryId);
-      throw new Error(`the recorded input "${name}" is not in this workspace`);
+      throw new Error(`the recorded input "${name}" is not in this project`);
     }
     const picked = (r.params.fitRange ?? (r.params.recipe as { fitRange?: unknown } | undefined)?.fitRange) as { rowIds?: unknown } | undefined;
     const recordedOn = (params.input as { id?: unknown } | undefined)?.id;

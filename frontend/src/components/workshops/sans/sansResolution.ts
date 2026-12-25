@@ -29,7 +29,7 @@ export type Smear = "pinhole" | "slit" | "none";
 /** The result-conditions chip for how a fit or plot was smeared (null: smearing does not apply to it). */
 export function smearChip(how: Smear | null | undefined): { label: string; title: string } | null {
   if (how === "pinhole") return { label: "Smeared: dQ", title: "The model is averaged over the Gaussian resolution of each point." };
-  if (how === "slit") return { label: "Smeared: dQl", title: "The model, or the plot, is the slit-smeared curve, not a desmeared one." };
+  if (how === "slit") return { label: "Smeared: dQl", title: "The model, or the graph, is the slit-smeared curve, not a desmeared one." };
   if (how === "none") return { label: "Not smeared", title: "No resolution column was picked." };
   return null;
 }

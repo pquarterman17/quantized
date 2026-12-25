@@ -255,7 +255,7 @@ export function preflightRecipe(
   }
   for (const { step, ref, isInput } of externalRefs(recipe.steps)) {
     if (!workspaceIds.has(ref.id)) {
-      push("missing-reference", `“${step.label}” needs “${ref.name}”, which is not in this workspace`, true);
+      push("missing-reference", `“${step.label}” needs “${ref.name}”, which is not in this project`, true);
     } else if (isInput) {
       push("recorded-input", `“${step.label}” runs on the recorded dataset “${ref.name}”, not on this one`, false);
     }

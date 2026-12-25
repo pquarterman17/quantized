@@ -125,7 +125,7 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
   const apply = (next: number[], dropped: number[]) => {
     // Keep at least one *plotted* (non-x) channel — the x channel is filtered out.
     if (next.filter((x) => x !== xKey).length === 0) {
-      useApp.getState().setStatus("This is the plot's only curve; add another before removing it");
+      useApp.getState().setStatus("This is the graph's only curve; add another before removing it");
       return;
     }
     // Collapse back to the "auto" sentinel (null) only when the manual pick
@@ -181,7 +181,7 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
           value={xKey == null ? "" : String(xKey)}
           onChange={(e) => pickX(e.target.value)}
           aria-label="X axis channel"
-          title="Channel to use as the plot's x-axis (default = the dataset's x column)"
+          title="Channel to use as the graph's x-axis (default = the dataset's x column)"
           options={[
             { value: "", label: `${xDefaultLabel} (default)` },
             ...labels.map((lab, i) => ({ value: String(i), label: units[i] ? `${lab} (${units[i]})` : lab })),
@@ -231,7 +231,7 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
             aria-label={`${lab} column role`}
             value={role ?? ""}
             onChange={(e) => changeRole(i, e.target.value === "" ? null : (e.target.value as ChannelRole))}
-            title="Column role — Data: plotted · Label: kept in the worksheet but off the plot · Ignore: also dropped from statistics"
+            title="Column role — Data: plotted · Label: kept in the worksheet but off the graph · Ignore: also dropped from statistics"
             options={[
               { value: "", label: "Data" },
               { value: "label", label: "Label" },
@@ -246,7 +246,7 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
             disabled={!visible}
             value={String(axisOf(i))}
             onChange={(e) => moveAxis(i, Number(e.target.value))}
-            title={"The Y axis this series is drawn on: Y1 left, Y2 right, Y3 and up further right, each pushed out one slot (Plot ▸ Y Axis Settings… sets each one's range, scale, title and color)"}
+            title={"The Y axis this series is drawn on: Y1 left, Y2 right, Y3 and up further right, each pushed out one slot (Plot ▸ Axes ▸ Extra Y axes… sets each one's range, scale, title and color)"}
             options={axisChoices.map((n) => ({ value: String(n), label: n - 3 === yAxes.length ? `+Y${n}` : `Y${n}` }))}
           />
         );
@@ -265,7 +265,7 @@ function ChannelsCardBody({ active }: { active: Dataset | null }) {
                 className="qz-check"
                 style={{ flex: 1, minWidth: 0, opacity: isData ? 1 : 0.6 }}
                 draggable
-                title={`${lab}${units[i] ? ` (${units[i]})` : ""} — drag onto the plot's X / Y / Y2 axis band to re-plot it there`}
+                title={`${lab}${units[i] ? ` (${units[i]})` : ""} — drag onto the graph's X / Y / Y2 axis band to re-plot it there`}
                 onDragStart={(e) => {
                   e.dataTransfer.setData(CHANNEL_DND, encodeChannelDrag({ datasetId: active.id, channel: i }));
                   e.dataTransfer.effectAllowed = "copy";

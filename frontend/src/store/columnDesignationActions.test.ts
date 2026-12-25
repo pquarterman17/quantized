@@ -75,7 +75,7 @@ describe("applyDesignation", () => {
 });
 
 describe("setColumnDesignation", () => {
-  it("is one undoable step that also updates the live plot", () => {
+  it("is one undoable step that also updates the live graph", () => {
     setColumnDesignation("d1", 3, "label");
     let s = useApp.getState();
     expect(s.datasets[0].columnDesignations).toEqual({ 3: "label" });
@@ -105,7 +105,7 @@ describe("an unpaired Set As error column: worksheet, plot and export agree", ()
   // The worksheet badge says yErr and the plot hides it as an error column;
   // the export carries the Set As map, which the writers keep as an
   // (unbound) error column (io/_column_roles.channel_designations).
-  it("stays a Y-error designation, hidden from the plot, sent to the writers", () => {
+  it("stays a Y-error designation, hidden from the graph, sent to the writers", () => {
     let d = ds();
     const out = applyDesignation(d, 0, "Y-error");
     expect(out.paired).toBe(false);

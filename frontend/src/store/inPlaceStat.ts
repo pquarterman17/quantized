@@ -47,7 +47,7 @@ function editTick(t: Extract<DrawnText, { kind: "tick" }>, summary: TickSource |
   const key = slots[t.index]?.key;
   const code = key !== undefined && /^-?\d+$/.test(key) ? Number(key) : null; // a single factor's slot key is its level code
   if (!summary || summary.groupCol == null || code === null) {
-    toast("Only the levels of one text column are renamed on the plot. Use the Level order panel for this axis.", "info");
+    toast("Only the levels of one text column are renamed on the graph. Use the Level order panel for this axis.", "info");
     return;
   }
   const { datasetId, groupCol } = summary;

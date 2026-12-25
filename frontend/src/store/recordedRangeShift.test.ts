@@ -86,7 +86,7 @@ describe("a saved fit follows rows deleted or inserted above it (U3)", () => {
 });
 
 describe("a saved result's recorded rows follow the sheet (U4)", () => {
-  it("Baseline and Curve measurements: the window and the picks move up by the deleted rows above", () => {
+  it("Baseline and Crossings and rise time: the window and the picks move up by the deleted rows above", () => {
     useApp.getState().deleteRows("d", [0, 1, 2, 3, 4]);
     expect(fitRangeOf("baseline-subtract")).toEqual({ rows: [5, 34] });
     expect(fitRangeOf("curve-measure")).toEqual({ rows: [5, 34], rowIds: [7, 15, 25] });

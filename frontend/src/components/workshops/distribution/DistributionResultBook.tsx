@@ -45,7 +45,7 @@ export default function DistributionResultBook({ d }: { d: DistributionState }) 
       <Button size="sm" disabled={!d.canSaveResult} onClick={() => d.saveResult()}>Save result</Button>
       <Button size="sm" disabled={d.reportBusy || !hasResults} title={hasResults ? undefined : "Wait for the analysis to finish."}
         onClick={() => void d.toReport()}>
-        {d.reportBusy ? "Reporting…" : "→ Report"}
+        {d.reportBusy ? "Adding…" : "Add to report"}
       </Button>
       <OpenSavedResultButton book={book} />
     </>}

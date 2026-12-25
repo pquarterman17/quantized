@@ -49,7 +49,7 @@ describe("PlotToolbar — button labels off (default)", () => {
     expect(container.querySelector<HTMLElement>(".qzk-tool-btn")?.getAttribute("style")).toBeNull();
     expect(screen.getByRole("button", { name: "Zoom" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Data cursor" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Smart auto-scale" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Smart autoscale" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Draw Arrow" }).textContent).toBe("");
   });
 });
@@ -66,12 +66,12 @@ describe("PlotToolbar — button labels on", () => {
     expect(zoom.textContent).toBe("Zoom");
     expect(zoom.querySelector(".qzk-tool-label")).toHaveAttribute("aria-hidden", "true");
     expect(screen.getByRole("button", { name: "Data cursor" })).toHaveAttribute("data-label", "Cursor");
-    expect(screen.getByRole("button", { name: "Smart auto-scale" })).toHaveAttribute("data-label", "Auto-scale");
+    expect(screen.getByRole("button", { name: "Smart autoscale" })).toHaveAttribute("data-label", "Smart");
     expect(screen.getByRole("button", { name: "Draw Arrow" })).toHaveAttribute("data-label", "Draw");
     // the ▾ chooser and ⋯ stay icon-only
     expect(screen.getByRole("button", { name: "Choose drawing tool" })).not.toHaveAttribute("data-label");
     expect(screen.getAllByRole("button", { name: /^Zoom/ })).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Smart auto-scale" }).textContent).toBe("Auto-scale");
+    expect(screen.getByRole("button", { name: "Smart autoscale" }).textContent).toBe("Smart");
   });
 
   it("every visible label is contained in its button's accessible name", async () => {
@@ -130,11 +130,12 @@ describe("PlotToolbar — overflow with labels", () => {
     // icon-only: groups are 40 wide each, so all six fit
     expect(screen.getByRole("group", { name: "Export" })).toBeInTheDocument();
     act(() => toolbarPrefsSlot.save({ showGroupLabels: true, showButtonLabels: true }));
-    await waitFor(() => expect(screen.queryByRole("group", { name: "Export" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("group", { name: "View" })).toBeNull());
     expect(screen.getByRole("group", { name: "Navigate" })).toBeInTheDocument();
     // a collapsed group's buttons are still reachable from the overflow menu
-    act(() => screen.getByRole("button", { name: "Toolbar Options" }).click());
-    expect(within(screen.getByRole("menu")).getByText(/Save PNG/)).toBeInTheDocument();
+    act(() => screen.getByRole("button", { name: "Toolbar options" }).click());
+    expect(within(screen.getByRole("menu")).getByText("Statistics view")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Export" })).toBeInTheDocument();
   });
 });
 

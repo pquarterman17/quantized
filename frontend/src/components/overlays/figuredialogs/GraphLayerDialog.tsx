@@ -28,7 +28,7 @@ export default function GraphLayerDialog({ id, draft: fresh, onClose }: { id: st
   const activeId = useApp((s) => s.activeId);
   const [draft, setDraft] = useState<LayerDraft | null>(() => (layer ? draftOf(layer) : null));
   const problemsId = useId();
-  if (!layer || !draft) return <p>This layer is no longer on the plot.</p>;
+  if (!layer || !draft) return <p>This layer is no longer on the graph.</p>;
   const set = (patch: Partial<LayerDraft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
   const errors = draftErrors(draft, layer.kind);
   const apply = () => {

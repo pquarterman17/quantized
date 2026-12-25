@@ -7,7 +7,7 @@ import { closePanelOverlay } from "../../store/panelLayout";
 import { toggleInspector } from "../../store/inspectorToggle";
 import { useApp } from "../../store/useApp";
 
-const NAME = { left: "Library", right: "Inspector" } as const;
+const NAME = { left: "Library", right: "Format panel" } as const;
 
 /** `inStrip`: the button heads a strip (else it sits in a panel header). */
 export function PanelPinButton({ panel, inStrip = false }: { panel: "left" | "right"; inStrip?: boolean }) {

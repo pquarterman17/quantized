@@ -30,7 +30,7 @@ export function FontSelect({ name, value, onChange, disabled, title }: { name: s
     };
   }, []);
   const options = fontOptions(fonts, value || undefined).filter((o) => o.value === "" || TITLE_FAMILY.test(o.value));
-  options[0] = { value: "", label: "(as the plot)" };
+  options[0] = { value: "", label: "(as the graph)" };
   const note = fontNote(fonts, value || undefined);
   return (
     <>

@@ -43,7 +43,7 @@ describe("an out-of-range Y key", () => {
     expect(effectiveChannels(DATA, [key, 0], null)).toEqual([0]);
   });
 
-  it.each([[-1], [0.5]])("does not crash the workspace plot on setYKeys([%s])", async (key) => {
+  it.each([[-1], [0.5]])("does not crash the project plot on setYKeys([%s])", async (key) => {
     useApp.setState({ datasets: [{ id: "a", name: "a.csv", data: DATA }], activeId: "a", xKey: null } as never);
     useApp.getState().setYKeys([key]);
     const { container } = render(<PlotStage />);
@@ -51,7 +51,7 @@ describe("an out-of-range Y key", () => {
     expect(container.firstChild).not.toBeNull();
   });
 
-  it("does not crash the workspace plot (setYKeys([1]) on a one-channel dataset)", async () => {
+  it("does not crash the project plot (setYKeys([1]) on a one-channel dataset)", async () => {
     useApp.setState({ datasets: [{ id: "a", name: "a.csv", data: DATA }], activeId: "a", xKey: null } as never);
     useApp.getState().setYKeys([1]);
     expect(useApp.getState().yKeys).toEqual([1]);

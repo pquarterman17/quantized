@@ -73,7 +73,7 @@ export function openWorkspaceCommand(
   // failed: …" exactly like a parse failure.
   dispatch: (ws: LoadedWorkspace, native?: ProjectIdentity) => void | Promise<void>,
 ): () => void {
-  const label = verb === "open" ? "Opening workspace…" : "Appending workspace…";
+  const label = verb === "open" ? "Opening project…" : "Appending project…";
   const viaPicker = () =>
     openFilePicker((files) => {
       if (files[0]) openWorkspaceFile(s, verb, dispatch, files[0]);
@@ -112,7 +112,7 @@ export function openWorkspaceFile(
   dispatch: (ws: LoadedWorkspace, native?: ProjectIdentity) => void | Promise<void>,
   file: File,
 ): void {
-  const label = verb === "open" ? "Opening workspace…" : "Appending workspace…";
+  const label = verb === "open" ? "Opening project…" : "Appending project…";
   const viewport = currentViewport();
   const op = beginOp(label); // busy from the pick; openWorkspaceRun takes it over (Cancel) or endOp below
   void import("./openWorkspaceRun")

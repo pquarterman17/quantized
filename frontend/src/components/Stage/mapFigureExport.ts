@@ -319,7 +319,7 @@ export async function runMapExport({ canvas, payload, loading, view, stem, setSt
       type: "select",
       default: "pdf",
       options: ["pdf", "svg", "png", SCREEN_PNG],
-      optionLabels: { pdf: "pdf", svg: "svg", png: "png", [SCREEN_PNG]: "PNG of the screen" },
+      optionLabels: { pdf: "PDF", svg: "SVG", png: "PNG", [SCREEN_PNG]: "PNG of the screen" },
       hint: "PDF, SVG and PNG are the same figure, in the chosen style. \"PNG of the screen\" saves the canvas as it looks now, at its screen size",
     },
     {

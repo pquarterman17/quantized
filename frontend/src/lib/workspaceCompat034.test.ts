@@ -54,7 +54,7 @@ function missing(want: unknown, got: unknown, path = "$"): string[] {
   );
 }
 
-describe("a workspace written by v0.34.0", () => {
+describe("a project written by v0.34.0", () => {
   const text = JSON.stringify(dwk034);
 
   it("is the v4 format, no migration warnings", () => {
