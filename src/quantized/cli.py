@@ -215,7 +215,11 @@ def _serve(argv: list[str]) -> None:
 
     # The launch URL carries the token once; the index trades it for the
     # HttpOnly cookie and redirects it out of the address bar.
-    url = launch_url(f"http://{args.host}:{port}", token, calc_path)
+    path = calc_path
+    if not explicit_port and port != 8000:
+        # Browser storage is per port: the page says why it starts empty.
+        path += ("&" if path else "/?") + "port_busy=8000"
+    url = launch_url(f"http://{args.host}:{port}", token, path)
     if not _WEB_DIR.is_dir():
         print(
             f"[qz] UI not built ({_WEB_DIR} missing). "

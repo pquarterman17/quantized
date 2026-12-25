@@ -4,6 +4,16 @@
 // bundle has no room). If it never loads the server hears nothing and keeps
 // running for the long grace, which loses nothing.
 
+import { toast } from "../store/toasts";
+
+/** `qz` found its default port taken and opened this page on another one
+ *  (cli.py). Browser storage is per port, so say where the autosave went. */
+export function busyPortHint(search: string): string | null {
+  const port = new URLSearchParams(search).get("port_busy");
+  if (!port || !/^\d{1,5}$/.test(port)) return null;
+  return `Port ${port} was busy (often an earlier qz still running), so autosave and recent files start empty here. Nothing is lost: stop the other qz and relaunch.`;
+}
+
 /** Per-tab: the id of the page last loaded here (a reload, or a discarded tab
  *  opened again, names it so the server stops waiting for it). */
 export const PAGE_KEY = "qz.presence.page";
@@ -38,6 +48,8 @@ export function tie(ws: WebSocket, wake: () => void): void {
   }
   if (installed) return;
   installed = true;
+  const hint = busyPortHint(location.search);
+  if (hint) toast(hint, "info", { ttlMs: 60_000 });
   // A close, a reload and a navigation ask `beforeunload` first. A browser
   // DISCARDING the tab does not, yet runs `pagehide` as for a close (Chromium),
   // so only an unload that was asked about is a goodbye.

@@ -4,7 +4,7 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { connectLifecycle, useConnection } from "./lifecycle";
-import { PAGE_KEY } from "./tabs";
+import { busyPortHint, PAGE_KEY } from "./tabs";
 
 class FakeSocket {
   static made: FakeSocket[] = [];
@@ -158,5 +158,27 @@ describe("the presence chunk", () => {
     await vi.dynamicImportSettled();
     expect(asked).toBe(true);
     vi.doUnmock("./tabs");
+  });
+});
+
+describe("a launch that found its port busy", () => {
+  it("says why autosave starts empty, and nothing otherwise", () => {
+    expect(busyPortHint("?port_busy=8000")).toContain("Port 8000 was busy");
+    expect(busyPortHint("?view=calc")).toBeNull();
+    expect(busyPortHint("?port_busy=<b>")).toBeNull();
+  });
+
+  it("shows it once, when the page first connects", async () => {
+    vi.resetModules();
+    vi.useRealTimers();
+    history.replaceState(null, "", "/?port_busy=8000");
+    const { tie } = await import("./tabs");
+    const { useToasts } = await import("../store/toasts");
+    const ws = new FakeSocket("ws://x/api/ws");
+    ws.readyState = ws.OPEN;
+    tie(ws as unknown as WebSocket, () => {});
+    tie(ws as unknown as WebSocket, () => {}); // a reconnect
+    expect(useToasts.getState().toasts.filter((t) => t.msg.includes("was busy"))).toHaveLength(1);
+    history.replaceState(null, "", "/");
   });
 });
