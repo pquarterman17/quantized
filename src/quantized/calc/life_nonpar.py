@@ -63,7 +63,8 @@ def kaplan_meier_censored(data: LifeData, alpha: float = 0.05) -> dict[str, Any]
     at_risk = [int(x) for x in at_risk_arr]
     deaths = [int(x) for x in deaths_arr]
     sv = np.asarray(surv)
-    below = np.nonzero(sv <= 0.5)[0]
+    # cumprod leaves an exact 1/2 (5 of 10 failed) as 0.5000000000000001
+    below = np.nonzero(sv <= 0.5 + 1e-10)[0]
     return {
         "times": [float(x) for x in times],
         "survival": surv,

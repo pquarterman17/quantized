@@ -26,6 +26,8 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- ARIMA with d of 1 or 2 on a trending series could converge to a wrong fit (for example an innovation variance of 30 instead of 1.3) with only a "failed to converge" note. Refit any differenced model of a series with a strong trend.
+- Kaplan-Meier median life was one failure time too late for many complete or evenly split samples (survival exactly one half, for example 12 of 24 failed). Recheck reported median lives.
 - Stationarity (KPSS): the verdict at alpha = 0.01 no longer says "not rejected" for a statistic beyond the 1% critical value, and an alpha above 0.10 no longer rejects every series. Where the published table cannot decide (alpha below 0.01 or above 0.10) the verdict now says so.
 - DOE effects (Pareto / half-normal): an incomplete two-level design whose factor columns are still balanced but no longer orthogonal is refused. Its "effects" were differences of means that mixed several factors.
 - Life distributions (right-censored, interval-censored and Fit Life by X): standard errors and Wald intervals were wrong when the fitted sigma is small against the location: a steep Weibull (shape above about 10), a tight lognormal or loglogistic, or a smallest-extreme-value fit far from zero. Interval-censored fits were the worst (0.2% at Weibull shape 10, more than double at shape 100); right-censored and by-X fits were affected below a sigma of about 0.015 (up to 33%). Estimates and log-likelihoods did not change.
@@ -114,6 +116,9 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Fixed
 
+- Interval-censored life fits whose data cannot determine the spread (for example every unit inspected once, at the same time) are refused with that reason; they failed with "float division by zero", or (smallest extreme value) returned parameters with enormous errors.
+- ACF/PACF and ARIMA refuse a constant series such as 0.1 repeated, which was analysed as rounding noise.
+- Interval-censored lognormal life fits work with times below 1e-12.
 - Smallest-extreme-value life fits no longer refuse data because of its unit of time (microseconds, or 1e9 cycles); a smallest-extreme-value fit whose scale is too small against its location for reliable standard errors is refused with that reason.
 - Blocking a large fractional factorial (for example 2^(9-4) or 2^(11-4) in 16 blocks) no longer hangs.
 - **Origin `.opju` import: curves on a second Y axis read right (#2048).** When one Origin layer held two Y scales, every curve was drawn on the first one, so the values of the attached curves read wrong. Each curve now has its own scale and axis title, on screen and in exports. Where the second scale cannot be read, or the layer cannot be shown with two scales (for example bars over text categories, or stacks on both sides), those curves stay on the first scale and the import note says so. The legend lists the curves of the right-hand axis last. Older `.opj` files are not covered.

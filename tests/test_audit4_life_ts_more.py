@@ -1,0 +1,166 @@
+"""Second round of the life-data / time-series numerical audit.
+
+References are hand-written likelihoods maximised with scipy, exact fractions,
+and the unit invariance of a likelihood; the data are deterministic.
+"""
+
+from __future__ import annotations
+
+from fractions import Fraction
+
+import numpy as np
+import pytest
+from scipy import optimize, stats
+
+from quantized.calc.stats_life import fit_life
+from quantized.calc.stats_life_interval import fit_life_interval
+from quantized.calc.ts_acf import correlogram
+from quantized.calc.ts_arima import fit_arima
+
+# ---------------------------------------------------------------- life data
+
+
+@pytest.mark.parametrize("n", [10, 24, 28, 30, 200])
+def test_km_median_when_survival_is_exactly_one_half(n: int) -> None:
+    """S(n/2) of a complete sample is exactly 1/2, so the median is n/2. The
+    floating-point product sits a rounding error above 0.5 for many n."""
+    exact = Fraction(1)
+    for i in range(n // 2):
+        exact *= Fraction(n - i - 1, n - i)
+    assert exact == Fraction(1, 2)
+    res = fit_life(np.arange(1.0, n + 1), np.zeros(n))
+    assert res["kaplan_meier"]["median"] == n / 2
+
+
+@pytest.mark.parametrize("dist", ["weibull", "lognormal", "loglogistic", "sev"])
+@pytest.mark.parametrize(
+    ("lower", "upper"),
+    [
+        ([0, 0, 0, 10, 10, 10], [10, 10, 10, None, None, None]),
+        ([5, 5, 5, 10, 10], [10, 10, 10, None, None]),
+        ([0, 0, 10, 0, 20, 20], [10, 10, None, 20, None, None]),
+    ],
+    ids=["one inspection", "one interval", "inverted current status"],
+)
+def test_interval_data_that_do_not_determine_the_spread_are_refused(
+    dist: str, lower: list[float], upper: list[float | None]
+) -> None:
+    """These used to divide by zero, or (smallest extreme value) return a fit
+    with sigma = 0.34 +- 544."""
+    if dist == "sev" and lower[-1] == 20:
+        # on t itself [0, 10] is the literal interval, so F(0) pins the spread down
+        assert fit_life_interval(lower, upper, distribution=dist)["parameters"]
+        return
+    with pytest.raises(ValueError, match="spread|singular"):
+        fit_life_interval(lower, upper, distribution=dist)
+
+
+def test_two_inspection_times_still_fit_at_the_maximum() -> None:
+    lower = [0.0, 0.0, 10.0, 10.0, 20.0, 20.0]
+    upper = [10.0, 10.0, 20.0, 20.0, None, None]
+
+    def nll(th: np.ndarray) -> float:
+        cdf = stats.weibull_min(np.exp(-th[1]), scale=np.exp(th[0])).cdf
+        f10, f20 = cdf(10.0), cdf(20.0)
+        return -2.0 * float(np.log(f10) + np.log(f20 - f10) + np.log1p(-f20))
+
+    want = optimize.minimize(
+        nll, [3.0, 0.0], method="Nelder-Mead", options={"xatol": 1e-10, "fatol": 1e-12}
+    )
+    res = fit_life_interval(lower, upper, distribution="weibull")
+    rows = {r["name"].split(" ")[0]: r for r in res["parameters"]}
+    assert rows["mu"]["estimate"] == pytest.approx(want.x[0], abs=1e-6)
+    assert rows["sigma"]["estimate"] == pytest.approx(np.exp(want.x[1]), rel=1e-6)
+
+
+@pytest.mark.parametrize("dist", ["weibull", "lognormal", "loglogistic"])
+def test_interval_fit_in_very_small_time_units(dist: str) -> None:
+    lo = np.array([0.0, 20.0, 40.0, 40.0, 60.0, 80.0, 100.0, 140.0])
+    up = np.array([20.0, 40.0, 60.0, 60.0, 80.0, 100.0, 140.0, 200.0])
+    base = fit_life_interval(lo, up, distribution=dist)
+    got = fit_life_interval(lo * 1e-15, up * 1e-15, distribution=dist)
+    assert got["loglik"] == pytest.approx(base["loglik"], abs=1e-6)
+    for g, b in zip(got["quantiles"], base["quantiles"], strict=True):
+        assert g["time"] == pytest.approx(b["time"] * 1e-15, rel=1e-5)
+
+
+# --------------------------------------------------------------- time series
+
+
+@pytest.mark.parametrize(("value", "n"), [(0.1, 20), (1.0 / 3.0, 50), (0.7, 100)])
+def test_a_constant_series_with_an_inexact_mean_is_refused(value: float, n: int) -> None:
+    """mean([0.1] * 20) != 0.1, so the old zero-variance test passed rounding
+    noise on as an autocorrelation of 0.95 (and as an ARIMA fit)."""
+    y = np.full(n, value)
+    with pytest.raises(ValueError, match="constant"):
+        correlogram(y, 4)
+    with pytest.raises(ValueError, match="constant"):
+        fit_arima(y, (1, 0, 0))
+
+
+@pytest.mark.parametrize("d", [1, 2])
+def test_arima_refuses_a_series_that_is_constant_after_differencing(d: int) -> None:
+    with pytest.raises(ValueError, match="constant"):
+        fit_arima(0.1 * np.arange(60.0) ** (d - 1) + 5.0, (1, d, 0))
+
+
+def _noise(n: int) -> np.ndarray:
+    u = np.modf(np.abs(np.sin(np.arange(1, 2 * n + 1) * 12.9898)) * 43758.5453)[0]
+    return np.asarray(np.sqrt(-2.0 * np.log(u[:n])) * np.cos(2.0 * np.pi * u[n:]))
+
+
+def _ar1_exact(w: np.ndarray) -> tuple[float, float]:
+    """(phi, sigma2) maximising the exact zero-mean Gaussian AR(1) likelihood."""
+
+    def nll(phi: float) -> float:
+        ss = (1.0 - phi**2) * w[0] ** 2 + np.sum((w[1:] - phi * w[:-1]) ** 2)
+        return float(0.5 * w.size * np.log(ss / w.size) - 0.5 * np.log1p(-(phi**2)))
+
+    phi = float(
+        optimize.minimize_scalar(
+            nll, bounds=(-0.999999999, 0.999999999), method="bounded", options={"xatol": 1e-12}
+        ).x
+    )
+    ss = (1.0 - phi**2) * w[0] ** 2 + np.sum((w[1:] - phi * w[:-1]) ** 2)
+    return phi, float(ss / w.size)
+
+
+@pytest.mark.parametrize(("d", "offset"), [(1, 0.0), (1, 1e7), (2, 0.0), (2, 1e7)])
+def test_arima_on_a_trending_series_matches_the_likelihood_of_its_differences(
+    d: int, offset: float
+) -> None:
+    """ARIMA(1, d, 0) is AR(1) on the d-th differences. The series used to be
+    scaled by the spread of its levels (the trend), which left an innovation
+    variance near 1e-6 and a fit that did not converge to the maximum."""
+    n = 200
+    t = np.arange(n, dtype=float)
+    w = _noise(n)
+    for i in range(1, n):
+        w[i] += 0.6 * w[i - 1]
+    y = np.cumsum(w)
+    y = offset + (1e3 * t + y if d == 1 else 5.0 * t**2 + np.cumsum(y))
+    dy = np.diff(y, d)
+    phi, sigma2 = _ar1_exact(dy)
+    res = fit_arima(y, (1, d, 0), steps=1)
+    est = {p["name"]: p["estimate"] for p in res["params"]}
+    assert est["ar.L1"] == pytest.approx(phi, abs=1e-3)
+    assert est["sigma2"] == pytest.approx(sigma2, rel=0.05)
+    step = phi * dy[-1] + (y[-1] if d == 1 else 2.0 * y[-1] - y[-2])
+    assert res["forecast"]["mean"][0] == pytest.approx(step, abs=0.05)
+
+
+def test_arima_constant_and_forecast_shift_with_a_large_offset() -> None:
+    w = _noise(200)
+    for i in range(1, 200):
+        w[i] += 0.6 * w[i - 1]
+    base = fit_arima(w, (1, 0, 0), steps=3)
+    got = fit_arima(w + 1e12, (1, 0, 0), steps=3)
+    assert got["notes"] == []
+    assert got["params"][0]["estimate"] - 1e12 == pytest.approx(
+        base["params"][0]["estimate"], abs=1e-2
+    )
+    assert got["params"][1]["estimate"] == pytest.approx(base["params"][1]["estimate"], abs=1e-3)
+    for key in ("mean", "lower", "upper"):
+        np.testing.assert_allclose(
+            np.array(got["forecast"][key]) - 1e12, base["forecast"][key], atol=1e-2
+        )

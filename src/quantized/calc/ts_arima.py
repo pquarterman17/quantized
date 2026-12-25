@@ -18,6 +18,7 @@ from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
+from scipy import stats
 
 from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
@@ -61,18 +62,31 @@ def fit_arima(
         raise RuntimeError(
             f"ARIMA needs statsmodels, which is missing. {install_hint('stats')}"
         ) from exc
-    # The optimiser is only well conditioned for a series of order-one size
-    # (sigma2 ~ 1e-10 for a pressure log in torr fails to converge), so fit
-    # y / scale and map every result back: parameters and forecasts by the
-    # change of variables, the log-likelihood by -n_eff ln(scale) (the Jacobian,
-    # tested in tests/test_calc_timeseries.py as scale invariance of AIC).
-    scale = float(np.std(y))
-    if not scale > 0.0:
-        raise ValueError("the series is constant: there is nothing to fit")
+    # The optimiser is only well conditioned when the INNOVATIONS are of order
+    # one (sigma2 ~ 1e-10 for a pressure log in torr fails to converge), so fit
+    # (y - base) / scale and map every result back: parameters and forecasts by
+    # the change of variables, the log-likelihood by -n_eff ln(scale) (the
+    # Jacobian, tested in tests/test_calc_timeseries.py as scale invariance of AIC).
+    #
+    # scale is the spread of the d-th differences, not of the levels: on a
+    # trending series the levels' spread is the trend, which left sigma2 ~ 1e-9
+    # and the fit at a wrong answer. base is what the model cannot see (a level
+    # for d >= 1, also a straight line for d = 2, the mean when a constant is
+    # fitted), removed so a large offset does not swamp the start-up.
+    diffs = np.diff(y, d)
+    # differences that vary only by the rounding of the levels are constant
+    noise = 2.0 ** (d + 1) * np.finfo(float).eps * float(np.max(np.abs(y)))
+    if not float(np.ptp(diffs)) > noise:
+        what = "the series" if d == 0 else f"the series differenced {d} time(s)"
+        raise ValueError(f"{what} is constant: there is nothing to fit")
+    scale = float(np.std(diffs))
+    level = float(np.mean(y)) if use_trend == "c" else float(y[0]) if d else 0.0
+    slope = float(y[1] - y[0]) if d == 2 else 0.0
+    base = level + slope * np.arange(n + steps, dtype=float)
     notes: list[str] = []
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        res = ARIMA(y / scale, order=(p, d, q), trend=use_trend).fit()
+        res = ARIMA((y - base[:n]) / scale, order=(p, d, q), trend=use_trend).fit()
     for w in caught:
         text = str(w.message).splitlines()[0]
         if text not in notes:
@@ -83,12 +97,16 @@ def fit_arima(
     mult = scale**power
     se = np.asarray(res.bse, dtype=float) * mult
     params = np.asarray(res.params, dtype=float) * mult
-    pvals = np.asarray(res.pvalues, dtype=float)
+    pvals = np.array(res.pvalues, dtype=float)
+    if use_trend == "c":  # the constant is the process mean: put the level back
+        i_const = names.index("const")
+        params[i_const] += level
+        pvals[i_const] = 2.0 * stats.norm.sf(abs(params[i_const] / se[i_const]))
     table = [
         {"name": nm, "estimate": float(v), "se": float(s), "p": float(pv)}
         for nm, v, s, pv in zip(names, params, se, pvals, strict=True)
     ]
-    fitted = np.asarray(res.fittedvalues, dtype=float) * scale
+    fitted = np.asarray(res.fittedvalues, dtype=float) * scale + base[:n]
     resid = np.asarray(res.resid, dtype=float) * scale
     # The first d one-step predictions come from the diffuse start (statsmodels
     # reports 0 or an arbitrary level there): not predictions, so not shown.
@@ -113,8 +131,8 @@ def fit_arima(
         fc = res.get_forecast(steps)
         ci = np.asarray(fc.conf_int(alpha=alpha), dtype=float)
         out["forecast"] = {
-            "mean": (np.asarray(fc.predicted_mean, dtype=float) * scale).tolist(),
-            "lower": (ci[:, 0] * scale).tolist(),
-            "upper": (ci[:, 1] * scale).tolist(),
+            "mean": (np.asarray(fc.predicted_mean, dtype=float) * scale + base[n:]).tolist(),
+            "lower": (ci[:, 0] * scale + base[n:]).tolist(),
+            "upper": (ci[:, 1] * scale + base[n:]).tolist(),
         }
     return out
