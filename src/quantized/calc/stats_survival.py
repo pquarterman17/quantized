@@ -14,6 +14,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from quantized.calc.life_nonpar import median_time
 from quantized.extras_hint import install_hint
 from quantized.heavy_import import heavy_imports
 
@@ -102,10 +103,10 @@ def kaplan_meier(
     at_risk = np.asarray(kmf.event_table["at_risk"].values, dtype=float)
     events = np.asarray(kmf.event_table["observed"].values, dtype=float)
 
-    # Median survival: 1st time where S(t) ≤ 0.5
-    median_time = float(kmf.median_survival_time_)
-    if np.isnan(median_time):
-        median_time = float("nan")
+    # Median survival: 1st time where S(t) <= 0.5; inf when never reached. Not
+    # lifelines' own median, which misses an S(t) of exactly 1/2 to rounding.
+    median = median_time(times, surv)
+    median_survival = float("inf") if median is None else median
 
     # Median CI: the times the pointwise CI band crosses 0.5 (lifelines'
     # median_survival_times on the CI frame); inf when the band never does.
@@ -122,7 +123,7 @@ def kaplan_meier(
         "ciHigh": ci_upper,
         "atRisk": at_risk,
         "events": events,
-        "medianSurvival": median_time,
+        "medianSurvival": median_survival,
         "N": n,
     }
 
