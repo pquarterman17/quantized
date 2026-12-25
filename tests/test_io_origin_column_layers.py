@@ -91,6 +91,31 @@ def test_a_layer_that_does_not_prove_is_left_as_it_was(curves: list[dict[str, An
     assert numeric_columns_xy(fig, [_book()]) is fig
 
 
+def test_a_stacked_layer_is_drawn_stacked_never_side_by_side() -> None:
+    """``Bariumoxid`` ModulationTCRGraph_TEMPL layer 1: one group of columns on a stacked layer."""
+    curves = [_col("C", "head"), _col("D", "member"), _col("E", "member")]
+    out = numeric_columns_xy(_fig(curves, layer_stacked=True, stack_percent=False), [_book()])
+    assert out[XY_COLUMNS] is True and _sides(out) == [False] * 3
+    assert [c["barStack"] for c in out["curves"]] == [True] * 3
+
+
+@pytest.mark.parametrize(
+    ("curves", "percent"),
+    [
+        ([_col("C", "head"), _col("D", "member")], True),  # a 100 % stack
+        ([_col("C", "head"), _col("D", "member")], None),  # the flag not read
+        ([_col("C", "standalone"), _col("D", "standalone")], False),  # no group
+        ([_col("C", "head"), _col("D", "member"), _col("E", "standalone")], False),
+        ([_col("C", "head"), _col("D", "member"), _line("F")], False),  # a line beside them
+    ],
+)
+def test_a_stacked_layer_that_does_not_prove_is_left_as_it_was(
+    curves: list[dict[str, Any]], percent: bool | None
+) -> None:
+    fig = _fig(curves, layer_stacked=True, stack_percent=percent)
+    assert numeric_columns_xy(fig, [_book()]) is fig
+
+
 def test_another_stage_a_turned_layer_and_a_text_x_are_not_taken() -> None:
     curves = [_col("C", "head"), _col("D", "member")]
     for extra in ({"bar_layout": "grouped"}, {"xy_text_bars": True}, {"bar_categories": True}):
@@ -120,10 +145,13 @@ def test_realdata_a_page_of_columns_and_lines_draws_its_columns() -> None:
     from quantized.routes.parsers import _import_with_books
 
     payload, _ = _import_with_books(path)
-    (fig,) = [f for f in payload["figures"] if f.get("name") == "Graph51"]
-    columns = [c for c in fig["curves"] if c.get("plotType") == "column"]
-    lines = [c for c in fig["curves"] if c.get("style") == "line_symbol"]
+    # the page's second Y scale is a layer of its own after the second-axis split (F-1600)
+    first, second = [f for f in payload["figures"] if f.get("name") == "Graph51"]
+    curves = [*first["curves"], *second["curves"]]
+    columns = [c for c in curves if c.get("plotType") == "column"]
+    lines = [c for c in curves if c.get("style") == "line_symbol"]
     assert len(columns) == 4 and len(lines) == 3
-    assert [bool(c.get("barSide")) for c in columns] == [True, True, True, False]
-    assert len({(c["book"], c["x"]) for c in fig["curves"]}) == 1
-    assert "barSide" not in lines[0]
+    assert [bool(c.get("barSide")) for c in second["curves"]] == [True, True, True]
+    assert [c.get("plotType") for c in second["curves"]] == ["column"] * 3
+    assert len({(c["book"], c["x"]) for c in curves}) == 1
+    assert not any("barSide" in c for c in first["curves"])

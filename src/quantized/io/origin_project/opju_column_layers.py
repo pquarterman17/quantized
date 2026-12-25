@@ -21,6 +21,9 @@ Graph6 / 8 and of the pages named in ledger F-1803).
 * the column plots are at most ONE plot group (a head and the members that follow it, two or more
   plots) and any number of plots of their own: two groups have no place in one slot.
 
+A STACKED layer (``layer_stacked``, ``Stack/Offset`` 1) is drawn stacked (``barStack``) when the
+group is every plot of it and ``stack_percent`` is read and clear, else left as it was.
+
 The group's plots carry ``barSide`` and the figure ``xy_column_bars``. Origin's bar width is read
 where the record states it (``barCluster``, F-795); the figure says ``bar_marks_not_decoded`` for
 the rest, as every bar layer does.
@@ -79,6 +82,14 @@ def numeric_columns_xy(fig: dict[str, Any], books: Sequence[Any]) -> dict[str, A
     group = _one_group_at_most([curves[i].get("plotGroup") for i in at])
     if group is None:
         return fig
-    for k in group:
-        curves[at[k]]["barSide"] = True
+    if fig.get("layer_stacked"):
+        # a STACKED layer is never drawn side by side: proven only as one group of columns that is
+        # every plot of the layer, at its values (no 100 % flag); else left as it was
+        if fig.get("stack_percent") is not False or not len(group) == len(at) == len(curves):
+            return fig
+        for c in curves:
+            c["barStack"] = True
+    else:
+        for k in group:
+            curves[at[k]]["barSide"] = True
     return {**fig, "curves": curves, XY_COLUMNS: True, "bar_marks_not_decoded": True}
