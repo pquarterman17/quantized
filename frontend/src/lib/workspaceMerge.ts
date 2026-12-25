@@ -102,6 +102,7 @@ import type { NamedRange } from "./namedRanges";
 import { appendNamedRanges } from "./namedRangesAppend";
 import { remapRangeRefIds, remapSheetRefIds } from "./sheetRefsAppend";
 import type { AnalysisResult } from "./analysisResult";
+import { rewriteTransferredSignalRecipe } from "./workbookTransferSignal";
 import type { TernaryFiguresMap } from "./ternaryProject";
 import type { Dataset } from "./types";
 import type { LoadedWorkspace } from "./workspace";
@@ -244,7 +245,8 @@ export function mergeWorkspace(
   currentAnalysisResults: readonly AnalysisResult[] = [],
   currentNamedRanges: readonly NamedRange[] = [],
 ): WorkspaceMergeResult {
-  const usedIds = new Set(current.map((d) => d.id));
+  const currentIds = new Set(current.map((d) => d.id));
+  const usedIds = new Set(currentIds);
   const usedNames = new Set(current.map((d) => d.name));
 
   // Pass 1: a collision-free final id per incoming dataset, BY INDEX (not a
@@ -339,6 +341,14 @@ export function mergeWorkspace(
     if (d.linkedCurves) {
       next.linkedCurves = d.linkedCurves.map((c) => ({ ...c, datasetId: idMap.get(c.datasetId) ?? UNRESOLVED_SOURCE }));
     }
+    // The other dataset-to-dataset links follow the same map. A source that did
+    // not come along must never be re-bound to a worksheet already open here.
+    const link = (from: string): string => idMap.get(from) ?? (currentIds.has(from) ? UNRESOLVED_SOURCE : from);
+    if (d.derivedFrom) next.derivedFrom = { ...d.derivedFrom, datasetId: link(d.derivedFrom.datasetId) };
+    if (d.versionOf) next.versionOf = link(d.versionOf);
+    if (d.analysisRecipe) next.analysisRecipe = rewriteTransferredSignalRecipe(d.analysisRecipe, link);
+    const provenance = d.peakTable?.provenance;
+    if (d.peakTable && provenance) next.peakTable = { ...d.peakTable, provenance: { ...provenance, datasetId: link(provenance.datasetId) } };
     if (d.bgRef) {
       const target = idMap.get(d.bgRef.datasetId);
       if (target) {
