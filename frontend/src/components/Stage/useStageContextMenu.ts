@@ -18,20 +18,27 @@ import { useState } from "react";
 import { cancelActiveGesture } from "../../lib/gestureCancel";
 import type { PlotPayload } from "../../lib/plotdata";
 
+/** Where the menu opens; `k`: from Shift+F10 / the Menu key, which has no position of its own. */
+export interface MenuAt {
+  x: number;
+  y: number;
+  k?: boolean;
+}
+
 export interface StageContextMenuResult {
-  menu: { x: number; y: number } | null;
-  setMenu: (menu: { x: number; y: number } | null) => void;
+  menu: MenuAt | null;
+  setMenu: (menu: MenuAt | null) => void;
   onStageContextMenu: (e: React.MouseEvent) => void;
 }
 
 export function useStageContextMenu(displayPayload: PlotPayload | null): StageContextMenuResult {
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [menu, setMenu] = useState<MenuAt | null>(null);
 
   const onStageContextMenu = (e: React.MouseEvent): void => {
     if (!displayPayload) return;
     e.preventDefault();
     cancelActiveGesture();
-    setMenu({ x: e.clientX, y: e.clientY });
+    setMenu({ x: e.clientX, y: e.clientY, k: e.button < 0 });
   };
 
   return { menu, setMenu, onStageContextMenu };

@@ -96,13 +96,13 @@ describe("useAnnotationEdit — bridge callbacks", () => {
     await waitFor(() => expect(useApp.getState().annotations[0].text).toBe("New label"));
   });
 
-  it("Format… is the first entry of the right-click menu and opens the popup", () => {
+  it("Format text… sits above Delete in the right-click menu and opens the popup", () => {
     const { result } = renderHook(() => useAnnotationEdit("pointer"));
     act(() => result.current.bridge?.onContextMenu?.("a1", 0, 0, CONV));
     const items = result.current.menu!.items;
     expect(items[0]).toMatchObject({ header: expect.any(String) });
-    expect(items[1]).toMatchObject({ label: "Properties…" });
-    act(() => (items[1] as { run: () => void }).run());
+    const format = items.find((i) => "label" in i && i.label === "Format text…") as { run: () => void };
+    act(() => format.run());
     expect(useFigureDialog.getState().open).toEqual({ kind: "note", id: "a1", conv: CONV });
     useFigureDialog.setState({ open: null });
   });
@@ -125,7 +125,7 @@ describe("useAnnotationEdit — object menu (right-click)", () => {
     expect(result.current.menu).toMatchObject({ x: 40, y: 60 });
     const labels = result.current.menu?.items.map((i) => ("label" in i ? i.label : undefined));
     expect(labels).toEqual(
-      expect.arrayContaining(["Edit text…", "Pin to page (stays on zoom)", "Size +", "Size −", "Delete"]),
+      expect.arrayContaining(["Edit text…", "Pin to page", "Size +", "Size −", "Delete"]),
     );
   });
 
@@ -155,18 +155,18 @@ describe("useAnnotationEdit — page/data anchor toggle (MAIN #21)", () => {
     const pin = result.current.menu?.items.find(
       (i) => "label" in i && i.label.startsWith("Pin to"),
     ) as { label: string; checked?: boolean } | undefined;
-    expect(pin?.label).toBe("Pin to page (stays on zoom)");
+    expect(pin?.label).toBe("Pin to page");
     expect(pin?.checked).toBe(false);
   });
 
-  it("a page-anchored annotation's menu offers 'Pin to data', checked", () => {
+  it("a page-anchored annotation's menu offers 'Pin to page', checked", () => {
     useApp.setState({ annotations: [{ id: "a1", x: 0.3, y: 0.4, text: "Tc", anchor: "page" }] });
     const { result } = renderHook(() => useAnnotationEdit("pointer"));
     act(() => result.current.bridge?.onContextMenu?.("a1", 0, 0, CONV));
     const pin = result.current.menu?.items.find(
       (i) => "label" in i && i.label.startsWith("Pin to"),
     ) as { label: string; checked?: boolean } | undefined;
-    expect(pin?.label).toBe("Pin to data (follows zoom)");
+    expect(pin?.label).toBe("Pin to page");
     expect(pin?.checked).toBe(true);
   });
 

@@ -21,6 +21,7 @@ import { useApp } from "../../store/useApp";
 import type { ContextMenuItem, Swatch } from "../overlays/ContextMenu";
 import {
   annotationActions,
+  duplicateAnnotation,
   annotationDeleteAction,
   annotationEditActions,
   annotationSizeActions,
@@ -59,7 +60,6 @@ export function annotationMenuItems(id: string, conv: AnnotationConv): ContextMe
   const target = { id, conv };
   return [
     { header: a?.text || "Annotation" },
-    { label: "Properties…", run: () => openFigureDialog({ kind: "note", id, conv }) },
     ...buildMenuItems(annotationEditActions, target),
     // Frame: a parameterized picker (presets + an opacity submenu) — stays
     // hand-built, spliced between the registry blocks (the datasetRowMenu
@@ -84,6 +84,7 @@ export function annotationMenuItems(id: string, conv: AnnotationConv): ContextMe
         {
           label: "Opacity",
           disabled: !a?.frame,
+          title: a?.frame ? undefined : "Pick a frame first.",
           submenu: FRAME_OPACITY_STEPS.map((pct) => ({
             label: `${Math.round(pct * 100)}%`,
             checked: Math.abs(frameOpacity - pct) < 1e-6,
@@ -93,7 +94,9 @@ export function annotationMenuItems(id: string, conv: AnnotationConv): ContextMe
       ],
     },
     ...buildMenuItems(annotationSizeActions, target),
+    { label: "Duplicate", run: () => { if (a) useApp.getState().setSelectedAnnotationId(duplicateAnnotation(a)); } },
     { separator: true },
+    { label: "Format text…", run: () => openFigureDialog({ kind: "note", id, conv }) },
     ...buildMenuItems([annotationDeleteAction], target),
   ];
 }
@@ -151,28 +154,30 @@ export function shapeMenuItems(id: string, conv: ShapeConv): ContextMenuItem[] |
   ];
   return [
     { header: `${s.kind[0].toUpperCase()}${s.kind.slice(1)}` },
-    { label: "Format…", run: () => openFigureDialog({ kind: "shape", id, conv }) },
     { header: "Stroke" },
     { swatches: strokeSwatches },
     ...(canFill ? ([{ header: "Fill" }, { swatches: fillSwatches }] as ContextMenuItem[]) : []),
     {
-      label: "Opacity",
-      submenu: OPACITY_STEPS.map((pct) => ({
-        label: `${Math.round(pct * 100)}%`,
-        checked: Math.abs(opacity - pct) < 1e-6,
-        run: () => updateShape(id, { opacity: pct }),
-      })),
-    },
-    {
       label: "Width",
       submenu: WIDTH_STEPS.map((w) => ({
         label: `${w} pt`,
+        radio: true,
         checked: width === w,
         run: () => updateShape(id, { width: w }),
       })),
     },
+    {
+      label: "Opacity",
+      submenu: OPACITY_STEPS.map((pct) => ({
+        label: `${Math.round(pct * 100)}%`,
+        radio: true,
+        checked: Math.abs(opacity - pct) < 1e-6,
+        run: () => updateShape(id, { opacity: pct }),
+      })),
+    },
     ...buildMenuItems(shapeToggleActions, target),
     { separator: true },
+    { label: "Format shape…", run: () => openFigureDialog({ kind: "shape", id, conv }) },
     ...buildMenuItems([shapeDeleteAction], target),
   ];
 }
@@ -191,6 +196,7 @@ function Strip<T>({ kind, actions, target }: { kind: string; actions: ContextAct
             type="button"
             className={a.danger || a.destructive ? "danger" : undefined}
             disabled={a.enabled ? !a.enabled(target) : false}
+            aria-pressed={a.checked?.(target)}
             onClick={() => runContextAction(a, target)}
           >
             {resolveLabel(a, target)}

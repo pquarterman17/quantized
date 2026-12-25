@@ -143,8 +143,9 @@ test("Exchange X-Y axes: the screen and the exported SVG put the same title on t
   await dialog.getByRole("button", { name: "Cancel" }).click();
   // ...and right-clicking the BOTTOM gutter (Y now) offers Y axis entries, not X's.
   await page.mouse.click(over.x + over.width / 2, over.y + over.height + 25, { button: "right" });
-  await expect(page.getByText(/Autoscale Y/).first()).toBeVisible();
-  await expect(page.getByText(/Autoscale X/)).toHaveCount(0);
+  const axisMenu = page.locator(".qzk-ctx-root");
+  await expect(axisMenu.getByText("Y axis", { exact: true })).toBeVisible();
+  await expect(axisMenu.getByText("X axis", { exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
 
   // Toggling twice is the identity; the toggle is ONE undo step.

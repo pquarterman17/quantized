@@ -2,7 +2,8 @@
 // on the rectangle (Keep only, Extract to a new sheet, Use the box as a data filter),
 // through the real menu, store and the Data Filter / row-state paths.
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { allMenuLabels, clickMenuItem } from "../../test/contextMenuNav";
+import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
 
@@ -68,13 +69,13 @@ describe("data slicer entries", () => {
   it("offers nothing under another tool", () => {
     useApp.setState({ plotTool: "zoom" });
     open(BOX);
-    expect(screen.queryByText(/Keep only selected points/)).toBeNull();
-    expect(screen.queryByText(/as a data filter/)).toBeNull();
+    expect(allMenuLabels().filter((l) => /Keep only selected points/.test(l))).toEqual([]);
+    expect(allMenuLabels().filter((l) => /as a data filter/.test(l))).toEqual([]);
   });
 
   it("Keep only masks every row but the selected ones, one undo step", () => {
     open(BOX);
-    fireEvent.click(screen.getByText("Keep only selected points (2)"));
+    clickMenuItem("Keep only selected points (2)");
     expect(d0().excludedRows).toEqual([0, 2, 4]);
     expect(useApp.getState().history).toHaveLength(1);
     useApp.getState().undo();
@@ -83,7 +84,7 @@ describe("data slicer entries", () => {
 
   it("Create subset from region copies the selected rows beside the source, keeps the graph focused, and links the rows back", async () => {
     open(BOX);
-    fireEvent.click(screen.getByText("Create subset from region (2 points)"));
+    clickMenuItem("Create subset from region (2 points)");
     await confirmSubsetDialog();
     await waitFor(() => expect(useApp.getState().datasets).toHaveLength(2));
     const sub = useApp.getState().datasets.find((d) => d.id !== "d")!;
@@ -100,7 +101,7 @@ describe("data slicer entries", () => {
   it("Extract skips a selected row that is masked, as the worksheet's Extract does", async () => {
     useApp.setState({ datasets: [{ ...ds, excludedRows: [3] }] });
     open(BOX);
-    fireEvent.click(screen.getByText("Create subset from region (2 points)"));
+    clickMenuItem("Create subset from region (2 points)");
     await confirmSubsetDialog();
     await waitFor(() => expect(useApp.getState().datasets).toHaveLength(2));
     expect(useApp.getState().datasets.find((d) => d.id !== "d")!.data.time).toEqual([1]);
@@ -108,7 +109,7 @@ describe("data slicer entries", () => {
 
   it("Use the box as a data filter writes ordinary X and Y range predicates, which Undo removes", async () => {
     open(BOX);
-    fireEvent.click(screen.getByText("Use the box as a data filter (X and Y)"));
+    clickMenuItem("Use the box as a data filter (X and Y)");
     await waitFor(() => expect(d0().filter).toBeDefined());
     expect(d0().filter).toEqual([{ col: -1, kind: "range", min: 1, max: 3 }, { col: 0, kind: "range", min: 15, max: 115 }]);
     useApp.getState().undo();
@@ -117,7 +118,7 @@ describe("data slicer entries", () => {
 
   it("a box dragged the full height of the plot is an X band: only X is filtered", async () => {
     open({ left: 1, top: 0, width: 2, height: 300 });
-    fireEvent.click(screen.getByText("Use the band as a data filter (X)"));
+    clickMenuItem("Use the band as a data filter (X)");
     await waitFor(() => expect(d0().filter).toBeDefined());
     expect(d0().filter).toEqual([{ col: -1, kind: "range", min: 1, max: 3 }]);
   });
@@ -125,7 +126,7 @@ describe("data slicer entries", () => {
   it("with two curves the Y window is not used, and the status says so", async () => {
     useApp.setState({ yKeys: [0, 1] });
     open(BOX);
-    fireEvent.click(screen.getByText("Use the box as a data filter (X and Y)"));
+    clickMenuItem("Use the box as a data filter (X and Y)");
     await waitFor(() => expect(d0().filter).toBeDefined());
     expect(d0().filter).toEqual([{ col: -1, kind: "range", min: 1, max: 3 }]);
     expect(useApp.getState().status).toMatch(/X window only: the Y window needs exactly one visible curve/);
@@ -134,7 +135,7 @@ describe("data slicer entries", () => {
   it("keeps the sheet's other filters and replaces those on the same columns", async () => {
     useApp.setState({ datasets: [{ ...ds, filter: [{ col: 1, kind: "range", min: 0, max: 1000 }, { col: -1, kind: "range", min: 0, max: 4 }] }] });
     open(BOX);
-    fireEvent.click(screen.getByText("Use the box as a data filter (X and Y)"));
+    clickMenuItem("Use the box as a data filter (X and Y)");
     await waitFor(() => expect(d0().filter).toHaveLength(3));
     expect(d0().filter).toContainEqual({ col: 1, kind: "range", min: 0, max: 1000 });
     expect(d0().filter).toContainEqual({ col: -1, kind: "range", min: 1, max: 3 });

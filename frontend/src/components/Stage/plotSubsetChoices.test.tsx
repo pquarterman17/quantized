@@ -1,6 +1,7 @@
 // "Create subset from region" asks which plotted series go in and where the subset lands (ROW_RANGE_CONTRACT
 // section 4), driven through the real plot menu, the real dialog store and the real commit.
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { clickMenuItem } from "../../test/contextMenuNav";
+import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type uPlot from "uplot";
 
@@ -40,7 +41,7 @@ function setup(meta: Record<string, unknown> = {}) {
   });
   const payload = { data: plot.data, series: [{ label: "A", unit: "" }, { label: "B", unit: "" }] } as unknown as PlotPayload;
   render(<PlotContextMenu x={300} y={380} plotRef={{ current: plot }} payload={payload} plotted={[0, 1]} hidden={[false, false]} actions={actions} onClose={vi.fn()} />);
-  fireEvent.click(screen.getByText("Create subset from region (2 points)"));
+  clickMenuItem("Create subset from region (2 points)");
 }
 
 /** The dialog the menu opened, and a way to answer it as the user would (overrides over every field's default). */
