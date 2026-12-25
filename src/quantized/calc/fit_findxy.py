@@ -74,7 +74,10 @@ def find_x(
                 roots.append(float(xs[i]))
             continue
         if g0 * g1 < 0.0:
-            roots.append(brentq(g_at, float(xs[i]), float(xs[i + 1])))
+            # brentq's default xtol (2e-12) is absolute: it is the whole range of
+            # data whose x is in picoseconds or metres of a wavelength.
+            xtol = (x_max - x_min) * 1e-15
+            roots.append(brentq(g_at, float(xs[i]), float(xs[i + 1]), xtol=xtol))
     if np.isfinite(g[-1]) and g[-1] == 0.0 and (not roots or xs[-1] - roots[-1] > dx_tol):
         roots.append(float(xs[-1]))
     return roots

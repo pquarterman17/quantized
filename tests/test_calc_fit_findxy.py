@@ -113,3 +113,10 @@ def test_find_x_works_with_a_parsed_equation_callable() -> None:
     roots = find_x(fcn, [1.0, 1.0], 0.5, 0.0, 10.0)
     assert len(roots) == 1
     assert roots[0] == pytest.approx(math.log(2.0), abs=1e-6)
+
+
+@pytest.mark.parametrize("unit", [1e-12, 1e-9, 1.0])
+def test_find_x_precision_follows_the_range(unit: float) -> None:
+    """y = x / unit = 3.3 has the root 3.3 * unit whatever the unit of x."""
+    roots = find_x(lambda x, p: x / unit, [], 3.3, 0.0, 10.0 * unit)
+    assert roots == pytest.approx([3.3 * unit], rel=1e-9, abs=0.0)
