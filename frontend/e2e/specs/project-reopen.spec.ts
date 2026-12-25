@@ -70,7 +70,7 @@ test("a saved project reopens in a fresh browser as the same document", async ({
   const fresh = await (await browser.newContext()).newPage();
   await gotoApp(fresh);
   await fresh.locator(".qzk-menubar").getByText("File", { exact: true }).click();
-  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open project…", exact: true }).click(), first);
+  await chooseFiles(fresh, () => fresh.getByRole("menuitem", { name: "Open…", exact: true }).click(), first);
   await waitForDatasetCount(fresh, 1);
   const second = await save(fresh);
   expect(comparable(readFileSync(second, "utf8"))).toEqual(comparable(readFileSync(first, "utf8")));

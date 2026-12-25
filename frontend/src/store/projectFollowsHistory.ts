@@ -37,7 +37,7 @@ import { BROWSER_AUTOSAVE_LOCK_PATH } from "./projectLockPaths";
 import { toast } from "./toasts";
 import { useApp } from "./useApp";
 
-const SWAP_LABELS: ReadonlySet<string> = new Set(["remove all", "open project", "open project without layout"]);
+const SWAP_LABELS: ReadonlySet<string> = new Set(["remove all", "close project", "new project", "open project", "open project without layout"]);
 
 const OPEN_LABELS: ReadonlySet<string> = new Set(["open project", "open project without layout"]);
 
