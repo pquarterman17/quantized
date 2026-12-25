@@ -61,6 +61,11 @@ def is_refused_network_path(path: str) -> bool:
     BEFORE any filesystem call, because resolving it already contacts the named
     host or device.
 
+    For the data routes, which judge a path meant for READING. The desktop
+    bridge (``desktop_*.py``) does not call this on purpose: it must report an
+    offline share and use the save destinations, folders and declared project
+    sources the user picked, which this rule would refuse.
+
     Purely lexical on ``path``. Such a path passes only when the exact string
     was consented in a native dialog, or it lies under an allowed root that is
     itself such a path (a redirected home folder, a ``QZ_DATA_ROOTS`` share).

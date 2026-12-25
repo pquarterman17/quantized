@@ -248,7 +248,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 - Deeply nested request bodies and preference values are refused with a message instead of failing with a server error.
 - Cancelling a job that has not started yet now releases it at once.
 - Exporting or importing very long text cells and column headers is no longer slow.
-- On Windows, network (UNC) and device paths sent to the API are refused before the system resolves them, unless picked in a file dialog or inside an allowed network folder.
+- On Windows, network (UNC) and device paths sent to the data import, search and source-watch routes are refused before the system resolves them, unless picked in a file dialog or inside an allowed network folder. The desktop app's own file bridge still resolves the locations you pick, so it can report an offline share.
 - HDF5/NeXus and MATLAB v7.3 import refuses an external link without opening the file it points to.
 - Quick Convert asks for an output folder when an input is in a folder outside your data folders.
 - A working directory that is a drive or filesystem root no longer counts as a data folder.
