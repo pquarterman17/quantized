@@ -162,7 +162,7 @@ function BaselinePanelBody() {
       </div>
 
       {method === "modpoly" && (
-        <Checkbox checked={params.fitX === 1} onChange={(on) => setParams({ fitX: on ? 1 : 0 })}>
+        <Checkbox checked={params.fitX === 1} onChange={(on) => setParams({ fitX: on ? 1 : undefined })}>
           Fit against X (for unevenly spaced X)
         </Checkbox>
       )}

@@ -50,8 +50,9 @@ describe("modpoly Fit against X", () => {
     const adapter = createBaselineAdapter({} as never);
     const { fitX: _fitX, ...old } = DEFAULT_BASELINE_SETTINGS;
     expect(adapter.migrate?.[1]?.run?.({ ...old, method: "modpoly" })).toMatchObject({ fitX: 0 });
-    const seed = baselineSeed({ method: "modpoly", params: { order: 3 } }, { fitX: 0, order: 5, anchorMethod: "pchip" } as BaselineParams);
-    expect(seed?.params.fitX).toBe(0);
+    const defaults = { order: 5, anchorMethod: "pchip" } as BaselineParams;
+    expect(baselineSeed({ method: "modpoly", params: { order: 3 } }, defaults)?.params).not.toHaveProperty("fitX");
+    expect(baselineSeed({ method: "modpoly", params: { order: 3, fitX: 1 } }, defaults)?.params.fitX).toBe(1);
   });
 });
 

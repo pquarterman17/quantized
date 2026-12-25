@@ -131,10 +131,11 @@ export function createBaselineAdapter(panel: BaselinePanelHandle): PresetAdapter
     parse: (raw) => parseFields<BaselineSettings>(raw, specFor(methodOf(raw))),
     capture: () => storableSettings(settingsFrom(panel.getMethod(), panel.getParams())),
     apply(settings): ApplyOutcome {
-      const { method, regionXMin, regionXMax, regionYMin, regionYMax, ...rest } = settings;
+      const { method, regionXMin, regionXMax, regionYMin, regionYMax, fitX, ...rest } = settings;
       panel.setMethod(method);
       panel.setParams({
         ...rest,
+        fitX: fitX || undefined,
         regionXMin: nullToNan(regionXMin), regionXMax: nullToNan(regionXMax),
         regionYMin: nullToNan(regionYMin), regionYMax: nullToNan(regionYMax),
       });
