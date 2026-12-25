@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dataset } from "../../../lib/types";
 import { GUINIER_BATCH_HEADERS, sansBatchItem, type SansBatchSettings } from "./sansBatchItem";
 
-const { guinierMock } = vi.hoisted(() => ({ guinierMock: vi.fn() }));
-vi.mock("../../../lib/api/sans", () => ({ sansGuinier: guinierMock, sansPowerLaw: vi.fn() }));
+const { guinierMock, powerMock } = vi.hoisted(() => ({ guinierMock: vi.fn(), powerMock: vi.fn() }));
+vi.mock("../../../lib/api/sans", () => ({ sansGuinier: guinierMock, sansPowerLaw: powerMock }));
 
 const sheet = (units: string, extra: Record<string, unknown> = {}): Dataset => ({
   id: "a", name: "a",
@@ -37,5 +37,17 @@ describe("sansBatchItem", () => {
     ds.data.values.forEach((r) => { r[2] = 0.117; });
     await sansBatchItem(ds, { ...S, dqlName: "dQl" });
     expect(guinierMock).toHaveBeenCalledWith(expect.objectContaining({ slit_length: 0.117 }));
+  });
+  it("finds the worksheet's own dQl column when the panel's worksheet has none: Guinier is refused, the power law is smeared", async () => {
+    const ds = sheet("Å⁻¹");
+    ds.data.values.forEach((r) => { r[2] = 0.117; });
+    guinierMock.mockImplementation(async (b: { slit_length?: number }) => {
+      if (b.slit_length !== undefined) throw new Error("These data are slit smeared");
+      return { size: 30, size_err: 0.5, i0: 100, i0_err: 1, q_first: 0.01, q_last: 0.04, qsize_max: 0.9, n_points: 4, warnings: [], notes: [] };
+    });
+    await expect(sansBatchItem(ds, S)).rejects.toThrow(/slit smeared/);
+    powerMock.mockResolvedValue({ exponent: 3, exponent_err: 0.1, constant: 1, background: 0, q_first: 0.01, q_last: 0.04, n_points: 4, warnings: [] });
+    await sansBatchItem(ds, { ...S, mode: "power" });
+    expect(powerMock).toHaveBeenCalledWith(expect.objectContaining({ slit_length: 0.117 }));
   });
 });
