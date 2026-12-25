@@ -50,7 +50,9 @@ __all__ = ["import_bruker_force", "is_bruker_force"]
 
 MAX_BYTES = 64 * 1024 * 1024
 # Channels may name the same stored block, so the file size does not bound what
-# is decoded: the channel count and the samples over all channels are capped.
+# is decoded: the channel count is capped, and so are the samples over all
+# channels, at no less than the stored data blocks can hold (a file whose
+# channels each have their own data is never refused).
 MAX_CHANNELS = 256
 MAX_TOTAL_SAMPLES = 1 << 23
 _MAGIC = b"\\*Force file list"
@@ -135,9 +137,16 @@ def import_bruker_force(filepath: str | Path) -> DataStruct:
     if any(c["samples"] != [n_ext, n_ret] for c in channels):
         raise ValueError("the channels differ in the number of samples")
     if len(channels) > MAX_CHANNELS:
-        raise ValueError(f"more than {MAX_CHANNELS} force channels; not read")
-    if min(n_ext, n_ret) < 0 or len(channels) * (n_ext + n_ret) > MAX_TOTAL_SAMPLES:
-        raise ValueError(f"the sample counts pass the limit of {MAX_TOTAL_SAMPLES} in total")
+        raise ValueError(
+            f"more than {MAX_CHANNELS} force channels; not read. Export fewer channels."
+        )
+    stored = max(len(raw) - min(c["offset"] for c in channels), 0) // 2
+    limit = max(MAX_TOTAL_SAMPLES, stored)
+    if min(n_ext, n_ret) < 0 or len(channels) * (n_ext + n_ret) > limit:
+        raise ValueError(
+            f"the sample counts pass the limit of {limit} in total; export fewer "
+            "channels or split the file"
+        )
     columns: list[tuple[str, np.ndarray, str]] = []
     zcol: np.ndarray | None = None
     for ch in channels:

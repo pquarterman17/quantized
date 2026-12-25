@@ -94,7 +94,10 @@ def image_filter(
         if not np.isfinite(sigma) or sigma <= 0:
             raise ValueError("Gaussian sigma must be a positive number of pixels")
         if sigma > MAX_SIGMA_PX:
-            raise ValueError(f"Gaussian sigma must be at most {MAX_SIGMA_PX:g} pixels")
+            raise ValueError(
+                f"Gaussian sigma must be at most {MAX_SIGMA_PX:g} pixels; "
+                "use a smaller sigma or reduce the map first"
+            )
         out = ndimage.gaussian_filter(z, sigma, **kw)
         info["sigma_px"] = sigma
     elif kind in ("median", "uniform"):

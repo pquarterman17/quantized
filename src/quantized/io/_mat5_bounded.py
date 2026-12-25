@@ -181,7 +181,8 @@ class _Matrices:
 def _take_objects(budget: list[int], n: int) -> None:
     if n > budget[1]:
         raise ValueError(
-            f"cell and struct arrays declare more than {_MAX_OBJECT_ENTRIES:,} entries"
+            f"cell and struct arrays declare more than {_MAX_OBJECT_ENTRIES:,} entries; "
+            "save fewer of them or split the file"
         )
     budget[1] -= n
 

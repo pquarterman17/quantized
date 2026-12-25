@@ -116,7 +116,9 @@ def _budgeted_netcdf3(netcdf_file: Any, file_size: int) -> Any:
             name, _dims, shape, _attrs, _typecode, itemsize = out[:6]
             self.__dict__["_qz_count"] += 1
             if self._qz_count > MAX_DATASETS:
-                raise ValueError(f"more than {MAX_DATASETS} variables; not read")
+                raise ValueError(
+                    f"more than {MAX_DATASETS} variables; not read. Export fewer variables."
+                )
             if shape and shape[0] is None:  # a record variable
                 shape = (self._recs, *shape[1:])
             if any(n is None or n < 0 for n in shape):
@@ -171,7 +173,9 @@ def _read_netcdf4(path: Path) -> _NcData:
                 return
             datasets += 1
             if datasets > MAX_DATASETS:
-                raise ValueError(f"more than {MAX_DATASETS} datasets; not read")
+                raise ValueError(
+                    f"more than {MAX_DATASETS} datasets; not read. Export fewer variables."
+                )
             if obj.ndim <= 1:
                 if _as_str(obj.attrs.get("NAME", "")).startswith(_PURE_DIMENSION):
                     return  # a bare netCDF-4 dimension: HDF5 bookkeeping, not data

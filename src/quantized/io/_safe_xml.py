@@ -46,7 +46,10 @@ def parse_untrusted_xml(text: str, name: str, *, kind: str) -> ET.Element:
             "(instrument files never use DTDs; they enable XXE and entity-expansion attacks)"
         )
     if text.count("<") > MAX_MARKUP:
-        raise ValueError(f"{name}: {kind} has too many XML elements (limit {MAX_MARKUP} tags)")
+        raise ValueError(
+            f"{name}: {kind} has too many XML elements (limit {MAX_MARKUP} tags); "
+            "export fewer points or split the file"
+        )
     try:
         return ET.fromstring(text)  # noqa: S314 (DTD refused above)
     except ET.ParseError as exc:

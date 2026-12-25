@@ -108,6 +108,24 @@ def test_bruker_total_samples_are_capped(tmp_path: Path, monkeypatch: pytest.Mon
         bruker.import_bruker_force(_bruker(tmp_path, 4))
 
 
+def test_bruker_channels_with_their_own_data_are_not_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The sample limit never sits below what the stored data can hold."""
+    path = _bruker(tmp_path, 4)
+    path.write_bytes(path.read_bytes() + bytes(4 * 16 * 2))  # four channels' worth
+    monkeypatch.setattr(bruker, "MAX_TOTAL_SAMPLES", 48)
+    assert bruker.import_bruker_force(path).values.shape[0] == 16
+
+
+def test_refusals_say_what_to_do(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(ValueError, match="Export fewer channels"):
+        bruker.import_bruker_force(_bruker(tmp_path, 257))
+    monkeypatch.setattr(bruker, "MAX_TOTAL_SAMPLES", 48)
+    with pytest.raises(ValueError, match="export fewer channels or split the file"):
+        bruker.import_bruker_force(_bruker(tmp_path, 4))
+
+
 # --- Origin legends: a number sizes a list -----------------------------------
 
 
