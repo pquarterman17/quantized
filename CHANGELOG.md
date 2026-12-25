@@ -29,6 +29,7 @@ project does not (yet) commit to Semantic Versioning guarantees pre-1.0.
 
 ### Recheck results made with earlier versions
 
+- Continuous wavelet transform (Morlet) with a centre frequency other than 1: PyWavelets rounds it to a multiple of 1/16, so the frequency axis was out by up to 25 % (C = 0.1); 4 % at C = 0.3. The chosen value is now used.
 - Transition temperatures with a hand-set window narrower than 7 points: the stated errors were far too small. The window used is now that floor, with a note.
 - Transition temperatures: two similar transitions close together were reported as one of them, at random, with a small error.
 - Transition temperatures (susceptibility and Fisher peaks): a single bad reading on a paramagnet gave a confident Néel temperature, also under Auto.
