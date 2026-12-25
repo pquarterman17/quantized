@@ -183,6 +183,17 @@ describe("MathExtrasPanel", () => {
     expect(screen.getByRole("status")).toHaveTextContent(/edge of the box: x/);
   });
 
+  it("says a cut-off root list is not every root", async () => {
+    api.solveRoot.mockResolvedValue({ roots: [1, 2], residuals: [0, 0], scanned: 512, poles_discarded: 0, truncated: true });
+    render(<MathExtrasPanel />);
+    pickMode("root");
+    fireEvent.change(screen.getByLabelText("Expression"), { target: { value: "sin(100*x)" } });
+    fireEvent.change(screen.getByLabelText("Bracket low"), { target: { value: "0" } });
+    fireEvent.change(screen.getByLabelText("Bracket high"), { target: { value: "9" } });
+    click(/Calculate/);
+    expect(await screen.findByRole("status")).toHaveTextContent(/Only the first 2 roots are listed/);
+  });
+
   it("shows a server refusal and clears the card", async () => {
     api.polygonArea.mockRejectedValue(new Error("a polygon needs at least 3 distinct points"));
     render(<MathExtrasPanel />);

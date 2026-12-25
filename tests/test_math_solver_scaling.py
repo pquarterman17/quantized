@@ -8,7 +8,7 @@ from __future__ import annotations
 import pytest
 
 from quantized.calc.math_constrained import minimize_constrained
-from quantized.calc.math_solve import optimize_box
+from quantized.calc.math_solve import optimize_box, solve_root
 from quantized.calc.math_system import solve_system
 
 
@@ -67,3 +67,18 @@ def test_a_small_residual_without_a_root_is_not_a_solution() -> None:
     assert not solve_system(["1e-10*(x^2 + 1) = 0"], {"x": 1}, method="lm").converged
     res = solve_system(["1e-19*(x - 3) = 0"], {"x": 0}, method="lm")
     assert res.converged and res.point[0] == pytest.approx(3.0)
+
+
+def test_roots_are_told_from_poles_whatever_the_units() -> None:
+    with pytest.raises(ValueError, match="pole"):
+        solve_root("1e-30/(x - 0.3)", 0.0, 1.0)
+    assert solve_root("1e-200*(x - 0.3)", 0.0, 1.0).roots == pytest.approx([0.3])
+    res = solve_root("x - a", 0.0, 1e-18, {"a": 3e-19})
+    assert res.roots == pytest.approx([3e-19], rel=1e-9, abs=0.0)
+
+
+def test_a_cut_off_root_list_says_so() -> None:
+    # sin(100x) has zeros at k*pi/100: 318 of them in [0.01, 10]
+    res = solve_root("sin(100*x)", 0.01, 10.0)
+    assert len(res.roots) == 50 and res.truncated
+    assert not solve_root("sin(x)", 1.0, 4.0).truncated

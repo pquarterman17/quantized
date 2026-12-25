@@ -160,7 +160,10 @@ async function runSolve(c: RunCtx): Promise<MathOutcome> {
       card: {
         title: r.roots.length === 1 ? "Root" : `${r.roots.length} roots`,
         rows: [...r.roots.map((v, i): [string, string] => [`x${r.roots.length > 1 ? ` (${i + 1})` : ""}`, fmt(v)]), ["Largest |residual|", fmt(Math.max(...r.residuals.map(Math.abs)))]],
-        note: r.poles_discarded > 0 ? `${plural(r.poles_discarded, "jump")} across a pole was ignored.` : undefined,
+        note: [
+          r.truncated ? `Only the first ${r.roots.length} roots are listed; there are more. Narrow the bracket to see them.` : "",
+          r.poles_discarded > 0 ? `${plural(r.poles_discarded, "jump")} across a pole was ignored.` : "",
+        ].filter(Boolean).join(" ") || undefined,
       },
     };
   }

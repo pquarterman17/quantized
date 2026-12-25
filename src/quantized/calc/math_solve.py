@@ -7,7 +7,8 @@ variable, any other free name (``a``, ``k``...) is a named quantity.
 * :func:`solve_root` finds every root of ``f(x) = target`` inside ``[lo, hi]``.
   The interval is scanned on ``scan`` equal steps; each sign change is refined
   with Brent's method. A sign change across a pole (``1/x`` through 0) is NOT a
-  root and is discarded (the residual at the refined point must be small). Every
+  root and is discarded (the value at the refined point must be far smaller
+  than at the ends of its scan step). Every
   other name must be given a value in ``constants`` (an unknown or missing name
   is refused, which catches a typo rather than solving the wrong problem).
 * :func:`optimize_box` minimises (or maximises) the expression over a box: every
@@ -47,6 +48,8 @@ class RootsResult:
     residuals: list[float]
     scanned: int
     poles_discarded: int
+    #: True when ``max_roots`` cut the list short: there are roots further right.
+    truncated: bool = False
 
 
 @dataclass(frozen=True)
@@ -116,8 +119,9 @@ def solve_root(
     xs = np.linspace(lo, hi, int(scan) + 1)
     with np.errstate(all="ignore"):
         fs = np.asarray(fcn(xs, p), dtype=float) - target
-    finite_max = float(np.max(np.abs(fs[np.isfinite(fs)]))) if np.isfinite(fs).any() else 0.0
-    tol = 1e-6 * max(1.0, finite_max)
+    # brentq's xtol is absolute: keep it far below the bracket, however small.
+    xtol = min(1e-14, (hi - lo) * 1e-15)
+    truncated = False
     roots: list[float] = []
     resid: list[float] = []
     poles = 0
@@ -127,30 +131,34 @@ def solve_root(
             continue
         if a == 0.0:
             r = float(xs[i])
-        elif a * b < 0:
+        elif np.sign(a) * np.sign(b) < 0:  # a * b underflows for tiny values
             r = float(
-                brentq(f, xs[i], xs[i + 1], xtol=1e-14, rtol=4 * np.finfo(float).eps, maxiter=200)
+                brentq(f, xs[i], xs[i + 1], xtol=xtol, rtol=4 * np.finfo(float).eps, maxiter=200)
             )
         elif i == xs.size - 2 and b == 0.0:
             r = float(xs[-1])
         else:
             continue
         fr = f(r)
-        if not np.isfinite(fr) or abs(fr) > tol:
+        # At a root the function is far smaller than at the ends of the step; at
+        # a pole or a jump it is as large or larger, whatever its units.
+        ends = max((abs(v) for v in (a, b) if np.isfinite(v)), default=0.0)
+        if not np.isfinite(fr) or abs(fr) > 1e-3 * ends:
             poles += 1
             continue
-        if not roots or abs(r - roots[-1]) > 1e-12 * max(1.0, abs(r)):
+        if not roots or abs(r - roots[-1]) > 1e-12 * (hi - lo):
+            if len(roots) >= max_roots:
+                truncated = True
+                break
             roots.append(r)
             resid.append(fr)
-        if len(roots) >= max_roots:
-            break
     if not roots:
         raise ValueError(
             f"no sign change of the expression was found in [{lo:g}, {hi:g}]"
             + (f" ({poles} jump(s) across a pole were ignored)" if poles else "")
             + "; widen the bracket"
         )
-    return RootsResult(roots, resid, int(scan), poles)
+    return RootsResult(roots, resid, int(scan), poles, truncated)
 
 
 def optimize_box(
