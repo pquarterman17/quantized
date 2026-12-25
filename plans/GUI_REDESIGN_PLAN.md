@@ -20,7 +20,7 @@ not open yet; nothing in it is on `main`. A branch may cover only part of a step
 | 1.2 Menu bugs and enablement | merged (PR #2037) |
 | 1.3 Library bugs | in review (branch reviewed, PR pending: `claude/reviewed-gui-library`) |
 | 1.4 Button bugs | in review (branch reviewed, PR pending: `claude/reviewed-gui-buttons`) |
-| 1.5 Missing feedback and copy | merged (PR #2038); the toast on undo and redo is on `claude/gui-undo-view`, the Undo toast on a workbook delete came with the one delete path |
+| 1.5 Missing feedback and copy | merged (PR #2038); the toast on undo and redo is on `claude/reviewed-gui-undo-view`, the Undo toast on a workbook delete came with the one delete path |
 | 1.6 Paste intake | merged (PR #2038) |
 | 1.7 Label pass 1 | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
 | 1.8 Toolbar order | in review (branch reviewed, PR pending: `claude/reviewed-gui-labels-menus`) |
@@ -45,7 +45,7 @@ not open yet; nothing in it is on `main`. A branch may cover only part of a step
 | 5.1 Axis drag and wheel | in review (branch reviewed, PR pending: `claude/reviewed-gui-direct-manipulation`) |
 | 5.2 Legend and title | in review (branch reviewed, PR pending: `claude/reviewed-gui-direct-manipulation`) |
 | 5.3 Mini-bars and live Format | not started |
-| 5.4 Undo reaches the view step | on branch `claude/gui-undo-view`, no PR yet; the model is written in `store/undoRoute.ts` |
+| 5.4 Undo reaches the view step | in review (branch reviewed, PR pending: `claude/reviewed-gui-undo-view`); the model is written in `store/undoRoute.ts` |
 | 5.5 Library | not started as a step; the Library branch adds "Add to current graph" |
 | 6.1 Palette | in review (PR #2039) |
 | 6.2 Curve fit model picker | in review (PR #2039) |
@@ -658,6 +658,8 @@ Effort: S under 2 days, M 3 to 6 days, L 1 to 2 weeks. Every step is its own PR 
 
 - Tools on the same edge become tabs (decision 4). On the tool-windows branch, not yet on `main`.
 - One Delete to a session Trash (decision 3). On the Library branch, not yet on `main`.
+- Ctrl+Z undoes a zoom or pan when that was the last thing done (decision 6). It replaces "Ctrl+Z never undoes a zoom"
+  of the 2026-07-19 undo scopes; the two histories stay separate stacks. On the undo branch, not yet on `main`.
 - Statistics tools open docked beside the plot on a wide screen; Float takes them out. On `main` (PR #2038).
 - Escape closes a docked tool, but never mid-job (it cancels the running job instead). On the tool-windows
   branch, not yet on `main`.
